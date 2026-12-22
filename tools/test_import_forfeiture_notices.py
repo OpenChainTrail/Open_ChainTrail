@@ -126,11 +126,13 @@ class ForfeitureNotices(unittest.TestCase):
         mine, exchange = "0x5227f603c1ee34ce3c06efe6477003bdfccb2f8c", "0x28c6c06298d514db089934071355e5743bf21d60"
         text = ("USAO OFFICIAL NOTIFICATION POSTED ON DECEMBER 22, 2026 COURT CASE NUMBER: CV 26-15037-PGL; NOTICE "
                 f"All USDC associated with virtual currency wallet address {mine} on the Ethereum\nNetwork (A) {mine} "
-                f"on the Base Network(B) {mine} on the Polygon PoS Network (C) {exchange} on the Ethereum Network (D)")
+                f"on the Base Network(B) {mine} on the Polygon PoS Network (C) {exchange} on the Ethereum Network (D) "
+                f"{exchange} on the Base Network (E)")
         posted, rows = fn.parse("USAO", text)
         self.assertEqual(rows, [("ethereum", mine, "court case CV 26-15037-PGL"),
                                 ("base", mine, "court case CV 26-15037-PGL"),
-                                ("ethereum", exchange, "court case CV 26-15037-PGL")])
+                                ("ethereum", exchange, "court case CV 26-15037-PGL"),
+                                ("base", exchange, "court case CV 26-15037-PGL")])
         out = tempfile.mkdtemp()
         try:
             with open(os.path.join(out, "ex-binance.toml"), "w", encoding="utf-8") as f:

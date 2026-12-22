@@ -169,8 +169,10 @@ RPCS = [x for chain, url in {"ethereum": official.ETH_RPC, **official.L2_RPC}.it
 
 
 class Source:
-    def __init__(self, id, title, packs, read, own):
-        self.id, self.title, self.packs, self.read, self.own = id, title, packs, read, own
+    """`keeps`: what the source lists no more stays with the date it was last listed (`keep_ended`)."""
+
+    def __init__(self, id, title, packs, read, own, keeps=False):
+        self.id, self.title, self.packs, self.read, self.own, self.keeps = id, title, packs, read, own, keeps
 
 
 def _packs_with_header(tool_name):
@@ -202,16 +204,16 @@ SOURCES = [
     Source("justlend", "JustLend's contracts", ["justlend"],
            lambda c: run(tool("import_justlend.py", c.out), 300), True),
     Source("wbtc-custody", "WBTC's deposit addresses, from its contract", ["wbtc-custody"],
-           lambda c: run(tool("import_wbtc.py", c.out), 600), True),
+           lambda c: run(tool("import_wbtc.py", c.out), 600), True, keeps=True),
     Source("official", "Protocols' own documentation", _packs_with_header("tools/import_official.py"),
-           protocols, True),
+           protocols, True, keeps=True),
     Source("shapeshift", "ShapeShift DAO's treasury", ["shapeshift-dao-treasury"],
            cloned("shapeshift/web", "import_shapeshift.py", "--check-chain", paths=["packages/utils/src"]), True),
     Source("ledger-clear-signing", "Ledger's contract registry", ["ledger-clear-signing"],
            cloned("LedgerHQ/clear-signing-erc7730-registry", "import_registry.py", "--check-chain"), False),
     Source("l2beat-escrows", "L2BEAT's bridge escrows", ["l2beat-escrows"],
            cloned("l2beat/l2beat", "import_l2beat.py", "--check-chain",
-                  paths=["packages/config/src/projects/*/", "/LICENSE"]), False),
+                  paths=["packages/config/src/projects/*/", "/LICENSE"]), False, keeps=True),
     Source("mining-pools", "Mining pools' payout addresses", ["mining-pools"],
            cloned("bitcoin-data/mining-pools", "import_pools.py"), False),
     Source("graphsense", "GraphSense's tag packs", _packs_with_header("tools/import_graphsense.py"),
@@ -219,7 +221,7 @@ SOURCES = [
     Source("etherscan-tags", "Etherscan's tags, from an open copy", ["etherscan-tags"],
            cloned("dawsbot/eth-labels", "import_etherscan_tags.py", "--check-chain"), False),
     Source("oss-directory", "OSS Directory", ["oss-directory"],
-           cloned("opensource-observer/oss-directory", "import_oss_directory.py"), False),
+           cloned("opensource-observer/oss-directory", "import_oss_directory.py"), False, keeps=True),
     Source("defihacklabs", "DeFiHackLabs' incidents", ["defihacklabs-attackers"],
            cloned("SunWeb3Sec/DeFiHackLabs", "import_incidents.py", *RPCS), False),
     Source("tayvano", "One researcher's theft notes", ["tayvano-thefts", "tayvano-service-deposits"],
@@ -293,6 +295,26 @@ class Change:
         if len(self.added) > max(LOOK_ADDED_MIN, LOOK_ADDED * len(self.old)):
             return f"{len(self.added)} new labels at once"
         return None
+
+
+def keep_ended(before, after, gone):
+    """The new pack's text with the labels it lost written back as ended: a bridge that closed or a
+    deposit address that was replaced is still what old payments went to. As with an exchange's
+    list (ADR-0044 point 2), `listed_to` is the date of the pack that last had it, at most medium."""
+    d, q = tomllib.loads(before), json.dumps
+    lost, lines = {k[:2] for k in gone}, []
+    for g in d.get("group", []):
+        mine = {c: [a for a in g.get(c, []) if (c, a) in lost] for c in CHAINS}
+        if not any(mine.values()):
+            continue
+        fields = {k: v for k, v in g.items() if isinstance(v, str)}
+        if not fields.get("listed_to"):
+            fields["listed_to"] = d["pack"]["as_of"]
+            if fields.get("confidence", d["pack"].get("confidence")) == "high":
+                fields["confidence"] = "medium"
+        lines += ["", "[[group]]"] + [f"{k} = {q(v, ensure_ascii=False)}" for k, v in fields.items()]
+        lines += [f"{c} = {q(a)}" for c, a in mine.items() if a]
+    return after.rstrip("\n") + "\n" + "\n".join(lines) + "\n"
 
 
 def age(date, today):
@@ -433,8 +455,16 @@ def refresh(source, ctx, folder, stage, today, prune=None):
         changes = {n[:-5]: Change(folder.kept(n), read(os.path.join(folder.out, n)))
                    for n in touched if n.endswith(".toml")}
         elsewhere = other_names(folder.out, [k for c in changes.values() for k in c.gone], own)
-        for pack, c in changes.items():
+        for pack, c in list(changes.items()):
             c.settle(elsewhere)
+            # An empty or cut list is refused below, as ever: what is written back counts as lost.
+            if source.keeps and c.gone and c.new:
+                path = os.path.join(folder.out, pack + ".toml")
+                text = keep_ended(folder.kept(pack + ".toml"), read(path), c.gone)
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(text)
+                c = changes[pack] = Change(folder.kept(pack + ".toml"), text)
+                c.settle(elsewhere)
             if c.refused():
                 raise RuntimeError(f"{pack}: {c.refused()}")
     except Exception as e:  # one source failing never stops the others, and never touches a label

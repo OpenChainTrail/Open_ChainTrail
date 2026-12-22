@@ -126,31 +126,31 @@ was checked to be a contract on its chain (`--check-chain`).
 
 | Pack | Ethereum | Rollups | Tron | Category | As of | Source | Read from (licence) |
 |---|---:|---:|---:|---|---|---|---|
-| `uniswap` | 16 | 0 | 0 | dex | 2026-11-24 | https://github.com/Uniswap/docs/blob/54f3200b76e2e01646c41c9b484600d1fd355c6b/content/protocols/v2/deployments.mdx | Uniswap/docs (MIT) |
+| `uniswap` | 16 | 0 | 0 | dex | 2026-12-15 | https://github.com/Uniswap/docs/blob/5de2d36057d29ad7d5323787f9cc62208daed652/content/protocols/v2/deployments.mdx | Uniswap/docs (MIT) |
 | `1inch` | 2 | 0 | 0 | dex | 2026-09-24 | https://github.com/1inch/limit-order-protocol/blob/50bd1300315606a3d32e9021898374c9d0dc2335/README.md | 1inch/1inch-docs (no licence file), 1inch/limit-order-protocol (MIT) |
-| `0x-protocol` | 3 | 0 | 0 | dex | 2026-11-25 | https://github.com/0xProject/protocol/blob/2c8e51e36ccbafa39f7c9003f4087710665acb02/packages/contract-addresses/addresses.json | 0xProject/0x-settler (MIT), 0xProject/protocol (Apache-2.0) |
+| `0x-protocol` | 3 | 0 | 0 | dex | 2026-12-21 | https://github.com/0xProject/protocol/blob/2c8e51e36ccbafa39f7c9003f4087710665acb02/packages/contract-addresses/addresses.json | 0xProject/0x-settler (MIT), 0xProject/protocol (Apache-2.0) |
 | `curve` | 4 | 0 | 0 | dex | 2026-02-26 | https://github.com/CurveDocs/curve-docs/blob/dbe555e1baba1cc78645c24d860c16e87d0dab58/docs/deployments/deployment-data.json | CurveDocs/curve-docs (no licence file) |
 | `balancer` | 2 | 0 | 0 | dex | 2026-09-04 | https://github.com/balancer/docs-v3/blob/8e5da8c5b3b119a94916f3a6bfef824125334186/docs/concepts/governance/voting.md | balancer/docs-v3 (MIT (package.json)) |
-| `cow-protocol` | 2 | 0 | 0 | dex | 2026-11-26 | https://github.com/cowprotocol/docs/blob/7d3d3ba29515eb8778bd5b8e060202373c704798/docs/cow-protocol/reference/contracts/core/README.mdx | cowprotocol/docs (LGPL-3.0; the source of docs.cow.fi) |
-| `velora` | 5 | 0 | 0 | dex | 2026-10-22 | https://github.com/VeloraDEX/docs/blob/1bed0fde553fe226795e761d4264930b7d3f98a0/resources/contracts.json | VeloraDEX/docs (MIT) |
+| `cow-protocol` | 2 | 0 | 0 | dex | 2026-12-21 | https://github.com/cowprotocol/docs/blob/54d4395dcb7e3b2f78835f64b7a8aa131c5122b5/docs/cow-protocol/reference/contracts/core/README.mdx | cowprotocol/docs (LGPL-3.0; the source of docs.cow.fi) |
+| `velora` | 5 | 0 | 0 | dex | 2026-12-22 | https://github.com/VeloraDEX/docs/blob/246ad6d464f835e7ecec1693aecdab75bf02ad24/resources/contracts.json | VeloraDEX/docs (MIT) |
 | `sunswap` | 0 | 0 | 22 | dex | 2026-09-23 | https://github.com/sun-protocol/smart-exchange-router/blob/75afa0d390f5d82c76be7a40a3692fdeea84676f/scripts/config.js | sun-protocol/smart-exchange-router (ISC (package.json)) |
-| `op-stack-bridges` | 100 | 0 | 0 | bridge | 2026-11-27 | https://github.com/ethereum-optimism/superchain-registry/blob/7b9bf4b634e75224a494abbd30170bc72fed743a/superchain/extra/addresses/addresses.json | ethereum-optimism/superchain-registry (MIT) |
-| `base-bridge` | 4 | 0 | 0 | bridge | 2026-11-05 | https://github.com/base/contract-deployments/blob/e6797dfd6ac03b35d0ddd7eb369ab94bbc5fcd31/config/mainnet.env | base/contract-deployments (MIT) |
-| `op-stack-l2-bridges` | 0 | 6 | 0 | bridge | 2026-12-01 | https://github.com/ethereum-optimism/specs/blob/f0a68ec30601c59974f3edde2fbb1953f759364f/specs/protocol/predeploys.md | ethereum-optimism/specs (CC0-1.0) |
-| `arbitrum-bridge` | 16 | 4 | 0 | bridge | 2026-12-07 | https://github.com/OffchainLabs/arbitrum-docs/blob/e5c21c2c40833a7aa964daf01362a6f52c70b93d/content/partials/_reference-arbitrum-contract-addresses-partial.mdx | OffchainLabs/arbitrum-docs (no licence file) |
-| `polygon-bridge` | 15 | 0 | 0 | bridge | 2026-11-18 | https://github.com/maticnetwork/static/blob/b08db112c71034758977c12eb6931c6d3a59a4a1/network/mainnet/v1/index.json | maticnetwork/static (MIT (package.json)) |
-| `zksync-bridge` | 6 | 0 | 0 | bridge | 2026-11-23 | https://github.com/matter-labs/zksync-docs/blob/feab31ca1cfc4a69f87e9402f25dc6c1f151dc16/content/20.zksync-protocol/20.contracts/10.l1-contracts/30.zk-chain-addresses.md | matter-labs/zksync-docs (MIT or Apache-2.0) |
-| `linea-bridge` | 2 | 0 | 0 | bridge | 2026-11-24 | https://github.com/Consensys/doc.linea/blob/7f836863d6baa318e7e19ad3a4c1a18322d432e5/docs/network/build/contracts.mdx | Consensys/doc.linea (Apache-2.0) |
+| `op-stack-bridges` | 105 | 0 | 0 | bridge | 2026-12-17 | https://github.com/ethereum-optimism/superchain-registry/blob/f03068f75ce200dd39c6f77639015cc6fc413d34/superchain/extra/addresses/addresses.json | ethereum-optimism/superchain-registry (MIT) |
+| `base-bridge` | 4 | 0 | 0 | bridge | 2026-12-22 | https://github.com/base/contract-deployments/blob/f5134b15d36549a396e1b9b34fb0502a6c2ac3f4/config/mainnet.env | base/contract-deployments (MIT) |
+| `op-stack-l2-bridges` | 0 | 6 | 0 | bridge | 2026-12-17 | https://github.com/ethereum-optimism/specs/blob/a372bef1a8be0bfd3a4c7c73ae956a2288696f07/specs/protocol/predeploys.md | ethereum-optimism/specs (CC0-1.0) |
+| `arbitrum-bridge` | 16 | 4 | 0 | bridge | 2026-12-21 | https://github.com/OffchainLabs/arbitrum-docs/blob/586ef973a6dc5ebc3cc189fcd6c8837a666e4eed/content/partials/_reference-arbitrum-contract-addresses-partial.mdx | OffchainLabs/arbitrum-docs (no licence file) |
+| `polygon-bridge` | 15 | 0 | 0 | bridge | 2026-12-16 | https://github.com/maticnetwork/static/blob/69f8d994eced4b23fa755ef66cdb2ead1bd26757/network/mainnet/v1/index.json | maticnetwork/static (MIT (package.json)) |
+| `zksync-bridge` | 6 | 0 | 0 | bridge | 2026-12-21 | https://github.com/matter-labs/zksync-docs/blob/8a19fbb2c0a23f1973e2ffb5ef008afd744bfa7e/content/20.zksync-protocol/20.contracts/10.l1-contracts/30.zk-chain-addresses.md | matter-labs/zksync-docs (MIT or Apache-2.0) |
+| `linea-bridge` | 2 | 0 | 0 | bridge | 2026-12-18 | https://github.com/Consensys/doc.linea/blob/8a667de3a4c61bc1fcb23fbf9472a2b0dcb7e20f/docs/network/build/contracts.mdx | Consensys/doc.linea (Apache-2.0) |
 | `scroll-bridge` | 8 | 0 | 0 | bridge | 2026-06-09 | https://github.com/scroll-tech/scroll-documentation/blob/762fb923680aaea700ced619a88483a7005c4f9b/src/content/docs/en/developers/scroll-contracts.mdx | scroll-tech/scroll-documentation (MIT) |
 | `starknet-bridge` | 33 | 0 | 0 | bridge | 2026-09-29 | https://github.com/starknet-io/starknet-addresses/blob/51b31a7854442e020508f2fc625078f65eb279d8/README.md | starknet-io/starknet-addresses (no licence file) |
-| `wormhole` | 3 | 0 | 0 | bridge | 2026-10-27 | https://github.com/wormhole-foundation/wormhole-sdk-ts/blob/2a8ea439ef7c928aa0d0d139ec008c1a11909b2a/core/base/src/constants/contracts/core.ts | wormhole-foundation/wormhole-sdk-ts (Apache-2.0) |
+| `wormhole` | 3 | 0 | 0 | bridge | 2026-12-15 | https://github.com/wormhole-foundation/wormhole-sdk-ts/blob/74fd69af7ced3d6a43770ee60a3e60c6c078117a/core/base/src/constants/contracts/core.ts | wormhole-foundation/wormhole-sdk-ts (Apache-2.0) |
 | `bttc-bridge` | 6 | 0 | 6 | bridge | 2025-07-16 | https://github.com/bttcprotocol/bttc-docs/blob/2acf905929f55a267898198035923d9194138704/docs/smartcontract/genesis-contracts.md | bttcprotocol/bttc-docs (no licence file) |
 | `hop-bridge` | 11 | 0 | 0 | bridge | 2025-10-29 | https://github.com/hop-protocol/hop/blob/3ae90badbed5708d72cec46d0efeb004a4d0c587/packages/sdk/src/addresses/mainnet.ts | hop-protocol/hop (MIT) |
 | `synapse-bridge` | 8 | 0 | 0 | bridge | 2025-06-18 | https://github.com/synapsecns/synapse-contracts/blob/60f1c25cf2f115911e11255f515e1450fe96100c/deployments/mainnet/SynapseBridge.json | synapsecns/synapse-contracts (ISC (package.json)) |
 | `ronin-bridge` | 1 | 0 | 0 | bridge | 2024-03-05 | https://github.com/axieinfinity/ronin-bridge-contracts/blob/b037428593c5d79808e7e34a808704a64d8b18a9/deployments/ethereum/MainchainGatewayV3Proxy.json | axieinfinity/ronin-bridge-contracts (MIT (package.json)) |
-| `chainflip` | 2 | 1 | 1 | bridge | 2026-12-11 | https://github.com/chainflip-io/chainflip-backend/blob/6b699d1018012327fdeb01a89c05c259dd185158/state-chain/node/src/chain_spec/berghain.rs | chainflip-io/chainflip-backend (Apache-2.0) |
+| `chainflip` | 2 | 1 | 1 | bridge | 2026-12-18 | https://github.com/chainflip-io/chainflip-backend/blob/c21270385eb00a6af828b584ba930f8842b7741f/state-chain/node/src/chain_spec/berghain.rs | chainflip-io/chainflip-backend (Apache-2.0) |
 | `axelar-bridge` | 3 | 9 | 0 | bridge | 2026-12-07 | https://github.com/axelarnetwork/axelar-contract-deployments/blob/aabb4cec92b6a6af9acc2908191f99dfd6930c97/axelar-chains-config/info/mainnet.json | axelarnetwork/axelar-contract-deployments (MIT) |
-| `chainlink-ccip` | 1 | 3 | 0 | bridge | 2026-12-11 | https://github.com/smartcontractkit/documentation/blob/df69deccf4947f539c11749b83c39b7bb7f6285d/src/config/data/ccip/v1_2_0/mainnet/chains.json | smartcontractkit/documentation (MIT) |
+| `chainlink-ccip` | 1 | 3 | 0 | bridge | 2026-12-21 | https://github.com/smartcontractkit/documentation/blob/2cc4d91812fb7ce1815be063479092ac7d785aed/src/config/data/ccip/v1_2_0/mainnet/chains.json | smartcontractkit/documentation (MIT) |
 | `mayan` | 1 | 3 | 0 | bridge | 2026-12-03 | https://github.com/mayan-finance/swap-sdk/blob/175c518afd3d03a5e0d34ca50acdcdebd2d3471d/src/addresses.ts | mayan-finance/swap-sdk (MIT) |
 | `tornado-cash-pools` | 20 | 0 | 0 | mixer | 2022-07-02 | https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js | tornadocash/tornado-cli (ISC (package.json)) |
 | `tether-usdt-issuer` | 1 | 0 | 1 | token_issuer | 2026-11-28 | https://etherscan.io/address/0xdac17f958d2ee523a2206206994597c13d831ec7#readContract | Ledger data (public): owner() of the USDT token contracts |
@@ -248,7 +248,7 @@ were last listed.
 <!-- BEGIN generated by tools/import_registry.py; edit the tool, not this section -->
 ## Contracts from the clear-signing registry
 
-Generated by `tools/import_registry.py` (ADR-0044) from https://github.com/LedgerHQ/clear-signing-erc7730-registry at commit `39ec54235d61` (2026-12-10),
+Generated by `tools/import_registry.py` (ADR-0044) from https://github.com/LedgerHQ/clear-signing-erc7730-registry at commit `97e600571eae` (2026-12-16),
 CC0-1.0. Each entry is a contract with the name and owner its registry entry states;
 entries are proposed by the projects and reviewed by Ledger, so confidence is medium and the
 label is worded as a third party's. The category is ours, set per project in the tool.
@@ -266,7 +266,7 @@ Every address had contract code on its chain when the pack was made.
 | CoW Protocol | 1 | 0 | 0 | 0 |
 | Ekubo | 4 | 4 | 1 | 1 |
 | Ethena | 1 | 0 | 0 | 0 |
-| Figment | 1 | 0 | 0 | 0 |
+| Figment | 2 | 0 | 0 | 0 |
 | Kiln | 4 | 0 | 0 | 0 |
 | KyberSwap | 1 | 1 | 1 | 1 |
 | Layerswap | 1 | 2 | 1 | 1 |
@@ -276,7 +276,7 @@ Every address had contract code on its chain when the pack was made.
 | Maya Protocol | 1 | 0 | 0 | 0 |
 | MetaMask | 1 | 0 | 0 | 0 |
 | Midas | 74 | 10 | 0 | 17 |
-| Morpho | 177 | 12 | 4 | 78 |
+| Morpho | 216 | 17 | 5 | 86 |
 | OKX DEX | 2 | 2 | 2 | 2 |
 | Ondo Finance | 4 | 0 | 0 | 0 |
 | P2P.org | 5 | 0 | 0 | 0 |
@@ -285,13 +285,13 @@ Every address had contract code on its chain when the pack was made.
 | Propeller Heads | 1 | 0 | 0 | 0 |
 | RAILGUN | 1 | 0 | 0 | 0 |
 | Relay | 1 | 0 | 0 | 0 |
-| Rocket Pool | 17 | 0 | 0 | 0 |
+| Rocket Pool | 19 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 0 | 0 |
 | Socket | 2 | 1 | 1 | 2 |
 | stake.link | 1 | 0 | 0 | 0 |
 | StarkGate | 1 | 0 | 0 | 0 |
 | Sushi | 1 | 0 | 0 | 0 |
-| Swell | 2 | 0 | 0 | 0 |
+| Swell | 4 | 0 | 0 | 0 |
 | SWFT | 1 | 1 | 1 | 0 |
 | Symbiotic | 18 | 0 | 0 | 0 |
 | THORChain | 1 | 0 | 0 | 0 |
@@ -303,7 +303,7 @@ Every address had contract code on its chain when the pack was made.
 | Yield.xyz | 18 | 0 | 0 | 0 |
 | ZKsync | 1 | 0 | 0 | 0 |
 
-Not taken (contracts on our chains): `10102` 3; `1inch (no owner stated)` 5; `aster` 1; `avvatar-labs-alia` 3; `blur` 1; `bureaucrawl` 1; `chainlink` 2; `circle` 4; `cleave` 12; `consensus-specs` 1; `cosmix` 2; `disperse` 1; `ens` 1; `ethos` 1; `feral-file` 53; `figment (no owner stated)` 1; `flyingtulip` 8; `glue` 4; `gondi (no owner stated)` 8; `harbor` 1; `hyperliquid` 1; `kiln (no owner stated)` 28; `livepeer` 1; `llamapay` 1; `localcoinswap` 2; `m0` 1; `nami` 1; `ocarina-trade` 2; `opencover` 4; `opensea` 2; `ophis` 2; `poap` 1; `railnet` 6; `robinhood` 1; `safe` 66; `serenita` 1; `superrare` 1; `surge` 2; `swissborg` 3; `symbiotic (no owner stated)` 145; `teraswap` 1; `tesseract` 3; `tether` 3; `transient-labs` 1; `uma` 1; `usd8` 7; `walletconnect` 5; `weth` 3; `zama` 34; `zkstables` 5.
+Not taken (contracts on our chains): `10102` 3; `1inch (no owner stated)` 5; `aster` 1; `avvatar-labs-alia` 3; `blur` 1; `bricktowers` 4; `bureaucrawl` 1; `celer` 2; `chainlink` 2; `chorus-one` 1; `circle` 4; `cleave` 12; `coinbase` 1; `consensus-specs` 1; `cosmix` 2; `disperse` 1; `ens` 10; `ethos` 1; `feral-file` 53; `figment (no owner stated)` 1; `flyingtulip` 8; `fwa` 2; `glue` 4; `gondi (no owner stated)` 8; `harbor` 1; `hyperliquid` 1; `kelp` 4; `kiln (no owner stated)` 28; `livepeer` 1; `llamapay` 1; `localcoinswap` 2; `m0` 1; `mayan` 8; `nami` 1; `ocarina-trade` 2; `opencover` 4; `opensea` 2; `ophis` 2; `origin` 15; `poap` 1; `railnet` 6; `ribbon` 6; `robinhood` 1; `safe` 66; `serenita` 1; `staderlabs` 3; `superrare` 1; `surge` 2; `swissborg` 3; `symbiotic (no owner stated)` 145; `teraswap` 1; `tesseract` 3; `tether` 3; `transient-labs` 1; `uma` 1; `usd8` 7; `walletconnect` 5; `weth` 3; `zama` 34; `zkstables` 5.
 <!-- END generated by tools/import_registry.py -->
 
 <!-- BEGIN generated by tools/import_wbtc.py; edit the tool, not this section -->
@@ -317,21 +317,21 @@ addresses are therefore not listed.
 
 | Pack | Bitcoin | Ethereum | Category | As of | Read from |
 |---|---:|---:|---|---|---|
-| `wbtc-custody` | 40 (of 41 merchants with an address set) | 1 | token issuer | 2026-12-13 | `custodianBtcDepositAddress` of `0xe5a5f138005e19a3e6d0fe68b039397eeef2322b` |
+| `wbtc-custody` | 40 (of 41 merchants with an address set) | 1 | token issuer | 2026-12-22 | `custodianBtcDepositAddress` of `0xe5a5f138005e19a3e6d0fe68b039397eeef2322b` |
 <!-- END generated by tools/import_wbtc.py -->
 
 <!-- BEGIN generated by tools/import_l2beat.py; edit the tool, not this section -->
 ## Bridge escrows as L2BEAT lists them
 
-Generated by `tools/import_l2beat.py` from `l2beat/l2beat` (MIT), commit `882089cd21ff` of 2026-12-11: the escrows written out in the project files of rollups and app
+Generated by `tools/import_l2beat.py` from `l2beat/l2beat` (MIT), commit `883586fdf0bb` of 2026-12-22: the escrows written out in the project files of rollups and app
 chains, and the funds-holding contracts of some bridges from its discovery files. A third party's statement (basis third party, medium confidence); every address
 was checked to hold contract code; addresses another built-in pack labels are left to it.
 
 | Pack | Projects | Ethereum | Arbitrum | OP Mainnet | Base |
 |---|---:|---:|---:|---:|---:|
-| `l2beat-escrows` | 48 | 85 | 4 | 3 | 4 |
+| `l2beat-escrows` | 47 | 81 | 4 | 3 | 3 |
 
-Left out: 56 other kind of project; 24 not written out or another chain; 10 already labelled by another built-in pack.
+Left out: 57 other kind of project; 24 not written out or another chain; 15 already labelled by another built-in pack; 0 without contract code (plain wallets).
 <!-- END generated by tools/import_l2beat.py -->
 
 <!-- BEGIN generated by tools/import_pools.py; edit the tool, not this section -->
@@ -343,7 +343,7 @@ payout addresses of mining pools that no other built-in pack labels. A third par
 
 | Pack | Bitcoin | Pools | Listed in the source | Already labelled by another pack |
 |---|---:|---:|---:|---:|
-| `mining-pools` | 37 | 29 | 201 | 164 |
+| `mining-pools` | 28 | 17 | 201 | 173 |
 <!-- END generated by tools/import_pools.py -->
 
 ## Court records, FBI notices and research notes (built in 2026-12-13)
@@ -484,10 +484,11 @@ As of 2026-12-10: 7 addresses (3 Bitcoin, 1 Ethereum, 3 Tron) of 2 entries (EU.1
 `forfeiture-notices.toml`, written by `tools/import_forfeiture_notices.py` from the agencies' official notifications on forfeiture.gov
 (one PDF an agency, the notices now running; US government work). Taken: the address, by its checksum,
 with the agency and the asset or court case number. Not taken: persons' names, account numbers, and
-EVM addresses a node does not show to have sent a transaction on Ethereum. Category `forfeiture`,
+EVM addresses a node does not show to have sent a transaction on Ethereum (or that the notice places on
+a chain the app does not read), and wallets another pack names as a service's. Category `forfeiture`,
 low confidence, with a caution: a notice states no crime of the holder.
 
-As of 2026-12-13: 17 addresses (1 Bitcoin, 5 Ethereum, 11 Tron) of 8 notices; 0 EVM addresses left out at the last run.
+As of 2026-12-22: 23 addresses (1 Bitcoin, 11 Ethereum, 11 Tron) of 10 notices; 1 EVM addresses left out at the last run.
 Notices are taken down after some weeks: the pack keeps what it has, and grows only if the tool is run.
 <!-- END generated by tools/import_forfeiture_notices.py -->
 

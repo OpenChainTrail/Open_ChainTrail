@@ -178,7 +178,8 @@ def apply_outcomes(groups, outcomes):
 def service_wallets(out_dir):
     """{(chain, address)} the other built-in packs name as a service's: a notice about money held
     there says nothing of the wallet, which is not the property (Binance's main wallet stands in a
-    notice of December 2026)."""
+    notice of December 2026). A service's 0x address on one chain is left out on every EVM chain:
+    the same key holds it."""
     found = set()
     for name in sorted(os.listdir(out_dir)):
         if not name.endswith(".toml") or name == PACK + ".toml":
@@ -187,7 +188,9 @@ def service_wallets(out_dir):
             d = tomllib.load(f)
         for g in d.get("group", []):
             if g.get("category", d["pack"].get("category")) in SERVICES:
-                found |= {(c, a) for c in CHAINS for a in g.get(c, [])}
+                for c in CHAINS:
+                    on = [c] if c in ("bitcoin", "tron") else [x for x in CHAINS if x not in ("bitcoin", "tron")]
+                    found |= {(x, a) for a in g.get(c, []) for x in on}
     return found
 
 
