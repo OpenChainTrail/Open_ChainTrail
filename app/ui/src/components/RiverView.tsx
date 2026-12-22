@@ -4,11 +4,10 @@
 // where a lead ends is a button that chooses the lead; the chosen lead's way is drawn in amber.
 // On a narrow pane the river runs from top to bottom.
 
-import { useMemo, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { formatShare, formatUnits } from "../lib/format";
 import { GLYPHS } from "../lib/glyphs";
 import { leadPath } from "../lib/graph";
-import { NODE_STYLES } from "../lib/meaning";
 import { type Trace, isAllocated, leadKind, seedAmountAt, severalStarts } from "../lib/model";
 import { endSpoken } from "../lib/spoken";
 import {
@@ -344,28 +343,32 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
                 </g>
               );
             const i = n.lead;
+            const words = spoken(n, share, ended !== undefined ? ended : n.value);
             return (
-              <g
-                key={n.id}
-                className={`${cls} river-choose`}
-                role="button"
-                tabIndex={0}
-                aria-pressed={chosen}
-                aria-label={spoken(n, share, n.lead !== null && ended !== undefined ? ended : n.value)}
-                onClick={() => onChooseLead(i)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    onChooseLead(i);
-                  }
-                }}
-              >
-                <title>{describe(n)}</title>
-                <rect className="river-hit" x={x - 6} y={y - 6} width={w + 12} height={h + 12} />
-                {/* The drawn words may be cut to fit; the name above starts with the share and gives the whole name, so
-                    the drawn text is not read a second time (label in name, WCAG 2.5.3). */}
-                <g aria-hidden="true">{label}</g>
-              </g>
+              <Fragment key={n.id}>
+                <g
+                  className={`${cls} river-choose`}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={chosen}
+                  aria-label={words}
+                  onClick={() => onChooseLead(i)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onChooseLead(i);
+                    }
+                  }}
+                >
+                  <title>{words}</title>
+                  <rect className="river-hit" x={x - 6} y={y - 6} width={w + 12} height={h + 12} />
+                </g>
+                {/* The drawn words may be cut to fit; the button's name starts with the share and gives the whole
+                    name, so the drawn text stands beside it and is not read a second time (WCAG 2.5.3). */}
+                <g className={`${cls} river-tag`} aria-hidden="true" onClick={() => onChooseLead(i)}>
+                  {label}
+                </g>
+              </Fragment>
             );
           })}
         </svg>
@@ -377,14 +380,12 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
 }
 
 /** A kind's small picture (lib/glyphs.ts), or a dot where the kind has none: the kind is never
- * told by colour alone. */
+ * told by colour alone. The button around it says the kind in its name (`endSpoken`). */
 function Mark({ style }: { style: RiverNode["style"] }) {
   const d = style === "other" ? undefined : GLYPHS[style];
   const c = style === "other" ? "var(--muted)" : `var(--n-${style})`;
-  const name = style === "other" ? "Smaller flows" : NODE_STYLES[style].name;
   return (
-    <svg className="river-mark" viewBox="0 0 24 24" width="16" height="16" role="img" aria-label={name}>
-      <title>{name}</title>
+    <svg className="river-mark" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
       {d ? (
         <path d={d} fill="none" stroke={c} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
       ) : style === "unexplored" ? (

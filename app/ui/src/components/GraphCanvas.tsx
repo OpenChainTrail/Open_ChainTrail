@@ -1475,7 +1475,6 @@ export function GraphCanvas({
             .map((n) => (
               <div key={n.id} className="graph-name" data-id={n.id} style={{ left: n.x, top: n.y }}>
                 {n.lines.map((l, i) => (
-                  // eslint-disable-next-line react/no-array-index-key
                   <span key={i}>{l}</span>
                 ))}
               </div>

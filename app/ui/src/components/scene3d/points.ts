@@ -28,6 +28,9 @@ function geometry(shape: SceneShape): THREE.BufferGeometry {
   }
 }
 
+/** By day a point off the chosen route is drawn this strong: quieter, and still 3:1 on the page. */
+const DAY_DIM = 0.75;
+
 export interface Points {
   /** How much each point's glow flares now: a bit arriving makes its receiver glow for a moment. */
   pulse: Float32Array;
@@ -127,8 +130,8 @@ export function createPoints(setup: Setup, s: Shared): Points {
         m.position.set(at.x, at.y, at.z);
         m.scale.setScalar(size * (hot ? 1.3 : 1));
         if (p.shape !== "ball") m.rotation.y = s.clock * 0.5 + k;
-        m.material.opacity = bright ? 1 : 0.2;
-        for (const child of m.children) (child as (typeof spinning)[number]).material.opacity = bright ? 0.85 : 0.1;
+        m.material.opacity = bright ? 1 : pal.night ? 0.2 : DAY_DIM;
+        for (const child of m.children) (child as (typeof spinning)[number]).material.opacity = bright ? (pal.night ? 0.85 : 1) : pal.night ? 0.1 : 0.4;
         pulse[k] = moving ? pulse[k]! * Math.pow(0.02, dt) : 0;
         halo.position.set(at.x, at.y, at.z);
         halo.scale.setScalar(size * (p.node.seed ? 9 : 5.2) * (1 + 0.5 * pulse[k]! + (hot ? 0.35 : 0) + (p.node.seed && moving ? 0.08 * Math.sin(s.clock * 2.2) : 0)));

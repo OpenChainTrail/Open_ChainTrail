@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { Fragment, type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { call } from "../api/client";
 import type { SettingsView as Settings } from "../api/types";
 import { ErrorBox, Loading, useLoad } from "../components/bits";
@@ -6,6 +6,7 @@ import { Announce } from "../components/Announce";
 import { KeySteps } from "../components/KeySetup";
 import { ForgetSection, ProxySection, WhoSees } from "../components/Privacy";
 import { ThemeSection } from "../components/ThemeChoice";
+import { href } from "../lib/route";
 import { UpdateSection } from "../components/UpdateCheck";
 
 type KeyCommand =
@@ -14,10 +15,11 @@ type KeyCommand =
   | "settings_set_trongrid_key"
   | "settings_set_tronscan_key";
 
-/** Settings kept on this computer: the Alchemy key every Ethereum trace and lookup reads with,
+/** Settings kept on this computer: how the app looks and who sees your lookups first, then the keys,
+ * each folded to its title and whether one is saved (a link to a key opens it): the Alchemy key every Ethereum trace and lookup reads with,
  * the Infura key "Verify facts" checks Ethereum and rollup facts with (ADR-0023, ADR-0026), and the optional TronGrid
  * and Tronscan keys that make Tron faster (ADR-0020). A key is never shown again once saved.
- * Then who sees your lookups, the proxy and Forget my data (privacy, independent review 9);
+ * Then the proxy and Forget my data;
  * `section` scrolls to one part (`#/settings/privacy-bitcoin`). */
 export function SettingsView({ section, version = null }: { section?: string; version?: string | null } = {}) {
   const loaded = useLoad(() => call("settings_get", {}), []);
@@ -35,11 +37,24 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           <p className="muted" style={{ maxWidth: "70ch" }}>
             Kept on this computer only.
           </p>
+          <p className="small">
+            API keys, further down:{" "}
+            {[["alchemy-key", "Alchemy"], ["infura-key", "Infura"], ["trongrid-key", "TronGrid"], ["tronscan-key", "Tronscan"]].map(([id, name], i) => (
+              <Fragment key={id}>
+                {i > 0 && " · "}
+                <a href={href({ page: "settings", section: id })}>{name}</a>
+              </Fragment>
+            ))}
+          </p>
         </header>
         {loaded.loading && !current && <Loading what="Reading settings…" />}
         <ErrorBox error={loaded.error} />
 
+        <ThemeSection />
+        <WhoSees />
+
         <KeySection
+          open={section === "alchemy-key"}
           id="alchemy-key"
           title="Alchemy key (needed for Ethereum, Arbitrum, OP Mainnet and Base)"
           command="settings_set_alchemy_key"
@@ -76,6 +91,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
         />
 
         <KeySection
+          open={section === "infura-key"}
           id="infura-key"
           title="Infura key (needed to verify Ethereum, Arbitrum, OP Mainnet and Base facts)"
           command="settings_set_infura_key"
@@ -111,6 +127,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
         />
 
         <KeySection
+          open={section === "trongrid-key"}
           id="trongrid-key"
           title="TronGrid key (optional: faster Tron)"
           command="settings_set_trongrid_key"
@@ -158,6 +175,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
         />
 
         <KeySection
+          open={section === "tronscan-key"}
           id="tronscan-key"
           title="Tronscan key (optional: faster Tron checks)"
           command="settings_set_tronscan_key"
@@ -206,8 +224,6 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           }
         />
 
-        <ThemeSection />
-        <WhoSees />
         <ProxySection settings={current ?? null} onSaved={setSettings} />
         <ForgetSection />
         <UpdateSection version={version} />
@@ -217,6 +233,8 @@ export function SettingsView({ section, version = null }: { section?: string; ve
 }
 
 function KeySection(props: {
+  /** Opened by a link to this key (`#/settings/alchemy-key`). */
+  open: boolean;
   id: string;
   title: string;
   command: KeyCommand;
@@ -231,6 +249,12 @@ function KeySection(props: {
   intro: ReactNode;
   privacy: ReactNode;
 }) {
+  const [open, setOpen] = useState(props.open);
+  const [linked, setLinked] = useState(props.open);
+  if (linked !== props.open) {
+    setLinked(props.open);
+    if (props.open) setOpen(true);
+  }
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -253,8 +277,11 @@ function KeySection(props: {
   const known = props.set !== undefined;
 
   return (
-    <section className="panel" style={{ display: "grid", gap: 12 }} aria-labelledby={props.id}>
-      <h2 id={props.id}>{props.title}</h2>
+    <details className="panel key-fold" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>
+        <h2 id={props.id}>{props.title}</h2>
+        {known && <span className="small muted">{props.set ? `Saved, ending in …${props.end}` : "No key saved"}</span>}
+      </summary>
       {props.intro}
       {known && (
         <p className="small" role="status">
@@ -299,6 +326,6 @@ function KeySection(props: {
           {props.privacy}
         </p>
       </details>
-    </section>
+    </details>
   );
 }

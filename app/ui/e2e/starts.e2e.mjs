@@ -90,7 +90,7 @@ try {
   );
   check(/87\.5\d?% is still held/.test(story), "shares are of the amount the starts hold once (87.5% still held)");
   check(/\+ 2 more · 3 payments, 65,000\.00 USDT in all/.test(await text(".trace-form-folded .fold-text")), "the folded form names the first start and “+ 2 more”");
-  await page.locator(".story-starts details > summary").click();
+  await page.locator(".story-more > summary").click();
   await shot(page, "story-several-starts.png");
 
   // ---- The money counted at another start: listed apart, no share, no follow-up --------------------
@@ -228,7 +228,7 @@ try {
     await warm.locator('.follow-box [data-act="follow"]').first().click();
     await ran("\"Follow it\" on a transaction page");
     await warm.goto(`${BASE}/?mock=1&ask=1#/`);
-    await warm.locator('a[aria-label^="Run trace"]').first().click();
+    await warm.locator("a.example-link").first().click();
     await ran("the start page's \"Run trace\"");
     await warm.goto(`${BASE}/?mock=1&ask=1#/tx/${BTC_TX}`);
     await warm.locator("a", { hasText: "Trace the payment to" }).first().click();

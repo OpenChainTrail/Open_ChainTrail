@@ -31,8 +31,9 @@ export const PAD = { top: 20, bottom: 58, left: 24, right: 24 };
 export const MIN_READABLE_ZOOM = MIN_CAPTION_PX / CAPTION_UNITS;
 /** A trace of up to this many drawn points always opens whole. */
 export const SMALL_GRAPH_NODES = 25;
-/** The graph's canvas in a 1440 × 900 window, the results panel at its default width. */
-export const REFERENCE_CANVAS = { width: 956, height: 619 };
+/** The graph's canvas in a 1440 × 900 window, the results panel at its default width: the lowest it
+ * gets there, with the line above the graph and the Advanced level's tools in two rows. */
+export const REFERENCE_CANVAS = { width: 956, height: 590 };
 
 /** The zoom at which a `w` × `h` graph fits a canvas, with the room around it. */
 export function fitZoom(b: { w: number; h: number }, canvas: { width: number; height: number }): number {
@@ -67,7 +68,7 @@ export interface FitEdge {
  * for a fan's trunk, and for an amount between two points when one wears the ring of a label. */
 export const USUAL = { nodeSep: 28, rankSep: 130, edgeSep: 18 };
 /** The room between two rows, the usual first, then ever closer. */
-const ROWS = [USUAL.nodeSep, 20, 12];
+const ROWS = [USUAL.nodeSep, 20, 12, 6];
 /** Larger graphs keep the usual spacing: no closer one would show them whole. */
 const TIGHTEN_MAX_NODES = 40;
 /** The least room between the captions of two columns, and beside an amount on its line. */
