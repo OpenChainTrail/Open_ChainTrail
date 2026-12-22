@@ -1,5 +1,6 @@
 # Temporary: times the Bitcoin facts check of one recorded trace with and without Electrum
-# readers, turn about, from a runner (removed before this work merges).
+# readers, turn about, from runners (removed before this work merges). One job per check, so
+# each one's log can be read as soon as it ends.
 name: Time the Bitcoin check
 on:
   push:
@@ -8,20 +9,31 @@ on:
 permissions:
   contents: read
 jobs:
-  time:
+  with-1:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
-    steps:
+    timeout-minutes: 70
+    steps: &steps
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - run: cargo build --release -p ct-cli
       - run: gunzip -c tools/probe/colonial-recording.json.gz > "$RUNNER_TEMP/rec.json"
-      - name: With Electrum readers (1)
-        run: bash tools/probe/time.sh with
-      - name: Without (1)
-        run: bash tools/probe/time.sh without
-      - name: With Electrum readers (2)
-        run: bash tools/probe/time.sh with
-      - name: Without (2)
-        run: bash tools/probe/time.sh without
+      - run: bash tools/probe/time.sh "${GITHUB_JOB%-*}"
+  without-1:
+    needs: with-1
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps: *steps
+  with-2:
+    needs: without-1
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps: *steps
+  without-2:
+    needs: with-2
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps: *steps

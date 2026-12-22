@@ -8,7 +8,7 @@ else
   unset CT_ELECTRUM
 fi
 start=$(date +%s)
-CT_REQUEST_LOG="$log" ./target/release/chaintrail btc verify "$RUNNER_TEMP/rec.json"
+CT_VERIFY_TRACE=1 CT_REQUEST_LOG="$log" timeout 3000 ./target/release/chaintrail btc verify "$RUNNER_TEMP/rec.json"
 code=$?
 echo "RESULT $1: $(( $(date +%s) - start )) seconds, exit $code"
 cut -f2,3 "$log" | sort | uniq -c

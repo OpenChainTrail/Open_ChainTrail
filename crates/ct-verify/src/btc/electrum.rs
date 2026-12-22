@@ -35,6 +35,11 @@ pub const AT_ONCE: usize = 10;
 const REST: Duration = Duration::from_millis(40);
 /// After this many failures in a row the server is left alone for the rest of the check.
 const GIVE_UP_AFTER: u32 = 3;
+/// An answer slower than this is slower than the sources the server is asked in place of.
+const SLOW: Duration = Duration::from_millis(1500);
+/// After this many slow groups in a row the server is left alone for the rest of the check: a
+/// server that slows a caller down is saying it has had enough.
+const SLOW_GROUPS: u32 = 3;
 /// The longest line an answer may be (a transaction of four million weight units in hex, and
 /// room for the envelope).
 const MAX_LINE: usize = 9 << 20;
@@ -50,6 +55,21 @@ struct Conn {
 struct State {
     conn: Option<Conn>,
     failures: u32,
+    /// Groups of requests in a row whose answers took longer than [`SLOW`] each.
+    slow: u32,
+}
+
+/// What a server was asked in a check, for whoever times it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Asked {
+    /// Requests answered.
+    pub answered: u64,
+    /// The time those answers took, in milliseconds.
+    pub millis: u64,
+    /// Connections or groups of requests that failed.
+    pub failed: u64,
+    /// Whether the server was left alone (it kept failing, or kept answering slowly).
+    pub left_alone: bool,
 }
 
 /// One Electrum server.
@@ -59,6 +79,7 @@ pub struct ElectrumProofs {
     port: u16,
     tls: bool,
     state: Mutex<State>,
+    asked: std::sync::Mutex<Asked>,
 }
 
 impl ElectrumProofs {
@@ -81,8 +102,19 @@ impl ElectrumProofs {
             state: Mutex::new(State {
                 conn: None,
                 failures: 0,
+                slow: 0,
             }),
+            asked: std::sync::Mutex::new(Asked::default()),
         }
+    }
+
+    /// What this server was asked so far.
+    pub fn asked(&self) -> Asked {
+        *self.asked.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn count(&self, f: impl FnOnce(&mut Asked)) {
+        f(&mut self.asked.lock().unwrap_or_else(|e| e.into_inner()));
     }
 
     fn down(&self, detail: impl Into<String>) -> ProviderError {
@@ -218,26 +250,52 @@ impl ElectrumProofs {
         if st.failures >= GIVE_UP_AFTER {
             return Err(self.down("left alone after repeated failures"));
         }
+        if st.slow >= SLOW_GROUPS {
+            return Err(self.down("left alone: it answers slowly"));
+        }
         let mut conn = match st.conn.take() {
             Some(c) => c,
             None => match self.connect().await {
                 Ok(c) => c,
                 Err(e) => {
                     st.failures += 1;
+                    let gone = st.failures >= GIVE_UP_AFTER;
+                    self.count(|a| {
+                        a.failed += 1;
+                        a.left_alone |= gone;
+                    });
                     return Err(e);
                 }
             },
         };
+        let began = std::time::Instant::now();
         match self.exchange(&mut conn, calls).await {
             Ok(answers) => {
+                let took = began.elapsed();
                 st.failures = 0;
+                st.slow = if took > SLOW * calls.len() as u32 {
+                    st.slow + 1
+                } else {
+                    0
+                };
+                let gone = st.slow >= SLOW_GROUPS;
                 st.conn = Some(conn);
                 drop(st);
+                self.count(|a| {
+                    a.answered += calls.len() as u64;
+                    a.millis += took.as_millis() as u64;
+                    a.left_alone |= gone;
+                });
                 tokio::time::sleep(REST).await;
                 Ok(answers)
             }
             Err(e) => {
                 st.failures += 1;
+                let gone = st.failures >= GIVE_UP_AFTER;
+                self.count(|a| {
+                    a.failed += 1;
+                    a.left_alone |= gone;
+                });
                 Err(e)
             }
         }

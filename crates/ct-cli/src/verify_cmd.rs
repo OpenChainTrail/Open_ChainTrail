@@ -19,7 +19,19 @@ pub async fn verify(rec: &Recording, trace_tip: Option<u64>) -> Result<Verificat
     let b = EsploraProofs::blockstream(http);
     let sources: [&dyn ProofSource; 2] = [&a, &b];
     let show = std::io::stderr().is_terminal();
+    // With CT_VERIFY_TRACE set: a line every half minute on how far the check is.
+    let trace = std::env::var_os("CT_VERIFY_TRACE").is_some();
+    let began = std::time::Instant::now();
+    let mut said = 0u64;
     let mut progress = |p: ct_verify::Progress| {
+        let now = began.elapsed().as_secs();
+        if trace && now >= said + 30 {
+            said = now;
+            eprintln!(
+                "  {now} s: {}/{} facts, work {}/{}",
+                p.done, p.total, p.work_done, p.work_total
+            );
+        }
         if show {
             let mut e = std::io::stderr().lock();
             let _ = write!(e, "\r  verifying {}/{}   ", p.done, p.total);
@@ -54,6 +66,17 @@ pub async fn verify(rec: &Recording, trace_tip: Option<u64>) -> Result<Verificat
     .await;
     if show {
         eprintln!();
+    }
+    for e in &electrum {
+        let a = e.asked();
+        eprintln!(
+            "  {}: {} answers in {} ms, {} failures{}",
+            e.name(),
+            a.answered,
+            a.millis,
+            a.failed,
+            if a.left_alone { ", left alone" } else { "" }
+        );
     }
     Ok(v)
 }
