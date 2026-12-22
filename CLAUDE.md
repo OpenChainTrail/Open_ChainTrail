@@ -214,7 +214,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   (`.story-mark`); a new fold under the Story's answer goes into "More about this answer" as a `.story-more-part`
 - A busy end that pays into one exchange (ADR-0100): `ct_heuristics::pays_into`, said by `ct-service/src/pays_into.rs`,
   UI `lib/paysInto.ts` and `components/PaysInto.tsx`; "possibly an address at", always Low, never the end's name;
-  measured by `ct-verify/examples/name_eval.rs`, kept by `tests/named_service.rs`
+  Tron forward traces only; measured by `ct-verify/examples/name_eval.rs`, pinned by `ct-verify/tests/named_service.rs` on
+  `tests/named_service/{tron,bitcoin}.json.gz` (the two Bitcoin rules measured there were not built)
 - One result per page: `components/traceRun.ts` (`useTraceRun`) is the one hook behind both trace pages: a result is
   shown only under the request it was made for. The results panel's words are `lib/panelWords.ts` (plain at Standard, the
   trade's at Advanced). A payout chain's ends are counted apart in the answer (`MLead.pastChain`, ADR-0099)
@@ -339,6 +340,7 @@ cargo test -p ct-verify --test reference_btc --test reference_account   # stored
 cargo run -p ct-verify --example short_traces -- refresh <set> "<commit>: <why>"   # after an engine fix changes reports: replay offline, store the new reports, recordings kept, listed in the manifest (ADR-0035 A.13)
 cargo run -p ct-verify --example change_eval [read]   # Bitcoin change detection on stored transactions with known change, offline (ADR-0038); `read` refetches the fresh-address corpus tests/change_signals/ live from mempool.space, slowly
 CT_ALCHEMY_KEY=… [CT_TRONGRID_KEY=… CT_TRONSCAN_KEY=…] cargo run -p ct-verify --example deposit_eval -- <sample.jsonl> <results.jsonl> [cache.sqlite]   # rule 15 (account deposit addresses) alone on addresses whose holder is known, labels on and off, through the app's readers and a cache (ADR-0053; the sample lists stay out of the repository)
+cargo test -p ct-verify --test named_service   # ADR-0100's measurement offline: the Tron note's counts and the two Bitcoin rules that were not built
 cargo test -p ct-verify --test error_rates    # measured error rates offline: recomputes TRACING.md's section and app/ui/src/lib/errorRates.json from tests/error_rates/ (CT_WRITE_ERROR_RATES=1 writes both); fails if a row's errors rise or its decided cases fall against baseline.json without an accepted ADR naming the row (ADR-0035 B)
 cargo run -p ct-verify --example error_rates -- <wasabi|wasabi-sources|court|bitfinex|wbtc|okx-tron|all>   # rebuild that corpus live (no keys; `wbtc` and `okx-tron` are not part of `all`: the first reads the WBTC contract's requests from two keyless Ethereum nodes, about 40 min, the second the Tron deposit sample through the keyless reader, about 2 h, resumable, ADR-0096; both Esplora hosts must agree; court needs pdftotext, takes an hour or more, resumes after a stop; `court-histories` then adds the history pages the court traces read, ADR-0045)
 CT_ALCHEMY_KEY=… CT_INFURA_KEY=… cargo run -p ct-verify --example error_rates -- <bitfinex-accounts|court-accounts>   # the Ethereum/Tron rows (ADR-0035 B.7): read through the app's reader, checked by "Verify facts"; court-accounts needs pdftotext; not while the gate's Ethereum job runs (shared Infura credits)

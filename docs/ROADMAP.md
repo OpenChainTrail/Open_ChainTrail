@@ -1291,6 +1291,11 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       start (`ct_providers::set_proxy_pending`); the privacy list names enterprise.blockstream.info and
       login.blockstream.com, asked only with a Blockstream key in the environment; messages name a file by
       its name, never its whole path (`short_path` in `ct-service/src/error.rs`)
+- [ ] "Possibly an address at" on Ethereum and the rollups: measure first (ADR-0100)
+- [ ] Bitcoin "swept into it" as a name for a busy address: needs a sample whose truth does not come from the
+      exchanges' own lists (ADR-0100's measurement)
+- [ ] Run the deposit check before the busy-wallet check: an engine change, needs busy deposit addresses stated
+      by an independent source
 - [x] From an outside read of 2026-12-21: a trace link or "Back" never shows an earlier trace's result under
       another header (`components/traceRun.ts`); the ends behind a possible payout chain counted apart in the
       answer (ADR-0099); each saved trace keeps its own address and account of what happened (`case.json`

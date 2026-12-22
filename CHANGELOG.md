@@ -41,6 +41,8 @@ GitHub also say what the accuracy gate checked on that commit.
 - Where a Tron trace ends at a busy wallet that pays nearly all it sends into one exchange's published wallets, the
   trace says "possibly an address at" that exchange and to ask it first. It stays a possibility beside the end,
   never its name (ADR-0100).
+- Measured and not adopted: naming a busy wallet from everything it moves (it named customers' wallets after their
+  exchange), and naming a Bitcoin address by who pays it.
 
 **Tidier reports**
 - The two-page report says who to ask for records on its first page, and shows the graph where there is room for it.
