@@ -154,6 +154,9 @@ type AtHeight = Result<String, (String, bool)>;
 
 struct Verifier<'a> {
     sources: &'a [&'a dyn ProofSource],
+    /// Readers asked first for what a hash proves (a transaction's bytes, a Merkle proof, a
+    /// header): whoever serves it, the hash decides. Never asked what sources must agree on.
+    proofs: &'a [&'a dyn ProofSource],
     failures: &'a Failures,
     raw: HashMap<String, Arc<RawTx>>,
     headers: HashMap<String, Header>,
@@ -177,7 +180,7 @@ impl Verifier<'_> {
             return Ok(t.clone());
         }
         let mut why = Vec::new();
-        for s in self.sources {
+        for s in self.proofs.iter().chain(self.sources) {
             let answer = s.raw_tx(txid).await;
             self.meter.answered();
             match answer {
@@ -200,14 +203,54 @@ impl Verifier<'_> {
         Err(why.join("; "))
     }
 
+    /// Read the transactions not yet held from the proof readers, shared out among them and
+    /// each reader asked on its own connection at the same time. Only bytes that hash to the
+    /// txid asked for are kept; whatever is missing afterwards is read one by one by
+    /// [`Verifier::raw`], from every reader and source in turn.
+    async fn raw_ahead(&mut self, txids: &[&str]) {
+        if self.proofs.is_empty() {
+            return;
+        }
+        let mut wanted: Vec<&str> = Vec::new();
+        for t in txids {
+            if !self.raw.contains_key(*t) && !wanted.contains(t) {
+                wanted.push(t);
+            }
+        }
+        if wanted.len() < 2 {
+            return;
+        }
+        let mut shares: Vec<Vec<&str>> = vec![Vec::new(); self.proofs.len()];
+        for (i, t) in wanted.iter().enumerate() {
+            shares[i % self.proofs.len()].push(t);
+        }
+        let reads = self
+            .proofs
+            .iter()
+            .zip(&shares)
+            .map(|(s, share)| s.raw_many(share));
+        let answers = futures_util::future::join_all(reads).await;
+        for (share, got) in shares.iter().zip(answers) {
+            for (txid, answer) in share.iter().zip(got) {
+                if let Ok(bytes) = answer
+                    && let Ok(t) = raw::parse(&bytes)
+                    && t.txid == *txid
+                {
+                    self.raw.insert(t.txid.clone(), Arc::new(t));
+                    self.meter.answered();
+                }
+            }
+        }
+    }
+
     /// A block header that meets its proof-of-work target and hashes to `hash`.
-    async fn header(&mut self, hash: &str) -> Result<Header, String> {
+    async fn header(&mut self, hash: &str, height: u64) -> Result<Header, String> {
         if let Some(h) = self.headers.get(hash) {
             return Ok(h.clone());
         }
         let mut why = Vec::new();
-        for s in self.sources {
-            let answer = s.block_header(hash).await;
+        for s in self.proofs.iter().chain(self.sources) {
+            let answer = s.block_header_at(hash, height).await;
             self.meter.answered();
             match answer {
                 Ok(bytes) => match header::parse(&bytes) {
@@ -270,7 +313,7 @@ impl Verifier<'_> {
 
     /// Prove that `txid` is in block `b` of the best chain.
     async fn in_block(&mut self, txid: &str, b: &BlockRef) -> Outcome {
-        let hdr = match self.header(&b.hash).await {
+        let hdr = match self.header(&b.hash, b.height).await {
             Ok(h) => h,
             Err(e) => return Outcome::Unchecked(format!("block header {}: {e}", b.hash)),
         };
@@ -282,8 +325,8 @@ impl Verifier<'_> {
         }
         let mut why = Vec::new();
         let mut proved = false;
-        for s in self.sources {
-            let answer = s.merkle_proof(txid).await;
+        for s in self.proofs.iter().chain(self.sources) {
+            let answer = s.merkle_proof_at(txid, b.height).await;
             self.meter.answered();
             match answer {
                 Ok(p) if p.block_height != b.height => why.push(format!(
@@ -399,6 +442,13 @@ impl Verifier<'_> {
                 r.inputs.len()
             ));
         }
+        let ahead: Vec<&str> = r
+            .inputs
+            .iter()
+            .filter(|ri| !ri.is_coinbase())
+            .map(|ri| ri.prev_txid.as_str())
+            .collect();
+        self.raw_ahead(&ahead).await;
         let mut total_in: Option<u64> = Some(0);
         for (k, (i, ri)) in t.inputs.iter().zip(&r.inputs).enumerate() {
             if i.is_coinbase != ri.is_coinbase() {
@@ -776,6 +826,34 @@ pub async fn verify_recording_with(
     stop: &AtomicBool,
     answer: Option<&AnswerFacts>,
 ) -> Verification {
+    verify_recording_proved_by(
+        rec,
+        trace_tip,
+        sources,
+        &[],
+        verified_at,
+        progress,
+        stop,
+        answer,
+    )
+    .await
+}
+
+/// [`verify_recording_with`], with `proofs`: readers asked first for what a hash proves (a
+/// transaction's bytes, a Merkle proof, a block header). They need not be trusted and add no
+/// agreement: what `sources` must agree on is asked of `sources` alone, and whatever a reader
+/// does not serve, or serves wrongly, is read from `sources` as without it.
+#[allow(clippy::too_many_arguments)]
+pub async fn verify_recording_proved_by(
+    rec: &Recording,
+    trace_tip: Option<u64>,
+    sources: &[&dyn ProofSource],
+    proofs: &[&dyn ProofSource],
+    verified_at: u64,
+    progress: &mut (dyn FnMut(Progress) + Send),
+    stop: &AtomicBool,
+    answer: Option<&AnswerFacts>,
+) -> Verification {
     let failures = Failures::default();
     let watched = second_try::watch(sources, &failures);
     let sources: Vec<&dyn ProofSource> = watched.iter().map(|s| s as &dyn ProofSource).collect();
@@ -800,6 +878,7 @@ pub async fn verify_recording_with(
     };
     let mut v = Verifier {
         sources: &sources,
+        proofs,
         failures: &failures,
         raw: HashMap::new(),
         headers: HashMap::new(),
@@ -1267,6 +1346,7 @@ mod tests {
     fn bare<'a>(sources: &'a [&'a dyn ProofSource]) -> Verifier<'a> {
         Verifier {
             sources,
+            proofs: &[],
             failures: Box::leak(Box::default()),
             raw: HashMap::new(),
             headers: HashMap::new(),
@@ -2169,5 +2249,163 @@ mod tests {
         // P2WSH: the last item.
         let p2wsh = h("0020701a8d401c84fb13e6baf169d59684e17abd9fa216c8cc5b9fc63d622ff8c58d");
         assert_eq!(witness_script(&p2wsh, &w), Some(h(CONTROL).as_slice()));
+    }
+}
+
+#[cfg(test)]
+mod proof_reader_tests {
+    use super::*;
+    use crate::btc::source::{Counts, MerkleProof};
+    use ct_providers::{ProviderError, Result};
+    use std::sync::atomic::AtomicUsize;
+
+    /// The genesis block's coinbase transaction and the first transaction of block 1.
+    const GENESIS: &str = "01000000010000000000000000000000000000000000000000000000000000000000000000ffffffff4d04ffff001d0104455468652054696d65732030332f4a616e2f32303039204368616e63656c6c6f72206f6e206272696e6b206f66207365636f6e64206261696c6f757420666f722062616e6b73ffffffff0100f2052a01000000434104678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5fac00000000";
+    const BLOCK_ONE: &str = "01000000010000000000000000000000000000000000000000000000000000000000000000ffffffff0704ffff001d0104ffffffff0100f2052a0100000043410496b538e853519c726a2c91e61ec11600ae1390813a627c66fb8be7947be63c52da7589379515d4e0a604f8141781e62294721166bf621e73a82cbf2342c858eeac00000000";
+
+    /// A reader or source that serves the bytes it was given under each txid, counts what it
+    /// was asked, and knows nothing else.
+    struct Serves {
+        name: &'static str,
+        txs: HashMap<String, Vec<u8>>,
+        asked: AtomicUsize,
+    }
+
+    impl Serves {
+        fn new(name: &'static str, txs: &[(&str, &str)]) -> Self {
+            Serves {
+                name,
+                txs: txs
+                    .iter()
+                    .map(|(id, bytes)| (id.to_string(), hex::decode(bytes).unwrap()))
+                    .collect(),
+                asked: AtomicUsize::new(0),
+            }
+        }
+
+        fn asked(&self) -> usize {
+            self.asked.load(Ordering::SeqCst)
+        }
+
+        fn no<T>(&self) -> Result<T> {
+            Err(ProviderError::Unsupported(self.name.to_string()))
+        }
+    }
+
+    #[async_trait::async_trait]
+    impl ProofSource for Serves {
+        fn name(&self) -> &str {
+            self.name
+        }
+        async fn tip_height(&self) -> Result<u64> {
+            self.no()
+        }
+        async fn raw_tx(&self, txid: &str) -> Result<Vec<u8>> {
+            self.asked.fetch_add(1, Ordering::SeqCst);
+            self.txs
+                .get(txid)
+                .cloned()
+                .ok_or_else(|| ProviderError::NotFound(txid.to_string()))
+        }
+        async fn merkle_proof(&self, _txid: &str) -> Result<MerkleProof> {
+            self.no()
+        }
+        async fn block_hash_at(&self, _height: u64) -> Result<String> {
+            self.no()
+        }
+        async fn block_header(&self, _hash: &str) -> Result<Vec<u8>> {
+            self.no()
+        }
+        async fn tx_block(&self, _txid: &str) -> Result<Option<(u64, String)>> {
+            self.no()
+        }
+        async fn outspends(&self, _txid: &str) -> Result<Vec<Spend>> {
+            self.no()
+        }
+        async fn address_counts(&self, _address: &str) -> Result<Counts> {
+            self.no()
+        }
+    }
+
+    fn with<'a>(
+        sources: &'a [&'a dyn ProofSource],
+        proofs: &'a [&'a dyn ProofSource],
+    ) -> Verifier<'a> {
+        Verifier {
+            sources,
+            proofs,
+            failures: Box::leak(Box::default()),
+            raw: HashMap::new(),
+            headers: HashMap::new(),
+            at_height: HashMap::new(),
+            findings: Vec::new(),
+            meter: Meter {
+                tell: Box::leak(Box::new(|_| {})),
+                done: 0,
+                total: 0,
+                step: CheckStep::Transactions,
+                work_done: 0,
+                work_total: 0,
+                until: 0,
+            },
+        }
+    }
+
+    fn id_of(bytes: &str) -> String {
+        raw::parse(&hex::decode(bytes).unwrap()).unwrap().txid
+    }
+
+    #[tokio::test]
+    async fn a_proof_reader_is_asked_first_and_the_sources_not_at_all() {
+        let id = id_of(GENESIS);
+        let reader = Serves::new("reader", &[(&id, GENESIS)]);
+        let source = Serves::new("source", &[(&id, GENESIS)]);
+        let (sources, proofs): ([&dyn ProofSource; 1], [&dyn ProofSource; 1]) =
+            ([&source], [&reader]);
+        let mut v = with(&sources, &proofs);
+        assert_eq!(v.raw(&id).await.unwrap().txid, id);
+        assert_eq!((reader.asked(), source.asked()), (1, 0));
+    }
+
+    /// The hash decides, not who served: a reader's bytes that hash to another transaction, or
+    /// its silence, send the question on to the sources.
+    #[tokio::test]
+    async fn a_reader_s_wrong_bytes_or_silence_leave_the_read_to_the_sources() {
+        let (id, other) = (id_of(GENESIS), id_of(BLOCK_ONE));
+        let lying = Serves::new("lying", &[(&id, BLOCK_ONE)]);
+        let silent = Serves::new("silent", &[]);
+        let source = Serves::new("source", &[(&id, GENESIS)]);
+        let sources: [&dyn ProofSource; 1] = [&source];
+        let proofs: [&dyn ProofSource; 2] = [&lying, &silent];
+        let mut v = with(&sources, &proofs);
+        assert_eq!(v.raw(&id).await.unwrap().txid, id);
+        assert_eq!((lying.asked(), silent.asked(), source.asked()), (1, 1, 1));
+        // And where no source has it either, nothing is taken from the reader.
+        let nobody: [&dyn ProofSource; 0] = [];
+        let mut v = with(&nobody, &proofs);
+        let why = v.raw(&id).await.unwrap_err();
+        assert!(why.contains(&format!(
+            "lying served a transaction that hashes to {other}"
+        )));
+    }
+
+    #[tokio::test]
+    async fn reading_ahead_keeps_only_bytes_that_hash_to_what_was_asked() {
+        let (a, b) = (id_of(GENESIS), id_of(BLOCK_ONE));
+        // One reader holds both rightly; the other serves the wrong bytes for what it is asked.
+        let good = Serves::new("good", &[(&a, GENESIS), (&b, BLOCK_ONE)]);
+        let bad = Serves::new("bad", &[(&a, BLOCK_ONE), (&b, GENESIS)]);
+        let sources: [&dyn ProofSource; 0] = [];
+        let proofs: [&dyn ProofSource; 2] = [&good, &bad];
+        let mut v = with(&sources, &proofs);
+        v.raw_ahead(&[a.as_str(), b.as_str(), a.as_str()]).await;
+        // Shared out in turn: `a` to the first reader, `b` to the second; asked once each.
+        assert_eq!((good.asked(), bad.asked()), (1, 1));
+        assert!(v.raw.contains_key(&a) && !v.raw.contains_key(&b));
+        // Without readers nothing is read ahead.
+        let none: [&dyn ProofSource; 0] = [];
+        let mut v = with(&none, &none);
+        v.raw_ahead(&[a.as_str(), b.as_str()]).await;
+        assert!(v.raw.is_empty());
     }
 }

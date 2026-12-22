@@ -40,11 +40,30 @@ pub trait ProofSource: Send + Sync {
     async fn tip_height(&self) -> Result<u64>;
     /// The serialized transaction (with witness data).
     async fn raw_tx(&self, txid: &str) -> Result<Vec<u8>>;
+    /// Several transactions' bytes, in the order asked. A source that can ask for a few on one
+    /// connection does; the others ask one after another.
+    async fn raw_many(&self, txids: &[&str]) -> Vec<Result<Vec<u8>>> {
+        let mut out = Vec::with_capacity(txids.len());
+        for t in txids {
+            out.push(self.raw_tx(t).await);
+        }
+        out
+    }
     async fn merkle_proof(&self, txid: &str) -> Result<MerkleProof>;
+    /// [`ProofSource::merkle_proof`] for a source that needs the block's height to find it.
+    async fn merkle_proof_at(&self, txid: &str, height: u64) -> Result<MerkleProof> {
+        let _ = height;
+        self.merkle_proof(txid).await
+    }
     /// The hash of the block at `height` in this source's best chain.
     async fn block_hash_at(&self, height: u64) -> Result<String>;
     /// The 80-byte header of a block.
     async fn block_header(&self, hash: &str) -> Result<Vec<u8>>;
+    /// [`ProofSource::block_header`] for a source that finds a header by its height.
+    async fn block_header_at(&self, hash: &str, height: u64) -> Result<Vec<u8>> {
+        let _ = height;
+        self.block_header(hash).await
+    }
     /// The block a transaction is in now (`None`: unconfirmed).
     async fn tx_block(&self, txid: &str) -> Result<Option<(u64, String)>>;
     async fn outspends(&self, txid: &str) -> Result<Vec<Spend>>;

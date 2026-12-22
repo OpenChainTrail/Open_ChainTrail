@@ -26,18 +26,56 @@ pub async fn verify(rec: &Recording, trace_tip: Option<u64>) -> Result<Verificat
             let _ = e.flush();
         }
     };
-    let v = ct_verify::btc::verify_recording(
+    // A trial switch: Electrum servers ("host:port,host:port") asked first for what a hash
+    // proves. Off unless set.
+    let electrum: Vec<ct_verify::btc::ElectrumProofs> = std::env::var("CT_ELECTRUM")
+        .unwrap_or_default()
+        .split(',')
+        .filter_map(|s| {
+            let (host, port) = s.trim().rsplit_once(':')?;
+            Some(ct_verify::btc::ElectrumProofs::tls(
+                host,
+                port.parse().ok()?,
+            ))
+        })
+        .collect();
+    let proofs: Vec<&dyn ProofSource> = electrum.iter().map(|e| e as &dyn ProofSource).collect();
+    let never = std::sync::atomic::AtomicBool::new(false);
+    let v = logged(ct_verify::btc::verify_recording_proved_by(
         rec,
         trace_tip,
         &sources,
+        &proofs,
         ct_service::now_secs(),
         &mut progress,
-    )
+        &never,
+        None,
+    ))
     .await;
     if show {
         eprintln!();
     }
     Ok(v)
+}
+
+/// Run `check` and, where `CT_REQUEST_LOG` names a file, write there every web request it sent:
+/// when the answer came, the host, the status and the answer's size (never an address).
+async fn logged<T>(check: impl std::future::Future<Output = T>) -> T {
+    let Ok(path) = std::env::var("CT_REQUEST_LOG") else {
+        return check.await;
+    };
+    let log = ct_providers::RequestLog::new();
+    let out = ct_providers::with_request_log(&log, check).await;
+    let rows: Vec<String> = log
+        .list()
+        .requests
+        .iter()
+        .map(|r| format!("{}\t{}\t{}\t{}", r.at_ms, r.host, r.status, r.bytes))
+        .collect();
+    if let Err(e) = std::fs::write(&path, rows.join("\n") + "\n") {
+        eprintln!("request log not written: {e}");
+    }
+    out
 }
 
 /// Check an Ethereum, rollup or Tron recording against the second sources for its chain, read
