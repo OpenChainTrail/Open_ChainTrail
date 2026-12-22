@@ -1,7 +1,7 @@
-# Temporary: times the Bitcoin facts check of one recorded trace with and without Electrum
-# readers, turn about, from runners (removed before this work merges). One job per check, so
-# each one's log can be read as soon as it ends.
-name: Time the Bitcoin check
+# Temporary: builds the command-line program for Windows with the Electrum trial switch and
+# packs it with one recorded trace and a script that times its facts check (removed before
+# this work merges).
+name: Timing test build
 on:
   push:
     branches: ["claude/project-thread-yb4dxe*"]
@@ -9,31 +9,40 @@ on:
 permissions:
   contents: read
 jobs:
-  with-1:
-    runs-on: ubuntu-latest
-    timeout-minutes: 70
-    steps: &steps
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - run: cargo build --release -p ct-cli
-      - run: gunzip -c tools/probe/colonial-recording.json.gz > "$RUNNER_TEMP/rec.json"
-      - run: bash tools/probe/time.sh "${GITHUB_JOB%-*}"
-  without-1:
-    needs: with-1
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 70
-    steps: *steps
-  with-2:
-    needs: without-1
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 70
-    steps: *steps
-  without-2:
-    needs: with-2
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 70
-    steps: *steps
+      - name: Pack
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory pack | Out-Null
+          Copy-Item target/release/chaintrail.exe pack/
+          Copy-Item "tools/probe/Start the test.cmd", tools/probe/test.ps1, tools/probe/READ-ME.txt pack/
+          $in = [IO.File]::OpenRead("tools/probe/colonial-recording.json.gz")
+          $gz = New-Object IO.Compression.GZipStream($in, [IO.Compression.CompressionMode]::Decompress)
+          $o = [IO.File]::Create("pack/recording.json"); $gz.CopyTo($o); $o.Close(); $gz.Close()
+      - name: The program starts from the packed folder alone
+        shell: pwsh
+        working-directory: pack
+        run: |
+          ./chaintrail.exe --version
+          ./chaintrail.exe btc verify --help
+      - name: A short run of the script's check, with Electrum, stopped after half a minute
+        shell: pwsh
+        working-directory: pack
+        run: |
+          $env:CT_ELECTRUM = 'electrum.blockstream.info:50002,electrum.emzy.de:50002,electrum.bitaroo.net:50002'
+          $env:CT_VERIFY_TRACE = '1'
+          $p = Start-Process -FilePath ./chaintrail.exe -ArgumentList 'btc','verify','recording.json','--no-cache' -NoNewWindow -PassThru -RedirectStandardOutput o.txt -RedirectStandardError e.txt
+          $h = $p.Handle
+          if (-not $p.WaitForExit(30000)) { $p.Kill() }
+          Get-Content e.txt; Remove-Item o.txt, e.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: chaintrail-timing-test-windows
+          path: pack/

@@ -1,0 +1,13 @@
+ChainTrail: timing test of the Bitcoin facts check (temporary)
+
+1. Unpack the whole ZIP into a folder.
+2. Double-click "Start the test". If Windows says it protected your PC, press "More info",
+   then "Run anyway" (the test program is not signed).
+3. Leave the window open. It runs four checks, about 20 to 90 minutes each, and keeps the
+   computer awake. Do not run ChainTrail's own "Verify facts" on Bitcoin meanwhile.
+4. When it says Finished, send back results.txt (the other files it wrote help too).
+
+What it contacts: mempool.space and blockstream.info as ChainTrail always does, and in two
+of the four checks three public Electrum servers (electrum.blockstream.info,
+electrum.emzy.de, electrum.bitaroo.net) on port 50002. It asks them about transactions of
+one public, documented case only. Nothing of yours is read or sent.
