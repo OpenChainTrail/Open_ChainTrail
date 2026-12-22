@@ -109,6 +109,15 @@ describe("the verdict of a verification", () => {
   });
 });
 
+describe("a check the person stopped", () => {
+  it("is said as stopped, never as a check that found nothing wrong", () => {
+    const v = verdict({ ...base, gaps: ["stopped by the user after 12 of 664 transactions, spend lists and addresses"] });
+    expect(v.kind).toBe("incomplete");
+    expect(v.title).toBe("The check was stopped before it finished");
+    expect(v.title).not.toContain("No wrong fact");
+  });
+});
+
 describe("the keys a verification's gaps ask for", () => {
   const eth: Verification = { ...base, chain: "ethereum", sources: ["ethereum-rpc.publicnode.com"] };
   it("offers Infura when an Ethereum check ran without it (the server's own gap text)", () => {

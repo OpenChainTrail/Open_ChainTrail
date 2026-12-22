@@ -3,7 +3,7 @@
 // Built only from what the trace says (`storyAnswer`, `routeTable`, the flows), in the same
 // words as the Story and Route tabs; nothing here decides anything the trace does not.
 
-import { CRIME_CATEGORIES, categoryName, describeClaim, roleText } from "./meaning";
+import { CRIME_CATEGORIES, categoryName, categoryStyle, describeClaim, roleText } from "./meaning";
 import { exactAmount } from "./export";
 import { formatInt, formatShare, formatUtc, formatUtcDate } from "./format";
 import { type MLead, type MRole, type Trace, changeAlsoEnd, isAllocated, isAtStart, severalStarts, traceHops } from "./model";
@@ -110,6 +110,9 @@ function labelTone(c: MLead["category"]): BarTone {
   if (c === "exchange") return "exchange";
   if (c === "mixer") return "mixer";
   if (c === "sanctioned" || (c && CRIME_CATEGORIES.has(c))) return "flagged";
+  // A label that names no kind of service (a person, an address in a forfeiture case) has its
+  // own colour: the service colour beside "not followed" read as one grey (a walk of 2026-12-22).
+  if (c && categoryStyle(c) === null) return "label";
   return "service";
 }
 

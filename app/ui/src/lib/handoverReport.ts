@@ -211,8 +211,12 @@ export function saveNowFirst(started: number | null, now: number): boolean {
   return started !== null && now - started >= SAVE_NOW_AFTER;
 }
 
+const NOTHING_TITLE = "Not checked";
+
 /** What is said of a copy saved before the full check ended: never more than it prints. */
 function earlyText(e: Early): string {
+  // A quick check that confirmed nothing checked nothing: the copy says so, and so does this line.
+  if (e.quick?.startsWith(NOTHING_TITLE)) return `${e.where} That copy says its facts were not checked: the quick check of the answer's facts could confirm none.`;
   return e.quick
     ? `${e.where} In that copy only the facts behind the answer were checked (${e.quick}), not every fact the trace read.`
     : `${e.where} That copy says its facts were not checked.`;

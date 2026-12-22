@@ -25,6 +25,9 @@ export function confirmed(v: Verification): number {
   return [v.transactions, v.spends, v.addresses, v.histories].reduce((a, t) => a + (t ? t.proved + t.agreed : 0), 0);
 }
 
+/** How the verifier's gap for a check stopped by the person begins (`ct-verify`). */
+export const STOPPED_GAP = "stopped by the user";
+
 export function verdict(v: Verification): Verdict {
   const wrong = count(v, "mismatch");
   const unverified = count(v, "unverified");
@@ -47,6 +50,14 @@ export function verdict(v: Verification): Verdict {
       kind: "nothing",
       title: "Not checked: no fact could be checked",
       text: "No independent source confirmed any fact of this trace. Treat its facts as not checked, and run the check again.",
+    };
+  // A check the person stopped is said as stopped first: what it reached is right, the rest is
+  // not checked. (The verifier states the stop as a gap, in these words.)
+  if (v.gaps.some((g) => g.startsWith(STOPPED_GAP)))
+    return {
+      kind: "incomplete",
+      title: "The check was stopped before it finished",
+      text: `Nothing it had checked by then was wrong${unverified > 0 ? `, and ${formatInt(unverified)} fact${unverified === 1 ? "" : "s"} could not be checked` : ""}. The rest was not checked (how far it got is listed below): run the check again for a full one.`,
     };
   if (unverified > 0)
     return {

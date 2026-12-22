@@ -43,6 +43,8 @@ export interface CaseDocument {
   document: string;
   /** One sentence for the screen: what the document says of the addresses, as its claim. */
   short: string;
+  /** `short` speaks of where the trace stopped: said only where it did stop at a named address. */
+  shortAtEnd?: boolean;
   claims: DocumentClaim[];
 }
 
@@ -71,6 +73,7 @@ const DOCUMENTS: Record<string, CaseDocument> = {
   },
   fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264: {
     document: "Affidavit in support of a seizure warrant, N.D. Cal. 3:21-mj-70945-LB, paragraphs 28 to 34",
+    shortAtEnd: true,
     short: "The seizure affidavit calls the address most of this stopped at the “Subject Address”, and says the FBI holds its private key.",
     claims: [
       {
@@ -93,11 +96,19 @@ const DOCUMENTS: Record<string, CaseDocument> = {
 
 /** What the case's document says about the addresses this trace reached (its ends, then the
  * points on the way), or null: not a documented case, or none of its addresses is in the trace. */
-export function documentSays(seed: string, reached: Iterable<string>): CaseDocument | null {
+export function documentSays(seed: string, reached: Iterable<string>, ends?: Iterable<string>): CaseDocument | null {
   const id = seed.split(/[:\s]/)[0]?.toLowerCase() ?? "";
   const doc = DOCUMENTS[id];
   if (!doc) return null;
   const at = new Set(reached);
   const claims = doc.claims.filter((c) => at.has(c.address));
-  return claims.length > 0 ? { ...doc, claims } : null;
+  if (claims.length === 0) return null;
+  // A sentence about where the trace stopped is said only of a trace that stopped there: one
+  // taken further goes through the address, and its answer is about other ends.
+  const stopped = ends === undefined ? null : new Set(ends);
+  const short = doc.shortAtEnd && stopped !== null && !claims.some((c) => stopped.has(c.address)) ? PASSED_TEXT : doc.short;
+  return { ...doc, short, claims };
 }
+
+/** Said in place of a document's sentence about the trace's end, on a trace that goes on past it. */
+export const PASSED_TEXT = "This trace goes through an address the document names, and on past it: what the document says about that address is under “More about this answer”.";

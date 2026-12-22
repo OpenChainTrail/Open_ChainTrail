@@ -688,8 +688,9 @@ try {
     const second = acct.waitForEvent("download", { timeout: 20000 }).then((d) => d, () => null);
     check(quickCopy !== null && quickCopy.suggestedFilename().startsWith("DEMO-chaintrail-short-report"), "the report is saved as soon as that check is in");
     check(
-      await status("In that copy only the facts behind the answer were checked") && await status("Every fact is being checked now"),
-      "its line says that only the answer's facts were checked in that copy, and that the full check runs now",
+      // The demo's check confirms nothing, and the line says so plainly: never "checked (Not checked)".
+      await status("the quick check of the answer's facts could confirm none") && await status("Every fact is being checked now"),
+      "its line says what the quick check of that copy found, and that the full check runs now",
     );
     const fullCopy = await second;
     check(fullCopy !== null, "when the full check ends, the report is saved again");

@@ -233,7 +233,7 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
                 }}
               >
                 <title>{spoken}</title>
-                <rect className="transit-hit" x={Math.min(x, gx - 12) - 4} y={Math.min(y, gy - 12) - 4} width={Math.abs(gx - cx) + 30} height={Math.max(h, Math.abs(gy - cy) + 24) + 8} />
+                <rect className="transit-hit" x={Math.min(x, gx - 12) - 3} y={Math.min(y, gy - 12) - 4} width={Math.max(x + w, gx + 12) - Math.min(x, gx - 12) + 6} height={Math.max(h, Math.abs(gy - cy) + 24) + 8} />
                 {pill}
                 <g transform={`translate(${gx - 9} ${gy - 9}) scale(0.75)`} style={{ color: `var(--n-${st.style})` }} className="transit-glyph">
                   {glyph ? <path d={glyph} /> : st.style === "unexplored" ? <circle cx="12" cy="12" r="7" strokeDasharray="3 3" /> : <circle cx="12" cy="12" r="5" className="solid" />}
@@ -250,10 +250,10 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
                     )}
                   </text>
                 ) : (
-                  <text className="transit-label" x={gx + side * 16} y={gy} dy={stacked ? "-0.3em" : "0.35em"} textAnchor={backward ? "end" : "start"}>
+                  <text className="transit-label" x={gx + side * 21} y={gy} dy={stacked ? "-0.3em" : "0.35em"} textAnchor={backward ? "end" : "start"}>
                     <tspan className="transit-share">{shown}</tspan>
                     {stacked ? (
-                      <tspan x={gx + side * 16} dy="1.25em" className="transit-name">
+                      <tspan x={gx + side * 21} dy="1.25em" className="transit-name">
                         {clip(st.name, nameMax)}
                       </tspan>
                     ) : (

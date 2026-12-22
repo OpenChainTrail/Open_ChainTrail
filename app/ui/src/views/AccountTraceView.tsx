@@ -103,7 +103,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
 
   const start = page.run;
   const run = useCallback(
-    async (f: FormState, fresh = false, pressed = false) => {
+    async (f: FormState, fresh = false, pressed = false, heldOnly = false) => {
       let decimals = decimalsFor(f, txRef.current);
       if (decimals === null && f.min.trim()) {
         // A link with a minimum for an unknown token: the transaction says its decimals.
@@ -162,6 +162,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         },
         fresh,
         pressed,
+        heldOnly,
       );
     },
     [chain, decimalsFor, start, mark],
@@ -194,6 +195,9 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
       // A link that names a trace without running it: another trace's result never stays under it.
       const req = toAccountRequest(chain, f, decimalsFor(f, txRef.current));
       keepOnly("message" in req ? null : req);
+      // Its result is shown where it is still held (nothing is read for that); otherwise the form
+      // stays, with "Trace" to press.
+      if (!("message" in req)) void run(f, false, false, true);
     } else {
       clear();
     }
@@ -537,7 +541,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
                   page.budget,
                 )}
               </span>
-              <span className="small">{waitNote(chain === "tron" ? "tron" : chain === "ethereum" ? "ethereum" : "rollup")}</span>
+              <span className="small">{waitNote(chain === "tron" ? "tron" : chain === "ethereum" ? "ethereum" : "rollup", now - started)}</span>
               {pace !== null && left !== null && left > 0 && (
                 <span className="muted small">
                   At most about {formatElapsed(left * 1000)} left at this pace (it often ends sooner).

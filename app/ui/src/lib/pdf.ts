@@ -64,6 +64,8 @@ const MARGIN = { left: 46, right: 46, top: 54, bottom: 60 };
  * (ADR-0089); else the next part follows on the same page, this far below, under a rule. */
 const NEAR_EMPTY = 1 / 3;
 const BREAK_GAP = 36;
+/** Bars up to this height (points) are kept on one page. */
+const BARS_TOGETHER = 220;
 /** A graph that would be drawn smaller than this on an upright page gets a page on its side. */
 const GRAPH_INLINE = 0.62;
 
@@ -602,6 +604,14 @@ class Layout {
     const barW = 190;
     const gap = 8;
     const lh = lineHeight(STYLES.bold);
+    // A few bars stay on one page: the answer is read as a whole, never two rows here and the
+    // third over the page.
+    const rowHeight = (r: { label: string; detail: string }) =>
+      lh * this.type.wrap(r.label, STYLES.bold.face, STYLES.bold.size, labelW - swatch).length +
+      (r.detail ? this.type.wrap(r.detail, STYLES.small.face, STYLES.small.size, this.width - labelW - gap).length * lineHeight(STYLES.small) : 0) +
+      5;
+    const all = rows.reduce((a, r) => a + rowHeight(r), 0);
+    if (all <= BARS_TOGETHER) this.ensure(all);
     for (const r of rows) {
       const labels = this.type.wrap(r.label, STYLES.bold.face, STYLES.bold.size, labelW - swatch);
       const details = r.detail ? this.type.wrap(r.detail, STYLES.small.face, STYLES.small.size, this.width - labelW - gap) : [];

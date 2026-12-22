@@ -530,13 +530,19 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     // (ADR-0068); the short id under it tells points with one name apart.
     // A point of a trace the person followed on (ADR-0074) carries that trace's number.
     const mark = n.followed !== undefined ? `${traceMark(n.followed)} ` : "";
-    const name = n.seed ? "Start" : mark + clipName(traceName.get(n.id) ?? clip(shortLabel(n.label)));
+    // Where two points read the same, the name already ends in the short address that tells them
+    // apart: it is not printed a second time under it. The start has its label's name under the
+    // word, where another point has its short address (one line more would widen every column).
+    const told = traceName.get(n.id);
+    const own = clipName(told ?? clip(shortLabel(n.label)));
+    const name = n.seed ? "Start" : mark + own;
+    const idTold = told !== undefined && told.includes(ids.get(id)!);
     const spokenName = n.followed !== undefined ? `${n.label} (trace ${n.followed}, followed on by you)` : n.label;
     elements.push({
       group: "nodes",
       data: {
         id,
-        label: n.entity ? `${name}\n${ids.get(id)!}\n${text}` : `${name}\n${text}`,
+        label: n.entity && !idTold ? `${name}\n${n.seed ? own : ids.get(id)!}\n${text}` : `${name}\n${text}`,
         // Its name and amount alone, for a view too small for whole captions (lib/graphFit.ts).
         short: `${name}\n${text}`,
         // What the keyboard walk says: the full name, and the marks the drawing shows only as a

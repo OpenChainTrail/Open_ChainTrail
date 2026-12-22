@@ -44,7 +44,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
   /** `fresh`: asked for with the Trace button, so never answered from this window's memory. */
   const start = page.run;
   const run = useCallback(
-    async (f: FormState, fresh = false, pressed = false) => {
+    async (f: FormState, fresh = false, pressed = false, heldOnly = false) => {
       const req = toRequest(f);
       if ("message" in req) {
         setErrorField(req.field);
@@ -91,6 +91,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
         },
         fresh,
         pressed,
+        heldOnly,
       );
     },
     [start],
@@ -112,6 +113,9 @@ export function TraceView({ params }: { params: TraceParams | null }) {
       // A link that names a trace without running it: another trace's result never stays under it.
       const req = toRequest(f);
       keepOnly("message" in req ? null : req);
+      // Its result is shown where it is still held (nothing is read for that); otherwise the form
+      // stays, with "Trace" to press.
+      if (!("message" in req)) void run(f, false, false, true);
     } else {
       clear();
     }
@@ -368,7 +372,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
                   page.budget,
                 )}
               </span>
-              <span className="small">{waitNote("bitcoin")}</span>
+              <span className="small">{waitNote("bitcoin", now - started)}</span>
               {pace !== null && (
                 <span className="muted small">
                   {pace.toFixed(1)} transactions a second

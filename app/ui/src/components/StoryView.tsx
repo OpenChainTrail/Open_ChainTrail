@@ -224,7 +224,11 @@ export function StoryView({
   // With the freeze route first, the busy wallet has no notice of its own above the answer:
   // the answer itself then opens with what to report.
   const ledByBusy = busy !== null && t.chain !== "bitcoin" && freezeFirst;
-  const says = useMemo(() => documentSays(t.seed, [...t.leads.flatMap((l) => (l.address ? [l.address] : [])), ...t.graph.nodes.flatMap((n) => (n.address ? [n.address] : []))]), [t]);
+  const says = useMemo(() => documentSays(
+        t.seed,
+        [...t.leads.flatMap((l) => (l.address ? [l.address] : [])), ...t.graph.nodes.flatMap((n) => (n.address ? [n.address] : []))],
+        t.leads.flatMap((l) => (l.address ? [l.address] : [])),
+      ), [t]);
   const money = useMemo(() => moneyAnswer(t, answer, { past, own: ownPayment }), [t, answer, past, ownPayment]);
   const line = money?.line ?? answer.sub;
   // Whether "More about this answer" holds anything.

@@ -64,6 +64,17 @@ GitHub also say what the accuracy gate checked on that commit.
 - Where a trace starts from a whole transaction, the Story counts the payment itself apart, so its count of transfers
   is the number of steps the panel, the Route tab and the reports give.
 - A graph is drawn once its fonts are loaded, so a small trace always opens whole with its names.
+- A trace opened from "Recently opened" shows its result again where the app still holds it, with "Trace again";
+  it no longer opens as an empty form. Nothing is read for that.
+- A documented case's sentence about where the money stopped is said only on a trace that stopped there; a trace
+  taken further says that it goes through the address the document names.
+- A check of the facts that was stopped says so first, never "No wrong fact found".
+- A report saved after a quick check that could confirm nothing says that its facts were not checked.
+- The graph names a labelled start under the word "Start", and a short address is printed once per point.
+- On the Route map the chosen end's outline no longer crosses its share; an end whose label names no kind of
+  service has its own colour in lists and report bars.
+- A running trace stops saying how long most traces take once it has taken longer.
+- A report's answer bars stay on one page.
 - The results panel speaks as the Story does: places, steps and shares. The trade's words (leads, hops, endpoint,
   allocation) stay at the Advanced level, and both count the same places.
 - Where the address you paid is a busy wallet, the answer opens with one short instruction and that address, ready

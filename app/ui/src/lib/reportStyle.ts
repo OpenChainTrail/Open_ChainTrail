@@ -45,7 +45,7 @@ export const NODE_COLOURS: Record<NodeStyleKey, string> = {
 };
 
 /** What a share bar's colour stands for: an outcome of the trace, or what was not followed. */
-export type BarTone = OutcomeGroup | "rest";
+export type BarTone = OutcomeGroup | "rest" | "label";
 
 export const BAR_COLOURS: Record<BarTone, string> = {
   exchange: NODE_COLOURS.exchange,
@@ -57,6 +57,7 @@ export const BAR_COLOURS: Record<BarTone, string> = {
   past_chain: NODE_COLOURS.unexplored,
   origin: NODE_COLOURS.mining,
   rest: "#c3ccd3",
+  label: AMBER,
 };
 
 /** How a panel or a figure reads: plain, good news, a caution, a warning, or information. */

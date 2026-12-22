@@ -9,7 +9,7 @@ import type { AccountChain } from "../api/types";
 import { arrivalShort, bridgeExitText } from "../lib/bridge";
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 import { formatShare, formatUnits, formatUtcDate, shareBasisPoints, shortId } from "../lib/format";
-import { categoryName, hopsBeyond } from "../lib/meaning";
+import { categoryName, categoryStyle, hopsBeyond } from "../lib/meaning";
 import { barCount, kindWords, ruleWords, sameplaceWords, shareTag, stepsText } from "../lib/panelWords";
 import {
   type MLead,
@@ -334,7 +334,9 @@ interface Bucket {
 /** A bar's colour: its label's where it is a stop at a labelled address, its category's where
  * the bar is one category, else its group's. The words beside it always say what it is. */
 function outcomeColour(t: Trace, o: Outcome): string {
-  if (o.named) return categoryColor(o.named.category);
+  // A label that names no kind of service (a forfeiture case, a person) takes the label's own
+  // colour: a plain address's grey beside "not followed" read as one bar.
+  if (o.named) return o.named.category !== null && categoryStyle(o.named.category) === null ? "var(--amber)" : categoryColor(o.named.category);
   switch (o.group) {
     case "held":
       return "var(--n-at_rest)";

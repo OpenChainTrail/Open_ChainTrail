@@ -121,9 +121,11 @@ export function useTraceRun<Form, Req, View extends TraceView | AccountTraceView
     [clear],
   );
 
-  /** `fresh`: asked for with the Trace button, so never answered from this window's memory. */
+  /** `fresh`: asked for with the Trace button, so never answered from this window's memory.
+   * `heldOnly`: a link that names a trace without running it (the start page's "Recently opened"):
+   * its result is shown where this window or the app still holds it, and nothing is read otherwise. */
   const run = useCallback(
-    async (form: Form, ask: TraceAsk<Req, View>, fresh = false, pressed = false) => {
+    async (form: Form, ask: TraceAsk<Req, View>, fresh = false, pressed = false, heldOnly = false) => {
       const { req } = ask;
       // Every trace gets its own history entry and a link that reproduces it: Back and
       // Forward re-open earlier traces (instantly, from the local cache), and reloading or
@@ -136,7 +138,9 @@ export function useTraceRun<Form, Req, View extends TraceView | AccountTraceView
       const asked = fresh || pressed || askedHere(window.location.hash);
       // Reopening the same trace (Back, Forward, reload) keeps what was on screen.
       let kept: ViewState | null = null;
-      if (ask.same(parseRoute(window.location.hash))) {
+      if (heldOnly) {
+        kept = savedViewState();
+      } else if (ask.same(parseRoute(window.location.hash))) {
         kept = savedViewState();
         history.replaceState(history.state, "", url);
       } else {
@@ -145,7 +149,7 @@ export function useTraceRun<Form, Req, View extends TraceView | AccountTraceView
       if (asked) noteIntent(url);
       // Listed on the start page (the address bar changed without a page change).
       const listed = recentEntry(ask.target);
-      if (listed) addRecent(listed);
+      if (listed && !heldOnly) addRecent(listed);
       const id = ++runId.current;
       setRunning(true);
       // Said once; the box with the running counts is not a live region (audit A11Y-6).
@@ -181,6 +185,14 @@ export function useTraceRun<Form, Req, View extends TraceView | AccountTraceView
             v = earlier;
             again = true;
           }
+        }
+        if (!v && !tasks.find(key) && heldOnly) {
+          // The link names the trace without running it and nothing holds its result: the form
+          // filled in, with "Trace" to press.
+          setAskAgain(true);
+          setEditing(true);
+          setAnnounce("The result of this trace is not held here any more. Nothing has been read: press Trace to run it.");
+          return;
         }
         if (!v && !fresh && !tasks.find(key) && asksBeforeRetrace(asked, false, isMock && !asksInDemo())) {
           // Not asked for in this window just now, and its result is not held: the form filled in,
