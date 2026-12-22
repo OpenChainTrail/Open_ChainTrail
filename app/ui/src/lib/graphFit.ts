@@ -336,6 +336,8 @@ export interface CaptionItem {
   less?: { w: number; h: number };
   /** The start's: it says "Start", so beside another point it is still not that one's name. */
   start?: boolean;
+  /** A bare address no label names, off the main route: its name may give way to two amounts. */
+  plain?: boolean;
 }
 
 export interface PlacedCaption {
@@ -368,6 +370,9 @@ const UNDER = 18;
 function underOf(box: Box): Box {
   return { x1: box.x1, y1: box.y2, x2: box.x2, y2: box.y2 + UNDER };
 }
+
+/** How far a caption that is not centred on its point stays from any other point, in px. */
+const OFF_OTHERS = 12;
 
 /** A caption set: its box, whether it stands away from under its own point, and with less in it. */
 interface SetCaption {
@@ -412,10 +417,9 @@ export function placeCaptions(
       // Away from under its own point, a caption never stands where another point's own would:
       // right under that point it is read as that point's name.
       if (p.away && points.some((q) => q.id !== c.id && overlap(b, underOf(q.box)))) return [];
-      // Nor closer to another point, middle to edge, than to its own: it would be read as that one's.
-      const middle = { x: p.x + w / 2, y: p.y + h / 2 };
-      const far = fromBox(middle, own ?? { x1: c.x - c.r, x2: c.x + c.r, y1: c.y - c.r, y2: c.y + c.r });
-      if (!c.start && points.some((q) => q.id !== c.id && fromBox(middle, q.box) < far)) return [];
+      // Pushed to one side or beside its point, it keeps off every other one: a name that close to
+      // another point is read as that one's.
+      if (!c.start && p.x !== mid && points.some((q) => q.id !== c.id && between(box, q.box) < OFF_OTHERS)) return [];
       return [{ c, box, away: p.away, less }];
     });
   };
@@ -456,14 +460,26 @@ export function placeCaptions(
       const now = set.get(c.id);
       if (less ? !now : now?.less ?? true) makeRoom(c, less && c.less !== undefined);
     }
+  // A bare address's name is let go, the last first, where that gives two amounts or more a place.
+  const count = () => [...set.values()].reduce((n, p) => n + (p.less ? 1 : 2), 0);
+  for (const c of [...inView].reverse()) {
+    if (!c.plain || !set.has(c.id)) continue;
+    const before = new Map(set);
+    const had = count();
+    set.delete(c.id);
+    for (const o of inView) if (set.get(o.id)?.less) makeRoom(o, false);
+    if (count() > had) continue;
+    set.clear();
+    for (const [id, p] of before) set.set(id, p);
+  }
   return inView.flatMap((c) => {
     const p = set.get(c.id);
     return p ? [{ id: c.id, x: p.box.x1, y: p.box.y1, ...(p.less ? { less: true } : {}) }] : [];
   });
 }
 
-/** How far a place is from a box: 0 inside it. */
-const fromBox = (p: { x: number; y: number }, b: Box) => Math.hypot(Math.max(b.x1 - p.x, 0, p.x - b.x2), Math.max(b.y1 - p.y, 0, p.y - b.y2));
+/** The gap between two boxes: 0 where they touch. */
+const between = (a: Box, b: Box) => Math.hypot(Math.max(b.x1 - a.x2, 0, a.x1 - b.x2), Math.max(b.y1 - a.y2, 0, a.y1 - b.y2));
 
 /** A caption's box with the room kept around it. */
 const roomOf = (b: Box): Box => ({ x1: b.x1 - APART_BESIDE, y1: b.y1 - APART, x2: b.x2 + APART_BESIDE, y2: b.y2 + APART });
