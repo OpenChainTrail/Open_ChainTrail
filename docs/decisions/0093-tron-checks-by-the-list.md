@@ -184,3 +184,25 @@ set: 0.4 to 1.2 seconds a unit with them, 1.0 to 2.8 without, for the band and f
 Not changed: the first half of that check went at about four seconds a unit and the second at well under one, so
 the time left said in the middle was up to twice the real one. A better weight for a transaction checked alone
 needs more than one measured trace.
+
+## Addendum, 2026-12-22: why a Tron check without keys is slow, and what is said about it
+
+Measured on a payment into a busy wallet (2,063 movements read, no keys): the check of every fact took 1,211 s.
+Its request log held 587 requests to TronGrid, 435 of them single block headers (point 3), and 126 refusals,
+each with a suspension of 5 seconds. Three things were tried or looked at:
+
+1. **Fewer headers.** Splitting a pair that does not fit at its widest stretch of block numbers, in place of the
+   middle one, needs a third of the headers on blocks that come in runs (a test showed it). On this payment it
+   needed 456 against 435: the blocks of a busy wallet's history lie apart, a missed slot lies between most
+   neighbours, and each block then needs its own header whatever the order. Not built. The rule of point 3 is
+   unchanged: nothing is dated without the headers that prove it.
+2. **A steady pace.** After a refusal the gap between requests doubled and then shrank back to nothing, into
+   the next refusal a few answers later. `HostPace` in `ct-providers/src/http.rs` now keeps a gap for a host that
+   suspends its callers (`floor`, raised a fifth by each suspension, at most five times the host's interval,
+   given way slowly so a lifted limit is found again). The same check then met 26 refusals in place of 126 and
+   ran at one request about every two seconds. It took 1,235 s: no shorter. Without a key TronGrid allows
+   about one request in two seconds, however they are spaced. A host that only answers "too many requests"
+   keeps no such gap, so no other chain's pace changes.
+3. **The key.** With a free TronGrid key saved the same check took 328 s. So before a check that may take two
+   minutes or more without Tron's two keys, the page says its time with them, from the same measured seconds a
+   unit, and links to Settings (`CheckPlanView::with_keys`, `check_time::with_keys`, `beforeCheck`).

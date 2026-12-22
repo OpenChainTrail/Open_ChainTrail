@@ -332,6 +332,15 @@ pub struct HttpClient {
 
 /// Longest extra gap a refusing host gets between requests.
 const MAX_EXTRA_GAP: Duration = Duration::from_secs(5);
+/// A suspended host's kept gap is widened by one part in this many (a fifth) on each suspension.
+const PACE_MARGIN: u32 = 5;
+/// The kept gap is never more than this many times the host's own interval: about what the
+/// suspensions cost before the gap was kept, so a host that suspends whatever the pace is no
+/// slower for it.
+const MAX_KEPT_GAP_TIMES: u32 = 5;
+/// The kept gap gives way by one part in this many on each answer: after about ninety answers
+/// the pace is back at the gap last refused, and tries it once more.
+const FLOOR_EASES_BY: u32 = 400;
 /// Longest wait before a retry after "too many requests".
 const MAX_BACKOFF: Duration = Duration::from_secs(30);
 
@@ -339,10 +348,18 @@ const MAX_BACKOFF: Duration = Duration::from_secs(30);
 /// the host said "too many requests" (doubled on each refusal, shrunk by a quarter on each
 /// success), so a long trace slows down instead of being refused again and again, and until
 /// when the host rests after it stopped answering (`HttpConfig::unreachable_rest`).
+///
+/// `floor` is the extra gap a host that suspends its callers has shown it needs (TronGrid and
+/// Tronscan: a refusal there costs a stated suspension of seconds): the extra gap shrinks
+/// back to it, not to nothing. Without it a long run sped up after every answer until it was
+/// suspended again, every few requests (a Tron facts check without a key spent two thirds of
+/// its twenty minutes in those waits, measured 2026-12-22). The floor gives way slowly, so a
+/// limit that is lifted is found again. A host that only says "too many requests" keeps none.
 #[derive(Debug, Clone, Copy)]
 struct HostPace {
     next: Instant,
     extra: Duration,
+    floor: Duration,
     resting_until: Option<Instant>,
 }
 
@@ -351,19 +368,41 @@ impl HostPace {
         HostPace {
             next: now,
             extra: Duration::ZERO,
+            floor: Duration::ZERO,
             resting_until: None,
         }
     }
 
     fn refused(&mut self, interval: Duration) {
         let step = interval.max(Duration::from_millis(100));
-        self.extra = (self.extra * 2).max(step).min(MAX_EXTRA_GAP);
+        self.extra = (self.extra * 2)
+            .max(step)
+            .max(self.floor)
+            .min(MAX_EXTRA_GAP);
+    }
+
+    /// The host suspended this caller: the gap kept from now on is a fifth more than the one
+    /// kept so far. Counted from the kept gap, never from the wider one in force just after
+    /// an earlier refusal, or two suspensions in a row would slow the host for good.
+    fn suspended(&mut self, interval: Duration) {
+        let step = interval.max(Duration::from_millis(100));
+        let gap = interval + self.floor;
+        let most = (step * MAX_KEPT_GAP_TIMES).saturating_sub(interval);
+        self.floor = (gap + gap / PACE_MARGIN)
+            .saturating_sub(interval)
+            .min(most)
+            .min(MAX_EXTRA_GAP);
+        self.extra = self.extra.max(self.floor);
     }
 
     fn succeeded(&mut self) {
-        self.extra = self.extra * 3 / 4;
+        self.extra = (self.extra * 3 / 4).max(self.floor);
         if self.extra < Duration::from_millis(10) {
             self.extra = Duration::ZERO;
+        }
+        self.floor -= self.floor / FLOOR_EASES_BY;
+        if self.floor < Duration::from_millis(10) {
+            self.floor = Duration::ZERO;
         }
         self.resting_until = None;
     }
@@ -669,7 +708,11 @@ impl HttpClient {
                     }
                     if let Some(d) = stated {
                         let until = Instant::now() + d;
-                        self.pace(&host, |p, _| p.next = p.next.max(until)).await;
+                        self.pace(&host, |p, interval| {
+                            p.suspended(interval);
+                            p.next = p.next.max(until);
+                        })
+                        .await;
                         sleep(d).await;
                         continue;
                     }
@@ -1569,5 +1612,66 @@ mod tests {
             p.succeeded();
         }
         assert_eq!(p.extra, Duration::ZERO);
+    }
+
+    /// A host that suspends whatever comes faster than its limit: the pace settles just above
+    /// the limit and stays there, where it used to speed up into a suspension every few answers.
+    #[test]
+    fn the_pace_settles_above_a_suspending_hosts_limit() {
+        let interval = Duration::from_millis(500);
+        let limit = Duration::from_millis(900);
+        let mut p = HostPace::new(Instant::now());
+        let (mut refusals, mut late_refusals, mut gaps) = (0, 0, Vec::new());
+        for n in 0..500 {
+            let gap = interval + p.extra;
+            if gap < limit {
+                p.refused(interval);
+                p.suspended(interval);
+                refusals += 1;
+                if n >= 100 {
+                    late_refusals += 1;
+                }
+            } else {
+                p.succeeded();
+                if n >= 100 {
+                    gaps.push(gap);
+                }
+            }
+        }
+        // A handful while it learns, then one try at the limit about every ninety answers.
+        assert!(refusals <= 12, "{refusals} refusals");
+        assert!(
+            late_refusals <= 5,
+            "{late_refusals} refusals after the first hundred"
+        );
+        // And no slower than a quarter above the limit once it has settled.
+        let usual = gaps[gaps.len() / 2];
+        assert!(usual >= limit && usual <= limit + limit / 4, "{usual:?}");
+    }
+
+    /// Suspended again and again, whatever the pace (a quota counted over a longer time): the
+    /// kept gap stops at five times the host's interval, and gives way when the host answers.
+    #[test]
+    fn the_kept_gap_has_an_end_and_gives_way() {
+        let interval = Duration::from_millis(500);
+        let mut p = HostPace::new(Instant::now());
+        for _ in 0..40 {
+            p.refused(interval);
+            p.suspended(interval);
+            for _ in 0..3 {
+                p.succeeded();
+            }
+        }
+        let most = interval * MAX_KEPT_GAP_TIMES;
+        assert!(interval + p.floor <= most && interval + p.floor > most * 9 / 10);
+        for _ in 0..4000 {
+            p.succeeded();
+        }
+        assert_eq!((p.floor, p.extra), (Duration::ZERO, Duration::ZERO));
+        // A host that only refuses keeps no gap.
+        for _ in 0..5 {
+            p.refused(interval);
+        }
+        assert_eq!(p.floor, Duration::ZERO);
     }
 }

@@ -386,6 +386,9 @@ pub struct CheckPlanView {
     /// Only the facts its answer rests on. `None` where that is not much less work, or the
     /// trace's result is not held.
     pub answer: Option<CheckBand>,
+    /// Every fact, with the free keys that raise the chain's limits (Tron's two): only where
+    /// they are not both set and the check would take less than half as long with them.
+    pub with_keys: Option<CheckBand>,
 }
 
 /// A time in seconds, from a quick to a slow run.

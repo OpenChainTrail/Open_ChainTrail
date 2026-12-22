@@ -116,7 +116,12 @@ GitHub also say what the accuracy gate checked on that commit.
   left no longer jumps.
 - On Bitcoin too, you can check only the facts behind the answer, where that is much faster. It is never shown as
   the full check.
-- On Tron without the optional keys, the time said allows for the slower answers.
+- On Tron without the optional keys, the time said allows for the slower answers. Before a long check the page
+  also says how long it takes with Tron's two free keys, with a link to Settings: on a busy wallet's payment the
+  check took 20 minutes without a key and under 6 with one.
+- A Tron source that suspends the app for asking too fast is now asked at a steady pace it accepts, so a check
+  without keys moves evenly and no longer stops for five seconds every few requests. It is not shorter for it:
+  without a key the source answers about once in two seconds.
 - Facts a source did not answer the first time are asked once more at the end, after a short pause.
 - When a check has run for a minute, saving the report without it is offered first.
 

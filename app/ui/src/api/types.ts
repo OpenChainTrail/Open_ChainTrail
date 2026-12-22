@@ -748,6 +748,9 @@ export interface CheckPlanView {
   all: CheckBand;
   /** Only the facts behind its answer; null where that is not much less work. */
   answer: CheckBand | null;
+  /** Every fact with the chain's free keys set (Tron's two); null where they are set or would
+   * not halve a long check. */
+  with_keys: CheckBand | null;
 }
 
 /** A time in seconds, from a quick to a slow run. */
