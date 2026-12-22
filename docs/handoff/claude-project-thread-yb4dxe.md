@@ -1,26 +1,23 @@
-# A faster facts check on Tron (and wherever two sources list a history)
+# What a blind comparison of two builds found worse or wrong
 
 - **Branch:** `claude/project-thread-yb4dxe`
 - **State:** in progress by Claude
-- **Updated:** 2026-12-22, first commit of the branch
-- **Asked for by:** issue 105 ("The Tron facts check: shorter in the service itself")
+- **Updated:** 2026-12-22
+- **Asked for by:** the fix-round rules: every loss a comparison finds is fixed before the next full read
 
 ## Done
-`list_history` in `crates/ct-verify/src/account/check.rs` asks every source for a history at the same
-time (each source is another host with its own pace in the shared HTTP client).
+See the commits. The change that asks a history's sources at the same time was taken out of this branch
+again: it comes back as its own pull request, with a live measurement.
 
 ## Next step
-Measure live, before and after, on the same Tron payment (the al-Qassam demo trace, keyless): the
-check of the answer's facts and the full check, with the request log's time per host. Only when no
-other session is live on TronGrid and Tronscan. No merge to `main` without that measurement.
+Work down the list (the Story's sentence about a documented case, the board's bar in small windows, the
+backward count's wording, graph captions), each with a test.
 
 ## Checks
-`cargo test -p ct-verify`: passed. `cargo fmt --all --check`, `cargo clippy -p ct-verify --all-targets`: passed.
-Workspace tests, UI checks: not run (no other crate or UI file changed).
+Listed in the pull request.
 
 ## Open questions
-Whether the other loops over sources in `check.rs` (`is_contract`, activity bands) are worth the same change:
-decide from the measurement.
+None.
 
 ## Do not
-Do not raise a host's request rate or add a second client for one host.
+Do not mix the speed change in here.

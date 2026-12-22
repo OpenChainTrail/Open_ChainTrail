@@ -2889,14 +2889,11 @@ async fn list_history(
     let Some(span) = span else {
         return Vec::new();
     };
-    // The sources at once: each is another host with its own pace (the shared client keeps
-    // every host's), so one source's list is not waited for before the next is asked.
-    futures_util::future::join_all(
-        sources
-            .iter()
-            .map(|s| s.history(&h.address, h.token.as_deref(), span)),
-    )
-    .await
+    let mut out = Vec::with_capacity(sources.len());
+    for s in sources {
+        out.push(s.history(&h.address, h.token.as_deref(), span).await);
+    }
+    out
 }
 
 /// A history the trace read, against each source's list of it (`listed`, one answer per
