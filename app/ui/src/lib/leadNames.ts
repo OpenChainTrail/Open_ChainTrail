@@ -4,14 +4,15 @@
 // Three cases the engine's own title does not say, each worked out from the trace's record and
 // nothing else (`labels_seen`, the label's own record), display only:
 // - A lead the trace did not follow past (a limit) at an address a label names: "Stopped at a
-//   labelled address: <label> (hop limit reached, not followed further)", the Story's own words
+//   labelled address: <label> (step limit reached, not followed further)", the Story's own words
 //   for it. It is not an end by the trace's rules (the label's category does not end a trace, or
 //   its confidence is too low to), so it is "stopped at", never "ended at" or "reached".
 // - An end the trace found by behaviour (a busy wallet, a deposit address) whose address carries
 //   a label the trace did not stop on: the name is said with who says it and how sure, "…; one
 //   low-confidence source calls it Coinbase". The end stays an inferred one.
 // - At the Standard level a limit is said in plain words ("the trace stops after 3 steps"); the
-//   exact term ("hop limit reached") stays at Advanced and in reports.
+//   short form elsewhere is "step limit reached", at Advanced and in reports too: "hop limit" beside
+//   "steps" on one page read as two things (an outside comparison, 2026-12-22).
 
 import type { Claim, Direction, EntityCategory, LabelView, LeadKind, StopReason } from "../api/types";
 import { CONFIDENCE_NAMES, historyLimit } from "./meaning";
@@ -25,12 +26,12 @@ export interface LeadLabel {
   claim: Claim;
 }
 
-/** Why a lead was not followed, in a few words. `plain`: the Standard level's words. */
-export function stopWords(stop: StopReason, plain: boolean): string {
+/** Why a lead was not followed, in a few words. */
+export function stopWords(stop: StopReason): string {
   if (historyLimit(stop)) return "too busy to follow";
   switch (stop.reason) {
     case "hop_limit":
-      return plain ? "step limit reached" : "hop limit reached";
+      return "step limit reached";
     case "budget":
       return "transaction budget used up";
     case "error":
@@ -52,10 +53,10 @@ export function labelledStopKind(direction: Direction): string {
 }
 
 /** The title of a lead not followed past an address a label names. */
-export function labelledStopTitle(direction: Direction, label: LeadLabel, stop: StopReason, plain: boolean): string {
+export function labelledStopTitle(direction: Direction, label: LeadLabel, stop: StopReason): string {
   const low = isLow(label.claim) ? " (low-confidence label)" : "";
   const tail = direction === "forward" ? "not followed further" : "not traced further back";
-  return `${labelledStopKind(direction)}${low}: ${shortLabel(label.entity)} (${stopWords(stop, plain)}, ${tail})`;
+  return `${labelledStopKind(direction)}${low}: ${shortLabel(label.entity)} (${stopWords(stop)}, ${tail})`;
 }
 
 /** A hop-limit stop in the Standard level's words, or null where the engine's title stands. */

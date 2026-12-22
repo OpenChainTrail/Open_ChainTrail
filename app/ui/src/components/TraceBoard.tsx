@@ -23,7 +23,7 @@ import { type BoardView, levelViews, moreViews, shownView, storeBoardView } from
 import { type Camera, sameCamera } from "../lib/camera";
 import { partialNotes } from "../lib/export";
 import { useFactCheck } from "../lib/factCheck";
-import { plural } from "../lib/format";
+import { leadsCountText } from "../lib/story";
 import { isGroupId, nodeForLead } from "../lib/graph";
 import { SHORT_WINDOW, type UnderView, useLayout, useSideHidden } from "../lib/layout";
 import { useAdvanced } from "../lib/level";
@@ -397,7 +397,9 @@ function Board({
   // Hidden, the bar says what is waiting in the panel.
   const waiting = [
     detailsShown && (selection || selectedLead !== null) ? "details of what is selected" : null,
-    plural(trace.leads.length, "lead"),
+    // In the level's own words, as the Story and the panel count them: "2 places it came from"
+    // at Standard, never "47 leads" beside it (an outside comparison, 2026-12-22).
+    leadsCountText(trace, advanced),
     check.verifying ? "the facts are being checked" : checked ? "the result of the check of the facts" : null,
   ]
     .filter((x) => x !== null)

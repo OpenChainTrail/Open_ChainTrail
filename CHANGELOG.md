@@ -37,11 +37,22 @@ GitHub also say what the accuracy gate checked on that commit.
   address, and a name never stands right under another point.
 - The Route table and the reports say "steps", as the Story does ("hops" stays at the Advanced level).
   "Amounts are split by share" opens its explanation again, and the document's claim links to what it says
-  address by address. "This is my own payment" stands right under the look-up box.
+  address by address.
 - Before a Tron check the page says that a busy wallet can make it much longer. In the demo a check that
   confirmed nothing no longer advises running it again, every file saved there carries the demo mark in its
   name, an id one character short is refused, and the line above a result says that result's own direction.
 - A report's share strip is never left at the foot of a page with its rows over the leaf.
+- The two-page report keeps every step of the main route when all four details for page one are filled in.
+  The answer's bars stand right under the Story's answer, so they stay in view after "Verify facts" and on a
+  small window; the check's result there is one line, with what was checked a press away.
+- "This is my own payment" stands above the look-up box, where the suggestions do not cover it, and the Story
+  offers it again under the answer. The closed results panel counts what the Story counts ("2 places").
+- On the graph an end the trace stopped at a labelled address is amber, as its bar is. A labelled start says
+  its address, and points named only "Likely service" say which address each is. Two names never stand
+  stacked between two points.
+- One word for a step: the trace form asks for "Most steps from the start", and a stop at the limit is "step
+  limit reached" on screen and in reports. "Edit" over an answer opens the form with that answer's settings.
+  A demo report no longer advises a check that the demo cannot make.
 
 **More exchanges named on Tron and Ethereum**
 - On Tron, a trace now ends at a name at 445 more wallets of 74 exchanges, payment and swap services (Gate, MEXC,

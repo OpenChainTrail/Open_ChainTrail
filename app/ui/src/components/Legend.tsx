@@ -110,6 +110,7 @@ export function Legend({ trace }: { trace: Trace }) {
   const present = new Set(trace.graph.nodes.map(nodeStyleKey));
   const keys = (Object.keys(NODE_STYLES) as NodeStyleKey[]).filter((k) => present.has(k));
   const hasChange = trace.graph.edges.some((e) => e.role.role === "change");
+  const labelledStop = trace.leads.some((l) => l.stopLabel && l.kind.kind === "unexplored");
   const hasSwap = trace.graph.edges.some((e) => e.role.role === "swap");
   const followed = [...new Set(trace.graph.edges.flatMap((e) => (e.followed !== undefined ? [e.followed] : [])))].sort((a, b) => a - b);
   const cross = new Set(trace.graph.edges.flatMap((e) => (e.role.role === "bridge" ? [e.role.status] : [])));
@@ -128,6 +129,14 @@ export function Legend({ trace }: { trace: Trace }) {
             {NODE_TERMS[k] ? <Term id={NODE_TERMS[k]}>{NODE_STYLES[k].name}</Term> : NODE_STYLES[k].name}
           </li>
         ))}
+        {labelledStop && (
+          <li title="The trace stopped at a limit here, at an address a label names: the label is a lead, not proof">
+            <svg width="16" height="16" aria-hidden="true">
+              <circle cx="8" cy="8" r="6" fill="var(--amber)" stroke="var(--ink)" strokeWidth="1" strokeDasharray="1 1.5" />
+            </svg>
+            Not followed, at a labelled address
+          </li>
+        )}
         <li>
           <svg width="16" height="16" aria-hidden="true">
             <circle cx="8" cy="8" r="5.5" fill="var(--n-address)" stroke="var(--muted)" strokeWidth="2.5" strokeDasharray="0" />

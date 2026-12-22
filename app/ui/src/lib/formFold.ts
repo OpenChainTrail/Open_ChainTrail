@@ -33,6 +33,16 @@ export function factsOfResult(asked: FoldFacts, result: { direction: "forward" |
   };
 }
 
+/** The form as the result shown was made: its direction, recipient and output from the line's
+ * facts (`factsOfResult`). Opened again with "Edit", the form must not show "Where did it go?,
+ * output 1" over an answer that was traced back from output 0, which the demo's recorded trace
+ * for any id can be (an outside comparison, 2026-12-22). Nothing else of the form changes. */
+export function formAsTraced<T extends { direction: "forward" | "backward"; to: string; vout?: string }>(form: T, facts: FoldFacts): T {
+  const out = { ...form, direction: facts.direction, to: facts.to ?? form.to };
+  if (form.vout !== undefined && facts.vout !== null && facts.vout !== undefined) out.vout = String(facts.vout);
+  return out;
+}
+
 /** "Forward from 3a1b2c…d4e5 · 2,000 USDT paid to THQKid…AmpaUE · Tron". */
 export function foldSummary(f: FoldFacts): string {
   const head = `${f.direction === "forward" ? "Forward" : "Backward"} from ${shortId(f.id)}`;

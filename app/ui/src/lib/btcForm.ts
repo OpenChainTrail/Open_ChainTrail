@@ -44,10 +44,10 @@ export interface FormState {
   own?: boolean;
 }
 
-/** Limits that differ from the defaults, in words ("max hops 3"). */
+/** Limits that differ from the defaults, in words ("at most 3 steps"). */
 export function customLimits(f: FormState): string[] {
   const out: string[] = [];
-  if (f.maxHops.trim() && f.maxHops.trim() !== String(DEFAULT_MAX_HOPS)) out.push(`max hops ${f.maxHops.trim()}`);
+  if (f.maxHops.trim() && f.maxHops.trim() !== String(DEFAULT_MAX_HOPS)) out.push(`at most ${f.maxHops.trim()} step${f.maxHops.trim() === "1" ? "" : "s"}`);
   if (f.maxTxs.trim() && f.maxTxs.trim() !== String(DEFAULT_MAX_TXS)) out.push(`max transactions ${f.maxTxs.trim()}`);
   if (f.minBtc.trim()) out.push(`branches under ${f.minBtc.trim()} BTC ignored`);
   if (!f.checkAddresses) out.push("address checks off");
@@ -155,7 +155,7 @@ export function toRequest(f: FormState): TraceRequest | FieldError<BitcoinField>
     const n = Number(s.trim());
     return n < 1 || n > max ? `${name} must be between 1 and ${max}.` : n;
   };
-  const hops = limit(f.maxHops, "Max hops", 100, DEFAULT_MAX_HOPS);
+  const hops = limit(f.maxHops, "Most steps", 100, DEFAULT_MAX_HOPS);
   if (typeof hops === "string") return bad("maxHops", hops);
   const txs = limit(f.maxTxs, "Max transactions", 5000, DEFAULT_MAX_TXS);
   if (typeof txs === "string") return bad("maxTxs", txs);

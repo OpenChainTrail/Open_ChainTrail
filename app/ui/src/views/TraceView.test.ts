@@ -26,7 +26,7 @@ describe("the Bitcoin trace form's errors name their field (audit A11Y-12)", () 
     [{ vout: "99999999999" }, "vout", /too large/],
     [{ minBtc: "abc" }, "minBtc", /amount in BTC/],
     [{ minBtc: "30000000" }, "minBtc", /all bitcoin/],
-    [{ maxHops: "0" }, "maxHops", /Max hops must be between 1 and 100/],
+    [{ maxHops: "0" }, "maxHops", /Most steps must be between 1 and 100/],
     [{ maxTxs: "x" }, "maxTxs", /Max transactions must be a whole number/],
   ])("%o → %s", (over, field, message) => {
     const r = toRequest(form(over));

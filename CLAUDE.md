@@ -217,6 +217,12 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   UI `lib/paysInto.ts` and `components/PaysInto.tsx`; "possibly an address at", always Low, never the end's name;
   Tron forward traces only; measured by `ct-verify/examples/name_eval.rs`, pinned by `ct-verify/tests/named_service.rs` on
   `tests/named_service/{tron,bitcoin}.json.gz` (the two Bitcoin rules measured there were not built)
+- Words and marks that must agree (an outside comparison, 2026-12-22): a step is a "step" on screen and in reports
+  (`stopWords`, `leadTitle` rewrite the engine's "hop limit reached"; "hop" only in the Advanced Route table and the
+  glossary); a lead stopped at a labelled address is amber on the graph as in its bar (`node.stop-labelled` in
+  `lib/graph.ts`); the folded form's line and "Edit" both take the result's own facts (`factsOfResult`, `formAsTraced`
+  in `lib/formFold.ts`); the short report lets its bars break over a page (`flow`) before it drops a route step
+  (`shortPdf`); `ownHref` in `lib/route.ts` is the Story's "This is my own payment"
 - One result per page: `components/traceRun.ts` (`useTraceRun`) is the one hook behind both trace pages: a result is
   shown only under the request it was made for. The results panel's words are `lib/panelWords.ts` (plain at Standard, the
   trade's at Advanced). A payout chain's ends are counted apart in the answer (`MLead.pastChain`, ADR-0099)

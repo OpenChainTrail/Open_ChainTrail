@@ -433,7 +433,7 @@ class Layout {
         this.y -= 7;
         return;
       case "bars":
-        this.bars(b.rows);
+        this.bars(b.rows, b.flow === true);
         this.y -= 4;
         return;
       case "route":
@@ -581,7 +581,7 @@ class Layout {
 
   /** The shares as one strip, then a row per outcome: its colour, its words, a bar as long as
    * its share, the share, and its names. */
-  private bars(rows: { label: string; share: string; permille: number; detail: string; tone?: BarTone }[]) {
+  private bars(rows: { label: string; share: string; permille: number; detail: string; tone?: BarTone }[], flow = false) {
     const colour = (r: (typeof rows)[number]) => c(BAR_COLOURS[r.tone ?? "exchange"]);
     const sum = rows.reduce((a, r) => a + Math.max(0, r.permille), 0);
     const swatch = 12;
@@ -599,7 +599,7 @@ class Layout {
     // The strip above the rows belongs to them: it never ends a page with its rows over the
     // leaf (an outside comparison, 2026-12-22: the short report's strip stood above empty space).
     const strip = rows.length > 1 && sum > 0 ? 22 : 0;
-    if (all <= BARS_TOGETHER) this.ensure(all + strip);
+    if (all <= BARS_TOGETHER && !flow) this.ensure(all + strip);
     else if (strip > 0) this.ensure(strip + rowHeight(rows[0]!));
     if (rows.length > 1 && sum > 0) {
       const h = 13;

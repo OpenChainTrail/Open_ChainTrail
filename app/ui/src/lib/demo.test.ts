@@ -9,7 +9,7 @@ import { renderHtml } from "./html";
 import { graphInline } from "./pdf";
 import { shortPdf } from "./pdfExport";
 import { factsFigure, finishReport, traceReport } from "./report";
-import { shortReport } from "./reportShort";
+import { shortFactsBlock, shortReport } from "./reportShort";
 import { verdict } from "./verification";
 import { summarySheet } from "./workbook";
 
@@ -77,6 +77,29 @@ describe("a check that could check nothing", () => {
 });
 
 describe("the short report's two pages", () => {
+  it("keep every step of the main route with all four details filled in, in the demo too", async () => {
+    const about = {
+      name: "Jane Example",
+      reference: "Case 2026-001234",
+      own_address: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh",
+      what_happened:
+        "On 8 May 2021 a ransom of 75 bitcoin was paid from this address after our systems were locked. We were told the files would be unlocked once the payment arrived. We want to know where the money went.",
+    };
+    for (const demo of [false, true]) {
+      if (demo) vi.stubGlobal("window", { location: { search: "?mock=1" } });
+      const made = await shortPdf(btc, { about }, when);
+      // The route has three steps: a fit of fewer says "2 more steps…: in the full report".
+      expect(made.pages).toBe(2);
+      expect(made.steps).toBeGreaterThanOrEqual(3);
+    }
+  }, 120_000);
+  it("does not tell a demo's reader to check the facts and hand it over", () => {
+    const real = shortFactsBlock({}, false);
+    const demo = shortFactsBlock({}, true);
+    expect(real.kind === "callout" && real.text).toMatch(/Press “Verify facts”/);
+    expect(demo.kind === "callout" && demo.text).toMatch(/^Were the facts checked\? Not checked\./);
+    expect(demo.kind === "callout" && demo.text).not.toMatch(/Verify facts|handing/);
+  });
   it("say who to ask before the route, and take the graph only where it can be read", async () => {
     const heads = shortReport(tron, {}, when).blocks.flatMap((b) => (b.kind === "heading" ? [b.text] : []));
     expect(heads.indexOf("Who to ask for records")).toBeLessThan(heads.indexOf("The main route"));
