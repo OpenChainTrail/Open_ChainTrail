@@ -294,7 +294,8 @@ function spread(nodes: readonly FitNode[], at: Positions, canvas: { width: numbe
 export function fitsReadable(nodes: readonly FitNode[], at: Positions, canvas = REFERENCE_CANVAS): boolean {
   const e = extentOf(nodes, at);
   // A few units over: the paper behind a caption reaches that far past its words.
-  return fitZoom({ w: e.w + 4, h: e.h + 4 }, canvas) >= MIN_READABLE_ZOOM;
+  // Columns set to the exact width come out a rounding error over it.
+  return fitZoom({ w: e.w + 4, h: e.h + 4 }, canvas) >= MIN_READABLE_ZOOM - 1e-6;
 }
 
 /** The graph laid out: at the usual spacing where it is read whole on the canvas (or is too large

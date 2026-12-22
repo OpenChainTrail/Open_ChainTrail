@@ -24,7 +24,8 @@ const QASSAM = `chain=tron&hash=06c0bbde913f3e24d5ccdf4698c5ed04d6c2949c62badf0e
 const SDNY = `chain=tron&hash=80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6&to=TVmYFoST9AGCoxryWJCfMSa6wB2fzkqm2d&dir=backward${USDT_TRON}&hops=3&addrs=20`;
 
 /** The least each trace prints: amounts (on the lines, or under the names where the graph is too
- * small for its own captions), names, and names a label gives, at 1440, 1280 and 1024 px. */
+ * small for its own captions), names, and names a label gives, at 1440, 1280 and 1024 px; a fourth
+ * number is the least size of its captions in px, where that is more than 12. */
 const TRACES = [
   ["Colonial Pipeline", "txid=fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264&dir=forward&vout=1&hops=3", [6, 7, 5], [6, 7, 5], [6, 7, 5]],
   ["Silk Road", "txid=3f036ff88bb851b57a1e28780dbce35a6457a8b57995c095b55b3b0cf48ba9fd&dir=backward&vout=0&hops=3&txs=25", [3, 4, 1], [3, 4, 1], [3, 4, 1]],
@@ -33,7 +34,7 @@ const TRACES = [
   ["SDNY", SDNY, [13, 14, 7], [13, 13, 6], [13, 13, 6]],
   ["USDT payment onward", `${MADE_UP}&dir=forward`, [16, 17, 6], [14, 14, 6], [12, 14, 6]],
   ["the same, Poison rule", `${MADE_UP}&dir=forward&rule=poison`, [16, 17, 6], [14, 14, 6], [12, 14, 6]],
-  ["USDT payment back", `${MADE_UP}&dir=backward`, [9, 10, 5], [9, 9, 4], [9, 10, 5]],
+  ["USDT payment back", `${MADE_UP}&dir=backward`, [9, 10, 5, 14], [9, 10, 5, 12.05], [9, 10, 5, 14]],
   ["Tron payment onward", `${MADE_UP_TRON}&dir=forward`, [2, 3, 3], [2, 3, 3], [2, 3, 3]],
   ["Tron payment back", `${MADE_UP_TRON}&dir=backward`, [2, 3, 2], [2, 3, 2], [2, 3, 2]],
 ];
@@ -102,9 +103,9 @@ try {
       for (const [i, width] of [1440, 1280, 1024].entries()) {
         const page = await open(query, level, width, "Graph");
         const p = await page.evaluate(printed);
-        const [amounts, names, labelled] = least[i];
+        const [amounts, names, labelled, size = 11.95] = least[i];
         check(
-          p.amounts >= amounts && p.names >= names && p.labelled >= labelled && p.px >= 11.95 && p.severalAsOne.length === 0 && p.unnamedDanger === 0 && p.touching === 0,
+          p.amounts >= amounts && p.names >= names && p.labelled >= labelled && p.px >= size && p.severalAsOne.length === 0 && p.unnamedDanger === 0 && p.touching === 0,
           `${name}, ${level}, ${width} px: ${p.amounts} amounts (at least ${amounts}), ${p.names} names (${names}), ${p.labelled} labelled (${labelled}), at ${p.px.toFixed(1)} px` +
             `${p.severalAsOne.length ? `; drawn as one transfer: ${p.severalAsOne.join(", ")}` : ""}${p.unnamedDanger ? "; a warning has no name" : ""}${p.touching ? "; two names touch" : ""}`,
         );

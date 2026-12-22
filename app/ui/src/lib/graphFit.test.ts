@@ -17,6 +17,7 @@ import {
   USUAL,
   extentOf,
   fitZoom,
+  fitsReadable,
   layoutToFit,
   amountOn,
   lineNeeds,
@@ -308,5 +309,16 @@ describe("the bar beside a point", () => {
     const neighbour = { x1: 180, y1: 130, x2: 250, y2: 175 };
     const at = placeBar(size, own, canvas, [neighbour], "above");
     expect(hit(boxOf(at), neighbour)).toBe(false);
+  });
+});
+
+describe("the fit at its very limit", () => {
+  it("takes a graph as wide as the canvas allows, a rounding error over it too", () => {
+    const usable = (NARROW_CANVAS.width - PAD.left - PAD.right) / MIN_READABLE_ZOOM - 4;
+    const node = (id: string): FitNode => ({ id, size: 20, w: 40, h: 40 });
+    const at = (w: number): Positions => new Map([["a", { x: 0, y: 0 }], ["b", { x: w - 40, y: 0 }]]);
+    const fits = (w: number) => fitsReadable([node("a"), node("b")], at(w), NARROW_CANVAS);
+    expect(fits(usable + 1e-9)).toBe(true);
+    expect(fits(usable + 0.5)).toBe(false);
   });
 });
