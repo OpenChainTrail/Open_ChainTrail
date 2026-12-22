@@ -53,7 +53,8 @@ export function verdict(v: Verification, demo: boolean = isDemo()): Verdict {
   if (confirmed(v) === 0 && (unverified > 0 || v.gaps.length > 0))
     return {
       kind: "nothing",
-      title: "Not checked: no fact could be checked",
+      // The title says why in the demo: under the Story its sentence is a press away.
+      title: demo ? "Not checked: no fact could be checked in the demo" : "Not checked: no fact could be checked",
       // In the demo no check can confirm anything: "run it again" would be poor advice there.
       text: demo ? NOTHING_IN_DEMO : "No independent source confirmed any fact of this trace. Treat its facts as not checked, and run the check again.",
     };
