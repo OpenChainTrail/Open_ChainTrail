@@ -237,9 +237,10 @@ jobs:
         run: |
           set -euo pipefail
           # Every job but the advisories one, which an outside advisory can fail (as the rule on main).
+          # The macOS tests are skipped here and run on main after the merge (ADR-0108).
           green() {
             gh run view "$RUN" --json jobs --jq \
-              '[.jobs[] | select(.name | startswith("dependency advisories") | not) | .conclusion] | length > 0 and all(. == "success")'
+              '[.jobs[] | select(.name | startswith("dependency advisories") | not) | select((.name | endswith("(macos-latest)")) and .conclusion == "skipped" | not) | .conclusion] | length > 0 and all(. == "success")'
           }
           # Jobs that ran and did not pass; a job GitHub had no runner for ends cancelled without a step.
           broken() {
