@@ -1,0 +1,56 @@
+{
+ "total": 10000,
+ "rangeTotal": 422219252,
+ "data": [
+  {
+   "address": "TDD97yguPESTpcrJMqU6h2ozZbibv4Vaqm",
+   "addressTag": "SR Partners",
+   "addressTagLogo": "",
+   "balance": 961373694,
+   "unstakingBalance": 13000000000000,
+   "power": 5879500000000,
+   "totalBalance": 18880461373694,
+   "totalTransactionCount": 14063025,
+   "trxRatio": "0.000198531156293297",
+   "latestOperationTime": 1797903165000,
+   "updateTime": 1797903165000
+  },
+  {
+   "address": "TU4vEruvZwLLkSfV9bNw12EJTPvNr7Pvaa",
+   "addressTag": "Bybit",
+   "addressTagLogo": "",
+   "balance": 18005975130910,
+   "unstakingBalance": 0,
+   "power": 0,
+   "totalBalance": 18005975130910,
+   "totalTransactionCount": 85166833,
+   "trxRatio": "0.000189335789638519",
+   "latestOperationTime": 1797903297000,
+   "updateTime": 1797903297000
+  },
+  {
+   "address": "TJGv1jeHA8QxZ5jjwY8wc4PQ2GHg4772L8",
+   "addressTagLogo": "",
+   "balance": 49727330123,
+   "unstakingBalance": 0,
+   "power": 22700000000000,
+   "totalBalance": 22749727330123,
+   "totalTransactionCount": 15254460,
+   "trxRatio": "0.000239217124137622",
+   "latestOperationTime": 1797903282000,
+   "updateTime": 1797903282000
+  },
+  {
+   "address": "TJRu7dW92bmq8kDQyPZUDRTKmALTcJNXdD",
+   "addressTagLogo": "",
+   "balance": 1174936640477,
+   "unstakingBalance": 0,
+   "power": 21500004000000,
+   "totalBalance": 22674940640477,
+   "totalTransactionCount": 41,
+   "trxRatio": "0.000238430729797097",
+   "latestOperationTime": 1765552875000,
+   "updateTime": 1765552875000
+  }
+ ]
+}

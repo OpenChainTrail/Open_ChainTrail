@@ -50,7 +50,8 @@ the list and decided that all of them ship, and that the reader judges each labe
 ## Not obtainable yet
 - The full WBTC custody list on wbtc.network (2,118 addresses): the page loads it through a
   request we have not identified without the site's own script.
-- Tronscan's address tags: there is no list to read; a tag is shown per address.
+- Tronscan's address tags: there is no list to read; a tag is shown per address. (2026-12-22: a route
+  exists, its holder lists and its address search; built in as `tronscan-tags`, ADR-0101.)
 These follow in later changes where a route exists.
 
 ## Consequences
@@ -137,3 +138,11 @@ kind (`gs-etherscan-exchanges`, `-gambling`, `-markets`, `-miners`, `-mixers`) w
 to the tags; its 646 addresses and names are unchanged from 2022-09-06. The packs now state the date their
 tags entered the repository (`tools/import_graphsense.py`), and the five lists' caution says "by September
 2022" where it said "in 2021". No label, confidence or category changes.
+
+## Addendum, 2026-12-22: the exchange wallet tags are Medium, and Tronscan's tags have a route
+ADR-0101. Of `gs-etherscan-exchanges`, the 333 tags that name an exchange's wallet are Medium since
+they were checked against the exchanges' own lists (the same exchange in 61 of 61); the pack's other
+tags and every other Etherscan copy stay Low. Tronscan's public name tags are built in as
+`tronscan-tags` (Medium, third party, with a caution). A 2026 copy of Etherscan's tags of exchange
+and service wallets (dawsbot/eth-labels, MIT) is built in as `etherscan-tags` under point 5's decision
+for Etherscan's tags.

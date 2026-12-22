@@ -119,6 +119,16 @@ def etherscan(when, as_of=None):
 ETHERSCAN_2021 = etherscan("in 2021")
 ETHERSCAN_2022 = etherscan("by September 2022, when GraphSense copied it", as_of="2022-09-06")
 
+# Etherscan's list of exchange tags holds two kinds of thing: an exchange's wallets ("Binance 14",
+# "Bithumb", "Kraken 4") and whatever else carries an exchange's name (its token's contract, a
+# deployer, a charity, a market maker's account). The wallets are Medium (ADR-0101 point 6: every
+# one of them that an exchange also publishes itself carries the same exchange's name); the rest
+# stay Low, so they never end a trace. A wallet tag is a name with at most a number after it:
+# nothing after a colon, no "(TICKER)", none of the words below.
+ETHERSCAN_EXCHANGE_WALLET = re.compile(
+    r"^(?!.*(:|\(|\b(Token|Contract|Deployer|Charity|Pool|USD|Wintermute|Peatio|Blockfolio)\b))"
+    r"\S.*$")
+
 # OFAC listed Tornado Cash and lifted the listing; shown beside every Tornado Cash label (this
 # tool's pack and tools/import_official.py's tornado-cash-pools say the same).
 TORNADO_CAUTION = ("OFAC listed Tornado Cash on 2022-08-08 and removed it from the SDN list on "
@@ -236,7 +246,8 @@ PACKS = [
          caution="Reported to CryptoScamDB by a member of the public as a scam or phishing address; "
          "a single report, not verified."),
     dict(file="etherscan-label-word-cloud.yaml", id="gs-etherscan-labels", **ETHERSCAN_2021),
-    dict(file="etherscan-wordcloud-exchange.yaml", id="gs-etherscan-exchanges", **ETHERSCAN_2022),
+    dict(file="etherscan-wordcloud-exchange.yaml", id="gs-etherscan-exchanges",
+         raise_labels=(ETHERSCAN_EXCHANGE_WALLET, "medium"), **ETHERSCAN_2022),
     dict(file="etherscan-wordcloud-gambling.yaml", id="gs-etherscan-gambling", **ETHERSCAN_2022),
     dict(file="etherscan-wordcloud-market.yaml", id="gs-etherscan-markets", **ETHERSCAN_2022),
     dict(file="etherscan-wordcloud-miner.yaml", id="gs-etherscan-miners", **ETHERSCAN_2022),
@@ -384,6 +395,9 @@ def convert(gs_dir, spec, known=frozenset()):
         conf = spec.get("confidence") or (
             CONFIDENCE.get(tag_conf, pack_conf) if tag_conf else pack_conf
         )
+        raised = spec.get("raise_labels")  # (pattern of the labels, their confidence)
+        if raised and raised[0].match(str(label)):
+            conf = raised[1]
         entity = spec.get("entity") or label
         note = label if spec.get("entity") and label and label != entity else None
         source = t.get("source") or d.get("source")

@@ -1,0 +1,83 @@
+{
+ "total": 6,
+ "address": [
+  {
+   "name": "",
+   "address": "TNytN16sFQ7G1cknPCX1T7F7sWz8aZ9euq",
+   "date_created": 1717572549,
+   "balance": 0,
+   "totalBalance": 0,
+   "total_transactions": 144507,
+   "frozen": 0,
+   "address_tag": "MaskEX.Hot Wallet 9",
+   "address_tag_logo": "https://static.tronscan.org/production/upload/logo/maskWallet.png",
+   "witness_url": "",
+   "activated": true
+  },
+  {
+   "name": "",
+   "address": "TSjaHRUk2TUDYSBPPihSV3yvByQqSTbvTF",
+   "date_created": 1677737019,
+   "balance": 0,
+   "totalBalance": 0,
+   "total_transactions": 133000,
+   "frozen": 0,
+   "address_tag": "MaskEX.Hot Wallet 4",
+   "address_tag_logo": "https://static.tronscan.org/production/upload/logo/maskWallet.png",
+   "witness_url": "",
+   "activated": true
+  },
+  {
+   "name": "",
+   "address": "TF6BntSeNWVgVwBRVs14Q4c1zFHjhjNQLA",
+   "date_created": 1677737019,
+   "balance": 0,
+   "totalBalance": 0,
+   "total_transactions": 121175,
+   "frozen": 0,
+   "address_tag": "MaskEX.Hot Wallet 3",
+   "address_tag_logo": "https://static.tronscan.org/production/upload/logo/maskWallet.png",
+   "witness_url": "",
+   "activated": true
+  },
+  {
+   "name": "",
+   "address": "TMe5mY83AmKreStw4PDaWGH8ds74i8KnSY",
+   "date_created": 1794379896,
+   "balance": 1530648740926,
+   "totalBalance": 1530648740926,
+   "total_transactions": 412,
+   "frozen": 0,
+   "address_tag": "MaskEX Hot Wallet 69",
+   "address_tag_logo": "",
+   "witness_url": "",
+   "activated": true
+  },
+  {
+   "name": "",
+   "address": "TPYjs4GvcrQ24oMu3f8XWhe3WXyB9PgKMU",
+   "date_created": 1677747741,
+   "balance": 0,
+   "totalBalance": 0,
+   "total_transactions": 110148,
+   "frozen": 0,
+   "address_tag": "MaskEX.Hot Wallet 2",
+   "address_tag_logo": "https://static.tronscan.org/production/upload/logo/maskWallet.png",
+   "witness_url": "",
+   "activated": true
+  },
+  {
+   "name": "",
+   "address": "TAMxDfbcVxBhUyvtvZ4hiFzvcVfhtqkFAN",
+   "date_created": 1677737019,
+   "balance": 0,
+   "totalBalance": 0,
+   "total_transactions": 108830,
+   "frozen": 0,
+   "address_tag": "MaskEX.Hot Wallet 5",
+   "address_tag_logo": "https://static.tronscan.org/production/upload/logo/maskWallet.png",
+   "witness_url": "",
+   "activated": true
+  }
+ ]
+}

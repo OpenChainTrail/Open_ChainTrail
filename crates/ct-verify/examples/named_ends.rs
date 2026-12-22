@@ -49,10 +49,16 @@ fn end(kind: &LeadKind, category: Option<EntityCategory>, claim: &Claim, title: 
     }
 }
 
+/// Where an end is, for the list: " at <address>", or nothing for an end found by a
+/// transaction's shape.
+fn place(address: Option<&ct_core::Address>) -> String {
+    address.map(|a| format!(" at {a}")).unwrap_or_default()
+}
+
 /// One trace's ends: the seed amount and each end's share of it.
 struct Ends {
     seed: u128,
-    ends: Vec<(End, u128, String)>,
+    ends: Vec<(End, u128, String, String)>,
 }
 
 async fn traced(t: &Trace, labels: &LabelIndex) -> Result<Ends, String> {
@@ -72,7 +78,12 @@ async fn traced(t: &Trace, labels: &LabelIndex) -> Result<Ends, String> {
             }
             let ends = r.leads.iter().map(|l| {
                 let e = end(&l.kind, l.category, &l.claim, &l.title);
-                (e, u128::from(l.amount), l.title.clone())
+                (
+                    e,
+                    u128::from(l.amount),
+                    l.title.clone(),
+                    place(l.address.as_ref()),
+                )
             });
             Ok(Ends {
                 seed: u128::from(r.seed_amount),
@@ -104,7 +115,12 @@ async fn traced(t: &Trace, labels: &LabelIndex) -> Result<Ends, String> {
             }
             let ends = r.leads.iter().map(|l| {
                 let e = end(&l.kind, l.category, &l.claim, &l.title);
-                (e, l.seed_equivalent, l.title.clone())
+                (
+                    e,
+                    l.seed_equivalent,
+                    l.title.clone(),
+                    place(l.address.as_ref()),
+                )
             });
             Ok(Ends {
                 seed: r.seed_amount,
@@ -181,12 +197,12 @@ async fn main() {
                 .iter()
                 .filter(|x| x.0 != End::Other)
                 .max_by_key(|x| x.1);
-            if let Some((kind, amount, title)) = largest {
+            if let Some((kind, amount, title, at)) = largest {
                 tally.with_service += 1;
                 tally.largest_named += u128::from(*kind == End::Named);
                 if odd {
                     lines.push(format!(
-                        "{chain} {}: {} {title}",
+                        "{chain} {}: {} {title}{at}",
                         e.id,
                         percent(share(*amount, r.seed), 1)
                     ));
