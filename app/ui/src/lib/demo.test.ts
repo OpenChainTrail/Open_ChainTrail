@@ -21,6 +21,22 @@ const nothing: Verification = { chain: "bitcoin", sources: [], verified_at: 1, t
 
 afterEach(() => vi.unstubAllGlobals());
 
+describe("the other files saved in the demo", () => {
+  it("carry the mark in their names (CSV, JSON, PNG, ZIP) and the bundle's README says it first", async () => {
+    const { baseName } = await import("./export");
+    const { bundleReadme } = await import("./bundle");
+    const { toTrace } = await import("./model");
+    const t = toTrace(btc);
+    expect(baseName(t, false)).toMatch(/^chaintrail-forward-/);
+    vi.stubGlobal("window", { location: { search: "?mock=1" } });
+    expect(baseName(t)).toMatch(/^DEMO-chaintrail-forward-/);
+    const parts = { app: "ChainTrail", subject: "x", made: when, pdf: new Uint8Array(), html: "", json: "{}", leads: "", facts: null, traceRequests: null, check: null };
+    const readme = bundleReadme({ ...parts, demo: true } as never);
+    expect(readme.split("\n")[3]).toMatch(/^DEMO, not a real trace\. This bundle was made in ChainTrail's demo/);
+    expect(bundleReadme(parts as never)).not.toContain("DEMO");
+  });
+});
+
 describe("a report made in the demo", () => {
   it("says so on its cover, on every page and in its file name, whatever it is saved as", () => {
     vi.stubGlobal("window", { location: { search: "?mock=1" } });

@@ -22,6 +22,20 @@ describe("folded trace form", () => {
   });
 });
 
+describe("the folded line over a result", () => {
+  it("says the result's own direction and start, where the demo answers an id with another trace", async () => {
+    const { factsOfResult } = await import("./formFold");
+    const asked = { chain: "Bitcoin", direction: "forward" as const, id: "ab".repeat(32), vout: 1 };
+    const said = foldSummary(factsOfResult(asked, { direction: "backward", start: { vout: 0, address: null } }));
+    expect(said).toMatch(/^Backward from abab/);
+    expect(said).toContain("output 0");
+    const paid = factsOfResult({ chain: "Tron", direction: "forward", id: "cd".repeat(32), to: "TOldAddress000000000000000000000001" }, { direction: "forward", start: { vout: null, address: "TNewAddress000000000000000000000002" } });
+    expect(paid.to).toBe("TNewAddress000000000000000000000002");
+    // Nothing is added that the request did not name.
+    expect(factsOfResult({ chain: "Bitcoin", direction: "forward", id: "ab".repeat(32) }, { direction: "forward", start: { vout: 3, address: "bc1q" } })).toEqual({ chain: "Bitcoin", direction: "forward", id: "ab".repeat(32), to: undefined, vout: undefined });
+  });
+});
+
 describe("a trace shown again", () => {
   it("says when it was traced and that nothing was read again", () => {
     const at = Date.UTC(2026, 11, 18, 15, 12) / 1000;

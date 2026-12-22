@@ -181,10 +181,14 @@ export function routeTable(t: Trace, leadIndex: number): RouteTable | null {
   // In the order the funds moved: away from the start when traced forward, towards it when
   // traced back (the sources first); then by time.
   const order = forward ? 1 : -1;
+  // A swap's two sides are one transaction at one time: the payment into it is told before what
+  // it paid out, whichever way the trace ran (the Story told the payout first).
+  const swapSide = (e: MEdge) => (byId.get(e.target)?.kind === "swap" ? 0 : byId.get(e.source)?.kind === "swap" ? 2 : 1);
   edges.sort(
     (a, b) =>
       (a.hop - b.hop) * order ||
       (a.time ?? Number.MAX_SAFE_INTEGER) - (b.time ?? Number.MAX_SAFE_INTEGER) ||
+      swapSide(a) - swapSide(b) ||
       (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
   );
   const startTime = lead.path[0] ? (seedOutputTime(t, lead.path[0])?.time ?? null) : null;
