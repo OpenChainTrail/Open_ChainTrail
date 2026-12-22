@@ -278,8 +278,11 @@ impl Verifier<'_> {
         }
         let mut answers: Vec<(String, String)> = Vec::new();
         let mut result: AtHeight = Ok(String::new());
-        for s in self.sources {
-            let answer = s.block_hash_at(height).await;
+        // Every source is asked whatever the others say, so they are asked at once.
+        let asked =
+            futures_util::future::join_all(self.sources.iter().map(|s| s.block_hash_at(height)))
+                .await;
+        for (s, answer) in self.sources.iter().zip(asked) {
             self.meter.answered();
             match answer {
                 Ok(h) => answers.push((s.name().to_string(), h)),
@@ -1077,8 +1080,9 @@ impl Verifier<'_> {
     ) -> Vec<(String, Outcome)> {
         let mut now: Vec<Vec<Spend>> = Vec::new();
         let mut failed = None;
-        for s in self.sources {
-            let answer = s.outspends(txid).await;
+        let asked =
+            futures_util::future::join_all(self.sources.iter().map(|s| s.outspends(txid))).await;
+        for (s, answer) in self.sources.iter().zip(asked) {
             self.meter.answered();
             match answer {
                 Ok(x) if x.len() == claimed.len() => now.push(x),
@@ -1148,8 +1152,10 @@ async fn counts_outcome(
 ) -> Outcome {
     let mut now = Vec::new();
     let mut failed = None;
-    for src in sources {
-        match src.address_counts(address).await {
+    let asked =
+        futures_util::future::join_all(sources.iter().map(|s| s.address_counts(address))).await;
+    for (src, answer) in sources.iter().zip(asked) {
+        match answer {
             Ok(c) => now.push((src.name().to_string(), c)),
             Err(e) => failed = Some(e.to_string()),
         }
@@ -1233,36 +1239,45 @@ async fn page_outcome(
         .filter(|(_, h)| *h == lo)
         .map(|(t, _)| *t)
         .collect();
-    for s in sources {
-        let mut listed: Vec<(String, u64)> = Vec::new();
-        let mut after: Option<String> = None;
-        let mut reached = false;
-        for _ in 0..MAX_HISTORY_PAGES {
-            let answer = s.address_page(address, after.as_deref()).await;
-            page_read();
-            match answer {
-                Ok(p) if p.is_empty() => {
-                    reached = true;
-                    break;
+    // Each source's list is read down to the page's oldest block: a source's pages one after
+    // another, the sources at once (each has its own pace). They are judged in their order.
+    let page_read = std::sync::Mutex::new(page_read);
+    let lists = futures_util::future::join_all(sources.iter().map(|s| {
+        let s: &dyn ProofSource = *s;
+        let page_read = &page_read;
+        async move {
+            let mut listed: Vec<(String, u64)> = Vec::new();
+            let mut after: Option<String> = None;
+            for _ in 0..MAX_HISTORY_PAGES {
+                let answer = s.address_page(address, after.as_deref()).await;
+                if let Ok(mut told) = page_read.lock() {
+                    told();
                 }
-                Ok(p) => {
-                    after = p.last().map(|x| x.0.clone());
-                    let below = p.last().is_some_and(|x| x.1 < lo);
-                    listed.extend(p);
-                    if below {
-                        reached = true;
-                        break;
+                match answer {
+                    Ok(p) if p.is_empty() => return Ok(listed),
+                    Ok(p) => {
+                        after = p.last().map(|x| x.0.clone());
+                        let below = p.last().is_some_and(|x| x.1 < lo);
+                        listed.extend(p);
+                        if below {
+                            return Ok(listed);
+                        }
                     }
+                    Err(e) => return Err(format!("history page: {e}")),
                 }
-                Err(e) => return Outcome::Unchecked(format!("history page: {e}")),
             }
-        }
-        if !reached {
-            return Outcome::Unchecked(format!(
+            Err(format!(
                 "{}: the page's oldest block is more than {MAX_HISTORY_PAGES} pages back now",
                 s.name()
-            ));
+            ))
         }
+    }))
+    .await;
+    for (s, listed) in sources.iter().zip(lists) {
+        let listed = match listed {
+            Ok(l) => l,
+            Err(why) => return Outcome::Unchecked(why),
+        };
         let listed: Vec<(&str, u64)> = listed.iter().map(|(t, h)| (t.as_str(), *h)).collect();
         let have = inner(&listed);
         let have_lo: std::collections::BTreeSet<&str> = listed
@@ -1516,6 +1531,134 @@ mod tests {
             let from = after.map_or(0, |a| self.0.iter().position(|x| x.0 == a).unwrap() + 1);
             Ok(self.0.iter().skip(from).take(2).cloned().collect())
         }
+    }
+
+    /// A source that counts how many of its kind are being asked at one moment.
+    struct Together<'a> {
+        now: &'a std::sync::atomic::AtomicUsize,
+        most: &'a std::sync::atomic::AtomicUsize,
+    }
+
+    impl Together<'_> {
+        async fn asked(&self) {
+            use std::sync::atomic::Ordering::SeqCst;
+            let now = self.now.fetch_add(1, SeqCst) + 1;
+            self.most.fetch_max(now, SeqCst);
+            tokio::task::yield_now().await;
+            self.now.fetch_sub(1, SeqCst);
+        }
+    }
+
+    #[async_trait::async_trait]
+    impl ProofSource for Together<'_> {
+        fn name(&self) -> &str {
+            "together"
+        }
+        async fn tip_height(&self) -> ct_providers::Result<u64> {
+            unimplemented!()
+        }
+        async fn raw_tx(&self, _: &str) -> ct_providers::Result<Vec<u8>> {
+            unimplemented!()
+        }
+        async fn merkle_proof(
+            &self,
+            _: &str,
+        ) -> ct_providers::Result<super::super::source::MerkleProof> {
+            unimplemented!()
+        }
+        async fn block_hash_at(&self, _: u64) -> ct_providers::Result<String> {
+            self.asked().await;
+            Ok("block".into())
+        }
+        async fn block_header(&self, _: &str) -> ct_providers::Result<Vec<u8>> {
+            unimplemented!()
+        }
+        async fn tx_block(&self, _: &str) -> ct_providers::Result<Option<(u64, String)>> {
+            unimplemented!()
+        }
+        async fn outspends(&self, _: &str) -> ct_providers::Result<Vec<Spend>> {
+            self.asked().await;
+            Ok(Vec::new())
+        }
+        async fn address_counts(
+            &self,
+            _: &str,
+        ) -> ct_providers::Result<super::super::source::Counts> {
+            self.asked().await;
+            Ok(super::super::source::Counts {
+                tx_count: 5,
+                funded_txo_count: 5,
+                spent_txo_count: 5,
+            })
+        }
+        async fn address_page(
+            &self,
+            _: &str,
+            after: Option<&str>,
+        ) -> ct_providers::Result<Vec<(String, u64)>> {
+            self.asked().await;
+            Ok(match after {
+                None => vec![("a".into(), 20)],
+                Some("a") => vec![("old".into(), 10)],
+                Some(_) => Vec::new(),
+            })
+        }
+    }
+
+    #[tokio::test]
+    async fn what_every_source_is_asked_alike_is_asked_of_them_at_once() {
+        use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+        let (now, most) = (AtomicUsize::new(0), AtomicUsize::new(0));
+        let (a, b) = (
+            Together {
+                now: &now,
+                most: &most,
+            },
+            Together {
+                now: &now,
+                most: &most,
+            },
+        );
+        let two: [&dyn ProofSource; 2] = [&a, &b];
+        let at_once = |what: &str| assert_eq!(most.swap(0, SeqCst), 2, "{what}");
+
+        // A history page: each source's pages in turn, the two sources side by side, and
+        // every page read is told.
+        let page = [page_tx("a", 20), page_tx("old", 10)];
+        let ended = |tip| Tips {
+            exact: tip,
+            start: None,
+            floor: None,
+        };
+        let mut told = 0;
+        let (outcome, _) =
+            page_complete(&two, "A", &page, ended(Some(25)), &mut || told += 1).await;
+        assert!(matches!(outcome, Outcome::Agreed));
+        assert_eq!(told, 6);
+        at_once("history pages");
+
+        let summary = ct_core::AddressSummary {
+            address: ct_core::Address::bitcoin_p2pkh([7; 20]),
+            tx_count: 5,
+            received_outputs: 5,
+            received: 0,
+            spent_outputs: 5,
+            spent: 0,
+            unconfirmed_tx_count: 0,
+            unconfirmed_delta: 0,
+        };
+        assert!(matches!(
+            counts_outcome(&two, "A", &summary).await,
+            Outcome::Agreed
+        ));
+        at_once("activity counts");
+
+        let mut v = bare(&two);
+        assert_eq!(v.block_at(7).await.unwrap(), "block");
+        at_once("the block at a height");
+        v.check_outspends("t", &[], &BTreeMap::new(), ended(None))
+            .await;
+        at_once("spends");
     }
 
     fn page_tx(txid: &str, height: u64) -> UtxoTx {

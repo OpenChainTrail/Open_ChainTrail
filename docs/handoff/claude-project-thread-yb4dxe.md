@@ -14,6 +14,11 @@ transaction from every source at once, each asked for its share. Bytes are kept 
 id asked for, so either source will do; anything else is asked again in the usual order, where failures are
 reported as before. Three unit tests with made-up sources.
 
+Second commit: what every source is asked alike (an address's history pages, a transaction's spends, an
+address's activity counts, the block at a height) is asked of the sources at once, not one after the other.
+The answers are judged in the sources' order as before, so the outcomes are the same; where one source fails,
+the other has now been asked too. No new saved answers are needed for this part.
+
 ## Next step
 1. Record the second source's answers the fixture tests now ask for:
    `CT_RECORD_FIXTURES=1 cargo test -p ct-verify --test btc_verify -- --test-threads=1`.
@@ -23,7 +28,7 @@ reported as before. Three unit tests with made-up sources.
    order of requests and will be too high.
 
 ## Checks
-- `cargo test -p ct-verify --lib btc::check`: passed (17).
+- `cargo test -p ct-verify --lib btc::check`: passed (18).
 - `cargo clippy -p ct-verify --all-targets -- -D warnings`: passed.
 - `cargo test -p ct-service -p ct-cli`: passed.
 - `cargo test -p ct-verify`: `--test btc_verify` fails, 14 of 17, each with "no saved response" for the second
