@@ -338,6 +338,17 @@ export interface CaptionItem {
   start?: boolean;
   /** A bare address no label names, off the main route: its name may give way to two amounts. */
   plain?: boolean;
+  /** One that is never left out while there is room anywhere: what is chosen, the start, a point a
+   * label names, the main route with the answer's own end. */
+  key?: boolean;
+}
+
+/** A thin line from a caption to its point. */
+export interface CaptionLine {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
 }
 
 export interface PlacedCaption {
@@ -347,6 +358,8 @@ export interface PlacedCaption {
   y: number;
   /** Drawn with less in it (`CaptionItem.less`). */
   less?: boolean;
+  /** Where the caption stands apart from its point: the line that ties the two. */
+  line?: CaptionLine;
 }
 
 /** Room between a caption and its own point, and around every caption. */
@@ -380,12 +393,51 @@ interface SetCaption {
   box: Box;
   away: boolean;
   less: boolean;
+  line?: CaptionLine;
+}
+
+/** How far a caption tied to its point by a line stands from it, sideways and up or down. */
+const LINE_OUT = [OFF_OTHERS + 4, 32, 56, 84, 116, 150, 190];
+const LINE_UP = [0, 26, 52, 78, 104, 140, 180];
+/** The most such captions beside those that must be named (`CaptionItem.key`). */
+const LINES_MOST = 12;
+/** And how far off they may stand: a long line across the graph reads worse than a name left out. */
+const LINE_REACH = 90;
+/** The same where the points are too small to be told apart (under `LINE_OFF` px). */
+const LINE_REACH_SMALL = 150;
+/** The line keeps this far off other points, where points are drawn large enough to be told apart. */
+const LINE_OFF = 1.5;
+
+/** Whether a line passes through a box. */
+export function lineMeets(l: CaptionLine, b: Box): boolean {
+  let [from, to] = [0, 1];
+  for (const [p, d, lo, hi] of [
+    [l.x1, l.x2 - l.x1, b.x1, b.x2],
+    [l.y1, l.y2 - l.y1, b.y1, b.y2],
+  ] as const) {
+    if (d === 0) {
+      if (p <= lo || p >= hi) return false;
+      continue;
+    }
+    const [a, z] = [(lo - p) / d, (hi - p) / d];
+    from = Math.max(from, Math.min(a, z));
+    to = Math.min(to, Math.max(a, z));
+  }
+  return from < to;
+}
+
+/** Whether two lines cross. */
+function linesCross(a: CaptionLine, b: CaptionLine): boolean {
+  const side = (l: CaptionLine, x: number, y: number) => Math.sign((l.x2 - l.x1) * (y - l.y1) - (l.y2 - l.y1) * (x - l.x1));
+  return side(a, b.x1, b.y1) !== side(a, b.x2, b.y2) && side(b, a.x1, a.y1) !== side(b, a.x2, a.y2);
 }
 
 /** Where each caption goes: under its point, else over it, else beside it; left out where it would
  * touch another caption, a point, something in `avoid` (the legend) or the canvas's edge. Then a
  * caption left out, or without its amount, is tried again where one other caption can make room for
- * it by going to another place of its own: nothing set is ever lost for it. */
+ * it by going to another place of its own: nothing set is ever lost for it. What still has no place
+ * by its point stands further off, tied to it by a line: those that must be named at once, before
+ * lesser ones take the room, then a few more. */
 export function placeCaptions(
   items: readonly CaptionItem[],
   points: readonly { id: string; box: Box }[],
@@ -427,14 +479,38 @@ export function placeCaptions(
   const inWay = (p: SetCaption) =>
     [...set.values()].filter((t) => {
       if (t.c.id === p.c.id) return false;
+      if ((t.line && (lineMeets(t.line, p.box) || (p.line && linesCross(t.line, p.line)))) || (p.line && lineMeets(p.line, t.box))) return true;
       // Two captions one over the other, one of them not under its own point, keep a clear gap.
       return overlap(roomOf(p.box), t.box) || ((p.away || t.away) && overlap({ ...p.box, y1: p.box.y1 - STACK, y2: p.box.y2 + STACK }, t.box));
     });
   const clear = (c: CaptionItem, less: boolean) => places(c, less).find((p) => inWay(p).length === 0);
+  /** The nearest clear place further off, with a line to the point. */
+  const tied = (c: CaptionItem, less: boolean): SetCaption | undefined => {
+    const { w, h } = less ? c.less! : c;
+    const own = points.find((q) => q.id === c.id)?.box;
+    const rx = own ? (own.x2 - own.x1) / 2 : c.r;
+    const all = LINE_OUT.flatMap((out) => LINE_UP.flatMap((up) => [1, -1].flatMap((side) => (up === 0 ? [0] : [up, -up]).map((dy) => ({ out, dy, side })))));
+    all.sort((a, b) => Math.hypot(a.out, a.dy) - Math.hypot(b.out, b.dy));
+    const reach = c.key ? Infinity : c.r >= LINE_OFF ? LINE_REACH : LINE_REACH_SMALL;
+    for (const { out, dy, side } of all) {
+      if (Math.hypot(out, dy) > reach) break;
+      const x = side > 0 ? c.x + rx + out : c.x - rx - out - w;
+      const y = c.y + dy - h / 2;
+      if (x < EDGE || y < EDGE || x + w > canvas.width - EDGE || y + h > canvas.height - EDGE) continue;
+      const box = { x1: x, y1: y, x2: x + w, y2: y + h };
+      const line = { x1: side > 0 ? box.x1 : box.x2, y1: c.y + dy, x2: c.x + side * rx, y2: c.y };
+      if (avoid.some((t) => overlap(roomOf(box), t) || lineMeets(line, t))) continue;
+      const off = c.r >= LINE_OFF ? LINE_OFF : 0;
+      if (points.some((q) => q.id !== c.id && (between(box, q.box) < OFF_OTHERS || (off > 0 && lineMeets(line, { x1: q.box.x1 - off, y1: q.box.y1 - off, x2: q.box.x2 + off, y2: q.box.y2 + off }))))) continue;
+      const p = { c, box, away: true, less, line };
+      if (inWay(p).length === 0) return p;
+    }
+    return undefined;
+  };
   const inView = items.filter((c) => c.x >= 0 && c.y >= 0 && c.x <= canvas.width && c.y <= canvas.height);
   // Names before amounts: what has no room with its amount keeps its name.
   for (const c of inView) {
-    const p = clear(c, false) ?? (c.less && clear(c, true));
+    const p = clear(c, false) ?? (c.less && clear(c, true)) ?? (c.key ? (tied(c, false) ?? (c.less && tied(c, true))) : undefined);
     if (p) set.set(c.id, p);
   }
   /** Sets `c` where one caption in its way finds another place; false where none does. */
@@ -472,9 +548,19 @@ export function placeCaptions(
     set.clear();
     for (const [id, p] of before) set.set(id, p);
   }
+  let lines = 0;
+  for (const c of inView) {
+    if (lines >= LINES_MOST && !c.key) continue;
+    const now = set.get(c.id);
+    if (now && !now.less) continue;
+    set.delete(c.id);
+    const p = tied(c, false) ?? now ?? (c.less && tied(c, true));
+    if (p) set.set(c.id, p);
+    if (p?.line) lines++;
+  }
   return inView.flatMap((c) => {
     const p = set.get(c.id);
-    return p ? [{ id: c.id, x: p.box.x1, y: p.box.y1, ...(p.less ? { less: true } : {}) }] : [];
+    return p ? [{ id: c.id, x: p.box.x1, y: p.box.y1, ...(p.less ? { less: true } : {}), ...(p.line ? { line: p.line } : {}) }] : [];
   });
 }
 

@@ -23,6 +23,7 @@ import {
   lineNeeds,
   maxFitZoom,
   placeBar,
+  lineMeets,
   placeCaptions,
   pointBox,
   tiltedMeet,
@@ -237,11 +238,12 @@ describe("captions in a view too small for all of them", () => {
     expect(b!.x - (a!.x + 80)).toBeGreaterThanOrEqual(8);
     expect(b).toEqual({ id: "b", x: 225, y: 114 });
   });
-  it("leaves out the later of two that have no room, and one whose point is out of view", () => {
+  it("ties the later of two that have no room to its point by a line, and leaves out one whose point is out of view", () => {
     const crowd = [point("a", 200, 60), point("b", 225, 60), point("c", 175, 60), point("d", 200, 130), point("e", 225, 130)];
-    const ids = on(crowd).map((p) => p.id);
-    expect(ids[0]).toBe("a");
-    expect(ids.length).toBeLessThan(crowd.length);
+    const set = on(crowd);
+    expect(set[0]).toMatchObject({ id: "a" });
+    expect(set[0]!.line).toBeUndefined();
+    expect(set.some((p) => p.line)).toBe(true);
     expect(on([point("a", -5, 100)])).toEqual([]);
   });
   it("keeps clear of what it is told to avoid", () => {
@@ -281,7 +283,9 @@ describe("a caption near another point", () => {
     expect(alone[0]!.x + 80).toBeLessThanOrEqual(190);
     // Eight pixels under where it would stand.
     const other = { id: "other", box: box(146, 123) };
-    expect(placeCaptions([own], [{ id: "own", box: box(200, 97) }, other], { width: 400, height: 200 }, walls)).toEqual([]);
+    const [off] = placeCaptions([own], [{ id: "own", box: box(200, 97) }, other], { width: 400, height: 200 }, walls);
+    // Clear of it, with a line that says whose it is.
+    expect(off!.x + 80 <= 136 - 12 && off!.line !== undefined).toBe(true);
     // The start's caption says "Start": it is always named.
     expect(placeCaptions([{ ...own, start: true }], [{ id: "own", box: box(200, 97) }, other], { width: 400, height: 200 }, walls)).toHaveLength(1);
   });
@@ -307,6 +311,28 @@ describe("two captions one over the other", () => {
     // Over its point it would start at 138, four pixels under the first caption's end at 134.
     if (lower) expect(lower.y >= upper.y + 30 + 12 || lower.x >= upper.x + 80 || lower.x + 80 <= upper.x).toBe(true);
     expect(lower).toBeDefined();
+  });
+});
+
+describe("a caption with no room by its point", () => {
+  // A dense column: forty points four pixels apart, no place for a name between them.
+  const points = Array.from({ length: 40 }, (_, i) => ({ id: `p${i}`, box: { x1: 299, y1: 100 + i * 4, x2: 301, y2: 102 + i * 4 } }));
+  const item = (i: number, key: boolean) => ({ id: `p${i}`, x: 300, y: 101 + i * 4, r: 1, w: 80, h: 34, ...(key ? { key } : { plain: true }) });
+  const canvas = { width: 600, height: 400 };
+
+  it("stands further off, tied to its point by a line that meets no other caption", () => {
+    const set = placeCaptions([item(20, true), ...[0, 5, 10, 15, 25, 30, 35].map((i) => item(i, false))], points, canvas, []);
+    expect(set.length).toBeGreaterThanOrEqual(6);
+    const own = set.find((s) => s.id === "p20")!;
+    expect(own.line).toMatchObject({ y2: 181 });
+    for (const a of set) for (const b of set) if (a !== b && a.line) expect(lineMeets(a.line, { x1: b.x, y1: b.y, x2: b.x + 80, y2: b.y + 34 })).toBe(false);
+  });
+
+  it("keeps clear of what it is told to avoid, its line too", () => {
+    const mark = { x1: 305, y1: 0, x2: 600, y2: 400 };
+    const [own] = placeCaptions([item(20, true)], points, canvas, [mark]);
+    expect(own!.x + 80).toBeLessThan(300);
+    expect(lineMeets(own!.line!, mark)).toBe(false);
   });
 });
 

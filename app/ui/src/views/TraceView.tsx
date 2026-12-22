@@ -206,22 +206,25 @@ export function TraceView({ params }: { params: TraceParams | null }) {
             autoComplete="off"
           />
         </label>
-        <label className="field">
-          <span>Output number</span>
-          <input className="narrow" data-field="vout" {...invalidProps(fieldError, "vout", errorId)} value={form.vout} onChange={(e) => set("vout", e.target.value)} inputMode="numeric" placeholder="all" />
-        </label>
-        <label className="field">
-          <span>or the address paid</span>
-          <input
-            data-field="to"
-            {...invalidProps(fieldError, "to", errorId)}
-            value={form.to}
-            onChange={(e) => set("to", e.target.value)}
-            placeholder="optional"
-            spellCheck={false}
-            style={{ width: "22ch", fontFamily: "var(--mono)", fontSize: "var(--text-s)" }}
-          />
-        </label>
+        {/* "or the address paid" says nothing on a line of its own. */}
+        <div className="field-pair">
+          <label className="field">
+            <span>Output number</span>
+            <input className="narrow" data-field="vout" {...invalidProps(fieldError, "vout", errorId)} value={form.vout} onChange={(e) => set("vout", e.target.value)} inputMode="numeric" placeholder="all" />
+          </label>
+          <label className="field">
+            <span>or the address paid</span>
+            <input
+              data-field="to"
+              {...invalidProps(fieldError, "to", errorId)}
+              value={form.to}
+              onChange={(e) => set("to", e.target.value)}
+              placeholder="optional"
+              spellCheck={false}
+              style={{ width: "22ch", fontFamily: "var(--mono)", fontSize: "var(--text-s)" }}
+            />
+          </label>
+        </div>
         <div className="field">
           <span>Direction</span>
           <div className="segmented" role="group" aria-label="Direction">

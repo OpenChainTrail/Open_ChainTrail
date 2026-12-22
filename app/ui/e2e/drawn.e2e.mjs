@@ -168,6 +168,69 @@ try {
     await page.close();
   }
 
+  // ---- A step undone draws every line again; the largest graph's names; no mark over a name --------------
+  const SILK_ROAD = "txid=3f036ff88bb851b57a1e28780dbce35a6457a8b57995c095b55b3b0cf48ba9fd&dir=backward&vout=0&hops=8&txs=100";
+  const fit = async (page) => {
+    await page.getByRole("button", { name: "Fit", exact: true }).click();
+    await page.waitForTimeout(1200);
+  };
+  const names = (page) => page.evaluate(() => [...document.querySelectorAll(".graph-name")].map((e) => ({ id: e.dataset.id, text: e.innerText })));
+  for (const w of [1440, 1280, 1024]) {
+    const page = await open(`${MADE_UP}&dir=forward`, "standard", w, "Graph");
+    const stand = () => page.evaluate(() => ({
+      at: JSON.stringify(window.__chaintrailCy.nodes().map((n) => [n.id(), Math.round(n.position().x), Math.round(n.position().y)]).sort()),
+      view: `${window.__chaintrailCy.zoom().toFixed(3)} ${Math.round(window.__chaintrailCy.pan().x)} ${Math.round(window.__chaintrailCy.pan().y)}`,
+      missing: window.__chaintrailCy.edges().filter((e) => !e._private.rscratch.allpts?.every(Number.isFinite)).map((e) => e.id()),
+    }));
+    for (const back of ["Show everything", "Undo"]) {
+      const before = await stand();
+      const at = await page.evaluate(() => {
+        const cy = window.__chaintrailCy;
+        const p = cy.nodes().filter((n) => n.id().toLowerCase().includes("0x84b4"))[0].renderedPosition();
+        const r = cy.container().getBoundingClientRect();
+        return { x: r.x + p.x, y: r.y + p.y };
+      });
+      await page.mouse.click(at.x, at.y, { button: "right" });
+      await page.getByRole("menuitem", { name: "Show only its routes" }).click();
+      await page.waitForTimeout(900);
+      await page.getByRole("button", { name: back, exact: true }).click();
+      await page.waitForTimeout(900);
+      const after = await stand();
+      check(after.missing.length === 0 && after.at === before.at && after.view === before.view, `${w} px: "${back}" after "Show only its routes" draws every line, every point and the view as before (${after.missing.length} lines missing)`);
+    }
+    await page.getByLabel("Group small branches").uncheck();
+    await page.waitForTimeout(900);
+    await fit(page);
+    const covered = await page.evaluate(() => {
+      const boxes = (q) => [...document.querySelectorAll(q)].map((e) => e.getBoundingClientRect());
+      const marks = boxes(".follow-mark span");
+      return { marks: marks.length, over: boxes(".graph-name").filter((n) => marks.some((m) => m.left < n.right - 1 && n.left < m.right - 1 && m.top < n.bottom - 1 && n.top < m.bottom - 1)).length };
+    });
+    check(covered.marks > 0 && covered.over === 0, `${w} px: no name or amount under one of the ${covered.marks} marks on points`);
+    await page.close();
+
+    const big = await open(SILK_ROAD, "standard", w, "Graph");
+    const start = await big.evaluate(() => {
+      const cy = window.__chaintrailCy;
+      const b = cy.nodes(".seed")[0].renderedBoundingBox();
+      return { whole: b.x1 >= 0 && b.x2 <= cy.width() && b.y1 >= 0 && b.y2 <= cy.height(), out: b.x1 >= cy.width() || b.x2 <= 0 || b.y1 >= cy.height() || b.y2 <= 0 };
+    });
+    check(start.whole || start.out, `${w} px: the largest graph opens with its start whole or out of the picture, never cut`);
+    await fit(big);
+    const end = await big.evaluate(() => window.__chaintrailCy.nodes(".path.lead").map((n) => n.id())[0]);
+    const grouped = await names(big);
+    check(/^Likely service\n[\d,.]+ BTC$/.test(grouped.find((n) => n.id === end)?.text ?? ""), `${w} px: the whole graph names the answer's own end, with its amount`);
+    check(grouped.length >= 14, `${w} px: the whole graph has 14 names or more (${grouped.length})`);
+    await big.getByRole("button", { name: "Show all", exact: true }).click();
+    await big.waitForTimeout(3000);
+    await big.getByLabel("Group small branches").uncheck();
+    await big.waitForTimeout(4000);
+    await fit(big);
+    const all = await names(big);
+    check(all.length >= 13 && all.some((n) => n.id === end), `${w} px: with every address drawn there are still 13 names or more, the answer's end among them (${all.length})`);
+    await big.close();
+  }
+
   // ---- River and 3D of a trace of one step at Advanced: drawn at once, the line above -------------------
   for (const [tab, picture] of [["River", ".river-svg"], ["3D", ".scene-canvas"]]) {
     const page = await open(QASSAM, "advanced", 1440, tab);

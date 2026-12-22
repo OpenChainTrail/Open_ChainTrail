@@ -11,14 +11,14 @@ import { onThemeChange } from "../lib/theme";
 import { CAMERA_MAX_ZOOM, CAMERA_MIN_ZOOM, type Camera, cameraOf, panFor } from "../lib/camera";
 import cytoscape, { type Core, type EdgeSingular, type Position } from "cytoscape";
 import { type Display, type Lean, type Palette, captionsShown, graphStyle, isGroupId, leanEdge } from "../lib/graph";
-import { type FitNode, MIN_READABLE_ZOOM, PAD, NARROW_CANVAS, REFERENCE_CANVAS, type PlacedCaption, type Positions, SMALL_GRAPH_NODES, STEEP_LABEL_RAD, type Tilted, USUAL, amountOn, fitsReadable, layoutToFit, lineNeeds, maxFitZoom, placeCaptions, pointBox, tiltedMeet, untilted } from "../lib/graphFit";
+import { type FitNode, MIN_READABLE_ZOOM, PAD, type Box, NARROW_CANVAS, REFERENCE_CANVAS, type PlacedCaption, type Positions, SMALL_GRAPH_NODES, STEEP_LABEL_RAD, type Tilted, USUAL, amountOn, fitsReadable, layoutToFit, lineNeeds, maxFitZoom, placeCaptions, pointBox, tiltedMeet, untilted } from "../lib/graphFit";
 import { graphKey } from "../lib/shortcuts";
 import type { NodeStyleKey } from "../lib/meaning";
 import { NODE_STYLES } from "../lib/meaning";
 import { MARK_COLOURS, MARK_WORDS, type MarkColour, type Pins } from "../lib/workspace";
 import type { MenuItem, PointAction } from "../lib/pointMenu";
 import { Minimap } from "./Minimap";
-import { FollowMarks, type PointActions, PointBar } from "./PointBar";
+import { FollowMarks, type PointActions, PointBar, markBoxes } from "./PointBar";
 import { type LayoutRequest, type LayoutResult, isLatestLayout, nextLayout, supersedeLayouts } from "./layoutWork";
 
 /** Where a drawn point is in the window (its centre), or null where it is not drawn. */
@@ -225,7 +225,7 @@ let measuring: CanvasRenderingContext2D | null = null;
 /** The captions of the points that matter most, where they are clear of each other: what is
  * chosen, the start, the points a label names (warnings first), the main route, then the ends and
  * the other points, the largest first. */
-function namedPoints(cy: Core): Named[] {
+function namedPoints(cy: Core, marks: readonly Box[]): Named[] {
   measuring ??= document.createElement("canvas").getContext("2d");
   if (!measuring) return [];
   measuring.font = `${NAMED_PX}px "Atkinson Hyperlegible Next", system-ui, sans-serif`;
@@ -233,6 +233,8 @@ function namedPoints(cy: Core): Named[] {
   const rank = (n: cytoscape.NodeSingular) => {
     if (n.selected()) return 0;
     if (n.hasClass("seed")) return 1;
+    // The answer's own end, before the points on the way to it.
+    if (n.hasClass("path") && n.hasClass("lead")) return 1.5;
     const named = Number(n.data("named") ?? 0);
     return named > 0 ? 4 - named : n.hasClass("path") ? 4 : n.hasClass("lead") ? 5 : 6;
   };
@@ -263,9 +265,9 @@ function namedPoints(cy: Core): Named[] {
       lines.set(n.id(), text);
       const p = n.renderedPosition();
       const size = (ls: string[]) => ({ w: Math.min(NAMED_WIDEST, Math.ceil(Math.max(...ls.map((l) => ctx.measureText(l).width)))) + 8, h: ls.length * NAMED_LINE + 2 });
-      return { id: n.id(), x: p.x, y: p.y, r: n.renderedOuterHeight() / 2, ...(n.hasClass("seed") ? { start: true } : rank(n) >= 5 ? { plain: true } : {}), ...size(text), ...(text.length > whole ? { less: size(text.slice(0, whole)) } : {}) };
+      return { id: n.id(), x: p.x, y: p.y, r: n.renderedOuterHeight() / 2, ...(n.hasClass("seed") ? { start: true } : rank(n) >= 5 ? { plain: true } : {}), ...(rank(n) <= 4 ? { key: true } : {}), ...size(text), ...(text.length > whole ? { less: size(text.slice(0, whole)) } : {}) };
     });
-    return placeCaptions(items, points, { width: w, height: h }, [legendBox(h)]).map((p) => {
+    return placeCaptions(items, points, { width: w, height: h }, [legendBox(h), ...marks]).map((p) => {
       const text = lines.get(p.id)!;
       return { ...p, lines: p.less ? text.slice(0, -1) : text };
     });
@@ -293,6 +295,20 @@ export type OpeningFit = "whole" | "main" | "end";
 
 /** A graph small enough to be shown whole on any canvas, its start and its ends never cut off. */
 const isSmall = (cy: Core) => cy.nodes().length <= SMALL_GRAPH_NODES;
+
+/** The middle of a view, along one axis, that does not cut the start in half: moved so the start is
+ * whole, else so it is out of the picture, as long as the route's end stays whole. */
+function uncutStart(start: Span, end: Span, c: number, half: number, pad: Span, zoom: number): number {
+  const [lo, hi] = [c - half - pad.a / zoom, c + half + pad.b / zoom];
+  const m = 4 / zoom;
+  const moves = start.a < hi && start.b > hi ? [start.b + m - hi, start.a - m - hi] : start.a < lo && start.b > lo ? [start.a - m - lo, start.b + m - lo] : [];
+  const by = moves.find((d) => end.a >= lo + d && end.b <= hi + d) ?? 0;
+  return c + by;
+}
+interface Span {
+  a: number;
+  b: number;
+}
 
 /** The opening view. The whole graph, captions included, with a margin, if it is
  * small or if that keeps them readable; else the start and the main route at a readable size; and if
@@ -335,12 +351,14 @@ function openingView(cy: Core): OpeningFit {
   const pathNodes = main.nodes();
   const far = pathNodes.max((n) => (fromLeft ? n.boundingBox().x2 : -n.boundingBox().x1)).ele;
   const eb = (far ?? seed).boundingBox();
-  const cx = fromLeft ? eb.x2 - halfW + 24 / zoom : eb.x1 + halfW - 24 / zoom;
+  let cx = fromLeft ? eb.x2 - halfW + 24 / zoom : eb.x1 + halfW - 24 / zoom;
   // Down the page: the route's middle, unless that would cut the end.
   const mid = (mb.y1 + mb.y2) / 2;
   const lo = eb.y2 - halfH;
   const hi = eb.y1 + halfH;
-  const cyy = lo > hi ? (eb.y1 + eb.y2) / 2 : Math.min(hi, Math.max(lo, mid));
+  let cyy = lo > hi ? (eb.y1 + eb.y2) / 2 : Math.min(hi, Math.max(lo, mid));
+  cx = uncutStart({ a: sb.x1, b: sb.x2 }, { a: eb.x1, b: eb.x2 }, cx, halfW, { a: PAD.left, b: PAD.right }, zoom);
+  if (sb.x2 > cx - halfW && sb.x1 < cx + halfW) cyy = uncutStart({ a: sb.y1, b: sb.y2 }, { a: eb.y1, b: eb.y2 }, cyy, halfH, { a: PAD.top, b: PAD.bottom }, zoom);
   cy.viewport({ zoom, pan: { x: PAD.left + w / 2 - zoom * cx, y: PAD.top + h / 2 - zoom * cyy } });
   return "end";
 }
@@ -555,6 +573,8 @@ function routeAroundNodes(cy: Core) {
     // so they are never read at a slant.
     const s = e.source().position();
     const t = e.target().position();
+    // A comb between two points too close for its turn (one was dragged there) runs straight.
+    if (!e.isLoop() && (e.hasClass("fan-in") || e.hasClass("fan-out")) && !combFits(e)) e.style("curve-style", "straight");
     const steep = Math.abs(Math.atan2(t.y - s.y, Math.abs(t.x - s.x))) > STEEP_LABEL_RAD;
     if (steep !== e.hasClass("flat")) e.toggleClass("flat", steep);
   });
@@ -809,6 +829,30 @@ function layoutOffThread(cy: Core): Promise<Map<string, Position> | null> {
   });
 }
 
+/** Where every point stood, and how the lines were worded, while one set of points was drawn. */
+interface Stood {
+  at: Positions;
+  words: unknown;
+  /** The view then: a step back that brings or takes many points brings it too. None
+   * where it was only opened where a larger graph had been left. */
+  camera?: { zoom: number; pan: Position };
+}
+const STOOD_MOST = 20;
+
+/** Whether every comb's line is long enough to turn between its two points: Cytoscape draws none
+ * of a line that is not. */
+function combsFit(cy: Core): boolean {
+  let ok = true;
+  cy.edges(".fan-in, .fan-out").forEach((e) => {
+    if (!e.isLoop() && !combFits(e)) ok = false;
+  });
+  return ok;
+}
+function combFits(e: EdgeSingular): boolean {
+  const [s, t] = [e.source(), e.target()];
+  return t.position().x - s.position().x >= Math.abs(Number(e.data("turn") ?? 0)) + (s.outerWidth() + t.outerWidth()) / 2;
+}
+
 /** Re-enables Cytoscape's warnings after the last glide (glides can overlap). */
 let warningsTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -937,6 +981,13 @@ function Canvas({
   const nodeSet = useRef("");
   /** Positions to glide from after a layout (set by the update, used by the last effect). */
   const glideFrom = useRef<Map<string, Position> | null>(null);
+  /** How the graph stood each time another set of points was drawn, the latest last: a step undone
+   * ("Show everything" after "Show only its routes") finds every point where it was. */
+  const stood = useRef(new Map<string, Stood>());
+  /** The view has just been put back with it: the main route is not brought into view over it. */
+  const viewBack = useRef(false);
+  /** The view is still the one the page was left with, put back on opening. */
+  const asLeft = useRef(false);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
   const focusRef = useRef(focusId);
@@ -969,6 +1020,8 @@ function Canvas({
   const hovered = useRef<string | null>(null);
   const selectedRef = useRef(selected);
   selectedRef.current = selected;
+  const pointRef = useRef(point);
+  pointRef.current = point;
   const [peek, setPeek] = useState<Peek | null>(null);
   const [named, setNamed] = useState<Named[]>([]);
   const peekFrame = useRef(0);
@@ -990,7 +1043,7 @@ function Canvas({
         setPeek(null);
         return;
       }
-      const drawn = namedPoints(cy);
+      const drawn = namedPoints(cy, pointRef.current ? markBoxes(cy, pointRef.current.followable, pointRef.current.busy, pointRef.current.forward ? 1 : -1) : []);
       setNamed(drawn);
       // What is chosen has its caption among those drawn, if it had room: not twice.
       const chosen = selectedRef.current?.id ?? null;
@@ -1032,6 +1085,7 @@ function Canvas({
   };
   /** Any other view: the opening's note no longer applies. */
   const leftOpening = () => {
+    asLeft.current = false;
     if (!atOpening.current) return;
     atOpening.current = false;
     onFitRef.current?.(null);
@@ -1044,6 +1098,7 @@ function Canvas({
     if (!c) return false;
     openCamera.current = null;
     cy.viewport({ zoom: c.zoom, pan: panFor(c, cy.width(), cy.height()) });
+    asLeft.current = true;
     return true;
   };
 
@@ -1210,6 +1265,7 @@ function Canvas({
       },
       relayout: () => {
         pinned.current.clear();
+        stood.current.clear();
         cy.nodes().removeClass("pinned");
         tellPins();
         cy.nodes().stop(true, true);
@@ -1335,6 +1391,12 @@ function Canvas({
       .join("|");
     const first = nodeSet.current === "";
     const nodesChanged = ids !== nodeSet.current;
+    const left: Stood = { at: new Map(cy.nodes().map((n) => [n.id(), { ...n.position() }])), words: cy.scratch("_lean"), camera: asLeft.current ? undefined : { zoom: cy.zoom(), pan: { ...cy.pan() } } };
+    if (nodesChanged && !first && laidOut.current) {
+      stood.current.delete(nodeSet.current);
+      stood.current.set(nodeSet.current, left);
+      if (stood.current.size > STOOD_MOST) stood.current.delete(stood.current.keys().next().value!);
+    }
     // The first drawing opens on the opening view, unless the graph opens where it was left.
     if (first && nodesChanged && !openCamera.current) needOpening.current = true;
     nodeSet.current = ids;
@@ -1372,15 +1434,25 @@ function Canvas({
         const p = pinned.current.get(n.id());
         if (p) n.position(p);
       });
+    const back = nodesChanged && !first ? stood.current.get(ids) : undefined;
+    if (back) {
+      const w = back.words as typeof words;
+      wordEdges(cy, w?.lean ?? 0, w?.amounts);
+      moveTo(cy, back.at);
+      pins();
+    }
     if (
-      nodesChanged &&
-      !first &&
-      removed <= MAX_REMOVED &&
-      added.length <= MAX_PLACED &&
-      placeNear(cy, added, new Set(pinned.current.keys()))
+      back ||
+      (nodesChanged &&
+        !first &&
+        removed <= MAX_REMOVED &&
+        added.length <= MAX_PLACED &&
+        placeNear(cy, added, new Set(pinned.current.keys())) &&
+        combsFit(cy))
     ) {
-      // A few nodes revealed (e.g. the route to a selected lead): place them next to what is
-      // already drawn and move nothing else. "Reset layout" gives the full layout again.
+      // The same points as before: where they stood. Or a few nodes revealed (e.g. the route to a
+      // selected lead): place them next to what is already drawn and move nothing else. "Reset
+      // layout" gives the full layout again.
       // A worker's layout still on its way was made for the graph before: not applied.
       supersedeLayouts();
       setArranging(false);
@@ -1389,6 +1461,14 @@ function Canvas({
         if (old.nonempty()) before.set(n.id(), before.get(old.id())!);
       });
       glideFrom.current = before;
+      if (back && removed + added.length > MAX_REMOVED) {
+        viewBack.current = back.camera !== undefined;
+        leftOpening();
+        cy.stop(true);
+        if (!back.camera) view(cy, cy.elements(), focusRef.current ? cy.getElementById(focusRef.current) : cy.nodes(".seed"), true, isSmall(cy));
+        else if (reducedMotion()) cy.viewport(back.camera);
+        else cy.animate(back.camera, { duration: MOVE_MS });
+      }
     } else if (nodesChanged && cy.nodes().length > BIG_GRAPH) {
       // Large graph: lay out in a worker; meanwhile new nodes wait next to a neighbour.
       cy.nodes().forEach((n) => {
@@ -1505,7 +1585,9 @@ function Canvas({
     // (choosing a lead afterwards brings it into view as usual).
     const held = holdView.current;
     if (held && !openCamera.current) holdView.current = false;
-    if (path && !held) {
+    const back = viewBack.current;
+    viewBack.current = false;
+    if (path && !held && !back) {
       leftOpening();
       const eles = cy.elements(".path");
       const focus = focusId ? cy.getElementById(focusId) : null;
@@ -1666,6 +1748,9 @@ function Canvas({
       {named.length > 0 && (
         // The same words as each point's own caption, which the walk with the keys says.
         <div className="graph-names" aria-hidden="true">
+          <svg className="graph-name-lines">
+            {named.map((n) => n.line && n.id !== peek?.id && <line key={n.id} data-id={n.id} x1={n.line.x1} y1={n.line.y1} x2={n.line.x2} y2={n.line.y2} />)}
+          </svg>
           {named
             .filter((n) => n.id !== peek?.id)
             .map((n) => (

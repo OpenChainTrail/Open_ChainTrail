@@ -196,3 +196,16 @@ What they found, in short:
   it anyway" (`smallForPictures` in `lib/river.ts`). At Advanced the picture is drawn at once, under that line.
 - **Ends with the same name keep their short address** on the Route map, the River and the Timeline (`lineName` in
   `lib/names.ts`).
+
+## Addendum (2026-12-22): names tied to their points, and a step undone
+
+- **A name with no room by its point stands further off, tied to it by a thin line** (`placeCaptions` in
+  `lib/graphFit.ts`). The chosen point, the start, the answer's own end, a labelled point and the main route
+  (`CaptionItem.key`) get this place at once, before lesser names take the room; then up to 12 others, near by only. No
+  such line crosses another name or line, or another point large enough to be told apart. The answer's own end comes
+  right after the start.
+- **A step undone finds every point where it was** (`stood` in `components/GraphCanvas.tsx`): "Undo" or "Show
+  everything" after "Show only its routes" gives the same picture again. Points placed beside others keep the length a
+  comb of lines needs, else the graph is laid out anew.
+- **No name or amount goes under a "+" or "too busy" mark** (`markBoxes` in `components/PointBar.tsx`), the open legend
+  is over the marks, and a graph that opens at the end of its route shows the start whole or not at all.
