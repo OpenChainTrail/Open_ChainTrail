@@ -139,13 +139,22 @@ try {
   check(/^About [\d,.]+ of the 75 BTC paid /.test(headline), `the headline says the money in the payment's own asset ("${headline}")`);
   const lede = (await page.locator(".story-answer .story-sub").textContent()) ?? "";
   check(/^That is [\d.]+% of the payment/.test(lede) && lede.split(". ").length === 1, `one sentence under it ("${lede}")`);
-  const shareMark = (await page.locator(".story-answer .story-lede .story-mark").textContent()) ?? "";
-  check(shareMark === "Amounts are split by share", `a mark beside it says the amounts are shares ("${shareMark}")`);
+  const shareWord = page.locator(".story-answer .story-lede button.story-opens");
+  const shareMark = (await shareWord.textContent()) ?? "";
+  check(shareMark === "Amounts are split by share", `a word beside it says the amounts are shares ("${shareMark}")`);
   check(
     (await page.locator(".story-answer details").count()) === 1 && /mixed with other money/.test((await page.locator(".story-more").textContent()) ?? ""),
     "one fold under the answer holds everything it leaves out, that sentence too",
   );
   check(!(await page.locator(".story-answer details.story-more").evaluate((d) => d.open)), "the rest of the answer is in a fold");
+  // Pressed, the word opens that fold at its sentence (it could not be pressed for its explanation).
+  await shareWord.click();
+  check(
+    (await page.locator(".story-answer details.story-more").evaluate((d) => d.open)) &&
+      (await page.evaluate(() => /mixed with other money/.test(document.activeElement?.textContent ?? ""))),
+    "the word opens its explanation and moves there",
+  );
+  await page.locator(".story-answer details.story-more > summary").click();
   // The Story has the board's width; the actions are a slim bar under it, the leads one click away.
   {
     const [board, story, bar] = await Promise.all([".board", ".canvas-wrap", "aside.side"].map((s) => page.locator(s).boundingBox()));

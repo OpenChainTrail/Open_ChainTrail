@@ -67,11 +67,11 @@ export function useHandoverReport(trace: Trace, check: FactCheck, ex: Exports, s
 
 export type Handover = ReturnType<typeof useHandoverReport>;
 
-export function HandoverButton({ handover, className = "btn primary" }: { handover: Handover; className?: string }) {
+export function HandoverButton({ handover, className = "btn primary", short = false }: { handover: Handover; className?: string; short?: boolean }) {
   const busy = handover.state.kind === "checking" || handover.state.kind === "saving";
   return (
     <button type="button" className={className} title={HANDOVER_TITLE} onClick={handover.run} disabled={busy} data-handover-report>
-      Report to hand over (PDF)
+      Report to hand over{short ? "" : " (PDF)"}
     </button>
   );
 }

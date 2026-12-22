@@ -402,7 +402,6 @@ export function StoryView({
         {lookalike && t.chain !== "bitcoin" && (
           <LookalikeNotice chain={t.chain} found={lookalike} />
         )}
-        {back && <BackwardSummaryBox summary={back} />}
         <ul className="story-outcomes">
           {answer.outcomes.map((o) => {
             const on = leadIndex !== null && o.leads.includes(leadIndex);
@@ -446,6 +445,8 @@ export function StoryView({
             </li>
           )}
         </ul>
+        {/* Under the bars: they are the answer's picture and stay on the first screen of a low window. */}
+        {back && <BackwardSummaryBox summary={back} />}
       </section>
 
       {story && lead && (
