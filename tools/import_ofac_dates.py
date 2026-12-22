@@ -25,6 +25,7 @@ without a date, and the tool says how many.
 The pack's groups are split where one entry's addresses came on different days: the same entity
 and note, one group per day. Nothing else in the pack changes.
 """
+import concurrent.futures
 import os
 import re
 import subprocess
@@ -153,19 +154,21 @@ def pack_addresses(pack_text):
                    for a in re.findall(r'"([^"]+)"', line)})
 
 
+def read_pdf(folder, name):
+    done = subprocess.run(["pdftotext", "-bbox", os.path.join(folder, name), "-"], capture_output=True, check=True)
+    return column_text(done.stdout.decode("utf-8", "replace"))
+
+
 def main(argv):
     if len(argv) != 3:
         sys.exit(__doc__)
     folder, labels = argv[1], argv[2]
     path = os.path.join(labels, PACK + ".toml")
     pack_text = open(path, encoding="utf-8").read()
-    texts = {}
-    for name in sorted(os.listdir(folder)):
-        m = re.fullmatch(r"sdnnew(\d\d)\.pdf", name)
-        if m:
-            done = subprocess.run(["pdftotext", "-bbox", os.path.join(folder, name), "-"],
-                                  capture_output=True, check=True)
-            texts[int(m.group(1))] = column_text(done.stdout.decode("utf-8", "replace"))
+    names = [n for n in sorted(os.listdir(folder)) if re.fullmatch(r"sdnnew\d\d\.pdf", n)]
+    # The files are read side by side: the newest ones take pdftotext minutes each.
+    with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 1) as pool:
+        texts = dict(zip((int(n[6:8]) for n in names), pool.map(lambda n: read_pdf(folder, n), names)))
     if not texts or min(texts) != FIRST_YEAR or sorted(texts) != list(range(FIRST_YEAR, max(texts) + 1)):
         sys.exit(f"{TOOL}: {folder} needs every sdnnewYY.pdf from 20{FIRST_YEAR} on, without a gap; "
                  f"found {sorted(texts)}")
