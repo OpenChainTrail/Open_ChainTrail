@@ -10,6 +10,7 @@ pub mod bridge;
 pub mod chain;
 pub mod claim;
 pub mod entity;
+pub mod swap;
 pub mod text;
 pub mod time;
 pub mod transfer;
@@ -27,6 +28,10 @@ pub use bridge::{
 pub use chain::Chain;
 pub use claim::{Claim, Confidence};
 pub use entity::{EntityCategory, Label, LabelLookup};
+pub use swap::{
+    MemoAnswer, SwapLeg, SwapOut, SwapRecord, THOR_DECIMALS, is_swap_memo, memo_answer,
+    op_return_text, swap_asset, swap_chain, swap_chain_name, swap_tx_id,
+};
 pub use transfer::{
     AccountSummary, AccountTx, ChainPosition, FeePayment, HistoryPage, MethodBasis, MethodName,
     TokenBalance, Transfer, TransferKind, UnaddressedNative, UnlistedNative,

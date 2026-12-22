@@ -1,0 +1,80 @@
+{
+  "tx": {
+    "id": "CF6D94523DBE783F3DD85EFE535931A2792164B520EDC14D329A1A84F41FED0B",
+    "chain": "ETH",
+    "from_address": "0x5e33aff52cd62e59211b9a6c4734b66a3d0689ea",
+    "to_address": "0xb9b983E45316B925B08B7Bb793F3000Ea4845DD7",
+    "coins": [
+      {
+        "asset": "ETH.USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+        "amount": "453000000000",
+        "decimals": 6
+      }
+    ],
+    "gas": [
+      {
+        "asset": "ETH.ETH",
+        "amount": "1287"
+      }
+    ],
+    "memo": "=:b:bc1qdxdmm5cv8pjs2rt8qh9v7arwu9etef466fss8p:9894835/0/2:sto:0"
+  },
+  "planned_out_txs": [
+    {
+      "chain": "BTC",
+      "to_address": "bc1qdxdmm5cv8pjs2rt8qh9v7arwu9etef466fss8p",
+      "coin": {
+        "asset": "BTC.BTC",
+        "amount": "9990793"
+      },
+      "refund": false
+    }
+  ],
+  "out_txs": [
+    {
+      "id": "3A2047BF1FC1ACC46F080407D0006334BA893B84EE09C8F03DFD01C925822402",
+      "chain": "BTC",
+      "from_address": "bc1q5m8pswvmxw60ff3q6trpth7tvjrxld9mdl2ck2",
+      "to_address": "bc1qdxdmm5cv8pjs2rt8qh9v7arwu9etef466fss8p",
+      "coins": [
+        {
+          "asset": "BTC.BTC",
+          "amount": "9990793"
+        }
+      ],
+      "gas": [
+        {
+          "asset": "BTC.BTC",
+          "amount": "1000"
+        }
+      ],
+      "memo": "OUT:CF6D94523DBE783F3DD85EFE535931A2792164B520EDC14D329A1A84F41FED0B"
+    }
+  ],
+  "stages": {
+    "inbound_observed": {
+      "pre_confirmation_count": 93,
+      "final_count": 93,
+      "completed": true
+    },
+    "inbound_confirmation_counted": {
+      "remaining_confirmation_seconds": 0,
+      "completed": true
+    },
+    "inbound_finalised": {
+      "completed": true
+    },
+    "swap_status": {
+      "pending": false
+    },
+    "swap_finalised": {
+      "completed": true
+    },
+    "outbound_delay": {
+      "completed": true
+    },
+    "outbound_signed": {
+      "completed": true
+    }
+  }
+}

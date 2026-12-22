@@ -4,6 +4,7 @@
 // sources and pass-throughs.
 
 import { paysIntoAt, paysIntoNotes } from "../lib/paysInto";
+import { swapAt, swapNotes } from "../lib/swaps";
 import { useState } from "react";
 import type { MLead, MNode, Trace } from "../lib/model";
 import { useLookShown } from "./AutoLook";
@@ -66,16 +67,35 @@ export function NextStepsBlock({
   const paysInto = pastService() === null ? paysIntoAt(paysIntoNotes(trace), trace.leads.indexOf(lead)) : null;
   const lookMade = useLookShown(trace);
   const look = lookShown || lookMade ? null : lookPastRoute(trace, node, lead);
+  const swap = swapAt(swapNotes(trace), trace.leads.indexOf(lead));
   return (
     <section className="next-steps" aria-label="What you can do now">
       <h3>What you can do now</h3>
       {n.busyNote && <p className="small">{n.busyNote}</p>}
       {/* ADR-0100: this busy wallet is possibly an address at a named exchange (inferred, Low). */}
       {paysInto && <p className="small pays-into-line">{paysInto.short}</p>}
+      {/* ADR-0104: where the swap network's own record says this payment went on. */}
+      {swap && (
+        <p className="small swap-line">
+          {swap.short}{" "}
+          {swap.outs.map(
+            (o) =>
+              o.next && (
+                <a key={href(o.next.route)} className="btn continue-on" href={href(o.next.route)}>
+                  {o.next.label}
+                </a>
+              ),
+          )}
+        </p>
+      )}
       <ol>
-        {n.steps.filter((s) => s !== LOOK_STEP || !lookMade).map((s) => (
-          <li key={s}>{s}</li>
-        ))}
+        {/* Where the swap network's record says where it went, the trail does not stop here unread. */}
+        {n.steps
+          .filter((s) => s !== LOOK_STEP || !lookMade)
+          .filter((s) => !(swap?.outs.some((o) => o.state === "shown") && s.startsWith("The funds went into a bridge to another chain.")))
+          .map((s) => (
+            <li key={s}>{s}</li>
+          ))}
       </ol>
       {n.lookups.length > 0 && <Lookups lookups={n.lookups} />}
       {n.give.length > 0 && (

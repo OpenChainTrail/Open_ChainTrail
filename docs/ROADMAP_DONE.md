@@ -386,6 +386,11 @@ order. It is a record: an item is added when it is finished and not changed afte
       every export; a saved trace runs again *as of* its recorded tip ("Run again as of block N", CLI
       `--as-of`): later transactions are ignored (address activity counts, contract checks and labels are
       those current when it runs, and the record says so)
+- [x] A payment into THORChain followed to the other chain (ADR-0104): beside a forward trace, the network's own
+      record of the payment and each payment out read from the chain it is on (`ct-service/src/swaps.rs`,
+      `ct-providers/src/thornode.rs`), "Continue on Bitcoin / Ethereum / Base / Tron" with the traced part as its
+      share; a trace that has just finished carries on by itself on the other chain for a delivered bridge deposit
+      or a shown swap payment, at most two, each a followed trace of its own (`lib/carryOn.ts`)
 
 ## Accuracy control (ADR-0015)
 - [x] Accuracy standard and release gate (ADR-0015); test builds on every push to main, version

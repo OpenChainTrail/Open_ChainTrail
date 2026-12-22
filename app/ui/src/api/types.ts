@@ -535,6 +535,9 @@ export interface TraceView {
   payout_chains?: PayoutChainView[];
   /** As `AccountTraceView.pays_into`, on a forward Bitcoin trace (ADR-0100 addendum). */
   pays_into?: PaysIntoView[];
+  /** Payments of a forward trace into THORChain and what the network paid out for each
+   * (views.rs `SwapView`, ADR-0104): beside the report. Missing: none. */
+  swaps?: SwapView[];
 }
 
 /** A run of quick single-coin payments at one fee rate, entered by a payment made at another
@@ -1925,7 +1928,68 @@ export interface AccountTraceView {
   /** Busy ends no label names whose own first payments went to wallets one exchange lists as
    * its own (views.rs `PaysIntoView`, ADR-0100): beside the report. Missing: none. */
   pays_into?: PaysIntoView[];
+  /** As `TraceView.swaps`. */
+  swaps?: SwapView[];
 }
+
+/** A payment of a forward trace into THORChain, and what the network paid out for it (ADR-0104).
+ * Three kinds of knowledge: the network's own record (`record`), what this app's reader of the
+ * chain paid out on shows (`shown`, a fact of that chain), and on Bitcoin whether the paying
+ * transaction's own memo names the payment it answers. It changes no lead and no amount. */
+export interface SwapView {
+  /** The network's name. */
+  service: string;
+  /** Indexes into the report's leads: those at the address paid. */
+  leads: number[];
+  /** The address paid on the trace's chain (a vault of the network, or its router). */
+  address: string;
+  deposit_tx: string;
+  /** What was paid in: the whole payment and the traced part of it, base units of `asset`. */
+  asset: AssetView;
+  amount: string;
+  traced: string;
+  record: SwapStatus;
+}
+
+export type SwapStatus =
+  /** `memo`: the instruction the payment carried, as the network read it. */
+  | { status: "recorded"; memo: string; pending: boolean; outs: SwapOutView[] }
+  /** The address is labelled as the network's, and the network has no record of this payment. */
+  | { status: "no_record" }
+  | { status: "not_read"; reason: string };
+
+/** One payment out as the network's record states it, and what the chain it names shows. */
+export interface SwapOutView {
+  /** The chain paid out on, where this app reads it. */
+  chain: Chain | null;
+  chain_name: string;
+  recipient: string;
+  /** The paying transaction there; null for a payment on the network's own ledger. */
+  tx: string | null;
+  /** The network gave the payment back instead of swapping it. */
+  refund: boolean;
+  /** The coin, and the amount in hundred-millionths of a coin, as the record states them. */
+  symbol: string;
+  recorded: string;
+  shown: SwapSeen;
+}
+
+export type SwapSeen =
+  /** The transaction the record names pays the recipient the recorded amount (a fact of that
+   * chain). `amount`, `traced`: that chain's base units of `asset`; `traced` stands for the traced
+   * part of the payment in. `names_deposit`: the paying transaction's own memo names the payment
+   * it answers (null: not read on this chain). */
+  | {
+      seen: "paid";
+      asset: AssetView;
+      amount: string;
+      traced: string;
+      time: number | null;
+      confirmed: boolean;
+      names_deposit: boolean | null;
+    }
+  | { seen: "not_read"; reason: string }
+  | { seen: "differs"; reason: string };
 
 /** A busy wallet a forward trace ended at whose first payments out went to wallets one exchange
  * lists as its own (TRACING.md §4.7). The payments and counts are facts; `claim` is the reading

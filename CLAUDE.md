@@ -223,6 +223,14 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   Story; while the panel is hidden its actions are `KeepActions` in the view bar); a short window (`SHORT_WINDOW`) scrolls the page. `recordsFrom`
   in `lib/nextSteps.ts` says whether the records request is the main button. A mark that opens nothing is flat
   (`.story-mark`), a word that opens its part of "More about this answer" is a `.story-opens` button; a new fold under the Story's answer goes into "More about this answer" as a `.story-more-part`
+- A payment into THORChain (ADR-0104): `ct-core/src/swap.rs` (the record's types, memos, asset names),
+  `ct-providers/src/thornode.rs` (the network's own record by transaction id, gateway.liquify.com), said by
+  `ct-service/src/swaps.rs` beside a forward trace (`TraceView::swaps`, `AccountTraceView::swaps`: the record as the
+  network's statement, each payment out read from the chain it is on; a note, never a lead or an amount), UI
+  `lib/swaps.ts`, `components/Swaps.tsx`, `swapBlocks` in `lib/report.ts`; a trace that has just finished carries on
+  by itself on the other chain (delivered bridge deposits too): `lib/carryOn.ts`, `components/CarryOn.tsx`, in the
+  demo only with `&carry=1`; the demo trace `fixtures/synthetic-btc_trace_swap.json` is written by
+  `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service swaps`; `e2e/swaps.e2e.mjs`
 - A busy end that pays into one exchange (ADR-0100): `ct_heuristics::pays_into`, said by `ct-service/src/pays_into.rs`,
   UI `lib/paysInto.ts` and `components/PaysInto.tsx`; "possibly an address at", always Low, never the end's name;
   forward traces on Tron, on Ethereum where a token reached the end (addendum: an entity's name is compared without a
