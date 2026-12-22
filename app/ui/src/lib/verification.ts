@@ -149,6 +149,9 @@ export function keysAskedFor(v: Verification): ("Infura" | "Alchemy")[] {
 }
 
 export function whenAndWhere(v: Verification): string {
+  // A check that confirmed nothing is not said as "checked" (the verdict beside it says "Not checked").
+  if (verdict(v).kind === "nothing")
+    return `Tried ${formatUtc(v.verified_at)}${v.sources.length ? ` against ${v.sources.join(", ")}` : ""}: no fact could be checked.`;
   return `Checked ${formatUtc(v.verified_at)} against ${v.sources.join(", ")} (read live, not the app's cache)${
     v.trace_tip !== null ? `; the trace's chain tip was block ${formatInt(v.trace_tip)}` : ""
   }.`;

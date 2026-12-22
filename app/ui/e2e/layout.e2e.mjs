@@ -163,6 +163,8 @@ try {
   check((await width(".canvas-wrap")) >= 320 && (await width("aside.side")) < 760, "in a narrower window the panel gives way before the graph gets too small");
   check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "and the page is never wider than its window");
   await page.setViewportSize({ width: 1440, height: 900 });
+  // The panel follows the window on its next frame.
+  await page.waitForFunction(() => document.querySelector("aside.side")?.getBoundingClientRect().width === 760, null, { timeout: 2000 }).catch(() => {});
   check((await width("aside.side")) === 760, "the chosen width is back when there is room again");
   await page.keyboard.press("Enter");
 

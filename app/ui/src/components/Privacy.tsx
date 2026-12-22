@@ -19,11 +19,12 @@ export function WhoSees() {
         services below, and each one sees the addresses and transactions it is asked about and your internet address
         (or your proxy's, below). A service asked with your own free API key can also tie those requests to your
         account and shows them in its dashboard. Nothing else is sent: not your cases, notes, findings or labels.
-        Two short lookups start by themselves, both to the services the trace itself asks. When a trace ends at a
+        Two short lookups start by themselves. When a trace ends at a
         deposit address that a service empties and no label names, ChainTrail reads one step further, listed with
         the running work, where you can stop it. And when a forward trace of a token its issuer can freeze is on
         screen, also a saved or imported one opened again, it reads the address the payment went to once: what it
-        holds now and whether it is frozen.
+        holds now and whether it is frozen. The first goes to the services the trace itself asks; the second also asks
+        the freeze list's second source, listed below under an address page's freeze list.
       </p>
       {AREAS.map((area) => (
         <div key={area} id={privacyAnchor(area)} style={{ display: "grid", gap: 4 }}>

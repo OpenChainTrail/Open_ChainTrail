@@ -61,6 +61,9 @@ GitHub also say what the accuracy gate checked on that commit.
 - Voice control: start-page cards and route ends are named by the words they show.
 
 **Plainer words beside the answer**
+- Where a trace starts from a whole transaction, the Story counts the payment itself apart, so its count of transfers
+  is the number of steps the panel, the Route tab and the reports give.
+- A graph is drawn once its fonts are loaded, so a small trace always opens whole with its names.
 - The results panel speaks as the Story does: places, steps and shares. The trade's words (leads, hops, endpoint,
   allocation) stay at the Advanced level, and both count the same places.
 - Where the address you paid is a busy wallet, the answer opens with one short instruction and that address, ready

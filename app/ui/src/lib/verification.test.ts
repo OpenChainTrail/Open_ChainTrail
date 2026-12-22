@@ -225,3 +225,13 @@ describe("findings that say the same thing", () => {
     ]);
   });
 });
+
+describe("when and where, for a check that confirmed nothing", () => {
+  it("never says Checked beside Not checked", async () => {
+    const { whenAndWhere } = await import("./verification");
+    const none: Verification = { ...base, transactions: zero, addresses: zero, gaps: ["the demo reads nothing"] };
+    expect(verdict(none).kind).toBe("nothing");
+    expect(whenAndWhere(none)).toMatch(/^Tried .* against mempool\.space, blockstream\.info: no fact could be checked\.$/);
+    expect(whenAndWhere(base)).toMatch(/^Checked /);
+  });
+});

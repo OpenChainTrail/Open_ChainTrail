@@ -371,7 +371,9 @@ class Layout {
         const style = b.level === 1 ? STYLES.h1 : b.level === 2 ? STYLES.h2 : STYLES.h3;
         this.space(b.level === 1 ? 16 : b.level === 2 ? 14 : 8);
         // Keep a heading with the start of what follows it, and with a whole route that fits on a page.
-        this.ensure(lineHeight(style) * 2 + 44);
+        // A heading, a few words and then a table: the heading goes where the table starts, never
+        // alone with its words at the foot of the page before.
+        this.ensure(lineHeight(style) * 2 + (next?.kind === "text" && then?.kind === "table" ? 190 : 44));
         if (next?.kind === "route") this.together(lineHeight(style) * 2 + 10 + this.routeHeight(next.title, next.steps, next.notes) + this.keyHeight(then));
         this.headingPages[this.ordinal++] = this.pages.length;
         this.paragraph(b.text, style);

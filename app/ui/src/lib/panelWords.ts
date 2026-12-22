@@ -3,7 +3,7 @@
 // Advanced level and in the glossary. Display only: the same things, counted the same way.
 
 import { formatInt, plural } from "./format";
-import { hopsText, routeLimitNote } from "./meaning";
+import { hopsText } from "./meaning";
 import { type MLead, type Trace, RULE_NAMES, allocationTag, leadKind } from "./model";
 import { placesOf } from "./story";
 
@@ -16,7 +16,9 @@ export function kindWords(t: Trace, l: MLead, advanced: boolean): string {
 /** "3 steps", "at the start"; at Advanced "3 hops". */
 export function stepsText(hops: number, maxHops: number, advanced: boolean): string {
   if (advanced || hops === 0) return hopsText(hops, maxHops);
-  return `${plural(hops, "step")}${routeLimitNote(hops, maxHops)}`;
+  // More steps than the limit is not a mistake: said so that it does not read as one.
+  const beyond = hops > maxHops ? ` (more than the limit of ${maxHops}: steps where only change moved on do not count toward it)` : "";
+  return `${plural(hops, "step")}${beyond}`;
 }
 
 /** What marks an amount as a share of mixed funds. */

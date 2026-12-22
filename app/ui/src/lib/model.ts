@@ -410,7 +410,7 @@ export function leadMeaning(t: Pick<Trace, "chain" | "direction">, l: MLead, pla
     const s = l.stopLabel;
     const conf = s.claim.kind === "fact" ? "" : `, ${s.claim.confidence} confidence`;
     const back = t.direction === "backward";
-    return `${back ? "These funds came from" : "These funds reached"} an address labelled ${quoted(s.entity)} (${categoryName(s.category).toLowerCase()}${conf}; a label, not a finding), and the trace did not ${back ? "trace them further back" : "follow them further"} (${stopWords(l.kind.stop, false)}). The trace stopped here; by its rules this is not an end, so the funds may have ${back ? "come from further back" : "moved on"}.`;
+    return `${back ? "These funds came from" : "These funds reached"} an address labelled ${quoted(s.entity)} (${categoryName(s.category).toLowerCase()}${conf}; a label, not a finding), and the trace did not ${back ? "trace them further back" : "follow them further"} (${stopWords(l.kind.stop, plain)}). The trace stopped here; by its rules this is not an end, so the funds may have ${back ? "come from further back" : "moved on"}.`;
   }
   return leadKindExplanation(l.kind, l.category, t.direction, t.chain, l.title);
 }

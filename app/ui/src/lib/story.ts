@@ -1182,12 +1182,20 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
   // Where the lead's own count (its shortest route) is less than the main route's, both are said.
   const reach = mainRouteHops(rows);
   const both = reach > lead.hops && lead.hops > 0 ? ` (${routeLengthText(lead.hops, reach)})` : "";
+  // Where the trace starts from a whole transaction, the way's first transfer is the payment
+  // itself (hop 0): it is said apart, so the count agrees with the steps the panel, the Route
+  // tab and the reports say for this end (an outside recheck, 2026-12-22).
+  const own = main.filter((r) => r.hop === 0).length;
+  const counted =
+    own > 0 && own < main.length && !inSteps
+      ? `the payment itself and ${transfersText(main.length - own)} after it`
+      : transfersText(main.length);
   const intro =
     main.length === 0
       ? `The trace starts from ${seedText} ${forward ? "paid" : "received"}${date}; it ended here, at its start, without following a transfer.`
       : forward
-        ? `The trace starts from ${seedText} paid${date} and follows ${it} forward, ${transfersText(main.length)}${inSteps} to this end${both}${more}.`
-        : `The trace starts from ${seedText} received${date} and follows where ${it === "it" ? "it" : "they"} came from, ${transfersText(main.length)}${inSteps} back to this end${both}${more}.`;
+        ? `The trace starts from ${seedText} paid${date} and follows ${it} forward, ${counted}${inSteps} to this end${both}${more}.`
+        : `The trace starts from ${seedText} received${date} and follows where ${it === "it" ? "it" : "they"} came from, ${counted}${inSteps} back to this end${both}${more}.`;
 
   const claim = describeClaim(lead.claim);
   const end: StoryEnd = {
