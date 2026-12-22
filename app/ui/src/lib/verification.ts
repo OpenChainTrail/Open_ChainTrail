@@ -266,8 +266,11 @@ export const TRON_CAN_BE_LONG = "A busy Tron wallet can make it much longer, up 
 
 /** What is said before a check starts: how long it takes, and whether to offer the check of
  * the facts behind the answer beside it (its own time). */
-export function beforeCheck(plan: CheckPlanView, chain?: Chain): { all: string; answer: string | null } {
+export function beforeCheck(plan: CheckPlanView, chain?: Chain): { all: string; answer: string | null; keys: string | null } {
   return {
+    // Without Tron's two free keys its hosts answer about once in two seconds, and no pacing of
+    // ours changes that (measured 2026-12-22): the keys are what shortens a long check.
+    keys: plan.with_keys ? `With Tron's two free keys: ${bandText(plan.with_keys)}.` : null,
     // The time is worked out from the trace's facts; on Tron a busy wallet's history can take far
     // longer than that, and nobody should learn it only while waiting (an outside comparison, 2026-12-22).
     all: `Checking every fact takes ${bandText(plan.all)}.${chain === "tron" ? ` ${TRON_CAN_BE_LONG}` : ""}`,

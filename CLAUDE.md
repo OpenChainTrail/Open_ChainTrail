@@ -225,7 +225,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `ct_providers::requests` `RequestLog::waiting` names the source waited for, `second_try.rs` asks once more at the end what
   a source refused (never `ProviderError::NotHeld`); UI `components/CheckProgress.tsx` is the one place that shows it, words
   in `lib/verification.ts`. The check of the answer's facts only is on Bitcoin too. A check that confirmed no fact is
-  "Not checked" (`verdict` kind `nothing`; the activity log keeps `confirmed`)
+  "Not checked" (`verdict` kind `nothing`; the activity log keeps `confirmed`). A long Tron check without both keys says its
+  time with them (`CheckPlanView::with_keys`); a host that suspends its callers keeps a gap (`HostPace::floor` in
+  `ct-providers/src/http.rs`, ADR-0093 addendum of 2026-12-22)
 - Reports: every one is finished by `finishReport` in `lib/report.ts`, which marks one made in the demo (`lib/demo.ts`); the
   short report's file is laid out by `shortPdf` in `lib/pdfExport.ts` (the graph where it fits). In a case the name and
   reference are the case's, the own address and what happened the saved trace's (`savedAbout` in `lib/reportAbout.ts`,

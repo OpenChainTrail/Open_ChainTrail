@@ -14,7 +14,8 @@ use crate::views::CheckBand;
 /// Bitcoin: 8,421 requests in 35 minutes, the two hosts asked one after the other, each at most
 /// every 250 ms. Tron with both optional keys (`keyed`): 0.4 with light answers, 1.2 for a busy
 /// address's count pages (ADR-0093, "Measured"). Tron without them: the hosts are asked once or
-/// twice a second and refuse now and then; 123 units took 280 s on 2026-12-22 (2.3 a unit).
+/// twice a second and refuse now and then; 123 units took 280 s on 2026-12-22 (2.3 a unit), and
+/// 584 units 1,235 s at a steady pace (2.1 a unit; 328 s with a TronGrid key).
 /// Ethereum and the rollups: Infura's free plan, about two requests a second, several
 /// transactions at once.
 fn seconds_a_unit(chain: Chain, keyed: bool) -> (f64, f64) {
@@ -34,6 +35,20 @@ pub(crate) fn band(chain: Chain, keyed: bool, work: u64) -> CheckBand {
         low: (work as f64 * low).round() as u64,
         high: (work as f64 * high).ceil() as u64,
     }
+}
+
+/// A check that may take this long says what the chain's free keys would make of it.
+const WORTH_KEYS: u64 = 120;
+
+/// How long the same `work` takes with the free keys that raise the chain's limits, where they
+/// are not set (`keyed` false), the check as it is (`all`) may be a long one and the keys would
+/// more than halve it. Tron alone has such keys.
+pub(crate) fn with_keys(chain: Chain, keyed: bool, work: u64, all: CheckBand) -> Option<CheckBand> {
+    if keyed || all.high < WORTH_KEYS {
+        return None;
+    }
+    let with = band(chain, true, work);
+    (with.high.saturating_mul(2) <= all.high).then_some(with)
 }
 
 /// The time the pace looks back, about: what a unit took longer ago than this counts half, and
@@ -189,6 +204,26 @@ mod tests {
         let b = band(Chain::Tron, false, 123);
         assert!(b.low <= 280 && 280 <= b.high, "{b:?}");
         assert!(band(Chain::Tron, true, 123).high < 280);
+    }
+
+    #[test]
+    fn a_long_tron_check_without_keys_says_its_time_with_them() {
+        // The first-time user's payment of 2026-12-22: 584 units, twenty minutes without keys.
+        let all = band(Chain::Tron, false, 584);
+        let with = with_keys(Chain::Tron, false, 584, all).unwrap();
+        assert_eq!(with, band(Chain::Tron, true, 584));
+        assert!(with.high * 2 <= all.high);
+        // Not with the keys set, not for a short check, not on a chain without such keys.
+        assert_eq!(
+            with_keys(Chain::Tron, true, 584, band(Chain::Tron, true, 584)),
+            None
+        );
+        assert_eq!(
+            with_keys(Chain::Tron, false, 20, band(Chain::Tron, false, 20)),
+            None
+        );
+        let btc = band(Chain::Bitcoin, false, 8_421);
+        assert_eq!(with_keys(Chain::Bitcoin, false, 8_421, btc), None);
     }
 
     #[test]

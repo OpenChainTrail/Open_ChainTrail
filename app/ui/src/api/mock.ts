@@ -339,7 +339,7 @@ export async function mockCall<K extends keyof Commands>(
     case "verify_plan": {
       // A small Bitcoin trace gains nothing from checking its answer's facts alone.
       const account = /[?&]chain=(?!bitcoin)/.test(window.location.hash);
-      return { all: { low: 60, high: 180 }, answer: account ? { low: 15, high: 45 } : null };
+      return { all: { low: 60, high: 180 }, answer: account ? { low: 15, high: 45 } : null, with_keys: null };
     }
     case "verify_recall":
       // Nor the checks of an earlier visit.
