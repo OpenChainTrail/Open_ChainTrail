@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Watches the macOS tests on main (ADR-0108), run every hour by .github/workflows/mac-check.yml.
+"""Watches the macOS tests on main (ADR-0108), run by .github/workflows/mac-check.yml
+after each CI run on main and every hour.
 
 They run after each merge, and GitHub often has no Mac free: the job then ends cancelled without a
 step. This starts it again on the newest commit, and keeps one issue open while the tests fail or
@@ -60,7 +61,7 @@ def decide(seen, now):
             return again, (
                 f"The macOS tests have not run on main for more than {UNRUN_HOURS} hours. The first commit "
                 f"without them is {unrun[-1]['head_sha']}: {unrun[-1]['html_url']}\n\n"
-                "Usually GitHub has no Mac free: they are started again every hour. Look here if that "
+                "Usually GitHub has no Mac free: they are started again on each look. Look here if that "
                 "goes on, or if somebody stopped the run by hand (it is then not started again)."
             )
     return again, None
