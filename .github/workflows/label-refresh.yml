@@ -23,8 +23,6 @@ on:
         required: false
         default: ""
 
-  pull_request: # TEMPORARY: the reading half on GitHub's runners, removed before the merge
-    paths: [".github/workflows/label-refresh.yml"]
 
 permissions:
   contents: read
@@ -117,7 +115,6 @@ jobs:
   propose:
     name: open the pull requests
     needs: read
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
