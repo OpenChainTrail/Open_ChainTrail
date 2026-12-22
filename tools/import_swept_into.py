@@ -37,6 +37,7 @@ Standard library only.
 
 import collections
 import datetime
+import http.client
 import json
 import os
 import random
@@ -161,8 +162,16 @@ def fetch(directory, chosen):
                 continue
             req = urllib.request.Request(f"{HOST}/address/{anchor}/txs/chain",
                                          headers={"User-Agent": USER_AGENT})
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                page = json.loads(resp.read())
+            page = None
+            for wait in (30, 120, None):  # a cut answer is asked for again, slowly; then the run stops
+                try:
+                    with urllib.request.urlopen(req, timeout=60) as resp:
+                        page = json.loads(resp.read())
+                    break
+                except (OSError, http.client.HTTPException, ValueError) as e:
+                    if wait is None:
+                        raise SystemExit(f"stopped at {anchor}: {type(e).__name__}; run again to go on") from None
+                    time.sleep(wait)
             out.write(json.dumps(slim(anchor, page)) + "\n")
             out.flush()
             print(f"  {i + 1}/{len(chosen)} {anchor}", file=sys.stderr)

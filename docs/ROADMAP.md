@@ -37,8 +37,6 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-1-bitcoin-tracing-cli).
 
 ### Follow-ups found during Phase 1
 
-- [ ] Name the wallet such a sweep pays (a service's next main wallet) as a label pack: needs live reads of
-      labelled addresses' spends and a sample whose truth is not the naming list (ADR-0105, ADR-0100)
 - [ ] Carry account labels between Ethereum and Tron where one key holds both addresses and has signed on the
       target chain (30 of 30 labelled on both chains agree, ADR-0105)
 - [ ] Calibrate heuristic weights against labelled data (ADR-0035 B.6: a separate decision, judged on held-out
