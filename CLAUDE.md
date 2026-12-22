@@ -206,6 +206,20 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   "Trace further back anyway" past a service, `BEHIND_SERVICE_TEXT` in `lib/nextSteps.ts`; the freeze route first in a
   forward Story of a freezable token, its place kept, `storyFreezeAddress` in `components/FreezeRoute.tsx`, the busy
   start folded into a sentence, `busyClause` in `lib/busyStart.ts` (ADR-0084 and ADR-0066 addenda)
+- One result per page: `components/traceRun.ts` (`useTraceRun`) is the one hook behind both trace pages: a result is
+  shown only under the request it was made for. The results panel's words are `lib/panelWords.ts` (plain at Standard, the
+  trade's at Advanced). A payout chain's ends are counted apart in the answer (`MLead.pastChain`, ADR-0099)
+- "Verify facts" says its time (ADR-0093 addendum): the plan counts work in requests (`ct-verify/src/answer.rs`,
+  `btc/plan.rs`, `account::work`), `ct-service/src/check_time.rs` turns it into seconds per chain (command `verify_plan`),
+  `ct_providers::requests` `RequestLog::waiting` names the source waited for, `second_try.rs` asks once more at the end what
+  a source refused (never `ProviderError::NotHeld`); UI `components/CheckProgress.tsx` is the one place that shows it, words
+  in `lib/verification.ts`. The check of the answer's facts only is on Bitcoin too. A check that confirmed no fact is
+  "Not checked" (`verdict` kind `nothing`; the activity log keeps `confirmed`)
+- Reports: every one is finished by `finishReport` in `lib/report.ts`, which marks one made in the demo (`lib/demo.ts`); the
+  short report's file is laid out by `shortPdf` in `lib/pdfExport.ts` (the graph where it fits). In a case the name and
+  reference are the case's, the own address and what happened the saved trace's (`savedAbout` in `lib/reportAbout.ts`,
+  `CaseTraceEntry::about`, `case.json` version 5)
+- The desktop shell opens outside pages in the person's browser and refuses any other navigation (`app/src-tauri/src/links.rs`)
 - Privacy in the UI: `lib/privacy.ts` is the one list of hosts per chain and action (Settings' "Who sees your
   lookups", `components/Privacy.tsx`, linked from the start page; a new host in the code needs its line there,
   in PRIVACY.md and in the README: `privacy.test.ts` checks all three); `lib/imported.ts` the imported-trace mark;

@@ -310,7 +310,7 @@ try {
   await strip.locator(".task-what a").click();
   await page.waitForSelector(".summary-amount", { timeout: 10000 });
   await page.waitForSelector(".verify-panel", { timeout: 15000 });
-  check((await page.textContent(".verify-panel")).includes("not everything could be checked"), "coming back to its trace finds the check, and then its result");
+  check((await page.textContent(".verify-panel")).includes("no fact could be checked"), "coming back to its trace finds the check, and then its result");
   check((await strip.count()) === 0, "a check that ended on its own page is not left in the strip");
 
   // Stopped from another page; at most three at once; an ended one can be dismissed.

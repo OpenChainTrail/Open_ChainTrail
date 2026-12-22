@@ -1291,6 +1291,15 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       start (`ct_providers::set_proxy_pending`); the privacy list names enterprise.blockstream.info and
       login.blockstream.com, asked only with a Blockstream key in the environment; messages name a file by
       its name, never its whole path (`short_path` in `ct-service/src/error.rs`)
+- [x] From an outside read of 2026-12-21: a trace link or "Back" never shows an earlier trace's result under
+      another header (`components/traceRun.ts`); the ends behind a possible payout chain counted apart in the
+      answer (ADR-0099); each saved trace keeps its own address and account of what happened (`case.json`
+      version 5, ADR-0068 addendum of 2026-12-22); a demo report says so on every page, and a check that
+      confirmed no fact is "Not checked"; the short report's pages filled, a graph's page never cuts a table
+      (ADR-0061 addendum); the panel speaks the Story's words (`lib/panelWords.ts`); desktop links open in
+      the person's own browser (`app/src-tauri/src/links.rs`)
+- [x] "Verify facts" is predictable: work counted in requests on every chain, a time band before the start,
+      waits named, the answer's check on Bitcoin, one second try (ADR-0093 addendum of 2026-12-21)
 - [ ] Still open from the same reviews: a shortened address can break across two lines in the Story and the
       lead panels (it is plain text there); the graph at 200% zoom shows part of itself; the PDF reports are
       not tagged for screen readers
