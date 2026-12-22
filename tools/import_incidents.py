@@ -21,6 +21,7 @@ import os
 import re
 import subprocess
 import sys
+import tomllib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import import_official as official  # noqa: E402
@@ -67,14 +68,31 @@ def senders(url, hashes):
     return got
 
 
-def confirm(tests, rpcs):
-    """Tests whose named attacker sent a named transaction: (…, the transaction)."""
+def read_before(out_dir):
+    """{(chain, hash): sender} as the pack in place states them, each read from the ledger in an earlier run."""
+    path = os.path.join(out_dir, PACK_ID + ".toml")
+    if not os.path.exists(path):
+        return {}
+    with open(path, "rb") as f:
+        groups = tomllib.load(f).get("group", [])
+    known = {}
+    for g in groups:
+        m = re.match(r"Sender of (0x[0-9a-f]{64}) on (\w+) \(read from the ledger\)", g.get("note", ""), re.I)
+        if m and g.get(m.group(2)):
+            known[(m.group(2), m.group(1))] = g[m.group(2)][0].lower()
+    return known
+
+
+def confirm(tests, rpcs, known=None):
+    """Tests whose named attacker sent a named transaction: (…, the transaction). A transaction the
+    node does not hold (many drop old ones) keeps the sender an earlier run read: who sent it is settled."""
+    known = known or {}
     kept, dropped = [], []
     for chain in CHAINS:
         mine = [t for t in tests if t[2] == chain]
         sent = senders(rpcs[chain], sorted({h for t in mine for h in t[4]})) if mine else {}
         for incident, month, _c, address, txs in mine:
-            by = [h for h in txs if sent.get(h) == address.lower()]
+            by = [h for h in txs if (sent.get(h) or known.get((chain, h))) == address.lower()]
             (kept if by else dropped).append((incident, month, chain, address, by[0] if by else None))
     return kept, dropped
 
@@ -132,7 +150,7 @@ def main():
     commit = subprocess.check_output(git + ["--format=%H"], text=True).strip()
     date = subprocess.check_output(git + ["--format=%cs"], text=True).strip()
     tests = read_tests(clone)
-    kept, dropped = confirm(tests, rpcs)
+    kept, dropped = confirm(tests, rpcs, read_before(out_dir))
     n = write(kept, dropped, commit, date, out_dir)
     per = {c: sum(1 for k in kept if k[2] == c) for c in CHAINS}
     print(f"{PACK_ID}: {n} addresses ({per}); {len(dropped)} named attackers left out: "

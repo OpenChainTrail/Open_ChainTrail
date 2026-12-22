@@ -132,6 +132,11 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   address of `ofac-sdn.toml` its `listed_from`, the day OFAC's yearly change file first prints it (run after `labels update-ofac`); `tools/import_eu_sanctions.py`
   the same for the EU's consolidated list (`eu-sanctions.toml`); `tools/import_forfeiture_notices.py` adds to
   `forfeiture-notices.toml` the addresses in forfeiture.gov's running notices (never removes; no names kept)
+- `tools/refresh_labels.py` + `.github/workflows/label-refresh.yml` – the weekly label refresh (ADR-0106): runs the
+  import tools as they are, puts a source back that fails or shrinks, `labels/weekly` merges on green, `labels/weekly-review`
+  waits for a reader; a new import tool gets a line in its `SOURCES` or `LEFT_OUT` (tests `tools/test_refresh_labels.py`);
+  `docs/MOST_WANTED.md` is written by `ct-verify/examples/most_wanted.rs` (`-- --write`; notes on wallets already looked
+  into in `examples/most_wanted/notes.toml`; half of each sampled set held out so `named_ends` stays an honest measure)
 - `data/label-candidates` – packs prepared for review, not built in (README there; a test keeps them valid and
   free of conflicts with built-in labels); a pack moves to `data/labels` only after a person has read it (empty since
   2026-12-18: the owner had every held-back set built in, each with its source and a caution, weak ones Low so they never

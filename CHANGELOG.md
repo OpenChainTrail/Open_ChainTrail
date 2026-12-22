@@ -14,7 +14,8 @@ GitHub also say what the accuracy gate checked on that commit.
   against payments the WBTC contract itself states.
 - **Labels:** more exchange wallets are named, with the dates they were listed, and every label travels with its
   basis and its caution. The built-in address lists are stored in a smaller file and the program is smaller.
-  Where no label names an end, the page says how to find the name.
+  Where no label names an end, the page says how to find the name. The published lists behind the labels are
+  read again every week, so each new version carries current names.
 - **Reports:** a report opens with the answer in the victim's own money, then the main route as a picture. There is
   a short report to hand over, and the evidence bundle also holds the report as a web page.
 - **Views:** a calmer screen with a theme choice, River and Route map drawn as a stream and a transit map, a
