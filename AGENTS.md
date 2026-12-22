@@ -20,6 +20,16 @@ it, never only in a chat.
 - `docs/ROADMAP.md`, `CHANGELOG.md` and `CLAUDE.md` are edited by every branch: keep the edit
   small, and make it last, after merging `main` into the branch.
 
+## Rust is the main language
+The owner's standing rule (2026-12-21): ChainTrail stays a Rust program.
+- Everything that decides what a trace says is Rust, in the crates under `crates/`: following
+  money, heuristics and their thresholds, amounts and their sums, labels, the fact checker.
+- TypeScript in `app/ui` only draws screens and words what the Rust side returned through
+  `views.rs`. It never works out a new fact, verdict or amount of its own. Where a screen needs
+  something the engine does not give, the engine gains it, and the screen shows it.
+- No agent moves logic out of Rust into another language, or proposes a rewrite in one. Python
+  stays for the `tools/` importers and checks, as it is.
+
 ## Lanes while both work
 - **Claude**: the trace engines, heuristics and their thresholds, `ct-verify`, `docs/TRACING.md`,
   decision records, anything live (recording fixtures, the short-trace set, error rates).
