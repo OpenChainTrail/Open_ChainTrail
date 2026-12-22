@@ -163,6 +163,17 @@ Dates are not committed; quality is.
       `cospend-published-wallets`, `tools/import_cospend_published.py`): 26,360 input addresses of 11 exchanges
       (OKX 17,057, Bybit 7,284, SwissBorg 1,035, Deribit 455, Bitstamp 347 and six more), Medium, the project's
       match with a caution; of the inputs that already carried a label, 31,604 of 31,608 named the same exchange
+- [x] A payment into an address that a named service sweeps ends at that service (ADR-0105): forward, the start
+      address's own sweep is a service stop when three or more of the other swept addresses carry one service's
+      label. Held-out labels: the same service at 36 of 36 addresses on unrelated sources (184 of 184 with our own
+      shared-spend packs); named ends on the sampled payments, same-wallet names counted, 30 of 60 to 35 of 62
+      (`--example same_wallet_eval`, `--example named_ends`)
+- [ ] A wider independent held-out sample for ADR-0105 (live: the spends of addresses that a court record,
+      GraphSense or an exchange's own list names and WalletExplorer also covers)
+- [ ] Name the wallet such a sweep pays (a service's next main wallet) as a label pack: needs live reads of
+      labelled addresses' spends and a sample whose truth is not the naming list (ADR-0105, ADR-0100)
+- [ ] Carry account labels between Ethereum and Tron where one key holds both addresses and has signed on the
+      target chain (30 of 30 labelled on both chains agree, ADR-0105)
 - [ ] The same from every published address (about 8,000 requests; OKX and Bitstamp were sampled), written as an
       address set (ADR-0062), and older history pages
 - [x] Coinbase's cbBTC custody wallets (`coinbase-cbbtc-reserves`, 44) and the Bitwise Bitcoin ETF's wallets

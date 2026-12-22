@@ -223,6 +223,10 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `lib/graph.ts`); the folded form's line and "Edit" both take the result's own facts (`factsOfResult`, `formAsTraced`
   in `lib/formFold.ts`); the short report lets its bars break over a page (`flow`) before it drops a route step
   (`shortPdf`); `ownHref` in `lib/route.ts` is the Story's "This is my own payment"
+- The start's own sweep (ADR-0105): forward, a transaction spending a start address is a service stop only when
+  `START_WALLET_LABELLED_MIN` other addresses spent with it carry one service's label (`start_wallet_named` in
+  `ct-trace/src/btc.rs`, tests in `tests/btc_trace.rs`); measured by `ct-verify/examples/same_wallet_eval.rs`
+  (leave one out, no pack on both sides); `named_ends` counts `label.same_wallet` ends as named
 - One result per page: `components/traceRun.ts` (`useTraceRun`) is the one hook behind both trace pages: a result is
   shown only under the request it was made for. The results panel's words are `lib/panelWords.ts` (plain at Standard, the
   trade's at Advanced). A payout chain's ends are counted apart in the answer (`MLead.pastChain`, ADR-0099)

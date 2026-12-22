@@ -736,6 +736,12 @@ struct NamedService {
     evidence: Vec<String>,
 }
 
+/// Forward, a start address's own sweep or payout ends the trace at a service when at least
+/// this many of the other addresses spent with it carry that service's label (TRACING.md §2).
+/// One or two could be another party's inputs in a transaction two parties build together;
+/// three of one labelled service's are that service's wallet.
+pub const START_WALLET_LABELLED_MIN: usize = 3;
+
 /// Branches cut by the budget reported one per coin; past this, one per transaction.
 pub const MAX_BUDGET_LEADS: u32 = 200;
 
@@ -1547,6 +1553,11 @@ impl<'a> Tracer<'a> {
                     .as_ref()
                     .is_some_and(|a| self.start_addresses.contains(a))
             });
+        // Forward, the start's own sweep or payout is a service stop after all where labels
+        // name the wallet that made it (§2).
+        let start = start
+            && !(self.config.direction == Direction::Forward
+                && self.start_wallet_named(tx).is_some());
         let labelled = self.perpetrator_inputs(tx);
         // A person's listed address swept with 20 or more others (a few among many): their
         // account at a service, even below the usual 50 addresses.
@@ -1658,6 +1669,34 @@ impl<'a> Tracer<'a> {
                 claim: label.claim,
             });
         }
+    }
+
+    /// The service whose labels name the wallet that spent a start address in `tx`: at least
+    /// [`START_WALLET_LABELLED_MIN`] of the *other* addresses spent with it carry a label the
+    /// trace stops at, and every such label on the transaction's inputs names one service.
+    /// Then "its owner gathering funds" is not a second reading any more: the owner would
+    /// hold the labelled addresses too. `None` for a transaction that spends no start address.
+    fn start_wallet_named(&self, tx: &UtxoTx) -> Option<Label> {
+        let addrs = tx.input_addresses();
+        if !addrs.iter().any(|a| self.start_addresses.contains(a)) {
+            return None;
+        }
+        let mut others = 0;
+        let mut best: Option<Label> = None;
+        for a in addrs {
+            let Some(l) = self.labels.lookup(a).filter(|l| self.stops_at(l)) else {
+                continue;
+            };
+            if !self.start_addresses.contains(a) {
+                others += 1;
+            }
+            match &best {
+                Some(b) if !b.entity.eq_ignore_ascii_case(&l.entity) => return None,
+                Some(b) if b.claim.confidence() >= l.claim.confidence() => {}
+                _ => best = Some(l),
+            }
+        }
+        best.filter(|_| others >= START_WALLET_LABELLED_MIN)
     }
 
     /// Name the wallet behind a service-shaped transaction from labels on its inputs (all

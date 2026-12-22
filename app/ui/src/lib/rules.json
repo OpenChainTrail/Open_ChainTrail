@@ -183,7 +183,8 @@
       "section": "2",
       "thresholds": [
         "The label is on an input of the same transaction (inputs spent together usually belong to one wallet) or, for a consolidation, on the address that received the swept funds (then at most Medium).",
-        "Confidence: the lower of the shape's and the label's."
+        "Confidence: the lower of the shape's and the label's.",
+        "A trace forward from an address ends at that address's own sweep or payout only when at least 3 of the other addresses spent with it carry one service's label and no label there names another; otherwise the start's own transactions are followed."
       ]
     },
     {

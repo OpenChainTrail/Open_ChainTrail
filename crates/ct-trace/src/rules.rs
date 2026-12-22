@@ -529,6 +529,12 @@ fn services() -> Vec<Rule> {
                  Medium)."
                     .into(),
                 "Confidence: the lower of the shape's and the label's.".into(),
+                format!(
+                    "A trace forward from an address ends at that address's own sweep or payout only when at \
+                     least {} of the other addresses spent with it carry one service's label and no label \
+                     there names another; otherwise the start's own transactions are followed.",
+                    crate::btc::START_WALLET_LABELLED_MIN
+                ),
             ],
             limits: "That the named service owns the wallet: inputs spent together usually, not always, share \
                      a wallet, and a label is its source's claim."
