@@ -73,6 +73,7 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
 - "Report to hand over" saves one file per press, asks first where the check would take minutes, and its name says how
   far the facts were checked (ADR-0089).
 - What "Look one step past the sweep" found is printed in the reports too (ADR-0077).
+- PDF reports are tagged for a screen reader: headings, lists, tables and pictures are read in order (ADR-0014).
 
 **Views**
 - The Story opens with a short answer, and the longer sentences open with a click (ADR-0055, ADR-0064).

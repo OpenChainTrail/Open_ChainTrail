@@ -1212,6 +1212,8 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       the board's width, the panel folds on narrow windows (`lib/graphFit.ts`, ADR-0082 and ADR-0089 addenda)
 - [x] "Verify facts" is predictable: work counted in requests on every chain, a time band before the start,
       waits named, the answer's check on Bitcoin, one second try (ADR-0093 addendum of 2026-12-21)
+- [x] PDF reports carry tags for a screen reader: headings, lists, tables and pictures in reading order,
+      everything else an artifact (`lib/pdfTags.ts`, ADR-0014 addendum of 2026-12-22)
 - [x] Documents quicker to enter: a short README with `docs/INSTALL.md` behind it, a changelog of one line per change,
       this list apart from the open work, TRACING.md's long parts in `docs/tracing/`, every threshold in one table
       written from the constants (`crates/ct-trace/src/thresholds.rs`), and links and lengths checked in CI
