@@ -1,9 +1,15 @@
 name: Mac check on main
 
-# Every hour: are the macOS tests of the newest commits on main done (ADR-0108)? Where GitHub had
+# After each CI run on main, and every hour: are the macOS tests of the newest commits on main done (ADR-0108)? Where GitHub had
 # no Mac free they are started again; where they failed, or stayed unrun for 12 hours, one issue
 # says so and closes by itself once they pass. `tools/watch_mac_check.py` decides.
 on:
+  # GitHub starts scheduled runs late or not at all when it is busy (none of the first four came),
+  # which is also when Macs are short: the end of a CI run on main starts this too.
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   schedule:
     - cron: "23 * * * *"
   workflow_dispatch:
