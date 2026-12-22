@@ -121,7 +121,7 @@ ETHERSCAN_2022 = etherscan("by September 2022, when GraphSense copied it", as_of
 
 # Etherscan's list of exchange tags holds two kinds of thing: an exchange's wallets ("Binance 14",
 # "Bithumb", "Kraken 4") and whatever else carries an exchange's name (its token's contract, a
-# deployer, a charity, a market maker's account). The wallets are Medium (ADR-0099 point 6: every
+# deployer, a charity, a market maker's account). The wallets are Medium (ADR-0101 point 6: every
 # one of them that an exchange also publishes itself carries the same exchange's name); the rest
 # stay Low, so they never end a trace. A wallet tag is a name with at most a number after it:
 # nothing after a colon, no "(TICKER)", none of the words below.

@@ -8,14 +8,14 @@
 
 ## Done
 - `named_ends --list` prints where each listed end is.
-- `tronscan-tags` built in (`tools/import_tronscan_tags.py`, ADR-0099): Tron 0 of 8 named, now 2 of 8.
+- `tronscan-tags` built in (`tools/import_tronscan_tags.py`, ADR-0101): Tron 0 of 8 named, now 2 of 8.
 - `gs-etherscan-exchanges`: the exchange wallet tags are Medium (`tools/import_graphsense.py`,
-  ADR-0099 point 6): Ethereum 4 of 11 named, now 5 of 12.
-- `etherscan-tags` built in (`tools/import_etherscan_tags.py`, ADR-0099 point 7): a 2026 copy of Etherscan's
+  ADR-0101 point 6): Ethereum 4 of 11 named, now 5 of 12.
+- `etherscan-tags` built in (`tools/import_etherscan_tags.py`, ADR-0101 point 7): a 2026 copy of Etherscan's
   tags, 751 wallets and 24,037 customers' deposit addresses.
 
 ## Next step
-Rule 15 on ether misses deposit addresses whose sweep leaves a fixed fee reserve (ADR-0099 point 7): a
+Rule 15 on ether misses deposit addresses whose sweep leaves a fixed fee reserve (ADR-0101 point 7): a
 change to TRACING.md's sweep test with its own measurement (positives: Etherscan's deposit tags and OKX's
 list; negatives: the perpetrator keys of ADR-0053), the blind reference, the rules list and a refresh of
 the short-trace reports.

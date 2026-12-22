@@ -1,4 +1,4 @@
-# 0099: Names at the ends: confirmed addresses first, wallet groups from the ledger second
+# 0101: Names at the ends: confirmed addresses first, wallet groups from the ledger second
 
 **Status:** Accepted (2026-12-22)
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Regenerate `tronscan-tags.toml`: the public name tags Tronscan shows on Tron addresses of
-exchanges and other custodial services (ADR-0099).
+exchanges and other custodial services (ADR-0101).
 
     python3 -B tools/import_tronscan_tags.py data/labels --from DIR [--date YYYY-MM-DD] [--unclassified]
     CT_TRONSCAN_KEY=… python3 -B tools/import_tronscan_tags.py data/labels --fetch DIR [--date YYYY-MM-DD]
@@ -27,7 +27,7 @@ looked at by a person and added to one of the two tables.
 
 An address another built-in pack already names is left out (the exchange's own list comes first),
 and the run counts how often Tronscan's tag and an exchange's own publication name the same
-exchange there: that count is the measurement behind the pack's confidence (ADR-0099).
+exchange there: that count is the measurement behind the pack's confidence (ADR-0101).
 
 Tronscan's terms of service restrict reuse of its content; the tags are built in by the owner's
 decision (ADR-0063), as facts with their source named. Nothing here runs on a schedule, and the
@@ -289,7 +289,7 @@ def write(rows, report, as_of, out_dir):
         "licence = " + q(
             "Addresses and the name tag only, as Tronscan's public interface shows them (facts, attributed to "
             "Tronscan), whose terms of service restrict reuse of its content; built in by the owner's decision "
-            "(ADR-0063, ADR-0099)"),
+            "(ADR-0063, ADR-0101)"),
         f"as_of = {q(as_of)}",
         "description = " + q(
             "The public name tag Tronscan, the Tron network's block explorer, shows on addresses of exchanges, "
@@ -314,7 +314,7 @@ def write(rows, report, as_of, out_dir):
     body = "\n".join([
         "## Tronscan's public name tags (Tron)",
         "",
-        f"`{PACK}.toml`, written by `{TOOL}` (ADR-0099) from the name tag Tronscan shows beside an address in",
+        f"`{PACK}.toml`, written by `{TOOL}` (ADR-0101) from the name tag Tronscan shows beside an address in",
         "its lists of the largest USDT and TRX holders and in its address search, read once. Only tags of",
         "services that hold customers' funds are taken, by a table in the tool; an address another pack names is",
         "left out. Medium, third party, with a caution. Tronscan's terms restrict reuse of its content: built in",

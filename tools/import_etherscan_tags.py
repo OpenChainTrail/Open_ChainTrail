@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Regenerate `etherscan-tags.toml`: the name tags Etherscan and its sister explorers show on
-wallets of exchanges and other custodial services, from an open copy of 2026 (ADR-0099 point 7).
+wallets of exchanges and other custodial services, from an open copy of 2026 (ADR-0101 point 7).
 
     git clone --depth 1 https://github.com/dawsbot/eth-labels /tmp/eth-labels
     python3 -B tools/import_etherscan_tags.py /tmp/eth-labels data/labels [--date YYYY-MM-DD]
@@ -25,7 +25,7 @@ exchange's page).
 An address another built-in pack already names on that chain is left out, and the run counts how
 often the tag and an exchange's own publication name the same exchange there: the measurement
 behind the wallets' confidence. Deposit tags cannot be measured that way (no exchange but OKX
-publishes its deposit addresses); ADR-0099 says how they were checked.
+publishes its deposit addresses); ADR-0101 says how they were checked.
 
 Etherscan's terms of service restrict reuse of its content; its tags are built in by the owner's
 decision (ADR-0063), as facts with their source named. Basis `third_party`. Standard library only.
@@ -227,7 +227,7 @@ def write(groups, report, as_of, out_dir, deposit_confidence="medium"):
         f"publisher = {q('Etherscan')}",
         "licence = " + q(
             "MIT (the copy, dawsbot/eth-labels); the tags are Etherscan's, whose terms of service restrict reuse "
-            "of its content (built in by the owner's decision, ADR-0063, ADR-0099)"),
+            "of its content (built in by the owner's decision, ADR-0063, ADR-0101)"),
         f"as_of = {q(as_of)}",
         f"via = {q('eth-labels (MIT licence), ' + REPO)}",
         "description = " + q(
@@ -263,7 +263,7 @@ def write(groups, report, as_of, out_dir, deposit_confidence="medium"):
     body = "\n".join([
         "## Etherscan's name tags of exchange and service wallets (2026 copy)",
         "",
-        f"`{PACK}.toml`, written by `{TOOL}` (ADR-0099) from `data/csv/accounts.csv` of",
+        f"`{PACK}.toml`, written by `{TOOL}` (ADR-0101) from `data/csv/accounts.csv` of",
         f"{REPO} (MIT), an open copy of the label pages of Etherscan and its sister explorers. Only tags",
         "that name a wallet of a service holding customers' funds are taken, by two tables in the tool; an",
         "address another pack names is left out. Third party, with a caution. Etherscan's terms restrict reuse",

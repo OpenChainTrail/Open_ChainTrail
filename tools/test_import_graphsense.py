@@ -105,7 +105,7 @@ class Main(unittest.TestCase):
         self.assertNotIn("as_of", by_id["gs-etherscan-labels"])  # that file's own date, 2021-11-04, is the tags'
 
     def test_only_an_exchange_wallet_tag_of_etherscan_is_raised(self):
-        # ADR-0099 point 6: a wallet tag ("Binance 14") is Medium; a token's contract, a deployer or
+        # ADR-0101 point 6: a wallet tag ("Binance 14") is Medium; a token's contract, a deployer or
         # another account that carries an exchange's name stays Low.
         wallet = ig.ETHERSCAN_EXCHANGE_WALLET
         for label in ("Binance 14", "Bithumb", "Gate.io 3", "FTX Exchange", "XT.com Hot Wallet", "bitFlyer"):
