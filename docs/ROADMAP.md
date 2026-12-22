@@ -110,6 +110,11 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-5-cross-chain-and-report
   - [ ] Arrivals of the bridge deposits already read: Scroll, Linea, Starknet, Ronin and the ZKsync chains as account
         chains; Arbitrum
         retryable tickets followed to their redemption
+- [ ] Maya Protocol; a swap instruction in a Tron or Ethereum payment to a vault no label names; the swap record
+      checked by "Verify facts" against a second node; earlier vaults dated from the records (ADR-0104, "Not
+      decided here")
+- [ ] Relay's own record of a deposit: its interface refuses requests without an API key (ADR-0104): the owner's
+      decision
 
 ## Accuracy control (ADR-0015)
 Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#accuracy-control-adr-0015).

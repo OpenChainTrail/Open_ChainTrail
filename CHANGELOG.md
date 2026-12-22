@@ -23,6 +23,8 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
   ends after it are counted apart (ADR-0099).
 - On Tron and Ethereum, a busy wallet that pays into one exchange's published wallets is said as "possibly an address
   at" that exchange, never as its name (ADR-0100).
+- A payment into THORChain, a network that swaps coins across chains, is followed to the other chain: what the
+  network's record says it paid out, and a next trace there that starts by itself (ADR-0104).
 - When the address you paid is itself a busy wallet, the answer says so first (ADR-0066).
 - Look-alike addresses (address poisoning) are named, with the matching characters set apart (ADR-0059).
 - Deposit addresses that sweep into several wallets of one labelled exchange are named as that exchange's (ADR-0053).

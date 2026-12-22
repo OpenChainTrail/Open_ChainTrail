@@ -97,6 +97,8 @@ unless you set a proxy in Settings. A service you use with your own key can tie 
   base-mainnet.g.alchemy.com, arbitrum-mainnet.infura.io, optimism-mainnet.infura.io, base-mainnet.infura.io.
 - **Contract names there:** sourcify.dev, api.4byte.sourcify.dev.
 - **Tron:** api.trongrid.io, apilist.tronscanapi.com, tron-rpc.publicnode.com.
+- **Only when a forward trace pays into THORChain** (a network that swaps coins across chains): gateway.liquify.com,
+  and the hosts above of the chain it paid out on.
 - **Only when you press it:** api.github.com (is there a newer version); sanctionslistservice.ofac.treas.gov, which
   sends on to wc2h-sls-prod-public-published.s3.us-gov-west-1.amazonaws.com (the OFAC list);
   a.pool.opentimestamps.org and b.pool.opentimestamps.org (a timestamp: one hash).

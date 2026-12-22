@@ -1150,6 +1150,33 @@ On Bitcoin nothing is said from this rule. Measured on 570 addresses whose holde
 withdrew from; sweeps into it named 19 rightly and none wrongly, 18 of them by the same list that states
 their holder, which measures the list and not the rule.
 
+### 4.8 A payment into THORChain: the network's record, and what the other chain shows (a note, never a step)
+
+Bitcoin, Ethereum, Base and Tron, forward traces (ADR-0104). The trace ends at the network as
+before. After it, for at most 4 payments of the trace into an address at which one of its leads
+ends, largest traced part first, where the label data names the address as THORChain's or (on
+Bitcoin) the paying transaction's `OP_RETURN` holds a swap instruction:
+
+1. The network's own record of the payment is read from one of its nodes by the payment's
+   transaction id. It is kept only if it is of that id, of the trace's coin, of the whole
+   payment's amount (the network counts every coin in hundred-millionths) and, on Bitcoin, of
+   the address paid. Found by its memo alone and unknown to the network: nothing is said.
+2. Each payment out the record names on a chain this app reads is read from that chain: the
+   transaction must have succeeded and pay the recorded address the recorded amount of the
+   recorded coin. Then "the chain shows that payment" is a fact of that chain; on Bitcoin,
+   whether its memo names the payment in is said too. Otherwise the note says the record alone,
+   and why the chain was not read or how it differs.
+3. What the record states is always worded as the network's statement. A payment out is what
+   the network paid for the payment in, from pooled funds and in another coin: never the same
+   coins, and no amount is added across chains.
+4. "Continue on <chain>" starts a new forward trace at a payment out the chain shows, with the
+   traced part of the payment in as the same part of the payment out, rounded down. A trace that
+   has just finished starts up to two such traces by itself (and those of delivered bridge
+   deposits, §4.4), largest lead first, each a trace of its own with its own accounting and facts
+   check; a trace started this way starts none by itself.
+
+The note is not in the trace's record and is not checked by "Verify facts".
+
 ## 5. Allocation in mixed wallets
 
 When traced funds land in a wallet that also holds other money, which outgoing payments

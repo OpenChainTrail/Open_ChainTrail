@@ -12,7 +12,7 @@ use crate::requests::{check_as_of, normalize_account_trail};
 use crate::views::*;
 use crate::{AppService, app_version, now_secs, off_the_async_workers};
 use crate::{
-    answers, busy_start, evidence, label_notes, lookalike, pays_into, recent, remake, verify,
+    answers, busy_start, evidence, label_notes, lookalike, pays_into, recent, remake, swaps, verify,
 };
 
 impl AppService {
@@ -409,6 +409,14 @@ impl AppService {
         // Whether a busy end no label names paid its own first payments into one exchange's
         // listed wallets (ADR-0100): one page each, read beside the trace's record.
         let pays_into = pays_into::at_busy_ends(provider, &labels, &report, req.as_of_height).await;
+        // Payments into THORChain and what the network paid out for them (ADR-0104).
+        let swaps = match &self.swap_node {
+            Some(node) if req.as_of_height.is_none() => {
+                let found = swaps::account_deposits(&labels, &report);
+                swaps::notes(&self.swap_readers(node), found).await
+            }
+            _ => Vec::new(),
+        };
         let generated_at = now_secs();
         let tip_height = tip.tip_height().await.ok();
         let mut recording = recorder.into_recording();
@@ -448,6 +456,7 @@ impl AppService {
             busy_start,
             label_notes,
             pays_into,
+            swaps,
         })
     }
 }

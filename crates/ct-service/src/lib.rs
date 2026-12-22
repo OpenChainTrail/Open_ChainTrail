@@ -27,6 +27,7 @@ pub mod recent;
 mod remake;
 mod requests;
 pub mod settings;
+mod swaps;
 mod timestamp;
 pub mod update;
 mod verify;
@@ -107,6 +108,8 @@ pub struct AppService {
     alchemy_key: Arc<RwLock<Option<String>>>,
     /// Method names for Ethereum transactions (Sourcify, ADR-0024); `None` in tests.
     method_names: Option<Arc<ct_providers::Sourcify>>,
+    /// THORChain's own record of payments into it (ADR-0104); `None` in tests unless set.
+    swap_node: Option<Arc<ct_providers::ThorNode>>,
     /// Reads bridge deposits' arrivals on the rollups after an Ethereum trace (ADR-0026);
     /// `None` in tests unless set.
     arrivals: Option<Arc<dyn ct_trace::account::ArrivalReader>>,
@@ -207,6 +210,7 @@ impl AppService {
             service = service.with_account_provider(cached(Box::new(p)));
         }
         service.method_names = Some(Arc::new(ct_providers::Sourcify::new(http.clone())));
+        service.swap_node = Some(Arc::new(ct_providers::ThorNode::new(http.clone())));
         // Arrivals are read live, not from the cache: a deposit not there yet may be later.
         let readers = [Chain::Ethereum]
             .iter()
@@ -259,6 +263,7 @@ impl AppService {
         Ok(AppService {
             alchemy_key,
             method_names: None,
+            swap_node: None,
             arrivals: None,
             host_keys,
             provider,
@@ -280,6 +285,15 @@ impl AppService {
     /// key saved later applies to it too).
     pub(crate) fn http(&self) -> Result<ct_providers::HttpClient> {
         Ok(ct_providers::http_client_with_keys(self.host_keys.clone())?)
+    }
+
+    /// The readers a swap note needs (ADR-0104): this app's own readers of every chain.
+    fn swap_readers<'a>(&'a self, node: &'a ct_providers::ThorNode) -> swaps::Readers<'a> {
+        swaps::Readers {
+            node,
+            bitcoin: self.provider.as_ref(),
+            accounts: &self.accounts,
+        }
     }
 
     fn labels(&self) -> Arc<LabelIndex> {

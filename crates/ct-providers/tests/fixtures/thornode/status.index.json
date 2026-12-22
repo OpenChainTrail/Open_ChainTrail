@@ -1,0 +1,7 @@
+{
+  "https://gateway.liquify.com/chain/thorchain_api/thorchain/tx/status/0000000000000000000000000000000000000000000000000000000000000001": "status-004.json",
+  "https://gateway.liquify.com/chain/thorchain_api/thorchain/tx/status/2182D8560952D232597AD9E9AFF1582A45AF0264CBED60DBB3F7919562755A73": "status-002.json",
+  "https://gateway.liquify.com/chain/thorchain_api/thorchain/tx/status/2CC9B437E2D4A82F81834641577167D1CD86C674077D701E6A1204403E6357B5": "status-000.json",
+  "https://gateway.liquify.com/chain/thorchain_api/thorchain/tx/status/795978A4E51E18B1B4D3E1B92E4203A4F6FFB53142A22ED48671FBC48A340C89": "status-003.json",
+  "https://gateway.liquify.com/chain/thorchain_api/thorchain/tx/status/CF6D94523DBE783F3DD85EFE535931A2792164B520EDC14D329A1A84F41FED0B": "status-001.json"
+}
