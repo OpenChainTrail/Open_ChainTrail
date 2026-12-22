@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { call } from "../api/client";
 import type { AccountTraceRequest, AccountTraceView, CaseFile, CaseSummary, TraceKind, TraceRequest, TraceView } from "../api/types";
 import { setCurrentCase, useCurrentCase } from "../lib/cases";
-import { aboutEmpty, sessionAbout, noteSavedTo } from "../lib/reportAbout";
+import { carryAbout, sessionAbout, noteSavedTo } from "../lib/reportAbout";
 import { type HeldPicture, restoreHeld, takeHeld, toBase64, traceKey } from "../lib/snips";
 import { toTrace } from "../lib/model";
 import { formatUtcDate } from "../lib/format";
@@ -170,15 +170,16 @@ export function SaveToCase({ save }: { save: Saveable }) {
           setChoice(c.id);
         },
       );
-      // Details given for the reports while the trace was outside a case go with it into a case
-      // that has none (ADR-0068); a case's own details are never replaced from here.
+      // Saved traces are appended.
+      const added = file.traces[file.traces.length - 1]!;
+      // Details given for the reports while the trace was outside a case go with it (ADR-0068);
+      // the name and reference a case already has are never replaced from here.
       const key = traceKey(toTrace(save.view));
       const kept = sessionAbout(key);
       // Details typed for it later, still outside the case, follow it there (`carryAbout`).
-      noteSavedTo(id, key);
-      const withAbout = !aboutEmpty(kept) && aboutEmpty(file.about) ? await call("case_update", { id, about: kept }).catch(() => file) : file;
-      // Saved traces are appended.
-      const added = file.traces[file.traces.length - 1]!;
+      noteSavedTo(id, key, added.id);
+      const [carried] = await carryAbout(kept, { get: async () => file, update: (to, trace, about) => call("case_update_trace", { id: to, trace, about }) }, [{ id, trace: added.id }]);
+      const withAbout = carried ?? file;
       // The pictures taken of it in this window go with it (ADR-0075); a followed trace saved
       // from its section has none of its own (they stay with the board's first trace).
       caseChanged(save.viewState === null ? withAbout : await movePictures(withAbout, added.id, key));

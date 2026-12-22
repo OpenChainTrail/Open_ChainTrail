@@ -3,9 +3,10 @@
 // trace found; what a trace past a service is (ADR-0077); and the backward summary of main
 // sources and pass-throughs.
 
+import { paysIntoAt, paysIntoNotes } from "../lib/paysInto";
 import { useState } from "react";
 import type { MLead, MNode, Trace } from "../lib/model";
-import { type BackwardSummary, type Lookup, type PastService, BEHIND_SERVICE_TEXT, THROUGH_SERVICE_TEXT, lookPastResult, nextSteps, pastServiceOf } from "../lib/nextSteps";
+import { type BackwardSummary, type Lookup, type NextSteps, type PastService, BEHIND_SERVICE_TEXT, THROUGH_SERVICE_TEXT, lookPastResult, nextSteps, pastServiceOf } from "../lib/nextSteps";
 import { type Route, href, parseRoute } from "../lib/route";
 import { nextTrace } from "./DetailsPanel";
 
@@ -29,20 +30,8 @@ export const LOOK_PAST_HINT =
   "A short new trace from the payment into this deposit address: its sweep, and the wallet the sweep went into. That wallet may be labelled as an exchange; a lead, never proof.";
 export const LOOK_PAST_SHORT = "A short check of the wallet this deposit address was swept into. It may be labelled as an exchange.";
 
-/** `lookShown`: the page already shows the "Look one step past the sweep" button beside this block. */
-export function NextStepsBlock({
-  trace,
-  lead,
-  node,
-  lookShown,
-}: {
-  trace: Trace;
-  lead: MLead;
-  node: MNode | undefined;
-  lookShown?: boolean;
-}) {
-  const n = nextSteps(trace, lead, pastService());
-  const look = lookShown ? null : lookPastRoute(trace, node, lead);
+/** Copies what to do at an end and the details to give, as plain text. */
+export function CopyDetails({ next: n, className, label }: { next: NextSteps; className: string; label: string }) {
   const [copied, setCopied] = useState(false);
   const copy = () => {
     const text = [...n.steps, "", ...n.give.map((d) => `${d.label}: ${d.value}`)].join("\n");
@@ -52,9 +41,35 @@ export function NextStepsBlock({
     );
   };
   return (
+    <button type="button" className={className} onClick={copy} title="Copies the steps and the details below, to paste into a message">
+      {copied ? "Copied" : label}
+    </button>
+  );
+}
+
+/** `copyShown`: the page already shows the button that copies these details. `lookShown`: the page already shows the "Look one step past the sweep" button beside this block. */
+export function NextStepsBlock({
+  trace,
+  lead,
+  node,
+  lookShown,
+  copyShown,
+}: {
+  trace: Trace;
+  lead: MLead;
+  node: MNode | undefined;
+  lookShown?: boolean;
+  copyShown?: boolean;
+}) {
+  const n = nextSteps(trace, lead, pastService());
+  const paysInto = pastService() === null ? paysIntoAt(paysIntoNotes(trace), trace.leads.indexOf(lead)) : null;
+  const look = lookShown ? null : lookPastRoute(trace, node, lead);
+  return (
     <section className="next-steps" aria-label="What you can do now">
       <h3>What you can do now</h3>
       {n.busyNote && <p className="small">{n.busyNote}</p>}
+      {/* ADR-0100: this busy wallet is possibly an address at a named exchange (inferred, Low). */}
+      {paysInto && <p className="small pays-into-line">{paysInto.short}</p>}
       <ol>
         {n.steps.map((s) => (
           <li key={s}>{s}</li>
@@ -75,11 +90,7 @@ export function NextStepsBlock({
         </>
       )}
       <div className="request-actions">
-        {n.give.length > 0 && (
-          <button type="button" className="btn subtle" onClick={copy}>
-            {copied ? "Copied" : "Copy these details"}
-          </button>
-        )}
+        {n.give.length > 0 && !copyShown && <CopyDetails next={n} className="btn subtle" label="Copy these details" />}
         {look && (
           <a
             className="btn"

@@ -134,15 +134,24 @@ try {
   check(/^About [\d,.]+ of the 75 BTC paid /.test(headline), `the headline says the money in the payment's own asset ("${headline}")`);
   const lede = (await page.locator(".story-answer .story-sub").textContent()) ?? "";
   check(/^That is [\d.]+% of the payment/.test(lede) && lede.split(". ").length === 1, `one sentence under it ("${lede}")`);
-  const chip = (await page.locator(".story-answer .story-lede .story-chip > summary").textContent()) ?? "";
-  check(chip === "Amounts are split by share", `a chip beside it says the amounts are shares, its sentence on click ("${chip}")`);
+  const shareMark = (await page.locator(".story-answer .story-lede .story-mark").textContent()) ?? "";
+  check(shareMark === "Amounts are split by share", `a mark beside it says the amounts are shares ("${shareMark}")`);
+  check(
+    (await page.locator(".story-answer details").count()) === 1 && /mixed with other money/.test((await page.locator(".story-more").textContent()) ?? ""),
+    "one fold under the answer holds everything it leaves out, that sentence too",
+  );
   check(!(await page.locator(".story-answer details.story-more").evaluate((d) => d.open)), "the rest of the answer is in a fold");
-  // The results panel beside the Story holds the actions; the leads are one click away.
+  // The Story has the board's width; the actions are a slim bar under it, the leads one click away.
+  {
+    const [board, story, bar] = await Promise.all([".board", ".canvas-wrap", "aside.side"].map((s) => page.locator(s).boundingBox()));
+    check(story.width > board.width - 2 && bar.y >= story.y + story.height - 1 && bar.height < 130, `the Story has the whole width, the actions a bar under it (${Math.round(bar.height)}px high)`);
+    check((await page.locator(".rail-toggle").count()) === 0, "with nothing to hide beside it");
+  }
   check(
     (await page.locator("aside.side .keep-actions [data-handover-report]").count()) === 1 &&
       (await page.locator("aside.side details.side-leads").count()) === 1 &&
       !(await page.locator("aside.side details.side-leads").evaluate((d) => d.open)),
-    "beside the Story the results panel shows its actions, the leads in a fold",
+    "under the Story the results panel shows its actions, the leads in a fold",
   );
   check(!(await page.locator(".story-text").first().isVisible()), "a step shows one line until it is clicked");
   await page.locator(".story-line").first().click();
@@ -169,6 +178,14 @@ try {
   check((await bands.count()) >= 3, "the river draws the trace as bands");
   check((await page.locator(".river-band.on").count()) >= 1, "the chosen lead's way is drawn in amber");
   const ends = page.locator(".river-choose");
+  // What a button shows is part of its name, said as shown (WCAG 2.5.3).
+  const misnamed = await page.evaluate(() =>
+    [...document.querySelectorAll(".river-end, .river-choose")].filter((e) => {
+      const plain = (t) => (t ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+      return !plain(e.getAttribute("aria-label")).startsWith(plain(e.querySelector("strong")?.textContent ?? e.textContent));
+    }).length,
+  );
+  check(misnamed === 0, `every end of the River is named by the words it shows${misnamed ? ` (${misnamed} not)` : ""}`);
   check((await ends.count()) >= 2, "points where leads end can be chosen");
   check(/of the traced amount/.test((await ends.first().getAttribute("aria-label")) ?? ""), "a lead's point says its share in words");
   const label = await page.locator('.river-choose[aria-pressed="false"]').first().getAttribute("aria-label");
@@ -398,7 +415,7 @@ try {
   const acct = await fresh();
   await acct.goto(`${BASE}/?mock=1#/`);
   await acct.getByText("Tron: a USDT (TRC-20) payment followed onward").waitFor();
-  await acct.locator("a.example", { hasText: "Tron: a USDT (TRC-20) payment followed onward" }).click();
+  await acct.locator("a.example-link", { hasText: "Tron: a USDT (TRC-20) payment followed onward" }).click();
   await acct.locator(".story-headline").waitFor();
   check(/reached addresses labelled or detected as exchanges/.test(await acct.locator(".story-headline").textContent()), "an exchange reached is the headline, named as labelled or detected");
   // The freeze route (ADR-0084): USDT still at the address paid, not frozen, said in one line.
@@ -444,13 +461,18 @@ try {
   const offer = unnamed.locator(".story-answer .story-name-offer");
   await offer.waitFor({ timeout: 30000 });
   const offerAt = await offer.evaluate((el) => {
-    const link = el.querySelector("a.btn");
+    const link = el.querySelector("a.btn[href*='withdrawal=']");
     const box = link.getBoundingClientRect();
     return { text: el.querySelector("p").textContent, link: link.textContent.trim(), href: link.getAttribute("href"), bottom: box.bottom, win: innerHeight, fold: !!link.closest("details"), buttons: document.querySelectorAll(".story-view a.btn[href*='withdrawal=']").length };
   });
   check(
     /^No label names this end\./.test(offerAt.text) && offerAt.link === "Name the exchange from your own withdrawal" && offerAt.href === "#/labels?withdrawal=ethereum",
     `the unnamed answer says in one line what the person can do, with its button (${JSON.stringify(offerAt)})`,
+  );
+  check(
+    (await offer.locator("a", { hasText: "Look it up on Etherscan" }).getAttribute("href")) === "https://etherscan.io/address/0xf71afe21cd32959113fc47ae2ef886b43a9413d5" &&
+      /contact that company/.test(await offer.textContent()),
+    "beside the unnamed answer: where to look the name up, and what to do with one",
   );
   check(offerAt.bottom < offerAt.win && !offerAt.fold, "the button is in the first screen and in no fold");
   check(offerAt.buttons === 1, `the Story shows the button once for the answer's end (${offerAt.buttons})`);
@@ -477,7 +499,7 @@ try {
   // ---- The address paid is itself a busy wallet (ADR-0066) -------------------------------------
   const busy = await fresh();
   await busy.goto(`${BASE}/?mock=1&busy=1#/`);
-  await busy.locator("a.example", { hasText: "Tron: a USDT (TRC-20) payment followed onward" }).click();
+  await busy.locator("a.example-link", { hasText: "Tron: a USDT (TRC-20) payment followed onward" }).click();
   // A payment of a token its issuer can freeze: the freeze route leads, its place kept while the
   // address is read, and the busy wallet is a sentence of the answer with its note in a fold.
   await busy.locator(".story-headline").waitFor();
@@ -488,11 +510,11 @@ try {
   check((await busy.locator(".callout.busy-start").count()) === 0, "the busy-wallet box does not stand before the freeze route");
   // The answer opens with what to report, as the report's page one does; the shares come second.
   const clause = (await busy.locator(".story-answer .story-headline").textContent()) ?? "";
-  check(/^Report this first: the address (you )?paid, and (your|the) payment to it\. It behaves like a service's busy wallet \(inferred\)/.test(clause), `the answer opens with what to report, the busy wallet an inference (${clause})`);
+  check(/^Report the address (you )?paid first\. It looks like the wallet of an exchange or another service \(inferred\)/.test(clause), `the answer opens with what to report, the busy wallet an inference (${clause})`);
   const after = (await busy.locator(".story-answer .story-after-busy").textContent()) ?? "";
   check(/^Past that address(, as estimated shares| the trace could not go):/.test(after), `the shares follow as the second sentence (${after.slice(0, 80)})`);
-  const busyFold = busy.locator(".story-answer details.busy-start-fold");
-  await busyFold.locator("> summary").click();
+  await busy.locator(".story-answer details.story-more > summary").click();
+  const busyFold = busy.locator(".story-answer .story-more .busy-start-fold");
   const busyText = (await busyFold.textContent()) ?? "";
   check(/behaves like a service's busy wallet \(inferred\)/.test(busyText), "a busy wallet at the start is said as an inference");
   check(/2,002 transactions/.test(busyText) && /this address and this payment/.test(busyText), "with the counts and what to report");
@@ -606,7 +628,7 @@ try {
     check(/^A lead\s*Looked one step further: /.test(said.trim()), `its outcome is one line under the headline, marked a lead (${said.slice(0, 120)})`);
     check(/not labelled either|\(a label, not proof\)|too busy/.test(said), "the line says a label as a label, or that nothing is labelled");
     check((await p.locator(".story-actions a", { hasText: "Look one step past the sweep" }).count()) === 0, "the button is not shown a second time at that end");
-    check((await p.locator(".story-view .auto-look a", { hasText: "Open the short trace" }).count()) === 1, "the short trace itself opens from the line's fold");
+    check((await p.locator(".story-more .auto-look-read a", { hasText: "Open the short trace" }).count()) === 1, "the short trace itself opens from “More about this answer”");
     const head = (await p.locator(".story-headline").textContent()) ?? "";
     check(!/Looked one step/.test(head) && /no label names them/.test(head), "the trace's own answer is unchanged");
     await p.close();

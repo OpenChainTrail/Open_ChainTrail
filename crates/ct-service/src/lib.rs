@@ -6,6 +6,7 @@
 mod answers;
 mod busy_start;
 pub mod cases;
+mod check_time;
 pub mod error;
 pub mod evidence;
 mod freezes;
@@ -15,6 +16,7 @@ pub mod labels;
 pub mod logfile;
 mod lookalike;
 mod payout_chain;
+mod pays_into;
 mod privacy;
 pub mod progress;
 pub mod recent;
@@ -671,7 +673,10 @@ impl AppService {
         } else {
             Vec::new()
         };
+        // What a check of its answer only checks (ADR-0093).
+        let answer = verify::bitcoin_answer_facts(&report, &recording);
         let evidence = self.evidence.put(evidence::Evidence::Bitcoin { recording });
+        self.evidence.set_answer(&evidence, answer);
         let data = TraceData {
             app_version: app_version(),
             chain: Chain::Bitcoin,
@@ -1047,6 +1052,8 @@ impl AppService {
             checking: None,
             reading: Some(ct_trace::Reading::Finishing),
             seconds_left: None,
+            percent: None,
+            waiting: None,
         });
         // Each deposit a bridge recorded, looked up on the chain it went to (ADR-0026), and each
         // withdrawal from a rollup on Ethereum (ADR-0027).
@@ -1063,6 +1070,9 @@ impl AppService {
             Some(seed) => lookalike::at_seed(&recorder, seed, req.as_of_height).await,
             None => None,
         };
+        // Whether a busy end no label names paid its own first payments into one exchange's
+        // listed wallets (ADR-0100): one page each, read beside the trace's record.
+        let pays_into = pays_into::at_busy_ends(provider, &labels, &report, req.as_of_height).await;
         let generated_at = now_secs();
         let tip_height = tip.tip_height().await.ok();
         let mut recording = recorder.into_recording();
@@ -1078,7 +1088,7 @@ impl AppService {
         recording.tx_source = Some(provider.name().to_string());
         recording.arrivals = arrivals;
         let evidence = self.evidence.put(evidence::Evidence::Account { recording });
-        // What its quick check checks: the facts its answer rests on (ADR-0093).
+        // What a check of its answer only checks (ADR-0093).
         self.evidence
             .set_answer(&evidence, verify::answer_facts(&report));
         let data = TraceData {
@@ -1101,6 +1111,7 @@ impl AppService {
             lookalike,
             busy_start,
             label_notes,
+            pays_into,
         })
     }
 
@@ -2164,6 +2175,7 @@ mod tests {
             &id,
             evidence::CheckTally {
                 passed: true,
+                confirmed: 1,
                 wrong: 0,
                 unverified: 0,
                 gaps: 0,

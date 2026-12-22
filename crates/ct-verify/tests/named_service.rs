@@ -1,0 +1,358 @@
+//! What "possibly an address at a named exchange" (TRACING.md §4.7, ADR-0100) was measured
+//! on, recomputed offline: Tron wallets whose holder a source states, each with the first
+//! page of its USDT history as the app's reader gave it on 2026-12-21 and 2026-12-22
+//! (`examples/name_eval.rs`) and the built-in labels of its counterparties as they were then.
+//!
+//! Two samples. `busy`: busy wallets (1,000 movements or more) that exchanges list as their
+//! own, and busy wallets a sanctions list, a court record or a bridge names as another
+//! party's, split in two halves by a hash before any was read. `documents`: addresses court
+//! records name as deposit addresses at an exchange, and addresses court records and public
+//! theft notes name as a party's own wallets; the rule was fixed before this sample was read.
+//! Addresses no label names are kept as `u1`, `u2`, … per wallet.
+
+use std::collections::BTreeMap;
+use std::io::Read;
+
+use ct_core::{Confidence, EntityCategory};
+use ct_heuristics::pays_into::{PaymentOut, WalletLabel, listed_wallet_of, pays_into};
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+struct Label {
+    entity: String,
+    category: EntityCategory,
+    confidence: Confidence,
+    role: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct Wallet {
+    sample: String,
+    half: String,
+    set: String,
+    truth: String,
+    kind: String,
+    /// `[1 received | 0 paid out, other address, amount]`, oldest first.
+    rows: Vec<(u8, String, String)>,
+    labels: BTreeMap<String, Vec<Label>>,
+}
+
+#[derive(Deserialize)]
+struct Corpus {
+    wallets: Vec<Wallet>,
+}
+
+fn corpus() -> Corpus {
+    let path = format!(
+        "{}/tests/named_service/tron.json.gz",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let mut text = String::new();
+    flate2::read::GzDecoder::new(std::fs::File::open(path).unwrap())
+        .read_to_string(&mut text)
+        .unwrap();
+    serde_json::from_str(&text).unwrap()
+}
+
+impl Wallet {
+    fn listed(&self, other: &str) -> Option<&str> {
+        let labels: Vec<WalletLabel<'_>> = self
+            .labels
+            .get(other)
+            .map(|l| {
+                l.iter()
+                    .map(|l| WalletLabel {
+                        entity: &l.entity,
+                        category: l.category,
+                        confidence: l.confidence,
+                        role: l.role.as_deref(),
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        listed_wallet_of(&labels)
+    }
+
+    /// The rule as built: the exchange whose listed wallets the payments out go to.
+    fn named(&self) -> Option<String> {
+        let out: Vec<PaymentOut<'_>> = self
+            .rows
+            .iter()
+            .filter(|r| r.0 == 0)
+            .map(|r| PaymentOut {
+                amount: r.2.parse().unwrap(),
+                to: &r.1,
+                listed: self.listed(&r.1),
+            })
+            .collect();
+        pays_into(&out).map(|f| f.entity)
+    }
+
+    /// The rule that was not built (ADR-0100): the one exchange whose labelled addresses,
+    /// deposit addresses included, hold half or more of everything on the page, received
+    /// and paid out together.
+    fn named_by_everything_moved(&self) -> Option<String> {
+        let mut total: u128 = 0;
+        let mut by: BTreeMap<String, u128> = BTreeMap::new();
+        for (_, other, amount) in &self.rows {
+            let amount: u128 = amount.parse().unwrap();
+            total += amount;
+            let mut entities: Vec<&str> = self
+                .labels
+                .get(other)
+                .into_iter()
+                .flatten()
+                .filter(|l| {
+                    l.category == EntityCategory::Exchange && l.confidence >= Confidence::Medium
+                })
+                .map(|l| l.entity.as_str())
+                .collect();
+            entities.sort_unstable();
+            entities.dedup();
+            if let [one] = entities.as_slice() {
+                *by.entry(one.to_string()).or_default() += amount;
+            }
+        }
+        by.into_iter()
+            .find(|(_, a)| total > 0 && a * 2 >= total)
+            .map(|(e, _)| e)
+    }
+}
+
+/// (named as the source says, named otherwise, not named).
+fn count<'a>(
+    wallets: impl Iterator<Item = &'a Wallet>,
+    rule: impl Fn(&Wallet) -> Option<String>,
+) -> (usize, usize, usize) {
+    let mut c = (0, 0, 0);
+    for w in wallets {
+        match rule(w) {
+            Some(e) if e == w.truth => c.0 += 1,
+            Some(_) => c.1 += 1,
+            None => c.2 += 1,
+        }
+    }
+    c
+}
+
+fn at_exchange(w: &Wallet) -> bool {
+    w.kind == "exchange" || w.kind == "deposit address at the exchange"
+}
+
+#[test]
+fn deposit_addresses_court_records_name_are_named_and_a_partys_own_wallets_are_not() {
+    let c = corpus();
+    let documents = || c.wallets.iter().filter(|w| w.sample == "documents");
+    // 27 addresses court records call a deposit address at Binance, OKX, KuCoin or Kraken.
+    assert_eq!(
+        count(documents().filter(|w| at_exchange(w)), Wallet::named),
+        (26, 0, 1)
+    );
+    // Of them, the four whose label was not admitted by a ledger test of this kind
+    // (`court-exchange-wallets`; ADR-0044's addendum admits `court-order-deposits` by one).
+    assert_eq!(
+        count(
+            documents().filter(|w| at_exchange(w) && w.set == "court-exchange-wallets"),
+            Wallet::named
+        ),
+        (3, 0, 1)
+    );
+    // 40 addresses a court record or public theft notes call a party's own: none is named.
+    let own = || documents().filter(|w| !at_exchange(w));
+    assert_eq!(own().count(), 40);
+    assert!(own().all(|w| w.named().is_none()));
+    // Twelve of them made the three payments out the rule asks for at the least.
+    assert_eq!(
+        own()
+            .filter(|w| w.rows.iter().filter(|r| r.0 == 0 && r.2 != "0").count() >= 3)
+            .count(),
+        12
+    );
+}
+
+#[test]
+fn of_busy_wallets_exchanges_list_few_are_named_and_none_wrongly() {
+    let c = corpus();
+    let busy = || c.wallets.iter().filter(|w| w.sample == "busy");
+    assert_eq!(
+        count(busy().filter(|w| at_exchange(w)), Wallet::named),
+        (5, 0, 64)
+    );
+    // Busy wallets a sanctions list, a court record or a bridge names as another party's:
+    // seven are named, each a sanctioned person's address whose every payment on the page
+    // went to one exchange's listed wallets. The list says whose funds; it does not say
+    // where the address is held, so these are neither right nor wrong here (ADR-0100).
+    let named: Vec<(&str, String)> = busy()
+        .filter(|w| !at_exchange(w))
+        .filter_map(|w| w.named().map(|e| (w.set.as_str(), e)))
+        .collect();
+    assert_eq!(busy().filter(|w| !at_exchange(w)).count(), 67);
+    assert_eq!(named.len(), 7, "{named:?}");
+    assert!(named.iter().all(|(set, _)| *set == "ofac-sdn"));
+}
+
+#[test]
+fn counting_everything_a_wallet_moves_names_other_parties_wallets() {
+    // The rule first proposed, designed on one half and read on the other.
+    let c = corpus();
+    let half = |h: &'static str| {
+        c.wallets
+            .iter()
+            .filter(move |w| w.sample == "busy" && w.half == h)
+    };
+    let rule = Wallet::named_by_everything_moved;
+    assert_eq!(
+        count(half("design").filter(|w| at_exchange(w)), rule),
+        (22, 0, 17)
+    );
+    assert_eq!(
+        count(half("design").filter(|w| !at_exchange(w)), rule),
+        (0, 0, 38)
+    );
+    assert_eq!(
+        count(half("held-out").filter(|w| at_exchange(w)), rule),
+        (12, 0, 18)
+    );
+    // Held out: four wallets of sanctioned persons are named as Binance, OKX or Bybit; two
+    // of them only received from the exchange's wallets, as its customers do.
+    assert_eq!(
+        count(half("held-out").filter(|w| !at_exchange(w)), rule),
+        (0, 4, 25)
+    );
+}
+
+// ---- Bitcoin (ADR-0100, "Bitcoin: measured, not built") --------------------------------
+
+/// One input of a paying transaction that a label of an exchange names: `[pN, exchanges, packs]`.
+type NamedInput = (String, Vec<String>, Vec<String>);
+
+#[derive(Deserialize)]
+struct BtcWallet {
+    half: String,
+    /// The exchange that lists it (as the labels' names are compared), or the other party.
+    truth: String,
+    exchange: bool,
+    /// `[paid to the address, all outputs, named inputs]` per transaction that pays it.
+    pays: Vec<(u64, u64, Vec<NamedInput>)>,
+}
+
+#[derive(Deserialize)]
+struct BtcCorpus {
+    wallets: Vec<BtcWallet>,
+}
+
+fn btc_corpus() -> BtcCorpus {
+    let path = format!(
+        "{}/tests/named_service/bitcoin.json.gz",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let mut text = String::new();
+    flate2::read::GzDecoder::new(std::fs::File::open(path).unwrap())
+        .read_to_string(&mut text)
+        .unwrap();
+    serde_json::from_str(&text).unwrap()
+}
+
+impl BtcWallet {
+    /// "Who pays it": ten or more distinct input addresses one exchange's labels name, nine
+    /// tenths or more of all the named ones.
+    fn named_by_payers(&self) -> Option<String> {
+        let mut by: BTreeMap<&str, std::collections::BTreeSet<&str>> = BTreeMap::new();
+        let mut all = std::collections::BTreeSet::new();
+        for (_, _, inputs) in &self.pays {
+            for (id, exchanges, _) in inputs {
+                all.insert(id.as_str());
+                for e in exchanges {
+                    by.entry(e).or_default().insert(id);
+                }
+            }
+        }
+        by.into_iter()
+            .find(|(_, v)| v.len() >= 10 && v.len() * 10 >= all.len() * 9)
+            .map(|(e, _)| e.to_string())
+    }
+
+    /// "Swept into it": three or more paying transactions whose named inputs all name one
+    /// exchange and that pay nine tenths or more of their outputs to the address, and none
+    /// such from another exchange. With the packs that named the inputs.
+    fn named_by_sweeps(&self) -> Option<(String, Vec<String>)> {
+        let mut by: BTreeMap<&str, usize> = BTreeMap::new();
+        let mut packs = std::collections::BTreeSet::new();
+        for (to, out, inputs) in &self.pays {
+            let mut exchanges: Vec<&str> = inputs
+                .iter()
+                .flat_map(|i| i.1.iter().map(String::as_str))
+                .collect();
+            exchanges.sort_unstable();
+            exchanges.dedup();
+            if let [one] = exchanges.as_slice()
+                && *out > 0
+                && u128::from(*to) * 10 >= u128::from(*out) * 9
+            {
+                *by.entry(one).or_default() += 1;
+                packs.extend(inputs.iter().flat_map(|i| i.2.iter().cloned()));
+            }
+        }
+        match by.into_iter().collect::<Vec<_>>().as_slice() {
+            [(e, n)] if *n >= 3 => Some((e.to_string(), packs.into_iter().collect())),
+            _ => None,
+        }
+    }
+}
+
+fn btc_count<'a>(
+    wallets: impl Iterator<Item = &'a BtcWallet>,
+    rule: impl Fn(&BtcWallet) -> Option<String>,
+) -> (usize, usize, usize) {
+    let mut c = (0, 0, 0);
+    for w in wallets {
+        match rule(w) {
+            Some(e) if w.exchange && e == w.truth => c.0 += 1,
+            Some(_) => c.1 += 1,
+            None => c.2 += 1,
+        }
+    }
+    c
+}
+
+#[test]
+fn on_bitcoin_who_pays_an_address_names_the_exchange_its_holder_withdrew_from() {
+    let c = btc_corpus();
+    let part = |half: &'static str, exchange: bool| {
+        c.wallets
+            .iter()
+            .filter(move |w| w.half == half && w.exchange == exchange)
+    };
+    let payers = BtcWallet::named_by_payers;
+    // Design half: a wallet SwissBorg lists is named Kraken, and a sanctioned company's
+    // address Bittrex: each was paid by the exchange, as its customers are.
+    assert_eq!(btc_count(part("design", true), payers), (3, 1, 141));
+    assert_eq!(btc_count(part("design", false), payers), (0, 1, 129));
+    assert_eq!(btc_count(part("held-out", true), payers), (4, 0, 162));
+    assert_eq!(btc_count(part("held-out", false), payers), (0, 0, 129));
+}
+
+#[test]
+fn on_bitcoin_sweeps_into_an_address_name_no_other_party_but_rest_on_the_exchanges_own_lists() {
+    let c = btc_corpus();
+    let part = |half: &'static str, exchange: bool| {
+        c.wallets
+            .iter()
+            .filter(move |w| w.half == half && w.exchange == exchange)
+    };
+    let sweeps = |w: &BtcWallet| w.named_by_sweeps().map(|n| n.0);
+    assert_eq!(btc_count(part("design", true), sweeps), (10, 0, 135));
+    assert_eq!(btc_count(part("design", false), sweeps), (0, 0, 130));
+    assert_eq!(btc_count(part("held-out", true), sweeps), (9, 0, 157));
+    assert_eq!(btc_count(part("held-out", false), sweeps), (0, 0, 129));
+    // Of the 19 named, one is named by a source other than the list that states its holder:
+    // the others were swept into by addresses of the same list, which shows only that a
+    // listed wallet is listed.
+    let independent = c
+        .wallets
+        .iter()
+        .filter_map(BtcWallet::named_by_sweeps)
+        .filter(|(_, packs)| packs.iter().all(|p| p == "walletexplorer-wallets"))
+        .count();
+    assert_eq!(independent, 1);
+}

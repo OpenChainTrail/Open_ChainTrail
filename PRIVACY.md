@@ -4,7 +4,8 @@ ChainTrail is a desktop app with no server of its own. **The project collects no
 account, no analytics, no telemetry, no crash reports, and no update check of its own accord (it
 asks for the latest version only when you press "Check for a newer version", below).
 
-Two short lookups start by themselves, both to the services the trace itself asks:
+Two short lookups start by themselves. The first goes to the services the trace itself asks; the second also
+asks the freeze list's second source (listed below under an address page's freeze list):
 
 - When a trace ends at a deposit address that a service empties and no label names, the app reads
   one step further (the sweep, and the wallet it went into), about the next transaction. It is

@@ -6,16 +6,18 @@ use std::sync::atomic::AtomicBool;
 use ct_core::Chain;
 use ct_providers::ProviderError;
 use ct_trace::Progress;
+use ct_verify::AnswerFacts;
 use ct_verify::account::FactSource;
 use ct_verify::account::eth::{EthRpc, is_alchemy_key, is_infura_key};
 use ct_verify::account::tron::{TronNode, Tronscan};
-use ct_verify::btc::{EsploraProofs, ProofSource, verify_recording_stoppable};
+use ct_verify::btc::{EsploraProofs, ProofSource, verify_recording_with};
 
+use crate::check_time::{self, Clock};
 use crate::error::{ErrorKind, Result, ServiceError};
 use crate::evidence::Evidence;
 use crate::views::{
-    SetAlchemyKeyRequest, SetInfuraKeyRequest, SetTronKeyRequest, SettingsView, VerificationView,
-    VerifyRequest,
+    CheckPlanView, SetAlchemyKeyRequest, SetInfuraKeyRequest, SetTronKeyRequest, SettingsView,
+    VerificationView, VerifyRequest,
 };
 use crate::{AppService, now_secs, off_the_async_workers};
 
@@ -66,7 +68,7 @@ pub(crate) fn facts_checked_text(
 ) -> String {
     let facts = if t.quick {
         // Never to be read as the full check (ADR-0093).
-        "Facts behind the answer (a quick check) of saved trace"
+        "Facts behind the answer only (not every fact) of saved trace"
     } else {
         "Facts of saved trace"
     };
@@ -87,6 +89,9 @@ pub(crate) fn facts_checked_text(
         format!(
             "{what}: all verified, none wrong; the full check of every fact the trace read was not run"
         )
+    } else if t.confirmed == 0 {
+        // Never "none wrong" of facts nobody could check.
+        format!("{what}: no fact could be checked, so its facts are not checked")
     } else {
         format!(
             "{what}: none wrong, but not everything could be checked ({} not verified, {} kinds of fact not checked yet)",
@@ -108,6 +113,7 @@ pub(crate) fn facts_checked_entry(
     )
     .with_data(serde_json::json!({
         "passed": t.passed,
+        "confirmed": t.confirmed,
         "wrong": t.wrong,
         "unverified": t.unverified,
         "gaps": t.gaps,
@@ -122,10 +128,8 @@ pub(crate) fn facts_checked_entry(
 /// every transaction of the routes its result shows (each transfer drawn, each lead's route and
 /// the transfer that reached it), and the addresses on those routes (each transfer's ends, each
 /// lead's address). A quick check checks these and no others.
-pub(crate) fn answer_facts(
-    report: &ct_trace::account::AccountTraceReport,
-) -> ct_verify::account::AnswerFacts {
-    let mut a = ct_verify::account::AnswerFacts::default();
+pub(crate) fn answer_facts(report: &ct_trace::account::AccountTraceReport) -> AnswerFacts {
+    let mut a = AnswerFacts::default();
     a.txs.insert(report.seed_tx.clone());
     a.addresses.insert(report.seed_to.to_string());
     for f in &report.flows {
@@ -141,62 +145,71 @@ pub(crate) fn answer_facts(
     a
 }
 
-/// The time left of a check, in seconds, at its pace so far: the time the work done took, for
-/// the work left (ADR-0093). `None` before any work is done.
-pub(crate) fn seconds_left(elapsed: std::time::Duration, done: u64, total: u64) -> Option<u64> {
-    (done > 0).then(|| {
-        let left = total.saturating_sub(done) as u128;
-        (elapsed.as_millis() * left / done as u128 / 1000) as u64
-    })
+/// The same of a Bitcoin trace: its start, every transaction of the routes its result shows and
+/// the addresses on them. Where those transactions' outputs went is checked with them.
+///
+/// Backward, a source is named by the transaction that funded the route, which the trace does
+/// not read where it ends there (a labelled address, a limit): one not in `recording` is no fact
+/// it read. The coin itself is checked with the transaction that spends it, whose proof reads
+/// the funding transaction's own bytes.
+pub(crate) fn bitcoin_answer_facts(
+    report: &ct_trace::TraceReport,
+    recording: &ct_trace::testing::Recording,
+) -> AnswerFacts {
+    let mut a = AnswerFacts::default();
+    for o in &report.seed_outputs {
+        a.txs.insert(o.txid.clone());
+        a.addresses.extend(o.address.iter().map(|x| x.to_string()));
+    }
+    for f in &report.flows {
+        a.txs.insert(f.txid.clone());
+        let ends = f.from.iter().chain(&f.to);
+        a.addresses.extend(ends.map(|x| x.to_string()));
+    }
+    for l in &report.leads {
+        a.txs.extend(l.path.iter().cloned());
+        a.addresses.extend(l.address.iter().map(|x| x.to_string()));
+    }
+    if report.direction == ct_trace::Direction::Backward {
+        for t in report.leads.iter().filter_map(|l| l.txid.as_ref()) {
+            if !recording.txs.contains_key(t) {
+                a.txs.remove(t);
+            }
+        }
+    }
+    a
 }
 
-/// How far back the recent pace of a check looks.
-const PACE_WINDOW: std::time::Duration = std::time::Duration::from_secs(90);
-/// The shortest stretch a recent pace is taken from.
-const PACE_MIN: std::time::Duration = std::time::Duration::from_secs(20);
-
-/// The time left of a check as it is said: the longer of what the whole run's pace gives and
-/// what the pace of the last minute and a half gives. A check's last facts are its slowest (a
-/// busy address's activity count, read after the lists): the whole run's pace then promises
-/// minutes for work that takes many more, and the time said kept rising. The recent pace says
-/// the slow part as soon as it starts.
-#[derive(Default)]
-pub(crate) struct Pace {
-    /// Earlier reports (time since the start, work done), oldest first.
-    marks: std::collections::VecDeque<(std::time::Duration, u64)>,
-}
-
-impl Pace {
-    pub(crate) fn left(
-        &mut self,
-        elapsed: std::time::Duration,
-        done: u64,
-        total: u64,
-    ) -> Option<u64> {
-        let whole = seconds_left(elapsed, done, total)?;
-        // One mark a second at most; the newest mark at or before the window's start is kept.
-        if self
-            .marks
-            .back()
-            .is_none_or(|(at, _)| elapsed.saturating_sub(*at).as_secs() >= 1)
-        {
-            self.marks.push_back((elapsed, done));
-        }
-        while self.marks.len() > 1 && elapsed.saturating_sub(self.marks[1].0) >= PACE_WINDOW {
-            self.marks.pop_front();
-        }
-        let recent = self.marks.front().and_then(|&(at, then)| {
-            let span = elapsed.saturating_sub(at);
-            (span >= PACE_MIN).then(|| {
-                let left = total.saturating_sub(done) as u128;
-                // No unit finished in the stretch: each takes at least that long.
-                let made = done.saturating_sub(then).max(1) as u128;
-                (span.as_millis() * left / made / 1000) as u64
-            })
-        });
-        Some(whole.max(recent.unwrap_or(0)))
+/// The facts the answer of a saved trace's result rests on; `None`: it cannot be read.
+fn saved_answer(evidence: &Evidence, view: &serde_json::Value) -> Option<AnswerFacts> {
+    let report = view["report"].clone();
+    match evidence {
+        Evidence::Bitcoin { recording } => serde_json::from_value(report)
+            .ok()
+            .map(|r| bitcoin_answer_facts(&r, recording)),
+        Evidence::Account { .. } => serde_json::from_value(report)
+            .ok()
+            .map(|r| answer_facts(&r)),
     }
 }
+
+/// The chain a record's facts are of, and the work of checking them (`answer`: only those),
+/// in about one request a unit.
+fn check_work(evidence: &Evidence, answer: Option<&AnswerFacts>) -> (Chain, u64) {
+    match evidence {
+        // Two sources are asked (`verify_trace_run`).
+        Evidence::Bitcoin { recording } => {
+            (Chain::Bitcoin, ct_verify::btc::work(recording, answer, 2))
+        }
+        Evidence::Account { recording } => (
+            recording.chain.unwrap_or(Chain::Ethereum),
+            ct_verify::account::work(recording, answer),
+        ),
+    }
+}
+
+/// How often a running check's progress is told again while nothing in it moves.
+const TELL_EVERY: std::time::Duration = std::time::Duration::from_secs(1);
 
 impl AppService {
     /// Check every fact a trace read against independent sources. Progress counts facts
@@ -210,7 +223,7 @@ impl AppService {
     ) -> Result<VerificationView> {
         // Every request the check sends is noted for the evidence bundle (ADR-0060).
         let log = ct_providers::RequestLog::new();
-        let run = self.verify_trace_run(req, progress, stop);
+        let run = self.verify_trace_run(req, &log, progress, stop);
         let mut v = ct_providers::with_request_log(&log, run).await?;
         v.requests = Some(log.list());
         Ok(v)
@@ -243,13 +256,9 @@ impl AppService {
         Ok(crate::views::EvidenceTextView { text })
     }
 
-    async fn verify_trace_run(
-        &self,
-        req: VerifyRequest,
-        progress: &mut (dyn FnMut(Progress) + Send),
-        stop: &AtomicBool,
-    ) -> Result<VerificationView> {
-        let evidence = match (&req.case, &req.trace, &req.evidence) {
+    /// The facts to check: a saved trace's record, or that of a trace of this app run.
+    fn evidence_of(&self, req: &VerifyRequest) -> Result<std::sync::Arc<Evidence>> {
+        match (&req.case, &req.trace, &req.evidence) {
             // Reading and parsing a saved record may take a while (a large trace, a case
             // lock): not on a worker the other requests need (audit PERF-9).
             (Some(case), Some(trace), _) => off_the_async_workers(|| -> Result<_> {
@@ -262,15 +271,48 @@ impl AppService {
                 Ok(std::sync::Arc::new(
                     Evidence::from_file(&bytes).map_err(|e| unreadable_record(&e))?,
                 ))
-            })?,
+            }),
             (_, _, Some(id)) => self.evidence.get(id).ok_or_else(|| {
                 ServiceError::new(
                     ErrorKind::NotFound,
                     "The facts this trace read are no longer held (the app keeps those of its last 16 traces until it closes; a trace saved in a case keeps them). Run it again to verify it.",
                 )
-            })?,
-            _ => return Err(ServiceError::invalid("say which trace to verify")),
+            }),
+            _ => Err(ServiceError::invalid("say which trace to verify")),
+        }
+    }
+
+    /// How long a check of this trace's facts takes, before it starts (ADR-0093): every fact,
+    /// and, where that is much less work, only those its answer rests on. No request is sent.
+    pub fn verify_plan(&self, req: VerifyRequest) -> Result<CheckPlanView> {
+        let evidence = self.evidence_of(&req)?;
+        let (chain, work) = check_work(&evidence, None);
+        let answer = match (&req.case, &req.trace, &req.evidence) {
+            (Some(case), Some(trace), _) => {
+                saved_answer(&evidence, &self.case_store()?.trace(case, trace)?.view)
+                    .map(std::sync::Arc::new)
+            }
+            (_, _, Some(id)) => self.evidence.answer(id),
+            _ => None,
         };
+        let answer = answer
+            .map(|a| check_work(&evidence, Some(&a)).1)
+            .filter(|w| w.saturating_mul(2) <= work);
+        let keyed = self.tron_keyed();
+        Ok(CheckPlanView {
+            all: check_time::band(chain, keyed, work),
+            answer: answer.map(|w| check_time::band(chain, keyed, w)),
+        })
+    }
+
+    async fn verify_trace_run(
+        &self,
+        req: VerifyRequest,
+        log: &ct_providers::RequestLog,
+        progress: &mut (dyn FnMut(Progress) + Send),
+        stop: &AtomicBool,
+    ) -> Result<VerificationView> {
+        let evidence = self.evidence_of(&req)?;
         // A saved trace: the facts kept with it must be those its result was made from, at
         // least the transaction it starts at (an imported case file brings both, apart).
         let saved = match (&req.case, &req.trace) {
@@ -283,134 +325,136 @@ impl AppService {
             .as_ref()
             .is_none_or(|s| evidence_fits(&evidence, &s.request));
         let http = self.http()?;
-        // The quick check (ADR-0093): of an account trace's answer only, named from its result
-        // (a saved trace's, or one of this run's kept with its facts). A Bitcoin check is whole.
-        let answer = match (req.scope, evidence.as_ref()) {
-            (ct_verify::CheckScope::Answer, Evidence::Account { .. }) => {
-                let held = req
-                    .evidence
-                    .as_deref()
-                    .filter(|_| saved.is_none())
-                    .and_then(|id| self.evidence.answer(id));
-                let from_saved = || {
-                    saved.as_ref().and_then(|s| {
-                        serde_json::from_value::<ct_trace::account::AccountTraceReport>(
-                            s.view["report"].clone(),
-                        )
-                        .ok()
-                        .map(|r| std::sync::Arc::new(answer_facts(&r)))
-                    })
+        // The check of the answer only (ADR-0093), named from the trace's result: a saved
+        // trace's, or one of this run's kept with its facts.
+        let answer = match req.scope {
+            ct_verify::CheckScope::All => None,
+            ct_verify::CheckScope::Answer => {
+                let held = match &saved {
+                    Some(s) => saved_answer(&evidence, &s.view).map(std::sync::Arc::new),
+                    None => req
+                        .evidence
+                        .as_deref()
+                        .and_then(|id| self.evidence.answer(id)),
                 };
-                Some(held.or_else(from_saved).ok_or_else(|| {
+                Some(held.ok_or_else(|| {
                     ServiceError::invalid(
-                        "The quick check needs this trace's result, which is no longer held: check every fact instead",
+                        "Checking only the answer's facts needs this trace's result, which is no longer held: check every fact instead",
                     )
                 })?)
             }
-            _ => None,
         };
-        let started = std::time::Instant::now();
-        let mut pace = Pace::default();
-        let mut on_progress = |p: ct_verify::Progress| {
-            progress(Progress {
-                txs_examined: p.done as u32,
-                pending: p.total.saturating_sub(p.done),
-                leads: 0,
-                checking: Some(p.step),
-                reading: None,
-                seconds_left: pace.left(started.elapsed(), p.work_done, p.work_total),
-            })
-        };
+        let (chain, _) = check_work(&evidence, answer.as_deref());
+        let clock = std::sync::Mutex::new(Clock::start(
+            chain,
+            self.tron_keyed(),
+            log.clone(),
+            progress,
+        ));
+        let clock = || clock.lock().unwrap_or_else(|e| e.into_inner());
+        let mut on_progress = |p: ct_verify::Progress| clock().report(p);
         let verified_at = now_secs();
-        let mut v = match evidence.as_ref() {
-            Evidence::Bitcoin { recording } => {
-                let a = EsploraProofs::mempool_space(http.clone());
-                let b = EsploraProofs::blockstream(http);
-                let sources: [&dyn ProofSource; 2] = [&a, &b];
-                verify_recording_stoppable(
-                    recording,
-                    recording.tip_height,
-                    &sources,
-                    verified_at,
-                    &mut on_progress,
-                    stop,
-                )
-                .await
-            }
-            Evidence::Account { recording } => {
-                let chain = recording.chain.unwrap_or(Chain::Ethereum);
-                let settings = self.settings.load();
-                let mut sources: Vec<Box<dyn FactSource>> = Vec::new();
-                match chain {
-                    Chain::Tron => {
-                        sources.push(Box::new(TronNode::trongrid(http.clone())));
-                        sources.push(Box::new(Tronscan::mainnet(http)));
-                    }
-                    Chain::Ethereum => {
-                        // Infura checks traces read from Alchemy (ADR-0023); Alchemy checks
-                        // those read before (never facts a source gave itself, `check.rs`).
-                        if let Some(k) = &settings.infura_key {
-                            sources.push(Box::new(
-                                EthRpc::infura(k.clone(), http.clone())
-                                    .with_names(std::sync::Arc::new(http.clone())),
+        let check = async {
+            let v = match evidence.as_ref() {
+                Evidence::Bitcoin { recording } => {
+                    let a = EsploraProofs::mempool_space(http.clone());
+                    let b = EsploraProofs::blockstream(http);
+                    let sources: [&dyn ProofSource; 2] = [&a, &b];
+                    verify_recording_with(
+                        recording,
+                        recording.tip_height,
+                        &sources,
+                        verified_at,
+                        &mut on_progress,
+                        stop,
+                        answer.as_deref(),
+                    )
+                    .await
+                }
+                Evidence::Account { recording } => {
+                    let chain = recording.chain.unwrap_or(Chain::Ethereum);
+                    let settings = self.settings.load();
+                    let mut sources: Vec<Box<dyn FactSource>> = Vec::new();
+                    match chain {
+                        Chain::Tron => {
+                            sources.push(Box::new(TronNode::trongrid(http.clone())));
+                            sources.push(Box::new(Tronscan::mainnet(http)));
+                        }
+                        Chain::Ethereum => {
+                            // Infura checks traces read from Alchemy (ADR-0023); Alchemy checks
+                            // those read before (never facts a source gave itself, `check.rs`).
+                            if let Some(k) = &settings.infura_key {
+                                sources.push(Box::new(
+                                    EthRpc::infura(k.clone(), http.clone())
+                                        .with_names(std::sync::Arc::new(http.clone())),
+                                ));
+                            }
+                            if let Some(k) = &settings.alchemy_key {
+                                sources.push(Box::new(EthRpc::alchemy(k.clone(), http.clone())));
+                            }
+                            sources.push(Box::new(EthRpc::publicnode(http)));
+                        }
+                        // Rollups: Infura's node for the chain, the only second source (ADR-0026).
+                        Chain::Arbitrum | Chain::Optimism | Chain::Base => {
+                            let Some(k) = &settings.infura_key else {
+                                return Err(ServiceError::invalid(format!(
+                                    "Verify facts checks {} traces against Infura, which needs your free Infura key: add it in Settings",
+                                    chain.display_name()
+                                )));
+                            };
+                            let infura = EthRpc::infura_on(chain, k.clone(), http.clone())
+                                .ok_or_else(|| {
+                                    ServiceError::internal("no Infura node for the chain")
+                                })?;
+                            sources.push(Box::new(infura.with_names(std::sync::Arc::new(http))));
+                        }
+                        Chain::Bitcoin => {
+                            return Err(ServiceError::internal(
+                                "a Bitcoin trace kept as an account trace",
                             ));
                         }
-                        if let Some(k) = &settings.alchemy_key {
-                            sources.push(Box::new(EthRpc::alchemy(k.clone(), http.clone())));
-                        }
-                        sources.push(Box::new(EthRpc::publicnode(http)));
                     }
-                    // Rollups: Infura's node for the chain, the only second source (ADR-0026).
-                    Chain::Arbitrum | Chain::Optimism | Chain::Base => {
-                        let Some(k) = &settings.infura_key else {
-                            return Err(ServiceError::invalid(format!(
-                                "Verify facts checks {} traces against Infura, which needs your free Infura key: add it in Settings",
-                                chain.display_name()
-                            )));
-                        };
-                        let infura =
-                            EthRpc::infura_on(chain, k.clone(), http.clone()).ok_or_else(|| {
-                                ServiceError::internal("no Infura node for the chain")
-                            })?;
-                        sources.push(Box::new(infura.with_names(std::sync::Arc::new(http))));
+                    let refs: Vec<&dyn FactSource> = sources.iter().map(|s| s.as_ref()).collect();
+                    let mut v = ct_verify::account::verify_account_recording_with(
+                        recording,
+                        &refs,
+                        verified_at,
+                        &mut on_progress,
+                        stop,
+                        answer.as_deref(),
+                    )
+                    .await;
+                    if chain == Chain::Ethereum && settings.infura_key.is_none() {
+                        v.gaps.push(NO_INFURA_KEY.into());
                     }
-                    Chain::Bitcoin => {
-                        return Err(ServiceError::internal(
-                            "a Bitcoin trace kept as an account trace",
-                        ));
-                    }
-                }
-                let refs: Vec<&dyn FactSource> = sources.iter().map(|s| s.as_ref()).collect();
-                let mut v = ct_verify::account::verify_account_recording_with(
-                    recording,
-                    &refs,
-                    verified_at,
-                    &mut on_progress,
-                    stop,
-                    answer.as_deref(),
-                )
-                .await;
-                if chain == Chain::Ethereum && settings.infura_key.is_none() {
-                    v.gaps.push(NO_INFURA_KEY.into());
-                }
-                // Bridge arrivals, on Infura's node for each chain they reached (ADR-0026).
-                if !recording.arrivals.is_empty() {
-                    let mut l2: Vec<Box<dyn FactSource>> = Vec::new();
-                    if let Some(k) = &settings.infura_key {
-                        let mut chains: Vec<Chain> =
-                            recording.arrivals.iter().map(|a| a.chain).collect();
-                        chains.sort();
-                        chains.dedup();
-                        for c in chains {
-                            if let Some(s) = EthRpc::infura_on(c, k.clone(), self.http()?) {
-                                l2.push(Box::new(s));
+                    // Bridge arrivals, on Infura's node for each chain they reached (ADR-0026).
+                    if !recording.arrivals.is_empty() {
+                        let mut l2: Vec<Box<dyn FactSource>> = Vec::new();
+                        if let Some(k) = &settings.infura_key {
+                            let mut chains: Vec<Chain> =
+                                recording.arrivals.iter().map(|a| a.chain).collect();
+                            chains.sort();
+                            chains.dedup();
+                            for c in chains {
+                                if let Some(s) = EthRpc::infura_on(c, k.clone(), self.http()?) {
+                                    l2.push(Box::new(s));
+                                }
                             }
                         }
+                        let refs: Vec<&dyn FactSource> = l2.iter().map(|s| s.as_ref()).collect();
+                        ct_verify::account::verify_arrivals(recording, &refs, &mut v, stop).await;
                     }
-                    let refs: Vec<&dyn FactSource> = l2.iter().map(|s| s.as_ref()).collect();
-                    ct_verify::account::verify_arrivals(recording, &refs, &mut v).await;
+                    v
                 }
-                v
+            };
+            Ok::<_, ServiceError>(v)
+        };
+        // Told again each second while the check waits, so a page can say what for.
+        let mut check = std::pin::pin!(check);
+        let mut v = loop {
+            match tokio::time::timeout(TELL_EVERY, &mut check).await {
+                Ok(v) => break v?,
+                Err(_) => clock().tell(),
             }
         };
         if !fits {
@@ -431,6 +475,7 @@ impl AppService {
         }
         let tally = crate::evidence::CheckTally {
             passed: v.passed(),
+            confirmed: v.confirmed(),
             wrong: v.count(ct_verify::Severity::Mismatch),
             unverified: v.count(ct_verify::Severity::Unverified),
             gaps: v.gaps.len(),
@@ -514,6 +559,13 @@ impl AppService {
     /// Ethereum read from Alchemy with this key from now on (`None`: no key, so none).
     fn set_alchemy_key(&self, key: Option<String>) {
         *self.alchemy_key.write().unwrap_or_else(|e| e.into_inner()) = key;
+    }
+
+    /// Whether both optional Tron keys are set: the hosts then answer faster (ADR-0020), which
+    /// the time a check says counts on.
+    fn tron_keyed(&self) -> bool {
+        let s = self.settings.load();
+        s.trongrid_key.is_some() && s.tronscan_key.is_some()
     }
 
     /// The settings, without the key itself.
@@ -1012,6 +1064,7 @@ mod tests {
         assert!(!v.passed() && v.result_differs());
         let tally = crate::evidence::CheckTally {
             passed: v.passed(),
+            confirmed: v.confirmed(),
             wrong: 0,
             unverified: 0,
             gaps: 0,
@@ -1020,6 +1073,20 @@ mod tests {
             quick: false,
             answer_passed: false,
         };
+        assert_eq!(
+            facts_checked_text(
+                "t2",
+                &crate::evidence::CheckTally {
+                    passed: false,
+                    confirmed: 0,
+                    unverified: 3,
+                    differs: false,
+                    ..tally
+                },
+                false
+            ),
+            "Facts of saved trace t2 checked: no fact could be checked, so its facts are not checked"
+        );
         assert_eq!(
             facts_checked_text("t2", &tally, false),
             "Facts of saved trace t2 checked: its result is not the one its facts give, made again from them (do not rely on it)"
@@ -1084,7 +1151,97 @@ mod tests {
         );
     }
 
-    /// The quick check (ADR-0093) checks what a trace of this run kept as its answer's facts:
+    /// A Bitcoin answer's facts, forward and backward: every transaction of its routes, each
+    /// among the facts the trace kept (nothing is a gap that is none).
+    #[tokio::test]
+    async fn a_bitcoin_answers_facts_are_among_those_kept() {
+        // Three payments in a row, 1 -> 2 -> 3, the first paid from a coin made in 900.
+        let t = |n: u32, from: u32, a: u8| {
+            let value = 100_000_000 - u64::from(n) * 1_000;
+            tx(
+                &txid(n),
+                100 + u64::from(n),
+                &[(&txid(from), 0, &addr(a), value + 1_000)],
+                &[(&addr(a + 1), value)],
+            )
+        };
+        let chain = MemoryBitcoin::new([t(1, 900, 1), t(2, 1, 2), t(3, 2, 3)]);
+        for (direction, n, read) in [
+            (ct_trace::Direction::Forward, 1, vec![1, 2, 3]),
+            (ct_trace::Direction::Backward, 3, vec![2, 3]),
+        ] {
+            let seed = ct_trace::Seed::Output {
+                txid: txid(n),
+                vout: 0,
+            };
+            let config = ct_trace::TraceConfig {
+                direction,
+                max_hops: 2,
+                ..Default::default()
+            };
+            let recorder = ct_trace::testing::Recorder::new(&chain);
+            let report =
+                ct_trace::trace_bitcoin(&recorder, &ct_trace::NoLabels, seed, config, &mut |_| {})
+                    .await
+                    .unwrap();
+            let recording = recorder.into_recording();
+            let answer = bitcoin_answer_facts(&report, &recording);
+            for t in &answer.txs {
+                assert!(recording.txs.contains_key(t), "{direction:?}: {t}");
+            }
+            for n in read {
+                assert!(answer.txs.contains(&txid(n)), "{direction:?}: {n}");
+            }
+            for f in &report.flows {
+                for x in f.from.iter().chain(&f.to) {
+                    assert!(answer.addresses.contains(x.as_str()));
+                }
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn the_plan_says_how_long_a_check_takes_and_offers_the_answer_only_where_it_is_less() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = service(dir.path());
+        let t = trace(&s).await;
+        let id = t.data.as_ref().unwrap().evidence.clone().unwrap();
+        // The answer's facts are kept with the trace, as an account trace's are.
+        let answer = s.evidence.answer(&id).unwrap();
+        let held = s.evidence.get(&id).unwrap();
+        let Evidence::Bitcoin { mut recording } = (*held).clone() else {
+            panic!("not a Bitcoin trace");
+        };
+        assert_eq!(*answer, bitcoin_answer_facts(&t.report, &recording));
+        assert!(answer.txs.contains(&txid(1)));
+        let req = || VerifyRequest {
+            evidence: Some(id.clone()),
+            ..Default::default()
+        };
+        let plan = s.verify_plan(req()).unwrap();
+        assert!(plan.all.high > 0 && plan.all.low <= plan.all.high);
+        // This small trace is its answer: a check of that alone would save nothing.
+        assert_eq!(plan.answer, None);
+        // An address's history of 500 transactions behind it: now it does.
+        let page = (0..500)
+            .map(|n| tx(&txid(1_000 + n), 50 + u64::from(n), &[], &[(&addr(2), 1)]))
+            .collect();
+        recording.histories.insert(addr(2).to_string(), page);
+        let big = s.evidence.put(Evidence::Bitcoin { recording });
+        s.evidence.set_answer(&big, (*answer).clone());
+        let plan = s
+            .verify_plan(VerifyRequest {
+                evidence: Some(big),
+                ..Default::default()
+            })
+            .unwrap();
+        // 500 proofs: minutes, never "a minute or two"; the answer alone, seconds.
+        assert!(plan.all.low > 5 * 60, "{plan:?}");
+        assert!(plan.answer.unwrap().high < 60, "{plan:?}");
+        assert!(s.verify_plan(VerifyRequest::default()).is_err());
+    }
+
+    /// The check of the answer (ADR-0093) checks what a trace of this run kept as its facts:
     /// the seed, every transfer the result shows and every lead's route, never fewer.
     #[tokio::test]
     async fn a_trace_keeps_the_facts_its_answer_rests_on() {
@@ -1131,40 +1288,6 @@ mod tests {
         assert!(!t.report.flows.is_empty());
     }
 
-    #[test]
-    fn the_time_left_is_the_work_left_at_the_pace_of_the_work_done() {
-        use std::time::Duration;
-        assert_eq!(seconds_left(Duration::from_secs(10), 0, 100), None);
-        assert_eq!(seconds_left(Duration::from_secs(10), 10, 100), Some(90));
-        assert_eq!(seconds_left(Duration::from_secs(10), 100, 100), Some(0));
-        assert_eq!(seconds_left(Duration::from_secs(10), 120, 100), Some(0));
-    }
-
-    #[test]
-    fn the_time_left_follows_the_recent_pace_once_the_check_slows() {
-        use std::time::Duration;
-        let secs = Duration::from_secs;
-        let mut p = Pace::default();
-        // Fast at first: 4,400 of 4,500 units in four minutes. The whole run's pace stands.
-        assert_eq!(p.left(secs(0), 0, 4500), None);
-        assert_eq!(p.left(secs(120), 2200, 4500), Some(125));
-        assert_eq!(p.left(secs(240), 4400, 4500), Some(5));
-        // Then slow: two units in the next two minutes. The whole run's pace would still say
-        // seconds; the recent pace says the hour and a half the rest takes at this rate.
-        let slow = p.left(secs(360), 4402, 4500).unwrap();
-        assert_eq!(slow, 120 * 98 / 2);
-        assert!(seconds_left(secs(360), 4402, 4500).unwrap() < 10);
-        // No unit finished in the stretch: never less than the stretch for each unit left.
-        let mut q = Pace::default();
-        q.left(secs(10), 10, 20);
-        assert_eq!(q.left(secs(40), 10, 20), Some(300));
-        // Never under the whole run's pace, and nothing left is nothing.
-        let mut r = Pace::default();
-        r.left(secs(100), 10, 100);
-        assert_eq!(r.left(secs(130), 90, 100), Some(14));
-        assert_eq!(r.left(secs(140), 100, 100), Some(0));
-    }
-
     /// "Verify facts" before "Save to case" (the natural order): the case's activity log
     /// records that check for the saved trace, with the time it ran, so the case report
     /// does not print a verified trace as not verified (review 4, M3).
@@ -1176,6 +1299,7 @@ mod tests {
         let id = t.data.as_ref().unwrap().evidence.clone().unwrap();
         let tally = crate::evidence::CheckTally {
             passed: true,
+            confirmed: 1,
             wrong: 0,
             unverified: 0,
             gaps: 0,
@@ -1332,6 +1456,7 @@ mod tests {
         );
         let tally = crate::evidence::CheckTally {
             passed: true,
+            confirmed: 1,
             wrong: 0,
             unverified: 0,
             gaps: 0,

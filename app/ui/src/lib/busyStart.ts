@@ -50,8 +50,9 @@ export function busyStartNote(t: Trace): BusyStartNote | null {
  * as page one of the report says it. The reading is still marked inferred. `own`: the Story
  * speaks to the person whose payment it is. */
 export function busyHeadline(own: boolean): string {
-  const what = own ? "the address you paid, and your payment to it" : "the address paid, and the payment to it";
-  return `Report this first: ${what}. It behaves like a service's busy wallet (inferred), and only that service's records say whose account was credited.`;
+  return own
+    ? "Report the address you paid first. It looks like the wallet of an exchange or another service (inferred), so only they know whose account got your money."
+    : "Report the address paid first. It looks like the wallet of an exchange or another service (inferred), so only they know whose account got the money.";
 }
 
 /** What the answer's amounts are after that sentence: estimates, or nothing past the wallet. */

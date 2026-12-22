@@ -1,21 +1,21 @@
 // "Report to hand over" on the board (ADR-0089, `lib/handoverReport.ts`): the action, first in
-// the results panel and the Export menu, and its line: the check's progress while the report
-// waits for it, "Save it now, without the check", and where the report went.
+// the results panel and the Export menu, and its line: what the report waits for (the check's own
+// progress stands above it, `components/CheckProgress.tsx`), "Save it now, without the check", and
+// where the report went.
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CaseAbout } from "../../api/types";
 import { aboutAsked, aboutEmpty, asksAboutFirst } from "../../lib/reportAbout";
 import { type FactCheck, checkKeyOf } from "../../lib/factCheck";
 import type { Trace } from "../../lib/model";
-import { HANDOVER_TITLE, type ReportCheck, handoverReports, handoverText } from "../../lib/handoverReport";
-import { verifyPace, verifyProgressText } from "../../lib/verification";
+import { HANDOVER_TITLE, type ReportCheck, SAVE_NOW_AFTER, handoverReports, handoverText, saveNowFirst } from "../../lib/handoverReport";
 import type { Exports } from "./exports";
 
 export function useHandoverReport(trace: Trace, check: FactCheck, ex: Exports, said: (text: string) => void) {
   // One report per check: the trace's own facts check, joined wherever it runs.
   const key = checkKeyOf(trace, check.target) ?? `handover:${trace.chain}:${trace.direction}:${trace.seed}`;
   const state = useSyncExternalStore(handoverReports.subscribe, () => handoverReports.state(key));
-  // The checks the report waits for (ADR-0093 point 5): the quick check of the answer's facts
+  // The checks the report waits for (ADR-0093 point 5): the check of the answer's facts
   // first, its result said as soon as it is in, then "Verify facts" in full. Both are for the
   // page the report was asked on, also when the second starts after that page was left.
   const reportCheck = (): ReportCheck => {
@@ -40,7 +40,7 @@ export function useHandoverReport(trace: Trace, check: FactCheck, ex: Exports, s
   return {
     state,
     run: () => {
-      if (!asksAboutFirst(key, ex.about)) return make();
+      if (!asksAboutFirst(key, ex.aboutMissing ? null : ex.about)) return make();
       setAsking(document.activeElement instanceof HTMLElement ? document.activeElement : null);
     },
     /** The details are being asked for before the report: the control to give the focus back to. */
@@ -77,8 +77,17 @@ export function HandoverButton({ handover, className = "btn primary" }: { handov
 }
 
 /** The report's line under the actions: what it is waiting for, and where it went. */
-export function HandoverStatus({ handover, check, chain }: { handover: Handover; check: FactCheck; chain: Trace["chain"] }) {
+export function HandoverStatus({ handover, started }: { handover: Handover; started: number | null }) {
   const s = handover.state;
+  // A check that has run for a minute: saving without it stops being the small button.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (started === null) return;
+    setNow(Date.now());
+    const t = setTimeout(() => setNow(Date.now()), Math.max(0, started + SAVE_NOW_AFTER - Date.now()));
+    return () => clearTimeout(t);
+  }, [started]);
+  const long = s.kind === "checking" && !s.early && saveNowFirst(started, now);
   const text = handoverText(s);
   if (!text) return null;
   return (
@@ -86,15 +95,10 @@ export function HandoverStatus({ handover, check, chain }: { handover: Handover;
       <p>{text}</p>
       {s.kind === "checking" && (
         <>
-          {check.verifying?.progress && (
-            <p className="muted">
-              {verifyProgressText(check.verifying.progress)}
-              {check.verifying.left ? `; ${check.verifying.left}` : ""}. {verifyPace(chain)}.
-            </p>
-          )}
+          {long && <p>You need not wait: the report can be saved now. It then says its facts were not checked.</p>}
           <div className="actions">
             {!s.early && (
-              <button type="button" className="btn small" onClick={handover.saveNow}>
+              <button type="button" className={long ? "btn primary" : "btn small"} onClick={handover.saveNow}>
                 Save it now, without the check
               </button>
             )}

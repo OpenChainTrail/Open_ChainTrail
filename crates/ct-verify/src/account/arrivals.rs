@@ -8,10 +8,13 @@
 //! decoder): the verifier's own reading of the Ethereum receipt must find the portal or outbox
 //! finalizing that withdrawal and the event the trace names paying its recipient and amount.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use ct_core::BridgeArrival;
 use ct_trace::account::testing::AccountRecording;
 
 use super::facts::FactSource;
+use crate::second_try::{self, Failures};
 use crate::{Finding, Severity, Verification};
 
 fn finding(v: &mut Verification, severity: Severity, a: &BridgeArrival, detail: String) {
@@ -24,14 +27,20 @@ fn finding(v: &mut Verification, severity: Severity, a: &BridgeArrival, detail: 
 
 /// Check every arrival in `rec` against the source of its chain among `sources`, adding to
 /// `v` (each counts as a transaction checked). An arrival whose chain has no source here is a
-/// gap.
+/// gap. One its source did not answer for is asked once more after a pause, unless `stop` is set
+/// (ADR-0093, addendum of 2026-12-21).
 pub async fn verify_arrivals(
     rec: &AccountRecording,
     sources: &[&dyn FactSource],
     v: &mut Verification,
+    stop: &AtomicBool,
 ) {
+    let failures = Failures::default();
+    let watched = second_try::watch(sources, &failures);
+    let sources: Vec<&dyn FactSource> = watched.iter().map(|s| s as &dyn FactSource).collect();
+    let mut held = Vec::new();
     for a in &rec.arrivals {
-        let Some(s) = sources.iter().find(|s| s.chain() == a.chain) else {
+        let Some(s) = sources.iter().copied().find(|s| s.chain() == a.chain) else {
             let gap = format!(
                 "bridge arrivals on {}: not checked (needs your Infura key, which checks them on Infura's node for that chain)",
                 a.chain.display_name()
@@ -44,101 +53,133 @@ pub async fn verify_arrivals(
         if !v.sources.iter().any(|n| n == s.name()) {
             v.sources.push(s.name().to_string());
         }
-        v.transactions.checked += 1;
-        let mut wrong = Vec::new();
-        match s.tx(&a.tx_hash, Some(a.block_height)).await {
-            Err(e) => {
-                v.transactions.unverified += 1;
-                finding(v, Severity::Unverified, a, format!("not checked: {e}"));
-                continue;
-            }
-            Ok(None) => wrong.push(format!("{} has no such transaction", s.name())),
-            Ok(Some(f)) => {
-                if f.block_height != a.block_height {
-                    wrong.push(format!(
-                        "block {} (source: {})",
-                        a.block_height, f.block_height
-                    ));
-                }
-                if f.time.is_some_and(|t| t != a.time) {
-                    wrong.push(format!("time {} (source: {:?})", a.time, f.time));
-                }
-                if !f.success {
-                    wrong.push("it failed".into());
-                }
-                let to = a.recipient.as_str().to_ascii_lowercase();
-                let token = a
-                    .asset
-                    .contract
-                    .as_ref()
-                    .map(|c| c.as_str().to_ascii_lowercase());
-                match (a.event_index, &a.withdrawal) {
-                    (_, Some(w)) => {
-                        if let Some(why) = finalizes(rec, s, a, w).await {
-                            match why {
-                                // What the source already contradicts stays a mismatch.
-                                Err(e) if !wrong.is_empty() => {
-                                    wrong.push(format!("finalization not checked: {e}"));
-                                }
-                                Err(e) => {
-                                    v.transactions.unverified += 1;
-                                    finding(
-                                        v,
-                                        Severity::Unverified,
-                                        a,
-                                        format!("finalization not checked: {e}"),
-                                    );
-                                    continue;
-                                }
-                                Ok(why) => wrong.push(why),
-                            }
-                        }
-                    }
-                    (None, None) => {
-                        let carried = f.moves.iter().any(|m| {
-                            m.kind == ct_core::TransferKind::Native
-                                && m.to == to
-                                && m.token.is_none()
-                                && m.amount == a.amount
-                        });
-                        if token.is_some() || !carried {
-                            wrong.push(format!("it does not itself send {} to {to}", a.amount));
-                        }
-                    }
-                    (Some(i), None) => match s.bridge_delivery(&a.tx_hash, i).await {
-                        Ok(Some(d)) if d.to == to && d.amount == a.amount && d.token == token => {}
-                        Ok(Some(d)) => wrong.push(format!(
-                            "log {i} delivers {} of {} to {} (the trace: {} of {} to {to})",
-                            d.amount,
-                            d.token.as_deref().unwrap_or("ether"),
-                            d.to,
-                            a.amount,
-                            token.as_deref().unwrap_or("ether")
-                        )),
-                        Ok(None) => wrong.push(format!("log {i} is not a bridge delivery")),
-                        Err(e) if !wrong.is_empty() => {
-                            wrong.push(format!("delivery not checked: {e}"));
-                        }
-                        Err(e) => {
-                            v.transactions.unverified += 1;
-                            finding(
-                                v,
-                                Severity::Unverified,
-                                a,
-                                format!("delivery not checked: {e}"),
-                            );
-                            continue;
-                        }
-                    },
-                }
-            }
+        let (before, noted, failed) = (v.transactions, v.findings.len(), failures.count());
+        check(rec, s, a, v).await;
+        // Left unverified while its source refused for the moment: asked once more below.
+        let unread = v.findings[noted..]
+            .iter()
+            .any(|f| f.severity == Severity::Unverified);
+        if unread && failures.count() > failed {
+            let first = (v.transactions, v.findings.split_off(noted));
+            v.transactions = before;
+            held.push((s, a, first.0.since(&before), first.1));
         }
-        if wrong.is_empty() {
-            v.transactions.agreed += 1;
+    }
+    if held.is_empty() {
+        return;
+    }
+    second_try::pause(stop).await;
+    for (s, a, counted, findings) in held {
+        if stop.load(Ordering::Relaxed) {
+            v.transactions.add(&counted);
+            v.findings.extend(findings);
         } else {
-            v.transactions.mismatched += 1;
-            finding(v, Severity::Mismatch, a, wrong.join("; "));
+            check(rec, s, a, v).await;
         }
+    }
+}
+
+/// One arrival against its chain's source, counted and noted in `v`.
+async fn check(
+    rec: &AccountRecording,
+    s: &dyn FactSource,
+    a: &BridgeArrival,
+    v: &mut Verification,
+) {
+    v.transactions.checked += 1;
+    let mut wrong = Vec::new();
+    match s.tx(&a.tx_hash, Some(a.block_height)).await {
+        Err(e) => {
+            v.transactions.unverified += 1;
+            finding(v, Severity::Unverified, a, format!("not checked: {e}"));
+            return;
+        }
+        Ok(None) => wrong.push(format!("{} has no such transaction", s.name())),
+        Ok(Some(f)) => {
+            if f.block_height != a.block_height {
+                wrong.push(format!(
+                    "block {} (source: {})",
+                    a.block_height, f.block_height
+                ));
+            }
+            if f.time.is_some_and(|t| t != a.time) {
+                wrong.push(format!("time {} (source: {:?})", a.time, f.time));
+            }
+            if !f.success {
+                wrong.push("it failed".into());
+            }
+            let to = a.recipient.as_str().to_ascii_lowercase();
+            let token = a
+                .asset
+                .contract
+                .as_ref()
+                .map(|c| c.as_str().to_ascii_lowercase());
+            match (a.event_index, &a.withdrawal) {
+                (_, Some(w)) => {
+                    if let Some(why) = finalizes(rec, s, a, w).await {
+                        match why {
+                            // What the source already contradicts stays a mismatch.
+                            Err(e) if !wrong.is_empty() => {
+                                wrong.push(format!("finalization not checked: {e}"));
+                            }
+                            Err(e) => {
+                                v.transactions.unverified += 1;
+                                finding(
+                                    v,
+                                    Severity::Unverified,
+                                    a,
+                                    format!("finalization not checked: {e}"),
+                                );
+                                return;
+                            }
+                            Ok(why) => wrong.push(why),
+                        }
+                    }
+                }
+                (None, None) => {
+                    let carried = f.moves.iter().any(|m| {
+                        m.kind == ct_core::TransferKind::Native
+                            && m.to == to
+                            && m.token.is_none()
+                            && m.amount == a.amount
+                    });
+                    if token.is_some() || !carried {
+                        wrong.push(format!("it does not itself send {} to {to}", a.amount));
+                    }
+                }
+                (Some(i), None) => match s.bridge_delivery(&a.tx_hash, i).await {
+                    Ok(Some(d)) if d.to == to && d.amount == a.amount && d.token == token => {}
+                    Ok(Some(d)) => wrong.push(format!(
+                        "log {i} delivers {} of {} to {} (the trace: {} of {} to {to})",
+                        d.amount,
+                        d.token.as_deref().unwrap_or("ether"),
+                        d.to,
+                        a.amount,
+                        token.as_deref().unwrap_or("ether")
+                    )),
+                    Ok(None) => wrong.push(format!("log {i} is not a bridge delivery")),
+                    Err(e) if !wrong.is_empty() => {
+                        wrong.push(format!("delivery not checked: {e}"));
+                    }
+                    Err(e) => {
+                        v.transactions.unverified += 1;
+                        finding(
+                            v,
+                            Severity::Unverified,
+                            a,
+                            format!("delivery not checked: {e}"),
+                        );
+                        return;
+                    }
+                },
+            }
+        }
+    }
+    if wrong.is_empty() {
+        v.transactions.agreed += 1;
+    } else {
+        v.transactions.mismatched += 1;
+        finding(v, Severity::Mismatch, a, wrong.join("; "));
     }
 }
 
@@ -147,7 +188,7 @@ pub async fn verify_arrivals(
 /// read.
 async fn finalizes(
     rec: &AccountRecording,
-    s: &&dyn FactSource,
+    s: &dyn FactSource,
     a: &BridgeArrival,
     w: &ct_core::WithdrawalRef,
 ) -> Option<Result<String, ct_providers::ProviderError>> {
@@ -280,11 +321,11 @@ mod tests {
             scope: Default::default(),
         };
         let source = Source { block };
-        verify_arrivals(&rec, &[&source], &mut v).await;
+        verify_arrivals(&rec, &[&source], &mut v, &AtomicBool::new(false)).await;
         v
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn a_contradicted_arrival_stays_a_mismatch_when_its_delivery_cannot_be_read() {
         // Another block per the source, and the delivery event could not be read.
         let v = check(101).await;
@@ -296,8 +337,9 @@ mod tests {
         assert_eq!(v.findings[0].severity, Severity::Mismatch);
         assert!(v.findings[0].detail.contains("block 100 (source: 101)"));
         assert!(v.findings[0].detail.contains("delivery not checked"));
-        // Nothing contradicted: only not checked, as before.
+        // Nothing contradicted: only not checked, as before, after a second try; said once.
         let v = check(100).await;
+        assert_eq!((v.transactions.checked, v.findings.len()), (1, 1));
         assert_eq!(
             (v.transactions.mismatched, v.transactions.unverified),
             (0, 1)

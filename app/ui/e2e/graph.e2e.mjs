@@ -26,6 +26,8 @@ const MIN_ZOOM = 11 / 13 - 0.005;
 /** No caption or amount is ever drawn smaller than this on screen; a view too small for them
  * draws none and shows the one under the pointer at the page's text size (ADR-0089). */
 const MIN_CAPTION_PX = 11;
+/** A graph of up to this many points shows whole with every caption (lib/graphFit.ts). */
+const SMALL_GRAPH = 25;
 const MIN_PEEK_PX = 12;
 /** The first view's share of the canvas, and the zoom a small graph may open at (GraphCanvas). */
 const MIN_FILL = 0.5;
@@ -115,7 +117,10 @@ function measure() {
   const labelOverlaps = [];
   for (let i = 0; i < labels.length; i++) {
     for (let j = i + 1; j < labels.length; j++) if (hit(labels[i].b, labels[j].b)) labelOverlaps.push(`"${labels[i].text}" / "${labels[j].text}"`);
-    for (const n of bodies) if (n.id !== labels[i].id && hit(labels[i].b, n.b)) labelOverlaps.push(`"${labels[i].text}" on node ${n.id.slice(0, 16)}`);
+    // A point's box is wider than its shape near its corners (a triangle's top, a ring's round): a
+    // touch of a few units at the side is no amount over a point.
+    const l = { ...labels[i].b, x1: labels[i].b.x1 + 6, x2: labels[i].b.x2 - 6 };
+    for (const n of bodies) if (n.id !== labels[i].id && hit(l, n.b)) labelOverlaps.push(`"${labels[i].text}" on node ${n.id.slice(0, 16)}`);
   }
   const ext = cy.extent();
   // The node the view must keep: the selected lead's own (a start that is itself a lead may be
@@ -358,9 +363,20 @@ try {
     if ((await page.getByRole("tab", { name: "Timeline", exact: true }).count()) !== 0) fail("the Standard level shows the Timeline tab");
     if ((await page.getByRole("tab", { name: "Graph", exact: true }).getAttribute("aria-selected")) !== "true")
       fail("the Standard level does not keep the graph chosen");
-    const standardShown = await shown();
+    // The Standard level says the same in the Story's words (`lib/panelWords.ts`): exactly those
+    // words are put back, so any other difference, an amount or a count, still fails.
+    const tradeWords = (v) => ({
+      ...v,
+      leads: v.leads
+        .replace(/Where it (ended|came from)/g, "Endpoint")
+        .replace(/split by share/g, "proportional share")
+        .replace(/(\d+) step(s?)/g, "$1 hop$2")
+        .replace(/ payments, total/g, " leads, total"),
+      accounting: v.accounting.replace(/^Where it (went|came from)/, "Leads").replace("in proportion to value, rounded", "in proportion to value (pro-rata), rounded"),
+    });
+    const standardShown = tradeWords(await shown());
     if (standardShown.leads !== advancedShown.leads || standardShown.accounting !== advancedShown.accounting || standardShown.graph !== advancedShown.graph)
-      fail("Standard view changed the leads, the accounting or the graph");
+      fail(`Standard view changed ${["leads", "accounting", "graph"].filter((k) => standardShown[k] !== advancedShown[k]).join(", ")}`);
     await page.click(".level-switch");
     await page.waitForTimeout(150);
     if ((await page.getByRole("tab", { name: "Graph", exact: true }).getAttribute("aria-selected")) !== "true")
@@ -554,7 +570,7 @@ try {
       const before = page.url();
       const bridged = page.locator('[role="option"]').filter({ has: page.locator(".lead-bridge") });
       // The tap above opened the details at full height with the list folded away: bring the list back.
-      const listBack = page.getByRole("button", { name: "Show the list of leads again" });
+      const listBack = page.getByRole("button", { name: "Show the list again" });
       if (await listBack.isVisible()) await listBack.click();
       for (let k = 0; k < (await bridged.count()); k++) {
         await bridged.nth(k).click();
@@ -568,22 +584,38 @@ try {
       if (page.url() === before || !account.arrivals.some((a) => page.url().includes(a.tx_hash)))
         fail("Enter on a lead's Continue link does not continue the trace");
     }
-    // The whole graph ("Fit"): no caption is drawn under 11 px; where the view is too small for
-    // them, none is drawn, the line above the graph says how to read one, and pointing at a
-    // point shows its caption at the page's text size (ADR-0089).
+    // The whole graph ("Fit"): no caption is drawn under 11 px. Where the view is too small for
+    // all of them, the main ones stand over the graph at a readable size, clear of each other,
+    // the line above the graph says how to read any other, and pointing at a point shows its
+    // caption (ADR-0089 and its addendum of 2026-12-21).
     await page.getByRole("button", { name: "Fit", exact: true }).click();
     await page.waitForTimeout(900);
     const fitted = await page.evaluate(captionSizes);
     if (fitted.smallest !== null && fitted.smallest < MIN_CAPTION_PX - 0.05) fail(`the whole graph draws captions at ${fitted.smallest.toFixed(1)} px`);
-    if (fitted.zoom * 13 < MIN_CAPTION_PX - 0.01) {
+    const far = fitted.zoom * 13 < MIN_CAPTION_PX - 0.01;
+    const drawnPoints = await page.evaluate(() => window.__chaintrailCy.nodes().length);
+    if (far && drawnPoints <= SMALL_GRAPH) fail(`the whole graph of ${drawnPoints} points is too small for its captions (zoom ${fitted.zoom.toFixed(2)})`);
+    if (!far && (await page.locator(".graph-name").count()) > 0) fail("captions are drawn and names stand over the graph as well");
+    if (far) {
       if (fitted.drawn > 0) fail(`the whole graph, too small for captions, still draws ${fitted.drawn}`);
-      if (!/names and amounts are not drawn/.test((await page.locator(".small-note").textContent().catch(() => "")) ?? ""))
-        fail("the whole graph hides its captions and nothing says how to read one");
-      // Nothing chosen: a chosen point's caption stays shown (the keyboard's way to read one).
+      if (!/only the main names and amounts are drawn/.test((await page.locator(".small-note").textContent().catch(() => "")) ?? ""))
+        fail("the whole graph leaves captions out and nothing says how to read one");
       await page.locator(".canvas").focus();
       await page.keyboard.press("Escape");
       await page.waitForTimeout(150);
-      if (await page.$(".graph-peek")) fail("with nothing chosen and nothing pointed at, a caption is shown");
+      if (await page.$(".graph-peek")) fail("with nothing chosen and nothing pointed at, a caption is shown under the pointer");
+      const named = await page.evaluate(() => {
+        const at = [...document.querySelectorAll(".graph-name")].map((e) => {
+          const r = e.getBoundingClientRect();
+          return { id: e.dataset.id, x1: r.left, y1: r.top, x2: r.right, y2: r.bottom, px: parseFloat(getComputedStyle(e).fontSize) };
+        });
+        const start = window.__chaintrailCy.nodes(".seed").first().id();
+        const overlaps = at.flatMap((a, i) => at.slice(i + 1).filter((b) => a.x1 < b.x2 - 1 && b.x1 < a.x2 - 1 && a.y1 < b.y2 - 1 && b.y1 < a.y2 - 1)).length;
+        return { count: at.length, start: at.some((a) => a.id === start), smallest: Math.min(...at.map((a) => a.px)), overlaps };
+      });
+      if (!named.start) fail("the whole graph does not name its start");
+      if (named.count > 0 && named.smallest < MIN_PEEK_PX) fail(`a name over the whole graph is ${named.smallest} px`);
+      if (named.overlaps > 0) fail(`${named.overlaps} names over the whole graph lie on each other`);
       const at = await page.evaluate(() => {
         const cy = window.__chaintrailCy;
         const box = cy.container().getBoundingClientRect();
@@ -612,10 +644,12 @@ try {
       const chosen = await page.evaluate(() => {
         const cy = window.__chaintrailCy;
         const n = cy.nodes(":selected").first();
-        return n.empty() ? null : { label: String(n.data("label") ?? "").replace(/\s+/g, " ").trim(), far: cy.zoom() * 13 < 10.99 };
+        if (n.empty()) return null;
+        const named = [...document.querySelectorAll(".graph-name")].some((e) => e.dataset.id === n.id());
+        return { label: String(n.data("label") ?? "").replace(/\s+/g, " ").trim(), far: cy.zoom() * 13 < 10.99, named };
       });
       const peekText = await page.$eval(".graph-peek", (e) => (e.textContent ?? "").replace(/\s+/g, " ").trim()).catch(() => null);
-      if (chosen?.far && peekText !== chosen.label) fail(`a point chosen with the keys shows "${peekText}" over the graph, its caption is "${chosen.label}"`);
+      if (chosen?.far && !chosen.named && peekText !== chosen.label) fail(`a point chosen with the keys shows "${peekText}" over the graph, its caption is "${chosen.label}"`);
       if (chosen && !chosen.far && peekText !== null) fail("captions are drawn and a caption is shown over the graph as well");
     }
     if (errors.length) fail(`console errors: ${errors.slice(0, 2).join(" | ")}`);
@@ -624,6 +658,30 @@ try {
         `${m.labelOverlaps.length} label overlap(s), ${leads.length} leads, max move ${Math.round(worst)}px` +
         (shifted > 2 ? `, block shifted right ${Math.round(shifted)}px` : ""),
     );
+    await page.close();
+  }
+  // Letters are not equally wide everywhere (another browser, another system's text drawing): a
+  // small graph still opens whole with its captions where they are a few percent wider.
+  for (const wider of [1.03, 1.05]) {
+    const name = `Ethereum forward, Poison rule, letters ${Math.round((wider - 1) * 100)}% wider`;
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.addInitScript((f) => {
+      localStorage.setItem("chaintrail-level", "advanced");
+      localStorage.setItem("chaintrail-board-view", "graph");
+      const measure = CanvasRenderingContext2D.prototype.measureText;
+      CanvasRenderingContext2D.prototype.measureText = function (t) {
+        const m = measure.call(this, t);
+        return new Proxy(m, { get: (o, k) => (k === "width" ? o.width * f : typeof o[k] === "function" ? o[k].bind(o) : o[k]) });
+      };
+    }, wider);
+    const query = CASES.find(([n]) => n === "Ethereum forward, Poison rule (upper bound)")[1];
+    await page.goto(`${BASE}/?mock=1&debug=1#/trace?${query}&run=1`);
+    await page.waitForSelector(".summary-amount", { timeout: 30000 });
+    await page.waitForTimeout(900);
+    const opened = await page.evaluate(captionSizes);
+    const ok = opened.zoom >= MIN_ZOOM && opened.drawn > 0;
+    if (!ok) failures.push(`${name}: opens at zoom ${opened.zoom.toFixed(2)} with ${opened.drawn} captions drawn`);
+    console.log(`${ok ? "ok  " : "FAIL"} ${name}: zoom ${opened.zoom.toFixed(2)}, ${opened.drawn} captions`);
     await page.close();
   }
   await browser.close();

@@ -772,7 +772,7 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       `app/src-tauri/capabilities/default.json`; the UI uses only `invoke` and `listen`, the save dialog runs in
       Rust), after a smoke test of a test build on each system: a trace with progress, Verify facts, every save
       (audit REL-14)
-- [ ] One dagre engine for the graph (audit DEP-4, 2026-12-18): graphs up to `BIG_GRAPH` nodes are laid out by
+- [x] One dagre engine for the graph (done 2026-12-22: `lib/graphFit.ts` lays every graph out, cytoscape-dagre is gone; audit DEP-4, 2026-12-18): graphs up to `BIG_GRAPH` nodes are laid out by
       cytoscape-dagre's bundled dagre 3.0.0, larger ones in a worker by the installed @dagrejs/dagre 3.1.3
       (comment in `components/layout.worker.ts`); run the worker's layout on the main thread for small graphs too
       (a `preset` layout) and drop cytoscape-dagre, after a visual check of small graphs and the e2e positions
@@ -800,8 +800,8 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       (boxes and arrows, dashed where a step is inferred or allocated; vector in the PDF, inline SVG in the
       HTML file, a route table in Excel); "For a records request" (service, how it is known, address, each
       transfer into it) and "Transfers" are parts of their own; the label packs are one line of digests
-- [ ] Later (security p4): open links from the desktop window only in the system browser, never a new
-      app window
+- [x] Links from the desktop window open only in the system browser, never in the window or a new one
+      (`app/src-tauri/src/links.rs`: `https` only, one argument, no shell)
 - [x] Bitcoin lower bound (review 2026-12-13, investigator M1; ADR-0046): forward leads state `certain`, the part
       that is traced funds whatever the allocation rule, so one dust input no longer leaves only "pro-rata,
       Medium" (Colonial's Subject Address: at least 63.69 BTC whatever the rule, asserted by the golden case);
@@ -1291,6 +1291,22 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       start (`ct_providers::set_proxy_pending`); the privacy list names enterprise.blockstream.info and
       login.blockstream.com, asked only with a Blockstream key in the environment; messages name a file by
       its name, never its whole path (`short_path` in `ct-service/src/error.rs`)
+- [ ] "Possibly an address at" on Ethereum and the rollups: measure first (ADR-0100)
+- [ ] Bitcoin "swept into it" as a name for a busy address: needs a sample whose truth does not come from the
+      exchanges' own lists (ADR-0100's measurement)
+- [ ] Run the deposit check before the busy-wallet check: an engine change, needs busy deposit addresses stated
+      by an independent source
+- [x] From an outside read of 2026-12-21: a trace link or "Back" never shows an earlier trace's result under
+      another header (`components/traceRun.ts`); the ends behind a possible payout chain counted apart in the
+      answer (ADR-0099); each saved trace keeps its own address and account of what happened (`case.json`
+      version 5, ADR-0068 addendum of 2026-12-22); a demo report says so on every page, and a check that
+      confirmed no fact is "Not checked"; the short report's pages filled, a graph's page never cuts a table
+      (ADR-0061 addendum); the panel speaks the Story's words (`lib/panelWords.ts`); desktop links open in
+      the person's own browser (`app/src-tauri/src/links.rs`); a busy Tron end that pays into one exchange
+      said as "possibly an address at" it (ADR-0100); an ordinary graph opens whole with its names, the Story has
+      the board's width, the panel folds on narrow windows (`lib/graphFit.ts`, ADR-0082 and ADR-0089 addenda)
+- [x] "Verify facts" is predictable: work counted in requests on every chain, a time band before the start,
+      waits named, the answer's check on Bitcoin, one second try (ADR-0093 addendum of 2026-12-21)
 - [ ] Still open from the same reviews: a shortened address can break across two lines in the Story and the
       lead panels (it is plain text there); the graph at 200% zoom shows part of itself; the PDF reports are
       not tagged for screen readers

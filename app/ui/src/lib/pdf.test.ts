@@ -51,6 +51,15 @@ describe("pictures, pages on their side and the contents list (ADR-0058)", () =>
     expect((await load([text, wide])).getPages().map(upright)).toEqual([true, false]);
   }, 30_000);
 
+  it("never puts a page on its side between two rows of a table", async () => {
+    const wide = traceReport(sdny as unknown as AccountTraceView, {}, when).blocks.find((b) => b.kind === "graph")!;
+    const table: Block = { kind: "table", columns: [{ title: "A", width: 1 }, { title: "B", width: 1 }], rows: Array.from({ length: 80 }, (_, i) => [i % 40 === 0 ? `Service ${i}` : "", `row ${i}`]) };
+    const pages = (await load([wide, table, { kind: "pagebreak" }, { kind: "text", text: "After." }])).getPages().map(upright);
+    // The table is whole on upright pages; the graph follows it.
+    expect(pages.indexOf(false)).toBeGreaterThan(1);
+    expect(pages.filter((p) => !p)).toHaveLength(1);
+  }, 30_000);
+
   /** Text that fills more than half a page. */
   const half: Block = { kind: "text", text: Array.from({ length: 400 }, (_, i) => `word${i}`).join(" ") };
 

@@ -57,3 +57,7 @@ of such chains, whose they are, so a stop could not be measured either (ADR-0035
 - Tests: the rule at each limit and on the Lazarus recording (`btc/payout_chain.rs`), the note
   on the saved WannaCry trace (`ct-service/tests/fixtures/payout_chain/`), the words and the
   reports on `app/ui/fixtures/btc_trace_payout_chain.json`.
+
+## Addendum, 2026-12-21
+ADR-0099 changes one point of "Not decided here": the ends past a run are a group of their own
+in the answer, so the headline's other shares no longer count them. The leads are unchanged.

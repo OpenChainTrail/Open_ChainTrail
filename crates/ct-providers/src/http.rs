@@ -567,6 +567,8 @@ impl HttpClient {
             .ok()
             .and_then(|u| u.host_str().map(str::to_string))
             .ok_or_else(|| ProviderError::InvalidInput(format!("bad url: {url}")))?;
+        // Under way until this returns, its retries included: what a check says it waits for.
+        let _under_way = crate::requests::asking(source_name);
 
         let mut backoff = self.config.initial_backoff;
         // Retries so far, each kind against its own limit: after "too many requests", and

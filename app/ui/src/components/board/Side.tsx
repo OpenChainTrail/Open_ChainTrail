@@ -3,8 +3,9 @@
 // ADR-0074) and the list (`ResultsList`: keeping the result, the report to hand over and
 // checking its facts first, then the leads, the traces followed on from its points, the check's
 // progress and result, and the data record). Nothing is drawn under the details, and they can
-// take the whole panel. Beside the Story at the Standard level the panel holds the actions only
-// (ADR-0089: the Story already tells the breakdown), with the start and the leads in a fold.
+// take the whole panel. At the Standard level the Story has the board's width and the panel is a
+// slim bar under it with the actions (ADR-0089 and its addendum of 2026-12-21: the Story already
+// tells the breakdown), the start and the leads in a fold.
 
 import { type ReactNode, type RefObject, useEffect, useState } from "react";
 import type { VerifyRequest } from "../../api/types";
@@ -15,11 +16,11 @@ import type { Display } from "../../lib/graph";
 import type { BoardView } from "../../lib/boardView";
 import type { Trace } from "../../lib/model";
 import { leadsCountText } from "../../lib/story";
-import { verifyPace, verifyProgressText } from "../../lib/verification";
 import type { Workspace, WorkspaceChange } from "../../lib/workspace";
 import { DataRecord } from "../Advanced";
 import { ErrorBox } from "../bits";
 import { SavedTraceContext } from "../CaseMemory";
+import { BeforeCheck, CheckProgress } from "../CheckProgress";
 import { DetailsPanel, type FollowHooks } from "../DetailsPanel";
 import { FollowedSection, type Follows } from "../Follows";
 import type { Selection } from "../GraphCanvas";
@@ -86,7 +87,7 @@ export function SelectionDetails({
   return (
     <div className="side-details" id={`${sideId}-details`} ref={detailsRef}>
       <button type="button" className="linklike small details-size" onClick={onFull}>
-        {full ? "Show the list of leads again" : "Details at full height"}
+        {full ? "Show the list again" : "Details at full height"}
       </button>
       {of && of.n > 1 && (
         <p className="small followed-line">
@@ -138,7 +139,7 @@ export function ResultsList({
   save?: Saveable | null;
   /** "Report to hand over" (ADR-0089). */
   handover: Handover;
-  /** The actions only, the leads in a fold (beside the Story at the Standard level). */
+  /** The actions only, the leads in a fold (under the Story at the Standard level). */
   actionsOnly: boolean;
   /** Where the last export went. */
   saved: string;
@@ -167,18 +168,6 @@ export function ResultsList({
   const recorded = useRecordedCheck(target, !verification && !verifying);
   const checkBlock = (
     <>
-      {verifying && (
-        <div className="verify-progress small" ref={verifyRef}>
-          <span>
-            Checking every fact this trace read against independent sources
-            {verifying.progress ? `: ${verifyProgressText(verifying.progress)}` : "…"}
-            {verifying.left ? `; ${verifying.left}` : ""} ({verifyPace(trace.chain)})
-          </span>
-          <button type="button" className="btn small" onClick={verifying.stop}>
-            Stop
-          </button>
-        </div>
-      )}
       <ErrorBox error={check.error} />
       {verification && !verifying && <VerifyPanel v={verification} />}
     </>
@@ -212,14 +201,22 @@ export function ResultsList({
   );
   return (
     <div className="side-scroll" tabIndex={-1}>
-      {header}
+      {header &&
+        (actionsOnly ? (
+          <details className="fold side-header">
+            <summary>Note on this trace</summary>
+            {header}
+          </details>
+        ) : (
+          header
+        ))}
       {/* Keeping the result comes first, above the list ("Save to case" was under every lead),
           with the one report to hand over (ADR-0089). The other formats are in the Export menu. */}
       <div className="actions keep-actions">
         {save && <SaveToCase save={save} />}
         <HandoverButton handover={handover} />
-        {/* The check was under every lead, found only by those told it exists. Its progress and
-            result stay below the list and are scrolled to when it starts. */}
+        {/* The check was under every lead, found only by those told it exists. Its progress
+            is under it; its result stays below the list. */}
         <button
           type="button"
           className="btn"
@@ -235,7 +232,9 @@ export function ResultsList({
           {verification ? "Verify facts again" : "Verify facts"}
         </button>
       </div>
-      <HandoverStatus handover={handover} check={check} chain={trace.chain} />
+      <BeforeCheck check={check} />
+      <CheckProgress check={check} chain={trace.chain} ref={verifyRef} />
+      <HandoverStatus handover={handover} started={verifying?.started ?? null} />
       {recorded && (
         <p className="small saved-note recorded-check" role="note">
           {verificationText(recorded)} From this case's activity log; “Verify facts” checks it again now.

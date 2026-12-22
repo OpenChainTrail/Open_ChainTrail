@@ -237,7 +237,7 @@ export function CaseReportPanel({ file, onClose }: { file: CaseFile; onClose: ()
         </legend>
         <p className="muted small">
           Optional: who the report is for, a case reference, the victim's own address and what happened, printed on the report's
-          first page. {aboutKeptText(true)}
+          first page. {aboutKeptText("case")}
         </p>
         <AboutFields value={about} onChange={setAbout} disabled={busy} />
       </fieldset>

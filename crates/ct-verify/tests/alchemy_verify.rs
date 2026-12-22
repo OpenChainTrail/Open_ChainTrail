@@ -114,7 +114,7 @@ async fn a_transfer_blockscout_lacked_is_confirmed() {
 async fn receipts_before_byzantium_are_unavailable_not_guessed() {
     let e = alchemy("al_frontier").tx(FRONTIER, None).await.unwrap_err();
     assert!(
-        matches!(&e, ProviderError::Unavailable { detail, .. } if detail.contains("Byzantium")),
+        matches!(&e, ProviderError::NotHeld { detail, .. } if detail.contains("Byzantium")),
         "{e}"
     );
 }

@@ -1,13 +1,14 @@
 // What a verification of a trace's facts says (ADR-0015/0016), in the words the screen and
 // the PDF report both use: never a pass while anything is wrong, unverified or not checked.
 
-import type { Chain, CheckStep, Severity, Tally, TraceProgress, Verification } from "../api/types";
+import type { Chain, CheckBand, CheckPlanView, CheckStep, Severity, Tally, TraceProgress, Verification } from "../api/types";
 import { isEvm } from "./assets";
 import { formatInt, formatUtc } from "./format";
 
-/** `answer`: the quick check (ADR-0093) found the facts behind the answer right; it is never
- * `passed`, which says every fact the trace read was checked. */
-export type VerdictKind = "passed" | "answer" | "wrong" | "differs" | "unverified" | "incomplete";
+/** `answer`: the check of the answer only (ADR-0093) found the facts behind the answer right; it is never
+ * `passed`, which says every fact the trace read was checked. `nothing`: a check that confirmed no fact
+ * at all (no source answered, or the demo); it is never said as a partial check. */
+export type VerdictKind = "passed" | "answer" | "wrong" | "differs" | "unverified" | "incomplete" | "nothing";
 
 export interface Verdict {
   kind: VerdictKind;
@@ -18,6 +19,14 @@ export interface Verdict {
 export function count(v: Verification, s: Severity): number {
   return v.findings.filter((f) => f.severity === s).length;
 }
+
+/** How many facts an independent source confirmed. */
+export function confirmed(v: Verification): number {
+  return [v.transactions, v.spends, v.addresses, v.histories].reduce((a, t) => a + (t ? t.proved + t.agreed : 0), 0);
+}
+
+/** How the verifier's gap for a check stopped by the person begins (`ct-verify`). */
+export const STOPPED_GAP = "stopped by the user";
 
 export function verdict(v: Verification): Verdict {
   const wrong = count(v, "mismatch");
@@ -36,6 +45,20 @@ export function verdict(v: Verification): Verdict {
       title: "Its result is not the one its facts give",
       text: `Made again from the facts kept with it by this version of ChainTrail, the result differs (first in ${v.remade.at}). The result shown was changed after the trace was made, or made otherwise: do not rely on it. Run the trace again and verify the new one.`,
     };
+  if (confirmed(v) === 0 && (unverified > 0 || v.gaps.length > 0))
+    return {
+      kind: "nothing",
+      title: "Not checked: no fact could be checked",
+      text: "No independent source confirmed any fact of this trace. Treat its facts as not checked, and run the check again.",
+    };
+  // A check the person stopped is said as stopped first: what it reached is right, the rest is
+  // not checked. (The verifier states the stop as a gap, in these words.)
+  if (v.gaps.some((g) => g.startsWith(STOPPED_GAP)))
+    return {
+      kind: "incomplete",
+      title: "The check was stopped before it finished",
+      text: `Nothing it had checked by then was wrong${unverified > 0 ? `, and ${formatInt(unverified)} fact${unverified === 1 ? "" : "s"} could not be checked` : ""}. The rest was not checked (how far it got is listed below): run the check again for a full one.`,
+    };
   if (unverified > 0)
     return {
       kind: "unverified",
@@ -49,7 +72,7 @@ export function verdict(v: Verification): Verdict {
       title: "No wrong fact found, but not everything could be checked",
       text: `Every fact that was checked is right. Some kinds of fact cannot be checked yet (listed below), so this is not a full verification.${quick ? ` ${QUICK_ONLY}` : ""}`,
     };
-  // The quick check (ADR-0093): never said as the full check's pass.
+  // The check of the answer only (ADR-0093): never said as the full check's pass.
   if (quick)
     return {
       kind: "answer",
@@ -65,14 +88,13 @@ export function verdict(v: Verification): Verdict {
   };
 }
 
-/** What the quick check checked (ADR-0093), said beside its verdict. */
+/** What the check of the answer only checked (ADR-0093), said beside its verdict. */
 export const QUICK_CHECKED =
-  "A quick check: the transactions of the routes the answer shows and the facts of the addresses on them were checked live against independent sources, not the app's cache.";
+  "The transactions of the routes the answer shows and the facts of the addresses on them were checked live against independent sources, not the app's cache.";
 
-/** What the quick check did not check: said with every quick check, so it is never taken for
- * the full one. */
+/** What it did not check: said with every such check, so it is never taken for the full one. */
 export const QUICK_ONLY =
-  "Only the facts behind the answer were checked: not the whole address histories its shares were worked out from, nor the other facts the trace read. \"Verify facts\" checks every fact.";
+  "Only the facts behind the answer were checked, not the other facts the trace read (whole address histories among them). \"Verify facts\" checks every fact.";
 
 /** Said beside a pass when the saved result was made again from its facts (ADR-0088 part B). */
 export const REMADE_SAME =
@@ -138,6 +160,9 @@ export function keysAskedFor(v: Verification): ("Infura" | "Alchemy")[] {
 }
 
 export function whenAndWhere(v: Verification): string {
+  // A check that confirmed nothing is not said as "checked" (the verdict beside it says "Not checked").
+  if (verdict(v).kind === "nothing")
+    return `Tried ${formatUtc(v.verified_at)}${v.sources.length ? ` against ${v.sources.join(", ")}` : ""}: no fact could be checked.`;
   return `Checked ${formatUtc(v.verified_at)} against ${v.sources.join(", ")} (read live, not the app's cache)${
     v.trace_tip !== null ? `; the trace's chain tip was block ${formatInt(v.trace_tip)}` : ""
   }.`;
@@ -147,8 +172,7 @@ export function whenAndWhere(v: Verification): string {
 export const VERIFICATION_GUIDE =
   "Proved: the chain's own data shows it (Bitcoin: the transaction hashes to its id, a Merkle proof places it in a block whose proof of work is valid, and both sources name that block). Confirmed: independent sources say the same and none disagrees. Wrong: the sources contradict the data the trace used. Not verified: no source could check it, or they disagree. Note: not a fault; either true when the trace ran and different now (for example, spent since), or checked another way (for example, two sources that count different things, which says nothing changed).";
 
-/** What "Verify facts" is doing now, in words: the count of facts and the kind being checked
- * (one busy address's activity count can take minutes, so the page says so while it waits). */
+/** What "Verify facts" is doing now, in a few words. */
 export function checkingText(step: CheckStep | null | undefined): string | null {
   switch (step) {
     case "transactions":
@@ -156,51 +180,88 @@ export function checkingText(step: CheckStep | null | undefined): string | null 
     case "spends":
       return "checking where coins were spent";
     case "addresses":
-      return "checking an address: counting a busy address's activity can take a few minutes";
+      return "checking an address";
     case "balances":
       return "checking balances";
     case "histories":
       return "checking whole address histories";
+    case "second_try":
+      return "asking again what was not answered the first time";
     default:
       return null;
   }
 }
 
-/** How long a check takes, said while it runs: by chain, since Bitcoin facts are proved from
- * blocks and headers while Ethereum and Tron facts are asked of a second source one by one
- * (review 5: the account chains' hint stood on a Bitcoin trace that took 85 seconds). */
-export function verifyPace(chain: Chain): string {
-  return chain === "bitcoin"
-    ? "a Bitcoin check often takes a minute or two, since each fact is proved from its block and the block headers; you can leave this page"
-    : chain === "tron"
-      ? "each address history is read once for all the transactions it holds; the busiest addresses are checked last and are slow, so a Tron check through busy wallets can take half an hour; you can leave this page, and a report can be saved unchecked meanwhile"
-      : "each address history is read once for all the transactions it holds; a busy address's activity count can take a minute or more; you can leave this page";
+/** Why a check takes as long as it does, by chain, and what can be done meanwhile: behind "Why
+ * does it take this long?". No time of its own: the time is worked out for each trace. */
+export function whyThisLong(chain: Chain): string {
+  const work =
+    chain === "bitcoin"
+      ? "Each fact is proved from its block, and the address histories are read again page by page: a trace through busy addresses reads hundreds of pages."
+      : "Each fact is asked of a second source, and each address history is read again page by page: a busy address has many pages.";
+  return `${work} The free sources answer only a few requests a second. A source that does not answer is asked once more at the end. You can leave this page: the check goes on.`;
 }
 
-/** "8 facts to check" before the first is done, then "12 of 40 checked", then what is being
- * checked now. */
+/** Seconds as a short count: "40 s", "3 min". */
+function shortTime(s: number): string {
+  return s < 60 ? `${Math.floor(s)} s` : `${formatInt(Math.floor(s / 60))} min`;
+}
+
+/** "Waiting for Tronscan to answer, 1 min": said in place of a time left while a source does
+ * not answer, since nothing can say when it will. */
+export function waitingText(p: TraceProgress): string | null {
+  return p.waiting ? `waiting for ${p.waiting.source} to answer, ${shortTime(p.waiting.seconds)}` : null;
+}
+
+/** "8 facts to check" before the first is done, then "12 of 40 checked"; then what is being
+ * checked now, or the source it waits for. */
 export function verifyProgressText(p: TraceProgress): string {
   const total = p.txs_examined + p.pending;
   const count =
     p.txs_examined === 0
       ? `${formatInt(total)} fact${total === 1 ? "" : "s"} to check`
       : `${formatInt(p.txs_examined)} of ${formatInt(total)} checked`;
-  const now = checkingText(p.checking);
+  const now = waitingText(p) ?? checkingText(p.checking);
   return now ? `${count}; ${now}` : count;
 }
 
-/** The time left, from this check's own pace so far (review 5, m2: "Verify facts gives no idea
- * of duration"): the time the facts done took, for each fact left. Nothing before the first
- * fact is done, nor once none is left; it is an estimate, and says so. `elapsed` is the
- * milliseconds from the check's start to the report `p`. */
+/** The time left, as an estimate in words. The service's own, from the work done and the work
+ * left (ADR-0093); where it gives none, from the facts done in `elapsed` milliseconds. Nothing
+ * while the check waits for a source, nor once nothing is left. */
 export function verifyLeftText(p: TraceProgress, elapsed: number): string | null {
-  // The service's own reckoning, from the work done and the work left (ADR-0093): a busy
-  // address's count weighs as the requests it takes, not as one fact.
+  if (p.waiting) return null;
   if (p.seconds_left !== undefined && p.seconds_left !== null)
-    return p.pending === 0 ? null : `${aboutTime(p.seconds_left)} left at the recent pace`;
+    return p.pending === 0 && p.checking !== "second_try" ? null : `${aboutTime(p.seconds_left)} left`;
   if (p.txs_examined === 0 || p.pending === 0 || elapsed <= 0) return null;
   const s = (elapsed / p.txs_examined) * p.pending / 1000;
-  return `${aboutTime(s)} left at the pace so far`;
+  return `${aboutTime(s)} left`;
+}
+
+/** How long a check takes, before it starts: "under a minute", "1 to 3 minutes", "20 to 50
+ * minutes", "1 to 3 hours". From the work its facts need, a quick to a slow run (`verify_plan`);
+ * rounded outwards, so the words never promise more than the numbers. */
+export function bandText(b: CheckBand): string {
+  if (b.high < 60) return "under a minute";
+  const step = (x: number) => (x < 10 ? 1 : x < 30 ? 5 : 10);
+  const down = (x: number) => Math.floor(x / step(x)) * step(x);
+  const up = (x: number) => Math.ceil(x / step(x)) * step(x);
+  const span = (lo: number, hi: number, unit: string) =>
+    lo < 1 ? `up to ${formatInt(hi)} ${unit}${hi === 1 ? "" : "s"}` : lo === hi ? `about ${formatInt(lo)} ${unit}${lo === 1 ? "" : "s"}` : `${formatInt(lo)} to ${formatInt(hi)} ${unit}s`;
+  if (b.high <= 90 * 60) return span(down(b.low / 60), up(b.high / 60), "minute");
+  if (b.low < 60 * 60) return `${formatInt(down(b.low / 60))} minutes to ${formatInt(Math.ceil(b.high / 3600))} hours`;
+  return span(Math.floor(b.low / 3600), Math.ceil(b.high / 3600), "hour");
+}
+
+/** A check of every fact that may take this long offers the check of the answer's facts first. */
+const LONG_CHECK = 120;
+
+/** What is said before a check starts: how long it takes, and whether to offer the check of
+ * the facts behind the answer beside it (its own time). */
+export function beforeCheck(plan: CheckPlanView): { all: string; answer: string | null } {
+  return {
+    all: `Checking every fact takes ${bandText(plan.all)}.`,
+    answer: plan.answer && plan.all.high >= LONG_CHECK ? bandText(plan.answer) : null,
+  };
 }
 
 /** Seconds as a rough time in words: "a few seconds", "about 40 seconds", "about 2 minutes". */

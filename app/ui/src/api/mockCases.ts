@@ -17,6 +17,7 @@ import type {
   RecordRef,
   SearchField,
   SearchHit,
+  Verification,
   TraceKind,
   TraceView,
 } from "./types";
@@ -25,6 +26,7 @@ import { normalizeItem } from "../lib/cases";
 import { shortSeed } from "../lib/format";
 import { recordText, sameRecord } from "../lib/memory";
 import { snippet } from "../lib/search";
+import { confirmed } from "../lib/verification";
 import { cleanPicture, hiddenWords } from "../lib/pictureClean";
 import { sha256Hex } from "../lib/sha256";
 import { MAX_BYTES, MAX_SIDE, MAX_WORDS, fromBase64, pictureHeader, toBase64 } from "../lib/snips";
@@ -219,7 +221,7 @@ export function mockCaseCount(): number {
 
 /** As the service does after "Verify facts" on a saved trace (verify.rs): the outcome goes into
  * the case's activity. Nothing when the case or the trace is not there. */
-export function mockLogVerification(caseId: string, trace: string, v: { findings: { severity: string }[]; gaps: string[]; verified_at: number }): void {
+export function mockLogVerification(caseId: string, trace: string, v: Verification): void {
   const s = load();
   if (!s.cases[caseId]?.traces.some((t) => t.id === trace)) return;
   const wrong = v.findings.filter((f) => f.severity === "mismatch").length;
@@ -237,9 +239,11 @@ export function mockLogVerification(caseId: string, trace: string, v: { findings
       ? `Facts of saved trace ${trace} checked: ${wrong} wrong (do not rely on it)`
       : passed
         ? `Facts of saved trace ${trace} checked: all verified, none wrong`
+        : confirmed(v) === 0
+        ? `Facts of saved trace ${trace} checked: no fact could be checked, so its facts are not checked`
         : `Facts of saved trace ${trace} checked: none wrong, but not everything could be checked (${unverified} not verified, ${v.gaps.length} kinds of fact not checked yet)`;
   append(s, caseId, [
-    { kind: "facts_verified", subject: `trace:${trace}`, text, data: { passed, wrong, unverified, gaps: v.gaps.length, verified_at: v.verified_at } },
+    { kind: "facts_verified", subject: `trace:${trace}`, text, data: { passed, confirmed: confirmed(v), wrong, unverified, gaps: v.gaps.length, verified_at: v.verified_at } },
   ]);
 }
 
@@ -481,6 +485,18 @@ export function mockCaseCall(name: keyof Commands, req: unknown): unknown {
         if (typeof q.title === "string" && q.title.trim() && q.title.trim() !== e.title) {
           log({ kind: "trace_renamed", subject: `trace:${e.id}`, text: `Saved trace ${e.id} renamed to “${q.title.trim()}”`, previous: e.title });
           e.title = q.title.trim();
+        }
+        if (q.about && typeof q.about === "object") {
+          const a = q.about as Record<string, unknown>;
+          const text = (k: string) => (typeof a[k] === "string" ? (a[k] as string).trim() : "");
+          const before = JSON.stringify([c.about, e.about]);
+          const whole = { name: text("name"), reference: text("reference"), own_address: c.about?.own_address ?? "", what_happened: c.about?.what_happened ?? "" };
+          if (Object.values(whole).some(Boolean)) c.about = whole;
+          else delete c.about;
+          const own = { own_address: text("own_address"), what_happened: text("what_happened") };
+          if (own.own_address || own.what_happened) e.about = own;
+          else delete e.about;
+          if (JSON.stringify([c.about, e.about]) !== before) log({ kind: "report_details_changed", subject: `trace:${e.id}`, text: `Details for the first page of saved trace ${e.id}'s reports changed` });
         }
         if (q.view_state !== undefined) {
           const saved = s.traces[`${id}/${e.id}`];

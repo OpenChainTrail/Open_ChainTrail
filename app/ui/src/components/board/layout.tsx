@@ -86,7 +86,7 @@ export function BoardRail({
   const sideNow = layout.side ?? defaultSide(window.innerWidth);
   return (
     <div className="board-rail">
-      <SideToggle hidden={hidden} controls={sideId} what={waiting} held={held} onToggle={() => setLayout({ sideHidden: !layout.sideHidden })} />
+      <SideToggle hidden={hidden} controls={sideId} what={waiting} held={held} onToggle={() => setLayout({ sideHidden: !hidden })} />
       {!hidden && (
         <Splitter
           orientation="vertical"

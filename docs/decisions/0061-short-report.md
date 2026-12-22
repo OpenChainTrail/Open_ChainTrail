@@ -48,3 +48,19 @@ it.
   paragraph says so and asks to hand over both reports.
 - Not done: a short report on a whole case; a choice of which route it pictures (it follows the
   largest service; the lead details on screen show any other).
+
+## Addendum (2026-12-22): fuller pages, and the graph where it fits
+- "Who to ask for records" comes before the main route: it is what the reader does next, and its table
+  fills the first page, which a route kept whole left half empty.
+- The trace's graph is in the short report where it can be read on an upright page and the two pages
+  have room for it: on the first page after the services, or at the end (`shortPdf` in
+  `lib/pdfExport.ts` tries both before it leaves it out). A wide graph stays in the full report only.
+- The line for people who use a screen reader is at the end of every PDF, no longer under its cover.
+- In the full report a graph on a page of its own waits until a table has ended: it cut the records
+  table in two. Rows of one service that go on on a new page name the service again ("continued"), and a
+  table's header is never alone at the foot of a page.
+- A report made in the demo says so in its title (so on its cover, on every page and in the file's title),
+  in its file name and right under its cover, in every format (`finishReport`, `lib/demo.ts`).
+- A check that could confirm no fact is "Not checked", never "Partly checked. No wrong fact was found"
+  (`verdict` kind `nothing`; the activity log keeps `confirmed`). This held outside the demo too, when no
+  source answered.

@@ -38,6 +38,20 @@ enum Kept {
 }
 
 impl Kept {
+    /// The facts its answer rests on, for a check of those only (ADR-0093); `None`: `facts`
+    /// are another chain's.
+    fn answer(&self, facts: &Evidence) -> Option<ct_verify::AnswerFacts> {
+        match (self, facts) {
+            (Kept::Bitcoin(v), Evidence::Bitcoin { recording }) => {
+                Some(crate::verify::bitcoin_answer_facts(&v.report, recording))
+            }
+            (Kept::Account(v), Evidence::Account { .. }) => {
+                Some(crate::verify::answer_facts(&v.report))
+            }
+            _ => None,
+        }
+    }
+
     /// The id of the facts it read, in the evidence store.
     fn evidence(&self) -> Option<&str> {
         match self {
@@ -195,7 +209,11 @@ impl RecentTraces {
                 .ok()
                 .and_then(|bytes| Evidence::from_file(&bytes).ok());
             if let (Some(id), Some(facts)) = (kept.evidence(), facts) {
+                let answer = kept.answer(&facts);
                 evidence.restore(id, facts);
+                if let Some(answer) = answer {
+                    evidence.set_answer(id, answer);
+                }
             }
             items.push_back((key, kept));
         }

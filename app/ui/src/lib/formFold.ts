@@ -53,7 +53,13 @@ export function shownAgainNote(tracedAt: number, now: Date = new Date()): string
  * not a bare timer (review 4: a three-minute Tron trace gave no idea how long it would take).
  * No promise: how long depends on how busy the addresses are and on the free data sources.
  */
-export function waitNote(chain: "bitcoin" | "ethereum" | "rollup" | "tron"): string {
+/** How long the usual trace of a chain takes at most, as `waitNote` words it. */
+const USUAL_MS = { bitcoin: 60_000, ethereum: 120_000, rollup: 120_000, tron: 300_000 } as const;
+
+export function waitNote(chain: "bitcoin" | "ethereum" | "rollup" | "tron", elapsedMs = 0): string {
+  // Past the time it names, the sentence about most traces is no longer about this one.
+  if (elapsedMs > USUAL_MS[chain])
+    return "This trace is taking longer than most: it goes through busy addresses, or a free data source answers slowly. You can open other pages meanwhile: the trace goes on and stays listed at the bottom of the window.";
   const usual =
     chain === "bitcoin"
       ? "Most Bitcoin traces take under a minute"

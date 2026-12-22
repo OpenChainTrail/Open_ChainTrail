@@ -4,7 +4,7 @@
 // a button that chooses its lead; the chosen lead's line is lit and the others are dimmed. The
 // table under the map has every transfer of the chosen route.
 
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import { formatShare, formatUnits } from "../lib/format";
 import { GLYPHS } from "../lib/glyphs";
 import { NODE_STYLES } from "../lib/meaning";
@@ -179,8 +179,8 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
             const l = layout.lines[k]!;
             const chosen = chosenLine === k;
             const { share, together, shown } = endShare(l);
-            const text = `${st.name}: ${share} of the traced amount (${amount(l.equiv)}${together ? `, ${together} together` : ""})`;
-            // Spoken with the lead's marks (basis, kind, category); the tooltip stays as it is.
+            // Said with the lead's marks (basis, kind, category), the same in the tooltip. The drawn words may
+            // be cut to fit: they stand beside the button, whose name begins with them (WCAG 2.5.3).
             const spoken = endSpoken(trace, share, st.name, l.lead, false, amount(l.equiv) + (together ? `, ${together} together` : ""), shown);
             const [gx, gy] = at(s.m + side * 22, (s.lo + s.hi) / 2);
             const glyph = GLYPHS[st.style];
@@ -189,8 +189,8 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
             if (layout.lines.some((o, j) => j !== k && o.stations.includes(id))) {
               const [tx, ty] = vertical ? at(s.m, s.lo - 12) : at(s.m, s.lo - 14);
               return (
+                <Fragment key={id}>
                 <g
-                  key={id}
                   className={`transit-end${lit(k) ? "" : " dim"}`}
                   role="button"
                   tabIndex={0}
@@ -204,18 +204,21 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
                     }
                   }}
                 >
-                  <title>{text}</title>
+                  <title>{spoken}</title>
                   <rect className="transit-hit" x={x - 6} y={y - 6} width={w + 12} height={h + 12} />
                   {pill}
-                  <text className="transit-label" aria-hidden="true" x={tx} y={ty} dy={vertical ? "0.35em" : 0} textAnchor={vertical ? "end" : "middle"}>
+                </g>
+                <g className="transit-tag" aria-hidden="true">
+                  <text className="transit-label" x={tx} y={ty} dy={vertical ? "0.35em" : 0} textAnchor={vertical ? "end" : "middle"}>
                     <tspan className="transit-share">{shown}</tspan>
                   </text>
                 </g>
+                </Fragment>
               );
             }
             return (
+              <Fragment key={id}>
               <g
-                key={id}
                 className={`transit-end${lit(k) ? "" : " dim"}`}
                 role="button"
                 tabIndex={0}
@@ -229,14 +232,16 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
                   }
                 }}
               >
-                <title>{text}</title>
-                <rect className="transit-hit" x={Math.min(x, gx - 12) - 4} y={Math.min(y, gy - 12) - 4} width={Math.abs(gx - cx) + 30} height={Math.max(h, Math.abs(gy - cy) + 24) + 8} />
+                <title>{spoken}</title>
+                <rect className="transit-hit" x={Math.min(x, gx - 12) - 3} y={Math.min(y, gy - 12) - 4} width={Math.max(x + w, gx + 12) - Math.min(x, gx - 12) + 6} height={Math.max(h, Math.abs(gy - cy) + 24) + 8} />
                 {pill}
                 <g transform={`translate(${gx - 9} ${gy - 9}) scale(0.75)`} style={{ color: `var(--n-${st.style})` }} className="transit-glyph">
                   {glyph ? <path d={glyph} /> : st.style === "unexplored" ? <circle cx="12" cy="12" r="7" strokeDasharray="3 3" /> : <circle cx="12" cy="12" r="5" className="solid" />}
                 </g>
+              </g>
+              <g className="transit-tag" aria-hidden="true">
                 {vertical ? (
-                  <text className="transit-label" aria-hidden="true" x={gx} y={gy + side * 24} textAnchor="middle" dy="0.35em">
+                  <text className="transit-label" x={gx} y={gy + side * 24} textAnchor="middle" dy="0.35em">
                     <tspan className="transit-share">{shown}</tspan>
                     {names && (
                       <tspan x={gx} dy={side * 16} className="transit-name">
@@ -245,10 +250,10 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
                     )}
                   </text>
                 ) : (
-                  <text className="transit-label" aria-hidden="true" x={gx + side * 16} y={gy} dy={stacked ? "-0.3em" : "0.35em"} textAnchor={backward ? "end" : "start"}>
+                  <text className="transit-label" x={gx + side * 21} y={gy} dy={stacked ? "-0.3em" : "0.35em"} textAnchor={backward ? "end" : "start"}>
                     <tspan className="transit-share">{shown}</tspan>
                     {stacked ? (
-                      <tspan x={gx + side * 16} dy="1.25em" className="transit-name">
+                      <tspan x={gx + side * 21} dy="1.25em" className="transit-name">
                         {clip(st.name, nameMax)}
                       </tspan>
                     ) : (
@@ -257,6 +262,7 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
                   </text>
                 )}
               </g>
+              </Fragment>
             );
           })}
         </svg>

@@ -138,3 +138,49 @@ check and saves the report again when that ends (`HandoverReports.run` with `Rep
   changes there.
 - The full check belongs to the page the report was asked on, also when it starts after that page was left;
   a page opened again joins whichever of the two is running (`useFactCheck`'s `join`).
+
+## Addendum, 2026-12-21: a check whose length can be told, on every chain
+
+An outside reader timed a Bitcoin check of 8,421 requests at 35 minutes while the page said "a minute or two",
+and saw a Tron check's estimate multiply when one source stopped answering for a while.
+
+1. **Work is counted before it starts, on every chain.** `ct_verify::btc::work` and `ct_verify::account::work`
+   give the units (about one request each) a recording needs, with no request sent. A Bitcoin history of N
+   transactions weighs its pages and transactions, not one fact, and progress moves inside it. The service turns the units into a
+   band, from a quick to a slow run (`check_time::band`: Bitcoin 0.2 to 0.5 s a unit, Tron 0.4 to 1.2 s, Ethereum
+   and the rollups 0.3 to 0.9 s). The command `verify_plan` gives it, and the page says it before the check
+   starts. No text names a fixed time any more.
+2. **The time left follows the recent pace** (`check_time::Pace`): the units of about the last minute count
+   most, the chain's usual pace stands for the first ones, and one long gap counts only up to a limit. While
+   nothing moves the estimate keeps its last value. After 10 s without movement, with a request as old under
+   way, the progress names the source (`TraceProgress::waiting`, from the shared request log), and the page
+   says "waiting for Tronscan to answer, 1 min" in place of a time left.
+3. **The check of the answer's facts exists on Bitcoin too.** This replaces "the scope is ignored there" in
+   point 5 and "Bitcoin's check is always whole" in the addendum above. It checks the seed, the transactions
+   and spends on the routes shown, and the addresses on them, by the same rules; whole address histories are
+   not checked. A backward trace names funding transactions it did not read (its leads): those are not facts it
+   used, so they are left out. The page offers this check, and a report runs it first, only where it is at
+   most half the work of the full one.
+4. **One second try.** A fact left unverified while a source was refusing for the moment or gave no answer
+   (`ProviderError::is_transient`) is checked once more at the end, by the same rules, after a pause of 30 s at the
+   usual pace of requests (`ct-verify/src/second_try.rs`). After 5 such facts in a row that fail the same way the
+   rest are left as they were. The history lists of an account trace get their second try before the
+   transactions, since those rest on them. A wrong fact is never tried again, nor one a source answered that
+   it does not hold (`ProviderError::NotHeld`). What is still unread is reported as before: nothing is called
+   verified that a source did not confirm.
+5. **Said once.** The page shows one line with a bar under the button (`components/CheckProgress.tsx`), with the
+   reasons behind "Why does it take this long?"; the strip keeps its short entry, and the report's line no
+   longer repeats the progress. Once a check has run for a minute, "Save it now, without the check" is the report
+   line's main button. The words "quick check" are gone from the page and the reports: on the trace measured
+   above it took 271 s. The texts say "only the facts behind the answer".
+
+## Addendum, 2026-12-22: the time said without Tron's keys
+
+The seconds a unit of work takes on Tron were measured with both optional keys set. Without them the hosts are
+asked once or twice a second and refuse now and then, and the band said before a check was too short: on the
+al-Qassam demo payment's trace (123 units) the app said 49 to 148 seconds and the check took 280 s (the answer's
+facts) and 312 s (every fact). `seconds_a_unit` in `ct-service/src/check_time.rs` now takes whether both keys are
+set: 0.4 to 1.2 seconds a unit with them, 1.0 to 2.8 without, for the band and for the pace a check starts from.
+Not changed: the first half of that check went at about four seconds a unit and the second at well under one, so
+the time left said in the middle was up to twice the real one. A better weight for a transaction checked alone
+needs more than one measured trace.

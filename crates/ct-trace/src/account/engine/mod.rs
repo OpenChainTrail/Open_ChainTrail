@@ -748,6 +748,8 @@ impl<'a> AccountTracer<'a> {
             checking: None,
             reading: self.reading.clone(),
             seconds_left: None,
+            percent: None,
+            waiting: None,
         };
         (self.progress)(p);
     }

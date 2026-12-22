@@ -187,6 +187,7 @@ mod tests {
         };
         let tally = CheckTally {
             passed: true,
+            confirmed: 1,
             wrong: 0,
             unverified: 0,
             gaps: 0,
@@ -264,6 +265,8 @@ mod tests {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CheckTally {
     pub passed: bool,
+    /// Facts an independent source confirmed: with none, nothing was checked, whatever ran.
+    pub confirmed: usize,
     pub wrong: usize,
     pub unverified: usize,
     pub gaps: usize,
@@ -293,8 +296,8 @@ struct Held {
     /// The answers as received that name the report's transactions (ADR-0072): held for the
     /// newest [`crate::answers::ANSWERS_KEEP`] traces only, never written anywhere.
     answers: Option<Arc<crate::answers::HeldAnswers>>,
-    /// The facts its answer rests on (account traces): what a quick check checks (ADR-0093).
-    answer: Option<Arc<ct_verify::account::AnswerFacts>>,
+    /// The facts its answer rests on: what a check of the answer only checks (ADR-0093).
+    answer: Option<Arc<ct_verify::AnswerFacts>>,
 }
 
 #[derive(Default)]
@@ -371,16 +374,16 @@ impl EvidenceStore {
             .map(|h| h.evidence.clone())
     }
 
-    /// Keep the facts a held account trace's answer rests on (ADR-0093), for its quick check.
-    pub fn set_answer(&self, id: &str, answer: ct_verify::account::AnswerFacts) {
+    /// Keep the facts a held trace's answer rests on, for a check of those only (ADR-0093).
+    pub fn set_answer(&self, id: &str, answer: ct_verify::AnswerFacts) {
         let mut items = self.items.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(held) = items.iter_mut().find(|h| h.id == id) {
             held.answer = Some(Arc::new(answer));
         }
     }
 
-    /// The facts a held account trace's answer rests on, when kept.
-    pub fn answer(&self, id: &str) -> Option<Arc<ct_verify::account::AnswerFacts>> {
+    /// The facts a held trace's answer rests on, when kept.
+    pub fn answer(&self, id: &str) -> Option<Arc<ct_verify::AnswerFacts>> {
         self.items
             .lock()
             .unwrap_or_else(|e| e.into_inner())

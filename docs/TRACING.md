@@ -41,6 +41,9 @@ stops at the kinds of place listed in [§2](#2-endpoints-where-tracing-stops).
   the bridge's own records ([§4.3](#43-value-through-defi), [§4.4](#44-bridge-deposits-and-withdrawals)).
 - Look-alike addresses (address poisoning): stated as a fact about shared characters, never as a finding about
   anyone ([§4.6](#46-look-alike-addresses-address-poisoning)).
+- Tron, possibly an address at a named exchange: a busy wallet no label names whose own first payments went to
+  wallets one exchange lists as its own, said as a possibility beside the result and never a stop
+  ([§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop)).
 - Mixed wallets: how the traced part of a mixed balance is shared out, with the rule the trace used
   ([§5](#5-allocation-in-mixed-wallets), exact rules in [§5.1](#51-exact-rules-on-account-chains)).
 - The exact rules of a Bitcoin trace are under [Exact rules for a Bitcoin trace](#exact-rules-for-a-bitcoin-trace).
@@ -1019,6 +1022,10 @@ transaction are "reached through the run"; the run is said when their amounts to
 at least 5% of the traced amount, the largest first, and a run all of whose leads are
 already under a run said is left out. The note names the address paid, the run's length and
 its longest gap.
+
+**In the answer** (ADR-0099, display only): those leads are one group of their own, with the
+note's share, whatever each ended at; every other group, exchanges first, counts only the leads
+reached another way. The group's sentence says how much of it ended at exchanges.
 
 ## 4. Ethereum and Tron (account) heuristics
 
@@ -2496,6 +2503,77 @@ stop depends on it.
   it, or that a payment was a mistake; one owner can hold two similar addresses. Nothing shown
   never means no look-alike exists: a busy payer's two pages may not reach back far enough, and
   transfers that move nothing (a common bait on Ethereum) are not listed by the reader at all.
+
+### 4.7 Possibly an address at a named exchange (a note, never a stop)
+A trace that ends at "Likely service (busy wallet)" (§4.5 rules 2 and 14) says a service is
+likely and not which. Where an exchange publishes its wallets, one kind of busy wallet shows
+where it belongs by its own payments: a deposit address the exchange gave a customer forwards
+what it receives to the exchange's collecting wallets (§4.1; a much-used one passes the
+busy-wallet level before the deposit check of rule 15 is reached), and a wallet of the
+exchange's own that only moves funds among its wallets pays them too. A person who forwards
+everything to their own account at the exchange gives the same picture, and the ledger does
+not say whose account an address is. So the reading is **never a stop, never above Low and
+never the end's name** (ADR-0100): the end stays "Likely service (busy wallet)", no lead,
+amount or count changes, and the note is said beside the result with what was seen and the
+other reading. What every reading has in common is what to do: the money went to that
+exchange next, and its records say for whom.
+
+**Only payments out are read.** Payments a wallet *received* from an exchange's wallets are
+what every customer who withdraws from it shows; a rule that counted them named other
+parties' wallets as the exchange (ADR-0100 has the numbers).
+
+**Exact rule** (`ct_heuristics::pays_into`). Of one page of the wallet's history of one asset,
+the *payments out* are the transfers from the wallet to another address of more than 0, in a
+block at or before the as-of block. An address is **a listed wallet of exchange *E*** when,
+of its labels of category exchange at Medium or above, there is at least one, all name the
+same entity *E* (white space around it left out, not empty), and none has a role that
+contains "deposit address" in any letter case; labels of other categories and Low labels are
+not looked at. The wallet **pays into *E*** when at least `PAYS_INTO_MIN_PAYMENTS` (3)
+payments out went to listed wallets of *E*, and the amount paid out less the amount paid to
+them is at most the amount paid out ÷ `PAYS_INTO_ELSEWHERE_DIVISOR` (10), rounded down (so
+payments to another exchange's wallets count as paid elsewhere, and at most one exchange can
+be found). Amounts whose sum does not fit 128 bits name nothing.
+
+**When it is said** (`ct_service::pays_into`): on a forward Tron trace (the chain it was
+measured on; no other chain is read), for the leads whose claim is `service.busy_wallet`,
+taken together per address: the addresses whose leads hold at least
+`PAYS_INTO_MIN_SHARE_PERCENT` (5%) of the traced amount (seed equivalents), the largest
+first, at most `PAYS_INTO_MAX_READS` (3). For each, the first page of its history of the
+asset of its largest lead is read through the trace's reader, as rule 2 reads a history's
+first page (the oldest movements). The page is not kept in the trace's record and "Verify
+facts" does not check it; a page that cannot be read gives no note. The claim is an
+inference (`service.pays_into`, Low) whose evidence gives the counts, both readings and that
+nothing in the result was changed.
+
+**Measured** (ADR-0100; `crates/ct-verify/tests/named_service.rs` recomputes it offline from
+`tests/named_service/tron.json.gz`: Tron, USDT, read 2026-12-21 and 2026-12-22 through the
+app's reader, labels as built in then, the wallet's own label never looked at). The rule
+was fixed before the first two rows were read:
+
+| Wallets | Source of the truth | Read | Named as the source says | Named otherwise | Not named |
+|---|---|---|---|---|---|
+| Deposit addresses at Binance, OKX, KuCoin or Kraken | court orders and filings (`court-order-deposits`, `court-exchange-wallets`) | 27 | 26 | 0 | 1 (two payments out) |
+| A party's own wallets | court records of defendant property; public theft notes | 40 (12 with three payments out or more) | n/a | 0 | 40 |
+| Busy wallets exchanges list as their own | the exchanges' own lists | 69 | 5 | 0 | 64 |
+| Busy wallets a sanctions list, a court record or a bridge names as another party's | those sources | 67 | n/a | 7, not decided (below) | 60 |
+
+What the table does not show: 23 of the 27 deposit addresses carry a label that was admitted
+by a ledger test of the same kind (ADR-0044, addendum of 2026-12-14: every payment on the
+newest page goes to the exchange's published wallets), so for them the row shows that the
+oldest page agrees with the newest, not an independent confirmation; the 4 others were not
+admitted so (3 named, 1 not). The 7 busy wallets named in the last row are addresses a
+sanctions list gives for a person, each with all of its 22 to 95 payments on the page (one
+with 81 of 84) going to one exchange's listed wallets (Binance 4, OKX, Bybit and KuCoin 1 each): the list
+says whose funds they are and not where the address is held, so they are neither right nor
+wrong here, and the note's words fit both. The third row says how seldom the note speaks at
+an exchange's own busy wallets: most pay their customers, whom no label names. One entity's
+practice dominates each row, so no rate is printed (ADR-0035 B.3), and the rows are not among
+the measured error rates below.
+
+On Bitcoin nothing is said from this rule. Measured on 570 addresses whose holder a label states (ADR-0100,
+"Bitcoin: measured, not built"): who pays an address named 2 of 9 wrongly, after the exchange its holder
+withdrew from; sweeps into it named 19 rightly and none wrongly, 18 of them by the same list that states
+their holder, which measures the list and not the rule.
 
 ## 5. Allocation in mixed wallets
 

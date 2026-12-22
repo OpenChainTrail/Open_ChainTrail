@@ -49,7 +49,7 @@ export function ViewNote({
         )}
         {smallNote && (
           <span className="small-note">
-            At this size names and amounts are not drawn: point at one to read it, or zoom in.{countsNote && " "}
+            At this size only the main names and amounts are drawn: point at any other to read it, or zoom in.{countsNote && " "}
           </span>
         )}
         {countsNote && (
