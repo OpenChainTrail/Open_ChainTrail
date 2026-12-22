@@ -48,6 +48,16 @@ GitHub also say what the accuracy gate checked on that commit.
 - A facts check that could not check anything is reported as "Not checked", not as "Partly checked".
 - The graph's page no longer cuts the records table in two, and the note for screen readers is at the end.
 
+**A graph and a board you can read**
+- An ordinary trace's graph opens whole, with its names and amounts readable; in a small window the main ones stay.
+- The Story uses the full width: the answer and the route side by side, and Save, Report and Verify in a bar below.
+- Everything the answer leaves out is in one place, "More about this answer".
+- Where money reached an exchange or a service, the details to send them are the main button.
+- In narrow windows the results panel starts folded; at 200% zoom the picture keeps most of the window.
+- The 3D view is easier to read in the light theme, and Route, River and 3D share the app's buttons.
+- Settings opens on Appearance and who sees your lookups, with each key folded; Help shows the steps first.
+- Voice control: start-page cards and route ends are named by the words they show.
+
 **Plainer words beside the answer**
 - The results panel speaks as the Story does: places, steps and shares. The trade's words (leads, hops, endpoint,
   allocation) stay at the Advanced level, and both count the same places.

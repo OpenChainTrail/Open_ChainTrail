@@ -772,7 +772,7 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       `app/src-tauri/capabilities/default.json`; the UI uses only `invoke` and `listen`, the save dialog runs in
       Rust), after a smoke test of a test build on each system: a trace with progress, Verify facts, every save
       (audit REL-14)
-- [ ] One dagre engine for the graph (audit DEP-4, 2026-12-18): graphs up to `BIG_GRAPH` nodes are laid out by
+- [x] One dagre engine for the graph (done 2026-12-22: `lib/graphFit.ts` lays every graph out, cytoscape-dagre is gone; audit DEP-4, 2026-12-18): graphs up to `BIG_GRAPH` nodes are laid out by
       cytoscape-dagre's bundled dagre 3.0.0, larger ones in a worker by the installed @dagrejs/dagre 3.1.3
       (comment in `components/layout.worker.ts`); run the worker's layout on the main thread for small graphs too
       (a `preset` layout) and drop cytoscape-dagre, after a visual check of small graphs and the e2e positions
@@ -1297,7 +1297,9 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       version 5, ADR-0068 addendum of 2026-12-22); a demo report says so on every page, and a check that
       confirmed no fact is "Not checked"; the short report's pages filled, a graph's page never cuts a table
       (ADR-0061 addendum); the panel speaks the Story's words (`lib/panelWords.ts`); desktop links open in
-      the person's own browser (`app/src-tauri/src/links.rs`)
+      the person's own browser (`app/src-tauri/src/links.rs`); a busy Tron end that pays into one exchange
+      said as "possibly an address at" it (ADR-0100); an ordinary graph opens whole with its names, the Story has
+      the board's width, the panel folds on narrow windows (`lib/graphFit.ts`, ADR-0082 and ADR-0089 addenda)
 - [x] "Verify facts" is predictable: work counted in requests on every chain, a time band before the start,
       waits named, the answer's check on Bitcoin, one second try (ADR-0093 addendum of 2026-12-21)
 - [ ] Still open from the same reviews: a shortened address can break across two lines in the Story and the

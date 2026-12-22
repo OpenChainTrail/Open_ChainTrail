@@ -206,6 +206,15 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   "Trace further back anyway" past a service, `BEHIND_SERVICE_TEXT` in `lib/nextSteps.ts`; the freeze route first in a
   forward Story of a freezable token, its place kept, `storyFreezeAddress` in `components/FreezeRoute.tsx`, the busy
   start folded into a sentence, `busyClause` in `lib/busyStart.ts` (ADR-0084 and ADR-0066 addenda)
+- The graph and the board on any window: `lib/graphFit.ts` holds the spacing (`layoutToFit`, from the graph alone) and
+  which captions stand over a graph too small for all (`placeCaptions`); a trace of up to `SMALL_GRAPH_NODES` points
+  opens whole. `sideIsHidden` in `lib/layout.ts` (`sideHidden: null` is "by window width"); `.board.story-wide` is the
+  Story at Standard with the panel as a bar under it; a short window (`SHORT_WINDOW`) scrolls the page. `recordsFrom`
+  in `lib/nextSteps.ts` says whether the records request is the main button. A mark that opens nothing is flat
+  (`.story-mark`); a new fold under the Story's answer goes into "More about this answer" as a `.story-more-part`
+- A busy end that pays into one exchange (ADR-0100): `ct_heuristics::pays_into`, said by `ct-service/src/pays_into.rs`,
+  UI `lib/paysInto.ts` and `components/PaysInto.tsx`; "possibly an address at", always Low, never the end's name;
+  measured by `ct-verify/examples/name_eval.rs`, kept by `tests/named_service.rs`
 - One result per page: `components/traceRun.ts` (`useTraceRun`) is the one hook behind both trace pages: a result is
   shown only under the request it was made for. The results panel's words are `lib/panelWords.ts` (plain at Standard, the
   trade's at Advanced). A payout chain's ends are counted apart in the answer (`MLead.pastChain`, ADR-0099)
