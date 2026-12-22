@@ -265,6 +265,17 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 });
   await toggle.click();
   check((await page.locator("aside.side").isVisible()) && (await toggle.getAttribute("aria-expanded")) === "true", "and the panel comes back from its button");
+  // Loaded again at once, before the page has settled: what was chosen is kept all the same.
+  const wanted = await page.evaluate(async () => {
+    const row = document.querySelectorAll("li[data-lead]")[1];
+    row.click();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    setTimeout(() => window.location.reload(), 0);
+    return Number(row.dataset.lead);
+  });
+  await page.waitForEvent("load");
+  await page.waitForFunction(() => window.__chaintrailCy?.nodes().length > 0);
+  check((await page.evaluate(() => window.history.state?.ui?.lead)) === wanted, "what was chosen is kept when the page is loaded again at once");
 
   // ---- The shortcut sheet, and the graph's own keys --------------------------------------------
   const sheet = page.getByRole("dialog", { name: "Help", exact: true });
