@@ -1,4 +1,4 @@
-// A forward Tron or Bitcoin trace ended at a busy wallet no label names, and that wallet's own
+// A forward Tron, Ethereum or Bitcoin trace ended at a busy wallet no label names, and that wallet's own
 // payments (its first on Tron, its latest on Bitcoin, where only wallets the exchange publishes
 // itself count) went to wallets one exchange lists as its own (ADR-0100, TRACING.md §4.7): the words
 // said under the Story's answer, at the end's details and in a report. The payments are facts

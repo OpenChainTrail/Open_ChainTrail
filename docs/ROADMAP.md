@@ -167,7 +167,8 @@ Dates are not committed; quality is.
       address's own sweep is a service stop when three or more of the other swept addresses carry one service's
       label. Held-out labels: the same service at 130 of 131 addresses on unrelated sources (the other is the same
       company's mining pool); named ends on the sampled payments, same-wallet names counted, 30 of 60 to 35 of 62
-      (`--example same_wallet_eval`, `--example named_ends`)
+      (`--example same_wallet_eval`, `--example named_ends`); with the packs of ADR-0107 on main as well, 37 of 64
+      (30 of 58 without the same-wallet names)
 - [x] "Possibly an address at" on Bitcoin (ADR-0100, addendum of 2026-12-22): a busy end whose latest payments out
       go to wallets one exchange publishes; 849 addresses read, 70 named as their source says, none otherwise; of
       the 11 unnamed busy ends of the listed half one gains the note (Binance)
@@ -175,8 +176,19 @@ Dates are not committed; quality is.
       labelled addresses' spends and a sample whose truth is not the naming list (ADR-0105, ADR-0100)
 - [ ] Carry account labels between Ethereum and Tron where one key holds both addresses and has signed on the
       target chain (30 of 30 labelled on both chains agree, ADR-0105)
-- [ ] The same from every published address (about 8,000 requests; OKX and Bitstamp were sampled), written as an
-      address set (ADR-0062), and older history pages
+- [x] Wallets WalletExplorer.com groups without a name, named from the addresses an exchange publishes itself
+      (ADR-0107, `walletexplorer-published-groups`, `import_address_sets.py --walletexplorer-groups`): every one
+      of the 7,899 published Bitcoin addresses placed, 7 wallets taken, 3,469,804 addresses (Bybit 2,012,550,
+      OKX 1,424,864, Bitstamp 32,343, Binance 47), Medium, the project's match with a caution; none of 22
+      candidate wallets held another service's address; court-named deposit addresses agree in 20 of 21;
+      `named_ends` 28 of 59 to 31 of 62. This closes the full co-spend run over every published address
+- [ ] The same grouping read for other confirmed addresses (court-named deposit addresses, third parties' tags):
+      a weaker name on the same grouping, to be measured before anything is built
+- [x] "Possibly an address at a named exchange" on Ethereum too (ADR-0100 addendum of 2026-12-22): the same rule at
+      busy ends a token reached; an exchange's name is compared without a wallet number ("Binance 14" is Binance);
+      measured on 167 addresses read whole: 30 tagged deposit addresses named, all as the tag says
+- [ ] The same note on the rollups, and for ether on Ethereum once a busy wallet's first payments can be read
+      without a request per transaction
 - [x] Coinbase's cbBTC custody wallets (`coinbase-cbbtc-reserves`, 44) and the Bitwise Bitcoin ETF's wallets
       (`bitwise-bitb`, 65), from Internet Archive copies of the companies' own pages (2026-12-18, the owner's decision)
 - [x] Cash App's and Block's reserve wallets (`ex-block`, `tools/import_exchanges.py`): the 117 Bitcoin addresses
@@ -199,6 +211,9 @@ Dates are not committed; quality is.
       2026-12-18): WalletExplorer's names, Etherscan's 2021 tags, scam, hack and sextortion reports, Samourai
       CoinJoin participants, the unconfirmed court-order deposits, Bitwise ETHW, River, Twenty One Capital,
       OSS Directory's project contracts (`tools/import_oss_directory.py`)
+- [x] Sources that can be true and cannot be checked are built in at Low, each import counting its agreement with
+      labels already held (ADR-0063 addendum of 2026-12-22, the owner's standing rule); first: the named services
+      of Codatta's public sample (`codatta-sample`, 2,475 addresses of 69 services, `tools/import_codatta.py`)
 - [x] WalletExplorer's HitBTC wallets with all their addresses (`walletexplorer-wallets`, 194,824, Medium, third
       party; ADR-0063 addendum of 2026-12-19, after the fifth review found WannaCry's largest end unnamed;
       `import_address_sets.py --walletexplorer`)

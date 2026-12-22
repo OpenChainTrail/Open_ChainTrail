@@ -167,6 +167,66 @@ labels kept); `tests/named_service.rs` recomputes both rules' counts from it.
   through the cache; the sample's pages are kept (`tests/named_service/tron.json.gz`, 158 kB)
   with every address no label names replaced by a number.
 
+## Addendum (2026-12-22): Ethereum, and a wallet number after the name
+The coordinator's go-ahead of 2026-12-22, after the owner asked for more names at the ends
+of traces from sources we can build in. "Ethereum and the rollups were not read for this
+rule" is replaced for Ethereum; the rollups are still not read.
+
+**Sample**, drawn by a hash of the address before any was read: up to 40 addresses per
+exchange whose Etherscan name tag has the word "deposit" (`etherscan-tags`: Binance 40,
+Bitget 40, and 9 of seven more services, 8 of which turned out to be paying wallets with a
+tag such as "Deposit Funder"; 89 read), and up to 12 per
+entity of the sanctions packs, the court packs of defendant property and captions, the
+notices and the public theft notes (78 read). Each was read through the app's Ethereum
+reader (`examples/name_eval.rs`, which now takes `"chain": "ethereum"` and a `"token"`):
+the first page of its ether history and the first page of its USDT history, busy or not.
+After those, of 127 more addresses drawn (court-named deposit addresses, more other
+parties, recipients of the short-trace set's sampled payments) only the busy ones were
+read: 6. The rule and its numbers were those fixed on Tron. Labels are those built in on
+2026-12-22, looked up again after the read; the address's own label was never looked at.
+
+**Result** (`tests/named_service.rs` recomputes every number from
+`tests/named_service/ethereum.json.gz`; the table is in TRACING.md §4.7):
+- Tagged deposit addresses with three payments out or more: 62 pages (ether 52, USDT 10).
+  Named as the tag says 30 (Bitget 22, Binance 8), named otherwise 0.
+- Other parties' wallets with three payments out or more: 54 pages. Named 7: four addresses
+  a sanctions list gives, every payment on the page to Binance's listed wallets. Counted
+  neither right nor wrong, as on Tron.
+- Busy recipients of sampled payments that no label names: 2 addresses, 1 named (Binance,
+  every payment on both pages).
+- No busy address whose holder a source states independently is a deposit address in this
+  sample: the 8 busy tagged ones are exchanges' paying wallets, and none is named.
+
+**Decisions.**
+1. **A wallet number after the name is not part of the name**
+   (`ct_heuristics::pays_into::without_wallet_number`). GraphSense's copy of Etherscan's
+   exchange tags names wallets "Binance 14", "Binance 15"; the exchange's own list says
+   "Binance". Compared letter for letter, a wallet with both labels counted as two
+   exchanges' and so as nobody's, and none of the 8 Binance deposit addresses was named.
+   Closing groups of white space and digits are left out before names are compared; a
+   number inside a word stays. "Binance US" and "Binance" stay two. The Tron sample's counts
+   are unchanged by this.
+2. **The note is said on forward Ethereum traces too**, by the same rule, at the same busy
+   ends, Low, never a stop, with the same words.
+3. **On Ethereum only where a token other than WETH reached the end.** The app's reader
+   takes a page of an ether history with every transaction's receipt and a check of the
+   sent count by the nonce (ADR-0023). At a wallet that has sent 10,000 transactions one
+   page took more than 3,500 requests in the measurement, minutes of waiting. A note that
+   changes nothing in the result does not hold it up for that. A token page is two requests.
+4. **No error rate is stated**, for the reason given above for Tron: two exchanges fill the
+   named rows, and the busy ends where the note is said have no independent truth in the
+   sample. What the sample carries is: no deposit address named as another exchange, and no
+   address of another party named except those whose every payment goes to the exchange.
+
+**What it adds.** Little, and that is said plainly: on Ethereum a deposit address is rarely
+busy, and a trace goes on from a quiet one to the exchange's labelled wallet and ends at its
+name anyway. The note speaks where a much-used address forwards tokens to one exchange: a
+service or a person working through an account there.
+
+**Cost of the measurement:** about 13,000 requests to Alchemy with the owner's key, through
+a cache. The second part of the sample was cut to busy addresses, and then stopped, when
+single ether pages turned out to cost thousands of requests each.
+
 ## Addendum of 2026-12-22: on Bitcoin, by the payments out
 
 The Bitcoin section above measured the payments *into* an address and built nothing. The payments *out*,

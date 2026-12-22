@@ -2537,21 +2537,28 @@ parties' wallets as the exchange (ADR-0100 has the numbers).
 the *payments out* are the transfers from the wallet to another address of more than 0, in a
 block at or before the as-of block. An address is **a listed wallet of exchange *E*** when,
 of its labels of category exchange at Medium or above, there is at least one, all name the
-same entity *E* (white space around it left out, not empty), and none has a role that
-contains "deposit address" in any letter case; labels of other categories and Low labels are
+same entity *E*, and none has a role that
+contains "deposit address" in any letter case. An entity's name is compared without the
+wallet number some sources put after it (`without_wallet_number`: white space around the
+name left out, then every closing group of white space followed by digits, as long as
+something is left; "Binance 14" and "Binance" are *Binance*, "Bit2C" and "365" stay as they
+are), and it must not be empty; labels of other categories and Low labels are
 not looked at. The wallet **pays into *E*** when at least `PAYS_INTO_MIN_PAYMENTS` (3)
 payments out went to listed wallets of *E*, and the amount paid out less the amount paid to
 them is at most the amount paid out ÷ `PAYS_INTO_ELSEWHERE_DIVISOR` (10), rounded down (so
 payments to another exchange's wallets count as paid elsewhere, and at most one exchange can
 be found). Amounts whose sum does not fit 128 bits name nothing.
 
-**When it is said** (`ct_service::pays_into`): on a forward Tron trace (Bitcoin: below; no
-other chain is read), for the leads whose claim is `service.busy_wallet`,
+**When it is said** (`ct_service::pays_into`): on a forward Tron or Ethereum trace (the
+chains it was measured on; Bitcoin: below; no other chain is read), for the leads whose claim is `service.busy_wallet`,
 taken together per address: the addresses whose leads hold at least
 `PAYS_INTO_MIN_SHARE_PERCENT` (5%) of the traced amount (seed equivalents), the largest
 first, at most `PAYS_INTO_MAX_READS` (3). For each, the first page of its history of the
 asset of its largest lead is read through the trace's reader, as rule 2 reads a history's
-first page (the oldest movements). The page is not kept in the trace's record and "Verify
+first page (the oldest movements). On Ethereum the page is read only where that asset is a
+token other than WETH: a page of a busy wallet's ether history asks the node about every
+transaction on it (§8), minutes of requests, and a note that decides nothing does not hold
+up a result for them. The page is not kept in the trace's record and "Verify
 facts" does not check it; a page that cannot be read gives no note. The claim is an
 inference (`service.pays_into`, Low) whose evidence gives the counts, both readings and that
 nothing in the result was changed.
@@ -2580,6 +2587,35 @@ wrong here, and the note's words fit both. The third row says how seldom the not
 an exchange's own busy wallets: most pay their customers, whom no label names. One entity's
 practice dominates each row, so no rate is printed (ADR-0035 B.3), and the rows are not among
 the measured error rates below.
+
+**Measured on Ethereum** (ADR-0100, addendum of 2026-12-22; the same test recomputes it from
+`tests/named_service/ethereum.json.gz`: the first page of the ether history and of the USDT
+history of each address, read 2026-12-22 through the app's reader, labels as built in that
+day, the address's own label never looked at; the addresses were drawn by a hash before any
+was read, and the rule's numbers were fixed on Tron before):
+
+| Wallets | Source of the truth | Read | With three payments out or more | Named as the source says | Named otherwise |
+|---|---|---|---|---|---|
+| Addresses whose tag has the word "deposit" (Binance 40, Bitget 40, seven more services 9), ether | Etherscan's name tags (`etherscan-tags`) | 89 | 52 | 20 | 0 |
+| The same addresses, USDT | the same | 89 | 10 | 10 | 0 |
+| Other parties' wallets, ether and USDT | sanctions lists, court records, notices, public theft notes | 151 pages of 78 addresses | 54 | n/a | 7, not decided (below) |
+
+The 30 named are Bitget's (22) and Binance's (8): two exchanges' practice, so no rate is
+printed. The 32 ether pages with three payments out that are not named are 8 paying wallets
+of exchanges that carry a deposit tag (they pay customers no label names) and 24 Bitget
+deposit addresses with fewer than three payments to Bitget's labelled wallet (nearly all
+of the amount went there; their other payments, of small amounts, went to addresses no
+label names). Compared
+letter for letter, as the rule was first built, the 8 Binance addresses were not named: a
+third party's tags call Binance's wallets "Binance 14", the exchange's own list "Binance".
+The 7 named among other parties are four addresses a sanctions list gives (three of them on
+both assets), each with all of its 17 to 467 payments on the page going to Binance's listed
+wallets: neither right nor wrong, as on Tron. Of the two busy addresses among the sampled
+payments' recipients that no label names, one is named (154 of 154 ether payments and 904
+of 904 USDT payments to Binance's listed wallets); nothing states its holder. Busy deposit
+addresses whose holder a source states independently are not in the sample (the eight busy
+tagged ones are paying wallets), so on Ethereum, as on Tron, what is measured is the rule on
+deposit addresses of every size, and the note is said at the busy ones.
 
 **On Bitcoin** (ADR-0100, addendum of 2026-12-22) the note is said by the payments *out* only, with two
 differences. The page is the newest one of the address's history, the page the sources give first. A payment

@@ -38,6 +38,20 @@ GitHub also say what the accuracy gate checked on that commit.
   result says "Possibly at" that exchange beside the end (inferred, low confidence) and to ask that exchange
   first. On 849 addresses whose holder is known, 70 were named, none after another exchange (ADR-0100, addendum).
 
+**3.5 million more exchange addresses named on Bitcoin**
+- About 3.47 million more Bitcoin addresses of Bybit, OKX, Bitstamp and Binance now end a trace at the exchange's
+  name. WalletExplorer.com groups each of them into one wallet with addresses the exchange publishes itself, and
+  gives that wallet no name; ChainTrail names it from the exchange's own list, as our match, with a caution. Addresses
+  that court documents call deposit addresses at Bybit or OKX are in the wallet of that name in 20 of 21 cases.
+**Names from sources that cannot be checked, shown as such**
+- About 2,500 addresses of 69 services (exchanges, mixers, payment services) from a public sample of Codatta's
+  address annotations are built in. The sample gives no source for a name, so each is shown with low confidence
+  and a caution, beside a trace and never as its end. Where it and another built-in source both name an exchange,
+  they name the same one in 47 of 47.
+**"Possibly an address at" an exchange, on Ethereum too**
+- Where a trace of a token on Ethereum ends at a busy wallet no label names, and that wallet's first payments went
+  to wallets one exchange lists as its own, the trace now says so, as on Tron: a possibility beside the end, never
+  its name. In the test sample 30 tagged deposit addresses were named, all as their tag says.
 **More exchange addresses named on Bitcoin**
 - About 26,000 more Bitcoin addresses of 11 exchanges (OKX, Bybit, SwissBorg, Deribit, Bitstamp and others) now end
   a trace at the exchange's name. Each was spent in one transaction together with a wallet the exchange publishes
