@@ -88,10 +88,12 @@ try {
   /** Where a point is on screen, brought to the middle of the graph first (a change may move the view). */
   const at = async (id) => {
     await settled();
+    await page.evaluate((id) => window.__chaintrailCy.center(window.__chaintrailCy.getElementById(id)), id);
+    // The bar beside a point goes with it a frame later: until then it may lie under the click.
+    await page.waitForTimeout(150);
     return page.evaluate((id) => {
       const cy = window.__chaintrailCy;
       const n = cy.getElementById(id);
-      cy.center(n);
       const box = cy.container().getBoundingClientRect();
       const p = n.renderedPosition();
       return { x: box.left + p.x, y: box.top + p.y };

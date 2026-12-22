@@ -11,7 +11,7 @@ import { onThemeChange } from "../lib/theme";
 import { CAMERA_MAX_ZOOM, CAMERA_MIN_ZOOM, type Camera, cameraOf, panFor } from "../lib/camera";
 import cytoscape, { type Core, type EdgeSingular, type Position } from "cytoscape";
 import { type Display, type Lean, type Palette, captionsShown, graphStyle, isGroupId, leanEdge } from "../lib/graph";
-import { type FitNode, MIN_READABLE_ZOOM, PAD, NARROW_CANVAS, REFERENCE_CANVAS, type PlacedCaption, type Positions, SMALL_GRAPH_NODES, STEEP_LABEL_RAD, type Tilted, USUAL, amountOn, fitsReadable, layoutToFit, lineNeeds, maxFitZoom, placeCaptions, tiltedMeet, untilted } from "../lib/graphFit";
+import { type FitNode, MIN_READABLE_ZOOM, PAD, NARROW_CANVAS, REFERENCE_CANVAS, type PlacedCaption, type Positions, SMALL_GRAPH_NODES, STEEP_LABEL_RAD, type Tilted, USUAL, amountOn, fitsReadable, layoutToFit, lineNeeds, maxFitZoom, placeCaptions, pointBox, tiltedMeet, untilted } from "../lib/graphFit";
 import { graphKey } from "../lib/shortcuts";
 import type { NodeStyleKey } from "../lib/meaning";
 import { NODE_STYLES } from "../lib/meaning";
@@ -104,16 +104,37 @@ function layOut(cy: Core) {
   }
 }
 
-/** The level lines with room for the amount all the same, where the others had to go without. */
+/** The lines with room for the amount all the same, where the others had to go without: clear of
+ * every point, every caption and the other amounts; a comb's lines all together, as they share its turn. */
 function roomy(cy: Core, nodes: readonly FitNode[], at: Positions): Set<string> {
   const of = new Map(nodes.map((n) => [n.id, n]));
+  const taken = nodes.flatMap((n) => {
+    const [p, all] = [at.get(n.id)!, pointBox(n, at.get(n.id)!)];
+    const under = p.y + n.size / 2;
+    return [{ x1: p.x - n.size / 2, x2: p.x + n.size / 2, y1: all.y1, y2: under }, { ...all, y1: under }].map(untilted);
+  });
   const out = new Set<string>();
+  const combs = new Map<string, EdgeSingular[]>();
   cy.edges().forEach((e) => {
+    if (e.isLoop() || !at.has(e.source().id()) || !at.has(e.target().id())) return;
+    if (e.data("turn") === undefined) return;
+    const shared = e.hasClass("fan-in") ? `in:${e.target().id()}` : `out:${e.source().id()}`;
+    (combs.get(shared) ?? combs.set(shared, []).get(shared)!).push(e);
+  });
+  const long = (e: EdgeSingular) => {
     const [s, t] = [e.source().id(), e.target().id()];
-    const [a, b] = [at.get(s), at.get(t)];
-    if (e.isLoop() || e.data("turn") !== undefined || !a || !b || Math.abs(a.y - b.y) > 2) return;
-    const { label } = leanEdge(e.data(), 1);
-    if (b.x - a.x >= lineNeeds({ id: e.id(), source: s, target: t, weight: 1, label }, of.get(s)!, of.get(t)!)) out.add(e.id());
+    const { label, turn } = leanEdge(e.data(), 1);
+    return at.get(t)!.x - at.get(s)!.x >= lineNeeds({ id: e.id(), source: s, target: t, weight: 1, label, ...(turn === undefined ? {} : { turn }) }, of.get(s)!, of.get(t)!, false, 0);
+  };
+  for (const lines of combs.values()) if (lines.every(long)) for (const e of lines) out.add(e.id());
+  cy.edges().forEach((e) => {
+    const [a, b] = [at.get(e.source().id()), at.get(e.target().id())];
+    if (e.isLoop() || e.data("turn") !== undefined || !a || !b) return;
+    const { label, labelDy } = leanEdge(e.data(), 1);
+    const amount = amountOn(label, labelDy, a, b);
+    if (taken.some((o) => tiltedMeet(amount, o, 2))) return;
+    taken.push(amount);
+    out.add(e.id());
   });
   return out;
 }
@@ -510,6 +531,8 @@ function routeAroundNodes(cy: Core) {
       // An edge may touch its own nodes, but not run through their labels.
       if (ownLabels.some((b) => inside(p, b))) c += 1;
       if (bodies.at(p).some((b) => !own.includes(b.item) && inside(p, b.box))) c += 1;
+      // Nor through an amount that has its place.
+      if (placed.at(p).some((b) => tiltedMeet(b.item, { ...p, hw: 0, hh: 0, a: 0 }))) c += 1;
     }
     return c;
   };

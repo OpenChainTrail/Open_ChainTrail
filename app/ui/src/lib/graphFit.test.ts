@@ -103,9 +103,9 @@ describe("the graph's spacing", () => {
     for (const e of tightened ? edges : []) {
       if (Math.abs(columns.indexOf(x(e.source)) - columns.indexOf(x(e.target))) !== 1) continue;
       const [s, g] = [at.get(e.source)!, at.get(e.target)!];
-      if (Math.abs(s.y - g.y) <= 16) expect(Math.abs(g.x - s.x)).toBeGreaterThanOrEqual(lineNeeds(e, of.get(e.source)!, of.get(e.target)!) - 0.01);
+      if (e.turn !== undefined || Math.abs(s.y - g.y) <= 16) expect(Math.abs(g.x - s.x)).toBeGreaterThanOrEqual(lineNeeds(e, of.get(e.source)!, of.get(e.target)!) - 0.01);
       // At a slope the amount may reach beside a caption, never over one, nor over a point.
-      else if (e.label && e.turn === undefined) {
+      else if (e.label) {
         const amount = amountOn(e.label, e.labelDy!, s, g);
         const over = nodes.filter((n) => {
           const [p, all] = [at.get(n.id)!, pointBox(n, at.get(n.id)!)];

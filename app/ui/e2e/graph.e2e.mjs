@@ -38,7 +38,7 @@ async function backToList(page) {
   const back = page.locator('[data-act="back-to-results"]');
   if (await back.isVisible()) await back.click();
 }
-/** Overlapping labels tolerated per trace (rotated-label boxes are approximate). */
+/** Overlapping labels tolerated per trace. */
 const MAX_LABEL_OVERLAPS = 1;
 
 const CASES = [
@@ -104,6 +104,18 @@ function measure() {
   const hit = (a, b) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
   const nodes = cy.nodes().map((n) => ({ id: n.id(), b: n.boundingBox({ includeLabels: true, includeOverlays: false }) }));
   const bodies = cy.nodes().map((n) => ({ id: n.id(), b: n.boundingBox({ includeLabels: false, includeOverlays: false }) }));
+  // An amount drawn along a sloping line is measured as it lies: the upright box round it reaches
+  // well past its corners.
+  const turnedBox = (el, b) => {
+    const r = el.isEdge() ? el._private.rscratch : null;
+    const a = r && el.style("label") && el.style("text-rotation") === "autorotate" && Number.isFinite(r.labelAngle) ? r.labelAngle : 0;
+    return { x: (b.x1 + b.x2) / 2, y: (b.y1 + b.y2) / 2, a, hw: a ? r.labelWidth / 2 + 2 : b.w / 2, hh: a ? r.labelHeight / 2 + 2 : b.h / 2 };
+  };
+  const meet = (p, q) =>
+    [p.a, p.a + Math.PI / 2, q.a, q.a + Math.PI / 2].every((a) => {
+      const reach = (r) => r.hw * Math.abs(Math.cos(r.a - a)) + r.hh * Math.abs(Math.sin(r.a - a));
+      return Math.abs((q.x - p.x) * Math.cos(a) + (q.y - p.y) * Math.sin(a)) < reach(p) + reach(q);
+    });
   const labels = [];
   cy.elements().forEach((el) => {
     const shown = ["label", "source-label", "target-label"].some((k) => {
@@ -115,14 +127,14 @@ function measure() {
     });
     if (!shown) return;
     const b = el.boundingBox({ includeNodes: false, includeEdges: false, includeLabels: true, includeOverlays: false });
-    if (b.w > 1 && b.h > 1) labels.push({ id: el.id(), text: String(el.data("label") ?? "").replace(/\n/g, " ").slice(0, 30), b });
+    if (b.w > 1 && b.h > 1) labels.push({ id: el.id(), text: String(el.data("label") ?? "").replace(/\n/g, " ").slice(0, 30), b, turned: turnedBox(el, b) });
   });
   const nodeOverlaps = [];
   for (let i = 0; i < nodes.length; i++)
     for (let j = i + 1; j < nodes.length; j++) if (hit(nodes[i].b, nodes[j].b)) nodeOverlaps.push(`${nodes[i].id} / ${nodes[j].id}`);
   const labelOverlaps = [];
   for (let i = 0; i < labels.length; i++) {
-    for (let j = i + 1; j < labels.length; j++) if (hit(labels[i].b, labels[j].b)) labelOverlaps.push(`"${labels[i].text}" / "${labels[j].text}"`);
+    for (let j = i + 1; j < labels.length; j++) if (meet(labels[i].turned, labels[j].turned)) labelOverlaps.push(`"${labels[i].text}" / "${labels[j].text}"`);
     // A point's box is wider than its shape near its corners (a triangle's top, a ring's round): a
     // touch of a few units at the side is no amount over a point.
     const l = { ...labels[i].b, x1: labels[i].b.x1 + 6, x2: labels[i].b.x2 - 6 };
@@ -692,7 +704,8 @@ try {
     await page.waitForSelector(".summary-amount", { timeout: 30000 });
     await page.waitForTimeout(900);
     const opened = await page.evaluate(captionSizes);
-    const ok = opened.zoom >= MIN_ZOOM && opened.drawn > 0;
+    // All 17 names, and the 13 amounts that are not on a comb (counted by their own style): a little wider text costs none of them.
+    const ok = opened.zoom >= MIN_ZOOM && opened.drawn >= 30;
     if (!ok) failures.push(`${name}: opens at zoom ${opened.zoom.toFixed(2)} with ${opened.drawn} captions drawn`);
     console.log(`${ok ? "ok  " : "FAIL"} ${name}: zoom ${opened.zoom.toFixed(2)}, ${opened.drawn} captions`);
     await page.close();

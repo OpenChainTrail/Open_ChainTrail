@@ -61,7 +61,7 @@ const overlap = (a: Box, b: Box) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 &&
 
 /** Room around the graph; more at the bottom, where the legend's button is. A view the app works
  * out never puts a caption closer to the canvas's edge than this. */
-export const PAD = { top: 20, bottom: 58, left: 24, right: 24 };
+export const PAD = { top: 20, bottom: 58, left: 16, right: 16 };
 /** Views the app works out never draw a caption smaller than `MIN_CAPTION_PX`. */
 export const MIN_READABLE_ZOOM = MIN_CAPTION_PX / CAPTION_UNITS;
 /** A trace of up to this many drawn points always opens whole. */
@@ -205,7 +205,7 @@ function place(nodes: readonly FitNode[], edges: readonly FitEdge[], nodeSep: nu
 }
 
 /** Room kept between an amount and a caption or another amount beside it. */
-const AMOUNT_APART = 3;
+const AMOUNT_APART = 2;
 /** How much further apart two columns are tried at a time. */
 const WIDEN = 4;
 
@@ -250,7 +250,8 @@ function closeColumns(nodes: readonly FitNode[], edges: readonly FitEdge[], at: 
     const k = Math.max(s.i, t.i);
     // Between two columns side by side; a longer line has room to spare.
     if (Math.abs(s.i - t.i) !== 1) continue;
-    const slope = Math.abs(at.get(e.source)!.y - at.get(e.target)!.y) > LEVEL;
+    // A comb's stubs are level: its own length holds its turn and its amount.
+    const slope = e.turn === undefined && Math.abs(at.get(e.source)!.y - at.get(e.target)!.y) > LEVEL;
     least[k] = Math.max(least[k]!, lineNeeds(e, s.n, t.n, false, by.room) - (slope && slopes ? by.room : 0));
     furthest[k] = Math.max(furthest[k]!, lineNeeds(e, s.n, t.n, slopes && slope, by.room));
     if (e.turn === undefined) lines[k]!.push({ e, s: s.n, t: t.n, right: t.i > s.i });
