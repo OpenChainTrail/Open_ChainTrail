@@ -12,6 +12,8 @@ import { busyAfter, busyHeadline, busyStartNote } from "../lib/busyStart";
 import { BusyStartNotice } from "./BusyStart";
 import { PayoutChainNotice } from "./PayoutChain";
 import { payoutChainNotes } from "../lib/payoutChain";
+import { PaysIntoNotice } from "./PaysInto";
+import { paysIntoNotes } from "../lib/paysInto";
 import { ListingNotice, StartLabelLine } from "./LabelNotes";
 import { StoryFreezeRoute, storyFreezeAddress } from "./FreezeRoute";
 import { useId, useMemo } from "react";
@@ -204,6 +206,8 @@ export function StoryView({
   // ADR-0066: the address paid is itself a busy wallet; said before the answer.
   const busy = useMemo(() => busyStartNote(t), [t]);
   const chains = useMemo(() => payoutChainNotes(t), [t]);
+  // ADR-0100: a busy end that is possibly an address at a named exchange; said under the answer.
+  const paysInto = useMemo(() => paysIntoNotes(t), [t]);
   // ADR-0077: a trace past a service says first that its ends are the service's own payments.
   const past = pastService();
   // ADR-0089: the answer in the person's own money where the trace starts from their payment;
@@ -282,6 +286,7 @@ export function StoryView({
           </p>
         )}
         {past === null && chains.map((n) => <PayoutChainNotice key={n.found.first} note={n} />)}
+        {past === null && paysInto.map((n) => t.chain !== "bitcoin" && <PaysIntoNotice key={n.found.address} chain={t.chain} note={n} />)}
         {busy && t.chain !== "bitcoin" && freezeFirst && (
           // The freeze route leads: the busy wallet is said in a sentence of the answer, the
           // whole note a click away (ADR-0066 addendum).

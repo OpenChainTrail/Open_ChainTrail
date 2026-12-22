@@ -38,6 +38,10 @@ GitHub also say what the accuracy gate checked on that commit.
 **What to do at an end without a name**
 - Right under the answer: a button to look the address up on a free explorer, and what to do with a name found there.
 
+- Where a Tron trace ends at a busy wallet that pays nearly all it sends into one exchange's published wallets, the
+  trace says "possibly an address at" that exchange and to ask it first. It stays a possibility beside the end,
+  never its name (ADR-0100).
+
 **Tidier reports**
 - The two-page report says who to ask for records on its first page, and shows the graph where there is room for it.
 - A report made in the demo says so on every page, under its cover and in its file name.

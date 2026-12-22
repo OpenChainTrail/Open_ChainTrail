@@ -4,6 +4,7 @@
 // (`reportParts.ts`, `report.ts`): the short report leaves things out and says so, and it
 // states nothing the full report does not. Made of the block kinds the writers already know.
 
+import { paysIntoAt, paysIntoNotes } from "./paysInto";
 import { CHAIN_NAMES } from "./assets";
 import { freezeRouteBlocks } from "./freezeRoute";
 import { exactAmount, partialNotes } from "./export";
@@ -18,6 +19,7 @@ import {
   type TraceContext,
   busyStartBlocks,
   payoutChainBlocks,
+  paysIntoBlocks,
   factsFigure,
   finishReport,
   importedBlocks,
@@ -119,10 +121,12 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
     style: "small",
     text: `An exchange or service can say who holds the account behind an address, usually only on an official request or a court order. How each is known is stated: a label is a third party's statement and an inferred service is a guess from behaviour, so confirm who runs it before a request is sent. “Paid from” is the address one step before a service's wallet: the deposit address, if the service gathered it into that wallet.${t.direction === "backward" ? " In a backward trace these are the services the funds came from." : ""}`,
   });
+  const paysInto = paysIntoNotes(t);
   const rows = leads.slice(0, services).map(({ l, i }) => {
     const c = describeClaim(l.claim);
     const unknown = l.category === "unknown_service" || l.category === null;
-    const who = `${l.title}${l.category ? `\n${categoryName(l.category)}` : ""}\n${c.kind}${unknown ? "; owner not named: identify it first" : ""}`;
+    const possibly = paysIntoAt(paysInto, i);
+    const who = `${l.title}${l.category ? `\n${categoryName(l.category)}` : ""}\n${c.kind}${unknown ? "; owner not named: identify it first" : ""}${possibly ? `\n${possibly.cell}` : ""}`;
     const into = serviceTransfers(t, i);
     const first = into[0];
     // The address before the service's wallet: the deposit address where the service gathered it.
@@ -198,6 +202,8 @@ export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
   blocks.push(...answerBlocks(t, { level: 2, text: "The answer" }, true, ctx.own === true, ctx.past ?? null).filter((b) => !(b.kind === "text" && isStartsNote(b.text))));
   // ADR-0098: possibly a service on the way, in its one sentence; the full report has the rest.
   blocks.push(...payoutChainBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
+  // ADR-0100: possibly an address at a named exchange, in its one sentence.
+  if (!ctx.past) blocks.push(...paysIntoBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
   // Sanctions labels' listing dates, as in the full report (review 5, finding 8).
   blocks.push(...listingBlocks(t));
   blocks.push(...freezeRouteBlocks(t, ctx.freeze));

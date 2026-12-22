@@ -8,6 +8,7 @@ import { exactAmount } from "./export";
 import { formatInt, formatShare, formatUtc, formatUtcDate } from "./format";
 import { type MLead, type MRole, type Trace, changeAlsoEnd, isAllocated, isAtStart, severalStarts, traceHops } from "./model";
 import { startsNote } from "./starts";
+import { paysIntoAt, paysIntoNotes } from "./paysInto";
 import { type RouteEnd, type RouteRow, paidFrom, routeTable, rowWhat, serviceTransfers } from "./routeTable";
 import { type Outcome, outcomeGroup, routeWays, storyAnswer } from "./story";
 import { moneyAnswer } from "./storyMoney";
@@ -381,10 +382,13 @@ export function requestBlocks(t: Trace): Block[] {
     text: `What to ask each service for: the account behind the address, and the deposits listed (transaction, time, amount). How the service is known is stated for each: a label is a third party's statement and an inferred service is a guess from behaviour, so confirm who runs it before sending a request.${t.direction === "backward" ? " In a backward trace these are the services the funds came from." : ""}`,
   });
   const rows: string[][] = [];
+  // ADR-0100: beside a busy wallet no label names, the exchange its own payments went to.
+  const paysInto = paysIntoNotes(t);
   for (const { l, i } of leads.slice(0, REQUEST_LEADS)) {
     const c = describeClaim(l.claim);
     const unknown = l.category === "unknown_service" || l.category === null;
-    const who = `${l.title}${l.category ? `\n${categoryName(l.category)}` : ""}\n${c.kind}${unknown ? "; owner not named: identify it first" : ""}${l.pastChain ? "\nPast a possible payout chain: may be another person's payment" : ""}`;
+    const possibly = paysIntoAt(paysInto, i);
+    const who = `${l.title}${l.category ? `\n${categoryName(l.category)}` : ""}\n${c.kind}${unknown ? "; owner not named: identify it first" : ""}${l.pastChain ? "\nPast a possible payout chain: may be another person's payment" : ""}${possibly ? `\n${possibly.cell}` : ""}`;
     const into = serviceTransfers(t, i);
     const basis = isAllocated(t, l) ? "allocated" : "on-chain";
     if (into.length === 0) {

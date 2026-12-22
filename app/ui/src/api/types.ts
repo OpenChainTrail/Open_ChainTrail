@@ -1917,6 +1917,30 @@ export interface AccountTraceView {
   busy_start?: BusyStartView | null;
   /** As `TraceView.label_notes`. */
   label_notes?: LabelNotesView | null;
+  /** Busy ends no label names whose own first payments went to wallets one exchange lists as
+   * its own (views.rs `PaysIntoView`, ADR-0100): beside the report. Missing: none. */
+  pays_into?: PaysIntoView[];
+}
+
+/** A busy wallet a forward trace ended at whose first payments out went to wallets one exchange
+ * lists as its own (TRACING.md §4.7). The payments and counts are facts; `claim` is the reading
+ * "possibly an address at that exchange", never above Low. */
+export interface PaysIntoView {
+  address: string;
+  entity: string;
+  asset: AssetView;
+  payments: number;
+  payments_to: number;
+  wallets: number;
+  /** Base units, decimal strings. */
+  amount: string;
+  amount_to: string;
+  first_time: number | null;
+  last_time: number | null;
+  more: boolean;
+  /** Indexes into the report's leads. */
+  leads: number[];
+  claim: Claim;
 }
 
 /** The start of a forward account trace whose activity counts meet the trace's busy-wallet
