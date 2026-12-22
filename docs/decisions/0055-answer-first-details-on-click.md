@@ -49,3 +49,7 @@ while it was folded shut, and that advice is the next step the short form promis
 reader needs to act on is never only in a fold"). It stays a fold, so it can be closed; the
 side panel's copy for a chosen lead stays as it was.
 
+## Addendum, 2026-12-21
+Settings opens on Appearance and "Who sees your lookups"; each API key is folded to its title and whether one is
+saved, and a link to a key opens it. The Help sheet shows its plain steps; the list of keyboard shortcuts under them
+is folded. The Story's folds under the answer are one (ADR-0089, addendum of the same day).

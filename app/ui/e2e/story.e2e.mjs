@@ -178,6 +178,14 @@ try {
   check((await bands.count()) >= 3, "the river draws the trace as bands");
   check((await page.locator(".river-band.on").count()) >= 1, "the chosen lead's way is drawn in amber");
   const ends = page.locator(".river-choose");
+  // What a button shows is part of its name, said as shown (WCAG 2.5.3).
+  const misnamed = await page.evaluate(() =>
+    [...document.querySelectorAll(".river-end, .river-choose")].filter((e) => {
+      const plain = (t) => (t ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+      return !plain(e.getAttribute("aria-label")).startsWith(plain(e.querySelector("strong")?.textContent ?? e.textContent));
+    }).length,
+  );
+  check(misnamed === 0, `every end of the River is named by the words it shows${misnamed ? ` (${misnamed} not)` : ""}`);
   check((await ends.count()) >= 2, "points where leads end can be chosen");
   check(/of the traced amount/.test((await ends.first().getAttribute("aria-label")) ?? ""), "a lead's point says its share in words");
   const label = await page.locator('.river-choose[aria-pressed="false"]').first().getAttribute("aria-label");

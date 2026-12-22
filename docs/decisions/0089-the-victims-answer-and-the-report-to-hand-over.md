@@ -140,3 +140,22 @@ What they found, in short:
   traces at once as before (`lib/linkIntent.ts`, `asksBeforeRetrace` in `lib/formFold.ts`). The program keeps
   the last 16 finished traces, as many as it keeps facts for, and among them a trace whose facts were checked
   is the last to be dropped (`recent.rs`, `evidence.rs`).
+
+## Addendum (2026-12-21): the pictures read whole, the Story has the room
+
+- **A graph of up to 25 points opens whole with its names.** The layout closes its rows, then its columns, only as
+  far as the whole graph then fits a 1440 px window's canvas with captions at 11 px or more (`layoutToFit` in
+  `lib/graphFit.ts`). The spacing depends on the graph alone, never on the window. Where the view is still too small,
+  the captions that matter most (the start, the main route, the largest ends, the point chosen) stand over the graph
+  at a readable size, clear of each other; any other is read by pointing at it, and the line above says so. This
+  replaces "no caption is drawn" above. One layout engine is used for every size (`cytoscape-dagre` is gone).
+- **The Story has the board's width at the Standard level.** The results panel is a slim bar under it with Save to
+  case, the report, Verify facts, the start and the leads in a fold. A wide window shows the answer on the left and
+  the route to its end on the right. The Advanced level keeps the panel beside the Story.
+- **One fold under the answer.** Everything the answer leaves out is in "More about this answer". A mark that opens
+  nothing is flat; what opens has the link colour and an arrow.
+- **At a service's own address the request comes first.** The main button copies the details for the exchange or the
+  service (the Story) or goes to the records request (a point's details). Tracing on through the service and
+  "Follow from here" stay, as quiet buttons. Past a service nothing changes: no request is offered there (ADR-0077).
+- **The buttons of Route, River and 3D** are the app's own small button. In the light theme the 3D view's lines are
+  two pixels wide and nothing on screen is fainter than 3:1; a report's 3D picture is unchanged.

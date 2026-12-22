@@ -73,7 +73,7 @@ const ROWS = [USUAL.nodeSep, 20, 12, 6];
 const TIGHTEN_MAX_NODES = 40;
 /** The least room between the captions of two columns, and beside an amount on its line. */
 const COLUMN_GAP = 26;
-const AMOUNT_ROOM = 12;
+const AMOUNT_ROOM = 18;
 /** A line between two points no further apart up or down than this runs level. */
 const LEVEL = 16;
 

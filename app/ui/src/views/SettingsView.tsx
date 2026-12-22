@@ -277,7 +277,7 @@ function KeySection(props: {
   const known = props.set !== undefined;
 
   return (
-    <details className="panel key-fold" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details className="panel key-fold" aria-labelledby={props.id} open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
         <h2 id={props.id}>{props.title}</h2>
         {known && <span className="small muted">{props.set ? `Saved, ending in …${props.end}` : "No key saved"}</span>}

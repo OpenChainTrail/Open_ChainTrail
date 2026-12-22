@@ -117,7 +117,10 @@ function measure() {
   const labelOverlaps = [];
   for (let i = 0; i < labels.length; i++) {
     for (let j = i + 1; j < labels.length; j++) if (hit(labels[i].b, labels[j].b)) labelOverlaps.push(`"${labels[i].text}" / "${labels[j].text}"`);
-    for (const n of bodies) if (n.id !== labels[i].id && hit(labels[i].b, n.b)) labelOverlaps.push(`"${labels[i].text}" on node ${n.id.slice(0, 16)}`);
+    // A point's box is wider than its shape near its corners (a triangle's top, a ring's round): a
+    // touch of a few units at the side is no amount over a point.
+    const l = { ...labels[i].b, x1: labels[i].b.x1 + 6, x2: labels[i].b.x2 - 6 };
+    for (const n of bodies) if (n.id !== labels[i].id && hit(l, n.b)) labelOverlaps.push(`"${labels[i].text}" on node ${n.id.slice(0, 16)}`);
   }
   const ext = cy.extent();
   // The node the view must keep: the selected lead's own (a start that is itself a lead may be

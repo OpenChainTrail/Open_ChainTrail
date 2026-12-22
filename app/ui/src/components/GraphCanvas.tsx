@@ -71,7 +71,9 @@ function layOut(cy: Core) {
   const nodes = cy.nodes().map((n) => {
     // With its caption, so a tall caption never touches the point below it.
     const d = n.layoutDimensions({ nodeDimensionsIncludeLabels: true });
-    return { id: n.id(), size: Math.max(n.outerWidth(), n.outerHeight()), w: d.w, h: d.h };
+    // The ring round a labelled point is part of it: no amount is written over it.
+    const ring = 2 * (n.numericStyle("outline-width") > 0 ? n.numericStyle("outline-width") + n.numericStyle("outline-offset") : 0);
+    return { id: n.id(), size: Math.max(n.outerWidth(), n.outerHeight()) + ring, w: d.w, h: d.h };
   });
   const edges = cy.edges().map((e) => {
     const turn: unknown = e.data("turn");

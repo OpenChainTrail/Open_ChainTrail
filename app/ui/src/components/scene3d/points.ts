@@ -29,7 +29,7 @@ function geometry(shape: SceneShape): THREE.BufferGeometry {
 }
 
 /** By day a point off the chosen route is drawn this strong: quieter, and still 3:1 on the page. */
-const DAY_DIM = 0.75;
+const DAY_DIM = 0.9;
 
 export interface Points {
   /** How much each point's glow flares now: a bit arriving makes its receiver glow for a moment. */

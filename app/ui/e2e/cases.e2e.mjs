@@ -702,7 +702,9 @@ try {
     { id: "trongrid-key", label: "TronGrid API key", shape: "20 to 64 letters", good: "0b2c4d6e-1a3b-4c5d-8e9f-0a1b2c3dAAAA", end: "AAAA", name: "TronGrid" },
     { id: "tronscan-key", label: "Tronscan API key", shape: "20 to 64 letters", good: "9f8e7d6c-5b4a-4c3d-8e2f-1a0b9c8dBBBB", end: "BBBB", name: "Tronscan" },
   ]) {
-    const sec = page.locator(`section[aria-labelledby="${k.id}"]`);
+    const sec = page.locator(`details[aria-labelledby="${k.id}"]`);
+    check(!(await sec.getByLabel(k.label).isVisible()), `the ${k.name} key's part is folded to its title`);
+    await sec.locator("> summary").click();
     await sec.getByLabel(k.label).fill("not a key");
     await sec.getByRole("button", { name: "Save", exact: true }).click();
     await sec.locator(".error").waitFor({ timeout: 5000 });
@@ -713,12 +715,12 @@ try {
     const shown = (await page.textContent(".page")) ?? "";
     check(shown.includes(`…${k.end}`) && !shown.includes(k.good.slice(0, 10)), `a saved ${k.name} key shows only its last four characters`);
     await sec.getByRole("button", { name: "Remove key" }).click();
-    await sec.getByText("No key saved").waitFor({ timeout: 5000 });
+    await sec.getByText("No key saved").first().waitFor({ timeout: 5000 });
     check(true, `the ${k.name} key can be removed`);
   }
 
   // The Tron sections say how to get a key, and what each service's terms ask of the user.
-  const tronscanText = (await page.locator('section[aria-labelledby="tronscan-key"]').textContent()) ?? "";
+  const tronscanText = (await page.locator('details[aria-labelledby="tronscan-key"]').textContent()) ?? "";
   check(
     tronscanText.includes("open Developer, then API") && tronscanText.includes("Create API Key"),
     "the Tronscan section gives the Developer → API → Create API Key steps",
@@ -727,7 +729,7 @@ try {
     tronscanText.includes("sanctioned parties") && tronscanText.includes("with or without a key"),
     "the Tronscan section says whom its terms exclude",
   );
-  const trongridText = (await page.locator('section[aria-labelledby="trongrid-key"]').textContent()) ?? "";
+  const trongridText = (await page.locator('details[aria-labelledby="trongrid-key"]').textContent()) ?? "";
   check(trongridText.includes("allowlists and JWT off"), "the TronGrid section says to leave allowlists and JWT off");
 
   check(errors.length === 0, `no console errors${errors.length ? `: ${errors.slice(0, 2).join(" | ")}` : ""}`);

@@ -14,7 +14,7 @@ const PIECES = 12;
 const TAIL = 3;
 
 /** How far from the page's colour (0) to its own (1) the faintest line is drawn by day. */
-const DAY_LEAST = 0.72;
+const DAY_LEAST = 0.9;
 
 const BITS_VERTEX = `attribute float aSize; attribute vec3 aColor; varying vec3 vC; uniform float uPx;
 void main() { vC = aColor; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = aSize <= 0. ? 0. : clamp(aSize * uPx / max(1., -mv.z), 3.5, 64.); gl_Position = projectionMatrix * mv; }`;
@@ -119,7 +119,7 @@ export function createLinks(setup: Setup, s: Shared, pulse: Float32Array): Links
         // At night a weaker line is a darker one (it adds less light); by day it is nearer the
         // page's colour, but never so near that it stops reading (`DAY_LEAST`).
         if (pal.night) tint.copy(bright ? amber : trail).multiplyScalar(strength);
-        else tint.copy(ground).lerp(bright ? amber : trail, !on ? 0 : Math.min(1, DAY_LEAST + strength * 0.5));
+        else tint.copy(ground).lerp(bright ? amber : trail, !on ? 0 : Math.min(1, DAY_LEAST + strength * 0.25));
         const gapTint = pal.night ? black : ground;
         let px = a.x;
         let py = a.y;
