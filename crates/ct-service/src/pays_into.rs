@@ -1,4 +1,4 @@
-//! Where a forward Tron trace ended at a busy wallet no label names, and that wallet's own
+//! Where a forward Tron or Ethereum trace ended at a busy wallet no label names, and that wallet's own
 //! first payments went to wallets one exchange lists as its own (ADR-0100, TRACING.md §4.7).
 //!
 //! The rule is `ct_heuristics::pays_into`. One page is read for it, the first page of the
@@ -21,9 +21,27 @@ use crate::views::{AssetView, PaysIntoView};
 /// The heuristic of the end the note is said at.
 const BUSY_WALLET_HEURISTIC: &str = "service.busy_wallet";
 
-/// The chains the rule was measured on (ADR-0100): on any other nothing is read or said.
+/// The chains the rule was measured on (ADR-0100 and its addendum): on any other nothing is
+/// read or said.
 fn measured(chain: Chain) -> bool {
-    chain == Chain::Tron
+    matches!(chain, Chain::Tron | Chain::Ethereum)
+}
+
+/// Whether the first page of a busy wallet's history of `asset` is read for the note. On
+/// Ethereum a token's only: a page of a busy wallet's ether history (and of WETH, which is
+/// read from ether moves) asks the node about every transaction on it, minutes of requests
+/// that a note which decides nothing is not worth.
+fn page_is_read(chain: Chain, asset: &ct_core::Asset) -> bool {
+    match chain {
+        Chain::Ethereum => {
+            let weth = ct_providers::Network::of(chain).and_then(|n| n.weth9);
+            asset
+                .contract
+                .as_ref()
+                .is_some_and(|c| weth.is_none_or(|w| !w.eq_ignore_ascii_case(c.as_str())))
+        }
+        _ => true,
+    }
 }
 
 fn is_busy_end(claim: &Claim) -> bool {
@@ -158,6 +176,9 @@ pub(crate) async fn at_busy_ends(
     let mut out = Vec::new();
     for (address, leads, largest) in candidates(report) {
         let asset = &report.leads[largest].asset;
+        if !page_is_read(report.chain, asset) {
+            continue;
+        }
         let page = match provider
             .history(&address, asset.contract.as_ref(), None)
             .await
@@ -334,6 +355,42 @@ mod tests {
         ))
         .unwrap()
         .report
+    }
+
+    #[test]
+    fn on_ethereum_only_a_tokens_page_is_read() {
+        let eth = |contract: Option<&str>| Asset {
+            chain: Chain::Ethereum,
+            symbol: "X".into(),
+            decimals: 18,
+            contract: contract.map(|c| Address::parse(Chain::Ethereum, c).unwrap()),
+        };
+        assert!(measured(Chain::Ethereum) && measured(Chain::Tron));
+        for other in [
+            Chain::Bitcoin,
+            Chain::Arbitrum,
+            Chain::Optimism,
+            Chain::Base,
+        ] {
+            assert!(!measured(other), "{other:?}");
+        }
+        // USDT: two requests a page.
+        assert!(page_is_read(
+            Chain::Ethereum,
+            &eth(Some("0xdac17f958d2ee523a2206206994597c13d831ec7"))
+        ));
+        // Ether and WETH: a request per transaction of the page.
+        assert!(!page_is_read(Chain::Ethereum, &eth(None)));
+        assert!(!page_is_read(
+            Chain::Ethereum,
+            &eth(Some("0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"))
+        ));
+        assert!(page_is_read(Chain::Tron, &usdt()));
+        let trx = Asset {
+            contract: None,
+            ..usdt()
+        };
+        assert!(page_is_read(Chain::Tron, &trx));
     }
 
     #[test]
