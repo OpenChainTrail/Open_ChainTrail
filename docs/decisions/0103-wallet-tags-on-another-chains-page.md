@@ -86,3 +86,34 @@ that address.
 - Etherscan's terms restrict reuse of its content: the accepted risk of ADR-0063, unchanged.
 - The short-trace set and the measured error rates replay with the labels recorded in them and do
   not change.
+
+## Addendum (2026-12-22, after the outside review of that day): more service names, and the rollups
+
+**More names in the table.** The review traced a documented case to an Ethereum wallet no label named.
+The copy tags it "ProBit 2" on two other chains' pages; the tool's table of services did not hold the
+name, because the table was written from the names on Ethereum's own page. 93 names that stand on the
+other pages were added (exchanges such as Bybit, BingX, LBank, XT.com, WhiteBIT, Bitpanda, Nobitex and
+ProBit, the swap services ShapeShift, SimpleSwap, FixedFloat and SideShift, three payment processors,
+eight custodians). Gambling sites, software vendors and names not known to hold customers' funds were
+left out. Ceffu was left out too: Binance lists wallets held at Ceffu as its own, so the tag and the
+exchange's own list would name one wallet two ways. With the table as it is now: 2,216 wallets taken
+for Ethereum (before 1,607), 168 contracts and 637 never-used addresses not taken; both pages agree
+in 866 of 871 (the same five FTX wallets); exchanges' own lists name the same exchange in 201 of 201.
+
+**The rollups, for this pack's wallets.** "Not decided here" left open whether an account's name
+holds on Arbitrum One, OP Mainnet and Base. For the wallets this pack takes on Ethereum it is decided
+here; other packs stay as they are.
+1. A wallet taken on Ethereum, by Etherscan's own tag or by another chain's page, that a node says is
+   an account which has signed on Ethereum (no code, a nonce of one or more) is named on each of the
+   three rollups too: the same key holds the address there. No read of the rollup is needed for that,
+   and none is made.
+2. Not on a rollup where the copy holds a tag for the address (that page decides) or another pack
+   names it. Customers' deposit addresses are not carried.
+3. Its own groups, Medium, third party, with a role ("the same key as the account tagged ... on its
+   page for another chain") and a caution that says the explorer's page for this chain carried no tag.
+4. Measured: 2,828 wallets carried. The copy tags 8 wallets on Ethereum and on a rollup, the same
+   service in 8 of 8. Among the carried names, an exchange's own list for the rollup names the same
+   exchange in 6 of 6; over every wallet-tagged address, those left to other packs included, 68 of 68.
+   These rows are small: the rule rests on the address format, and the counts only show that nothing
+   contradicts it.
+5. A label on a rollup does not say the wallet was ever used there.
