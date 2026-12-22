@@ -6,7 +6,7 @@ Status: Accepted (2026-12-20)
 
 Many traces end at a wallet that behaves like a service but that no built-in label names: a busy collection
 wallet, a deposit address found by how it moves funds, or a wallet with more movements than the trace reads.
-"What you can do now" says to go to the police, who can learn the name from analytics firms or the service's
+"What you can do now" says to report the theft, and that the name may be learned from analytics firms or the service's
 own records. That is right, but it leaves out two things a person can do at once. In an outside test the end
 of a real hack trace was such a wallet, and a free block explorer's page for it showed a name tag ("ProBit 2")
 that no source we may build in carries. The app also has "Label an exchange from your own withdrawal"
@@ -38,7 +38,7 @@ asks the explorer, as it would if they typed the address there.
 
 ## Consequences
 
-- A person at an unnamed end has a step to take now, without waiting for the police, and is told what the
+- A person at an unnamed end has a step to take now, without waiting for anyone else, and is told what the
   answer will and will not prove.
 - An explorer link is a request the person makes from their browser, which Settings' "Who sees your lookups"
   already says ("Links you open yourself (explorers, documentation) go to those sites in your browser").

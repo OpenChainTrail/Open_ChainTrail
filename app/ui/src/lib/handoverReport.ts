@@ -1,6 +1,6 @@
-// "Report for the police" (ADR-0089): the one report a victim is told to hand over, the short
+// "Report to hand over" (ADR-0089): the one report a victim is told to hand over, the short
 // report (`lib/reportShort.ts`), saved with its facts checked. An outside review saw a victim
-// face eight save buttons, two of them PDFs, with nothing saying which one the police want.
+// face eight save buttons, two of them PDFs, with nothing saying which one to hand over.
 //
 // One press checks the trace's facts first, then saves the short report with the check's result
 // printed. The check runs as any check does, through `lib/tasks.ts`: listed at the bottom of
@@ -42,7 +42,7 @@ export interface Early {
   quick: string | null;
 }
 
-export type PoliceState =
+export type HandoverState =
   | { kind: "idle" }
   /** Waiting for a check to end: the quick one (`quick`), else the full one. */
   | { kind: "checking"; quick: boolean; early: Early | null }
@@ -51,7 +51,7 @@ export type PoliceState =
   | { kind: "saved"; where: string; verdict: string | null; why: string | null; early: Early | null }
   | { kind: "failed"; reason: string; early: Early | null };
 
-const IDLE: PoliceState = { kind: "idle" };
+const IDLE: HandoverState = { kind: "idle" };
 
 function reasonOf(e: unknown): string {
   if (e && typeof e === "object" && "message" in e && typeof (e as { message: unknown }).message === "string") return (e as { message: string }).message;
@@ -60,20 +60,20 @@ function reasonOf(e: unknown): string {
 
 /** The reports being made, by the trace's check key: a page that comes back finds how its report
  * is getting on, and the report is saved even when no page shows it. */
-export class PoliceReports {
-  private states = new Map<string, PoliceState>();
+export class HandoverReports {
+  private states = new Map<string, HandoverState>();
   private listeners = new Set<() => void>();
   /** The save to make when each check ends (dropped by `forget`). */
   private saves = new Map<string, SaveReport>();
 
-  state = (key: string): PoliceState => this.states.get(key) ?? IDLE;
+  state = (key: string): HandoverState => this.states.get(key) ?? IDLE;
 
   subscribe = (l: () => void): (() => void) => {
     this.listeners.add(l);
     return () => this.listeners.delete(l);
   };
 
-  private set(key: string, s: PoliceState) {
+  private set(key: string, s: HandoverState) {
     this.states.set(key, s);
     this.listeners.forEach((l) => l());
   }
@@ -201,7 +201,7 @@ export class PoliceReports {
 }
 
 /** The window's reports. */
-export const policeReports = new PoliceReports();
+export const handoverReports = new HandoverReports();
 
 /** After this long a report still waiting for its check offers "Save it now" first. */
 export const SAVE_NOW_AFTER = 60_000;
@@ -219,7 +219,7 @@ function earlyText(e: Early): string {
 }
 
 /** What the report's line says, in words. */
-export function policeText(s: PoliceState): string | null {
+export function handoverText(s: HandoverState): string | null {
   switch (s.kind) {
     case "idle":
       return null;
@@ -238,10 +238,10 @@ export function policeText(s: PoliceState): string | null {
         ? `${s.where} The report prints the check of its facts: ${s.verdict}.`
         : `${s.where} Its facts were not checked${s.why ? `: ${s.why}` : ""}.`;
     case "failed":
-      return `${s.early ? `${earlyText(s.early)} ` : ""}The report for the police: ${s.reason}.`;
+      return `${s.early ? `${earlyText(s.early)} ` : ""}The report to hand over: ${s.reason}.`;
   }
 }
 
 /** What the action says about itself. */
-export const POLICE_TITLE =
-  "The report to give the police: two pages with the answer, the main route and who to ask for records. Its facts are checked first, and it can be saved without waiting";
+export const HANDOVER_TITLE =
+  "The report to hand over: two pages with the answer, the main route and who to ask for records. Its facts are checked first, and it can be saved without waiting";

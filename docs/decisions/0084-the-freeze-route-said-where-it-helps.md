@@ -4,7 +4,7 @@ Status: Accepted (2026-12-20)
 
 ## Context
 
-For a victim of a USDT scam, a quick freeze by Tether, asked for by the police, is often the only way back
+For a victim of a USDT scam, a quick freeze by Tether, asked for officially, is often the only way back
 to their money. The app already reads what it needs: an address page lists the address's token balances
 and asks the official contracts whether the issuer has frozen the address (ADR-0051). In an outside test,
 the address a victim paid held 21,836 USDT and was "Not on Tether's USDT freeze list", yet neither that
@@ -15,8 +15,8 @@ to the traced share still held ("<0.01% still held"), not to what the address ho
 
 1. **One line on the address page.** Where an address holds an official token its issuer can freeze (USDT
    on Ethereum and Tron, Circle's USDC on Ethereum and the three rollups; `KNOWN_TOKENS`), the page says first: "This address holds 21,836.00 USDT now,
-   and it is not on Tether's freeze list. Tether can freeze USDT at an address when the police ask: tell
-   them quickly, with this address. It may be a service's wallet that holds other people's funds too."
+   and it is not on Tether's freeze list. Tether can freeze USDT at an address on an official request: report
+   it quickly, with this address. It may be a service's wallet that holds other people's funds too."
    A frozen address is said as frozen, with nothing asked. Where the two sources disagree, or the list was
    not read, the line says so and states no freeze. A look-alike token (another contract with the same
    symbol) never counts. A fold says what a freeze does, and that it says nothing about who holds the
@@ -26,7 +26,7 @@ to the traced share still held ("<0.01% still held"), not to what the address ho
    shows the line only when the read succeeds. Not on a trace taken on past a service (ADR-0077), whose
    start is the service's own payment.
 3. **Reports say the route, not a balance.** A report reads nothing, so it says that the issuer can freeze
-   the token when the police ask, names the address the payment went to, and says that the address page
+   the token on an official request, names the address the payment went to, and says that the address page
    reads the balance and the freeze list when it is opened; ask quickly.
 
 The balance and the freeze list are facts read now; the advice is the issuer's power, which the app does

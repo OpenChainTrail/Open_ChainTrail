@@ -2825,7 +2825,7 @@ div.imported-trace {
   min-width: 0;
 }
 
-/* The report for the police and the full reports on the left; Data, Evidence and Picture down
+/* The report to hand over and the full reports on the left; Data, Evidence and Picture down
    the right (ADR-0089). */
 .export-items {
   grid-auto-flow: row dense;
@@ -2833,7 +2833,7 @@ div.imported-trace {
 .export-group {
   grid-column: 2;
 }
-.export-group.export-police {
+.export-group.export-handover {
   grid-column: 1;
 }
 .export-group.export-full {
@@ -2883,7 +2883,7 @@ div.imported-trace {
     max-width: calc(100vw - 32px);
   }
   .export-group,
-  .export-group.export-police,
+  .export-group.export-handover,
   .export-group.export-full {
     grid-column: auto;
     grid-row: auto;

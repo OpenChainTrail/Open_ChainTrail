@@ -44,7 +44,7 @@ import { BoardPictures, useBoardPictures } from "./Snips";
 import { useDrawing, useGraphSettings } from "./board/drawing";
 import { ExportMenu } from "./board/ExportMenu";
 import { useExports } from "./board/exports";
-import { usePoliceReport } from "./board/police";
+import { useHandoverReport } from "./board/handover";
 import { useBoardFollows } from "./board/follows";
 import { boardKeys } from "./board/keys";
 import { BoardRail, DetailsSplitter, SideToggle, UnderPane, boardStyle } from "./board/layout";
@@ -235,8 +235,8 @@ function Board({
   // Snips (ADR-0075) and the reports: the board's pictures.
   const pictures = useBoardPictures(trace, savedTrace, caseCtx);
   const ex = useExports({ trace, own, report, caseCtx, savedTrace, check, verifyTarget, pictures, followed: fl.parts, said: setSaid, graph: { controls, display, hideBp } });
-  // "Report for the police" (ADR-0089): the short report, its facts checked first.
-  const police = usePoliceReport(trace, check, ex, setSaid);
+  // "Report to hand over" (ADR-0089): the short report, its facts checked first.
+  const handover = useHandoverReport(trace, check, ex, setSaid);
   const snip = useSnip({ view, tabs, controls, trace, fl, selectedLead, firstLead, out: drawing.out, savedTrace, pictures });
 
   const expand = (id: string) => {
@@ -372,7 +372,7 @@ function Board({
   // What only the results panel says and has to be read keeps it open whatever the layout
   // says: an error, or a check that found facts wrong ("do not rely on this trace").
   const checked = check.verification ? verdict(check.verification) : null;
-  const mustShow = Boolean(error || check.error || checked?.kind === "wrong" || checked?.kind === "differs" || police.state.kind === "checking" || police.state.kind === "failed");
+  const mustShow = Boolean(error || check.error || checked?.kind === "wrong" || checked?.kind === "differs" || handover.state.kind === "checking" || handover.state.kind === "failed");
   // Beside the Story at the Standard level the panel opens on the actions, the leads in a fold
   // (ADR-0089); a point chosen shows its details as anywhere else.
   const actionsOnly = !advanced && view === "story";
@@ -402,7 +402,7 @@ function Board({
           {menu && (
             <PointMenu menu={menu.menu} at={menu.at} name={menu.name} onPick={(item) => pointMenu.pick(menu, item)} onClose={pointMenu.close} />
           )}
-          <ExportMenu ex={ex} police={police} pictures={pictures.list.length} />
+          <ExportMenu ex={ex} handover={handover} pictures={pictures.list.length} />
           {snip.draft && <SnipSheet draft={snip.draft} where={pictures.where} onKeep={snip.keep} onClose={snip.discard} opener={snip.button.current} />}
           {ex.picturesOpen && (
             <BoardPictures
@@ -413,8 +413,8 @@ function Board({
               opener={opener}
             />
           )}
-          {police.asking !== false && (
-            <AboutSheet initial={ex.aboutStart} inCase={ex.inCase} save={police.keepAndMake} onSkip={police.skip} onClose={police.cancel} opener={police.asking ?? opener} />
+          {handover.asking !== false && (
+            <AboutSheet initial={ex.aboutStart} inCase={ex.inCase} save={handover.keepAndMake} onSkip={handover.skip} onClose={handover.cancel} opener={handover.asking ?? opener} />
           )}
           {ex.aboutOpen && (
             <AboutSheet initial={ex.aboutStart} inCase={ex.inCase} save={ex.keepAbout} onClose={() => ex.setAboutOpen(false)} opener={opener} />
@@ -552,7 +552,7 @@ function Board({
         <ResultsList
           header={header}
           save={save}
-          police={police}
+          handover={handover}
           actionsOnly={actionsOnly}
           saved={ex.saved}
           error={error}

@@ -5,9 +5,9 @@ ADR-0058 (report design).
 
 ## Context
 The independent review of 2026-12-18 had a first-time user save a report on two small traces: 24
-pages. Its verdict: a police officer could work from it, but a victim will hand over two pages more
+pages. Its verdict: a professional reader could work from it, but a victim will hand over two pages more
 readily than twenty-four, and the warning that the facts were not checked was not in plain words. It
-asked for a short report for the police: the answer, the route, the records table and how to read it.
+asked for a short report to hand over: the answer, the route, the records table and how to read it.
 The owner approved it (package F of the review plan).
 
 The full report is long because it is complete: every lead with its basis and path, every transfer,

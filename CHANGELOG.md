@@ -16,7 +16,7 @@ GitHub also say what the accuracy gate checked on that commit.
   basis and its caution. The built-in address lists are stored in a smaller file and the program is smaller.
   Where no label names an end, the page says how to find the name.
 - **Reports:** a report opens with the answer in the victim's own money, then the main route as a picture. There is
-  a short report for the police, and the evidence bundle also holds the report as a web page.
+  a short report to hand over, and the evidence bundle also holds the report as a web page.
 - **Views:** a calmer screen with a theme choice, River and Route map drawn as a stream and a transit map, a
   workspace on the graph and the 3D view, snips, "Follow from here", and a first-person ride in 3D.
 - **Safety:** "Verify facts" holds on busy addresses and says its time left. Saved case files must add up and are
@@ -50,6 +50,10 @@ GitHub also say what the accuracy gate checked on that commit.
 **The desktop app**
 - A link to an outside page opens in your own browser, and the app stays where it was.
 - "Forget my data" also forgets the title of the case last in hand.
+
+**Neutral wording for the report you hand over**
+- The two-page report's button is now "Report to hand over (PDF)", and the advice at the end of a trace says to report
+  the theft and that services usually answer only an official request, without naming who should receive the report.
 
 **Smaller screen fixes**
 - The answer says "your payment" only when you ticked "This is my own payment" on the start page or a trace form.
@@ -103,7 +107,7 @@ GitHub also say what the accuracy gate checked on that commit.
   mix several paths and point to a table the short report does not have.
 - A report of a trace of a token its issuer can freeze (USDT, for one) prints what ChainTrail read at the address the payment went to: what it held,
   whether the issuer had frozen it, and the time of that reading.
-- The first time you press "Report for the police", ChainTrail asks for the details of its first page (who
+- The first time you press "Report to hand over", ChainTrail asks for the details of its first page (who
   made it, a reference). You can skip them. Details you give before saving a trace go into the case with it.
 - An Ethereum or Tron transaction's page opens with "Follow this payment": one button where the transaction
   moved one amount, a short list where it moved several.
@@ -189,8 +193,8 @@ GitHub also say what the accuracy gate checked on that commit.
   (it used to follow one and offer the others one by one).
 - On the command line: `--also` adds a start to `trace`.
 
-**A checked police report sooner**
-- "Report for the police" on an Ethereum or Tron trace now runs the quick check of the answer's facts first and
+**A checked report to hand over, sooner**
+- "Report to hand over" on an Ethereum or Tron trace now runs the quick check of the answer's facts first and
   saves the report with it after minutes, then runs the full check and saves the report again. The first copy
   says plainly that only the facts behind the answer were checked.
 
@@ -258,12 +262,12 @@ GitHub also say what the accuracy gate checked on that commit.
   The page says the address is too busy to follow, and opens the trace form to raise the limit if you want to
   try. Such a lead now reads "too busy to follow" instead of "data error".
 
-**The answer in your own money, and the report to give the police**
+**The answer in your own money, and the report to hand over**
 - Traced forward from your own payment, the Story now says what happened to your money in your money: "About
   1,685 of your 2,000 USDT reached addresses labelled or detected as exchanges", then one sentence with the
   rest. Shares and labels are still said as such, and the full answer is one click away.
 - The Story opens on that answer and one sentence; the results panel beside it shows the actions, the leads in a fold.
-- "Report for the police (PDF)" is the one report to hand over: it checks the trace's facts first and then saves
+- "Report to hand over (PDF)" is the one report to hand over: it checks the trace's facts first and then saves
   the two-page report with the result. It can be saved at once without waiting, and the check goes on if you leave
   the page. It comes first in the Export menu, and the other reports are under "Full reports".
 - A transaction id not found on the chain chosen offers one button to look it up on the other chains whose ids
@@ -312,7 +316,7 @@ GitHub also say what the accuracy gate checked on that commit.
 
 **Freeze route for USDT and USDC**
 - An address page that finds USDT or USDC still at the address, not frozen, now says so first, with what to do:
-  Tether and Circle can freeze their tokens at an address when the police ask, so tell them quickly.
+  Tether and Circle can freeze their tokens at an address on an official request, so report it quickly.
 - The Story of a USDT or USDC trace says the same for the address the payment went to, and reports say where to
   check it.
 
@@ -443,16 +447,16 @@ GitHub also say what the accuracy gate checked on that commit.
 - "Verify facts" tells you how long: it says how many facts there are to check as it starts, counts them, and
   after the first one says about how long is left at the pace so far.
 - Reports can say who they are for: "Details for page one…" in a trace's Export menu, and a step in a case's
-  "Report…", take a name, a police reference, the victim's own address and what happened, printed on the first
+  "Report…", take a name, a case reference, the victim's own address and what happened, printed on the first
   page of every report as your own words. They stay on this computer, in the case file.
 - The start page has one search box, which tells you beside it when it is empty or what it could not find; a
   transaction page shows its id once; a Tron USDT payment says it is probably a token transfer and that the
   contract is Tether's own; times on the recall line, the save indicator and the recent list are in UTC; the
-  police advice no longer assumes every trace is about a theft.
+  advice on reporting no longer assumes every trace is about a theft.
 - Reopening a trace after ChainTrail was restarted no longer runs it again on its own: the page says the result is
   no longer held and offers "Trace again".
 - "Save to case…" opens as a form over the page, with its Save button always in view.
-- Shorter reports for a police reader: the 3D picture is added only when you choose it, a one-trace report names
+- Shorter reports for the person who reads them: the 3D picture is added only when you choose it, a one-trace report names
   its label packs in one line instead of half a page, and the Export menu offers the two-page short report first.
 - A running trace says what it is waiting on before its first count, and its counts in plain words ("3 addresses
   read (it stops at 60, the “Max addresses” limit)") instead of "budget 60, 1 branch queued".
@@ -566,8 +570,8 @@ GitHub also say what the accuracy gate checked on that commit.
 - Reports have a cover, four key figures, the answer in a panel with coloured share bars, the trace's
   graph as a picture (and the 3D scene where the computer can draw it), clearer headings and tables, and
   a contents list in case reports (ADR-0058). What a report says is unchanged.
-- "Save short report (PDF)" in the Export menu: the same trace on two pages to hand over, for example to
-  the police, beside the full report: the answer, the main route, who to ask for records and whether
+- "Save short report (PDF)" in the Export menu: the same trace on two pages to hand over
+  beside the full report: the answer, the main route, who to ask for records and whether
   the facts were checked (ADR-0061).
 
 **Look-alike addresses (address poisoning)**
@@ -615,7 +619,7 @@ GitHub also say what the accuracy gate checked on that commit.
 - A "Verify facts" run made before "Save to case" is now recorded in the case, so the case report no
   longer prints a verified trace as "not verified".
 - The two seizure addresses matched to documents that redact them (Colonial Pipeline, Bitfinex) are marked
-  "Our match", not an authority's statement; sanctions and court labels read "Official record".
+  "Our match", not an official statement; sanctions and court labels read "Official record".
 - `chaintrail serve` refuses a request without the access token before reading its body, and only saving a
   trace into a case or importing a case may send a large one.
 - On macOS and Linux every file ChainTrail creates in its data folder is readable by your account only.

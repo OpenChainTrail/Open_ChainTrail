@@ -119,14 +119,14 @@ implementations and every fact-checker test pass unchanged.
 - Ethereum and the rollups keep checking transactions one at a time. Their listings (Infura's logs,
   Alchemy's transfers) give no block time, and their node gives no slot rule to date blocks with. The
   quick check and the moving estimate apply to them as they are.
-- The "Report for the police" action (UX work) can start the quick check first (`startQuick`) and say its
+- The "Report to hand over" action (UX work) can start the quick check first (`startQuick`) and say its
   result as soon as it is in. The full check can follow.
 
-## Addendum, 2026-12-20: the report for the police starts with the quick check
+## Addendum, 2026-12-20: the report to hand over starts with the quick check
 
-The last consequence above is done. On an account trace "Report for the police" (ADR-0089) starts the quick
+The last consequence above is done. On an account trace "Report to hand over" (ADR-0089) starts the quick
 check of the answer's facts, saves the short report with its result as soon as it is in, then starts the full
-check and saves the report again when that ends (`PoliceReports.run` with `ReportCheck::quick`; the hook's
+check and saves the report again when that ends (`HandoverReports.run` with `ReportCheck::quick`; the hook's
 `runQuick`).
 - One check at a time: the full check starts only when the quick one has ended, and no quick check starts
   while the full one runs. They ask the same hosts.

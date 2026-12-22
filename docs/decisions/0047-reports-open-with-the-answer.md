@@ -4,7 +4,7 @@
 
 ## Context
 The independent review of 2026-12-13 (suggestion 5; the designer's, the investigator's m4 and the
-first-time user's notes) read the reports as a police officer or prosecutor would. Page 1 held the
+first-time user's notes) read the reports as someone handed them would. Page 1 held the
 reading guide, the trace's settings and the record of what it was made with; the answer to "where did
 the money go?" came pages later, in a table of leads. The route was text (a path of transaction ids),
 what to ask a service for was only on screen ("For a records request"), every transfer was only in the

@@ -192,7 +192,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   with `asksBeforeRetrace` (mock mode only with `&ask=1`); `recent.rs` keeps the last 16 finished traces, a checked one
   dropped last; the reports' main route is the largest single path in order, `routeSteps` in `lib/reportParts.ts` (from
   `routeWays`' first way); `lib/freezeRead.ts` the one read of the address paid, shared by the Story and the reports
-  (`TraceContext.freeze`); the police button asks for the page-one details once per trace (`asksAboutFirst`, `carryAbout`
+  (`TraceContext.freeze`); the "Report to hand over" button asks for the page-one details once per trace (`asksAboutFirst`, `carryAbout`
   in `lib/reportAbout.ts`); a proxy set or changed since start stops every request until the next start
   (`ct_providers::set_proxy_pending`, `SettingsView.proxy_pending`); a message names a file, never its whole path
   (`short_path`, `file_name` in `ct-service/src/error.rs`)
@@ -262,8 +262,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   nothing, `graphText`, ADR-0085), `lib/scenePicture.ts` the 3D
   scene as a PNG where WebGL can draw it (`scenePng` in `components/Scene3D.tsx`, drawn by `scene3d/picture.ts`; only when chosen, `lib/scenePref.ts`, ADR-0068), the label pack digests as an appendix table (`packAppendix`, ADR-0067; a one-trace report also says its packs in one line), a contents list in case reports, `lib/pdfExport.ts` saves them; the short report (ADR-0061), `lib/reportShort.ts`: a trace on two pages
   in the full report's own blocks and words, laid out with less (`SHORT_FITS`) until it fits; it states nothing the full report does not;
-  "Report for the police (PDF)" saves it once Verify facts has run, through `lib/tasks.ts`, or at once unchecked
-  (`lib/policeReport.ts`, `components/board/police.tsx`, ADR-0089: the check is a `ReportCheck`; on an account trace its `quick` check of the answer's facts runs first and the report is saved with it, said as a quick check, then the full one, ADR-0093 addendum); a case report (ADR-0036 stage 5) starts from
+  "Report to hand over (PDF)" saves it once Verify facts has run, through `lib/tasks.ts`, or at once unchecked
+  (`lib/handoverReport.ts`, `components/board/handover.tsx`, ADR-0089: the check is a `ReportCheck`; on an account trace its `quick` check of the answer's facts runs first and the report is saved with it, said as a quick check, then the full one, ADR-0093 addendum); a case report (ADR-0036 stage 5) starts from
   `components/CaseReport.tsx`: the check before it (`lib/caseChecks.ts`; `lib/caseReportData.ts` reads the
   saved traces and each one's latest facts check from the activity log), the parts to print, and PDF or
   HTML (`lib/html.ts`, `lib/htmlExport.ts`: the same blocks, one file that loads and runs nothing; one trace's report
@@ -387,6 +387,9 @@ python3 -B tools/check_lock_agreement.py   # after a change to either Cargo.lock
 Linux GUI testing: `xvfb-run` + `import -window root` screenshots; Playwright is pre-installed.
 
 ## Conventions
+- Wording (owner, 2026-12-21): the program is not tied to any public body. A report is one "to hand over", a theft is
+  "reported", an issuer or exchange acts "on an official request"; never name who receives it, in the app, the docs,
+  code names or commits.
 - Rust 2024 edition. Errors via `thiserror` in libraries, `anyhow` in the CLI.
 - Amounts: raw base units `u128` + decimals. Never floats for amounts.
 - New API parsing → save a real response as a fixture and test against it.

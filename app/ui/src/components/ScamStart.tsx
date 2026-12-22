@@ -68,7 +68,7 @@ export function ScamStart({ own, onOwn }: { own: boolean; onOwn: (own: boolean) 
       <ol className="scam-steps">
         <li>Find the transaction id of your payment: in your wallet's history, or your exchange's list of withdrawals.</li>
         <li>Paste it in the box above and press Look it up. ChainTrail follows the money from your payment.</li>
-        <li>Press “Report for the police” and give them the file, with your own records.</li>
+        <li>Press “Report to hand over” and use the file to report the theft, with your own records.</li>
       </ol>
       <label className="check">
         <input type="checkbox" checked={own} onChange={(e) => onOwn(e.target.checked)} />

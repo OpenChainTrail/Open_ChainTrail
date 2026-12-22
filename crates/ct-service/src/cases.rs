@@ -153,7 +153,7 @@ pub struct CaseAbout {
     /// The name of the person the report is for or from (the victim, the complainant).
     #[serde(default)]
     pub name: String,
-    /// A police or case reference.
+    /// A case reference.
     #[serde(default)]
     pub reference: String,
     /// Their own address the funds left from, as they give it.

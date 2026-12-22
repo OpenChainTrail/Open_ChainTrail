@@ -41,5 +41,5 @@ category = "hack"
 confidence = "low"
 role = "address that received about 94,643 BTC on 2022-02-01"
 source = "https://www.justice.gov/archives/opa/press-release/file/1470211/dl?inline="
-note = "Statement of facts, D.D.C. 1:22-mj-00022-RMM (filed 2022-02-07), paragraphs 4 to 6: law enforcement \"used the private keys ... to seize Wallet 1CGA4's remaining balance of approximately 94,636 BTC\" between 2022-01-31 and 2022-02-01. The document prints no address and no transaction. This address received about 94,643 BTC on 2022-02-01 from coins that left Bitfinex in the 2016 theft: a match by origin, date and amount only."
+note = "Statement of facts, D.D.C. 1:22-mj-00022-RMM (filed 2022-02-07), paragraphs 4 to 6: according to the court filing, Wallet 1CGA4's \"remaining balance of approximately 94,636 BTC\" was seized between 2022-01-31 and 2022-02-01 with the private keys from a file of the accused. The document prints no address and no transaction. This address received about 94,643 BTC on 2022-02-01 from coins that left Bitfinex in the 2016 theft: a match by origin, date and amount only."
 bitcoin = ["bc1qazcm763858nkj2dj986etajv6wquslv8uxwczt"]

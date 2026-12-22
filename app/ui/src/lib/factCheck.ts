@@ -23,8 +23,8 @@ export interface FactCheck {
   plan: CheckPlanView | null;
   error: unknown;
   start: () => void;
-  /** Starts the check, or joins the one running, and gives its result (for "Report for the
-   * police", ADR-0089); null when the trace has nothing to check. Throws when too much runs.
+  /** Starts the check, or joins the one running, and gives its result (for "Report to hand
+   * over", ADR-0089); null when the trace has nothing to check. Throws when too much runs.
    * `href`: the page that shows it, where the caller may no longer be on it. */
   run: (href?: string) => Promise<Verification> | null;
   /** The check of the answer's facts only, started the same way; null while the full check runs

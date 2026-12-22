@@ -1,4 +1,4 @@
-// "Report for the police" on the board (ADR-0089, `lib/policeReport.ts`): the action, first in
+// "Report to hand over" on the board (ADR-0089, `lib/handoverReport.ts`): the action, first in
 // the results panel and the Export menu, and its line: what the report waits for (the check's own
 // progress stands above it, `components/CheckProgress.tsx`), "Save it now, without the check", and
 // where the report went.
@@ -8,13 +8,13 @@ import type { CaseAbout } from "../../api/types";
 import { aboutAsked, aboutEmpty, asksAboutFirst } from "../../lib/reportAbout";
 import { type FactCheck, checkKeyOf } from "../../lib/factCheck";
 import type { Trace } from "../../lib/model";
-import { POLICE_TITLE, type ReportCheck, SAVE_NOW_AFTER, policeReports, policeText, saveNowFirst } from "../../lib/policeReport";
+import { HANDOVER_TITLE, type ReportCheck, SAVE_NOW_AFTER, handoverReports, handoverText, saveNowFirst } from "../../lib/handoverReport";
 import type { Exports } from "./exports";
 
-export function usePoliceReport(trace: Trace, check: FactCheck, ex: Exports, said: (text: string) => void) {
+export function useHandoverReport(trace: Trace, check: FactCheck, ex: Exports, said: (text: string) => void) {
   // One report per check: the trace's own facts check, joined wherever it runs.
-  const key = checkKeyOf(trace, check.target) ?? `police:${trace.chain}:${trace.direction}:${trace.seed}`;
-  const state = useSyncExternalStore(policeReports.subscribe, () => policeReports.state(key));
+  const key = checkKeyOf(trace, check.target) ?? `handover:${trace.chain}:${trace.direction}:${trace.seed}`;
+  const state = useSyncExternalStore(handoverReports.subscribe, () => handoverReports.state(key));
   // The checks the report waits for (ADR-0093 point 5): the check of the answer's facts
   // first, its result said as soon as it is in, then "Verify facts" in full. Both are for the
   // page the report was asked on, also when the second starts after that page was left.
@@ -31,12 +31,12 @@ export function usePoliceReport(trace: Trace, check: FactCheck, ex: Exports, sai
   useEffect(() => {
     if (last.current === state) return;
     last.current = state;
-    if (state.kind === "saved" || state.kind === "failed" || (state.kind === "checking" && state.early)) said(policeText(state) ?? "");
+    if (state.kind === "saved" || state.kind === "failed" || (state.kind === "checking" && state.early)) said(handoverText(state) ?? "");
   }, [state, said]);
   // The details for page one (ADR-0068) are asked for the first time the report is made for a
   // trace, with a plain "Skip": a report downloaded at once never said they exist.
   const [asking, setAsking] = useState<HTMLElement | null | false>(false);
-  const make = () => policeReports.run(key, reportCheck(), ex.shortPdfWith);
+  const make = () => handoverReports.run(key, reportCheck(), ex.shortPdfWith);
   return {
     state,
     run: () => {
@@ -60,25 +60,25 @@ export function usePoliceReport(trace: Trace, check: FactCheck, ex: Exports, sai
     },
     /** Closes the question: no report is made, and it is asked again the next time. */
     cancel: () => setAsking(false),
-    saveNow: () => void policeReports.saveUnchecked(key, ex.shortPdfWith),
-    forget: () => policeReports.forget(key),
+    saveNow: () => void handoverReports.saveUnchecked(key, ex.shortPdfWith),
+    forget: () => handoverReports.forget(key),
   };
 }
 
-export type Police = ReturnType<typeof usePoliceReport>;
+export type Handover = ReturnType<typeof useHandoverReport>;
 
-export function PoliceButton({ police, className = "btn primary" }: { police: Police; className?: string }) {
-  const busy = police.state.kind === "checking" || police.state.kind === "saving";
+export function HandoverButton({ handover, className = "btn primary" }: { handover: Handover; className?: string }) {
+  const busy = handover.state.kind === "checking" || handover.state.kind === "saving";
   return (
-    <button type="button" className={className} title={POLICE_TITLE} onClick={police.run} disabled={busy} data-police-report>
-      Report for the police (PDF)
+    <button type="button" className={className} title={HANDOVER_TITLE} onClick={handover.run} disabled={busy} data-handover-report>
+      Report to hand over (PDF)
     </button>
   );
 }
 
 /** The report's line under the actions: what it is waiting for, and where it went. */
-export function PoliceStatus({ police, started }: { police: Police; started: number | null }) {
-  const s = police.state;
+export function HandoverStatus({ handover, started }: { handover: Handover; started: number | null }) {
+  const s = handover.state;
   // A check that has run for a minute: saving without it stops being the small button.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -88,21 +88,21 @@ export function PoliceStatus({ police, started }: { police: Police; started: num
     return () => clearTimeout(t);
   }, [started]);
   const long = s.kind === "checking" && !s.early && saveNowFirst(started, now);
-  const text = policeText(s);
+  const text = handoverText(s);
   if (!text) return null;
   return (
-    <div className={`police-status small${s.kind === "failed" ? " error-text" : ""}`} role="status">
+    <div className={`handover-status small${s.kind === "failed" ? " error-text" : ""}`} role="status">
       <p>{text}</p>
       {s.kind === "checking" && (
         <>
           {long && <p>You need not wait: the report can be saved now. It then says its facts were not checked.</p>}
           <div className="actions">
             {!s.early && (
-              <button type="button" className={long ? "btn primary" : "btn small"} onClick={police.saveNow}>
+              <button type="button" className={long ? "btn primary" : "btn small"} onClick={handover.saveNow}>
                 Save it now, without the check
               </button>
             )}
-            <button type="button" className="linklike small" onClick={police.forget}>
+            <button type="button" className="linklike small" onClick={handover.forget}>
               Do not save it when the check ends
             </button>
           </div>
