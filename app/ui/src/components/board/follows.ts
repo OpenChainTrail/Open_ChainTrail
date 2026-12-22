@@ -7,7 +7,7 @@ import { type Dispatch, type SetStateAction, useEffect, useRef } from "react";
 import { isFollowRoute } from "../../lib/follow";
 import { type Display, isGroupId } from "../../lib/graph";
 import { joinedId, leadOrigin, originOf } from "../../lib/join";
-import type { Layout } from "../../lib/layout";
+import { type Layout, sideIsHidden } from "../../lib/layout";
 import type { MLead, MNode, Trace } from "../../lib/model";
 import { shortLabel } from "../../lib/names";
 import type { MarkColour } from "../../lib/workspace";
@@ -67,7 +67,7 @@ export function useBoardFollows({
   };
   /** The section of a followed trace, in view (the results panel shown first). */
   const revealFollowed = (n: number) => {
-    if (layout.sideHidden) setLayout({ sideHidden: false });
+    if (sideIsHidden(layout, window.innerWidth)) setLayout({ sideHidden: false });
     setTimeout(() => showFollowed(n), 60);
   };
   const followHooks = (n: number): FollowHooks => ({

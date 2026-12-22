@@ -154,7 +154,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 - selectors 0.38.0: https://crates.io/crates/selectors/0.38.0 (https://github.com/servo/stylo)
 - selectors 0.41.0: https://crates.io/crates/selectors/0.41.0 (https://github.com/servo/stylo)
 
-## Components (531)
+## Components (530)
 
 | Component | Version | Licence | Source | Licence texts |
 |---|---|---|---|---|
@@ -681,7 +681,6 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | npm package: @pdf-lib/upng | 1.0.1 | MIT | https://www.npmjs.com/package/@pdf-lib/upng/v/1.0.1 | [ba8b485276d2](#t-ba8b485276d2) |
 | npm package: @tauri-apps/api | 2.12.5 | Apache-2.0 OR MIT | https://www.npmjs.com/package/@tauri-apps/api/v/2.12.5 | [4bf96504d6e8](#t-4bf96504d6e8), [89ff9689dcf9](#t-89ff9689dcf9) |
 | npm package: cytoscape | 3.35.0 | MIT | https://www.npmjs.com/package/cytoscape/v/3.35.0 | [eb319c6e6f23](#t-eb319c6e6f23), [d4317f690ad0](#t-d4317f690ad0) |
-| npm package: cytoscape-dagre | 4.1.0 | MIT | https://www.npmjs.com/package/cytoscape-dagre/v/4.1.0 | [742203622746](#t-742203622746) |
 | npm package: pako | 1.0.11 | (MIT AND Zlib) | https://www.npmjs.com/package/pako/v/1.0.11 | [9bce71206bb1](#t-9bce71206bb1) |
 | npm package: pdf-lib | 1.17.1 | MIT | https://www.npmjs.com/package/pdf-lib/v/1.17.1 | [d27c33d1aef0](#t-d27c33d1aef0) |
 | npm package: react | 19.3.1 | MIT | https://www.npmjs.com/package/react/v/19.3.1 | [cf9b17822d1f](#t-cf9b17822d1f) |
@@ -6187,33 +6186,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.`;
 
 fs.writeFileSync(path.join(__dirname, 'LICENSE'), license);
-```
-
-<a id="t-742203622746"></a>
-### LICENSE (742203622746)
-
-Used by: cytoscape-dagre 4.1.0
-
-```text
-Copyright (c) 2016-2018, 2020, 2022, 2026, The Cytoscape Consortium.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the “Software”), to deal in
-the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
-of the Software, and to permit persons to whom the Software is furnished to do
-so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 ```
 
 <a id="t-cc8f3c8ab396"></a>

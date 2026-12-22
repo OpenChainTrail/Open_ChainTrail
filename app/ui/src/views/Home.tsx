@@ -334,31 +334,16 @@ export function Home({ onLookup, lookupError = null }: { onLookup?: (query: stri
           <h2>Or try a documented case</h2>
           <div className="examples">
             {EXAMPLES.filter((e) => !isMock || e.demo).map((e, i) => (
-              // A short name for the whole card, its sentences as its description (ADR-0085): the card is
-              // one link, and its "Run trace" a look, not a second control.
-              <a
+              <ExampleCard
                 key={e.title}
-                className="example"
-                href={href(e.route)}
-                style={{ color: "inherit", textDecoration: "none" }}
-                aria-label={`Run trace: ${e.title}`}
-                aria-describedby={e.needsKey && evmLocked ? `${cardId}-ex${i} ${cardId}-key${i}` : `${cardId}-ex${i}`}
-              >
-                <span style={{ display: "grid", gap: 2 }}>
-                  <strong>{e.title}</strong>
-                  <span id={`${cardId}-ex${i}`} className="muted small example-text" title={e.text}>
-                    {e.text}
-                  </span>
-                  {e.needsKey && evmLocked && (
-                    <span id={`${cardId}-key${i}`} className="small example-note">
-                      Needs the free Alchemy key: the trace asks for it when it starts.
-                    </span>
-                  )}
-                </span>
-                <span className="btn" aria-hidden="true">
-                  Run trace
-                </span>
-              </a>
+                id={`${cardId}-ex${i}`}
+                title={e.title}
+                text={e.text}
+                to={e.route}
+                action="Run trace"
+                short
+                note={e.needsKey && evmLocked ? "Needs the free Alchemy key: the trace asks for it when it starts." : null}
+              />
             ))}
           </div>
           {isMock && EXAMPLES.some((e) => !e.demo) && (
@@ -378,24 +363,7 @@ export function Home({ onLookup, lookupError = null }: { onLookup?: (query: stri
             </p>
             <div className="examples">
               {demos.map((e, i) => (
-                <a
-                  key={e.title}
-                  className="example"
-                  href={href(e.route)}
-                  style={{ color: "inherit", textDecoration: "none" }}
-                  aria-label={`Open: ${e.title}`}
-                  aria-describedby={`${cardId}-demo${i}`}
-                >
-                  <span style={{ display: "grid", gap: 2 }}>
-                    <strong>{e.title}</strong>
-                    <span id={`${cardId}-demo${i}`} className="muted small">
-                      {e.text}
-                    </span>
-                  </span>
-                  <span className="btn" aria-hidden="true">
-                    Open
-                  </span>
-                </a>
+                <ExampleCard key={e.title} id={`${cardId}-demo${i}`} title={e.title} text={e.text} to={e.route} action="Open" />
               ))}
             </div>
           </section>
@@ -419,6 +387,32 @@ export function Home({ onLookup, lookupError = null }: { onLookup?: (query: stri
           </details>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** A documented case or a demo: one link, its title, that takes the whole card (ADR-0085). The
+ * link's name is exactly the words shown (WCAG 2.5.3); the sentences describe it, and what looks
+ * like a button is a look, not a second control. */
+function ExampleCard({ id, title, text, to, action, short, note }: { id: string; title: string; text: string; to: Route; action: string; short?: boolean; note?: string | null }) {
+  return (
+    <div className="example">
+      <div className="example-words">
+        <a className="example-link" href={href(to)} aria-describedby={note ? `${id} ${id}-key` : id}>
+          {title}
+        </a>
+        <span id={id} className={`muted small${short ? " example-text" : ""}`} title={short ? text : undefined}>
+          {text}
+        </span>
+        {note && (
+          <span id={`${id}-key`} className="small example-note">
+            {note}
+          </span>
+        )}
+      </div>
+      <span className="btn" aria-hidden="true">
+        {action}
+      </span>
     </div>
   );
 }

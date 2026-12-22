@@ -1,6 +1,6 @@
 // Help and the list of keyboard shortcuts (ADR-0036 stage 6): the "?" in the top bar and Ctrl+/
 // open them over the page, so reading them loses nothing on screen. The help comes first
-// (`lib/help.ts`): a first-time reader presses "?" to learn what to do, not which keys exist. While it is open the focus stays
+// (`lib/help.ts`): a first-time reader presses "?" to learn what to do, not which keys exist, so the keys are in a fold under it. While it is open the focus stays
 // inside it; closing it gives the focus back to where it was.
 
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
@@ -65,7 +65,7 @@ function Sheet({ mac, onClose, opener }: { mac: boolean; onClose: () => void; op
     }
     if (e.key !== "Tab" || !box.current) return;
     // Tab stays among the sheet's own controls.
-    const stops = [...box.current.querySelectorAll<HTMLElement>("button, a[href]")];
+    const stops = [...box.current.querySelectorAll<HTMLElement>("button, a[href], summary")];
     const first = stops[0];
     const last = stops[stops.length - 1];
     if (!first || !last) return;
@@ -116,7 +116,8 @@ function Sheet({ mac, onClose, opener }: { mac: boolean; onClose: () => void; op
             ))}
           </p>
         </div>
-        <h3 className="sheet-part">Keyboard shortcuts</h3>
+        <details className="fold sheet-part">
+          <summary>Keyboard shortcuts</summary>
         <p className="muted small">Everything here can also be done with the pointer. Letters act only where the list says so: typing never sets anything off.</p>
         <div className="sheet-groups">
           {SHORTCUTS.map((g) => (
@@ -153,6 +154,7 @@ function Sheet({ mac, onClose, opener }: { mac: boolean; onClose: () => void; op
             </p>
           </section>
         </div>
+        </details>
       </div>
     </div>
   );

@@ -58,9 +58,9 @@ try {
     `Bitcoin and Tron are ready, Ethereum needs a key (${states.join(", ")})`,
   );
   check((await page.locator(".example-note").count()) === 1, "the Ethereum example says it needs the key");
-  const example = await page.locator("a.example", { hasText: "Exchange 10" }).getAttribute("href");
+  const example = await page.locator("a.example-link", { hasText: "Exchange 10" }).getAttribute("href");
   // A card is one link with a short name; its sentences and the key note describe it (ADR-0085).
-  const card = page.getByRole("link", { name: /^Run trace: Exchange 10 hack/ });
+  const card = page.getByRole("link", { name: /^Exchange 10 hack/ });
   const described = await card.evaluate((a) =>
     (a.getAttribute("aria-describedby") ?? "")
       .split(" ")

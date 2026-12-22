@@ -64,3 +64,13 @@ Display only: no trace, rule or report changes.
   (`useMoreRight` in `components/RouteView.tsx`).
 - The trace forms' transaction id field is as wide as an id (64 characters) where the row has the room, and
   takes a row of its own where it has not, so the whole id can be read and checked.
+
+## Addendum (2026-12-21): narrow and short windows
+
+- From 901 to 1099 px wide the results panel starts folded to its bar, so the picture has the room. The bar says
+  what is waiting; the person's own choice is kept and wins, and an error or a failed check still opens the panel
+  (`sideIsHidden` in `lib/layout.ts`).
+- In a window 560 px high or less (200% zoom on a laptop) the page scrolls: the banner, the header and the trace's
+  line go up out of the way, and the board has a window's height of its own. Choosing a picture brings it into view.
+  This is the one case where the shell scrolls with a wide window; stacked windows (900 px and less) did already.
+- The graph's overview is not shown while the whole graph is in view, and never lies on a point.

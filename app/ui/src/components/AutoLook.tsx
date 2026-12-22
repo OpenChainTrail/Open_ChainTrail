@@ -29,7 +29,6 @@ export function startAutoLook(t: Trace, fresh: boolean): void {
 export function AutoLookLine({ trace }: { trace: Trace }) {
   const look: Look | null = useLook(trace.source.view);
   if (!look || look.state === "failed") return null;
-  const route = autoLookRoute(trace);
   if (look.state === "running")
     return (
       <p className="story-note auto-look" role="status">
@@ -52,16 +51,32 @@ export function AutoLookLine({ trace }: { trace: Trace }) {
       <p className="story-note">
         <span className="basis inference">A lead</span> {said.line}
       </p>
-      <details className="fold story-chip">
-        <summary>What this look read</summary>
-        <p>{said.text}</p>
-        <p className="small muted">
-          A short trace of its own, one step from the payment into the deposit address, read from the same services as the trace. It
-          changes no amount and no end of this trace.{route ? " " : ""}
-          {route && <a href={href(route)}>Open the short trace</a>}
-        </p>
-      </details>
     </div>
+  );
+}
+
+/** Whether the look has something to say in "More about this answer". */
+export function useLookRead(trace: Trace): boolean {
+  const look = useLook(trace.source.view);
+  return look !== null && look.state === "done" && lookLine(look) !== null;
+}
+
+/** What the look read, a part of "More about this answer". */
+export function AutoLookRead({ trace }: { trace: Trace }) {
+  const look = useLook(trace.source.view);
+  const said = look?.state === "done" ? lookLine(look) : null;
+  if (!said) return null;
+  const route = autoLookRoute(trace);
+  return (
+    <section className="story-more-part auto-look-read">
+      <h3>The look one step further</h3>
+      <p>{said.text}</p>
+      <p className="small muted">
+        A short trace of its own, one step from the payment into the deposit address, read from the same services as the trace. It
+        changes no amount and no end of this trace.{route ? " " : ""}
+        {route && <a href={href(route)}>Open the short trace</a>}
+      </p>
+    </section>
   );
 }
 

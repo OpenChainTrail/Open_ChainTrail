@@ -43,6 +43,15 @@ export type EndingKind =
 /** The ends that are a service's own address: a records request goes to whoever runs it. */
 const SERVICE_ENDS: ReadonlySet<EndingKind> = new Set<EndingKind>(["exchange_named", "exchange_likely", "service_named", "service_likely"]);
 
+/** Whom to ask for records at this end, where the end is a service's own address: the request is
+ * then the main button, and tracing on through the service a quiet one (ADR-0089, addendum of
+ * 2026-12-21). Null anywhere else, and past a service, whose payments are its own (ADR-0077). */
+export function recordsFrom(l: MLead, past: PastService = null): "exchange" | "service" | null {
+  const kind = endingKind(l);
+  if (past === "service" || !SERVICE_ENDS.has(kind)) return null;
+  return kind === "exchange_named" ? "exchange" : "service";
+}
+
 export interface Detail {
   label: string;
   value: string;

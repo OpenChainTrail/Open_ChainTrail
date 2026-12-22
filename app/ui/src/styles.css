@@ -1074,6 +1074,52 @@ details.caution-fold > .label-caution {
   }
 }
 
+/* The Story at the Standard level (ADR-0089, addendum of 2026-12-21): the whole width is the
+   Story's, and the results panel is a slim bar of actions under it. It grows with what is
+   opened in it, up to half the window, and scrolls past that. */
+.board.story-wide {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.board.story-wide > .side {
+  grid-column: 1;
+  flex-direction: row-reverse;
+  max-height: 50vh;
+  border-top: 1px solid var(--rule);
+}
+.board.story-wide > .side > .splitter {
+  display: none;
+}
+.board.story-wide .side-scroll {
+  flex: 1 1 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  padding: 10px 20px;
+}
+.board.story-wide .side-scroll > * {
+  flex: 1 1 100%;
+}
+.board.story-wide .side-scroll > .keep-actions,
+.board.story-wide .side-scroll > .side-start,
+.board.story-wide .side-scroll > details:not([open]) {
+  flex: 0 1 auto;
+  margin: 0;
+}
+.board.story-wide .side-scroll > .sr-fixed {
+  flex: none;
+}
+.board.story-wide .side-details {
+  flex: 1 1 50%;
+  max-height: none;
+  border-bottom: 0;
+  border-left: 1px solid var(--rule);
+}
+.board.story-wide .details-size {
+  display: none;
+}
+
 .canvas-wrap {
   position: relative;
   min-height: 0;
@@ -1409,6 +1455,8 @@ details.caution-fold > .label-caution {
 }
 
 .example {
+  /* What the title's link fills (`.example-link::after`). */
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1423,6 +1471,33 @@ details.caution-fold > .label-caution {
 
 .example:hover {
   border-color: var(--amber);
+}
+
+.example-words {
+  display: grid;
+  gap: 2px;
+}
+
+.example-link {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.example-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-m);
+}
+
+.example-link:focus-visible {
+  outline: none;
+}
+
+.example-link:focus-visible::after {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
 }
 
 .io {
@@ -1768,6 +1843,13 @@ table.ledger a:hover,
   .board {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(565px, 65vh) auto;
+  }
+  .board.story-wide {
+    grid-template-rows: minmax(565px, 65vh) auto;
+  }
+  .board.story-wide > .side {
+    flex-direction: column;
+    max-height: none;
   }
   /* Stacked: nothing to share sideways, and the results are always there. */
   .board > .canvas-wrap,
@@ -3334,6 +3416,40 @@ table.route-table tr.route-cross td {
   white-space: nowrap;
 }
 
+/* A short window (200% zoom on a laptop, ADR-0082, addendum of 2026-12-21): the page scrolls,
+   the banner, the header and the trace's line go up out of the way, and the board has a window's
+   height of its own, so the picture keeps most of it. */
+@media (max-height: 560px) {
+  .app,
+  .workspace {
+    height: auto;
+    min-height: 100%;
+  }
+  .app {
+    grid-template-rows: auto auto auto;
+  }
+  .board,
+  .board.story-wide {
+    grid-template-rows: 100vh auto;
+  }
+  .board > .side:not(.story-wide > .side) {
+    max-height: 100vh;
+  }
+  .canvas-tools {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  .view-note {
+    padding-top: 1px;
+    padding-bottom: 1px;
+  }
+}
+@media (max-height: 560px) and (max-width: 900px) {
+  .board > .side:not(.story-wide > .side) {
+    max-height: none;
+  }
+}
+
 /* ---- the board's bars (ADR-0036 stage 6): sizes set by the investigator ------------------- */
 
 .board-rail {
@@ -3496,6 +3612,26 @@ table.route-table tr.route-cross td {
   display: grid;
   gap: 6px;
   max-width: 74ch;
+}
+details.sheet-part > summary {
+  font-size: var(--text-l);
+  font-weight: 700;
+}
+/* A key's part of Settings: its title and whether one is saved, the rest a click away. */
+.key-fold > summary {
+  cursor: pointer;
+}
+.key-fold > summary > h2 {
+  display: inline;
+  font-size: var(--text-l);
+}
+.key-fold > summary > span {
+  display: block;
+  margin: 2px 0 0 18px;
+}
+.key-fold[open] {
+  display: grid;
+  gap: 12px;
 }
 .help-links {
   margin: 8px 0 0;
@@ -3740,10 +3876,6 @@ kbd {
   font-size: var(--text-s);
 }
 
-.story-name-offer > details.fold {
-  flex: 1 1 100%;
-}
-
 .story-sub {
   color: var(--muted);
   font-size: var(--text-l);
@@ -3756,8 +3888,7 @@ kbd {
   max-width: 90ch;
 }
 
-/* The one sentence under the headline and, beside it, "Amounts are shares" as a chip that opens
-   its sentence in place (ADR-0089). */
+/* The one sentence under the headline and, beside it, the mark "Amounts are shares" (ADR-0089). */
 .story-lede {
   display: flex;
   flex-wrap: wrap;
@@ -3770,17 +3901,42 @@ kbd {
   max-width: 70ch;
 }
 
-details.fold.story-chip > summary {
-  display: inline-block;
+/* A mark that says what kind of amount or statement this is, and opens nothing: flat, no outline,
+   no arrow. What opens has the link colour and an arrow (ADR-0089, addendum of 2026-12-21). */
+.story-mark,
+.story-line-basis {
+  justify-self: start;
+  padding: 0 8px;
+  border-radius: var(--radius-s);
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.story-mark {
   font-size: var(--text-s);
-  color: var(--ink);
-  border: 1px dashed var(--field-border);
-  border-radius: 999px;
-  padding: 1px 10px;
 }
 
-details.fold.story-chip[open] {
-  flex-basis: 100%;
+/* What the answer holds back, in one place. */
+details.fold.story-more[open] {
+  display: grid;
+  gap: 8px;
+  max-width: 80ch;
+  padding: 10px 14px 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+.story-more-part {
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
+}
+.story-more-part > h3 {
+  font-size: var(--text-m);
+}
+.story-more-part ul {
+  margin: 0;
+  padding-left: 18px;
 }
 
 /* A documented case: what its court document says of the addresses reached, marked as the
@@ -3797,10 +3953,6 @@ details.fold.story-chip[open] {
 }
 .story-end-place {
   margin: 0;
-}
-
-details.fold.story-chip > p {
-  color: var(--muted);
 }
 
 /* A fold: longer words that open in place (ADR-0055, answer first, details on click). */
@@ -4000,14 +4152,6 @@ details[open] > .story-line .story-line-text::after {
   text-align: right;
 }
 
-.story-line-basis {
-  justify-self: start;
-  border: 1px dashed var(--muted);
-  border-radius: 10px;
-  padding: 0 7px;
-  color: var(--muted);
-}
-
 details.story-step-body[open] > .story-line {
   margin-bottom: 4px;
 }
@@ -4078,6 +4222,36 @@ details.story-step-body[open] > .story-line {
   font-size: var(--text-m);
 }
 
+/* A wide board: the answer on the left, the way to the end it tells on the right, each a
+   comfortable line long, so both are read without scrolling. */
+@container (min-width: 1160px) {
+  .story-view {
+    grid-template-columns: minmax(0, 11fr) minmax(0, 13fr);
+    grid-auto-rows: max-content;
+    gap: 18px 36px;
+    max-width: 1500px;
+    margin-inline: auto;
+    align-items: start;
+  }
+  .story-view > * {
+    grid-column: 1 / -1;
+  }
+  .story-view > .story-answer {
+    grid-column: 1;
+  }
+  .story-line {
+    grid-template-columns: minmax(0, 1fr) auto 6rem 3.6rem;
+    gap: 4px 10px;
+  }
+  .story-view > .story-route {
+    grid-column: 2;
+    border-top: 0;
+    padding-top: 6px;
+    border-left: 1px solid var(--rule);
+    padding-left: 36px;
+  }
+}
+
 /* A narrow board: a step's date and basis go under its line. */
 @container (max-width: 640px) {
   .story-line {
@@ -4143,16 +4317,33 @@ details.story-step-body[open] > .story-line {
     #040812;
 }
 
-.night button.quiet {
+/* The buttons of Route, River and 3D are the app's own (ADR-0089, addendum of 2026-12-21): the
+   shape and size of a small button, in the night's colours where the theme is dark. */
+.night button.quiet,
+.scene-bar button,
+.scene-tour button {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: var(--text-s);
   color: var(--ink);
-  background: color-mix(in srgb, var(--trail) 8%, transparent);
-  border: 1px solid var(--rule);
+  background: var(--surface);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-m);
+  cursor: pointer;
 }
 
 .night button.quiet:hover,
+.scene-bar button:hover:not(:disabled),
+.scene-tour button:hover:not(:disabled) {
+  border-color: var(--trail);
+}
+
 .night button.quiet[aria-pressed="true"],
-.night button.quiet.pressed {
-  background: color-mix(in srgb, var(--trail) 20%, transparent);
+.night button.quiet.pressed,
+.scene-bar button[aria-pressed="true"],
+.scene-bar button.pressed {
+  background: var(--amber-wash);
+  border-color: var(--amber);
 }
 
 .flow-bits {
@@ -4217,7 +4408,6 @@ details.story-step-body[open] > .story-line {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-family: var(--mono);
   font-size: var(--text-s);
   align-items: center;
 }
@@ -4349,7 +4539,8 @@ details.story-step-body[open] > .story-line {
   fill: var(--amber-text);
 }
 
-.river-choose {
+.river-choose,
+.river-tag {
   cursor: pointer;
 }
 
@@ -4358,7 +4549,8 @@ details.story-step-body[open] > .story-line {
   stroke: transparent;
 }
 
-.river-choose:hover .river-name {
+.river-choose:hover + .river-tag .river-name,
+.river-tag:hover .river-name {
   fill: var(--ink);
 }
 
@@ -4417,8 +4609,8 @@ details.story-step-body[open] > .story-line {
 
 .transit-title {
   margin: 0;
-  font-family: var(--mono);
-  font-size: var(--text-s);
+  font-size: var(--text-m);
+  font-weight: 700;
 }
 
 .transit-help {
@@ -4543,7 +4735,7 @@ details.story-step-body[open] > .story-line {
   fill: var(--muted);
 }
 
-.transit-end:hover .transit-name {
+.transit-end:hover + .transit-tag .transit-name {
   fill: var(--ink);
 }
 
@@ -5225,42 +5417,13 @@ details.story-step-body[open] > .story-line {
 
 .scene-when {
   min-width: 150px;
-  font-family: var(--mono);
   font-size: var(--text-xs);
-}
-
-.scene-bar button,
-.scene-tour button {
-  padding: 5px 10px;
-  min-height: 36px;
-  color: var(--ink);
-  background: color-mix(in srgb, var(--trail) 8%, transparent);
-  border: 1px solid var(--rule);
-  border-radius: 2px;
-  cursor: pointer;
-}
-
-.scene-bar button.scene-go {
-  color: var(--amber-text);
-  background: var(--amber-wash);
-  border-color: var(--amber);
-}
-
-.scene-bar button:hover:not(:disabled),
-.scene-tour button:hover:not(:disabled) {
-  border-color: var(--trail);
 }
 
 .scene-bar button:disabled,
 .scene-tour button:disabled {
   opacity: 0.5;
   cursor: default;
-}
-
-.scene-bar button[aria-pressed="true"],
-.scene-bar button.pressed {
-  background: var(--amber-wash);
-  border-color: var(--amber);
 }
 
 .scene-failed,
@@ -5283,6 +5446,22 @@ details.story-step-body[open] > .story-line {
 
 .scene-modes button + button {
   margin-left: -1px;
+}
+
+.scene-modes button:not(:last-child) {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.scene-modes button:not(:first-child) {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+/* One chosen beside another: its edge is whole. */
+.scene-modes button[aria-pressed="true"] {
+  position: relative;
+  z-index: 1;
 }
 
 .fp-note p {
@@ -5660,6 +5839,30 @@ details.story-step-body[open] > .story-line {
   overflow-wrap: anywhere;
   pointer-events: none;
 }
+/* The captions that matter most in a view too small for all of them (lib/graphFit.ts): at the
+   marks' size whatever the zoom, each clear of the others and of every point. */
+.graph-names {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.graph-name {
+  position: absolute;
+  display: grid;
+  max-width: 178px;
+  padding: 1px 4px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border-radius: var(--radius-s);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  text-align: center;
+  white-space: nowrap;
+}
+.graph-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .graph-peek.edge {
   transform: translate(-50%, -100%);
   font-family: var(--mono);
@@ -5681,17 +5884,16 @@ details.story-step-body[open] > .story-line {
   display: none;
 }
 /* Off the graph's points (lib/minimap.ts overviewPlace): the top corner when a point is under
-   the bottom one, else faint over them, solid again under the pointer. */
+   the bottom one, else not drawn. */
 .minimap.top-right {
   top: 12px;
   bottom: auto;
 }
-.minimap.faint {
-  opacity: 0.35;
-  transition: opacity 0.15s;
-}
-.minimap.faint:hover {
-  opacity: 1;
+.minimap.top-left {
+  top: 12px;
+  bottom: auto;
+  right: auto;
+  left: 12px;
 }
 .minimap canvas {
   display: block;

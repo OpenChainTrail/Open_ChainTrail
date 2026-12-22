@@ -197,6 +197,22 @@ try {
   check((await stored())?.details === 66, "and Enter gives the default share back");
 
   // Hidden and shown.
+  // Not chosen yet: below 1100 px the panel starts folded, so the graph has the room (ADR-0082).
+  await page.setViewportSize({ width: 1024, height: 768 });
+  check(!(await page.locator("aside.side").isVisible()) && (await width(".canvas-wrap")) > 960, "in a 1024 px window the panel starts folded to its bar");
+  // 200% zoom on a laptop: the picture keeps most of the window, the bars above it scrolled away.
+  await page.setViewportSize({ width: 720, height: 450 });
+  await page.getByRole("tab", { name: "Route", exact: true }).click();
+  await page.getByRole("tab", { name: "Graph", exact: true }).click();
+  await settled();
+  const seen = await page.evaluate(() => {
+    const r = document.querySelector(".canvas").getBoundingClientRect();
+    return (Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0)) / window.innerHeight;
+  });
+  check(seen >= 0.6, `in a 720 x 450 window the graph has ${Math.round(seen * 100)}% of the height`);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  check(await page.locator("aside.side").isVisible(), "with room for both the panel is beside the graph");
+  await settled();
   const canvasShown = await width(".canvas-wrap");
   await page.getByRole("button", { name: "Hide the results panel" }).click();
   const toggle = page.locator(".rail-toggle");
@@ -224,6 +240,9 @@ try {
   check((await sheet.locator("section h3").allTextContents()).join("|").startsWith("Anywhere|Search box|Trace graph|Trace board|3D view|3D view, flying|3D view, riding|Bars between panels|Case notes"), "the top bar opens the list of shortcuts, by where they act");
   check((await sheet.locator(".help-start li").count()) >= 3 && (await sheet.getByRole("link", { name: "Glossary" }).count()) === 1, "above them, how to trace a payment in a few steps, with the glossary one click away");
   check(await sheet.evaluate((e) => e.contains(document.activeElement)), "the focus goes into it");
+  check(!(await sheet.locator("kbd").first().isVisible()), "the list of shortcuts is folded");
+  await sheet.getByText("Keyboard shortcuts", { exact: true }).click();
+  check(await sheet.locator("kbd").first().isVisible(), "and opens in place");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Shift+Tab");

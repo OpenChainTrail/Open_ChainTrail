@@ -89,17 +89,25 @@ export const MINIMAP_BOX = { w: MINIMAP_WIDTH + 8, h: MINIMAP_HEIGHT + 8, inset:
 export const MINIMAP_MIN_CANVAS = { w: 560, h: 340 };
 
 /** Where the overview sits on the canvas. */
-export type OverviewPlace = "bottom-right" | "top-right" | "faint";
+export type OverviewPlace = "bottom-right" | "top-right" | "top-left";
 
 /** Where the overview goes so that it covers no point of the graph (review 5, M4: it sat on
- * points): the bottom right corner, else the top right one, both measured against the points'
- * boxes on screen (captions included); if both have a point under them it stays at the bottom
- * right and is drawn faint, solid again under the pointer. */
-export function overviewPlace(points: Box[], width: number, height: number, box = MINIMAP_BOX): OverviewPlace {
-  const free = (b: Box) => !points.some((p) => p.x1 < b.x2 && b.x1 < p.x2 && p.y1 < b.y2 && b.y1 < p.y2);
+ * points): the bottom right corner, else the top right, else the top left (the legend has the
+ * bottom left), measured against the points' boxes on screen; null where each of them has a point
+ * under it: the overview is then not drawn. `captions`: the points with their captions, kept
+ * clear too where a corner allows it. */
+export function overviewPlace(points: Box[], width: number, height: number, captions: Box[] = points, box = MINIMAP_BOX): OverviewPlace | null {
   const x2 = width - box.inset;
   const x1 = x2 - box.w;
-  if (free({ x1, x2, y1: height - box.inset - box.h, y2: height - box.inset })) return "bottom-right";
-  if (free({ x1, x2, y1: box.inset, y2: box.inset + box.h })) return "top-right";
-  return "faint";
+  const top = { y1: box.inset, y2: box.inset + box.h };
+  const corners: [OverviewPlace, Box][] = [
+    ["bottom-right", { x1, x2, y1: height - box.inset - box.h, y2: height - box.inset }],
+    ["top-right", { x1, x2, ...top }],
+    ["top-left", { x1: box.inset, x2: box.inset + box.w, ...top }],
+  ];
+  for (const taken of [captions, points]) {
+    const free = corners.find(([, b]) => !taken.some((p) => p.x1 < b.x2 && b.x1 < p.x2 && p.y1 < b.y2 && b.y1 < p.y2));
+    if (free) return free[0];
+  }
+  return null;
 }

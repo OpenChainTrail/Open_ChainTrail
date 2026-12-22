@@ -11,14 +11,15 @@ import { claimRule, reasons } from "../lib/rules";
 import { Basis, Meter } from "./bits";
 import { Why } from "./Why";
 
-/** `folded`: the Story said it in the answer's first sentence (`busyHeadline`); the whole note opens in place. */
+/** `folded`: the Story said it in the answer's first sentence (`busyHeadline`); the whole note is a
+ * part of its "More about this answer" fold. */
 export function BusyStartNotice({ chain, note, folded }: { chain: AccountChain; note: BusyStartNote; folded?: boolean }) {
   const c = note.found.claim;
   const confidence = c.kind === "fact" ? "certain" : c.confidence;
   if (folded)
     return (
-      <details className="fold story-chip busy-start-fold">
-        <summary>About the busy wallet</summary>
+      <section className="story-more-part busy-start-fold">
+        <h3>About the busy wallet</h3>
         <p>
           <Basis claim={c} term /> <Meter confidence={confidence} term />
         </p>
@@ -38,7 +39,7 @@ export function BusyStartNotice({ chain, note, folded }: { chain: AccountChain; 
         )}
         <p className="small">No label names this address here. That it behaves like a service is read from its activity alone and says nothing about who owns it.</p>
         <Why reasons={reasons(claimRule(c))} />
-      </details>
+      </section>
     );
   return (
     <section className="callout busy-start" aria-label="The address paid is a busy wallet">

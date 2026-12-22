@@ -51,7 +51,7 @@ import { CrossDetails } from "./CrossDetails";
 import { continueRoute } from "../lib/cross";
 import { CHAIN_NAMES } from "../lib/assets";
 import { FreezeBlock } from "./FreezeBlock";
-import { BEHIND_SERVICE_CAUTION } from "../lib/nextSteps";
+import { BEHIND_SERVICE_CAUTION, recordsFrom } from "../lib/nextSteps";
 import { NextStepsBlock, pastService } from "./NextSteps";
 import { RequestBlock, useOnChainAmount } from "./RequestBlock";
 import type { Selection } from "./GraphCanvas";
@@ -1173,6 +1173,10 @@ function NodeDetails({
   const btcView = t.source.kind === "bitcoin" ? t.source.view : null;
   const btcNode = btcView?.graph.nodes.find((n) => n.id === node.id);
   const nodeAsset = node.asset ?? t.seedAsset;
+  // Whether the records request is on this card, and whether it is what to do first: at a
+  // service's own address the request is the main button and going on through it a quiet one.
+  const hasRequest = lead?.kind.kind === "endpoint" && lead.category !== "mixer" && past !== "service" && (account || Boolean(btcView && btcNode));
+  const asks = hasRequest && recordsFrom(lead, past) !== null;
 
   return (
     <section className="details" aria-label="Selected item">
@@ -1239,10 +1243,23 @@ function NodeDetails({
       )}
       {/* Actions first: the card scrolls, and these are what an investigator does next. */}
       <div className="actions">
-        {next && canFollow && (
+        {asks && (
           <button
             type="button"
             className="btn primary"
+            onClick={(e) => {
+              const h = e.currentTarget.closest(".details")?.querySelector<HTMLElement>(".request > h3");
+              h?.focus();
+              h?.scrollIntoView?.({ block: "start" });
+            }}
+          >
+            Records request
+          </button>
+        )}
+        {next && canFollow && (
+          <button
+            type="button"
+            className={asks ? "btn" : "btn primary"}
             data-act="follow"
             onClick={() => follow?.start(node.id, next, leadIndex ?? null)}
             title={`${next.label} and draw it on from this point on this graph, as a trace of its own: its own places, amounts and facts check, apart from this one's`}
@@ -1313,9 +1330,7 @@ function NodeDetails({
           request goes to whoever it paid. One step past a sweep keeps the records request: it
           names the deposit address the sweep came from. */}
       {lead &&
-        lead.kind.kind === "endpoint" &&
-        lead.category !== "mixer" &&
-        past !== "service" &&
+        hasRequest &&
         (btcView && btcNode && leadIndex !== undefined ? (
           <RequestBlock view={btcView} node={btcNode} lead={btcView.report.leads[leadIndex]!} />
         ) : account ? (
