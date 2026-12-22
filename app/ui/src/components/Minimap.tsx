@@ -59,7 +59,8 @@ export function Minimap({ cy }: { cy: Core }) {
       const at =
         graph !== null && roomy && partlyOutOfView(graph, extent, SLACK)
           ? overviewPlace(
-              nodes.map((n) => n.renderedBoundingBox({ includeLabels: false, includeOverlays: false })),
+              // What is chosen is never covered, its caption neither.
+              nodes.map((n) => n.renderedBoundingBox({ includeLabels: n.selected() || (n.hasClass("path") && n.hasClass("lead")), includeOverlays: false })),
               w,
               h,
               nodes.map((n) => n.renderedBoundingBox({ includeLabels: true, includeOverlays: false })),

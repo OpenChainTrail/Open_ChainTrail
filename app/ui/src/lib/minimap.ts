@@ -93,7 +93,7 @@ export type OverviewPlace = "bottom-right" | "top-right" | "top-left";
 
 /** Where the overview goes so that it covers no point of the graph (before: it sat on
  * points): the bottom right corner, else the top right, else the top left (the legend has the
- * bottom left), measured against the points' boxes on screen; null where each of them has a point
+ * bottom left), measured against the points' boxes on screen (the chosen point's with its caption); null where each of them has a point
  * under it: the overview is then not drawn. `captions`: the points with their captions, kept
  * clear too where a corner allows it. */
 export function overviewPlace(points: Box[], width: number, height: number, captions: Box[] = points, box = MINIMAP_BOX): OverviewPlace | null {
