@@ -224,6 +224,8 @@ try {
   check((await toggle.getAttribute("aria-expanded")) === "false", "its button says it is hidden");
   check(/Show results \(details of what is selected; 4 leads\)/.test(await toggle.textContent()), "and names what is waiting in it");
   await settled();
+  // The graph takes its new width when the browser reports the canvas's new size, a moment later.
+  for (let i = 0; i < 30 && !near((await graph()).width, await width(".canvas")); i++) await page.waitForTimeout(100);
   check(near((await graph()).width, await width(".canvas")), "the graph is redrawn across the whole board");
   await page.reload();
   await page.waitForSelector(".board .canvas", { timeout: 15000 });
