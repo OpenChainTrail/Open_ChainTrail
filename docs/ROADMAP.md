@@ -197,8 +197,7 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [ ] Run the deposit check before the busy-wallet check: an engine change, needs busy deposit addresses stated
       by an independent source
 - [ ] Small display items: a shortened address can break across two lines in the Story and the
-      lead panels (it is plain text there); the graph at 200% zoom shows part of itself; the PDF reports are
-      not tagged for screen readers
+      lead panels (it is plain text there); the graph at 200% zoom shows part of itself
 
 ## Working with more than one AI (ADR-0097)
 Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#working-with-more-than-one-ai-adr-0097).

@@ -140,7 +140,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   import tools as they are, puts a source back that fails or shrinks, `labels/weekly` merges on green, `labels/weekly-review`
   waits for a reader; a new import tool gets a line in its `SOURCES` or `LEFT_OUT` (tests `tools/test_refresh_labels.py`);
   `docs/MOST_WANTED.md` is written by `ct-verify/examples/most_wanted.rs` (`-- --write`; notes on wallets already looked
-  into in `examples/most_wanted/notes.toml`; half of each sampled set held out so `named_ends` stays an honest measure)
+  into in `examples/most_wanted/notes.toml`; `wbtc-custody`, the official packs, `l2beat-escrows` and `oss-directory` keep what their source
+  dropped, dated, only through this tool: refresh them with `--only ID`, not by the import tool alone; half of each sampled set held out so `named_ends` stays an honest measure)
 - `data/label-candidates` – packs prepared for review, not built in (README there; a test keeps them valid and
   free of conflicts with built-in labels); a pack moves to `data/labels` only after a person has read it (empty since
   2026-12-18: the owner had every held-back set built in, each with its source and a caution, weak ones Low so they never
@@ -314,7 +315,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `components/FoldedForm.tsx`);
   PDF reports (ADR-0014): `lib/report.ts` says what is in them (opening with `lib/reportParts.ts`, ADR-0047: the
   answer and its bars, the main route as a picture, the records request and the transfer table), `lib/pdf.ts` lays them out (pdf-lib, fonts
-  bundled by `lib/fonts.ts`), in the look of ADR-0058: `lib/reportStyle.ts` the colours (the app's light theme; a colour always has its
+  bundled by `lib/fonts.ts`; tagged for a screen reader by `lib/pdfTags.ts`: a new block kind says there what its lines are), in the look of ADR-0058: `lib/reportStyle.ts` the colours (the app's light theme; a colour always has its
   words), a cover and key figures, `lib/reportGraph.ts` the trace's graph as a picture (the Graph tab's own
   `buildDisplay`, laid out with dagre, drawn as vectors; a wide one on a landscape page; its words where they cover
   nothing, `graphText`, ADR-0085), `lib/scenePicture.ts` the 3D

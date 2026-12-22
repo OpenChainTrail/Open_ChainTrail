@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { fontFiles } from "./fonts";
-import { PDFArray, PDFDocument, PDFRawStream, decodePDFRawStream } from "pdf-lib";
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from "pdf-lib";
 import type { AccountTraceView } from "../api/types";
 import sdny from "../../fixtures/tron_trace_sdny.json";
 import { renderPdfCounted } from "./pdf";
+import { outline } from "./pdfTags";
 import { type Block, traceReport } from "./report";
 
 describe("the escaped-character note", () => {
@@ -139,4 +140,74 @@ describe("share bars", () => {
     // The run does reach the foot of a page, or the check would show nothing.
     expect(split).toBeGreaterThan(0);
   }, 120_000);
+});
+
+describe("tags for a screen reader", () => {
+  const when = new Date(Date.UTC(2026, 0, 1));
+  const render = (blocks: Block[]) => renderPdfCounted({ title: "Test", footer: "Foot", generatedAt: when, appVersion: null, blocks }, fontFiles());
+  /** A page's drawing instructions, as text. */
+  const pageText = (doc: PDFDocument, at: number): string => {
+    const c = doc.getPage(at).node.Contents();
+    const streams = c instanceof PDFArray ? c.asArray().map((r) => doc.context.lookup(r)) : [c];
+    return streams.map((x) => (x instanceof PDFRawStream ? new TextDecoder("latin1").decode(decodePDFRawStream(x).decode()) : "")).join("\n");
+  };
+  const smallGraph = () => {
+    const wide = traceReport(sdny as unknown as AccountTraceView, {}, when).blocks.find((b) => b.kind === "graph")!;
+    if (wide.kind !== "graph") throw new Error("no graph");
+    return { ...wide.picture, width: 600, height: 300, points: wide.picture.points.slice(0, 1), lines: [] };
+  };
+
+  it("gives headings, lists and tables their place in reading order", async () => {
+    const made = await render([
+      { kind: "cover", title: "A report", subtitle: "About a trace", meta: [{ label: "Chain", value: "Bitcoin" }] },
+      { kind: "heading", level: 1, text: "A part" },
+      { kind: "text", text: "Some words that say something." },
+      { kind: "heading", level: 2, text: "A smaller part" },
+      { kind: "list", items: ["one", "two"] },
+      { kind: "table", columns: [{ title: "Name", width: 1 }, { title: "Amount", width: 1, right: true }], rows: [["a", "1"], ["b", "2"]] },
+      { kind: "fields", rows: [{ label: "Rule", value: "pro rata" }] },
+    ]);
+    // The last paragraph is the closing note; the running head and the footer are no part of it.
+    expect(outline(made.tags)).toBe(
+      "Document(Div(P H1 P P) H2 P H3 L(LI(LBody) LI(LBody)) Table(TR(TH TH) TR(TD TD) TR(TD TD)) Div(P P) P)",
+    );
+    const doc = await PDFDocument.load(made.bytes);
+    const tree = doc.catalog.lookup(PDFName.of("StructTreeRoot"), PDFDict);
+    expect(String(doc.catalog.lookup(PDFName.of("MarkInfo"), PDFDict).get(PDFName.of("Marked")))).toBe("true");
+    // Every piece of marked content on a page leads back to its tag.
+    const parents = tree.lookup(PDFName.of("ParentTree"), PDFDict).lookup(PDFName.of("Nums"), PDFArray);
+    expect(parents.size()).toBe(doc.getPageCount() * 2);
+    const page = doc.getPage(0);
+    expect(String(page.node.get(PDFName.of("StructParents")))).toBe("0");
+    const content = pageText(doc, 0);
+    const marked = [...content.matchAll(/\/MCID (\d+)/g)].map((m) => Number(m[1]));
+    expect(marked).toEqual(marked.map((_, i) => i));
+    expect(parents.lookup(1, PDFArray).size()).toBe(marked.length);
+    // What is not content is an artifact: nothing is drawn outside both.
+    expect(content).toContain("/Artifact BMC");
+    expect(content.split("BMC").length + content.split("BDC").length - 2).toBe(content.split("EMC").length - 1);
+  });
+
+  it("says a table's header once, however many pages the table takes", async () => {
+    const rows = Array.from({ length: 120 }, (_, i) => [`row ${i}`, String(i)]);
+    const made = await render([{ kind: "table", columns: [{ title: "Name", width: 1 }, { title: "Amount", width: 1 }], rows }]);
+    expect(made.pages).toBeGreaterThan(1);
+    expect(outline(made.tags).match(/TH/g)).toHaveLength(2);
+    expect(outline(made.tags).match(/TR/g)).toHaveLength(121);
+  });
+
+  it("gives a picture its words", async () => {
+    const made = await render([{ kind: "graph", title: "The flow", picture: smallGraph(), caption: ["From the start to the end."] }]);
+    expect(outline(made.tags)).toBe("Document(H3 Figure P P)");
+    const figure = made.tags.kids.find((k) => "type" in k && k.type === "Figure");
+    expect(figure && "alt" in figure ? figure.alt : "").toBe("The flow From the start to the end.");
+  });
+
+  it("writes the words of a line apart, so they are read and found as words", async () => {
+    const made = await render([{ kind: "text", text: "three plain words" }]);
+    const doc = await PDFDocument.load(made.bytes);
+    // One piece of text for the line: its two spaces are in it.
+    const line = pageText(doc, 0).split("/P <</MCID 0>> BDC")[1]!.split("EMC")[0]!;
+    expect(line.match(/ Tj/g)).toHaveLength(1);
+  });
 });

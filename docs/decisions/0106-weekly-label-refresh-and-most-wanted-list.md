@@ -31,7 +31,12 @@ looking.
      address set.
    The first real run showed why. The forfeiture notices of that week named two of Binance's own wallets,
    through which seized money had passed, and the tool would have labelled them as forfeited property. The
-   tool now leaves out an address an exchange or service lists as its own, and that source always waits.
+   tool now leaves out an address an exchange or service lists as its own, on every EVM chain, and that
+   source always waits.
+   What a service's list, a protocol's registry or L2BEAT drops is not taken away: a closed bridge and a
+   replaced deposit address are still where old payments went. The refresh writes such a label back with
+   the date it was last listed, at most Medium, as ADR-0044 does for exchanges' lists (`keep_ended`; the
+   import tool run by hand does not, so these packs are refreshed through `tools/refresh_labels.py`).
 4. **The merge is the ordinary one.** The checks that merge a pull request run on it, all of them. The
    repository variable `LABELS_AUTO_MERGE` set to `off` stops the merging and nothing else. A merge is not a
    release: new labels reach people with the next version, after the accuracy gate, as always.
