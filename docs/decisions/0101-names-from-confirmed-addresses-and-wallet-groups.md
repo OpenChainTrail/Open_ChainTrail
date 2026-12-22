@@ -144,3 +144,23 @@ confirmed addresses come from, and how far does one reach.
   wallets are one service" without a name; whether the app should say that is a separate decision.
 - The short-trace set and the measured error rates replay with the labels recorded in them and do
   not change.
+
+## Addendum (2026-12-22): three more routes looked at, none built
+
+- **Bitcoin, grouping by shared spends.** The thirteen unnamed service ends in the listed half of
+  the Bitcoin short-trace set were read up to 250 payments deep each (mempool.space). In the
+  payments they made, they were spent together with 3,142 other addresses. Not one of those
+  carries a built-in label, the WalletExplorer wallets included. A group worked out from the
+  ledger has no name unless one of its addresses is confirmed, and none here is: these are
+  services no built-in source names. Several of them pay into named exchanges (Kraken, Bittrex,
+  OKCoin, Bitstamp), which says where their money goes, not who they are.
+- **Bitcoin, a research set of labels** (BitcoinTemporalGraph, `docs/LABEL_SOURCES.md` section 6):
+  most of its names were read out of forum posts by a language model. Of its exchange rows that
+  meet a built-in label, 12 of 97 name another owner, so it is not built in at any confidence.
+- **Ethereum, a looser sweep test in rule 15** (point 7). What tagged deposit addresses leave
+  behind is not a fixed reserve (Binance 0.002 to 0.04 ETH, Bitget 0.001 to 0.095 ETH), so no
+  leftover bound separates them. The other form, "every payment out goes to one exchange's
+  labelled wallet", was tried on a live trace of an address that paid Binance's wallet directly:
+  it was an ordinary wallet that also swapped and paid other services. The rule stays as it is.
+  At a real deposit address the trace goes on one step and ends at the labelled wallet, so the
+  name is not lost.

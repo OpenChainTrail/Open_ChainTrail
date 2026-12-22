@@ -159,6 +159,12 @@ Dates are not committed; quality is.
       addresses (Kraken 6,504, Gemini 102) of 108 transactions that also spend a government filing's address and a
       tracing table's address for the same exchange; Medium, worded as the project's match with a caution
       (built in 2026-12-16 by the owner's approval); the rerunnable tool `tools/import_cospend.py` not yet written
+- [x] Exchange wallets on Bitcoin grown from the addresses each exchange publishes (ADR-0102,
+      `cospend-published-wallets`, `tools/import_cospend_published.py`): 26,360 input addresses of 11 exchanges
+      (OKX 17,057, Bybit 7,284, SwissBorg 1,035, Deribit 455, Bitstamp 347 and six more), Medium, the project's
+      match with a caution; of the inputs that already carried a label, 31,604 of 31,608 named the same exchange
+- [ ] The same from every published address (about 8,000 requests; OKX and Bitstamp were sampled), written as an
+      address set (ADR-0062), and older history pages
 - [x] Coinbase's cbBTC custody wallets (`coinbase-cbbtc-reserves`, 44) and the Bitwise Bitcoin ETF's wallets
       (`bitwise-bitb`, 65), from Internet Archive copies of the companies' own pages (2026-12-18, the owner's decision)
 - [x] Cash App's and Block's reserve wallets (`ex-block`, `tools/import_exchanges.py`): the 117 Bitcoin addresses
@@ -215,6 +221,11 @@ Dates are not committed; quality is.
       wallets of 85 services on Ethereum and the rollups (Coinbase, Kraken, Gemini, MEXC, Upbit, OKX, KuCoin and
       others; 79 of 79 agree with exchanges' own lists) and 24,037 customers' deposit addresses at Binance, Bitget
       and Gate, Medium, third party, with a caution
+- [x] The same copy's tags on other chains' pages taken for Ethereum (ADR-0103): 1,607 wallets of 85 services
+      (Bithumb, Coinbase Prime, Kraken, Coinbase, Huobi, HitBTC, OKX and others) that are accounts which have
+      signed on Ethereum, so held by the same key; 165 of 165 agree with exchanges' own lists; of the sampled
+      Ethereum payments that reach a service, 6 of 12 named (5 before)
+- [ ] The same step toward the rollups, and for every pack's labels of accounts (ADR-0103, "Not decided here")
 - [ ] Rule 15 on ether: a sweep that leaves a fixed fee reserve fails the 1% test (36 of 37 tagged Binance deposit
       addresses missed); a change needs its own measurement and decision record (ADR-0101 point 7)
 - [ ] Still to find a route for: the full wbtc.network list, ProBit's wallets (no list of its own,

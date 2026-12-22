@@ -30,6 +30,7 @@ The app includes the address label packs of data/labels. Each label names its so
 | chainlink-ccip | https://github.com/smartcontractkit/documentation/blob/df69deccf4947f539c11749b83c39b7bb7f6285d/src/config/data/ccip/v1_2_0/mainnet/chains.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from smartcontractkit/documentation (MIT) |
 | coinbase-cbbtc-reserves | https://web.archive.org/web/20261012142232/https://www.coinbase.com/cbBTC/proof-of-reserves | Published by the company so that anyone can verify its reserves; only the addresses and the company's own description of them are taken (facts). Read once from the Internet Archive's copy of the page; built in by the owner's decision of 2026-12-18 (docs/LABEL_SOURCES.md) |
 | cospend-exchange-wallets | https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/ | Ledger facts; addresses and what each filing says about them only |
+| cospend-published-wallets | https://mempool.space/ | Ledger facts; the anchors are the addresses each exchange publishes itself |
 | court-case-captions | https://www.courtlistener.com/ | US court records (public record); the caption and the address only |
 | court-defendant-property | https://www.justice.gov/ | US government work (public domain); court filings (public record) |
 | court-exchange-statements | https://www.courtlistener.com/docket/67839989/in-re-subpoena-to-payward-inc-dba-kraken/ | US court filings (public record); addresses and what the document says about them only |

@@ -25,6 +25,17 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ### In full
 
+**More exchange addresses named on Bitcoin**
+- About 26,000 more Bitcoin addresses of 11 exchanges (OKX, Bybit, SwissBorg, Deribit, Bitstamp and others) now end
+  a trace at the exchange's name. Each was spent in one transaction together with a wallet the exchange publishes
+  itself, so the name is said as our match, with a caution. Where such an address already had a label from another
+  source, it named the same exchange 31,604 times out of 31,608.
+**More exchange wallets named on Ethereum**
+- About 1,600 more wallets of exchanges and custodians (Bithumb, Coinbase, Kraken, Huobi, HitBTC, OKX and others)
+  now end a trace on Ethereum at their name. A sister explorer of Etherscan tags each on its page for another
+  chain, and the address is an ordinary account that has signed on Ethereum, so the same key holds it there. The
+  label says where the tag stands. Where an exchange lists such an address itself, the tag named the same
+  exchange 165 times out of 165.
 **Small windows, plainer words, clearer names**
 - On a low or narrow window the answer's bars stay on the first screen: the bar under the Story is one or two
   lines, the list of places opens beside the Story and no longer over it, and a check's result there is its
