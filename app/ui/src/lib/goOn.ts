@@ -82,11 +82,11 @@ export function historyToRead(t: Trace): number | null {
 
 /** How long reading a Tron wallet of `movements` to its end and going on takes, in minutes: about 0.65
  * for each 1,000 movements (200 a page), then the addresses it paid, where the two free keys count.
- * From one payment to a wallet of 2,211, ADR-0114: 366 and 384 s without keys, 133 and 227 s with them. */
+ * From one payment to a wallet of 2,211, ADR-0114: 366, 384 and 630 s without keys, 133 and 227 s with them. */
 export function tronReadOnWait(movements: number): string {
   const read = (movements / 1000) * 0.65;
   const band = (low: number, high: number) => bandText({ low: Math.round((read + low) * 60), high: Math.round((read + high) * 60) });
-  return `On Tron that takes ${band(4, 6)}, or ${band(0.8, 2.5)} with its two free keys (Settings). “Verify facts” on every fact can then take over half an hour without them.`;
+  return `On Tron that takes ${band(4, 10)}, or ${band(0.8, 2.5)} with its two free keys (Settings). “Verify facts” on every fact can then take over half an hour without them.`;
 }
 
 /** Where the trace got no further than the address paid because it is a little past what a trace reads: the
