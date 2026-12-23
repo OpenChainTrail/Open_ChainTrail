@@ -37,7 +37,7 @@ function texts(blocks: Block[]): string[] {
         // The time and transaction line wraps inside the picture; the transfer table has both whole.
         return [b.title, ...b.steps.flatMap((s) => [s.point.name, s.point.address ?? "", ...(s.link ? [s.link.amount, s.link.what] : [])])];
       case "graph":
-        return [b.title, ...b.picture.lines.map((l) => l.label), ...b.picture.points.flatMap((x) => x.lines), ...b.picture.kinds.map((k) => k.name), ...b.caption];
+        return [b.title, ...b.picture.lines.flatMap((l) => l.label.split("\n")), ...b.picture.points.flatMap((x) => x.lines), ...b.picture.kinds.map((k) => k.name), ...b.caption];
       case "image":
         return [b.title, ...b.caption];
       case "contents":

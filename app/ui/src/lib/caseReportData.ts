@@ -10,7 +10,9 @@ import { call } from "../api/client";
 import type { ActivityView, CaseFile, CaseTraceView } from "../api/types";
 import { type CaseCheck, type CaseVerifications, type VerificationRecord, caseChecks, latestVerification } from "./caseChecks";
 import { ACTIVITY_EVENT } from "./memory";
-import { type CaseReportOptions, type ReportDoc, type ReportPicture, type ReportSection, type ScenePicture, REPORT_SECTIONS, caseReport } from "./report";
+import type { ReportPicture, ScenePicture } from "./report";
+import type { ReportSection } from "./reportSections";
+import { REPORT_SECTIONS } from "./reportSections";
 import { caseSource } from "./pictureSource";
 import { loadReportPictures } from "./reportPictures";
 
@@ -108,18 +110,6 @@ export async function loadCaseReportData(file: CaseFile): Promise<CaseReportData
   const appVersion = running?.version ?? null;
   const pictures = (file.pictures ?? []).length > 0 ? await loadReportPictures(caseSource(file, null, () => {})) : [];
   return { traces, verifications, checks: caseChecks(file, traces, verifications), appVersion, app: statusVersion(running) ?? undefined, pictures };
-}
-
-/** The report on the case from what was read, with the parts picked. */
-export function caseReportDoc(
-  file: CaseFile,
-  data: CaseReportData,
-  sections?: ReadonlySet<ReportSection>,
-  generatedAt = new Date(),
-  scenes?: ReadonlyMap<string, ScenePicture>,
-): ReportDoc {
-  const options: CaseReportOptions = { sections, checks: data.checks, verifications: data.verifications, appVersion: data.appVersion, app: data.app, scenes, pictures: data.pictures };
-  return caseReport(file, data.traces, generatedAt, options);
 }
 
 /** A picture of each saved trace's 3D scene, where this computer can draw one (ADR-0058), when

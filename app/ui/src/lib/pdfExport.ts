@@ -2,7 +2,8 @@
 // fonts (bundled into this chunk, so the desktop app needs no file access to read them).
 
 import type { CaseFile } from "../api/types";
-import { type CaseReportData, caseReportDoc, caseScenes, loadCaseReportData, logReport, recordedFor, reportFileName, reportLogText } from "./caseReportData";
+import { type CaseReportData, caseScenes, loadCaseReportData, logReport, recordedFor, reportFileName, reportLogText } from "./caseReportData";
+import { caseReportDoc } from "./caseReportDoc";
 import { download } from "./export";
 import type { AnyTrace } from "./graph";
 import { toTrace, fileSeed } from "./model";
@@ -13,7 +14,8 @@ import { SHORT_FITS, type ShortFit, SHORT_PAGES, type ShortPicture, shortReport 
 import { scenePicture } from "./scenePicture";
 import { sceneInReports } from "./scenePref";
 import { verdict } from "./verification";
-import { type ReportSection, type TraceContext, traceReport } from "./report";
+import { type TraceContext, traceReport } from "./report";
+import { type ReportSection } from "./reportSections";
 
 /** The PDF report on one trace as bytes (the report that is saved, and the evidence bundle's). */
 export async function traceReportPdf(view: AnyTrace, ctx: TraceContext = {}, log?: { case: string; trace: string }): Promise<Uint8Array> {

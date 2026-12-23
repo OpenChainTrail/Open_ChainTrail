@@ -5,7 +5,7 @@ import large from "../../fixtures/btc_trace_large.json";
 import { leadPath, nodeById } from "./graph";
 import { toTrace } from "./model";
 import { jpegHead, solidPng } from "./png.test-util";
-import { routeLeads } from "./reportParts";
+import { routeLeads } from "./reportSections";
 import { sha256Hex } from "./sha256";
 import {
   MAX_HELD,

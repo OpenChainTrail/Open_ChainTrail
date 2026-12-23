@@ -8,7 +8,7 @@ import type { CaseAbout, CaseFile } from "../api/types";
 import { type CaseCheck, CHECKED, LEVEL_NAMES, byLevel } from "../lib/caseChecks";
 import { loadCaseReportData } from "../lib/caseReportData";
 import { formatInt } from "../lib/format";
-import { ALL_SECTIONS, ALWAYS_IN_REPORT, REPORT_SECTIONS, type ReportSection } from "../lib/report";
+import { ALL_SECTIONS, ALWAYS_IN_REPORT, REPORT_SECTIONS, type ReportSection } from "../lib/reportSections";
 import { EMPTY_ABOUT, sameAbout } from "../lib/reportAbout";
 import { SCENE_CHOICE, SCENE_CHOICE_WHY, sceneInReports, setSceneInReports } from "../lib/scenePref";
 import { href } from "../lib/route";

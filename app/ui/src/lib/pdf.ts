@@ -11,7 +11,7 @@ import fontkit from "@pdf-lib/fontkit";
 import { type PDFFont, type PDFImage, type PDFPage, PDFDocument, rgb } from "pdf-lib";
 import type { Block, ReportDoc, RouteStep } from "./report";
 import { formatInt } from "./format";
-import { GRAPH_FONT, type GraphPicture, graphText } from "./reportGraph";
+import { GRAPH_FONT, type GraphPicture, amountGap, amountLines, graphText } from "./reportGraph";
 import { type Tag, type TagType, Tagger } from "./pdfTags";
 import {
   AMBER_TEXT,
@@ -270,6 +270,9 @@ export const PDF_READER_NOTE =
 
 const graphScaleOf = (p: GraphPicture): number => Math.min(0.9, (PORTRAIT[0] - MARGIN.left - MARGIN.right - 20) / p.width, 470 / p.height);
 
+/** A graph without room on a page filled less than this waits for the next one. */
+const OPENS_NEXT = 0.8;
+
 /** Whether a graph can be read on an upright page, in the text. */
 export const graphInline = (p: GraphPicture): boolean => graphScaleOf(p) >= GRAPH_INLINE;
 
@@ -283,6 +286,9 @@ class Layout {
   /** A figure on a page of its own is being drawn: nothing moves to another page. */
   private held = false;
   private waiting: (() => void)[] = [];
+  /** An upright figure with no room left on its page: it opens the next one, and the text goes on
+   * before it, so that no page is left half empty. */
+  private opening: (() => void)[] = [];
   /** A table is being drawn. */
   private inTable = false;
   /** Headings counted so far (a graph's title is one). */
@@ -309,6 +315,9 @@ class Layout {
     const waiting = this.waiting;
     this.waiting = [];
     for (const draw of waiting) draw();
+    const opening = this.opening;
+    this.opening = [];
+    for (const draw of opening) draw();
   }
 
   private get width(): number {
@@ -318,12 +327,18 @@ class Layout {
   private newPage(size: [number, number] = PORTRAIT) {
     // Figures waiting for a page of their own come where the text turns the page, but never
     // between two rows of a table.
-    if (size === PORTRAIT && !this.held && !this.inTable) this.flush();
+    const turns = size === PORTRAIT && !this.held && !this.inTable;
+    const opening = turns ? this.opening : [];
+    if (turns) {
+      this.opening = [];
+      this.flush();
+    }
     this.page = this.pdf.addPage(size);
     this.tags.watch(this.page);
     this.pages.push(this.page);
     [this.pw, this.ph] = size;
     this.y = this.ph - MARGIN.top;
+    for (const draw of opening) draw();
   }
 
   /** How much of this page's text area is used, from 0 to 1. */
@@ -339,6 +354,8 @@ class Layout {
   private ensure(h: number) {
     if (this.held) return;
     if ((this.y - h < MARGIN.bottom && !this.atTop()) || this.pw !== PORTRAIT[0]) this.newPage();
+    // The new page opened with a figure and has no room left either.
+    if (this.y - h < MARGIN.bottom && !this.atTop()) this.newPage();
   }
 
   private space(h: number) {
@@ -530,6 +547,7 @@ class Layout {
         // Too wide to read on an upright page: it waits for a page on its side, which comes
         // where the text next turns the page, so no page is left half empty for it.
         if (this.graphScale(b.picture) < GRAPH_INLINE) this.waiting.push(() => this.graph(b.title, b.picture, b.caption, ordinal, true));
+        else if (this.filled() < OPENS_NEXT && !this.fitsUpright(b.picture, b.caption)) this.opening.push(() => this.graph(b.title, b.picture, b.caption, ordinal, false, b.small === true));
         else this.graph(b.title, b.picture, b.caption, ordinal, false, b.small === true);
         return;
       }
@@ -544,6 +562,7 @@ class Layout {
         // A break never leaves a page less than a third full (ADR-0089: a case report gave a page
         // to its notes alone): the next part goes on below, under a rule. Not while a figure
         // waits for its page: it comes where its part ends.
+        if (this.opening.length) this.flush();
         if (this.pw === PORTRAIT[0] && !this.held && this.waiting.length === 0 && this.filled() < NEAR_EMPTY) {
           this.y -= BREAK_GAP;
           this.rule(this.y + BREAK_GAP / 2, RULE, 0.8);
@@ -918,6 +937,18 @@ class Layout {
     return graphScaleOf(p);
   }
 
+  /** What a graph on an upright page takes beside its picture: the space over it, its title, its key
+   * and the words under it, with room for the line that says some of its words are left out. */
+  private graphFixed(p: GraphPicture, caption: string[]): number {
+    const words = caption.reduce((a, t) => a + this.textHeight(t, STYLES.small) + 3, 0);
+    return lineHeight(STYLES.h2) + 24 + 30 + this.graphKey(p.kinds, 0, 0, this.width - 20, false) + words + 2 * lineHeight(STYLES.small) + 14 + 8;
+  }
+
+  /** Whether a graph fits on what is left of this page at a size to read. */
+  private fitsUpright(p: GraphPicture, caption: string[]): boolean {
+    return (this.y - MARGIN.bottom - this.graphFixed(p, caption)) / p.height >= GRAPH_INLINE;
+  }
+
   private graph(title: string, p: GraphPicture, caption: string[], ordinal: number, turned: boolean, small = false) {
     // A figure that waited for its page is drawn while other text is open: it is a part of its own.
     this.tags.apart(() => this.graphApart(title, p, caption, ordinal, turned, small));
@@ -936,8 +967,7 @@ class Layout {
       scale = Math.min(1.2, (this.width - pad * 2) / p.width, room / p.height);
     } else {
       // A little smaller where that keeps it on the page it would start on.
-      const fixed = titleH + pad * 3 + this.graphKey(p.kinds, 0, 0, this.width - pad * 2, false) + captionH(this.width) + 8;
-      const room = (this.y - MARGIN.bottom - fixed) / p.height;
+      const room = (this.y - MARGIN.bottom - this.graphFixed(p, caption)) / p.height;
       if (room < scale && room >= GRAPH_INLINE) scale = room;
     }
     const amount: Style = { face: "regular", size: Math.max(4, GRAPH_FONT * 0.88 * scale), color: INK };
@@ -982,11 +1012,12 @@ class Layout {
     const X = (x: number) => ox + x * scale;
     const Y = (y: number) => oy - y * scale;
     for (const l of p.lines) {
-      this.page.drawSvgPath(l.path, { x: ox, y: oy, scale, borderColor: TRAIL, borderWidth: l.width, borderOpacity: 0.85, ...(l.dash ? { borderDashArray: l.dash } : {}) });
-      this.page.drawSvgPath(l.head, { x: ox, y: oy, scale, color: TRAIL, borderWidth: 0 });
+      this.page.drawSvgPath(l.path, { x: ox, y: oy, scale, borderColor: l.main ? ROUTE : TRAIL, borderWidth: l.width, borderOpacity: 0.85, ...(l.dash ? { borderDashArray: l.dash } : {}) });
+      this.page.drawSvgPath(l.head, { x: ox, y: oy, scale, color: l.main ? ROUTE : TRAIL, borderWidth: 0 });
     }
     p.lines.forEach((l, i) => {
-      if (words.amounts[i]) this.centred(l.label, X(l.lx), Y(l.ly) - amount.size * 0.3, amount, true);
+      const rows = words.amounts[i] ? amountLines(l.label) : [];
+      rows.forEach((text, k) => this.centred(text, X(l.lx), Y(l.ly) - amount.size * 0.3 - (k - (rows.length - 1) / 2) * amountGap(amount.size), amount, true));
     });
     for (const n of p.points) {
       const colour = c(n.colour);

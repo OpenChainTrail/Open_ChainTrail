@@ -37,5 +37,18 @@ several main routes) and the opening of large graphs in ADR-0082.
 - The route drawn is the one the Story and the Route tab tell. This changes no amount, share or verdict.
 
 ## Not done
-- The graph in the reports keeps its own layout (ADR-0058).
 - The ends in one column and cards at every point were not taken: they need a wider window than most people have.
+
+## Addendum (2026-12-23): the reports' graph, the same way
+1. "The flow of funds" in the PDF and HTML reports is drawn as the Graph tab opens the trace: the main route
+   straight across in the route's colour, with its amounts and days, everything else under it, and a crowded trace as
+   its main route with the rest in counted groups (`app/ui/src/lib/reportGraph.ts`, heights from `rowsByColumn` in
+   `mainRows.ts`). The caption says which of the two it is. Replaces the dagre layout of ADR-0058 point 3.
+2. On paper nothing can be hovered or moved, so lines run level and turn square, in the gap between two columns; every
+   amount stands over a piece of line that is its own, never over the main route when it is not the main route's.
+3. The days are left off where the picture would otherwise be too wide for an upright page.
+4. A graph with no room left on its page opens the next one, and the text goes on before it: no page is left half
+   empty. (Wide graphs already waited for a page on its side.)
+5. Checked on the 24 demo traces, short and full report, with and without the details for page one: no report is
+   longer than before, no short report over two pages or with fewer steps or services, and four full ones are a page
+   shorter. A trace of a very long route is still small print on a page on its side.

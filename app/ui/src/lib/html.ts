@@ -7,7 +7,7 @@
 // words and labels come from third parties, and neither may ever become markup.
 
 import type { Block, ReportDoc, RouteStep, TextStyle } from "./report";
-import { GRAPH_FONT, type GraphPicture } from "./reportGraph";
+import { GRAPH_FONT, type GraphPicture, amountGap, amountLines } from "./reportGraph";
 import { BAR_COLOURS, type BarTone, ROUTE, TONES } from "./reportStyle";
 
 /** Text as HTML text: nothing in it can start a tag, an entity or an attribute. */
@@ -305,17 +305,19 @@ function graphSvg(title: string, p: GraphPicture, caption: string[], id: number,
   const parts: string[] = [];
   for (const l of p.lines) {
     parts.push(
-      `<path d="${l.path}" fill="none" stroke="#2d6e8e" stroke-opacity="0.85" stroke-width="${n(l.width)}"${l.dash ? ` stroke-dasharray="${l.dash.join(" ")}"` : ""}/>`,
-      `<path d="${l.head}" fill="#2d6e8e"/>`,
+      `<path d="${l.path}" fill="none" stroke="${l.main ? ROUTE : "#2d6e8e"}" stroke-opacity="0.85" stroke-width="${n(l.width)}"${l.dash ? ` stroke-dasharray="${l.dash.join(" ")}"` : ""}/>`,
+      `<path d="${l.head}" fill="${l.main ? ROUTE : "#2d6e8e"}"/>`,
     );
   }
   const size = GRAPH_FONT * 0.88;
   for (const l of p.lines) {
     if (!l.label) continue;
-    const w = l.label.length * size * 0.56 + 6;
+    const rows = amountLines(l.label);
+    const w = Math.max(...rows.map((r) => r.length)) * size * 0.56 + 6;
+    const over = ((rows.length - 1) * amountGap(size)) / 2;
     parts.push(
-      `<rect x="${n(l.lx - w / 2)}" y="${n(l.ly - size * 0.75)}" width="${n(w)}" height="${n(size * 1.3)}" fill="#fff"/>`,
-      `<text x="${n(l.lx)}" y="${n(l.ly + size * 0.3)}" class="amount">${escapeHtml(l.label)}</text>`,
+      `<rect x="${n(l.lx - w / 2)}" y="${n(l.ly - over - size * 0.7)}" width="${n(w)}" height="${n(size * 1.2 + 2 * over)}" fill="#fff"/>`,
+      ...rows.map((r, k) => `<text x="${n(l.lx)}" y="${n(l.ly + size * 0.3 - over + k * amountGap(size))}" class="amount">${escapeHtml(r)}</text>`),
     );
   }
   for (const pt of p.points) {

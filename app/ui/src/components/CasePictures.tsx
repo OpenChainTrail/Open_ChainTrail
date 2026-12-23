@@ -9,7 +9,7 @@ import { formatInt } from "../lib/format";
 import { toTrace } from "../lib/model";
 import { cleanPicture, hiddenWords } from "../lib/pictureClean";
 import { caseSource } from "../lib/pictureSource";
-import { routeLeads } from "../lib/reportParts";
+import { routeLeads } from "../lib/reportSections";
 import { MAX_BYTES, MAX_SIDE, MAX_WORDS, SUPPLIED_GUIDE, SUPPLIED_HEADING, type TrayPart, inOrder, pictureHeader, trayParts } from "../lib/snips";
 import { ErrorBox, useLoad } from "./bits";
 import { caseChanged } from "./CaseNotes";
