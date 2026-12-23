@@ -1,11 +1,13 @@
-// Graph legend: shape + colour per meaning, and how edges are drawn.
+// Graph legend: shape + colour per meaning, and how edges are drawn. Only the marks on the graph
+// now (`legendMarks` in lib/legend.ts), so it is short and always true of the picture; open, it is a
+// strip under the graph, never over a point.
 
 import { traceMark } from "../lib/join";
 import { CROSS_ORDER, type CrossStatus } from "../lib/cross";
-import { GLYPHS } from "../lib/glyphs";
-import { NODE_SHAPES } from "../lib/graph";
-import type { Trace } from "../lib/model";
-import { NODE_STYLES, type NodeStyleKey, nodeStyleKey } from "../lib/meaning";
+import { GLYPHS, LABELLED_GLYPH } from "../lib/glyphs";
+import { type Display, NODE_SHAPES } from "../lib/graph";
+import { legendMarks } from "../lib/legend";
+import { drawnName, NODE_STYLES, type NodeStyleKey } from "../lib/meaning";
 import { CrossMark } from "./CrossDetails";
 import { Term } from "./Term";
 
@@ -106,15 +108,17 @@ function rememberLegend(open: boolean) {
   }
 }
 
-export function Legend({ trace }: { trace: Trace }) {
-  const present = new Set(trace.graph.nodes.map(nodeStyleKey));
-  const keys = (Object.keys(NODE_STYLES) as NodeStyleKey[]).filter((k) => present.has(k));
-  const hasChange = trace.graph.edges.some((e) => e.role.role === "change");
-  const labelledStop = trace.leads.some((l) => l.stopLabel && l.kind.kind === "unexplored");
-  const hasSwap = trace.graph.edges.some((e) => e.role.role === "swap");
-  const followed = [...new Set(trace.graph.edges.flatMap((e) => (e.followed !== undefined ? [e.followed] : [])))].sort((a, b) => a - b);
-  const cross = new Set(trace.graph.edges.flatMap((e) => (e.role.role === "bridge" ? [e.role.status] : [])));
-  const account = trace.chain !== "bitcoin";
+export function Legend({ display, chain, lit, chosen }: {
+  /** The graph as drawn. */
+  display: Display;
+  chain: string;
+  /** A route is lit on it. */
+  lit: boolean;
+  /** Something on it is chosen. */
+  chosen: boolean;
+}) {
+  const on = legendMarks(display);
+  const account = chain !== "bitcoin";
   return (
     <details
       className="legend"
@@ -123,33 +127,47 @@ export function Legend({ trace }: { trace: Trace }) {
     >
       <summary>Legend</summary>
       <ul>
-        {keys.map((k) => (
+        {on.kinds.map((k) => (
           <li key={k} title={NODE_STYLES[k].description}>
             <ShapeIcon k={k} />
             {NODE_TERMS[k] ? <Term id={NODE_TERMS[k]}>{NODE_STYLES[k].name}</Term> : NODE_STYLES[k].name}
           </li>
         ))}
-        {labelledStop && (
+        {on.labelledStop && (
           <li title="The trace stopped at a limit here, at an address a label names: the label is a lead, not proof">
             <svg width="16" height="16" aria-hidden="true">
-              <circle cx="8" cy="8" r="6" fill="var(--amber)" stroke="var(--ink)" strokeWidth="1" strokeDasharray="1 1.5" />
+              <circle cx="8" cy="8" r="6.5" fill="var(--n-labelled)" stroke="var(--ink)" strokeWidth="1" strokeDasharray="1 1.5" />
+              <path d={LABELLED_GLYPH} transform="translate(4 4) scale(0.33)" fill="none" stroke="var(--surface)" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            Not followed, at a labelled address
+            {drawnName("labelled")}
           </li>
         )}
-        <li>
-          <svg width="16" height="16" aria-hidden="true">
-            <circle cx="8" cy="8" r="5.5" fill="var(--n-address)" stroke="var(--muted)" strokeWidth="2.5" strokeDasharray="0" />
-            <circle cx="8" cy="8" r="7.2" fill="none" stroke="var(--muted)" strokeWidth="1" />
-          </svg>
-          Group of smaller branches (click to open)
-        </li>
-        <li>
-          <svg width="16" height="16" aria-hidden="true">
-            <rect x="1" y="5" width="14" height="6" rx="3" fill="var(--surface)" stroke="var(--trail)" strokeWidth="1.5" strokeDasharray="2.5 1.5" />
-          </svg>
-          Addresses in a row (click to open)
-        </li>
+        {on.groups && (
+          <li>
+            <svg width="16" height="16" aria-hidden="true">
+              <circle cx="8" cy="8" r="5.5" fill="var(--n-address)" stroke="var(--muted)" strokeWidth="2.5" strokeDasharray="0" />
+              <circle cx="8" cy="8" r="7.2" fill="none" stroke="var(--muted)" strokeWidth="1" />
+            </svg>
+            Group of smaller branches (click to open)
+          </li>
+        )}
+        {on.bundles && (
+          <li>
+            <svg width="16" height="16" aria-hidden="true">
+              <circle cx="8" cy="8" r="5.5" fill="var(--n-address)" stroke="var(--muted)" strokeWidth="2.5" strokeDasharray="0" />
+              <circle cx="8" cy="8" r="7.2" fill="none" stroke="var(--muted)" strokeWidth="1" />
+            </svg>
+            {account ? "“+57 points”" : "“+57 addresses”"}: what leaves the main routes there (click to open a step)
+          </li>
+        )}
+        {on.runs && (
+          <li>
+            <svg width="16" height="16" aria-hidden="true">
+              <rect x="1" y="5" width="14" height="6" rx="3" fill="var(--surface)" stroke="var(--trail)" strokeWidth="1.5" strokeDasharray="2.5 1.5" />
+            </svg>
+            Addresses in a row (click to open)
+          </li>
+        )}
         <li>
           <svg width="16" height="16" aria-hidden="true">
             <line x1="1" y1="8" x2="15" y2="8" stroke="var(--trail)" strokeWidth="2.5" />
@@ -158,7 +176,7 @@ export function Legend({ trace }: { trace: Trace }) {
             ? 'Funds moved, in the asset of the point they leave (thicker = more of the traced amount; "(3 tx)" = 3 transfers combined)'
             : 'Funds moved (thicker = more; "(3 tx)" = 3 transfers combined)'}
         </li>
-        {hasSwap && (
+        {on.swap && (
           <li>
             <svg width="16" height="16" aria-hidden="true">
               <line x1="1" y1="8" x2="15" y2="8" stroke="var(--trail)" strokeWidth="2.5" strokeDasharray="1.5 2" />
@@ -168,7 +186,7 @@ export function Legend({ trace }: { trace: Trace }) {
             </span>
           </li>
         )}
-        {CROSS_ORDER.filter((s) => cross.has(s)).map((s) => (
+        {CROSS_ORDER.filter((s) => on.cross.has(s)).map((s) => (
           <li key={s}>
             <CrossMark status={s} />
             <span>
@@ -176,17 +194,17 @@ export function Legend({ trace }: { trace: Trace }) {
             </span>
           </li>
         ))}
-        {followed.length > 0 && (
+        {on.followed.length > 0 && (
           <li>
             <svg width="16" height="16" aria-hidden="true">
               <line x1="1" y1="8" x2="15" y2="8" stroke="var(--trail)" strokeWidth="2.5" strokeDasharray="1 3" strokeLinecap="round" />
             </svg>
             <span>
-              Dotted, a number by the name ({followed.map(traceMark).join(" ")}): a trace you followed on from a point, its own result
+              Dotted, a number by the name ({on.followed.map(traceMark).join(" ")}): a trace you followed on from a point, its own result
             </span>
           </li>
         )}
-        {hasChange && (
+        {on.change && (
           <li>
             <svg width="16" height="16" aria-hidden="true">
               <line x1="1" y1="8" x2="15" y2="8" stroke="var(--trail)" strokeWidth="2.5" strokeDasharray="4 2" />
@@ -196,35 +214,53 @@ export function Legend({ trace }: { trace: Trace }) {
             </span>
           </li>
         )}
-        <li>
-          <svg width="16" height="16" aria-hidden="true">
-            <rect x="2" y="3" width="12" height="10" rx="2.5" fill="none" stroke="var(--ink)" strokeWidth="1.5" strokeDasharray="2 1.5" />
-          </svg>
-          <span>
-            Dashed outline: identified by <Term id="inference">inference</Term>
-          </span>
-        </li>
-        <li>
-          <svg width="16" height="16" aria-hidden="true">
-            <circle cx="8" cy="8" r="4" fill="var(--n-exchange)" />
-            <circle cx="8" cy="8" r="6.5" fill="none" stroke="var(--ink)" strokeWidth="1.2" opacity="0.7" />
-          </svg>
-          <span>
-            Outer ring: named from a third-party <Term id="label">label</Term> (source in the details)
-          </span>
-        </li>
-        <li>
-          <span aria-hidden="true" className="mono" style={{ fontSize: "var(--text-xs)", width: 16 }}>
-            +
-          </span>
-          {account ? '"+1.2 ETH hidden"' : '"+1.2 BTC hidden"'}: funds moving on through flows hidden by the slider
-        </li>
-        <li>
-          <svg width="16" height="16" aria-hidden="true">
-            <line x1="1" y1="8" x2="15" y2="8" stroke="var(--amber)" strokeWidth="3" />
-          </svg>
-          Path of the selected lead
-        </li>
+        {on.inferred && (
+          <li>
+            <svg width="16" height="16" aria-hidden="true">
+              <rect x="2" y="3" width="12" height="10" rx="2.5" fill="none" stroke="var(--ink)" strokeWidth="1.5" strokeDasharray="2 1.5" />
+            </svg>
+            <span>
+              Dashed outline: identified by <Term id="inference">inference</Term>
+            </span>
+          </li>
+        )}
+        {on.labelled && (
+          <li>
+            <svg width="16" height="16" aria-hidden="true">
+              <circle cx="8" cy="8" r="4" fill="var(--n-exchange)" />
+              <circle cx="8" cy="8" r="6.5" fill="none" stroke="var(--ink)" strokeWidth="1.2" opacity="0.7" />
+            </svg>
+            <span>
+              Outer ring: named from a third-party <Term id="label">label</Term> (source in the details)
+            </span>
+          </li>
+        )}
+        {on.hidden && (
+          <li>
+            <span aria-hidden="true" className="mono" style={{ fontSize: "var(--text-xs)", width: 16 }}>
+              +
+            </span>
+            {account ? '"+1.2 ETH hidden"' : '"+1.2 BTC hidden"'}: funds moving on through flows hidden by the slider
+          </li>
+        )}
+        {lit && (
+          <li>
+            <svg width="16" height="16" aria-hidden="true">
+              <line x1="0" y1="8" x2="16" y2="8" stroke="var(--route)" strokeWidth="9" opacity="0.2" />
+                <line x1="0" y1="8" x2="16" y2="8" stroke="var(--route)" strokeWidth="3.5" />
+            </svg>
+            The route to the chosen end
+          </li>
+        )}
+        {chosen && (
+          <li>
+            <svg width="16" height="16" aria-hidden="true">
+              <circle cx="8" cy="8" r="3.5" fill="var(--n-address)" />
+              <circle cx="8" cy="8" r="6.4" fill="none" stroke="var(--select)" strokeWidth="2.4" />
+            </svg>
+            Heavy ring: what you chose
+          </li>
+        )}
       </ul>
     </details>
   );

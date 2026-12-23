@@ -182,6 +182,8 @@ jobs:
             fi
             # A pull request opened with this token starts no checks by itself; a dispatch does.
             gh workflow run ci.yml --ref "$branch"
+            # Reports the macOS job as skipped, as on any pull request: the rule on main asks for it.
+            gh workflow run macos.yml --ref "$branch" -f run=false
           }
 
           propose labels/weekly own "$OWN" "Weekly label refresh: services' own lists and official acts" "$in/own.md"
@@ -237,10 +239,9 @@ jobs:
         run: |
           set -euo pipefail
           # Every job but the advisories one, which an outside advisory can fail (as the rule on main).
-          # The macOS tests are skipped here and run on main after the merge (ADR-0108).
           green() {
             gh run view "$RUN" --json jobs --jq \
-              '[.jobs[] | select(.name | startswith("dependency advisories") | not) | select((.name | endswith("(macos-latest)")) and .conclusion == "skipped" | not) | .conclusion] | length > 0 and all(. == "success")'
+              '[.jobs[] | select(.name | startswith("dependency advisories") | not) | .conclusion] | length > 0 and all(. == "success")'
           }
           # Jobs that ran and did not pass; a job GitHub had no runner for ends cancelled without a step.
           broken() {
@@ -266,5 +267,6 @@ jobs:
             exit 1
           fi
           gh pr merge labels/weekly --merge --match-head-commit "$SHA"
-          # A merge made with this token starts nothing on main: CI there is started by hand.
+          # A merge made with this token starts nothing on main: the checks there are started by hand.
           gh workflow run ci.yml --ref main
+          gh workflow run macos.yml --ref main

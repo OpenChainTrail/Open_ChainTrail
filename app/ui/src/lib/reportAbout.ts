@@ -60,7 +60,9 @@ export function savedAbout(file: AboutFile, trace: string): CaseAbout {
 /** What the form for them opens with: the same, and in a case of one trace what the case itself
  * holds (it can only be about that trace); the person keeps or changes it. */
 export function savedAboutStart(file: AboutFile, trace: string): CaseAbout {
-  const a = savedAbout(file, trace);
+  const held = savedAbout(file, trace);
+  // A case that says neither: the name and reference last given in this window, to keep or change.
+  const a = held.name || held.reference ? held : { ...held, ...person };
   if (a.own_address || a.what_happened || file.traces.length !== 1) return a;
   return { ...a, own_address: file.about?.own_address ?? "", what_happened: file.about?.what_happened ?? "" };
 }
@@ -96,7 +98,13 @@ export function sessionAbout(key: string): CaseAbout {
 export function setSessionAbout(key: string, a: CaseAbout): void {
   const t = aboutTrimmed(a);
   session.set(key, t);
-  if (!aboutEmpty(t)) person = { name: t.name, reference: t.reference };
+  rememberPerson(t);
+}
+
+/** Details were kept (in a case or in this window): the next trace's form opens with their name
+ * and reference, and only these. The own address and what happened are one payment's. */
+export function rememberPerson(a: CaseAbout): void {
+  if (a.name.trim() || a.reference.trim()) person = { name: a.name.trim(), reference: a.reference.trim() };
 }
 
 /** What the form opens with for a trace outside a case: its own details, or the name and the

@@ -1,0 +1,45 @@
+name: macOS tests
+
+# The workspace's tests on a Mac, on main after each merge (ADR-0108). Apart from CI, because GitHub
+# often has no Mac free and ends the job without running it: that says nothing about the code.
+# tools/watch_mac_check.py starts it again then, and opens an issue when the tests fail.
+#
+# On a pull request the job is skipped, which GitHub counts as passed: the rule on main asks for a
+# check of this name, so the workflow must report one there. For a change that is about the Mac:
+# "Run workflow" on the branch.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: "Run the tests (off: only report the job as skipped, as the label refresh does)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # release.yml asks for the job by this name, and so does the rule on main.
+  macos:
+    name: fmt, clippy, test (macos-latest)
+    if: github.event_name == 'push' || inputs.run
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo test --locked --workspace

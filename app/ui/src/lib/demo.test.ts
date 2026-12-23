@@ -125,6 +125,15 @@ describe("the short report's two pages", () => {
     const made = await shortPdf(eth as never, { about, freeze: "not_read", own: true }, when);
     expect(made.pages).toBe(2);
   }, 120_000);
+  it("keep a busy address paid, a freeze note and a look-alike on two pages, and a small graph in the demo", async () => {
+    const { default: eth } = await import("../../fixtures/synthetic-eth_trace_forward.json");
+    vi.stubGlobal("window", { location: { search: "?mock=1" } });
+    const claim = { kind: "inference", heuristic: "service.busy_wallet", confidence: "medium", evidence: ["address has 2002 transactions (busy wallet)"] };
+    const busy = { ...eth, busy_start: { address: eth.report.seed_to.value, tx_count: 2002, token_transfer_count: 1874, claim } };
+    expect((await shortPdf(busy as never, {}, when)).pages).toBe(2);
+    // Before: a third of the second page stood empty and the graph was left out.
+    expect((await shortPdf(colonial as never, {}, when)).picture).not.toBe("none");
+  }, 120_000);
   it("does not tell a demo's reader to check the facts and hand it over", () => {
     const real = shortFactsBlock({}, false);
     const demo = shortFactsBlock({}, true);

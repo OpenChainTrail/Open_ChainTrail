@@ -10,6 +10,9 @@
 //! - `traces/<trace id>.evidence.json`: the facts that trace read, for "Verify facts"
 //!   (ADR-0016), when the app still held them when the trace was saved. Written once.
 //!
+//! - `traces/<trace id>.check.json`: the latest "Verify facts" of exactly these two files, made
+//!   on this computer (`kept_check`). Not part of an export, never taken from an import.
+//!
 //! - `workspace.json`: where the investigator was in the case (the saved trace last opened and
 //!   what was on screen), so the case can be resumed (ADR-0036). UI state only: never read by
 //!   the trace engine, not part of an export, and safe to lose.
@@ -44,6 +47,7 @@ use crate::views::{AccountTraceRequest, AccountTraceView, TraceRequest, TraceVie
 mod activity;
 mod imported_text;
 pub(crate) mod integrity;
+pub(crate) mod kept_check;
 mod memory;
 mod pictures;
 mod search;
@@ -1052,7 +1056,7 @@ impl CaseStore {
                 })
                 .collect(),
             problems,
-            folder: self.dir.display().to_string(),
+            folder: crate::home_path(&self.dir),
         }
     }
 
@@ -1594,7 +1598,13 @@ impl CaseStore {
         self.write(&mut case)?;
         let dir = self.case_dir(&case.id)?.join("traces");
         // With the copies kept of their earlier versions: a removed trace leaves nothing.
-        for name in ["json", "json.bak", "evidence.json", "evidence.json.bak"] {
+        for name in [
+            "json",
+            "json.bak",
+            "evidence.json",
+            "evidence.json.bak",
+            "check.json",
+        ] {
             let _ = std::fs::remove_file(dir.join(format!("{trace}.{name}")));
         }
         self.remove_picture_files(&case.id, &pictures);

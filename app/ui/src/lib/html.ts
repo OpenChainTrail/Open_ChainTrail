@@ -8,7 +8,7 @@
 
 import type { Block, ReportDoc, RouteStep, TextStyle } from "./report";
 import { GRAPH_FONT, type GraphPicture } from "./reportGraph";
-import { BAR_COLOURS, type BarTone, NODE_COLOURS, TONES } from "./reportStyle";
+import { BAR_COLOURS, type BarTone, ROUTE, TONES } from "./reportStyle";
 
 /** Text as HTML text: nothing in it can start a tag, an entity or an attribute. */
 export function escapeHtml(s: string): string {
@@ -26,7 +26,7 @@ body { margin: 0; background: #e9eef1; color: var(--ink); font: 15px/1.55 "Atkin
 main { max-width: 1000px; margin: 0 auto; padding: 0 44px 28px; background: #fff; }
 footer { max-width: 1000px; margin: 0 auto; padding: 12px 44px 32px; background: #fff; color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--rule); }
 header.cover { margin: 0 -44px 22px; }
-header.cover .band { background: var(--ink); color: #fff; padding: 34px 44px 26px; border-bottom: 4px solid var(--amber); }
+header.cover .band { background: var(--ink); color: #fff; padding: 34px 44px 26px; border-bottom: 4px solid var(--trail); }
 header.cover .kicker { margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; color: #f0a73c; }
 header.cover h1 { margin: 0 0 8px; padding: 0; border: 0; font-size: 34px; color: #fff; }
 header.cover .subtitle { margin: 0; color: #dce5ec; font-size: 15px; }
@@ -35,7 +35,7 @@ header.cover dl.meta div { flex: 1 1 150px; padding-right: 14px; }
 header.cover dl.meta dt { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 header.cover dl.meta dd { margin: 0; font-weight: 700; font-size: 13.5px; }
 h1 { font-size: 28px; line-height: 1.2; margin: 0 0 12px; padding-top: 30px; }
-h2 { font-size: 21px; margin: 38px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); background: linear-gradient(var(--amber), var(--amber)) left bottom / 64px 3px no-repeat; }
+h2 { font-size: 21px; margin: 38px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); background: linear-gradient(var(--trail), var(--trail)) left bottom / 64px 3px no-repeat; }
 h3, h2.look3 { font-size: 17px; margin: 30px 0 10px; padding-bottom: 4px; color: var(--trail); border-bottom: 1px solid var(--rule); background: none; }
 h4, h3.look4 { font-size: 15px; margin: 18px 0 6px; color: inherit; border: 0; padding: 0; }
 p, li, dd, dt, td, th { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -49,7 +49,7 @@ dl { display: grid; grid-template-columns: minmax(120px, 24%) 1fr; margin: 0 0 1
 dl > dt { color: var(--muted); font-size: 13px; font-weight: 700; padding: 4px 14px 4px 0; border-bottom: 1px solid #e6ebee; }
 dl > dd { margin: 0; padding: 4px 0; border-bottom: 1px solid #e6ebee; }
 ul { margin: 0 0 10px; padding-left: 22px; }
-ul li::marker { color: var(--amber); }
+ul li::marker { color: var(--trail); }
 table { width: 100%; border-collapse: collapse; margin: 0 0 14px; table-layout: fixed; font-size: 13.5px; }
 th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--rule); }
 th { background: var(--ink); color: #fff; font-size: 12.5px; }
@@ -246,7 +246,7 @@ function lines(text: string, n: number): string[] {
 const ROUTE_GAP = "(the route goes on from another point)";
 
 const ROUTE_STYLE =
-  ".box{fill:#f4f7f9;stroke:#cfd8de;stroke-width:1}.box.end{fill:#f7e7cc}.edge{fill:#2d6e8e}.edge.start{fill:#14283a}.edge.end{fill:#b5700f}.name{font:700 12px system-ui,sans-serif;fill:#14283a}.addr{font:11px ui-monospace,Menlo,Consolas,monospace;fill:#5c6b78}.what{font:700 12px system-ui,sans-serif;fill:#14283a}.arrow{stroke:#2d6e8e;stroke-width:1.8}.arrow.inferred{stroke:#5c6b78;stroke-width:1.2;stroke-dasharray:5 4}.head{fill:#2d6e8e}.head.inferred{fill:#5c6b78}.gap{stroke:#5c6b78;stroke-dasharray:1 4}";
+  ".box{fill:#f4f7f9;stroke:#cfd8de;stroke-width:1}.box.end{fill:#eceafa}.edge{fill:#2d6e8e}.edge.start{fill:#14283a}.edge.end{fill:#4338ca}.name{font:700 12px system-ui,sans-serif;fill:#14283a}.addr{font:11px ui-monospace,Menlo,Consolas,monospace;fill:#5c6b78}.what{font:700 12px system-ui,sans-serif;fill:#14283a}.arrow{stroke:#2d6e8e;stroke-width:1.8}.arrow.inferred{stroke:#5c6b78;stroke-width:1.2;stroke-dasharray:5 4}.head{fill:#2d6e8e}.head.inferred{fill:#5c6b78}.gap{stroke:#5c6b78;stroke-dasharray:1 4}";
 
 /** A route as an SVG of boxes and arrows, top to bottom; dashed where a step is not wholly an
  * on-chain fact. Every piece of text is escaped. */
@@ -319,13 +319,13 @@ function graphSvg(title: string, p: GraphPicture, caption: string[], id: number,
     );
   }
   for (const pt of p.points) {
-    const colour = NODE_COLOURS[pt.key];
+    const colour = pt.colour;
     const at = `translate(${n(pt.x)} ${n(pt.y)})`;
     if (pt.ring) parts.push(`<path d="${pt.shape}" transform="${at} scale(${n(1 + 9 / pt.size)})" fill="none" stroke="#14283a" stroke-opacity="0.7" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
     if (pt.outline === "double") parts.push(`<path d="${pt.shape}" transform="${at} scale(${n(1 + 7 / pt.size)})" fill="none" stroke="${colour}" stroke-width="1.1" vector-effect="non-scaling-stroke"/>`);
     const seed = pt.key === "seed";
     parts.push(
-      `<path d="${pt.shape}" transform="${at}" fill="${colour}" fill-opacity="${pt.pale ? 0.3 : 1}" stroke="${seed ? "#b5700f" : pt.lead ? "#14283a" : colour}" stroke-width="${seed || pt.lead ? 2.4 : 1}"${pt.outline === "dashed" ? ` stroke-dasharray="4 3"` : pt.outline === "dotted" ? ` stroke-dasharray="1.2 2.4"` : ""}/>`,
+      `<path d="${pt.shape}" transform="${at}" fill="${colour}" fill-opacity="${pt.pale ? 0.3 : 1}" stroke="${seed ? ROUTE : pt.lead ? "#14283a" : colour}" stroke-width="${seed || pt.lead ? 2.4 : 1}"${pt.outline === "dashed" ? ` stroke-dasharray="4 3"` : pt.outline === "dotted" ? ` stroke-dasharray="1.2 2.4"` : ""}/>`,
     );
     pt.lines.forEach((t, k) => parts.push(`<text x="${n(pt.x)}" y="${n(pt.y + pt.size / 2 + 5 + (k + 1) * 14.5 - 3)}" class="${k === 0 ? "name" : "more"}">${escapeHtml(t)}</text>`));
   }
@@ -333,7 +333,7 @@ function graphSvg(title: string, p: GraphPicture, caption: string[], id: number,
   const style = `svg.picture text{font:${GRAPH_FONT}px "Atkinson Hyperlegible Next",system-ui,sans-serif;fill:#14283a;text-anchor:middle}svg.picture text.name{font-weight:700}svg.picture text.amount{font-size:${n(size)}px}`;
   const svg = `<svg class="picture" viewBox="0 0 ${p.width} ${p.height}" role="img" aria-label="${escapeHtml(title)}"><style>${style}</style>${parts.join("")}</svg>`;
   const key = p.kinds
-    .map((k) => `<li><svg viewBox="-7 -7 14 14" width="14" height="14" aria-hidden="true"><path d="${k.shape}" fill="${NODE_COLOURS[k.key]}"/></svg>${escapeHtml(k.name)}</li>`)
+    .map((k) => `<li><svg viewBox="-7 -7 14 14" width="14" height="14" aria-hidden="true"><path d="${k.shape}" fill="${k.colour}"/></svg>${escapeHtml(k.name)}</li>`)
     .join("");
   return `${h.open} id="part-${id}">${escapeHtml(title)}${h.close}\n<figure class="graph">\n<div class="frame">\n${svg}\n<ul class="key">${key}</ul>\n</div>\n${caption.map((t) => `<p class="small">${escapeHtml(t)}</p>`).join("\n")}\n</figure>`;
 }

@@ -1,0 +1,301 @@
+/* ---- app frame ----------------------------------------------------------------------- */
+
+/* One column as wide as the window: nothing in a row can make the page wider than it. */
+.app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+  /* The shell never scrolls as a whole: each page and panel scrolls in its own place, and
+     what is positioned inside it is clipped by it (ADR-0082). */
+  position: relative;
+  overflow: hidden;
+}
+
+/* The page under the bar: a search error, then the page, which fills what is left. */
+.app-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.app-main:focus {
+  outline: none;
+}
+
+.app-main > * {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.app-main > .search-error {
+  flex: none;
+  padding: 12px 20px;
+}
+
+/* The bar takes a second line where the window is too narrow for one. */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 10px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+}
+
+/* Narrower and lower windows: the bars above the work take less room, and nothing is hidden
+   (ADR-0085). */
+@media (max-width: 1280px) {
+  .topbar {
+    gap: 8px 14px;
+  }
+}
+
+@media (max-height: 820px) {
+  .topbar {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .mock-banner {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  .trace-form {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    gap: 8px 14px;
+  }
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: var(--text-l);
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.brand svg {
+  width: 26px;
+  height: 26px;
+}
+
+.search {
+  flex: 1;
+  /* Without this the input's own width keeps the form wider than its box at 1024 px. */
+  min-width: 0;
+  display: flex;
+  max-width: 760px;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--field-border);
+  border-right: 0;
+  border-radius: var(--radius-m) 0 0 var(--radius-m);
+  background: var(--paper);
+  font-family: var(--mono);
+  font-size: var(--text-m);
+}
+
+.search input::placeholder {
+  font-family: var(--font);
+  color: var(--muted);
+  opacity: 1;
+}
+
+.search button {
+  border-radius: 0 var(--radius-m) var(--radius-m) 0;
+}
+
+/* Search results (ADR-0036 stage 3): under the box, over the page. */
+.search-box {
+  flex: 1;
+  position: relative;
+  display: flex;
+  min-width: min(300px, 100%);
+  max-width: 760px;
+}
+
+@media (max-width: 1280px) {
+  .search-box {
+    min-width: min(240px, 100%);
+  }
+}
+
+/* The button that stands for the box in a narrow window. */
+.search-open {
+  display: none;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 860px) {
+  .topbar .search-box {
+    flex: none;
+    min-width: 0;
+  }
+  .search-open {
+    display: inline-flex;
+  }
+  .topbar .search-box:not(.expanded) .search,
+  .topbar .search-box:not(.expanded) .search-results {
+    display: none;
+  }
+  /* Pressed, the box takes a line of its own under the bar. */
+  .topbar .search-box.expanded {
+    order: 10;
+    flex: 1 1 100%;
+    gap: 8px;
+  }
+  .search-box.expanded .search-open {
+    display: none;
+  }
+}
+
+.search-results {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+.search-results ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.search-group {
+  padding: 8px 12px 4px;
+  font-size: var(--text-s);
+  color: var(--muted);
+  border-top: 1px solid var(--rule);
+}
+
+.search-option {
+  display: grid;
+  gap: 2px;
+  padding: 6px 12px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  border-left: 3px solid transparent;
+}
+
+.search-option.active {
+  background: var(--surface-2);
+  border-left-color: var(--select);
+}
+
+.search-place {
+  font-size: var(--text-m);
+}
+
+.search-snippet {
+  font-size: var(--text-s);
+  color: var(--muted);
+}
+
+.search-snippet mark {
+  background: var(--select-wash);
+  color: var(--ink);
+  padding: 0 1px;
+}
+
+.search-note {
+  margin: 0;
+  padding: 6px 12px 8px;
+  border-top: 1px solid var(--rule);
+}
+
+.breadcrumbs ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: var(--text-s);
+}
+
+.breadcrumbs li + li::before {
+  content: "/";
+  margin-right: 4px;
+  color: var(--muted);
+}
+
+.breadcrumbs [aria-current="page"] {
+  color: var(--muted);
+}
+
+.nav {
+  display: flex;
+  gap: 4px;
+}
+
+.nav a {
+  padding: 6px 10px;
+  border-radius: var(--radius-s);
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nav a[aria-current="page"] {
+  color: var(--ink);
+  background: var(--surface-2);
+  /* A bar under the current page: the shade alone is too faint. */
+  box-shadow: inset 0 -3px 0 var(--select);
+}
+
+.status {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--text-s);
+  white-space: nowrap;
+}
+
+/* Between 1024 and 1440 px the bar would wrap to two rows: the label count (also on the start
+   page) steps out, and the links and gaps tighten so one row holds. */
+@media (max-width: 1439px) {
+  .topbar .status {
+    display: none;
+  }
+  .topbar {
+    gap: 8px 12px;
+  }
+  .nav {
+    gap: 0;
+  }
+  .nav a {
+    padding: 6px 7px;
+  }
+  .search-box {
+    min-width: 200px;
+  }
+}
+
+.page {
+  overflow: auto;
+}
+
+.page-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 28px 24px 48px;
+  display: grid;
+  gap: 24px;
+}

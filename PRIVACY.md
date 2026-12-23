@@ -54,7 +54,7 @@ app (kept in `app/ui/src/lib/privacy.ts`; a test checks that this file names eve
 | Bitcoin, Ethereum, Base, Tron | only when a forward trace pays into THORChain (a network that swaps coins across chains) | gateway.liquify.com, a public node of that network; then the host listed above for the chain the network paid out on | the id of the payment into the network, to read its own record of what it paid out; then the one paying transaction on the other chain. A Bitcoin trace can so ask the Ethereum or Tron host for one transaction, and the other way round |
 | Ethereum, rollups, Tron | address pages and freeze requests | mainnet.infura.io, arbitrum-mainnet.infura.io, optimism-mainnet.infura.io, base-mainnet.infura.io (your key), ethereum-rpc.publicnode.com (no key), tron-rpc.publicnode.com | whether the address is on Tether's or Circle's freeze list, asked again of a second source |
 | Labels | only when you press "Update the OFAC list now" | sanctionslistservice.ofac.treas.gov, which sends the download on to OFAC's store at Amazon Web Services, wc2h-sls-prod-public-published.s3.us-gov-west-1.amazonaws.com | the US sanctions list |
-| Ethereum, rollups, Tron | only when you open an explorer's link at an end no label names | etherscan.io, arbiscan.io, optimistic.etherscan.io, basescan.org, tronscan.org, in your browser | the address's page (your browser sends the explorer the address; ChainTrail never reads the page) |
+| Bitcoin, Ethereum, rollups, Tron | only when you open an explorer's link at an end no label names | www.blockchain.com, etherscan.io, arbiscan.io, optimistic.etherscan.io, basescan.org, tronscan.org, in your browser | the address's page (your browser sends the explorer the address; ChainTrail never reads the page) |
 | Labels | only when you open "Report this label as wrong" | github.com, in your browser | the address and the label pack, in a public issue under your GitHub account |
 | ChainTrail itself | only when you press "Check for a newer version" in Settings | api.github.com | the number of the latest published version; nothing about you or your lookups is sent |
 | ChainTrail itself | only when you tick "add a timestamp" and save an evidence bundle | a.pool.opentimestamps.org, b.pool.opentimestamps.org | one hash of 32 bytes: the bundle's fingerprint hashed with 16 random bytes, so neither the fingerprint nor anything about the trace is sent |
@@ -87,8 +87,9 @@ and terms apply to what it receives. The app identifies itself to these services
 
 ## A proxy
 
-Settings → *Proxy* sends every request through an HTTP, HTTPS, SOCKS5 or SOCKS5h proxy (for
-Tor, `socks5h://127.0.0.1:9050`; socks5h lets the proxy look up host names too). It is saved in
+Settings → *Proxy* sends every request through an HTTP, HTTPS or SOCKS5 proxy (for
+Tor, `socks5h://127.0.0.1:9050`). The proxy looks up host names too; an address typed as `socks5://`
+is kept as `socks5h://`, which says so. It is saved in
 `settings.json`, a password in it is never shown again, and it applies when ChainTrail starts
 again. Until then nothing is sent at all: a proxy you set or change stops every lookup, so none goes out
 around it (removing the proxy does not stop them). A proxy hides your internet address, not what you look up, nor that ChainTrail is asking (the

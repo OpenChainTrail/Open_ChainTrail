@@ -183,7 +183,6 @@ function Board({
   // Where things are drawn (ADR-0036 stage 6): the results panel's width, whether it is shown,
   // and the share of it the details take. Kept for the next trace and the next visit.
   const [layout, setLayout] = useLayout();
-  const folded = useSideHidden(layout);
   const sideId = useId();
   const boardRef = useRef<HTMLDivElement>(null);
   const sideRef = useRef<HTMLElement>(null);
@@ -222,6 +221,7 @@ function Board({
   const views = levelViews(advanced ? "advanced" : "standard");
   const more = moreViews(advanced ? "advanced" : "standard");
   const view = shownView(advanced ? "advanced" : "standard", chosenView);
+  const folded = useSideHidden(layout, view === "route");
   // A trace too small for the River or the 3D view says so on their tabs: at Standard they are drawn only
   // when asked for, at Advanced at once, under that line.
   const [drawSmall, setDrawSmall] = useState(false);
@@ -417,7 +417,7 @@ function Board({
   // What only the results panel says and has to be read keeps it open whatever the layout
   // says: an error, or a check that found facts wrong ("do not rely on this trace").
   const checked = check.verification ? verdict(check.verification) : null;
-  const mustShow = Boolean(error || check.error || checked?.kind === "wrong" || checked?.kind === "differs" || handover.state.kind === "checking" || handover.state.kind === "failed");
+  const mustShow = Boolean(error || check.error || checked?.kind === "wrong" || checked?.kind === "differs" || handover.asking !== false || handover.state.kind === "checking" || handover.state.kind === "failed");
   // At the Standard level the Story has the board's width, and the panel is a slim bar under it:
   // the actions, the leads in a fold (ADR-0089 and its addendum of 2026-12-21). A lead chosen in
   // that fold shows its details beside it; one chosen in the Story is told by the Story.
@@ -509,6 +509,10 @@ function Board({
             account={trace.chain !== "bitcoin"}
             onFit={() => controls.current?.fit()}
             onShowAll={() => settings.setSliderBp(0)}
+            onUngroup={() => {
+              settings.setSimplifyBox(false);
+              settings.heavy(() => settings.setSimplify(false));
+            }}
             onClose={() => setNoteClosed(true)}
           />
         )}

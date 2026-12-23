@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { PDFDocument } from "pdf-lib";
-import { chromium } from "playwright";
+import { e2ePort, launchBrowser } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 /** The handover report's action (ADR-0089), in the Export menu and the results panel. */
@@ -29,7 +29,7 @@ async function skipAbout(page) {
   if (shown) await skip.click();
   return shown;
 }
-const PORT = 4180;
+const PORT = e2ePort(4180);
 const BASE = `http://127.0.0.1:${PORT}`;
 const TXID = "fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264";
 const TRACE = `txid=${TXID}&vout=1&dir=forward&hops=6`;
@@ -60,7 +60,7 @@ const check = (ok, what) => {
 };
 try {
   await waitForServer();
-  const browser = await chromium.launch();
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   // These checks are about the graph: open traces on it, as a returning user who chose it would (ADR-0041).
   await page.addInitScript(() => {
@@ -218,7 +218,7 @@ try {
     "a saved trace saves an Excel workbook",
   );
   check(
-    ["Report", "Leads", "Small branches", "Transfers", "Labels"].every((n) => traceXml.includes(`<sheet name="${n}"`)) && traceXml.includes("Leads are leads, not proof"),
+    ["Report", "Leads", "Small branches", "Transfers", "Labels"].every((n) => traceXml.includes(`<sheet name="${n}"`)) && traceXml.includes("Not to be handed over"),
     "the workbook has the report and the trace's tables",
   );
   // The Export menu in groups (ADR-0085): each group's choices under its own actions.
@@ -649,6 +649,7 @@ try {
     .first()
     .waitFor({ timeout: 10000 })
     .then(() => true, () => false);
+  check((await page.locator("[data-check-again]:visible").count()) === 1, "a check on record is printed, and a new one is the person's choice");
   check(handoverSaid, "after Verify facts, the handover report is saved with the check's result, and the line says so");
   {
     // Not checked yet: it runs the check first, says so with the check's progress, and can be
@@ -657,7 +658,10 @@ try {
     await slow.goto(`${BASE}/?mock=1&delay=3000#/trace?${TRACE}&run=1`);
     await slow.waitForSelector(".story-headline", { timeout: 30000 });
     await slow.locator("aside.side .keep-actions [data-handover-report]").click();
+    const asked = await slow.locator("aside.side [data-handover-waiting]").waitFor({ timeout: 5000 }).then(() => true, () => false);
+    check(asked, "while the form for page one is open, the place of the check's progress says it waits for the answer");
     await skipAbout(slow);
+    check((await slow.locator("[data-handover-waiting]").count()) === 0, "and no longer once it is answered");
     const waiting = await slow.locator(".handover-status").filter({ hasText: "Checking the facts first" }).waitFor({ timeout: 5000 }).then(() => true, () => false);
     check(waiting, "the handover report on a trace not checked yet waits for the check, and says so");
     // One line with a bar, in one place on the page; the reasons are behind a fold.

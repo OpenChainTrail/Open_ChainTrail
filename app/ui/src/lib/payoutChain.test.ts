@@ -44,7 +44,7 @@ describe("possibly a service's payout chain (ADR-0098)", () => {
     const a = storyAnswer(t);
     const without = storyAnswer(fromBtc({ ...(chain as unknown as TraceView), payout_chains: [] }));
     expect(without.short).toMatch(/^85\.43% reached/);
-    expect(a.short).toMatch(/^77\.84% reached addresses labelled or detected as exchanges\./);
+    expect(a.short).toMatch(/^77\.84% reached an address labelled “HitBTC” \(an exchange\)\./);
     const past = a.outcomes.find((o) => o.group === "past_chain")!;
     // The bar is the note's own share, and says how much of it ended at exchanges.
     expect(past.leads.length).toBe(payoutChainNotes(t)[0]!.leads.length);

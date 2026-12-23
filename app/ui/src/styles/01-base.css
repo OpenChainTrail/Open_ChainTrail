@@ -1,0 +1,297 @@
+/* ChainTrail: a forensic light table. Cool survey paper, ink navy, and each
+   signal colour with one meaning (ADR-0082): amber is a caution and nothing else, ink marks what is
+   chosen or in focus, violet is the main route, rose an end at an address a label names. */
+
+:root {
+  --paper: #eef2f4;
+  --surface: #f9fbfc;
+  --surface-2: #e4eaee;
+  --rule: #cfd8de;
+  /* A form field's edge: 3:1 against the page and the panels (WCAG 1.4.11).
+     --rule stays for dividers. */
+  --field-border: #7d8c98;
+  /* What dims the page behind a sheet: dark in both themes (ink is light in the dark one). */
+  --scrim: rgb(8 16 24 / 72%);
+  --ink: #14283a;
+  --muted: #5c6b78;
+  --trail: #2d6e8e;
+  /* Caution, and nothing else. Amber and address grey meet 3:1 against the page. */
+  --amber: #b5700f;
+  --amber-wash: #f7e7cc;
+  /* Amber for text: at least 4.5:1 on every light surface and on the amber wash (WCAG AA). */
+  --amber-text: #8f5a0b;
+  /* What is chosen, and what has the keyboard: neutral, so it says nothing about what it marks. */
+  --select: #14283a;
+  --select-wash: #e4ebf0;
+  --focus: #14283a;
+  /* The main route (the way to the chosen end) on every view. */
+  --route: #4338ca;
+  --route-text: #4338ca;
+  --danger: #b4372f;
+  --ok: #1f7a5c;
+
+  /* Node meanings (graph + legend + badges). */
+  --n-seed: #14283a;
+  --n-sanctioned: #b4372f;
+  --n-crime: #c2562b;
+  --n-mixer: #6b4fa0;
+  --n-exchange: #1f7a5c;
+  --n-mining: #8a6a2a;
+  --n-defi: #2e62b5;
+  --n-service: #4d6b7f;
+  --n-unidentified: #7a7f9a;
+  --n-at_rest: #2d6e8e;
+  /* At least 3:1 on the paper and every surface (WCAG 1.4.11, ADR-0082): "not followed" is
+     often the largest share, never the faintest thing on screen. */
+  --n-unexplored: #73818d;
+  --n-transaction: #6b4fa0;
+  --n-swap: #2e62b5;
+  --n-origin: #8a6a2a;
+  --n-remote: #9d2f7c;
+  --n-address: #71899b;
+  /* Not a kind of point: a trace that stopped at an address a label names (its label's tag is on it). */
+  --n-labelled: #a8447a;
+  /* The investigator's own marks (ADR-0073): a ring behind a point, its word always beside it. */
+  --mark-red: #c92a2a;
+  --mark-amber: #e67700;
+  --mark-green: #2b8a3e;
+  --mark-blue: #1971c2;
+
+  --font: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  /* One type scale (before: 27 text sizes on a trace screen, body text at 13.6 px; ADR-0067).
+     Body text is 15 px (--text-m); nothing is smaller than 13 px, and an address or amount in
+     the mono face is drawn at the size of the text around it (no smaller "em" of its own). Text
+     in a rule here takes one of these six steps, never a size of its own (styles.test.ts checks
+     it); the start page's headings and the 3D scene's floating names keep theirs. */
+  --text-xs: 0.8125rem; /* 13 px: marks, chips, captions, a figure's own note */
+  --text-s: 0.875rem; /* 14 px: secondary lines (a lead's meta, notes, helper text) */
+  --text-m: 0.9375rem; /* 15 px: body text */
+  --text-l: 1.0625rem; /* 17 px: subheadings, a panel's title, a sentence that leads */
+  --text-xl: 1.25rem; /* 20 px: section headings */
+  --text-xxl: 1.625rem; /* 26 px: a page's heading, the Story's answer, the traced amount */
+  --mono: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --shadow: 0 1px 2px rgba(20, 40, 58, 0.08), 0 6px 20px rgba(20, 40, 58, 0.06);
+  color-scheme: light;
+}
+
+/* The dark theme. `lib/theme.ts` writes the theme in force on <html data-theme>; until it has
+   run, the system's theme shows (no flash of the wrong one). The two blocks are the same
+   colours (`theme.test.ts` compares them). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f1b26;
+    --surface: #162533;
+    --surface-2: #1d2f3f;
+    --rule: #2a3e50;
+    --field-border: #5f7486;
+    --scrim: rgb(0 0 0 / 76%);
+    --ink: #dce5ec;
+    --muted: #93a3b1;
+    --trail: #6fb0d2;
+    --amber: #f0a73c;
+    --amber-wash: #3a2c16;
+    --amber-text: #f0a73c;
+    --select: #dce5ec;
+    --select-wash: #22384b;
+    --focus: #dce5ec;
+    --route: #9080ff;
+    --route-text: #b3a6ff;
+    --danger: #ee7a70;
+    --ok: #5cc39d;
+    --n-seed: #dce5ec;
+    --n-sanctioned: #e2564c;
+    --n-crime: #e07a4b;
+    --n-mixer: #a58bd6;
+    --n-exchange: #4cb38c;
+    --n-mining: #c79e4f;
+    --n-defi: #6d9ae6;
+    --n-service: #8aa7bb;
+    --n-unidentified: #a4a8c0;
+    --n-at_rest: #6fb0d2;
+    --n-unexplored: #6b7c8b;
+    --n-transaction: #a58bd6;
+    --n-swap: #6d9ae6;
+    --n-origin: #c79e4f;
+    --n-remote: #e07bc0;
+    --n-address: #6f8799;
+    --n-labelled: #f08bb4;
+    --mark-red: #ff6b6b;
+    --mark-amber: #ffa94d;
+    --mark-green: #69db7c;
+    --mark-blue: #74c0fc;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --paper: #0f1b26;
+  --surface: #162533;
+  --surface-2: #1d2f3f;
+  --rule: #2a3e50;
+  --field-border: #5f7486;
+  --scrim: rgb(0 0 0 / 76%);
+  --ink: #dce5ec;
+  --muted: #93a3b1;
+  --trail: #6fb0d2;
+  --amber: #f0a73c;
+  --amber-wash: #3a2c16;
+  --amber-text: #f0a73c;
+  --select: #dce5ec;
+  --select-wash: #22384b;
+  --focus: #dce5ec;
+  --route: #9080ff;
+  --route-text: #b3a6ff;
+  --danger: #ee7a70;
+  --ok: #5cc39d;
+  --n-seed: #dce5ec;
+  --n-sanctioned: #e2564c;
+  --n-crime: #e07a4b;
+  --n-mixer: #a58bd6;
+  --n-exchange: #4cb38c;
+  --n-mining: #c79e4f;
+  --n-defi: #6d9ae6;
+  --n-service: #8aa7bb;
+  --n-unidentified: #a4a8c0;
+  --n-at_rest: #6fb0d2;
+  --n-unexplored: #6b7c8b;
+  --n-transaction: #a58bd6;
+  --n-swap: #6d9ae6;
+  --n-origin: #c79e4f;
+  --n-remote: #e07bc0;
+  --n-address: #6f8799;
+  --n-labelled: #f08bb4;
+  --mark-red: #ff6b6b;
+  --mark-amber: #ffa94d;
+  --mark-green: #69db7c;
+  --mark-blue: #74c0fc;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--text-m);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--trail);
+  text-underline-offset: 2px;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* Every list box in the app's own colours (ADR-0089): left to the browser, one drew the page's
+   light text on a white box in the dark theme (2:1). A rule of its own still wins. */
+select {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-s);
+}
+
+/* The hint in an empty field, at the muted text's contrast (the browser's own grey is 4.6:1 on
+   white only, and less on the app's fields). */
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Reduced motion, across the app (ADR-0036 stage 6): nothing glides, fades or sweeps, the
+   parts drawn by ::before and ::after included. The graph follows the same setting in code. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+h1 {
+  font-size: var(--text-xxl);
+  letter-spacing: -0.01em;
+}
+
+h2 {
+  font-size: var(--text-xl);
+}
+
+h3 {
+  font-size: var(--text-l);
+}
+
+p {
+  margin: 0;
+}
+
+.mono {
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+
+/* A shortened id ("d853db0b3a…4861c7aa") is one word: it never breaks across lines. */
+.mono.nowrap,
+.nowrap > .mono {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+/* A full id on a line of its own: it wraps in its column, "Copy" stays beside its first line. */
+.id-block {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.id-block > .mono {
+  min-width: 0;
+}
+.id-block > .copy {
+  flex: none;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: var(--text-s);
+}

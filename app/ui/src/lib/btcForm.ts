@@ -98,6 +98,11 @@ export function filledRows(f: FormState): { row: MoreRow; index: number }[] {
   return (f.more ?? []).map((row, index) => ({ row, index })).filter(({ row }) => row.txid.trim() || row.vout.trim() || row.to.trim());
 }
 
+/** What an account chain's address is, and what to choose for it (the rollups write theirs as Ethereum does). */
+function chainOf(address: string): string {
+  return address.trim().startsWith("T") ? "a Tron address: choose Tron above" : "an Ethereum address (or one on Arbitrum, OP Mainnet or Base): choose the chain above";
+}
+
 /** Checks what was typed; an error names the field it is about. */
 export function toRequest(f: FormState): TraceRequest | FieldError<BitcoinField> {
   const bad = (field: BitcoinField, message: string): FieldError<BitcoinField> => ({ field, message });
@@ -105,7 +110,7 @@ export function toRequest(f: FormState): TraceRequest | FieldError<BitcoinField>
   const txid = extractId(f.txid);
   if (/^0[xX][0-9a-fA-F]{64}$/.test(txid)) return bad("txid", "That is an Ethereum transaction hash: choose Ethereum above.");
   if (looksLikeAccountAddress(txid) || looksLikeAccountAddress(f.to))
-    return bad(looksLikeAccountAddress(txid) ? "txid" : "to", "That is an Ethereum or Tron address: choose the chain above, then trace one of its transactions.");
+    return bad(looksLikeAccountAddress(txid) ? "txid" : "to", `That is ${chainOf(looksLikeAccountAddress(txid) ? txid : f.to)}, then trace one of its transactions.`);
   if (!/^[0-9a-fA-F]{64}$/.test(txid))
     return bad(
       "txid",
@@ -138,7 +143,7 @@ export function toRequest(f: FormState): TraceRequest | FieldError<BitcoinField>
       if (vout && to) return bad(at, `${n}: fill in either the output number or the recipient address, not both.`);
       if (!vout && !to) return bad(at, `${n}: say which payment of the transaction is meant, its output number or the address it paid.`);
       if (vout && (!/^\d+$/.test(vout) || Number(vout) > 4_294_967_295)) return bad(at, `${n}: the output number must be a whole number (0, 1, 2…).`);
-      if (to && looksLikeAccountAddress(to)) return bad(at, `${n}: that is an Ethereum or Tron address, not a Bitcoin one.`);
+      if (to && looksLikeAccountAddress(to)) return bad(at, `${n}: that is ${chainOf(to).split(":")[0]}, not a Bitcoin one.`);
       const key = `${id.toLowerCase()}|${vout}|${to}`;
       if (seen.has(key)) return bad(at, `${n} is in the list twice: each payment can start the trace once.`);
       seen.add(key);

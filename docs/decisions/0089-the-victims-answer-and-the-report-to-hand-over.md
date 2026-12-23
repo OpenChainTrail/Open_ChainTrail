@@ -213,3 +213,22 @@ What they found, in short:
   small branches too (`LARGE` in `components/GraphCanvas.tsx`); it rather stands further off than without its amount.
   An address the money only passed through comes after an end of the same kind, and a smaller one after every end.
 - **The bar of a point only pointed at closes when other points are drawn**; a chosen point keeps its bar.
+
+## Addendum (2026-12-23): the way on, and a headline that names the exchange
+
+- **Where 10% or more of the money stopped at the trace's own limit** (steps, or how much it reads), the Story has one
+  button that traces the same start again with a higher limit (`goOn` in `lib/goOn.ts`): one result, one accounting,
+  what was read before taken from the cache. A stop at a labelled address and a part past a payout chain do not count.
+  The demo holds recordings, so there the button says it is not in the demo.
+- **The headline names the exchange** where every end in it is at one (`oneExchange` in `lib/story.ts`), "labelled" and
+  "likely … (inferred)" kept apart. It prints no cut-off address: the addresses are in the box and the route under it.
+- "Almost all of" is said from 99.9%, where two amounts side by side read as money missing.
+- **A label read from the case's own document is said to be that document's word**, not a second source
+  (`sameDocumentNote` in `lib/documented.ts`: a court label at the end and another court label of the trace name the
+  same document).
+
+## Addendum (2026-12-23): fewer questions, and the workbook's look
+- The name and the reference kept for a trace in a case are offered in the form for the next one. The own address and
+  what happened never are: they belong to one payment.
+- While that form is open, the place of the check's progress says that it waits for the answer.
+- The Excel report sheet has the PDF's look (`LOOKS` in `lib/xlsx.ts`, colours from `lib/reportStyle.ts`).

@@ -121,7 +121,7 @@ export function useSnip({
 export type BoardSnip = ReturnType<typeof useSnip>;
 
 /** Said beside the greyed Snip on a tab that has no picture to take. */
-export const SNIP_WHY_SHORT = "Snip takes a picture on the other tabs";
+export const SNIP_WHY_SHORT = "For the picture tabs";
 
 export function SnipButton({ snip, view, notDrawn }: { snip: BoardSnip; view: BoardView; notDrawn: boolean }) {
   const why = snipUnavailable(view, notDrawn);

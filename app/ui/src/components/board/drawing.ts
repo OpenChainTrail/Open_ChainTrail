@@ -5,7 +5,7 @@
 // drawn graph has them.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { buildDisplay, displayPath, isGroupId, leadPath, leadSpine, nodeForLead } from "../../lib/graph";
+import { buildDisplay, displayPath, isGroupId, leadPath, leadSpine, needsBundles, nodeForLead } from "../../lib/graph";
 import type { Trace } from "../../lib/model";
 import { routeLines } from "../../lib/routeTable";
 import { EMPTY_WORKSPACE, type Workspace, leftOut, routesTo } from "../../lib/workspace";
@@ -96,18 +96,21 @@ export function useDrawing(
   const wsOnly = ws.only;
   const out = useMemo(() => leftOut(bt, { ...EMPTY_WORKSPACE, cut: wsCut, only: wsOnly }, kept), [bt, wsCut, wsOnly, kept]);
   const cutSet = useMemo(() => new Set(ws.cut), [ws.cut]);
+  // Too many points to be read at this setting: what leaves the main routes is drawn in bundles.
+  const bundle = useMemo(() => simplify && needsBundles(bt, hideBp, { leftOut: out, cut: cutSet }), [bt, simplify, hideBp, out, cutSet]);
   const display = useMemo(
     () =>
       buildDisplay(bt, {
         minShareBp: hideBp,
         simplify,
+        bundle,
         expanded,
         keep: found.nodes.size ? new Set([...revealed.nodes, ...found.nodes]) : revealed.nodes,
         keepEdges: found.edges.size ? new Set([...revealed.edges, ...found.edges]) : revealed.edges,
         leftOut: out,
         cut: cutSet,
       }),
-    [bt, hideBp, simplify, expanded, revealed, found, out, cutSet],
+    [bt, hideBp, simplify, bundle, expanded, revealed, found, out, cutSet],
   );
   // "Highlight its route" takes the place of the chosen lead's route while it is on.
   const litPath = useMemo(() => (ws.lit !== null ? routesTo(bt, ws.lit) : null), [bt, ws.lit]);
@@ -142,6 +145,7 @@ export function useDrawing(
       const d = buildDisplay(bt, {
         minShareBp: hideBp,
         simplify,
+        bundle,
         expanded: without,
         keep: revealed.nodes,
         keepEdges: revealed.edges,
@@ -160,6 +164,7 @@ export function useDrawing(
       const d = buildDisplay(bt, {
         minShareBp: hideBp,
         simplify,
+        bundle,
         expanded: open,
         keep: new Set([...revealed.nodes, ...next.nodes]),
         keepEdges: new Set([...revealed.edges, ...next.edges]),

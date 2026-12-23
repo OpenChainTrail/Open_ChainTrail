@@ -19,6 +19,12 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
   and says who took the money there (ADR-0077).
 - "Trace further back anyway" goes past a service, and says first that what lies behind is the service's own money.
 - "Trace onward" and "Trace further back" follow all transfers of a lead together.
+- Where a tenth of the money or more stopped at the trace's own limit, one button follows it further (ADR-0089).
+- A trace that got no further than a busy address you paid says so in one sentence, gives both readings of such an
+  address, and reads all of it on one press where that can finish (ADR-0066).
+- At an end no label names, the first button copies what to report; Bitcoin ends have an explorer link too (ADR-0086).
+- The Story's headline names the exchange, and says when a label comes from the case's own document (ADR-0089).
+- The time left of a running trace starts right and says "many hours" at most, never millions of minutes.
 - A run of quick payments at one fee rate is said as possibly a service paying its customers (ADR-0098), and the
   ends after it are counted apart (ADR-0099).
 - On Tron, Ethereum and Bitcoin, a busy wallet that pays into one exchange's published wallets is said as "possibly
@@ -65,6 +71,16 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
 - A label you added yourself can be removed again, and labels that say the same are shown as one line.
 
 **Reports**
+- Every report opens with the payment as the chain has it: date and time, amount, from, to, transaction id, and gives a
+  transfer's whole amount beside the traced part where they differ (ADR-0061).
+- A low-confidence name says "(Low)" in reports and their pictures; a busy address you paid is the first to ask about.
+- "Report to hand over" prints a saved trace's earlier check with its date instead of running it again (ADR-0093).
+- "Copy what to report" starts with the payment itself, and never adds up two different coins (ADR-0061).
+- PDF reports no longer cut a warning in two or leave a heading alone at the foot of a page (ADR-0061).
+- A backward trace gives the addresses its headline speaks of right under it, to copy.
+- Your name and reference carry over to the next trace's report form.
+- The short report has the graph on more traces, reports name the exact build that made them, and the Excel report
+  sheet looks like the PDF.
 - "Report to hand over (PDF)" checks the facts first, then saves two pages: the answer, the main route and who to ask
   for records (ADR-0061, ADR-0089).
 - A report opens with the answer in your own money, with share bars, then the main route and the graph as pictures
@@ -82,6 +98,12 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
 - PDF reports are tagged for a screen reader: headings, lists, tables and pictures are read in order (ADR-0014).
 
 **Views**
+- A large trace shown whole is readable, and one press draws every address: the main routes at full weight, side branches as counts that open on click,
+  the start and the largest ends named (ADR-0082).
+- Amber only means caution; the chosen route is violet, a selection dark, and a stop at a labelled address rose with a
+  tag, in every view and report (ADR-0082).
+- The graph's legend stands under the graph and explains only what is drawn.
+- The Route table has the window's width below 1440 px, and the trace form's last controls stand on one line.
 - The Story opens with a short answer, and the longer sentences open with a click (ADR-0055, ADR-0064).
 - Every place on screen and in reports gives an end the same name, the same share and the same words.
 - The graph opens at a size you can read, with an overview of the whole while part is out of view.
@@ -112,6 +134,8 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
 - "Stop" answers at once, and a check stopped half-way never replaces one that finished (ADR-0093).
 
 **Privacy and safety**
+- A `socks5://` proxy looks up host names itself, as `socks5h://` does, so no lookup goes around it.
+- Folders are shown without your account's name.
 - A picture you add to a case loses the details a camera hides in its file, unless you keep the original (ADR-0090).
 - A label pack or case file with hidden characters is refused, with the place named (ADR-0090).
 - A proxy you set or change stops every lookup until you start ChainTrail again.
@@ -125,6 +149,7 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
 - A saved key shows only its last two characters. Settings says when this version is more than two months old.
 
 **Fixes**
+- In the browser version, a picture of up to 10 MB can be added to a case.
 - A trace link or "Back" never shows an earlier trace's result under another trace's header.
 - A CoinJoin's matched change never counts for more than its coin.
 - Tron: a transaction without a block time takes its block's time, and TRX moved by contract creations and token

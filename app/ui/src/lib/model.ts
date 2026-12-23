@@ -43,6 +43,7 @@ import type {
   LeadKind,
   ListingView,
   NodeKind,
+  StartPayersView,
   TraceView,
 } from "../api/types";
 import { NATIVE } from "./assets";
@@ -276,6 +277,9 @@ export interface MStart {
   /** The part of it that is traced (less when continuing with a share). */
   traced: bigint;
   time: number | null;
+  /** Who paid the transaction, as the view gives it: every address, where there is more than
+   * one. Absent in Bitcoin traces made before it was kept. */
+  payers?: StartPayersView | null;
 }
 
 export interface Trace {
@@ -590,13 +594,13 @@ export function fromBtc(view: TraceView): Trace {
     seed: r.seed,
     seedAsset: BTC,
     seedAmount: big(r.seed_amount),
-    starts: btcStarts(r),
+    starts: btcStarts(r).map((s) => ({ ...s, payers: view.start_payers?.find((p) => p.tx === s.txid) ?? null })),
     shareBase: shareBaseOf(big(r.seed_amount), leads),
     minAmount: big(r.min_amount),
     allocation: r.allocation,
     rule: "pro_rata",
     leads,
-    flows: r.flows.map((f) => ({
+    flows: r.flows.map((f, i) => ({
       txid: f.txid,
       hop: f.hop,
       time: f.time,
@@ -607,7 +611,7 @@ export function fromBtc(view: TraceView): Trace {
       asset: BTC,
       amount: big(f.amount),
       equiv: big(f.amount),
-      transfer: null,
+      transfer: typeof view.output_values?.[i] === "number" ? big(view.output_values[i]) : null,
       role: f.role,
       peel: f.peel,
       note: f.note,
@@ -766,6 +770,7 @@ export function fromAccount(view: AccountTraceView): Trace {
             time: r.seed_time ?? null,
           },
         ];
+  for (const s of starts) s.payers = view.start_payers?.find((p) => p.tx === s.txid) ?? null;
   const several = starts.length > 1;
 
   // Poison: every amount is an upper bound (ADR-0012), whatever the report says about the

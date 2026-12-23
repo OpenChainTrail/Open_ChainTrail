@@ -56,6 +56,10 @@ impl AppService {
         // Saved traces are appended.
         if let (Some(id), Some(added)) = (saved_from, file.traces.last()) {
             self.evidence.note_saved(&id, &case, &added.id);
+            // Checked before it was saved: the check itself is kept with it too.
+            if let Some(v) = self.evidence.verification(&id) {
+                self.keep_check_of_run(&id, &case, &added.id, &v);
+            }
         }
         Ok(file)
     }

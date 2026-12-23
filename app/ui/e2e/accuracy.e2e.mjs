@@ -10,10 +10,10 @@ import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { e2ePort, launchBrowser } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const PORT = 4183;
+const PORT = e2ePort(4183);
 const BASE = `http://127.0.0.1:${PORT}`;
 // A recorded Bitcoin trace whose leads include a service stopped by its activity.
 const LARGE = "f4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16";
@@ -46,7 +46,7 @@ const check = (ok, what) => {
 };
 try {
   await waitForServer();
-  const browser = await chromium.launch();
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));

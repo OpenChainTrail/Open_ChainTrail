@@ -9,10 +9,10 @@
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { e2ePort, launchBrowser } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const PORT = 4188;
+const PORT = e2ePort(4188);
 const BASE = `http://127.0.0.1:${PORT}`;
 const TXID = "fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264";
 const trace = `#/trace?txid=${TXID}&vout=1&dir=forward&hops=6&run=1`;
@@ -45,7 +45,7 @@ const check = (ok, what) => {
 };
 try {
   await waitForServer();
-  const browser = await chromium.launch({ args: SOFTWARE_GL });
+  const browser = await launchBrowser({ args: SOFTWARE_GL });
   const errors = [];
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -186,7 +186,7 @@ try {
   await browser.close();
 
   // ---- No WebGL: the tab says so ---------------------------------------------------------------------
-  const plain = await chromium.launch({ args: ["--disable-3d-apis"] });
+  const plain = await launchBrowser({ args: ["--disable-3d-apis"] });
   const p2 = await plain.newPage({ viewport: { width: 1200, height: 800 } });
   await p2.goto(`${BASE}/?mock=1${trace}`);
   await p2.locator(".story-headline").waitFor();

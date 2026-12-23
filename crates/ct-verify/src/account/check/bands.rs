@@ -219,6 +219,7 @@ pub(super) async fn activity_bands(
 
 #[cfg(test)]
 mod tests {
+    use super::super::ledger::{A, Ledger, summary};
     use super::*;
 
     /// The checker's limits are its own numbers (never the engine's constants): equal to the
@@ -233,5 +234,73 @@ mod tests {
         assert_eq!([band(0), band(999), band(1_000), band(1_001)], [0, 0, 1, 1]);
         assert_eq!([band(9_999), band(10_000), band(10_001)], [1, 2, 2]);
         assert!(band_name(1).starts_with("1,000 to 9,999") && band_name(2).starts_with("10,000"));
+    }
+
+    /// Either count alone makes a wallet busy, at each limit; the checker's band is compared
+    /// with the one recorded, and each side of a limit is another band.
+    #[tokio::test]
+    async fn either_count_alone_decides_the_band() {
+        let check = |recorded: (u64, u64), counted: (u64, u64)| async move {
+            let ledger = Ledger {
+                counts: Some(counted),
+                ..Default::default()
+            };
+            let a = summary(recorded.0, recorded.1);
+            let b = activity_bands(A, &a, &[&ledger], 20, &mut |_| {}).await;
+            assert!(b.counted && !b.moot && b.notes.is_empty());
+            b.problems
+        };
+        let bands = [
+            [(0, 0), (999, 999), (999, 0)],
+            [(1_000, 0), (0, 1_000), (9_999, 9_999)],
+            [(10_000, 0), (0, 10_000), (10_000, 10_000)],
+        ];
+        for (i, recorded) in bands.iter().enumerate() {
+            for (j, counted) in bands.iter().enumerate() {
+                for (r, c) in recorded
+                    .iter()
+                    .flat_map(|r| counted.iter().map(move |c| (*r, *c)))
+                {
+                    let problems = check(r, c).await;
+                    if i == j {
+                        assert!(problems.is_empty(), "{r:?} {c:?}: {problems:?}");
+                    } else {
+                        assert_eq!(problems.len(), 1, "{r:?} {c:?}");
+                        assert!(problems[0].contains(band_name(j as u8)), "{problems:?}");
+                    }
+                }
+            }
+        }
+    }
+
+    /// Where no source counts, what the address sent is a lower bound: above the band recorded
+    /// it contradicts it; below it, the rest is not counted by anybody; in it, it confirms the
+    /// band's lower end only, and nothing more is to be said of the highest.
+    #[tokio::test]
+    async fn a_nonce_bounds_the_band_from_below() {
+        let received = "nothing counts the transactions and token transfers it received";
+        for (recorded, sent, problem, note) in [
+            (0, 1_000, true, false),
+            (0, 999, false, true),
+            (1_000, 999, true, false),
+            (1_000, 1_000, false, true),
+            (1_000, 10_000, true, false),
+            (10_000, 9_999, true, false),
+            (10_000, 10_000, false, false),
+        ] {
+            let ledger = Ledger::default().nonce(0, sent);
+            let b = activity_bands(A, &summary(recorded, 0), &[&ledger], 20, &mut |_| {}).await;
+            assert!(b.counted);
+            assert_eq!(
+                (b.problems.len(), b.notes.len()),
+                (usize::from(problem), usize::from(note)),
+                "{recorded} {sent}: {:?} {:?}",
+                b.problems,
+                b.notes
+            );
+            if problem {
+                assert_eq!(b.problems[0].contains(received), sent < recorded);
+            }
+        }
     }
 }

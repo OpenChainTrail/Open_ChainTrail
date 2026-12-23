@@ -12,7 +12,7 @@ import { TraceBoard } from "../components/TraceBoard";
 import { ChainSwitch } from "../components/account";
 import { toTrace } from "../lib/model";
 import { invalidProps, showFieldError } from "../lib/formError";
-import { extractId, formatBtc, formatElapsed, formatInt, formatUnitsShort, shortSeed } from "../lib/format";
+import { extractId, formatBtc, formatElapsed, formatWait, formatInt, formatUnitsShort, shortSeed } from "../lib/format";
 import {
   DEFAULT_MAX_TXS,
   type TraceParams,
@@ -383,7 +383,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
                 <span className="muted small">
                   {pace.toFixed(1)} transactions a second
                   {left !== null && left > 0
-                    ? `; at most about ${formatElapsed(left * 1000)} left at this pace (it often ends sooner)`
+                    ? `; at most about ${formatWait(left)} left at this pace (it often ends sooner)`
                     : ""}
                   .
                 </span>

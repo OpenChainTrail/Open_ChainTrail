@@ -41,6 +41,11 @@ export const CHAIN_NAMES: Record<Chain, string> = {
   base: "Base",
 };
 
+/** "an Ethereum", "a Tron": the chain's name with its article. */
+export function aChain(chain: Chain): string {
+  return `${/^[AEIOU]/.test(CHAIN_NAMES[chain]) ? "an" : "a"} ${CHAIN_NAMES[chain]}`;
+}
+
 /** Ethereum and its rollups: `0x` addresses and hashes, compared in lowercase. */
 export function isEvm(chain: Chain | string): boolean {
   return chain === "ethereum" || chain === "arbitrum" || chain === "optimism" || chain === "base";

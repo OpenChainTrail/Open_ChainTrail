@@ -1,0 +1,572 @@
+/* ---- trace workspace --------------------------------------------------------------------- */
+
+.workspace {
+  display: grid;
+  /* Never wider than the window: at 400% zoom (360 px) the tab bar scrolls on its own and the
+     folded form line is cut with "…", instead of widening the page (ADR-0085). */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  min-height: 0;
+}
+
+.change-warning {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.change-warning p {
+  margin: 0 0 6px;
+}
+
+.trace-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+  padding: 12px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+}
+
+.field-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: inherit;
+}
+
+.trace-form .field input[name="txid"] {
+  width: 34ch;
+  font-family: var(--mono);
+  font-size: var(--text-s);
+}
+
+.trace-form .field input.narrow {
+  width: 7ch;
+}
+
+/* A field in a smaller face is as tall as the fields beside it (before: its label stood 2 px
+   off the others'). */
+.trace-form .field input {
+  line-height: calc(var(--text-m) * 1.5);
+}
+
+.trace-form details {
+  align-self: center;
+}
+
+/* "Add another payment" and "Limits and options" stand on the line of the Trace button's words,
+   the way its row is aligned (at its foot), each as tall as the button. */
+.trace-form [data-act="add-payment"],
+form.trace-form > details > summary {
+  min-height: 38.5px;
+  padding-block: 0;
+}
+form.trace-form > details {
+  align-self: auto;
+}
+form.trace-form > details > summary {
+  line-height: 38.5px;
+}
+form.trace-form > details[open] > summary {
+  min-height: 0;
+  line-height: inherit;
+}
+
+.trace-form details > summary {
+  cursor: pointer;
+  color: var(--trail);
+  font-size: var(--text-m);
+}
+
+.trace-form details[open] {
+  flex-basis: 100%;
+  order: 10;
+}
+
+.trace-form .more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-top: 10px;
+}
+
+/* "Add another payment" (ADR-0095): more starts of the same trace, a row each, under the
+   form's first row. */
+.trace-form .more-payments {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.trace-form .more-payments.open {
+  flex-basis: 100%;
+  order: 9;
+}
+.trace-form .more-payments-head,
+.trace-form .more-payments-note {
+  margin: 0;
+}
+.trace-form .more-payments-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.trace-form .more-payment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 16px;
+}
+
+/* Graph, the bar between, results. The panel's width is the investigator's (`--side`, set by
+   the bar) or the default; it gives way before the graph has less than 320px. */
+.board {
+  display: grid;
+  grid-template-columns: minmax(320px, 1fr) auto minmax(300px, var(--side, 460px));
+  min-height: 0;
+}
+.board > .canvas-wrap {
+  grid-column: 1;
+}
+.board > .board-rail {
+  grid-column: 2;
+}
+.board > .side {
+  grid-column: 3;
+}
+
+@media (max-width: 1180px) {
+  .board {
+    grid-template-columns: minmax(320px, 1fr) auto minmax(300px, var(--side, 340px));
+  }
+}
+
+/* The Story at the Standard level (ADR-0089, addendum of 2026-12-21): the whole width is the
+   Story's, and the results panel is a slim bar of actions under it. It grows with what is
+   opened in it, up to half the window, and scrolls past that. */
+.board.story-wide {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.board.story-wide > .side {
+  grid-column: 1;
+  flex-direction: row-reverse;
+  max-height: 50vh;
+  border-top: 1px solid var(--rule);
+}
+.board.story-wide > .side > .splitter {
+  display: none;
+}
+.board.story-wide .side-scroll {
+  flex: 1 1 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  padding: 10px 20px;
+}
+.board.story-wide .side-scroll > * {
+  flex: 1 1 100%;
+}
+.board.story-wide .side-scroll > .keep-actions,
+.board.story-wide .side-scroll > .check-time,
+.board.story-wide .side-scroll > details:not([open]) {
+  flex: 0 1 auto;
+  margin: 0;
+}
+/* The bar is slim: its actions, the check's time and the list's fold share a line where they
+   fit (before: three lines took the answer's bars off a low window). */
+.board.story-wide:not(.list-beside) .side-scroll {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.board.story-wide:not(.list-beside) .side-scroll > .check-time {
+  flex: 1 1 28ch;
+}
+/* The verdict of a check, its details folded, is one line beside the actions: the answer above
+   keeps its height after a check too. */
+.board.story-wide:not(.list-beside) .side-scroll > .verify-panel:has(> .verify-rest:not([open])) {
+  flex: 1 1 36ch;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+  margin: 0;
+  padding: 6px 12px;
+}
+.board.story-wide:not(.list-beside) .side-scroll > .verify-panel:has(> .verify-rest:not([open])) h3 {
+  font-size: var(--text-m);
+}
+@media (max-width: 1100px) {
+  /* A narrow bar: the time's sentence takes a line of its own under the actions and the fold. */
+  .board.story-wide:not(.list-beside) .side-scroll > .check-time {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+@media (min-width: 901px) {
+  /* The list opened: the panel stands beside the Story, which keeps its height. */
+  .board.story-wide.list-beside {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, var(--side, 400px));
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .board.story-wide.list-beside > .side {
+    grid-column: 2;
+    flex-direction: column;
+    max-height: none;
+    border-top: 0;
+    border-left: 1px solid var(--rule);
+  }
+  .board.story-wide.list-beside .side-scroll {
+    align-content: flex-start;
+  }
+  .board.story-wide.list-beside .side-details {
+    flex: 0 1 auto;
+    max-height: 50%;
+    border-left: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+}
+/* The actions in the bar above the view, while the results panel is hidden. */
+.view-bar > .bar-actions {
+  flex: 0 1 auto;
+  align-items: center;
+  margin: 0 0 0 auto;
+  padding: 4px 8px;
+  gap: 6px;
+}
+.view-bar > .bar-actions .btn {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+.board.story-wide .side-scroll > .sr-fixed {
+  flex: none;
+}
+.board.story-wide .side-details {
+  flex: 1 1 50%;
+  max-height: none;
+  border-bottom: 0;
+  border-left: 1px solid var(--rule);
+}
+.board.story-wide .details-size {
+  display: none;
+}
+
+.canvas-wrap {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--paper);
+  background-image: radial-gradient(var(--rule) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+}
+
+/* The graph itself; the notice above and the tools below are strips, never over it. */
+.canvas-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.canvas-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 10px;
+  align-items: center;
+  padding: 6px 12px;
+  background: var(--surface);
+  border-top: 1px solid var(--rule);
+}
+
+.canvas-tools label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-s);
+  color: var(--muted);
+  padding: 0 6px;
+}
+
+.canvas-tools input[type="range"] {
+  width: 90px;
+}
+
+.legend {
+  position: absolute;
+  /* Over the marks on the points under it. */
+  z-index: 5;
+  left: 12px;
+  bottom: 12px;
+  /* Never taller than the graph it sits on: a long legend scrolls. */
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  max-width: 250px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow);
+  font-size: var(--text-xs);
+}
+
+/* Open, a strip under the graph and never over its points; the graph fits the room above. */
+.legend[open] {
+  position: static;
+  flex: none;
+  max-width: none;
+  max-height: 45%;
+  border-width: 1px 0 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.legend summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.legend ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 4px 20px;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend svg {
+  flex: none;
+}
+
+.canvas-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 24px;
+  color: var(--muted);
+}
+
+.canvas-empty > div {
+  max-width: 460px;
+  display: grid;
+  gap: 12px;
+}
+
+.progress {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+
+.progress .track {
+  width: 260px;
+  height: 3px;
+  background: var(--rule);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.progress .track::after {
+  content: "";
+  display: block;
+  width: 35%;
+  height: 100%;
+  background: var(--trail);
+  animation: sweep 1.3s ease-in-out infinite;
+}
+
+/* Held still, the sweeping mark would read as a share done: the words beside it say what is
+   happening, so the bar is left out. */
+@media (prefers-reduced-motion: reduce) {
+  .progress .track {
+    display: none;
+  }
+}
+
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(290%);
+  }
+}
+
+/* ---- side column: leads + details --------------------------------------------------------- */
+
+.side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--surface);
+  border-left: 1px solid var(--rule);
+  /* Rows inside lay out by the panel's own width, not the window's (it can be dragged). */
+  container: results / inline-size;
+}
+
+.side-scroll {
+  overflow: auto;
+  /* A containing block for what it holds: a visually hidden span (position absolute) inside it
+     must not escape its clipping and stretch the page (the window then scrolled the whole app
+     away; ADR-0082). */
+  position: relative;
+  padding: 16px 18px 24px;
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+
+.summary-amount .unit {
+  font-size: var(--text-l);
+}
+
+.summary-amount {
+  font-size: var(--text-xxl);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.leads {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.lead {
+  display: grid;
+  gap: 4px;
+  padding: 10px 10px 10px 12px;
+  border-radius: var(--radius-s);
+  border-left: 3px solid transparent;
+  cursor: pointer;
+}
+
+.lead:hover {
+  background: var(--paper);
+}
+
+.lead[aria-selected="true"] {
+  background: var(--select-wash);
+  border-left-color: var(--select);
+}
+
+.lead-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.lead-title {
+  font-weight: 600;
+  font-size: var(--text-m);
+  display: flex;
+  gap: 7px;
+  align-items: baseline;
+}
+
+.lead-title .swatch {
+  transform: translateY(1px);
+}
+
+.lead-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  font-size: var(--text-s);
+  color: var(--muted);
+}
+
+/* The share bar: how much of the traced amount reached this lead. */
+.share {
+  height: 4px;
+  background: var(--surface-2);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.share > b {
+  display: block;
+  height: 100%;
+  background: var(--trail);
+}
+
+.lead[aria-selected="true"] .share > b {
+  background: var(--select);
+}
+
+.group-toggle {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.accounting {
+  padding: 12px;
+  background: var(--paper);
+  border-radius: var(--radius-s);
+  font-size: var(--text-s);
+  display: grid;
+  gap: 4px;
+}
+
+.accounting .row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.accounting .total {
+  border-top: 1px solid var(--rule);
+  padding-top: 4px;
+  font-weight: 700;
+}
+
+.details {
+  border: 1px solid var(--select);
+  border-radius: var(--radius-m);
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+  background: var(--surface);
+}
+
+/* The selection's title: a section of the results, set at the size of a card title. */
+.details h2 {
+  font-size: var(--text-l);
+}
+
+.details-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}

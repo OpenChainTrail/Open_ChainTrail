@@ -23,6 +23,9 @@ export interface FactCheck {
   plan: CheckPlanView | null;
   error: unknown;
   start: () => void;
+  /** The check this trace has: the one shown, or one the service kept of exactly this result
+   * (waits for its answer, a moment after the page opened); null when there is none. */
+  known: () => Promise<Verification | null>;
   /** Starts the check, or joins the one running, and gives its result (for "Report to hand
    * over", ADR-0089); null when the trace has nothing to check. Throws when too much runs.
    * `href`: the page that shows it, where the caller may no longer be on it. */
@@ -59,9 +62,10 @@ export function quickKeyOf(trace: Trace, target: VerifyRequest | null): string |
   return target ? checkKeyOf(trace, { ...target, scope: "answer" }) : null;
 }
 
-/** Whether the service may hold an earlier check of this target: a trace of this app run's. */
+/** Whether the service may hold an earlier check of this target: of a trace of this app run, or
+ * of a trace saved in a case, whose check is kept beside it. */
 export function recallable(target: VerifyRequest): boolean {
-  return Boolean(target.evidence) && !target.case && target.evidence !== "demo";
+  return target.case ? Boolean(target.trace) : Boolean(target.evidence) && target.evidence !== "demo";
 }
 
 export function useFactCheck(
@@ -84,6 +88,9 @@ export function useFactCheck(
   // Whether this page is still shown: a check started for it after it was left (the full check
   // that follows a report's check of the answer) is listed in the strip, not shown here.
   const shown = useRef(false);
+  const shownCheck = useRef(verification);
+  shownCheck.current = verification;
+  const recalled = useRef<Promise<Verification | null>>(Promise.resolve(null));
   const quickKey = quickKeyOf(trace, target);
   const follow = (t: Task<Verification>) => {
     const left = (p: TraceProgress | null) => (p ? verifyLeftText(p, Date.now() - t.started) : null);
@@ -160,6 +167,7 @@ export function useFactCheck(
     }
   };
   const start = () => begin("all");
+  const known = async () => shownCheck.current ?? (await recalled.current);
   const startQuick = () => begin("answer");
   // The effect below runs once per key; it joins by this render's keys.
   const live = useRef({ join, quickKey });
@@ -170,6 +178,7 @@ export function useFactCheck(
     if (!key) return;
     shown.current = true;
     setPlan(null);
+    recalled.current = Promise.resolve(null);
     const kept = tasks.take<Verification>(key);
     // A check of the answer only that ended while nobody looked: shown unless the full one's outcome is here.
     const quickKey = live.current.quickKey;
@@ -182,14 +191,14 @@ export function useFactCheck(
       live.current.join();
       // A trace of this app run checked on an earlier visit (a reload, its link opened
       // again): the service keeps that check, so this page and every export say it
-      // (before: a check lost to the PDF after a reload). A saved trace's are in its case's log.
-      if (!watching.current && !keptQuick && targetRef.current && recallable(targetRef.current))
-        void call("verify_recall", targetRef.current).then(
-          (v) => {
-            if (!gone && v) setVerification((now) => now ?? v);
-          },
-          () => {},
-        );
+      // (before: a check lost to the PDF after a reload). A saved trace's is kept beside it, and
+      // answered only while its files are the ones that were checked.
+      if (!watching.current && !keptQuick && targetRef.current && recallable(targetRef.current)) {
+        recalled.current = call("verify_recall", targetRef.current).catch(() => null);
+        void recalled.current.then((v) => {
+          if (!gone && v) setVerification((now) => now ?? v);
+        });
+      }
     }
     // How long a check takes, said before it starts; where it cannot be said, nothing is.
     if (targetRef.current)
@@ -209,5 +218,5 @@ export function useFactCheck(
     };
     // Once per trace (the board is keyed by it).
   }, [key]);
-  return { target, verification, verifying, plan, error, start, startQuick, run, runQuick };
+  return { target, verification, verifying, plan, error, start, known, startQuick, run, runQuick };
 }

@@ -23,7 +23,7 @@ import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { type Trace, fromAccount, fromBtc } from "./model";
 import { routeTable } from "./routeTable";
 import { formatShare } from "./format";
-import { QUICK_STEP, basisText, heldText, endHeading, mainRouteHops, outcomeGroup, routeLengthText, sharesNote, storyAnswer, storyRoute, suggestedOwner } from "./story";
+import { QUICK_STEP, backwardAddresses, basisText, heldText, endHeading, mainRouteHops, outcomeGroup, routeLengthText, sharesNote, storyAnswer, storyRoute, suggestedOwner } from "./story";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
@@ -90,7 +90,7 @@ describe("story: the short answer", () => {
     const leads = t.leads.map((l, i) => (i === ex ? { ...l, equiv: (total * 12n) / 100n } : i === held ? { ...l, equiv: (total * 60n) / 100n } : { ...l, equiv: 0n }));
     const b = storyAnswer({ ...t, leads });
     expect(b.outcomes[0]!.group).toBe("held");
-    expect(b.short).toMatch(/^60\.00% is still held where it arrived\. 12\.00% reached addresses labelled or detected as exchanges\.$/);
+    expect(b.short).toMatch(/^60\.00% is still held where it arrived\. 12\.00% reached .*Exchange.*\.$/);
     // Under a tenth of the traced amount they are in the bars only.
     const small = storyAnswer({ ...t, leads: leads.map((l, i) => (i === ex ? { ...l, equiv: (total * 9n) / 100n } : l)) });
     expect(small.short).toBe("60.00% is still held where it arrived.");
@@ -147,7 +147,7 @@ describe("story: the short answer", () => {
     // A documented case whose document names an address on the way back: that first, then how far
     // back it got. Two shares about two things, and the words say which.
     expect(a.short).toBe(
-      "On the way back, 72.00% of the traced amount passed through an address labelled “Defendant property”. 71.71% was traced back as far as TW6g1duf…1Lurfu, and no further.",
+      "On the way back, 72.00% of the traced amount passed through an address labelled “Defendant property”. 71.71% was traced back as far as one address, and no further.",
     );
     expect(a.headline).toMatch(
       /^On the way back, 72\.00% of the traced amount passed through an address labelled “Defendant property, United States v\. All USD Tether .*” \(TGuqbYqJ…Qkgdyf; terrorist financing; a label, not a finding\)\. The funds also passed through: TGkNWvrC…pLaUui, >99\.99%; TWzSiPtN…KBqchq, 72\.00%\. 71\.71% was not traced further back: the trace reached its limit of 3 steps at address TW6g1duf…1Lurfu\. /,
@@ -155,23 +155,23 @@ describe("story: the short answer", () => {
     // Without the label, what it passed through most.
     // Of a trace that is no documented case, how far back comes first.
     const bare = storyAnswer({ ...account(tronSdny), seed: "00", labelsSeen: [] });
-    expect(bare.short).toBe("71.71% was traced back as far as TW6g1duf…1Lurfu, and no further. On the way back, >99.99% of the traced amount passed through TGkNWvrC…pLaUui.");
+    expect(bare.short).toBe("71.71% was traced back as far as one address, and no further. On the way back, >99.99% of the traced amount passed through one address.");
     // Several leads at one address: "the largest part" is the address's whole part.
     const silk = storyAnswer(btc(btcSilkroad));
     expect(silk.headline).toContain("(the largest part, 68.31%, at address 1BBqjKsY…gHqtPN)");
     expect(silk.short).toBe(
-      ">99.99% was traced back as far as 2 addresses, and no further: the largest part, 68.31%, to 1BBqjKsY…gHqtPN. On the way back, all of it passed through 1HQ3Go3g…G8Hbhx.",
+      ">99.99% was traced back as far as 2 addresses, and no further: the largest part, 68.31%, at one of them. On the way back, all of it passed through one address.",
     );
     // A backward trace whose sources were found says those, as before.
-    expect(storyAnswer(btc(btcBackward)).short).toBe("100.00% came from addresses labelled or detected as exchanges.");
+    expect(storyAnswer(btc(btcBackward)).short).toBe("100.00% came from an address labelled “Bitfinex” (an exchange).");
   });
 
   it("leads with the exchanges when any were reached, and names a label as a label", () => {
     const a = storyAnswer(btc(btcBackward));
     expect(a.outcomes[0]!.group).toBe("exchange");
-    expect(a.headline).toMatch(/came from addresses labelled or detected as exchanges/);
+    expect(a.headline).toMatch(/came from an address labelled “Bitfinex” \(an exchange\)/);
     const f = storyAnswer(account(tronForward));
-    expect(f.headline).toMatch(/^[\d.,<>%]+% reached addresses labelled or detected as exchanges\.$/);
+    expect(f.headline).toMatch(/^[\d.,<>%]+% reached an address labelled “Example Exchange” \(an exchange\)\.$/);
   });
 
   it("says the services group in parts where a label names some of it, in the results panel's terms", () => {
@@ -304,6 +304,7 @@ describe("story: the short answer", () => {
 
   it("does not say an end's kind twice", () => {
     expect(endHeading({ kind: "Not followed", title: "Not followed: step limit reached" })).toBe("Not followed: step limit reached");
+    expect(endHeading({ kind: "Not followed", title: "Not traced further back (the trace stops after 3 steps)" })).toBe("Not traced further back (the trace stops after 3 steps)");
     expect(endHeading({ kind: "Endpoint", title: "Binance" })).toBe("Endpoint: Binance");
   });
 });
@@ -448,5 +449,22 @@ describe("a trace that starts from a whole transaction", () => {
     const intros = t.leads.map((_, i) => storyRoute(t, i)?.intro ?? "");
     expect(intros.some((i) => /the payment itself and \d+ transfers? before it back to this end/.test(i))).toBe(true);
     expect(intros.some((i) => /after it back to/.test(i))).toBe(false);
+  });
+});
+
+describe("a backward headline's addresses", () => {
+  it("are given to stand under it wherever it says one without printing it", () => {
+    let seen = 0;
+    for (const [name, t] of traces) {
+      const short = storyAnswer(t).short;
+      if (!/one address|one of them/.test(short)) continue;
+      const at = backwardAddresses(t);
+      expect(at.length, name).toBeGreaterThan(0);
+      const known = new Set(t.graph.nodes.map((n) => n.address));
+      for (const x of at) expect(known.has(x.address), name).toBe(true);
+      seen++;
+    }
+    expect(seen).toBeGreaterThan(0);
+    for (const [, t] of traces) if (t.direction === "forward") expect(backwardAddresses(t)).toEqual([]);
   });
 });

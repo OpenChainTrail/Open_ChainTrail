@@ -17,9 +17,10 @@ import { crossFacts } from "./cross";
 import { type ExplorerLink, explorerLink } from "./explorer";
 import { formatShare, formatUnits, formatUnitsShort, formatUtc, shortId } from "./format";
 import { CRIME_CATEGORIES, categoryName, historyLimit } from "./meaning";
-import { type MLead, type Trace, isAllocated, isAtStart } from "./model";
-import { duration, paidFrom, serviceTransfers } from "./routeTable";
-import { quoted } from "./names";
+import { type MLead, type Trace, assetKey, groupByAsset, isAllocated, isAtStart } from "./model";
+import { type RouteRow, duration, paidFrom, serviceTransfers } from "./routeTable";
+import { wholeAmount } from "./reportPayment";
+import { quoted, shortLabel } from "./names";
 
 /** The kinds of end, for the advice. */
 export type EndingKind =
@@ -108,12 +109,14 @@ export function lookups(t: Trace, l: MLead, kind: EndingKind): Lookup[] {
 }
 
 /** The offer under the Story's answer where the answer's own end is one no label names (ADR-0086,
- * as amended 2026-12-20): one short line and the way to the withdrawal form, with why it helps on
- * click. The same condition as the line under "What you can do now", so it is never shown where a
+ * as amended 2026-12-20 and 2026-12-23): what every person can do first (copy what to report), then the
+ * explorer's page, then the way to the withdrawal form for the few it fits, with why it helps on click. The same condition as the line under "What you can do now", so it is never shown where a
  * label names the end, backward, or past a service. */
 export type NameOffer = {
   chain: Chain;
   line: string;
+  /** The exchange inferred for it, where one is. */
+  who: string | null;
   /** The free explorer whose page may show a name tag, and what to do with a name found there. */
   explorer: { link: ExplorerLink; then: string } | null;
   more: string;
@@ -125,9 +128,15 @@ export function nameOffer(t: Trace, l: MLead | undefined, past: PastService = nu
   const w = found.find((k) => k.kind === "withdrawal");
   if (!w || w.kind !== "withdrawal") return null;
   const x = found.find((k) => k.kind === "explorer");
+  const who = endingKind(l) === "exchange_likely" ? (/^Likely (.+?) \(/.exec(l.title)?.[1] ?? null) : null;
+  // A label the trace did not stop on (a court's, a low one) is on the address all the same: said here,
+  // since "no label" beside a labelled address reads as a contradiction.
+  const other = t.labelsSeen.find((s) => s.address === l.address && s.entity);
+  const said = other ? ` The address carries another label: ${quoted(shortLabel(other.entity))} (${categoryName(other.category).toLowerCase()}; a label, not proof).` : "";
   return {
     chain: w.chain,
-    line: `No label names this end.${x ? "" : " If you have an account at the exchange you think it is, you can name it yourself."}`,
+    line: `${who ? `No label names this address: ${who} is inferred from how it moved the money.` : other ? "No label says which service this is." : "No label names this end."}${said}`,
+    who,
     explorer:
       x?.kind === "explorer"
         ? {
@@ -278,6 +287,18 @@ function amountText(t: Trace, l: MLead): string {
   return isAllocated(t, l) ? `${amount} (a share counted by the allocation rule, not an exact on-chain amount)` : amount;
 }
 
+/** The transfers' own amounts as an explorer shows them, where only a part of one is traced: a
+ * service finds a deposit by this amount, never by a share. */
+function wholeDetail(t: Trace, rows: RouteRow[]): Detail | null {
+  const first = rows.find((r) => wholeAmount(t, r.amount, r.whole, r.asset) !== null);
+  if (!first) return null;
+  const text = wholeAmount(t, first.amount, first.whole, first.asset)!;
+  const label = t.chain === "bitcoin" ? "Whole output on chain, from all senders together" : "Whole transfer on chain";
+  return rows.length === 1
+    ? { label, value: text }
+    : { label, value: `${text} in transaction ${first.txid}; the report gives each one's` };
+}
+
 function details(t: Trace, l: MLead, index: number): Detail[] {
   const out: Detail[] = [];
   if (l.address) out.push({ label: "Address", value: l.address });
@@ -303,17 +324,20 @@ function details(t: Trace, l: MLead, index: number): Detail[] {
     if (l.first_time !== null) out.push({ label: "Time", value: formatUtc(l.first_time) });
   }
   out.push({ label: "Amount", value: amountText(t, l) });
+  const whole = wholeDetail(t, rows);
+  if (whole) out.push(whole);
   // A service finds the account by the address its customer paid. Where the end is a wallet
   // the service gathers deposits into, that address is the one before it on the route.
   const before = index >= 0 && SERVICE_ENDS.has(endingKind(l)) ? paidFrom(t, index) : null;
   if (before) {
     const ids = [...new Set(before.into.map((r) => r.txid))];
-    const exact = before.into.every((r) => r.basis !== "allocation");
-    const sum = before.into.reduce((x, r) => x + r.amount, 0n);
-    const asset = before.into[0]!.asset;
     out.push({ label: "Paid from (the deposit address, if the service gathered it into this wallet)", value: before.address });
     out.push({ label: ids.length > 1 ? "Transactions into that address" : "Transaction into that address", value: ids.length > 3 ? `${ids.slice(0, 3).join(", ")} and ${ids.length - 3} more (in the route)` : ids.join(", ") });
-    out.push({ label: "Amount into that address", value: `${formatUnits(sum, asset.decimals)} ${asset.symbol}${exact ? " (on-chain)" : " (a share counted by the allocation rule)"}` });
+    // One line per coin or token: a sum across them is no amount at all.
+    for (const s of groupByAsset(before.into)) {
+      const exact = before.into.every((r) => assetKey(r.asset) !== assetKey(s.asset) || r.basis !== "allocation");
+      out.push({ label: "Amount into that address", value: `${formatUnits(s.amount, s.asset.decimals)} ${s.asset.symbol}${exact ? " (on-chain)" : " (a share counted by the allocation rule)"}` });
+    }
   }
   return out;
 }
@@ -440,7 +464,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
       if (l.kind.kind === "unexplored" && historyLimit(l.kind.stop))
         steps.push(
           "This address has more movements than the trace reads, so the funds were not followed through it. Tracing again with the same settings gives the same result.",
-          "It behaves like a service's busy wallet: include this address and the payment into it when you report the theft. Only the service's own records say whose account was credited.",
+          "It is as busy as a service's wallet: if money was stolen, include this address and the payment into it when you report it. If it is a service's, only its own records say whose account was credited.",
         );
       else steps.push("The trail could not be followed past here. Include this point when you hand over the report: others may have more sources.");
       break;

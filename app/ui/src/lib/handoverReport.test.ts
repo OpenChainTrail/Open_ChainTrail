@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { Verification } from "../api/types";
 import { ASK_OVER, HandoverReports, SAVE_NOW_AFTER, saveNowFirst, handoverText } from "./handoverReport";
+import { formatUtc } from "./format";
 import { sinceReport, verdict } from "./verification";
 
 const zero = { checked: 0, proved: 0, agreed: 0, mismatched: 0, unverified: 0 };
@@ -44,7 +45,32 @@ describe("the report to hand over", () => {
     await settle();
     expect(s.saved).toEqual([checked]);
     expect(r.state("k")).toMatchObject({ kind: "saved", verdict: verdict(checked).title });
-    expect(handoverText(r.state("k"))).toBe(`Saved copy 1. The report prints the check of its facts: ${verdict(checked).title}.`);
+    // On record already: when it was made is said, and nothing was asked again.
+    expect(handoverText(r.state("k"))).toBe(`Saved copy 1. The report prints the check of its facts made ${formatUtc(checked.verified_at)}: ${verdict(checked).title}.`);
+  });
+
+  it("checks again only when asked, as wide as the check on record", async () => {
+    const r = new HandoverReports();
+    const s = saver();
+    const asked: string[] = [];
+    const later = { ...checked, verified_at: checked.verified_at + 60 };
+    const check = (held: Verification) => ({
+      done: () => held,
+      quick: () => (asked.push("answer"), Promise.resolve(later)),
+      start: () => (asked.push("all"), Promise.resolve(later)),
+      time: { first: { low: 1, high: 9_000 }, all: { low: 1, high: 9_000 } },
+    });
+    r.run("k", check(checked), s.save);
+    await settle();
+    expect(asked).toEqual([]);
+    r.run("k", check(checked), s.save, true, true);
+    await settle();
+    expect(asked).toEqual(["all"]);
+    expect(s.saved).toEqual([checked, later]);
+    expect(r.state("k")).toMatchObject({ kind: "saved", made: null });
+    r.run("k", check({ ...checked, scope: "answer" }), s.save, true, true);
+    await settle();
+    expect(asked).toEqual(["all", "answer"]);
   });
 
   it("checks first and saves once, when the check ends", async () => {

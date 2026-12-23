@@ -27,6 +27,7 @@ pub mod recent;
 mod remake;
 mod requests;
 pub mod settings;
+mod start_payment;
 mod swaps;
 mod timestamp;
 pub mod update;
@@ -37,7 +38,7 @@ pub mod withdrawal;
 #[cfg(test)]
 mod tests;
 
-pub use error::{ErrorKind, Result, ServiceError};
+pub use error::{ErrorKind, Result, ServiceError, home_path};
 pub use fsutil::write_export;
 
 use std::path::PathBuf;
@@ -327,6 +328,7 @@ impl AppService {
         let labels = self.labels();
         StatusView {
             version: app_version(),
+            build: app_build(),
             provider: self.provider.name().to_string(),
             account_sources: self
                 .accounts
@@ -336,10 +338,10 @@ impl AppService {
                     name: p.name().to_string(),
                 })
                 .collect(),
-            cache: self.cache_path.as_ref().map(|p| p.display().to_string()),
+            cache: self.cache_path.as_deref().map(home_path),
             labelled_addresses: labels.len(),
             packs: labels.packs().len(),
-            user_labels_dir: self.user_labels_dir().map(|p| p.display().to_string()),
+            user_labels_dir: self.user_labels_dir().as_deref().map(home_path),
             warnings: self
                 .warnings
                 .read()
@@ -548,6 +550,14 @@ pub fn app_version() -> String {
         Some(id) if !id.is_empty() => format!("{}+{id}", env!("CARGO_PKG_VERSION")),
         _ => env!("CARGO_PKG_VERSION").to_string(),
     }
+}
+
+/// The commit this build was compiled from, short, where its build knew it (`build.rs`): printed
+/// in reports beside the version, never compared (two builds of one version make the same trace).
+pub fn app_build() -> Option<String> {
+    Some(env!("CT_COMMIT"))
+        .filter(|c| !c.is_empty())
+        .map(str::to_string)
 }
 
 /// The time now, in Unix seconds.

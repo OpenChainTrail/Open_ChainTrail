@@ -161,7 +161,10 @@ export function useTraceRun<Form, Req, View extends TraceView | AccountTraceView
       setShown(null);
       setAskAgain(false);
       setProgress(null);
-      setStarted(Date.now());
+      const begun = Date.now();
+      setStarted(begun);
+      // The clock with it: a page that counts from a clock still at 0 (1970) worked out millions of minutes.
+      setNow(begun);
       setBudget(ask.budget);
       // A trace this page was showing goes on without it: it stays listed in the strip at the
       // bottom of the window, where it can be stopped or opened again (ADR-0036 stage 6).

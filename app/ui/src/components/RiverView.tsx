@@ -1,12 +1,12 @@
 // The money river (ADR-0041, "The money river"; drawn as the Stream since ADR-0056): the trace as
 // bands as wide as the share of the traced amount they carry, on a night panel, with bits riding
 // each band the way the money moved. The layout is lib/river.ts; this file draws it. A point
-// where a lead ends is a button that chooses the lead; the chosen lead's way is drawn in amber.
+// where a lead ends is a button that chooses the lead; the chosen lead's way is drawn in the route's colour.
 // On a narrow pane the river runs from top to bottom.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatShare, formatUnits } from "../lib/format";
-import { GLYPHS } from "../lib/glyphs";
+import { drawnGlyph } from "../lib/glyphs";
 import { leadPath } from "../lib/graph";
 import { type Trace, isAllocated, leadKind, seedAmountAt, severalStarts } from "../lib/model";
 import { endSpoken } from "../lib/spoken";
@@ -180,7 +180,7 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
           points: bandCentre(b).map(([x, y]) => at(x, y)),
           count: riverBitCount(b.value, total),
           spread: b.h * 0.4,
-          color: lit ? "--amber" : style === "other" ? "--muted" : `--n-${style}`,
+          color: lit ? "--route" : style === "other" ? "--muted" : `--n-${style}`,
           size: Math.max(1.1, Math.min(2.4, b.h * 0.14)),
           dim: !!path && !lit,
         };
@@ -386,7 +386,7 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
 /** A kind's small picture (lib/glyphs.ts), or a dot where the kind has none: the kind is never
  * told by colour alone. The button around it says the kind in its name (`endSpoken`). */
 function Mark({ style }: { style: RiverNode["style"] }) {
-  const d = style === "other" ? undefined : GLYPHS[style];
+  const d = style === "other" ? undefined : drawnGlyph(style);
   const c = style === "other" ? "var(--muted)" : `var(--n-${style})`;
   return (
     <svg className="river-mark" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">

@@ -29,7 +29,9 @@ export function calledText(chain: AccountChain, tx: Pick<AccountTxView, "to" | "
     : own
       ? `This is the contract of the token that calls itself ${own.asset.symbol} (a name any token can take). `
       : "";
-  const standard = standardMethod(tx.method ?? "");
+  // The transfers below are the chain's own record: where the token called moved in one, "probably" would doubt it.
+  const guess = standardMethod(tx.method ?? "");
+  const standard = guess && own && /token transfer/.test(guess) ? guess.replace("probably ", "") : guess;
   const how = named ?? (standard && advanced ? `${standard} (read from the call's first bytes, ${tx.method})` : standard) ?? (advanced ? (tx.method ?? "a function") : "a function");
   return `${what}What it did: ${how}; the value moved is in the transfers below.`;
 }

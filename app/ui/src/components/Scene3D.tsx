@@ -21,7 +21,7 @@
 
 import { type MutableRefObject, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { formatUtc, formatUtcDate } from "../lib/format";
-import { NODE_STYLES, type NodeStyleKey } from "../lib/meaning";
+import { drawnName } from "../lib/meaning";
 import type { Trace } from "../lib/model";
 import { type SceneShape, mainRoutes, playMoment, sceneGraph, timeAt, tourEnds } from "../lib/scene3d";
 import { basisText, storyRoute } from "../lib/story";
@@ -458,10 +458,10 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
         <details className="scene-key" open={keyOpen()} onToggle={(e) => rememberKey((e.currentTarget as HTMLDetailsElement).open)}>
         <summary>Legend</summary>
         <ul className="scene-legend" aria-label="What the shapes mean">
-          {styles.map((s: NodeStyleKey) => (
+          {styles.map((s) => (
             <li key={s}>
               <ShapeMark shape={g.points.find((p) => p.style === s)!.shape} colour={`var(--n-${s})`} />
-              {NODE_STYLES[s].name}
+              {drawnName(s)}
             </li>
           ))}
           <li>
@@ -470,6 +470,14 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
             </svg>
             Transfer; {theme === "dark" ? "brighter" : "stronger"} = more
           </li>
+          {path && (
+            <li>
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                <path d="M1 8H15" stroke="var(--route)" strokeWidth="3.5" />
+              </svg>
+              The route to the chosen end
+            </li>
+          )}
           <li>
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
               <path d="M1 8H15" stroke="var(--trail)" strokeWidth="1" />

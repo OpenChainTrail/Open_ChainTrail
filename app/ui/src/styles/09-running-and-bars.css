@@ -1,0 +1,506 @@
+/* ---- "Report…" on a case page (ADR-0036 stage 5): the check, the parts, the file ---------- */
+
+.report-panel {
+  display: grid;
+  gap: 16px;
+}
+.report-panel:focus {
+  outline: none;
+}
+.report-step {
+  display: grid;
+  gap: 8px;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: 0;
+  padding: 12px 0 0;
+  min-width: 0;
+}
+.report-step h3,
+.report-step h4 {
+  margin: 0;
+}
+.report-step legend {
+  padding: 0;
+  float: left;
+  width: 100%;
+  margin-bottom: 8px;
+}
+.report-checks {
+  display: grid;
+  gap: 10px;
+}
+.report-checks p {
+  margin: 0;
+}
+/* The colour only repeats what each group's heading says in words. */
+.report-level {
+  border-left: 3px solid var(--rule);
+  padding: 2px 0 2px 12px;
+}
+.report-level-stop {
+  border-left-color: var(--danger);
+}
+.report-level-attention {
+  border-left-color: var(--amber);
+}
+.report-level ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: var(--text-m);
+}
+.report-checked p {
+  margin: 6px 0 0;
+  max-width: 90ch;
+}
+.report-checked summary {
+  cursor: pointer;
+}
+.report-parts {
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 10px 24px;
+}
+.report-parts legend,
+.report-kept {
+  grid-column: 1 / -1;
+}
+.report-kept {
+  margin: 0;
+}
+.report-part {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: var(--text-m);
+}
+.report-part input {
+  margin-top: 4px;
+  flex: none;
+}
+
+/* ---- running traces and checks (ADR-0036 stage 6): a strip on every page ------------------ */
+
+/* The last row of the app: always in view, also where the page itself scrolls (narrow windows). */
+.task-strip {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  background: var(--surface);
+  border-top: 2px solid var(--trail);
+  padding: 6px 16px;
+  max-height: 34vh;
+  overflow: auto;
+  font-size: var(--text-m);
+}
+.task-strip:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.task-strip ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.task {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+}
+.task-what {
+  overflow-wrap: anywhere;
+}
+.task-state {
+  color: var(--muted);
+}
+/* The state is in words; the bar only repeats it. */
+.task-failed .task-state,
+.task-stopped .task-state {
+  color: var(--ink);
+  font-weight: 600;
+}
+.task-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+.task-count {
+  border: 1px solid var(--trail);
+  background: transparent;
+  color: var(--trail);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font: inherit;
+  font-size: var(--text-s);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* A short window (200% zoom on a laptop, ADR-0082, addendum of 2026-12-21): the page scrolls,
+   the banner, the header and the trace's line go up out of the way, and the board has a window's
+   height of its own, so the picture keeps most of it. */
+@media (max-height: 560px) {
+  .app,
+  .workspace {
+    height: auto;
+    min-height: 100%;
+  }
+  .app {
+    grid-template-rows: auto auto auto;
+  }
+  .board,
+  .board.story-wide {
+    grid-template-rows: 100vh auto;
+  }
+  .board > .side:not(.story-wide > .side) {
+    max-height: 100vh;
+  }
+  .canvas-tools {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  .view-note {
+    padding-top: 1px;
+    padding-bottom: 1px;
+  }
+}
+@media (max-height: 560px) and (max-width: 900px) {
+  .board > .side:not(.story-wide > .side) {
+    max-height: none;
+  }
+}
+
+/* ---- the board's bars (ADR-0036 stage 6): sizes set by the investigator ------------------- */
+
+.board-rail {
+  display: flex;
+  flex-direction: column;
+  /* The hide arrow is a 24 px target. */
+  width: 24px;
+  min-height: 0;
+  background: var(--surface);
+  border-left: 1px solid var(--rule);
+}
+.board > .side {
+  border-left: 0;
+}
+.rail-toggle {
+  flex: none;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface-2);
+  color: var(--ink);
+  /* 24 px or more each way (WCAG 2.5.8): the bar it stands in is 24 px with its own line. */
+  margin-left: -1px;
+  padding: 6px 0;
+  width: calc(100% + 1px);
+  min-height: 28px;
+  font: inherit;
+  font-size: var(--text-s);
+  line-height: 1;
+  cursor: pointer;
+}
+.rail-toggle:hover {
+  background: var(--rule);
+}
+.rail-toggle[aria-disabled="true"] {
+  color: var(--muted);
+  cursor: default;
+}
+.rail-toggle[aria-disabled="true"]:hover {
+  background: var(--surface-2);
+}
+.splitter {
+  flex: 1 1 auto;
+  touch-action: none;
+  background: transparent;
+}
+.splitter-vertical {
+  cursor: col-resize;
+  min-height: 40px;
+}
+.splitter-horizontal {
+  flex: none;
+  height: 9px;
+  cursor: row-resize;
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface-2);
+}
+/* A short mark in the middle of each bar says it can be moved. */
+.splitter {
+  display: grid;
+  place-items: center;
+}
+.splitter::after {
+  content: "";
+  border-radius: 2px;
+  background: var(--muted);
+  opacity: 0.55;
+}
+.splitter-vertical::after {
+  width: 3px;
+  height: 28px;
+}
+.splitter-horizontal::after {
+  width: 28px;
+  height: 3px;
+}
+.splitter:hover,
+.splitter:focus-visible {
+  background: color-mix(in srgb, var(--trail) 35%, transparent);
+}
+.splitter:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+/* No bar where there is nothing to share: no selection, or its details at full height. */
+.side-details:not(:has(.details)) + .splitter,
+.side.details-full:has(.side-details .details) > .splitter {
+  display: none;
+}
+@media (min-width: 901px) {
+  /* The bar under the details is their edge. */
+  .side-details {
+    box-shadow: none;
+  }
+  .board.side-hidden {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .board.side-hidden > .side {
+    display: none;
+  }
+  .board.side-hidden > .board-rail {
+    width: 30px;
+  }
+  .board.side-hidden .rail-toggle {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 0;
+    border-bottom: 0;
+  }
+  .rail-text {
+    writing-mode: vertical-rl;
+    white-space: nowrap;
+    min-height: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* ---- keyboard shortcuts (ADR-0036 stage 6): a sheet over the page ------------------------- */
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--scrim);
+}
+.sheet {
+  width: min(880px, 100%);
+  max-height: min(86vh, 100%);
+  overflow: auto;
+  padding: 18px 22px 22px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  box-shadow: 0 16px 48px color-mix(in srgb, var(--ink) 30%, transparent);
+}
+.sheet:focus {
+  outline: none;
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sheet-head h2 {
+  margin: 0;
+}
+.help-start h3,
+.sheet-part {
+  margin: 12px 0 4px;
+  font-size: var(--text-l);
+}
+.help-start ol {
+  margin: 0;
+  padding-left: 1.3em;
+  display: grid;
+  gap: 6px;
+  max-width: 74ch;
+}
+details.sheet-part > summary {
+  font-size: var(--text-l);
+  font-weight: 700;
+}
+/* A key's part of Settings: its title and whether one is saved, the rest a click away. */
+.key-fold > summary {
+  cursor: pointer;
+}
+.key-fold > summary > h2 {
+  display: inline;
+  font-size: var(--text-l);
+}
+.key-fold > summary > span {
+  display: block;
+  margin: 2px 0 0 18px;
+}
+.key-fold[open] {
+  display: grid;
+  gap: 12px;
+}
+.help-links {
+  margin: 8px 0 0;
+}
+.sheet-part {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+.shown-again {
+  margin: 2px 8px 4px;
+}
+.sheet-groups {
+  columns: 2 340px;
+  column-gap: 28px;
+  margin-top: 6px;
+}
+.sheet-groups section {
+  break-inside: avoid;
+  padding-top: 10px;
+}
+.sheet-groups h3 {
+  margin: 0 0 2px;
+  font-size: var(--text-l);
+}
+.sheet-groups p {
+  margin: 0 0 4px;
+}
+.keys {
+  margin: 4px 0 0;
+  display: grid;
+  gap: 5px;
+}
+.keys > div {
+  display: grid;
+  grid-template-columns: 9.5em minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+}
+.keys dt {
+  white-space: nowrap;
+}
+.keys dd {
+  margin: 0;
+  font-size: var(--text-m);
+}
+kbd {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 1px 5px;
+  border: 1px solid var(--rule);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-s);
+  background: var(--paper);
+  font-family: var(--font);
+  font-size: var(--text-s);
+  text-align: center;
+  white-space: nowrap;
+}
+.settings-open {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+}
+.settings-open[aria-current="page"] {
+  color: var(--ink);
+  background: var(--surface-2);
+  /* The current page's mark as a whole ring: an inset bar is cut by the circle (ADR-0085). */
+  border-color: var(--select);
+  box-shadow: inset 0 0 0 1px var(--select);
+}
+.shortcuts-open {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  font-weight: 700;
+}
+
+/* Glossary, Accuracy and Settings under "More" (ADR-0055). */
+.nav-more {
+  position: relative;
+}
+
+.nav-more-open {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.nav-more-open.current,
+.nav-more-open[aria-expanded="true"] {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+
+.nav-more-open.current {
+  box-shadow: inset 0 -3px 0 var(--select);
+}
+
+.nav-more-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  display: grid;
+  min-width: 200px;
+  padding: 6px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.nav-more-list[hidden] {
+  display: none;
+}
+
+.nav .nav-more-list a {
+  display: block;
+  padding: 8px 10px;
+}
+
+/* In the list the current page's bar stands at its side. */
+.nav .nav-more-list a[aria-current="page"] {
+  box-shadow: inset 3px 0 0 var(--select);
+}
+
+.nav-more-status {
+  padding: 8px 10px 4px;
+  border-top: 1px solid var(--rule);
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: var(--text-s);
+}

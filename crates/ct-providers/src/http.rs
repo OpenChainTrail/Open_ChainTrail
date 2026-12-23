@@ -42,8 +42,8 @@ pub struct HttpConfig {
     /// The accuracy gate sets it, so that a host that has stopped answering is asked again
     /// after a rest, not with every remaining lookup's tries (ADR-0035 A.9).
     pub unreachable_rest: Option<Duration>,
-    /// The proxy every request goes through (`http://`, `https://`, `socks5://` or
-    /// `socks5h://`, the last for Tor), from Settings; `None` connects directly (the system's
+    /// The proxy every request goes through (`http://`, `https://` or `socks5h://`, the last
+    /// for Tor; as [`parse_proxy`] gives it), from Settings; `None` connects directly (the system's
     /// proxy variables still apply). Defaults to the one set with [`set_proxy`].
     pub proxy: Option<String>,
     /// Why the proxy saved in Settings cannot be used (it cannot be read, or is not a proxy
@@ -148,7 +148,10 @@ pub fn configured_proxy() -> Option<String> {
 }
 
 /// Checks a proxy address typed in Settings and returns it in the form the client uses:
-/// `scheme://[user:password@]host:port` with scheme http, https, socks5 or socks5h, and a port.
+/// `scheme://[user:password@]host:port` with scheme http, https or socks5h, and a port.
+/// `socks5://` is taken as `socks5h://`: the two name the same proxies, but with the first the
+/// client looks each host name up itself, around the proxy, which tells the network which
+/// services are asked.
 pub fn parse_proxy(text: &str) -> std::result::Result<String, String> {
     let text = text.trim();
     let url = reqwest::Url::parse(text).map_err(|_| {
@@ -175,7 +178,11 @@ pub fn parse_proxy(text: &str) -> std::result::Result<String, String> {
         (u, None) => format!("{u}@"),
         (u, Some(p)) => format!("{u}:{p}@"),
     };
-    Ok(format!("{}://{auth}{host}:{port}", url.scheme()))
+    let scheme = match url.scheme() {
+        "socks5" => "socks5h",
+        other => other,
+    };
+    Ok(format!("{scheme}://{auth}{host}:{port}"))
 }
 
 /// The proxy address with any password replaced, for showing in Settings.
@@ -744,7 +751,9 @@ impl HttpClient {
                             detail: with_causes(&e),
                         });
                     }
-                    tracing::debug!(error = %e, host, other_tries, "retrying after network error");
+                    // Without the URL, as above.
+                    let error = e.without_url();
+                    tracing::debug!(%error, host, other_tries, "retrying after network error");
                     other_tries += 1;
                     None
                 }
@@ -965,6 +974,79 @@ fn form_encode(s: &str) -> String {
 mod tests {
     use super::*;
 
+    /// Everything one thread logs at any level, as text. Set for the whole test program, never for one
+    /// thread: a log line first met by another test's thread, which has no reader, can be switched off for
+    /// all of them.
+    struct Logged(std::thread::ThreadId, Arc<std::sync::Mutex<String>>);
+
+    impl tracing::Subscriber for Logged {
+        fn enabled(&self, _: &tracing::Metadata<'_>) -> bool {
+            true
+        }
+        fn new_span(&self, _: &tracing::span::Attributes<'_>) -> tracing::span::Id {
+            tracing::span::Id::from_u64(1)
+        }
+        fn record(&self, _: &tracing::span::Id, _: &tracing::span::Record<'_>) {}
+        fn record_follows_from(&self, _: &tracing::span::Id, _: &tracing::span::Id) {}
+        fn event(&self, event: &tracing::Event<'_>) {
+            struct Text<'a>(&'a mut String);
+            impl tracing::field::Visit for Text<'_> {
+                fn record_debug(&mut self, f: &tracing::field::Field, v: &dyn std::fmt::Debug) {
+                    self.0.push_str(&format!("{f}={v:?} "));
+                }
+            }
+            if std::thread::current().id() == self.0
+                && event.metadata().target().starts_with("ct_providers")
+            {
+                event.record(&mut Text(&mut self.1.lock().unwrap()));
+            }
+        }
+        fn enter(&self, _: &tracing::span::Id) {}
+        fn exit(&self, _: &tracing::span::Id) {}
+    }
+
+    /// A URL can hold a key (Infura's path): no log line of a request that is tried again names
+    /// it, at any level, whether the host refused it or was not there.
+    #[tokio::test]
+    async fn a_retry_is_logged_without_the_url() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let logged = Arc::new(std::sync::Mutex::new(String::new()));
+        tracing::subscriber::set_global_default(Logged(
+            std::thread::current().id(),
+            logged.clone(),
+        ))
+        .expect("the only test that reads the log");
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/v3/not-a-real-key", l.local_addr().unwrap());
+        let http = HttpClient::new(HttpConfig {
+            direct: true,
+            max_retries: 2,
+            min_interval: Duration::ZERO,
+            initial_backoff: Duration::from_millis(1),
+            ..HttpConfig::default()
+        })
+        .unwrap();
+        // One answer "unavailable", then nobody there.
+        let server = tokio::spawn(async move {
+            let (mut s, _) = l.accept().await.unwrap();
+            let mut buf = [0u8; 4096];
+            let _ = s.read(&mut buf).await.unwrap();
+            s.write_all(
+                b"HTTP/1.1 503 Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+            )
+            .await
+            .unwrap();
+        });
+        http.get_text("test", &url).await.unwrap_err();
+        server.await.unwrap();
+        let text = logged.lock().unwrap().clone();
+        assert!(
+            text.contains("retrying") && text.contains("network error"),
+            "{text}"
+        );
+        assert!(!text.contains("not-a-real-key"), "{text}");
+    }
+
     #[test]
     fn proxy_addresses_are_checked() {
         assert_eq!(
@@ -974,6 +1056,11 @@ mod tests {
         assert_eq!(
             parse_proxy("http://u:p@proxy.example:8080/").unwrap(),
             "http://u:p@proxy.example:8080"
+        );
+        // Never a scheme that looks host names up around the proxy.
+        assert_eq!(
+            parse_proxy("socks5://me:secret@127.0.0.1:9050").unwrap(),
+            "socks5h://me:secret@127.0.0.1:9050"
         );
         assert!(parse_proxy("127.0.0.1:9150").is_err());
         assert!(parse_proxy("ftp://proxy.example:21").is_err());

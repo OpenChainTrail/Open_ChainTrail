@@ -608,13 +608,15 @@ function GroupDetails({
   const g = display.groups.get(id);
   if (!g) return null;
   const chain = g.kind === "chain";
+  const bundle = g.kind === "bundle";
+  const points = trace.chain === "bitcoin" ? "addresses" : "points";
   const members = g.members.map((m) => nodeById(trace, m)).filter((n): n is MNode => !!n);
   const single = g.amounts.length === 1 ? g.amounts[0]! : null;
   const lost = g.equivOut < g.equiv;
   return (
     <section className="details" aria-label="Selected group">
       <div className="details-head">
-        <h2>{chain ? `${members.length} addresses in a row` : `${members.length} smaller branches`}</h2>
+        <h2>{chain ? `${members.length} addresses in a row` : bundle ? `${members.length} ${points} drawn as one` : `${members.length} smaller branches`}</h2>
         <button type="button" className="btn subtle" onClick={onClose}>
           Close
         </button>
@@ -635,6 +637,8 @@ function GroupDetails({
               assetKey(g.amounts[0]!.asset) === assetKey(g.amountsOut[0]!.asset) &&
               ` The other ${shortAmounts([{ asset: g.amounts[0]!.asset, amount: g.amounts[0]!.amount - g.amountsOut[0]!.amount }])} left in smaller branches (hidden at the current setting) or went to transaction fees.`}
           </>
+        ) : bundle ? (
+          `These ${points} are drawn as one to keep the graph readable: ${shortAmounts(g.amounts)} went on to them from here. A chosen end can have smaller paths of its own through them. ${g.labelled ? `A label names ${g.labelled} of them. ` : ""}Opened, the next step is drawn, and what goes on from there is one again. Each end is still in the list of places.`
         ) : (
           "These branches are drawn as one point to keep the graph readable. Each is still in the list of places."
         )}
@@ -656,7 +660,7 @@ function GroupDetails({
       </ul>
       <div className="actions">
         <button type="button" className="btn primary" onClick={() => onExpand(id)}>
-          {chain ? "Show each address" : `Show all ${members.length}`}
+          {chain ? "Show each address" : bundle ? "Show the next step" : `Show all ${members.length}`}
         </button>
       </div>
     </section>
@@ -716,7 +720,7 @@ function DetailsBody({
     const label = (id: unknown) => {
       const s = String(id);
       const g = display.groups.get(s);
-      if (g) return g.kind === "chain" ? `${g.members.length} addresses in a row` : `${g.members.length} smaller branches`;
+      if (g) return g.kind === "chain" ? `${g.members.length} addresses in a row` : `${g.members.length} ${g.kind === "bundle" ? "drawn as one" : "smaller branches"}`;
       return nodeById(t, s)?.label ?? s;
     };
     const ids = new Set(display.edgeMembers.get(selection.id) ?? []);

@@ -8,7 +8,9 @@
 // of the answer in a fold.
 
 import { AutoLookLine, AutoLookRead, useLookRead, useLookShown } from "./AutoLook";
-import { busyAfter, busyHeadline, busyStartNote } from "../lib/busyStart";
+import { busyAfter, busyHeadline, busyStartNote, busyStoppedText, stoppedAtStart } from "../lib/busyStart";
+import { goOn, readOn } from "../lib/goOn";
+import { isMock } from "../api/client";
 import { BusyStartNotice } from "./BusyStart";
 import { PayoutChainNotice } from "./PayoutChain";
 import { payoutChainNotes } from "../lib/payoutChain";
@@ -20,16 +22,18 @@ import { paysIntoNotes } from "../lib/paysInto";
 import { ListingNotice, StartLabelLine } from "./LabelNotes";
 import { StoryFreezeRoute, storyFreezeAddress } from "./FreezeRoute";
 import { useId, useMemo, useRef } from "react";
-import { formatShare, formatUnits, formatUnitsShort, formatUtcDate, shortId } from "../lib/format";
+import { formatShare, formatUnits, formatUnitsShort, formatUtcDate, plural, shortId } from "../lib/format";
 import { nodeForLead } from "../lib/graph";
 import { type Trace, leadName, txHref } from "../lib/model";
 import { STARTS_SHOWN, startText } from "../lib/starts";
-import { href, ownHref } from "../lib/route";
-import { type Outcome, type StepBasis, type StoryStep, basisText, endHeading, plainKind, routeChoices, sharesNote, storyAnswer, storyRoute } from "../lib/story";
+import { href, ownHref, parseRoute } from "../lib/route";
+import { paymentLines } from "../lib/reportPayment";
+import { type Outcome, type StepBasis, type StoryStep, backwardAddresses, basisText, endHeading, placesOf, plainKind, routeChoices, sharesNote, storyAnswer, storyRoute } from "../lib/story";
 import { categoryName } from "../lib/meaning";
 import { shortAddressPieces, shortLabel } from "../lib/names";
-import { Amount, Basis, Id, Meter, categoryColor } from "./bits";
+import { Amount, Basis, Id, Meter } from "./bits";
 import { OtherTransfers, TooBusy, busyForm, nextTrace, tooBusyToFollow } from "./DetailsPanel";
+import { outcomeColour } from "./LeadsPanel";
 import { LookalikeNotice } from "./Lookalike";
 import { lookalikeReading } from "../lib/lookalike";
 import {
@@ -47,7 +51,7 @@ import { backwardSummary, nameOffer, nextSteps, recordsFrom } from "../lib/nextS
 import { useAdvanced } from "../lib/level";
 import { otherLimitNotes } from "../lib/export";
 import { moneyAnswer } from "../lib/storyMoney";
-import { documentSays, mostStoppedAt, isDocumentedCase, sentFromFlagged } from "../lib/documented";
+import { documentSays, sameDocumentNote, mostStoppedAt, isDocumentedCase, sentFromFlagged } from "../lib/documented";
 import { listingNotes } from "../lib/labelNotes";
 
 function StepBadge({ basis }: { basis: StepBasis }) {
@@ -145,13 +149,15 @@ const ROUTE_CHOICES = 8;
 /** What a bar says after its words: the name of its end, or how many ends and the largest. Not
  * the bar's own words again (a labelled stop's bar already names it; "Not traced further back ·
  * Not traced further back (…)" said one thing twice): then only what the name adds. */
-function outcomeNames(o: Outcome, advanced: boolean): string | null {
+function outcomeNames(t: Trace, o: Outcome, advanced: boolean): string | null {
+  // Counted as the results panel counts them: places at Standard, leads at Advanced.
+  const count = advanced ? plural(o.leads.length, "lead") : plural(placesOf(t, o.leads), "place");
   const names = advanced ? o.names : o.plainNames;
   const first = names[0];
   if (!first) return null;
-  if (o.named) return o.leads.length > 1 ? `${o.leads.length} ends` : null;
-  const added = /^Not (?:followed further|traced further back) \((.+)\)$/.exec(first)?.[1] ?? first;
-  return names.length === 1 ? added : `${o.leads.length} ends, largest ${first}`;
+  if (o.named) return o.leads.length > 1 ? count : null;
+  const added = /^Not (?:followed further|traced further back) \((.+)\)$/.exec(first)?.[1] ?? first.replace(/^Not followed: /, "");
+  return names.length === 1 || count.startsWith("1 ") ? added : `${count}, largest ${first}`;
 }
 
 /** A lead's name in the "Route to" list: a stop at a labelled address keeps its first words and
@@ -199,6 +205,7 @@ export function StoryView({
   const looked = lookedHere && leadIndex !== null && leadIndex === answer.outcomes[0]?.leads[0];
   const forward = t.direction === "forward";
   const back = useMemo(() => backwardSummary(t), [t]);
+  const backAt = useMemo(() => backwardAddresses(t), [t]);
   // At an end no label names, naming it from the person's own withdrawal is one of the end's
   // buttons (ADR-0089; the way itself is ADR-0050 and ADR-0086).
   const steps = useMemo(() => (lead ? nextSteps(t, lead, pastService()) : null), [t, lead]);
@@ -209,6 +216,8 @@ export function StoryView({
   // reader sees what to do before the route (ADR-0086, amended 2026-12-20).
   const answerIndex = answer.outcomes[0]?.leads[0];
   const offer = useMemo(() => nameOffer(t, answerIndex === undefined ? undefined : t.leads[answerIndex], pastService()), [t, answerIndex]);
+  const sameDocument = useMemo(() => sameDocumentNote(t, answerIndex === undefined ? undefined : t.leads[answerIndex]), [t, answerIndex]);
+  const offerSteps = useMemo(() => (offer && answerIndex !== undefined ? nextSteps(t, t.leads[answerIndex]!, pastService()) : null), [t, offer, answerIndex]);
   // ADR-0059: the start looks like another address its payer dealt with (account traces).
   const lookalike = t.source.kind === "account" ? t.source.view.lookalike : null;
   const shares = useMemo(() => sharesNote(t), [t]);
@@ -227,9 +236,18 @@ export function StoryView({
   const ownPayment = own && !advanced && !isDocumentedCase(t.seed) && !sentFromFlagged(t);
   // Where the payment was of a token its issuer can freeze, the freeze route is the Story's first line.
   const freezeFirst = past === null && storyFreezeAddress(t) !== null;
-  // With the freeze route first, the busy wallet has no notice of its own above the answer:
-  // the answer itself then opens with what to report.
-  const ledByBusy = busy !== null && t.chain !== "bitcoin" && freezeFirst;
+  // Nothing was followed past the address paid: one plain sentence says so, in place of the
+  // answer's "not followed" ones (the trace read none of it).
+  const atStart = past === null && stoppedAtStart(t, busy);
+  // With the freeze route first, or nothing past the address paid, the busy wallet has no notice of its own
+  // above the answer: the answer itself then opens with what to report.
+  const ledByBusy = busy !== null && t.chain !== "bitcoin" && past === null && (freezeFirst || atStart);
+  // The way on where a real part stopped at the trace's own limit: the main button of the answer.
+  // The Story is of this page's own trace only outside a case (a case's page is not a trace to run again).
+  const further = useMemo(() => {
+    const here = parseRoute(window.location.hash);
+    return past === null ? (readOn(t, here) ?? goOn(t, here)) : null;
+  }, [t, past]);
   const says = useMemo(() => documentSays(
         t.seed,
         [...t.leads.flatMap((l) => (l.address ? [l.address] : [])), ...t.graph.nodes.flatMap((n) => (n.address ? [n.address] : []))],
@@ -241,13 +259,14 @@ export function StoryView({
   const sayOwn = money && !own && !advanced && !isDocumentedCase(t.seed) && !sentFromFlagged(t) ? ownHref(window.location.hash) : null;
   // A wallet too busy to read through: the bars name it, this says it in a sentence (never above the answer).
   const limits = useMemo(() => otherLimitNotes(t), [t]);
-  const line = money?.line ?? answer.sub;
+  // "The trace stopped at its limits" is said by the way on, where that is offered.
+  const line = money?.line ?? (further ? null : answer.sub);
   // Whether "More about this answer" holds anything.
   const lookRead = useLookRead(t);
   const more =
     shares !== null ||
     limits.length > 0 ||
-    (busy !== null && t.chain !== "bitcoin" && freezeFirst) ||
+    ledByBusy ||
     Boolean(answer.starts) ||
     says !== null ||
     offer !== null ||
@@ -275,7 +294,7 @@ export function StoryView({
           <StoryFreezeRoute trace={t} />
         </div>
       )}
-      {busy && t.chain !== "bitcoin" && past === null && !freezeFirst && <BusyStartNotice chain={t.chain} note={busy} />}
+      {busy && t.chain !== "bitcoin" && past === null && !ledByBusy && <BusyStartNotice chain={t.chain} note={busy} />}
       <section className="story-answer" aria-labelledby={answerHead}>
         <h2 id={answerHead} className="sr-only">
           The short answer
@@ -295,14 +314,14 @@ export function StoryView({
           // page one; the shares are the second sentence, said as estimates.
           <>
             <p className="story-headline">
-              <StoryText text={busyHeadline(own)} />
+              <StoryText text={busyHeadline(busy, own)} />
             </p>
             {/* What to report, ready to copy. */}
             <p className="story-sub">
               <Id value={busy.found.address} />
             </p>
             <p className="story-sub story-after-busy">
-              <StoryText text={`${busyAfter(busy)} ${money?.headline ?? answer.short}`} />
+              <StoryText text={atStart ? busyStoppedText(t, ownPayment) : `${busyAfter(busy)} ${money?.headline ?? answer.short}`} />
             </p>
           </>
         ) : (
@@ -310,14 +329,20 @@ export function StoryView({
             <StoryText text={money?.headline ?? answer.short} />
           </p>
         )}
+        {/* The addresses the headline speaks of, to copy. */}
+        {backAt.map((x) => (
+          <p className="story-sub story-back-at" key={x.address}>
+            {x.what}: <Id value={x.address} />
+          </p>
+        ))}
         {past === null && chains.map((n) => <PayoutChainNotice key={n.found.first} note={n} />)}
         {past === null && paysInto.map((n) => <PaysIntoNotice key={n.found.address} chain={t.chain} note={n} />)}
         {/* ADR-0104: a payment into a swap network, its record and what the other chain shows. */}
         {past === null && swaps.map((n) => <SwapNotice key={n.found.deposit_tx} note={n} />)}
         {past === null && <CarryOnLines trace={t} />}
-        {(line || shares || sayOwn) && (
+        {((line && !atStart) || shares || sayOwn) && (
           <div className="story-lede">
-            {line && (
+            {line && !atStart && (
               <p className="story-sub">
                 <StoryText text={line} />
               </p>
@@ -351,6 +376,7 @@ export function StoryView({
             </p>
           </div>
         )}
+        {sameDocument && !says && <p className="story-note">{sameDocument}</p>}
         {lookalike && t.chain !== "bitcoin" && (
           // Said before the bars, in one line: the line a person who may have paid a copied address
           // needs most must be on the first screen. The whole
@@ -382,7 +408,7 @@ export function StoryView({
                   className={`story-outcome${on ? " on" : ""}`}
                   aria-pressed={on}
                   onClick={() => onChooseLead(o.leads[0]!)}
-                  title={`Tell the route to the largest of these ${o.leads.length === 1 ? "ends" : `${o.leads.length} ends`}`}
+                  title={o.leads.length === 1 ? "Tell the route to this end" : "Tell the route to the largest of these ends"}
                 >
                   <span className="story-share">{formatShare(o.equiv, answer.total)}</span>
                   <span className="story-outcome-text">
@@ -390,17 +416,17 @@ export function StoryView({
                       // The labelled stop the headline leads with, in its label's colour; the
                       // words beside it say what the colour stands for (ADR-0068).
                       <span className="tag story-outcome-tag">
-                        <span className="swatch" style={{ background: categoryColor(o.named.category) }} />
+                        <span className="swatch" style={{ background: outcomeColour(t, o) }} />
                         Label: {categoryName(o.named.category)}
                       </span>
                     )}
                     <strong>
                       <StoryText text={o.label} />
                     </strong>
-                    {outcomeNames(o, advanced) && (
+                    {outcomeNames(t, o, advanced) && (
                       <span className="muted small story-outcome-names" title={(advanced ? o.names : o.plainNames).join("; ")}>
                         {" · "}
-                        <StoryText text={outcomeNames(o, advanced)!} />
+                        <StoryText text={outcomeNames(t, o, advanced)!} />
                       </span>
                     )}
                   </span>
@@ -415,10 +441,26 @@ export function StoryView({
             </li>
           )}
         </ul>
+        {further && (
+          <div className="story-further">
+            <p>{further.line}</p>
+            {isMock ? (
+              <button type="button" className="btn" disabled title="The demo holds recorded traces: in the app this traces again">
+                {further.label} (not in the demo)
+              </button>
+            ) : (
+              <a className="btn primary" href={href(further.route)}>
+                {further.label}
+              </a>
+            )}
+          </div>
+        )}
         {back && <BackwardSummaryBox summary={back} />}
         {offer && (
           <div className="story-name-offer">
             <p>{offer.line}</p>
+            {/* What anyone can do comes first; the withdrawal needs an account at that exchange, so it is a link. */}
+            {offerSteps && offerSteps.give.length > 0 && <CopyDetails next={offerSteps} first={paymentLines(t)} className="btn primary" label="Copy what to report" />}
             {offer.explorer && (
               <>
                 <a className="btn" href={offer.explorer.link.url} target="_blank" rel="noreferrer noopener">
@@ -427,9 +469,10 @@ export function StoryView({
                 <p className="story-name-then">{offer.explorer.then}</p>
               </>
             )}
-            <a className="btn" href={href({ page: "labels", withdrawal: offer.chain })}>
-              Name the exchange from your own withdrawal
-            </a>
+            <p className="small muted">
+              Have an account at the exchange you think it is?{" "}
+              <a href={href({ page: "labels", withdrawal: offer.chain })}>Name it from your own withdrawal</a>
+            </p>
           </div>
         )}
         {more && (
@@ -448,7 +491,7 @@ export function StoryView({
                 beside the transfers'. */}
             <StartLabelLine trace={t} />
             <ListingNotice trace={t} />
-            {busy && t.chain !== "bitcoin" && freezeFirst && <BusyStartNotice chain={t.chain} note={busy} folded />}
+            {ledByBusy && t.chain !== "bitcoin" && <BusyStartNotice chain={t.chain} note={busy} folded />}
             {answer.starts && (
               <section className="story-more-part">
                 <h3>How several payments are counted</h3>
@@ -614,7 +657,8 @@ export function StoryView({
                   {/* A trace on from one of several transfers says so (ADR-0088 part C). */}
                   {next?.others?.length ? <p className="small muted">{next.caution}</p> : null}
                   {next && <OtherTransfers next={next} />}
-                  {tooBusy && node && <TooBusy text={tooBusy} form={busyForm(t, node, lead)} />}
+                  {/* Under the answer already, with its own button, where that is offered. */}
+                  {tooBusy && node && !(atStart && further) && <TooBusy text={tooBusy} form={busyForm(t, node, lead)} />}
                   <details className="fold" open>
                     <summary>What this end means and what you can do</summary>
                     <p>{advanced ? story.end.meaning : story.end.meaningPlain}</p>

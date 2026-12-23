@@ -41,11 +41,15 @@ export function defaultSide(windowWidth: number): number {
  * nothing is folded. */
 export const FOLDED_WINDOW = 1100;
 export const STACKED_WINDOW = 900;
+/** The same on the Route tab, whose table needs the width: beside the panel each of its cells took
+ * two or three lines at 1280 px. */
+export const FOLDED_ROUTE_WINDOW = 1440;
 /** At this height and below the page scrolls and the board has a window's height of its own (the styles agree). */
 export const SHORT_WINDOW = 560;
-/** Whether the results panel is folded to its bar: as the person chose, else by the window's width. */
-export function sideIsHidden(layout: Pick<Layout, "sideHidden">, windowWidth: number): boolean {
-  return layout.sideHidden ?? (windowWidth < FOLDED_WINDOW && windowWidth > STACKED_WINDOW);
+/** Whether the results panel is folded to its bar: as the person chose, else by the window's width
+ * and by whether the Route tab is in view (`route`). */
+export function sideIsHidden(layout: Pick<Layout, "sideHidden">, windowWidth: number, route = false): boolean {
+  return layout.sideHidden ?? (windowWidth < (route ? FOLDED_ROUTE_WINDOW : FOLDED_WINDOW) && windowWidth > STACKED_WINDOW);
 }
 /** What the graph keeps whatever the panel's width (the styles hold the panel to this too). */
 export const CANVAS_MIN = 320;
@@ -160,6 +164,6 @@ function onResize(changed: () => void): () => void {
 }
 
 /** `sideIsHidden` for this window, kept right while it is resized. */
-export function useSideHidden(layout: Layout): boolean {
-  return useSyncExternalStore(onResize, () => sideIsHidden(layout, window.innerWidth));
+export function useSideHidden(layout: Layout, route = false): boolean {
+  return useSyncExternalStore(onResize, () => sideIsHidden(layout, window.innerWidth, route));
 }

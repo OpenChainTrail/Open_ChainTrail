@@ -41,5 +41,7 @@ One line for each document: read it if the question on the right is yours. The p
 - [../CONTRIBUTING.md](../CONTRIBUTING.md): read this before you send a change.
 - [../AGENTS.md](../AGENTS.md) and [handoff/](handoff/README.md): read these if an AI assistant works here: the
   rules for more than one, and the handover notes kept per branch.
+- [IF_THE_OWNER_IS_AWAY.md](IF_THE_OWNER_IS_AWAY.md): read this if you have to keep the repository going: the
+  secrets by name, what runs by itself, how a release is made.
 - [plans/alchemy-switch.md](plans/alchemy-switch.md): a finished build plan for reading Ethereum from Alchemy,
   kept as history.

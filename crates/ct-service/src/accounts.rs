@@ -10,9 +10,10 @@ use crate::error::{Result, ServiceError};
 use crate::label_commands::label_view;
 use crate::requests::{check_as_of, normalize_account_trail};
 use crate::views::*;
-use crate::{AppService, app_version, now_secs, off_the_async_workers};
+use crate::{AppService, app_build, app_version, now_secs, off_the_async_workers};
 use crate::{
-    answers, busy_start, evidence, label_notes, lookalike, pays_into, recent, remake, swaps, verify,
+    answers, busy_start, evidence, label_notes, lookalike, pays_into, recent, remake,
+    start_payment, swaps, verify,
 };
 
 impl AppService {
@@ -424,6 +425,8 @@ impl AppService {
         // busy wallet (ADR-0066); the trace followed it either way.
         let busy_start =
             busy_start::at_start(&report, recording.accounts.get(report.seed_to.as_str()));
+        // Who paid the start, where it was more than the one address the report names.
+        let start_payers = start_payment::account_payers(&report, &recording.txs);
         // No history holds a movement after this block; how far each one read to its end is
         // complete is its last page's `complete_to`, read before the page (ADR-0088): a tip read
         // now is later than a busy address's history read minutes ago.
@@ -437,6 +440,7 @@ impl AppService {
             .set_answer(&evidence, verify::answer_facts(&report));
         let data = TraceData {
             app_version: app_version(),
+            build: app_build(),
             chain,
             source: provider.name().to_string(),
             tip_height,
@@ -457,6 +461,7 @@ impl AppService {
             label_notes,
             pays_into,
             swaps,
+            start_payers,
         })
     }
 }

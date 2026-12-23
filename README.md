@@ -102,8 +102,8 @@ unless you set a proxy in Settings. A service you use with your own key can tie 
 - **Only when you press it:** api.github.com (is there a newer version); sanctionslistservice.ofac.treas.gov, which
   sends on to wc2h-sls-prod-public-published.s3.us-gov-west-1.amazonaws.com (the OFAC list);
   a.pool.opentimestamps.org and b.pool.opentimestamps.org (a timestamp: one hash).
-- **Links that open in your browser:** etherscan.io, arbiscan.io, optimistic.etherscan.io, basescan.org,
-  tronscan.org, github.com.
+- **Links that open in your browser:** www.blockchain.com, etherscan.io, arbiscan.io, optimistic.etherscan.io,
+  basescan.org, tronscan.org, github.com.
 
 ## Disclaimer
 

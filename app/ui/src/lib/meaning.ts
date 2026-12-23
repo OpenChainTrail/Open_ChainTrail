@@ -2,6 +2,7 @@
 // and claims. Wording follows docs/TRACING.md: an inference or label is never a fact.
 
 import type { Chain, Claim, Confidence, EntityCategory, FlowRole, LeadKind, NodeKind, StopReason } from "../api/types";
+import { formatInt } from "./format";
 
 export const CATEGORY_NAMES: Record<EntityCategory, string> = {
   exchange: "Exchange",
@@ -116,14 +117,14 @@ export function atStartText(direction: "forward" | "backward"): string {
 export function leadTitle(title: string, kind: LeadKind): string {
   if (kind.kind === "unexplored" && kind.stop.reason === "at_start") return AT_START_NAME;
   const busy = kind.kind === "unexplored" ? historyLimit(kind.stop) : null;
-  if (busy) return `Not followed: too busy to follow (more than ${busy.limit} movements of ${busy.symbol})`;
+  if (busy) return `Not followed: too busy to follow (more than ${formatInt(busy.limit)} movements of ${busy.symbol})`;
   // One word for a step, on screen and in reports: the engine's "hop limit" stays in its record.
   return kind.kind === "unexplored" && kind.stop.reason === "hop_limit" ? title.replace("hop limit reached", "step limit reached") : title;
 }
 
 export function stopReasonText(stop: StopReason): string {
   const busy = historyLimit(stop);
-  if (busy) return `too busy to follow: the address has more than ${busy.limit} movements of ${busy.symbol}, more than this trace reads`;
+  if (busy) return `too busy to follow: the address has more than ${formatInt(busy.limit)} movements of ${busy.symbol}, more than this trace reads`;
   switch (stop.reason) {
     case "hop_limit":
       return "step limit reached";
@@ -402,6 +403,20 @@ export interface StyledNode {
   kind: NodeKind | "swap" | "remote";
   category: EntityCategory | null;
   lead: { kind: LeadKind } | null;
+}
+
+/** How a point is drawn, with the ends the trace stopped at, at an address a label names, apart. */
+export type DrawnStyle = NodeStyleKey | "labelled";
+
+/** The kind of a point as every view colours it: `nodeStyleKey`, or "labelled" for an end not
+ * followed at an address a label names (the colour of its bar in the results). */
+export function drawnStyle(t: { leads: readonly { stopLabel?: unknown }[] }, n: StyledNode & { lead: { index: number } | null }): DrawnStyle {
+  const key = nodeStyleKey(n);
+  return key === "unexplored" && n.lead && t.leads[n.lead.index]?.stopLabel ? "labelled" : key;
+}
+
+export function drawnName(k: DrawnStyle): string {
+  return k === "labelled" ? "Not followed, at a labelled address" : NODE_STYLES[k].name;
 }
 
 /** How a graph node is drawn. Seed first, then what it is, then what happened there. */

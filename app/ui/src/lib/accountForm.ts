@@ -2,7 +2,7 @@
 // unit-tested; the page is views/AccountTraceView.tsx).
 
 import type { AccountChain, AccountTraceRequest, AllocationRule } from "../api/types";
-import { CHAIN_NAMES, isEvm, NATIVE } from "./assets";
+import { aChain, isEvm, NATIVE } from "./assets";
 import { extractId, formatInt, isAccountTxHash, looksLikeAccountAddress, looksLikeAddress, parseUnits } from "./format";
 import { type AccountTraceParams, DEFAULT_MAX_ADDRESSES, DEFAULT_MAX_HISTORY, DEFAULT_MAX_HOPS, MAX_STARTS } from "./route";
 import type { FieldError } from "./formError";
@@ -121,14 +121,14 @@ export function toAccountRequest(chain: AccountChain, f: FormState, decimals: nu
   if (!isAccountTxHash(hash)) {
     if (looksLikeAccountAddress(hash) || looksLikeAddress(hash))
       return bad("hash", "That is an address, not a transaction hash. Look it up with the search at the top to see its activity, then trace one of its transfers.");
-    return bad("hash", `Enter a ${CHAIN_NAMES[chain]} transaction hash: ${isEvm(chain) ? "0x and " : ""}64 characters, 0–9 and a–f.`);
+    return bad("hash", `Enter ${aChain(chain)} transaction hash: ${isEvm(chain) ? "0x and " : ""}64 characters, 0–9 and a–f.`);
   }
   if (chain === "tron" && /^0[xX]/.test(hash)) return bad("hash", "Tron transaction hashes have no 0x: that looks like an Ethereum hash. Choose Ethereum above.");
   const to = f.to.trim();
   if (!to) return bad("to", "Enter the address the transaction paid (the recipient whose funds are traced).");
-  if (!validAddress(chain, to)) return bad("to", `The recipient must be a ${CHAIN_NAMES[chain]} address (${isEvm(chain) ? "0x and 40 hex characters" : "T and 33 characters"}).`);
+  if (!validAddress(chain, to)) return bad("to", `The recipient must be ${aChain(chain)} address (${isEvm(chain) ? "0x and 40 hex characters" : "T and 33 characters"}).`);
   const token = f.token.trim();
-  if (token && !validAddress(chain, token)) return bad("token", `The token must be a ${CHAIN_NAMES[chain]} contract address, or empty for ${NATIVE[chain].symbol}.`);
+  if (token && !validAddress(chain, token)) return bad("token", `The token must be ${aChain(chain)} contract address, or empty for ${NATIVE[chain].symbol}.`);
   // More payments (ADR-0095): each checked like the first, none named twice.
   const rows = filledRows(f);
   const more: { hash: string; to: string; share_units?: string; mixed_in?: string }[] = [];
@@ -140,10 +140,10 @@ export function toAccountRequest(chain: AccountChain, f: FormState, decimals: nu
     const at = `more-${index}` as const;
     const h = extractId(row.hash);
     if (!isAccountTxHash(h) || (chain === "tron" && /^0[xX]/.test(h)))
-      return bad(at, `${n}: enter a ${CHAIN_NAMES[chain]} transaction hash (${isEvm(chain) ? "0x and " : ""}64 characters, 0–9 and a–f).`);
+      return bad(at, `${n}: enter ${aChain(chain)} transaction hash (${isEvm(chain) ? "0x and " : ""}64 characters, 0–9 and a–f).`);
     const a = row.to.trim();
     if (!a) return bad(at, `${n}: enter the address the transaction paid.`);
-    if (!validAddress(chain, a)) return bad(at, `${n}: the recipient must be a ${CHAIN_NAMES[chain]} address.`);
+    if (!validAddress(chain, a)) return bad(at, `${n}: the recipient must be ${aChain(chain)} address.`);
     if (seen.has(norm(h, a))) return bad(at, `${n} is in the list twice: each payment can start the trace once.`);
     seen.add(norm(h, a));
     more.push({ hash: h, to: a, ...(row.share ? { share_units: row.share } : {}), ...(row.mixed ? { mixed_in: row.mixed } : {}) });

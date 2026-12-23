@@ -13,8 +13,8 @@ import { formatInt, formatShare, formatUtc } from "./format";
 import type { AnyTrace } from "./graph";
 import { describeClaim } from "./meaning";
 import { leadCategory } from "./leadNames";
-import { type MLead, type Trace, isAllocated, isAtStart, severalStarts, toTrace } from "./model";
-import { isStartsNote, startsShortRows } from "./starts";
+import { type MLead, type Trace, isAllocated, isAtStart, toTrace } from "./model";
+import { paymentBlocks, printsWhole, wholeGuide, wholeLine } from "./reportPayment";
 import {
   type Block,
   type ReportDoc,
@@ -28,14 +28,14 @@ import {
   importedBlocks,
   lookalikeBlocks,
   lookBlocks,
+  madeWithMeta,
   pastServiceBlocks,
-  traceHeading,
 } from "./report";
 import { aboutBlocks } from "./reportAbout";
-import { answerBlocks, graphBlocks, listingBlocks, routeSteps, statBlocks } from "./reportParts";
+import { answerBlocks, busyStartAsk, busyStartRows, graphBlocks, listingBlocks, routeSteps, routeTitle, statBlocks } from "./reportParts";
 import type { Tone } from "./reportStyle";
 import { paidFrom, serviceTransfers } from "./routeTable";
-import { outcomeGroup, canBeAsked } from "./story";
+import { SECOND_SHARE, answerLead, canBeAsked, outcomeGroup } from "./story";
 
 /** The pages the short report is laid out to fit. */
 export const SHORT_PAGES = 2;
@@ -57,21 +57,20 @@ export const SHORT_FITS: ShortFit[] = [
   { steps: 3, services: 3 },
   { steps: 2, services: 2 },
   { steps: 2, services: 1 },
-  // The route's picture before the service table: the table's rows are in the full report and
-  // counted here, the route in words alone shows no amount or transaction.
+  // The route's picture before the service table: the largest service's address, transaction and
+  // amount are then said in words, the others counted.
   { steps: 2, services: 0 },
   { steps: 1, services: 1 },
   { steps: 1, services: 0 },
   // The tightest: the route in one line of words, its picture left to the full report.
   { steps: 0, services: 1 },
-  // No room for the service table either: how many there are, and that the full report lists them.
   { steps: 0, services: 0 },
   { steps: 0, services: 0, brief: true },
 ];
 
-/** Where a short report has the trace's graph as a picture: `first`, right after who to ask;
- * `last`, at the end; `none`. The file's layout decides (`shortPdf`, `pdfExport.ts`). */
-export type ShortPicture = "first" | "last" | "none";
+/** Where a short report has the trace's graph as a picture: `answer`, right under the answer, where
+ * the first page has room for it; `first`, right after who to ask; `last`, at the end; `none`. The file's layout decides (`shortPdf`, `pdfExport.ts`). */
+export type ShortPicture = "answer" | "first" | "last" | "none";
 
 function byEquivDesc(a: MLead, b: MLead): number {
   return b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0;
@@ -82,13 +81,24 @@ function isService(l: MLead): boolean {
 }
 
 /** The lead whose route the short report pictures: the largest exchange or service, the one a
- * records request would go to; without one, the largest lead. */
+ * records request would go to; without one, or where what reached it is no real share of the
+ * traced amount (`SECOND_SHARE`, as in the headline), the answer's own end: a 0.21% side branch
+ * was pictured as the main route of a trace whose answer was another end. */
 export function shortRouteLead(t: Trace): number | null {
   const order = t.leads
     .map((l, i) => ({ l, i }))
     .filter((x) => !isAtStart(x.l))
     .sort((a, b) => byEquivDesc(a.l, b.l));
-  return (order.find((x) => isService(x.l)) ?? order[0])?.i ?? null;
+  const service = order.find((x) => isService(x.l));
+  const there = service ? order.filter((x) => x === service || (service.l.address !== null && x.l.address === service.l.address)).reduce((s, x) => s + x.l.equiv, 0n) : 0n;
+  if (service && there * 100n >= t.shareBase * SECOND_SHARE) return service.i;
+  return answerLead(t) ?? order[0]?.i ?? null;
+}
+
+/** The service named first under who to ask. */
+function largestService(t: Trace): number | null {
+  const order = t.leads.map((l, i) => ({ l, i })).filter((x) => isService(x.l)).sort((a, b) => byEquivDesc(a.l, b.l));
+  return order[0]?.i ?? null;
 }
 
 /** Whether the facts were checked, in plain words, with what to do before handing it over. */
@@ -98,6 +108,8 @@ export function shortFactsBlock(ctx: TraceContext, demo = isDemo()): Block {
     Checked: { tone: "good", then: "" },
     "Wrong facts": { tone: "bad", then: " Run the trace again in ChainTrail before handing anything over." },
     "Partly checked": { tone: "caution", then: " The full report lists what could not be checked." },
+    // Every fact of the answer checked, the rest not: said as that, and what a full check adds.
+    "Answer's facts checked": { tone: "info", then: " “Verify facts” in ChainTrail checks every fact the trace read." },
     // Both ways of it: no check was run, or one that could check nothing.
     "Not checked": {
       tone: "caution",
@@ -119,10 +131,35 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
     .filter((x) => isService(x.l))
     .sort((a, b) => byEquivDesc(a.l, b.l));
   const out: Block[] = [{ kind: "heading", level: 2, text: "Who to ask for records" }];
+  const columns = [
+    { title: "Service and how it is known", width: 0.24, strong: true },
+    { title: "Address", width: 0.22, mono: true },
+    { title: "First transaction", width: 0.24, mono: true },
+    { title: "Time (UTC)", width: 0.12 },
+    { title: "Traced amount", width: 0.18 },
+  ];
+  // The address paid is itself a busy wallet: the first one to ask about, however tight the page.
+  const busy = busyStartRows(t).slice(0, 1);
+  if (busy.length > 0) {
+    out.push({ kind: "text", text: busyStartAsk(t, leads.length > 0) });
+    if (leads.length === 0 || services === 0) out.push({ kind: "table", columns, rows: busy });
+    if (leads.length === 0) return out;
+  }
   if (leads.length > 0 && services === 0) {
+    // The address paid is in full right above and is the first to ask about: the others are counted.
+    if (busy.length > 0) {
+      out.push({ kind: "text", text: `${formatInt(leads.length)} service${leads.length === 1 ? "" : "s"} the trace reached could be asked too; the full report lists ${leads.length === 1 ? "it" : "each"} with its address, transaction and time.` });
+      return out;
+    }
+    // Without the table, the largest one still in full: whom to ask, about which payment.
+    const { l, i } = leads[0]!;
+    const into = serviceTransfers(t, i)[0];
+    const time = into ? into.time : l.first_time;
+    const unknown = l.category === "unknown_service" || l.category === null;
+    const more = leads.length - 1;
     out.push({
       kind: "text",
-      text: `${formatInt(leads.length)} service${leads.length === 1 ? "" : "s"} could be asked for records; the full report lists ${leads.length === 1 ? "it" : "each"} with its address, transaction and time.`,
+      text: `${more > 0 ? "The largest: " : ""}${l.title} (${describeClaim(l.claim).kind.toLowerCase()}${unknown ? "; owner not named: identify it first" : ""}), address ${l.address ?? into?.to.address ?? "not known"}, ${exactAmount(t, l.amount, l.asset)} (${isAllocated(t, l) ? "allocated" : "on-chain"}), first transaction ${into?.txid ?? l.txid ?? "not known"}${time !== null && time !== undefined ? ` at ${formatUtc(time)}` : ""}.${more > 0 ? ` ${formatInt(more)} more service${more === 1 ? "" : "s"} could be asked; the full report lists each.` : ""}`,
     });
     return out;
   }
@@ -136,7 +173,7 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
     text: `An exchange or service can say who holds the account behind an address, usually only on an official request or a court order. How each is known is stated: a label is a third party's statement and an inferred service is a guess from behaviour, so confirm who runs it before a request is sent. “Paid from” is the address one step before a service's wallet: the deposit address, if the service gathered it into that wallet.${t.direction === "backward" ? " In a backward trace these are the services the funds came from." : ""}`,
   });
   const paysInto = paysIntoNotes(t);
-  const rows = leads.slice(0, services).map(({ l, i }) => {
+  const rows = [...busy, ...leads.slice(0, services).map(({ l, i }) => {
     const c = describeClaim(l.claim);
     const unknown = l.category === "unknown_service" || l.category === null;
     const possibly = paysIntoAt(paysInto, i);
@@ -152,20 +189,15 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
       `${l.address ?? first?.to.address ?? ""}${before ? `\npaid from ${before.address}` : ""}`,
       `${txid}${into.length > 1 ? `\nand ${formatInt(into.length - 1)} more in the full report` : ""}`,
       time !== null && time !== undefined ? formatUtc(time) : "not known",
-      `${exactAmount(t, l.amount, l.asset)} (${isAllocated(t, l) ? "allocated" : "on-chain"})\n${formatShare(l.equiv, t.shareBase)} of the traced amount`,
+      `${exactAmount(t, l.amount, l.asset)} (${isAllocated(t, l) ? "allocated" : "on-chain"})${first ? wholeLine(t, first.amount, first.whole, first.asset, into.length > 1) : ""}\n${formatShare(l.equiv, t.shareBase)} of the traced amount`,
     ];
-  });
+  })];
   out.push({
     kind: "table",
-    columns: [
-      { title: "Service and how it is known", width: 0.24, strong: true },
-      { title: "Address", width: 0.22, mono: true },
-      { title: "First transaction", width: 0.24, mono: true },
-      { title: "Time (UTC)", width: 0.12 },
-      { title: "Traced amount", width: 0.18 },
-    ],
+    columns,
     rows,
   });
+  if (printsWhole(rows)) out.push({ kind: "text", style: "small", text: wholeGuide(t) });
   if (leads.length > services)
     out.push({
       kind: "text",
@@ -173,6 +205,15 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
       text: `${formatInt(leads.length - services)} smaller service${leads.length - services === 1 ? " is" : "s are"} in the full report.`,
     });
   return out;
+}
+
+/** Said under the answer's bars: this report has no table of the leads. */
+export const SHORT_ANSWER_GUIDE =
+  "Shares of the traced amount. Where an end is named by a label, the label is a lead from a third-party source, not proof of ownership; the full report states each lead's basis.";
+
+/** Under the graph: this report has no table of the transfers to send the reader to. */
+export function shortGraphCaption(forward: boolean): string {
+  return `${forward ? "From the start on the left" : "From the sources on the left to the start on the right"}; a line is as thick as its share of the traced amount. The full report lists every transfer.`;
 }
 
 /** Said at the end: what the short report is and is not. */
@@ -193,8 +234,11 @@ export function shortReport(
   generatedAt = new Date(),
   fit: ShortFit = SHORT_FITS[0]!,
   picture: ShortPicture = "none",
-  /** The answer's bars may end a page between two rows: tried before steps of the route are left out. */
-  flow = false,
+  /** The answer's box and bars may go over the page, `all`: any box may, where nothing else holds
+   * the report to its two pages. */
+  flow: boolean | "all" = false,
+  /** The graph at the smallest size that still reads. */
+  small = false,
 ): ReportDoc {
   const t = toTrace(view);
   const title = "Short trace report";
@@ -202,20 +246,21 @@ export function shortReport(
     {
       kind: "cover",
       title,
-      subtitle: ctx.heading ?? traceHeading(t),
+      // The payment's address and transaction stand in full right under the cover.
+      subtitle: ctx.heading ?? `${t.direction === "forward" ? "Forward" : "Backward"} trace on ${CHAIN_NAMES[t.chain]}`,
       meta: [
         ...(ctx.caseTitle ? [{ label: "Case", value: ctx.caseTitle }] : []),
         { label: "Chain", value: CHAIN_NAMES[t.chain] },
         { label: "Direction", value: t.direction === "forward" ? "Forward" : "Backward" },
         { label: "Traced", value: t.source.view.generated_at ? formatUtc(t.source.view.generated_at) : "not recorded" },
         { label: "Report made", value: formatUtc(generatedAt.getTime() / 1000) },
+        ...madeWithMeta(ctx.app),
       ],
     },
-    // The details the person making the report gave, right after the cover as in the full report (ADR-0068).
+    // The payment the trace is about, first: when, how much, who paid whom, in which transaction.
+    ...paymentBlocks(t, { short: true }),
+    // The details the person making the report gave, as in the full report (ADR-0068).
     ...aboutBlocks(ctx.about),
-    // The start in full, as the full report's "What was traced" gives it: a heading may shorten it
-    // (ADR-0085).
-    { kind: "fields", rows: severalStarts(t) ? startsShortRows(t) : [{ label: "Start", value: t.seed, mono: true }] },
   ];
   // Warnings are in no part: what the trace could not finish is said first, as in the full report.
   blocks.push(...importedBlocks(ctx.imported));
@@ -227,8 +272,9 @@ export function shortReport(
   // ADR-0066: a busy wallet at the start is the first thing a reader must know; the basis line
   // is in the full report.
   blocks.push(...busyStartBlocks(t).filter((b) => !(b.kind === "text" && b.style === "small")));
-  // The starts line is in the start block above, a few lines up: once is enough on two pages.
-  blocks.push(...answerBlocks(t, { level: 2, text: "The answer" }, true, ctx.own === true, ctx.past ?? null).filter((b) => !(b.kind === "text" && isStartsNote(b.text))));
+  blocks.push(...answerBlocks(t, { level: 2, text: "The answer" }, SHORT_ANSWER_GUIDE, ctx.own === true, ctx.past ?? null));
+  const graph = picture === "none" ? [] : graphBlocks(t, null, true).map((b): Block => (b.kind === "graph" ? { ...b, caption: [shortGraphCaption(t.direction === "forward")], ...(small ? { small } : {}) } : b));
+  if (picture === "answer") blocks.push(...graph);
   // ADR-0098: possibly a service on the way, in its one sentence; the full report has the rest.
   blocks.push(...payoutChainBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
   // ADR-0100: possibly an address at a named exchange, in its one sentence.
@@ -257,7 +303,6 @@ export function shortReport(
   // Who to ask comes before the route: it is what the reader does next, and its table fills the
   // first page where a route, kept whole, would leave it half empty.
   if (ctx.past !== "service") blocks.push(...shortRequestBlocks(t, fit.services));
-  const graph = picture === "none" ? [] : graphBlocks(t, null).map((b): Block => (b.kind === "graph" ? { ...b, caption: b.caption.slice(0, 1) } : b));
   if (picture === "first") blocks.push(...graph);
   const lead = shortRouteLead(t);
   const route = lead !== null ? routeSteps(t, lead, Math.max(1, fit.steps), true) : null;
@@ -268,17 +313,22 @@ export function shortReport(
     const first = whole.steps[0]!.point;
     const last = whole.steps[whole.steps.length - 1]!.point;
     const at = (p: typeof first) => (p.address ? `${p.name} (${p.address})` : p.name);
-    blocks.push({ kind: "heading", level: 2, text: "The main route" });
+    // The tightest fit says it right under who to ask, without a heading of its own.
+    const tightest = fit.brief === true && fit.services === 0;
+    if (!tightest) blocks.push({ kind: "heading", level: 2, text: "The main route" });
     blocks.push({
       kind: "text",
-      text: `The route ${t.direction === "backward" ? "from" : "to"} the lead “${l.title}” (${formatShare(l.equiv, t.shareBase)} of the traced amount) runs from ${at(first)} to ${at(last)} in ${formatInt(n)} step${n === 1 ? "" : "s"}. The full report pictures each step with its transaction, amount and time.`,
+      // Named in full right above by the tightest fit: not a second time.
+      text:
+        tightest && lead === largestService(t)
+          ? `The funds ${t.direction === "backward" ? "came from it" : "reached it"} in ${formatInt(n)} step${n === 1 ? "" : "s"}. The full report pictures each with its transaction, amount and time.`
+          : `The route ${t.direction === "backward" ? "from" : "to"} the lead “${l.title}” (${formatShare(l.equiv, t.shareBase)} of the traced amount) runs from ${at(first)} to ${at(last)} in ${formatInt(n)} step${n === 1 ? "" : "s"}. The full report pictures each step with its transaction, amount and time.`,
     });
   } else if (lead !== null && route) {
-    const l = t.leads[lead]!;
     blocks.push({ kind: "heading", level: 2, text: "The main route" });
     blocks.push({
       kind: "route",
-      title: `Route ${t.direction === "backward" ? "from" : "to"} the lead “${l.title}” (${formatShare(l.equiv, t.shareBase)} of the traced amount)`,
+      title: routeTitle(t, lead),
       steps: route.steps,
       notes: route.notes,
     });
@@ -293,8 +343,12 @@ export function shortReport(
   // both addresses, the inferred reading and its limits; the list of movements is in the full report.
   blocks.push(...lookalikeBlocks(t).filter((b) => b.kind !== "list"));
   blocks.push({ kind: "heading", level: 2, text: "How to read this" });
-  blocks.push(shortFactsBlock(ctx));
+  // In the demo the tile on page one says the same and there is nothing to do about it: left out
+  // with the short closing guide, where it leaves room for the graph.
+  if (!(fit.brief && isDemo())) blocks.push(shortFactsBlock(ctx));
   for (const text of fit.brief ? SHORT_GUIDE_BRIEF : SHORT_GUIDE) blocks.push({ kind: "text", style: "small", text });
-  const laid = flow ? blocks.map((b): Block => (b.kind === "bars" ? { ...b, flow: true } : b)) : blocks;
-  return finishReport(title, generatedAt, t.source.view.data?.app_version ?? null, laid);
+  // Only the answer's own box may go over a page with its bars: a warning does so only as the last resort.
+  const answer = blocks.findIndex((b) => b.kind === "callout" && b.tone === "info");
+  const laid = flow ? blocks.map((b, i): Block => (b.kind === "bars" || (b.kind === "callout" && (i === answer || flow === "all")) ? { ...b, flow: true } : b)) : blocks;
+  return finishReport(title, generatedAt, ctx.app ?? t.source.view.data?.app_version ?? null, laid);
 }

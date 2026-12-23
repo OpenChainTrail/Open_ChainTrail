@@ -64,3 +64,25 @@ it.
 - A check that could confirm no fact is "Not checked", never "Partly checked. No wrong fact was found"
   (`verdict` kind `nothing`; the activity log keeps `confirmed`). This held outside the demo too, when no
   source answered.
+
+## Addendum (2026-12-23): the payment first, both amounts, the graph
+- Every report opens with the payment as the chain has it: date and time, amount, from, to, transaction id
+  (`lib/reportPayment.ts`). The service says who paid (`start_payment.rs`, `start_payers`). A Bitcoin transaction spends
+  from many addresses together, so all are counted and none is called the sender. A trace saved before this says the
+  payer is not recorded in it.
+- Beside an allocated amount stands the "whole transfer on chain", only where the two differ: a reader who looks the
+  transaction up finds that number, and it is the one to quote in a records request.
+- A label of low confidence says "(Low)" beside its name in routes, graphs and their pictures.
+- Where the address paid is itself a busy wallet it is the first to ask about, not identified; a trace that did not get
+  past it says so instead of counting "0 transfers".
+- The graph is tried closer together, and with the closing guide in its short form, before it is left out. It is still
+  left out where its words would be too small to read or two pages have no room.
+- On Bitcoin that amount is said as the "whole output on chain, from all senders together": a transaction's senders
+  pay its outputs together, and the route names one of them.
+- The route pictured is the largest service's where at least a tenth of the traced amount reached it, else the answer's
+  own end (a 0.21% service was "the main route"). Its title says the place's whole share where several ways lead there.
+- Without room for the service table, the largest service is still named in full: address, amount, first transaction.
+- A warning or an answer is never cut by a page break while there is room for it on two pages, one line of a paragraph
+  never stands alone, and a heading always has the start of its part under it (`startHeight` in `lib/pdf.ts`).
+- No box and no row of bars is cut while the route can still show three steps (`WHOLE_STEPS`); after that the answer
+  may go over the page, and a warning only where nothing else holds the report to two pages.

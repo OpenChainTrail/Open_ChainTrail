@@ -11,10 +11,10 @@
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { e2ePort, launchBrowser } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const PORT = 4198; // its own port: none of the other scripts uses it
+const PORT = e2ePort(4198); // its own port: none of the other scripts uses it
 const BASE = `http://127.0.0.1:${PORT}`;
 const USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7";
 // The three payments of fixtures/synthetic-eth_trace_several.json (made-up; the second pays the
@@ -61,7 +61,7 @@ const shot = async (page, name) => {
 };
 try {
   await waitForServer();
-  const browser = await chromium.launch();
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2, colorScheme: "light" });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));

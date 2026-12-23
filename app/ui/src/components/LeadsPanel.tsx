@@ -29,7 +29,7 @@ import {
   severalStarts,
   traceLabels,
 } from "../lib/model";
-import { AT_START_NAME, atStartText } from "../lib/meaning";
+import { AT_START_NAME, atStartText, historyLimit } from "../lib/meaning";
 import { startsShort } from "../lib/starts";
 import { continuationTrail, href, safeHref } from "../lib/route";
 import { Amount, Basis, CautionTag, Meter, categoryColor } from "./bits";
@@ -334,10 +334,10 @@ interface Bucket {
 
 /** A bar's colour: its label's where it is a stop at a labelled address, its category's where
  * the bar is one category, else its group's. The words beside it always say what it is. */
-function outcomeColour(t: Trace, o: Outcome): string {
+export function outcomeColour(t: Trace, o: Outcome): string {
   // A label that names no kind of service (a forfeiture case, a person) takes the label's own
   // colour: a plain address's grey beside "not followed" read as one bar.
-  if (o.named) return o.named.category !== null && categoryStyle(o.named.category) === null ? "var(--amber)" : categoryColor(o.named.category);
+  if (o.named) return o.named.category !== null && categoryStyle(o.named.category) === null ? "var(--n-labelled)" : categoryColor(o.named.category);
   switch (o.group) {
     case "held":
       return "var(--n-at_rest)";
@@ -854,7 +854,7 @@ export function LeadsPanel({
           </p>
         )}
         {found.length === 0 && filter === null && open.length > 0 && (
-          <p className="muted small">No end reached within the limits: raise them, or continue a branch below.</p>
+          <p className="muted small">{open.every((x) => x.lead.kind.kind === "unexplored" && historyLimit(x.lead.kind.stop) !== null) ? "The trace stopped at an address with more movements than it reads." : "No end reached within the limits: raise them, or continue a branch below."}</p>
         )}
         {filter === null && found.length > 0 && found.every((x) => x.lead.stopLabel) && (
           // Said beside a stop at a labelled address (one name for one end): where the trace

@@ -17,7 +17,7 @@ import { categoryName } from "./meaning";
 import type { Trace } from "./model";
 import { labelName, quoted, shortLabel } from "./names";
 import type { PastService } from "./nextSteps";
-import { type Outcome, type StoryAnswer, unnamedService } from "./story";
+import { type Outcome, type StoryAnswer, oneExchange, unnamedService } from "./story";
 
 export interface MoneyAnswer {
   /** The largest end in the person's money: "About 1,685 of your 2,000 USDT reached …". */
@@ -64,7 +64,10 @@ export function aboutUnits(value: bigint, decimals: number): string {
  * below, trailing zeros dropped ("2,000", "43,700.5", "0.050165"). */
 export function paidUnits(value: bigint, decimals: number): string {
   const one = 10n ** BigInt(decimals);
-  const s = value >= one ? formatUnitsShort(value, decimals) : formatUnits(value, decimals, 0);
+  // An amount of ether can have 18 decimals: past eight nobody knows it by them.
+  const exact = formatUnits(value, decimals, 0);
+  if (value < one && (exact.split(".")[1]?.length ?? 0) > 8) return aboutUnits(value, decimals);
+  const s = value >= one ? formatUnitsShort(value, decimals) : exact;
   return s.includes(".") ? s.replace(/\.?0+$/, "") : s;
 }
 
@@ -97,8 +100,14 @@ function points(t: Trace, o: Outcome, labelled: Map<string, string>): Point[] {
           },
     ];
   switch (o.group) {
-    case "exchange":
-      return [{ equiv: o.equiv, phrase: "reached addresses labelled or detected as exchanges", brief: "reached exchanges (labelled or detected)" }];
+    case "exchange": {
+      const one = oneExchange(t, o.leads);
+      return [
+        one
+          ? { equiv: o.equiv, phrase: `reached ${one}`, brief: `reached ${one}` }
+          : { equiv: o.equiv, phrase: "reached addresses labelled or detected as exchanges", brief: "reached exchanges (labelled or detected)" },
+      ];
+    }
     case "contract":
       return [
         {
@@ -207,7 +216,8 @@ export function moneyAnswer(t: Trace, answer: StoryAnswer, o: { past: PastServic
       : `Up to ${about} of ${whose}`
     : head!.equiv >= total
       ? `All of ${whose}`
-      : about === paidUnits(total, decimals)
+      : // All but a fee's worth: the two amounts side by side would read as money missing.
+        about === paidUnits(total, decimals) || head!.equiv * 1000n >= total * 999n
         ? `Almost all of ${whose}`
         : `About ${about} of ${whose}`;
   const upTo = bound ? "up to " : "";

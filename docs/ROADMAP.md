@@ -179,6 +179,9 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [ ] Later (ADR-0055): the 3D view's overlays (left to the Deep Orbit work)
 - [ ] OKX's earlier snapshot files read back with `--replay`, as HTX's and Bybit's are
 - [ ] More RECAP searches for exchanges' own statements of their wallets (ADR-0078 lists the gaps)
+- [ ] Mutants of the fact checker's account checks that no test notices yet (looked at 2026-12-23, none changes a
+  verdict): `balances.rs:34`, `bands.rs:30` and `:87`, `history_check.rs:321`, `compare.rs:185`, `deposits.rs:87-88`;
+  the other files of `account/check/` were not gone through one by one. The weekly run keeps the list in one issue.
 - [ ] Mutation runs for the reference implementations (`tests/reference_*`: they are tests, so a run needs its own
       check of what would catch a mutant there)
 - [ ] Read the first Stryker runs of `model.ts`, `routeTable.ts` and `report.ts`, and what is left of `format.ts`

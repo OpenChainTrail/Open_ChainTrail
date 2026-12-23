@@ -218,7 +218,10 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   start folded into a sentence, `busyClause` in `lib/busyStart.ts` (ADR-0084 and ADR-0066 addenda)
 - The graph and the board on any window: `lib/graphFit.ts` holds the spacing (`layoutToFit`, from the graph alone) and
   which captions stand over a graph too small for all (`placeCaptions`); a trace of up to `SMALL_GRAPH_NODES` points
-  opens whole; captions are at least 12 px, and no demo trace may print fewer amounts or names than `e2e/drawn.e2e.mjs` says. `components/PointBar.tsx` is the bar beside a
+  opens whole; captions are at least 12 px, and no demo trace may print fewer amounts or names than `e2e/drawn.e2e.mjs` says. a graph too large to read gathers what leaves its main routes in
+  counts ("+57 addresses", `lib/bundles.ts`, `needsBundles` in `lib/graph.ts`), and `overview` there keeps points and lines a
+  least size in a view too small for captions; amber is a caution only, the route `--route`, a choice `--select`
+  (`lib/colours.test.ts`); the legend explains only what is drawn (`lib/legend.ts`). `components/PointBar.tsx` is the bar beside a
   point (its actions from `lib/pointMenu.ts`, `markMenu`; an end past the trace's limit says why it has none). `sideIsHidden` in `lib/layout.ts` (`sideHidden: null` is "by window width"); `.board.story-wide` is the
   Story at Standard with the panel as a bar under it (`.list-beside` once its list is opened: the panel beside the
   Story; while the panel is hidden its actions are `KeepActions` in the view bar); a short window (`SHORT_WINDOW`) scrolls the page. `recordsFrom`
@@ -241,8 +244,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   Bitcoin rules on payments into an address were not built)
 - Words and marks that must agree (an outside comparison, 2026-12-22): a step is a "step" on screen and in reports
   (`stopWords`, `leadTitle` rewrite the engine's "hop limit reached"; "hop" only in the Advanced Route table and the
-  glossary); a lead stopped at a labelled address is amber on the graph as in its bar (`node.stop-labelled` in
-  `lib/graph.ts`); the folded form's line and "Edit" both take the result's own facts (`factsOfResult`, `formAsTraced`
+  glossary); a lead stopped at a labelled address has the colour of its bar in every view (`--n-labelled`, `drawnStyle` in
+  `lib/meaning.ts`); the folded form's line and "Edit" both take the result's own facts (`factsOfResult`, `formAsTraced`
   in `lib/formFold.ts`); the short report lets its bars break over a page (`flow`) before it drops a route step
   (`shortPdf`); `ownHref` in `lib/route.ts` is the Story's "This is my own payment"
 - The start's own sweep (ADR-0105): forward, a transaction spending a start address is a service stop only when
@@ -277,6 +280,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `fixtures/` are real responses for mock mode and tests, except `synthetic-*.json` (Ethereum/Tron, made
   by `crates/ct-service/examples/synthetic_ui_fixtures.rs` until real recordings replace them);
   `lib/model.ts` turns Bitcoin and account traces into one model for graph, leads, details and exports;
+  the graph's canvas is `components/GraphCanvas.tsx`, its parts in `components/graph/` (`shared.ts` what they share and
+  remember, `events.ts` pointer and window, `update.ts` a change of the drawn graph, `arrange.ts` where points stand,
+  `lines.ts`, `view.ts` and `opening.ts` what is in view, `names.ts` and `Captions.tsx`, `controls.ts`, `keys.ts`, `draw.ts`, `fonts.ts`);
   graph nodes carry an icon by label kind (`lib/glyphs.ts`, drawn by `lib/graph.ts` and the legend; display
   only, it states what the label states); the results board is `components/TraceBoard.tsx`, whose `Board` wires
   its parts in `components/board/` (`viewState.ts` the `ViewState` kept in the history entry, `drawing.ts` what
@@ -357,6 +363,13 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   the Accuracy page `views/AccuracyView.tsx` with `lib/accuracy.ts` (plain wording per measured row; its
   numbers only from the generated `lib/errorRates.json` and `lib/factChecks.json`, ADR-0040; a new
   error-rate row needs its wording there), `components/Tested.tsx` in the Why box, `accuracyBlocks` in reports
+- Where a trace stops and what comes next (2026-12-23): `lib/goOn.ts` "Follow it further" and "Read all of its
+  movements" (the same trace, higher limits; the demo says it cannot), `stoppedAtStart` and `BusyStartNote.large` in
+  `lib/busyStart.ts`, `oneExchange` in `lib/story.ts`, `sameDocumentNote` in `lib/documented.ts`; `&busy=stopped` in
+  the demo is a trace stopped at the address paid
+- The payment a report opens with: `ct-service/src/start_payment.rs`, `lib/reportPayment.ts`; the build that made it,
+  `lib/madeWith.ts`; a saved trace's facts check kept beside it, `ct-service/src/cases/kept_check.rs` (bound to the result and
+  the facts by SHA-256, never exported or imported)
 - `app/src-tauri` – Tauri 2 shell (own Cargo workspace; MPL deps allowed here only, ADR-0009)
 
 ## Commands
@@ -449,6 +462,8 @@ CT_SERVE_TOKEN=devtoken cargo run -p ct-cli -- serve --port 7979   # API + built
 CT_RECORD_FIXTURES=1 CT_ALCHEMY_KEY=… cargo test -p ct-providers alchemy   # record the reader's fixtures (filed without keys)
 (cd app/ui && npm ci && npm run licences && npm run lint && npm test && npm run build)
 (cd app/ui && npm run e2e)            # graph, case-file, report (PDF, HTML, Excel), glossary, layout, accuracy and 3D browser checks on recorded traces (after build)
+#   every script runs to its end and the failed ones are named last; `npm run e2e -- story graph` runs only those;
+#   CT_E2E_BROWSER=<path> starts that browser (the build machines' is older), CT_E2E_PORT_SHIFT=<n> lets two checkouts run at once
 #   CT_E2E_PDF_DIR=<folder> keeps the reports the checks make; read the PDFs with pdftotext / pdftoppm, the .xlsx with
 #   soffice --headless --convert-to pdf or python3 -c "import openpyxl; …"
 (cd app/ui && npm run dev)            # http://localhost:5173/#token=devtoken (proxies /api to 7979)
@@ -479,7 +494,7 @@ Linux GUI testing: `xvfb-run` + `import -window root` screenshots; Playwright is
 - Dependency licences: see ADR-0007 (no copyleft without a decision).
 - UI layout: the app shell never scrolls as a whole; a panel that scrolls is a containing block (`position:
   relative`) so nothing inside it stretches the page; marks that carry meaning are 3:1 or more (ADR-0082).
-- UI text sizes: a rule in `styles.css` takes one of the steps `--text-xs` … `--text-xxl`, never a size of its own
+- UI text sizes: a rule in `styles.css` (its parts are `src/styles/NN-*.css`, in the order of the cascade) takes one of the steps `--text-xs` … `--text-xxl`, never a size of its own
   (the start page's headings and the 3D scene's floating names keep theirs).
 - UI: answer first, details on click (ADR-0055): a screen shows the short form, longer sentences open in
   place in a `<details className="fold">`; the short form still says "labelled", "possibly", "share", "inferred".

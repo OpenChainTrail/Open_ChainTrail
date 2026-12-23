@@ -358,7 +358,7 @@ export function Home({ onLookup, lookupError = null }: { onLookup?: (query: stri
           {isMock && EXAMPLES.some((e) => !e.demo) && (
             <p className="muted small">
               Not in this demo, which has no recording of them: {EXAMPLES.filter((e) => !e.demo).map((e) => e.title).join("; ")}.
-              They run in ChainTrail itself.
+              These examples run in the app itself.
             </p>
           )}
         </section>

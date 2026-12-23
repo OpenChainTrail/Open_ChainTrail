@@ -213,3 +213,16 @@ each with a suspension of 5 seconds. Three things were tried or looked at:
 2. A check stopped half-way does not take the place of one that finished: the better of the two stands in the page,
    the case and the reports (`CheckTally::replaces` in `ct-service/src/evidence.rs`), and the log keeps both. A wrong
    fact always counts, from whichever check found it.
+
+## Addendum (2026-12-23): a saved trace's check is kept and printed again
+"Report to hand over" from a saved trace ran a check that had already passed, because only a line of it was kept in the
+case's log. The latest check is now kept whole beside the trace, `traces/<id>.check.json` (`cases/kept_check.rs`).
+1. It is bound to SHA-256 of the saved request and result and of the facts file, read before the check starts. It is
+   handed out only while both still give these, and only by the version that made it. What was on screen is not part of it.
+2. A check made before "Save to case" is kept too, only where the saved result equals the one the app made
+   (`RecentTraces::made`) and the facts are the ones checked.
+3. A check that confirmed nothing is not kept; one that says less never replaces one that says more (`CheckTally::replaces`).
+4. It is never in an export and never read from an import: an imported trace has none until it is checked here.
+5. The report prints it with its date, the line under the button says when it was made, and "Check again and save a new
+   report" is the person's choice. It works after a restart. Someone who can write to the case folder can change it, as
+   they can the activity log; the report claims no more than before.

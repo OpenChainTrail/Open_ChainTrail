@@ -617,6 +617,8 @@ async fn the_demo_trace_of_a_swap_is_what_the_service_gives() {
     let swaps = notes(&readers, bitcoin_deposits(&labels, &report, &txs)).await;
     assert_eq!(swaps.len(), 1);
     let view = crate::views::TraceView {
+        start_payers: crate::start_payment::bitcoin_payers(&report, &txs),
+        output_values: crate::start_payment::bitcoin_output_values(&report, &txs),
         graph: ct_trace::graph::build(&report),
         report,
         generated_at: 1_797_950_000,

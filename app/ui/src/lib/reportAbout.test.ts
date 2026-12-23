@@ -5,7 +5,8 @@ import { fontFiles } from "./fonts";
 import { renderHtml } from "./html";
 import { renderPdfCounted } from "./pdf";
 import { type Block, caseReport, traceReport } from "./report";
-import { ABOUT_GUIDE, EMPTY_ABOUT, aboutBlocks, aboutEmpty, sameAbout, sessionAbout, setSessionAbout, aboutStart, savedCopies, aboutAsked, asksAboutFirst, carryAbout, forgetAboutState, noteSavedTo, aboutPayment, ownAddressNote, savedAbout, savedAboutStart, traceAboutBlocks } from "./reportAbout";
+import { PAYMENT_HEADING } from "./reportPayment";
+import { ABOUT_GUIDE, EMPTY_ABOUT, aboutBlocks, aboutEmpty, sameAbout, sessionAbout, setSessionAbout, aboutStart, savedCopies, aboutAsked, asksAboutFirst, carryAbout, forgetAboutState, noteSavedTo, aboutPayment, ownAddressNote, rememberPerson, savedAbout, savedAboutStart, traceAboutBlocks } from "./reportAbout";
 import { SHORT_FITS, SHORT_PAGES, shortReport } from "./reportShort";
 import { summarySheet } from "./workbook";
 
@@ -58,10 +59,12 @@ describe("details for a report's first page (ADR-0068)", () => {
     expect(ABOUT_GUIDE).toContain("did not check");
   });
 
-  it("come right after the cover of the full, short and case reports, and nowhere without them", () => {
+  it("come right after the cover and the payment of the full, short and case reports, and nowhere without them", () => {
     for (const blocks of [traceReport(view, { about }, when).blocks, shortReport(view, { about }, when).blocks]) {
       expect(blocks[0]!.kind).toBe("cover");
-      expect(headingAt(blocks)).toBe(1);
+      // Cover, the payment's heading and its fields, then these.
+      expect(blocks[1]).toMatchObject({ kind: "heading", text: PAYMENT_HEADING });
+      expect(headingAt(blocks)).toBe(3);
     }
     const c = caseReport(file(about), [], when).blocks;
     expect(c[0]!.kind).toBe("cover");
@@ -191,6 +194,19 @@ describe("two payments in one case", () => {
     expect(aboutPayment(savedAbout(older, "T1"))).toBe(false);
     expect(savedAboutStart(older, "T1")).toEqual(about);
     expect(aboutPayment(savedAboutStart({ about, traces: [{ id: "T1" }, { id: "T2" }] }, "T2"))).toBe(false);
+  });
+
+  it("carries the name and the reference to the next trace's form, never what belongs to one payment", () => {
+    forgetAboutState();
+    // Kept for a trace in a case; then a trace of another case, and one outside any case.
+    rememberPerson({ name: " A. Person ", reference: "R-1", own_address: "bc1qown", what_happened: "Sent it." });
+    const next = { name: "A. Person", reference: "R-1", own_address: "", what_happened: "" };
+    expect(savedAboutStart({ about: undefined, traces: [{ id: "T1" }] }, "T1")).toEqual(next);
+    expect(aboutStart("another")).toEqual(next);
+    // What a case says itself stands, and no report prints what was only offered.
+    expect(savedAboutStart({ about: { ...EMPTY_ABOUT, name: "B" }, traces: [{ id: "T1" }, { id: "T2" }] }, "T1")).toEqual({ ...EMPTY_ABOUT, name: "B" });
+    expect(savedAbout({ about: undefined, traces: [{ id: "T1" }] }, "T1")).toEqual(EMPTY_ABOUT);
+    forgetAboutState();
   });
 
   it("a case report prints each payment's own under its answer", () => {

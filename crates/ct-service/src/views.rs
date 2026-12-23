@@ -12,6 +12,9 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize)]
 pub struct StatusView {
     pub version: String,
+    /// The commit this build was compiled from, short; `None`: its build did not know it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub build: Option<String>,
     /// The Bitcoin data source.
     pub provider: String,
     /// The data source of each account chain this build serves (Ethereum, Tron).
@@ -267,6 +270,31 @@ pub struct TraceView {
     /// (ADR-0104): beside the report. Empty: none found, or not looked for.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub swaps: Vec<SwapView>,
+    /// Who paid the transactions the trace starts at ([`StartPayersView`]), one entry a
+    /// transaction. Empty: a trace made before this was kept.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub start_payers: Vec<StartPayersView>,
+    /// For each of the report's flows (same order) the whole value of the output it paid, as an
+    /// explorer shows it (sats); the flow's own amount is the traced part of it. `None`: the
+    /// flow names no single output. Empty: a trace made before this was kept.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub output_values: Vec<Option<u64>>,
+}
+
+/// The addresses that paid one transaction a trace starts at, as the chain has them: a report
+/// says the payment it traces with them. A Bitcoin transaction spends from as many addresses as
+/// it has inputs, and does not say which paid which output: never read as "the" sender.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StartPayersView {
+    pub tx: String,
+    /// Each address once, in the transaction's order, the first 20.
+    pub addresses: Vec<String>,
+    /// How many different addresses there were.
+    pub count: u32,
+    /// Bitcoin: inputs that spent an output with no address form (an early pay-to-key output).
+    pub unnamed_inputs: u32,
+    /// Bitcoin: a block reward, paid by no address.
+    pub newly_mined: bool,
 }
 
 /// A run of quick single-coin payments at one fee rate that a forward Bitcoin trace followed,
@@ -343,6 +371,10 @@ pub struct ListingView {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TraceData {
     pub app_version: String,
+    /// The commit that build was compiled from, short. `None`: not known, or a trace made
+    /// before it was kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub build: Option<String>,
     pub chain: Chain,
     /// The traced chain's data source (with its fallbacks).
     pub source: String,
@@ -877,6 +909,10 @@ pub struct AccountTraceView {
     /// As [`TraceView::swaps`].
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub swaps: Vec<SwapView>,
+    /// As [`TraceView::start_payers`], only for a start several addresses paid: otherwise the
+    /// report's own sender is the one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub start_payers: Vec<StartPayersView>,
 }
 
 /// A payment of a forward trace into THORChain, and what the network paid out for it

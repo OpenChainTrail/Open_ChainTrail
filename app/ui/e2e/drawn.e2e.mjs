@@ -11,10 +11,10 @@
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { e2ePort, launchBrowser } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const PORT = 4197;
+const PORT = e2ePort(4197);
 const BASE = `http://127.0.0.1:${PORT}`;
 const SIZES = { 1440: 900, 1280: 800, 1024: 768 };
 const USDT_TRON = "&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
@@ -78,7 +78,7 @@ try {
     if (await fetch(BASE).then((r) => r.ok).catch(() => false)) break;
     await new Promise((r) => setTimeout(r, 250));
   }
-  const browser = await chromium.launch();
+  const browser = await launchBrowser();
   const open = async (query, level, width, tab) => {
     const page = await browser.newPage({ viewport: { width, height: SIZES[width] }, reducedMotion: "reduce" });
     await page.addInitScript((l) => localStorage.setItem("chaintrail-level", l), level);
@@ -247,15 +247,93 @@ try {
     });
     check(bare.length === 0, `${w} px: every point with a large part of the money has its amount (${bare.join(", ") || "all"})`);
     check(grouped.length >= 14, `${w} px: the whole graph has 14 names or more (${grouped.length})`);
-    await big.getByRole("button", { name: "Show all", exact: true }).click();
+    await big.getByRole("button", { name: "Show smaller flows", exact: true }).click();
     await big.waitForTimeout(3000);
-    await big.getByLabel("Group small branches").uncheck();
+    await big.getByRole("button", { name: /^Draw all \d+$/ }).click();
     await big.waitForTimeout(4000);
+    check(!(await big.getByLabel("Group small branches").isChecked()), `${w} px: the line above the graph draws every address in two presses`);
     await fit(big);
     const all = await names(big);
     check(all.length >= 13 && all.some((n) => n.id === end) && all.some((n) => /^1BADznNF[^]*21,980\.70 BTC$/.test(n.text)), `${w} px: with every address drawn there are still 13 names or more, the answer's end and the large 1BADznNF… among them (${all.length})`);
     await big.close();
   }
+
+  // ---- A large graph whole: the main routes stand out, the rest is counted and opens --------------------
+  const LARGE = "txid=f4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16&dir=forward";
+  for (const w of [1440, 1280, 1024]) {
+    const page = await open(LARGE, "standard", w, "Graph");
+    await page.getByRole("button", { name: "Show smaller flows", exact: true }).click();
+    await page.waitForTimeout(1500);
+    await fit(page);
+    const whole = () => page.evaluate(() => {
+      const cy = window.__chaintrailCy;
+      const counts = cy.nodes(".bundle").map((n) => Number(/^\+(\d+) /.exec(n.data("label"))[1]));
+      const lit = cy.nodes(".path").not(".seed");
+      return {
+        points: cy.nodes().length,
+        stoodFor: cy.nodes().length - cy.nodes(".group, .chain").length + counts.reduce((a, b) => a + b, 0) + cy.nodes(".chain, .group").not(".bundle").reduce((s, n) => s + Number(/^\d+/.exec(n.data("label"))[0]), 0),
+        start: cy.nodes(".seed")[0].renderedWidth(),
+        startIsLeft: cy.nodes().every((n) => n.position().x >= cy.nodes(".seed")[0].position().x),
+        smallest: Math.min(...lit.map((n) => (n.hasClass("chain") ? 99 : n.renderedWidth()))),
+        thinnest: Math.min(...cy.edges(".path").not(".quiet").map((e) => e.numericStyle("width") * cy.zoom())),
+        out: cy.nodes().filter((n) => { const b = n.renderedBoundingBox({ includeLabels: false }); return b.x1 < -1 || b.y1 < -1 || b.x2 > cy.width() + 1 || b.y2 > cy.height() + 1; }).length,
+        names: [...document.querySelectorAll(".graph-name")].map((e) => e.innerText),
+        end: cy.nodes(".path.lead").map((n) => n.id()).every((id) => document.querySelector(`.graph-name[data-id="${CSS.escape(id)}"]`)),
+      };
+    });
+    const all = await whole();
+    check(all.points <= 40 && all.stoodFor === 270 && all.out === 0, `${w} px: the 270 addresses are ${all.points} points, each drawn or counted once (${all.stoodFor}), all in view`);
+    check(all.start >= 20 && all.startIsLeft && all.names.some((n) => n.startsWith("Start")) && all.end, `${w} px: the start stands at the left, ${Math.round(all.start)} px and named; so is the end`);
+    check(all.names.some((n) => /^142SuQBU[^]*1\.69 BTC$/.test(n)), `${w} px: the largest end off that route is named with its amount`);
+    check(all.smallest >= 12 && all.thinnest >= 2, `${w} px: no point of the chosen route under 12 px (${all.smallest.toFixed(1)}), no line of it under 2 (${all.thinnest.toFixed(1)})`);
+    check(all.names.filter((n) => /^\+\d+ addresses/.test(n)).length >= 4 && all.names.length <= 24, `${w} px: ${all.names.length} names, the larger counts among them`);
+    // A count opens a step: more points, and still every address.
+    const at = await page.evaluate(() => {
+      const cy = window.__chaintrailCy;
+      const p = cy.nodes(".bundle").max((n) => n.data("size")).ele.renderedPosition();
+      const r = cy.container().getBoundingClientRect();
+      return { x: r.x + p.x, y: r.y + p.y };
+    });
+    await page.mouse.click(at.x, at.y);
+    await page.waitForTimeout(700);
+    const show = page.getByRole("button", { name: /^Show results/ });
+    if (await show.count()) await show.click();
+    await page.getByRole("button", { name: "Show the next step", exact: true }).click();
+    await page.waitForTimeout(1500);
+    const opened = await whole();
+    check(opened.points > all.points && opened.stoodFor === 270, `${w} px: a count opens a step (${all.points} points, then ${opened.points}), no address lost (${opened.stoodFor})`);
+    await page.close();
+  }
+
+  // ---- The open legend: beside the graph, and only what is on it -----------------------------------------
+  for (const [name, query] of [["Colonial Pipeline", TRACES[0][1]], ["al-Qassam", QASSAM]])
+    for (const w of [1440, 1280, 1024]) {
+      const page = await open(query, "standard", w, "Graph");
+      await page.locator(".legend summary").click();
+      await page.waitForTimeout(900);
+      const seen = await page.evaluate(() => {
+        const cy = window.__chaintrailCy;
+        const l = document.querySelector(".legend").getBoundingClientRect();
+        const c = cy.container().getBoundingClientRect();
+        const boxes = cy.nodes().map((n) => n.renderedBoundingBox());
+        return {
+          under: boxes.filter((b) => c.top + b.y2 > l.top + 1 || b.y1 < -1 || b.x1 < -1 || b.x2 > c.width + 1).length,
+          said: document.querySelector(".legend").innerText,
+          path: cy.edges(".path").length,
+        };
+      });
+      check(seen.under === 0, `${name}, ${w} px: no point under the open legend or out of view (${seen.under})`);
+      check(!/click to open|hidden/.test(seen.said) && seen.path > 0 && /route to the chosen end/.test(seen.said), `${name}, ${w} px: the legend says the route, and no group, run or hidden amount that is not there`);
+      if (name === "Colonial Pipeline" && w === 1440) {
+        // A point on the way chosen: no route is lit, and the legend says none.
+        const p = await pointAt(page, "3EYkxQ");
+        await page.mouse.click(p.x, p.y);
+        await page.waitForTimeout(900);
+        const now = await page.evaluate(() => ({ path: window.__chaintrailCy.edges(".path").length, said: document.querySelector(".legend").innerText }));
+        check((now.path > 0) === /route to the chosen end/.test(now.said) && /what you chose/.test(now.said), `the legend is true with a point on the way chosen (${now.path} lines lit)`);
+      }
+      await page.close();
+    }
 
   // ---- River and 3D of a trace of one step at Advanced: drawn at once, the line above -------------------
   for (const [tab, picture] of [["River", ".river-svg"], ["3D", ".scene-canvas"]]) {

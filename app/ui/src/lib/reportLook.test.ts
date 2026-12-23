@@ -17,11 +17,12 @@ describe("how a trace report opens (ADR-0058)", () => {
   it.each([
     ["Bitcoin", colonial as unknown as TraceView],
     ["Tron, backward", sdny as unknown as AccountTraceView],
-  ])("cover, key figures, the answer, the route, then the graph: %s", (_, view) => {
+  ])("cover, the payment, key figures, the answer, the route, then the graph: %s", (_, view) => {
     const t = toTrace(view);
     const blocks = traceReport(view, {}, when).blocks;
     const k = kinds(blocks);
-    expect(k.slice(0, 2)).toEqual(["cover", "stats"]);
+    expect(k.slice(0, 2)).toEqual(["cover", t.direction === "forward" ? "h:The payment traced" : "h:The payment traced back to its sources"]);
+    expect(blocks[2]!.kind).toBe("fields");
     const order = ["stats", "h:The answer", "callout", "bars", "h:The main route", "route", "graph", "h:What was traced"].map((x) => k.indexOf(x));
     expect(order.every((x) => x >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
@@ -30,7 +31,7 @@ describe("how a trace report opens (ADR-0058)", () => {
     expect(cover.subtitle).toBe(traceHeading(t));
     expect(cover.meta.map((m) => m.label)).toEqual(["Chain", "Direction", "Traced", "Report made"]);
     // The figures repeat what the report says below, in its own words and exact amounts.
-    const stats = blocks[1]!;
+    const stats = blocks[k.indexOf("stats")]!;
     if (stats.kind !== "stats") throw new Error("no stats");
     const a = storyAnswer(t);
     const top = [...a.outcomes].sort((x, y) => (y.equiv > x.equiv ? 1 : -1))[0]!;
@@ -59,7 +60,7 @@ describe("how a trace report opens (ADR-0058)", () => {
     // The check of the answer only (ADR-0093) is said as the answer's facts, never as "Checked".
     const quick = factsFigure({ recorded: record("answer") });
     expect(quick.value).toBe("Answer's facts checked");
-    expect(quick.detail).toContain("Not every fact the trace read was checked");
+    expect(quick.detail).toContain("The other facts the trace read were not.");
     const live = { chain: "tron" as const, scope: "answer" as const, sources: ["x"], verified_at: 1, trace_tip: null, transactions: { checked: 1, proved: 0, agreed: 1, mismatched: 0, unverified: 0 }, spends: { checked: 0, proved: 0, agreed: 0, mismatched: 0, unverified: 0 }, addresses: { checked: 0, proved: 0, agreed: 0, mismatched: 0, unverified: 0 }, findings: [], gaps: [] };
     expect(factsFigure({ verification: live }).value).toBe("Answer's facts checked");
     const section = traceReport(colonial as unknown as TraceView, { verification: live }, when).blocks;

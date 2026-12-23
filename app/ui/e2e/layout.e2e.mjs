@@ -11,10 +11,10 @@
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { e2ePort, launchBrowser } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const PORT = 4182;
+const PORT = e2ePort(4182);
 const BASE = `http://127.0.0.1:${PORT}`;
 const TXID = "fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264";
 const trace = (hops = 6) => `#/trace?txid=${TXID}&vout=1&dir=forward&hops=${hops}&run=1`;
@@ -46,7 +46,7 @@ const check = (ok, what) => {
 const near = (a, b, by = 2) => Math.abs(a - b) <= by;
 try {
   await waitForServer();
-  const browser = await chromium.launch();
+  const browser = await launchBrowser();
   const errors = [];
   const watch = (page) => {
     page.on("pageerror", (e) => errors.push(String(e)));
@@ -710,6 +710,37 @@ try {
       await low.close();
     }
   }
+
+  // The Route tab has the width under 1440 px, until the person opens the panel; the trace form's
+  // last three controls stand on one line.
+  for (const [w, folded] of [[1440, false], [1280, true]]) {
+    const route = watch(await browser.newPage({ viewport: { width: w, height: 800 } }));
+    await route.goto(`${BASE}/?mock=1#/trace?txid=fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264&dir=forward&vout=1&hops=3&run=1`);
+    await route.getByRole("tab", { name: "Route", exact: true }).click();
+    const aside = route.locator("aside.side");
+    await route.waitForTimeout(600);
+    check((await aside.isVisible()) === !folded, `${w} px, Route: the results panel is ${folded ? "folded, the table has the width" : "beside the table"}`);
+    if (folded) {
+      await route.locator(".rail-toggle").click();
+      await route.getByRole("tab", { name: "Graph", exact: true }).click();
+      await route.getByRole("tab", { name: "Route", exact: true }).click();
+      check(await aside.isVisible(), `${w} px, Route: opened by the person, it stays open`);
+    }
+    await route.close();
+  }
+  for (const where of ["trace", "trace?chain=ethereum"])
+    for (const w of [1440, 1280, 1024]) {
+      const form = watch(await browser.newPage({ viewport: { width: w, height: 800 } }));
+      await form.goto(`${BASE}/?mock=1#/${where}`);
+      const middles = await form.locator(".trace-form").first().evaluate((f) =>
+        ["[type=submit]", "[data-act=add-payment]", "summary"].map((q) => {
+          const b = f.querySelector(q).getBoundingClientRect();
+          return b.top + b.height / 2;
+        }),
+      );
+      check(Math.max(...middles) - Math.min(...middles) <= 1, `${w} px, ${where}: Trace, "Add another payment" and "Limits and options" on one line`);
+      await form.close();
+    }
 
   check(errors.length === 0, `no console errors${errors.length ? `: ${errors.slice(0, 2).join(" | ")}` : ""}`);
   await browser.close();

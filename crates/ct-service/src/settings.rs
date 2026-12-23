@@ -23,7 +23,7 @@ pub struct Settings {
     /// Tronscan's key (optional): sent to apilist.tronscanapi.com in a header (ADR-0020).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tronscan_key: Option<String>,
-    /// The proxy every request goes through (http, https, socks5 or socks5h, the last for
+    /// The proxy every request goes through (http, https or socks5h, the last for
     /// Tor); applies when the app starts. It may hold a password, so it is shown without it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proxy: Option<String>,

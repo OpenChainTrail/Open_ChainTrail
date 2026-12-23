@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import source from "../styles.css?raw";
+import source from "./stylesSource";
 import { THEME_CHOICES, parseThemeChoice, resolveTheme } from "./theme";
 
 describe("the theme choice", () => {

@@ -375,3 +375,193 @@ impl<'p> AccountRun<'_, 'p> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use ct_core::Transfer;
+    use ct_trace::account::testing::AccountRecording;
+
+    use super::super::histories::histories;
+    use super::super::ledger::*;
+    use super::*;
+    use crate::account::facts::{Listed, ListedFee, UnaddressedFact};
+
+    const NATIVE: TransferKind = TransferKind::Native;
+    const INTERNAL: TransferKind = TransferKind::Internal;
+
+    /// A's native history, read whole up to block 20: one payment out, its fee held or not.
+    fn native(with_fee: bool) -> AccountRecording {
+        let fees = if with_fee {
+            vec![fee(1, A, 2, 15)]
+        } else {
+            Vec::new()
+        };
+        let mut p = page(vec![transfer(1, NATIVE, A, B, 30, 15)], fees);
+        p.complete_to = Some(20);
+        read(A, "", "", p)
+    }
+
+    /// A source that lists `moves` and `fees` (of the transaction and block given).
+    fn lists(moves: &[Transfer], fees: &[(u8, u64, u128)]) -> Ledger {
+        Ledger {
+            listed: Some(HistoryFacts {
+                moves: moves
+                    .iter()
+                    .map(|t| Listed {
+                        tx_hash: t.tx_hash.clone(),
+                        block: t.block_height,
+                        time: None,
+                        m: moved(t),
+                    })
+                    .collect(),
+                unaddressed: Vec::new(),
+                fees: fees
+                    .iter()
+                    .map(|(n, block, amount)| ListedFee {
+                        tx_hash: hash(*n),
+                        block: *block,
+                        time: None,
+                        amount: *amount,
+                    })
+                    .collect(),
+                sees: SEES_ALL,
+                sees_fees: true,
+            }),
+            ..Default::default()
+        }
+    }
+
+    async fn judge(rec: &AccountRecording, sources: &[&dyn FactSource]) -> HistoryCheck {
+        let h = histories(rec, 30);
+        let span = history_span(&h[0], 30, &HashMap::new());
+        let listed = list_history(&h[0], sources, span).await;
+        judge_history(&h[0], sources, listed, span).await
+    }
+
+    /// Whether a history that lacks a fee its source lists is found wrong: the replay of an
+    /// address's money starts from what it paid too.
+    #[tokio::test]
+    async fn a_fee_the_history_lacks_is_wrong_once_its_transaction_confirms_it() {
+        let paid = moved(&transfer(1, NATIVE, A, B, 30, 15));
+        let source = |sender: &str, amount: u128| {
+            let mut s = lists(&[transfer(1, NATIVE, A, B, 30, 15)], &[(1, 15, 2)]);
+            let mut f = facts(vec![paid.clone()], amount);
+            f.from = Some(sender.into());
+            s.txs.insert(hash(1), f);
+            s
+        };
+        assert!(
+            judge(&native(true), &[&source(A, 2)])
+                .await
+                .outcome
+                .is_none()
+        );
+        let r = judge(&native(false), &[&source(A, 2)]).await;
+        let (severity, text) = r.outcome.unwrap();
+        assert_eq!(severity, Severity::Mismatch, "{text}");
+        assert!(text.contains("lacks: its fee of 2 in 0x0101"), "{text}");
+        // The transaction does not show that fee, or somebody else paid it: not confirmed.
+        for other in [source(A, 3), source(B, 2)] {
+            let r = judge(&native(false), &[&other]).await;
+            let (severity, text) = r.outcome.unwrap();
+            assert_eq!(severity, Severity::Unverified, "{text}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_fee_is_asked_only_of_a_native_history_and_only_when_one_was_paid() {
+        let payment = transfer(1, NATIVE, A, B, 30, 15);
+        // Of nothing, and from a source that does not list fees whole.
+        let nothing = lists(std::slice::from_ref(&payment), &[(1, 15, 0)]);
+        assert!(judge(&native(false), &[&nothing]).await.outcome.is_none());
+        let mut partly = lists(&[payment], &[(1, 15, 2)]);
+        partly.listed.as_mut().unwrap().sees_fees = false;
+        assert!(judge(&native(false), &[&partly]).await.outcome.is_none());
+        // A token's history holds none.
+        let t = transfer(1, TransferKind::Token, A, B, 30, 15);
+        let mut p = page(vec![t.clone()], Vec::new());
+        p.complete_to = Some(20);
+        let r = judge(&read(A, TOKEN, "", p), &[&lists(&[t], &[(1, 15, 2)])]).await;
+        assert!(r.outcome.is_none(), "{:?}", r.outcome);
+    }
+
+    /// What arrived after the history was read is said by its kind and is not wrong, a fee too.
+    #[tokio::test]
+    async fn what_came_later_is_a_note() {
+        let mut moves = vec![transfer(1, NATIVE, A, B, 30, 15)];
+        moves.push(transfer(2, INTERNAL, C, A, 7, 21));
+        let r = judge(&native(true), &[&lists(&moves, &[])]).await;
+        assert!(r.outcome.is_none());
+        let (severity, text) = r.later.unwrap();
+        assert_eq!(severity, Severity::Note);
+        assert!(
+            text.starts_with("A movement arrived after")
+                && text.contains(&format!("internal {C} → {A} 7")),
+            "{text}"
+        );
+        moves.push(transfer(3, NATIVE, A, C, 8, 22));
+        let r = judge(&native(true), &[&lists(&moves, &[(3, 22, 1)])]).await;
+        assert!(r.outcome.is_none(), "{:?}", r.outcome);
+        let (_, text) = r.later.unwrap();
+        assert!(
+            text.starts_with("Movements arrived after")
+                && text.contains(&format!("native {A} → {C} 8"))
+                && text.contains("its fee of 1 in"),
+            "{text}"
+        );
+    }
+
+    /// Past twenty of a kind the rest are counted, the confirmed and the unconfirmed ones
+    /// together, and nothing is said of more where there is none.
+    #[tokio::test]
+    async fn many_missing_ones_are_counted() {
+        let check = |n: u8| async move {
+            let mut moves = vec![transfer(1, NATIVE, A, B, 30, 15)];
+            moves.extend((10..10 + n).map(|k| {
+                let kind = if k % 2 == 0 { NATIVE } else { INTERNAL };
+                transfer(k, kind, C, A, u128::from(k), 16)
+            }));
+            let mut s = lists(&moves, &[(1, 15, 2), (2, 16, 3)]);
+            let lost = UnaddressedFact {
+                owner: A.into(),
+                inflow: true,
+                amount: 5,
+            };
+            s.listed.as_mut().unwrap().unaddressed = vec![(hash(3), 16, lost)];
+            // Fifteen of them are in their transactions, native and internal ones.
+            for t in &moves[1..16] {
+                s.txs.insert(t.tx_hash.clone(), facts(vec![moved(t)], 0));
+            }
+            let r = judge(&native(true), &[&s]).await;
+            let (severity, text) = r.outcome.unwrap();
+            assert_eq!(severity, Severity::Mismatch, "{text}");
+            assert_eq!(text.matches("confirmed in the transaction by").count(), 15);
+            text
+        };
+        assert!(!check(20).await.contains("more listed"));
+        assert!(check(22).await.ends_with("; and 2 more listed by ledger"));
+    }
+
+    /// In a recording that cannot tell when a movement arrived, that is said beside what else
+    /// was not verified, never in its place.
+    #[tokio::test]
+    async fn what_cannot_be_told_does_not_hide_another_gap() {
+        let mut rec = native(true);
+        rec.history.values_mut().next().unwrap().complete_to = None;
+        let moves = [
+            transfer(1, NATIVE, A, B, 30, 15),
+            transfer(2, NATIVE, C, A, 7, 21),
+        ];
+        let lister = lists(&moves, &[]);
+        let r = judge(&rec, &[&lister]).await;
+        let (severity, text) = r.outcome.unwrap();
+        assert_eq!(severity, Severity::Unverified);
+        assert!(text.contains("cannot be told"), "{text}");
+        // A second source without lists, whose balance does not fit.
+        let other = Ledger::default().balance(A, "", 0, 0).nonce(0, 9);
+        let r = judge(&rec, &[&lister, &other]).await;
+        let (_, text) = r.outcome.unwrap();
+        assert!(text.contains("not confirmed by ledger"), "{text}");
+        assert!(r.later.is_some_and(|(_, t)| t.contains("cannot be told")));
+    }
+}

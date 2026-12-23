@@ -10,10 +10,10 @@
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { e2ePort, launchBrowser } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const PORT = 4199; // its own port: none of the other scripts uses it
+const PORT = e2ePort(4199); // its own port: none of the other scripts uses it
 const BASE = `http://127.0.0.1:${PORT}`;
 // The made-up payment the demo trace starts at, and the real payment out on Ethereum.
 const SEED = "66383fee723268ac0dedb769ffc66c6445aad9d2820d0a4b46f15c123941e6df";
@@ -49,7 +49,7 @@ const shot = async (page, name) => {
 };
 try {
   await waitForServer();
-  const browser = await chromium.launch();
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2, colorScheme: "light" });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
