@@ -1,0 +1,99 @@
+{
+ "schema": {
+  "fields": [
+   {
+    "name": "txId",
+    "type": "string"
+   },
+   {
+    "name": "serviceAddr",
+    "type": "string"
+   },
+   {
+    "name": "amount",
+    "type": "number"
+   },
+   {
+    "name": "outputCoin",
+    "type": "string"
+   },
+   {
+    "name": "outputType",
+    "type": "string"
+   },
+   {
+    "name": "withdrawAddr",
+    "type": "string"
+   },
+   {
+    "name": "withdrawTx",
+    "type": "string"
+   }
+  ]
+ },
+ "data": [
+  {
+   "txId": "e07fe91919554bbbe2408cdd0ecfaca74bb913257b97da419d9b3684609b2f67",
+   "serviceAddr": "3Df35zxhp9DckjsfnsSH2DcQXdKXDgWJmQ",
+   "amount": 0.00093898,
+   "outputCoin": "0.11493889",
+   "outputType": "DASH",
+   "withdrawAddr": "Xe8piZ5x7k3D94T2cE61bPCCDGg8jrWsma",
+   "withdrawTx": "cc5fb5071759f27cbaa4e9b04de0400e44a3185a5939082d8e40ef691f53fa9f"
+  },
+  {
+   "txId": "20fc1e5198843cd5a40bb2fc4133f2bb95aa3ae957bdd07bc317edd5349a8b84",
+   "serviceAddr": "3Df35zxhp9DckjsfnsSH2DcQXdKXDgWJmQ",
+   "amount": 0.00093898,
+   "outputCoin": "0.11493889",
+   "outputType": "DASH",
+   "withdrawAddr": "Xe8piZ5x7k3D94T2cE61bPCCDGg8jrWsma",
+   "withdrawTx": "cc5fb5071759f27cbaa4e9b04de0400e44a3185a5939082d8e40ef691f53fa9f"
+  },
+  {
+   "txId": "69c35f5144ca1075cf5deddc3275c2dc69fd59654f8b45e995d03380394dee88",
+   "serviceAddr": "33wGVGJxEyugiDFSenb4fPqduyhLZyz1ku",
+   "amount": 0.0274715,
+   "outputCoin": "4.46464889",
+   "outputType": "LTC",
+   "withdrawAddr": "MQfN4kmHgvW5tqYqyduZzvA72sVkdz72gG",
+   "withdrawTx": "6b820911fc413c179b585dcef6e5db7b2f073f4fa1aaaac21c8f67902a7aac4e"
+  },
+  {
+   "txId": "cba74627eb78fa7cab8d4dfa24cc75fac7653242cfd6f4c51bf1cad28f6b09bc",
+   "serviceAddr": "39afFdcZsKkFccMnbp98Pjv1vkjd6SeMXZ",
+   "amount": 0.00189927,
+   "outputCoin": "0.09821415",
+   "outputType": "ETH",
+   "withdrawAddr": "0x6bc1c672dd6700b5a700f347bc5b56ed837ea774",
+   "withdrawTx": "0x8ba1c88991a5fac3cd246c3721cdb2e878f6c9ba2d9d4abb0e3a874136ba8f50"
+  },
+  {
+   "txId": "f426c35e734927146b9acf03c9281b5b4278015fe3f7eaf6fea832a8ab6c0644",
+   "serviceAddr": "33FQNCG3xKT2C48e7UKqbvqHpX8JF4fWnA",
+   "amount": 0.04640462,
+   "outputCoin": "6.35359314",
+   "outputType": "LTC",
+   "withdrawAddr": "LiJFrZyvN3Y3LZKXvx8JW1qnNjr72gL7eg",
+   "withdrawTx": "cc501e7a0447a39e442000d8f2a153d77a0a656126db7f5036a2afb2a191d4c8"
+  },
+  {
+   "txId": "687d48f198c900c461a39c07ce86b4539db8c15fecbc4ed67b2f9ea6969281ee",
+   "serviceAddr": "3EPuRMtSsM1iq4eioggQKQSWBTavSFc4kT",
+   "amount": 0.027328,
+   "outputCoin": "3.87856529",
+   "outputType": "XMR",
+   "withdrawAddr": "4329rKLn13HHS6YUpK23pY1haeHf1vpUB9SGLvP546b1DBXc31vFmq3WUCBbsBFVWoPz2J37CfjRYFskTS43pWEeTg8Gp3C",
+   "withdrawTx": "292bb0204b242f5d5591205c6eb7e8f112e289fabe8ddd6f0ee4fccb5272e422"
+  },
+  {
+   "txId": "f8f74fc18d1a50f0c071fb6c0a8f99d0ac5306b97cb359faf38c740a2de9131a",
+   "serviceAddr": "3LJMst5Z5UGoJVxiV87bVb47WSVQaPj8Xz",
+   "amount": 0.00021511,
+   "outputCoin": "0.02770853",
+   "outputType": "LTC",
+   "withdrawAddr": "LYRanCYH3Ra9sW4yePZA1yhPUmiAAKCdQh",
+   "withdrawTx": "6ff66b5b66881aced583d406c1df0747a2b889b570c207cdef0cbadb79eca348"
+  }
+ ]
+}
