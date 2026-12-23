@@ -91,6 +91,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A label you added yourself can be removed again, and labels that say the same are shown as one line.
 
 **Reports**
+- The graph in PDF and HTML reports looks as in the app: the main route straight across, the rest under it (ADR-0116).
 - A report counts a route in transfers and keeps "step" for the trace's own count, and a demo's JSON and CSV say so inside (ADR-0061,
   ADR-0068).
 - Every report opens with the payment as the chain has it: date and time, amount, from, to, transaction id, and gives a

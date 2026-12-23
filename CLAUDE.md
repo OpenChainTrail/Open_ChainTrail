@@ -340,7 +340,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   answer and its bars, the main route as a picture, the records request and the transfer table), `lib/pdf.ts` lays them out (pdf-lib, fonts
   bundled by `lib/fonts.ts`; tagged for a screen reader by `lib/pdfTags.ts`: a new block kind says there what its lines are), in the look of ADR-0058: `lib/reportStyle.ts` the colours (the app's light theme; a colour always has its
   words), a cover and key figures, `lib/reportGraph.ts` the trace's graph as a picture (the Graph tab's own
-  `buildDisplay`, laid out with dagre, drawn as vectors; a wide one on a landscape page; its words where they cover
+  `buildDisplay`, its main route straight across by `rowsByColumn` in `lib/mainRows.ts`, ADR-0116 addendum, drawn as vectors; a wide one on a landscape page; its words where they cover
   nothing, `graphText`, ADR-0085), `lib/scenePicture.ts` the 3D
   scene as a PNG where WebGL can draw it (`scenePng` in `components/Scene3D.tsx`, drawn by `scene3d/picture.ts`; only when chosen, `lib/scenePref.ts`, ADR-0068), the label pack digests as an appendix table (`packAppendix`, ADR-0067; a one-trace report also says its packs in one line), a contents list in case reports, `lib/pdfExport.ts` saves them; the short report (ADR-0061), `lib/reportShort.ts`: a trace on two pages
   in the full report's own blocks and words, laid out with less (`SHORT_FITS`) until it fits; it states nothing the full report does not;

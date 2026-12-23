@@ -5,11 +5,13 @@ import large from "../../fixtures/btc_trace_large.json";
 import fanin from "../../fixtures/btc_trace_fanin.json";
 import bridge from "../../fixtures/eth_trace_bridge.json";
 import sdny from "../../fixtures/tron_trace_sdny.json";
-import { buildDisplay, defaultMinShareBp } from "./graph";
+import { buildDisplay, defaultMinShareBp, leadSpine, opensOnMainRoute } from "./graph";
+import { SMALL_GRAPH_NODES } from "./graphFit";
 import { NODE_STYLES } from "./meaning";
 import { toTrace } from "./model";
-import { GRAPH_FONT, GRAPH_LINE, graphCaption, graphPicture, graphText, shapePath } from "./reportGraph";
+import { GRAPH_FONT, GRAPH_LINE, amountGap, amountLines, graphCaption, graphPicture, graphText, shapePath } from "./reportGraph";
 import { TRANSFER_ROWS, graphBlocks } from "./reportParts";
+import { answerLead } from "./story";
 
 const traces: [string, TraceView | AccountTraceView][] = [
   ["Colonial (Bitcoin, forward)", colonial as unknown as TraceView],
@@ -22,7 +24,10 @@ describe("the graph as a report picture (ADR-0058)", () => {
   it.each(traces)("draws what the Graph tab draws, no more and no less: %s", (_, view) => {
     const t = toTrace(view);
     const p = graphPicture(t)!;
-    const d = buildDisplay(t, { minShareBp: defaultMinShareBp(t), simplify: true, expanded: new Set(), keep: new Set(), keepEdges: new Set() });
+    const main = leadSpine(t, answerLead(t)!);
+    const mainOnly = opensOnMainRoute(t, SMALL_GRAPH_NODES);
+    expect(p.mainOnly).toBe(mainOnly);
+    const d = buildDisplay(t, { minShareBp: mainOnly ? 0 : defaultMinShareBp(t), main, mainOnly, simplify: true, expanded: new Set(), keep: new Set(), keepEdges: new Set() });
     const nodes = d.elements.filter((e) => e.group === "nodes");
     const edges = d.elements.filter((e) => e.group === "edges" && e.data.source !== e.data.target);
     expect(p.points).toHaveLength(nodes.length);
@@ -32,8 +37,10 @@ describe("the graph as a report picture (ADR-0058)", () => {
     // A Low label says so in print, where no badge or hover does (the screen's point has them).
     expect(p.points.map((x) => said(x.lines).replace("(Low)", "")).sort()).toEqual(nodes.map((n) => String(n.data.label).replace(/\s+/g, "")).sort());
     // An amount is on a line or left off (a small flow of a busy graph), never changed.
-    const labels = new Set(edges.map((e) => String(e.data.label)));
-    for (const l of p.lines) expect(l.label === "" || labels.has(l.label)).toBe(true);
+    // The day under it, on the main route, is the only thing added.
+    const bare = (label: string) => label.replace(/\n\d{4}-[\s\S]*$/, "").replace(/\s+/g, " ");
+    const labels = new Set(edges.map((e) => bare(String(e.data.label))));
+    for (const l of p.lines) expect(l.label === "" || labels.has(bare(l.label))).toBe(true);
     expect(p.shown).toBe(d.shown);
     expect(p.hidden).toBe(d.hidden + d.unlinked);
   });
@@ -52,6 +59,26 @@ describe("the graph as a report picture (ADR-0058)", () => {
     for (const l of p.lines) expect(l.path).toMatch(/^M [-\d. ]+( [LQ] [-\d. ]+)+$/);
   });
 
+  it.each([...traces, ["a large Bitcoin trace", large as unknown as TraceView] as [string, TraceView]])("runs the main route straight across, everything else under it and inside the picture: %s", (_, view) => {
+    const p = graphPicture(view)!;
+    const route = p.lines.filter((l) => l.main);
+    // In the bridge's trace most of the money is still at the start: a main route of one point.
+    if (view === (bridge as unknown as AccountTraceView)) expect(graphCaption(p, true, true)[0]).not.toContain("main route");
+    else expect(route.length).toBeGreaterThan(0);
+    const ys = (path: string) => [...path.matchAll(/[-\d.]+ ([-\d.]+)/g)].map((m) => Number(m[1]));
+    const y = route[0] ? ys(route[0].path)[0]! : p.points.find((n) => n.key === "seed")!.y;
+    for (const l of route) for (const at of ys(l.path)) expect(at).toBeCloseTo(y, 0);
+    for (const l of p.lines)
+      for (const at of ys(l.path)) {
+        expect(at).toBeGreaterThanOrEqual(y - 0.1);
+        expect(at + l.width / 2).toBeLessThanOrEqual(p.height);
+      }
+    // Nor does a side route's amount stand over the main route, where it would read as the route's own.
+    if (route.length) for (const l of p.lines) if (!l.main && l.label) expect(l.ly).toBeGreaterThan(y);
+    const under = p.points.filter((n) => Math.abs(n.y - y) > 1);
+    for (const n of under) expect(n.y).toBeGreaterThan(y);
+  });
+
   it("marks what is not a plain fact as the graph does, and says so under the picture", () => {
     const t = toTrace(sdny as unknown as AccountTraceView);
     const p = graphPicture(t)!;
@@ -64,10 +91,10 @@ describe("the graph as a report picture (ADR-0058)", () => {
     const c = graphPicture(colonial as unknown as TraceView)!;
     expect(c.points.some((x) => x.ring)).toBe(true);
     expect(graphCaption(c, true, true).join(" ")).toContain("named by a third-party label, a lead and not proof of ownership");
-    // A large trace says how much of it is not drawn.
+    // A crowded trace shows its main route and groups the rest, and says so; nothing is left out.
     const big = graphPicture(fanin as unknown as TraceView)!;
-    expect(big.hidden).toBeGreaterThan(0);
-    expect(graphCaption(big, true, false)[0]).toMatch(/\d+ not drawn \(flows under [\d.]+% of the traced amount\)/);
+    expect(big.hidden).toBe(0);
+    expect(graphCaption(big, false, false)[0]).toMatch(/^The main route, straight across, with what leaves it in groups: .* \d+ standing in a group or a run of addresses\./);
   });
 
   it("names the transfer table where the report prints every transfer, else the workbook", () => {
@@ -112,8 +139,10 @@ describe("the graph as a report picture (ADR-0058)", () => {
         );
         p.lines.forEach((l, i) => {
           if (!w.amounts[i]) return;
-          const tw = width(l.label, amountSize, false);
-          boxes.push({ x0: l.lx - tw / 2, y0: l.ly - amountSize * 0.65, x1: l.lx + tw / 2, y1: l.ly + amountSize * 0.5, who: `amount ${i}` });
+          const rows = amountLines(l.label);
+          const tw = Math.max(...rows.map((text) => width(text, amountSize, false)));
+          const h = ((rows.length - 1) * amountGap(amountSize)) / 2;
+          boxes.push({ x0: l.lx - tw / 2, y0: l.ly - h - amountSize * 0.65, x1: l.lx + tw / 2, y1: l.ly + h + amountSize * 0.5, who: `amount ${i}` });
         });
         for (let a = 0; a < boxes.length; a++)
           for (let b = a + 1; b < boxes.length; b++) {

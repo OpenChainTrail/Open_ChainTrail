@@ -31,7 +31,8 @@ printed, and the facts check is stated. Ours already had those; it lacked the lo
    colour never carries a meaning alone.
 3. **The graph in the report.** After the main route, "The flow of funds": the trace's graph as the
    Graph tab draws it (`buildDisplay` with the tab's own default of what is too small to draw: the same
-   points, groups, runs, labels and amounts), laid out left to right with dagre and written as vectors
+   points, groups, runs, labels and amounts), laid out left to right with dagre (since 2026-12-23
+   with its main route straight across, ADR-0116 addendum) and written as vectors
    (`reportGraph.ts`): pdf-lib paths in the PDF, inline SVG in the HTML file. Shapes and colours by
    kind as on the graph, with a key of the kinds drawn; a dashed outline for an inferred
    identification, an outer ring for a name from a label, a dark outline for a lead, dashed and dotted

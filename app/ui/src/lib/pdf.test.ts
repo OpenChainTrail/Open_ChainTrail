@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import { fontFiles } from "./fonts";
 import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFRawStream, PDFString, decodePDFRawStream } from "pdf-lib";
 import type { AccountTraceView, TraceView } from "../api/types";
+import bridge from "../../fixtures/eth_trace_bridge.json";
 import fanin from "../../fixtures/btc_trace_fanin.json";
 import sdny from "../../fixtures/tron_trace_sdny.json";
 import { renderPdfCounted } from "./pdf";
 import { outline } from "./pdfTags";
 import { type Block, traceReport } from "./report";
+import { graphPicture } from "./reportGraph";
 
 /** A page's drawing instructions, as text. */
 const pageText = (doc: PDFDocument, at: number): string => {
@@ -260,6 +262,30 @@ describe("page breaks", () => {
       ];
       const { headingPages: p } = await renderPdfCounted({ title: "Test", footer: "Test", generatedAt: when, appVersion: null, blocks }, fontFiles());
       expect(p[0], `after ${n} lines`).toBe(p[1]);
+    }
+  }, 60_000);
+
+  // ADR-0116 addendum: a tall graph after a short text left the rest of its page empty.
+  it("goes on with the text before a graph that has no room left on its page, and opens the next page with it", async () => {
+    const when = new Date(Date.UTC(2026, 0, 1));
+    const picture = graphPicture(bridge as unknown as AccountTraceView)!;
+    const line = (_: unknown, i: number): Block => ({ kind: "text", text: `Line ${i}` });
+    for (const before of [22, 28]) {
+      const blocks: Block[] = [
+        ...Array.from({ length: before }, line),
+        { kind: "graph", title: "The flow of funds", picture, caption: ["What it shows."] },
+        { kind: "heading", level: 2, text: "What comes after it" },
+        ...Array.from({ length: 40 }, line),
+        { kind: "heading", level: 2, text: "The last part" },
+      ];
+      const { headingPages: p } = await renderPdfCounted({ title: "Test", footer: "Test", generatedAt: when, appVersion: null, blocks }, fontFiles());
+      expect(p, `after ${before} lines`).toEqual([2, 1, expect.any(Number)]);
+      // A part that ends takes its graph with it: the next one's page comes after it.
+      const { headingPages: q } = await renderPdfCounted(
+        { title: "Test", footer: "Test", generatedAt: when, appVersion: null, blocks: [...blocks.slice(0, before + 1), { kind: "pagebreak" }, { kind: "heading", level: 1, text: "Next trace" }] },
+        fontFiles(),
+      );
+      expect(q).toEqual([2, 3]);
     }
   }, 60_000);
 
