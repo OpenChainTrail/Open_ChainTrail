@@ -39,6 +39,7 @@ import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import label_addresses as la  # noqa: E402
+from import_address_sets import WE_CATEGORY  # noqa: E402
 from label_addresses import classify  # noqa: E402
 
 GRAPHSENSE_REPO = "https://github.com/graphsense/graphsense-tagpacks"
@@ -56,13 +57,15 @@ CONFIDENCE = {
     None: "medium",
 }
 
-# GraphSense categories -> ours.
+# GraphSense categories -> ours. "market" is not among them: GraphSense's vocabulary means a darknet
+# market by it, but its copy of Etherscan's "market" page is marketplaces for collectibles and tokens
+# (the Ronin Bridge among them), so a pack says itself what its markets are (`tag_category`), and the
+# tool stops on a category nobody has mapped.
 CATEGORY = {
     "exchange": "exchange",
     "mixing_service": "mixer",
     "coinjoin": "mixer",
     "miner": "mining_pool",
-    "market": "darknet",
     "defi": "defi",
     "defi_lending": "defi",
     "defi_dex": "dex",
@@ -87,6 +90,11 @@ ABUSE = {
     "terrorism": "terrorist_financing",
     "sanction": "sanctioned",
 }
+
+# A token's contract on one of Etherscan's pages by kind ("BNB (BNB)", "Tornado.Cash: TORN Token"): the
+# page groups it with the exchange, pool or mixer it is named after, but the contract is none of them.
+ETHERSCAN_TOKEN = re.compile(r"\([^()]*\)\s*$|\bToken\b|^Binance USD$")
+TOKENS_ARE_NO_SERVICE = [(ETHERSCAN_TOKEN, "unknown_service")]
 
 DEFI_REVIEW = {
     "defi-protocols_instadapp.yaml": dict(skip_labels=(
@@ -137,6 +145,8 @@ TORNADO_CAUTION = ("OFAC listed Tornado Cash on 2022-08-08 and removed it from t
 
 # Reviewed packs. Optional keys: entity (fixed entity name; the GraphSense label becomes
 # the note), category / confidence (overrides), label_category (per-label override),
+# category_labels ([(regex, category)]: the category of tags whose label matches, before all others),
+# tag_category ({GraphSense category: ours}, for this pack only), rename ({GraphSense label: entity}),
 # title, description_note (appended to the pack description), basis (who stands behind the
 # labels, ADR-0044), caution (what a label does not establish, shown beside it; required for
 # every crime category), listed_from / listed_to (the dates the original source listed the
@@ -232,6 +242,9 @@ PACKS = [
     # evidence or their source's terms. Each says where it comes from; none above Medium, and the
     # crawled ones Low, so they are shown beside a trace and never end one.
     dict(file="walletexplorer.yaml", id="gs-walletexplorer", basis="third_party", confidence="medium",
+         # Read one by one: every "market" of this file is a darknet market of its time. What the site
+         # files under "Services/others" gets the kind the full copy of the site gives it (WE_CATEGORY).
+         tag_category={"market": "darknet"}, label_category=WE_CATEGORY,
          title="WalletExplorer.com wallet names (2016)",
          description_note="WalletExplorer.com's author named these wallets from his own test deposits "
          "and withdrawals; the names have not been updated since 2016.",
@@ -242,18 +255,46 @@ PACKS = [
          "service's wallet or the thief's; not verified."),
     dict(file="etherscamdb_tagpack.yaml", id="gs-cryptoscamdb", basis="third_party", confidence="low",
          category="scam",
+         # The place a scam was reported in, not who ran it.
+         rename={"Telegram": "Scam reported on Telegram", "Google Doc": "Scam reported in a Google document",
+                 "Fake DaoStack ICO Telegram": "Fake DaoStack token sale on Telegram"},
          licence="MIT (GraphSense TagPacks); CryptoScamDB (cryptoscamdb.org) states no licence for its data",
          caution="Reported to CryptoScamDB by a member of the public as a scam or phishing address; "
          "a single report, not verified."),
     dict(file="etherscan-label-word-cloud.yaml", id="gs-etherscan-labels", **ETHERSCAN_2021),
     dict(file="etherscan-wordcloud-exchange.yaml", id="gs-etherscan-exchanges",
+         category_labels=TOKENS_ARE_NO_SERVICE + [
+             (re.compile(r"^(Changelly|Coinswitch|Faa\.st|FixedFloat|ShapeShift|Switchain)\b"), "swap_service"),
+             (re.compile(r"^Coinbase: .*Commerce$"), "payment_processor"),
+             (re.compile(r"^Binance Pool$"), "mining_pool")],
          raise_labels=(ETHERSCAN_EXCHANGE_WALLET, "medium"), **ETHERSCAN_2022),
-    dict(file="etherscan-wordcloud-gambling.yaml", id="gs-etherscan-gambling", **ETHERSCAN_2022),
-    dict(file="etherscan-wordcloud-market.yaml", id="gs-etherscan-markets", **ETHERSCAN_2022),
-    dict(file="etherscan-wordcloud-miner.yaml", id="gs-etherscan-miners", **ETHERSCAN_2022),
-    dict(file="etherscan-wordcloud-mixing_service.yaml", id="gs-etherscan-mixers", **ETHERSCAN_2022),
+    dict(file="etherscan-wordcloud-gambling.yaml", id="gs-etherscan-gambling",
+         category_labels=TOKENS_ARE_NO_SERVICE, **ETHERSCAN_2022),
+    dict(file="etherscan-wordcloud-market.yaml", id="gs-etherscan-markets",
+         # Etherscan's "market" is a marketplace for collectibles, names or tokens, never a darknet one.
+         tag_category={"market": "unknown_service"}, category_labels=[(re.compile(r"\bRonin Bridge\b"), "bridge")],
+         title="Etherscan market (marketplaces and their tokens)",
+         description_note="Marketplaces for collectibles and tokens, such as OpenSea, Rarible and "
+         "Decentraland, and the contracts and tokens of their projects; nothing here says darknet market.",
+         **ETHERSCAN_2022),
+    dict(file="etherscan-wordcloud-miner.yaml", id="gs-etherscan-miners",
+         category_labels=TOKENS_ARE_NO_SERVICE, **ETHERSCAN_2022),
+    dict(file="etherscan-wordcloud-mixing_service.yaml", id="gs-etherscan-mixers",
+         category_labels=TOKENS_ARE_NO_SERVICE, **ETHERSCAN_2022),
     dict(file="defi-fraud-masterthesis.yaml", id="gs-defi-fraud-thesis", basis="research", confidence="low",
+         # The thesis's own words: a named hack or exploit is a theft, the rest ("defi fraud") a scam.
+         category_labels=[(re.compile(r"hack|exploit|explo$|xploit|exp$|stolen|attack|compromise", re.I), "hack")],
          category="scam",
+         skip_labels=(r"^whitehat ", "named by the thesis itself as people who returned the funds"),
+         drop={
+             "0x11111254369792b2ca5d084ab5eea397ca8fa48b": "1inch's exchange contract (v2), not a fraud",
+             "0x11111112542d85b3ef69ae05771c2dccff4faa26": "1inch's aggregation router (v3), not a fraud",
+             "0x111111111117dc0aa78b770fa6a738034120c302": "the 1INCH token's contract, not a fraud",
+             "0x71c7656ec7ab88b098defb751b7401b5f6d8976f": "Etherscan's own donation address",
+             "0xdecaf9cd2367cdbb726e904cd6397edfcae6068d": "MyEtherWallet's donation address",
+             "0x4bbeeb066ed09b7aed07bf39eee0460dfa261520": "MyCrypto's donation address",
+             "0x4f16bf5d775eb08f8792f38aca8898abd2be7603": "named Upbit's \"savior\" by Etherscan, not the thief",
+             "0x83053c32b7819f420dcfed2d218335fe430fe3b5": "named Upbit's \"savior\" by Etherscan, not the thief"},
          caution="A 2022 master's thesis lists this address as fraudulent, mostly after Etherscan's "
          "public tags; not verified."),
     # DeFi protocol contracts (published research dataset and official documentation).
@@ -384,13 +425,20 @@ def convert(gs_dir, spec, known=frozenset()):
                 unreviewed.append(addr)
             continue
         abuse = t.get("abuse") or d.get("abuse")
+        theirs = t.get("category") or d.get("category")
         cat = (
-            spec.get("label_category", {}).get(label)
+            next((ours for pattern, ours in spec.get("category_labels", []) if pattern.search(str(label))), None)
+            or spec.get("label_category", {}).get(label)
             or spec.get("category")
             or ABUSE.get(abuse)
-            or CATEGORY.get(t.get("category") or d.get("category"))
-            or "unknown_service"
+            or spec.get("tag_category", {}).get(theirs)
+            or CATEGORY.get(theirs)
         )
+        if cat is None:
+            if theirs is not None:
+                sys.exit(f"{spec['id']}: GraphSense category {theirs!r} is not mapped (tag {label!r}); read "
+                         "what it holds, then map it in CATEGORY or in the pack's tag_category")
+            cat = "unknown_service"
         tag_conf = t.get("confidence")
         conf = spec.get("confidence") or (
             CONFIDENCE.get(tag_conf, pack_conf) if tag_conf else pack_conf
@@ -398,7 +446,7 @@ def convert(gs_dir, spec, known=frozenset()):
         raised = spec.get("raise_labels")  # (pattern of the labels, their confidence)
         if raised and raised[0].match(str(label)):
             conf = raised[1]
-        entity = spec.get("entity") or label
+        entity = spec.get("entity") or spec.get("rename", {}).get(label, label)
         note = label if spec.get("entity") and label and label != entity else None
         source = t.get("source") or d.get("source")
         key = (entity, cat, conf, source, note)
@@ -526,7 +574,8 @@ def main():
     dropped = [(spec, a, why) for spec, *_ in rows for a, why in spec.get("drop", {}).items()]
     if skips or dropped:
         md += ["", "### Corrections", "",
-               "Found by checking the labelled addresses on Ethereum (2026-11-28).", ""]
+               "Found by checking the labelled addresses on Ethereum (2026-11-28), and those of "
+               "`gs-defi-fraud-thesis` against Etherscan's own name tags (2026-12-23).", ""]
         for spec, n in skips:
             md.append(f"- `{spec['id']}`: {n} tag(s) skipped: {spec['skip_labels'][1]}.")
         for spec, a, why in dropped:

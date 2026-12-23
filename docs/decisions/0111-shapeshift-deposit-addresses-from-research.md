@@ -18,7 +18,8 @@ That address is the one ShapeShift gave the customer to pay into. 6,311 rows, 6,
 
 1. The addresses are built in as `shapeshift-deposits-2019`, written by
    `tools/import_shapeshift_deposits.py` from a clone, read as data. One group, entity "ShapeShift",
-   category exchange.
+   category swap service (exchange until 2026-12-23: corrected to what the service was and what the other
+   packs call it).
 2. Basis `third_party`: the match is the authors', not ShapeShift's statement. Confidence Medium, under
    the rule agreed with the owner on 2026-12-22 (Medium only after the ledger or a second source confirms),
    because the ledger confirms what it can (point 3). The caution says who named it, that the address

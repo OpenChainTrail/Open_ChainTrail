@@ -132,6 +132,51 @@ class Main(unittest.TestCase):
         for other in ("gs-etherscan-labels", "gs-etherscan-gambling", "gs-etherscan-mixers"):
             self.assertNotIn("raise_labels", by_id[other])
 
+    def groups(self, spec, tags):
+        self.write_tags("title: t\nsource: https://example.org\nconfidence: web_crawl\ncurrency: ETH\n" + tags)
+        ig.PACKS = [dict(file="test.yaml", id="gs-test", **spec)]
+        ig.main()
+        import tomllib
+        with open(self.pack(), "rb") as f:
+            d = tomllib.load(f)
+        return {g["entity"]: g.get("category", d["pack"]["category"]) for g in d["group"]}
+
+    def test_a_market_is_never_a_darknet_market_by_itself(self):
+        # GraphSense's "market" means a darknet market in one file and Etherscan's marketplaces in
+        # another, so a pack has to say which: the tool stops where none does.
+        tags = f'category: market\ntags:\n  - address: "{KEPT}"\n    label: "Axie Infinity: Ronin Bridge"\n'
+        self.write_tags("title: t\nsource: https://example.org\ncurrency: ETH\n" + tags)
+        ig.PACKS = [dict(file="test.yaml", id="gs-test")]
+        with self.assertRaises(SystemExit) as stop:
+            ig.main()
+        self.assertIn("market", str(stop.exception))
+        by_id = {p["id"]: p for p in self.saved[0]}
+        spec = {k: v for k, v in by_id["gs-etherscan-markets"].items() if k not in ("file", "id")}
+        self.assertEqual(self.groups(spec, tags), {"Axie Infinity: Ronin Bridge": "bridge"})
+        self.assertEqual(self.groups(spec, tags.replace("Axie Infinity: Ronin Bridge", "OpenSea: Wallet")),
+                         {"OpenSea: Wallet": "unknown_service"})
+        self.assertEqual([p["id"] for p in self.saved[0] if "darknet" in p.get("tag_category", {}).values()],
+                         ["gs-walletexplorer"])
+
+    def test_a_tokens_contract_is_not_the_service_it_is_named_after(self):
+        for label in ("BNB (BNB)", "Binance: BNB Token", "FTT (FTX Token)", "Tornado.Cash: TORN Token", "Binance USD"):
+            self.assertTrue(ig.ETHERSCAN_TOKEN.search(label), label)
+        for label in ("Binance 14", "Tornado.Cash: 1,000 USDC", "Poloniex: BAT", "F2Pool Old", "LAToken 2"):
+            self.assertFalse(ig.ETHERSCAN_TOKEN.search(label), label)
+        by_id = {p["id"]: p for p in self.saved[0]}
+        spec = {k: v for k, v in by_id["gs-etherscan-exchanges"].items() if k not in ("file", "id")}
+        tags = (f'category: exchange\ntags:\n  - address: "{KEPT}"\n    label: "ShapeShift 2"\n'
+                f'  - address: "{DROPPED}"\n    label: "OKB (OKB)"\n')
+        self.assertEqual(self.groups(spec, tags), {"ShapeShift 2": "swap_service", "OKB (OKB)": "unknown_service"})
+
+    def test_a_named_theft_is_a_theft_and_a_platform_is_no_scam(self):
+        by_id = {p["id"]: p for p in self.saved[0]}
+        spec = {k: v for k, v in by_id["gs-defi-fraud-thesis"].items() if k not in ("file", "id", "drop", "skip_labels")}
+        tags = (f'tags:\n  - address: "{KEPT}"\n    label: "wormhole network xploit"\n'
+                f'  - address: "{DROPPED}"\n    label: "defi fraud"\n')
+        self.assertEqual(self.groups(spec, tags), {"wormhole network xploit": "hack", "defi fraud": "scam"})
+        self.assertNotIn("Telegram", by_id["gs-cryptoscamdb"]["rename"].values())
+
     def test_an_emptied_tag_pack_never_leaves_its_old_pack_unlisted(self):
         ig.PACKS = [dict(file="test.yaml", id="gs-test")]
         ig.main()

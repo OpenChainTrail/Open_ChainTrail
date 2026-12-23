@@ -15,6 +15,7 @@ caution = "A 2022 master's thesis lists this address as fraudulent, mostly after
 
 [[group]]
 entity = "ATO stolen funds"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0x6e1218c55f1acb588fc5e55b721f1183d7d29d3d",
@@ -22,6 +23,7 @@ ethereum = [
 
 [[group]]
 entity = "AutoShark Finance explo"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0xfcf6738cabd9ce27f908a480ecaea53219fc08f4",
@@ -29,6 +31,7 @@ ethereum = [
 
 [[group]]
 entity = "BadgerDAO exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0xa0d34572fb3be1bca9f36b5d41e86c135e580553",
@@ -46,6 +49,7 @@ ethereum = [
 
 [[group]]
 entity = "bentfinance exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0x71b1ee098dbe801ce7d42a4bdb472ed164f1c21a",
@@ -55,6 +59,7 @@ ethereum = [
 
 [[group]]
 entity = "bitmart hot wallet hack"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0x4bb7d80282f5e0616705d7f832acfc59f89f7091",
@@ -63,6 +68,7 @@ ethereum = [
 
 [[group]]
 entity = "Build Finance exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0xdcc8a38a3a1f4ef4d0b4984dcbb31627d0952c28",
@@ -70,6 +76,7 @@ ethereum = [
 
 [[group]]
 entity = "BXH exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0x48c94305bddfd80c6f4076963866d968cac27d79",
@@ -77,6 +84,7 @@ ethereum = [
 
 [[group]]
 entity = "bZx exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0x360f85f0b74326cddff33a812b05353bc537747b",
@@ -88,6 +96,7 @@ ethereum = [
 
 [[group]]
 entity = "chainport exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0x289e90e739a797ca53319e7a225a15f587e16d4f",
@@ -99,6 +108,7 @@ ethereum = [
 
 [[group]]
 entity = "Chainswap exp"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0x941a9e3b91e1cc015702b897c512d265fae88a9c",
@@ -106,6 +116,7 @@ ethereum = [
 
 [[group]]
 entity = "Chronic Token exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0x8bc312fe6b289e95c23c6494dbf305a46f1c2761",
@@ -114,6 +125,7 @@ ethereum = [
 
 [[group]]
 entity = "Cream finance exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0x8036ebd0fc9c120ba0469ffcb27b204aa06aaf1f",
@@ -121,6 +133,7 @@ ethereum = [
 
 [[group]]
 entity = "Cream Finance flashloan attack"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0xce1f4b4f17224ec6df16eeb1e3e5321c54ff6ede",
@@ -131,6 +144,7 @@ ethereum = [
 
 [[group]]
 entity = "CreatureToadz NFT exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0xf850380c7e9a11e5a1ee65a4c24947de2286524f",
@@ -138,6 +152,7 @@ ethereum = [
 
 [[group]]
 entity = "cryptopia hack"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0x3b46c790ff408e987928169bd1904b6d71c00305",
@@ -145,6 +160,7 @@ ethereum = [
 
 [[group]]
 entity = "Cryptopia hack"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0x6874c552d3fd1879e3007d44ef54c8f940e84760",
@@ -153,6 +169,7 @@ ethereum = [
 
 [[group]]
 entity = "DAOmaker exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0xef9427bf15783fb8e6885f9b5f5da1fba66ef931",
@@ -425,15 +442,9 @@ ethereum = [
     "0xdd1b56ba56a9d2785133ff55dc253cc895a7bbaf",
     "0x7eda44e9c9d4b7711850ab28b4be6887f4ce3ddc",
     "0xe870b6be09f4566b70b51d6413e048b744a5f449",
-    "0xdecaf9cd2367cdbb726e904cd6397edfcae6068d",
     "0xdb38ae75c5f44276803345f7f02e95a0aeef5944",
     "0x91b99dab2aaa6c87606924e1112c952276cb1b58",
-    "0x71c7656ec7ab88b098defb751b7401b5f6d8976f",
-    "0x4bbeeb066ed09b7aed07bf39eee0460dfa261520",
     "0x2c436ae6d16a46184e142320623cf4a41e5841dc",
-    "0x11111254369792b2ca5d084ab5eea397ca8fa48b",
-    "0x11111112542d85b3ef69ae05771c2dccff4faa26",
-    "0x111111111117dc0aa78b770fa6a738034120c302",
     "0x02c38c6d644ce14f6d15438ec4f8f01d5b5cfe82",
 ]
 
@@ -5988,6 +5999,7 @@ ethereum = [
 
 [[group]]
 entity = "etherdelta hack"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0x2b1ebdd51fd2e5f2406f655c7a3e94eab9b338fe",
@@ -5995,6 +6007,7 @@ ethereum = [
 
 [[group]]
 entity = "float Protocol Rari Fuse Pool 90 exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0xa2ce300cc17601fc660bac4eeb79bdd9ae61a0e5",
@@ -6002,6 +6015,7 @@ ethereum = [
 
 [[group]]
 entity = "hunnycake flash loan exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0x731821d13414487ea46f1b485cfb267019917689",
@@ -6009,6 +6023,7 @@ ethereum = [
 
 [[group]]
 entity = "indexed finance exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0xba5ed1488be60ba2facc6b66c6d6f0befba22ebe",
@@ -6016,6 +6031,7 @@ ethereum = [
 
 [[group]]
 entity = "lendf.me hack"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0x985641983d506259f4a5fbdf5a9c3c807cf12559",
@@ -6023,6 +6039,7 @@ ethereum = [
 
 [[group]]
 entity = "liquid exchange hack"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0xefb33ccafc98d5fdb27a6f5ff17350ca76bf3b53",
@@ -6031,6 +6048,7 @@ ethereum = [
 
 [[group]]
 entity = "Meter Passport Bridge exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0x8d3d13cac607b7297ff61a5e1e71072758af4d01",
@@ -6038,6 +6056,7 @@ ethereum = [
 
 [[group]]
 entity = "miso exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0x3ddd8b6d092df917473680d6c41f80f708c45395",
@@ -6045,6 +6064,7 @@ ethereum = [
 
 [[group]]
 entity = "Multichain exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0xa10d8a7cae8dae8019daa64095f309716264ebca",
@@ -6066,6 +6086,7 @@ ethereum = [
 
 [[group]]
 entity = "nowswap exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0x5676e585bf16387bc159fd4f82416434cda5f1a3",
@@ -6073,6 +6094,7 @@ ethereum = [
 
 [[group]]
 entity = "poly network exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0xa87fb85a93ca072cd4e5f0d4f178bc831df8a00b",
@@ -6081,6 +6103,7 @@ ethereum = [
 
 [[group]]
 entity = "private key compromise on bZx"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0x6abca33faeb7deb1e61220e31054f8d6edacbc81",
@@ -6093,6 +6116,7 @@ ethereum = [
 
 [[group]]
 entity = "punk protocol exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0x1d5a56402425c1099497c1ad715a6b56aaccb72b",
@@ -6100,6 +6124,7 @@ ethereum = [
 
 [[group]]
 entity = "qubit finance exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0xd01ae1a708614948b2b5e0b7ab5be6afa01325c7",
@@ -6114,6 +6139,7 @@ ethereum = [
 
 [[group]]
 entity = "sashimiswap exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0xa8189407a37001260975b9da61a81c3bd9f55908",
@@ -6121,6 +6147,7 @@ ethereum = [
 
 [[group]]
 entity = "siren protocol hack"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0x99da8fb52f74b7a3e38d9c75c634f6386f1649c7",
@@ -6131,6 +6158,7 @@ ethereum = [
 
 [[group]]
 entity = "Thorchain Rune exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0x4bf5dc91e2555449293d7824028eb8fe5879b689",
@@ -6138,6 +6166,7 @@ ethereum = [
 
 [[group]]
 entity = "Unlock Protocol private key exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0xd543f7fcbc661c36801b1d318ca3a6bd8c50609d",
@@ -6146,10 +6175,9 @@ ethereum = [
 
 [[group]]
 entity = "upbit hack"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
-    "0x4f16bf5d775eb08f8792f38aca8898abd2be7603",
-    "0x83053c32b7819f420dcfed2d218335fe430fe3b5",
     "0x673410c5bc3210a245184058c0659017c11388d4",
     "0x366e4aff0c016dd192319bb570792ca490338d67",
     "0xdbd7cb520d8dee5e0004b695b0fc70e3a6a1acc0",
@@ -6966,6 +6994,7 @@ ethereum = [
 
 [[group]]
 entity = "Vesper Lend Rari Fuse Pool 23 exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0x6e6dab47fed8cc3dd141959dd057f73d12146ba4",
@@ -6973,6 +7002,7 @@ ethereum = [
 
 [[group]]
 entity = "VesperFi Rari Fuse Pool exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0xa3f447feb0b2bddc50a44ccd6f412a5f98619264",
@@ -6980,27 +7010,15 @@ ethereum = [
 
 [[group]]
 entity = "visor finance exploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0x8efab89b497b887cdaa2fb08ff71e4b3827774b2",
 ]
 
 [[group]]
-entity = "whitehat Multichain exploit"
-source = "https://etherscan.io/labelcloud"
-ethereum = [
-    "0xfa2731d0bede684993ab1109db7ecf5bf33e8051",
-]
-
-[[group]]
-entity = "whitehat RigoBlock exploit"
-source = "https://etherscan.io/labelcloud"
-ethereum = [
-    "0x7eb44bf215794d5a44d44b2d8d4a32da2a7a5aea",
-]
-
-[[group]]
 entity = "wormhole network xploit"
+category = "hack"
 source = "https://etherscan.io/labelcloud"
 ethereum = [
     "0x629e7da20197a5429d30da36e77d06cdf796b71a",

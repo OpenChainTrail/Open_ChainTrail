@@ -97,7 +97,7 @@ class Import(unittest.TestCase):
                 pack = tomllib.load(f)
         self.assertEqual(counts["taken"], 6)
         p = pack["pack"]
-        self.assertEqual((p["category"], p["confidence"], p["basis"]), ("exchange", "medium", "third_party"))
+        self.assertEqual((p["category"], p["confidence"], p["basis"]), ("swap_service", "medium", "third_party"))
         self.assertIn("not by ShapeShift", p["caution"])
         self.assertIn("states no licence", p["licence"])
         with open(shapeshift.SAMPLE, encoding="utf-8") as f:

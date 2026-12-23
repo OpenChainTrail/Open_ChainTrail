@@ -371,8 +371,8 @@ bitcoin = [
 
 [[group]]
 entity = "Celsius"
-category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"ground_truth\" there, no source given)"
+category = "wallet_service"
+role = "named as a service that held customers' coins in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "bc1q7gtwjx98qwm58nrdmr7l6u64ym045q9d0h989l",
 ]
@@ -603,8 +603,8 @@ ethereum = [
 
 [[group]]
 entity = "CoinPayments"
-category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"ground_truth\" there, no source given)"
+category = "payment_processor"
+role = "named as a payment service in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "37pcx4hMdxZYKJwWSbj4N6Rz9FmHBaWDKH",
     "3HZXQGD4GJgGs2mpyA8AsCtRh4h8GaqBZh",

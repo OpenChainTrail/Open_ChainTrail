@@ -176,7 +176,7 @@ def pack_text(addresses, counts, sample, digest):
         'taken. Built in under ADR-0111; the owner\'s to confirm"',
         f'as_of = "{AS_OF}"',
         f"description = {sets.toml_str(description)}",
-        'category = "exchange"',
+        'category = "swap_service"',  # what it was, and what etherscan-tags calls it
         'confidence = "medium"',
         'basis = "third_party"',
         f"caution = {sets.toml_str(CAUTION)}",

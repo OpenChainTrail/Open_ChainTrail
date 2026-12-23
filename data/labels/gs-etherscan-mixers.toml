@@ -21,12 +21,14 @@ ethereum = [
 
 [[group]]
 entity = "TORN Token (TORN)"
+category = "unknown_service"
 ethereum = [
     "0x77777feddddffc19ff86db637967013e6c6a116c",
 ]
 
 [[group]]
 entity = "Tornado.Cash Voucher (vTORN)"
+category = "unknown_service"
 ethereum = [
     "0x3efa30704d2b8bbac821307230376556cf8cc39e",
 ]
@@ -357,6 +359,7 @@ ethereum = [
 
 [[group]]
 entity = "Tornado.Cash: TORN Token"
+category = "unknown_service"
 ethereum = [
     "0x77777feddddffc19ff86db637967013e6c6a116c",
 ]
@@ -369,6 +372,7 @@ ethereum = [
 
 [[group]]
 entity = "Tornado.Cash: vTORN Token"
+category = "unknown_service"
 ethereum = [
     "0x3efa30704d2b8bbac821307230376556cf8cc39e",
 ]
