@@ -164,7 +164,8 @@ describe("what you can do now", () => {
     const n = nextSteps(t, l);
     expect(n.kind).toBe("stopped");
     expect(n.steps.join(" ")).toContain("gives the same result");
-    expect(n.steps.join(" ")).toContain("behaves like a service");
+    expect(n.steps.join(" ")).toContain("as busy as a service's wallet");
+    expect(n.steps.join(" ")).toContain("If it is a service's");
     // The short look past that took no step says why, and never "no labelled exchange was reached".
     const r = lookPastResult({ ...t, leads: [l] });
     expect(r.reached).toBe(false);
@@ -215,6 +216,16 @@ describe("what you can do now", () => {
     expect(offer.explorer?.link.url).toContain(busy.address);
     expect(offer.explorer?.then).toMatch(/contact that company .*put both in your report.*a lead, not proof/);
     expect(offer.more).toContain("as your statement");
+    // An exchange found by behaviour: who it is inferred to be, never beside "no label names this end" alone.
+    const f = account(ethForward);
+    const likely = f.leads.find((x) => x.category === "exchange" && x.claim.kind === "inference")!;
+    const said = nameOffer(f, likely)!;
+    expect(said.who).toBe("Example Exchange");
+    expect(said.line).toContain("Example Exchange is inferred from how it moved the money");
+    // Another label on the same address is said with it, as a label.
+    const seen = { address: busy.address!, entity: "Defendant property, a case", category: "hack" as const, claim: { kind: "attribution" as const, source: "x", confidence: "low" as const } };
+    const both = nameOffer({ ...t, labelsSeen: [seen as never] }, busy)!;
+    expect(both.line).toMatch(/^No label says which service this is\. The address carries another label: .*Defendant property.*not proof\)\.$/);
     // Never backward, never past a service, never without an end.
     expect(nameOffer({ ...t, direction: "backward" }, busy)).toBeNull();
     expect(nameOffer(t, busy, "service")).toBeNull();
@@ -230,7 +241,6 @@ describe("what you can do now", () => {
         const n = nextSteps(t, l);
         if (l.claim.kind === "attribution" || n.kind === "limit" || n.kind === "origin" || n.kind === "mixer") expect(n.lookups).toEqual([]);
         expect(nextSteps(t, l, "service").lookups).toEqual([]);
-        if (t.chain === "bitcoin") expect(n.lookups.some((k) => k.kind === "explorer")).toBe(false);
       }
   });
 

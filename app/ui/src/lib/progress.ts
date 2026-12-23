@@ -38,6 +38,9 @@ export function readingNow(p: TraceProgress | null): string | null {
 export interface HistorySeen {
   key: string;
   since: number;
+  /** The movements read already at that time: a page can open in the middle of a history, and the pace is
+   * that of what was read since. */
+  before: number;
   /** The page being read, and when its reading began: the pace is that of the pages before it. */
   page: number;
   pageAt: number;
@@ -47,7 +50,7 @@ export function historySeen(before: HistorySeen | null, p: TraceProgress | null,
   const r = p?.reading;
   if (r?.kind !== "history") return null;
   const key = `${r.address} ${r.asset}`;
-  if (before?.key !== key) return { key, since: now, page: r.page, pageAt: now };
+  if (before?.key !== key) return { key, since: now, before: r.movements, page: r.page, pageAt: now };
   return before.page === r.page ? before : { ...before, page: r.page, pageAt: now };
 }
 
@@ -57,8 +60,11 @@ export function historySeen(before: HistorySeen | null, p: TraceProgress | null,
  * to answer never makes the time longer second by second. */
 export function historyLeft(seen: HistorySeen | null, p: TraceProgress | null, now: number): number | null {
   const r = p?.reading;
-  if (!seen || r?.kind !== "history" || r.page < 3 || r.movements <= 0) return null;
-  const left = ((seen.pageAt - seen.since) / 1000) * ((r.most - r.movements) / r.movements) - (now - seen.pageAt) / 1000;
+  if (!seen || r?.kind !== "history" || r.page < 3) return null;
+  const read = r.movements - seen.before;
+  // Nothing timed yet: this page opened on the page being read now.
+  if (read <= 0 || seen.pageAt <= seen.since) return null;
+  const left = ((seen.pageAt - seen.since) / 1000) * ((r.most - r.movements) / read) - (now - seen.pageAt) / 1000;
   return left >= 5 ? Math.round(left) : null;
 }
 

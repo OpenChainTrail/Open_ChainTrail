@@ -153,7 +153,7 @@ describe("a low-confidence name on a busy wallet the trace found by behaviour", 
     expect(a.headline).toContain("a low-confidence label calls its address “Coinbase”");
     const m = moneyAnswer(t, a, { past: null, own: true });
     expect(m?.headline).toBe(
-      "About 194,491 of your 194,591.33 USDT reached a busy wallet; one low-confidence source (a third-party label) calls it Coinbase (possibly, not confirmed).",
+      "Almost all of your 194,591.33 USDT reached a busy wallet; one low-confidence source (a third-party label) calls it Coinbase (possibly, not confirmed).",
     );
     // Never as a fact, never as an exchange reached.
     for (const said of [a.short, m?.headline ?? ""]) expect(said).not.toMatch(/reached (an address labelled|Coinbase|an exchange)/);

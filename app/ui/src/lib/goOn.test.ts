@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest";
+import allOutputs from "../../fixtures/btc_trace_alloutputs.json";
+import colonial from "../../fixtures/btc_trace_colonial.json";
+import ethForward from "../../fixtures/synthetic-eth_trace_forward.json";
+import type { AccountTraceView, TraceView } from "../api/types";
+import { stoppedAtSeed } from "../api/mock";
+import { busyStoppedText } from "./busyStart";
+import { goOn, historyToRead, limitLeads, readOn } from "./goOn";
+import { fromAccount, fromBtc } from "./model";
+import { type Route, href, parseRoute } from "./route";
+
+const here = (maxHops?: number): Route => ({ page: "trace", params: { txid: "fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264", vout: 0, direction: "forward", ...(maxHops ? { maxHops } : {}), run: true } });
+
+describe("follow it further", () => {
+  it("is offered where a real part stopped at the trace's own limit, with the limit it had and the one it gets", () => {
+    const g = goOn(fromBtc(colonial as unknown as TraceView), here(3))!;
+    expect(g.line).toBe("15.00% stopped at this trace's own limit, after 3 steps, not at an end.");
+    expect(g.label).toBe("Follow it further (up to 8 steps)");
+    // The same trace, asked again deeper, in a link that keeps it.
+    const r = parseRoute(href(g.route));
+    expect(r.page === "trace" && r.params).toMatchObject({ vout: 0, direction: "forward", maxHops: 8, run: true });
+  });
+
+  it("is not offered for a small part, for a stop at a labelled address, nor on a page that is not a trace", () => {
+    const t = fromBtc(allOutputs as unknown as TraceView);
+    expect(limitLeads(t).length).toBeGreaterThan(0);
+    expect(goOn(t, here(3))).toBeNull();
+    const c = fromBtc(colonial as unknown as TraceView);
+    for (const i of limitLeads(c)) expect(c.leads[i]!.stopLabel ?? null).toBeNull();
+    expect(goOn(c, { page: "home" })).toBeNull();
+    // At the most a trace takes there is nothing higher to offer.
+    const most: Route = { page: "trace", params: { txid: "x", direction: "forward", maxHops: 100, maxTxs: 5_000 } };
+    expect(goOn({ ...c, config: { ...c.config, maxHops: 100 } }, most)).toBeNull();
+  });
+});
+
+describe("the address paid is just past what a trace reads", () => {
+  const view = ethForward as unknown as AccountTraceView;
+  const at = (tokens: number, evidence = `address has 2002 transactions and ${tokens} token transfers (busy wallet)`): AccountTraceView =>
+    ({
+      ...view,
+      report: stoppedAtSeed(view.report as unknown as Record<string, unknown>, view.report.leads[0] as unknown as Record<string, unknown>),
+      busy_start: {
+        address: view.report.seed_to!.value,
+        tx_count: 2002,
+        token_transfer_count: tokens,
+        claim: { kind: "inference", heuristic: "service.busy_wallet", confidence: "medium", evidence: [evidence] },
+      },
+    }) as unknown as AccountTraceView;
+  const page: Route = { page: "atrace", chain: "ethereum", params: { chain: "ethereum", hash: view.report.seed_tx, to: view.report.seed_to!.value, direction: "forward", run: true } };
+
+  it("one press reads all of it, saying the wait and that the amounts are shares", () => {
+    const t = fromAccount(at(2310));
+    const r = readOn(t, page)!;
+    expect(historyToRead(t)).toBe(3_000);
+    expect(r.line).toContain("up to 3,000 movements instead of 2,000 can go past it, and takes longer");
+    expect(r.line).toContain("not this payment followed coin by coin");
+    expect(r.route.page === "atrace" && r.route.params?.maxHistory).toBe(3_000);
+    expect(busyStoppedText(t, true)).toBe(
+      "Where your 250,000 USDT went from there is not known: the address has more than the 2,000 movements this trace reads of one address.",
+    );
+  });
+
+  it("is not offered where it would not finish: far too many, or only an \"at least\"", () => {
+    expect(readOn(fromAccount(at(250_000)), page)).toBeNull();
+    expect(readOn(fromAccount(at(2310, "address has at least 2002 transactions and at least 2310 token transfers (busy wallet)")), page)).toBeNull();
+    // Nor on a trace that went past the address paid.
+    expect(readOn(fromAccount({ ...at(2310), report: view.report }), page)).toBeNull();
+  });
+});

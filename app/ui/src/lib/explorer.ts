@@ -10,9 +10,10 @@ export interface ExplorerLink {
   url: string;
 }
 
-/** Explorers that show name tags on an address's page. Bitcoin has none beyond what is built in
- * (every wallet WalletExplorer names is, ADR-0063), so it has no line. */
+/** Explorers that show name tags on an address's page (Bitcoin's was looked at on 2026-12-23: its page of a
+ * known exchange wallet is headed with the exchange's name). */
 const EXPLORERS: Partial<Record<Chain, { name: string; page: string }>> = {
+  bitcoin: { name: "Blockchain.com", page: "https://www.blockchain.com/explorer/addresses/btc/" },
   ethereum: { name: "Etherscan", page: "https://etherscan.io/address/" },
   arbitrum: { name: "Arbiscan", page: "https://arbiscan.io/address/" },
   optimism: { name: "Optimistic Etherscan", page: "https://optimistic.etherscan.io/address/" },
@@ -21,6 +22,7 @@ const EXPLORERS: Partial<Record<Chain, { name: string; page: string }>> = {
 };
 
 const SHAPE: Partial<Record<Chain, RegExp>> = {
+  bitcoin: /^(?:[13][1-9A-HJ-NP-Za-km-z]{25,34}|bc1[02-9ac-hj-np-z]{11,71})$/,
   ethereum: /^0x[0-9a-fA-F]{40}$/,
   arbitrum: /^0x[0-9a-fA-F]{40}$/,
   optimism: /^0x[0-9a-fA-F]{40}$/,
@@ -28,7 +30,7 @@ const SHAPE: Partial<Record<Chain, RegExp>> = {
   tron: /^T[1-9A-HJ-NP-Za-km-z]{33}$/,
 };
 
-/** The explorer page of `address` on `chain`, or null where no explorer with name tags fits (Bitcoin)
+/** The explorer page of `address` on `chain`, or null where no explorer with name tags fits
  * or the text is not an address of that chain (a link is built only from an address's own characters). */
 export function explorerLink(chain: Chain, address: string): ExplorerLink | null {
   const e = EXPLORERS[chain];

@@ -2,6 +2,7 @@
 // and claims. Wording follows docs/TRACING.md: an inference or label is never a fact.
 
 import type { Chain, Claim, Confidence, EntityCategory, FlowRole, LeadKind, NodeKind, StopReason } from "../api/types";
+import { formatInt } from "./format";
 
 export const CATEGORY_NAMES: Record<EntityCategory, string> = {
   exchange: "Exchange",
@@ -116,14 +117,14 @@ export function atStartText(direction: "forward" | "backward"): string {
 export function leadTitle(title: string, kind: LeadKind): string {
   if (kind.kind === "unexplored" && kind.stop.reason === "at_start") return AT_START_NAME;
   const busy = kind.kind === "unexplored" ? historyLimit(kind.stop) : null;
-  if (busy) return `Not followed: too busy to follow (more than ${busy.limit} movements of ${busy.symbol})`;
+  if (busy) return `Not followed: too busy to follow (more than ${formatInt(busy.limit)} movements of ${busy.symbol})`;
   // One word for a step, on screen and in reports: the engine's "hop limit" stays in its record.
   return kind.kind === "unexplored" && kind.stop.reason === "hop_limit" ? title.replace("hop limit reached", "step limit reached") : title;
 }
 
 export function stopReasonText(stop: StopReason): string {
   const busy = historyLimit(stop);
-  if (busy) return `too busy to follow: the address has more than ${busy.limit} movements of ${busy.symbol}, more than this trace reads`;
+  if (busy) return `too busy to follow: the address has more than ${formatInt(busy.limit)} movements of ${busy.symbol}, more than this trace reads`;
   switch (stop.reason) {
     case "hop_limit":
       return "step limit reached";

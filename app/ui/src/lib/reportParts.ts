@@ -8,14 +8,14 @@ import { leadCategory } from "./leadNames";
 import { exactAmount } from "./export";
 import { formatInt, formatShare, formatUtc, formatUtcDate } from "./format";
 import { type MLead, type MRole, type Trace, changeAlsoEnd, isAllocated, isAtStart, severalStarts, traceHops } from "./model";
-import { busyStartNote } from "./busyStart";
+import { busyHeadline, busyStartNote, busyStoppedText, stoppedAtStart } from "./busyStart";
 import { paysIntoAt, paysIntoNotes } from "./paysInto";
 import { WHOLE_GUIDE, WHOLE_WORDS, printsWhole, wholeAmount, wholeLine } from "./reportPayment";
 import { type RouteEnd, type RouteRow, paidFrom, routeTable, rowWhat, serviceTransfers } from "./routeTable";
 import { type Outcome, outcomeGroup, canBeAsked, routeWays, storyAnswer } from "./story";
 import { moneyAnswer } from "./storyMoney";
 import type { PastService } from "./nextSteps";
-import { isDocumentedCase, sentFromFlagged } from "./documented";
+import { isDocumentedCase, sameDocumentNote, sentFromFlagged } from "./documented";
 import type { Block, RouteStep, ScenePicture } from "./report";
 import { CHAIN_NAMES } from "./assets";
 import { graphCaption, graphPicture } from "./reportGraph";
@@ -65,6 +65,16 @@ export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } |
   const a = storyAnswer(t);
   const ownPayment = own && !isDocumentedCase(t.seed) && !sentFromFlagged(t);
   const money = ownPayment ? moneyAnswer(t, a, { past, own: true }) : null;
+  // Nothing was followed past a busy address paid: one sentence says what to report and why, as the
+  // Story does, in place of "not followed" said by a headline, a bar and a guide.
+  const busy = busyStartNote(t);
+  if (busy && past === null && stoppedAtStart(t, busy))
+    return [
+      ...(heading ? [{ kind: "heading", ...heading } as Block] : []),
+      { kind: "callout", tone: "info", text: `${busyHeadline(busy, ownPayment)} ${busyStoppedText(t, ownPayment)}` },
+    ];
+  const answerIndex = a.outcomes[0]?.leads[0];
+  const sameDocument = sameDocumentNote(t, answerIndex === undefined ? undefined : t.leads[answerIndex]);
   const rows = a.outcomes.map((o) => ({
     label: o.label,
     share: formatShare(o.equiv, a.total),
@@ -84,6 +94,7 @@ export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } |
     ...(heading ? [{ kind: "heading", ...heading } as Block] : []),
     { kind: "callout", tone: "info", text: money?.headline ?? a.headline },
     ...(rows.length > 0 ? [{ kind: "bars", rows } as Block] : []),
+    ...(sameDocument ? [{ kind: "text", style: "small", text: sameDocument } as Block] : []),
     ...(guide ? [{ kind: "text", style: "small", text: guide === true ? ANSWER_GUIDE : guide } as Block] : []),
   ];
 }
@@ -395,7 +406,9 @@ export function busyStartRows(t: Trace): string[][] {
   return t.starts
     .filter((s) => s.address === n.found.address)
     .map((s, k) => [
-      k === 0 ? "The address paid\nNot identified: it behaves like a service's busy wallet (inferred). Find out who runs it first." : "",
+      k === 0
+        ? `The address paid\nNot identified: ${n.large ? "it behaves like a service's busy wallet (inferred)" : "a busy wallet, a service's or one that whoever was paid collects money in (inferred)"}. Find out who runs it first.`
+        : "",
       k === 0 ? n.found.address : "",
       s.txid,
       s.time !== null ? formatUtc(s.time) : "not known",

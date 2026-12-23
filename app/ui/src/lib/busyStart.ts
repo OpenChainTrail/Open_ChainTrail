@@ -8,6 +8,7 @@ import type { BusyStartView } from "../api/types";
 import { formatInt, formatUnitsShort } from "./format";
 import { historyLimit } from "./meaning";
 import type { Trace } from "./model";
+import { paidUnits } from "./storyMoney";
 
 export interface BusyStartNote {
   found: BusyStartView;
@@ -17,6 +18,14 @@ export interface BusyStartNote {
   means: string;
   /** The trace stopped at this address: its history is past the trace's limit. */
   stopped: boolean;
+  /** Its activity is on a large service's scale (the rule's high band); below that, the wallet of whoever
+   * was paid is as fair a reading, and both are said. */
+  large: boolean;
+}
+
+/** Whether nothing was followed past the address paid: every lead of the trace is at it. */
+export function stoppedAtStart(t: Trace, n: BusyStartNote | null): boolean {
+  return n !== null && n.stopped && t.leads.every((l) => l.address === n.found.address);
 }
 
 export function busyStart(t: Trace): BusyStartView | null {
@@ -38,21 +47,37 @@ export function busyStartNote(t: Trace): BusyStartNote | null {
     (l) => l.address === found.address && l.kind.kind === "unexplored" && historyLimit(l.kind.stop) !== null,
   );
   const paid = `${formatUnitsShort(t.seedAmount, t.seedAsset.decimals)} ${t.seedAsset.symbol}`;
-  const short = `The address this payment went to behaves like a service's busy wallet (inferred): it has ${busyCounts(found)} to date.`;
-  const pooled = "A wallet like that handles many people's money at once";
+  const large = found.claim.kind === "inference" && found.claim.confidence === "high";
+  const counts = busyCounts(found);
+  const short = large
+    ? `The address this payment went to behaves like a service's busy wallet (inferred): it has ${counts} to date.`
+    : `The address this payment went to is a busy wallet: it has ${counts} to date. That fits a service's shared wallet, such as an exchange's, and also a collecting wallet of whoever was paid (inferred).`;
+  const pooled = large ? "A wallet like that handles many people's money at once" : "Many payments pass through a wallet like that";
+  const ask = large ? "only the service's own records say whose account was credited" : "if it is a service's, only its own records say whose account was credited";
   const means = stopped
-    ? `${pooled}, and it has more movements than this trace reads, so the ${paid} could not be followed past it. Tracing again with the same settings gives the same result. What to report is this address and this payment: only the service's own records say whose account was credited.`
-    : `${pooled}, so past it the ${paid} cannot be followed as separate coins: the leads below are proportional shares of what the wallet paid out next, not this payment followed coin by coin. What to report first is this address and this payment: only the service's own records say whose account was credited.`;
-  return { found, short, means, stopped };
+    ? `${pooled}, and it has more movements than this trace reads, so the ${paid} could not be followed past it. Tracing again with the same settings gives the same result. What to report is this address and this payment: ${ask}.`
+    : `${pooled}, so past it the ${paid} cannot be followed as separate coins: the leads below are proportional shares of what the wallet paid out next, not this payment followed coin by coin. What to report first is this address and this payment: ${ask}.`;
+  return { found, short, means, stopped, large };
 }
 
 /** The answer's first sentence where the address paid is a busy wallet: what to report first,
  * as page one of the report says it. The reading is still marked inferred. `own`: the Story
  * speaks to the person whose payment it is. */
-export function busyHeadline(own: boolean): string {
-  return own
-    ? "Report the address you paid first. It looks like the wallet of an exchange or another service (inferred), so only they know whose account got your money."
-    : "Report the address paid first. It looks like the wallet of an exchange or another service (inferred), so only they know whose account got the money.";
+export function busyHeadline(n: Pick<BusyStartNote, "large">, own: boolean): string {
+  const report = own ? "Report the address you paid first." : "Report the address paid first.";
+  if (n.large)
+    return own
+      ? `${report} It looks like the wallet of an exchange or another service (inferred), so only they know whose account got your money.`
+      : `${report} It looks like the wallet of an exchange or another service (inferred), so only they know whose account got the money.`;
+  return `${report} It is a busy wallet: a service's, such as an exchange's, or one that whoever ${own ? "you paid" : "was paid"} collects money in (inferred).`;
+}
+
+/** The whole answer where nothing was followed past the address paid: one sentence, in place of the
+ * "not followed" ones that said the same thing three ways. */
+export function busyStoppedText(t: Trace, own: boolean): string {
+  const limit = t.source.kind === "account" ? t.source.view.report.config.max_history : 0;
+  const paid = `${paidUnits(t.seedAmount, t.seedAsset.decimals)} ${t.seedAsset.symbol}`;
+  return `Where ${own ? `your ${paid}` : `the ${paid} paid`} went from there is not known: the address has more than the ${formatInt(limit)} movements this trace reads of one address.`;
 }
 
 /** What the answer's amounts are after that sentence: estimates, or nothing past the wallet. */
