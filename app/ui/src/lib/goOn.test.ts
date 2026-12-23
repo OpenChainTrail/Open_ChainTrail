@@ -46,6 +46,13 @@ describe("follow it further", () => {
     const most: Route = { page: "trace", params: { txid: "x", direction: "forward", maxHops: 100, maxTxs: 5_000 } };
     expect(goOn({ ...c, config: { ...c.config, maxHops: 100 } }, most)).toBeNull();
   });
+
+  it("is offered at exactly a tenth of the traced amount, and not one unit under it", () => {
+    const c = fromBtc(colonial as unknown as TraceView);
+    const stopped = limitLeads(c).reduce((sum, i) => sum + c.leads[i]!.equiv, 0n);
+    expect(goOn({ ...c, shareBase: stopped * 10n }, here(3))?.line).toContain("10.00% stopped at this trace's own limit");
+    expect(goOn({ ...c, shareBase: stopped * 10n + 1n }, here(3))).toBeNull();
+  });
 });
 
 describe("the address paid is just past what a trace reads", () => {
