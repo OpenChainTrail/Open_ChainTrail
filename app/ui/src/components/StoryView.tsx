@@ -22,12 +22,12 @@ import { paysIntoNotes } from "../lib/paysInto";
 import { ListingNotice, StartLabelLine } from "./LabelNotes";
 import { StoryFreezeRoute, storyFreezeAddress } from "./FreezeRoute";
 import { useId, useMemo, useRef } from "react";
-import { formatShare, formatUnits, formatUnitsShort, formatUtcDate, shortId } from "../lib/format";
+import { formatShare, formatUnits, formatUnitsShort, formatUtcDate, plural, shortId } from "../lib/format";
 import { nodeForLead } from "../lib/graph";
 import { type Trace, leadName, txHref } from "../lib/model";
 import { STARTS_SHOWN, startText } from "../lib/starts";
 import { href, ownHref, parseRoute } from "../lib/route";
-import { type Outcome, type StepBasis, type StoryStep, basisText, endHeading, plainKind, routeChoices, sharesNote, storyAnswer, storyRoute } from "../lib/story";
+import { type Outcome, type StepBasis, type StoryStep, basisText, endHeading, placesOf, plainKind, routeChoices, sharesNote, storyAnswer, storyRoute } from "../lib/story";
 import { categoryName } from "../lib/meaning";
 import { shortAddressPieces, shortLabel } from "../lib/names";
 import { Amount, Basis, Id, Meter, categoryColor } from "./bits";
@@ -147,13 +147,15 @@ const ROUTE_CHOICES = 8;
 /** What a bar says after its words: the name of its end, or how many ends and the largest. Not
  * the bar's own words again (a labelled stop's bar already names it; "Not traced further back ·
  * Not traced further back (…)" said one thing twice): then only what the name adds. */
-function outcomeNames(o: Outcome, advanced: boolean): string | null {
+function outcomeNames(t: Trace, o: Outcome, advanced: boolean): string | null {
+  // Counted as the results panel counts them: places at Standard, leads at Advanced.
+  const count = advanced ? plural(o.leads.length, "lead") : plural(placesOf(t, o.leads), "place");
   const names = advanced ? o.names : o.plainNames;
   const first = names[0];
   if (!first) return null;
-  if (o.named) return o.leads.length > 1 ? `${o.leads.length} ends` : null;
+  if (o.named) return o.leads.length > 1 ? count : null;
   const added = /^Not (?:followed further|traced further back) \((.+)\)$/.exec(first)?.[1] ?? first.replace(/^Not followed: /, "");
-  return names.length === 1 ? added : `${o.leads.length} ends, largest ${first}`;
+  return names.length === 1 || count.startsWith("1 ") ? added : `${count}, largest ${first}`;
 }
 
 /** A lead's name in the "Route to" list: a stop at a labelled address keeps its first words and
@@ -397,7 +399,7 @@ export function StoryView({
                   className={`story-outcome${on ? " on" : ""}`}
                   aria-pressed={on}
                   onClick={() => onChooseLead(o.leads[0]!)}
-                  title={`Tell the route to the largest of these ${o.leads.length === 1 ? "ends" : `${o.leads.length} ends`}`}
+                  title={o.leads.length === 1 ? "Tell the route to this end" : "Tell the route to the largest of these ends"}
                 >
                   <span className="story-share">{formatShare(o.equiv, answer.total)}</span>
                   <span className="story-outcome-text">
@@ -412,10 +414,10 @@ export function StoryView({
                     <strong>
                       <StoryText text={o.label} />
                     </strong>
-                    {outcomeNames(o, advanced) && (
+                    {outcomeNames(t, o, advanced) && (
                       <span className="muted small story-outcome-names" title={(advanced ? o.names : o.plainNames).join("; ")}>
                         {" · "}
-                        <StoryText text={outcomeNames(o, advanced)!} />
+                        <StoryText text={outcomeNames(t, o, advanced)!} />
                       </span>
                     )}
                   </span>
