@@ -84,5 +84,21 @@ it.
 - Without room for the service table, the largest service is still named in full: address, amount, first transaction.
 - A warning or an answer is never cut by a page break while there is room for it on two pages, one line of a paragraph
   never stands alone, and a heading always has the start of its part under it (`startHeight` in `lib/pdf.ts`).
-- No box and no row of bars is cut while the route can still show three steps (`WHOLE_STEPS`); after that the answer
+- No box and no row of bars is cut while the route can still show two steps (`ROUTE_STEPS_KEPT`); after that the answer
   may go over the page, and a warning only where nothing else holds the report to two pages.
+
+## Addendum (2026-12-23, second): room on page one
+The payment block had pushed other things off page one. What a report gives up for room, and what it no longer does:
+- **On page one, in this order:** the payment, the key figures, the freeze notice (ADR-0084), a busy address paid
+  (ADR-0066), the answer. The freeze notice says first what to do, then what was read; what a reading is worth stands
+  under it in small print. The full report has the same order.
+- **Said once:** the traced amount is no key figure where the payment above states it (`amountAbove`); the busy address
+  is not printed again under a payment to it; the full report's cover does not repeat the address and the transaction.
+- **The answer's sentence, its bars and the words under them are one piece** (`startHeight`, `barsHeights` in
+  `lib/pdf.ts`). Where they must go over the page, the sentence keeps its largest bar. A row's names stand beside its
+  share, a long list under its bar. Words under a table stay with its last row.
+- **Never given up:** the box that says whether the facts were checked, and the largest service by name, address and
+  transaction beside a busy address.
+- **Both amounts in a table** are a short mark, "of a 69.60 BTC output"; what it means is said once, over the table.
+- **The route pictured** is the answer's where its end took more than three times what the largest service did
+  (`ROUTE_ANSWER_TIMES`): an 11.81% route stood under an answer of 71.71%.

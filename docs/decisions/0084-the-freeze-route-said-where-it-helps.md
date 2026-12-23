@@ -67,3 +67,7 @@ pushing the page down.
 
 Tests: `lib/busyStart.test.ts`, `e2e/story.e2e.mjs` (the freeze route before the headline, the headline's
 place kept, the sentence and its fold).
+
+Addendum (2026-12-23): in every report the freeze notice stands on page one, before the answer. Its box opens with what
+to do; "Read then from the token's contract as … answered: both can change at any time, and neither says who holds the
+address" follows in small print (`freezeReadingParts`).

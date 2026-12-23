@@ -112,14 +112,14 @@ describe("a transfer's whole amount beside the traced part of it", () => {
   it("stands in the transfers, what to ask for and the route, only where they differ", () => {
     const full = traceReport(tron, {}, when).blocks;
     const table = (name: string) => full.flatMap((b) => (b.kind === "table" && b.columns.some((c) => c.title === name) ? b.rows.map((r) => r.join("\n")) : []));
-    const both = said(full).match(/23,605\.965105 USDT[^]*?whole transfer on chain: 23,605\.985034 USDT/);
+    const both = said(full).match(/23,605\.965105 USDT[^]*?of a 23,605\.985034 USDT transfer/);
     expect(both).not.toBeNull();
-    expect(said(shortReport(tron, {}, when).blocks)).toContain("whole transfer on chain: 23,605.985034 USDT");
+    expect(said(shortReport(tron, {}, when).blocks)).toContain("of a 23,605.985034 USDT transfer");
     // A transfer that is all traced says its amount once.
     const rows = table("Traced amount").concat(table("Amount"));
     expect(rows.length).toBeGreaterThan(0);
     for (const r of rows) {
-      const m = /whole transfer on chain: ([\d,.]+)/.exec(r);
+      const m = /of a ([\d,.]+) \S+ transfer/.exec(r);
       if (m) expect(r.split(m[1]!).length).toBe(2);
     }
   });
@@ -206,7 +206,15 @@ describe("a Bitcoin output paid by several senders", () => {
     for (const v of [silkroad, colonial]) {
       const words = said(traceReport(v as unknown as TraceView, {}, when).blocks) + said(shortReport(v as unknown as TraceView, {}, when).blocks);
       expect(words).toContain("whole output on chain, from all senders together:");
-      expect(words).not.toMatch(/whole transfer on chain/i);
+      expect(words).not.toMatch(/whole transfer on chain|of a [\d,.]+ \S+ transfer/i);
+      // In a table the cells hold a short mark; what it means is said once, over the table.
+      for (const doc of [traceReport(v as unknown as TraceView, {}, when), shortReport(v as unknown as TraceView, {}, when, { steps: 1, services: 6 })])
+        doc.blocks.forEach((b, i) => {
+          if (b.kind !== "table" || !b.rows.some((r) => r.some((c) => /^of a .* output$/m.test(c)))) return;
+          expect(b.rows.flat().some((c) => c.includes("whole output"))).toBe(false);
+          const above = doc.blocks[i - 1]!;
+          expect(above.kind === "text" && above.text).toContain("paid by all of its senders together");
+        });
     }
   });
 });

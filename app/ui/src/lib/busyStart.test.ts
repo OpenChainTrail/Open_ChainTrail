@@ -71,16 +71,18 @@ describe("a busy wallet at the start of a trace (ADR-0066)", () => {
   it("the reports print it before the answer, the reading marked inferred", () => {
     const t = fromAccount(busyView);
     const blocks = busyStartBlocks(t);
-    expect(blocks[0]).toEqual({ kind: "heading", level: 2, text: "The address paid is a busy wallet" });
+    // Its box says so itself, and the address is the payment's, printed in full right above.
+    expect(blocks[0]).toMatchObject({ kind: "text", style: "warn", text: expect.stringContaining("The address this payment went to is a busy wallet") });
+    expect(blocks.some((b) => b.kind === "fields")).toBe(false);
     const l = busyStartReportLines(busyStartNote(t)!);
     expect(l.basis).toContain("Inferred from the address's activity (confidence medium)");
     const full = traceBlocks(busyView);
-    const at = (text: string) => full.findIndex((b) => b.kind === "heading" && b.text === text);
-    expect(at("The address paid is a busy wallet")).toBeGreaterThan(-1);
-    expect(at("The address paid is a busy wallet")).toBeLessThan(at("What was traced"));
+    const box = full.findIndex((b) => b.kind === "text" && b.style === "warn" && b.text.includes("is a busy wallet"));
+    expect(box).toBeGreaterThan(-1);
+    expect(box).toBeLessThan(full.findIndex((b) => b.kind === "heading" && b.text === "The answer"));
     const short = shortReport(busyView).blocks;
     expect(short.some((b) => b.kind === "text" && b.text.includes("is a busy wallet: it has"))).toBe(true);
-    expect(traceBlocks(view).some((b) => b.kind === "heading" && b.text === "The address paid is a busy wallet")).toBe(false);
+    expect(traceBlocks(view).some((b) => b.kind === "text" && b.text.includes("is a busy wallet"))).toBe(false);
   });
 });
 

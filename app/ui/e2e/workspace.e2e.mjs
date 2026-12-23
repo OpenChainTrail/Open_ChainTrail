@@ -203,10 +203,10 @@ try {
   check(/hidden by you$/.test(await page.evaluate((id) => window.__chaintrailCy.getElementById(id).data("label"), target.id)), "the point says what moved on is hidden by you");
   check(/hidden by you/.test((await page.locator(".view-note").textContent()) ?? ""), "the note over the graph counts the points hidden by you");
   check(/1 branch hidden/.test((await page.locator(".workspace-bar").textContent()) ?? ""), "the bar says a branch is hidden");
-  await page.locator(".canvas").focus();
+  // At once, wherever the press on the menu left the focus: no click on the graph first.
   await page.keyboard.press("Control+z");
   await settled();
-  check((await nodes()) === all, "Ctrl+Z brings it back");
+  check((await nodes()) === all, `Ctrl+Z brings it back (the focus was on ${await page.evaluate(() => document.activeElement?.className || document.activeElement?.tagName)})`);
   await page.getByRole("button", { name: "Redo", exact: true }).click();
   await settled();
   check((await nodes()) === hidden, "Redo hides it again");

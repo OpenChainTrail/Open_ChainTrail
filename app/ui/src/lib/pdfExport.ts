@@ -20,7 +20,10 @@ export async function traceReportPdf(view: AnyTrace, ctx: TraceContext = {}, log
   const t = toTrace(view);
   const recorded = log && !ctx.verification ? await recordedFor(log.case, log.trace) : {};
   const doc = traceReport(t, { ...ctx, ...recorded, ...(await madeWith()), scene: sceneInReports() ? await scenePicture(t) : null });
-  return renderPdf(doc, fontFiles());
+  // The answer starts on page one where it can, its last bars over the page if they must.
+  const answer = doc.blocks.findIndex((b) => b.kind === "callout" && b.tone === "info");
+  const blocks = doc.blocks.map((b, i) => ((b.kind === "callout" || b.kind === "bars") && answer >= 0 && (i === answer || i === answer + 1) ? { ...b, flow: true } : b));
+  return renderPdf({ ...doc, blocks }, fontFiles());
 }
 
 /** Saves a PDF report on one trace (with its case notes when it is saved in a case). `log`:
@@ -37,14 +40,15 @@ export async function exportTracePdf(view: AnyTrace, ctx: TraceContext = {}, log
   return result;
 }
 
-/** Steps of a route a short report draws before its boxes may be cut by a page break. */
-const WHOLE_STEPS = 3;
+/** Steps of the route a short report keeps before its answer may be cut by the page break. */
+const ROUTE_STEPS_KEPT = 2;
 
 /** The short report as a PDF of `SHORT_PAGES` pages: with as much of the route and as many services as
- * fit, and with the trace's graph where there is room for it, on the first page or at the end. */
-export async function shortPdf(view: AnyTrace, ctx: TraceContext = {}, when = new Date()): Promise<{ bytes: Uint8Array; pages: number; steps: number; picture: ShortPicture }> {
+ * fit, and with the trace's graph where there is room for it, on the first page or at the end. `cut`:
+ * the answer's bars were let go over the page break. */
+export async function shortPdf(view: AnyTrace, ctx: TraceContext = {}, when = new Date()): Promise<{ bytes: Uint8Array; pages: number; steps: number; services: number; picture: ShortPicture; cut: boolean }> {
   const t = toTrace(view);
-  let made = { bytes: new Uint8Array() as Uint8Array, pages: 0, steps: 0, picture: "none" as ShortPicture };
+  let made = { bytes: new Uint8Array() as Uint8Array, pages: 0, steps: 0, services: 0, picture: "none" as ShortPicture, cut: false };
   // Per fit: with the picture, without it, and last with the answer's bars free to end a page
   // between two rows, before the next fit leaves out steps of the route.
   // The graph is worth the closing guide's longer form, which says nothing more than the brief one.
@@ -55,10 +59,12 @@ export async function shortPdf(view: AnyTrace, ctx: TraceContext = {}, when = ne
     { picture: "none", flow: true },
     { picture: "none", flow: true, brief: true },
   ];
-  // A box or the bars cut by the page break read worse than a route with its middle steps left to
-  // the full report: every fit with three steps or more is tried whole before anything is cut.
-  const whole = SHORT_FITS.filter((f) => f.steps >= WHOLE_STEPS).flatMap((fit) => tries.filter((x) => !x.flow).map((how) => ({ fit, how })));
-  const cut = SHORT_FITS.flatMap((fit) => tries.filter((x) => x.flow || fit.steps < WHOLE_STEPS).map((how) => ({ fit, how })));
+  // The answer cut by the page break reads worse than a route with its middle steps left to the full
+  // report: every fit that draws steps of the route is tried whole, the answer on page one, before
+  // anything is cut.
+  const some = SHORT_FITS.filter((f) => f.steps >= ROUTE_STEPS_KEPT);
+  const few = SHORT_FITS.filter((f) => f.steps < ROUTE_STEPS_KEPT);
+  const order = [some, few].flatMap((fits) => [false, true].flatMap((flow) => fits.flatMap((fit) => tries.filter((x) => (x.flow ?? false) === flow).map((how) => ({ fit, how })))));
   const last = { fit: SHORT_FITS[SHORT_FITS.length - 1]!, how: { picture: "none" as ShortPicture, flow: "all" as const, brief: true } };
   const lay = async (fit: ShortFit, how: (typeof tries)[number]) => {
     const { picture, flow = false, brief = false, small = false } = how;
@@ -69,23 +75,35 @@ export async function shortPdf(view: AnyTrace, ctx: TraceContext = {}, when = ne
     if (picture !== "none" && (graph?.kind !== "graph" || !graphInline(graph.picture))) return null;
     const m = await renderPdfCounted(doc, fontFiles());
     const ordinal = doc.blocks.slice(0, at).filter((b) => b.kind === "heading" || b.kind === "graph").length;
+    const answer = doc.blocks.findIndex((b) => b.kind === "bars");
+    const heads = doc.blocks.slice(0, Math.max(0, answer)).filter((b) => b.kind === "heading" || b.kind === "graph").length;
+    const early = answer < 0 || m.headingPages[heads - 1] === 1;
     const placed = (picture !== "first" && picture !== "answer") || m.headingPages[ordinal] === 1;
-    return { made: { bytes: m.bytes, pages: m.pages, steps: fit.steps, picture }, fits: m.pages <= SHORT_PAGES && placed };
+    return { made: { bytes: m.bytes, pages: m.pages, steps: fit.steps, services: fit.services, picture, cut: flow !== false }, fits: m.pages <= SHORT_PAGES && early && placed, early, twoPages: m.pages <= SHORT_PAGES };
   };
   // What does not fit bare and brief does not fit with a picture either: one layout says it.
   const bare = new Map<ShortFit, boolean>();
-  for (const { fit, how } of [...whole, ...cut, last]) {
+  let over = false;
+  let spare: typeof made | null = null;
+  for (const { fit, how } of [...order, last]) {
     if (!how.flow) {
-      const fits = bare.get(fit) ?? (await lay(fit, { picture: "none", brief: true }))!.fits;
-      bare.set(fit, fits);
-      if (!fits) continue;
+      // What stands before the answer is the same at every fit: over the page once, over it always.
+      if (over) continue;
+      if (!bare.has(fit)) {
+        const b = (await lay(fit, { picture: "none", brief: true }))!;
+        bare.set(fit, b.fits);
+        over = !b.early;
+      }
+      if (over || !bare.get(fit)) continue;
     }
     const x = await lay(fit, how);
     if (!x) continue;
     made = x.made;
     if (x.fits) return made;
+    if (x.twoPages) spare ??= x.made;
   }
-  return made;
+  // No layout has the answer on page one: the fullest that fits its pages.
+  return spare ?? made;
 }
 
 /** What a report's file name says of the check it prints, so two copies in one folder are told

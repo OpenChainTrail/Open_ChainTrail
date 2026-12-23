@@ -152,6 +152,13 @@ describe("the route a short report pictures", () => {
     const h = toTrace(hamas as unknown as AccountTraceView);
     expect(outcomeGroup(h.leads[shortRouteLead(h)!]!)).toBe("exchange");
   });
+  it("is the answer's own where that is several times what the largest service did", async () => {
+    // Before: the answer said 71.71% and the route under it was an 11.81% one.
+    const { default: back } = await import("../../fixtures/synthetic-tron_trace_backward.json");
+    const t = toTrace(back as unknown as AccountTraceView);
+    expect(shortRouteLead(t)).toBe(answerLead(t));
+    expect(outcomeGroup(t.leads[shortRouteLead(t)!]!)).not.toBe("exchange");
+  });
   it("says what reached its end by every way, where one coin's share is a part of it", () => {
     const t = toTrace(silkroad as unknown as TraceView);
     expect(routeTitle(t, shortRouteLead(t)!)).toMatch(/3\.60% of the traced amount by this way; 68\.31% .* in all\)$/);

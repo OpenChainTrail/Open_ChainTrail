@@ -140,6 +140,28 @@ describe("share bars", () => {
     // The run does reach the foot of a page, or the check would show nothing.
     expect(split).toBeGreaterThan(0);
   }, 120_000);
+
+  it("stay with the answer's sentence above them and the words under them, never either alone on a page", async () => {
+    const answer: Block = { kind: "callout", tone: "info", text: "84.92% stopped at a labelled address." };
+    const caption: Block = { kind: "text", style: "small", text: "Shares of the traced amount." };
+    const after: Block = { kind: "heading", level: 2, text: "What comes next" };
+    const page = async (blocks: Block[]) => (await renderPdfCounted({ title: "Test", footer: "Test", generatedAt: when, appVersion: null, blocks }, fontFiles())).headingPages;
+    let moved = 0;
+    for (let n = 30; n <= 52; n++) {
+      const lines = Array.from({ length: n }, () => line);
+      const pages = await rects([...lines, answer, bars, caption]);
+      const without = await rects([...lines, { kind: "pagebreak" }, line]);
+      const drawn = pages.filter((r, k) => r > (without[k] ?? without[without.length - 1]!));
+      // The sentence's tint and the bars are drawn on one page.
+      expect(drawn, `after ${n} lines`).toHaveLength(1);
+      if (pages.length > 1) moved++;
+      // Nothing is drawn on a page after theirs: the caption did not go over alone.
+      expect(pages[pages.length - 1], `after ${n} lines`).toBe(drawn[0]);
+    }
+    expect(moved).toBeGreaterThan(0);
+    // A heading over them goes with them.
+    expect(await page([after, ...Array.from({ length: 44 }, () => line), after, answer, bars, caption, after])).toEqual([1, 2, 2]);
+  }, 120_000);
 });
 
 describe("tags for a screen reader", () => {

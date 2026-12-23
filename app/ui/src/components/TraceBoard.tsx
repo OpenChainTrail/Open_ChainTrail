@@ -48,7 +48,7 @@ import { useExports } from "./board/exports";
 import { useHandoverReport } from "./board/handover";
 import { useBoardFollows } from "./board/follows";
 import { useCarryOn } from "./CarryOn";
-import { boardKeys } from "./board/keys";
+import { boardKeys, useKeysWithoutFocus } from "./board/keys";
 import { BoardRail, DetailsSplitter, SideToggle, UnderPane, boardStyle } from "./board/layout";
 import { usePointMenu } from "./board/menu";
 import { ViewPanels, useNodeDrag } from "./board/Panels";
@@ -437,6 +437,8 @@ function Board({
   ]
     .filter((x) => x !== null)
     .join("; ");
+  const keys = boardKeys({ undo: steps.undo, redo: steps.redo, snip: snip.now });
+  useKeysWithoutFocus(keys);
   // Read before anything else, said over the details while they stand in place of the list.
   const readFirst = !advanced
     ? null
@@ -453,7 +455,7 @@ function Board({
       className={`board${sideHidden ? " side-hidden" : ""}${actionsOnly ? " story-wide" : ""}${actionsOnly && listOpen ? " list-beside" : ""}`}
       style={boardStyle(layout)}
       ref={boardRef}
-      onKeyDown={boardKeys({ undo: steps.undo, redo: steps.redo, snip: snip.now })}
+      onKeyDown={keys}
     >
       <div className={`canvas-wrap${under ? " has-under" : ""}`} ref={wrapRef}>
         <div className="view-bar">

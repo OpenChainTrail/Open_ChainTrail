@@ -90,7 +90,11 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
 - "Save evidence bundle (ZIP)" holds the reports, every fact read, every request sent and a checksum of each file
   (ADR-0060). Optional: the answers as received, and a timestamp (ADR-0072).
 - A records request also gives the deposit address one step before an exchange's wallet.
-- A report of a freezable token says what was still at the address you paid, and whether it was frozen (ADR-0084).
+- A report of a freezable token says what was still at the address you paid, and whether it was frozen, on page one
+  with what to do first (ADR-0084).
+- A report's first page keeps the answer and its bars together, and a table's whole amounts are a short mark explained
+  once, so full reports are shorter (ADR-0061).
+- Ctrl+Z undoes a hidden branch at once, without a click on the graph first (ADR-0073).
 - A report made in the demo, or from an imported case, says so on its first page.
 - "Report to hand over" saves one file per press, asks first where the check would take minutes, and its name says how
   far the facts were checked (ADR-0089).
