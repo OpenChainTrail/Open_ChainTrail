@@ -91,3 +91,5 @@ rule on `main` decides. Checks that failed are started once more, never twice.
 Without the key, or when it has run out (a year at most), the job opens the pull request with its own token,
 says so in its issue, and a person presses the button. `labels/weekly-review` is always opened that way:
 it needs the owner's approval, and GitHub lets nobody approve a pull request of their own.
+Every run tries the key without making anything, and the job's issue says when GitHub refuses it or it ends
+within 30 days.
