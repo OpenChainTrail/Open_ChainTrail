@@ -65,3 +65,16 @@ only, never where a label names the end, never past a service. The button opens 
 the trace's chain chosen, as before. The end's card keeps its button only when it tells another end than the
 answer's, so the Story shows it once. Short form first, the sentences on click (ADR-0055); the name stays the
 person's statement (ADR-0050). Nothing new is read and no report changes.
+
+## Addendum (2026-12-23): what anyone can do comes first
+
+The withdrawal label helps only a person with an account at the right exchange, and it stood as the main button.
+Under the answer the order is now: "Copy what to report" (the same details as the end's own steps), the explorer's
+page, then the withdrawal as a link.
+
+- An exchange found by behaviour is said by name beside the offer ("No label names this address: X is inferred from how
+  it moved the money"), and another label the address carries is said with it as a label. "No label names this end"
+  over either read as a contradiction.
+- Bitcoin has an explorer link too: www.blockchain.com, whose page of a known exchange wallet is headed with that
+  exchange's name (looked at once, by hand). It is a link the person opens, like the others: ChainTrail never reads the
+  page. The host is in "Who sees your lookups", PRIVACY.md and the README.

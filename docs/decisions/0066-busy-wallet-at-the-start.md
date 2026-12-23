@@ -70,3 +70,18 @@ Independent review 5 (2026-12-19) found what this does to the person the app is 
 Where the trace is of a token its issuer can freeze, the Story leads with the freeze route and says the busy
 wallet in a sentence of the answer, the whole note in a fold: ADR-0084's addendum of the same day. Still an
 inference in both forms; the reports are unchanged.
+
+## Addendum (2026-12-23): both readings, one sentence, one button
+
+A trace whose payment went to a wallet of 2,000 movements opened with "It looks like the wallet of an exchange or
+another service", said three times that nothing was followed, and left the way on in a form field.
+
+- **Below the rule's high band (10,000 movements) both readings are said:** a service's shared wallet, or a collecting
+  wallet of whoever was paid. Someone who cheats many people has a wallet as busy as that. At the high band the
+  service reading stands alone, as before (`BusyStartNote.large`, `busyHeadline` in `lib/busyStart.ts`).
+- **Where nothing was followed past the address paid** (`stoppedAtStart`) the Story leads with what to report and says
+  once that where the money went from there is not known (`busyStoppedText`).
+- **"Read all of its movements and go on"** (`readOn` in `lib/goOn.ts`) starts the same trace with a history limit that
+  takes the whole address by the source's own counts, up to 20,000 movements. It says beside it that this takes longer
+  and that the amounts past the address are shares. It is not offered where the counts are only "at least" or too many.
+  The trace's rules and the default limit are unchanged.

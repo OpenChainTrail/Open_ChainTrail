@@ -19,6 +19,12 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
   and says who took the money there (ADR-0077).
 - "Trace further back anyway" goes past a service, and says first that what lies behind is the service's own money.
 - "Trace onward" and "Trace further back" follow all transfers of a lead together.
+- Where a tenth of the money or more stopped at the trace's own limit, one button follows it further (ADR-0089).
+- A trace that got no further than a busy address you paid says so in one sentence, gives both readings of such an
+  address, and reads all of it on one press where that can finish (ADR-0066).
+- At an end no label names, the first button copies what to report; Bitcoin ends have an explorer link too (ADR-0086).
+- The Story's headline names the exchange, and says when a label comes from the case's own document (ADR-0089).
+- The time left of a running trace starts right and says "many hours" at most, never millions of minutes.
 - A run of quick payments at one fee rate is said as possibly a service paying its customers (ADR-0098), and the
   ends after it are counted apart (ADR-0099).
 - On Tron, Ethereum and Bitcoin, a busy wallet that pays into one exchange's published wallets is said as "possibly
