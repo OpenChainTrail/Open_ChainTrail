@@ -1,0 +1,288 @@
+// "Are these wallets connected?" (ADR-0115): the words and the drawing's places for a
+// comparison the service made. Nothing is decided here: which links count, how much and who is
+// in a group come from the service. The wallets asked about are numbered as they were pasted,
+// the ones found between them have letters, so a sentence can name them without long addresses.
+
+import type { Claim, ConnectAddressView, ConnectSetAsideView, ConnectView, ConnectWaveView, LinkKind, TraceProgress } from "../api/types";
+import { formatInt, formatUtc, formatUtcTime, plural } from "./format";
+
+/** The most addresses compared at once (`ct_service::connect::MAX_ADDRESSES`). */
+export const MAX_COMPARED = 20;
+
+/** The addresses in pasted text, once each, in order: split at anything no address holds. */
+export function pastedAddresses(text: string): string[] {
+  return [...new Set(text.split(/[^0-9A-Za-z]+/).filter((x) => x.length >= 26))];
+}
+
+/** "1", "2" for those asked about; "A", "B" for those found between them that a sign or a group
+ * names (the others were read and say nothing). */
+export function marks(v: Pick<ConnectView, "addresses" | "groups" | "links">): Map<string, string> {
+  const out = new Map<string, string>();
+  const named = new Set([...v.groups.flatMap((g) => g.between), ...v.links.flatMap((l) => [l.a, l.b])]);
+  let asked = 0;
+  let between = 0;
+  for (const a of v.addresses) if (a.asked || named.has(a.address)) out.set(a.address, a.asked ? String(++asked) : String.fromCharCode(65 + between++));
+  return out;
+}
+
+function list(items: string[]): string {
+  return items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+/** "Wallets 1, 2 and A". */
+export function walletsText(addresses: string[], m: Map<string, string>): string {
+  const order = [...m.keys()];
+  const names = [...addresses].sort((x, y) => order.indexOf(x) - order.indexOf(y)).map((a) => m.get(a) ?? a);
+  return `${names.length === 1 ? "Wallet" : "Wallets"} ${list(names)}`;
+}
+
+/** The answer in one sentence, always "probably" for one owner. */
+export function headline(v: ConnectView): string {
+  const n = v.addresses.filter((a) => a.asked).length;
+  const sizes = v.groups.map((g) => g.members.length);
+  switch (v.answer) {
+    case "all":
+      return n === 2 ? "Both wallets probably have one owner." : `All ${n} wallets probably have one owner.`;
+    case "some":
+      return sizes.length === 1
+        ? `${sizes[0]} of the ${n} wallets probably have one owner.`
+        : `${sizes.length} groups found: ${list(sizes.map((s) => `${s} wallets`))}, each group probably with one owner.`;
+    case "weak":
+      return "Only weak links: nothing here shows one owner.";
+    case "none_found":
+      return "No link found between these wallets.";
+  }
+}
+
+/** What stands under the headline: what the answer does not say. */
+export function underHeadline(v: ConnectView): string {
+  switch (v.answer) {
+    case "all":
+    case "some": {
+      const out = outsiders(v);
+      const rest = out.length === 0 ? "" : ` ${walletsText(out, marks(v))} ${out.length === 1 ? "does" : "do"} not fit in by any strong sign.`;
+      return `This is ChainTrail's own conclusion from public payments, not a fact. Who the owner is, the chain does not say.${rest}`;
+    }
+    case "weak":
+      return "They dealt with each other or paid the same address. People who only know each other do that too.";
+    case "none_found":
+      return "That does not mean they are unconnected: one person can keep wallets apart so that no payment shows it.";
+  }
+}
+
+/** Those asked about that are in no group. */
+export function outsiders(v: ConnectView): string[] {
+  const inGroup = new Set(v.groups.flatMap((g) => g.members));
+  return v.addresses.filter((a) => a.asked && !inGroup.has(a.address)).map((a) => a.address);
+}
+
+/** One sign: the pairs a shared address links are one sign, not one for each pair. */
+export interface Sign {
+  kind: LinkKind;
+  via: string | null;
+  addresses: string[];
+  txids: string[];
+  /** Transactions it rests on (more than are listed, when there are many). */
+  txs: number;
+  time: number;
+  bothWays: boolean;
+  claim: Claim;
+}
+
+/** The links as signs, strongest first, then those that join most. */
+export function signs(v: ConnectView): Sign[] {
+  const out = new Map<string, Sign>();
+  for (const l of v.links) {
+    const key = l.via ? `${l.kind}|${l.via}` : `${l.kind}|${l.a}|${l.b}`;
+    const s = out.get(key);
+    if (!s) {
+      out.set(key, { kind: l.kind, via: l.via, addresses: [l.a, l.b], txids: [...l.txids], txs: l.tx_count, time: l.time, bothWays: l.both_ways, claim: l.claim });
+      continue;
+    }
+    s.addresses = [...new Set([...s.addresses, l.a, l.b])];
+    s.txids = [...new Set([...s.txids, ...l.txids])];
+    s.txs = Math.max(s.txids.length, l.tx_count);
+    s.time = Math.min(s.time, l.time);
+  }
+  const rank: LinkKind[] = ["spent_together", "emptied_together", "pass_through", "paid", "shared_receiver"];
+  return [...out.values()].sort((x, y) => rank.indexOf(x.kind) - rank.indexOf(y.kind) || y.addresses.length - x.addresses.length);
+}
+
+/** Whether a sign joins wallets into a group (Medium or more). */
+export function isStrong(s: Pick<Sign, "claim">): boolean {
+  return s.claim.kind === "fact" || s.claim.confidence !== "low";
+}
+
+export const SIGN_NAMES: Record<LinkKind, string> = {
+  spent_together: "Spent together",
+  emptied_together: "Emptied together",
+  pass_through: "Handed back in the same block",
+  paid: "One paid the other",
+  shared_receiver: "Paid the same address",
+};
+
+/** What happened, in one sentence; the shared address stands beside it. */
+export function signText(s: Sign, m: Map<string, string>): string {
+  const who = walletsText(s.addresses, m);
+  switch (s.kind) {
+    case "spent_together":
+      return `${who} were spent in one transaction, which takes the keys of both.`;
+    case "emptied_together":
+      return `${who} were each emptied into the same address within the hour.`;
+    case "pass_through":
+      return `One of ${who.replace("Wallets", "wallets")} only took the other's coins and handed them back in the same block.`;
+    case "paid":
+      return s.bothWays ? `${who} paid each other.` : `One of ${who.replace("Wallets", "wallets")} paid the other.`;
+    case "shared_receiver":
+      return `${who} paid the same quiet address.`;
+  }
+}
+
+/** "31 wallets were emptied into one address on 2026-11-02 between 00:53 and 01:02 UTC." */
+export function waveText(w: ConnectWaveView): string {
+  const from = formatUtc(w.from_time);
+  const day = from.slice(0, 10);
+  const same = formatUtc(w.to_time).slice(0, 10) === day;
+  const clock = (t: number) => formatUtcTime(t).slice(0, 5);
+  const when =
+    w.from_time === w.to_time
+      ? `on ${day} at ${clock(w.from_time)} UTC, in one block`
+      : same
+        ? `on ${day} between ${clock(w.from_time)} and ${clock(w.to_time)} UTC`
+        : `between ${from} and ${formatUtc(w.to_time)}`;
+  return `${formatInt(w.count)} wallets were emptied into one address ${when}.`;
+}
+
+/** Why something they share was not counted. */
+export function setAsideText(s: ConnectSetAsideView, m: Map<string, string>): string {
+  const who = walletsText(s.used_by, m);
+  switch (s.why) {
+    case "named":
+      return `${who} dealt with an address labelled ${s.entity}. Many people do, so it links nobody.`;
+    case "busy":
+      return `${who} dealt with a busy address (${formatInt(s.tx_count)} transactions). Many people do, so it links nobody.`;
+    case "payer":
+      return `${who} were paid by the same address. Anyone can pay several people, so it links nobody.`;
+    case "coin_join":
+      return `${who} are in one CoinJoin, a transaction strangers build together.`;
+    case "trade":
+      return `${who} signed one transaction that looks like a purchase: a buyer and a seller sign it together.`;
+  }
+}
+
+/** What was not read, or not read whole. */
+export function limits(v: ConnectView, m = marks(v)): string[] {
+  const out: string[] = [];
+  const cut = v.addresses.filter((a) => a.asked && !a.whole);
+  for (const a of cut)
+    out.push(`Wallet ${m.get(a.address)}: only the newest ${formatInt(a.read)} of ${plural(a.tx_count, "transaction")} were read, so an older link can be missing.`);
+  if (v.not_looked_at > 0)
+    out.push(`${plural(v.not_looked_at, "more address", "more addresses")} that several of them used ${v.not_looked_at === 1 ? "was" : "were"} not looked at.`);
+  return out;
+}
+
+/** What an address's own activity says, beside it. */
+export function activityText(a: ConnectAddressView): string {
+  const n = plural(a.tx_count, "transaction");
+  if (a.busy) return `${n}, as busy as a service's wallet`;
+  if (a.deposit) return `${n}, emptied as an exchange empties a customer's address`;
+  return n;
+}
+
+/** The next comparison with a wave's others added, as many as fit. */
+export function withOthers(v: ConnectView, w: ConnectWaveView): string[] {
+  const asked = v.addresses.filter((a) => a.asked).map((a) => a.address);
+  return [...asked, ...w.others.filter((o) => !asked.includes(o))].slice(0, MAX_COMPARED);
+}
+
+/** Progress in the strip and on the page. */
+export function compareProgressText(p: TraceProgress): string {
+  return `${plural(p.txs_examined, "wallet")} read, ${formatInt(p.pending)} to go`;
+}
+
+// ---- the drawing --------------------------------------------------------------------------
+
+export interface MapRow {
+  address: string;
+  mark: string;
+  asked: boolean;
+  /** The group it is in (its place in `ConnectView.groups`), or null. */
+  group: number | null;
+  y: number;
+}
+export interface MapHub {
+  address: string;
+  /** Its mark, where it is one of the wallets too. */
+  mark: string | null;
+  kind: LinkKind;
+  /** Wallets that belong to it. */
+  from: string[];
+  strong: boolean;
+  /** How many wallets not drawn were emptied into it in the same go. */
+  others: number;
+  y: number;
+}
+export interface MapArc {
+  kind: LinkKind;
+  a: string;
+  b: string;
+  strong: boolean;
+  /** How far left the arc bows, in steps. */
+  lane: number;
+}
+export interface ConnectMap {
+  rows: MapRow[];
+  hubs: MapHub[];
+  arcs: MapArc[];
+  height: number;
+}
+
+export const ROW_H = 44;
+const GAP = 18;
+
+/** Wallets in a column, group by group, with the addresses several used in a second column and
+ * direct links as arcs at the side. Weak links only where nothing stronger joins the same two. */
+export function connectMap(v: ConnectView): ConnectMap {
+  const m = marks(v);
+  const groupOf = new Map<string, number>();
+  v.groups.forEach((g, i) => [...g.members, ...g.between].forEach((a) => groupOf.set(a, i)));
+  const all = signs(v);
+  const shown = v.addresses.filter((a) => m.has(a.address));
+  const ordered = [...shown].sort((x, y) => (groupOf.get(x.address) ?? 99) - (groupOf.get(y.address) ?? 99) || Number(y.asked) - Number(x.asked));
+  let y = ROW_H / 2;
+  let last: number | null | undefined;
+  const rows = ordered.map((a): MapRow => {
+    const group = groupOf.get(a.address) ?? null;
+    if (last !== undefined && group !== last) y += GAP;
+    last = group;
+    const row = { address: a.address, mark: m.get(a.address)!, asked: a.asked, group, y };
+    y += ROW_H;
+    return row;
+  });
+  const at = new Map(rows.map((r) => [r.address, r.y]));
+  const hubs = all
+    .filter((s) => s.via !== null && (isStrong(s) || !s.addresses.every((a) => groupOf.has(a) && groupOf.get(a) === groupOf.get(s.addresses[0]!))))
+    .map((s): MapHub => {
+      const wave = v.waves.filter((w) => w.to === s.via).sort((p, q) => q.count - p.count)[0];
+      const mid = s.addresses.reduce((t, a) => t + (at.get(a) ?? 0), 0) / s.addresses.length;
+      return { address: s.via!, mark: m.get(s.via!) ?? null, kind: s.kind, from: s.addresses, strong: isStrong(s), others: wave && isStrong(s) ? wave.others.filter((a) => !at.has(a)).length : 0, y: mid };
+    })
+    .sort((p, q) => p.y - q.y);
+  // Hubs keep a row's distance from each other, moved down where they would touch.
+  hubs.forEach((h, i) => {
+    if (i > 0) h.y = Math.max(h.y, hubs[i - 1]!.y + ROW_H + 8);
+  });
+  const joined = new Set<string>();
+  const arcs: MapArc[] = [];
+  for (const s of all.filter((x) => x.via === null)) {
+    const [a, b] = [...s.addresses].sort((p, q) => at.get(p)! - at.get(q)!) as [string, string];
+    const strong = isStrong(s);
+    const pair = `${a}|${b}`;
+    const together = groupOf.has(a) && groupOf.get(a) === groupOf.get(b);
+    if (!strong && (joined.has(pair) || together)) continue;
+    joined.add(pair);
+    arcs.push({ kind: s.kind, a, b, strong, lane: Math.min(6, Math.max(1, Math.round((at.get(b)! - at.get(a)!) / ROW_H))) });
+  }
+  const bottom = Math.max(y - ROW_H / 2, ...hubs.map((h) => h.y + ROW_H / 2), ROW_H);
+  return { rows, hubs, arcs, height: bottom };
+}

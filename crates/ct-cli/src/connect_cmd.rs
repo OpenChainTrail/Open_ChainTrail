@@ -14,7 +14,14 @@ pub async fn run(
     addresses: &[String],
     json: bool,
 ) -> Result<String> {
-    let v = compare(provider, labels, addresses).await?;
+    let v = compare(
+        provider,
+        labels,
+        addresses,
+        &mut |_| {},
+        &std::sync::atomic::AtomicBool::new(false),
+    )
+    .await?;
     let mut out = String::new();
     if json {
         writeln!(out, "{}", serde_json::to_string_pretty(&v)?)?;

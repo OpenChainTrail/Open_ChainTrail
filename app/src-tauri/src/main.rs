@@ -78,8 +78,23 @@ async fn btc_address(service: State<'_, AppService>, req: AddressRequest) -> Res
 }
 
 #[tauri::command]
-async fn btc_connect(service: State<'_, AppService>, req: ConnectRequest) -> Res<ConnectView> {
-    service.btc_connect(req).await
+async fn btc_connect(
+    app: tauri::AppHandle,
+    service: State<'_, AppService>,
+    runs: State<'_, TraceRuns>,
+    req: ConnectRequest,
+    id: Option<String>,
+) -> Res<ConnectView> {
+    let registered = runs.start(id.clone());
+    let stop = registered.stop_flag();
+    let events = progress_events(app);
+    service
+        .btc_connect(
+            req,
+            &mut |p: ct_trace::Progress| events.put(TraceProgress::new(id.clone(), &p)),
+            &stop,
+        )
+        .await
 }
 
 #[tauri::command]

@@ -1,1 +1,300 @@
+//! The comparison on made-up chain data, and the UI's demo answer made by it.
 
+use ct_trace::testing::{MemoryBitcoin, addr, memory_history, tx, txid};
+
+use super::*;
+
+/// Blocks of 2024 on the test builder's clock, which counts from block 0.
+const AT: u64 = 860_000;
+const START: u64 = 1_725_000_000;
+
+/// The chain these transactions make, each address with its own activity.
+fn chain(txs: Vec<UtxoTx>) -> MemoryBitcoin {
+    let txs: Vec<UtxoTx> = txs
+        .into_iter()
+        .map(|mut t| {
+            let b = t.block.as_mut().unwrap();
+            b.time = START + b.height * 600;
+            b.height += AT;
+            t
+        })
+        .collect();
+    let addresses: BTreeSet<Address> = txs
+        .iter()
+        .flat_map(|t| {
+            let out = t.outputs.iter().filter_map(|o| o.address.clone());
+            out.chain(t.inputs.iter().filter_map(|i| i.address.clone()))
+        })
+        .collect();
+    let counts: Vec<(Address, u64)> = addresses
+        .into_iter()
+        .map(|a| {
+            let n = memory_history(txs.iter(), &a).len() as u64;
+            (a, n)
+        })
+        .collect();
+    counts.iter().fold(MemoryBitcoin::new(txs), |m, (a, n)| {
+        m.with_summary(a, *n, 1)
+    })
+}
+
+/// `from` sends everything it had to `to`.
+fn empties(n: u32, height: u64, from: &Address, to: &Address, value: u64) -> UtxoTx {
+    tx(
+        &txid(n),
+        height,
+        &[(&txid(n + 1_000), 0, from, value)],
+        &[(to, value - 500)],
+    )
+}
+
+/// `from` pays `to` and keeps the change at an address of its own.
+fn pays(n: u32, height: u64, from: &Address, to: &Address, value: u64) -> UtxoTx {
+    tx(
+        &txid(n),
+        height,
+        &[(&txid(n + 1_000), 0, from, value + 90_000)],
+        &[(to, value), (from, 89_000)],
+    )
+}
+
+fn labels(address: &Address) -> LabelIndex {
+    let mut index = LabelIndex::new();
+    let text = format!(
+        "[pack]\nid = \"demo\"\ntitle = \"Demo\"\nsource = \"https://example.org\"\nlicence = \"test\"\n\
+         category = \"exchange\"\nconfidence = \"high\"\n\n[[group]]\nentity = \"Example Exchange\"\n\
+         bitcoin = [\"{address}\"]\n"
+    );
+    index.add_pack_text(&text, "demo.toml", "test").unwrap();
+    index
+}
+
+async fn compared(
+    provider: &MemoryBitcoin,
+    labels: &LabelIndex,
+    asked: &[String],
+) -> Result<ConnectView> {
+    compare(
+        provider,
+        labels,
+        asked,
+        &mut |_| {},
+        &AtomicBool::new(false),
+    )
+    .await
+}
+
+async fn ask(provider: &MemoryBitcoin, labels: &LabelIndex, asked: &[&Address]) -> ConnectView {
+    let asked: Vec<String> = asked.iter().map(ToString::to_string).collect();
+    compared(provider, labels, &asked).await.unwrap()
+}
+
+#[tokio::test]
+async fn wallets_emptied_into_one_quiet_address_are_one_group() {
+    let (a, b, c, to) = (addr(1), addr(2), addr(3), addr(9));
+    let provider = chain(vec![
+        empties(1, 100, &a, &to, 50_000),
+        empties(2, 102, &b, &to, 70_000),
+        empties(3, 103, &c, &to, 90_000),
+    ]);
+    let v = ask(&provider, &LabelIndex::new(), &[&a, &b]).await;
+    assert_eq!(v.answer, ConnectAnswer::All);
+    assert_eq!(v.groups[0].claim.confidence(), Confidence::Medium);
+    assert!(!v.groups[0].maybe_service);
+    // The third was not asked about: the wave names it, the group does not.
+    assert_eq!(v.waves[0].count, 3);
+    assert_eq!(v.waves[0].others, [c.to_string()]);
+    assert!(v.addresses.iter().all(|x| x.whole));
+}
+
+#[tokio::test]
+async fn the_wave_is_found_when_its_receiver_is_asked_about_too() {
+    let (a, b, to) = (addr(1), addr(2), addr(9));
+    let provider = chain(vec![
+        empties(1, 100, &a, &to, 50_000),
+        empties(2, 102, &b, &to, 70_000),
+    ]);
+    let v = ask(&provider, &LabelIndex::new(), &[&a, &b, &to]).await;
+    assert_eq!(v.answer, ConnectAnswer::Some, "the receiver stays out");
+    assert_eq!(v.waves[0].to, to.to_string());
+    assert_eq!(v.groups[0].members, [a.to_string(), b.to_string()]);
+}
+
+#[tokio::test]
+async fn a_busy_or_named_receiver_joins_nobody() {
+    let (a, b, to) = (addr(1), addr(2), addr(9));
+    let txs = vec![
+        empties(1, 100, &a, &to, 50_000),
+        empties(2, 102, &b, &to, 70_000),
+    ];
+    let busy = chain(txs.clone()).with_summary(&to, CONNECT_QUIET_MAX_TXS + 1, 1);
+    let v = ask(&busy, &LabelIndex::new(), &[&a, &b]).await;
+    assert_eq!(v.answer, ConnectAnswer::NoneFound);
+    assert!(
+        matches!(&v.set_aside[0], ConnectSetAsideView::Busy { used_by, .. } if used_by.len() == 2)
+    );
+
+    let v = ask(&chain(txs), &labels(&to), &[&a, &b]).await;
+    assert_eq!(v.answer, ConnectAnswer::NoneFound);
+    assert!(
+        matches!(&v.set_aside[0], ConnectSetAsideView::Named { entity, .. } if entity == "Example Exchange")
+    );
+}
+
+#[tokio::test]
+async fn one_payer_of_both_is_set_aside_and_a_payment_is_only_weak() {
+    let (a, b, payer) = (addr(1), addr(2), addr(9));
+    let paid = tx(
+        &txid(1),
+        100,
+        &[(&txid(1_001), 0, &payer, 500_000)],
+        &[(&a, 100_000), (&b, 200_000), (&payer, 199_000)],
+    );
+    let v = ask(&chain(vec![paid.clone()]), &LabelIndex::new(), &[&a, &b]).await;
+    assert_eq!(v.answer, ConnectAnswer::NoneFound);
+    assert!(
+        v.links.is_empty(),
+        "what the payer did is not a link of theirs"
+    );
+    assert!(
+        matches!(&v.set_aside[0], ConnectSetAsideView::Payer { used_by, .. } if used_by.len() == 2)
+    );
+
+    let provider = chain(vec![paid, pays(2, 200, &a, &b, 10_000)]);
+    let v = ask(&provider, &LabelIndex::new(), &[&a, &b]).await;
+    assert_eq!(v.answer, ConnectAnswer::Weak);
+    assert!(v.groups.is_empty());
+    assert_eq!(v.links[0].claim.confidence(), Confidence::Low);
+}
+
+#[tokio::test]
+async fn a_purchase_joins_nobody_and_is_said() {
+    let (seller, buyer) = (addr(1), addr(2));
+    // The buyer pays 80,000 for a coin of 546 sats.
+    let sale = tx(
+        &txid(1),
+        100,
+        &[
+            (&txid(1_001), 0, &seller, 546),
+            (&txid(1_002), 0, &buyer, 90_000),
+        ],
+        &[(&buyer, 546), (&seller, 80_000), (&buyer, 9_000)],
+    );
+    let v = ask(&chain(vec![sale]), &LabelIndex::new(), &[&seller, &buyer]).await;
+    assert_eq!(v.answer, ConnectAnswer::NoneFound);
+    assert!(matches!(
+        v.set_aside[..],
+        [ConnectSetAsideView::Trade { .. }]
+    ));
+}
+
+#[tokio::test]
+async fn a_labelled_or_busy_member_warns_of_a_service() {
+    let (a, b) = (addr(1), addr(2));
+    let both = tx(
+        &txid(1),
+        100,
+        &[(&txid(1_001), 0, &a, 50_000), (&txid(1_002), 0, &b, 60_000)],
+        &[(&addr(9), 109_000)],
+    );
+    let v = ask(&chain(vec![both]), &labels(&a), &[&a, &b]).await;
+    assert_eq!(v.answer, ConnectAnswer::All);
+    assert_eq!(v.groups[0].claim.confidence(), Confidence::High);
+    assert!(v.groups[0].maybe_service);
+}
+
+#[tokio::test]
+async fn what_was_not_read_is_said() {
+    let (a, b) = (addr(1), addr(2));
+    let provider = chain(vec![pays(1, 100, &a, &b, 10_000)]).with_summary(&a, 5_000, 2_500);
+    let v = ask(&provider, &LabelIndex::new(), &[&a, &b]).await;
+    let row = &v.addresses[0];
+    assert_eq!((row.tx_count, row.read, row.whole), (5_000, 1, false));
+    // One address given twice, one alone, a wrong one: refused in words.
+    for wrong in [
+        vec![a.to_string()],
+        vec![a.to_string(); 2],
+        vec!["0xabc".into(), a.to_string()],
+    ] {
+        let e = compared(&provider, &LabelIndex::new(), &wrong)
+            .await
+            .unwrap_err();
+        assert!(matches!(e.kind, ErrorKind::InvalidInput), "{wrong:?}");
+    }
+}
+
+#[tokio::test]
+async fn it_says_how_far_it_is_and_stops_when_told() {
+    let (a, b, to) = (addr(1), addr(2), addr(9));
+    let provider = chain(vec![
+        empties(1, 100, &a, &to, 50_000),
+        empties(2, 102, &b, &to, 70_000),
+    ]);
+    let (asked, labels) = ([a.to_string(), b.to_string()], LabelIndex::new());
+    let (stop, mut seen) = (AtomicBool::new(false), Vec::new());
+    let mut said = |p: Progress| {
+        seen.push((p.txs_examined, p.pending));
+        stop.store(seen.len() == 2, Ordering::Relaxed);
+    };
+    let e = compare(&provider, &labels, &asked, &mut said, &stop)
+        .await
+        .unwrap_err();
+    assert!(matches!(e.kind, ErrorKind::Cancelled));
+    assert_eq!(seen, [(0, 2), (1, 1)]);
+}
+
+/// The demo's answer (`app/ui/fixtures/synthetic-btc_connect.json`), made by this code on a
+/// made-up chain: three of five wallets emptied into one address among nine, a fourth that
+/// spent together with one of them, a fifth joined by nothing but an exchange that paid it and
+/// two others. `CT_WRITE_UI_FIXTURES=1` writes it.
+#[tokio::test]
+async fn the_demo_answer_is_what_the_service_gives() {
+    let [a, b, c, d, e] = [11, 12, 13, 14, 15].map(addr);
+    let (to, exchange) = (addr(30), addr(40));
+    let mut txs = vec![
+        pays(1, 100, &exchange, &a, 2_000_000),
+        pays(2, 130, &exchange, &b, 3_000_000),
+        pays(3, 190, &exchange, &e, 5_000_000),
+        pays(4, 260, &e, &d, 400_000),
+        tx(
+            &txid(5),
+            300,
+            &[
+                (&txid(1_005), 0, &a, 900_000),
+                (&txid(1_006), 0, &d, 300_000),
+            ],
+            &[(&addr(50), 1_199_000)],
+        ),
+    ];
+    let others = (21..27).map(addr);
+    for (n, from) in [a.clone(), b.clone(), c.clone()]
+        .iter()
+        .chain(&others.collect::<Vec<_>>())
+        .enumerate()
+    {
+        let n = n as u32;
+        txs.push(empties(
+            10 + n,
+            400 + u64::from(n / 3),
+            from,
+            &to,
+            310_000 + u64::from(n) * 41_000,
+        ));
+    }
+    let mut v = ask(&chain(txs), &labels(&exchange), &[&a, &b, &c, &d, &e]).await;
+    v.source = "made-up demo data".into();
+    assert_eq!(v.answer, ConnectAnswer::Some);
+    assert_eq!(v.groups[0].members.len(), 4);
+    assert_eq!(v.waves[0].count, 9);
+    let text = serde_json::to_string_pretty(&v).unwrap() + "\n";
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../app/ui/fixtures/synthetic-btc_connect.json");
+    if std::env::var_os("CT_WRITE_UI_FIXTURES").is_some() {
+        std::fs::write(&path, &text).unwrap();
+    }
+    assert_eq!(
+        std::fs::read_to_string(&path).unwrap_or_default(),
+        text,
+        "run with CT_WRITE_UI_FIXTURES=1 to write the UI's demo answer again"
+    );
+}

@@ -42,6 +42,8 @@ stops at the kinds of place listed in [§2](#2-endpoints-where-tracing-stops).
   ([§3.4](#34-peel-chains)).
 - Bitcoin, possibly a service's payout chain: a run of quick single-coin payments at one fee rate, said as a
   possibility beside the result and never a stop ([§3.4a](#34a-possibly-a-services-payout-chain-a-note-never-a-stop)).
+- Bitcoin, are these wallets connected: which signs join a handful of addresses into one group, and which only look
+  like a link ([§3.5](#35-are-these-wallets-connected)).
 - Ethereum and Tron, the general rules: [§4](#4-ethereum-and-tron-account-heuristics); the exact rules that
   reproduce an account trace are in [§4.5](#45-exact-rules-for-reproducing-an-account-trace).
 - Deposit addresses: an address that receives and forwards its balance to one busy wallet
@@ -172,6 +174,11 @@ writes this table from the code and fails when a constant has no row here.
 | Possibly at an exchange: paid to anyone else, at most | one part in 10 | `PAYS_INTO_ELSEWHERE_DIVISOR` | [ct-heuristics/pays_into.rs](../crates/ct-heuristics/src/pays_into.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
 | Possibly at an exchange: share of the traced amount, at least | 5% | `PAYS_INTO_MIN_SHARE_PERCENT` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
 | Possibly at an exchange: busy ends looked at, at most | 3 | `PAYS_INTO_MAX_READS` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
+| **Are these wallets connected?** | | | | |
+| Emptied together: into one address within, at most | 60 minutes | `CONNECT_WINDOW_SECS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
+| Quiet address in between: transactions ever, at most | 200 | `CONNECT_QUIET_MAX_TXS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
+| Purchase: a coin handed on at its own value, at most | 10,000 sats | `CONNECT_CARRIED_MAX_SATS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
+| Purchase: that sign counts from block | 767,430 | `CONNECT_CARRIED_FROM_HEIGHT` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | **Look-alike addresses** | | | | |
 | Characters shared at the end, at least | 4 | `LOOKALIKE_MIN_END` | [ct-heuristics/lookalike.rs](../crates/ct-heuristics/src/lookalike.rs) | [§4.6](#46-look-alike-addresses-address-poisoning) |
 | Characters shared in all, Ethereum and rollups, at least | 7 | `LOOKALIKE_MIN_SHARED_EVM` | [ct-heuristics/lookalike.rs](../crates/ct-heuristics/src/lookalike.rs) | [§4.6](#46-look-alike-addresses-address-poisoning) |
@@ -720,6 +727,60 @@ its longest gap.
 **In the answer** (ADR-0099, display only): those leads are one group of their own, with the
 note's share, whatever each ended at; every other group, exchanges first, counts only the leads
 reached another way. The group's sentence says how much of it ended at exchanges.
+
+### 3.5 Are these wallets connected?
+Two to twenty Bitcoin addresses compared (ADR-0115; `ct_heuristics::btc::connect`, `ct_service::connect`). It is a
+page of its own: it changes no trace, names no owner, and never says "not connected", only that no link was found
+in what was read.
+
+**What is read.** Of each address the newest 200 confirmed transactions. Then the addresses two or more of them dealt
+with: one a label names is set aside; of the others the 12 used by most are looked at, one with more than 200
+transactions is set aside as busy, and the histories of up to 8 quiet ones are read the same way and join the
+comparison. What was not read is said.
+
+**Transactions several parties build** say nothing about one owner and are left out of every sign:
+- a CoinJoin ([§3.3](#33-coinjoin-detection));
+- a purchase, told by an input address that gets back more than it put in (the seller's price), or, from block 767,430
+  (the first inscription), by a coin of at most 10,000 sats from one input address handed on at exactly its own value to
+  another address. The second also drops an owner's own transfer of a collectible: a link lost, never one made up.
+
+**The signs**, for two addresses among those compared:
+
+| Sign | Exactly | Level |
+|---|---|---|
+| Spent together | both are input addresses of one transaction | High |
+| Emptied together | each sent on, in a transaction of its own whose inputs are all its own and which has one output, to the same quiet address with no label; the last at most 60 minutes after the first of its wave; the amounts of the wave not all equal | Medium |
+| Handed back in the same block | its whole history read, one address was paid only by the other, each payment in a transaction with that one input address, and sent everything back there in one-output transactions, in the same blocks | Medium |
+| One paid the other | an output of a transaction one of them signs pays the other, which does not sign it | Low |
+| Paid the same address | both paid one quiet address with no label, and were not emptied into it together | Low |
+
+"Quiet" is at most 200 transactions in the address's whole history. That one address paid both is **not** a sign and is
+only listed among the things left out.
+
+**Groups.** High and Medium signs join addresses; Low ones never do. A group is High when High signs alone join all of
+it, else Medium. Where a member is a service's by its label, its activity or the way it is emptied (§3.3a), the page
+says that the one owner can be the service and its customers different people.
+
+**Measured** on 52 whole days of the chain from 2013 to 2026, on pairs of addresses that labels of other
+sources name (labels this project derived are left out): how many pairs had one owner and how many two.
+
+| Sign | One owner | Two owners |
+|---|---|---|
+| Spent together, after leaving out purchases and CoinJoins | 427 | 6 |
+| Emptied together, into an address with at most 20 transactions that day | 291 | 2 |
+| Emptied together, at most 100 that day | 12,339 | 6 |
+| Handed back in the same block | 5 | 0 |
+| Money both ways | 304 | 1 |
+| One paid the other, one way | 2,103 | 977 |
+| Paid the same quiet address on one day | 9,516 | 298 |
+| Paid by the same quiet address on one day | 20,589 | 21,684 |
+
+The days show an address's activity that day, not its whole history, so "quiet" was measured by the day's count. Most
+labelled addresses belong to exchanges, whose wallets move in ways a person's do not, so these counts are no error rate
+for two people's wallets and are not among the measured error rates. "Handed back" rests on few pairs and "money both
+ways" on wallets of services: the first is kept at Medium, the second at Low. A separate check on 24 groups of addresses
+with a known answer (12 mixing two owners, 12 of strangers) joined no two owners; it joined the owner's own addresses in 5.
+That is the price of these rules: most real links between wallets leave no such sign.
 
 ## 4. Ethereum and Tron (account) heuristics
 

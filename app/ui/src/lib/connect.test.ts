@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import type { ConnectView } from "../api/types";
+import demo from "../../fixtures/synthetic-btc_connect.json";
+import { connectMap, headline, limits, marks, outsiders, pastedAddresses, setAsideText, signText, signs, underHeadline, waveText, withOthers } from "./connect";
+import { href, parseRoute } from "./route";
+
+// The service's own answer on a made-up chain (crates/ct-service/src/connect/tests.rs writes it).
+const view = demo as unknown as ConnectView;
+const m = marks(view);
+const asked = view.addresses.filter((a) => a.asked).map((a) => a.address);
+
+describe("wallets compared (ADR-0115)", () => {
+  it("takes addresses out of pasted text, once each, in order", () => {
+    expect(pastedAddresses(`1. ${asked[0]}, ${asked[1]};\n"${asked[0]}" and ${asked[2]}`)).toEqual([asked[0], asked[1], asked[2]]);
+    expect(pastedAddresses("nothing here")).toEqual([]);
+  });
+
+  it("numbers those asked about as they were pasted", () => {
+    expect(asked.map((a) => m.get(a))).toEqual(["1", "2", "3", "4", "5"]);
+  });
+
+  it("answers with probably, and says who does not fit and that it names nobody", () => {
+    expect(headline(view)).toBe("4 of the 5 wallets probably have one owner.");
+    expect(outsiders(view)).toEqual([asked[4]]);
+    expect(underHeadline(view)).toMatch(/own conclusion.*not a fact.*the chain does not say\. Wallet 5 does not fit/);
+  });
+
+  it("never says that wallets are not connected", () => {
+    const none = { ...view, answer: "none_found" as const, groups: [], links: [], waves: [] };
+    expect(headline(none)).toBe("No link found between these wallets.");
+    expect(underHeadline(none)).toMatch(/does not mean they are unconnected/);
+    expect(headline({ ...none, answer: "weak" })).toMatch(/Only weak links/);
+    expect(connectMap(none).arcs).toEqual([]);
+  });
+
+  it("counts the pairs one shared address links as one sign", () => {
+    const strong = signs(view).filter((s) => s.kind === "emptied_together");
+    expect(strong).toHaveLength(1);
+    expect(strong[0]!.addresses).toHaveLength(3);
+    expect(signText(strong[0]!, m)).toBe("Wallets 1, 2 and 3 were each emptied into the same address within the hour.");
+    expect(signs(view)[0]!.kind).toBe("spent_together");
+  });
+
+  it("tells of the wallets emptied in the same go and adds them", () => {
+    const w = view.waves[0]!;
+    expect(waveText(w)).toBe("9 wallets were emptied into one address on 2024-09-02 between 01:20 and 01:40 UTC.");
+    expect(withOthers(view, w)).toHaveLength(11);
+    expect(withOthers(view, { ...w, others: Array.from({ length: 40 }, (_, i) => `x${i}`) })).toHaveLength(20);
+  });
+
+  it("says why a shared address was left out, and what was not read", () => {
+    expect(setAsideText(view.set_aside[0]!, m)).toMatch(/labelled Example Exchange\. Many people do, so it links nobody/);
+    expect(limits(view)).toEqual([]);
+    const cut = { ...view, addresses: view.addresses.map((a, i) => (i === 0 ? { ...a, whole: false, read: 200, tx_count: 950 } : a)), not_looked_at: 2 };
+    expect(limits(cut)).toEqual([
+      "Wallet 1: only the newest 200 of 950 transactions were read, so an older link can be missing.",
+      "2 more addresses that several of them used were not looked at.",
+    ]);
+  });
+
+  it("draws a group together, a shared address once and strong links as strong", () => {
+    const map = connectMap(view);
+    expect(map.rows.map((r) => r.group)).toEqual([0, 0, 0, 0, null]);
+    expect(map.hubs).toHaveLength(1);
+    expect(map.hubs[0]).toMatchObject({ strong: true, others: 6 });
+    expect(map.arcs.map((a) => a.strong).sort()).toEqual([false, true]);
+    // No two rows and no two shared addresses touch.
+    map.rows.slice(1).forEach((r, i) => expect(r.y - map.rows[i]!.y).toBeGreaterThanOrEqual(44));
+  });
+
+  it("keeps the wallets in the link, and runs only where the link says so", () => {
+    const r = { page: "connect" as const, addresses: asked, run: true };
+    expect(parseRoute(href(r))).toEqual(r);
+    expect(parseRoute("#/connect")).toEqual({ page: "connect" });
+    expect(parseRoute(`#/connect?a=${asked[0]}`)).toEqual({ page: "connect", addresses: [asked[0]] });
+  });
+});

@@ -323,6 +323,83 @@
         "Looked for on a forward Tron, Ethereum or Bitcoin trace only (the chains it was measured on), at the 3 largest busy ends that hold at least 5% of the traced amount. On Ethereum only where a token reached the end: a busy wallet's ether history takes minutes to read.",
         "That the address is held at the exchange is an inference and always Low: shown as \"possibly\", it stops no trace, changes no amount or end, and the end keeps its own name."
       ]
+    },
+    {
+      "chains": [
+        "bitcoin"
+      ],
+      "detects": "Coins of both addresses were spent in one transaction. Whoever signed it held the keys of both, so one hand is behind them.",
+      "id": "connect.spent_together",
+      "limits": "Who the hand is. A service signs for all its customers, so two addresses at one exchange can belong to two people. A deal between two parties of a shape not known here would join them wrongly.",
+      "name": "Spent together",
+      "section": "3.5",
+      "thresholds": [
+        "One transaction is enough. It is High, and joins the two into one group.",
+        "A CoinJoin is left out: there many people sign one transaction on purpose.",
+        "A purchase is left out: there the buyer and the seller sign one transaction. It is told by an input address that gets back more than it put in, or by a coin of at most 10,000 sats handed on at exactly its own value to another address, as a collectible is.",
+        "Said only on the page that compares addresses: it changes no trace."
+      ]
+    },
+    {
+      "chains": [
+        "bitcoin"
+      ],
+      "detects": "Each address sent on everything it spent, with nothing kept back, to one and the same address in the same hour. A person moving out of several wallets looks like this.",
+      "id": "connect.emptied_together",
+      "limits": "That it was one person: several people who agreed to pay one receiver in the same hour look the same. Who the receiver is, the ledger does not say.",
+      "name": "Emptied together",
+      "section": "3.5",
+      "thresholds": [
+        "Each did so in a transaction of its own with one output, the last at most 60 minutes after the first, and the amounts are not all the same (one amount for all reads as a price).",
+        "The address they went to has at most 200 transactions in its whole history and no label names it: a busy one is a service that many people pay.",
+        "It is Medium, and joins them into one group.",
+        "Said only on the page that compares addresses: it changes no trace."
+      ]
+    },
+    {
+      "chains": [
+        "bitcoin"
+      ],
+      "detects": "One address was used only to take the other's coins and hand them straight back: a stop on the way that the same wallet made for itself.",
+      "id": "connect.pass_through",
+      "limits": "Few such pairs with a known owner exist to test it on, so it is never High. A service that made the stop for a customer would look the same.",
+      "name": "Handed back in the same block",
+      "section": "3.5",
+      "thresholds": [
+        "Its whole history was read, only the other address ever paid it, and everything went back there in the block it came in.",
+        "It is Medium, and joins the two into one group.",
+        "Said only on the page that compares addresses: it changes no trace."
+      ]
+    },
+    {
+      "chains": [
+        "bitcoin"
+      ],
+      "detects": "Money went from one address to the other, or both ways.",
+      "id": "connect.paid",
+      "limits": "That the two have one owner. It shows that they dealt with each other, nothing more.",
+      "name": "One paid the other",
+      "section": "3.5",
+      "thresholds": [
+        "One payment is enough to be listed. It is Low and joins nothing: people pay other people.",
+        "Payments both ways are said, and stay Low.",
+        "Said only on the page that compares addresses: it changes no trace."
+      ]
+    },
+    {
+      "chains": [
+        "bitcoin"
+      ],
+      "detects": "Both addresses paid one and the same quiet address.",
+      "id": "connect.shared_receiver",
+      "limits": "That the two have one owner: two customers of one small seller look the same.",
+      "name": "Both paid the same address",
+      "section": "3.5",
+      "thresholds": [
+        "The address they paid has at most 200 transactions in its whole history and no label names it. It is Low and joins nothing.",
+        "That one address paid both is not counted at all: where it was measured, that was as common between strangers as between addresses of one owner.",
+        "Said only on the page that compares addresses: it changes no trace."
+      ]
     }
   ]
 }

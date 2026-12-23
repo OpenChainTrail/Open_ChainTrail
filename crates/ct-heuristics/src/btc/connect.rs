@@ -1,5 +1,5 @@
 //! Links between a handful of Bitcoin addresses: is one hand behind them?
-//! (`docs/TRACING.md` §3.6, ADR-0115).
+//! (`docs/TRACING.md` §3.5, ADR-0115).
 //!
 //! Every link rests on named transactions, which are facts; that two addresses have one owner
 //! is an inference and has a level. Which signs count, and how much, was measured on 52 whole

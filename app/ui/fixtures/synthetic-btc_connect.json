@@ -1,0 +1,264 @@
+{
+  "answer": "some",
+  "addresses": [
+    {
+      "address": "121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn",
+      "asked": true,
+      "labels": [],
+      "tx_count": 3,
+      "read": 3,
+      "whole": true,
+      "busy": false,
+      "deposit": false
+    },
+    {
+      "address": "126hYM5ueRNjeiSdQGUXDEzNwG2PSfR98J",
+      "asked": true,
+      "labels": [],
+      "tx_count": 2,
+      "read": 2,
+      "whole": true,
+      "busy": false,
+      "deposit": false
+    },
+    {
+      "address": "12C1RHvehYEt3C4bbsbeZbVKvwwfnH9J6n",
+      "asked": true,
+      "labels": [],
+      "tx_count": 1,
+      "read": 1,
+      "whole": true,
+      "busy": false,
+      "deposit": false
+    },
+    {
+      "address": "12HKJEmPkf72RfgZoUimuwzGvdrx883DF1",
+      "asked": true,
+      "labels": [],
+      "tx_count": 2,
+      "read": 2,
+      "whole": true,
+      "busy": false,
+      "deposit": false
+    },
+    {
+      "address": "12NdBBc8omyAp9JY15quGJVDvKnEXWMPqv",
+      "asked": true,
+      "labels": [],
+      "tx_count": 2,
+      "read": 2,
+      "whole": true,
+      "busy": false,
+      "deposit": false
+    },
+    {
+      "address": "13kFMNDGcYwLdHc51AgoXbySqeZTvnAvi8",
+      "asked": false,
+      "labels": [],
+      "tx_count": 9,
+      "read": 9,
+      "whole": true,
+      "busy": false,
+      "deposit": false
+    },
+    {
+      "address": "15aQvH27gvEENp1T1H9LYfxQjQw7BG3gPu",
+      "asked": false,
+      "labels": [],
+      "tx_count": 1,
+      "read": 1,
+      "whole": true,
+      "busy": false,
+      "deposit": false
+    }
+  ],
+  "groups": [
+    {
+      "members": [
+        "121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn",
+        "126hYM5ueRNjeiSdQGUXDEzNwG2PSfR98J",
+        "12C1RHvehYEt3C4bbsbeZbVKvwwfnH9J6n",
+        "12HKJEmPkf72RfgZoUimuwzGvdrx883DF1"
+      ],
+      "between": [],
+      "claim": {
+        "kind": "inference",
+        "heuristic": "connect.emptied_together",
+        "confidence": "medium",
+        "evidence": [
+          "1 pair: spent together",
+          "3 pairs: emptied into one address within the hour",
+          "who the owner is, the chain does not say"
+        ]
+      },
+      "maybe_service": false
+    }
+  ],
+  "links": [
+    {
+      "kind": "spent_together",
+      "a": "121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn",
+      "b": "12HKJEmPkf72RfgZoUimuwzGvdrx883DF1",
+      "via": null,
+      "txids": [
+        "0000000000000000000000000000000000000000000000000000000000000005"
+      ],
+      "tx_count": 1,
+      "time": 1725180000,
+      "both_ways": false,
+      "claim": {
+        "kind": "inference",
+        "heuristic": "connect.spent_together",
+        "confidence": "high",
+        "evidence": [
+          "coins of both addresses were spent in one transaction, which takes both keys",
+          "it is not a CoinJoin and does not have the shape of a purchase between two parties"
+        ]
+      }
+    },
+    {
+      "kind": "emptied_together",
+      "a": "121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn",
+      "b": "126hYM5ueRNjeiSdQGUXDEzNwG2PSfR98J",
+      "via": "13kFMNDGcYwLdHc51AgoXbySqeZTvnAvi8",
+      "txids": [
+        "000000000000000000000000000000000000000000000000000000000000000a",
+        "000000000000000000000000000000000000000000000000000000000000000b"
+      ],
+      "tx_count": 2,
+      "time": 1725240000,
+      "both_ways": false,
+      "claim": {
+        "kind": "inference",
+        "heuristic": "connect.emptied_together",
+        "confidence": "medium",
+        "evidence": [
+          "each sent on everything it spent, with nothing kept back, to one address within 60 minutes",
+          "that address is quiet (at most 200 transactions ever) and no label names it",
+          "different people paying one receiver in the same hour could look the same"
+        ]
+      }
+    },
+    {
+      "kind": "emptied_together",
+      "a": "121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn",
+      "b": "12C1RHvehYEt3C4bbsbeZbVKvwwfnH9J6n",
+      "via": "13kFMNDGcYwLdHc51AgoXbySqeZTvnAvi8",
+      "txids": [
+        "000000000000000000000000000000000000000000000000000000000000000a",
+        "000000000000000000000000000000000000000000000000000000000000000c"
+      ],
+      "tx_count": 2,
+      "time": 1725240000,
+      "both_ways": false,
+      "claim": {
+        "kind": "inference",
+        "heuristic": "connect.emptied_together",
+        "confidence": "medium",
+        "evidence": [
+          "each sent on everything it spent, with nothing kept back, to one address within 60 minutes",
+          "that address is quiet (at most 200 transactions ever) and no label names it",
+          "different people paying one receiver in the same hour could look the same"
+        ]
+      }
+    },
+    {
+      "kind": "emptied_together",
+      "a": "126hYM5ueRNjeiSdQGUXDEzNwG2PSfR98J",
+      "b": "12C1RHvehYEt3C4bbsbeZbVKvwwfnH9J6n",
+      "via": "13kFMNDGcYwLdHc51AgoXbySqeZTvnAvi8",
+      "txids": [
+        "000000000000000000000000000000000000000000000000000000000000000b",
+        "000000000000000000000000000000000000000000000000000000000000000c"
+      ],
+      "tx_count": 2,
+      "time": 1725240000,
+      "both_ways": false,
+      "claim": {
+        "kind": "inference",
+        "heuristic": "connect.emptied_together",
+        "confidence": "medium",
+        "evidence": [
+          "each sent on everything it spent, with nothing kept back, to one address within 60 minutes",
+          "that address is quiet (at most 200 transactions ever) and no label names it",
+          "different people paying one receiver in the same hour could look the same"
+        ]
+      }
+    },
+    {
+      "kind": "paid",
+      "a": "12HKJEmPkf72RfgZoUimuwzGvdrx883DF1",
+      "b": "12NdBBc8omyAp9JY15quGJVDvKnEXWMPqv",
+      "via": null,
+      "txids": [
+        "0000000000000000000000000000000000000000000000000000000000000004"
+      ],
+      "tx_count": 1,
+      "time": 1725156000,
+      "both_ways": false,
+      "claim": {
+        "kind": "inference",
+        "heuristic": "connect.paid",
+        "confidence": "low",
+        "evidence": [
+          "one paid the other; a payment by itself says nothing about who owns the receiver"
+        ]
+      }
+    },
+    {
+      "kind": "shared_receiver",
+      "a": "121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn",
+      "b": "12HKJEmPkf72RfgZoUimuwzGvdrx883DF1",
+      "via": "15aQvH27gvEENp1T1H9LYfxQjQw7BG3gPu",
+      "txids": [
+        "0000000000000000000000000000000000000000000000000000000000000005"
+      ],
+      "tx_count": 1,
+      "time": 1725180000,
+      "both_ways": false,
+      "claim": {
+        "kind": "inference",
+        "heuristic": "connect.shared_receiver",
+        "confidence": "low",
+        "evidence": [
+          "both paid the same quiet address, which can be anyone both had business with"
+        ]
+      }
+    }
+  ],
+  "waves": [
+    {
+      "to": "13kFMNDGcYwLdHc51AgoXbySqeZTvnAvi8",
+      "from_time": 1725240000,
+      "to_time": 1725241200,
+      "count": 9,
+      "asked": [
+        "121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn",
+        "126hYM5ueRNjeiSdQGUXDEzNwG2PSfR98J",
+        "12C1RHvehYEt3C4bbsbeZbVKvwwfnH9J6n"
+      ],
+      "others": [
+        "12vUSreb8VA3912MCiafNRUutTHvf7g7A6",
+        "131nKoVLBc2BXUeKQKhnimyrt9DD2XFAnj",
+        "1376CkL5EitKuxGHbvpv58Uosq8VSbeciF",
+        "13CQ5hApHqkUJRtFoXx3RUyksX3mifjGuF",
+        "13Hhxe1ZLxccguWE195AmqUhsCy48BbCDt",
+        "13P1qarJQ5Um5P8CCkCJ8ByerttLWx3thv"
+      ]
+    }
+  ],
+  "set_aside": [
+    {
+      "why": "named",
+      "address": "14fL8pch9janW3om1Dv538xvnXkHZgzmfq",
+      "entity": "Example Exchange",
+      "used_by": [
+        "121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn",
+        "126hYM5ueRNjeiSdQGUXDEzNwG2PSfR98J",
+        "12NdBBc8omyAp9JY15quGJVDvKnEXWMPqv"
+      ]
+    }
+  ],
+  "not_looked_at": 0,
+  "source": "made-up demo data"
+}
