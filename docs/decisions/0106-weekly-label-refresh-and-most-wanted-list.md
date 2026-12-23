@@ -87,5 +87,5 @@ the pull request, and `.github/workflows/label-merge.yml` merges `labels/weekly`
 It takes only the refresh's own signed commit, checks out nothing, and asks for an ordinary merge, so the
 rule on `main` decides. Checks that failed are started once more, never twice.
 
-The other way is a key of the owner's in the repository's secrets, with which the refresh would open its
-pull requests and the checks would start at once. `label-merge.yml` would stay the same.
+The owner chose this press over the other way: a key of theirs in the repository's secrets, with which the
+refresh would open its pull requests and the checks would start at once. `label-merge.yml` would serve both.
