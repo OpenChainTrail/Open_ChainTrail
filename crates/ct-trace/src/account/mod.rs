@@ -5,6 +5,7 @@ pub mod arrival;
 pub mod bridge;
 pub mod engine;
 pub mod graph;
+mod passed_on;
 pub mod report;
 pub mod testing;
 mod unlisted;
@@ -15,8 +16,9 @@ pub use allocate::{Allocation, AllocationRule, Event, allocate};
 pub use arrival::{ArrivalReader, BridgeArrivals, arrival_chains, read_arrivals};
 pub use engine::{DepositProbe, deposit_probe, trace_account};
 pub use graph::{AccountGraphEdge, AccountGraphNode, AccountGraphView, AccountNodeLead};
+pub use passed_on::{burn_of_payment, read_passed_on};
 pub use report::{
     AccountFlow, AccountFlowRole, AccountLead, AccountSeed, AccountSmallBranch, AccountStart,
     AccountStartTransfer, AccountTraceConfig, AccountTraceReport, AccountTraceStats, BridgeExit,
-    BridgeOutcome, Wrap,
+    BridgeOutcome, PassedOn, Wrap,
 };

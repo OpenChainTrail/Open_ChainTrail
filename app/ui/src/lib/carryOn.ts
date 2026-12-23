@@ -8,7 +8,7 @@
 
 import { CHAIN_NAMES } from "./assets";
 import type { Chain } from "../api/types";
-import { continueRoute } from "./cross";
+import { bridgedAmount, continueRoute } from "./cross";
 import { type FollowRoute, isFollowRoute } from "./follow";
 import { formatShare } from "./format";
 import { type MLead, type Trace, isAtStart } from "./model";
@@ -28,6 +28,9 @@ export interface CarryOn {
    * ledgers, or the swap network's own record with the payment out read from the other chain. */
   by: "bridge" | "swap";
   route: FollowRoute;
+  /** The part of the first trace's money that went that way, in its own units: less than the
+   * lead's where a contract passed on only a part of the payment (ADR-0117). */
+  equiv: bigint;
   /** The task's and the section's name. */
   label: string;
 }
@@ -40,17 +43,18 @@ function chainOf(r: FollowRoute): Chain {
  * `past`: the trace is itself one taken on through a service, or a look past a sweep: none. */
 export function carryOns(t: Trace, past = false): CarryOn[] {
   if (t.direction !== "forward" || past) return [];
-  const found: (CarryOn & { equiv: bigint })[] = [];
-  const add = (lead: number, by: CarryOn["by"], route: unknown) => {
+  const found: CarryOn[] = [];
+  const add = (lead: number, by: CarryOn["by"], route: unknown, crossed?: bigint) => {
     const l: MLead | undefined = t.leads[lead];
     if (!l || isAtStart(l) || !route || !isFollowRoute(route as FollowRoute)) return;
     const r = route as FollowRoute;
     if (found.some((f) => JSON.stringify(f.route) === JSON.stringify(r))) return;
     const chain = chainOf(r);
-    found.push({ lead, chain, by, route: r, label: `Carried on on ${CHAIN_NAMES[chain]}`, equiv: l.equiv });
+    const equiv = crossed !== undefined && crossed < l.amount ? (l.equiv * crossed) / l.amount : l.equiv;
+    found.push({ lead, chain, by, route: r, label: `Carried on on ${CHAIN_NAMES[chain]}`, equiv });
   };
   t.leads.forEach((l, i) => {
-    for (const e of l.bridgeExits ?? []) if (e.arrival?.status === "arrived") add(i, "bridge", continueRoute(e, l.mixed_in));
+    for (const e of l.bridgeExits ?? []) if (e.arrival?.status === "arrived") add(i, "bridge", continueRoute(e, l.mixed_in), bridgedAmount(e));
   });
   for (const n of swapNotes(t)) {
     const lead = n.leads[0];
@@ -60,8 +64,7 @@ export function carryOns(t: Trace, past = false): CarryOn[] {
   }
   return found
     .sort((a, b) => (a.equiv === b.equiv ? a.lead - b.lead : a.equiv > b.equiv ? -1 : 1))
-    .slice(0, MAX_CARRY)
-    .map(({ equiv: _equiv, ...c }) => c);
+    .slice(0, MAX_CARRY);
 }
 
 /** The line under the Story's headline while it runs. */
@@ -71,10 +74,9 @@ export function carryRunning(c: Pick<CarryOn, "chain" | "by">): string {
 }
 
 /** What the carried-on trace found, in one line: its own answer in its short form, said as that
- * trace's. `first`: the trace it was carried on from; `lead`: the lead there. */
-export function carryLine(first: Trace, c: Pick<CarryOn, "chain" | "by" | "lead">, result: Trace): string {
-  const l = first.leads[c.lead];
-  const share = l ? `${formatShare(l.equiv, first.shareBase)} of this` : "A part of this";
+ * trace's. `first`: the trace it was carried on from. */
+export function carryLine(first: Trace, c: Pick<CarryOn, "chain" | "by" | "equiv">, result: Trace): string {
+  const share = `${formatShare(c.equiv, first.shareBase)} of this`;
   const how = c.by === "bridge" ? "through a bridge" : "through a swap (the network's own record, not a ledger fact)";
   return `${share} went on to ${CHAIN_NAMES[c.chain]} ${how}. Traced on there, as a trace of its own: ${storyAnswer(result).short}`;
 }

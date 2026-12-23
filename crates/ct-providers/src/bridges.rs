@@ -20,6 +20,7 @@ use sha3::{Digest, Keccak256};
 
 use crate::evm::{hex_str_u128, hex_u64, word_address};
 
+pub(crate) mod cctp;
 mod hop;
 mod synapse;
 pub(crate) mod wormhole;
@@ -403,6 +404,7 @@ impl Event<'_> {
             to_chain: None,
             withdrawal: None,
             swap: None,
+            cctp: None,
             wormhole: None,
         })
     }
@@ -667,6 +669,7 @@ fn starkgate(l: &Value, t: &[&str], event: &Event<'_>) -> Option<BridgeDeposit> 
         to_chain: None,
         withdrawal: None,
         swap: None,
+        cctp: None,
         wormhole: None,
     })
 }
@@ -713,6 +716,7 @@ fn ronin(l: &Value, gateway: &Address, index: u32, all: &[&Value]) -> Option<Bri
         to_chain: None,
         withdrawal: None,
         swap: None,
+        cctp: None,
         wormhole: None,
     })
 }
@@ -802,6 +806,7 @@ fn arbitrum_eth(
         to_chain: None,
         withdrawal: None,
         swap: None,
+        cctp: None,
         wormhole: None,
     })
 }

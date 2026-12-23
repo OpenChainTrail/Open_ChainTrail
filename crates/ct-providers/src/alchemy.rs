@@ -54,6 +54,7 @@ use crate::network::{self, Network};
 use crate::window::{self, Dir, Reach};
 
 mod arrivals;
+mod cctp;
 mod finalizations;
 pub(crate) mod freezes;
 mod reads;
@@ -63,6 +64,7 @@ mod weth;
 mod wormhole;
 mod zk_chains;
 pub use arrivals::underived_reason;
+pub use cctp::cctp_arrival;
 pub use reads::MAX_BALANCE_TOKENS;
 
 /// Alchemy's Ethereum mainnet host: the key goes only here (and to the rollups' hosts,

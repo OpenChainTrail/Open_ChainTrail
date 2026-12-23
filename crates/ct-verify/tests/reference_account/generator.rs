@@ -3202,6 +3202,7 @@ pub fn record(
         withdrawal: None,
         to_chain: None,
         swap: None,
+        cctp: None,
         wormhole: None,
     }
 }

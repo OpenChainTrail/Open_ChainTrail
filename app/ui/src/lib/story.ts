@@ -7,6 +7,7 @@
 // Amounts after mixing or a swap are shares under the allocation rule, and say so; a label is
 // named as a label; an inference says it is one, with its confidence.
 
+import { sentAcross } from "./cross";
 import type { Claim, Confidence, LabelView } from "../api/types";
 import { knownToken } from "./assets";
 import { formatShare, formatUnitsShort, formatUtcDate, shortId } from "./format";
@@ -212,7 +213,14 @@ export function oneExchange(t: Trace, leads: readonly number[]): string | null {
   return `addresses labelled or detected as ${said} (an exchange)`;
 }
 
-function groupText(g: OutcomeGroup, share: string, forward: boolean, exchange: string | null = null): string {
+/** Whether every one of these ends sent the money on to another chain that shows it (ADR-0117). */
+export function allAcross(t: Trace, leads: number[]): "all" | "part" | null {
+  const each = leads.map((i) => sentAcross(t.leads[i]!));
+  if (each.length === 0 || each.includes(null)) return null;
+  return each.includes("part") ? "part" : "all";
+}
+
+function groupText(g: OutcomeGroup, share: string, forward: boolean, exchange: string | null = null, across: "all" | "part" | null = null): string {
   switch (g) {
     case "exchange":
       if (exchange) return `${share} ${forward ? "reached" : "came from"} ${exchange}.`;
@@ -224,6 +232,7 @@ function groupText(g: OutcomeGroup, share: string, forward: boolean, exchange: s
         ? `${share} reached services other than exchanges, each named by a label or identified by the trace.`
         : `${share} came from services other than exchanges, each named by a label or identified by the trace.`;
     case "contract":
+      if (forward && across) return `${share} was paid into a contract, which sent ${across === "all" ? "it" : "a part of it"} on to another chain in the same transaction.`;
       return forward
         ? `${share} was paid into a contract: a program on the blockchain that pools many people's funds, so it cannot be followed further reliably.`
         : `${share} came out of a contract: a program on the blockchain that pools many people's funds, so it cannot be traced further back reliably.`;
@@ -452,7 +461,7 @@ export function storyAnswer(t: Trace): StoryAnswer {
               ? `${share} ${forward ? "reached" : "came from"} addresses that behave like a service (an exchange or similar); a label on some of them is only a possibility.`
               : parts
               ? parts.full
-              : groupText(group, share, forward, group === "exchange" ? oneExchange(t, leads) : null);
+              : groupText(group, share, forward, group === "exchange" ? oneExchange(t, leads) : null, group === "contract" ? allAcross(t, leads) : null);
     const label = unnamed
       ? forward
         ? "Reached services no label names (an exchange or similar)"

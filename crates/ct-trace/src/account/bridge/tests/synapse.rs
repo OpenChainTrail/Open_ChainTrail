@@ -37,6 +37,7 @@ fn synapse_weth(amount: u128) -> BridgeDeposit {
         }),
         withdrawal: None,
         swap: None,
+        cctp: None,
         wormhole: None,
     }
 }

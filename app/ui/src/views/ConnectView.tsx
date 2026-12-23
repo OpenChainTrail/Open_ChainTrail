@@ -5,7 +5,7 @@
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { isMock, startTrace } from "../api/client";
-import type { ConnectView as Compared, ConnectWaveView, TraceProgress } from "../api/types";
+import type { ConnectOthersView, ConnectView as Compared, ConnectWaveView, TraceProgress } from "../api/types";
 import { Basis, ErrorBox, Id, LabelInline, Meter } from "../components/bits";
 import { ConnectMap } from "../components/ConnectMap";
 import { Why } from "../components/Why";
@@ -15,17 +15,20 @@ import {
   type Sign,
   activityText,
   compareProgressText,
+  furtherOthers,
   headline,
   isStrong,
   limits,
   marks,
   outsiders,
+  searchText,
   pastedAddresses,
   setAsideText,
   signText,
   signs,
   underHeadline,
   walletsText,
+  withThese,
   waveText,
   withOthers,
 } from "../lib/connect";
@@ -233,6 +236,16 @@ function Result({ view, onCompare }: { view: Compared; onCompare: (addresses: st
           <Wave key={`${w.to}-${w.from_time}`} view={view} wave={w} marks={m} onCompare={onCompare} />
         ))}
 
+      {view.search && (
+        <section className="panel connect-further">
+          <h2>Further out</h2>
+          <p>{searchText(view.search)}</p>
+          {furtherOthers(view).map((o) => (
+            <Others key={o.of[0]} view={view} others={o} marks={m} onCompare={onCompare} />
+          ))}
+        </section>
+      )}
+
       {strong.length > 0 && (
         <section className="panel">
           <h2>What joins them</h2>
@@ -319,6 +332,34 @@ function Wave({ view, wave, marks: m, onCompare }: { view: Compared; wave: Conne
         </ul>
       </details>
     </section>
+  );
+}
+
+/** The wallets strong signs lead to from some of those pasted, whether or not they lead to the others. */
+function Others({ view, others: o, marks: m, onCompare }: { view: Compared; others: ConnectOthersView; marks: Map<string, string>; onCompare: (addresses: string[]) => void }) {
+  const next = withThese(view, o.others);
+  const added = next.length - view.addresses.filter((a) => a.asked).length;
+  return (
+    <details className="fold">
+      <summary>
+        {walletsText(o.of, m)}: {plural(o.count, "other wallet")}, probably of the same owner
+      </summary>
+      {added > 0 && (
+        <div className="actions">
+          <button type="button" className="btn" onClick={() => onCompare(next)}>
+            {added === o.count ? `Add ${added === 1 ? "it" : `the ${added}`} and compare again` : `Add ${added} of them and compare again`}
+          </button>
+        </div>
+      )}
+      {o.count > o.others.length && <p className="small muted">The nearest {formatInt(o.others.length)}:</p>}
+      <ul className="connect-others">
+        {o.others.map((a) => (
+          <li key={a}>
+            <Id value={a} href={href({ page: "address", address: a })} />
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

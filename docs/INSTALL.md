@@ -148,7 +148,8 @@ source. The rollups follow from Ethereum: its main bridges lead there. The reaso
   the data source does not list ([TRACING.md §8](TRACING.md#8-known-limits)).
 - **Bridges.** Deposits from Ethereum into the rollups' own bridges, Polygon PoS, Scroll, Linea, Starknet, Ronin, the
   ZKsync chains, Hop, Synapse and Wormhole's token bridge are read from the bridge's own records: who is to receive,
-  and the destination chain's id. Other bridges end at their label.
+  and the destination chain's id. USDC sent through Circle's CCTP, directly or through another app's contract, is
+  followed between Ethereum, Arbitrum One, OP Mainnet and Base. Other bridges end at their label.
 - **Across chains.** Deposits into OP Mainnet and Base, and ether deposits into Arbitrum One, are followed to their
   arrival. Ether withdrawals from the rollups are followed to Ethereum.
 

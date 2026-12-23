@@ -25,6 +25,7 @@ const PROTOCOLS: Record<string, string> = {
   synapse_and_swap: "Synapse deposit-and-swap",
   wormhole: "Wormhole",
   wormhole_with_payload: "Wormhole transfer-with-payload",
+  cctp: "Circle CCTP",
 };
 
 /** Mainnet chains ZKsync's Bridgehub serves, by chain id, as ZKsync's documentation names them
@@ -147,6 +148,44 @@ export const WORMHOLE_CHAINS: Record<number, string> = {
   4009: "Noble",
 };
 
+/** Chains Circle's CCTP serves, by Circle's own domain numbers (not EIP-155's), as Circle's
+ * documentation names them (mirrors `ct_core::CCTP_DOMAINS`): an attribution; the number is the
+ * record's fact. */
+export const CCTP_DOMAINS: Record<number, string> = {
+  0: "Ethereum",
+  1: "Avalanche",
+  2: "OP Mainnet",
+  3: "Arbitrum",
+  4: "Noble",
+  5: "Solana",
+  6: "Base",
+  7: "Polygon PoS",
+  8: "Sui",
+  9: "Aptos",
+  10: "Unichain",
+  11: "Linea",
+  12: "Codex",
+  13: "Sonic",
+  14: "World Chain",
+  15: "Monad",
+  16: "Sei",
+  17: "BNB Smart Chain",
+  18: "XDC",
+  19: "HyperEVM",
+  21: "Ink",
+  22: "Plume",
+  25: "Starknet",
+  26: "Arc",
+  27: "Stellar",
+  28: "EDGE",
+  29: "Injective",
+  30: "Morph",
+  31: "Pharos",
+  32: "Cronos",
+  33: "Plasma",
+  37: "X Layer",
+};
+
 /** The name the bridge's own list gives a chain id, and whose list it is (an attribution). */
 function chainName(d: BridgeDeposit, id: number): [string, string] | undefined {
   const hop = d.protocol === "hop" || d.protocol === "hop_cctp";
@@ -160,7 +199,9 @@ function chainName(d: BridgeDeposit, id: number): [string, string] | undefined {
           ? [SYNAPSE_CHAINS, "Synapse's deployment records"]
           : isWormhole(d)
             ? [WORMHOLE_CHAINS, "Wormhole's SDK"]
-            : [undefined, ""];
+            : d.protocol === "cctp"
+              ? [CCTP_DOMAINS, "Circle's documentation"]
+              : [undefined, ""];
   const name = list?.[id];
   if (!name) return undefined;
   return [name, source];
@@ -181,7 +222,9 @@ function chainText(d: BridgeDeposit): string[] {
     ? `the record names ${TOO_LARGE}`
     : c.numbering === "wormhole"
       ? `Wormhole chain id ${c.id}, as the record names it (on-chain fact; Wormhole's own numbering, not an EIP-155 chain id)`
-      : `${c.id}, as the record names it (on-chain fact)`;
+      : c.numbering === "circle"
+        ? `Circle's number ${c.id}, as the record names it (on-chain fact; Circle's own numbering, not an EIP-155 chain id)`
+        : `${c.id}, as the record names it (on-chain fact)`;
   const out = [`Chain: ${id}${name ? `; ${name[0]} per ${name[1]} (an attribution)` : ""}`];
   if (c.contract) {
     out.push(
@@ -197,6 +240,8 @@ function intoChain(d: BridgeDeposit): string {
   if (!c) return "";
   if (!exactId(c.id)) return " into a chain the record names by an id too large to show exactly here";
   const name = chainName(d, c.id);
+  // Circle's numbers say nothing to a reader where its name is known.
+  if (c.numbering === "circle") return ` for ${name ? name[0] : `the chain Circle numbers ${c.id}`}`;
   const chain = c.numbering === "wormhole" ? "Wormhole chain" : "chain";
   return ` into ${chain} ${c.id}${name ? ` (${name[0]})` : ""}`;
 }
@@ -307,6 +352,36 @@ function feeText(d: BridgeDeposit, asset: MBridgeExit["asset"]): string[] {
   return out;
 }
 
+/** What a CCTP burn states in Circle's own terms, and how CCTP works (ADR-0117), as lines. */
+function cctpText(d: BridgeDeposit, asset: MBridgeExit["asset"]): string[] {
+  const m = d.cctp;
+  if (!m) return [];
+  const out = [
+    `Circle's CCTP (version ${m.version}) destroyed the ${asset.symbol} here; the same is created on the other chain for the recipient once Circle has signed the burn's message (Circle's documentation)${m.nonce != null ? `. The message's number: ${m.nonce} (on-chain fact)` : ""}`,
+  ];
+  if (m.max_fee !== "0")
+    out.push(
+      `Up to ${formatUnits(BigInt(m.max_fee), asset.decimals)} ${asset.symbol} may be kept as a fee on the other chain, as the record allows (on-chain fact); what was kept is stated there`,
+    );
+  if (m.hook)
+    out.push(
+      `The message carries ${m.hook.len} bytes for a contract on the other chain (keccak256 ${m.hook.keccak}); that contract's code decides what they mean`,
+    );
+  return out;
+}
+
+/** A payment another contract passed on into the bridge (ADR-0117), as a line. */
+function passedOnText(o: Extract<BridgeOutcome, { status: "recorded" }>, e: MBridgeExit): string[] {
+  const p = o.passed_on;
+  if (!p) return [];
+  const burned = BigInt(o.deposit.amount);
+  const a = (v: bigint) => `${formatUnits(v, e.asset.decimals)} ${e.asset.symbol}`;
+  const less = burned < e.transferAmount ? ` ${a(burned)} of the ${a(e.transferAmount)} paid was burned; the rest went elsewhere in that transaction.` : "";
+  return [
+    `Passed on: in the same transaction ${p.by.value} burned the ${e.asset.symbol} through Circle's CCTP. All ${e.asset.symbol} that moved in the transaction came from this one payment, so what was burned came out of it (worked out from the transaction's own transfers).${less}`,
+  ];
+}
+
 export interface BridgeExitText {
   /** "Bridge deposit", or "Bridge withdrawal" for a withdrawal from a rollup (ADR-0027). */
   kind: string;
@@ -340,10 +415,12 @@ function arrivalText(a: ArrivalOutcome | null): string | undefined {
         a.event_index != null
           ? `its bridge's delivery event (log ${a.event_index})`
           : "the transaction's own transfer";
-      const which = a.withdrawal
+      const which = a.cctp
+        ? `the mint by Circle's CCTP whose message is this burn's (from chain ${a.cctp.from_domain} in Circle's numbering, message ${a.cctp.nonce})`
+        : a.withdrawal
         ? `the transaction in which ${a.withdrawal.contract} finalizes withdrawal ${a.withdrawal.id}`
         : "the transaction the deposit's records derive";
-      return `Arrived on ${CHAIN_NAMES[a.chain]}: ${formatUnits(BigInt(a.amount), a.asset.decimals)} ${a.asset.symbol} to ${a.recipient.value} in transaction ${a.tx_hash} (on-chain fact of ${CHAIN_NAMES[a.chain]}: ${which}, and ${how})`;
+      return `Arrived on ${CHAIN_NAMES[a.chain]}: ${formatUnits(BigInt(a.amount), a.asset.decimals)} ${a.asset.symbol} to ${a.recipient.value} in transaction ${a.tx_hash} (on-chain fact of ${CHAIN_NAMES[a.chain]}: ${which}, and ${how})${a.cctp && a.cctp.fee !== "0" ? `; ${formatUnits(BigInt(a.cctp.fee), a.asset.decimals)} ${a.asset.symbol} of what was burned was kept as a fee` : ""}`;
     }
     case "not_delivered":
       return `Not delivered on ${CHAIN_NAMES[a.chain]} (transaction ${a.tx_hash}): ${a.reason}`;
@@ -401,6 +478,8 @@ export function bridgeExitText(e: MBridgeExit): BridgeExitText {
               ? `Recipient and amount: on-chain fact, the ${PROTOCOLS[d.protocol] ?? d.protocol} message of the token bridge ${d.contract.value}, published by Wormhole's core contract ${d.relay?.value ?? ""} (LogMessagePublished, log ${d.index}, sequence ${d.wormhole.sequence}); Wormhole names a message by its chain (2, Ethereum), emitter (the token bridge) and sequence (its whitepaper)`
               : `Recipient and amount: on-chain fact, the ${PROTOCOLS[d.protocol] ?? d.protocol} deposit event of contract ${d.contract.value} (log ${d.index})`,
           `Destination: the label of that contract${c.kind === "attribution" ? ` (${c.source}, ${c.confidence} confidence)` : ""}, an attribution, not an on-chain fact`,
+          ...passedOnText(o, e),
+          ...cctpText(d, e.asset),
           ...(isWormhole(d)
             ? wormholeText(d, o, e.asset.symbol)
             : d.depositor

@@ -179,6 +179,7 @@ writes this table from the code and fails when a constant has no row here.
 | Quiet address in between: transactions ever, at most | 200 | `CONNECT_QUIET_MAX_TXS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Purchase: a coin handed on at its own value, at most | 10,000 sats | `CONNECT_CARRIED_MAX_SATS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Purchase: that sign counts from block | 767,430 | `CONNECT_CARRIED_FROM_HEIGHT` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
+| Looking further out: addresses in one step, at most | 50 | `CONNECT_OUT_MAX_MEMBERS` | [ct-heuristics/btc/connect/web.rs](../crates/ct-heuristics/src/btc/connect/web.rs) | [§3.5](#35-are-these-wallets-connected) |
 | **Look-alike addresses** | | | | |
 | Characters shared at the end, at least | 4 | `LOOKALIKE_MIN_END` | [ct-heuristics/lookalike.rs](../crates/ct-heuristics/src/lookalike.rs) | [§4.6](#46-look-alike-addresses-address-poisoning) |
 | Characters shared in all, Ethereum and rollups, at least | 7 | `LOOKALIKE_MIN_SHARED_EVM` | [ct-heuristics/lookalike.rs](../crates/ct-heuristics/src/lookalike.rs) | [§4.6](#46-look-alike-addresses-address-poisoning) |
@@ -260,7 +261,7 @@ busy-wallet check), contract checks and labels are those current when the trace 
 | Exchange / custodial service | Label match; or behaviour (deposit sweeps, huge consolidation txs, very high counterparty count) |
 | Token issuer | Label match (e.g. the owner of the USDT contract, read from the ledger): redeemed tokens end there, so the issuer can be asked for records |
 | Mixer / tumbler | Label match (e.g. Tornado Cash pools); CoinJoin transaction patterns |
-| Bridge | Known bridge contracts / deposit addresses; the deposit the bridge recorded is read, and its arrival on Arbitrum One, OP Mainnet or Base, from where a new trace continues; withdrawals from those rollups are followed to their finalization on Ethereum (§4.4) |
+| Bridge | Known bridge contracts / deposit addresses; the deposit the bridge recorded is read, and its arrival on Arbitrum One, OP Mainnet or Base (USDC through Circle's CCTP: on Ethereum too), from where a new trace continues; withdrawals from those rollups are followed to their finalization on Ethereum (§4.4) |
 | DeFi protocol / DEX | Known contracts; for swaps, value continues in the output asset |
 | Sanctioned | OFAC SDN list match |
 | Darknet market, gambling, payment processor, wallet service | Label match |
@@ -761,6 +762,21 @@ only listed among the things left out.
 it, else Medium. Where a member is a service's by its label, its activity or the way it is emptied (§3.3a), the page
 says that the one owner can be the service and its customers different people.
 
+**Looking further out.** Where what the wallets did themselves does not join them all, the search goes on from each of
+them through wallets nobody asked about (`connect::web`, `ct_service::connect::outward`):
+- one step is one transaction that spends several addresses, one wave of addresses emptied together, or one address
+  handed back to; only these strong signs are followed, never a payment;
+- wallets up to three steps from one asked about are read, 60 at most in all, the nearest first and in turns, so one
+  large wallet does not use up the limit of the others;
+- a way counts only when every wallet on it was read or looked at. None leads through a wallet with more than 200
+  transactions, one that behaves as a service's or as a deposit address, or one labelled as a service's; a step
+  that holds such a labelled wallet, or more than 50 addresses, is a service at work and is not taken;
+- a group joined this way is Medium at most, whatever its signs: each step adds its own chance of being wrong.
+
+The page says how many were read, why the search ended, and, for each wallet asked about, the other wallets strong
+signs lead to, also where they lead to none of the others. Stop, or a source that no longer answers, ends the search and
+keeps what the wallets did themselves.
+
 **Measured** on 52 whole days of the chain from 2013 to 2026, on pairs of addresses that labels of other
 sources name (labels this project derived are left out): how many pairs had one owner and how many two.
 
@@ -780,6 +796,11 @@ labelled addresses belong to exchanges, whose wallets move in ways a person's do
 for two people's wallets and are not among the measured error rates. "Handed back" rests on few pairs and "money both
 ways" on wallets of services: the first is kept at Medium, the second at Low. A separate check on 24 groups of addresses
 with a known answer (12 mixing two owners, 12 of strangers) joined no two owners; it joined the owner's own addresses in 5.
+Looking further out was tried on those sets again and on 24 new ones, each of three addresses of two owners, with labels off
+(35 sets of two owners, 12 of strangers): 11 groups were found, 4 of them only by looking further out, and none joined two
+owners. Of the pairs with one owner in the first sets it joined 12 of 66, against 6 before; of the new ones 5 of 142.
+Among the other wallets it listed, 479 carry a label of the same owner and 3 of another. Most wallets of one
+owner still show no such way.
 That is the price of these rules: most real links between wallets leave no such sign.
 
 ## 4. Ethereum and Tron (account) heuristics
@@ -943,7 +964,8 @@ and (ADR-0033) Wormhole's token bridge (its `Transfer` and `TransferWithPayload`
 core contract's `LogMessagePublished` naming the token bridge, read only where both proxies ran
 checked implementations before and after the block; amounts in Wormhole's units, times
 10^(decimals − 8) where the token's decimals, read the same before and after the block, exceed 8;
-a wrapped token named by the bridge's `wrappedAsset` and burned).
+a wrapped token named by the bridge's `wrappedAsset` and burned), and (ADR-0117) Circle's CCTP
+(`DepositForBurn`, on all four EVM chains).
 
 - A record counts only when a contract of the **same bridge** (labelled `bridge`, same entity)
   made it, in the **same asset and amount** as the transfer, for the **same depositor** (or its
@@ -1045,6 +1067,19 @@ a wrapped token named by the bridge's `wrappedAsset` and burned).
   Arbitrum's bridge call); "not delivered" when the relay or call failed (where the ether is
   instead said); "not known" when it is not finalized yet (many never are). "Continue on
   Ethereum" starts a forward trace there.
+- **Circle's CCTP** (ADR-0117): USDC burned by Circle's TokenMessenger (versions 1 and 2) on
+  Ethereum, Arbitrum One, OP Mainnet or Base names its recipient and, by Circle's own number,
+  the chain it is for. "Arrived" when that chain shows a mint whose message says what the burn's
+  record says: chain, token, depositor, recipient, amount, largest fee and bytes carried.
+  Version 1 also by the message's number. Version 2 has none on the burn's chain, so it counts
+  only when no other burn there, from a day before it to the mint, says the same; otherwise "not
+  known". The fee kept is the mint's own statement.
+- **Passed on into CCTP** (ADR-0117): where a trace of USDC ends at a contract that burned it in
+  the paying transaction, the burn is noted with the lead when that transaction has exactly one
+  CCTP burn, of the token and no larger than the payment, the payer made one transfer of the
+  token (this one) and received none, and no other address gave up more of it than it received.
+  The traced part of the burn is the payment's, scaled down where less was burned. At most 20
+  payments per trace, read after it; no lead, amount or stop changes.
 - **Exact rules:** §4.5 rules 23 and 24 (which transfers get exits, how a record is matched, every
   reason); rule 25 (arrivals are read after the trace).
 

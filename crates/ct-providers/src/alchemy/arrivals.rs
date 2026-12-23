@@ -89,6 +89,14 @@ pub fn underived_reason(d: &BridgeDeposit) -> String {
             "by Wormhole's design (its whitepaper), its guardians, run off-chain, are to sign the message, and someone must then redeem it with Wormhole's token bridge on the other chain, in a transaction of its own that this app does not search for: not looked up"
                 .into()
         }
+        BridgeProtocol::Cctp => match d.to_chain.as_ref().map(|c| c.id) {
+            Some(id) => format!(
+                "this app does not read {}",
+                ct_core::to_chain_name(d.protocol, id)
+                    .map_or_else(|| format!("the chain Circle numbers {id}"), |(n, _)| n.into())
+            ),
+            None => "the burn's record names no chain".into(),
+        },
         _ => "the deposit was recorded by a contract of a chain this app does not read".into(),
     }
 }
@@ -134,7 +142,8 @@ fn derived_type(protocol: BridgeProtocol) -> Option<&'static str> {
         | BridgeProtocol::Synapse
         | BridgeProtocol::SynapseAndSwap
         | BridgeProtocol::Wormhole
-        | BridgeProtocol::WormholeWithPayload => None,
+        | BridgeProtocol::WormholeWithPayload
+        | BridgeProtocol::Cctp => None,
     }
 }
 
@@ -160,6 +169,7 @@ impl Created<'_> {
             amount: self.d.amount,
             event_index,
             withdrawal: None,
+            cctp: None,
         })
     }
 

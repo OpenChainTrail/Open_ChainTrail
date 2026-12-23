@@ -237,6 +237,11 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   by itself on the other chain (delivered bridge deposits too): `lib/carryOn.ts`, `components/CarryOn.tsx`, in the
   demo only with `&carry=1`; the demo trace `fixtures/synthetic-btc_trace_swap.json` is written by
   `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service swaps`; `e2e/swaps.e2e.mjs`
+- USDC moved by Circle's CCTP (ADR-0117): `ct-providers/src/bridges/cctp.rs` (burn and mint records, contracts per chain)
+  and `alchemy/cctp.rs` (the mint found on the other chain, repeated burns); `ct-trace/src/account/passed_on.rs` a burn by
+  the contract a lead ends at, read after the trace and reapplied by `remake.rs`; checked by `ct-verify`'s
+  `account/eth/cctp.rs` and `arrivals.rs`; UI `bridgedAmount`, `sentAcross` and `continueRoute` in `lib/cross.ts`; demo
+  traces `fixtures/{eth,arb}_trace_cctp.json`, `lib/cctp.test.ts`, `e2e/swaps.e2e.mjs`; labels `circle-cctp.toml`
 - A busy end that pays into one exchange (ADR-0100): `ct_heuristics::pays_into`, said by `ct-service/src/pays_into.rs`,
   UI `lib/paysInto.ts` and `components/PaysInto.tsx`; "possibly an address at", always Low, never the end's name;
   forward traces on Tron, on Ethereum where a token reached the end (addendum: an entity's name is compared without a
@@ -256,7 +261,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   (leave one out, no pack on both sides); `named_ends` counts `label.same_wallet` ends as named
 - "Are these wallets connected?" (ADR-0115, TRACING.md §3.5): the rules `ct-heuristics/src/btc/connect.rs` (`joint` says which
   shared spends are a CoinJoin or a purchase and count for nothing; `links`, `waves`, `groups`), the reading and the answer
-  `ct-service/src/connect.rs` (command `btc_connect`, with progress and Stop), `ct-cli/src/connect_cmd.rs`; UI `#/connect`:
+  `ct-service/src/connect.rs` (command `btc_connect`, with progress and Stop; `connect/outward.rs` looks further out
+  through wallets nobody asked about, over the strong signs `connect/web.rs` in ct-heuristics keeps), `ct-cli/src/connect_cmd.rs`; UI `#/connect`:
   `views/ConnectView.tsx`, `lib/connect.ts` the words and the drawing's places, `components/ConnectMap.tsx`; a link opened
   elsewhere waits for the button; the demo's answer `fixtures/synthetic-btc_connect.json` is written by
   `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service connect`; `e2e/connect.e2e.mjs`

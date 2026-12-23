@@ -158,6 +158,13 @@ class Readers(unittest.TestCase):
         got = [(e.note.split(";")[0], e.address.lower()) for e in official.ex_balancer(src)]
         self.assertEqual(got, [("Vault (v2", A3), ("Vault (v3", A4)])
 
+    def test_cctp_names_both_versions_on_every_evm_chain(self):
+        entries = official.ex_cctp(None)
+        self.assertEqual(len(entries), 7 * len(official.EVM_CHAINS))
+        # The minter and the transmitter are asked of the messenger itself.
+        self.assertEqual(sum(e.check is not None for e in entries), 4 * len(official.EVM_CHAINS))
+        self.assertEqual({e.entity for e in entries}, {"Circle CCTP (bridge)"})
+
     def test_an_address_must_be_valid_and_in_the_file_named(self):
         repo = FakeRepo("x/y", {"f.md": f"contract {A1}"})
         self.assertEqual(official.eth("E", "n", A1, repo, "f.md").address.lower(), A1)

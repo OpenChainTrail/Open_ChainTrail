@@ -52,6 +52,12 @@ const REAL_TRACES: Record<string, () => Promise<{ default: unknown }>> = {
     import("../../fixtures/eth_trace_bridge.json"),
   "0xd5c58445dc6fbf48d3c767622a0e2c2cf3d9024665eabe7346376b693345ab4e|forward|pro_rata": () =>
     import("../../fixtures/op_trace_withdrawal.json"),
+  // USDC paid to an app's contract, which burned a part of it through Circle's CCTP in the same
+  // transaction, and the trace on Arbitrum One where it was minted (ADR-0117).
+  "0xe35477890b4f6d3e56d30e6607e102e75772a7b5266b0a030f116600869fe8cc|forward|pro_rata": () =>
+    import("../../fixtures/eth_trace_cctp.json"),
+  "0xaa0d5d1db6af0742fb8007e7282f67994f1018bd9ab31d1db77e4d5999109b5c|forward|pro_rata": () =>
+    import("../../fixtures/arb_trace_cctp.json"),
 };
 
 /** Real Tron transactions (ids look like Bitcoin ones: these are answered as Tron). */

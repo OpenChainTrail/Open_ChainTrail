@@ -18,7 +18,7 @@ use super::{DEPOSIT_TOPIC, EthRpc, TRANSFER_TOPIC, WITHDRAWAL_TOPIC, check_addre
 /// Infura's Ethereum mainnet endpoint; the user's key follows the last slash.
 pub const INFURA_API: &str = "https://mainnet.infura.io/v3/";
 /// The widest block range Infura searches in one `eth_getLogs`.
-const LOG_BLOCKS: u64 = 10_000;
+pub(super) const LOG_BLOCKS: u64 = 10_000;
 /// The most `eth_getLogs` queries one history may take (about 200,000 credits, under a
 /// fifteenth of the free plan's day; about 7 minutes at its rate).
 pub(crate) const MAX_LOG_QUERIES: u64 = 800;
@@ -109,7 +109,13 @@ impl EthRpc {
 
     /// The logs of `token` matching `topics` in blocks `lo..=hi`, splitting the range while
     /// Infura says it holds too many.
-    async fn logs(&self, token: &str, topics: &Value, lo: u64, hi: u64) -> Result<Vec<Value>> {
+    pub(super) async fn logs(
+        &self,
+        token: &str,
+        topics: &Value,
+        lo: u64,
+        hi: u64,
+    ) -> Result<Vec<Value>> {
         let mut out = Vec::new();
         let mut todo = vec![(lo, hi)];
         while let Some((a, b)) = todo.pop() {

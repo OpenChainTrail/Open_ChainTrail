@@ -20,9 +20,10 @@ pub use address::{Address, AddressError, BitcoinAddressKind};
 pub use amount::Amount;
 pub use asset::{Asset, FreezeList, FreezeListing, FreezeState};
 pub use bridge::{
-    ArrivalOutcome, ArrivalRef, BridgeArrival, BridgeDeposit, BridgeProtocol, ChainNumbering,
-    DepositFee, HOP_CHAINS, SwapAsk, ToChain, WORMHOLE_CHAINS, WithdrawalRef, WormholeMessage,
-    WormholeOrigin, WormholePayload, ZKSYNC_CHAINS, l1_to_l2_alias, to_chain_name, word_decimal,
+    ArrivalOutcome, ArrivalRef, BridgeArrival, BridgeDeposit, BridgeProtocol, CCTP_DOMAINS,
+    CCTP_READ, CctpMessage, CctpMint, ChainNumbering, DepositFee, HOP_CHAINS, SwapAsk, ToChain,
+    WORMHOLE_CHAINS, WithdrawalRef, WormholeMessage, WormholeOrigin, WormholePayload,
+    ZKSYNC_CHAINS, cctp_chain, cctp_domain, l1_to_l2_alias, to_chain_name, word_decimal,
     zksync_chain_name,
 };
 pub use chain::Chain;

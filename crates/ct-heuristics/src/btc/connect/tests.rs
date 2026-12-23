@@ -266,3 +266,29 @@ fn how_others_were_met() {
     );
     assert!(counterparties(&at(4), &t).is_empty());
 }
+
+#[test]
+fn a_way_leads_through_wallets_nobody_asked_about_but_never_through_a_closed_one() {
+    use super::web::{Web, between, events};
+    // 0 with 2, 2 with 3, 3 with 1: nothing joins 0 and 1 directly.
+    let txs = [
+        tx("a", 0, &[(0, 50_000), (2, 60_000)], &[(7, 100_000)]),
+        tx("b", 100, &[(2, 50_000), (3, 60_000)], &[(7, 100_000)]),
+        tx("c", 200, &[(3, 50_000), (1, 60_000)], &[(7, 100_000)]),
+    ];
+    let mut web = Web::default();
+    for (n, of) in [(0, &txs[..1]), (1, &txs[2..]), (2, &txs[..2])] {
+        for e in events(&at(n), of, false, false) {
+            web.add(e);
+        }
+    }
+    let reach = web.reach(&at(0));
+    assert_eq!(reach[&at(1)].steps, 3);
+    assert_eq!(between(&reach, &at(1)).unwrap(), [at(2), at(3)]);
+    assert_eq!(between(&reach, &at(2)).unwrap(), []);
+    assert!(!reach.contains_key(&at(7)), "being paid joins nobody");
+    web.close(&at(3));
+    let reach = web.reach(&at(0));
+    assert!(reach.contains_key(&at(3)) && !reach.contains_key(&at(1)));
+    assert_eq!(between(&reach, &at(1)), None);
+}

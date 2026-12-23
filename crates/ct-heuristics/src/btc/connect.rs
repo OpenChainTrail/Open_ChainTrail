@@ -17,6 +17,8 @@ use serde::{Deserialize, Serialize};
 
 use super::coinjoin::detect_coinjoin;
 
+pub mod web;
+
 /// Two addresses emptied into one address count together within this many seconds.
 pub const CONNECT_WINDOW_SECS: u64 = 3600;
 /// An address in between says something only when it is quiet: at most this many transactions

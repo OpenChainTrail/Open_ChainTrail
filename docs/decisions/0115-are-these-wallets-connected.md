@@ -37,6 +37,19 @@ and the owner's own addresses were joined in 5 of the 12 groups that had some.
    lists them, and compares again with them on one press.
 8. **Nothing is looked up unasked.** A link opened from elsewhere fills the box and waits for the button.
 
+## Addendum (2026-12-23): looking further out
+The owner of this project asked whether pasted wallets are linked when what joins them is a wallet nobody pasted. Until
+now only an address two of them had both dealt with was found.
+- Where the wallets are not all joined, the search goes on from each of them through the wallets strong signs lead to
+  (TRACING.md §3.5, "Looking further out"). It ends when all are joined, when nothing leads further, or at 60 wallets.
+- Weak signs are never followed. One payment had two owners in a third of the pairs; three in a row would say nothing.
+- A group that needs a wallet found this way is Medium at most.
+- The other wallets each one leads to are listed also when they reach none of the others: that is what a person
+  wants to paste next.
+- Tried on 47 sets of wallets with a known answer, labels off: 4 of the 11 groups were found only this way, none joined two
+  owners, and of the other wallets listed 479 carry a label of the same owner and 3 of another (TRACING.md §3.5).
+- Not done: a lookup in groups made from the whole ledger, which would answer at once and further out for large wallets.
+
 ## Not done
 - Ethereum and Tron: their signs are others (a shared first payer, a shared deposit address) and need their own measurement.
 - A purchase told by its signatures (each party signs only its own part) instead of its shape: surer, and the

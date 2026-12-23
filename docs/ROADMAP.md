@@ -48,7 +48,8 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-1-bitcoin-tracing-cli).
 - [ ] A measured row for OKX's Ethereum deposit addresses, as there is one for Tron (ADR-0096; needs the keys; about 300 addresses for 35 decided)
 - [ ] Change detection at ordinary wallets: still not measured (published test seeds' wallets hold too few
       payments with change, ADR-0096); needs wallets whose own descriptor is published and used
-- [ ] "Are these wallets connected?" (ADR-0115), next: Ethereum and Tron addresses; a comparison saved to a case and
+- [ ] "Are these wallets connected?" (ADR-0115), next: a lookup in groups made from the whole ledger before the
+      live search further out; Ethereum and Tron addresses; a comparison saved to a case and
       printed in a report; the traces' own use of shared spends (`start_wallet_named`, `name_service`,
       `add_common_inputs`) leaving out purchases as this does; a purchase told by its partial signatures, not by its shape
 - [ ] Let the user "continue through" a detected service or CoinJoin from a lead
@@ -101,7 +102,7 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-5-cross-chain-and-report
   - [ ] ZKsync deposits not read yet (ADR-0030 Consequences): base-token deposits into chains whose
         currency is not ether (their fee is in that token); tokens of the chains bridged back
   - [ ] Hop not read yet (ADR-0031 Consequences): arrivals (Hop's message through the other
-        chain's bridge, Circle's mint for CCTP); deposits from the other chains to Ethereum
+        chain's bridge; Circle's mint for its CCTP bridge is found by ADR-0117's reader, not yet asked); deposits from the other chains to Ethereum
   - [ ] Synapse not read yet (ADR-0032 Consequences): deposits that swap first (into nUSD, paired
         with no transfer), its redeem records (burns), its CCTP router and bridge, its RFQ bridge
         (`FastBridge`), arrivals
@@ -115,6 +116,8 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-5-cross-chain-and-report
   - [ ] Arrivals of the bridge deposits already read: Scroll, Linea, Starknet, Ronin and the ZKsync chains as account
         chains; Arbitrum
         retryable tickets followed to their redemption
+- [ ] Circle's CCTP (ADR-0117, "Not decided here"): backward through a mint; a payment swapped to USDC before the
+      burn; Polygon, Avalanche and Solana as destinations
 - [ ] Maya Protocol; a swap instruction in a Tron or Ethereum payment to a vault no label names; the swap record
       checked by "Verify facts" against a second node; earlier vaults dated from the records (ADR-0104, "Not
       decided here")

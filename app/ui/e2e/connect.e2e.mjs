@@ -66,7 +66,10 @@ try {
   await page.locator(".connect-answer").waitFor();
   check((await text(".connect-answer h2")) === "4 of the 5 wallets probably have one owner.", "the answer comes first, as probable");
   check(/not a fact/.test(await text(".connect-answer")) && /Medium/.test(await text(".connect-level")), "it says it is a conclusion, with its confidence");
-  check((await page.locator(".connect-map .cm-wallet").count()) === 5 && (await page.locator(".connect-map .cm-hub").count()) === 1, "the drawing has every wallet and the address they were emptied into");
+  check((await page.locator(".connect-map .cm-wallet").count()) === 7 && (await page.locator(".connect-map .cm-hub").count()) === 1, "the drawing has every wallet, the two between them and the address they were emptied into");
+  check(/also read \d+ wallets you did not paste/.test(await text(".connect-further")), "it says how far it looked");
+  await page.locator(".connect-further summary").first().click();
+  check(/Wallet 5: 1 other wallet, probably of the same owner/.test(await text(".connect-further")) && (await page.locator(".connect-further .connect-others li").count()) === 1, "a wallet joined to none of them shows its own other wallet");
   await page.locator(".connect-signs .why summary").first().click();
   check(/purchase is left out/.test(await text(".connect-signs .why")), "“Why am I seeing this?” opens the rule");
   if (process.env.CT_E2E_SHOTS) await page.screenshot({ path: join(process.env.CT_E2E_SHOTS, "connect.png") });

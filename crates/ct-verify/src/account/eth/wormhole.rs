@@ -320,6 +320,7 @@ impl EthRpc {
                 asks_swap: false,
                 swap: None,
                 wormhole_numbering: true,
+                cctp: None,
                 wormhole: Some(WormholeFact {
                     sequence: m.sequence,
                     with_payload: m.with_payload,
