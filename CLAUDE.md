@@ -218,7 +218,10 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   start folded into a sentence, `busyClause` in `lib/busyStart.ts` (ADR-0084 and ADR-0066 addenda)
 - The graph and the board on any window: `lib/graphFit.ts` holds the spacing (`layoutToFit`, from the graph alone) and
   which captions stand over a graph too small for all (`placeCaptions`); a trace of up to `SMALL_GRAPH_NODES` points
-  opens whole; captions are at least 12 px, and no demo trace may print fewer amounts or names than `e2e/drawn.e2e.mjs` says. `components/PointBar.tsx` is the bar beside a
+  opens whole; captions are at least 12 px, and no demo trace may print fewer amounts or names than `e2e/drawn.e2e.mjs` says. a graph too large to read gathers what leaves its main routes in
+  counts ("+57 addresses", `lib/bundles.ts`, `needsBundles` in `lib/graph.ts`), and `overview` there keeps points and lines a
+  least size in a view too small for captions; amber is a caution only, the route `--route`, a choice `--select`
+  (`lib/colours.test.ts`); the legend explains only what is drawn (`lib/legend.ts`). `components/PointBar.tsx` is the bar beside a
   point (its actions from `lib/pointMenu.ts`, `markMenu`; an end past the trace's limit says why it has none). `sideIsHidden` in `lib/layout.ts` (`sideHidden: null` is "by window width"); `.board.story-wide` is the
   Story at Standard with the panel as a bar under it (`.list-beside` once its list is opened: the panel beside the
   Story; while the panel is hidden its actions are `KeepActions` in the view bar); a short window (`SHORT_WINDOW`) scrolls the page. `recordsFrom`
@@ -241,8 +244,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   Bitcoin rules on payments into an address were not built)
 - Words and marks that must agree (an outside comparison, 2026-12-22): a step is a "step" on screen and in reports
   (`stopWords`, `leadTitle` rewrite the engine's "hop limit reached"; "hop" only in the Advanced Route table and the
-  glossary); a lead stopped at a labelled address is amber on the graph as in its bar (`node.stop-labelled` in
-  `lib/graph.ts`); the folded form's line and "Edit" both take the result's own facts (`factsOfResult`, `formAsTraced`
+  glossary); a lead stopped at a labelled address has the colour of its bar in every view (`--n-labelled`, `drawnStyle` in
+  `lib/meaning.ts`); the folded form's line and "Edit" both take the result's own facts (`factsOfResult`, `formAsTraced`
   in `lib/formFold.ts`); the short report lets its bars break over a page (`flow`) before it drops a route step
   (`shortPdf`); `ownHref` in `lib/route.ts` is the Story's "This is my own payment"
 - The start's own sweep (ADR-0105): forward, a transaction spending a start address is a service stop only when
