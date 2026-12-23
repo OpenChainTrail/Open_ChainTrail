@@ -4,6 +4,7 @@
 
 mod account_lookup;
 mod account_trace_cmd;
+mod connect_cmd;
 mod labels_cmd;
 mod lookup;
 mod serve;
@@ -171,6 +172,11 @@ enum BtcCommand {
         /// Number of 25-transaction pages to fetch.
         #[arg(long, default_value_t = 1)]
         pages: u32,
+    },
+    /// Whether 2 to 20 addresses are connected: the links, how sure each is, what was set aside.
+    Connect {
+        #[arg(required = true, num_args = 2..=20)]
+        addresses: Vec<String>,
     },
     /// Transaction inputs and outputs, where each output went next, and heuristics.
     Tx { txid: String },
@@ -404,6 +410,10 @@ async fn main() -> Result<()> {
                 BtcCommand::Address { address, pages } => {
                     let labels = labels_cmd::load_index(cli.labels.as_deref())?;
                     lookup::btc_address(provider, &labels, &address, pages, cli.json).await?
+                }
+                BtcCommand::Connect { addresses } => {
+                    let labels = labels_cmd::load_index(cli.labels.as_deref())?;
+                    connect_cmd::run(provider, &labels, &addresses, cli.json).await?
                 }
                 BtcCommand::Tx { txid } => {
                     let labels = labels_cmd::load_index(cli.labels.as_deref())?;

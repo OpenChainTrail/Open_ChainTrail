@@ -176,6 +176,9 @@ export function AddressView({ address, own = false }: { address: string; own?: b
           <h1 className="mono" style={{ fontSize: "var(--text-xl)" }}>
             {address}
           </h1>
+          <p className="small">
+            <a href={href({ page: "connect", addresses: [address] })}>Compare with other wallets</a>
+          </p>
         </header>
         {loading && <Loading what="Loading address…" />}
         <ErrorBox error={error} />

@@ -10,6 +10,7 @@ mod busy_start;
 mod case_commands;
 pub mod cases;
 mod check_time;
+pub mod connect;
 pub mod error;
 pub mod evidence;
 mod freezes;

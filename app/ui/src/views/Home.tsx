@@ -339,6 +339,17 @@ export function Home({ onLookup, lookupError = null }: { onLookup?: (query: stri
 
         <ScamStart />
 
+        <section style={{ display: "grid", gap: 10 }}>
+          <h2>Have several wallets?</h2>
+          <ExampleCard
+            id={`${cardId}-connect`}
+            title="Are these wallets connected?"
+            text="Paste up to 20 Bitcoin addresses and see what links them, how strong each link is, and which do not fit."
+            to={{ page: "connect" }}
+            action="Compare"
+          />
+        </section>
+
         <RecentSection />
 
         <section style={{ display: "grid", gap: 10 }}>
