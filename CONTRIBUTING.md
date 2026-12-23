@@ -28,7 +28,7 @@ You need Node.js 22 and Rust 1.89 or later (1.90 or later for the desktop shell 
 ```sh
 cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace                       # offline; about 10 minutes the first time, build included
+cargo test --workspace                       # offline; about 15 minutes the first time, build included
 (cd app/ui && npm ci && npm test && npm run build && npm run e2e)
 ```
 
@@ -100,3 +100,4 @@ wrong. Never post private details about a victim or a suspect.
 Releases follow [ADR-0034](docs/decisions/0034-release-pipeline.md): the version is bumped in every
 manifest (CI's `tools/check_versions.py` fails if one is missed), the live accuracy gate passes on the
 exact commit, and only then does the release workflow build the installers. What changed goes in [CHANGELOG.md](CHANGELOG.md).
+What the repository needs to keep running is in [docs/IF_THE_OWNER_IS_AWAY.md](docs/IF_THE_OWNER_IS_AWAY.md).
