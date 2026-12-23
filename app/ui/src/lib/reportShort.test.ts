@@ -8,6 +8,7 @@ import backward from "../../fixtures/btc_trace_backward.json";
 import bridge from "../../fixtures/eth_trace_bridge.json";
 import exchange10 from "../../fixtures/eth_trace_exchange10.json";
 import hamas from "../../fixtures/tron_trace_hamas.json";
+import { shortPdf } from "./pdfExport";
 import poison from "../../fixtures/synthetic-eth_trace_forward_poison.json";
 import sdny from "../../fixtures/tron_trace_sdny.json";
 import { fontFiles } from "./fonts";
@@ -71,11 +72,7 @@ describe("the short report (ADR-0061)", () => {
       own_address: "1ExampleOwnAddress",
       what_happened: "Funds were sent to an address and the victim wants the route recorded for a report.",
     };
-    let pages = Infinity;
-    for (const fit of SHORT_FITS) {
-      pages = (await renderPdfCounted(shortReport(view, { about }, when, fit), fontFiles())).pages;
-      if (pages <= SHORT_PAGES) break;
-    }
+    const { pages } = await shortPdf(view, { about }, when);
     expect(pages).toBeLessThanOrEqual(SHORT_PAGES);
   }, 60_000);
 
@@ -125,7 +122,8 @@ describe("the short report (ADR-0061)", () => {
       const t = toTrace(v);
       const doc = shortReport(v, { heading: `Saved trace c1: ${t.seed.slice(0, 8)}…` }, when);
       const first = doc.blocks.slice(0, doc.blocks.findIndex((b) => b.kind === "stats"));
-      expect(first.flatMap(words), name).toContain(t.seed);
+      const said = first.flatMap(words);
+      for (const s of t.starts) for (const x of [s.txid, ...(s.address ? [s.address] : [])]) expect(said, name).toContain(x);
       expect(t.seed.replace(/^0x/, "").length, name).toBeGreaterThanOrEqual(34);
     }
   });

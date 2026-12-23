@@ -60,9 +60,9 @@ describe("the route picture", () => {
     const [i] = routeLeads(eth);
     const r = routeSteps(eth, i!)!;
     expect(r.steps.map((s) => s.point.name)).toEqual([
-      // Both addresses are named by the forfeiture-notice labels built in since 0.4.0.
-      "Start: Defendant property, United States v. 280 Virtual Currency Accounts (D.D.C. 1:20-cv-02396)",
-      "Defendant property, United States v. 280 Virtual Currency Accounts (D.D.C. 1:20-cv-02396)",
+      // Both addresses are named, at low confidence, by the forfeiture-notice labels built in since 0.4.0.
+      "Start: Defendant property, United States v. 280 Virtual Currency Accounts (D.D.C. 1:20-cv-02396) (Low)",
+      "Defendant property, United States v. 280 Virtual Currency Accounts (D.D.C. 1:20-cv-02396) (Low)",
       "Likely service (busy wallet)",
     ]);
     expect(r.steps[0]!.link!.amount).toBe("194,491.33 USDT in 3 transfers");

@@ -49,6 +49,7 @@ export async function shortPdf(view: AnyTrace, ctx: TraceContext = {}, when = ne
     ...[{}, { brief: true }, { brief: true, small: true }].flatMap((how) => (["answer", "first", "last"] as const).map((picture) => ({ picture, ...how }))),
     { picture: "none" },
     { picture: "none", flow: true },
+    { picture: "none", flow: true, brief: true },
   ];
   for (const fit of SHORT_FITS)
     for (const { picture, flow = false, brief = false, small = false } of tries) {

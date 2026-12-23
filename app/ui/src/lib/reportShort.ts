@@ -30,7 +30,6 @@ import {
   lookBlocks,
   madeWithMeta,
   pastServiceBlocks,
-  traceHeading,
 } from "./report";
 import { aboutBlocks } from "./reportAbout";
 import { answerBlocks, busyStartAsk, busyStartRows, graphBlocks, listingBlocks, routeSteps, statBlocks } from "./reportParts";
@@ -225,7 +224,8 @@ export function shortReport(
     {
       kind: "cover",
       title,
-      subtitle: ctx.heading ?? traceHeading(t),
+      // The payment's address and transaction stand in full right under the cover.
+      subtitle: ctx.heading ?? `${t.direction === "forward" ? "Forward" : "Backward"} trace on ${CHAIN_NAMES[t.chain]}`,
       meta: [
         ...(ctx.caseTitle ? [{ label: "Case", value: ctx.caseTitle }] : []),
         { label: "Chain", value: CHAIN_NAMES[t.chain] },
@@ -291,7 +291,8 @@ export function shortReport(
     const first = whole.steps[0]!.point;
     const last = whole.steps[whole.steps.length - 1]!.point;
     const at = (p: typeof first) => (p.address ? `${p.name} (${p.address})` : p.name);
-    blocks.push({ kind: "heading", level: 2, text: "The main route" });
+    // The tightest fit says it right under who to ask, without a heading of its own.
+    if (!(fit.brief && fit.services === 0)) blocks.push({ kind: "heading", level: 2, text: "The main route" });
     blocks.push({
       kind: "text",
       text: `The route ${t.direction === "backward" ? "from" : "to"} the lead “${l.title}” (${formatShare(l.equiv, t.shareBase)} of the traced amount) runs from ${at(first)} to ${at(last)} in ${formatInt(n)} step${n === 1 ? "" : "s"}. The full report pictures each step with its transaction, amount and time.`,
@@ -316,7 +317,9 @@ export function shortReport(
   // both addresses, the inferred reading and its limits; the list of movements is in the full report.
   blocks.push(...lookalikeBlocks(t).filter((b) => b.kind !== "list"));
   blocks.push({ kind: "heading", level: 2, text: "How to read this" });
-  blocks.push(shortFactsBlock(ctx));
+  // In the demo the tile on page one says the same and there is nothing to do about it: left out
+  // with the tightest fit.
+  if (!(fit.brief && fit.services === 0 && isDemo())) blocks.push(shortFactsBlock(ctx));
   for (const text of fit.brief ? SHORT_GUIDE_BRIEF : SHORT_GUIDE) blocks.push({ kind: "text", style: "small", text });
   const laid = flow ? blocks.map((b): Block => (b.kind === "bars" ? { ...b, flow: true } : b)) : blocks;
   return finishReport(title, generatedAt, ctx.app ?? t.source.view.data?.app_version ?? null, laid);

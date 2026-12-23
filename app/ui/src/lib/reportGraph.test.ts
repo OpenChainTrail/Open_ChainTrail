@@ -28,7 +28,8 @@ describe("the graph as a report picture (ADR-0058)", () => {
     expect(p.lines).toHaveLength(edges.length);
     // Every word of a point's label is on the picture, in order.
     const said = (lines: string[]) => lines.join(" ").replace(/\s+/g, "");
-    expect(p.points.map((x) => said(x.lines)).sort()).toEqual(nodes.map((n) => String(n.data.label).replace(/\s+/g, "")).sort());
+    // A Low label says so in print, where no badge or hover does (the screen's point has them).
+    expect(p.points.map((x) => said(x.lines).replace("(Low)", "")).sort()).toEqual(nodes.map((n) => String(n.data.label).replace(/\s+/g, "")).sort());
     // An amount is on a line or left off (a small flow of a busy graph), never changed.
     const labels = new Set(edges.map((e) => String(e.data.label)));
     for (const l of p.lines) expect(l.label === "" || labels.has(l.label)).toBe(true);

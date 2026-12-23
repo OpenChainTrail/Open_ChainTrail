@@ -34,7 +34,7 @@ export const PICTURE_ELSEWHERE =
   "This picture is in the PDF and the HTML report. Everything it draws is in this workbook as rows: the leads, and every transfer on the Transfers sheet.";
 
 /** Columns of the report sheet: labels, then values over the rest. */
-const REPORT_WIDTHS = [26, 46, 34, 18, 18, 38];
+const REPORT_WIDTHS = [30, 46, 34, 18, 18, 38];
 const SPAN = REPORT_WIDTHS.length;
 
 const TEXT_STYLE: Record<NonNullable<Extract<Block, { kind: "text" }>["style"]>, CellStyle> = {
@@ -143,13 +143,14 @@ export function reportSheet(doc: ReportDoc): Sheet {
           guided = true;
         }
         line(b.subtitle, "bold");
-        for (const m of b.meta) rows.push([{ v: m.label, style: "label" }, { v: m.value, style: "wrap", span: SPAN - 1 }]);
+        for (const m of b.meta) rows.push([{ v: m.label, style: "label" }, { v: m.value, style: "cell", span: SPAN - 1 }]);
         break;
       case "stats":
-        for (const x of b.items) rows.push([{ v: x.label, style: "label" }, { v: x.value, style: "bold" }, { v: x.detail, style: "small", span: SPAN - 2 }]);
+        rows.push([]);
+        for (const x of b.items) rows.push([{ v: x.label, style: "figureLabel" }, { v: x.value, style: "figure" }, { v: x.detail, style: "figureText", span: SPAN - 2 }]);
         break;
       case "callout":
-        line(b.text, b.tone === "bad" ? "warn" : "bold");
+        line(b.text, `callout-${b.tone}`);
         break;
       case "graph":
       case "image":
@@ -169,21 +170,21 @@ export function reportSheet(doc: ReportDoc): Sheet {
         line(b.text, TEXT_STYLE[b.style ?? "normal"]);
         break;
       case "fields":
-        for (const f of b.rows) rows.push([{ v: f.label, style: "label" }, { v: f.value, style: f.mono ? "mono" : "wrap", span: SPAN - 1 }]);
+        for (const f of b.rows) rows.push([{ v: f.label, style: "label" }, { v: f.value, style: f.mono ? "cellMono" : "cell", span: SPAN - 1 }]);
         break;
       case "list":
         for (const item of b.items) line(`- ${item}`, b.mono ? "mono" : "wrap");
         break;
       case "table":
         rows.push(b.columns.map((c): Cell => ({ v: c.title, style: "header" })));
-        for (const r of b.rows) rows.push(r.map((v, i): Cell => ({ v, style: b.columns[i]?.mono ? "mono" : "wrap" })));
+        for (const r of b.rows) rows.push(r.map((v, i): Cell => ({ v, style: b.columns[i]?.mono ? "cellMono" : "cell" })));
         break;
       case "note":
         line(b.title, "label");
         line(b.text, "note");
         break;
       case "bars":
-        for (const r of b.rows) rows.push([{ v: r.label, style: "bold" }, { v: r.share, style: "bold" }, { v: r.detail, style: "small", span: SPAN - 2 }]);
+        for (const r of b.rows) rows.push([{ v: r.label, style: "figureText" }, { v: r.share, style: "figure" }, { v: r.detail, style: "figureText", span: SPAN - 2 }]);
         break;
       case "route": {
         // The route as a table: a picture does not fit a sheet's cells (ADR-0047).
@@ -198,12 +199,12 @@ export function reportSheet(doc: ReportDoc): Sheet {
           step += 1;
           const at = (p: typeof s.point) => (p.address ? `${p.name}\n${p.address}` : p.name);
           rows.push([
-            { v: String(step), style: "wrap" },
-            { v: at(s.point), style: "wrap" },
-            { v: at(next.point), style: "wrap" },
-            { v: s.link.amount, style: "wrap" },
-            { v: `${s.link.what} (${s.link.basis})${s.link.inferred ? "; not wholly an on-chain fact" : ""}`, style: "wrap" },
-            { v: `${s.link.when}\n${s.link.tx}`, style: "mono" },
+            { v: String(step), style: "cell" },
+            { v: at(s.point), style: "cell" },
+            { v: at(next.point), style: "cell" },
+            { v: s.link.amount, style: "cell" },
+            { v: `${s.link.what} (${s.link.basis})${s.link.inferred ? "; not wholly an on-chain fact" : ""}`, style: "cell" },
+            { v: `${s.link.when}\n${s.link.tx}`, style: "cellMono" },
           ]);
         });
         for (const n of b.notes) line(n, "small");
@@ -216,7 +217,7 @@ export function reportSheet(doc: ReportDoc): Sheet {
   }
   rows.push([]);
   line(doc.footer, "small");
-  return { name: "Report", widths: REPORT_WIDTHS, rows, breaks, landscape: true, fitRows: true };
+  return { name: "Report", widths: REPORT_WIDTHS, rows, breaks, landscape: true, fitRows: true, page: true };
 }
 
 /** A table: its header and rows. */

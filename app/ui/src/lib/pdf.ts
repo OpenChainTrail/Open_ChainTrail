@@ -396,7 +396,11 @@ class Layout {
         // Keep a heading with the start of what follows it, and with a whole route that fits on a page.
         // A heading, a few words and then a table: the heading goes where the table starts, never
         // alone with its words at the foot of the page before.
-        this.ensure(lineHeight(style) * 2 + (next?.kind === "text" && then?.kind === "table" ? 190 : 44));
+        // A sentence that is all there is under it needs only its own room: a part of one line went
+        // over the page, and the graph with it, where there was room for the part.
+        const words = next?.kind === "text" && next.style !== "warn" && then?.kind !== "table" && then?.kind !== "text" ? STYLES[next.style ?? "normal"] : null;
+        const alone = words && next?.kind === "text" ? this.type.wrap(next.text, words.face, words.size, this.width).length * lineHeight(words) : Infinity;
+        this.ensure(alone < 44 ? lineHeight(style) + 8 + alone : lineHeight(style) * 2 + (next?.kind === "text" && then?.kind === "table" ? 190 : 44));
         if (next?.kind === "route") this.together(lineHeight(style) * 2 + 10 + this.routeHeight(next.title, next.steps, next.notes) + this.keyHeight(then));
         this.headingPages[this.ordinal++] = this.pages.length;
         // The cover's or the title's line is the first heading; a part's comes under it.
