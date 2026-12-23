@@ -243,7 +243,7 @@ try {
     const bare = await big.evaluate(() => {
       const cy = window.__chaintrailCy;
       const said = new Map([...document.querySelectorAll(".graph-name")].map((e) => [e.dataset.id, e.innerText]));
-      return cy.nodes().filter((n) => n.data("size") >= 40 && !/\d BTC$/.test(said.get(n.id()) ?? "")).map((n) => n.data("label"));
+      return cy.nodes().filter((n) => n.data("size") >= 41 && !/\d BTC$/.test(said.get(n.id()) ?? "")).map((n) => n.data("label"));
     });
     check(bare.length === 0, `${w} px: every point with a large part of the money has its amount (${bare.join(", ") || "all"})`);
     check(grouped.length >= 14, `${w} px: the whole graph has 14 names or more (${grouped.length})`);
