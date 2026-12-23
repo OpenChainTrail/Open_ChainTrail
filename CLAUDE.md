@@ -254,7 +254,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   (leave one out, no pack on both sides); `named_ends` counts `label.same_wallet` ends as named
 - "Are these wallets connected?" (ADR-0115, TRACING.md §3.5): the rules `ct-heuristics/src/btc/connect.rs` (`joint` says which
   shared spends are a CoinJoin or a purchase and count for nothing; `links`, `waves`, `groups`), the reading and the answer
-  `ct-service/src/connect.rs` (command `btc_connect`, with progress and Stop), `ct-cli/src/connect_cmd.rs`; UI `#/connect`:
+  `ct-service/src/connect.rs` (command `btc_connect`, with progress and Stop; `connect/outward.rs` looks further out
+  through wallets nobody asked about, over the strong signs `connect/web.rs` in ct-heuristics keeps), `ct-cli/src/connect_cmd.rs`; UI `#/connect`:
   `views/ConnectView.tsx`, `lib/connect.ts` the words and the drawing's places, `components/ConnectMap.tsx`; a link opened
   elsewhere waits for the button; the demo's answer `fixtures/synthetic-btc_connect.json` is written by
   `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service connect`; `e2e/connect.e2e.mjs`

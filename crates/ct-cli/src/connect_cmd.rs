@@ -6,7 +6,7 @@ use anyhow::Result;
 use ct_core::time::format_utc;
 use ct_labels::LabelIndex;
 use ct_providers::BitcoinProvider;
-use ct_service::connect::{ConnectAnswer, ConnectSetAsideView, compare};
+use ct_service::connect::{ConnectAnswer, ConnectSearchEnd, ConnectSetAsideView, compare};
 
 pub async fn run(
     provider: &dyn BitcoinProvider,
@@ -88,6 +88,29 @@ pub async fn run(
             format_utc(w.to_time),
             w.asked.len()
         )?;
+    }
+    if let Some(s) = &v.search {
+        writeln!(
+            out,
+            "\nLooked further out: {} other wallets read; {}.",
+            s.read,
+            match s.end {
+                ConnectSearchEnd::Joined => "all of them are joined",
+                ConnectSearchEnd::Limit => "the limit was reached",
+                ConnectSearchEnd::NothingLeft => "no strong sign leads further",
+                ConnectSearchEnd::Stopped => "stopped before the end",
+                ConnectSearchEnd::Refused => "the data source stopped answering",
+            }
+        )?;
+        for o in &s.others {
+            writeln!(
+                out,
+                "  Probably the same owner as {}: {} more, such as {}",
+                o.of.join(", "),
+                o.count,
+                o.others[..o.others.len().min(3)].join(", ")
+            )?;
+        }
     }
     writeln!(out, "\nLooked at and not counted")?;
     for s in &v.set_aside {

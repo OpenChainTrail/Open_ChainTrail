@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ConnectView } from "../api/types";
 import demo from "../../fixtures/synthetic-btc_connect.json";
-import { connectMap, headline, limits, marks, outsiders, pastedAddresses, setAsideText, signText, signs, underHeadline, waveText, withOthers } from "./connect";
+import { connectMap, furtherOthers, headline, limits, marks, outsiders, pastedAddresses, searchText, setAsideText, signText, signs, underHeadline, waveText, withOthers, withThese } from "./connect";
 import { href, parseRoute } from "./route";
 
 // The service's own answer on a made-up chain (crates/ct-service/src/connect/tests.rs writes it).
@@ -58,12 +58,26 @@ describe("wallets compared (ADR-0115)", () => {
     ]);
   });
 
+  it("says how far it looked and which other wallets it found for each", () => {
+    const s = { read: 60, end: "limit" as const, others: [] };
+    expect(searchText({ ...s, end: "nothing_left", read: 1 })).toBe("ChainTrail also read 1 wallet you did not paste. No strong sign leads further, up to three wallets out.");
+    expect(searchText(s)).toMatch(/60 wallets .* the most it reads, so a longer way between yours can be missing/);
+    expect(searchText({ ...s, end: "stopped" })).toMatch(/before you stopped it/);
+    // The group's others are the wave's and those between them, which have their own places.
+    expect(view.search!.others).toHaveLength(2);
+    const [own, ...rest] = furtherOthers(view);
+    expect(rest).toEqual([]);
+    expect(own).toMatchObject({ of: [asked[4]], count: 1 });
+    expect(withThese(view, own!.others)).toHaveLength(6);
+  });
+
   it("draws a group together, a shared address once and strong links as strong", () => {
     const map = connectMap(view);
-    expect(map.rows.map((r) => r.group)).toEqual([0, 0, 0, 0, null]);
+    expect(map.rows.map((r) => r.group)).toEqual([0, 0, 0, 0, 0, 0, null]);
     expect(map.hubs).toHaveLength(1);
     expect(map.hubs[0]).toMatchObject({ strong: true, others: 6 });
-    expect(map.arcs.map((a) => a.strong).sort()).toEqual([false, true]);
+    // 1 to 4 by way of A and B, and the payment that joins nobody.
+    expect(map.arcs.map((a) => a.strong).sort()).toEqual([false, true, true, true]);
     // No two rows and no two shared addresses touch.
     map.rows.slice(1).forEach((r, i) => expect(r.y - map.rows[i]!.y).toBeGreaterThanOrEqual(44));
   });

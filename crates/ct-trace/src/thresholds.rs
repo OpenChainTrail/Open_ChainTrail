@@ -10,6 +10,7 @@ use ct_core::claim::{HIGH_SCORE, MEDIUM_SCORE};
 use ct_heuristics::account::*;
 use ct_heuristics::btc::change::*;
 use ct_heuristics::btc::coinjoin::*;
+use ct_heuristics::btc::connect::web::CONNECT_OUT_MAX_MEMBERS;
 use ct_heuristics::btc::connect::*;
 use ct_heuristics::btc::deposit::*;
 use ct_heuristics::btc::dormancy::*;
@@ -608,6 +609,11 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                 row!(
                     "Purchase: that sign counts from block",
                     CONNECT_CARRIED_FROM_HEIGHT,
+                    "3.5"
+                ),
+                row!(
+                    "Looking further out: addresses in one step, at most",
+                    CONNECT_OUT_MAX_MEMBERS,
                     "3.5"
                 ),
             ],
