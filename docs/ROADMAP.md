@@ -48,6 +48,9 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-1-bitcoin-tracing-cli).
 - [ ] A measured row for OKX's Ethereum deposit addresses, as there is one for Tron (ADR-0096; needs the keys; about 300 addresses for 35 decided)
 - [ ] Change detection at ordinary wallets: still not measured (published test seeds' wallets hold too few
       payments with change, ADR-0096); needs wallets whose own descriptor is published and used
+- [ ] "Are these wallets connected?" (ADR-0115), next: Ethereum and Tron addresses; a comparison saved to a case and
+      printed in a report; the traces' own use of shared spends (`start_wallet_named`, `name_service`,
+      `add_common_inputs`) leaving out purchases as this does; a purchase told by its partial signatures, not by its shape
 - [ ] Let the user "continue through" a detected service or CoinJoin from a lead
 
 ## Phase 2: Labels

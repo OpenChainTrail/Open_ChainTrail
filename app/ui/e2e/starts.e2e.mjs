@@ -228,7 +228,7 @@ try {
     await warm.locator('.follow-box [data-act="follow"]').first().click();
     await ran("\"Follow it\" on a transaction page");
     await warm.goto(`${BASE}/?mock=1&ask=1#/`);
-    await warm.locator("a.example-link").first().click();
+    await warm.locator(".example", { hasText: "Run trace" }).first().locator("a.example-link").click();
     await ran("the start page's \"Run trace\"");
     // The start page's "Recently opened" names that trace without running it: its result, still
     // held, is shown again with "Trace again", never an empty form.

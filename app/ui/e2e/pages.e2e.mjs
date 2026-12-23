@@ -25,6 +25,7 @@ const PAGES = {
   labels: ["/labels", ".panel"],
   accuracy: ["/accuracy", "h1"],
   glossary: ["/glossary", "h1"],
+  "wallets compared": ["/connect?a=121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn,126hYM5ueRNjeiSdQGUXDEzNwG2PSfR98J&run=1", ".connect-answer"],
   cases: ["/cases", "h1"],
 };
 

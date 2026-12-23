@@ -31,6 +31,9 @@ use ct_heuristics::btc::coinjoin::{
     WABISABI_MIN_IO, WABISABI_MIN_STD_SHARE, WHIRLPOOL_MAX_INPUTS, WHIRLPOOL_MIN_INPUTS,
     WHIRLPOOL_POOLS,
 };
+use ct_heuristics::btc::connect::{
+    CONNECT_CARRIED_MAX_SATS, CONNECT_QUIET_MAX_TXS, CONNECT_WINDOW_SECS,
+};
 use ct_heuristics::btc::deposit::{
     DEPOSIT_CO_SPENT_PERCENT, DEPOSIT_MAX_COINS_PER_SPEND, DEPOSIT_MIN_RECEIPTS,
     DEPOSIT_MIN_SENDER_SETS, DEPOSIT_MIN_TXS, DEPOSIT_OTHER_INPUTS, DEPOSIT_SPENDS_PER_RECEIPTS,
@@ -156,6 +159,7 @@ fn build() -> Vec<Rule> {
     rules.extend(services());
     rules.extend(amounts_and_accounts());
     rules.extend(possible_patterns());
+    rules.extend(connections());
     rules
 }
 
@@ -795,6 +799,112 @@ fn possible_patterns() -> Vec<Rule> {
                      records say which. The page read is not among the facts \"Verify facts\" checks. A busy \
                      wallet without the note was not shown to be anyone else's."
                 .into(),
+        },
+    ]
+}
+
+/// "Are these wallets connected?": what links two addresses, strongest first (ADR-0115).
+fn connections() -> Vec<Rule> {
+    let same_page = "Said only on the page that compares addresses: it changes no trace.";
+    vec![
+        Rule {
+            id: "connect.spent_together",
+            name: "Spent together",
+            chains: BITCOIN,
+            section: "3.5",
+            detects: "Coins of both addresses were spent in one transaction. Whoever signed it held the keys of \
+                      both, so one hand is behind them."
+                .into(),
+            thresholds: vec![
+                "One transaction is enough. It is High, and joins the two into one group.".into(),
+                "A CoinJoin is left out: there many people sign one transaction on purpose.".into(),
+                format!(
+                    "A purchase is left out: there the buyer and the seller sign one transaction. It is told by an \
+                     input address that gets back more than it put in, or by a coin of at most {} sats handed on at \
+                     exactly its own value to another address, as a collectible is.",
+                    n(CONNECT_CARRIED_MAX_SATS)
+                ),
+                same_page.into(),
+            ],
+            limits: "Who the hand is. A service signs for all its customers, so two addresses at one exchange can \
+                     belong to two people. A deal between two parties of a shape not known here would join them \
+                     wrongly."
+                .into(),
+        },
+        Rule {
+            id: "connect.emptied_together",
+            name: "Emptied together",
+            chains: BITCOIN,
+            section: "3.5",
+            detects: "Each address sent on everything it spent, with nothing kept back, to one and the same address \
+                      in the same hour. A person moving out of several wallets looks like this."
+                .into(),
+            thresholds: vec![
+                format!(
+                    "Each did so in a transaction of its own with one output, the last at most {} minutes after the first, \
+                     and the amounts are not all the same (one amount for all reads as a price).",
+                    CONNECT_WINDOW_SECS / 60
+                ),
+                format!(
+                    "The address they went to has at most {CONNECT_QUIET_MAX_TXS} transactions in its whole history and no \
+                     label names it: a busy one is a service that many people pay."
+                ),
+                "It is Medium, and joins them into one group.".into(),
+                same_page.into(),
+            ],
+            limits: "That it was one person: several people who agreed to pay one receiver in the same hour look the \
+                     same. Who the receiver is, the ledger does not say."
+                .into(),
+        },
+        Rule {
+            id: "connect.pass_through",
+            name: "Handed back in the same block",
+            chains: BITCOIN,
+            section: "3.5",
+            detects: "One address was used only to take the other's coins and hand them straight back: a stop on the way \
+                      that the same wallet made for itself."
+                .into(),
+            thresholds: vec![
+                "Its whole history was read, only the other address ever paid it, and everything went back there in \
+                 the block it came in."
+                    .into(),
+                "It is Medium, and joins the two into one group.".into(),
+                same_page.into(),
+            ],
+            limits: "Few such pairs with a known owner exist to test it on, so it is never High. A service that made \
+                     the stop for a customer would look the same."
+                .into(),
+        },
+        Rule {
+            id: "connect.paid",
+            name: "One paid the other",
+            chains: BITCOIN,
+            section: "3.5",
+            detects: "Money went from one address to the other, or both ways.".into(),
+            thresholds: vec![
+                "One payment is enough to be listed. It is Low and joins nothing: people pay other people.".into(),
+                "Payments both ways are said, and stay Low.".into(),
+                same_page.into(),
+            ],
+            limits: "That the two have one owner. It shows that they dealt with each other, nothing more.".into(),
+        },
+        Rule {
+            id: "connect.shared_receiver",
+            name: "Both paid the same address",
+            chains: BITCOIN,
+            section: "3.5",
+            detects: "Both addresses paid one and the same quiet address.".into(),
+            thresholds: vec![
+                format!(
+                    "The address they paid has at most {CONNECT_QUIET_MAX_TXS} transactions in its whole history and no \
+                     label names it. It is Low and joins nothing."
+                ),
+                "That one address paid both is not counted at all: where it was measured, that was as common \
+                 between strangers as between addresses of one owner."
+                    .into(),
+                same_page.into(),
+            ],
+            limits: "That the two have one owner: two customers of one small seller look the same.".into(),
         },
     ]
 }

@@ -10,7 +10,7 @@
 
 import type { TraceProgress } from "../api/types";
 
-export type TaskKind = "trace" | "verify";
+export type TaskKind = "trace" | "verify" | "compare";
 
 /** `stopping`: Stop was asked, the work is ending with what it has. `stopped`: it ended that
  * way. `finished`: it ran to its end. `failed`: it ended with an error. */
@@ -89,6 +89,11 @@ function reason(e: unknown): string {
   if (e && typeof e === "object" && "message" in e && typeof (e as { message: unknown }).message === "string")
     return (e as { message: string }).message;
   return String(e);
+}
+
+/** Work that ended because the person stopped it (a comparison has no partial result). */
+function isCancelled(e: unknown): boolean {
+  return !!e && typeof e === "object" && "kind" in e && (e as { kind: unknown }).kind === "cancelled";
 }
 
 const isRunning = (s: TaskState) => s === "running" || s === "stopping";
@@ -179,7 +184,7 @@ export class Tasks {
         return value;
       },
       (error: unknown) => {
-        ended("failed", reason(error), { error });
+        ended(spec.kind === "compare" && isCancelled(error) ? "stopped" : "failed", reason(error), { error });
         throw error;
       },
     );
@@ -273,11 +278,11 @@ export function stateText(t: TaskView): string {
     case "finished":
       return t.kind === "verify" ? "check finished" : "finished";
     case "stopped":
-      return "stopped early: the result is partial";
+      return t.kind === "compare" ? "stopped" : "stopped early: the result is partial";
     case "failed":
       return "failed";
   }
 }
 
 /** What a task is, in words. */
-export const KIND_NAMES: Record<TaskKind, string> = { trace: "Trace", verify: "Check of the facts" };
+export const KIND_NAMES: Record<TaskKind, string> = { trace: "Trace", verify: "Check of the facts", compare: "Comparison" };

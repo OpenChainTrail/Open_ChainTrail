@@ -2,6 +2,7 @@
 // #/  #/address/<addr>  #/tx/<txid>  #/trace?txid=…&vout=…&to=…&dir=forward&run=1  #/labels
 // Ethereum and Tron links carry the chain:
 // #/ethereum/tx/<hash>  #/tron/address/<addr>  #/trace?chain=ethereum&hash=…&to=…&token=…&rule=fifo
+// Wallets compared: #/connect?a=<addr>,<addr>&run=1
 // Case files: #/cases  #/case/<id>  #/case/<id>/trace/<trace id>
 // Settings: #/settings, #/settings/<section> (scrolled to that part)
 // Glossary: #/glossary  #/glossary/<term>
@@ -178,6 +179,8 @@ export type Route =
   | { page: "glossary"; term?: string }
   /** How accurate the app is (ADR-0040); `row`: the measured row to show (its id). */
   | { page: "accuracy"; row?: string }
+  /** "Are these wallets connected?" (ADR-0115); `run`: compare at once, if asked for here. */
+  | { page: "connect"; addresses?: string[]; run?: boolean }
   | { page: "cases" }
   | { page: "case"; id: string }
   /** A trace saved in a case, shown as it was saved. */
@@ -245,6 +248,10 @@ export function parseRoute(hash: string): Route {
     };
   }
   switch (parts[0]) {
+    case "connect": {
+      const addresses = (q.get("a") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+      return addresses.length > 0 ? { page: "connect", addresses, ...(q.get("run") === "1" ? { run: true } : {}) } : { page: "connect" };
+    }
     case "cases":
       return { page: "cases" };
     case "case":
@@ -363,6 +370,8 @@ export function href(route: Route): string {
       return route.term ? `#/glossary/${encodeURIComponent(route.term)}` : "#/glossary";
     case "accuracy":
       return route.row ? `#/accuracy/${encodeURIComponent(route.row)}` : "#/accuracy";
+    case "connect":
+      return route.addresses?.length ? `#/connect?a=${route.addresses.map(encodeURIComponent).join(",")}${route.run ? "&run=1" : ""}` : "#/connect";
     case "cases":
       return "#/cases";
     case "case":
@@ -597,6 +606,8 @@ export function pageTitle(r: Route): string {
         return "Glossary";
       case "accuracy":
         return "Accuracy";
+      case "connect":
+        return "Are these wallets connected?";
       case "cases":
         return "Cases";
       case "case":

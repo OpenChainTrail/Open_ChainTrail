@@ -1,0 +1,96 @@
+#!/usr/bin/env node
+// Browser checks of "Are these wallets connected?" (ADR-0115), in mock mode (no network), on the
+// made-up answer the service's own test writes (fixtures/synthetic-btc_connect.json).
+// Run after `npm run build`:  npm run e2e -- connect
+
+import { spawn } from "node:child_process";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { e2ePort, launchBrowser } from "./setup.mjs";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const PORT = e2ePort(4200); // its own port: none of the other scripts uses it
+const BASE = `http://127.0.0.1:${PORT}`;
+async function waitForServer() {
+  for (let i = 0; i < 100; i++) {
+    // A server left on the port (another run's) would answer for this one: stop instead.
+    if (server.exitCode !== null) throw new Error(`vite preview could not start on port ${PORT} (is it taken?)`);
+    try {
+      if ((await fetch(BASE)).ok) return;
+    } catch {
+      // not up yet
+    }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error("vite preview did not start");
+}
+
+// Node runs vite itself (not through npx and a shell), so killing it stops the server and frees the port.
+const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], {
+  cwd: root,
+  stdio: "ignore",
+});
+const failures = [];
+const check = (ok, what) => {
+  if (!ok) failures.push(what);
+  console.log(`${ok ? "ok  " : "FAIL"} ${what}`);
+};
+try {
+  await waitForServer();
+  const browser = await launchBrowser();
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2, colorScheme: "light" });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  const text = async (sel) => ((await page.locator(sel).first().textContent()) ?? "").replace(/\s+/g, " ");
+  const compare = page.getByRole("button", { name: "Compare", exact: true });
+
+  await page.goto(`${BASE}/?mock=1&delay=1500#/`);
+  await page.getByRole("link", { name: "Are these wallets connected?" }).click();
+  await page.waitForFunction(() => document.querySelector(".connect-form textarea")?.value.includes("\n"));
+  check((await page.locator(".connect-answer").count()) === 0, "nothing is compared before the button is pressed");
+  await page.locator(".connect-form textarea").fill("121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn");
+  check(await compare.isDisabled(), "one address alone cannot be compared");
+  await page.locator(".connect-form textarea").fill("121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn, 126hYM5ueRNjeiSdQGUXDEzNwG2PSfR98J");
+  await compare.click();
+  await page.locator(".progress").waitFor();
+  check(/to go/.test(await text(".progress")) || /Reading/.test(await text(".progress")), "it says how far it is");
+  // Left while it runs: the strip lists it, and its link opens the answer.
+  await page.getByRole("link", { name: "Labels", exact: true }).click();
+  await page.locator('[data-task="compare"]').waitFor();
+  check(true, "left while it runs, it is listed at the bottom of the window");
+  await page.locator('[data-task="compare"][data-state="finished"]').waitFor({ timeout: 10000 });
+  await page.locator('[data-task="compare"] a').first().click();
+  await page.locator(".connect-answer").waitFor();
+  check((await text(".connect-answer h2")) === "4 of the 5 wallets probably have one owner.", "the answer comes first, as probable");
+  check(/not a fact/.test(await text(".connect-answer")) && /Medium/.test(await text(".connect-level")), "it says it is a conclusion, with its confidence");
+  check((await page.locator(".connect-map .cm-wallet").count()) === 5 && (await page.locator(".connect-map .cm-hub").count()) === 1, "the drawing has every wallet and the address they were emptied into");
+  await page.locator(".connect-signs .why summary").first().click();
+  check(/purchase is left out/.test(await text(".connect-signs .why")), "“Why am I seeing this?” opens the rule");
+  if (process.env.CT_E2E_SHOTS) await page.screenshot({ path: join(process.env.CT_E2E_SHOTS, "connect.png") });
+  await page.getByRole("button", { name: /Add the 6 and compare again/ }).click();
+  await page.waitForFunction(() => document.querySelector(".connect-form textarea").value.split("\n").length > 6);
+  check(true, "the other wallets of the wave are added on one press");
+  await page.locator(".connect-answer").waitFor({ timeout: 10000 });
+  await page.goBack();
+  await page.locator(".connect-answer").waitFor({ timeout: 1000 });
+  check(true, "Back shows the earlier answer at once");
+
+  // A phone: only the drawing may be wider than the window, in its own box.
+  await page.setViewportSize({ width: 390, height: 800 });
+  const wide = await page.evaluate(() => document.querySelector(".page").scrollWidth - document.querySelector(".page").clientWidth);
+  check(wide <= 0, "at 390 px nothing is wider than the window");
+  check(errors.length === 0, `no errors in the console${errors.length ? `: ${errors.join("; ")}` : ""}`);
+  await browser.close();
+} catch (e) {
+  failures.push(String(e));
+  console.error(e);
+} finally {
+  server.kill();
+}
+if (failures.length) {
+  console.error(`${failures.length} failed`);
+  process.exit(1);
+}

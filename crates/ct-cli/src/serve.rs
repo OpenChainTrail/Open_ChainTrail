@@ -505,6 +505,15 @@ async fn api(
             Ok(r) => s.btc_address(r).await.and_then(json),
             Err(e) => Err(e),
         },
+        "btc_connect" => match parse(&body) {
+            Ok(r) => {
+                let run = Registration::new(&state, &headers);
+                s.btc_connect(r, &mut run.progress(), run.stop())
+                    .await
+                    .and_then(json)
+            }
+            Err(e) => Err(e),
+        },
         "btc_tx" => match parse(&body) {
             Ok(r) => s.btc_tx(r).await.and_then(json),
             Err(e) => Err(e),

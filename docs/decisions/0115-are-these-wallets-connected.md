@@ -1,0 +1,48 @@
+# 0115: "Are these wallets connected?": a handful of addresses compared
+
+**Status:** Accepted (2026-12-23).
+
+## Context
+- A person who holds several addresses asks one question the app had no page for: are they connected? A trace
+  answers where one payment went, not whether two wallets have one owner. The owner of this project asked for groups
+  and links that ChainTrail works out itself, instead of names copied from others.
+- Shared spending is the known sign. On Bitcoin since 2023 it is not safe alone: a sale of a collectible (an
+  inscription) puts the seller's and the buyer's coins in one transaction, and the CoinJoin rules do not see it. In the
+  days read, transactions of that shape were 17% of all shared spends in 2024, 13% in 2025 and 8% in 2026.
+
+## What was measured
+52 whole days of the chain (every 97th day from 2013-03-05, and 2026-11-02), read from a free public copy of the ledger,
+on pairs of addresses that labels name. Labels this project derived itself were left out, since the same rules made them.
+The table is in [TRACING.md §3.5](../TRACING.md#35-are-these-wallets-connected). In short: spent together 427 pairs of
+one owner and 6 of two (the six are names of one service, or its customer, under two labels); emptied into one quiet
+address within the hour 291 and 2; one-way payments 2,103 and 977; paid by the same quiet address 20,589 and 21,684.
+
+Then 24 groups of addresses with a known answer were compared through the program: no two owners were joined in any,
+and the owner's own addresses were joined in 5 of the 12 groups that had some.
+
+## Decision
+1. **A page and a command compare 2 to 20 Bitcoin addresses.** The exact rules are TRACING.md §3.5, the code
+   `ct_heuristics::btc::connect`. It changes no trace.
+2. **Three signs join wallets into a group:** spent together (High), emptied together (Medium), handed back in the same
+   block (Medium). A group is as sure as the weakest sign it needs.
+3. **Two signs are listed and join nobody:** one paid the other, and both paid the same quiet address (Low).
+4. **One payer of both is no sign at all.** It was as common between strangers as between addresses of one owner. It is
+   listed among the things left out, so nobody counts it by hand.
+5. **CoinJoins and purchases are left out of every sign** (`joint`). The rule for purchases also drops some of an owner's
+   own transfers: a missed link is the smaller mistake.
+6. **The answer names nobody** and is worded "probably". No link found is said as "no link found", with the
+   sentence that this does not mean the wallets are unconnected. Where a member looks like a service's wallet, the page
+   says that the one owner can be the service.
+7. **The other wallets of a wave are offered.** Where wallets were emptied into one address in one go, the page says how many,
+   lists them, and compares again with them on one press.
+8. **Nothing is looked up unasked.** A link opened from elsewhere fills the box and waits for the button.
+
+## Not done
+- Ethereum and Tron: their signs are others (a shared first payer, a shared deposit address) and need their own measurement.
+- A purchase told by its signatures (each party signs only its own part) instead of its shape: surer, and the
+  readers do not keep signatures yet.
+- The traces' own uses of shared spending do not leave out purchases yet; both are on the ROADMAP.
+- No measured error rate: the pairs above are mostly exchanges' wallets, which are not the wallets people ask about.
+
+## Consequences
+- Most real links leave no such sign, so "no link found" will be a common answer. That is the price of not joining strangers.
