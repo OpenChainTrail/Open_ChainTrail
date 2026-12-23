@@ -56,6 +56,8 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
   addresses the exchange publishes itself (ADR-0107).
 - About 2,500 addresses of 69 services from Codatta's public sample are named at low confidence, beside a trace and
   never as its end (ADR-0063).
+- About 2,600 more wallets of 73 exchanges are named, 1,050 of them on Ethereum and 250 on Tron, from the lists
+  DefiLlama keeps of each exchange's wallets (ADR-0110).
 - Wallets named in exchanges' own theft notices, in Kraken's court filing and in HTX's and Bybit's earlier lists are
   named, with their dates (ADR-0078, ADR-0091).
 - The ShapeShift DAO's treasury, KuCoin's 2022 rollup wallets and Bitget's Protection Fund are named.
