@@ -507,8 +507,9 @@ export function placeCaptions(
       const box = { x1: x, y1: y, x2: x + w, y2: y + h };
       const line = { x1: side > 0 ? box.x1 : box.x2, y1: c.y + dy, x2: c.x + side * rx, y2: c.y };
       if (avoid.some((t) => overlap(roomOf(box), t) || lineMeets(line, t))) continue;
+      // A point drawn over this one is met by any line to it.
       const off = c.r >= LINE_OFF ? LINE_OFF : 0;
-      if (points.some((q) => q.id !== c.id && (between(box, q.box) < OFF_OTHERS || (off > 0 && lineMeets(line, { x1: q.box.x1 - off, y1: q.box.y1 - off, x2: q.box.x2 + off, y2: q.box.y2 + off }))))) continue;
+      if (points.some((q) => q.id !== c.id && (between(box, q.box) < OFF_OTHERS || (off > 0 && !(own && overlap(own, q.box)) && lineMeets(line, { x1: q.box.x1 - off, y1: q.box.y1 - off, x2: q.box.x2 + off, y2: q.box.y2 + off }))))) continue;
       const p = { c, box, away: true, less, line };
       if (inWay(p).length === 0) return p;
     }

@@ -45,8 +45,9 @@ describe.each(Object.entries(LARGE))("a large trace drawn whole: %s", (_, v) => 
     for (let k = 0; k < 400; k++) {
       const next = [...now.groups.keys()].filter((id) => !open.has(id));
       if (next.length === 0) break;
-      const members = now.groups.get(next[0]!)!.members;
-      open.add(next[0]!);
+      // A few at a time: every step of a large trace on its own takes seconds.
+      const members = next.slice(0, 5).flatMap((id) => [...now.groups.get(id)!.members]);
+      for (const id of next.slice(0, 5)) open.add(id);
       now = draw(v, open);
       for (const m of members) expect(now.nodeOf.has(m)).toBe(true);
     }

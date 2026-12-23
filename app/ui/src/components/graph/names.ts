@@ -68,14 +68,17 @@ export function namedPoints(cy: Core, marks: readonly Box[]): Named[] {
     const p = n.renderedPosition();
     if (p.x >= 0 && p.y >= 0 && p.x <= w && p.y <= h) visible.push(n);
   });
+  /** Half the width and height a point takes. A quiet point keeps the room of its own size only, and
+   * so does every one off the chosen route where hundreds are drawn a few pixels apart: as large as
+   * they are drawn they would leave the names no room. */
+  const halfOf = (n: cytoscape.NodeSingular) => {
+    const own = n.hasClass("quiet") || (cy.zoom() < CROWDED_ZOOM && !n.hasClass("path") && !n.hasClass("seed")) ? (Number(n.data("size") ?? 0) * cy.zoom()) / 2 : Infinity;
+    return { x: Math.min(own, n.renderedOuterWidth() / 2), y: Math.min(own, n.renderedOuterHeight() / 2) };
+  };
   const points = visible.map((n) => {
     const p = n.renderedPosition();
-    // A quiet point keeps the room of its own size only, and so does every point where hundreds are
-    // drawn a few pixels apart: they would leave the names none.
-    const own = n.hasClass("quiet") || cy.zoom() < CROWDED_ZOOM ? (Number(n.data("size") ?? 0) * cy.zoom()) / 2 : Infinity;
-    const rx = Math.min(own, n.renderedOuterWidth() / 2);
-    const ry = Math.min(own, n.renderedOuterHeight() / 2);
-    return { id: n.id(), box: { x1: p.x - rx, x2: p.x + rx, y1: p.y - ry, y2: p.y + ry } };
+    const r = halfOf(n);
+    return { id: n.id(), box: { x1: p.x - r.x, x2: p.x + r.x, y1: p.y - r.y, y2: p.y + r.y } };
   });
   const ranked = [...visible]
     .sort((a, b) => rank(a) - rank(b) || Number(b.data("size") ?? 0) - Number(a.data("size") ?? 0))
@@ -91,7 +94,7 @@ export function namedPoints(cy: Core, marks: readonly Box[]): Named[] {
       lines.set(n.id(), text);
       const p = n.renderedPosition();
       const size = (ls: string[]) => ({ w: Math.min(NAMED_WIDEST, Math.ceil(Math.max(...ls.map((l) => ctx.measureText(l).width)))) + 8, h: ls.length * NAMED_LINE + 2 });
-      return { id: n.id(), x: p.x, y: p.y, r: n.renderedOuterHeight() / 2, ...(n.hasClass("seed") ? { start: true } : rank(n) >= 5 ? { plain: true } : {}), ...(rank(n) < 5 ? { key: true } : {}), ...size(text), ...(text.length > whole ? { less: size(text.slice(0, whole)) } : {}) };
+      return { id: n.id(), x: p.x, y: p.y, r: halfOf(n).y, ...(n.hasClass("seed") ? { start: true } : rank(n) >= 5 ? { plain: true } : {}), ...(rank(n) < 5 ? { key: true } : {}), ...size(text), ...(text.length > whole ? { less: size(text.slice(0, whole)) } : {}) };
     });
     return placeCaptions(items, points, { width: w, height: h }, [legendBox(h), ...marks]).map((p) => {
       const text = lines.get(p.id)!;
