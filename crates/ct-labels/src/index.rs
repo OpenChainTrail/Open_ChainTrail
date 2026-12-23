@@ -713,7 +713,11 @@ mod tests {
     fn whole_set_is_found(index: &LabelIndex, set: &IndexedSet, records: &[u8]) {
         let n = set.count();
         let at = |i: usize| &records[i * set.record..(i + 1) * set.record];
-        for i in [0, 1, n / 3, n / 2, n - 2, n - 1] {
+        // A set may hold one address only.
+        for i in [0, 1, n / 3, n / 2, n.saturating_sub(2), n - 1] {
+            if i >= n {
+                continue;
+            }
             let address = set.address(at(i));
             let found = index.all(&address);
             let own: Vec<_> = found
