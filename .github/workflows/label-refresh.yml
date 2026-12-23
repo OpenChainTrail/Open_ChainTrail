@@ -159,6 +159,30 @@ jobs:
 
           open_pr() { gh pr list --head "$1" --state open --json number --jq '.[0].number // empty'; }
 
+          # sign_own: the commit on labels/weekly made again by GitHub itself, same files and message, so
+          # that it is signed and tied to this job's account. The rule on main asks for a person's
+          # approval of any other commit, and the owner decided on 2026-12-23 that this branch merges
+          # without one (ADR-0106). labels/weekly-review is left as it is: a person reads that.
+          own_sha=""
+          sign_own() {
+            local made
+            made=$(gh api "repos/$GITHUB_REPOSITORY/git/commits" -f message="$(git log -1 --format=%B own)" \
+              -f tree="$(git rev-parse 'own^{tree}')" -f "parents[]=$(git rev-parse HEAD)" \
+              --jq '"\(.sha) \(.verification.verified)"')
+            if [ "${made#* }" != true ]; then
+              echo "::error::GitHub did not sign the commit for labels/weekly"
+              return 1
+            fi
+            own_sha=${made% *}
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/labels/weekly" -f sha="$own_sha" -F force=true > /dev/null
+            git fetch --quiet origin "$own_sha"
+            # What waits for a reader goes on from that commit, not from the one it replaces.
+            if [ "$OTHERS" = true ]; then
+              git update-ref refs/heads/others "$(git log -1 --format=%B others \
+                | git -c user.name="$BOT_NAME" -c user.email="$BOT_EMAIL" commit-tree 'others^{tree}' -p "$own_sha")"
+            fi
+          }
+
           # propose <branch> <local ref> <changed> <title> <report>: push, open or update, start CI.
           propose() {
             local branch=$1 ref=$2 changed=$3 title=$4 report=$5 number
@@ -174,6 +198,7 @@ jobs:
               return 0
             fi
             git push --quiet --force origin "$ref:refs/heads/$branch"
+            [ "$ref" != own ] || sign_own
             { head -c 60000 "$report"; printf '\n\nRead by [this run](%s) (ADR-0106).\n' "$run_url"; } > body.md
             if [ -n "$number" ]; then
               gh pr edit "$number" --title "$title" --body-file body.md
@@ -189,8 +214,8 @@ jobs:
           propose labels/weekly own "$OWN" "Weekly label refresh: services' own lists and official acts" "$in/own.md"
           propose labels/weekly-review others "$OTHERS" "Weekly label refresh, to read first: other people's lists" "$in/others.md"
 
-          if [ "$OWN" = true ] && [ -n "$(open_pr labels/weekly)" ]; then
-            sha=$(git rev-parse own)
+          if [ -n "$own_sha" ] && [ -n "$(open_pr labels/weekly)" ]; then
+            sha=$own_sha
             for _ in $(seq 20); do
               run=$(gh run list --workflow ci.yml --commit "$sha" --event workflow_dispatch --json databaseId --jq '.[0].databaseId // empty')
               [ -z "$run" ] || break
