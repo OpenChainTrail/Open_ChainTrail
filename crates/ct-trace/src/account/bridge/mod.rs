@@ -66,6 +66,9 @@ fn alike(a: &BridgeDeposit, b: &BridgeDeposit) -> bool {
         if let Some(w) = &mut k.wormhole {
             w.sequence = 0;
         }
+        if let Some(m) = &mut k.cctp {
+            m.nonce = None;
+        }
         k
     };
     key(a) == key(b)

@@ -453,20 +453,6 @@ note = "bridge escrow"
 ethereum = ["0xf1af3b23de0a5ca3cab7261cb0061c0d779a5c7b"]
 
 [[group]]
-entity = "Circle CCTP (bridge)"
-source = "https://github.com/l2beat/l2beat/blob/883586fdf0bb8fdd10c5a25bdf7284c0317ad603/packages/config/src/projects/shared-circle/discovered.json"
-role = "bridge contract"
-note = "bridge contract TokenMessengerV2: Part of CCTP"
-ethereum = ["0x28b5a0e9c621a5badaa536219b3a228c8168cf5d"]
-
-[[group]]
-entity = "Circle CCTP (bridge)"
-source = "https://github.com/l2beat/l2beat/blob/883586fdf0bb8fdd10c5a25bdf7284c0317ad603/packages/config/src/projects/shared-circle/discovered.json"
-role = "bridge contract"
-note = "bridge contract TokenMessenger: Part of CCTP"
-ethereum = ["0xbd3fa81b58ba92a82136038b25adec7066af3155"]
-
-[[group]]
 entity = "Shibarium (bridge)"
 source = "https://github.com/l2beat/l2beat/blob/883586fdf0bb8fdd10c5a25bdf7284c0317ad603/packages/config/src/projects/shibarium/shibarium.ts"
 role = "bridge escrow"

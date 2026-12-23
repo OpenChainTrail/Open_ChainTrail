@@ -169,6 +169,7 @@ pub(super) fn cctp_sent(
             numbering: Default::default(),
         }),
         swap: None,
+        cctp: None,
         wormhole: None,
     })
 }
@@ -221,6 +222,7 @@ pub(super) fn sent_to_l2(l: &Value, contract: &Address, index: u32) -> Option<Br
             numbering: Default::default(),
         }),
         swap,
+        cctp: None,
         wormhole: None,
     })
 }

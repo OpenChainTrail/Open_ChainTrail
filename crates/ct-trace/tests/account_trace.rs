@@ -2365,6 +2365,7 @@ fn bridge_deposit(depositor: u16, amount: u128) -> ct_core::BridgeDeposit {
         to_chain: None,
         withdrawal: None,
         swap: None,
+        cctp: None,
         wormhole: None,
     }
 }

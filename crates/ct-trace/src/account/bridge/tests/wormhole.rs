@@ -47,6 +47,7 @@ fn wh_record(
         }),
         withdrawal: None,
         swap: None,
+        cctp: None,
         wormhole: Some(ct_core::WormholeMessage {
             sequence: 7,
             amount: amount / UNIT,

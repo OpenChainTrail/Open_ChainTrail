@@ -35,6 +35,34 @@ impl BridgeArrivals {
     }
 }
 
+impl BridgeArrivals {
+    /// Where USDC burned by Circle's CCTP was minted (ADR-0116).
+    async fn cctp(&self, d: &BridgeDeposit) -> ArrivalOutcome {
+        let to = d.to_chain.as_ref().and_then(|c| ct_core::cctp_chain(c.id));
+        let Some(there) = to else {
+            return ArrivalOutcome::Unknown {
+                reason: ct_providers::alchemy::underived_reason(d),
+            };
+        };
+        let Some(reader) = self.reader(there) else {
+            return ArrivalOutcome::Unknown {
+                reason: format!("{} is not read here", there.display_name()),
+            };
+        };
+        let from = d
+            .cctp
+            .as_ref()
+            .and_then(|m| ct_core::cctp_chain(u64::from(m.from_domain)));
+        let here = from.and_then(|c| self.reader(c));
+        match ct_providers::alchemy::cctp_arrival(d, here, reader).await {
+            Ok(o) => o,
+            Err(e) => ArrivalOutcome::Unknown {
+                reason: format!("{} could not be read: {e}", there.display_name()),
+            },
+        }
+    }
+}
+
 #[async_trait]
 impl ArrivalReader for BridgeArrivals {
     async fn arrival(&self, d: &BridgeDeposit) -> ArrivalOutcome {
@@ -50,6 +78,9 @@ impl ArrivalReader for BridgeArrivals {
                     reason: format!("{} could not be read: {e}", w.chain.display_name()),
                 },
             };
+        }
+        if d.cctp.is_some() {
+            return self.cctp(d).await;
         }
         let Some(r) = &d.arrival else {
             return ArrivalOutcome::Unknown {
@@ -89,17 +120,19 @@ pub async fn read_arrivals(
             // Identical records each have their own transaction there (derived from their
             // position, or their own withdrawal id): which one is this transfer's is not
             // known, so none is read as its arrival.
-            if *identical > 0 && (deposit.arrival.is_some() || deposit.withdrawal.is_some()) {
-                let (what, there) = match &deposit.withdrawal {
-                    Some(w) => ("withdrawals", w.chain),
-                    None => (
-                        "deposits",
-                        deposit
-                            .arrival
-                            .as_ref()
-                            .map_or(Chain::Ethereum, |r| r.chain),
-                    ),
-                };
+            let cctp = deposit
+                .cctp
+                .as_ref()
+                .and(deposit.to_chain.as_ref())
+                .and_then(|c| ct_core::cctp_chain(c.id));
+            let there = match (&deposit.withdrawal, &deposit.arrival) {
+                (Some(w), _) => Some(("withdrawals", w.chain)),
+                (None, Some(r)) => Some(("deposits", r.chain)),
+                (None, None) => cctp.map(|c| ("burns", c)),
+            };
+            if *identical > 0
+                && let Some((what, there)) = there
+            {
                 exit.arrival = Some(ArrivalOutcome::Unknown {
                     reason: format!(
                         "the transaction has {} identical {what}, each with its own transaction \
@@ -122,11 +155,17 @@ pub async fn read_arrivals(
     found
 }
 
-/// The chains whose arrivals a trace on `chain` can look up.
+/// The chains read for the arrivals of a trace on `chain`: those its bridges lead to that this
+/// app reads, and the chain itself, whose other burns say whether a CCTP mint can be another's
+/// (ADR-0116).
 pub fn arrival_chains(chain: Chain) -> &'static [Chain] {
     match chain {
-        Chain::Ethereum => &Chain::ROLLUPS,
-        Chain::Arbitrum | Chain::Optimism | Chain::Base => &[Chain::Ethereum],
+        Chain::Ethereum | Chain::Arbitrum | Chain::Optimism | Chain::Base => &[
+            Chain::Ethereum,
+            Chain::Arbitrum,
+            Chain::Optimism,
+            Chain::Base,
+        ],
         _ => &[],
     }
 }

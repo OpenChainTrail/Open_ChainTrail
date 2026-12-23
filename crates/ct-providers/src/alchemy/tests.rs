@@ -1093,6 +1093,7 @@ async fn bridge_deposits_from_receipts() {
                 to_chain: None,
                 withdrawal: None,
                 swap: None,
+                cctp: None,
                 wormhole: None,
             }],
             "{hash}"
@@ -1137,6 +1138,7 @@ async fn bridge_deposits_of_an_aggregator_batch() {
             to_chain: None,
             withdrawal: None,
             swap: None,
+            cctp: None,
             wormhole: None,
         }]
     );
@@ -1172,6 +1174,7 @@ fn more_bridge_deposits() -> Vec<(&'static str, BridgeDeposit)> {
             to_chain: None,
             withdrawal: None,
             swap: None,
+            cctp: None,
             wormhole: None,
         }
     }
@@ -1447,6 +1450,7 @@ fn zksync_deposits() -> Vec<(&'static str, BridgeDeposit)> {
                 numbering: Default::default(),
             }),
             swap: None,
+            cctp: None,
             wormhole: None,
         }
     }
@@ -1638,6 +1642,7 @@ fn hop_deposits() -> Vec<(&'static str, BridgeDeposit)> {
                 numbering: Default::default(),
             }),
             swap: None,
+            cctp: None,
             wormhole: None,
         }
     };
@@ -1836,6 +1841,7 @@ fn hop_cctp_deposits() -> Vec<(&'static str, BridgeDeposit)> {
             numbering: Default::default(),
         }),
         swap: None,
+        cctp: None,
         wormhole: None,
     };
     vec![
@@ -1974,6 +1980,7 @@ fn synapse_deposits() -> Vec<Option<BridgeDeposit>> {
                 min_out: min_out.into(),
                 deadline: deadline.into(),
             }),
+            cctp: None,
             wormhole: None,
         })
     };
@@ -2379,6 +2386,7 @@ fn wormhole_deposits() -> Vec<Option<BridgeDeposit>> {
                     numbering: ChainNumbering::Wormhole,
                 }),
                 swap: None,
+                cctp: None,
                 wormhole: Some(WormholeMessage {
                     sequence: w.sequence,
                     amount: w.units.0,

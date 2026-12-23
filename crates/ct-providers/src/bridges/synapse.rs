@@ -101,6 +101,7 @@ pub(super) fn token_deposit(
             numbering: Default::default(),
         }),
         swap: swap_ask,
+        cctp: None,
         wormhole: None,
     })
 }

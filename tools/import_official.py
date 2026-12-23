@@ -667,6 +667,43 @@ def ex_tether(src):
     ]
 
 
+CCTP_DOCS = "https://developers.circle.com/cctp/"
+CCTP_V2 = ("0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d", "0x81D40F21F12A8F0E3252Bccb954D722d4c464B64",
+           "0xfd78EE919681417d192449715b2594ab58f5D002")
+CCTP_FEES = "0x71f54F818671cD0D7ea140Da213e5C8b5C92a408"
+# Version 1, per chain: TokenMessenger, MessageTransmitter, TokenMinter.
+CCTP_V1 = {
+    "ethereum": ("0xBd3fa81B58Ba92a82136038B25aDec7066af3155", "0x0a992d191DEeC32aFe36203Ad87D7d289a738F81",
+                 "0xc4922d64a24675E16e1586e3e3Aa56C06fABe907"),
+    "arbitrum": ("0x19330d10D9Cc8751218eaf51E8885D058642E08A", "0xC30362313FBBA5cf9163F0bb16a0e01f01A896ca",
+                 "0xE7Ed1fa7f45D05C508232aa32649D89b73b8bA48"),
+    "optimism": ("0x2B4069517957735bE00ceE0fadAE88a26365528f", "0x4D41f22c5a0e5c74090899E5a8Fb597a8842b3e8",
+                 "0x33E76C5C31cb928dc6FE6487AB3b2C0769B1A1e3"),
+    "base": ("0x1682Ae6375C4E4A97e4B583BC394c861A46D8962", "0xAD09780d193884d503182aD4588450C416D6F9D4",
+             "0xe45B133ddc64bE80252b0e9c75A8E74EF280eEd6"),
+}
+
+
+def ex_cctp(_src):
+    """Circle's CCTP contracts (ADR-0116), as its documentation lists them; --check-chain reads the
+    minter and the transmitter from the messenger itself."""
+    out = []
+    for chain in EVM_CHAINS:
+        for version, page, trio in ((2, "references/contract-addresses", CCTP_V2),
+                                    (1, "v1/evm-smart-contracts", CCTP_V1[chain])):
+            tail = "V2" if version == 2 else ""
+            messenger = norm_eth(trio[0])
+            for name, address, check in (
+                    (f"TokenMessenger{tail}", trio[0], None),
+                    (f"MessageTransmitter{tail}", trio[1], (messenger, "0x2c121921")),
+                    (f"TokenMinter{tail}", trio[2], (messenger, "0xcb75c11c"))):
+                out.append(Entry("Circle CCTP (bridge)", f"CCTP version {version} {name}", chain, address,
+                                 source=CCTP_DOCS + page, check=check and ("evm_address", check)))
+        out.append(Entry("Circle CCTP (bridge)", "CCTP version 2 TokenMessengerWithFees", chain, CCTP_FEES,
+                         source=CCTP_DOCS + "references/contract-addresses"))
+    return out
+
+
 # ---- packs ------------------------------------------------------------------------------
 
 FACTS = "Contract addresses are public facts, published by the protocol itself; only addresses and names are taken"
@@ -742,6 +779,13 @@ PACKS = [
          category="bridge", extract=ex_synapse,
          description="Synapse Bridge, its zaps and router, the CCTP (USDC) bridge and router and the RFQ "
          "fast bridge on Ethereum, from Synapse's own deployment records (hardhat-deploy, chain id 1)."),
+    dict(id="circle-cctp", title="Circle CCTP (USDC) contracts on Ethereum and the rollups",
+         publisher="Circle", category="bridge", extract=ex_cctp, as_of="2026-12-23",
+         licence=FACTS + "; read from Circle's developer documentation, the minter and transmitter "
+         "confirmed on the ledger",
+         description="The contracts of Circle's Cross-Chain Transfer Protocol, versions 1 and 2: USDC sent "
+         "to another chain is burned through them on this one and minted anew on the other. They serve "
+         "every wallet and app that uses CCTP: Circle does not hold the funds of whoever sends."),
     dict(id="ronin-bridge", title="Ronin Bridge on Ethereum", publisher="Sky Mavis (Axie Infinity)",
          category="bridge", extract=ex_ronin,
          description="The Ronin bridge's Ethereum gateway, from Sky Mavis's deployment records. The "
@@ -927,6 +971,15 @@ def check_chain(entries, eth_rpc=ETH_RPC):
         time.sleep(0.4)
     for e in (e for e in entries if e.check):
         kind, contract = e.check
+        if kind == "evm_address":  # an address another contract on the same chain names
+            to, data = contract
+            res = post(eth_rpc if e.chain == "ethereum" else L2_RPC[e.chain], {
+                "jsonrpc": "2.0", "id": 1, "method": "eth_call", "params": [{"to": to, "data": data}, "latest"]})
+            named = "0x" + str(res.get("result"))[-40:]
+            if named != e.address:
+                problems.append(f"{to} on {e.chain} names {named}, not {e.address} ({e.note})")
+            time.sleep(0.4)
+            continue
         if kind == "eth_owner":
             res = post(eth_rpc, {"jsonrpc": "2.0", "id": 1, "method": "eth_call",
                                  "params": [{"to": contract, "data": "0x8da5cb5b"}, "latest"]})

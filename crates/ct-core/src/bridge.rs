@@ -62,6 +62,9 @@ pub enum BridgeProtocol {
     /// Wormhole: the token bridge's `TransferWithPayload` message (payload 3), which names its
     /// caller and carries bytes for the recipient contract (ADR-0033).
     WormholeWithPayload,
+    /// Circle's CCTP, for USDC: a TokenMessenger's `DepositForBurn` (version 1 or 2), which
+    /// names the depositor and the chain by Circle's own domain number (ADR-0116).
+    Cctp,
 }
 
 impl BridgeProtocol {
@@ -81,6 +84,7 @@ impl BridgeProtocol {
             BridgeProtocol::SynapseAndSwap => "Synapse deposit-and-swap",
             BridgeProtocol::Wormhole => "Wormhole",
             BridgeProtocol::WormholeWithPayload => "Wormhole transfer-with-payload",
+            BridgeProtocol::Cctp => "Circle CCTP",
         }
     }
 }
@@ -142,6 +146,51 @@ pub struct BridgeDeposit {
     /// bridges.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wormhole: Option<WormholeMessage>,
+    /// What Circle's CCTP message of the burn states in Circle's own terms (ADR-0116); `None`
+    /// for other bridges.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cctp: Option<CctpMessage>,
+}
+
+/// What a CCTP burn's record states beyond the deposit's own fields (ADR-0116): with the
+/// deposit's token, depositor, recipient, amount and chain it is what the burn's message says,
+/// by which the other chain's mint is known to be this burn's.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct CctpMessage {
+    /// CCTP's version: 1 or 2.
+    pub version: u8,
+    /// Version 1: the message's number on this chain, unique there. Version 2 numbers its
+    /// messages off the chain: the burn's record has none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub nonce: Option<u64>,
+    /// Circle's number of the chain the USDC was burned on ([`CCTP_DOMAINS`]).
+    pub from_domain: u32,
+    /// Version 2: the most of the burned amount that may be kept as a fee when it is minted
+    /// (what was kept is stated there). 0 in version 1, which has no fee.
+    #[serde(with = "decimal")]
+    pub max_fee: u128,
+    /// Version 2: the finality asked for (1000 or less: a fast transfer; 2000: after the
+    /// burn's block is final). 0 in version 1.
+    #[serde(default)]
+    pub min_finality: u32,
+    /// Version 2: the bytes carried for the other chain's receiver, by length and hash.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hook: Option<WormholePayload>,
+    /// The burn's block time (unix seconds): the mint is looked for from then on.
+    pub time: u64,
+}
+
+/// The message a CCTP mint names (ADR-0116).
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct CctpMint {
+    /// Circle's number of the chain the USDC was burned on.
+    pub from_domain: u32,
+    /// The message's number, as the mint's record names it: version 1 a decimal number, version
+    /// 2 a 32-byte word (lowercase `0x` hex).
+    pub nonce: String,
+    /// What was kept of the burned amount as a fee, in base units.
+    #[serde(with = "decimal")]
+    pub fee: u128,
 }
 
 /// What a Wormhole record states in Wormhole's own terms (ADR-0033): the message's place in
@@ -265,6 +314,8 @@ pub enum ChainNumbering {
     Eip155,
     /// Wormhole's own ids for the chains it serves (ADR-0033).
     Wormhole,
+    /// Circle's own numbers of the chains CCTP serves, its "domains" (ADR-0116).
+    Circle,
 }
 
 impl ChainNumbering {
@@ -407,6 +458,66 @@ pub const WORMHOLE_CHAINS: [(u64, &str); 58] = [
     (4009, "Noble"),
 ];
 
+/// The chains CCTP serves, by Circle's own domain numbers, as Circle's documentation names them
+/// (developers.circle.com/cctp, "CCTP Supported Blockchains", read 2026-12-23): an attribution,
+/// not an on-chain fact. These numbers are not EIP-155's.
+pub const CCTP_DOMAINS: [(u64, &str); 32] = [
+    (0, "Ethereum"),
+    (1, "Avalanche"),
+    (2, "OP Mainnet"),
+    (3, "Arbitrum"),
+    (4, "Noble"),
+    (5, "Solana"),
+    (6, "Base"),
+    (7, "Polygon PoS"),
+    (8, "Sui"),
+    (9, "Aptos"),
+    (10, "Unichain"),
+    (11, "Linea"),
+    (12, "Codex"),
+    (13, "Sonic"),
+    (14, "World Chain"),
+    (15, "Monad"),
+    (16, "Sei"),
+    (17, "BNB Smart Chain"),
+    (18, "XDC"),
+    (19, "HyperEVM"),
+    (21, "Ink"),
+    (22, "Plume"),
+    (25, "Starknet"),
+    (26, "Arc"),
+    (27, "Stellar"),
+    (28, "EDGE"),
+    (29, "Injective"),
+    (30, "Morph"),
+    (31, "Pharos"),
+    (32, "Cronos"),
+    (33, "Plasma"),
+    (37, "X Layer"),
+];
+
+/// Circle's domain number of each chain this app reads that CCTP serves: a protocol constant
+/// (each chain's MessageTransmitter answers it to `localDomain()`).
+pub const CCTP_READ: [(u32, Chain); 4] = [
+    (0, Chain::Ethereum),
+    (2, Chain::Optimism),
+    (3, Chain::Arbitrum),
+    (6, Chain::Base),
+];
+
+/// The chain Circle numbers `domain`, where this app reads it.
+pub fn cctp_chain(domain: u64) -> Option<Chain> {
+    CCTP_READ
+        .iter()
+        .find(|(d, _)| u64::from(*d) == domain)
+        .map(|(_, c)| *c)
+}
+
+/// Circle's domain number of `chain`.
+pub fn cctp_domain(chain: Chain) -> Option<u32> {
+    CCTP_READ.iter().find(|(_, c)| *c == chain).map(|(d, _)| *d)
+}
+
 /// The name the bridge's own list gives chain `id` of a deposit's record, and whose list that
 /// is (an attribution; the id is the record's fact).
 pub fn to_chain_name(protocol: BridgeProtocol, id: u64) -> Option<(&'static str, &'static str)> {
@@ -419,6 +530,7 @@ pub fn to_chain_name(protocol: BridgeProtocol, id: u64) -> Option<(&'static str,
         BridgeProtocol::Wormhole | BridgeProtocol::WormholeWithPayload => {
             (&WORMHOLE_CHAINS, "Wormhole's SDK")
         }
+        BridgeProtocol::Cctp => (&CCTP_DOMAINS, "Circle's documentation"),
         _ => return None,
     };
     list.iter()
@@ -541,6 +653,9 @@ pub struct BridgeArrival {
     /// (ADR-0027).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub withdrawal: Option<Box<WithdrawalRef>>,
+    /// For USDC minted by Circle's CCTP: the message the mint names (ADR-0116).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cctp: Option<Box<CctpMint>>,
 }
 
 /// The address an L1 contract acts as on an Arbitrum or OP Stack chain: the address plus
@@ -741,6 +856,7 @@ mod tests {
             to_chain: None,
             withdrawal: None,
             swap: None,
+            cctp: None,
             wormhole: None,
         };
         let j = serde_json::to_value(&d).unwrap();

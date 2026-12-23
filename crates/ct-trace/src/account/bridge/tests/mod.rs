@@ -79,6 +79,7 @@ fn deposit(contract: &str, depositor: &str, recipient: &str, amount: u128) -> Br
         to_chain: None,
         withdrawal: None,
         swap: None,
+        cctp: None,
         wormhole: None,
     }
 }
@@ -305,6 +306,7 @@ fn a_withdrawal_on_a_rollup_is_matched_like_a_deposit() {
             message: None,
         }),
         swap: None,
+        cctp: None,
         wormhole: None,
     };
     let mut t = tx(vec![d.clone()]);
