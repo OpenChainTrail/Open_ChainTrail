@@ -280,6 +280,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `fixtures/` are real responses for mock mode and tests, except `synthetic-*.json` (Ethereum/Tron, made
   by `crates/ct-service/examples/synthetic_ui_fixtures.rs` until real recordings replace them);
   `lib/model.ts` turns Bitcoin and account traces into one model for graph, leads, details and exports;
+  the graph's canvas is `components/GraphCanvas.tsx`, its parts in `components/graph/` (`shared.ts` what they share and
+  remember, `events.ts` pointer and window, `update.ts` a change of the drawn graph, `arrange.ts` where points stand,
+  `lines.ts`, `view.ts` and `opening.ts` what is in view, `names.ts` and `Captions.tsx`, `controls.ts`, `keys.ts`, `draw.ts`, `fonts.ts`);
   graph nodes carry an icon by label kind (`lib/glyphs.ts`, drawn by `lib/graph.ts` and the legend; display
   only, it states what the label states); the results board is `components/TraceBoard.tsx`, whose `Board` wires
   its parts in `components/board/` (`viewState.ts` the `ViewState` kept in the history entry, `drawing.ts` what

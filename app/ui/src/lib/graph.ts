@@ -81,7 +81,7 @@ export const DIM_SHAPE_OPACITY = 0.5;
  * captions down to half their size. The views the app works out keep them at this size or more;
  * a smaller view, such as the whole of a large graph, shows a point's caption where the pointer
  * is, and those of the start, the main route and the ends at a size to read wherever they
- * are clear of each other (lib/graphFit.ts, GraphCanvas). */
+ * are clear of each other (lib/graphFit.ts, components/graph/names.ts). */
 export const MIN_CAPTION_PX = 12;
 
 /** Captions and amounts are drawn at this size in the graph's own units. */
