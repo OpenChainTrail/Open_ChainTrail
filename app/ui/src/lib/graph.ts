@@ -427,7 +427,8 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     .filter((n, i) => i === 0 || touched.has(n.id) || share(nodeEquiv(n)) >= o.minShareBp || o.keep.has(n.id))
     .map((n) => n.id);
   queue.forEach((id) => visible.add(id));
-  const keep = [...o.keep].filter((id) => !out.has(id));
+  // A point kept while a followed trace was on the board (ADR-0074) goes with that trace.
+  const keep = [...o.keep].filter((id) => byId.has(id) && !out.has(id));
   keep.forEach((id) => visible.add(id));
   queue.push(...keep);
   while (queue.length) {

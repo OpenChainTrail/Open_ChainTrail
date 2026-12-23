@@ -162,3 +162,15 @@ describe("exports carry no data credit", () => {
     for (const row of rows) expect(row).not.toContain("Powered by");
   });
 });
+
+describe("a file saved in the demo", () => {
+  it("says inside that it is not a real trace, in JSON and on every CSV row; a real one never does", () => {
+    const at = new Date(Date.UTC(2026, 10, 27));
+    const demo = provenance(view, null, at, true);
+    expect(JSON.parse(JSON.stringify({ meta: demo })).meta.demo).toMatch(/^DEMO, not a real trace\. /);
+    for (const row of leadsCsvWithProvenance(view, demo).trim().split("\r\n").slice(1)) expect(row).toContain("DEMO, not a real trace.");
+    const real = provenance(view, null, at, false);
+    expect("demo" in real).toBe(false);
+    expect(leadsCsvWithProvenance(view, real)).not.toContain("DEMO");
+  });
+});

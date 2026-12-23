@@ -9,11 +9,11 @@ import { leadCategory } from "./leadNames";
 import { exactAmount } from "./export";
 import { formatInt, formatShare, formatUtc, formatUtcDate } from "./format";
 import { type MLead, type MRole, type Trace, changeAlsoEnd, isAllocated, isAtStart, severalStarts, traceHops } from "./model";
-import { busyHeadline, busyStartNote, busyStoppedText, stoppedAtStart } from "./busyStart";
+import { busyFirst, busyHeadline, busyStartNote, busyStoppedText, stoppedAtStart } from "./busyStart";
 import { paysIntoAt, paysIntoNotes } from "./paysInto";
 import { printsWhole, wholeAmount, wholeGuide, wholeLine, wholeWords } from "./reportPayment";
 import { type RouteEnd, type RouteRow, paidFrom, routeTable, rowWhat, serviceTransfers } from "./routeTable";
-import { type Outcome, outcomeGroup, canBeAsked, routeWays, storyAnswer } from "./story";
+import { type Outcome, outcomeGroup, canBeAsked, routeWays, storyAnswer, wayTransfers } from "./story";
 import { moneyAnswer } from "./storyMoney";
 import type { PastService } from "./nextSteps";
 import { isDocumentedCase, sameDocumentNote, sentFromFlagged } from "./documented";
@@ -61,8 +61,9 @@ function byEquivDesc(a: MLead, b: MLead): number {
 export const ANSWER_GUIDE =
   "Shares of the traced amount. A label is a third party's lead, not proof of ownership; each lead's basis is in the tables below.";
 
-/** The answer first: the Story's headline sentence and a bar for each outcome. */
-export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } | null = { level: 2, text: "The answer" }, guide: boolean | string = true, own = false, past: PastService = null): Block[] {
+/** The answer first: the Story's headline sentence and a bar for each outcome. `reportFirst`: at a busy
+ * address paid, its box opens with what to report. */
+export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } | null = { level: 2, text: "The answer" }, guide: boolean | string = true, own = false, past: PastService = null, reportFirst = true): Block[] {
   const a = storyAnswer(t);
   const ownPayment = own && !isDocumentedCase(t.seed) && !sentFromFlagged(t);
   const money = ownPayment ? moneyAnswer(t, a, { past, own: true }) : null;
@@ -94,7 +95,7 @@ export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } |
     });
   return [
     ...(heading ? [{ kind: "heading", ...heading } as Block] : []),
-    { kind: "callout", tone: "info", text: money?.headline ?? a.headline },
+    { kind: "callout", tone: "info", text: `${busy && past === null && reportFirst ? `${busyFirst(busy, ownPayment)} ` : ""}${money?.headline ?? a.headline}` },
     ...(rows.length > 0 ? [{ kind: "bars", rows } as Block] : []),
     ...(grouped ? [{ kind: "text", style: "small", text: grouped } as Block] : []),
     ...(sameDocument ? [{ kind: "text", style: "small", text: sameDocument } as Block] : []),
@@ -189,12 +190,12 @@ export function statBlocks(t: Trace, facts: { value: string; detail: string; acc
 }
 
 /** The pictures of the whole trace (ADR-0058): its graph, drawn as on the Graph tab, and the
- * 3D scene where this computer could draw one. */
-export function graphBlocks(t: Trace, scene: ScenePicture | null, narrow = false): Block[] {
+ * 3D scene where this computer could draw one. `table`: the report has its transfers part. */
+export function graphBlocks(t: Trace, scene: ScenePicture | null, narrow = false, table = true): Block[] {
   const picture = graphPicture(t, narrow);
   const out: Block[] = [];
   if (picture) {
-    out.push({ kind: "graph", title: "The flow of funds", picture, caption: graphCaption(picture, t.direction === "forward") });
+    out.push({ kind: "graph", title: "The flow of funds", picture, caption: graphCaption(picture, t.direction === "forward", table && t.flows.length <= TRANSFER_ROWS) });
   }
   if (scene)
     out.push({
@@ -287,32 +288,34 @@ function stepAmount(t: Trace, rows: RouteRow[]): string {
 /** What a route picture leaves out, and where it is: the short report carries no transfer
  * table and names the full report; the full report names its table, or the files that hold
  * every transfer when the table prints only the first ones. */
-function elsewhere(t: Trace, short: boolean): string {
+function elsewhere(t: Trace, short: boolean, printed = true): string {
   if (short) return "in the full report";
-  return t.flows.length <= TRANSFER_ROWS ? "in the transfer table" : "in the Excel workbook's Transfers sheet and the CSV export";
+  return printed && t.flows.length <= TRANSFER_ROWS ? "in the transfer table" : "in the Excel workbook's Transfers sheet and the CSV export";
 }
 
 /** A lead's route as boxes and arrows: the largest single way the funds took to the lead
  * (`routeWays`, as the Story tells it), from its start to its end, in order. A way longer than
  * `max` steps keeps its first and last steps and says how many are between; the other ways
- * are said in one line (`notes`). `short`: for the short report, which holds no transfer table. */
-export function routeSteps(t: Trace, leadIndex: number, max = ROUTE_STEPS, short = false): { steps: RouteStep[]; notes: string[] } | null {
+ * are said in one line (`notes`). `short`: for the short report, which holds no transfer table; `printed`: the full report has its own. */
+export function routeSteps(t: Trace, leadIndex: number, max = ROUTE_STEPS, short = false, printed = true): { steps: RouteStep[]; notes: string[]; counted: string } | null {
   const table = routeTable(t, leadIndex);
   if (!table || table.rows.length === 0) return null;
   const [main = [], ...rest] = routeWays(table.rows);
   const all = waySteps(main);
   if (all.length === 0) return null;
-  const where = elsewhere(t, short);
+  const where = elsewhere(t, short, printed);
   const head = all.length > max ? Math.ceil(max / 2) : all.length;
   const tail = all.length > max ? max - head : 0;
   const shown = [...all.slice(0, head), ...all.slice(all.length - tail)];
+  // Counted in transfers: "step" is the trace's own count, on the Route tab and in the tables.
+  const between = betweenText(all.slice(head, all.length - tail).reduce((n, r) => n + r.length, 0), where);
   const steps: RouteStep[] = [];
   let at: string | null = null;
   shown.forEach((rows, k) => {
     const r = rows[0]!;
     // A step that does not start where the last ended: the steps left out are between.
     if (at !== r.from.node) {
-      if (k === head && steps.length > 0) steps[steps.length - 1]!.gap = betweenText(all.length - max, where);
+      if (k === head && steps.length > 0) steps[steps.length - 1]!.gap = between;
       steps.push({ point: point(r.from), link: null });
     }
     const last = steps[steps.length - 1]!;
@@ -340,7 +343,7 @@ export function routeSteps(t: Trace, leadIndex: number, max = ROUTE_STEPS, short
   // still drawn, after the note of what is between.
   if (tail === 0 && all.length > max) {
     const end = all[all.length - 1]![0]!;
-    steps[steps.length - 1]!.gap = betweenText(all.length - max, where);
+    steps[steps.length - 1]!.gap = between;
     steps.push({ point: point(end.to), link: null });
   }
   const notes: string[] = [];
@@ -353,7 +356,7 @@ export function routeSteps(t: Trace, leadIndex: number, max = ROUTE_STEPS, short
         : `${formatInt(others)} more transfer${others === 1 ? "" : "s"} on this path stayed at ${others === 1 ? "its" : "their"} sender (change): ${where}.`,
     );
   }
-  return { steps, notes };
+  return { steps, notes, counted: wayTransfers(main, t.direction === "forward") };
 }
 
 /** A pictured route's title: whose end it is, and its share. Where more of the money reached the
@@ -369,14 +372,14 @@ export function routeTitle(t: Trace, i: number): string {
 }
 
 function betweenText(n: number, where: string): string {
-  return `(${formatInt(n)} more step${n === 1 ? "" : "s"} of this path between these two points: ${where})`;
+  return `(${formatInt(n)} more transfer${n === 1 ? "" : "s"} of this path between these two points: ${where})`;
 }
 
-/** A picture of the main route(s). */
-export function routeBlocks(t: Trace, after: (lead: number) => Block[] = () => []): Block[] {
+/** A picture of the main route(s). `table`: the report has its transfers part. */
+export function routeBlocks(t: Trace, after: (lead: number) => Block[] = () => [], table = true): Block[] {
   const out: Block[] = [];
   for (const i of routeLeads(t)) {
-    const r = routeSteps(t, i);
+    const r = routeSteps(t, i, ROUTE_STEPS, false, table);
     // The investigator's pictures of this route (ADR-0075) come after it, or here when it is not drawn.
     if (!r) {
       out.push(...after(i));

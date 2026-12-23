@@ -6,7 +6,7 @@ import { renderHtml } from "./html";
 import { renderPdfCounted } from "./pdf";
 import { type Block, caseReport, traceReport } from "./report";
 import { PAYMENT_HEADING } from "./reportPayment";
-import { ABOUT_GUIDE, EMPTY_ABOUT, aboutBlocks, aboutEmpty, sameAbout, sessionAbout, setSessionAbout, aboutStart, savedCopies, aboutAsked, asksAboutFirst, carryAbout, forgetAboutState, noteSavedTo, aboutPayment, ownAddressNote, rememberPerson, savedAbout, savedAboutStart, traceAboutBlocks } from "./reportAbout";
+import { ABOUT_GUIDE, EMPTY_ABOUT, aboutBlocks, aboutEmpty, sameAbout, sessionAbout, setSessionAbout, aboutStart, carriedOver, savedCopies, aboutAsked, asksAboutFirst, carryAbout, forgetAboutState, noteSavedTo, aboutPayment, ownAddressNote, rememberPerson, savedAbout, savedAboutStart, traceAboutBlocks } from "./reportAbout";
 import { SHORT_FITS, SHORT_PAGES, shortReport } from "./reportShort";
 import { summarySheet } from "./workbook";
 
@@ -230,5 +230,15 @@ describe("two payments in one case", () => {
     expect(ownAddressNote(tron, "ethereum")).toContain("a Tron address");
     expect(ownAddressNote(evm, "bitcoin")).toContain("an Ethereum address");
     expect(ownAddressNote("my wallet", "ethereum")).toContain("does not read as");
+  });
+});
+
+describe("a second report's form", () => {
+  it("knows a name taken over from the last report from one given for this trace", () => {
+    expect(carriedOver({ ...EMPTY_ABOUT, name: "A. Person" }, null)).toBe(true);
+    expect(carriedOver({ ...EMPTY_ABOUT, reference: "CR-1" }, EMPTY_ABOUT)).toBe(true);
+    expect(carriedOver(about, about)).toBe(false);
+    expect(carriedOver(EMPTY_ABOUT, null)).toBe(false);
+    expect(carriedOver({ ...EMPTY_ABOUT, what_happened: "x" }, null)).toBe(false);
   });
 });

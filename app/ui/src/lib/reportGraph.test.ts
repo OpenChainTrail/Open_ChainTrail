@@ -9,6 +9,7 @@ import { buildDisplay, defaultMinShareBp } from "./graph";
 import { NODE_STYLES } from "./meaning";
 import { toTrace } from "./model";
 import { GRAPH_FONT, GRAPH_LINE, graphCaption, graphPicture, graphText, shapePath } from "./reportGraph";
+import { TRANSFER_ROWS, graphBlocks } from "./reportParts";
 
 const traces: [string, TraceView | AccountTraceView][] = [
   ["Colonial (Bitcoin, forward)", colonial as unknown as TraceView],
@@ -56,17 +57,31 @@ describe("the graph as a report picture (ADR-0058)", () => {
     const p = graphPicture(t)!;
     // A service found by behaviour is an inference: a dashed outline, named in the caption.
     expect(p.points.some((x) => x.outline === "dashed")).toBe(true);
-    const caption = graphCaption(p, false).join(" ");
+    const caption = graphCaption(p, false, false).join(" ");
     expect(caption).toContain("Dashed outline: identified by inference, not a fact.");
     expect(caption).toContain("from the sources on the left");
     expect(caption).toContain(`${p.shown} of its ${p.total} points`);
     const c = graphPicture(colonial as unknown as TraceView)!;
     expect(c.points.some((x) => x.ring)).toBe(true);
-    expect(graphCaption(c, true).join(" ")).toContain("named by a third-party label, a lead and not proof of ownership");
+    expect(graphCaption(c, true, true).join(" ")).toContain("named by a third-party label, a lead and not proof of ownership");
     // A large trace says how much of it is not drawn.
     const big = graphPicture(fanin as unknown as TraceView)!;
     expect(big.hidden).toBeGreaterThan(0);
-    expect(graphCaption(big, true)[0]).toMatch(/\d+ not drawn \(flows under [\d.]+% of the traced amount\)/);
+    expect(graphCaption(big, true, false)[0]).toMatch(/\d+ not drawn \(flows under [\d.]+% of the traced amount\)/);
+  });
+
+  it("names the transfer table where the report prints every transfer, else the workbook", () => {
+    const note = (view: unknown, table?: boolean) => {
+      const b = graphBlocks(toTrace(view as TraceView), null, false, table).find((x) => x.kind === "graph");
+      return b?.kind === "graph" ? b.caption[0]! : "";
+    };
+    // The reader was sent to a file for a trace whose table is a few pages on.
+    expect(note(colonial)).toMatch(/Every transfer is in the transfer table\.$/);
+    expect(note(colonial)).not.toContain("Excel");
+    // Past the table's length, or in a report made without its transfers part, the workbook holds them.
+    expect(toTrace(fanin as unknown as TraceView).flows.length).toBeGreaterThan(TRANSFER_ROWS);
+    expect(note(fanin)).toMatch(/Every transfer is in the Excel workbook\.$/);
+    expect(note(colonial, false)).toMatch(/Every transfer is in the Excel workbook\.$/);
   });
 
   it("has a shape for every kind of point, and nothing to draw without a transfer", () => {

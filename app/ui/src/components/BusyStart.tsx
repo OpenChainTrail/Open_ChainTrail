@@ -3,6 +3,7 @@
 // evidence and the rule on click (ADR-0055; ADR-0089: one sentence on screen before the
 // answer). The report prints the same words.
 
+import type { ReactNode } from "react";
 import type { AccountChain } from "../api/types";
 import type { BusyStartNote } from "../lib/busyStart";
 import { shortId } from "../lib/format";
@@ -12,8 +13,8 @@ import { Basis, Meter } from "./bits";
 import { Why } from "./Why";
 
 /** `folded`: the Story said it in the answer's first sentence (`busyHeadline`); the whole note is a
- * part of its "More about this answer" fold. */
-export function BusyStartNotice({ chain, note, folded }: { chain: AccountChain; note: BusyStartNote; folded?: boolean }) {
+ * part of its "More about this answer" fold. `action`: the button that copies what to report. */
+export function BusyStartNotice({ chain, note, folded, action }: { chain: AccountChain; note: BusyStartNote; folded?: boolean; action?: ReactNode }) {
   const c = note.found.claim;
   const confidence = c.kind === "fact" ? "certain" : c.confidence;
   if (folded)
@@ -55,6 +56,7 @@ export function BusyStartNotice({ chain, note, folded }: { chain: AccountChain; 
           {shortId(note.found.address)}
         </a>
       </p>
+      {action && <div className="actions">{action}</div>}
       <details className="fold">
         <summary>What this means, and why the app says it</summary>
         <p>{note.means}</p>

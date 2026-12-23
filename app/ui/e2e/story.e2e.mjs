@@ -628,6 +628,27 @@ try {
   );
   if (process.env.CT_E2E_PDF_DIR) await busy.screenshot({ path: join(process.env.CT_E2E_PDF_DIR, "busy-start-story.png") });
 
+  // The headline says to report the address paid, so the one main button copies that address, not
+  // the details of an end past it.
+  const buttonsOf = async (p) => {
+    const primary = await p.locator(".story-view .btn.primary:visible").allTextContents();
+    await p.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: (s) => ((window.__copied = s), Promise.resolve()) }, configurable: true }));
+    await p.locator(".story-view .btn.primary:visible", { hasText: "Copy what to report" }).first().click();
+    return { primary, copied: (await p.evaluate(() => window.__copied)) ?? "" };
+  };
+  {
+    const b = await buttonsOf(busy);
+    check(b.primary.length === 1 && b.primary[0] === "Copy what to report", `one main button at a busy address paid (${b.primary.join(" | ")})`);
+    check(/^The payment traced/.test(b.copied) && /Report first: the address paid, T\w{33}/.test(b.copied) && !/Example Exchange/.test(b.copied), "it copies the payment and the address paid, no other end");
+    const eth = await fresh();
+    await eth.goto(`${BASE}/?mock=1&busy=1#/`);
+    await eth.locator("a.example-link", { hasText: /^Ethereum:/ }).first().click();
+    await eth.locator(".story-headline").waitFor();
+    const e = await buttonsOf(eth);
+    check(e.primary.length === 1 && /Report first: the address paid, 0x/i.test(e.copied), `the same on Ethereum (${e.primary.join(" | ")})`);
+    await eth.close();
+  }
+
   // ---- A look-alike address at the start of an account trace (ADR-0059) -------------------------
   const alike = await fresh();
   await alike.goto(

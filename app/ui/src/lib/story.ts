@@ -348,10 +348,13 @@ function atLimit(l: MLead): boolean {
   return l.kind.kind === "unexplored" && (l.kind.stop.reason === "hop_limit" || l.kind.stop.reason === "budget");
 }
 
+const AS_FAR_BACK = "That is as far as this trace went.";
+
 /** The "not followed" outcome: how much, where the trail stopped and why, and what would
  * follow it further. Says nothing about where the funds went after. `after`: said after the
  * labelled stop of the same group (ADR-0068), as "Another …", of the rest of the group. `saidWhere`:
- * the sentence before named the largest place and its share: only how many there are. */
+ * the sentence before named the places and their shares: only why the trace went no further, since
+ * a total beside those shares read as a second answer. */
 function openText(t: Trace, leads: number[], share: string, after: { saidWhy: string[] } | null = null, saidWhere = false): string {
   const forward = t.direction === "forward";
   const ls = leads.map((i) => t.leads[i]!);
@@ -390,6 +393,7 @@ function openText(t: Trace, leads: number[], share: string, after: { saidWhy: st
     : "";
   const lead = after ? `Another ${share}` : share;
   const how = said ? `, ${at}` : `: ${reason} ${at}`;
+  if (saidWhere) return `${AS_FAR_BACK.slice(0, -1)}${how}.${next}`;
   return forward ? `${lead} was not followed further${how}.${next}` : `${lead} was not traced further back${how}.${next}`;
 }
 
@@ -810,8 +814,6 @@ function furthestBack(t: Trace, leads: number[]): { id: string; address: string 
   return [...at.values()].sort((a, b) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0));
 }
 
-const AS_FAR_BACK = "That is as far as this trace went.";
-
 /** A backward trace's "not traced further back" in the words of what the trace did: the addresses it
  * got back to (each is in full right under the headline),
  * the two largest at most. */
@@ -1231,6 +1233,14 @@ function placeOf(t: Trace, index: number): StoryEnd["place"] {
 
 const transfersText = (n: number) => (n === 1 ? "1 transfer" : `${n} transfers`);
 
+/** How many transfers a way is, said one way in the Story and the reports. Where the trace starts from
+ * a whole transaction, the way's first transfer is the payment itself (step 0): said apart, so the
+ * count agrees with the steps the Route tab, the tables and the workbook give this end. */
+export function wayTransfers(way: readonly RouteRow[], forward: boolean): string {
+  const own = way.filter((r) => r.hop === 0).length;
+  return own > 0 && own < way.length ? `the payment itself and ${transfersText(way.length - own)} ${forward ? "after" : "before"} it` : transfersText(way.length);
+}
+
 /** What is not known past a lead the trace did not follow, by why it stopped: "trace onward to find out"
  * only where that can work. */
 function notFollowedText(l: MLead, forward: boolean): string {
@@ -1264,8 +1274,9 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
     ? `${t.starts.length} payments (${amountText(t.seedAmount, t.seedAsset)} in all)`
     : amountText(t.seedAmount, t.seedAsset);
   const it = severalStarts(t) ? "them" : "it";
-  // Transfers side by side are one step: the count of steps is said where it differs.
-  const inSteps = steps.length > 0 && steps.length < main.length ? ` in ${steps.length === 1 ? "1 step" : `${steps.length} steps`}` : "";
+  // Transfers side by side are one line of the list: said where the counts differ. Never "steps":
+  // that is the trace's own count, on the Route tab and in the reports.
+  const inSteps = steps.length > 0 && steps.length < main.length ? ` (told in ${steps.length === 1 ? "1 line" : `${steps.length} lines`})` : "";
   // Several starts have several dates: each is in the list of starts.
   const date = table.startTime !== null && !severalStarts(t) ? ` on ${formatUtcDate(table.startTime)}` : "";
   const more =
@@ -1288,14 +1299,7 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
           ? ` (the trace took ${plural(lead.hops, "step")}: the last is the transaction that shows what this end is)`
           : ` (the trace took ${plural(lead.hops, "step")})`
         : "";
-  // Where the trace starts from a whole transaction, the way's first transfer is the payment
-  // itself (hop 0): it is said apart, so the count agrees with the steps the panel, the Route
-  // tab and the reports say for this end.
-  const own = main.filter((r) => r.hop === 0).length;
-  const counted =
-    own > 0 && own < main.length && !inSteps
-      ? `the payment itself and ${transfersText(main.length - own)} ${forward ? "after" : "before"} it`
-      : transfersText(main.length);
+  const counted = wayTransfers(main, forward);
   const intro =
     main.length === 0
       ? `The trace starts from ${seedText} ${forward ? "paid" : "received"}${date}; it did not get past ${forward ? "the address paid" : "its start"}.`

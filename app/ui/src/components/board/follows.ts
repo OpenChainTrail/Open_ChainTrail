@@ -12,8 +12,9 @@ import type { MLead, MNode, Trace } from "../../lib/model";
 import { shortLabel } from "../../lib/names";
 import type { MarkColour } from "../../lib/workspace";
 import type { FollowHooks, Next } from "../DetailsPanel";
-import { type Follows, showFollowed } from "../Follows";
+import { type Follows, closing, showFollowed } from "../Follows";
 import type { Selection } from "../GraphCanvas";
+import type { BoardSteps, FollowedChange } from "./steps";
 
 /** A point of trace `n` by its id on the board. */
 export const toBoard = (n: number, id: string) => (n === 1 ? id : joinedId(n, id));
@@ -31,6 +32,7 @@ export function useBoardFollows({
   setWholeRoute,
   setViewTarget,
   showList,
+  steps,
 }: {
   trace: Trace;
   fl: Follows;
@@ -45,6 +47,8 @@ export function useBoardFollows({
   setViewTarget: (t: { ids: string[] } | null) => void;
   /** The list of results in place of the details, where the two take turns (Advanced); says whether it changed. */
   showList: () => boolean;
+  /** Following a trace and closing one are steps to undo, as a mark is. */
+  steps: Pick<BoardSteps, "follow" | "unfollow">;
 }) {
   const board = fl.board;
   const bt = board.trace;
@@ -69,6 +73,7 @@ export function useBoardFollows({
     const n = fl.follow({ at, from: shortLabel(node.label), equiv: lead.equiv.toString(), amount: lead.amount.toString() }, next.route);
     if (n === null) return;
     followedNow.current.add(n);
+    steps.follow(n, unasked);
     if (unasked) return;
     // Its section, with how far it is, stands in the list: shown, whether the details had its place or the list was
     // open already: what the press started is then in view.
@@ -87,12 +92,23 @@ export function useBoardFollows({
     start: (id, next, leadIndex) => followAt(toBoard(n, id), next, leadIndex),
     show: revealFollowed,
   });
-  const closeFollow = (n: number) => {
+  const takeOff = (n: number) => {
     // Its leads leave the board, and later ones move up: a chosen followed lead is let go.
     if (selectedLead !== null && selectedLead >= trace.leads.length) setSelectedLead(null);
     if (selection && originOf(selection.id).n > 1) setSelection(null);
     setWholeRoute(null);
     fl.close(n);
+  };
+  const closeFollow = (n: number) => {
+    steps.unfollow(closing(fl.list, n));
+    takeOff(n);
+  };
+  /** The followed traces a step undone, or done again, takes off the board and puts back. */
+  const stepped = (c: FollowedChange | null) => {
+    if (!c) return;
+    // The latest first: one followed from another goes before it.
+    for (const n of [...c.off].sort((a, b) => b - a)) if (fl.list.some((f) => f.n === n)) takeOff(n);
+    if (c.back.length > 0) fl.reopen(c.back);
   };
   // A followed trace joining the board can come before one followed earlier: the chosen lead
   // keeps being the same lead of the same trace.
@@ -118,7 +134,7 @@ export function useBoardFollows({
     // Only when the board changes; what it reads is of the same render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [board, trace.leads.length]);
-  return { own, followAt, revealFollowed, followHooks, closeFollow };
+  return { own, followAt, revealFollowed, followHooks, closeFollow, stepped };
 }
 
 /** Which trace the details are of (ADR-0074): a point, transfer or lead of a followed trace is

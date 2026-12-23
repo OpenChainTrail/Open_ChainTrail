@@ -9,6 +9,8 @@ import {
   EMPTY_WORKSPACE,
   UNDO_STEPS,
   changed,
+  everyStep,
+  followedChange,
   cutCount,
   isEmptyWorkspace,
   leftOut,
@@ -105,7 +107,7 @@ describe("workspace changes", () => {
   });
 
   it("undo and redo walk the steps back and forth; a new step drops what was undone", () => {
-    const at = (cut: string[]) => ({ ws: { ...EMPTY_WORKSPACE, cut }, expanded: [] });
+    const at = (cut: string[]) => ({ ws: { ...EMPTY_WORKSPACE, cut }, expanded: [], followed: [] });
     let s = startSteps(at([]));
     s = stepTo(s, at(["a"]));
     s = stepTo(s, at(["a", "b"]));
@@ -123,9 +125,24 @@ describe("workspace changes", () => {
     expect(stepWords(at(["a"]), at(["a", "c"]))).toBe("hide what follows a point");
   });
 
+  it("following a trace is a step; one the app followed by itself is not", () => {
+    const at = (followed: number[], cut: string[] = []) => ({ ws: { ...EMPTY_WORKSPACE, cut }, expanded: [], followed });
+    let s = stepTo(stepTo(startSteps(at([])), at([], ["a"])), at([2], ["a"]));
+    expect(stepWords(at([]), at([2]))).toBe("follow a trace from a point");
+    expect(stepWords(at([2]), at([]))).toBe("close a followed trace");
+    const back = undo(s);
+    expect(followedChange(s.now, back.now)).toEqual({ off: [2], back: [] });
+    expect(followedChange(back.now, redo(back).now)).toEqual({ off: [], back: [2] });
+    // The app's own look past a sweep stays when an earlier step is undone.
+    s = everyStep(back, 3);
+    expect(followedChange(s.now, undo(s).now)).toEqual({ off: [], back: [] });
+    expect(undo(s).now.followed).toEqual([3]);
+    expect(everyStep(s, 3).past.length).toBe(s.past.length);
+  });
+
   it("keeps at most the last steps", () => {
-    let s = startSteps({ ws: EMPTY_WORKSPACE, expanded: [] });
-    for (let i = 0; i < UNDO_STEPS + 20; i++) s = stepTo(s, { ws: { ...EMPTY_WORKSPACE, lit: `p${i}` }, expanded: [] });
+    let s = startSteps({ ws: EMPTY_WORKSPACE, expanded: [], followed: [] });
+    for (let i = 0; i < UNDO_STEPS + 20; i++) s = stepTo(s, { ws: { ...EMPTY_WORKSPACE, lit: `p${i}` }, expanded: [], followed: [] });
     expect(s.past.length).toBe(UNDO_STEPS);
   });
 

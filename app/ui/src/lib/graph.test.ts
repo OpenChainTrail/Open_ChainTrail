@@ -121,6 +121,15 @@ describe.each(views)("display graph: %s", (_, view) => {
   });
 });
 
+describe("a point kept from a followed trace that is off the board again", () => {
+  it("is not drawn, and the page is not lost over it", () => {
+    const view = forward as unknown as TraceView;
+    const plain = buildDisplay(view, defaults(view));
+    const after = buildDisplay(view, defaults(view, new Set(["t2~a:gone"]), new Set(["t2~e0"])));
+    expect([...after.nodeOf.keys()]).toEqual([...plain.nodeOf.keys()]);
+  });
+});
+
 describe("all-outputs traces", () => {
   const view = alloutputs as unknown as TraceView;
   it("start from the traced transaction, and draw the largest leads by default", () => {
