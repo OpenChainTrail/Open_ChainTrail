@@ -9,7 +9,7 @@
 
 import { shortId } from "./format";
 import { leadSpine } from "./graph";
-import { type NodeStyleKey, nodeStyleKey } from "./meaning";
+import { type DrawnStyle, drawnStyle } from "./meaning";
 import { type MNode, type Trace, isAtStart, seedAmountAt } from "./model";
 import { idInName, lineName, traceNames } from "./names";
 
@@ -65,7 +65,7 @@ export interface RiverNode {
   /** Graph nodes drawn here (one, or every smaller one of the column). */
   members: string[];
   name: string;
-  style: NodeStyleKey | "other";
+  style: DrawnStyle | "other";
   /** The lead that ends here, if one does (the largest). */
   lead: number | null;
   /** The seed equivalent the point stands for (the larger of what came in and what left). */
@@ -226,7 +226,7 @@ export function riverLayout(t: Trace, size: RiverSize): RiverLayout {
         column: column(n),
         members: [],
         name: own.has(n.id) ? name(n, names) : "Smaller flows",
-        style: own.has(n.id) ? nodeStyleKey(n) : "other",
+        style: own.has(n.id) ? drawnStyle(t, n) : "other",
         lead: null,
         value: 0n,
         x: 0,
@@ -495,7 +495,7 @@ export interface RiverEnd {
   /** The river point the leads end at ("" for leads the graph does not show). */
   node: string;
   name: string;
-  style: NodeStyleKey | "other";
+  style: DrawnStyle | "other";
   /** Seed equivalent of the leads ending there (from the leads, not from the drawing). */
   equiv: bigint;
   leads: number[];

@@ -40,6 +40,7 @@ TOOLS = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(TOOLS)
 sys.path.insert(0, TOOLS)
 import import_address_sets as sets  # noqa: E402
+import import_defillama_cex as defillama  # noqa: E402
 import import_exchanges as ex  # noqa: E402
 import import_ofac_dates as ofac_dates  # noqa: E402
 import import_official as official  # noqa: E402
@@ -223,6 +224,10 @@ SOURCES = [
            cloned("graphsense/graphsense-tagpacks", "import_graphsense.py"), False),
     Source("etherscan-tags", "Etherscan's tags, from an open copy", ["etherscan-tags"],
            cloned("dawsbot/eth-labels", "import_etherscan_tags.py", "--check-chain"), False),
+    Source("defillama-cex", "DefiLlama's exchange wallet lists", ["defillama-cex-wallets"],
+           cloned("DefiLlama/DefiLlama-Adapters", "import_defillama_cex.py",
+                  paths=["/cex/", "/projects/helper/bitcoin-book/"]
+                  + [f"/projects/{p}/" for p in defillama.PROJECTS]), False),
     Source("oss-directory", "OSS Directory", ["oss-directory"],
            cloned("opensource-observer/oss-directory", "import_oss_directory.py"), False, keeps=True),
     Source("defihacklabs", "DeFiHackLabs' incidents", ["defihacklabs-attackers"],

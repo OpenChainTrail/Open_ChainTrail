@@ -96,12 +96,14 @@ export function ViewPanels({
         data-off={view !== "graph" ? "" : undefined}
       >
         {/* Its code failing to load shows here, the other tabs stay usable. */}
-        <ErrorBoundary>
-          <Suspense fallback={<p className="scene-loading" role="status">Opening the graph…</p>}>
-            <GraphCanvas {...graph} />
-          </Suspense>
-        </ErrorBoundary>
-        <Legend trace={bt} />
+        <div className="graph-area">
+          <ErrorBoundary>
+            <Suspense fallback={<p className="scene-loading" role="status">Opening the graph…</p>}>
+              <GraphCanvas {...graph} />
+            </Suspense>
+          </ErrorBoundary>
+        </div>
+        <Legend display={graph.display} chain={bt.chain} lit={graph.path !== null} chosen={graph.selected !== null} />
       </div>
       {view === "story" && (
         <div className="route-layer story-layer" role="tabpanel" id={`${tabs}-story-panel`} aria-labelledby={`${tabs}-story`} tabIndex={-1}>

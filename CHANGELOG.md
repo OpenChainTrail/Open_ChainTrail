@@ -56,6 +56,8 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
   addresses the exchange publishes itself (ADR-0107).
 - About 2,500 addresses of 69 services from Codatta's public sample are named at low confidence, beside a trace and
   never as its end (ADR-0063).
+- About 2,600 more wallets of 73 exchanges are named, 1,050 of them on Ethereum and 250 on Tron, from the lists
+  DefiLlama keeps of each exchange's wallets (ADR-0110).
 - Wallets named in exchanges' own theft notices, in Kraken's court filing and in HTX's and Bybit's earlier lists are
   named, with their dates (ADR-0078, ADR-0091).
 - The ShapeShift DAO's treasury, KuCoin's 2022 rollup wallets and Bitget's Protection Fund are named.
@@ -84,6 +86,12 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
 - PDF reports are tagged for a screen reader: headings, lists, tables and pictures are read in order (ADR-0014).
 
 **Views**
+- A large trace shown whole is readable: the main routes at full weight, side branches as counts that open on click,
+  the start and the largest ends named (ADR-0082).
+- Amber only means caution; the chosen route is violet, a selection dark, and a stop at a labelled address rose with a
+  tag, in every view and report (ADR-0082).
+- The graph's legend stands under the graph and explains only what is drawn.
+- The Route table has the window's width below 1440 px, and the trace form's last controls stand on one line.
 - The Story opens with a short answer, and the longer sentences open with a click (ADR-0055, ADR-0064).
 - Every place on screen and in reports gives an end the same name, the same share and the same words.
 - The graph opens at a size you can read, with an overview of the whole while part is out of view.

@@ -6,8 +6,8 @@
 
 import { Fragment, useMemo } from "react";
 import { formatShare, formatUnits } from "../lib/format";
-import { GLYPHS } from "../lib/glyphs";
-import { NODE_STYLES } from "../lib/meaning";
+import { drawnGlyph } from "../lib/glyphs";
+import { drawnName } from "../lib/meaning";
 import { type Trace, seedAmountAt } from "../lib/model";
 import { lineName } from "../lib/names";
 import { endSpoken } from "../lib/spoken";
@@ -173,7 +173,7 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
             if (k === undefined)
               return (
                 <g key={id}>
-                  <title>{`${st.name} (${NODE_STYLES[st.style].name})`}</title>
+                  <title>{`${st.name} (${drawnName(st.style)})`}</title>
                   {pill}
                 </g>
               );
@@ -184,7 +184,7 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
             // be cut to fit: they stand beside the button, whose name begins with them (WCAG 2.5.3).
             const spoken = endSpoken(trace, share, st.name, l.lead, false, amount(l.equiv) + (together ? `, ${together} together` : ""), shown);
             const [gx, gy] = at(s.m + side * 22, (s.lo + s.hi) / 2);
-            const glyph = GLYPHS[st.style];
+            const glyph = drawnGlyph(st.style);
             const names = !vertical || drawn.gap > 62;
             // An end another line passes: named beside the station, clear of the line that goes on.
             if (layout.lines.some((o, j) => j !== k && o.stations.includes(id))) {

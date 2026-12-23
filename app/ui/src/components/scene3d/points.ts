@@ -37,9 +37,9 @@ export interface Points {
   /** The steps whose ring carries a name: the first, and every so many on a deep trace. */
   namedSteps: number[];
   /** Puts every point where it stands this frame (into `Shared.pos`) and draws it lit or dimmed,
-   * chosen, pointed at or marked. `fp`: flying or riding, the eye at `eye`; `amber`: the colour
+   * chosen, pointed at or marked. `fp`: flying or riding, the eye at `eye`; `route`: the colour
    * of the lit route this frame. */
-  draw(dt: number, moving: boolean, fp: boolean, eye: Eye, amber: THREE.Color): void;
+  draw(dt: number, moving: boolean, fp: boolean, eye: Eye, route: THREE.Color): void;
   /** Takes the points' and the rings' colours from the palette in force. */
   recolour(): void;
 }
@@ -105,7 +105,7 @@ export function createPoints(setup: Setup, s: Shared): Points {
   return {
     pulse,
     namedSteps,
-    draw(dt, moving, fp, eye, amber) {
+    draw(dt, moving, fp, eye, route) {
       const pal = setup.pal;
       const lit = state.lit;
       for (let k = 0; k < n; k++) {
@@ -138,7 +138,7 @@ export function createPoints(setup: Setup, s: Shared): Points {
         // A point the investigator marked glows in the mark's colour (its word is on its name).
         const flag = state.flags?.get(k);
         if (flag) halo.material.color.set(pal.marks[flag]);
-        else halo.material.color.copy(hot || (lit && bright && !p.node.seed) ? amber : m.material.color);
+        else halo.material.color.copy(hot || (lit && bright && !p.node.seed) ? route : m.material.color);
         halo.material.opacity = (p.node.seed ? 0.95 : flag ? 0.85 : 0.6) * (bright ? 1 : 0.15) * (pal.night ? 1 : flag ? 0.7 : 0.4);
       }
       if (moving) {

@@ -405,6 +405,20 @@ export interface StyledNode {
   lead: { kind: LeadKind } | null;
 }
 
+/** How a point is drawn, with the ends the trace stopped at, at an address a label names, apart. */
+export type DrawnStyle = NodeStyleKey | "labelled";
+
+/** The kind of a point as every view colours it: `nodeStyleKey`, or "labelled" for an end not
+ * followed at an address a label names (the colour of its bar in the results). */
+export function drawnStyle(t: { leads: readonly { stopLabel?: unknown }[] }, n: StyledNode & { lead: { index: number } | null }): DrawnStyle {
+  const key = nodeStyleKey(n);
+  return key === "unexplored" && n.lead && t.leads[n.lead.index]?.stopLabel ? "labelled" : key;
+}
+
+export function drawnName(k: DrawnStyle): string {
+  return k === "labelled" ? "Not followed, at a labelled address" : NODE_STYLES[k].name;
+}
+
 /** How a graph node is drawn. Seed first, then what it is, then what happened there. */
 export function nodeStyleKey(n: StyledNode): NodeStyleKey {
   if (n.seed) return "seed";

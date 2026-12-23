@@ -14,19 +14,18 @@ import { formatInt } from "./format";
 import { GRAPH_FONT, type GraphPicture, graphText } from "./reportGraph";
 import { type Tag, type TagType, Tagger } from "./pdfTags";
 import {
-  AMBER as AMBER_COLOUR,
   AMBER_TEXT,
-  AMBER_WASH,
   BAR_COLOURS,
   type BarTone,
   INK as INK_COLOUR,
   MUTED as MUTED_COLOUR,
-  NODE_COLOURS,
   PAPER as PAPER_COLOUR,
   RULE as RULE_COLOUR,
   SURFACE as SURFACE_COLOUR,
   SURFACE_2,
   TONES,
+  ROUTE as ROUTE_COLOUR,
+  ROUTE_WASH,
   TRAIL as TRAIL_COLOUR,
   rgbOf,
 } from "./reportStyle";
@@ -75,7 +74,7 @@ const c = (hex: string): Colour => rgb(...rgbOf(hex));
 const INK = c(INK_COLOUR);
 const MUTED = c(MUTED_COLOUR);
 const TRAIL = c(TRAIL_COLOUR);
-const AMBER = c(AMBER_COLOUR);
+const ROUTE = c(ROUTE_COLOUR);
 const RULE = c(RULE_COLOUR);
 const HAIR = rgb(0.9, 0.92, 0.94);
 const PAPER = c(PAPER_COLOUR);
@@ -387,7 +386,7 @@ class Layout {
       case "title":
         this.paragraph(b.text, STYLES.title, MARGIN.left, this.width, "H1");
         this.y -= 3;
-        this.rule(this.y, AMBER, 2.2, MARGIN.left, 44);
+        this.rule(this.y, TRAIL, 2.2, MARGIN.left, 44);
         this.y -= 10;
         return;
       case "heading": {
@@ -406,9 +405,9 @@ class Layout {
         // The cover's or the title's line is the first heading; a part's comes under it.
         this.paragraph(b.text, style, MARGIN.left, this.width, b.level === 1 ? "H2" : b.level === 2 ? "H3" : "H4");
         if (b.level === 1) {
-          // A rule under the whole line, its start in the report's accent.
+          // A rule under the whole line, its start in the report's colour.
           this.rule(this.y - 3, RULE, 0.8);
-          this.rule(this.y - 3, AMBER, 2.2, MARGIN.left, 44);
+          this.rule(this.y - 3, TRAIL, 2.2, MARGIN.left, 44);
           this.y -= 10;
         } else if (b.level === 2) {
           this.rule(this.y - 2.5, RULE, 0.6);
@@ -445,7 +444,7 @@ class Layout {
             const style = b.mono ? STYLES.valueMono : STYLES.normal;
             const lh = lineHeight(style);
             this.ensure(lh);
-            this.page.drawCircle({ x: MARGIN.left + 4, y: this.y - lh * 0.55, size: 1.5, color: AMBER });
+            this.page.drawCircle({ x: MARGIN.left + 4, y: this.y - lh * 0.55, size: 1.5, color: TRAIL });
             this.tags.block("LI", () => this.paragraph(item, style, MARGIN.left + 12, this.width - 12, "LBody"));
             this.y -= 1.5;
           }
@@ -511,7 +510,7 @@ class Layout {
     const bandH = 34 + lineHeight(STYLES.coverKicker) + titles.length * STYLES.coverTitle.size * 1.2 + 6 + subs.length * lineHeight(STYLES.coverSub) + 20;
     const top = this.ph;
     this.rect(0, top - bandH, this.pw, bandH, INK);
-    this.rect(0, top - bandH - 3, this.pw, 3, AMBER);
+    this.rect(0, top - bandH - 3, this.pw, 3, TRAIL);
     // The mark: a trail of three points.
     const mx = this.pw - MARGIN.right - 46;
     const my = top - 54;
@@ -742,8 +741,8 @@ class Layout {
       this.ensure(h);
       const top = this.y;
       // The start in the report's ink, the end in its accent, the points between in the trail's.
-      const edge = i === 0 ? INK : i === steps.length - 1 ? AMBER : TRAIL;
-      this.rect(MARGIN.left, top - h, boxW, h, i === steps.length - 1 ? c(AMBER_WASH) : SURFACE, RULE);
+      const edge = i === 0 ? INK : i === steps.length - 1 ? ROUTE : TRAIL;
+      this.rect(MARGIN.left, top - h, boxW, h, i === steps.length - 1 ? c(ROUTE_WASH) : SURFACE, RULE);
       this.rect(MARGIN.left, top - h, bar, h, edge);
       let y = top - pad;
       // A point is read as one line (its name, its address), and so is the move to the next.
@@ -833,7 +832,7 @@ class Layout {
         y -= row;
       }
       if (draw) {
-        this.page.drawSvgPath(k.shape, { x: x + 5, y: y - 6, scale: 0.9, color: c(NODE_COLOURS[k.key]), borderWidth: 0 });
+        this.page.drawSvgPath(k.shape, { x: x + 5, y: y - 6, scale: 0.9, color: c(k.colour), borderWidth: 0 });
         this.drawLine(this.type.wrap(k.name, style.face, style.size, 10_000)[0]!, x + 14, y - 8.5, style);
       }
       x += w;
@@ -918,12 +917,12 @@ class Layout {
       if (words.amounts[i]) this.centred(l.label, X(l.lx), Y(l.ly) - amount.size * 0.3, amount, true);
     });
     for (const n of p.points) {
-      const colour = c(NODE_COLOURS[n.key]);
+      const colour = c(n.colour);
       const at = { x: X(n.x), y: Y(n.y) };
       if (n.ring) this.page.drawSvgPath(n.shape, { ...at, scale: scale * (1 + 9 / n.size), borderColor: INK, borderWidth: 1.1, borderOpacity: 0.7 });
       if (n.outline === "double") this.page.drawSvgPath(n.shape, { ...at, scale: scale * (1 + 7 / n.size), borderColor: colour, borderWidth: 1.1 });
       const seed = n.key === "seed";
-      const edge = seed ? AMBER : n.lead ? INK : colour;
+      const edge = seed ? ROUTE : n.lead ? INK : colour;
       this.page.drawSvgPath(n.shape, {
         ...at,
         scale,
@@ -1153,7 +1152,7 @@ class Layout {
       if (!(i === 0 && this.covered)) {
         const y = ph - 30;
         const brand = this.type.wrap("ChainTrail", "bold", STYLES.running.size, w)[0]!;
-        this.page.drawCircle({ x: MARGIN.left + 3, y: y + 2.6, size: 3, color: AMBER });
+        this.page.drawCircle({ x: MARGIN.left + 3, y: y + 2.6, size: 3, color: TRAIL });
         this.drawLine(brand, MARGIN.left + 10, y, STYLES.running);
         const name = this.type.wrap(title, "regular", STYLES.running.size, w - brand.width - 30)[0];
         if (name) this.drawLine(name, MARGIN.left + w - name.width, y, { ...STYLES.running, face: "regular", color: MUTED });

@@ -74,3 +74,26 @@ Display only: no trace, rule or report changes.
   line go up out of the way, and the board has a window's height of its own. Choosing a picture brings it into view.
   This is the one case where the shell scrolls with a wide window; stacked windows (900 px and less) did already.
 - The graph's overview is not shown while the whole graph is in view, and never lies on a point.
+
+## Addendum (2026-12-23): a large graph whole, one meaning for amber, the legend beside the graph
+
+- **A large graph shown whole keeps its main routes.** Where the graph would draw more points than can be read
+  (`READABLE_NODES`) at the slider's setting, the starts, the ways to the largest ends and every end with a warning are
+  drawn one by one, and what leaves them is gathered where it leaves: one point saying how many it stands for, how much
+  went into it and how many of them a label names ("+57 addresses"). It opens a step at a time. Every point is drawn or
+  counted in exactly one of them (`lib/bundles.ts`, checked on the large demo traces). "Group small branches" off draws
+  every point as before, and the view a trace opens on never has them.
+- **Least sizes on screen.** Too far out for captions, the start, the main routes and the counts keep a size that can be
+  seen, a main line stays as thick as its share says, and the rest is thin (`overview` in `lib/graph.ts`). Sizes
+  change in steps while the view zooms, not at every turn of the wheel. Where things stand and what fits is always
+  worked out at their own sizes (`atTrueSize`).
+- **Amber is a caution and nothing else.** The main route is violet with a band along it, what is chosen has a heavy ring
+  in the ink of the page, and an end not followed at an address a label names is rose with a name tag inside, in the
+  graph, the overview, the bars, River, Route map, 3D and the reports. `lib/colours.test.ts` holds their contrast (3:1,
+  4.5:1 as text), their distance from each other for a colour-blind eye, and the list of what may use amber. A person's
+  own amber mark and the logo's dot stay. Earlier records that say "amber" for a route or a choice describe the old look.
+- **The open legend is a strip under the graph**, never over it, with only the marks on the graph now; the graph fits the
+  room that is left, as it does after "Fit" when the canvas changes size.
+- **Names and amounts off the chosen route** are nearly as dark as the others (`DIM_TEXT_OPACITY`); only shapes and lines fade.
+- **On the Route tab the results panel starts folded under 1440 px** (`FOLDED_ROUTE_WINDOW`), as it does everywhere under
+  1100: beside it each cell of the table took two or three lines. The person's own choice wins.

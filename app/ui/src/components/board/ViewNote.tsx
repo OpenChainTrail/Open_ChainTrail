@@ -34,6 +34,7 @@ export function ViewNote({
   const fitNote = openFit === "main" || openFit === "end";
   const smallNote = !captions && !fitNote;
   if (!countsNote && !fitNote && !smallNote) return null;
+  const bundled = [...display.groups.values()].some((g) => g.kind === "bundle");
   const inGroups = display.total - display.shown - display.hidden - display.unlinked;
   return (
     <div className="view-note" role="status">
@@ -55,7 +56,9 @@ export function ViewNote({
         {countsNote && (
           <>
             Showing {formatInt(display.shown)} of {formatInt(display.total)} {account ? "points" : "addresses"}
-            {inGroups > 0 && ` (${formatInt(inGroups)} more in groups and runs, which open on click)`}
+            {inGroups > 0 && (bundled
+                ? `, the main routes one by one (${formatInt(inGroups)} more where they leave them, in counts like “+57”, which open on click)`
+                : ` (${formatInt(inGroups)} more in groups and runs, which open on click)`)}
             {display.hidden > 0 && `; ${formatInt(display.hidden)} with smaller flows hidden (slider below)`}
             {display.unlinked > 0 && `; ${formatInt(display.unlinked)} not linked to the start`}
             {display.leftOut > 0 && `; ${formatInt(display.leftOut)} hidden by you`}.

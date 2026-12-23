@@ -3,7 +3,7 @@
 // and how the kind is known (a label, an inference) stays on the point's outline and in its
 // details, exactly as without it.
 
-import type { NodeStyleKey } from "./meaning";
+import type { DrawnStyle, NodeStyleKey } from "./meaning";
 
 /** Stroke paths on a 24×24 grid (round caps and joins, no fill). */
 export const GLYPHS: Partial<Record<NodeStyleKey, string>> = {
@@ -29,10 +29,19 @@ export const GLYPHS: Partial<Record<NodeStyleKey, string>> = {
   remote: "M10 14l4-4M8.5 11.5 6.8 13.2a3.2 3.2 0 0 0 4.5 4.5l1.7-1.7M15.5 12.5l1.7-1.7a3.2 3.2 0 0 0-4.5-4.5L11 8",
 };
 
+/** An end the trace stopped at, at an address a label names: a name tag. */
+export const LABELLED_GLYPH = "M4 5h8l8 8-7 7-9-9zM8.5 9.5v.1";
+
+/** The picture of a point's kind in any view. */
+export const drawnGlyph = (k: DrawnStyle): string | undefined => (k === "labelled" ? LABELLED_GLYPH : GLYPHS[k]);
+
 /** The picture as an SVG data address for the graph, drawn in `color`. */
 export function glyphUri(key: NodeStyleKey, color: string): string | null {
   const d = GLYPHS[key];
-  if (!d) return null;
+  return d ? glyphSvg(d, color) : null;
+}
+
+export function glyphSvg(d: string, color: string): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="48" height="48"><path d="${d}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
