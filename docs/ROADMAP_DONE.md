@@ -56,6 +56,9 @@ order. It is a record: an item is added when it is finished and not changed afte
 - [x] The wallets DefiLlama lists for each exchange (ADR-0110, 2026-12-23): `defillama-cex-wallets`,
       `tools/import_defillama_cex.py`, 2,559 addresses of 73 exchanges (1,054 Ethereum, 247 Tron), Medium, third
       party; 929 of 933 addresses another pack also gives to an exchange name the same one; in the weekly refresh
+- [x] ShapeShift on Bitcoin (ADR-0111, 2026-12-23): `shapeshift-deposits-2019`,
+      `tools/import_shapeshift_deposits.py`, 6,306 deposit addresses of 2019 and 2020 from a research data set,
+      Medium, third party; ledger sample 120 of 120
 - [x] A payment into an address that a named service sweeps ends at that service (ADR-0105): forward, the start
       address's own sweep is a service stop when three or more of the other swept addresses carry one service's
       label. Held-out labels: the same service at 130 of 131 addresses on unrelated sources (the other is the same

@@ -58,6 +58,8 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
   never as its end (ADR-0063).
 - About 2,600 more wallets of 73 exchanges are named, 1,050 of them on Ethereum and 250 on Tron, from the lists
   DefiLlama keeps of each exchange's wallets (ADR-0110).
+- ShapeShift is named on Bitcoin for the first time: 6,306 of its deposit addresses of 2019 and 2020, from a
+  research paper's data set (ADR-0111).
 - Wallets named in exchanges' own theft notices, in Kraken's court filing and in HTX's and Bybit's earlier lists are
   named, with their dates (ADR-0078, ADR-0091).
 - The ShapeShift DAO's treasury, KuCoin's 2022 rollup wallets and Bitget's Protection Fund are named.
