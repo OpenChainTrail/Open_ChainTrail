@@ -171,6 +171,14 @@ label as ChainTrail's inference, not the document's or the entity's statement. T
 was inferred or matched, and on the sending and paying wallets of that pack. The co-spend candidates
 (ADR-0052) state `derived` too. Confidence is unchanged: the basis is wording, not trust.
 
+**Addendum, 2026-12-23 (a bridge stood among the theft addresses).** `tayvano-thefts.toml` labelled
+`0xfceaaaeb8d564a9d0e71ef36f027b9d162bc334e` a theft address, at low confidence, because the notes mark it so. It is
+the contract Wanchain documents as its bridge's asset lock address on Ethereum. The tool had checked only that the
+address "has sent a transaction", and a contract's count starts at one without its sending any. `import_thefts.py` now
+leaves contracts out; an account that hands its calls to a contract (EIP-7702) is still taken. All 319 Ethereum
+addresses of the pack were read again: this was the only contract. The new pack `wanchain.toml` holds what the bridge
+states for itself, one address on each chain the app reads.
+
 ## Consequences
 - Current exchange coverage grows by about 11,900 addresses (from 191 of 2022), read from the
   exchanges themselves, and each run keeps the history of what was listed when.

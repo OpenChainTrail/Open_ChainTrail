@@ -207,6 +207,7 @@ SOURCES = [
     Source("meson", "Meson's addresses", ["meson"], bridge("meson"), True),
     Source("rhino", "rhino.fi's contracts", ["rhino"], bridge("rhino"), True),
     Source("debridge", "deBridge's contracts", ["debridge"], bridge("debridge"), True),
+    Source("wanchain", "Wanchain's asset lock addresses", ["wanchain"], bridge("wanchain"), True),
     Source("justlend", "JustLend's contracts", ["justlend"],
            lambda c: run(tool("import_justlend.py", c.out), 300), True),
     Source("wbtc-custody", "WBTC's deposit addresses, from its contract", ["wbtc-custody"],

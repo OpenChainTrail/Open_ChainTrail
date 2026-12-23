@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Regenerate `relay.toml`, `meson.toml`, `rhino.toml` and `debridge.toml`: the addresses four cross-chain
+"""Regenerate `relay.toml`, `meson.toml`, `rhino.toml`, `debridge.toml` and `wanchain.toml`: the addresses five cross-chain
 services state through their own public interfaces or documentation.
 
-    python3 -B tools/import_bridge_apis.py data/labels [--only relay,meson,rhino,debridge] [--save DIR | --from DIR] [--date YYYY-MM-DD]
+    python3 -B tools/import_bridge_apis.py data/labels [--only relay,meson,rhino,debridge,wanchain] [--save DIR | --from DIR] [--date YYYY-MM-DD]
         [--allow-shrink]
 
 - Relay (https://api.relay.link/chains, its documented "chains" request, no key): for each chain its
@@ -17,6 +17,8 @@ services state through their own public interfaces or documentation.
 - deBridge (https://docs.debridge.com/dln-details/overview/deployed-contracts, the "deployed contracts"
   page of its documentation): the table of its order contracts per chain, each with the documentation's
   own description. A table of another shape stops the run.
+- Wanchain (https://bridge-api.wanchain.org/api/tvl, the "asset lock address" request its documentation
+  describes, no key): the address on each chain where its bridge holds the tokens sent across.
 
 Only Bitcoin, Ethereum, Tron, Arbitrum, OP Mainnet and Base are taken. The services change these
 addresses over time, so the packs keep history as the exchange packs do (ADR-0044 point 2): an
@@ -48,6 +50,9 @@ RELAY_CHAINS = {"bitcoin": "bitcoin", "ethereum": "ethereum", "tron": "tron", "a
 RELAY_CONTRACTS = ("relayReceiver", "erc20Router", "approvalProxy")
 RHINO = "bridge contract (deposits are paid into it)"
 RHINO_CHAINS = {"ETHEREUM": "ethereum", "TRON": "tron", "ARBITRUM": "arbitrum", "OPTIMISM": "optimism", "BASE": "base"}
+WANCHAIN = "asset lock address (tokens sent across the bridge are held here)"
+WANCHAIN_CHAINS = {"btc": "bitcoin", "ethereum": "ethereum", "tron": "tron", "arbitrum": "arbitrum",
+                   "optimism": "optimism", "base": "base"}
 MESON_CHAINS = {"bitcoin": "bitcoin", "eth": "ethereum", "tron": "tron", "arb": "arbitrum", "opt": "optimism",
                 "base": "base"}
 
@@ -104,6 +109,17 @@ def parse_rhino(data):
     return parsed
 
 
+def parse_wanchain(data):
+    addresses = (json.loads(data).get("data") or {}).get("address")
+    if not isinstance(addresses, dict) or not addresses.get("ethereum"):
+        raise ValueError("wanchain: no asset lock address on Ethereum (format changed?)")
+    parsed = ex.Parsed()
+    for name, chain in WANCHAIN_CHAINS.items():
+        if addresses.get(name):
+            parsed.add(chain, addresses[name], WANCHAIN)
+    return parsed
+
+
 DEBRIDGE_CHAINS = {"Ethereum": "ethereum", "TRON": "tron", "Arbitrum": "arbitrum", "Optimism": "optimism",
                    "Base": "base"}
 DEBRIDGE_CONTRACTS = ["DlnSource", "DlnDestination", "DeBridgeRouter", "DlnExternalCallAdapter", "ExternalCallExecutor"]
@@ -153,6 +169,10 @@ SOURCES = {
         "name": "deBridge", "url": "https://docs.debridge.com/dln-details/overview/deployed-contracts",
         "docs": "https://docs.debridge.com/", "parse": parse_debridge, "ext": "html",
         "what": "the order contracts of its liquidity network (orders placed, filled, routed) on each chain",
+    },
+    "wanchain": {
+        "name": "Wanchain", "url": "https://bridge-api.wanchain.org/api/tvl", "docs": "https://docs.wanchain.org/",
+        "parse": parse_wanchain, "what": "the address on each chain where its bridge holds the tokens sent across",
     },
 }
 
@@ -208,9 +228,9 @@ def counts(out_dir, key):
 
 def write_sources(out_dir):
     body = [
-        "## Cross-chain services' own interfaces (Relay, Meson, rhino.fi, deBridge)",
+        "## Cross-chain services' own interfaces (Relay, Meson, rhino.fi, deBridge, Wanchain)",
         "",
-        f"`relay.toml`, `meson.toml`, `rhino.toml` and `debridge.toml`, written by `{TOOL}`, each from one request to the",
+        f"`relay.toml`, `meson.toml`, `rhino.toml`, `debridge.toml` and `wanchain.toml`, written by `{TOOL}`, each from one request to the",
         "service's own public interface or documentation page (no key). Basis: the service's own statement. Only the chains the app reads are taken; an",
         "address no longer listed is kept with the date it was last listed, at medium confidence.",
         "",
