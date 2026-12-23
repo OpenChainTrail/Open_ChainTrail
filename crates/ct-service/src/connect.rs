@@ -1,0 +1,657 @@
+//! "Are these wallets connected?": a handful of Bitcoin addresses compared (ADR-0115,
+//! TRACING.md §3.5).
+//!
+//! The rules are `ct_heuristics::btc::connect`; this reads what they need (each address's
+//! history, and that of the quiet addresses several of them used) and says what was found,
+//! what was looked at and set aside with the reason, and what was not read. A group is the
+//! app's own conclusion and names nobody; that no link was found is never said as "not
+//! connected".
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use ct_core::{Address, Chain, Claim, Confidence, LabelLookup, UtxoTx};
+use ct_heuristics::btc::connect::{
+    self, CONNECT_QUIET_MAX_TXS, CONNECT_WINDOW_SECS, JointKind, Known, Link, LinkKind, Met,
+};
+use ct_heuristics::btc::{deposit_forwarding, service_from_summary};
+use ct_labels::LabelIndex;
+use ct_providers::BitcoinProvider;
+use ct_trace::Progress;
+use serde::{Deserialize, Serialize};
+
+use crate::AppService;
+use crate::error::{ErrorKind, Result, ServiceError};
+use crate::label_commands::label_view;
+use crate::views::LabelView;
+
+/// The most addresses compared at once.
+pub const MAX_ADDRESSES: usize = 20;
+/// Pages of 25 transactions read of each address: 200, the newest.
+const MAX_PAGES: usize = 8;
+/// Addresses between them whose activity is looked at, those most of them used first.
+const MAX_BETWEEN_LOOKED: usize = 12;
+/// Of those, the quiet ones whose history is read too.
+const MAX_BETWEEN_READ: usize = 8;
+/// Other addresses emptied in the same go that are listed.
+const MAX_OTHERS: usize = 50;
+/// Transactions listed under one link.
+const MAX_TXIDS: usize = 10;
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ConnectRequest {
+    pub addresses: Vec<String>,
+}
+
+/// What a comparison found.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ConnectView {
+    pub answer: ConnectAnswer,
+    /// The addresses asked about, in the order given, then the quiet ones read between them.
+    pub addresses: Vec<ConnectAddressView>,
+    pub groups: Vec<ConnectGroupView>,
+    /// Every link between them and the others of their groups, strongest first.
+    pub links: Vec<ConnectLinkView>,
+    /// Addresses emptied into one place in one go, others than those asked about among them.
+    pub waves: Vec<ConnectWaveView>,
+    /// What looks like a link and was not counted.
+    pub set_aside: Vec<ConnectSetAsideView>,
+    /// Addresses two or more of them used that were not looked at (the limit was reached).
+    pub not_looked_at: u32,
+    /// The data source.
+    pub source: String,
+}
+
+/// The answer in one word; the groups and links say the rest.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ConnectAnswer {
+    /// All of them are in one group.
+    All,
+    /// Some are.
+    Some,
+    /// None are, but weak links join two or more.
+    Weak,
+    /// No link was found in what was read.
+    NoneFound,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ConnectAddressView {
+    pub address: String,
+    /// Asked about; else read because two or more of those used it.
+    pub asked: bool,
+    pub labels: Vec<LabelView>,
+    pub tx_count: u64,
+    /// Transactions read, the newest.
+    pub read: u32,
+    /// Its whole confirmed history was read.
+    pub whole: bool,
+    /// Busy as a service's wallet is.
+    pub busy: bool,
+    /// Emptied as an exchange empties the address it gave a customer (TRACING.md §3.3a).
+    pub deposit: bool,
+}
+
+/// Addresses one hand is probably behind.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ConnectGroupView {
+    /// Those asked about.
+    pub members: Vec<String>,
+    /// Others read between them that belong to it by the same links.
+    pub between: Vec<String>,
+    pub claim: Claim,
+    /// A member is a service's by its label, its activity or the way it is emptied: then the
+    /// hand can be the service's, and its customers are different people.
+    pub maybe_service: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ConnectLinkView {
+    pub kind: LinkKind,
+    pub a: String,
+    pub b: String,
+    /// The address both used.
+    pub via: Option<String>,
+    /// The first transactions it rests on, oldest first.
+    pub txids: Vec<String>,
+    pub tx_count: u32,
+    /// Block time of the first (Unix seconds).
+    pub time: u64,
+    pub both_ways: bool,
+    pub claim: Claim,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ConnectWaveView {
+    pub to: String,
+    /// Block times of the first and the last.
+    pub from_time: u64,
+    pub to_time: u64,
+    /// How many addresses were emptied.
+    pub count: u32,
+    pub asked: Vec<String>,
+    /// The others, the first 50.
+    pub others: Vec<String>,
+}
+
+/// Why something several addresses share was not counted as a link.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "why", rename_all = "snake_case")]
+pub enum ConnectSetAsideView {
+    /// The shared address is a named party's: many people deal with it.
+    Named {
+        address: String,
+        entity: String,
+        used_by: Vec<String>,
+    },
+    /// The shared address is busy.
+    Busy {
+        address: String,
+        tx_count: u64,
+        used_by: Vec<String>,
+    },
+    /// The same address paid them, and nothing else joins it to them.
+    Payer {
+        address: String,
+        used_by: Vec<String>,
+    },
+    /// They signed one transaction, which is a `CoinJoin`.
+    CoinJoin { txid: String, used_by: Vec<String> },
+    /// They signed one transaction, which is a purchase between two parties.
+    Trade { txid: String, used_by: Vec<String> },
+}
+
+/// One address's activity and its newest transactions.
+struct History {
+    tx_count: u64,
+    busy: bool,
+    txs: Vec<UtxoTx>,
+    whole: bool,
+    deposit: bool,
+}
+
+async fn read(provider: &dyn BitcoinProvider, address: &Address) -> Result<History> {
+    let summary = provider.address_summary(address).await?;
+    let mut txs: Vec<UtxoTx> = Vec::new();
+    for _ in 0..MAX_PAGES {
+        if txs.len() as u64 >= summary.tx_count {
+            break;
+        }
+        let after = txs.last().map(|t| t.txid.clone());
+        let page = provider.address_txs(address, after.as_deref()).await?;
+        if page.is_empty() {
+            break;
+        }
+        txs.extend(page);
+    }
+    let whole = txs.len() as u64 >= summary.tx_count;
+    let page = &txs[..txs
+        .len()
+        .min(ct_heuristics::btc::deposit::DEPOSIT_PAGE_FULL)];
+    Ok(History {
+        tx_count: summary.tx_count,
+        busy: service_from_summary(&summary).is_some(),
+        deposit: deposit_forwarding(address, page).is_some(),
+        txs,
+        whole,
+    })
+}
+
+/// The person's Stop, and where the progress goes.
+struct Run<'a> {
+    stop: &'a AtomicBool,
+    progress: &'a mut (dyn FnMut(Progress) + Send),
+    /// Addresses read so far.
+    done: u32,
+}
+
+impl Run<'_> {
+    /// Said before each address is read: how many are done and how many are known to be left.
+    /// A comparison cut short has no answer, so Stop ends it without one.
+    fn next(&mut self, left: usize) -> Result<()> {
+        if self.stop.load(Ordering::Relaxed) {
+            return Err(ServiceError::new(
+                ErrorKind::Cancelled,
+                "Stopped. Nothing was compared.",
+            ));
+        }
+        (self.progress)(Progress {
+            txs_examined: self.done,
+            pending: left,
+            ..Progress::default()
+        });
+        self.done += 1;
+        Ok(())
+    }
+}
+
+async fn read_all(
+    provider: &dyn BitcoinProvider,
+    addresses: &[Address],
+    run: &mut Run<'_>,
+) -> Result<Vec<(Address, History)>> {
+    let mut out = Vec::new();
+    for (n, a) in addresses.iter().enumerate() {
+        run.next(addresses.len() - n)?;
+        out.push((a.clone(), read(provider, a).await?));
+    }
+    Ok(out)
+}
+
+fn parse(addresses: &[String]) -> Result<Vec<Address>> {
+    let mut out: Vec<Address> = Vec::new();
+    for text in addresses.iter().map(|a| a.trim()).filter(|a| !a.is_empty()) {
+        let address = Address::parse(Chain::Bitcoin, text).map_err(|_| {
+            ServiceError::invalid(format!(
+                "\"{}\" is not a Bitcoin address. Only Bitcoin addresses can be compared for now.",
+                text.chars().take(100).collect::<String>()
+            ))
+        })?;
+        if !out.contains(&address) {
+            out.push(address);
+        }
+    }
+    if out.len() < 2 {
+        return Err(ServiceError::invalid(
+            "Give at least two different addresses to compare.",
+        ));
+    }
+    if out.len() > MAX_ADDRESSES {
+        return Err(ServiceError::invalid(format!(
+            "At most {MAX_ADDRESSES} addresses can be compared at once; {} were given.",
+            out.len()
+        )));
+    }
+    Ok(out)
+}
+
+/// Every address two or more of `histories` dealt with: who did, and how.
+type Shared = BTreeMap<Address, BTreeMap<Address, BTreeSet<Met>>>;
+
+fn shared(asked: &[Address], histories: &[(Address, History)]) -> Shared {
+    let mut out: Shared = BTreeMap::new();
+    for (a, h) in histories {
+        for (other, met) in h.txs.iter().flat_map(|t| connect::counterparties(a, t)) {
+            if !asked.contains(&other) {
+                let users = out.entry(other).or_default();
+                users.entry(a.clone()).or_default().insert(met);
+            }
+        }
+    }
+    out.retain(|_, users| users.len() > 1);
+    out
+}
+
+fn names(addresses: impl IntoIterator<Item = impl ToString>) -> Vec<String> {
+    addresses.into_iter().map(|a| a.to_string()).collect()
+}
+
+fn minutes(secs: u64) -> String {
+    format!("{} minutes", secs / 60)
+}
+
+fn link_view(l: Link) -> ConnectLinkView {
+    let evidence = match l.kind {
+        LinkKind::SpentTogether => vec![
+            "coins of both addresses were spent in one transaction, which takes both keys".into(),
+            "it is not a CoinJoin and does not have the shape of a purchase between two parties"
+                .into(),
+        ],
+        LinkKind::EmptiedTogether => vec![
+            format!(
+                "each sent on everything it spent, with nothing kept back, to one address within {}",
+                minutes(CONNECT_WINDOW_SECS)
+            ),
+            format!(
+                "that address is quiet (at most {CONNECT_QUIET_MAX_TXS} transactions ever) and no label names it"
+            ),
+            "different people paying one receiver in the same hour could look the same".into(),
+        ],
+        LinkKind::PassThrough => vec![
+            "one of the two was used only to take the other's coins and hand them back in the same block"
+                .into(),
+        ],
+        LinkKind::Paid if l.both_ways => vec![
+            "money went both ways between them; people who know each other pay each other too"
+                .into(),
+        ],
+        LinkKind::Paid => vec![
+            "one paid the other; a payment by itself says nothing about who owns the receiver"
+                .into(),
+        ],
+        LinkKind::SharedReceiver => vec![
+            "both paid the same quiet address, which can be anyone both had business with".into(),
+        ],
+    };
+    ConnectLinkView {
+        kind: l.kind,
+        a: l.a.to_string(),
+        b: l.b.to_string(),
+        via: l.via.map(|v| v.to_string()),
+        tx_count: l.txids.len() as u32,
+        txids: l.txids.into_iter().take(MAX_TXIDS).collect(),
+        time: l.time,
+        both_ways: l.both_ways,
+        claim: Claim::Inference {
+            heuristic: l.kind.heuristic().into(),
+            confidence: l.kind.confidence(),
+            evidence,
+        },
+    }
+}
+
+/// Transactions two or more of the addresses signed that several parties built.
+fn joint_transactions(
+    asked: &[Address],
+    txs: &BTreeMap<&str, &UtxoTx>,
+) -> Vec<ConnectSetAsideView> {
+    txs.iter()
+        .filter_map(|(id, tx)| {
+            let used_by: Vec<&Address> = tx
+                .input_addresses()
+                .into_iter()
+                .filter(|a| asked.contains(a))
+                .collect();
+            if used_by.len() < 2 {
+                return None;
+            }
+            let (txid, used_by) = ((*id).to_string(), names(used_by));
+            Some(match connect::joint(tx)? {
+                JointKind::CoinJoin => ConnectSetAsideView::CoinJoin { txid, used_by },
+                JointKind::Trade => ConnectSetAsideView::Trade { txid, used_by },
+            })
+        })
+        .collect()
+}
+
+/// The quiet addresses between those asked about, and those that say nothing, with why.
+struct Between {
+    quiet: Vec<Address>,
+    set_aside: Vec<ConnectSetAsideView>,
+    not_looked_at: u32,
+}
+
+async fn between(
+    provider: &dyn BitcoinProvider,
+    labels: &LabelIndex,
+    shared: &Shared,
+    run: &mut Run<'_>,
+) -> Result<Between> {
+    let mut order: Vec<(&Address, &BTreeMap<Address, BTreeSet<Met>>)> = shared.iter().collect();
+    // Used by most first; then those spent together with one of them, or paid by them.
+    order.sort_by_key(|(a, users)| {
+        let met = users.values().flatten().min().copied();
+        (std::cmp::Reverse(users.len()), met, *a)
+    });
+    let mut out = Between {
+        quiet: Vec::new(),
+        set_aside: Vec::new(),
+        not_looked_at: 0,
+    };
+    let mut looked = 0;
+    for (a, users) in order {
+        let (address, used_by) = (a.to_string(), names(users.keys()));
+        if let Some(l) = labels.lookup(a) {
+            out.set_aside.push(ConnectSetAsideView::Named {
+                address,
+                entity: l.entity,
+                used_by,
+            });
+            continue;
+        }
+        if looked == MAX_BETWEEN_LOOKED || out.quiet.len() == MAX_BETWEEN_READ {
+            out.not_looked_at += 1;
+            continue;
+        }
+        looked += 1;
+        run.next(1)?;
+        let tx_count = provider.address_activity(a).await?.tx_count;
+        if tx_count > CONNECT_QUIET_MAX_TXS {
+            out.set_aside.push(ConnectSetAsideView::Busy {
+                address,
+                tx_count,
+                used_by,
+            });
+        } else {
+            out.quiet.push(a.clone());
+        }
+    }
+    Ok(out)
+}
+
+fn wave_views(asked: &[Address], known: &Known<'_>) -> Vec<ConnectWaveView> {
+    let mut out: Vec<ConnectWaveView> = known
+        .quiet
+        .iter()
+        .flat_map(|to| connect::waves(to, known.txs.values().copied()))
+        .filter_map(|w| {
+            let (ours, others): (Vec<&Address>, Vec<&Address>) = w
+                .from
+                .iter()
+                .map(|e| &e.from)
+                .partition(|a| asked.contains(a));
+            (!ours.is_empty()).then(|| ConnectWaveView {
+                to: w.to.to_string(),
+                from_time: w.from[0].time,
+                to_time: w.from[w.from.len() - 1].time,
+                count: w.from.len() as u32,
+                asked: names(ours),
+                others: names(others.into_iter().take(MAX_OTHERS)),
+            })
+        })
+        .collect();
+    out.sort_by(|a, b| {
+        (b.asked.len(), b.count, a.from_time).cmp(&(a.asked.len(), a.count, b.from_time))
+    });
+    out
+}
+
+fn answer(
+    asked: &[Address],
+    groups: &[ConnectGroupView],
+    links: &[ConnectLinkView],
+) -> ConnectAnswer {
+    if groups.iter().any(|g| g.members.len() == asked.len()) {
+        return ConnectAnswer::All;
+    }
+    if !groups.is_empty() {
+        return ConnectAnswer::Some;
+    }
+    let ours = names(asked);
+    let weak = links
+        .iter()
+        .any(|l| ours.contains(&l.a) && ours.contains(&l.b));
+    if weak {
+        ConnectAnswer::Weak
+    } else {
+        ConnectAnswer::NoneFound
+    }
+}
+
+/// Compare `addresses` through `provider`, with the labels known.
+pub async fn compare(
+    provider: &dyn BitcoinProvider,
+    labels: &LabelIndex,
+    addresses: &[String],
+    progress: &mut (dyn FnMut(Progress) + Send),
+    stop: &AtomicBool,
+) -> Result<ConnectView> {
+    let mut run = Run {
+        stop,
+        progress,
+        done: 0,
+    };
+    let asked = parse(addresses)?;
+    let mut histories = read_all(provider, &asked, &mut run).await?;
+    let shared = shared(&asked, &histories);
+    let mut found = between(provider, labels, &shared, &mut run).await?;
+    histories.extend(read_all(provider, &found.quiet, &mut run).await?);
+
+    let known = Known {
+        addresses: histories.iter().map(|(a, _)| a.clone()).collect(),
+        // An address asked about can be the quiet one the others share, too.
+        quiet: histories
+            .iter()
+            .filter(|(a, h)| h.tx_count <= CONNECT_QUIET_MAX_TXS && labels.lookup(a).is_none())
+            .map(|(a, _)| a.clone())
+            .collect(),
+        whole: histories
+            .iter()
+            .filter(|(_, h)| h.whole)
+            .map(|(a, _)| a.clone())
+            .collect(),
+        txs: histories
+            .iter()
+            .flat_map(|(_, h)| &h.txs)
+            .map(|t| (t.txid.as_str(), t))
+            .collect(),
+    };
+    let links = connect::links(&known);
+    let groups: Vec<ConnectGroupView> = connect::groups(&known.addresses, &links)
+        .into_iter()
+        .filter_map(|(set, level)| {
+            let members: Vec<&Address> = asked.iter().filter(|a| set.contains(a)).collect();
+            if members.len() < 2 {
+                return None;
+            }
+            let of: Vec<&(Address, History)> =
+                histories.iter().filter(|(a, _)| set.contains(a)).collect();
+            Some(ConnectGroupView {
+                between: names(set.iter().filter(|a| !asked.contains(a))),
+                claim: group_claim(level, &set, &links),
+                maybe_service: of.iter().any(|(a, h)| {
+                    h.busy
+                        || h.deposit
+                        || labels.lookup(a).is_some_and(|l| l.category.is_endpoint())
+                }),
+                members: names(members),
+            })
+        })
+        .collect();
+
+    let grouped: BTreeSet<&String> = groups.iter().flat_map(|g| &g.between).collect();
+    for a in &found.quiet {
+        let users = &shared[a];
+        let paid: Vec<&Address> = users
+            .iter()
+            .filter(|(_, met)| met.contains(&Met::Payer))
+            .map(|(u, _)| u)
+            .collect();
+        if paid.len() > 1 && !grouped.contains(&a.to_string()) {
+            found.set_aside.push(ConnectSetAsideView::Payer {
+                address: a.to_string(),
+                used_by: names(paid),
+            });
+        }
+    }
+    found
+        .set_aside
+        .extend(joint_transactions(&asked, &known.txs));
+
+    // Who paid them or was paid by them is told above; here only what is said of them and of
+    // the addresses in their groups.
+    let told: BTreeSet<Address> = asked
+        .iter()
+        .cloned()
+        .chain(
+            known
+                .addresses
+                .iter()
+                .filter(|a| grouped.contains(&a.to_string()))
+                .cloned(),
+        )
+        .collect();
+    let links: Vec<ConnectLinkView> = links
+        .into_iter()
+        .filter(|l| told.contains(&l.a) && told.contains(&l.b))
+        .map(link_view)
+        .collect();
+    Ok(ConnectView {
+        answer: answer(&asked, &groups, &links),
+        waves: wave_views(&asked, &known),
+        groups,
+        links,
+        set_aside: found.set_aside,
+        not_looked_at: found.not_looked_at,
+        source: provider.name().to_string(),
+        addresses: histories
+            .iter()
+            .map(|(a, h)| ConnectAddressView {
+                address: a.to_string(),
+                asked: asked.contains(a),
+                labels: labels.all(a).iter().map(|r| label_view(r)).collect(),
+                tx_count: h.tx_count,
+                read: h.txs.len() as u32,
+                whole: h.whole,
+                busy: h.busy,
+                deposit: h.deposit,
+            })
+            .collect(),
+    })
+}
+
+/// "One owner" for a group: as sure as the weakest link it needs, under that link's rule.
+fn group_claim(level: Confidence, set: &BTreeSet<Address>, links: &[Link]) -> Claim {
+    let used: Vec<&Link> = links
+        .iter()
+        .filter(|l| {
+            l.kind.confidence() >= Confidence::Medium && set.contains(&l.a) && set.contains(&l.b)
+        })
+        .collect();
+    let count = |k: LinkKind| used.iter().filter(|l| l.kind == k).count();
+    let mut evidence = Vec::new();
+    for (kind, words) in [
+        (LinkKind::SpentTogether, "spent together"),
+        (
+            LinkKind::EmptiedTogether,
+            "emptied into one address within the hour",
+        ),
+        (
+            LinkKind::PassThrough,
+            "one used only to pass the other's coins back",
+        ),
+    ] {
+        match count(kind) {
+            0 => {}
+            1 => evidence.push(format!("1 pair: {words}")),
+            n => evidence.push(format!("{n} pairs: {words}")),
+        }
+    }
+    evidence.push("who the owner is, the chain does not say".into());
+    let weakest = used
+        .iter()
+        .map(|l| l.kind)
+        .filter(|k| k.confidence() == level)
+        .min()
+        .unwrap_or(LinkKind::EmptiedTogether);
+    Claim::Inference {
+        heuristic: weakest.heuristic().into(),
+        confidence: level,
+        evidence,
+    }
+}
+
+impl AppService {
+    /// Whether and how a handful of Bitcoin addresses are connected (ADR-0115).
+    /// `progress` counts addresses read; setting `stop` ends it without an answer.
+    pub async fn btc_connect(
+        &self,
+        req: ConnectRequest,
+        progress: &mut (dyn FnMut(Progress) + Send),
+        stop: &AtomicBool,
+    ) -> Result<ConnectView> {
+        let labels = self.labels();
+        compare(
+            self.provider.as_ref(),
+            &labels,
+            &req.addresses,
+            progress,
+            stop,
+        )
+        .await
+    }
+}
+
+#[cfg(test)]
+mod tests;

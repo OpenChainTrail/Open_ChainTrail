@@ -317,7 +317,7 @@ impl TraceReport {
 }
 
 /// Progress snapshot for UIs.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Progress {
     pub txs_examined: u32,
     pub pending: usize,

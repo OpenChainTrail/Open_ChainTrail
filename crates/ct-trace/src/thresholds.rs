@@ -10,6 +10,7 @@ use ct_core::claim::{HIGH_SCORE, MEDIUM_SCORE};
 use ct_heuristics::account::*;
 use ct_heuristics::btc::change::*;
 use ct_heuristics::btc::coinjoin::*;
+use ct_heuristics::btc::connect::*;
 use ct_heuristics::btc::deposit::*;
 use ct_heuristics::btc::dormancy::*;
 use ct_heuristics::btc::payout_chain::*;
@@ -581,6 +582,33 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "Possibly at an exchange: busy ends looked at, at most",
                     PAYS_INTO_MAX_READS,
                     "4.7"
+                ),
+            ],
+        ),
+        (
+            "Are these wallets connected?",
+            vec![
+                row!(
+                    "Emptied together: into one address within, at most",
+                    CONNECT_WINDOW_SECS,
+                    |v| format!("{} minutes", v / 60),
+                    "3.5"
+                ),
+                row!(
+                    "Quiet address in between: transactions ever, at most",
+                    CONNECT_QUIET_MAX_TXS,
+                    "3.5"
+                ),
+                row!(
+                    "Purchase: a coin handed on at its own value, at most",
+                    CONNECT_CARRIED_MAX_SATS,
+                    |v| format!("{} sats", n(v)),
+                    "3.5"
+                ),
+                row!(
+                    "Purchase: that sign counts from block",
+                    CONNECT_CARRIED_FROM_HEIGHT,
+                    "3.5"
                 ),
             ],
         ),

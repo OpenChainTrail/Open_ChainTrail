@@ -919,6 +919,7 @@ export interface Commands {
   status: [Record<string, never>, StatusView];
   resolve: [{ query: string }, ResolveView];
   btc_address: [{ address: string; pages?: number; after?: string }, AddressView];
+  btc_connect: [ConnectRequest, ConnectView];
   btc_tx: [{ txid: string }, TxView];
   btc_trace: [TraceRequest, TraceView];
   btc_trace_recall: [TraceRequest, TraceView | null];
@@ -974,6 +975,82 @@ export interface Commands {
   settings_set_proxy: [{ proxy: string }, SettingsView];
   data_forget: [Record<string, never>, ForgetView];
 }
+
+// ---- "Are these wallets connected?" (crates/ct-service/src/connect.rs, ADR-0115) --------
+
+export interface ConnectRequest {
+  addresses: string[];
+}
+
+/** `all`: one group holds all of them; `some`; `weak`: only weak links; `none_found`. */
+export type ConnectAnswer = "all" | "some" | "weak" | "none_found";
+
+/** What links two addresses (`ct_heuristics::btc::connect::LinkKind`), strongest first. */
+export type LinkKind = "spent_together" | "emptied_together" | "pass_through" | "paid" | "shared_receiver";
+
+export interface ConnectView {
+  answer: ConnectAnswer;
+  /** Those asked about, in the order given, then the quiet ones read between them. */
+  addresses: ConnectAddressView[];
+  groups: ConnectGroupView[];
+  links: ConnectLinkView[];
+  waves: ConnectWaveView[];
+  /** What looks like a link and was not counted. */
+  set_aside: ConnectSetAsideView[];
+  not_looked_at: number;
+  source: string;
+}
+
+export interface ConnectAddressView {
+  address: string;
+  asked: boolean;
+  labels: LabelView[];
+  tx_count: number;
+  /** Transactions read, the newest. */
+  read: number;
+  whole: boolean;
+  busy: boolean;
+  /** Emptied as an exchange empties the address it gave a customer. */
+  deposit: boolean;
+}
+
+export interface ConnectGroupView {
+  members: string[];
+  between: string[];
+  claim: Claim;
+  /** The one hand can be a service's: then its customers are different people. */
+  maybe_service: boolean;
+}
+
+export interface ConnectLinkView {
+  kind: LinkKind;
+  a: string;
+  b: string;
+  /** The address both used. */
+  via: string | null;
+  txids: string[];
+  tx_count: number;
+  time: number;
+  both_ways: boolean;
+  claim: Claim;
+}
+
+/** Addresses emptied into one place in one go. */
+export interface ConnectWaveView {
+  to: string;
+  from_time: number;
+  to_time: number;
+  count: number;
+  asked: string[];
+  others: string[];
+}
+
+export type ConnectSetAsideView =
+  | { why: "named"; address: string; entity: string; used_by: string[] }
+  | { why: "busy"; address: string; tx_count: number; used_by: string[] }
+  | { why: "payer"; address: string; used_by: string[] }
+  | { why: "coin_join"; txid: string; used_by: string[] }
+  | { why: "trade"; txid: string; used_by: string[] };
 
 // ---- case files (crates/ct-service/src/cases.rs, ADR-0013) ----------------------------
 

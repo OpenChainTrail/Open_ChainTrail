@@ -3,6 +3,7 @@
 pub mod change;
 pub mod cluster;
 pub mod coinjoin;
+pub mod connect;
 pub mod deposit;
 pub mod dormancy;
 pub mod lightning;

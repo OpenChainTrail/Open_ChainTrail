@@ -1,0 +1,268 @@
+use super::*;
+use ct_core::{BlockRef, Chain, ScriptType, TxInput, TxOutput};
+
+/// A few valid addresses, told apart by a number.
+fn at(n: usize) -> Address {
+    const A: [&str; 8] = [
+        "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+        "12t9YDPgwueZ9NyMgw519p7AA8isjr6SMw",
+        "13AM4VW2dhxYgXeQepoHkHSQuy6NgaEb94",
+        "115p7UMMngoj1pMvkpHijcRdfJNXj6LrLn",
+        "1NDyJtNTjmwk5xPNhjgAMu4HDHigtobu1s",
+        "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq",
+        "1FeexV6bAHb8ybZjqQMjJrcCrHGW9sb6uF",
+        "3D2oetdNuZUqQHPJmcMDDHYoqkyNVsFk9r",
+    ];
+    Address::parse(Chain::Bitcoin, A[n]).unwrap()
+}
+
+const HEIGHT: u64 = 800_000;
+
+/// `ins` and `outs`: (address, sats). `minute`: block time; a block every ten minutes.
+fn tx(id: &str, minute: u64, ins: &[(usize, u64)], outs: &[(usize, u64)]) -> UtxoTx {
+    UtxoTx {
+        chain: Chain::Bitcoin,
+        txid: id.into(),
+        block: Some(BlockRef {
+            height: HEIGHT + minute / 10,
+            hash: String::new(),
+            time: 1_690_000_000 + minute * 60,
+        }),
+        version: 2,
+        locktime: 0,
+        inputs: ins
+            .iter()
+            .map(|&(a, value)| TxInput {
+                prev_txid: Some("00".repeat(32)),
+                prev_vout: 0,
+                address: Some(at(a)),
+                value,
+                script_type: Some(ScriptType::P2pkh),
+                is_coinbase: false,
+                sequence: 0,
+                witness_script: None,
+            })
+            .collect(),
+        outputs: outs
+            .iter()
+            .enumerate()
+            .map(|(n, &(a, value))| TxOutput {
+                index: n as u32,
+                address: Some(at(a)),
+                value,
+                script_type: ScriptType::P2pkh,
+                script_pubkey: String::new(),
+            })
+            .collect(),
+        fee: 200,
+        vsize: 200,
+    }
+}
+
+fn known<'a>(txs: &'a [UtxoTx], ours: &[usize], quiet: &[usize], whole: &[usize]) -> Known<'a> {
+    let set = |l: &[usize]| l.iter().map(|&n| at(n)).collect();
+    Known {
+        addresses: set(ours),
+        quiet: set(quiet),
+        whole: set(whole),
+        txs: txs.iter().map(|t| (t.txid.as_str(), t)).collect(),
+    }
+}
+
+fn kinds(k: &Known<'_>) -> Vec<LinkKind> {
+    links(k).into_iter().map(|l| l.kind).collect()
+}
+
+#[test]
+fn spent_together_is_one_owner_and_high() {
+    let txs = [tx(
+        "t",
+        0,
+        &[(1, 50_000), (2, 70_000)],
+        &[(3, 100_000), (4, 19_000)],
+    )];
+    let k = known(&txs, &[1, 2], &[], &[]);
+    let l = links(&k);
+    assert_eq!(l.len(), 1);
+    assert_eq!(
+        (l[0].kind, l[0].txids.as_slice()),
+        (LinkKind::SpentTogether, &["t".to_string()][..])
+    );
+    let g = groups(&k.addresses, &l);
+    assert_eq!(g, vec![(k.addresses.clone(), Confidence::High)]);
+}
+
+#[test]
+fn a_purchase_joins_nobody() {
+    // The seller (2) puts in the collectible and is paid its price in the same transaction.
+    let sale = tx(
+        "t",
+        0,
+        &[(1, 900_000), (2, 546)],
+        &[(1, 546), (2, 700_000), (1, 199_000)],
+    );
+    assert_eq!(joint(&sale), Some(JointKind::Trade));
+    assert!(counterparties(&at(1), &sale).is_empty());
+    // Paid at another address of theirs: told by the coin passing at its own value.
+    let elsewhere = tx(
+        "u",
+        0,
+        &[(1, 900_000), (2, 546)],
+        &[(1, 546), (3, 700_000), (1, 199_000)],
+    );
+    assert_eq!(joint(&elsewhere), Some(JointKind::Trade));
+    let txs = [sale, elsewhere.clone()];
+    assert!(kinds(&known(&txs, &[1, 2], &[], &[])).is_empty());
+    // Before inscriptions existed the same shape was a small payment.
+    let mut old = elsewhere;
+    old.block.as_mut().unwrap().height = CONNECT_CARRIED_FROM_HEIGHT - 1;
+    assert_eq!(joint(&old), None);
+    old.block.as_mut().unwrap().height = CONNECT_CARRIED_FROM_HEIGHT;
+    assert_eq!(joint(&old), Some(JointKind::Trade));
+}
+
+#[test]
+fn a_carried_coin_is_small_and_goes_to_another_address() {
+    let at_value = |v: u64, to: usize| {
+        joint(&tx(
+            "t",
+            0,
+            &[(1, 900_000), (2, v)],
+            &[(to, v), (3, 899_000)],
+        ))
+    };
+    assert_eq!(
+        at_value(CONNECT_CARRIED_MAX_SATS, 4),
+        Some(JointKind::Trade)
+    );
+    assert_eq!(at_value(CONNECT_CARRIED_MAX_SATS + 1, 4), None);
+    assert_eq!(
+        at_value(546, 2),
+        None,
+        "back to where it was: nothing changed hands"
+    );
+    // Getting back exactly what one put in is no price.
+    assert_eq!(
+        joint(&tx(
+            "t",
+            0,
+            &[(1, 90_000), (2, 50_000)],
+            &[(1, 90_000), (3, 49_000)]
+        )),
+        None
+    );
+}
+
+#[test]
+fn emptied_within_the_hour_into_a_quiet_address() {
+    let mins = CONNECT_WINDOW_SECS / 60;
+    let run = |second: u64, value: u64, quiet: &[usize]| {
+        let txs = [
+            tx("a", 0, &[(1, 10_200)], &[(3, 10_000)]),
+            tx("b", second, &[(2, value + 200)], &[(3, value)]),
+        ];
+        kinds(&known(&txs, &[1, 2], quiet, &[]))
+    };
+    assert_eq!(run(mins, 7_000, &[3]), [LinkKind::EmptiedTogether]);
+    assert_eq!(run(mins + 1, 7_000, &[3]), [LinkKind::SharedReceiver]);
+    // The same amount from both reads as a price.
+    assert_eq!(run(5, 10_000, &[3]), [LinkKind::SharedReceiver]);
+    // A busy or named address in between says nothing at all.
+    assert!(run(5, 7_000, &[]).is_empty());
+}
+
+#[test]
+fn a_payment_with_change_empties_nothing() {
+    let txs = [
+        tx("a", 0, &[(1, 30_200)], &[(3, 10_000), (1, 20_000)]),
+        tx("b", 5, &[(2, 7_200)], &[(3, 7_000)]),
+    ];
+    let k = known(&txs, &[1, 2], &[3], &[]);
+    assert_eq!(kinds(&k), [LinkKind::SharedReceiver]);
+    assert!(
+        groups(&k.addresses, &links(&k)).is_empty(),
+        "Low joins no group"
+    );
+}
+
+#[test]
+fn a_wave_names_everyone_in_it_once() {
+    let txs = [
+        tx("a", 0, &[(1, 10_200)], &[(3, 10_000)]),
+        tx("b", 5, &[(2, 7_200)], &[(3, 7_000)]),
+        tx("c", 6, &[(2, 6_200)], &[(3, 6_000)]),
+        tx("d", 9, &[(4, 5_200)], &[(3, 5_000)]),
+        tx("e", 500, &[(5, 5_200)], &[(3, 5_000)]),
+    ];
+    let w = waves(&at(3), &txs);
+    assert_eq!(w.len(), 1);
+    assert_eq!(
+        w[0].from.iter().map(|e| e.from.clone()).collect::<Vec<_>>(),
+        [at(1), at(2), at(4)]
+    );
+}
+
+#[test]
+fn only_a_whole_history_shows_an_address_used_to_pass_a_coin_back() {
+    let there = tx("a", 0, &[(1, 2_000)], &[(2, 698), (1, 1_100)]);
+    let back = tx("b", 0, &[(2, 698)], &[(1, 546)]);
+    let txs = [there.clone(), back.clone()];
+    let k = known(&txs, &[1, 2], &[], &[2]);
+    let l = links(&k);
+    assert_eq!(l[0].kind, LinkKind::PassThrough);
+    assert_eq!(l[0].txids, ["a", "b"]);
+    assert!(l[1].kind == LinkKind::Paid && l[1].both_ways);
+    assert_eq!(groups(&k.addresses, &l)[0].1, Confidence::Medium);
+    assert_eq!(kinds(&known(&txs, &[1, 2], &[], &[])), [LinkKind::Paid]);
+    // A block later it may be a refund.
+    let late = [there.clone(), tx("b", 10, &[(2, 698)], &[(1, 546)])];
+    assert_eq!(kinds(&known(&late, &[1, 2], &[], &[2])), [LinkKind::Paid]);
+    // Anyone else in its history: an address of its own.
+    let more = [there, back, tx("c", 50, &[(4, 900)], &[(2, 700)])];
+    assert_eq!(kinds(&known(&more, &[1, 2], &[], &[2])), [LinkKind::Paid]);
+}
+
+#[test]
+fn one_payment_is_a_link_in_money_only() {
+    let txs = [tx("a", 0, &[(1, 90_000)], &[(2, 50_000), (1, 39_000)])];
+    let k = known(&txs, &[1, 2], &[2], &[]);
+    let l = links(&k);
+    assert_eq!(l.len(), 1);
+    assert!(l[0].kind == LinkKind::Paid && !l[0].both_ways);
+    assert!(groups(&k.addresses, &l).is_empty());
+}
+
+#[test]
+fn a_group_is_as_sure_as_its_weakest_needed_link() {
+    let txs = [
+        tx("a", 0, &[(1, 50_000), (2, 70_000)], &[(6, 119_000)]),
+        tx("b", 100, &[(2, 10_200)], &[(3, 10_000)]),
+        tx("c", 101, &[(4, 7_200)], &[(3, 7_000)]),
+        tx("d", 900, &[(5, 7_200)], &[(3, 7_000)]),
+    ];
+    let k = known(&txs, &[1, 2, 4, 5], &[3], &[]);
+    let g = groups(&k.addresses, &links(&k));
+    assert_eq!(
+        g,
+        vec![(BTreeSet::from([at(1), at(2), at(4)]), Confidence::Medium)]
+    );
+}
+
+#[test]
+fn how_others_were_met() {
+    let t = tx(
+        "a",
+        0,
+        &[(1, 50_000), (2, 70_000)],
+        &[(3, 100_000), (1, 19_000)],
+    );
+    assert_eq!(
+        counterparties(&at(1), &t),
+        BTreeSet::from([(at(2), Met::With), (at(3), Met::PaidBy)])
+    );
+    assert_eq!(
+        counterparties(&at(3), &t),
+        BTreeSet::from([(at(1), Met::Payer), (at(2), Met::Payer)])
+    );
+    assert!(counterparties(&at(4), &t).is_empty());
+}

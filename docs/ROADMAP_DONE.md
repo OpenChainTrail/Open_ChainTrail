@@ -21,6 +21,8 @@ order. It is a record: an item is added when it is finished and not changed afte
 - [x] Leads output (CLI + JSON) with accounting that always adds up to the traced amount
 
 ### Follow-ups found during Phase 1
+- [x] "Are these wallets connected?" on Bitcoin: up to 20 addresses compared, groups with their confidence, the other
+  wallets emptied in the same go, what was looked at and not counted (ADR-0115; page `#/connect`, `btc connect`)
 - [x] Reorg safety: Bitcoin data is cached forever only once 6 blocks deep when fetched (nearer the tip it expires
       like other volatile data; rows from older versions are trusted only if fetched a day after their block)
 - [x] Measured error rates published (ADR-0035 Part B): TRACING.md "Measured error rates", recomputed offline

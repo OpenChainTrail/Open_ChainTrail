@@ -20,6 +20,7 @@ import { AccountTraceView } from "./views/AccountTraceView";
 import { AccountTxView } from "./views/AccountTxView";
 import { AddressView } from "./views/AddressView";
 import { CaseTraceView } from "./views/CaseTraceView";
+import { ConnectView } from "./views/ConnectView";
 import { CasesView } from "./views/CasesView";
 import { CaseView } from "./views/CaseView";
 import { GlossaryView } from "./views/GlossaryView";
@@ -83,7 +84,7 @@ function LevelSwitch() {
   );
 }
 
-/** Glossary, Accuracy and Settings under one "More" button (ADR-0055: fewer words on every
+/** Compare wallets, Glossary, Accuracy and Settings under one "More" button (ADR-0055: fewer words on every
  * page). The list stays in the page, hidden while closed, so the button's aria-controls names
  * it; it closes on a choice, Escape or a click elsewhere. */
 function MoreMenu({ current, status }: { current: boolean; status: StatusView | null }) {
@@ -100,7 +101,7 @@ function MoreMenu({ current, status }: { current: boolean; status: StatusView | 
     window.addEventListener("pointerdown", away);
     return () => window.removeEventListener("pointerdown", away);
   }, [open]);
-  const link = (page: "glossary" | "accuracy" | "settings", name: string) => (
+  const link = (page: "connect" | "glossary" | "accuracy" | "settings", name: string) => (
     <a href={href({ page })} aria-current={route.page === page ? "page" : undefined} onClick={() => setOpen(false)}>
       {name}
     </a>
@@ -126,6 +127,7 @@ function MoreMenu({ current, status }: { current: boolean; status: StatusView | 
         More <span aria-hidden="true">▾</span>
       </button>
       <div id={list} className="nav-more-list" hidden={!open}>
+        {link("connect", "Compare wallets")}
         {link("glossary", "Glossary")}
         {link("accuracy", "Accuracy")}
         {link("settings", "Settings")}
@@ -255,6 +257,9 @@ export function App() {
     case "accuracy":
       page = <AccuracyView key={route.row ?? ""} row={route.row} />;
       break;
+    case "connect":
+      page = <ConnectView addresses={route.addresses ?? []} run={route.run === true} />;
+      break;
     case "cases":
       page = <CasesView />;
       break;
@@ -310,7 +315,7 @@ export function App() {
               Labels
             </a>
             {/* Settings is marked on its own button beside, so More is not the current page twice (ADR-0085). */}
-            <MoreMenu current={route.page === "glossary" || route.page === "accuracy"} status={status} />
+            <MoreMenu current={route.page === "connect" || route.page === "glossary" || route.page === "accuracy"} status={status} />
           </nav>
           <LevelSwitch />
           <Shortcuts />

@@ -116,8 +116,8 @@ async function send<K extends keyof Commands>(name: K, req: Req<K>): Promise<Res
   }
 }
 
-/** The commands that run a trace, or check one (with progress and Stop). */
-export type TraceCommand = "btc_trace" | "account_trace" | "verify_trace";
+/** The commands that run a trace, check one or compare addresses (with progress and Stop). */
+export type TraceCommand = "btc_trace" | "account_trace" | "verify_trace" | "btc_connect";
 
 /** A trace that can report progress and be stopped (it then ends early with what it found). */
 export interface RunningTrace<K extends TraceCommand = "btc_trace"> {

@@ -1,0 +1,131 @@
+/* ---- "Are these wallets connected?" (ADR-0115) ---------------------------------------------- */
+
+.connect .lede {
+  margin: 0;
+  max-width: 70ch;
+  font-size: var(--text-l);
+}
+.connect p {
+  margin: 0;
+}
+.connect > .panel {
+  display: grid;
+  gap: 12px;
+}
+.connect-form textarea {
+  resize: vertical;
+  font-size: var(--text-s);
+}
+.connect-form .actions {
+  align-items: center;
+}
+.connect-answer > h2 {
+  font-size: var(--text-xxl);
+}
+.connect-answer > p {
+  max-width: 75ch;
+}
+.connect-level {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+.connect-level > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The drawing keeps its size on a narrow window and scrolls in its own box, so its words stay
+   readable. */
+.connect-map-scroll {
+  position: relative;
+  overflow-x: auto;
+  margin-top: 4px;
+}
+.connect-map {
+  display: block;
+  margin: 0 auto;
+}
+.cm-band {
+  fill: color-mix(in srgb, var(--route) 9%, transparent);
+  stroke: color-mix(in srgb, var(--route) 45%, transparent);
+}
+.cm-wallet rect,
+.cm-hub rect {
+  fill: var(--surface);
+  stroke: var(--muted);
+}
+.cm-wallet.between rect {
+  stroke-dasharray: 4 3;
+}
+.cm-hub.strong rect {
+  stroke: var(--route);
+  stroke-width: 1.5;
+}
+.connect-map text {
+  fill: var(--ink);
+  font-family: var(--font);
+}
+.cm-mark {
+  font-size: var(--text-m);
+  font-weight: 700;
+  text-anchor: middle;
+}
+.cm-id {
+  font-size: var(--text-s);
+}
+.connect-map .cm-id {
+  font-family: var(--mono);
+}
+.cm-hub-mark {
+  font-weight: 700;
+}
+.connect-map .cm-note {
+  font-size: var(--text-xs);
+  fill: var(--muted);
+}
+.cm-link {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.3;
+  stroke-dasharray: 5 4;
+}
+.cm-link.strong {
+  stroke: var(--route);
+  stroke-width: 2.4;
+  stroke-dasharray: none;
+}
+
+.connect-signs {
+  display: grid;
+  gap: 16px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.connect-signs > li {
+  display: grid;
+  gap: 4px;
+}
+.connect-signs h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: var(--text-m);
+}
+.connect-others {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-s);
+  overflow-wrap: anywhere;
+}
+.connect-limits {
+  display: grid;
+  gap: 6px;
+  max-width: 80ch;
+}
