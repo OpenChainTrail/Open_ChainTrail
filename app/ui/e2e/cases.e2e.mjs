@@ -682,6 +682,42 @@ try {
     check(after === 1, "and the line says that copy's facts were not checked");
     await slow.close();
   }
+  // By keyboard the focus stays with the action: never dropped to the top of the page because its
+  // button was switched off, moved to the panel that opened, or its menu closed.
+  for (const [width, view] of [[1440, null], [1024, "Graph"]]) {
+    const where = `${width} px, ${view ?? "Story"}`;
+    const kb = await browser.newPage({ viewport: { width, height: 900 } });
+    await kb.goto(`${BASE}/?mock=1&delay=1500#/trace?${TRACE}&run=1`);
+    await kb.waitForSelector(".story-headline", { timeout: 30000 });
+    if (view) await kb.getByRole("tab", { name: view, exact: true }).click();
+    const on = (selector) =>
+      kb.waitForFunction((x) => document.activeElement?.matches(x) && document.activeElement.getClientRects().length > 0, selector, { timeout: 4000 }).then(() => true, () => false);
+    const press = async (locator) => {
+      await locator.focus();
+      await kb.keyboard.press("Enter");
+    };
+    const REPORT = ".keep-actions [data-handover-report]";
+    const VERIFY = "[data-verify-facts]";
+    // The details form, then the report without waiting for its check.
+    await press(kb.locator(`${REPORT}:visible`));
+    await press(kb.locator("[data-about-skip]"));
+    const early = kb.getByRole("button", { name: "Save it now, without the check" });
+    await early.waitFor({ timeout: 5000 });
+    check(await on(REPORT), `${where}: while the report waits for its check, the focus is on the report's button`);
+    const [file] = await Promise.all([kb.waitForEvent("download", { timeout: 20000 }), press(early)]);
+    check(!!file && (await on(REPORT)), `${where}: once the report is saved, it is there again`);
+    await kb.locator(".verify-progress").waitFor({ state: "detached", timeout: 20000 });
+    await press(kb.locator(`${VERIFY}:visible`));
+    await kb.locator(".verify-progress:visible").waitFor({ timeout: 5000 });
+    check(await on(VERIFY), `${where}: while the facts are checked, the focus is on "Verify facts"`);
+    await kb.locator(".verify-progress").waitFor({ state: "detached", timeout: 20000 });
+    await kb.waitForTimeout(300);
+    check(await on(VERIFY), `${where}: and still when the check has ended`);
+    await press(kb.locator(".export-menu > summary"));
+    await Promise.all([kb.waitForEvent("download", { timeout: 30000 }), press(kb.getByRole("button", { name: "Save full report (PDF)" }))]);
+    check(await on(".export-menu > summary"), `${where}: after a report from the Export menu, the focus is on the menu's button`);
+    await kb.close();
+  }
   {
     // An account trace (ADR-0093 point 5): the check of the answer's facts runs, the report is
     // saved with it once, and checking every fact is offered, never started.

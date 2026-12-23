@@ -23,6 +23,12 @@ export function ExportMenu({
   pictures: number;
 }) {
   const { ref, id, about } = ex;
+  // The menu's button takes the focus from the item pressed, which is hidden now.
+  const close = () => {
+    const menu = ref.current;
+    if (menu?.contains(document.activeElement)) menu.querySelector("summary")?.focus();
+    menu?.removeAttribute("open");
+  };
   return (
     <details
       className="export-menu"
@@ -38,7 +44,7 @@ export function ExportMenu({
         Export <span aria-hidden="true">▾</span>
       </summary>
       {/* Grouped by what the file is for, each group's choices under its own actions (ADR-0085). */}
-      <div className="export-items" role="group" aria-label="Export" onClick={() => ref.current?.removeAttribute("open")}>
+      <div className="export-items" role="group" aria-label="Export" onClick={close}>
         {/* The one to hand over, first and said so (ADR-0089). */}
         <div className="export-group export-handover" role="group" aria-labelledby={`${id}-handover`}>
           <span className="export-head" id={`${id}-handover`}>

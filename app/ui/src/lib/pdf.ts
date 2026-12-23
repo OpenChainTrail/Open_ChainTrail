@@ -72,6 +72,8 @@ const COVER_TITLE_LEAST = 19;
 const PANEL_TOGETHER = 240;
 /** Lines of a paragraph no page break may leave alone. */
 const LINES_TOGETHER = 2;
+/** The lines a paragraph of `n` lines starts with on one page: all of a short one. */
+const linesAtStart = (n: number): number => (n <= LINES_TOGETHER + 1 ? n : LINES_TOGETHER);
 /** A row of the answer's bars on one line: its colour mark, its words, its bar, its share, then its names. */
 const BARS = { shareW: 46, swatch: 12, labelW: 226, barW: 84, gap: 8 };
 /** Where a row's names start, from where its bar does. */
@@ -382,7 +384,7 @@ class Layout {
       lines.forEach((line, k) => {
         // Never one line of a paragraph alone at the foot of a page or at the top of the next.
         const left = lines.length - k;
-        this.ensure(lh * (k === 0 || left <= LINES_TOGETHER ? Math.min(left, lines.length <= LINES_TOGETHER + 1 ? left : LINES_TOGETHER) : 1));
+        this.ensure(lh * (k === 0 ? linesAtStart(lines.length) : left <= LINES_TOGETHER ? left : 1));
         this.y -= lh;
         this.drawLine(line, x, this.y + lh * 0.26, style);
       });
@@ -494,7 +496,8 @@ class Layout {
           for (const item of b.items) {
             const style = b.mono ? STYLES.valueMono : STYLES.normal;
             const lh = lineHeight(style);
-            this.ensure(lh);
+            // The room its text starts with, so that a bullet is never left without it.
+            this.ensure(lh * linesAtStart(this.type.wrap(item, style.face, style.size, this.width - 12).length));
             this.page.drawCircle({ x: MARGIN.left + 4, y: this.y - lh * 0.55, size: 1.5, color: TRAIL });
             this.tags.block("LI", () => this.paragraph(item, style, MARGIN.left + 12, this.width - 12, "LBody"));
             this.y -= 1.5;

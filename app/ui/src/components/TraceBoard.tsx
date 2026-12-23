@@ -24,6 +24,7 @@ import { type Camera, sameCamera } from "../lib/camera";
 import { partialNotes } from "../lib/export";
 import { useFactCheck } from "../lib/factCheck";
 import { leadsCountText } from "../lib/story";
+import { useActionFocus } from "../lib/focus";
 import { isGroupId, nodeForLead } from "../lib/graph";
 import { SHORT_WINDOW, type UnderView, useLayout, useSideHidden } from "../lib/layout";
 import { useAdvanced } from "../lib/level";
@@ -439,6 +440,7 @@ function Board({
     .join("; ");
   const keys = boardKeys({ undo: steps.undo, redo: steps.redo, snip: snip.now });
   useKeysWithoutFocus(keys);
+  const actionFocus = useActionFocus();
   // Read before anything else, said over the details while they stand in place of the list.
   const readFirst = !advanced
     ? null
@@ -456,6 +458,7 @@ function Board({
       style={boardStyle(layout)}
       ref={boardRef}
       onKeyDown={keys}
+      onFocus={actionFocus}
     >
       <div className={`canvas-wrap${under ? " has-under" : ""}`} ref={wrapRef}>
         <div className="view-bar">

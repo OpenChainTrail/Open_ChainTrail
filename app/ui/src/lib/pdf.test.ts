@@ -7,6 +7,13 @@ import { renderPdfCounted } from "./pdf";
 import { outline } from "./pdfTags";
 import { type Block, traceReport } from "./report";
 
+/** A page's drawing instructions, as text. */
+const pageText = (doc: PDFDocument, at: number): string => {
+  const c = doc.getPage(at).node.Contents();
+  const streams = c instanceof PDFArray ? c.asArray().map((r) => doc.context.lookup(r)) : [c];
+  return streams.map((x) => (x instanceof PDFRawStream ? new TextDecoder("latin1").decode(decodePDFRawStream(x).decode()) : "")).join("\n");
+};
+
 describe("the escaped-character note", () => {
   it("counts the characters drawn as code points, once each where drawn", async () => {
     // U+E000 is a private-use character no bundled font has.
@@ -167,12 +174,6 @@ describe("share bars", () => {
 describe("tags for a screen reader", () => {
   const when = new Date(Date.UTC(2026, 0, 1));
   const render = (blocks: Block[]) => renderPdfCounted({ title: "Test", footer: "Foot", generatedAt: when, appVersion: null, blocks }, fontFiles());
-  /** A page's drawing instructions, as text. */
-  const pageText = (doc: PDFDocument, at: number): string => {
-    const c = doc.getPage(at).node.Contents();
-    const streams = c instanceof PDFArray ? c.asArray().map((r) => doc.context.lookup(r)) : [c];
-    return streams.map((x) => (x instanceof PDFRawStream ? new TextDecoder("latin1").decode(decodePDFRawStream(x).decode()) : "")).join("\n");
-  };
   const smallGraph = () => {
     const wide = traceReport(sdny as unknown as AccountTraceView, {}, when).blocks.find((b) => b.kind === "graph")!;
     if (wide.kind !== "graph") throw new Error("no graph");
@@ -247,5 +248,24 @@ describe("page breaks", () => {
       const { headingPages: p } = await renderPdfCounted({ title: "Test", footer: "Test", generatedAt: when, appVersion: null, blocks }, fontFiles());
       expect(p[0], `after ${n} lines`).toBe(p[1]);
     }
+  }, 60_000);
+
+  it("never leave a bullet at the foot of a page with its text over the leaf", async () => {
+    const when = new Date(Date.UTC(2026, 0, 1));
+    for (const words of [18, 40, 70])
+      for (let n = 24; n < 60; n++) {
+        const blocks: Block[] = [
+          ...Array.from({ length: n }, (_, i): Block => ({ kind: "text", text: `Line ${i}` })),
+          { kind: "list", items: ["word ".repeat(words).trim(), "word ".repeat(words).trim()] },
+        ];
+        const { bytes } = await renderPdfCounted({ title: "Test", footer: "Test", generatedAt: when, appVersion: null, blocks }, fontFiles());
+        const doc = await PDFDocument.load(bytes);
+        // A bullet is the only thing drawn with curves here: its text comes next on the same page.
+        // A bullet is a dot, four curves; its text's first line comes right after it on that page.
+        // (The last dot is the one in the page's header.)
+        for (let k = 0; k < doc.getPageCount(); k++)
+          for (const after of pageText(doc, k).split(/(?:[^\n]* c\n){4}/).slice(1, -1))
+            expect(after.split(" BDC")[0], `items of ${words} words after ${n} lines`).toMatch(/LBody/);
+      }
   }, 60_000);
 });
