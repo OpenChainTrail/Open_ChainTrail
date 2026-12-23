@@ -78,6 +78,7 @@ export function AboutSheet({
   opener,
   onSkip,
   chain,
+  carried = false,
 }: {
   initial: CaseAbout;
   inCase: boolean;
@@ -90,8 +91,11 @@ export function AboutSheet({
    * makes it without them. `save` then keeps the details and makes the report. */
   onSkip?: () => void;
   chain: Chain;
+  /** The name and reference it opens with are the last report's (`carriedOver`). */
+  carried?: boolean;
 }) {
   const [value, setValue] = useState(initial);
+  const stillCarried = carried && value.name === initial.name && value.reference === initial.reference;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
@@ -119,6 +123,15 @@ export function AboutSheet({
         </p>
       )}
       <p className="muted small">{aboutKeptText(inCase ? "trace in case" : savedCopy ? "saved copy" : "window")}</p>
+      {stillCarried && (
+        <p className="about-carried">
+          The name and the reference are from your last report.{" "}
+          <button type="button" className="linklike" onClick={() => setValue({ ...value, name: "", reference: "" })}>
+            Clear them
+          </button>{" "}
+          if this one is for someone else.
+        </p>
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();

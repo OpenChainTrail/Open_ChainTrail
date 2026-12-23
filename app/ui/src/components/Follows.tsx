@@ -106,6 +106,9 @@ export interface Follows {
   follow: (k: Omit<FollowKept, "n" | "href">, route: FollowRoute) => number | null;
   again: (n: number) => void;
   close: (n: number) => void;
+  /** Puts closed traces back where they were followed from, each under its own number: from where its
+   * result is still held, else it waits to be asked for. */
+  reopen: (ns: readonly number[]) => void;
   /** A finished followed trace. */
   trace: (n: number) => Trace | null;
   /** Its section's facts check finished. */
@@ -124,6 +127,9 @@ export function useFollows(first: Trace, opened: readonly FollowKept[], said: (t
   const highest = useRef(Math.max(1, ...opened.map((k) => k.n)));
   const [checks, setChecks] = useState<ReadonlyMap<number, Verification>>(() => new Map());
   const watching = useRef(new Map<number, () => void>());
+  /** The closed ones, as they were followed: undoing the step puts them back. */
+  const closed = useRef(new Map<number, { kept: FollowKept; route: FollowRoute }>());
+  const live = useRef(true);
   const saidRef = useRef(said);
   saidRef.current = said;
   const set = (n: number, state: FollowState) => setList((l) => l.map((f) => (f.n === n ? { ...f, state } : f)));
@@ -164,29 +170,31 @@ export function useFollows(first: Trace, opened: readonly FollowKept[], said: (t
       set(k.n, { kind: "failed", error: e });
     }
   };
-  // Opened again: each from where it is still held, else it waits to be asked for.
-  useEffect(() => {
-    let live = true;
-    for (const f of list) {
-      const w = followWork(f.route);
-      const running = w ? tasks.find<FollowView>(w.key) : null;
-      if (running) {
-        watch(f, running);
-        continue;
-      }
-      void recallFollow(f.route)
-        .catch(() => null)
-        .then((v) => {
-          if (!live) return;
-          if (v) finish(f, v);
-          // The demo traces again at once, as a reopened link does there.
-          else if (isMock) run(f, f.route);
-          else set(f.n, { kind: "asks" });
-        });
+  /** Opened again: from where it is still held, else it waits to be asked for. */
+  const open = (k: FollowKept, route: FollowRoute) => {
+    const w = followWork(route);
+    const running = w ? tasks.find<FollowView>(w.key) : null;
+    if (running) {
+      watch(k, running);
+      return;
     }
+    void recallFollow(route)
+      .catch(() => null)
+      .then((v) => {
+        // Closed again meanwhile, or the board is gone.
+        if (!live.current || closed.current.has(k.n)) return;
+        if (v) finish(k, v);
+        // The demo traces again at once, as a reopened link does there.
+        else if (isMock) run(k, route);
+        else set(k.n, { kind: "asks" });
+      });
+  };
+  useEffect(() => {
+    live.current = true;
+    for (const f of list) open(f, f.route);
     const w = watching.current;
     return () => {
-      live = false;
+      live.current = false;
       for (const u of w.values()) u();
       w.clear();
     };
@@ -222,6 +230,7 @@ export function useFollows(first: Trace, opened: readonly FollowKept[], said: (t
   };
   const close = (n: number) => {
     const gone = closing(list, n);
+    for (const { n: k, at, from, href: h, equiv, amount, route } of list) if (gone.has(k)) closed.current.set(k, { kept: { n: k, at, from, href: h, equiv, amount }, route });
     for (const g of gone) {
       watching.current.get(g)?.();
       watching.current.delete(g);
@@ -230,6 +239,18 @@ export function useFollows(first: Trace, opened: readonly FollowKept[], said: (t
     setJoined((m) => new Map([...m].filter(([k]) => !gone.has(k))));
     setChecks((m) => new Map([...m].filter(([k]) => !gone.has(k))));
     said(gone.size > 1 ? `Trace ${n} and the ${formatInt(gone.size - 1)} followed from it are taken off the graph.` : `Trace ${n} is taken off the graph.`);
+  };
+  const reopen = (ns: readonly number[]) => {
+    const here = new Set([1, ...list.map((f) => f.n)]);
+    for (const n of [...ns].sort((a, b) => a - b)) {
+      const c = closed.current.get(n);
+      // The point it was followed from has to be on the board, and there must be room for it.
+      if (!c || here.has(n) || here.size > MAX_FOLLOWS || !here.has(originOf(c.kept.at).n)) continue;
+      here.add(n);
+      closed.current.delete(n);
+      setList((l) => [...l, { ...c.kept, route: c.route, state: { kind: "looking" } }]);
+      open(c.kept, c.route);
+    }
   };
   return {
     list,
@@ -240,6 +261,7 @@ export function useFollows(first: Trace, opened: readonly FollowKept[], said: (t
     follow,
     again,
     close,
+    reopen,
     trace: (n) => joined.get(n)?.trace ?? null,
     checked: (n, v) => setChecks((m) => (m.get(n) === v ? m : new Map(m).set(n, v))),
     parts: [...joined.values()]

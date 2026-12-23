@@ -6,7 +6,9 @@
 // Facts read from the trace's view (`MStart`, `RouteRow.whole`); nothing here works one out.
 
 import { exactAmount } from "./export";
+import type { BusyStartNote } from "./busyStart";
 import { formatInt, formatUtc } from "./format";
+import { labelWords } from "./labelNotes";
 import { type MAsset, type MStart, type Trace, severalStarts } from "./model";
 import type { Block } from "./report";
 import { STARTS_SHOWN, startsNote, startsTableBlocks } from "./starts";
@@ -63,6 +65,23 @@ export function paymentLines(t: Trace): string[] {
     ];
   if (!t.starts[0]) return [];
   return [`The payment traced${back ? BACK : ""}:`, ...oneRows(t, t.starts[0]).rows.map((r) => `${r.label}: ${r.value.replace(/\n/g, ", ")}`)];
+}
+
+/** What to report where the address paid is itself a busy wallet (ADR-0066), ready to paste: the
+ * payment, that address, and why it comes before any end the trace reached past it. */
+export function busyReportLines(t: Trace, n: BusyStartNote): string[] {
+  const several = severalStarts(t);
+  const label = t.startLabels.find((l) => l.address === n.found.address);
+  const who = label
+    ? `A label names it: ${labelWords(label)}.`
+    : "No label names it: an explorer's page for the address, or the place the address was given, may say who runs it.";
+  return [
+    ...paymentLines(t),
+    "",
+    `Report first: the address paid, ${n.found.address}`,
+    n.short,
+    `${who} Whoever runs it can say whose account ${several ? "these payments" : "this payment"} went to.`,
+  ];
 }
 
 function oneRows(t: Trace, s: MStart): { rows: Field[]; note: string | null } {

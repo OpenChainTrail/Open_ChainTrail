@@ -581,8 +581,8 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   // view's after the scene, a lead's in its details, the rest under "Your pictures".
   const placed = placeInTrace(ctx.pictures ?? [], t, routeLeads(t), has("lead_details"));
   const partName = ctx.heading ?? traceHeading(t);
-  out.push(...routeBlocks(t, (i) => (placed.main.get(i) ?? []).flatMap((p) => pictureBlocks(p, `${partName}: the main route`))));
-  out.push(...graphBlocks(t, ctx.scene ?? null));
+  out.push(...routeBlocks(t, (i) => (placed.main.get(i) ?? []).flatMap((p) => pictureBlocks(p, `${partName}: the main route`)), has("transfers")));
+  out.push(...graphBlocks(t, ctx.scene ?? null, false, has("transfers")));
   out.push(...placed.space.flatMap((p) => pictureBlocks(p, `${partName}: the 3D view`)));
   out.push(...(ctx.guide ?? []));
   if (has("request") && ctx.past !== "service") out.push(...requestBlocks(t));

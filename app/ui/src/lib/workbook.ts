@@ -189,7 +189,7 @@ export function reportSheet(doc: ReportDoc): Sheet {
       case "route": {
         // The route as a table: a picture does not fit a sheet's cells (ADR-0047).
         line(b.title, "bold");
-        rows.push(["Step", "From", "To", "Traced amount", "What", "Time and transaction"].map((v): Cell => ({ v, style: "header" })));
+        rows.push(["Order", "From", "To", "Traced amount", "What", "Time and transaction"].map((v): Cell => ({ v, style: "header" })));
         let step = 0;
         b.steps.forEach((s, i) => {
           const next = b.steps[i + 1];

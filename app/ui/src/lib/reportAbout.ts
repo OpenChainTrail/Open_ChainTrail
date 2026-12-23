@@ -115,6 +115,12 @@ export function aboutStart(key: string): CaseAbout {
   return own && !aboutEmpty(own) ? own : { ...EMPTY_ABOUT, ...person };
 }
 
+/** Whether the form opens with a name or reference the trace's own details do not have: those of the
+ * last report, which may have been for someone else, so the form says so and offers to clear them. */
+export function carriedOver(start: CaseAbout, own: CaseAbout | null | undefined): boolean {
+  return (start.name !== "" && start.name !== (own?.name ?? "")) || (start.reference !== "" && start.reference !== (own?.reference ?? ""));
+}
+
 /** The traces whose "Report to hand over" already asked for the details (given or skipped):
  * asked once for a trace while the app runs, never again. */
 const asked = new Set<string>();

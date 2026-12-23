@@ -195,6 +195,9 @@ export function changed(w: Workspace, c: WorkspaceChange): Workspace {
 export interface Snapshot {
   ws: Workspace;
   expanded: readonly string[];
+  /** The traces followed on the board (ADR-0074), by their numbers. The traces themselves are the
+   * board's: undoing a step says which to take off or put back (`followedChange`). */
+  followed: readonly number[];
 }
 
 export interface Steps {
@@ -226,6 +229,18 @@ export function redo(s: Steps): Steps {
   return next ? { past: [...s.past, s.now], now: next, future: s.future.slice(1) } : s;
 }
 
+/** The same number of a followed trace put in every step kept: one the app followed by itself is no
+ * step of the person's, and undoing an earlier step leaves it on the graph. */
+export function everyStep(s: Steps, n: number): Steps {
+  const put = (x: Snapshot): Snapshot => (x.followed.includes(n) ? x : { ...x, followed: [...x.followed, n] });
+  return { past: s.past.map(put), now: put(s.now), future: s.future.map(put) };
+}
+
+/** Which followed traces to take off and to put back when the board goes from one step to another. */
+export function followedChange(from: Snapshot, to: Snapshot): { off: number[]; back: number[] } {
+  return { off: from.followed.filter((n) => !to.followed.includes(n)), back: to.followed.filter((n) => !from.followed.includes(n)) };
+}
+
 /** The last step in words, for the Undo button's name ("Undo: hide what follows"). */
 export function stepWords(before: Snapshot, after: Snapshot): string {
   const a = before.ws;
@@ -235,5 +250,6 @@ export function stepWords(before: Snapshot, after: Snapshot): string {
   if (a.lit !== b.lit) return b.lit ? "highlight a route" : "stop highlighting a route";
   if (JSON.stringify(a.marks) !== JSON.stringify(b.marks)) return "a mark";
   if (before.expanded.length !== after.expanded.length) return after.expanded.length > before.expanded.length ? "open a group" : "close a group";
+  if (before.followed.length !== after.followed.length) return after.followed.length > before.followed.length ? "follow a trace from a point" : "close a followed trace";
   return "the last change";
 }

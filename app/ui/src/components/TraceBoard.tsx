@@ -230,7 +230,7 @@ function Board({
   const small = drawSmall || advanced ? null : smallWhy;
   const settings = useGraphSettings(initial, bt.graph.nodes.length);
   const { hideBp, simplify } = settings;
-  const steps = useSteps(initial, setSaid);
+  const steps = useSteps({ ...initial, followed: openedFollows.map((f) => f.n) }, setSaid);
   const { ws, expanded, setExpanded, change } = steps;
   /** Where the graph is looked at (zoom and pan), kept with the rest of what is on screen. */
   const [camera, setCamera] = useState<Camera | null>(initial.camera);
@@ -365,7 +365,9 @@ function Board({
     if (advanced) setPicked(false);
     return advanced && picked;
   };
-  const follows = useBoardFollows({ trace, fl, display, layout, setLayout, selectedLead, setSelectedLead, selection, setSelection, setWholeRoute: drawing.setWholeRoute, setViewTarget, showList });
+  const follows = useBoardFollows({ trace, fl, display, layout, setLayout, selectedLead, setSelectedLead, selection, setSelection, setWholeRoute: drawing.setWholeRoute, setViewTarget, showList, steps });
+  const undoStep = () => follows.stepped(steps.undo());
+  const redoStep = () => follows.stepped(steps.redo());
   useCarryOn(trace, fl, follows.followAt);
   const pointMenu = usePointMenu({
     trace,
@@ -438,7 +440,7 @@ function Board({
   ]
     .filter((x) => x !== null)
     .join("; ");
-  const keys = boardKeys({ undo: steps.undo, redo: steps.redo, snip: snip.now });
+  const keys = boardKeys({ undo: undoStep, redo: redoStep, snip: snip.now });
   useKeysWithoutFocus(keys);
   const actionFocus = useActionFocus();
   // Read before anything else, said over the details while they stand in place of the list.
@@ -464,7 +466,7 @@ function Board({
         <div className="view-bar">
           <ViewTabs views={views} more={more} view={view} tabs={tabs} onShow={showView} />
           <SnipButton snip={snip} view={view} notDrawn={small !== null} />
-          {(view === "graph" || view === "space") && <WorkspaceBar steps={steps} bt={bt} change={change} />}
+          {(view === "graph" || view === "space") && <WorkspaceBar steps={{ ...steps, undo: undoStep, redo: redoStep }} bt={bt} change={change} />}
           {view === "space" && small === null && <div className="space-find">{findForm}</div>}
           {menu && (
             <PointMenu menu={menu.menu} at={menu.at} on={menu.on} name={menu.name} onPick={(item) => pointMenu.pick(menu, item)} onClose={pointMenu.close} />
@@ -493,10 +495,10 @@ function Board({
             />
           )}
           {handover.asking !== false && (
-            <AboutSheet chain={trace.chain} initial={ex.aboutStart} inCase={ex.inCase} savedCopy={ex.savedCopy} save={handover.keepAndMake} onSkip={handover.skip} onClose={handover.cancel} opener={handover.asking ?? opener} />
+            <AboutSheet chain={trace.chain} initial={ex.aboutStart} carried={ex.aboutCarried} inCase={ex.inCase} savedCopy={ex.savedCopy} save={handover.keepAndMake} onSkip={handover.skip} onClose={handover.cancel} opener={handover.asking ?? opener} />
           )}
           {ex.aboutOpen && (
-            <AboutSheet chain={trace.chain} initial={ex.aboutStart} inCase={ex.inCase} savedCopy={ex.savedCopy} save={ex.keepAbout} onClose={() => ex.setAboutOpen(false)} opener={opener} />
+            <AboutSheet chain={trace.chain} initial={ex.aboutStart} carried={ex.aboutCarried} inCase={ex.inCase} savedCopy={ex.savedCopy} save={ex.keepAbout} onClose={() => ex.setAboutOpen(false)} opener={opener} />
           )}
         </div>
         {partial.length > 0 && (

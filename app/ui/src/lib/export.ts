@@ -8,7 +8,7 @@ import { bridgeExitText } from "./bridge";
 import { busyStartNote } from "./busyStart";
 import { call, isDesktop } from "../api/client";
 import type { StatusView, Verification } from "../api/types";
-import { isDemo } from "./demo";
+import { DEMO_TEXT, isDemo } from "./demo";
 import { csvCell, formatShare, formatUnits, formatUtc, plainUnits } from "./format";
 import type { AnyTrace } from "./graph";
 import { categoryName, describeClaim, historyLimit } from "./meaning";
@@ -144,8 +144,13 @@ export function exactAmount(t: Trace, amount: bigint, a: MAsset = t.seedAsset): 
   return exact(t, amount, a);
 }
 
+/** Said inside a JSON or CSV file saved in the demo: its name can be changed. */
+export const DEMO_FILE = `DEMO, not a real trace. ${DEMO_TEXT.replace("This report was", "This file was")}`;
+
 /** Who made an export, when, from what data and with which settings. */
 export interface Provenance {
+  /** Only in a file saved in the demo: that it is not a real trace, as the reports say. */
+  demo?: string;
   generated_at: string;
   app: string;
   app_version: string | null;
@@ -217,13 +222,14 @@ export function settingsText(view: AnyTrace): string {
   return parts.join("; ");
 }
 
-export function provenance(view: AnyTrace, s: StatusView | null, generated = new Date()): Provenance {
+export function provenance(view: AnyTrace, s: StatusView | null, generated = new Date(), demo: boolean = isDemo()): Provenance {
   const t = toTrace(view);
   // The trace's own record says what it was made with; traces from before it existed fall
   // back to what the app uses now.
   const d = t.source.view.data;
   const at = t.source.view.generated_at;
   return {
+    ...(demo ? { demo: DEMO_FILE } : {}),
     generated_at: formatUtc(generated.getTime() / 1000),
     app: "ChainTrail",
     app_version: d?.app_version ?? s?.version ?? null,
@@ -460,7 +466,7 @@ function metaCells(meta: Provenance, status: string): string[] {
     meta.chain_tip !== null ? String(meta.chain_tip) : "",
     meta.label_data?.digest ?? "",
     meta.settings,
-    status,
+    meta.demo ? `${meta.demo} ${status}` : status,
   ];
 }
 

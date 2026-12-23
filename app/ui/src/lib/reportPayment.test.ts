@@ -16,7 +16,8 @@ import { toTrace } from "./model";
 import { renderPdfCounted } from "./pdf";
 import { shortPdf } from "./pdfExport";
 import { type Block, type ReportDoc, traceReport } from "./report";
-import { payerField, paymentLines } from "./reportPayment";
+import { busyStartNote } from "./busyStart";
+import { busyReportLines, payerField, paymentLines } from "./reportPayment";
 import { shortReport } from "./reportShort";
 import { reportSheet, traceWorkbook } from "./workbook";
 import { workbookFiles } from "./xlsx";
@@ -227,5 +228,40 @@ describe("the payment as lines to copy", () => {
     expect(lines).toContain(t.starts[0]!.address!);
     expect(lines).toMatch(/Amount: [\d,.]+ USDT/);
     expect(lines).toMatch(/Date and time: 20\d\d-/);
+  });
+});
+
+describe("a busy address that was paid is what to report", () => {
+  it("the copied lines hold the payment and that address, not an end past it", () => {
+    const t = toTrace(stoppedAtStart);
+    const n = busyStartNote(t)!;
+    const lines = busyReportLines(t, n);
+    expect(lines.slice(0, paymentLines(t).length)).toEqual(paymentLines(t));
+    expect(lines).toContain(`Report first: the address paid, ${n.found.address}`);
+    expect(lines.join("\n")).toContain("(inferred)");
+    expect(lines.at(-1)).toMatch(/^No label names it: .* Whoever runs it can say whose account this payment went to\.$/);
+    // Where the label data names it, it is not said to have no name.
+    const claim = { kind: "attribution", source: "a-pack", confidence: "medium" } as never;
+    const named = { ...t, startLabels: [{ address: n.found.address, entity: "Example Exchange", category: "exchange", claim }] } as typeof t;
+    expect(busyReportLines(named, n).at(-1)).toMatch(/^A label names it: labelled “Example Exchange” .*a lead, not proof/);
+  });
+  it("the report's answer box says so before any share, in the full and the short report", () => {
+    const past = { ...tron, busy_start: stoppedAtStart.busy_start } as AccountTraceView;
+    for (const doc of [traceReport(past, {}, when), shortReport(past, {}, when)]) {
+      const box = doc.blocks.flatMap((b) => (b.kind === "callout" && /as estimated shares/.test(b.text) ? [b.text] : []));
+      expect(box).toHaveLength(1);
+      expect(box[0]).toMatch(/^Report the address (you )?paid first\. Past it, as estimated shares: /);
+    }
+    expect(JSON.stringify(traceReport(tron, {}, when).blocks)).not.toContain("paid first. Past it");
+  });
+});
+
+describe("a route is counted in transfers, never in a second kind of step", () => {
+  it.each([["Bitcoin", btc], ["Tron", tron], ["several senders", silkroad as unknown as TraceView]] as const)("%s: the short report without its picture", (_, v) => {
+    for (const services of [0, 6]) {
+      const words = said(shortReport(v, {}, when, { steps: 0, services }).blocks);
+      expect(words).toMatch(/(runs from .*: |reached it by |came from it by )(the payment itself and )?\d+ transfers?/);
+      expect(words).not.toMatch(/ in \d+ steps?\. The full report/);
+    }
   });
 });
