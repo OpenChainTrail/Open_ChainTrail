@@ -3,6 +3,7 @@
 one transaction together with addresses labelled as one exchange's, into a single output (ADR-0112).
 
     python3 -B tools/import_swept_together.py data/labels --from DIR [--date YYYY-MM-DD]
+    python3 -B tools/import_swept_together.py data/labels --from DIR --held-out
 
 An exchange gathers its customers' deposit addresses into its own wallet with transactions that
 spend many of them and pay one address, whole. Every input of such a transaction was signed for by
@@ -29,6 +30,13 @@ refused because an input carries another owner's label, and the transactions tha
 addresses of two exchanges. An exchange is left out whole when more than one transaction in
 REFUSED_ONE_IN of those that spend its labelled addresses is refused.
 
+--held-out  write nothing; measure the rule on labels kept from it. Half of all labelled addresses,
+        drawn by a hash of the address, are read as unlabelled (anchors, the second label of a group
+        and another owner's label alike), the rule runs on the rest, and each hidden address it names
+        is counted: its hidden label names the same exchange, or another owner. HELD_OUT_HALVES
+        different halves are run. Labels of packs that are themselves inferred (`basis = "derived"`)
+        prove little about an inference of the same kind, so the same-exchange count is also given
+        without them.
 --from  the folder with txs.jsonl (the tests use tools/fixtures/swept_into)
 --date  the pack's `as_of` (default: today)
 
@@ -40,6 +48,7 @@ import datetime
 import hashlib
 import os
 import sys
+import tomllib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import label_addresses as la  # noqa: E402
@@ -55,6 +64,7 @@ MIN_LABELLED = 2
 # An exchange is left out when more than one in this many of the transactions spending its labelled
 # addresses also spends an address labelled another owner.
 REFUSED_ONE_IN = 50
+HELD_OUT_HALVES = 4
 FORMS = ("p2pkh", "p2sh", "p2wpkh", "p2wsh", "p2tr")
 
 CAUTION = ("Inferred: this address was emptied in one transaction together with addresses labelled as "
@@ -136,6 +146,58 @@ def select(rows, anchors, listed, sets):
             res["new"].update(a for a in members if not owned(a) and bitcoin_program(a))
         del res["txs"]
     return results, mixed
+
+
+def derived_packs(labels_dir):
+    """The ids of the packs whose labels are the project's own inference."""
+    found = set()
+    for name in sorted(os.listdir(labels_dir)):
+        if name.endswith(".toml"):
+            with open(os.path.join(labels_dir, name), "rb") as f:
+                pack = tomllib.load(f).get("pack", {})
+            if pack.get("basis") == "derived":
+                found.add(pack.get("id"))
+    return found
+
+
+def held_out(rows, anchors, listed, sets, derived, halves=HELD_OUT_HALVES):
+    """One result per half: `same` hidden addresses named as their hidden label says, `apart` of
+    them by a pack that is not inferred, `other` {address: (exchange named, hidden owners)},
+    `unlabelled` addresses named that carry no label at all. Only exchanges that would be built."""
+    global owners
+    real, truth = owners, {}
+
+    def true_owners(a):
+        if a not in truth:
+            truth[a] = real(a, listed, sets)
+        return truth[a]
+
+    out = []
+    try:
+        for half in range(halves):
+            def seen(a, half=half):
+                return hashlib.sha256(f"{half}:{a}".encode()).digest()[0] & 1 == 0
+
+            owners = lambda a, _listed, _sets, seen=seen: true_owners(a) if seen(a) else set()  # noqa: E731
+            results, _ = select(rows, {a: v for a, v in anchors.items() if seen(a)}, listed, sets)
+            res = {"same": 0, "apart": 0, "other": {}, "unlabelled": 0}
+            for entity, r in results.items():
+                if not built(r):
+                    continue
+                me = norm(entity)
+                for a in r["new"]:
+                    hidden = true_owners(a)
+                    if not hidden:
+                        res["unlabelled"] += 1
+                    elif {e for e, _ in hidden} == {me}:
+                        res["same"] += 1
+                        res["apart"] += any(p not in derived for _, p in hidden)
+                    else:
+                        res["other"][a] = (entity, sorted({e for e, _ in hidden} - {me}))
+            out.append(res)
+    finally:
+        owners = real
+    return out
 
 
 def built(res):
@@ -227,6 +289,9 @@ def report(results, kept, total, mixed):
 def main():
     args = sys.argv[1:]
     opts = {}
+    measure = "--held-out" in args
+    if measure:
+        args.remove("--held-out")
     for flag in ("--from", "--date"):
         if flag in args:
             i = args.index(flag)
@@ -240,6 +305,14 @@ def main():
     rows = read_saved(opts["--from"])
     if not rows:
         sys.exit(f"{opts['--from']}/txs.jsonl: nothing saved")
+    if measure:
+        for i, r in enumerate(held_out(rows, anchors, listed, sets, derived_packs(out_dir))):
+            print(f"half {i + 1}: {r['same']} hidden addresses named as their label says ({r['apart']} of "
+                  f"them labelled by a source that is not inferred), {len(r['other'])} carry another "
+                  f"owner's label, {r['unlabelled']} carry none")
+            for a in sorted(r["other"]):
+                print(f"  {a}: named {r['other'][a][0]}, labelled {', '.join(r['other'][a][1])}")
+        return
     results, mixed = select(rows, anchors, listed, sets)
     kept, total = write(results, mixed, anchors, out_dir, date)
     report(results, kept, total, mixed)

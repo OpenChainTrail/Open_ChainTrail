@@ -52,9 +52,7 @@ yet read this pack; it is one pack file, its sets and one tool, removed by delet
 - Point 3 left out 15,485 addresses whose group rests on one label (Binance 36 groups, Coinbase 8).
 - No exchange was left out by point 4: the most refused is OKX with 45 of 1,153 (it has nothing
   new: its deposit addresses are already built in).
-- What this does not measure: an error rate against labels held out from the rule. In a counted
-  group every label agrees by construction (point 2 refuses the rest), so the count that speaks is
-  the one in the context: no transaction of 6,369 joins two exchanges.
+- A held-out error rate was not measured on the day; see the addendum.
 - The named-ends measure (`ct-verify --example named_ends`): the largest service end named, with
   same-wallet names counted (ADR-0105), goes from 38 to 39 of 64. Payment 019 of the Bitcoin set
   ends at a deposit address swept with 79 others; enough of those now carry Binance's name for
@@ -75,3 +73,33 @@ yet read this pack; it is one pack file, its sets and one tool, removed by delet
 - Low labels and address sets as anchors (the sets hold millions; their addresses are counted as
   labels in point 3 but no page of theirs is read).
 - Following a counted group past the pages read (the next page of each address spent).
+
+## Addendum of 2026-12-23: the rule measured on labels kept from it
+The coordinator asked for a held-out error rate before more addresses are added by this rule.
+`tools/import_swept_together.py data/labels --from DIR --held-out` measures it, with no request:
+
+- **How.** Half of all labelled addresses, drawn by a hash of the address, are read as unlabelled:
+  as anchors, as the second label of a group and as another owner's label that would refuse a
+  transaction. The rule runs on the other half. Each hidden address it names is counted by what its
+  hidden label says. Four different halves are run.
+- **Result.** Over the four halves the rule named 347,386 hidden addresses with the exchange their
+  label states and 11 that carry another owner's label. The halves overlap, so these are counts of
+  namings, not of different addresses. Of the 347,386, 84,034 are labelled by a source that is not
+  itself an inference of the project (18,688 to 24,340 a half); the rest by ADR-0052, ADR-0102 and
+  ADR-0107, which rest on shared spends too and prove little here.
+- **The 11.** None is another exchange's address. Nine are deposit addresses of sanctioned persons
+  at the exchange named (OKX 5, KuCoin 3) and of a sanctioned company at BTC-e (1): the sanctions
+  list names the customer, the rule names the exchange that holds the address, and both are true.
+  Two are one address counted in two halves: a mining pool's payout address (Luxor, read from
+  coinbase tags) in a Binance sweep, most simply a pool that is paid out to its Binance deposit address
+  (our reading, not checked further).
+- **Stated as a rate:** 11 of 84,045 where only sources that are not inferred count (0.013%), and
+  none of the 11 a wrong exchange. With every label hidden in turn the rule had no label to refuse
+  them by; in the pack as built such a transaction is refused.
+- **Where the measure is thin.** The exchanges that give this pack its size have few labels to
+  hide: Binance 135 namings confirmed by a source that is not inferred, KuCoin 30, Crypto.com 12,
+  Coinbase 6, over the four halves. Their groups rest on the deposit addresses court orders name.
+  The large counts are Kraken, OKX, Huobi and older exchanges, where the rule adds nothing new.
+  So the rule is measured; its use on these four exchanges is measured on few addresses.
+- **What follows.** More pages may be read for this rule. The measurement is run again after each
+  read, and an exchange whose hidden labels disagree is left out.
