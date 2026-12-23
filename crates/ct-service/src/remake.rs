@@ -21,6 +21,7 @@ use serde_json::Value;
 
 use crate::cases::{CaseTraceView, TraceKind};
 use crate::evidence::Evidence;
+use crate::start_payment;
 use crate::views::{AccountTraceRequest, AccountTraceView, TraceRequest, TraceView};
 
 /// The saved trace's result made again from `evidence`, compared with the one it holds.
@@ -78,6 +79,23 @@ pub(crate) async fn remake(
             let Ok(seed) = bitcoin_seed(&req) else {
                 return not("its request does not name a start this version can trace");
             };
+            // What it says of its start and of its transfers' own amounts comes from the same
+            // facts, beside the report (absent in a trace made before it was kept).
+            if !view.start_payers.is_empty()
+                && view.start_payers != start_payment::bitcoin_payers(&view.report, &recording.txs)
+            {
+                return Remade::Differs {
+                    at: "who paid the transactions it starts from".into(),
+                };
+            }
+            if !view.output_values.is_empty()
+                && view.output_values
+                    != start_payment::bitcoin_output_values(&view.report, &recording.txs)
+            {
+                return Remade::Differs {
+                    at: "the on-chain amounts of its transfers".into(),
+                };
+            }
             let replay = Replay::new(recording.clone());
             let replay_labels = replay.labels(labels);
             let made = trace_bitcoin(
@@ -121,6 +139,13 @@ pub(crate) async fn remake(
                         "where its bridged funds arrived: an arrival it shows is not one its facts \
                          hold"
                             .into(),
+                };
+            }
+            if view.start_payers != start_payment::account_payers(&view.report, &recording.txs)
+                && !view.start_payers.is_empty()
+            {
+                return Remade::Differs {
+                    at: "who paid the transfer it starts from".into(),
                 };
             }
             let replay = AccountReplay::new(recording.clone());

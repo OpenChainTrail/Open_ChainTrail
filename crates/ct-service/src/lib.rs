@@ -27,6 +27,7 @@ pub mod recent;
 mod remake;
 mod requests;
 pub mod settings;
+mod start_payment;
 mod swaps;
 mod timestamp;
 pub mod update;

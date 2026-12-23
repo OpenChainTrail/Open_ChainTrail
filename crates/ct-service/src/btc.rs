@@ -10,7 +10,9 @@ use crate::label_commands::label_view;
 use crate::requests::{check_as_of, normalize_trail};
 use crate::views::*;
 use crate::{AppService, app_version, now_secs};
-use crate::{evidence, label_notes, payout_chain, pays_into, recent, remake, swaps, verify};
+use crate::{
+    evidence, label_notes, payout_chain, pays_into, recent, remake, start_payment, swaps, verify,
+};
 
 impl AppService {
     pub async fn btc_address(&self, req: AddressRequest) -> Result<AddressView> {
@@ -265,6 +267,9 @@ impl AppService {
         } else {
             Vec::new()
         };
+        // The payment the trace starts at and each transfer's own amount, for its reports.
+        let start_payers = start_payment::bitcoin_payers(&report, &recording.txs);
+        let output_values = start_payment::bitcoin_output_values(&report, &recording.txs);
         // What a check of its answer only checks (ADR-0093).
         let answer = verify::bitcoin_answer_facts(&report, &recording);
         let evidence = self.evidence.put(evidence::Evidence::Bitcoin { recording });
@@ -292,6 +297,8 @@ impl AppService {
             payout_chains,
             pays_into,
             swaps,
+            start_payers,
+            output_values,
         })
     }
 }
