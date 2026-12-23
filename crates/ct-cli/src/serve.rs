@@ -24,6 +24,7 @@ use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
+use ct_service::cases::MAX_PICTURE_BYTES;
 use ct_service::{AppService, ErrorKind, ServiceError};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -44,8 +45,15 @@ pub const TRACE_ID_HEADER: &str = "x-chaintrail-trace-id";
 /// Largest request body of the two commands that send a whole result: a trace saved into a
 /// case, a case file imported (several large traces).
 const MAX_BODY: usize = 256 * 1024 * 1024;
-/// The commands [`MAX_BODY`] is for.
-const LARGE_COMMANDS: [&str; 2] = ["case_add_trace", "case_import"];
+/// Largest request body that adds a picture to a case: the largest file a case keeps, as base64
+/// (four characters for three bytes), and room for its words and record.
+const MAX_PICTURE_BODY: usize = MAX_PICTURE_BYTES.div_ceil(3) * 4 + 256 * 1024;
+/// The commands whose request may be larger than [`MAX_SMALL_BODY`], each with its own limit.
+const LARGE_COMMANDS: [(&str, usize); 3] = [
+    ("case_add_trace", MAX_BODY),
+    ("case_import", MAX_BODY),
+    ("case_picture_add", MAX_PICTURE_BODY),
+];
 /// Largest request body of every other command (a note, a finding, a remembered layout).
 const MAX_SMALL_BODY: usize = 8 * 1024 * 1024;
 
@@ -208,17 +216,17 @@ pub fn router(service: AppService, token: String, ui_dir: Option<PathBuf>) -> Ro
         token,
         traces: Mutex::new(HashMap::new()),
     });
-    // Saving a large trace into a case, or importing a case, sends the whole result: only
-    // those two may send a large body. Who is asking is checked before any body is read
+    // Saving a large trace into a case, or importing a case, sends the whole result, and a
+    // picture its file: only those may send a large body, each up to its own limit. Who is asking is checked before any body is read
     // (`guard`), so a page or program without the token cannot make the server hold one.
     let mut api = Router::new().route(
         "/api/{command}",
         post(api).layer(axum::extract::DefaultBodyLimit::max(MAX_SMALL_BODY)),
     );
-    for command in LARGE_COMMANDS {
+    for (command, limit) in LARGE_COMMANDS {
         api = api.route(
             &format!("/api/{command}"),
-            post(self::api).layer(axum::extract::DefaultBodyLimit::max(MAX_BODY)),
+            post(self::api).layer(axum::extract::DefaultBodyLimit::max(limit)),
         );
     }
     let api = api
@@ -464,11 +472,10 @@ async fn guard(
     // A body announced larger than its command may send is refused before it is read (the
     // routes' own limits stop one that announces no length).
     let command = req.uri().path().rsplit('/').next().unwrap_or("");
-    let limit = if LARGE_COMMANDS.contains(&command) {
-        MAX_BODY
-    } else {
-        MAX_SMALL_BODY
-    };
+    let limit = LARGE_COMMANDS
+        .iter()
+        .find(|(name, _)| *name == command)
+        .map_or(MAX_SMALL_BODY, |(_, limit)| *limit);
     let announced = headers
         .get(axum::http::header::CONTENT_LENGTH)
         .and_then(|v| v.to_str().ok())
@@ -485,7 +492,7 @@ async fn api(
     headers: HeaderMap,
     body: Bytes,
 ) -> Response {
-    // The last part of the path (the two large commands have routes of their own).
+    // The last part of the path (the large commands have routes of their own).
     let command = uri.path().rsplit('/').next().unwrap_or("").to_owned();
     let s = &state.service;
     let result = match command.as_str() {
@@ -1033,8 +1040,8 @@ mod tests {
 
     /// Without the token no body is read: the refusal comes before a single byte of a large
     /// body is sent, for every command (before: unauthenticated 200 MB posts
-    /// were read whole). With it, only the two commands that send a whole result may send
-    /// a large one.
+    /// were read whole). With it, only the commands listed as large may send a large one, each
+    /// up to its own limit.
     #[tokio::test]
     async fn the_token_is_checked_before_the_body_is_read() {
         let (base, token) = start().await;
@@ -1055,6 +1062,16 @@ mod tests {
         );
         assert_eq!(
             answer_before_the_body(&base, "case_import", Some(&token), MAX_BODY + 1).await,
+            413
+        );
+        assert_eq!(
+            answer_before_the_body(
+                &base,
+                "case_picture_add",
+                Some(&token),
+                MAX_PICTURE_BODY + 1
+            )
+            .await,
             413
         );
         // The large commands still answer under their own routes.
@@ -1144,6 +1161,41 @@ mod tests {
         }
     }
 
+    fn base64(bytes: &[u8]) -> String {
+        const ABC: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        let mut out = String::new();
+        for part in bytes.chunks(3) {
+            let n = part.iter().fold(0u32, |n, b| n << 8 | u32::from(*b)) << (8 * (3 - part.len()));
+            for i in 0..4 {
+                let sextet = (n >> (18 - 6 * i)) as usize & 63;
+                out.push(if i > part.len() {
+                    '='
+                } else {
+                    ABC[sextet] as char
+                });
+            }
+        }
+        out
+    }
+
+    /// A PNG file of exactly `size` bytes: 100 × 100 pixels, its picture data filled up.
+    fn png_of(size: usize) -> Vec<u8> {
+        let chunk = |kind: &[u8; 4], data: &[u8]| {
+            let mut c = (data.len() as u32).to_be_bytes().to_vec();
+            c.extend_from_slice(kind);
+            c.extend_from_slice(data);
+            c.extend_from_slice(&[0; 4]);
+            c
+        };
+        let mut png = b"\x89PNG\r\n\x1a\n".to_vec();
+        png.extend(chunk(b"IHDR", &[0, 0, 0, 100, 0, 0, 0, 100, 8, 2, 0, 0, 0]));
+        let rest = size - png.len() - 24;
+        png.extend(chunk(b"IDAT", &vec![7; rest]));
+        png.extend(chunk(b"IEND", &[]));
+        assert_eq!(png.len(), size);
+        png
+    }
+
     /// Cases go through the same API: a large trace fits in a request, and a note changed in
     /// another window is a 409 Conflict, not a silent overwrite.
     #[tokio::test]
@@ -1208,6 +1260,20 @@ mod tests {
         .await;
         assert_eq!(status, 200);
         assert_eq!(serde_json::from_str::<Value>(&body).unwrap()["view"], view);
+
+        // The largest picture a case keeps goes through; one byte more is refused by the
+        // case, in words, not by the server's limit on requests.
+        for (size, expected) in [(MAX_PICTURE_BYTES, 200), (MAX_PICTURE_BYTES + 1, 400)] {
+            let picture = serde_json::json!({
+                "id": id, "kind": "supplied", "words": "Mine", "data": base64(&png_of(size)),
+            });
+            let (status, body) = post(&base, "case_picture_add", t, &picture.to_string()).await;
+            assert_eq!(status, expected, "{}", &body[..body.len().min(300)]);
+            assert!(
+                expected == 200 || body.contains("too large (at most 10 MB)"),
+                "{body}"
+            );
+        }
 
         let notes = |text: &str, previous: &str| {
             serde_json::json!({ "id": id, "notes": text, "previous_notes": previous }).to_string()
