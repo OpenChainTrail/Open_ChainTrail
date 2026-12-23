@@ -85,6 +85,7 @@ export function usePointMenu({
         id: m.id,
         group,
         openedGroup: !group && m.in === "graph" ? openedGroupOf(m.id) : null,
+        ...(m.in === "graph" ? { smaller: display.noted.get(m.id)?.points } : {}),
         pinned: m.in === "graph" && Boolean(controls.current?.pinned(m.id)),
         hasOnward: node ? onwardOf(bt, node.id).size > 0 : false,
         start: Boolean(node?.seed),
@@ -146,6 +147,9 @@ export function usePointMenu({
         break;
       case "open-group":
         expand(id);
+        break;
+      case "open-noted":
+        expand(display.noted.get(id)!.id);
         break;
       case "close-group": {
         const g = openedGroupOf(id);

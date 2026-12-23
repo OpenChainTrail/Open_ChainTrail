@@ -1,15 +1,14 @@
-// A large trace drawn whole (ADR-0082): the main routes stand point by point, and everything that
-// leaves them is gathered where it leaves, one bundle to a point ("+57 addresses"). A bundle opens
-// one step at a time: the points right behind it are drawn, and what goes on from each of those is
-// a bundle of its own. Pure: `buildDisplay` in lib/graph.ts draws what this says.
+// The main route alone (ADR-0116, in place of the bundles of ADR-0082): it stands point by point,
+// and everything that leaves it is gathered where it leaves, one bundle to a point ("+57
+// addresses"). Pure: `buildDisplay` in lib/graph.ts draws what this says.
 //
 // Nothing is left out: every point is drawn or in exactly one bundle, and a bundle says how many
 // it stands for and how much of the money goes into it.
 
 import type { MEdge, Trace } from "./model";
 
-/** The most points of the main routes drawn one by one before any bundle is opened. */
-export const MAIN_POINTS = 24;
+/** The most points of a large trace's main routes: those not drawn quietly where it is seen whole. */
+const MAIN_POINTS = 24;
 /** The most routes looked at: the largest ends of a trace. */
 const MAIN_ROUTES = 12;
 
@@ -33,26 +32,16 @@ export function mainPoints(t: Trace, spine: (lead: number) => ReadonlySet<string
   return main;
 }
 
-/** Which bundle each point not in `drawn` is in: that of the drawn point its money came from, by
- * its largest transfer at every step. `expanded` opens bundles a step, which draws more points:
- * they are added to `drawn`. One point alone is drawn itself, never as a bundle of one. */
-export function bundles(
-  visible: Iterable<string>,
-  drawn: Set<string>,
-  parents: ReadonlyMap<string, readonly MEdge[]>,
-  children: ReadonlyMap<string, readonly MEdge[]>,
-  toward: (e: MEdge) => string,
-  away: (e: MEdge) => string,
-  expanded: ReadonlySet<string>,
-): Map<string, string[]> {
-  const queue = [...drawn].filter((id) => expanded.has(PREFIX + id));
-  for (let id = queue.pop(); id !== undefined; id = queue.pop())
-    for (const e of children.get(id) ?? []) {
-      const next = away(e);
-      if (drawn.has(next)) continue;
-      drawn.add(next);
-      if (expanded.has(PREFIX + next)) queue.push(next);
-    }
+/** The largest transfer that brought money to a point. */
+function largestInto(id: string, parents: ReadonlyMap<string, readonly MEdge[]>): MEdge | undefined {
+  let largest: MEdge | undefined;
+  for (const e of parents.get(id) ?? []) if (!largest || e.equiv > largest.equiv) largest = e;
+  return largest;
+}
+
+/** The points not in `drawn`, by the drawn point their money came from, by its largest transfer at
+ * every step. One that leads nowhere drawn, or is alone, is drawn itself. */
+function owners(visible: Iterable<string>, drawn: Set<string>, parents: ReadonlyMap<string, readonly MEdge[]>, toward: (e: MEdge) => string): Map<string, string[]> {
   const owner = new Map<string, string | null>();
   const ownerOf = (id: string): string | null => {
     const way: string[] = [];
@@ -71,8 +60,7 @@ export function bundles(
       // Money going round in a circle: met before, so it leads nowhere drawn.
       owner.set(at, null);
       way.push(at);
-      let largest: MEdge | undefined;
-      for (const e of parents.get(at) ?? []) if (!largest || e.equiv > largest.equiv) largest = e;
+      const largest = largestInto(at, parents);
       at = largest ? toward(largest) : null;
     }
     for (const w of way) owner.set(w, found);
@@ -82,17 +70,52 @@ export function bundles(
   for (const id of visible) {
     if (drawn.has(id)) continue;
     const at = ownerOf(id);
-    if (at === null) {
-      drawn.add(id);
-      continue;
-    }
-    const key = PREFIX + at;
-    (out.get(key) ?? out.set(key, []).get(key)!).push(id);
+    if (at === null) drawn.add(id);
+    else (out.get(at) ?? out.set(at, []).get(at)!).push(id);
   }
-  for (const [key, members] of out)
+  for (const [at, members] of out)
     if (members.length === 1) {
       drawn.add(members[0]!);
-      out.delete(key);
+      out.delete(at);
     }
   return out;
+}
+
+/** The bundle at a point after `opened` routes were drawn out of it. */
+export const bundleAt = (at: string, opened = 0) => `${PREFIX}${at}${opened > 0 ? ` ${opened + 1}` : ""}`;
+
+/** Which bundle each point not in `drawn` is in: that of the drawn point its money came from, by its
+ * largest transfer at every step. A bundle in `expanded` opens one whole route at a time, the one
+ * to its largest end (`worth`: how much ended at a point, 0 where nothing did), added to `drawn`,
+ * and the rest of it is a bundle again (`bundleAt`). */
+export function routeBundles(
+  visible: ReadonlySet<string>,
+  drawn: Set<string>,
+  parents: ReadonlyMap<string, readonly MEdge[]>,
+  toward: (e: MEdge) => string,
+  worth: (id: string) => bigint,
+  expanded: ReadonlySet<string>,
+): Map<string, { at: string; members: string[] }> {
+  const opened = new Map<string, number>();
+  for (;;) {
+    const out = new Map<string, { at: string; members: string[] }>();
+    let more = false;
+    for (const [at, members] of owners(visible, drawn, parents, toward)) {
+      const times = opened.get(at) ?? 0;
+      const key = bundleAt(at, times);
+      if (!expanded.has(key)) {
+        out.set(key, { at, members });
+        continue;
+      }
+      more = true;
+      opened.set(at, times + 1);
+      let id: string | null = members.reduce((a, b) => (worth(b) > worth(a) ? b : a));
+      while (id !== null && !drawn.has(id)) {
+        drawn.add(id);
+        const e: MEdge | undefined = largestInto(id, parents);
+        id = e ? toward(e) : null;
+      }
+    }
+    if (!more) return out;
+  }
 }

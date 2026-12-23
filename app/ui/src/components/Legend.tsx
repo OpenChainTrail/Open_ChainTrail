@@ -148,7 +148,7 @@ export function Legend({ display, chain, lit, chosen }: {
               <circle cx="8" cy="8" r="5.5" fill="var(--n-address)" stroke="var(--muted)" strokeWidth="2.5" strokeDasharray="0" />
               <circle cx="8" cy="8" r="7.2" fill="none" stroke="var(--muted)" strokeWidth="1" />
             </svg>
-            Group of smaller branches (click to open)
+            {display.mainOnly ? "Ends that read the same, drawn as one (click to open)" : "Group of smaller branches (click to open)"}
           </li>
         )}
         {on.bundles && (
@@ -157,7 +157,7 @@ export function Legend({ display, chain, lit, chosen }: {
               <circle cx="8" cy="8" r="5.5" fill="var(--n-address)" stroke="var(--muted)" strokeWidth="2.5" strokeDasharray="0" />
               <circle cx="8" cy="8" r="7.2" fill="none" stroke="var(--muted)" strokeWidth="1" />
             </svg>
-            {account ? "“+57 points”" : "“+57 addresses”"}: what leaves the main routes there (click to open a step)
+            {account ? "“+57 points”" : "“+57 addresses”"}: what leaves the main route there (click to open its largest route)
           </li>
         )}
         {on.runs && (

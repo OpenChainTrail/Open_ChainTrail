@@ -20,7 +20,7 @@
 import type { EdgeSingular, ElementDefinition, NodeSingular, StylesheetJsonBlock } from "cytoscape";
 import type { AccountTraceView, TraceView } from "../api/types";
 import { CROSS_SHORT, type CrossStatus } from "./cross";
-import { distinctShortIds, formatUnitsShort, parseUnits, shareBasisPoints, shortId } from "./format";
+import { distinctShortIds, formatShare, formatUnitsShort, formatUtcDate, parseUnits, shareBasisPoints, shortId } from "./format";
 import { LABELLED_GLYPH, glyphSvg, glyphUri } from "./glyphs";
 import { NODE_STYLES, type NodeStyleKey, drawnStyle, nodeStyleKey } from "./meaning";
 import { type MAsset, type MEdge, type MNode, type Trace, assetKey, groupByAsset, isAtStart, nodeAmountText, seedAmountAt, toTrace } from "./model";
@@ -28,7 +28,7 @@ import { clipName, shortLabel, traceNames } from "./names";
 import { MARK_COLOURS, type MarkColour } from "./workspace";
 import { nodeSpoken } from "./spoken";
 import { traceMark } from "./join";
-import { bundles, isBundleId, mainPoints } from "./bundles";
+import { bundleAt, isBundleId, mainPoints, routeBundles } from "./bundles";
 
 /** Any trace: the model, or a Bitcoin or account view (converted once, cached). */
 export type AnyTrace = Trace | TraceView | AccountTraceView;
@@ -111,6 +111,16 @@ export const READABLE_NODES = 40;
 const GROUP_OVER = 4;
 /** Largest leaves kept visible when a group is formed. */
 const GROUP_KEEP = 2;
+/** Beside the main route alone (`mainOnly`): more ends of one name or kind than this are one point. */
+const STACK_OVER = 2;
+/** What leaves a point there with less than this share is said in words on it (basis points), and
+ * where a label names some of it, less than this. */
+const NOTED_BP = 200;
+const NOTED_LABELLED_BP = 50;
+/** An end right beside the main route is drawn on its own from this share on. */
+const BESIDE_BP = 100;
+/** A main route of up to this many points is drawn whole, no run of addresses in it collapsed. */
+const MAIN_WHOLE = 8;
 /** Shortest run of pass-through addresses that is collapsed. */
 const CHAIN_MIN = 3;
 /** What a label can say of a point that has to be seen first. */
@@ -136,8 +146,10 @@ export type Lean = (typeof LEAN)[number];
 /** The shortest comb of a fan drawn lean. */
 const LEAN_TURN = 48;
 
-/** What a line's data becomes at a leanness (`buildDisplay` writes it for each). */
-export function leanEdge(data: Record<string, unknown>, lean: Lean): EdgeWords {
+/** What a line's data becomes at a leanness (`buildDisplay` writes it for each); `dated`: the main
+ * route's lines with their days under the amount. */
+export function leanEdge(data: Record<string, unknown>, lean: Lean, dated = false): EdgeWords {
+  if (dated && data.dated) return (data.dated as EdgeWords[])[lean]!;
   return (lean === 0 ? data.fuller : (data.leaner as unknown[] | undefined)?.[lean - 1]) as EdgeWords;
 }
 
@@ -340,9 +352,11 @@ export interface DisplayOptions {
   minShareBp: number;
   /** Group small leaf branches and collapse plain chains. */
   simplify: boolean;
-  /** Everything off the main routes in one bundle to the point it leaves (lib/bundles.ts), for a
-   * graph that would draw more points than can be read (`needsBundles`); only with `simplify`. */
-  bundle?: boolean;
+  /** The answer's route (ADR-0116): its lines carry their dates and it is marked for the layout. */
+  main?: { nodes: ReadonlySet<string>; edges: ReadonlySet<string> };
+  /** Only that route point by point, with the ends right beside it; what else leaves it is gathered
+   * where it leaves and opens one route at a time (`routeBundles`). Only with `simplify` and `main`. */
+  mainOnly?: boolean;
   /** Group, chain and bundle ids the user expanded. */
   expanded: ReadonlySet<string>;
   /** Report node ids that must stay visible and ungrouped (revealed lead routes). */
@@ -373,6 +387,8 @@ export interface DisplayGroup {
   styleKey: NodeStyleKey;
   /** Bundles: how many of its points a label names. */
   labelled?: number;
+  /** Bundles beside the main route alone: how many of its points money ended at. */
+  ends?: number;
 }
 
 export interface Display {
@@ -390,6 +406,11 @@ export interface Display {
   unlinked: number;
   /** Report nodes the workspace leaves out (hidden by the investigator, ADR-0073). */
   leftOut: number;
+  /** What leaves a drawn point and is too little for a bundle of its own beside the main route: the
+   * bundle's id (opened like any other) and how many points it is, by the drawn point that says so. */
+  noted: Map<string, { id: string; points: number }>;
+  /** Only the main route is drawn, the rest gathered (`DisplayOptions.mainOnly`). */
+  mainOnly: boolean;
   /** Report nodes drawn individually. */
   shown: number;
   total: number;
@@ -441,7 +462,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
       }
     }
   }
-  const edges = kept.filter((e) => visible.has(e.source) && visible.has(e.target));
+  let edges = kept.filter((e) => visible.has(e.source) && visible.has(e.target));
   // Nodes no flow links to the start, whatever the threshold (should not happen; counted
   // apart so the notice never blames the slider for them).
   const linked = new Set(t.graph.nodes.filter((n) => n.seed).map((n) => n.id));
@@ -458,46 +479,79 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
   // Children (away from the seed) and parents, ignoring self-transfers.
   const children = new Map<string, MEdge[]>();
   const parents = new Map<string, MEdge[]>();
-  for (const e of edges) {
-    if (e.source === e.target) continue;
-    (children.get(toward(e)) ?? children.set(toward(e), []).get(toward(e))!).push(e);
-    (parents.get(away(e)) ?? parents.set(away(e), []).get(away(e))!).push(e);
-  }
+  const tie = () => {
+    children.clear();
+    parents.clear();
+    for (const e of edges) {
+      if (e.source === e.target) continue;
+      (children.get(toward(e)) ?? children.set(toward(e), []).get(toward(e))!).push(e);
+      (parents.get(away(e)) ?? parents.set(away(e), []).get(away(e))!).push(e);
+    }
+  };
+  tie();
 
   const nodeOf = new Map<string, string>();
   const groups = new Map<string, DisplayGroup>();
+  const noted: Display["noted"] = new Map();
+  let notedPoints = 0;
+  const mainOnly = o.simplify && o.mainOnly === true && o.main !== undefined;
+  const bundleOf = (id: string, members: string[]): DisplayGroup => {
+    members.sort((a, b) => desc(nodeEquiv(byId.get(a)!), nodeEquiv(byId.get(b)!)));
+    const inside = new Set(members);
+    const into = edges.filter((e) => inside.has(away(e)) && !inside.has(toward(e)));
+    const equiv = into.reduce((s, e) => s + e.equiv, 0n);
+    const amounts = groupByAsset(into.map((e) => ({ asset: e.asset, amount: e.amount })));
+    const labelled = members.filter((m) => byId.get(m)!.entity && byId.get(m)!.category !== "unknown_service").length;
+    return { id, kind: "bundle", members, equiv, equivOut: equiv, amounts, amountsOut: amounts, styleKey: "address", labelled };
+  };
 
-  if (o.simplify && o.bundle) {
-    // The main routes, what is kept, and what was opened; the rest in bundles.
-    const main = new Set([...mainRoutes(t), ...keep].filter((id) => visible.has(id)));
-    for (const [id, members] of bundles(visible, main, parents, children, toward, away, o.expanded)) {
-      members.sort((a, b) => desc(nodeEquiv(byId.get(a)!), nodeEquiv(byId.get(b)!)));
-      members.forEach((m) => nodeOf.set(m, id));
-      const into = edges.filter((e) => nodeOf.get(away(e)) === id && nodeOf.get(toward(e)) !== id);
-      const equiv = into.reduce((s, e) => s + e.equiv, 0n);
-      const amounts = groupByAsset(into.map((e) => ({ asset: e.asset, amount: e.amount })));
-      const labelled = members.filter((m) => byId.get(m)!.entity && byId.get(m)!.category !== "unknown_service").length;
-      groups.set(id, { id, kind: "bundle", members, equiv, equivOut: equiv, amounts, amountsOut: amounts, styleKey: "address", labelled });
+  if (mainOnly) {
+    // The main route, the ends right beside it, every warning's route, what is kept and what was
+    // opened; the rest in bundles, the smallest said in words on the point they leave.
+    const drawn = new Set([...beside(t, o.main!.nodes), ...keep].filter((id) => visible.has(id)));
+    const worth = (id: string) => byId.get(id)!.lead?.equiv ?? 0n;
+    const small: string[] = [];
+    for (const [id, { at, members }] of routeBundles(visible, drawn, parents, toward, worth, o.expanded)) {
+      const g = bundleOf(id, members);
+      const ends = members.filter((m) => byId.get(m)!.lead).length;
+      if (ends === 0 || share(g.equiv) < (g.labelled ? NOTED_LABELLED_BP : NOTED_BP)) {
+        noted.set(at, { id, points: members.length });
+        small.push(...members);
+      } else {
+        members.forEach((m) => nodeOf.set(m, id));
+        groups.set(id, { ...g, ends });
+      }
     }
+    for (const id of small) visible.delete(id);
+    notedPoints = small.length;
+    // A small payment from what is gathered to another point drawn is not drawn either.
+    const apart = (e: MEdge) => {
+      const [a, b] = [nodeOf.get(e.source), nodeOf.get(e.target)];
+      return (a !== undefined || b !== undefined) && a !== b && share(e.equiv) < NOTED_BP && !groups.get(nodeOf.get(away(e)) ?? "")?.id.startsWith(bundleAt(toward(e)));
+    };
+    edges = edges.filter((e) => visible.has(e.source) && visible.has(e.target) && !apart(e));
+    tie();
   }
 
   if (o.simplify) {
     // 2. Group leaf branches: same parent, same kind, many of them.
     for (const [parent, out] of children) {
-      const leaves = new Map<NodeStyleKey, MEdge[]>();
+      const leaves = new Map<string, MEdge[]>();
       for (const e of out) {
         const c = away(e);
         const n = byId.get(c);
         if (!n || n.seed || nodeOf.has(c) || o.keep.has(c) || children.has(c) || (parents.get(c)?.length ?? 0) !== 1) continue;
-        const key = nodeStyleKey(n);
+        // Beside the main route alone, ends that read the same are one point; those a label names
+        // only with others of that name.
+        const key = mainOnly && n.entity && n.category !== "unknown_service" ? `${nodeStyleKey(n)} ${n.entity}` : nodeStyleKey(n);
         (leaves.get(key) ?? leaves.set(key, []).get(key)!).push(e);
       }
       for (const [key, list] of leaves) {
-        if (list.length <= GROUP_OVER) continue;
+        if (list.length <= (mainOnly ? STACK_OVER : GROUP_OVER)) continue;
         const id = `group:${parent}:${key}`;
         if (o.expanded.has(id)) continue;
         list.sort((a, b) => desc(a.equiv, b.equiv));
-        const members = list.slice(GROUP_KEEP);
+        const members = mainOnly ? list : list.slice(GROUP_KEEP);
         const equiv = members.reduce((s, e) => s + e.equiv, 0n);
         const amounts = groupByAsset(members.map((e) => ({ asset: e.asset, amount: e.amount })));
         groups.set(id, {
@@ -508,17 +562,19 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
           equivOut: equiv,
           amounts,
           amountsOut: amounts,
-          styleKey: key,
+          styleKey: nodeStyleKey(byId.get(away(members[0]!))!),
         });
         members.forEach((e) => nodeOf.set(away(e), id));
       }
     }
 
     // 3. Collapse runs of plain pass-through addresses.
+    const wholeMain = mainOnly && o.main!.nodes.size <= MAIN_WHOLE;
     const plain = (id: string) => {
       const n = byId.get(id);
       return (
         !!n &&
+        !(wholeMain && o.main!.nodes.has(id)) &&
         !n.seed &&
         !n.lead &&
         !n.entity &&
@@ -565,6 +621,8 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
    * as a seed equivalent and in its own asset. */
   const onward = new Map<string, { equiv: bigint; amount: bigint; asset: MAsset | null }>();
   let shown = 0;
+  /** Beside the main route alone, how much of the traced money an end holds, as the lists say it. */
+  const percent = (equiv: bigint) => (mainOnly ? ` ${formatShare(equiv, t.shareBase)}` : "");
   // Endpoints often share a name ("Likely service"): a short id tells them apart, longer only
   // where two drawn under the same name would read the same.
   const ids = distinctShortIds(
@@ -593,7 +651,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     if (!whole)
       onward.set(id, { equiv: fwd ? n.equivOut : n.equivIn, amount: fwd ? n.amountOut : n.amountIn, asset: n.asset });
     shown++;
-    const text = nodeAmountText(n, amount);
+    const text = `${nodeAmountText(n, amount)}${n.lead && !n.seed && n.lead.equiv === equiv ? percent(equiv) : ""}`;
     // A court caption is its first words on the graph, the whole caption in the details
     // (ADR-0068); the short id under it tells points with one name apart.
     // A point of a trace the person followed on (ADR-0074) carries that trace's number.
@@ -647,6 +705,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
         // Whether a label names it, a warning first: its caption goes before a plain address's.
         named: DANGER.has(styleKey) ? 2 : n.entity && n.category !== "unknown_service" ? 1 : 0,
         isLead: n.lead ? 1 : 0,
+        ...(o.main?.nodes.has(id) ? { main: fwd ? 1 : -1 } : {}),
       },
       classes: [
         styleKey,
@@ -672,15 +731,19 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
         ? `${g.members.length} addresses in a row`
         : g.kind === "bundle"
           ? `+${g.members.length} ${t.chain === "bitcoin" ? "addresses" : "points"}`
-          : `${g.members.length} more: ${NODE_STYLES[g.styleKey].name.toLowerCase()}`;
+          : mainOnly
+            ? stackName(g.members.map((m) => byId.get(m)!), g.styleKey)
+            : `${g.members.length} more: ${NODE_STYLES[g.styleKey].name.toLowerCase()}`;
+    const inside = [g.ends ? `${g.ends} ${g.ends === 1 ? "end" : "ends"}` : "", g.labelled ? `${g.labelled} with a label` : ""].filter(Boolean).join(", ");
     elements.push({
       group: "nodes",
       data: {
         id: g.id,
-        label: `${label}\n${amountsLabel(g.amounts)}${g.labelled ? `\n${g.labelled} with a label` : ""}`,
+        label: `${label}\n${amountsLabel(g.amounts)}${percent(g.equiv)}${inside ? `\n${inside}` : ""}`,
         ...(g.kind === "bundle" ? { short: `${label}\n${amountsLabel(g.amounts)}` } : {}),
         size: nodeSize(g.equiv, seedAmount),
         isLead: 0,
+        ...(o.main && g.members.some((m) => o.main!.nodes.has(m)) ? { main: fwd ? 1 : -1 } : {}),
       },
       classes: [g.styleKey, g.kind === "bundle" ? "group bundle" : g.kind].join(" "),
     });
@@ -749,6 +812,14 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
   };
   // What each drawn point's caption says, to know which amounts a line repeats.
   const captionOf = new Map(elements.map((el) => [String(el.data.id), String(el.data.label).split("\n")]));
+  /** The day of a line's transfers, or the first and the last. */
+  const daysOf = (m: Merged): string => {
+    const times = m.members.flatMap((e) => (e.time === null ? [] : [e.time])).sort((a, b) => a - b);
+    if (times.length === 0) return "";
+    const [first, last] = [formatUtcDate(times[0]!), formatUtcDate(times[times.length - 1]!)];
+    return first === last ? first : `${first} to\n${last}`;
+  };
+  const isMain = (m: Merged) => o.main !== undefined && m.source !== m.target && m.members.some((e) => o.main!.edges.has(e.id));
   /** The words on a line. `lean` (lib/graphFit.ts: a graph that needs the room to be read whole):
    * 1 writes how many transfers it stands for under the amount, 2 also leaves out an amount that
    * one of its two points already says. Pointing at the line, or choosing it, shows all of it. */
@@ -772,7 +843,8 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
   const sizeOf = new Map<string, number>();
   for (const el of elements) if (el.group === "nodes") sizeOf.set(String(el.data.id), Number(el.data.size ?? 30));
   const fanTurns = LEAN.map(() => new Map<string, number>());
-  for (const m of merged.values()) for (const lean of LEAN) {
+  // Beside the main route alone no line is a comb's: they leave the straight route in a curve.
+  if (!mainOnly) for (const m of merged.values()) for (const lean of LEAN) {
     if (m.source === m.target) continue;
     const fanTurn = fanTurns[lean]!;
     const fanIn = (inDeg.get(m.target) ?? 0) >= FAN && (outDeg.get(m.source) ?? 0) === 1;
@@ -797,12 +869,17 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     const peel = m.members.every((e) => e.peel);
     const loop = m.source === m.target;
     const minor = busy && bp < LABEL_MIN_BP;
-    const fanIn = (inDeg.get(m.target) ?? 0) >= FAN && (outDeg.get(m.source) ?? 0) === 1;
-    const fanOut = (outDeg.get(m.source) ?? 0) >= FAN && (inDeg.get(m.target) ?? 0) === 1;
+    const fanIn = !mainOnly && (inDeg.get(m.target) ?? 0) >= FAN && (outDeg.get(m.source) ?? 0) === 1;
+    const fanOut = !mainOnly && (outDeg.get(m.source) ?? 0) >= FAN && (inDeg.get(m.target) ?? 0) === 1;
     const width = loop ? Math.min(edgeWidth(m.equiv, seedAmount), 3) : edgeWidth(m.equiv, seedAmount);
     // Its words, and for a fan where the comb turns and where the amount sits on the stub.
-    const drawnAs = LEAN.map((lean) => {
-      const label = labelOf(m, lean);
+    // A link to another chain says how far it is known, not a day.
+    const days = crossOf(m) ? "" : daysOf(m);
+    const main = isMain(m);
+    // Beside the main route alone a small line's amount is read by pointing at it.
+    const sideLabel = m.members.length === 1 && bp < NOTED_BP && !crossOf(m) ? "" : labelOf(m, 2);
+    const wordsAt = (lean: Lean, dated = false) => {
+      const label = main && (mainOnly || dated) ? [labelOf(m, mainOnly || lean > 0 ? 1 : 0), days].filter(Boolean).join("\n") : mainOnly ? sideLabel : labelOf(m, lean);
       const fanTurn = fanTurns[lean]!;
       return {
         label,
@@ -816,7 +893,8 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
               )
             : undefined,
       };
-    });
+    };
+    const drawnAs = LEAN.map((lean) => wordsAt(lean));
     const cross = crossOf(m);
     elements.push({
       group: "edges",
@@ -826,9 +904,11 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
         target: m.target,
         ...drawnAs[0],
         // All its words, whatever is drawn; and the same line with fewer (`leanEdges`).
-        full: drawnAs[0]!.label,
+        full: [labelOf(m), days].filter(Boolean).join("\n"),
         fuller: drawnAs[0],
         leaner: drawnAs.slice(1),
+        ...(main && !mainOnly ? { dated: LEAN.map((lean) => wordsAt(lean, true)) } : {}),
+        ...(main ? { main: 1 } : {}),
         width,
         arrowScale: arrowScale(width),
         weight: 1 + Math.round(bp / 100),
@@ -868,6 +948,11 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
   for (const el of elements) {
     if (el.group !== "nodes") continue;
     const id = String(el.data.id);
+    const smaller = (groups.get(id)?.members ?? [id]).reduce((k, m) => k + (noted.get(m)?.points ?? 0), 0);
+    if (smaller > 0) {
+      el.data.label = `${el.data.label}\n+${smaller} smaller`;
+      continue;
+    }
     const on = onward.get(id);
     if (!on) continue;
     const d = drawn.get(id) ?? { equiv: 0n, amount: 0n };
@@ -895,24 +980,69 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     edgeOf,
     edgeMembers,
     groups,
-    hidden: t.graph.nodes.filter((n) => !visible.has(n.id) && linked.has(n.id) && !out.has(n.id)).length,
+    hidden: t.graph.nodes.filter((n) => !visible.has(n.id) && linked.has(n.id) && !out.has(n.id)).length - notedPoints,
     unlinked: t.graph.nodes.filter((n) => !visible.has(n.id) && !linked.has(n.id)).length,
     leftOut: t.graph.nodes.filter((n) => !visible.has(n.id) && linked.has(n.id) && out.has(n.id)).length,
+    noted,
+    mainOnly,
     shown,
     total: t.graph.nodes.length,
   };
 }
 
-/** Whether a trace with nothing smaller than `minShareBp` hidden draws more points than can be read,
- * its small branches grouped: then what leaves the main routes is drawn in bundles. */
-export function needsBundles(view: AnyTrace, minShareBp: number, hidden: Pick<DisplayOptions, "leftOut" | "cut"> = {}): boolean {
-  return drawnAt(toTrace(view), minShareBp, hidden) > READABLE_NODES;
+/** The points drawn beside a route when only it is drawn: every start, the route, the ends right
+ * beside it with a share to speak of, and the whole way to every point a warning is about and to
+ * the largest end of every trace followed on from here. */
+function beside(t: Trace, main: ReadonlySet<string>): Set<string> {
+  const drawn = new Set([...t.graph.nodes.filter((n) => n.seed).map((n) => n.id), ...main]);
+  const near = new Map<string, Set<string>>();
+  for (const e of t.graph.edges)
+    for (const [a, b] of [[e.source, e.target], [e.target, e.source]] as const) if (a !== b) (near.get(a) ?? near.set(a, new Set()).get(a)!).add(b);
+  for (const n of t.graph.nodes) {
+    const by = near.get(n.id);
+    if (n.lead && by?.size === 1 && main.has([...by][0]!) && Number(shareBasisPoints(n.lead.equiv, t.seedAmount)) >= BESIDE_BP) drawn.add(n.id);
+    if (DANGER.has(nodeStyleKey(n))) for (const id of routeToNode(t, n.id).nodes) drawn.add(id);
+  }
+  // A trace followed on from one of its points is drawn to its own largest end.
+  const followed = new Map<number, MNode>();
+  for (const n of t.graph.nodes) {
+    const best = n.followed === undefined ? undefined : followed.get(n.followed);
+    if (n.followed !== undefined && n.lead && (!best || n.lead.equiv > best.lead!.equiv)) followed.set(n.followed, n);
+  }
+  for (const n of followed.values()) for (const id of routeToNode(t, n.id).nodes) drawn.add(id);
+  return drawn;
+}
+
+/** What several ends drawn as one point are, in the words each of them has on its own. */
+function stackName(members: readonly MNode[], key: NodeStyleKey): string {
+  const n = members.length;
+  const first = members[0]!;
+  if (first.entity && first.category !== "unknown_service") return `${n} × ${clip(shortLabel(first.entity))}`;
+  if (key === "unidentified") return members.every((m) => m.label.startsWith("Likely service")) ? `${n} likely services` : `${n} unidentified services or contracts`;
+  if (key === "unexplored") return `${n} not followed`;
+  if (key === "at_rest") return `${n} with funds at rest`;
+  return `${n}: ${NODE_STYLES[key].name.toLowerCase()}`;
+}
+
+/** "Show every route": no flow hidden, unless that is more than `EVERY_MOST` points even with like
+ * ends grouped and runs collapsed: then the usual share, as the line above the graph says. */
+export function everyRouteBp(t: Trace): number {
+  return t.graph.nodes.length > EVERY_MOST && drawnAt(t, 0) > EVERY_MOST ? defaultMinShareBp(t) : 0;
+}
+const EVERY_MOST = 300;
+
+/** Whether a trace opens on its main route alone: it is large, or drawn whole it would be more points
+ * than a graph that is read whole (`readWhole`: `SMALL_GRAPH_NODES` in lib/graphFit.ts). */
+export function opensOnMainRoute(view: AnyTrace, readWhole: number): boolean {
+  const t = toTrace(view);
+  const points = t.graph.nodes.length;
+  return t.leads.length > 0 && (points > LARGE_GRAPH_NODES || (points > readWhole && drawnAt(t, defaultMinShareBp(t)) > readWhole));
 }
 
 /** How many points are drawn at a threshold before anything is chosen or opened. */
-function drawnAt(t: Trace, minShareBp: number, hidden: Pick<DisplayOptions, "leftOut" | "cut"> = {}): number {
+function drawnAt(t: Trace, minShareBp: number): number {
   if (t.graph.nodes.length <= LARGE_GRAPH_NODES) return t.graph.nodes.length;
-  const d = buildDisplay(t, { ...hidden, minShareBp, simplify: true, expanded: new Set(), keep: new Set(), keepEdges: new Set() });
+  const d = buildDisplay(t, { minShareBp, simplify: true, expanded: new Set(), keep: new Set(), keepEdges: new Set() });
   return d.elements.filter((e) => e.group === "nodes").length;
 }
 

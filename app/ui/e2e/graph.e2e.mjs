@@ -158,7 +158,9 @@ function measure() {
   // How much of the canvas the drawn graph takes, across or down (whichever is more).
   const all = cy.elements().renderedBoundingBox({ includeLabels: true });
   const fill = Math.max(Math.min(all.w, cy.width()) / cy.width(), Math.min(all.h, cy.height()) / cy.height());
-  return { zoom: cy.zoom(), nodes: nodes.length, nodeOverlaps, labelOverlaps, leadInView, seedInView, note, pos, fill };
+  // The straight main route (ADR-0116), and whether it is drawn alone.
+  const main = cy.nodes("[main]").map((n) => n.id());
+  return { main, mainOnly: cy.scratch("_mainOnly") === true, zoom: cy.zoom(), nodes: nodes.length, nodeOverlaps, labelOverlaps, leadInView, seedInView, note, pos, fill };
 }
 
 /** Runs in the page: how many captions and amounts are drawn, and the smallest on screen (px). */
@@ -282,7 +284,9 @@ try {
 
     // Selecting leads must not rearrange what is drawn: a revealed route may push the part
     // of the graph to its right further right (as a block); nothing else moves, and money
-    // keeps flowing left to right.
+    // keeps flowing left to right. Beside the main route drawn
+    // alone (ADR-0116) a longer route may set its columns, and what stands under it, further apart:
+    // the main route itself stays level, and no two points swap sides (below).
     for (const b of await page.$$(".group-toggle[aria-expanded='false']")) await b.click();
     const leads = await page.$$(".lead");
     let prev = m.pos;
@@ -298,7 +302,8 @@ try {
       for (const id of ids) {
         const p = cur.pos[id];
         const o = prev[id];
-        worst = Math.max(worst, Math.abs(p.y - o.y), o.x - p.x);
+        if (!cur.mainOnly) worst = Math.max(worst, Math.abs(p.y - o.y), o.x - p.x);
+        else if (cur.main.includes(id)) worst = Math.max(worst, Math.abs(p.y - o.y));
         shifted = Math.max(shifted, p.x - o.x);
       }
       for (const a of ids)
@@ -414,7 +419,8 @@ try {
     const view = () =>
       page.evaluate(() => {
         const cy = window.__chaintrailCy;
-        return JSON.stringify([cy.zoom(), cy.pan(), cy.nodes().map((n) => [n.id(), n.position()])]);
+        // To a thousandth of a pixel: a view fitted again to the same canvas may differ in the last digit.
+        return JSON.stringify([cy.zoom().toFixed(3), cy.pan().x.toFixed(2), cy.pan().y.toFixed(2), cy.nodes().map((n) => [n.id(), n.position()])]);
       });
     const tab = (label) => page.getByRole("tab", { name: label, exact: true });
     const leadTitle = await page.$eval(".lead[aria-selected='true'] .lead-title", (e) => e.textContent).catch(() => null);
@@ -619,7 +625,8 @@ try {
     if (fitted.smallest !== null && fitted.smallest < MIN_CAPTION_PX - 0.05) fail(`the whole graph draws captions at ${fitted.smallest.toFixed(1)} px`);
     const far = fitted.zoom * 13 < MIN_CAPTION_PX - 0.01;
     const drawnPoints = await page.evaluate(() => window.__chaintrailCy.nodes().length);
-    if (far && drawnPoints <= SMALL_GRAPH) fail(`the whole graph of ${drawnPoints} points is too small for its captions (zoom ${fitted.zoom.toFixed(2)})`);
+    // Opened beside the main route alone by choosing leads: the names stand over the graph (below).
+    if (far && drawnPoints <= SMALL_GRAPH && !(m.mainOnly && drawnPoints > m.nodes)) fail(`the whole graph of ${drawnPoints} points is too small for its captions (zoom ${fitted.zoom.toFixed(2)})`);
     if (!far && (await page.locator(".graph-name").count()) > 0) fail("captions are drawn and names stand over the graph as well");
     if (far) {
       if (fitted.drawn > 0) fail(`the whole graph, too small for captions, still draws ${fitted.drawn}`);

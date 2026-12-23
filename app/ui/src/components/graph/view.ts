@@ -4,6 +4,7 @@ import type cytoscape from "cytoscape";
 import type { Core } from "cytoscape";
 import { MIN_READABLE_ZOOM, PAD, SMALL_GRAPH_NODES, maxFitZoom } from "../../lib/graphFit";
 import { CAMERA_MIN_ZOOM } from "../../lib/camera";
+import { inRows } from "./arrange";
 import { MOVE_MS, atTrueSize, reducedMotion } from "./draw";
 
 /* The views the app works out (opening, a lead chosen, F) keep captions between 12 and 14 px on
@@ -16,6 +17,9 @@ export const MIN_OVERVIEW_ZOOM = CAMERA_MIN_ZOOM;
 
 /** Above this many nodes the view is not adjusted to avoid cutting nodes (cost). */
 const UNCUT_MAX_NODES = 1500;
+
+/** The height of a name with its amount, over the main route (px on screen). */
+const NAMES_OVER = 58;
 
 type Eles = Pick<cytoscape.Collection, "boundingBox" | "empty" | "nonempty">;
 
@@ -111,13 +115,19 @@ function viewNow(cy: Core, eles: Eles, focus: Eles | null, animate: boolean, ove
   const w = Math.max(cy.width() - PAD.left - PAD.right, 100);
   const h = Math.max(cy.height() - PAD.top - PAD.bottom, 100);
   const fitOf = (b: { w: number; h: number }) => Math.min(w / Math.max(b.w, 1), h / Math.max(b.h, 1));
-  let bb = eles.boundingBox();
+  let bb: { x1: number; y1: number; w: number; h: number } = eles.boundingBox();
   // A whole graph whose points and captions fit at a readable size is shown at that size: a line
   // that bows a little past them reaches into the room around the graph (`CURVE_REACH`), and the
   // captions are not all hidden for it.
   if (overview && fitOf(bb) < MIN_READABLE_ZOOM) {
     const points = cy.nodes().boundingBox({ includeLabels: true });
     if (fitOf(points) >= MIN_READABLE_ZOOM) bb = points;
+    // The straight main route is the top of its graph: room over it for its own names, which are
+    // drawn over a graph this small and have the side routes' lines under them (ADR-0116).
+    else if (inRows(cy)) {
+      const over = NAMES_OVER / fitOf(bb);
+      bb = { x1: bb.x1, w: bb.w, y1: bb.y1 - over, h: bb.h + over };
+    }
   }
   const fitZoom = fitOf(bb);
   const zoom = Math.max(overview ? MIN_OVERVIEW_ZOOM : MIN_READABLE_ZOOM, Math.min(maxFitZoom(cy.nodes().length), fitZoom));

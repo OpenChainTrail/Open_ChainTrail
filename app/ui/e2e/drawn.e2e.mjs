@@ -236,6 +236,8 @@ try {
       return { whole: b.x1 >= 0 && b.x2 <= cy.width() && b.y1 >= 0 && b.y2 <= cy.height(), out: b.x1 >= cy.width() || b.x2 <= 0 || b.y1 >= cy.height() || b.y2 <= 0 };
     });
     check(start.whole || start.out, `${w} px: the largest graph opens with its start whole or out of the picture, never cut`);
+    await big.getByRole("button", { name: "Show every route", exact: true }).click();
+    await big.waitForTimeout(3000);
     await fit(big);
     const end = await big.evaluate(() => window.__chaintrailCy.nodes(".path.lead").map((n) => n.id())[0]);
     const grouped = await names(big);
@@ -247,8 +249,6 @@ try {
     });
     check(bare.length === 0, `${w} px: every point with a large part of the money has its amount (${bare.join(", ") || "all"})`);
     check(grouped.length >= 14, `${w} px: the whole graph has 14 names or more (${grouped.length})`);
-    await big.getByRole("button", { name: "Show smaller flows", exact: true }).click();
-    await big.waitForTimeout(3000);
     await big.getByRole("button", { name: /^Draw all \d+$/ }).click();
     await big.waitForTimeout(4000);
     check(!(await big.getByLabel("Group small branches").isChecked()), `${w} px: the line above the graph draws every address in two presses`);
@@ -280,12 +280,29 @@ try {
     await wide.close();
   }
 
-  // ---- A large graph whole: the main routes stand out, the rest is counted and opens --------------------
+  // ---- A large graph opens on its main route, straight across; the rest is counted and opens (ADR-0116) -----
   const LARGE = "txid=f4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16&dir=forward";
   for (const w of [1440, 1280, 1024]) {
     const page = await open(LARGE, "standard", w, "Graph");
-    await page.getByRole("button", { name: "Show smaller flows", exact: true }).click();
+    const rows = () => page.evaluate(() => {
+      const cy = window.__chaintrailCy;
+      const [main, side] = [cy.nodes("[main]"), cy.nodes().not("[main]")];
+      return {
+        points: cy.nodes().length,
+        level: main.length > 5 && main.every((n) => Math.abs(n.position().y - main[0].position().y) < 1),
+        under: side.every((n) => n.position().y - n.height() / 2 > main[0].position().y + 60),
+        dated: cy.edges("[main]").every((e) => /\n\d{4}-\d\d-\d\d/.test(e.data("label"))),
+      };
+    });
+    const first = await rows();
+    check(first.level && first.under && first.dated, `${w} px: the main route runs straight across with a day on every line, and everything else stands under it`);
+    await page.getByRole("button", { name: "Show every route", exact: true }).click();
+    await page.waitForTimeout(2500);
+    const every = await rows();
+    check(every.points > 200 && every.level && every.under, `${w} px: "Show every route" draws them all under the same straight route (${every.points} points)`);
+    await page.getByLabel("Main route only").check();
     await page.waitForTimeout(1500);
+    check((await rows()).points === first.points, `${w} px: "Main route only" brings the first picture back`);
     await fit(page);
     const whole = () => page.evaluate(() => {
       const cy = window.__chaintrailCy;
@@ -293,7 +310,7 @@ try {
       const lit = cy.nodes(".path").not(".seed");
       return {
         points: cy.nodes().length,
-        stoodFor: cy.nodes().length - cy.nodes(".group, .chain").length + counts.reduce((a, b) => a + b, 0) + cy.nodes(".chain, .group").not(".bundle").reduce((s, n) => s + Number(/^\d+/.exec(n.data("label"))[0]), 0),
+        stoodFor: cy.nodes().length - cy.nodes(".group, .chain").length + counts.reduce((a, b) => a + b, 0) + cy.nodes().reduce((s, n) => s + Number(/\+(\d+) smaller$/.exec(n.data("label"))?.[1] ?? 0), 0) + cy.nodes(".chain, .group").not(".bundle").reduce((s, n) => s + Number(/^\d+/.exec(n.data("label"))[0]), 0),
         start: cy.nodes(".seed")[0].renderedWidth(),
         startIsLeft: cy.nodes().every((n) => n.position().x >= cy.nodes(".seed")[0].position().x),
         smallest: Math.min(...lit.map((n) => (n.hasClass("chain") ? 99 : n.renderedWidth()))),
@@ -306,10 +323,10 @@ try {
     const all = await whole();
     check(all.points <= 40 && all.stoodFor === 270 && all.out === 0, `${w} px: the 270 addresses are ${all.points} points, each drawn or counted once (${all.stoodFor}), all in view`);
     check(all.start >= 20 && all.startIsLeft && all.names.some((n) => n.startsWith("Start")) && all.end, `${w} px: the start stands at the left, ${Math.round(all.start)} px and named; so is the end`);
-    check(all.names.some((n) => /^142SuQBU[^]*1\.69 BTC$/.test(n)), `${w} px: the largest end off that route is named with its amount`);
+    check(all.names.some((n) => /^142SuQBU[^]*1\.69 BTC 16\.90%$/.test(n)), `${w} px: the largest end off that route is named with its amount`);
     check(all.smallest >= 12 && all.thinnest >= 2, `${w} px: no point of the chosen route under 12 px (${all.smallest.toFixed(1)}), no line of it under 2 (${all.thinnest.toFixed(1)})`);
     check(all.names.filter((n) => /^\+\d+ addresses/.test(n)).length >= 4 && all.names.length <= 24, `${w} px: ${all.names.length} names, the larger counts among them`);
-    // A count opens a step: more points, and still every address.
+    // A count opens its largest route: more points, and still every address.
     const at = await page.evaluate(() => {
       const cy = window.__chaintrailCy;
       const p = cy.nodes(".bundle").max((n) => n.data("size")).ele.renderedPosition();
@@ -320,10 +337,10 @@ try {
     await page.waitForTimeout(700);
     const show = page.getByRole("button", { name: /^Show results/ });
     if (await show.count()) await show.click();
-    await page.getByRole("button", { name: "Show the next step", exact: true }).click();
+    await page.getByRole("button", { name: "Show its largest route", exact: true }).click();
     await page.waitForTimeout(1500);
     const opened = await whole();
-    check(opened.points > all.points && opened.stoodFor === 270, `${w} px: a count opens a step (${all.points} points, then ${opened.points}), no address lost (${opened.stoodFor})`);
+    check(opened.points > all.points && opened.stoodFor === 270, `${w} px: a count opens a route (${all.points} points, then ${opened.points}), no address lost (${opened.stoodFor})`);
     await page.close();
   }
 

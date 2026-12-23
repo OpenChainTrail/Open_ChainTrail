@@ -25,7 +25,8 @@ import { partialNotes } from "../lib/export";
 import { useFactCheck } from "../lib/factCheck";
 import { leadsCountText } from "../lib/story";
 import { useActionFocus } from "../lib/focus";
-import { isGroupId, nodeForLead } from "../lib/graph";
+import { isGroupId, nodeForLead, opensOnMainRoute } from "../lib/graph";
+import { SMALL_GRAPH_NODES } from "../lib/graphFit";
 import { SHORT_WINDOW, type UnderView, useLayout, useSideHidden } from "../lib/layout";
 import { useAdvanced } from "../lib/level";
 import type { Trace } from "../lib/model";
@@ -228,8 +229,8 @@ function Board({
   const [drawSmall, setDrawSmall] = useState(false);
   const smallWhy = view === "river" || view === "space" ? smallForPictures(view === "space" ? bt : trace) : null;
   const small = drawSmall || advanced ? null : smallWhy;
-  const settings = useGraphSettings(initial, bt.graph.nodes.length);
-  const { hideBp, simplify } = settings;
+  const settings = useGraphSettings(initial, bt);
+  const { hideBp, simplify, mainOnly } = settings;
   const steps = useSteps(initial, setSaid);
   const { ws, expanded, setExpanded, change } = steps;
   /** Where the graph is looked at (zoom and pan), kept with the rest of what is on screen. */
@@ -247,9 +248,9 @@ function Board({
   const [openFit, setOpenFit] = useState<OpeningFit | null>(null);
   /** The graph draws its captions (false while it is shown too small for them, ADR-0089). */
   const [captions, setCaptions] = useState(true);
-  const drawing = useDrawing(bt, { selectedLead, selection, ws, expanded, hideBp, simplify });
+  const drawing = useDrawing(bt, { selectedLead, selection, ws, expanded, hideBp, simplify, mainOnly, first: trace });
   const { display } = drawing;
-  useKeepViewState({ lead: selectedLead, hideBp, simplify, expanded, view: chosenView, camera, picked, ws, pins, follows: fl.kept }, onViewState);
+  useKeepViewState({ lead: selectedLead, hideBp, simplify, mainOnly, expanded, view: chosenView, camera, picked, ws, pins, follows: fl.kept }, onViewState);
   // Snips (ADR-0075) and the reports: the board's pictures.
   const pictures = useBoardPictures(trace, savedTrace, caseCtx);
   const ex = useExports({ trace, own, report, caseCtx, savedTrace, check, verifyTarget, pictures, followed: fl.parts, said: setSaid, graph: { controls, display, hideBp } });
@@ -257,11 +258,19 @@ function Board({
   const handover = useHandoverReport(trace, check, ex, setSaid);
   const snip = useSnip({ view, notDrawn: small !== null, tabs, controls, trace, fl, selectedLead, firstLead, out: drawing.out, savedTrace, pictures });
 
+  /** Enough points for the main route alone to be another picture. */
+  const canGather = useMemo(() => mainOnly || opensOnMainRoute(bt, SMALL_GRAPH_NODES), [bt, mainOnly]);
   const expand = (id: string) => {
     const g = display.groups.get(id);
     setExpanded((cur) => new Set([...cur, id]));
     setSelection(null);
     if (g) setViewTarget({ ids: g.members });
+  };
+  /** The main route alone or every route: groups opened in one view are not the other's. */
+  const showMain = (on: boolean) => {
+    setExpanded(new Set());
+    settings.showMain(on);
+    setSelection(null);
   };
   // Back to where the trace starts.
   const goToStart = () => {
@@ -513,6 +522,7 @@ function Board({
             captions={captions}
             account={trace.chain !== "bitcoin"}
             onFit={() => controls.current?.fit()}
+            onEveryRoute={() => showMain(false)}
             onShowAll={() => settings.setSliderBp(0)}
             onUngroup={() => {
               settings.setSimplifyBox(false);
@@ -577,6 +587,7 @@ function Board({
         <CanvasTools
           hidden={view !== "graph"}
           settings={settings}
+          onMainOnly={canGather ? showMain : null}
           find={view === "graph" && findForm}
           layout={layout}
           setLayout={setLayout}

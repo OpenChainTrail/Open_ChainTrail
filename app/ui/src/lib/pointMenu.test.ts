@@ -33,6 +33,11 @@ describe("the menu of a point", () => {
     expect(graph).not.toContain("Fly to it");
   });
 
+  it("opens the branches too small to be drawn beside the main route, only where there are any", () => {
+    expect(labels({ ...base, smaller: 5 })).toContain("Show the 5 smaller");
+    expect(labels(base).some((l) => l.includes("smaller"))).toBe(false);
+  });
+
   it("says what undoes an action once it is on", () => {
     let ws = changed(EMPTY_WORKSPACE, { kind: "lit", id: "a" });
     ws = changed(ws, { kind: "only", id: "a" });

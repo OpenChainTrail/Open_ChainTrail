@@ -5,7 +5,7 @@ import type cytoscape from "cytoscape";
 import type { Core, Position } from "cytoscape";
 import type { Display, Lean } from "../../lib/graph";
 import { supersedeLayouts } from "../layoutWork";
-import { BIG_GRAPH, MAX_PLACED, MAX_REMOVED, combsFit, glide, layOut, layoutOffThread, placeNear } from "./arrange";
+import { MAX_PLACED, MAX_REMOVED, combsFit, forWorker, glide, layOut, layoutOffThread, placeNear } from "./arrange";
 import { MOVE_MS, measureAgain, moveTo, reducedMotion, wordEdges } from "./draw";
 import { routeAroundNodes } from "./lines";
 import { leftOpening, openUp, restoreCamera } from "./opening";
@@ -14,7 +14,7 @@ import { isSmall, view } from "./view";
 
 type Places = Map<string, Position>;
 /** How the lines are worded (`wordEdges`). */
-type Words = { lean: Lean; amounts: ReadonlySet<string> } | undefined;
+type Words = { lean: Lean; amounts: ReadonlySet<string>; dated: boolean } | undefined;
 
 const placesOf = (cy: Core): Places => new Map(cy.nodes().map((n) => [n.id(), { ...n.position() }]));
 
@@ -152,6 +152,7 @@ function layOutWhole(g: Shared, cy: Core, before: Places, first: boolean) {
 
 export function drawDisplay(g: Shared, cy: Core, display: Display) {
   cy.nodes().stop(true, true);
+  cy.scratch("_mainOnly", display.mainOnly);
   const ids = display.elements
     .filter((e) => e.group === "nodes")
     .map((e) => String(e.data.id))
@@ -166,13 +167,13 @@ export function drawDisplay(g: Shared, cy: Core, display: Display) {
   const before = placesOf(cy);
   const structure = applyElements(cy, display);
   const words = cy.scratch("_lean") as Words;
-  wordEdges(cy, words?.lean ?? 0, words?.amounts);
+  wordEdges(cy, words?.lean ?? 0, words?.amounts, words?.dated);
   const added = cy.nodes().filter((n) => !before.has(n.id()));
   const removed = [...before.keys()].filter((id) => cy.getElementById(id).empty()).length;
   const back = nodesChanged && !first ? g.stood.get(ids) : undefined;
   if (back) {
     const w = back.words as Words;
-    wordEdges(cy, w?.lean ?? 0, w?.amounts);
+    wordEdges(cy, w?.lean ?? 0, w?.amounts, w?.dated);
     moveTo(cy, back.at);
     toPins(g, cy);
   }
@@ -186,7 +187,7 @@ export function drawDisplay(g: Shared, cy: Core, display: Display) {
       combsFit(cy))
   ) {
     stayPut(g, cy, added, removed, before, back);
-  } else if (nodesChanged && cy.nodes().length > BIG_GRAPH) {
+  } else if (nodesChanged && forWorker(cy)) {
     layOutLarge(g, cy, before, first);
     return;
   } else if (nodesChanged) {

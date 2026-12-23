@@ -66,12 +66,12 @@ export function atTrueSize<T>(cy: Core, f: () => T): T {
   }
 }
 
-/** The lines' words at a leanness (lib/graph.ts), kept for lines drawn later. */
-export function wordEdges(cy: Core, lean: Lean, amounts: ReadonlySet<string> = new Set()) {
-  cy.scratch("_lean", { lean, amounts });
+/** The lines' words at a leanness, the main route's with their days (`dated`; lib/graph.ts), kept for lines drawn later. */
+export function wordEdges(cy: Core, lean: Lean, amounts: ReadonlySet<string> = new Set(), dated = false) {
+  cy.scratch("_lean", { lean, amounts, dated });
   cy.batch(() => {
     cy.edges().forEach((e) => {
-      const d = leanEdge(e.data(), amounts.has(e.id()) ? 1 : lean);
+      const d = leanEdge(e.data(), amounts.has(e.id()) ? 1 : lean, dated);
       if (d) e.data(d);
     });
   });

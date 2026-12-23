@@ -6,6 +6,7 @@
 
 import { formatInt } from "../../lib/format";
 import type { Display } from "../../lib/graph";
+import { SMALL_GRAPH_NODES } from "../../lib/graphFit";
 import type { OpeningFit } from "../GraphCanvas";
 
 export function ViewNote({
@@ -14,6 +15,7 @@ export function ViewNote({
   captions = true,
   account,
   onFit,
+  onEveryRoute,
   onShowAll,
   onUngroup,
   onClose,
@@ -27,17 +29,18 @@ export function ViewNote({
   account: boolean;
   /** Show the whole graph. */
   onFit: () => void;
+  /** Draw every route, not the main one alone (ADR-0116). */
+  onEveryRoute: () => void;
   /** Draw every flow, with none hidden under the slider's share. */
   onShowAll: () => void;
   /** Draw every point one by one, none gathered. */
   onUngroup: () => void;
   onClose: () => void;
 }) {
-  const countsNote = display.hidden > 0 || display.unlinked > 0 || display.groups.size > 0 || display.leftOut > 0;
+  const countsNote = display.mainOnly || display.hidden > 0 || display.unlinked > 0 || display.groups.size > 0 || display.leftOut > 0;
   const fitNote = openFit === "main" || openFit === "end";
   const smallNote = !captions && !fitNote;
   if (!countsNote && !fitNote && !smallNote) return null;
-  const bundled = [...display.groups.values()].some((g) => g.kind === "bundle");
   const inGroups = display.total - display.shown - display.hidden - display.unlinked;
   return (
     <div className="view-note" role="status">
@@ -58,24 +61,28 @@ export function ViewNote({
         )}
         {countsNote && (
           <>
-            Showing {formatInt(display.shown)} of {formatInt(display.total)} {account ? "points" : "addresses"}
-            {inGroups > 0 && (bundled
-                ? `, the main routes one by one (${formatInt(inGroups)} more where they leave them, in counts like “+57”, which open on click)`
-                : ` (${formatInt(inGroups)} in groups that open on click)`)}
+            {display.mainOnly ? "The main route:" : "Showing"} {formatInt(display.shown)} of {formatInt(display.total)} {account ? "points" : "addresses"}
+            {inGroups > 0 && (display.mainOnly ? ", the rest in groups that open on click" : ` (${formatInt(inGroups)} in groups that open on click)`)}
             {display.hidden > 0 && `; ${formatInt(display.hidden)} with smaller flows hidden (slider below)`}
             {display.unlinked > 0 && `; ${formatInt(display.unlinked)} not linked to the start`}
             {display.leftOut > 0 && `; ${formatInt(display.leftOut)} hidden by you`}.
-            {inGroups === 0 && display.groups.size > 0 && " Groups open on click."} Every lead is in the results.
+            {!display.mainOnly && inGroups === 0 && display.groups.size > 0 && " Groups open on click."}
+            {!display.mainOnly && " Every lead is in the results."}
           </>
         )}
       </p>
       {countsNote && display.hidden > 0 && (
-        <button type="button" className="btn small" onClick={onShowAll} title="Hide no flow, however small. In a large graph what leaves the main routes is gathered in counts that open on click">
+        <button type="button" className="btn small" onClick={onShowAll} title="Hide no flow, however small">
           Show smaller flows
         </button>
       )}
-      {bundled && display.hidden === 0 && (
-        <button type="button" className="btn small" onClick={onUngroup} title="Draw each one, none gathered in a count: a large graph then needs zooming to be read (“Group small branches” below gathers them again)">
+      {display.mainOnly && (
+        <button type="button" className="btn small" onClick={onEveryRoute} title="Draw every route, not only the main one (“Main route only” below brings this view back)">
+          Show every route
+        </button>
+      )}
+      {!display.mainOnly && display.total > SMALL_GRAPH_NODES && display.groups.size > 0 && display.hidden === 0 && (
+        <button type="button" className="btn small" onClick={onUngroup} title="Draw each one, none in a group: a large graph then needs zooming to be read (“Group small branches” below groups them again)">
           Draw all {formatInt(display.total)}
         </button>
       )}

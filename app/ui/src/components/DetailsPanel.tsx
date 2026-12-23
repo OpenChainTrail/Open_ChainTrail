@@ -616,7 +616,7 @@ function GroupDetails({
   return (
     <section className="details" aria-label="Selected group">
       <div className="details-head">
-        <h2>{chain ? `${members.length} addresses in a row` : bundle ? `${members.length} ${points} drawn as one` : `${members.length} smaller branches`}</h2>
+        <h2>{chain ? `${members.length} addresses in a row` : bundle ? `${members.length} ${points} drawn as one` : display.mainOnly ? `${members.length} ends drawn as one` : `${members.length} smaller branches`}</h2>
         <button type="button" className="btn subtle" onClick={onClose}>
           Close
         </button>
@@ -638,9 +638,9 @@ function GroupDetails({
               ` The other ${shortAmounts([{ asset: g.amounts[0]!.asset, amount: g.amounts[0]!.amount - g.amountsOut[0]!.amount }])} left in smaller branches (hidden at the current setting) or went to transaction fees.`}
           </>
         ) : bundle ? (
-          `These ${points} are drawn as one to keep the graph readable: ${shortAmounts(g.amounts)} went on to them from here. A chosen end can have smaller paths of its own through them. ${g.labelled ? `A label names ${g.labelled} of them. ` : ""}Opened, the next step is drawn, and what goes on from there is one again. Each end is still in the list of places.`
+          `These ${points} are drawn as one to keep the graph readable: ${shortAmounts(g.amounts)} went on to them from here. A chosen end can have smaller paths of its own through them. ${g.labelled ? `A label names ${g.labelled} of them. ` : ""}Opened, the route to the largest end in it is drawn, and the rest is one again. Each end is still in the list of places.`
         ) : (
-          "These branches are drawn as one point to keep the graph readable. Each is still in the list of places."
+          display.mainOnly ? "These ends read the same here, so they are drawn as one point beside the main route. Each is still in the list of places." : "These branches are drawn as one point to keep the graph readable. Each is still in the list of places."
         )}
       </p>
       <ul className="evidence evidence-box">
@@ -660,7 +660,7 @@ function GroupDetails({
       </ul>
       <div className="actions">
         <button type="button" className="btn primary" onClick={() => onExpand(id)}>
-          {chain ? "Show each address" : bundle ? "Show the next step" : `Show all ${members.length}`}
+          {chain ? "Show each address" : bundle ? "Show its largest route" : `Show all ${members.length}`}
         </button>
       </div>
     </section>
@@ -720,7 +720,7 @@ function DetailsBody({
     const label = (id: unknown) => {
       const s = String(id);
       const g = display.groups.get(s);
-      if (g) return g.kind === "chain" ? `${g.members.length} addresses in a row` : `${g.members.length} ${g.kind === "bundle" ? "drawn as one" : "smaller branches"}`;
+      if (g) return g.kind === "chain" ? `${g.members.length} addresses in a row` : `${g.members.length} ${g.kind === "bundle" ? "drawn as one" : display.mainOnly ? "ends drawn as one" : "smaller branches"}`;
       return nodeById(t, s)?.label ?? s;
     };
     const ids = new Set(display.edgeMembers.get(selection.id) ?? []);

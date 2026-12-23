@@ -5,10 +5,11 @@
 // drawn graph has them.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { buildDisplay, displayPath, isGroupId, leadPath, leadSpine, needsBundles, nodeForLead } from "../../lib/graph";
+import { buildDisplay, displayPath, everyRouteBp, isGroupId, leadPath, leadSpine, nodeForLead } from "../../lib/graph";
 import type { Trace } from "../../lib/model";
 import { routeLines } from "../../lib/routeTable";
 import { EMPTY_WORKSPACE, type Workspace, leftOut, routesTo } from "../../lib/workspace";
+import { answerLead } from "../../lib/story";
 import type { Selection } from "../GraphCanvas";
 
 /** Graphs with more addresses than this show "Arranging…" before a redraw. */
@@ -20,8 +21,10 @@ interface Ids {
   edges: ReadonlySet<string>;
 }
 
-/** The slider and the grouping. `points`: how many the graph has (a big one says so first). */
-export function useGraphSettings(initial: { hideBp: number; simplify: boolean }, points: number) {
+/** The slider, the grouping, and whether only the main route is drawn point by point (ADR-0116). A
+ * graph of many points says first that it is being arranged. */
+export function useGraphSettings(initial: { hideBp: number; simplify: boolean; mainOnly: boolean }, bt: Trace) {
+  const points = bt.graph.nodes.length;
   const [hideBp, setHideBp] = useState(initial.hideBp);
   // The slider moves freely; the graph follows once it settles (each change re-lays out).
   const [sliderBp, setSliderBp] = useState(initial.hideBp);
@@ -49,17 +52,25 @@ export function useGraphSettings(initial: { hideBp: number; simplify: boolean },
   /** The checkbox follows the click at once; the graph follows `simplify`. */
   const [simplifyBox, setSimplifyBox] = useState(initial.simplify);
   useEffect(() => setSimplifyBox(simplify), [simplify]);
-  return { hideBp, sliderBp, setSliderBp, busy, heavy, simplify, setSimplify, simplifyBox, setSimplifyBox };
+  const [mainOnly, setMainOnly] = useState(initial.mainOnly);
+  /** Only the main route, everything else gathered beside it; or every route. */
+  const showMain = (on: boolean) =>
+    heavy(() => {
+      setMainOnly(on);
+      setSimplify(true);
+      setHideBp(on ? 0 : everyRouteBp(bt));
+    });
+  return { hideBp, sliderBp, setSliderBp, busy, heavy, simplify, setSimplify, simplifyBox, setSimplifyBox, mainOnly: mainOnly && simplify, showMain };
 }
 
 export type GraphSettings = ReturnType<typeof useGraphSettings>;
 
-/** The graph as drawn, from the trace on the board (`bt`) and what is chosen on it. */
+/** The graph as drawn, from the trace on the board (`bt`: the board's own, `first`, and those followed on from it) and what is chosen on it. */
 export function useDrawing(
   bt: Trace,
-  o: { selectedLead: number | null; selection: Selection; ws: Workspace; expanded: ReadonlySet<string>; hideBp: number; simplify: boolean },
+  o: { selectedLead: number | null; selection: Selection; ws: Workspace; expanded: ReadonlySet<string>; hideBp: number; simplify: boolean; mainOnly: boolean; first: Trace },
 ) {
-  const { selectedLead, selection, ws, expanded, hideBp, simplify } = o;
+  const { first, selectedLead, selection, ws, expanded, hideBp, simplify, mainOnly } = o;
   /** Nodes found with "Find in graph", drawn with their route from the start. */
   const [found, setFound] = useState<Ids>({
     nodes: new Set(),
@@ -96,21 +107,25 @@ export function useDrawing(
   const wsOnly = ws.only;
   const out = useMemo(() => leftOut(bt, { ...EMPTY_WORKSPACE, cut: wsCut, only: wsOnly }, kept), [bt, wsCut, wsOnly, kept]);
   const cutSet = useMemo(() => new Set(ws.cut), [ws.cut]);
-  // Too many points to be read at this setting: what leaves the main routes is drawn in bundles.
-  const bundle = useMemo(() => simplify && needsBundles(bt, hideBp, { leftOut: out, cut: cutSet }), [bt, simplify, hideBp, out, cutSet]);
+  // The answer's own route: straight across, whatever lead is chosen (ADR-0116).
+  const main = useMemo(() => {
+    const lead = answerLead(first);
+    return lead === null ? undefined : leadSpine(first, lead);
+  }, [first]);
   const display = useMemo(
     () =>
       buildDisplay(bt, {
         minShareBp: hideBp,
         simplify,
-        bundle,
+        main,
+        mainOnly,
         expanded,
         keep: found.nodes.size ? new Set([...revealed.nodes, ...found.nodes]) : revealed.nodes,
         keepEdges: found.edges.size ? new Set([...revealed.edges, ...found.edges]) : revealed.edges,
         leftOut: out,
         cut: cutSet,
       }),
-    [bt, hideBp, simplify, bundle, expanded, revealed, found, out, cutSet],
+    [bt, hideBp, simplify, main, mainOnly, expanded, revealed, found, out, cutSet],
   );
   // "Highlight its route" takes the place of the chosen lead's route while it is on.
   const litPath = useMemo(() => (ws.lit !== null ? routesTo(bt, ws.lit) : null), [bt, ws.lit]);
@@ -145,7 +160,8 @@ export function useDrawing(
       const d = buildDisplay(bt, {
         minShareBp: hideBp,
         simplify,
-        bundle,
+        main,
+        mainOnly,
         expanded: without,
         keep: revealed.nodes,
         keepEdges: revealed.edges,
@@ -164,7 +180,8 @@ export function useDrawing(
       const d = buildDisplay(bt, {
         minShareBp: hideBp,
         simplify,
-        bundle,
+        main,
+        mainOnly,
         expanded: open,
         keep: new Set([...revealed.nodes, ...next.nodes]),
         keepEdges: new Set([...revealed.edges, ...next.edges]),

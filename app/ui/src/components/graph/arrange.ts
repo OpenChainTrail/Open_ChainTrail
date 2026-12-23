@@ -3,9 +3,19 @@
 
 import cytoscape, { type Core, type EdgeSingular, type Position } from "cytoscape";
 import { leanEdge } from "../../lib/graph";
+import { type Rows, UNDER_MAIN } from "../../lib/mainRows";
 import { type FitNode, NARROW_CANVAS, REFERENCE_CANVAS, type Positions, SMALL_GRAPH_NODES, USUAL, amountOn, fitsReadable, layoutToFit, lineNeeds, pointBox, tiltedMeet, untilted } from "../../lib/graphFit";
 import { type LayoutRequest, type LayoutResult, isLatestLayout, nextLayout } from "../layoutWork";
 import { DEBUG, MOVE_MS, atTrueSize, moveTo, reducedMotion, wordEdges } from "./draw";
+
+/** The main route as the layout takes it (lib/mainRows.ts); none where the graph has none. */
+function rowsOf(cy: Core): Rows | undefined {
+  const main = cy.nodes("[main]");
+  if (main.empty()) return undefined;
+  return { main: new Set(main.map((n) => n.id())), starts: cy.nodes(".seed").map((n) => n.id()), forward: Number(main.first().data("main")) > 0 };
+}
+/** Whether the drawn graph stands with its main route straight across and the rest under it. */
+export const inRows = (cy: Core) => cy.scratch("_rows") === true;
 
 /** Lays the graph out from left to right (lib/graphFit.ts: tighter where that shows it whole). */
 export function layOut(cy: Core) {
@@ -33,6 +43,33 @@ function layOutNow(cy: Core) {
         ...(typeof turn === "number" ? { turn } : {}),
       };
     });
+  const rows = rowsOf(cy);
+  cy.scratch("_rows", rows !== undefined);
+  // The main route straight across, its lines with their days (ADR-0116). A graph small enough to be
+  // read whole keeps dagre's places below where it would not be read whole this way.
+  if (rows) {
+    const crowded = nodes.length > SMALL_GRAPH_NODES;
+    for (const [canvas, lean, dated] of [
+      [NARROW_CANVAS, 0, true],
+      [REFERENCE_CANVAS, 0, true],
+      [NARROW_CANVAS, 0, false],
+      [REFERENCE_CANVAS, 0, false],
+      [REFERENCE_CANVAS, 1, false],
+    ] as const) {
+      if (canvas === NARROW_CANVAS && crowded) continue;
+      wordEdges(cy, lean, undefined, dated);
+      const at = layoutToFit(nodes, edges(), canvas, crowded, rows);
+      if (!crowded && !fitsReadable(nodes, at, canvas)) continue;
+      moveTo(cy, at);
+      return;
+    }
+    // The main route drawn alone is never laid out another way, however much was opened beside it.
+    if (cy.scratch("_mainOnly") === true) {
+      moveTo(cy, layoutToFit(nodes, edges(), REFERENCE_CANVAS, true, rows));
+      return;
+    }
+    cy.scratch("_rows", false);
+  }
   // Every word on every line where that is read whole, else fewer of them, never smaller ones.
   // A graph small enough for a narrower window's canvas is laid out for that one.
   for (const [canvas, lean, over] of [
@@ -89,7 +126,10 @@ function roomy(cy: Core, nodes: readonly FitNode[], at: Positions): Set<string> 
 
 /** Graphs with more nodes than this are laid out in a worker (dagre takes 1–2 s at 1,500+), by the
  * same code as the smaller ones here (layoutWork.ts). */
-export const BIG_GRAPH = 300;
+const BIG_GRAPH = 300;
+/** Whether this graph's layout goes to the worker: a large one without a straight main route (that
+ * layout takes under a tenth of a second on 3,000 points). */
+export const forWorker = (cy: Core) => cy.nodes().length > BIG_GRAPH && cy.nodes("[main]").empty();
 let layoutWorker: Worker | null = null;
 
 /** The same layout as `layOut`, computed off the main thread. Resolves to null when a newer
@@ -164,6 +204,8 @@ export const MAX_REMOVED = 6;
  * would still flow right to left; the caller then lays the whole graph out again.
  */
 export function placeNear(cy: Core, added: cytoscape.NodeCollection, pinned: ReadonlySet<string> = new Set()): boolean {
+  // A point of the straight main route has its place on it: the whole is laid out again.
+  if (inRows(cy) && added.filter("[main]").nonempty()) return false;
   return atTrueSize(cy, () => placeNearNow(cy, added, pinned));
 }
 function placeNearNow(cy: Core, added: cytoscape.NodeCollection, pinned: ReadonlySet<string>): boolean {
@@ -266,11 +308,13 @@ function placeNearNow(cy: Core, added: cytoscape.NodeCollection, pinned: Readonl
     const n = node(id);
     const placedNow = (m: N) => !isNew(m.id()) || done.has(m.id());
     const anchor = others(n.incomers("node"), id).find(placedNow) ?? others(n.outgoers("node"), id).find(placedNow);
-    const y0 = anchor ? anchor.position().y : 0;
+    // Beside a straight main route a new point goes under it, never over its amounts.
+    const under = inRows(cy) && !n.data("main");
+    const y0 = under ? Math.max(anchor?.position().y ?? 0, UNDER_MAIN + n.outerHeight() / 2) : (anchor?.position().y ?? 0);
     const step = Math.max(40, box(n).y2 - box(n).y1 + 16);
     let y = y0;
     for (let k = 0; k < 60; k++) {
-      const cand = y0 + (k % 2 === 0 ? 1 : -1) * Math.ceil(k / 2) * step;
+      const cand = y0 + (under ? k : (k % 2 === 0 ? 1 : -1) * Math.ceil(k / 2)) * step;
       if (!boxes.some((b) => overlaps(box(n, { x, y: cand }), b))) {
         y = cand;
         break;

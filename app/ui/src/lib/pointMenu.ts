@@ -14,6 +14,7 @@ export type PointAction =
   | "unpin"
   | "open-group"
   | "close-group"
+  | "open-noted"
   | "mark"
   | "unmark"
   | "note"
@@ -49,6 +50,9 @@ export interface MenuContext {
   group: boolean;
   /** The Graph: the opened group or run this point is drawn out of, to close it again. */
   openedGroup: string | null;
+  /** The Graph: how many points leave it in amounts too small to be drawn beside the main route
+   * ("+5 smaller" on it, ADR-0116). */
+  smaller?: number;
   /** The Graph: the point is pinned where it stands. */
   pinned: boolean;
   /** Funds went on from it to another point of the trace. */
@@ -96,6 +100,7 @@ export function pointMenu(c: MenuContext): Menu {
     );
   if (c.view === "graph") view.push(c.pinned ? { action: "unpin", label: "Unpin it" } : { action: "pin", label: "Pin it here", title: "Keep it where it stands while points are opened or hidden; Lay out again frees it" });
   if (c.view === "graph" && c.openedGroup) view.push({ action: "close-group", label: "Close its group" });
+  if (c.smaller) view.push({ action: "open-noted", label: `Show the ${c.smaller} smaller`, title: "Draw the largest route among the small amounts that leave it; the rest is a group that opens the same way" });
   if (c.view === "space") view.push({ action: "fly", label: "Fly to it" });
   menu.push(view);
   const mark = c.ws.marks[c.id] ?? null;
