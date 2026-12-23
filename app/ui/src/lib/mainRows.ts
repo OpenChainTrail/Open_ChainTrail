@@ -1,0 +1,211 @@
+// Where the points of a trace stand when its main route runs straight across (ADR-0116): one
+// column a step, the main route on one level line, and every side route below it, so that nothing
+// crosses the amounts and dates written over the main route. Pure; `layoutToFit` in lib/graphFit.ts
+// then sets how far apart the columns are.
+
+import type { FitEdge, FitNode, Positions } from "./graphFit";
+
+/** What the arrangement needs to know beside the points and lines. */
+export interface Rows {
+  /** The points of the main route. */
+  main: ReadonlySet<string>;
+  starts: readonly string[];
+  /** The trace follows the money: its start is at the left, else at the right. */
+  forward: boolean;
+}
+
+/** Half the height a line keeps free where it passes a column without stopping. */
+const LANE = 12;
+/** A point of a side route stands at least this far under the level of the main route, past its end too: nothing reads as a part of it. */
+export const UNDER_MAIN = 70;
+/** Room between two columns to begin with (`closeColumns` sets it by the words between them). */
+const COLUMN = 110;
+/** How often the order within the columns, and then the heights, are worked out again. */
+const SWEEPS = 40;
+const SETTLE = 30;
+/** Side points lean towards the main route by this much each time. */
+const PULL = 16;
+
+/** A point, or the place a longer line holds in a column it passes. */
+interface Spot {
+  id: string;
+  column: number;
+  /** Its room above and below its middle. */
+  up: number;
+  down: number;
+  main: boolean;
+  lane: boolean;
+  /** For the first order: the larger first. */
+  weight: number;
+  order: number;
+  y: number;
+  near: Spot[];
+}
+
+/** The column of each point: its longest way from the start, lines that go back left out. */
+function columnsFrom(nodes: readonly FitNode[], edges: readonly FitEdge[], rows: Rows): Map<string, number> {
+  const onward = new Map<string, FitEdge[]>(nodes.map((n) => [n.id, []]));
+  const [from, to] = rows.forward ? (["source", "target"] as const) : (["target", "source"] as const);
+  for (const e of edges) if (e.source !== e.target) onward.get(e[from])?.push(e);
+  for (const list of onward.values()) list.sort((a, b) => b.weight - a.weight);
+  const state = new Map<string, "open" | "done">();
+  const goesBack = new Set<FitEdge>();
+  const order: string[] = [];
+  for (const root of [...rows.starts, ...nodes.map((n) => n.id)]) {
+    if (state.has(root) || !onward.has(root)) continue;
+    // Depth first without recursion: a trace can be hundreds of steps deep.
+    const way: { id: string; next: number }[] = [{ id: root, next: 0 }];
+    state.set(root, "open");
+    while (way.length) {
+      const at = way[way.length - 1]!;
+      const e = onward.get(at.id)![at.next++];
+      if (!e) {
+        state.set(at.id, "done");
+        order.push(at.id);
+        way.pop();
+      } else if (state.get(e[to]) === "open") goesBack.add(e);
+      else if (!state.has(e[to])) {
+        state.set(e[to], "open");
+        way.push({ id: e[to], next: 0 });
+      }
+    }
+  }
+  const column = new Map(nodes.map((n) => [n.id, 0]));
+  for (const id of order.reverse())
+    for (const e of onward.get(id)!) if (!goesBack.has(e)) column.set(e[to], Math.max(column.get(e[to])!, column.get(id)! + 1));
+  return column;
+}
+
+/** The points and the places of longer lines, tied to their neighbours. */
+function spotsOf(nodes: readonly FitNode[], edges: readonly FitEdge[], rows: Rows, column: ReadonlyMap<string, number>): Spot[][] {
+  const columns: Spot[][] = Array.from({ length: Math.max(0, ...column.values()) + 1 }, () => []);
+  const add = (s: Omit<Spot, "order" | "y" | "near">): Spot => {
+    const spot = { ...s, order: 0, y: 0, near: [] };
+    columns[s.column]!.push(spot);
+    return spot;
+  };
+  const tie = (a: Spot, b: Spot) => {
+    a.near.push(b);
+    b.near.push(a);
+  };
+  const of = new Map(nodes.map((n) => [n.id, add({ id: n.id, column: column.get(n.id)!, up: n.size / 2, down: n.h - n.size / 2, main: rows.main.has(n.id), lane: false, weight: n.size })]));
+  for (const e of edges) {
+    if (e.source === e.target) continue;
+    let [a, b] = [of.get(e.source)!, of.get(e.target)!];
+    if (a.column > b.column) [a, b] = [b, a];
+    let last = a;
+    for (let c = a.column + 1; c < b.column; c++) {
+      const lane = add({ id: `${e.id} ${c}`, column: c, up: LANE, down: LANE, main: a.main && b.main, lane: true, weight: 0 });
+      tie(last, lane);
+      last = lane;
+    }
+    if (a.column !== b.column) tie(last, b);
+  }
+  // One of the main route in a column, a point before a line that passes.
+  for (const c of columns) {
+    const kept = c.find((s) => s.main && !s.lane) ?? c.find((s) => s.main);
+    for (const s of c) s.main = s === kept;
+  }
+  return columns;
+}
+
+/** How many lines cross between neighbouring columns. */
+function crossings(columns: readonly Spot[][]): number {
+  let n = 0;
+  for (const c of columns) {
+    const lines = c.flatMap((s) => s.near.filter((o) => o.column === s.column + 1).map((o) => [s.order, o.order] as const));
+    lines.forEach(([a, b], i) => {
+      for (let j = i + 1; j < lines.length; j++) if ((a - lines[j]![0]) * (b - lines[j]![1]) < 0) n++;
+    });
+  }
+  return n;
+}
+
+const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+
+/** Orders each column so that few lines cross, the main route always first. */
+function putInOrder(columns: Spot[][]) {
+  const number = (c: Spot[]) => c.forEach((s, i) => (s.order = i));
+  for (const c of columns) {
+    c.sort((a, b) => Number(b.main) - Number(a.main) || b.weight - a.weight);
+    number(c);
+  }
+  let least = crossings(columns);
+  let best = columns.map((c) => [...c]);
+  for (let k = 0; k < SWEEPS && least > 0; k++) {
+    const side = k % 2 === 0 ? -1 : 1;
+    for (const c of side < 0 ? columns : [...columns].reverse()) {
+      const by = new Map(
+        c.map((s) => {
+          const near = s.near.filter((o) => o.column === s.column + side).map((o) => o.order);
+          return [s, s.main ? -1 : near.length ? mean(near) : s.order];
+        }),
+      );
+      c.sort((a, b) => by.get(a)! - by.get(b)! || a.order - b.order);
+      number(c);
+    }
+    const now = crossings(columns);
+    if (now < least) {
+      least = now;
+      best = columns.map((c) => [...c]);
+    }
+  }
+  best.forEach((c, i) => {
+    columns[i] = c;
+    number(c);
+  });
+}
+
+/** The heights: the main route on one line, the rest under it as near to their neighbours as there is room. */
+function setHeights(columns: readonly Spot[][], gap: number) {
+  // Each as near to where it would like to be as its column's order and room allow: what stands too
+  // close is moved apart as one block, about its own middle, and nothing above the least height.
+  const pack = (c: readonly Spot[]) => {
+    let floor = UNDER_MAIN;
+    const blocks: { spots: Spot[]; at: number[]; off: number }[] = [];
+    for (const s of c) {
+      if (s.main) {
+        s.y = 0;
+        floor = Math.max(floor, s.down + gap);
+        continue;
+      }
+      const least = floor + s.up;
+      floor = least + s.down + gap;
+      let block = { spots: [s], at: [least], off: s.y - least };
+      for (let last = blocks[blocks.length - 1]; last && last.off >= block.off; last = blocks[blocks.length - 1]) {
+        blocks.pop();
+        const [m, n] = [last.spots.length, block.spots.length];
+        block = { spots: [...last.spots, ...block.spots], at: [...last.at, ...block.at], off: (last.off * m + block.off * n) / (m + n) };
+      }
+      blocks.push(block);
+    }
+    for (const b of blocks) b.spots.forEach((s, k) => (s.y = b.at[k]! + Math.max(0, b.off)));
+  };
+  for (const c of columns) {
+    for (const s of c) s.y = 0;
+    pack(c);
+  }
+  for (let k = 0; k < SETTLE; k++) {
+    const order = columns.map((_, i) => (k % 2 === 0 ? i : columns.length - 1 - i));
+    for (const i of order) {
+      for (const s of columns[i]!) if (s.near.length) s.y = mean(s.near.map((o) => o.y)) - PULL;
+      pack(columns[i]!);
+    }
+  }
+}
+
+/** The points placed: `gap` is the least room between a caption and the point under it. */
+export function placeRows(nodes: readonly FitNode[], edges: readonly FitEdge[], rows: Rows, gap: number): Positions {
+  const columns = spotsOf(nodes, edges, rows, columnsFrom(nodes, edges, rows));
+  putInOrder(columns);
+  setHeights(columns, gap);
+  const width = new Map(nodes.map((n) => [n.id, n.w]));
+  const half = columns.map((c) => Math.max(0, ...c.map((s) => width.get(s.id) ?? 0)) / 2);
+  const at: Positions = new Map();
+  let x = 0;
+  columns.forEach((c, i) => {
+    if (i > 0) x += half[i - 1]! + half[i]! + COLUMN;
+    for (const s of c) if (!s.lane) at.set(s.id, { x: rows.forward ? x : -x, y: s.y });
+  });
+  return at;
+}

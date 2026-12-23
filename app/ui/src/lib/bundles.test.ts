@@ -6,60 +6,98 @@ import fanin from "../../fixtures/btc_trace_fanin.json";
 import large from "../../fixtures/btc_trace_large.json";
 import payout from "../../fixtures/btc_trace_payout_chain.json";
 import { isBundleId } from "./bundles";
-import { READABLE_NODES, buildDisplay, defaultMinShareBp, graphStyle, isGroupId, leadSpine, needsBundles } from "./graph";
-import { overviewStep } from "./graphFit";
+import { type Lean, buildDisplay, everyRouteBp, graphStyle, leanEdge, isGroupId, leadSpine, opensOnMainRoute } from "./graph";
+import { SMALL_GRAPH_NODES, overviewStep } from "./graphFit";
+import { nodeStyleKey } from "./meaning";
 import { toTrace } from "./model";
+import { answerLead } from "./story";
 
 const LARGE = { large, chain, fanin, alloutputs, payout };
-const draw = (v: unknown, expanded: Iterable<string> = [], bundle = true) =>
-  buildDisplay(v as never, { minShareBp: 0, simplify: true, bundle, expanded: new Set(expanded), keep: new Set(), keepEdges: new Set() });
+const draw = (v: unknown, expanded: Iterable<string> = [], keep: ReadonlySet<string> = new Set()) => {
+  const t = toTrace(v as never);
+  return buildDisplay(t, { minShareBp: 0, simplify: true, main: leadSpine(t, answerLead(t)!), mainOnly: true, expanded: new Set(expanded), keep, keepEdges: new Set() });
+};
 const points = (d: ReturnType<typeof draw>) => d.elements.filter((e) => e.group === "nodes");
+const labelOf = (d: ReturnType<typeof draw>, id: string) => String(points(d).find((n) => n.data.id === id)!.data.label);
 
-describe.each(Object.entries(LARGE))("a large trace drawn whole: %s", (_, v) => {
+describe.each(Object.entries(LARGE))("the main route of a large trace: %s", (_, v) => {
   const t = toTrace(v as never);
   const d = draw(v);
+  const route = leadSpine(t, answerLead(t)!);
 
-  it("draws few points, and every point of the trace is drawn or counted in one", () => {
-    expect(needsBundles(v as never, 0)).toBe(true);
-    expect(points(d).length).toBeLessThanOrEqual(READABLE_NODES);
-    expect(points(draw(v, [], false)).length).toBeGreaterThan(READABLE_NODES);
+  it("opens on it, and draws, counts or says every point of the trace", () => {
+    expect(opensOnMainRoute(t, SMALL_GRAPH_NODES)).toBe(true);
     const counted = [...d.groups.values()].flatMap((g) => g.members);
     expect(new Set(counted).size).toBe(counted.length);
-    expect(d.shown + counted.length + d.unlinked).toBe(t.graph.nodes.length);
-    for (const g of d.groups.values())
-      if (g.kind === "bundle") expect(String(points(d).find((n) => n.data.id === g.id)!.data.label)).toContain(`+${g.members.length} `);
+    const said = [...d.noted.values()].reduce((k, n) => k + n.points, 0);
+    expect(d.shown + counted.length + said + d.unlinked).toBe(t.graph.nodes.length);
+    expect(d.hidden).toBe(0);
+    for (const g of d.groups.values()) if (g.kind === "bundle") expect(labelOf(d, g.id)).toContain(`+${g.members.length} `);
+    for (const [id, n] of d.noted) expect(labelOf(d, d.nodeOf.get(id)!)).toMatch(d.nodeOf.get(id) === id ? new RegExp(`\\+${n.points} smaller$`) : /\+\d+ smaller$/);
   });
 
-  it("draws the starts and the whole way to the largest end one by one, on lines of full weight", () => {
-    const largest = t.leads.map((l, i) => ({ i, e: l.equiv })).sort((a, b) => (b.e > a.e ? 1 : b.e < a.e ? -1 : a.i - b.i))[0]!.i;
-    const way = leadSpine(t, largest);
-    for (const n of t.graph.nodes) if (n.seed) expect(d.nodeOf.get(n.id)).toBe(n.id);
-    for (const id of way.nodes) expect(isBundleId(d.nodeOf.get(id)!)).toBe(false);
-    const quiet = new Set(d.elements.filter((e) => e.group === "edges" && String(e.classes).split(" ").includes("quiet")).map((e) => e.data.id));
-    for (const id of way.edges) expect(quiet.has(d.edgeOf.get(id)!)).toBe(false);
+  it("draws the whole route with the day of every transfer on it, and nothing beside it as a comb", () => {
+    for (const id of route.nodes) expect(isBundleId(d.nodeOf.get(id)!)).toBe(false);
+    const lines = d.elements.filter((e) => e.group === "edges");
+    for (const id of route.edges) {
+      const line = lines.find((e) => e.data.id === d.edgeOf.get(id));
+      if (line && t.graph.edges.find((e) => e.id === id)!.time !== null) expect(String(line.data.label)).toMatch(/\d{4}-\d\d-\d\d/);
+    }
+    for (const e of lines) expect(String(e.classes)).not.toMatch(/fan-(in|out)/);
   });
 
-  it("opens a bundle a step at a time until every point is drawn, losing none", () => {
+  it("stacks no point a warning is about, and never two names in one stack", () => {
+    const byId = new Map(t.graph.nodes.map((n) => [n.id, n]));
+    for (const g of d.groups.values()) {
+      if (g.kind === "chain") continue;
+      for (const m of g.members) expect(["mixer", "sanctioned", "crime"]).not.toContain(nodeStyleKey(byId.get(m)!));
+      const names = new Set(g.members.map((m) => byId.get(m)!).map((n) => (n.category === "unknown_service" ? null : n.entity)));
+      if (g.kind === "group") expect(names.size).toBe(1);
+    }
+  });
+
+  it("opens a group one route at a time, to its largest end first, until every point is drawn", () => {
+    const first = [...d.groups.values()].filter((g) => g.kind === "bundle").sort((a, b) => b.members.length - a.members.length)[0];
+    if (first) {
+      const lead = (id: string) => t.graph.nodes.find((n) => n.id === id)!.lead?.equiv ?? 0n;
+      const largest = first.members.reduce((a, b) => (lead(b) > lead(a) ? b : a));
+      const next = draw(v, [first.id]);
+      expect(isBundleId(next.nodeOf.get(largest) ?? "")).toBe(false);
+      expect(next.shown).toBeGreaterThan(d.shown);
+    }
     const open = new Set<string>();
     let now = d;
-    for (let k = 0; k < 400; k++) {
-      const next = [...now.groups.keys()].filter((id) => !open.has(id));
-      if (next.length === 0) break;
-      // A few at a time: every step of a large trace on its own takes seconds.
-      const members = next.slice(0, 5).flatMap((id) => [...now.groups.get(id)!.members]);
-      for (const id of next.slice(0, 5)) open.add(id);
+    for (let k = 0; k < 500; k++) {
+      const more = [...now.groups.keys(), ...[...now.noted.values()].map((n) => n.id)].filter((id) => !open.has(id));
+      if (more.length === 0) break;
+      for (const id of more) open.add(id);
       now = draw(v, open);
-      for (const m of members) expect(now.nodeOf.has(m)).toBe(true);
     }
-    expect([...now.groups.keys()]).toEqual([]);
+    expect([...now.groups.keys(), ...now.noted.keys()]).toEqual([]);
     expect(now.shown + now.unlinked).toBe(t.graph.nodes.length);
+  }, 30_000);
+
+  it("draws every route with few enough points to follow, and says how many flows are hidden", () => {
+    const [t, bp] = [toTrace(v as never), everyRouteBp(toTrace(v as never))];
+    const d = buildDisplay(t, { minShareBp: bp, simplify: true, main: leadSpine(t, answerLead(t)!), expanded: new Set(), keep: new Set(), keepEdges: new Set() });
+    expect(d.mainOnly).toBe(false);
+    expect(points(d).length).toBeLessThanOrEqual(300);
+    expect(d.hidden > 0).toBe(bp > 0);
+    // The main route's lines have their days in the words made for a straight route.
+    for (const e of d.elements.filter((x) => x.group === "edges" && x.data.main))
+      for (const lean of [0, 1, 2] as Lean[]) expect(leanEdge(e.data, lean, true).label).toMatch(/\d{4}-\d\d-\d\d/);
+  });
+
+  it("draws the route to a chosen lead whole, whatever it was gathered in", () => {
+    const last = leadSpine(t, t.leads.length - 1).nodes;
+    const kept = draw(v, [], last);
+    for (const id of last) expect(kept.nodeOf.get(id) ?? "bundle:").not.toMatch(/^(bundle|group):/);
   });
 });
 
 describe("what stays as it was", () => {
-  it("draws no bundle where a trace opens, nor in a small one", () => {
-    for (const v of Object.values(LARGE)) expect(needsBundles(v as never, defaultMinShareBp(v as never))).toBe(false);
-    expect(needsBundles(colonial as never, 0)).toBe(false);
+  it("opens a small trace on every route, with nothing gathered", () => {
+    expect(opensOnMainRoute(toTrace(colonial as never), SMALL_GRAPH_NODES)).toBe(false);
     expect(isGroupId("bundle:x")).toBe(true);
   });
 });

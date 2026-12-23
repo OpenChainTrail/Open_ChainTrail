@@ -14,6 +14,7 @@
 
 import { CAPTION_UNITS, MIN_CAPTION_PX, labelHeight, labelWidth } from "./graph";
 import { layoutAnswer } from "../components/layoutWork";
+import { type Rows, placeRows } from "./mainRows";
 
 export interface Box {
   x1: number;
@@ -297,6 +298,18 @@ function spread(nodes: readonly FitNode[], at: Positions, canvas: { width: numbe
   return new Map([...at].map(([id, p]) => [id, { x: p.x * kx, y: p.y * ky }]));
 }
 
+/** Every route under the straight one, higher than the canvas is: its columns further apart, up to
+ * `SPACED` times, where that costs no size, so the names have room beside the points. */
+function spaceOut(nodes: readonly FitNode[], at: Positions): Positions {
+  const [e, c] = [extentOf(nodes, at), REFERENCE_CANVAS];
+  const by = Math.min(SPACED, (e.h * (c.width - PAD.left - PAD.right)) / (c.height - PAD.top - PAD.bottom) / Math.max(1, e.w));
+  return by <= 1 ? at : new Map([...at].map(([id, p]) => [id, { x: p.x * by, y: p.y }]));
+}
+const SPACED = 1.8;
+
+/** How much higher a name may stand to clear a larger point beside its own (px on screen). */
+const OVER_NEXT = 14;
+
 /** Whether a graph laid out so is read whole on the canvas. */
 export function fitsReadable(nodes: readonly FitNode[], at: Positions, canvas = REFERENCE_CANVAS): boolean {
   const e = extentOf(nodes, at);
@@ -306,10 +319,15 @@ export function fitsReadable(nodes: readonly FitNode[], at: Positions, canvas = 
 }
 
 /** The graph laid out: at the usual spacing where it is read whole on the canvas (or is too large
- * to be), else its rows and columns only as close as that takes. */
-export function layoutToFit(nodes: readonly FitNode[], edges: readonly FitEdge[], canvas = REFERENCE_CANVAS, over = true): Positions {
-  const usual = place(nodes, edges, USUAL.nodeSep);
+ * to be), else its rows and columns only as close as that takes. `main`: the main route straight
+ * across and every other point under it (lib/mainRows.ts), instead of dagre's places. */
+export function layoutToFit(nodes: readonly FitNode[], edges: readonly FitEdge[], canvas = REFERENCE_CANVAS, over = true, main?: Rows): Positions {
+  const set = (gap: number) => (main ? placeRows(nodes, edges, main, gap) : place(nodes, edges, gap));
+  // The straight route's side rows stand closer: nothing is ever written between them.
+  const first = main ? ROWS[1]! : USUAL.nodeSep;
+  const usual = set(first);
   const fits = (at: Positions) => fitsReadable(nodes, at, canvas);
+  if (main && nodes.length > SMALL_GRAPH_NODES) return spaceOut(nodes, usual);
   if (nodes.length > TIGHTEN_MAX_NODES || fits(usual)) return spread(nodes, usual, REFERENCE_CANVAS);
   let best = usual;
   // The amounts of sloping lines between the captions; where that is too wide, over them (only
@@ -317,7 +335,7 @@ export function layoutToFit(nodes: readonly FitNode[], edges: readonly FitEdge[]
   for (const by of [ROOMY, TIGHT])
     for (const slopes of over ? [true, false] : [true])
       for (const nodeSep of ROWS) {
-        const rows = nodeSep === USUAL.nodeSep ? usual : place(nodes, edges, nodeSep);
+        const rows = nodeSep === first ? usual : set(nodeSep);
         // Columns no closer than the rows' height makes worth it: the zoom is the smaller of the two.
         const zoom = Math.min(MIN_READABLE_ZOOM, fitZoom({ w: 1, h: extentOf(nodes, rows).h }, canvas));
         const at = closeColumns(nodes, edges, rows, (canvas.width - PAD.left - PAD.right) / zoom - 4, slopes, by);
@@ -467,6 +485,8 @@ export function placeCaptions(
       ...sides.map((x) => ({ x, y: c.y - c.r - GAP - h, away: true })),
       { x: c.x + rx + GAP, y: c.y - h / 2, away: true },
       { x: c.x - rx - GAP - w, y: c.y - h / 2, away: true },
+      // Over a larger neighbour's top as well: the start beside a point on the straight main route.
+      { x: mid, y: c.y - c.r - GAP - h - OVER_NEXT, away: true },
     ];
     return all.flatMap((p) => {
       if (p.x < EDGE || p.y < EDGE || p.x + w > canvas.width - EDGE || p.y + h > canvas.height - EDGE) return [];

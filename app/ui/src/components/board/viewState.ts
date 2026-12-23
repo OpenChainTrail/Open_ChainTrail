@@ -6,7 +6,8 @@ import { useEffect, useRef } from "react";
 import { type BoardView, loadBoardView, openingView, parseBoardView } from "../../lib/boardView";
 import { type Camera, parseCamera } from "../../lib/camera";
 import type { FollowKept } from "../Follows";
-import { defaultMinShareBp } from "../../lib/graph";
+import { defaultMinShareBp, opensOnMainRoute } from "../../lib/graph";
+import { SMALL_GRAPH_NODES } from "../../lib/graphFit";
 import { originOf } from "../../lib/join";
 import { loadLevel } from "../../lib/level";
 import type { Trace } from "../../lib/model";
@@ -18,6 +19,8 @@ export interface ViewState {
   lead: number | null;
   hideBp: number;
   simplify: boolean;
+  /** Only the main route drawn point by point (ADR-0116); absent when every route is. */
+  mainOnly?: boolean;
   expanded: string[];
   /** The story, the graph, or the selected lead's route as a table (absent in states kept before it existed: the graph). */
   view?: BoardView;
@@ -41,6 +44,7 @@ export function savedViewState(): ViewState | null {
 export interface Opening {
   hideBp: number;
   simplify: boolean;
+  mainOnly: boolean;
   expanded: Set<string>;
   lead: number | null;
   view: BoardView;
@@ -68,6 +72,7 @@ function keptOrFresh(trace: Trace, restore: ViewState | null): Opening {
     return {
       hideBp: restore.hideBp,
       simplify: restore.simplify,
+      mainOnly: restore.mainOnly === true,
       expanded: new Set(restore.expanded),
       lead: restore.lead !== null && restore.lead < trace.leads.length ? restore.lead : null,
       view: parseBoardView(restore.view) ?? ("graph" as const),
@@ -81,9 +86,12 @@ function keptOrFresh(trace: Trace, restore: ViewState | null): Opening {
   // Open on the lead the answer starts from, the headline's first point (ADR-0080): the
   // Story, the graph and the panel then tell the same route.
   const first = answerLead(trace) ?? -1;
+  // Too many points to be read at once: on the main route alone, every flow in what is gathered beside it.
+  const mainOnly = opensOnMainRoute(trace, SMALL_GRAPH_NODES);
   return {
-    hideBp: defaultMinShareBp(trace),
+    hideBp: mainOnly ? 0 : defaultMinShareBp(trace),
     simplify: true,
+    mainOnly,
     expanded: new Set<string>(),
     lead: first >= 0 ? first : trace.leads.length > 0 ? 0 : null,
     // The story at the Standard level; at Advanced the view chosen last, else the graph (ADR-0068).
@@ -100,6 +108,7 @@ export interface OnScreen {
   lead: number | null;
   hideBp: number;
   simplify: boolean;
+  mainOnly: boolean;
   expanded: ReadonlySet<string>;
   view: BoardView;
   camera: Camera | null;
@@ -114,7 +123,7 @@ export interface OnScreen {
 export function useKeepViewState(s: OnScreen, onViewState: ((s: ViewState) => void) | undefined) {
   const onViewStateRef = useRef(onViewState);
   onViewStateRef.current = onViewState;
-  const { lead, hideBp, simplify, expanded, view, camera, picked, ws, pins, follows } = s;
+  const { lead, hideBp, simplify, mainOnly, expanded, view, camera, picked, ws, pins, follows } = s;
   useEffect(() => {
     let t: ReturnType<typeof setTimeout> | undefined;
     // The entry it is for: a link to another trace pressed just before is an entry of its own.
@@ -125,6 +134,7 @@ export function useKeepViewState(s: OnScreen, onViewState: ((s: ViewState) => vo
         lead,
         hideBp,
         simplify,
+        ...(mainOnly ? { mainOnly } : {}),
         expanded: [...expanded],
         view,
         ...(camera ? { camera } : {}),
@@ -146,5 +156,5 @@ export function useKeepViewState(s: OnScreen, onViewState: ((s: ViewState) => vo
       clearTimeout(t);
       window.removeEventListener("beforeunload", leaving);
     };
-  }, [lead, hideBp, simplify, expanded, view, camera, picked, ws, pins, follows]);
+  }, [lead, hideBp, simplify, mainOnly, expanded, view, camera, picked, ws, pins, follows]);
 }

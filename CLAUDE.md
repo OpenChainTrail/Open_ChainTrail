@@ -218,8 +218,10 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   start folded into a sentence, `busyClause` in `lib/busyStart.ts` (ADR-0084 and ADR-0066 addenda)
 - The graph and the board on any window: `lib/graphFit.ts` holds the spacing (`layoutToFit`, from the graph alone) and
   which captions stand over a graph too small for all (`placeCaptions`); a trace of up to `SMALL_GRAPH_NODES` points
-  opens whole; captions are at least 12 px, and no demo trace may print fewer amounts or names than `e2e/drawn.e2e.mjs` says. a graph too large to read gathers what leaves its main routes in
-  counts ("+57 addresses", `lib/bundles.ts`, `needsBundles` in `lib/graph.ts`), and `overview` there keeps points and lines a
+  opens whole; captions are at least 12 px, and no demo trace may print fewer amounts or names than `e2e/drawn.e2e.mjs` says. The main route stands straight
+  across and everything else under it (`lib/mainRows.ts`, ADR-0116); a crowded trace opens on that route alone
+  (`opensOnMainRoute`, `mainOnly` in `lib/graph.ts`) with the rest in counted groups that open one route at a time
+  (`lib/bundles.ts`), "Show every route" draws all; `overview` in `lib/graph.ts` keeps points and lines a
   least size in a view too small for captions; amber is a caution only, the route `--route`, a choice `--select`
   (`lib/colours.test.ts`); the legend explains only what is drawn (`lib/legend.ts`). `components/PointBar.tsx` is the bar beside a
   point (its actions from `lib/pointMenu.ts`, `markMenu`; an end past the trace's limit says why it has none). `sideIsHidden` in `lib/layout.ts` (`sideHidden: null` is "by window width"); `.board.story-wide` is the

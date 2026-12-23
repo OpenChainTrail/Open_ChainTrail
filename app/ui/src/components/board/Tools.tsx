@@ -142,6 +142,7 @@ export function WorkspaceBar({ steps, bt, change }: { steps: Omit<BoardSteps, "u
 export function CanvasTools({
   hidden,
   settings,
+  onMainOnly,
   find,
   layout,
   setLayout,
@@ -151,6 +152,8 @@ export function CanvasTools({
 }: {
   hidden: boolean;
   settings: GraphSettings;
+  /** Draw the main route alone, or every route (null: the graph is small enough to be read whole). */
+  onMainOnly: ((on: boolean) => void) | null;
   find: ReactNode;
   layout: Layout;
   setLayout: (patch: Partial<Layout>) => void;
@@ -161,6 +164,12 @@ export function CanvasTools({
   const { sliderBp, setSliderBp, simplifyBox, setSimplifyBox, heavy, setSimplify } = settings;
   return (
     <div className="canvas-tools" role="toolbar" aria-label="Graph tools" hidden={hidden}>
+      {onMainOnly && (
+        <label title="Draw the main route point by point, and what leaves it gathered in groups that open one route at a time. Unticked, every route is drawn">
+          <input type="checkbox" checked={settings.mainOnly} onChange={(e) => onMainOnly(e.target.checked)} />
+          Main route only
+        </label>
+      )}
       <label title="Hide flows smaller than this share of the traced amount">
         Hide flows under {(sliderBp / 100).toFixed(sliderBp % 100 ? 1 : 0)}%
         <input

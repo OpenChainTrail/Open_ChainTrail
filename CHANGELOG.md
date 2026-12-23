@@ -128,8 +128,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - PDF reports are tagged for a screen reader: headings, lists, tables and pictures are read in order (ADR-0014).
 
 **Views**
-- A large trace shown whole is readable, and one press draws every address: the main routes at full weight, side branches as counts that open on click,
-  the start and the largest ends named (ADR-0082).
+- The graph shows the main route straight across, with the amount and the day on each step, and everything else under
+  it. A crowded trace opens on that route alone; "Show every route" draws all of it (ADR-0116).
 - Amber only means caution; the chosen route is violet, a selection dark, and a stop at a labelled address rose with a
   tag, in every view and report (ADR-0082).
 - Lines and outlines off the chosen route are dark enough to see (ADR-0082).

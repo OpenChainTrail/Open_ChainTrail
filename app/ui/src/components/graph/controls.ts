@@ -4,7 +4,7 @@
 import type { Core } from "cytoscape";
 import { MARK_COLOURS } from "../../lib/workspace";
 import { supersedeLayouts } from "../layoutWork";
-import { BIG_GRAPH, glide, layOut, layoutOffThread } from "./arrange";
+import { forWorker, glide, layOut, layoutOffThread } from "./arrange";
 import { MARK_CLASSES, moveTo, placeOf, readPalette } from "./draw";
 import { routeAroundNodes } from "./lines";
 import { leftOpening } from "./opening";
@@ -61,7 +61,7 @@ function relayoutGraph(g: Shared, cy: Core) {
     view(cy, path.nonempty() && !isSmall(cy) ? path : cy.elements(), leadOrStart(g, cy), true, isSmall(cy));
     glide(cy, before);
   };
-  if (cy.nodes().length > BIG_GRAPH) {
+  if (forWorker(cy)) {
     g.setArranging(true);
     void layoutOffThread(cy).then((pos) => {
       if (!pos || g.cy !== cy) return;
