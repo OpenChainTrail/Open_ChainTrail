@@ -29,3 +29,20 @@ finished pull requests waited for hours this way, some on their fifth attempt.
 - The rule on `main` still lists the macOS check. That does no harm, as a skipped one passes, and the
   repository's settings did not have to change.
 - GitHub stops scheduled workflows after 60 days without activity; the release check does not depend on it.
+
+## Addendum (2026-12-23): a workflow of their own
+The job sat in `ci.yml`, so each time GitHub had no Mac free the whole CI run on `main` ended red with
+nothing broken: about one run in three. A red that usually means nothing is not looked at.
+
+1. **The macOS tests are `.github/workflows/macos.yml`** ("macOS tests"), with the job's name unchanged.
+   A red CI run on `main` now means something is broken. A commit's own mark on GitHub still sums up every
+   workflow, so it shows a Mac that was not free until the tests have been started again and passed.
+2. **On a pull request that workflow runs with its job skipped.** The rule on `main` asks for a check of
+   that name; without one no pull request could merge. The weekly label refresh asks for the same on its
+   branches (`run=false`) and starts the real tests on `main` after its merge.
+3. **On a branch** they are started from the Actions tab: "macOS tests", "Run workflow". This replaces the
+   box in CI's form.
+4. **The watcher** reads this workflow's runs and starts when one ends. **The release** asks for the push to
+   `main` of this workflow on the exact commit, and for the job in it by name.
+
+`tools/test_watch_mac_check.py` holds the names in the five workflow files together.

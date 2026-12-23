@@ -76,11 +76,35 @@ class Decide(unittest.TestCase):
         self.assertIsNone(watch.decide(seen, NOW)[0])
 
 
+def workflow(name):
+    with open(os.path.join(WORKFLOWS, name), encoding="utf-8") as file:
+        return file.read()
+
+
 class Workflows(unittest.TestCase):
-    def test_ci_and_the_release_gate_name_the_job_as_here(self):
-        for name in ("ci.yml", "release.yml"):
-            with open(os.path.join(WORKFLOWS, name), encoding="utf-8") as file:
-                self.assertIn(watch.JOB, file.read(), name)
+    def test_the_tests_are_their_own_workflow_and_ci_has_no_mac(self):
+        self.assertIn(f"    name: {watch.JOB}\n", workflow(watch.WORKFLOW))
+        self.assertNotIn("runs-on: macos", workflow("ci.yml"))
+        self.assertNotIn("macos-latest", workflow("ci.yml"))
+
+    def test_a_pull_request_still_reports_the_job(self):
+        # The rule on main asks for a check of this name: without one no pull request can merge.
+        text = workflow(watch.WORKFLOW)
+        self.assertIn("\n  pull_request:\n", text)
+        self.assertIn("if: github.event_name == 'push' || inputs.run\n", text)
+        # Nor the weekly label refresh, whose pull requests start no checks by themselves.
+        self.assertIn(f'gh workflow run {watch.WORKFLOW} --ref "$branch" -f run=false', workflow("label-refresh.yml"))
+        self.assertIn(f"gh workflow run {watch.WORKFLOW} --ref main\n", workflow("label-refresh.yml"))
+
+    def test_the_watcher_follows_the_workflow_by_its_name(self):
+        name = workflow(watch.WORKFLOW).splitlines()[0].removeprefix("name: ")
+        self.assertIn(f"workflows: [{name}]\n", workflow("mac-check.yml"))
+
+    def test_the_release_asks_for_the_job_in_that_workflow(self):
+        text = workflow("release.yml")
+        self.assertIn(f"passed {watch.WORKFLOW} '&event=push'", text)
+        self.assertIn(f'select(.name == "{watch.JOB}" and .conclusion == "success")', text)
+        self.assertIn('[ -n "$ci" ] && [ -n "$mac" ] && [ -n "$accuracy" ] || exit 1', text)
 
 
 if __name__ == "__main__":
