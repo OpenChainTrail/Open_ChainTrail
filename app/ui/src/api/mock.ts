@@ -381,7 +381,7 @@ export async function mockCall<K extends keyof Commands>(
       return { all: { low: 60, high: 180 }, answer: account ? { low: 15, high: 45 } : null, with_keys: null };
     }
     case "verify_recall":
-      // Nor the checks of an earlier visit.
+      // The demo's check confirms nothing, and one that confirmed nothing is not kept.
       return null;
     case "trace_answers":
       // Nor the answers as received.
