@@ -177,6 +177,9 @@ enum BtcCommand {
     Connect {
         #[arg(required = true, num_args = 2..=20)]
         addresses: Vec<String>,
+        /// Compare without looking any address up in the labels.
+        #[arg(long)]
+        no_labels: bool,
     },
     /// Transaction inputs and outputs, where each output went next, and heuristics.
     Tx { txid: String },
@@ -411,8 +414,15 @@ async fn main() -> Result<()> {
                     let labels = labels_cmd::load_index(cli.labels.as_deref())?;
                     lookup::btc_address(provider, &labels, &address, pages, cli.json).await?
                 }
-                BtcCommand::Connect { addresses } => {
-                    let labels = labels_cmd::load_index(cli.labels.as_deref())?;
+                BtcCommand::Connect {
+                    addresses,
+                    no_labels,
+                } => {
+                    let labels = if no_labels {
+                        ct_labels::LabelIndex::new()
+                    } else {
+                        labels_cmd::load_index(cli.labels.as_deref())?
+                    };
                     connect_cmd::run(provider, &labels, &addresses, cli.json).await?
                 }
                 BtcCommand::Tx { txid } => {

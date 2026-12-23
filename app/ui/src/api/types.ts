@@ -998,7 +998,29 @@ export interface ConnectView {
   /** What looks like a link and was not counted. */
   set_aside: ConnectSetAsideView[];
   not_looked_at: number;
+  /** The search further out, where what the wallets did themselves did not join them all. */
+  search: ConnectSearchView | null;
   source: string;
+}
+
+/** `joined`: all were joined; `limit`: as many wallets read as are at most; `nothing_left`; `stopped`
+ * by the person; `refused`: the data source stopped answering. */
+export type ConnectSearchEnd = "joined" | "limit" | "nothing_left" | "stopped" | "refused";
+
+export interface ConnectSearchView {
+  /** Wallets nobody asked about that were read or looked at. */
+  read: number;
+  end: ConnectSearchEnd;
+  /** The other wallets strong signs lead to, for each set of wallets asked about that are joined. */
+  others: ConnectOthersView[];
+}
+
+/** Wallets that probably have the same owner as those of `of`. */
+export interface ConnectOthersView {
+  of: string[];
+  count: number;
+  /** The nearest of them, the first 50. */
+  others: string[];
 }
 
 export interface ConnectAddressView {

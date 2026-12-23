@@ -44,7 +44,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A payment into THORChain, a network that swaps coins across chains, is followed to the other chain: what the
   network's record says it paid out, and a next trace there that starts by itself (ADR-0104).
 - "Are these wallets connected?" compares up to 20 Bitcoin addresses you paste: which of them probably have one owner,
-  what joins them, which other wallets were emptied together with them, and what only looks like a link (ADR-0115).
+  what joins them, which other wallets were emptied together with them, and what only looks like a link (ADR-0115). It also
+  looks for a way between them through wallets you did not paste, and lists each one's other wallets.
 - When the address you paid is itself a busy wallet, the answer says so first (ADR-0066).
 - Look-alike addresses (address poisoning) are named, with the matching characters set apart (ADR-0059).
 - Deposit addresses that sweep into several wallets of one labelled exchange are named as that exchange's (ADR-0053).

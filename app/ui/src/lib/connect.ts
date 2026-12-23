@@ -3,7 +3,7 @@
 // in a group come from the service. The wallets asked about are numbered as they were pasted,
 // the ones found between them have letters, so a sentence can name them without long addresses.
 
-import type { Claim, ConnectAddressView, ConnectSetAsideView, ConnectView, ConnectWaveView, LinkKind, TraceProgress } from "../api/types";
+import type { Claim, ConnectAddressView, ConnectOthersView, ConnectSearchView, ConnectSetAsideView, ConnectView, ConnectWaveView, LinkKind, TraceProgress } from "../api/types";
 import { formatInt, formatUtc, formatUtcTime, plural } from "./format";
 
 /** The most addresses compared at once (`ct_service::connect::MAX_ADDRESSES`). */
@@ -14,6 +14,11 @@ export function pastedAddresses(text: string): string[] {
   return [...new Set(text.split(/[^0-9A-Za-z]+/).filter((x) => x.length >= 26))];
 }
 
+/** A to Z, then A2, B2. */
+function letter(n: number): string {
+  return String.fromCharCode(65 + (n % 26)) + (n < 26 ? "" : String(Math.floor(n / 26) + 1));
+}
+
 /** "1", "2" for those asked about; "A", "B" for those found between them that a sign or a group
  * names (the others were read and say nothing). */
 export function marks(v: Pick<ConnectView, "addresses" | "groups" | "links">): Map<string, string> {
@@ -21,7 +26,7 @@ export function marks(v: Pick<ConnectView, "addresses" | "groups" | "links">): M
   const named = new Set([...v.groups.flatMap((g) => g.between), ...v.links.flatMap((l) => [l.a, l.b])]);
   let asked = 0;
   let between = 0;
-  for (const a of v.addresses) if (a.asked || named.has(a.address)) out.set(a.address, a.asked ? String(++asked) : String.fromCharCode(65 + between++));
+  for (const a of v.addresses) if (a.asked || named.has(a.address)) out.set(a.address, a.asked ? String(++asked) : letter(between++));
   return out;
 }
 
@@ -189,15 +194,43 @@ export function activityText(a: ConnectAddressView): string {
   return n;
 }
 
+/** How far the search further out went, in one sentence. */
+export function searchText(s: ConnectSearchView): string {
+  const read = `ChainTrail also read ${plural(s.read, "wallet")} you did not paste`;
+  switch (s.end) {
+    case "joined":
+      return `${read}, and through them all of yours are joined.`;
+    case "limit":
+      return `${read}, the most it reads, so a longer way between yours can be missing.`;
+    case "nothing_left":
+      return s.read === 0 ? "No strong sign leads from yours to any other wallet." : `${read}. No strong sign leads further, up to three wallets out.`;
+    case "stopped":
+      return `${read} before you stopped it, so a way between yours can be missing.`;
+    case "refused":
+      return `${read} before the data source stopped answering, so a way between yours can be missing. Compare again to go on.`;
+  }
+}
+
+/** The wallets each of those pasted leads to, without the ones the waves and the groups list. */
+export function furtherOthers(v: ConnectView): ConnectOthersView[] {
+  const told = new Set([...v.waves.flatMap((w) => w.others), ...v.groups.flatMap((g) => g.between)]);
+  return (v.search?.others ?? []).filter((o) => o.count > o.others.length || o.others.some((a) => !told.has(a)));
+}
+
+/** The wallets of a list added to those pasted, as many as fit. */
+export function withThese(v: ConnectView, others: string[]): string[] {
+  const asked = v.addresses.filter((a) => a.asked).map((a) => a.address);
+  return [...asked, ...others.filter((o) => !asked.includes(o))].slice(0, MAX_COMPARED);
+}
+
 /** The next comparison with a wave's others added, as many as fit. */
 export function withOthers(v: ConnectView, w: ConnectWaveView): string[] {
-  const asked = v.addresses.filter((a) => a.asked).map((a) => a.address);
-  return [...asked, ...w.others.filter((o) => !asked.includes(o))].slice(0, MAX_COMPARED);
+  return withThese(v, w.others);
 }
 
 /** Progress in the strip and on the page. */
 export function compareProgressText(p: TraceProgress): string {
-  return `${plural(p.txs_examined, "wallet")} read, ${formatInt(p.pending)} to go`;
+  return `${plural(p.txs_examined, "wallet")} read, at most ${formatInt(p.pending)} to go`;
 }
 
 // ---- the drawing --------------------------------------------------------------------------

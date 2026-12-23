@@ -25,6 +25,9 @@ use crate::error::{ErrorKind, Result, ServiceError};
 use crate::label_commands::label_view;
 use crate::views::LabelView;
 
+mod outward;
+pub use outward::{ConnectOthersView, ConnectSearchEnd, ConnectSearchView, MAX_OUTWARD};
+
 /// The most addresses compared at once.
 pub const MAX_ADDRESSES: usize = 20;
 /// Pages of 25 transactions read of each address: 200, the newest.
@@ -58,6 +61,8 @@ pub struct ConnectView {
     pub set_aside: Vec<ConnectSetAsideView>,
     /// Addresses two or more of them used that were not looked at (the limit was reached).
     pub not_looked_at: u32,
+    /// The search further out, where what the wallets did themselves did not join them all.
+    pub search: Option<ConnectSearchView>,
     /// The data source.
     pub source: String,
 }
@@ -469,6 +474,39 @@ fn answer(
     }
 }
 
+/// What the rules are asked about: `addresses`, by everything read of them and of `others`.
+fn known_of<'a>(
+    addresses: &BTreeSet<Address>,
+    histories: &'a [(Address, History)],
+    others: &'a [(Address, History)],
+    labels: &LabelIndex,
+) -> Known<'a> {
+    let all = || histories.iter().chain(others);
+    Known {
+        addresses: addresses.clone(),
+        // An address asked about can be the quiet one the others share, too.
+        quiet: all()
+            .filter(|(a, h)| h.tx_count <= CONNECT_QUIET_MAX_TXS && labels.lookup(a).is_none())
+            .map(|(a, _)| a.clone())
+            .collect(),
+        whole: all()
+            .filter(|(_, h)| h.whole)
+            .map(|(a, _)| a.clone())
+            .collect(),
+        txs: all()
+            .flat_map(|(_, h)| &h.txs)
+            .map(|t| (t.txid.as_str(), t))
+            .collect(),
+    }
+}
+
+/// One group holds all of `asked`.
+fn all_joined(asked: &[Address], known: &Known<'_>) -> bool {
+    connect::groups(&known.addresses, &connect::links(known))
+        .iter()
+        .any(|(set, _)| asked.iter().all(|a| set.contains(a)))
+}
+
 /// Compare `addresses` through `provider`, with the labels known.
 pub async fn compare(
     provider: &dyn BitcoinProvider,
@@ -488,25 +526,24 @@ pub async fn compare(
     let mut found = between(provider, labels, &shared, &mut run).await?;
     histories.extend(read_all(provider, &found.quiet, &mut run).await?);
 
-    let known = Known {
-        addresses: histories.iter().map(|(a, _)| a.clone()).collect(),
-        // An address asked about can be the quiet one the others share, too.
-        quiet: histories
-            .iter()
-            .filter(|(a, h)| h.tx_count <= CONNECT_QUIET_MAX_TXS && labels.lookup(a).is_none())
-            .map(|(a, _)| a.clone())
-            .collect(),
-        whole: histories
-            .iter()
-            .filter(|(_, h)| h.whole)
-            .map(|(a, _)| a.clone())
-            .collect(),
-        txs: histories
-            .iter()
-            .flat_map(|(_, h)| &h.txs)
-            .map(|t| (t.txid.as_str(), t))
-            .collect(),
-    };
+    // Where not all are joined by what they did, the wallets joined to them are read.
+    let near: BTreeSet<Address> = histories.iter().map(|(a, _)| a.clone()).collect();
+    let mut searched = Vec::new();
+    let mut search = None;
+    let mut on_the_way = BTreeSet::new();
+    if !all_joined(&asked, &known_of(&near, &histories, &[], labels)) {
+        let out = outward::outward(provider, labels, &asked, &histories, &mut run).await;
+        on_the_way = &out.on_the_way - &near;
+        searched = out.histories;
+        search = Some(out.view);
+        let (on, off): (Vec<_>, Vec<_>) = searched
+            .into_iter()
+            .partition(|(a, _)| on_the_way.contains(a));
+        histories.extend(on);
+        searched = off;
+    }
+
+    let known = known_of(&(&near | &on_the_way), &histories, &searched, labels);
     let links = connect::links(&known);
     let groups: Vec<ConnectGroupView> = connect::groups(&known.addresses, &links)
         .into_iter()
@@ -515,11 +552,17 @@ pub async fn compare(
             if members.len() < 2 {
                 return None;
             }
+            // Each step through wallets nobody asked about adds its own chance of being wrong.
+            let level = if set.is_disjoint(&on_the_way) {
+                level
+            } else {
+                level.min(Confidence::Medium)
+            };
             let of: Vec<&(Address, History)> =
                 histories.iter().filter(|(a, _)| set.contains(a)).collect();
             Some(ConnectGroupView {
                 between: names(set.iter().filter(|a| !asked.contains(a))),
-                claim: group_claim(level, &set, &links),
+                claim: group_claim(level, &set, &links, &on_the_way),
                 maybe_service: of.iter().any(|(a, h)| {
                     h.busy
                         || h.deposit
@@ -574,6 +617,7 @@ pub async fn compare(
         links,
         set_aside: found.set_aside,
         not_looked_at: found.not_looked_at,
+        search,
         source: provider.name().to_string(),
         addresses: histories
             .iter()
@@ -592,7 +636,12 @@ pub async fn compare(
 }
 
 /// "One owner" for a group: as sure as the weakest link it needs, under that link's rule.
-fn group_claim(level: Confidence, set: &BTreeSet<Address>, links: &[Link]) -> Claim {
+fn group_claim(
+    level: Confidence,
+    set: &BTreeSet<Address>,
+    links: &[Link],
+    on_the_way: &BTreeSet<Address>,
+) -> Claim {
     let used: Vec<&Link> = links
         .iter()
         .filter(|l| {
@@ -618,12 +667,20 @@ fn group_claim(level: Confidence, set: &BTreeSet<Address>, links: &[Link]) -> Cl
             n => evidence.push(format!("{n} pairs: {words}")),
         }
     }
+    match set.intersection(on_the_way).count() {
+        0 => {}
+        1 => evidence.push("joined through 1 wallet nobody asked about, found further out".into()),
+        n => evidence.push(format!(
+            "joined through {n} wallets nobody asked about, found further out"
+        )),
+    }
     evidence.push("who the owner is, the chain does not say".into());
     let weakest = used
         .iter()
         .map(|l| l.kind)
         .filter(|k| k.confidence() == level)
         .min()
+        .or_else(|| used.iter().map(|l| l.kind).max())
         .unwrap_or(LinkKind::EmptiedTogether);
     Claim::Inference {
         heuristic: weakest.heuristic().into(),

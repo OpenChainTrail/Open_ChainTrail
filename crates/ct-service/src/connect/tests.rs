@@ -244,27 +244,23 @@ async fn it_says_how_far_it_is_and_stops_when_told() {
 }
 
 /// The demo's answer (`app/ui/fixtures/synthetic-btc_connect.json`), made by this code on a
-/// made-up chain: three of five wallets emptied into one address among nine, a fourth that
-/// spent together with one of them, a fifth joined by nothing but an exchange that paid it and
-/// two others. `CT_WRITE_UI_FIXTURES=1` writes it.
+/// made-up chain: three of five wallets emptied into one address among nine, a fourth
+/// joined to one of them through two wallets nobody asked about, a fifth joined to none of
+/// them but to a wallet of its own. `CT_WRITE_UI_FIXTURES=1` writes it.
 #[tokio::test]
 async fn the_demo_answer_is_what_the_service_gives() {
     let [a, b, c, d, e] = [11, 12, 13, 14, 15].map(addr);
+    let [p, q, r] = [17, 18, 19].map(addr);
     let (to, exchange) = (addr(30), addr(40));
     let mut txs = vec![
         pays(1, 100, &exchange, &a, 2_000_000),
         pays(2, 130, &exchange, &b, 3_000_000),
         pays(3, 190, &exchange, &e, 5_000_000),
         pays(4, 260, &e, &d, 400_000),
-        tx(
-            &txid(5),
-            300,
-            &[
-                (&txid(1_005), 0, &a, 900_000),
-                (&txid(1_006), 0, &d, 300_000),
-            ],
-            &[(&addr(50), 1_199_000)],
-        ),
+        together(5, 300, [&a, &p], 51),
+        together(6, 310, [&p, &q], 52),
+        together(7, 320, [&q, &d], 53),
+        together(8, 330, [&e, &r], 54),
     ];
     let others = (21..27).map(addr);
     for (n, from) in [a.clone(), b.clone(), c.clone()]
@@ -285,6 +281,7 @@ async fn the_demo_answer_is_what_the_service_gives() {
     v.source = "made-up demo data".into();
     assert_eq!(v.answer, ConnectAnswer::Some);
     assert_eq!(v.groups[0].members.len(), 4);
+    assert_eq!(v.groups[0].between.len(), 2);
     assert_eq!(v.waves[0].count, 9);
     let text = serde_json::to_string_pretty(&v).unwrap() + "\n";
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -297,4 +294,106 @@ async fn the_demo_answer_is_what_the_service_gives() {
         text,
         "run with CT_WRITE_UI_FIXTURES=1 to write the UI's demo answer again"
     );
+}
+
+/// Coins of `from` spent in one transaction, the change kept at a new address.
+fn together(n: u32, height: u64, from: [&Address; 2], change: u8) -> UtxoTx {
+    tx(
+        &txid(n),
+        height,
+        &[
+            (&txid(n + 1_000), 0, from[0], 50_000),
+            (&txid(n + 2_000), 0, from[1], 61_000),
+        ],
+        &[(&addr(change + 100), 70_000), (&addr(change), 40_000)],
+    )
+}
+
+#[tokio::test]
+async fn wallets_are_joined_through_others_nobody_asked_about() {
+    // 1 with 11, 11 emptied beside 12, 12 with 2; 3 only with 13.
+    let [a, b, c] = [1, 2, 3].map(addr);
+    let [x, y, z, to] = [11, 12, 13, 20].map(addr);
+    let provider = chain(vec![
+        together(1, 100, [&a, &x], 31),
+        empties(2, 200, &x, &to, 50_000),
+        empties(3, 201, &y, &to, 70_000),
+        together(4, 300, [&y, &b], 32),
+        together(5, 400, [&c, &z], 33),
+    ]);
+    let v = ask(&provider, &LabelIndex::new(), &[&a, &b, &c]).await;
+    assert_eq!(v.answer, ConnectAnswer::Some);
+    assert_eq!(v.groups[0].members, [a.to_string(), b.to_string()]);
+    let between: BTreeSet<&String> = v.groups[0].between.iter().collect();
+    assert_eq!(between, BTreeSet::from([&x.to_string(), &y.to_string()]));
+    assert_eq!(v.groups[0].claim.confidence(), Confidence::Medium);
+    let s = v.search.unwrap();
+    assert_eq!(s.end, ConnectSearchEnd::NothingLeft);
+    // What belongs to the third is said, though it leads to none of the others.
+    let third = s.others.iter().find(|o| o.of == [c.to_string()]).unwrap();
+    assert_eq!(third.others, [z.to_string()]);
+    // Every link of the group is there to be drawn.
+    assert!(v.links.iter().any(|l| l.via == Some(to.to_string())));
+
+    // Spent together all the way: still Medium, each step can be wrong.
+    let provider = chain(vec![
+        together(1, 100, [&a, &x], 31),
+        together(2, 200, [&x, &y], 32),
+        together(3, 300, [&y, &b], 33),
+    ]);
+    let v = ask(&provider, &LabelIndex::new(), &[&a, &b]).await;
+    assert_eq!(v.answer, ConnectAnswer::All);
+    assert_eq!(v.groups[0].claim.confidence(), Confidence::Medium);
+    assert_eq!(v.search.unwrap().end, ConnectSearchEnd::Joined);
+
+    // The same way through a busy wallet, or a named service's, joins nobody.
+    let txs = vec![
+        together(1, 100, [&a, &x], 31),
+        together(2, 200, [&x, &y], 32),
+        together(3, 300, [&y, &b], 33),
+    ];
+    let busy = chain(txs.clone()).with_summary(&y, CONNECT_QUIET_MAX_TXS + 1, 1);
+    let v = ask(&busy, &LabelIndex::new(), &[&a, &b]).await;
+    assert_eq!(v.answer, ConnectAnswer::NoneFound);
+    let v = ask(&chain(txs), &labels(&y), &[&a, &b]).await;
+    assert_eq!(v.answer, ConnectAnswer::NoneFound);
+}
+
+#[tokio::test]
+async fn stop_and_the_limit_keep_the_answer_found_so_far() {
+    let (a, b) = (addr(1), addr(2));
+    // A chain of wallets longer than is followed.
+    let txs: Vec<UtxoTx> = (0..8)
+        .map(|n| {
+            let one = if n == 0 { a.clone() } else { addr(10 + n) };
+            together(
+                u32::from(1 + n),
+                100 + u64::from(n),
+                [&one, &addr(11 + n)],
+                40 + n,
+            )
+        })
+        .collect();
+    let provider = chain(txs);
+    let v = ask(&provider, &LabelIndex::new(), &[&a, &b]).await;
+    let s = v.search.unwrap();
+    assert_eq!((s.end, s.read), (ConnectSearchEnd::NothingLeft, 3));
+
+    let stop = AtomicBool::new(false);
+    let v = compare(
+        &provider,
+        &LabelIndex::new(),
+        &[a.to_string(), b.to_string()],
+        &mut |p| {
+            if p.txs_examined == 3 {
+                stop.store(true, Ordering::Relaxed);
+            }
+        },
+        &stop,
+    )
+    .await
+    .unwrap();
+    let s = v.search.unwrap();
+    assert_eq!(s.end, ConnectSearchEnd::Stopped);
+    assert_eq!(v.answer, ConnectAnswer::NoneFound);
 }
