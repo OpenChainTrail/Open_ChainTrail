@@ -283,6 +283,7 @@ try {
     const all = await whole();
     check(all.points <= 40 && all.stoodFor === 270 && all.out === 0, `${w} px: the 270 addresses are ${all.points} points, each drawn or counted once (${all.stoodFor}), all in view`);
     check(all.start >= 20 && all.startIsLeft && all.names.some((n) => n.startsWith("Start")) && all.end, `${w} px: the start stands at the left, ${Math.round(all.start)} px and named; so is the end`);
+    check(all.names.some((n) => /^142SuQBU[^]*1\.69 BTC$/.test(n)), `${w} px: the largest end off that route is named with its amount`);
     check(all.smallest >= 12 && all.thinnest >= 2, `${w} px: no point of the chosen route under 12 px (${all.smallest.toFixed(1)}), no line of it under 2 (${all.thinnest.toFixed(1)})`);
     check(all.names.filter((n) => /^\+\d+ addresses/.test(n)).length >= 4 && all.names.length <= 24, `${w} px: ${all.names.length} names, the larger counts among them`);
     // A count opens a step: more points, and still every address.

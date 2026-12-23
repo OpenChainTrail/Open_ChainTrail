@@ -31,6 +31,8 @@ export type Named = PlacedCaption & { lines: string[] };
 const LARGE = 41;
 /** Under this zoom points are drawn larger than the room between them. */
 const CROWDED_ZOOM = 0.12;
+/** So many of the largest ends are named first in a large graph drawn whole. */
+const ENDS_NAMED = 2;
 /** The most captions looked at for a place (the rest are the smallest points of a large graph). */
 const NAMED_MOST = 60;
 /** The legend's button, in the bottom left corner. */
@@ -45,6 +47,9 @@ export function namedPoints(cy: Core, marks: readonly Box[]): Named[] {
   if (!measuring) return [];
   measuring.font = `${NAMED_PX}px "Atkinson Hyperlegible Next", system-ui, sans-serif`;
   const ctx = measuring;
+  // Where the rest is gathered in counts, the largest ends off the chosen route are named before
+  // the points it only passes.
+  const ends = cy.nodes(".bundle").empty() ? [] : cy.nodes(".lead").not(".path").toArray().sort((a, b) => Number(b.data("size") ?? 0) - Number(a.data("size") ?? 0)).slice(0, ENDS_NAMED).map((n) => n.id());
   const rank = (n: cytoscape.NodeSingular) => {
     if (n.selected()) return 0;
     if (n.hasClass("seed")) return 1;
@@ -52,6 +57,7 @@ export function namedPoints(cy: Core, marks: readonly Box[]): Named[] {
     if (n.hasClass("path") && n.hasClass("lead")) return 1.5;
     const named = Number(n.data("named") ?? 0);
     if (named > 0) return 4 - named;
+    if (ends.includes(n.id())) return 3.4;
     // How many a bundle stands for is said before the points the route only passes.
     if (n.hasClass("bundle")) return 3.5;
     if (n.hasClass("path")) return 4;
