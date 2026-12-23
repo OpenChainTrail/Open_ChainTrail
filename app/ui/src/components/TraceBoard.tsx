@@ -183,7 +183,6 @@ function Board({
   // Where things are drawn (ADR-0036 stage 6): the results panel's width, whether it is shown,
   // and the share of it the details take. Kept for the next trace and the next visit.
   const [layout, setLayout] = useLayout();
-  const folded = useSideHidden(layout);
   const sideId = useId();
   const boardRef = useRef<HTMLDivElement>(null);
   const sideRef = useRef<HTMLElement>(null);
@@ -222,6 +221,7 @@ function Board({
   const views = levelViews(advanced ? "advanced" : "standard");
   const more = moreViews(advanced ? "advanced" : "standard");
   const view = shownView(advanced ? "advanced" : "standard", chosenView);
+  const folded = useSideHidden(layout, view === "route");
   // A trace too small for the River or the 3D view says so on their tabs: at Standard they are drawn only
   // when asked for, at Advanced at once, under that line.
   const [drawSmall, setDrawSmall] = useState(false);
