@@ -398,4 +398,8 @@ describe("edges found by mutation testing", async () => {
     expect(f.formatElapsed(-5_000)).toBe("0:00");
     expect(f.formatElapsed(600_000)).toBe("10:00");
   });
+  it("says a wait in the unit a person reads, and never a number no pace holds for", () => {
+    expect([41, 599, 600, 3_700, 7_300, 35_999].map(f.formatWait)).toEqual(["0:41", "9:59", "10 minutes", "62 minutes", "3 hours", "10 hours"]);
+    for (const s of [36_000, 1_198_664_160, Infinity, NaN]) expect(f.formatWait(s)).toBe("many hours");
+  });
 });

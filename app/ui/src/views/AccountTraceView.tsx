@@ -22,6 +22,7 @@ import { CHAIN_NAMES, isEvm, knownDecimals, NATIVE, sameAsset } from "../lib/ass
 import {
   extractId,
   formatElapsed,
+  formatWait,
   formatInt,
   formatUnits,
   formatUnitsShort,
@@ -541,7 +542,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
                   {readingNow(progress)}
                 </span>
               )}
-              {ofHistory !== null && <span className="small">At most about {formatElapsed(ofHistory * 1000)} more for this address at this pace.</span>}
+              {ofHistory !== null && <span className="small">At most about {formatWait(ofHistory)} more for this address at this pace.</span>}
               <span className="muted small">
                 {runningText(
                   "account",
@@ -552,7 +553,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
               <span className="small">{waitNote(chain === "tron" ? "tron" : chain === "ethereum" ? "ethereum" : "rollup", now - started)}</span>
               {pace !== null && left !== null && left > 0 && (
                 <span className="muted small">
-                  At most about {formatElapsed(left * 1000)} left at this pace (it often ends sooner).
+                  At most about {formatWait(left)} left at this pace (it often ends sooner).
                 </span>
               )}
               <button type="button" className="btn" onClick={() => page.stop()}>

@@ -291,6 +291,16 @@ export function formatElapsed(ms: number): string {
   return `${Math.floor(s / 60)}:${pad2(s % 60)}`;
 }
 
+/** Seconds still to go at most, in words beside "at most": "0:42", "12 minutes", "2 hours"; from ten hours
+ * up no number, since no pace holds that long. */
+export function formatWait(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds >= 36_000) return "many hours";
+  if (seconds < 600) return formatElapsed(seconds * 1000);
+  const minutes = Math.ceil(seconds / 60);
+  if (minutes < 120) return `${minutes} minutes`;
+  return `${Math.ceil(minutes / 60)} hours`;
+}
+
 /** Quote a value for CSV (RFC 4180). */
 export function csvCell(v: string | number | bigint | null | undefined): string {
   if (v === null || v === undefined) return "";

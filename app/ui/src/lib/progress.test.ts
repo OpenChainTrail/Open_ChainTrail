@@ -51,6 +51,14 @@ describe("what a running account trace is reading", () => {
     expect(historyLeft(historySeen(third, at(3), 21_000), at(3), 21_000)).toBe(30);
     expect(historyLeft(historySeen(third, at(11), 60_000), at(11), 60_000)).toBeNull();
   });
+  it("counts the pace from what was read since the page opened, wherever in the history that was", () => {
+    const at = (page: number) => progress({ reading: { kind: "history", address: TRON, asset: "USDT", page, movements: (page - 1) * 200, most: 2000 } });
+    // Opened on page 5: nothing of it is timed yet, so nothing is said.
+    const opened = historySeen(null, at(5), 100_000);
+    expect(historyLeft(opened, at(5), 104_000)).toBeNull();
+    // 200 movements in the 10 s since: 1,000 more take 50 s, not the 10 s a pace of all 1,000 would say.
+    expect(historyLeft(historySeen(opened, at(6), 110_000), at(6), 110_000)).toBe(50);
+  });
   it("has a short form for the strip of running work", () => {
     expect(readingShort({ kind: "history", address: TRON, asset: "USDT", page: 12, movements: 0, most: 2000 })).toBe("history of THQKidZh…baCb7u, page 12");
     expect(readingShort({ kind: "finishing" })).toBe("last lookups");
