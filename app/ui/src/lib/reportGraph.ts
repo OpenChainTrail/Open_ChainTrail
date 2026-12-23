@@ -354,7 +354,7 @@ export function graphCaption(p: GraphPicture, forward: boolean): string[] {
   const out: string[] = [];
   const grouped = p.total - p.shown - p.hidden;
   out.push(
-    `The trace as the app's Graph tab draws it, ${forward ? "from the start on the left to where the funds went" : "from the sources on the left to the traced funds on the right"}: ${formatInt(p.shown)} of its ${formatInt(p.total)} points drawn one by one${grouped > 0 ? `, ${formatInt(grouped)} standing in a group or a run of addresses` : ""}${p.hidden > 0 ? `, ${formatInt(p.hidden)} not drawn${p.minShareBp > 0 ? ` (flows under ${p.minShareBp / 100}% of the traced amount)` : ""}` : ""}. A line is as thick as its share of the traced amount; the amount on it is the traced amount it carried. The Transfers table lists the transfers one by one; those of a long trace are all in its Excel workbook.`,
+    `The trace as the app's Graph tab draws it, ${forward ? "from the start on the left to where the funds went" : "from the sources on the left to the traced funds on the right"}: ${formatInt(p.shown)} of its ${formatInt(p.total)} points drawn one by one${grouped > 0 ? `, ${formatInt(grouped)} standing in a group or a run of addresses` : ""}${p.hidden > 0 ? `, ${formatInt(p.hidden)} not drawn${p.minShareBp > 0 ? ` (flows under ${p.minShareBp / 100}% of the traced amount)` : ""}` : ""}. A line is as thick as its share of the traced amount; the amount on it is the traced amount it carried. A long trace's transfers are all in its Excel workbook.`,
   );
   const marks: string[] = ["Solid line: a transfer."];
   if (p.marks.change) marks.push("Long dashes: likely change returned to the sender (inferred).");

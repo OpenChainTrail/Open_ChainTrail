@@ -841,7 +841,3 @@ Round 7 (the rollups and unlisted ether, TRACING.md c560b63):
 66. **Rule 23's seed entries** (step 1: "if *B* is a seed address and *X* is the seed asset:
     each seed transfer to *B* whose share is above 0, in seed order"): of every start whose
     recipient is *B*, in the order of the starts.
-67. **A start's own reading limit** (rule 2a): the limit is that of every address the trace is
-    followed from, whether one start or several; the summary asked is the one the busy check
-    already asks. "Its whole history fits" is taken from the summary's counts alone, never from
-    the pages read. The engine agrees.

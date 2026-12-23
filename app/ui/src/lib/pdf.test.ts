@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { fontFiles } from "./fonts";
-import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from "pdf-lib";
-import type { AccountTraceView } from "../api/types";
+import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFRawStream, PDFString, decodePDFRawStream } from "pdf-lib";
+import type { AccountTraceView, TraceView } from "../api/types";
+import fanin from "../../fixtures/btc_trace_fanin.json";
 import sdny from "../../fixtures/tron_trace_sdny.json";
 import { renderPdfCounted } from "./pdf";
 import { outline } from "./pdfTags";
@@ -57,6 +58,18 @@ describe("pictures, pages on their side and the contents list (ADR-0058)", () =>
     expect(turned.getPages().map(upright)).toEqual([true, false, true]);
     // The last thing in a report, it still gets its page.
     expect((await load([text, wide])).getPages().map(upright)).toEqual([true, false]);
+  }, 30_000);
+
+  it("keeps the amounts on the largest demo trace's page: a longer caption under it cost 22 points theirs", async () => {
+    const graph = traceReport(fanin as unknown as TraceView, {}, when).blocks.find((b) => b.kind === "graph")!;
+    const doc = await load([graph]);
+    const alts = doc.context.enumerateIndirectObjects().flatMap(([, o]) => {
+      const alt = o instanceof PDFDict ? o.get(PDFName.of("Alt")) : undefined;
+      return alt instanceof PDFHexString || alt instanceof PDFString ? [alt.decodeText()] : [];
+    });
+    const said = alts.find((a) => a.includes("points drawn one by one"))!;
+    const left = Number(/the words of (\d+) smaller point/.exec(said)?.[1] ?? 0);
+    expect(left).toBeLessThanOrEqual(5);
   }, 30_000);
 
   it("never puts a page on its side between two rows of a table", async () => {

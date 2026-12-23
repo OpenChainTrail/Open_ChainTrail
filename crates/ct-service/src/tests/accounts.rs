@@ -229,7 +229,7 @@ async fn an_account_trace_tells_what_it_reads() {
     let json = serde_json::to_value(views::TraceProgress::new(None, reading)).unwrap();
     assert_eq!(
         json["reading"],
-        serde_json::json!({ "kind": "history", "address": eth(2).as_str(), "asset": "ETH", "page": 1, "movements": 0, "most": 6_000 })
+        serde_json::json!({ "kind": "history", "address": eth(2).as_str(), "asset": "ETH", "page": 1, "movements": 0, "most": 2_000 })
     );
     assert!(json.get("id").is_none() && json.get("checking").is_none());
 }

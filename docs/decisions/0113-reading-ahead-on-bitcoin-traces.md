@@ -26,9 +26,9 @@
    asked as well and the first answer is taken. The one that was overtaken is left alone for a
    minute, as after a failure (`PROVIDER_COOLDOWN`). Both are the sources the app already used one
    after the other; before, the second was asked only when the first had failed five times, up to
-   30 seconds each. Each keeps its own pace. This was the larger part of the gain: reading ahead
-   alone took between 182 and 506 seconds, no better than the old build on a bad hour, because
-   whole spells of 10 to 30 seconds without any answer hold up everything that waits.
+   30 seconds each. Each keeps its own pace. Reading ahead
+   alone was not reliably faster: it took between 182 and 506 seconds, because whole spells of 10 to 30
+   seconds without any answer hold up everything that waits.
 6. **An address used at most 8 times is read in one request instead of two**: its first page of
    movements holds its whole history, so the counts are taken from the page
    (`BitcoinProvider::address_start`). Where a coin spent from the address has no arrival on the page,
@@ -38,19 +38,22 @@
    requests read ahead and not used.
 
 ## Measured
-The 8-step follow-up above, without a cache, on one machine and connection, one run after the other
-in this order on 2026-12-23 (15:33 to 16:07 UTC):
+The 8-step follow-up above, without a cache, the two builds one after the other, on 2026-12-23. Someone
+who did not write this change ran five of each, in this order (17:10 to 17:51 UTC):
 
-| Build | Seconds |
-|---|---|
-| before | 575 |
-| this one | 181 |
-| before | 558 |
-| this one | 180 |
+| Build | Seconds, in the order run | Middle |
+|---|---|---|
+| before | 280, 261, 238, 284, 259 | 261 |
+| this one | 389, 172, 176, 166, 174 | 174 |
 
-Earlier the same day, when mempool.space answered better, the old build took 317 and 244 seconds. The
-reports of all runs are identical, byte for byte. The host's own speed is most of the spread, so one
-run of each would prove nothing.
+Order: before, this, before, this, this, before, this, before, this, before. **About a third less
+time**, with one run in five slower than any of the old build's.
+
+Two pairs made earlier by the author of the change (15:33 to 16:07 UTC), when mempool.space answered
+badly: before 575, this one 181, before 558, this one 180. The old build suffers from such an hour and
+this one mostly does not; it is not what a user gains on an ordinary one. Still earlier the old build
+took 317 and 244 seconds. The reports of all runs are identical, byte for byte. The host's own speed is
+most of the spread, so one run of each would prove nothing.
 
 ## How it stays true
 - Every trace test runs with and without this layer and must give the same report

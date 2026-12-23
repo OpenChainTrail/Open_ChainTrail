@@ -5,6 +5,7 @@ import btcBackward from "../../fixtures/btc_trace_backward.json";
 import btcLarge from "../../fixtures/btc_trace_large.json";
 import btcFanin from "../../fixtures/btc_trace_fanin.json";
 import btcChain from "../../fixtures/btc_trace_chain.json";
+import btcSilkroad from "../../fixtures/btc_trace_silkroad.json";
 import btcAllOutputs from "../../fixtures/btc_trace_alloutputs.json";
 import ethBridge from "../../fixtures/eth_trace_bridge.json";
 import ethExchange from "../../fixtures/eth_trace_exchange10.json";
@@ -20,7 +21,7 @@ import tronHamas from "../../fixtures/tron_trace_hamas.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { buildDisplay, leadPath, nodeForLead } from "./graph";
 import { type Trace, assetKey, fromAccount, fromBtc, isAllocated } from "./model";
-import { LONG_GAP, days, paidFrom, routeLines, routeTable, rowWhat, serviceTransfers } from "./routeTable";
+import { LONG_GAP, days, paidFrom, routeLines, routeTable, rowWhat, serviceTransfers, skippedText } from "./routeTable";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
@@ -327,5 +328,24 @@ describe("the address a service's wallet was paid from", () => {
     const tron = fromAccount(tronForward as unknown as AccountTraceView);
     const ex = tron.leads.findIndex((l) => l.category === "exchange" && l.hops === 1);
     expect(paidFrom(tron, ex)).toBeNull();
+  });
+});
+
+describe("the numbers of the rows", () => {
+  it("are the workbook's and the reports' own, and every number left out is said", () => {
+    const silk = routeTable(btc(btcSilkroad), 0)!;
+    expect(silk.rows.map((r) => r.hop)).toEqual([3, 0]);
+    expect(silk.skipped).toEqual([1, 2]);
+    expect(skippedText(silk.skipped, "step")).toBe("Steps 1 and 2 are not in this table: the trace counted moves there such as an address paying itself, named in the lead's path.");
+    expect(skippedText([2, 4, 5, 6, 9], "step")).toMatch(/^Steps 2, 4 to 6 and 9 are not in this table: /);
+    expect(skippedText([2], "hop")).toMatch(/^Hop 2 is not in this table: the trace counted a move there/);
+    for (const [, t] of traces)
+      t.leads.forEach((_, i) => {
+        const r = routeTable(t, i);
+        if (!r || r.rows.length === 0) return;
+        const all = new Set([0, ...r.rows.map((x) => x.hop), ...r.skipped]);
+        for (let n = 0; n <= Math.max(...r.rows.map((x) => x.hop)); n++) expect(all.has(n)).toBe(true);
+        for (const x of r.rows.filter((x) => !x.cross && x.hop > 0)) expect(t.flows.some((f) => f.txid === x.txid && f.hop === x.hop)).toBe(true);
+      });
   });
 });

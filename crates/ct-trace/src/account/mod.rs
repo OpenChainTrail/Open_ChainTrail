@@ -18,5 +18,5 @@ pub use graph::{AccountGraphEdge, AccountGraphNode, AccountGraphView, AccountNod
 pub use report::{
     AccountFlow, AccountFlowRole, AccountLead, AccountSeed, AccountSmallBranch, AccountStart,
     AccountStartTransfer, AccountTraceConfig, AccountTraceReport, AccountTraceStats, BridgeExit,
-    BridgeOutcome, START_HISTORY, Wrap,
+    BridgeOutcome, Wrap,
 };

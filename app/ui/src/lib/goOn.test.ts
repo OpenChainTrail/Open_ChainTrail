@@ -5,7 +5,7 @@ import ethForward from "../../fixtures/synthetic-eth_trace_forward.json";
 import type { AccountTraceView, TraceView } from "../api/types";
 import { stoppedAtSeed } from "../api/mock";
 import { busyStoppedText } from "./busyStart";
-import { goOn, historyToRead, limitLeads, readOn } from "./goOn";
+import { goOn, historyToRead, limitLeads, readOn, tronReadOnWait } from "./goOn";
 import { fromAccount, fromBtc } from "./model";
 import { type Route, href, parseRoute } from "./route";
 
@@ -73,6 +73,16 @@ describe("the address paid is just past what a trace reads", () => {
     expect(busyStoppedText(t, true)).toBe(
       "Where your 250,000 USDT went from there is not known: the address has more than the 2,000 movements this trace reads of one address.",
     );
+  });
+
+  it("says the wait on Tron, with and without its free keys, longer for a longer history", () => {
+    expect(tronReadOnWait(2211)).toBe(
+      "On Tron that takes 5 to 8 minutes, or 2 to 4 minutes with its two free keys (Settings). “Verify facts” on every fact can then take over half an hour without them.",
+    );
+    expect(tronReadOnWait(10_000)).toContain("On Tron that takes 10 to 15 minutes, or 7 to 9 minutes with");
+    const v = at(2310);
+    const tron = fromAccount({ ...v, report: { ...v.report, chain: "tron" } } as unknown as AccountTraceView);
+    expect(readOn(tron, page)!.line).toMatch(/can go past it\. On Tron that takes \d+ to \d+ minutes, or .* Past this address the amounts are shares/);
   });
 
   it("is not offered where it would not finish: far too many, or only an \"at least\"", () => {
