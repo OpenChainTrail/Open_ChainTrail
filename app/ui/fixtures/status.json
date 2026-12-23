@@ -21,11 +21,11 @@
       "name": "api.trongrid.io"
     }
   ],
-  "cache": "/home/user/.local/share/chaintrail/cache.sqlite",
+  "cache": "~/.local/share/chaintrail/cache.sqlite",
   "labelled_addresses": 63212,
   "packs": 97,
   "provider": "mempool.space",
-  "user_labels_dir": "/home/user/.local/share/chaintrail/labels",
+  "user_labels_dir": "~/.local/share/chaintrail/labels",
   "version": "0.5.0",
   "warnings": []
 }

@@ -526,14 +526,15 @@ async fn save_case_export(
                 path.file_name().unwrap_or_default().to_string_lossy()
             ))
         })?;
-        Ok(Some(path.display().to_string()))
+        Ok(Some(ct_service::home_path(&path)))
     })
     .await
     .map_err(|e| ServiceError::internal(format!("the request stopped unexpectedly: {e}")))?
 }
 
 /// Save an export where the investigator chooses (a save dialog, opening in Downloads).
-/// Returns the path written, or `None` if the dialog was cancelled.
+/// Returns the path written as it is shown (the home folder shortened), or `None` if the
+/// dialog was cancelled.
 #[tauri::command]
 async fn save_export(app: tauri::AppHandle, req: SaveRequest) -> Result<Option<String>, String> {
     // Only a plain file name is suggested: the dialog decides the folder.
@@ -562,7 +563,7 @@ async fn save_export(app: tauri::AppHandle, req: SaveRequest) -> Result<Option<S
                 path.file_name().unwrap_or_default().to_string_lossy()
             )
         })?;
-        Ok(Some(path.display().to_string()))
+        Ok(Some(ct_service::home_path(&path)))
     })
     .await
     .map_err(|e| format!("the request stopped unexpectedly: {e}"))?
@@ -712,7 +713,7 @@ fn could_not_start(why: &str, log: Option<&std::path::Path>) -> ! {
 fn could_not_start_text(why: &str, log: Option<&std::path::Path>) -> String {
     format!(
         "ChainTrail could not start: {why}{}",
-        log.map(|p| format!("\n\nDetails are in {}", p.display()))
+        log.map(|p| format!("\n\nDetails are in {}", ct_service::home_path(p)))
             .unwrap_or_default()
     )
 }

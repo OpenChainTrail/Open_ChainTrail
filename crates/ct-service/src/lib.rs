@@ -37,7 +37,7 @@ pub mod withdrawal;
 #[cfg(test)]
 mod tests;
 
-pub use error::{ErrorKind, Result, ServiceError};
+pub use error::{ErrorKind, Result, ServiceError, home_path};
 pub use fsutil::write_export;
 
 use std::path::PathBuf;
@@ -336,10 +336,10 @@ impl AppService {
                     name: p.name().to_string(),
                 })
                 .collect(),
-            cache: self.cache_path.as_ref().map(|p| p.display().to_string()),
+            cache: self.cache_path.as_deref().map(home_path),
             labelled_addresses: labels.len(),
             packs: labels.packs().len(),
-            user_labels_dir: self.user_labels_dir().map(|p| p.display().to_string()),
+            user_labels_dir: self.user_labels_dir().as_deref().map(home_path),
             warnings: self
                 .warnings
                 .read()

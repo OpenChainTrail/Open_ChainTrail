@@ -45,6 +45,59 @@ fn temp_dir(name: &str) -> std::path::PathBuf {
     d
 }
 
+/// Where things are kept is shown without the name of the person's account: a screenshot of the
+/// Cases page gave it away. Run in a process of its own, whose home folder is a test folder.
+#[test]
+fn folders_are_shown_without_the_home_folder() {
+    const NAME: &str = "tests::folders_are_shown_without_the_home_folder";
+    let variable = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+    if std::env::var_os("CT_TEST_HOME").is_none() {
+        let home = temp_dir("someone");
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", NAME, "--nocapture"])
+            .env(variable, &home)
+            .env("CT_TEST_HOME", "1")
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert!(out.status.success() && text.contains("1 passed"), "{text}");
+        std::fs::remove_dir_all(&home).unwrap();
+        return;
+    }
+    let home = std::path::PathBuf::from(std::env::var_os(variable).unwrap());
+    let data = home.join("data");
+    std::fs::create_dir_all(&data).unwrap();
+    let s = AppService::with_provider(
+        Box::new(ct_trace::testing::MemoryBitcoin::new([])),
+        ServiceConfig::in_folder(&data),
+        Some(data.join("cache.sqlite")),
+    )
+    .unwrap();
+    let status = s.status();
+    let cases = s.case_list().unwrap();
+    let forgotten = s.data_forget().unwrap();
+    let shown = [
+        status.cache.clone(),
+        status.user_labels_dir.clone(),
+        Some(cases.folder.clone()),
+        forgotten.cases_folder.clone(),
+    ];
+    let sign = if cfg!(windows) { "%USERPROFILE%" } else { "~" };
+    for folder in shown {
+        assert!(
+            folder.as_ref().is_some_and(|f| f.starts_with(sign)),
+            "{folder:?}"
+        );
+    }
+    for view in [
+        serde_json::to_string(&status).unwrap(),
+        serde_json::to_string(&cases).unwrap(),
+        serde_json::to_string(&forgotten).unwrap(),
+    ] {
+        assert!(!view.contains("someone"), "{view}");
+    }
+}
+
 /// `ServiceConfig::in_folder` keeps the user's labels in its folder: a pack there is read
 /// (a broken one reported), a label added is written there, and nothing of the app's own
 /// data folder is read (audit TEST-14).
@@ -60,10 +113,7 @@ fn a_folder_config_reads_and_writes_the_users_labels_there() {
     )
     .unwrap();
     let status = s.status();
-    assert_eq!(
-        status.user_labels_dir,
-        Some(dir.join("labels").display().to_string())
-    );
+    assert_eq!(status.user_labels_dir, Some(home_path(&dir.join("labels"))));
     assert!(
         status.warnings.iter().any(|w| w.contains("broken.toml")),
         "{:?}",

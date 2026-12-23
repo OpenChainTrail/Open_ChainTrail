@@ -102,6 +102,32 @@ pub fn short_path(path: &std::path::Path) -> String {
     }
 }
 
+/// A folder or file the person may want to find, as shown to them: the part that is their home
+/// folder, which holds the name of their account, as `~` (`%USERPROFILE%` on Windows, which its
+/// file manager opens as typed). A path outside the home folder is shown whole.
+pub fn home_path(path: &std::path::Path) -> String {
+    let (variable, sign) = if cfg!(windows) {
+        ("USERPROFILE", "%USERPROFILE%")
+    } else {
+        ("HOME", "~")
+    };
+    let home = std::env::var_os(variable).map(std::path::PathBuf::from);
+    under_home(path, home.as_deref(), sign)
+}
+
+/// `path` with `home` written as `sign`, where it is in `home`.
+fn under_home(path: &std::path::Path, home: Option<&std::path::Path>, sign: &str) -> String {
+    let inside = home
+        // `/` alone names nobody, and everything is in it.
+        .filter(|h| h.is_absolute() && h.file_name().is_some())
+        .and_then(|h| path.strip_prefix(h).ok());
+    match inside {
+        Some(rest) if rest.as_os_str().is_empty() => sign.to_string(),
+        Some(rest) => std::path::Path::new(sign).join(rest).display().to_string(),
+        None => path.display().to_string(),
+    }
+}
+
 /// The file's own name alone.
 pub fn file_name(path: &std::path::Path) -> String {
     path.file_name()
@@ -165,6 +191,28 @@ mod tests {
         .into();
         assert_eq!(e.message, "user.toml: denied");
         assert!(!e.message.contains("someone"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_shown_folder_has_its_home_part_shortened() {
+        use std::path::Path;
+        let shown =
+            |path: &str, home: Option<&str>| under_home(Path::new(path), home.map(Path::new), "~");
+        let home = Some("/home/someone");
+        assert_eq!(
+            shown("/home/someone/.local/share/chaintrail/cases", home),
+            "~/.local/share/chaintrail/cases"
+        );
+        assert_eq!(shown("/home/someone", home), "~");
+        assert_eq!(shown("/home/someone/x", Some("/home/someone/")), "~/x");
+        // Another account's folder that only begins alike, and folders outside.
+        assert_eq!(shown("/home/someone2/x", home), "/home/someone2/x");
+        assert_eq!(shown("/srv/cases", home), "/srv/cases");
+        // No home folder, or one that names nobody.
+        for none in [None, Some(""), Some("/")] {
+            assert_eq!(shown("/srv/cases", none), "/srv/cases");
+        }
     }
 
     #[test]
