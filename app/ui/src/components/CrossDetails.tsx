@@ -8,7 +8,7 @@
 import { rawExit } from "../lib/advanced";
 import { CHAIN_NAMES } from "../lib/assets";
 import { bridgeExitText, cap } from "../lib/bridge";
-import { CROSS_MARKER, CROSS_MEANING, CROSS_NAMES, type CrossStatus, continueRoute } from "../lib/cross";
+import { CROSS_MARKER, CROSS_MEANING, CROSS_NAMES, type CrossStatus, bridgedAmount, continueRoute } from "../lib/cross";
 import { type MCrossRef, type MNode, type Trace, txHref } from "../lib/model";
 import { href } from "../lib/route";
 import { RawFields } from "./Advanced";
@@ -53,7 +53,7 @@ export function CrossDetails({
   });
   const first = exits[0];
   if (!first) return null;
-  const total = exits.reduce((s, x) => s + x.exit.amount, 0n);
+  const total = exits.reduce((s, x) => s + bridgedAmount(x.exit), 0n);
   return (
     <section className="details" aria-label="Selected cross-chain link">
       <div className="details-head">
@@ -72,7 +72,7 @@ export function CrossDetails({
       <p>
         <Amount units={total} asset={first.exit.asset} />{" "}
         <span className="muted small">
-          traced funds paid into {first.lead.title}
+          {exits.some((x) => x.exit.outcome.status === "recorded" && x.exit.outcome.passed_on) ? "traced funds passed on into the bridge by" : "traced funds paid into"} {first.lead.title}
           {exits.length > 1 ? ` in ${exits.length} transfers` : ""}
         </span>
       </p>
@@ -104,7 +104,7 @@ export function CrossDetails({
               </div>
             )}
             <p className="small">
-              Transfer into the bridge: <Amount units={exit.amount} asset={exit.asset} />
+              {exit.outcome.status === "recorded" && exit.outcome.passed_on ? "Payment that was passed on into the bridge" : "Transfer into the bridge"}: <Amount units={exit.amount} asset={exit.asset} />
               {exit.amount < exit.transferAmount && (
                 <>
                   {" "}

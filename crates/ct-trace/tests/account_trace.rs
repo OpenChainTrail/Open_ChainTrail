@@ -3870,3 +3870,119 @@ async fn progress_names_an_address_check() {
         "{readings:#?}"
     );
 }
+
+// ---- USDC another contract passed on into Circle's CCTP (ADR-0116) -----------------------
+
+/// Ethereum's native USDC.
+fn usdc() -> ct_core::Asset {
+    let c = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
+    ct_core::Asset {
+        contract: Some(ct_core::Address::parse(ct_core::Chain::Ethereum, c).unwrap()),
+        ..tok()
+    }
+}
+
+/// 1 pays 100 USDC to the contract 3; in that transaction 3 pays 30 on to 4 and burns 70
+/// through CCTP (the messenger 9). `more`: other transfers of the transaction.
+fn passes_on(
+    more: &[(ct_core::Address, ct_core::Address, ct_core::Asset, u128)],
+) -> ct_core::AccountTx {
+    let mut transfers = vec![
+        (eth(1), eth(3), usdc(), 100_000_000),
+        (eth(3), eth(4), usdc(), 30_000_000),
+        (eth(3), eth(8), usdc(), 70_000_000),
+    ];
+    transfers.extend_from_slice(more);
+    let mut t = atx(1, 100, 0, &eth(1), 0, &transfers);
+    let mut d = bridge_deposit(3, 70_000_000);
+    d.protocol = ct_core::BridgeProtocol::Cctp;
+    d.contract = eth(9);
+    d.token = usdc().contract;
+    d.to_chain = Some(ct_core::ToChain {
+        id: 6,
+        numbering: ct_core::ChainNumbering::Circle,
+        contract: None,
+    });
+    d.cctp = Some(ct_core::CctpMessage {
+        version: 2,
+        nonce: None,
+        from_domain: 0,
+        max_fee: 0,
+        min_finality: 2_000,
+        hook: None,
+        time: 1,
+    });
+    t.bridge_deposits = Some(vec![d]);
+    t
+}
+
+#[tokio::test]
+async fn usdc_a_contract_passed_on_into_cctp_is_noted_with_its_lead() {
+    use ct_trace::account::{BridgeOutcome, read_passed_on};
+    let labels = MemoryLabels::new([label(9, "Circle CCTP (bridge)", EntityCategory::Bridge)]);
+    let p = MemoryAccount::new([passes_on(&[])]).with_contract(&eth(3), Some("Router"));
+    let seed = AccountSeed {
+        token: usdc().contract,
+        ..seed_to(3, 1)
+    };
+    let mut r = run_with(&p, &labels, seed, fwd()).await;
+    let json = |r: &AccountTraceReport| serde_json::to_value(r).unwrap();
+    let before = r.clone();
+    read_passed_on(&mut r, &p, &labels).await;
+    let [e] = &r.leads[0].bridge_exits[..] else {
+        panic!("{:#?}", r.leads)
+    };
+    let BridgeOutcome::Recorded {
+        destination,
+        passed_on: Some(on),
+        ..
+    } = &e.outcome
+    else {
+        panic!("{e:#?}")
+    };
+    assert_eq!(destination, "Circle CCTP (bridge)");
+    assert_eq!((&on.by, on.amount), (&eth(3), 70_000_000));
+    assert_eq!((e.amount, e.transfer_amount), (100_000_000, 100_000_000));
+    // Nothing else changes: the lead, its amount and the accounting are the trace's.
+    let mut same = r.clone();
+    same.leads[0].bridge_exits.clear();
+    assert_eq!(json(&same), json(&before));
+    // Read again, it says the same once.
+    let once = r.clone();
+    read_passed_on(&mut r, &p, &labels).await;
+    assert_eq!(json(&r), json(&once));
+    // Without a label for the contract that recorded the burn, nothing is noted.
+    let mut r = before.clone();
+    read_passed_on(&mut r, &p, &MemoryLabels::new([])).await;
+    assert_eq!(json(&r), json(&before));
+}
+
+#[test]
+fn a_burn_is_a_payments_only_when_no_other_usdc_moved_in() {
+    use ct_trace::account::burn_of_payment;
+    let of = |t: &ct_core::AccountTx, amount| {
+        let c = usdc().contract.unwrap();
+        burn_of_payment(t, &eth(1), &eth(3), &c, amount).map(|d| d.amount)
+    };
+    assert_eq!(of(&passes_on(&[]), 100_000_000), Some(70_000_000));
+    // Another asset's transfers say nothing about the USDC.
+    let other = [(eth(6), eth(3), tok(), 5)];
+    assert_eq!(of(&passes_on(&other), 100_000_000), Some(70_000_000));
+    for (why, more) in [
+        ("another address put USDC in", (eth(6), eth(3), usdc(), 5)),
+        ("the payer was paid back", (eth(4), eth(1), usdc(), 5)),
+        ("the payer paid twice", (eth(1), eth(3), usdc(), 5)),
+        ("the payer paid another", (eth(1), eth(4), usdc(), 5)),
+    ] {
+        assert_eq!(of(&passes_on(&[more]), 100_000_000), None, "{why}");
+    }
+    // Another amount than the transfer's, two burns, or more burned than was paid.
+    assert_eq!(of(&passes_on(&[]), 99_999_999), None);
+    let mut two = passes_on(&[]);
+    let d = two.bridge_deposits.as_ref().unwrap()[0].clone();
+    two.bridge_deposits.as_mut().unwrap().push(d);
+    assert_eq!(of(&two, 100_000_000), None);
+    let mut more = passes_on(&[]);
+    more.bridge_deposits.as_mut().unwrap()[0].amount = 100_000_001;
+    assert_eq!(of(&more, 100_000_000), None);
+}

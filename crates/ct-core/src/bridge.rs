@@ -731,6 +731,7 @@ mod tests {
         // `app/ui/src/lib/bridge.ts` keeps its own copy of the lists for the UI.
         assert_eq!(ui_chains("ZKSYNC_CHAINS"), ZKSYNC_CHAINS.to_vec());
         assert_eq!(ui_chains("HOP_CHAINS"), HOP_CHAINS.to_vec());
+        assert_eq!(ui_chains("CCTP_DOMAINS"), CCTP_DOMAINS.to_vec());
         assert_eq!(ui_chains("SYNAPSE_CHAINS"), SYNAPSE_CHAINS.to_vec());
         assert_eq!(ui_chains("WORMHOLE_CHAINS"), WORMHOLE_CHAINS.to_vec());
         assert_eq!(

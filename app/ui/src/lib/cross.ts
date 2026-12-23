@@ -96,13 +96,34 @@ export function crossLabel(c: CrossFacts): string {
   }
 }
 
+/** The traced part of a transfer that went into the bridge: all of it, or what a contract that
+ * was paid passed on (ADR-0116). */
+export function bridgedAmount(e: { amount: bigint; outcome?: BridgeOutcome }): bigint {
+  const p = e.outcome?.status === "recorded" ? e.outcome.passed_on : null;
+  return p ? BigInt(p.amount) : e.amount;
+}
+
+/** The traced part of what arrived: the traced part of what the bridge took (what a contract
+ * passed on of the payment, ADR-0116), less its part of the fee CCTP kept on the way. Never more
+ * than arrived. */
+function arrivedShare(e: { amount: bigint; outcome?: BridgeOutcome; arrival: ArrivalOutcome | null }): bigint {
+  const o = e.outcome?.status === "recorded" ? e.outcome : null;
+  const traced = bridgedAmount(e);
+  if (e.arrival?.status !== "arrived") return traced;
+  const arrived = BigInt(e.arrival.amount);
+  const burned = o?.deposit.cctp ? BigInt(o.deposit.amount) : 0n;
+  if (burned > 0n) return traced >= burned ? arrived : (arrived * traced) / burned;
+  return traced < arrived ? traced : arrived;
+}
+
 /** Where to carry on from an arrival: a forward trace on that chain at the recipient, with the
  * traced part of the deposit as its share. Null unless the funds arrived.
  * `mixed`: where the traced funds were first mixed with others, which the new trace keeps. */
-export function continueRoute(e: { amount: bigint; arrival: ArrivalOutcome | null }, mixed: string | null): Route | null {
+export function continueRoute(e: { amount: bigint; outcome?: BridgeOutcome; arrival: ArrivalOutcome | null }, mixed: string | null): Route | null {
   const a = e.arrival;
   if (a?.status !== "arrived" || a.chain === "bitcoin") return null;
   const chain: AccountChain = a.chain;
+  const share = arrivedShare(e);
   return {
     page: "atrace",
     chain,
@@ -112,7 +133,7 @@ export function continueRoute(e: { amount: bigint; arrival: ArrivalOutcome | nul
       to: a.recipient.value,
       token: a.asset.contract?.value,
       direction: "forward",
-      share: e.amount < BigInt(a.amount) ? e.amount.toString() : undefined,
+      share: share < BigInt(a.amount) ? share.toString() : undefined,
       // Not `from`: the trail names seeds on the trace's own chain.
       mixed: mixed ?? undefined,
       run: true,

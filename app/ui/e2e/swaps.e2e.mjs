@@ -5,7 +5,8 @@
 // network's record states and that the other chain shows the payment out; "Continue on Ethereum"
 // is a trace at that payment with the traced part as its share; the trace on the other chain
 // starts by itself as a trace followed on the board, can be stopped, and is said in one line as a
-// trace of its own. Run after `npm run build`:  npm run e2e
+// trace of its own. Then the same for USDC moved by Circle's CCTP (ADR-0116), on two recorded
+// traces. Run after `npm run build`:  npm run e2e
 
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
@@ -19,6 +20,10 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const SEED = "66383fee723268ac0dedb769ffc66c6445aad9d2820d0a4b46f15c123941e6df";
 const OUT = "0x220e5041b3dc804d30e004490cc835147da761deec197a4467565b5ec0963ba7";
 const PAID = "0x445eED1Ac16c0669c182fF2174E37cea7A069e65";
+// A real USDC payment to an app's contract on Ethereum, a part of which it burned by CCTP.
+const CCTP_PAID = "0xe35477890b4f6d3e56d30e6607e102e75772a7b5266b0a030f116600869fe8cc";
+const CCTP_APP = "0xec064a2084d84155da6690ce374ffe0099278618";
+const USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 
 async function waitForServer() {
   for (let i = 0; i < 100; i++) {
@@ -87,6 +92,19 @@ try {
   const fold = await text(".swap-note details.fold");
   check(/the network's statement, not a fact of the ledger this trace reads/.test(fold) && /not the same coins/.test(fold), "the fold says the record is the network's statement and the payout is not the same coins");
   await shot(page, "swap-story-carried.png");
+
+  // ---- USDC through Circle's CCTP (ADR-0116): an app's contract passed a part of it on ---------------
+  await page.goto("about:blank");
+  await page.goto(`${BASE}/?mock=1&debug=1&delay=1500&carry=1#/trace?chain=ethereum&hash=${CCTP_PAID}&to=${CCTP_APP}&token=${USDC}&dir=forward&run=1`);
+  await page.locator(".story-headline").waitFor({ timeout: 30000 });
+  await page.locator(".carry-on").waitFor({ timeout: 10000 });
+  check(/Carrying on on Arbitrum One: the bridge delivered it there/.test(await text(".carry-on")), "USDC burned by CCTP is carried on by itself on the chain where it was minted");
+  await page.locator(".carry-on .basis", { hasText: "Carried on" }).waitFor({ timeout: 30000 });
+  check(/27(\.\d+)?% of this went on to Arbitrum One through a bridge\. Traced on there, as a trace of its own:/.test(await text(".carry-on")), "the Story says which part went on, and the other trace's answer as that trace's");
+  await shot(page, "cctp-story-carried.png");
+  await page.getByRole("tab", { name: "Graph" }).click();
+  await page.waitForTimeout(1500);
+  await shot(page, "cctp-graph.png");
 
   check(errors.length === 0, `no errors in the page${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
   await browser.close();

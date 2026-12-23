@@ -375,3 +375,64 @@ async fn withdrawals_and_their_finalization_agree_with_infura() {
         );
     }
 }
+
+/// USDC an app's contract burned by Circle's CCTP on Ethereum, minted on Arbitrum One
+/// (ADR-0116): the burn, the mint and that no other burn says the same, each checked by the
+/// verifier's own decoder on Infura's answers.
+#[tokio::test]
+async fn usdc_minted_by_cctp_agrees_with_infura() {
+    let hash = "0xe35477890b4f6d3e56d30e6607e102e75772a7b5266b0a030f116600869fe8cc";
+    let mut rec = read_by_alchemy_on(network::ETHEREUM, "al_read_cctp_burn", &[hash], &[]).await;
+    let d = rec.txs[hash].bridge_deposits.as_ref().unwrap()[0].clone();
+    let here = common::alchemy_reader_on(network::ETHEREUM, "al_read_cctp_burn");
+    let there = common::alchemy_reader_on(network::ARBITRUM, "al_read_cctp_mint");
+    match ct_providers::alchemy::cctp_arrival(&d, Some(&here), &there).await {
+        Ok(ct_core::ArrivalOutcome::Arrived(a)) => rec.arrivals.push(a),
+        o => panic!("{o:?}"),
+    }
+    assert_eq!(
+        ct_verify::account::arrival_check_chains(&rec),
+        [Chain::Ethereum, Chain::Arbitrum]
+    );
+    let eth = infura(Chain::Ethereum, "inf_cctp_burn");
+    let arb = infura(Chain::Arbitrum, "inf_cctp_mint");
+    let sources: [&dyn FactSource; 2] = [&eth, &arb];
+    let mut v = verify(&rec, &eth).await;
+    ct_verify::account::verify_arrivals(&rec, &sources, &mut v, &false.into()).await;
+    assert_eq!(v.transactions.agreed, 2, "{:#?} {:?}", v.findings, v.gaps);
+    assert!(v.passed(), "{:#?} {:?}", v.findings, v.gaps);
+
+    // Another message, fee, event or recipient than the mint's record states: wrong.
+    type Change = fn(&mut ct_core::BridgeArrival);
+    let changes: [Change; 4] = [
+        |a| a.cctp.as_mut().unwrap().nonce = format!("0x{}", "0".repeat(64)),
+        |a| a.cctp.as_mut().unwrap().fee += 1,
+        |a| a.event_index = a.event_index.map(|i| i + 1),
+        |a| {
+            a.recipient = ct_core::Address::parse(
+                Chain::Arbitrum,
+                "0x3a6a724595184dda4be69db1ce726f2ac3d66b87",
+            )
+            .unwrap();
+        },
+    ];
+    for change in changes {
+        let mut changed = rec.clone();
+        change(&mut changed.arrivals[0]);
+        let v = check(&changed, &sources).await;
+        assert_eq!(v.count(Severity::Mismatch), 1, "{:#?}", v.findings);
+    }
+    // A burn read as saying something else is not the one the mint is of.
+    let mut changed = rec.clone();
+    let burn = &mut changed.txs.get_mut(hash).unwrap().bridge_deposits;
+    burn.as_mut().unwrap()[0].amount += 1;
+    let v = check(&changed, &sources).await;
+    assert_eq!(v.count(Severity::Mismatch), 1, "{:#?}", v.findings);
+    // Without a source for the burn's chain, the mint is not confirmed.
+    let v = check(&rec, &[&arb]).await;
+    assert!(
+        !v.passed() && v.transactions.agreed == 0,
+        "{:#?}",
+        v.findings
+    );
+}

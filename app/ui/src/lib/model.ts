@@ -47,7 +47,7 @@ import type {
   TraceView,
 } from "../api/types";
 import { NATIVE } from "./assets";
-import { type CrossFacts, type CrossStatus, crossFacts, crossLabel } from "./cross";
+import { type CrossFacts, type CrossStatus, bridgedAmount, crossFacts, crossLabel } from "./cross";
 import { formatShare, formatUnitsShort, shortId } from "./format";
 import { leadKindExplanation, leadKindName, leadTitle } from "./meaning";
 import { labelledStopKind, labelledStopTitle, plainStopTitle, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
@@ -1120,10 +1120,11 @@ export function fromAccount(view: AccountTraceView): Trace {
         nodes.set(id, n);
       }
       // The share of the lead this transfer stands for (sizes only).
-      const part = l.amount > 0n ? (l.equiv * x.amount) / l.amount : 0n;
+      const crossed = bridgedAmount(x);
+      const part = l.amount > 0n ? (l.equiv * crossed) / l.amount : 0n;
       const equiv = part > l.equiv ? l.equiv : part;
       n.cross!.links.push({ lead: i, exit: k });
-      n.amountIn += x.amount;
+      n.amountIn += crossed;
       n.equivIn += equiv;
       edges.push({
         id: `cross|${i}|${k}`,
@@ -1134,7 +1135,7 @@ export function fromAccount(view: AccountTraceView): Trace {
         hop: l.hops + 1,
         time: x.arrival?.status === "arrived" ? x.arrival.time : null,
         asset: x.asset,
-        amount: x.amount,
+        amount: crossed,
         equiv,
         certain: null,
         role: { role: "bridge", status: facts.status },

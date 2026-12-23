@@ -30,7 +30,7 @@ describe("a trace that carries on by itself on the other chain (ADR-0104 addendu
 
   it("carries on a swap at the payment out the other chain shows, never a refund or an unread chain", () => {
     const [n] = swapNotes(swapped);
-    expect(carryOns(swapped)).toEqual([{ lead: 0, chain: "ethereum", by: "swap", route: n!.outs[0]!.next!.route, label: "Carried on on Ethereum" }]);
+    expect(carryOns(swapped)).toEqual([{ lead: 0, chain: "ethereum", by: "swap", route: n!.outs[0]!.next!.route, equiv: swapped.leads[0]!.equiv, label: "Carried on on Ethereum" }]);
     const found = swapView.swaps![0]!;
     const rec = found.record as Extract<typeof found.record, { status: "recorded" }>;
     const withOut = (o: object) => fromBtc({ ...swapView, swaps: [{ ...found, record: { ...rec, outs: [{ ...rec.outs[0]!, ...o }] } }] });

@@ -895,8 +895,18 @@ async fn hop_cctp_deposits_read_by_the_trace_agree_with_infura() {
     for h in HOP_CCTP_DEPOSITS {
         let ours = rec.txs[h].bridge_deposits.as_ref().unwrap();
         let theirs = inf.tx(h, None).await.unwrap().unwrap().deposits.unwrap();
-        assert_eq!((ours.len(), theirs.len()), (1, 1), "{h}");
-        let (a, b) = (&ours[0], &theirs[0]);
+        // Hop's record and Circle's own of the same burn (ADR-0116), read alike by both.
+        assert_eq!((ours.len(), theirs.len()), (2, 2), "{h}");
+        let circle = ours.iter().find(|d| d.cctp.is_some()).unwrap();
+        let burn = theirs.iter().find(|d| d.cctp.is_some()).unwrap();
+        assert_eq!(
+            (circle.index, circle.amount, circle.recipient.as_str()),
+            (burn.index, burn.amount, burn.recipient.as_str()),
+            "{h}"
+        );
+        let ours: Vec<_> = ours.iter().filter(|d| d.cctp.is_none()).collect();
+        let theirs: Vec<_> = theirs.iter().filter(|d| d.cctp.is_none()).collect();
+        let (a, b) = (ours[0], theirs[0]);
         let lower = |x: &ct_core::Address| x.as_str().to_ascii_lowercase();
         // The token from the reader's constant, and from the bridge itself on Infura (the
         // token Circle burned).
