@@ -3,8 +3,8 @@
 **Status:** Accepted (2026-12-23), built in as `data/labels/defillama-cex-wallets.toml` under the
 owner's standing directions of 2026-12-19 (the more labels the better, each with its confidence
 shown) and 2026-12-22 (a source that cannot be checked address by address is built in with honest
-confidence; the weekly refresh adds and removes). The owner has not yet read this pack, and the
-licence question in point 7 is theirs. It is one pack file and one tool, removed by deleting them.
+confidence; the weekly refresh adds and removes). The owner decided on 2026-12-23 to keep the pack, with its
+confidence said honestly (the licence question of point 7 was put to them that day). It is one pack file and one tool, removed by deleting them.
 
 ## Context
 - The names a trace ends at are limited by how many exchange addresses the app knows. On Tron and
@@ -48,7 +48,7 @@ licence question in point 7 is theirs. It is one pack file and one tool, removed
 7. **Licence.** The repository has no licence file and its `package.json` names none. Only addresses
    and the exchange each is listed under are taken, which are facts; the pack and the notices file
    say so and name the source. This is the same accepted risk as the tags of Etherscan and Tronscan,
-   and it is noted in `docs/LEGAL_REVIEW.md` for the owner to confirm.
+   and it is noted in `docs/LEGAL_REVIEW.md`; the owner decided on 2026-12-23 to keep the pack.
 
 ## Measured (files of 2026-12-22, commit ee21a820)
 | | |

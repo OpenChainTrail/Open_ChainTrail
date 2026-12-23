@@ -173,7 +173,7 @@ def pack_text(addresses, counts, sample, digest):
         'publisher = "Wu, Hu, Zhou, Wang, Luo, Wang, Zhang and Ren, \\"Towards Understanding and Demystifying '
         'Bitcoin Mixing Services\\", The Web Conference 2021 (data set at blocksecteam/bitcoinmixing)"',
         'licence = "The repository states no licence; published with the paper for research. Only addresses are '
-        'taken. Built in under ADR-0111; the owner\'s to confirm"',
+        'taken. Built in under ADR-0111; kept by the owner\'s decision of 2026-12-23"',
         f'as_of = "{AS_OF}"',
         f"description = {sets.toml_str(description)}",
         'category = "exchange"',

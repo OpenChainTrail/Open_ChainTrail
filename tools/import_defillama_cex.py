@@ -358,7 +358,7 @@ def pack_text(groups, counts, agreement, as_of):
         f"source = {toml_str(SOURCE)}",
         'publisher = "DefiLlama (lists sent in by exchanges and readers)"',
         'licence = "The repository states no licence; only addresses and the exchange each is listed under are '
-        'taken (facts). Built in under ADR-0110; the owner\'s to confirm"',
+        'taken (facts). Built in under ADR-0110; kept by the owner\'s decision of 2026-12-23"',
         f'as_of = "{as_of}"',
         f"description = {toml_str(description)}",
         'category = "exchange"',

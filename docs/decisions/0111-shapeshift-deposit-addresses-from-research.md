@@ -1,6 +1,6 @@
 # ADR-0111: ShapeShift's Bitcoin deposit addresses of 2019 and 2020, from a research data set
 
-- Status: accepted (2026-12-23); the licence question is the owner's to confirm
+- Status: accepted (2026-12-23); the owner decided the same day to keep the pack with its confidence said honestly
 - Follows: ADR-0044 (label bases), ADR-0063 (weak sources and the owner's rule for them), ADR-0110
 
 ## Context
