@@ -8,10 +8,10 @@
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { e2ePort, launchBrowser } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const PORT = 4181;
+const PORT = e2ePort(4181);
 const BASE = `http://127.0.0.1:${PORT}`;
 const TXID = "fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264";
 
@@ -41,7 +41,7 @@ const check = (ok, what) => {
 };
 try {
   await waitForServer();
-  const browser = await chromium.launch();
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   // These checks are about the graph: open traces on it, as a returning user who chose it would (ADR-0041).
   await page.addInitScript(() => localStorage.setItem("chaintrail-board-view", "graph"));

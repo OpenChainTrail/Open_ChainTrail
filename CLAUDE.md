@@ -447,6 +447,8 @@ CT_SERVE_TOKEN=devtoken cargo run -p ct-cli -- serve --port 7979   # API + built
 CT_RECORD_FIXTURES=1 CT_ALCHEMY_KEY=… cargo test -p ct-providers alchemy   # record the reader's fixtures (filed without keys)
 (cd app/ui && npm ci && npm run licences && npm run lint && npm test && npm run build)
 (cd app/ui && npm run e2e)            # graph, case-file, report (PDF, HTML, Excel), glossary, layout, accuracy and 3D browser checks on recorded traces (after build)
+#   every script runs to its end and the failed ones are named last; `npm run e2e -- story graph` runs only those;
+#   CT_E2E_BROWSER=<path> starts that browser (the build machines' is older), CT_E2E_PORT_SHIFT=<n> lets two checkouts run at once
 #   CT_E2E_PDF_DIR=<folder> keeps the reports the checks make; read the PDFs with pdftotext / pdftoppm, the .xlsx with
 #   soffice --headless --convert-to pdf or python3 -c "import openpyxl; …"
 (cd app/ui && npm run dev)            # http://localhost:5173/#token=devtoken (proxies /api to 7979)

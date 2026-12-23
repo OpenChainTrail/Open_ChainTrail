@@ -89,7 +89,8 @@ describe.each(views)("display graph: %s", (_, view) => {
       const p = displayPath(dd, leadPath(view, i));
       p.edges.forEach((e) => expect(drawnEdges.has(e)).toBe(true));
     });
-  });
+    // Every lead of a 270-point graph laid out in turn: about 2 s alone, more beside a build.
+  }, 60_000);
 
   it("revealing a route adds no other small transfers", () => {
     const i = view.report.leads.length - 1;

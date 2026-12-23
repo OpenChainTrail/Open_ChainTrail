@@ -11,10 +11,10 @@
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { e2ePort, launchBrowser } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const PORT = 4197;
+const PORT = e2ePort(4197);
 const BASE = `http://127.0.0.1:${PORT}`;
 const SIZES = { 1440: 900, 1280: 800, 1024: 768 };
 const USDT_TRON = "&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
@@ -78,7 +78,7 @@ try {
     if (await fetch(BASE).then((r) => r.ok).catch(() => false)) break;
     await new Promise((r) => setTimeout(r, 250));
   }
-  const browser = await chromium.launch();
+  const browser = await launchBrowser();
   const open = async (query, level, width, tab) => {
     const page = await browser.newPage({ viewport: { width, height: SIZES[width] }, reducedMotion: "reduce" });
     await page.addInitScript((l) => localStorage.setItem("chaintrail-level", l), level);

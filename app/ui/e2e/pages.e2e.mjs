@@ -4,9 +4,9 @@
 // the colours in force, not from the stylesheet's names.
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { e2ePort, launchBrowser } from "./setup.mjs";
 
-const PORT = 4187;
+const PORT = e2ePort(4187);
 const BASE = `http://localhost:${PORT}`;
 const HASH = "0xd4fb772dab980fe6d6d59e2f414e7b499cddd8616e6edb272316fc8e57a73635";
 const TX = `chain=ethereum&hash=${HASH}&to=0x57efff6c3ef1891662c04adfd0fb92aeda736456&token=0xdac17f958d2ee523a2206206994597c13d831ec7&dir=forward&run=1`;
@@ -104,7 +104,7 @@ try {
     if (await fetch(BASE).then((r) => r.ok, () => false)) break;
     await new Promise((r) => setTimeout(r, 100));
   }
-  const browser = await chromium.launch();
+  const browser = await launchBrowser();
   const runs = [
     [1440, "light"],
     [1280, "dark"],

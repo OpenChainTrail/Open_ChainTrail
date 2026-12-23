@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { PDFDocument } from "pdf-lib";
-import { chromium } from "playwright";
+import { e2ePort, launchBrowser } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 /** The handover report's action (ADR-0089), in the Export menu and the results panel. */
@@ -29,7 +29,7 @@ async function skipAbout(page) {
   if (shown) await skip.click();
   return shown;
 }
-const PORT = 4180;
+const PORT = e2ePort(4180);
 const BASE = `http://127.0.0.1:${PORT}`;
 const TXID = "fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264";
 const TRACE = `txid=${TXID}&vout=1&dir=forward&hops=6`;
@@ -60,7 +60,7 @@ const check = (ok, what) => {
 };
 try {
   await waitForServer();
-  const browser = await chromium.launch();
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   // These checks are about the graph: open traces on it, as a returning user who chose it would (ADR-0041).
   await page.addInitScript(() => {

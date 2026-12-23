@@ -13,10 +13,10 @@ import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { e2ePort, launchBrowser } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const PORT = 4179;
+const PORT = e2ePort(4179);
 const BASE = `http://127.0.0.1:${PORT}`;
 
 /** Readable (ADR-0067 point 2): captions are drawn at 13 px, and every view the app works out
@@ -198,7 +198,7 @@ const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "previe
 const failures = [];
 try {
   await waitForServer();
-  const browser = await chromium.launch();
+  const browser = await launchBrowser();
   for (const [name, query, account] of CASES) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     // These checks are about the graph: open traces on it, as a returning user who chose it would (ADR-0041).
