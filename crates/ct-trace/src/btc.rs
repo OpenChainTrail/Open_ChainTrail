@@ -28,6 +28,7 @@ use crate::report::{
     SmallBranch, StopReason, TraceConfig, TraceReport, TraceStats,
 };
 
+mod ahead;
 mod backward;
 mod forward;
 
@@ -620,6 +621,8 @@ struct Tracer<'a> {
     sample_failed: Option<StopReason>,
     /// Transactions fetched only to look at, outside the trace's budget (`sample_tx`).
     samples: HashMap<String, UtxoTx>,
+    /// What the coins waiting will need, as last told to the data source (`btc/ahead.rs`).
+    upcoming: Vec<ct_providers::ahead::Expected>,
     leads: Vec<Lead>,
     lead_index: HashMap<String, usize>,
     flows: Vec<Flow>,
@@ -892,6 +895,11 @@ impl<T> Queue<T> {
         self.items.get_mut(key)
     }
 
+    /// Everything waiting, in no order.
+    fn waiting(&self) -> impl Iterator<Item = &T> {
+        self.items.values()
+    }
+
     fn insert(&mut self, key: String, v: T) {
         self.heap.push(((self.amount)(&v), Reverse(key.clone())));
         self.items.insert(key, v);
@@ -912,6 +920,23 @@ impl<T> Queue<T> {
         }
         None
     }
+}
+
+/// The transactions a rule samples of `tx`: those that created its largest inputs, each once.
+fn sampled_sources(tx: &UtxoTx) -> Vec<String> {
+    let mut inputs: Vec<_> = tx.inputs.iter().filter(|i| i.prev_txid.is_some()).collect();
+    inputs.sort_by_key(|i| std::cmp::Reverse(i.value));
+    let mut prevs: Vec<String> = Vec::new();
+    for i in inputs {
+        let p = i.prev_txid.clone().expect("filtered");
+        if !prevs.contains(&p) {
+            prevs.push(p);
+        }
+        if prevs.len() == SAMPLE_INPUTS {
+            break;
+        }
+    }
+    prevs
 }
 
 impl<'a> Tracer<'a> {
@@ -937,6 +962,7 @@ impl<'a> Tracer<'a> {
             sample_failed: None,
             shapes: HashMap::new(),
             samples: HashMap::new(),
+            upcoming: Vec::new(),
             leads: Vec::new(),
             lead_index: HashMap::new(),
             flows: Vec::new(),
@@ -1025,18 +1051,7 @@ impl<'a> Tracer<'a> {
     /// coinbase (at least two, or all inputs), returns (sampled count, block heights, share
     /// of the input value the sampled inputs hold, in percent).
     async fn mined_inputs(&mut self, tx: &UtxoTx) -> Option<(usize, Vec<String>, u64)> {
-        let mut inputs: Vec<_> = tx.inputs.iter().filter(|i| i.prev_txid.is_some()).collect();
-        inputs.sort_by_key(|i| std::cmp::Reverse(i.value));
-        let mut prevs: Vec<String> = Vec::new();
-        for i in inputs {
-            let p = i.prev_txid.clone().expect("filtered");
-            if !prevs.contains(&p) {
-                prevs.push(p);
-            }
-            if prevs.len() == SAMPLE_INPUTS {
-                break;
-            }
-        }
+        let prevs = sampled_sources(tx);
         let mut blocks = Vec::new();
         let mut sampled = 0;
         for p in &prevs {
@@ -1081,6 +1096,22 @@ impl<'a> Tracer<'a> {
     /// and the chain allowance is not used up.
     fn chain_step(&self, coin: &Coin, txid: &str) -> bool {
         coin.on_chain && !self.txs.contains_key(txid) && self.stats.chain_txs < self.chain_cap()
+    }
+
+    /// The most transactions the trace may still read, for its progress line.
+    fn still_to_read(&self, on_chain: bool) -> crate::report::StillToRead {
+        let budget = self.config.max_txs.saturating_sub(self.budget_used());
+        // With the budget used up no new chain can start.
+        let chain = if budget > 0 || on_chain {
+            self.chain_cap().saturating_sub(self.stats.chain_txs)
+        } else {
+            0
+        };
+        crate::report::StillToRead {
+            budget,
+            chain,
+            on_chain,
+        }
     }
 
     /// Peel-chain steps that may be fetched outside the budget.
@@ -1341,18 +1372,8 @@ impl<'a> Tracer<'a> {
     /// an owner gathering old coins, not a service sweeping fresh deposits.
     async fn consolidation_dormancy(&mut self, tx: &UtxoTx) -> Option<Dormancy> {
         let spend_time = tx.block.as_ref()?.time;
-        let mut inputs: Vec<_> = tx.inputs.iter().filter(|i| i.prev_txid.is_some()).collect();
-        inputs.sort_by_key(|i| std::cmp::Reverse(i.value));
-        let mut prevs: Vec<String> = Vec::new();
-        for i in inputs {
-            let p = i.prev_txid.clone().expect("filtered");
-            if !prevs.contains(&p) {
-                prevs.push(p);
-            }
-            if prevs.len() == SAMPLE_INPUTS {
-                break;
-            }
-        }
+        let prevs = sampled_sources(tx);
+        self.expect_samples(&prevs);
         let mut created = Vec::new();
         for p in prevs {
             if let Some(prev) = self.sample_tx(&p).await
@@ -1378,20 +1399,10 @@ impl<'a> Tracer<'a> {
         {
             return None;
         }
-        let mut inputs: Vec<_> = tx.inputs.iter().filter(|i| i.prev_txid.is_some()).collect();
-        inputs.sort_by_key(|i| std::cmp::Reverse(i.value));
-        let mut prevs: Vec<String> = Vec::new();
-        for i in inputs {
-            let p = i.prev_txid.clone().expect("filtered");
-            if !prevs.contains(&p) {
-                prevs.push(p);
-            }
-            if prevs.len() == SAMPLE_INPUTS {
-                break;
-            }
-        }
+        let prevs = sampled_sources(tx);
         let mut sampled = 0;
         let mut from_coinjoins = 0;
+        self.expect_samples(&prevs);
         for p in prevs {
             if let Some(prev) = self.sample_tx(&p).await {
                 sampled += 1;
@@ -1499,18 +1510,8 @@ impl<'a> Tracer<'a> {
             return None;
         };
         let own: HashSet<&Address> = tx.input_addresses().into_iter().collect();
-        let mut inputs: Vec<_> = tx.inputs.iter().filter(|i| i.prev_txid.is_some()).collect();
-        inputs.sort_by_key(|i| std::cmp::Reverse(i.value));
-        let mut prevs: Vec<String> = Vec::new();
-        for i in inputs {
-            let p = i.prev_txid.clone().expect("filtered");
-            if !prevs.contains(&p) {
-                prevs.push(p);
-            }
-            if prevs.len() == SAMPLE_INPUTS {
-                break;
-            }
-        }
+        let prevs = sampled_sources(tx);
+        self.expect_samples(&prevs);
         let mut funders: HashMap<Address, usize> = HashMap::new();
         let mut sampled = 0;
         for p in &prevs {

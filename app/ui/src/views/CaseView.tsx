@@ -72,8 +72,8 @@ function ResumeCard({ file }: { file: CaseFile }) {
       {partial.length > 0 && (
         <div className="small">
           <p style={{ margin: 0 }}>
-            {partial.length === 1 ? "One saved trace is" : `${formatInt(partial.length)} saved traces are`} incomplete (stopped
-            early, or branches lost to data errors). Open one to see which branches, or run it again:
+            {partial.length === 1 ? "One saved trace is" : `${formatInt(partial.length)} saved traces are`} not finished (stopped
+            early, or some data could not be read). Open one to see which parts, or run it again:
           </p>
           <ul style={{ margin: "4px 0 0" }}>
             {partial.map((t) => (
@@ -443,7 +443,7 @@ function SavedTraceItem({ file, entry: t, onError }: { file: CaseFile; entry: Ca
         {advanced
           ? `${plural(t.leads, "lead")}, ${plural(t.endpoints, "endpoint")}.`
           : `${plural(t.leads, "place")} it ${t.direction === "forward" ? "went" : "came from"}, ${t.endpoints} of them at a service or a contract.`}
-        {t.partial && <strong> Partial results (stopped, or data errors).</strong>}
+        {t.partial && <strong> Not finished: it was stopped early, or some data could not be read.</strong>}
       </p>
       {isImported(t) && (
         <p className="small imported-trace" role="note">

@@ -367,7 +367,8 @@ impl AppService {
                 .transpose()?,
             as_of_height: req.as_of_height,
             ..defaults
-        };
+        }
+        .with_start_history();
         if let Some(h) = req.as_of_height {
             check_as_of(h, provider.tip_height().await.ok())?;
         }
@@ -391,6 +392,7 @@ impl AppService {
             seconds_left: None,
             percent: None,
             waiting: None,
+            to_read: None,
         });
         // Each deposit a bridge recorded, looked up on the chain it went to (ADR-0026), and each
         // withdrawal from a rollup on Ethereum (ADR-0027).

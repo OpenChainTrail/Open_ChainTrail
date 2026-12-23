@@ -381,6 +381,11 @@ mempool.space and blockstream.info:
 | Address counts | `/address/{address}` | Recorded counts may not exceed what both sources report now |
 | Tip | `/blocks/tip/height` | The trace's tip may not be above every source's |
 
+A trace asks up to 12 questions at once and still sends each host one request per quarter of a
+second (ADR-0113): on 2026-12-23 mempool.space had spells of 10 to 30 seconds in
+which it held every answer back, and answered in under a tenth of a second between them. After 5
+seconds without an answer the other source is asked.
+
 Observed: a 27-transaction trace verifies in about 25 seconds; the five golden recordings
 (148 transactions, 254 spends) in about 8 minutes. From GitHub's runners (the accuracy gate,
 2026-12-10 and 11) both hosts are slower under a long check: blockstream.info refused with 429

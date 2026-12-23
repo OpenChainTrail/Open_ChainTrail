@@ -147,7 +147,11 @@ impl Tracer<'_> {
                     seconds_left: None,
                     percent: None,
                     waiting: None,
+                    to_read: Some(self.still_to_read(
+                        coin.on_chain || work.pending.waiting().any(|c| c.on_chain),
+                    )),
                 });
+                self.expect_coins(&coin, work.pending.waiting(), min_amount);
                 self.follow_coin(coin, min_amount, &mut work).await;
             }
             if !self.retry_deferred(&mut work) {

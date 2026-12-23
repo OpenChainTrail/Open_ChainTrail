@@ -1,6 +1,7 @@
 // The trace form folds to one line once a trace has run: the answer and
 // the canvas get the screen; the line says what was traced and opens the form again.
 
+import type { StillToRead } from "../api/types";
 import { formatUtc, formatUtcDate, formatUtcTime, shortId } from "./format";
 
 export interface FoldFacts {
@@ -100,6 +101,27 @@ export interface RunningCounts {
   /** Branches still waiting to be followed. */
   waiting: number;
   leads: number;
+  /** Bitcoin: the most transactions still to read. */
+  toRead?: StillToRead | null;
+}
+
+/** The most transactions a running Bitcoin trace still reads, as things stand now. */
+export function stillToRead(t: StillToRead): number {
+  return t.budget + (t.on_chain ? t.chain : 0);
+}
+
+/**
+ * The bound of a running Bitcoin trace in words. A long chain of payments is read outside the
+ * limit the person set (before: "207 transactions read (it stops at 100 …)").
+ */
+function bound(t: StillToRead | null | undefined, max: string): string {
+  if (!t || (!t.on_chain && t.budget > 0))
+    return ` (it stops at ${max}, the “Max transactions to fetch” limit, unless a long chain of payments turns up)`;
+  if (!t.on_chain) return ` (the “Max transactions to fetch” limit of ${max} is reached: it is finishing)`;
+  const more = stillToRead(t).toLocaleString("en-US");
+  return t.budget > 0
+    ? `, at most ${more} more (it follows a long chain of payments, read besides the “Max transactions to fetch” limit of ${max})`
+    : `, at most ${more} more (the “Max transactions to fetch” limit of ${max} is reached; only the long chain of payments goes on)`;
 }
 
 const count = (n: number, one: string, many: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
@@ -119,7 +141,7 @@ export function runningText(kind: "bitcoin" | "account", c: RunningCounts | null
   }
   if (!c || c.read === 0)
     return "Reading the first transaction. Transactions are kept on this computer once fetched, so repeat traces are much faster.";
-  return `${count(c.read, "transaction", "transactions")} read (it stops at ${max}, the “Max transactions to fetch” limit; steps along a peel chain are extra), ${c.waiting === 0 ? "no branch" : count(c.waiting, "branch", "branches")} waiting, ${count(c.leads, "lead", "leads")} so far.`;
+  return `${count(c.read, "transaction", "transactions")} read${bound(c.toRead, max)}, ${c.waiting === 0 ? "no branch" : count(c.waiting, "branch", "branches")} waiting, ${count(c.leads, "lead", "leads")} so far.`;
 }
 
 /**

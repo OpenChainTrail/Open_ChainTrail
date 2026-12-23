@@ -45,6 +45,11 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - Money paid into a contract no label names is its own group, no longer counted as "an exchange or similar"
   (ADR-0064).
 - While a trace reads a long history it says how many movements it has read, of how many at most, and the time left.
+- Long Bitcoin traces finish sooner: the answers needed next are asked for while the trace waits, and a data source
+  that keeps it waiting is passed over for the other one, with the same result (ADR-0113).
+- The address you paid is read to its end up to 6,000 movements, so a payment to a small shop's or a scammer's busy
+  address is followed instead of stopping at once (ADR-0114).
+- A trace backward opens with the addresses the money came from, and steps are numbered without gaps.
 - A trace that meets a wallet too busy to read is a finished result: it is kept and opens again, its limit said once.
 
 **Labels**
@@ -81,6 +86,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
   transfer's whole amount beside the traced part where they differ (ADR-0061).
 - A low-confidence name says "(Low)" in reports and their pictures; a busy address you paid is the first to ask about.
 - "Report to hand over" prints a saved trace's earlier check with its date instead of running it again (ADR-0093).
+- "Who to ask for records" names every service that took 5% of the money or more, with its address, and says what a
+  name rests on where it is a grouping of addresses rather than the service's own word (ADR-0061).
 - "Copy what to report" starts with the payment itself, and never adds up two different coins (ADR-0061).
 - PDF reports no longer cut a warning in two or leave a heading alone at the foot of a page (ADR-0061).
 - A backward trace gives the addresses its headline speaks of right under it, to copy.
@@ -114,6 +121,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
   the start and the largest ends named (ADR-0082).
 - Amber only means caution; the chosen route is violet, a selection dark, and a stop at a labelled address rose with a
   tag, in every view and report (ADR-0082).
+- Lines and outlines off the chosen route are dark enough to see (ADR-0082).
 - The graph's legend stands under the graph and explains only what is drawn.
 - The Route table has the window's width below 1440 px, and the trace form's last controls stand on one line.
 - The Story opens with a short answer, and the longer sentences open with a click (ADR-0055, ADR-0064).

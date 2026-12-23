@@ -79,6 +79,10 @@ pub struct LabelView {
     /// What the label does not establish, in the source's terms ("an allegation in a court
     /// filing, not a judgment"); the UI shows it as a warning beside the label.
     pub caution: Option<String>,
+    /// The third party whose grouping of addresses into wallets gave the name
+    /// ("WalletExplorer.com"); absent for every other label.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub named_by: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -466,6 +470,9 @@ pub struct TraceProgress {
     /// "Verify facts" only: the source it waits for, when nothing has moved for a while.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub waiting: Option<ct_trace::Waiting>,
+    /// Bitcoin traces only: the most transactions still to read.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub to_read: Option<ct_trace::StillToRead>,
 }
 
 impl TraceProgress {
@@ -480,6 +487,7 @@ impl TraceProgress {
             seconds_left: p.seconds_left,
             percent: p.percent,
             waiting: p.waiting.clone(),
+            to_read: p.to_read,
         }
     }
 }

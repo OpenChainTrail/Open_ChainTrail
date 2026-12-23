@@ -172,6 +172,35 @@ fn ids_are_folder_names_only() {
     }
 }
 
+#[test]
+fn a_wallet_too_busy_to_read_is_a_limit_not_an_unfinished_trace() {
+    // The demo's trace whose address paid is read no further, saved as it is and with a read that
+    // failed in its place.
+    let recorded: Value = serde_json::from_str(include_str!(
+        "../../../../app/ui/fixtures/synthetic-tron_trace_forward.json"
+    ))
+    .unwrap();
+    let stopped = |detail: &str| {
+        let mut v = recorded.clone();
+        let leads = v["report"]["leads"].as_array_mut().unwrap();
+        leads[0]["kind"] = json!({
+            "kind": "unexplored",
+            "stop": { "reason": "error", "detail": detail },
+        });
+        let r = &v["report"];
+        let request = json!({
+            "chain": "tron", "hash": r["seed_tx"], "to": r["seed_to"]["value"], "direction": "forward",
+        });
+        summarize("t1".into(), TraceKind::Account, &request, &v)
+            .unwrap()
+            .partial
+    };
+    assert!(!stopped(
+        "the address has more than 2000 movements of USDT; raise the history limit"
+    ));
+    assert!(stopped("the data source did not answer"));
+}
+
 #[tokio::test]
 async fn saved_traces_are_kept_as_produced() {
     let (_d, s) = store();

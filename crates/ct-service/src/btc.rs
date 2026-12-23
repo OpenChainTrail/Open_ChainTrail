@@ -220,8 +220,10 @@ impl AppService {
         };
         let labels = self.labels();
         let provider = ct_providers::bitcoin::Stoppable::new(self.provider.as_ref(), stop);
+        // What the next coins need is fetched while the trace waits for the one it follows.
+        let ahead = ct_providers::ahead::ReadAhead::new(&provider);
         // Everything the trace reads is kept, so its facts can be verified (ADR-0016).
-        let recorder = ct_trace::testing::Recorder::new(&provider);
+        let recorder = ct_trace::testing::Recorder::new(&ahead);
         // Every label looked up is kept with the recording: a replay reads them from it
         // (ADR-0088 part B), whatever the packs hold by then.
         let recorded_labels = recorder.labels(labels.as_ref());

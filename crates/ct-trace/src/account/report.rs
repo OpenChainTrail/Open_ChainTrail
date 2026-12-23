@@ -128,6 +128,12 @@ pub struct AccountTraceConfig {
     /// Movements read of one address's history at most; an address with more is a likely
     /// service (busy wallet) and is not followed.
     pub max_history: u32,
+    /// Movements read, at most, of an address followed whatever its activity (the start, or one
+    /// followed through by its label), where its summary counts no more than this: such a
+    /// history is read whole rather than given up a page or two short of its end. `None`: as
+    /// `max_history`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start_history: Option<u32>,
     /// Branches worth less than this much of the seed asset are not followed. `None`: 0.1%
     /// of the seed amount.
     #[serde(with = "units::option", default)]
@@ -154,6 +160,22 @@ pub struct AccountTraceConfig {
     pub as_of_height: Option<u64>,
 }
 
+/// What the app and the command line read of an address they follow whatever its activity
+/// (`AccountTraceConfig::start_history`): 30 pages of a source that lists 200 movements a page.
+pub const START_HISTORY: u32 = 6_000;
+
+impl AccountTraceConfig {
+    /// `START_HISTORY`, unless the person set a lower limit than the usual one: that is an ask
+    /// to read less.
+    pub fn with_start_history(self) -> Self {
+        let usual = self.max_history >= AccountTraceConfig::default().max_history;
+        AccountTraceConfig {
+            start_history: usual.then_some(START_HISTORY),
+            ..self
+        }
+    }
+}
+
 impl Default for AccountTraceConfig {
     fn default() -> Self {
         AccountTraceConfig {
@@ -161,6 +183,7 @@ impl Default for AccountTraceConfig {
             max_hops: 8,
             max_addresses: 60,
             max_history: 2_000,
+            start_history: None,
             min_amount: None,
             rule: AllocationRule::ProRata,
             check_addresses: true,

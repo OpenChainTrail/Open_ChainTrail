@@ -2,8 +2,19 @@
 
 use async_trait::async_trait;
 use ct_core::{Address, AddressSummary, Chain, OutputSpend, UtxoTx};
+use futures_util::stream::{FuturesUnordered, StreamExt};
 
+use crate::ahead::Expected;
 use crate::error::{ProviderError, Result};
+
+/// What [`BitcoinProvider::address_start`] read of an address.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AddressStart {
+    /// Its activity; `None` when it has more movements than were read.
+    pub summary: Option<AddressSummary>,
+    /// Transactions read on the way, as [`BitcoinProvider::tx`] gives them.
+    pub txs: Vec<UtxoTx>,
+}
 
 /// Everything the Bitcoin tracer needs from a data source.
 #[async_trait]
@@ -22,6 +33,16 @@ pub trait BitcoinProvider: Send + Sync {
         self.address_summary(address).await
     }
 
+    /// An address's activity with its first transactions, in one request where the source has
+    /// one: most addresses on a laundering route are used twice, so the page that holds both
+    /// movements also says how busy the address is and which transaction spent from it.
+    async fn address_start(&self, address: &Address) -> Result<AddressStart> {
+        Ok(AddressStart {
+            summary: Some(self.address_summary(address).await?),
+            txs: Vec::new(),
+        })
+    }
+
     /// Confirmed transactions for an address, newest first, one page at a time.
     /// Pass the last txid of the previous page to get the next one. An empty page means
     /// there are no more.
@@ -32,6 +53,11 @@ pub trait BitcoinProvider: Send + Sync {
 
     /// Spend status of every output of `txid`, in output order.
     async fn outspends(&self, txid: &str) -> Result<Vec<OutputSpend>>;
+
+    /// What the caller expects to ask for next, the most likely first; each call replaces the
+    /// one before. Only a hint: [`crate::ahead::ReadAhead`] fetches it meanwhile, every other
+    /// source ignores it.
+    fn ahead(&self, _expected: Vec<Expected>) {}
 }
 
 /// Validate a txid (64 hex chars) and return it lowercased.
@@ -107,23 +133,72 @@ impl FallbackBitcoin {
     }
 }
 
-macro_rules! try_each {
-    ($self:ident, |$p:ident| $call:expr) => {{
+/// How long a source may take before the next one is asked as well. mempool.space now and then
+/// holds an answer back for 10 to 30 seconds while the other source gives the same one at once
+/// (ADR-0113). Longer than a full line of requests waiting for their turn at one host.
+pub const PATIENCE: std::time::Duration = std::time::Duration::from_secs(5);
+
+type Answer<'a, T> = std::pin::Pin<Box<dyn Future<Output = Result<T>> + Send + 'a>>;
+
+impl FallbackBitcoin {
+    /// Asks the first source, and the next one when that fails or lets [`PATIENCE`] pass; the
+    /// first answer is taken. A source that let its time pass while another one answered is left
+    /// alone for [`PROVIDER_COOLDOWN`], like one that failed: such spells last longer than one
+    /// question, and each question after it would wait as long again.
+    async fn ask<'a, T: Send>(
+        &'a self,
+        call: impl Fn(&'a dyn BitcoinProvider) -> Answer<'a, T> + Send,
+    ) -> Result<T> {
+        let mut left = self.order().into_iter();
+        let mut asked = FuturesUnordered::new();
         let mut last_err = None;
-        for i in $self.order() {
-            let $p = &$self.providers[i];
-            match $call.await {
-                Ok(v) => return Ok(v),
-                Err(e) if e.should_fall_back() => {
-                    tracing::warn!(provider = $p.name(), error = %$crate::redact_ids(&e.to_string()), "falling back");
-                    $self.failed(i);
-                    last_err = Some(e);
+        let mut one_more = true;
+        let mut slow = Vec::new();
+        let mut latest = None;
+        loop {
+            if one_more && let Some(i) = left.next() {
+                latest = Some(i);
+                let answer = call(self.providers[i].as_ref());
+                asked.push(async move { (i, answer.await) });
+            }
+            one_more = false;
+            if asked.is_empty() {
+                return Err(last_err.expect("providers is non-empty"));
+            }
+            tokio::select! {
+                biased;
+                Some((i, answer)) = asked.next() => match answer {
+                    Ok(v) => {
+                        for &s in slow.iter().filter(|s| **s != i) {
+                            self.failed(s);
+                        }
+                        return Ok(v);
+                    }
+                    Err(e) if e.should_fall_back() => {
+                        tracing::warn!(
+                            provider = self.providers[i].name(),
+                            error = %crate::redact_ids(&e.to_string()),
+                            "falling back"
+                        );
+                        self.failed(i);
+                        one_more = asked.is_empty();
+                        // An answer such as "not found" says more than a failure after it.
+                        if last_err.as_ref().is_none_or(ProviderError::should_fall_back) {
+                            last_err = Some(e);
+                        }
+                    }
+                    // "Not found" at the second source while the first is only slow: the
+                    // first may know better.
+                    Err(e) if asked.is_empty() => return Err(e),
+                    Err(e) => last_err = Some(e),
+                },
+                () = tokio::time::sleep(PATIENCE), if left.len() > 0 => {
+                    slow.extend(latest);
+                    one_more = true;
                 }
-                Err(e) => return Err(e),
             }
         }
-        Err(last_err.expect("providers is non-empty"))
-    }};
+    }
 }
 
 #[async_trait]
@@ -133,11 +208,15 @@ impl BitcoinProvider for FallbackBitcoin {
     }
 
     async fn tip_height(&self) -> Result<u64> {
-        try_each!(self, |p| p.tip_height())
+        self.ask(|p| p.tip_height()).await
     }
 
     async fn address_summary(&self, address: &Address) -> Result<AddressSummary> {
-        try_each!(self, |p| p.address_summary(address))
+        self.ask(|p| p.address_summary(address)).await
+    }
+
+    async fn address_start(&self, address: &Address) -> Result<AddressStart> {
+        self.ask(|p| p.address_start(address)).await
     }
 
     async fn address_txs(
@@ -145,15 +224,15 @@ impl BitcoinProvider for FallbackBitcoin {
         address: &Address,
         after_txid: Option<&str>,
     ) -> Result<Vec<UtxoTx>> {
-        try_each!(self, |p| p.address_txs(address, after_txid))
+        self.ask(|p| p.address_txs(address, after_txid)).await
     }
 
     async fn tx(&self, txid: &str) -> Result<UtxoTx> {
-        try_each!(self, |p| p.tx(txid))
+        self.ask(|p| p.tx(txid)).await
     }
 
     async fn outspends(&self, txid: &str) -> Result<Vec<OutputSpend>> {
-        try_each!(self, |p| p.outspends(txid))
+        self.ask(|p| p.outspends(txid)).await
     }
 }
 
@@ -213,6 +292,10 @@ impl BitcoinProvider for Stoppable<'_> {
         self.guard(self.inner.address_activity(address)).await
     }
 
+    async fn address_start(&self, address: &Address) -> Result<AddressStart> {
+        self.guard(self.inner.address_start(address)).await
+    }
+
     async fn address_txs(
         &self,
         address: &Address,
@@ -241,6 +324,99 @@ mod tests {
         assert_eq!(normalize_txid(t).unwrap(), t.to_ascii_lowercase());
         assert!(normalize_txid("abc").is_err());
         assert!(normalize_txid(&"g".repeat(64)).is_err());
+    }
+
+    /// A source whose tip comes after so many seconds, with this answer.
+    struct After(u64, Result<u64>, std::sync::atomic::AtomicUsize);
+
+    impl After {
+        fn new(seconds: u64, tip: Result<u64>) -> Box<Self> {
+            Box::new(After(seconds, tip, Default::default()))
+        }
+    }
+
+    #[async_trait]
+    impl BitcoinProvider for std::sync::Arc<After> {
+        fn name(&self) -> &str {
+            "after"
+        }
+        async fn tip_height(&self) -> Result<u64> {
+            self.2.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            tokio::time::sleep(std::time::Duration::from_secs(self.0)).await;
+            match &self.1 {
+                Ok(n) => Ok(*n),
+                Err(ProviderError::NotFound(w)) => Err(ProviderError::NotFound(w.clone())),
+                Err(_) => Err(down()),
+            }
+        }
+        async fn address_summary(&self, _: &Address) -> Result<AddressSummary> {
+            unreachable!()
+        }
+        async fn address_txs(&self, _: &Address, _: Option<&str>) -> Result<Vec<UtxoTx>> {
+            unreachable!()
+        }
+        async fn tx(&self, _: &str) -> Result<UtxoTx> {
+            unreachable!()
+        }
+        async fn outspends(&self, _: &str) -> Result<Vec<OutputSpend>> {
+            unreachable!()
+        }
+    }
+
+    fn down() -> ProviderError {
+        ProviderError::Unavailable {
+            source_name: "after".into(),
+            detail: "down".into(),
+        }
+    }
+
+    /// The tip two sources give together, after how many seconds, and how often each was asked.
+    async fn tip_of(first: Box<After>, second: Box<After>) -> (Result<u64>, u64, [usize; 2]) {
+        let (first, second) = (
+            std::sync::Arc::<After>::from(first),
+            std::sync::Arc::<After>::from(second),
+        );
+        let both = FallbackBitcoin::new(vec![Box::new(first.clone()), Box::new(second.clone())]);
+        let t = tokio::time::Instant::now();
+        let tip = both.tip_height().await;
+        let asked = |a: &After| a.2.load(std::sync::atomic::Ordering::SeqCst);
+        (tip, t.elapsed().as_secs(), [asked(&first), asked(&second)])
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_slow_source_is_not_waited_for_when_the_next_one_answers() {
+        let not_found = || Err(ProviderError::NotFound("x".into()));
+        // In time: the second source is left alone.
+        let (tip, took, asked) = tip_of(After::new(4, Ok(1)), After::new(0, Ok(2))).await;
+        assert_eq!((tip.unwrap(), took, asked), (1, 4, [1, 0]));
+        // Held back: the second answers, five seconds in.
+        let (tip, took, asked) = tip_of(After::new(30, Ok(1)), After::new(1, Ok(2))).await;
+        assert_eq!((tip.unwrap(), took, asked), (2, 6, [1, 1]));
+        // And is asked first for a while, as after a failure.
+        let (first, second) = (
+            std::sync::Arc::<After>::from(After::new(30, Ok(1))),
+            std::sync::Arc::<After>::from(After::new(1, Ok(2))),
+        );
+        let both = FallbackBitcoin::new(vec![Box::new(first), Box::new(second)]);
+        assert_eq!(both.tip_height().await.unwrap(), 2);
+        assert_eq!(both.order(), [1]);
+        // Both slow: the first to answer.
+        let (tip, took, _) = tip_of(After::new(7, Ok(1)), After::new(30, Ok(2))).await;
+        assert_eq!((tip.unwrap(), took), (1, 7));
+        // The second does not know it, or is down: the slow one is still waited for.
+        for second in [not_found(), Err(down())] {
+            let (tip, took, _) = tip_of(After::new(9, Ok(1)), After::new(0, second)).await;
+            assert_eq!((tip.unwrap(), took), (1, 9));
+        }
+        // The first fails: the second at once, as before; its "not found" stands.
+        let (tip, took, _) = tip_of(After::new(1, Err(down())), After::new(1, Ok(2))).await;
+        assert_eq!((tip.unwrap(), took), (2, 2));
+        let (tip, _, _) = tip_of(After::new(9, Err(down())), After::new(0, not_found())).await;
+        assert!(matches!(tip, Err(ProviderError::NotFound(_))));
+        // A plain "not found" of the first is its answer.
+        let (tip, _, asked) = tip_of(After::new(0, not_found()), After::new(0, Ok(2))).await;
+        assert!(matches!(tip, Err(ProviderError::NotFound(_))));
+        assert_eq!(asked, [1, 0]);
     }
 
     /// A data source that never answers in time.

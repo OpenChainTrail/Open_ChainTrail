@@ -137,6 +137,7 @@ pub fn add_user_label(
                 confidence: Confidence::Medium,
                 basis: Some(ct_labels::Basis::User),
                 caution: None,
+                named_by: None,
             },
             groups: Vec::new(),
             sets: Vec::new(),
@@ -171,6 +172,10 @@ pub fn remove_user_label(dir: &Path, address: &Address, entity: &str) -> Result<
              if one is wrong, use “Report this label as wrong”.",
         )
     };
+    // No label of one's own yet: neither the file nor, perhaps, the folder its lock needs.
+    if !path.exists() {
+        return Err(none());
+    }
     let _lock = lock_labels(&path)?;
     let text = match std::fs::read_to_string(&path) {
         Ok(text) => text,
@@ -388,6 +393,9 @@ mod tests {
             .unwrap()
         };
         // Nothing saved yet: nothing to remove.
+        // Nor where even the labels folder is not there yet (a first run).
+        let e = remove_user_label(&dir.path().join("none"), &a, "Example").unwrap_err();
+        assert_eq!(e.kind, crate::error::ErrorKind::NotFound, "{e}");
         let e = remove_user_label(dir.path(), &a, "Example").unwrap_err();
         assert_eq!(e.kind, crate::error::ErrorKind::NotFound);
         add(&a, "Example");

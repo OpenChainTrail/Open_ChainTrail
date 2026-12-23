@@ -12,6 +12,7 @@ category = "exchange"
 confidence = "medium"
 basis = "third_party"
 caution = "WalletExplorer.com, a third party, named this wallet in or before 2016 from its author's own test payments; the service itself has not confirmed it."
+named_by = "WalletExplorer.com"
 
 [[group]]
 entity = "10xBitco.in"

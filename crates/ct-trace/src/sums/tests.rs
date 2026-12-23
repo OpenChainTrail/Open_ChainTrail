@@ -94,6 +94,32 @@ fn a_lead_changed_by_hand_is_caught() {
 }
 
 #[test]
+fn small_branches_listed_beyond_what_is_counted_are_caught() {
+    let mut v = named("btc_trace_large.json");
+    let counted = v["report"]["stats"]["below_threshold"].as_u64().unwrap();
+    let listed: u64 = v["report"]["small_branches"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|b| b["amount"].as_u64().unwrap())
+        .sum();
+    let first = v["report"]["small_branches"][0]["amount"].as_u64().unwrap();
+    // Exactly as much as is counted is fine; one satoshi more is not.
+    v["report"]["small_branches"][0]["amount"] = (first + counted - listed).into();
+    let (r, _) = bitcoin(&v);
+    assert_ne!(
+        bitcoin_fault(&r, &build(&r)).map(|f| f.contains("small branches it lists")),
+        Some(true)
+    );
+    v["report"]["small_branches"][0]["amount"] = (first + counted - listed + 1).into();
+    let said = fault(&v).expect("caught");
+    assert!(
+        said.starts_with("the small branches it lists come to "),
+        "{said}"
+    );
+}
+
+#[test]
 fn a_bitcoin_lead_surer_than_its_amount_is_caught() {
     // The sums still hold; only the part that is traced funds whatever the rule is too large.
     let mut v = named("btc_trace_colonial.json");

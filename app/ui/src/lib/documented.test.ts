@@ -49,6 +49,8 @@ describe("the documented cases' seeds (ADR-0089)", () => {
     // A small part left there on a trace taken further: the sentence would contradict the list.
     expect(mostStoppedAt({ leads: [lead(a, 7n), lead("x", 78n)], shareBase: 100n })).toEqual(["x"]);
     expect(mostStoppedAt({ leads: [lead(a, 30n), lead(a, 25n), lead("x", 45n)], shareBase: 100n })).toEqual([a]);
+    // Exactly half is not most of it.
+    expect(mostStoppedAt({ leads: [lead(a, 50n), lead("x", 50n)], shareBase: 100n })).toEqual([]);
   });
 });
 

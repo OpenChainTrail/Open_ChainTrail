@@ -107,6 +107,12 @@ pub struct Label {
 pub trait LabelLookup: Send + Sync {
     /// The single best label for `address`, if any.
     fn lookup(&self, address: &Address) -> Option<Label>;
+
+    /// [`LabelLookup::lookup`] to plan ahead, not for a result: an index that records what a
+    /// trace was told leaves this out.
+    fn glance(&self, address: &Address) -> Option<Label> {
+        self.lookup(address)
+    }
 }
 
 #[cfg(test)]

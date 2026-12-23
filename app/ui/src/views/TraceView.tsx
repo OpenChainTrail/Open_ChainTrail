@@ -7,7 +7,7 @@ import type { TraceRequest, TraceView as View } from "../api/types";
 import { call, startTrace } from "../api/client";
 import { Btc, ErrorBox } from "../components/bits";
 import { FoldedForm, RetraceAsk } from "../components/FoldedForm";
-import { factsOfResult, formAsTraced, runningText, waitNote } from "../lib/formFold";
+import { factsOfResult, formAsTraced, runningText, stillToRead, waitNote } from "../lib/formFold";
 import { TraceBoard } from "../components/TraceBoard";
 import { ChainSwitch } from "../components/account";
 import { toTrace } from "../lib/model";
@@ -149,7 +149,8 @@ export function TraceView({ params }: { params: TraceParams | null }) {
   const elapsed = (now - started) / 1000;
   const pace =
     progress && elapsed >= 5 && progress.txs_examined >= 5 ? progress.txs_examined / elapsed : null;
-  const left = pace && progress ? Math.max(0, page.budget - progress.txs_examined) / pace : null;
+  const most = progress?.to_read ? stillToRead(progress.to_read) : Math.max(0, page.budget - (progress?.txs_examined ?? 0));
+  const left = pace ? most / pace : null;
   // Many small branches were not followed: trace again with a tenth of the minimum.
   const lowerMinimum = () => {
     if (!view) return;
@@ -206,14 +207,10 @@ export function TraceView({ params }: { params: TraceParams | null }) {
             autoComplete="off"
           />
         </label>
-        {/* "or the address paid" says nothing on a line of its own. */}
+        {/* The address first: it is what a person knows of the payment they mean. */}
         <div className="field-pair">
           <label className="field">
-            <span>Output number</span>
-            <input className="narrow" data-field="vout" {...invalidProps(fieldError, "vout", errorId)} value={form.vout} onChange={(e) => set("vout", e.target.value)} inputMode="numeric" placeholder="all" />
-          </label>
-          <label className="field">
-            <span>or the address paid</span>
+            <span>The address paid</span>
             <input
               data-field="to"
               {...invalidProps(fieldError, "to", errorId)}
@@ -221,8 +218,12 @@ export function TraceView({ params }: { params: TraceParams | null }) {
               onChange={(e) => set("to", e.target.value)}
               placeholder="optional"
               spellCheck={false}
-              style={{ width: "22ch", fontFamily: "var(--mono)", fontSize: "var(--text-s)" }}
+              style={{ width: "19ch", fontFamily: "var(--mono)", fontSize: "var(--text-s)" }}
             />
+          </label>
+          <label className="field" title="A transaction can make several payments. Its outputs are numbered from 0, in the order an explorer lists them; empty traces them all">
+            <span>or output number</span>
+            <input className="narrow" data-field="vout" {...invalidProps(fieldError, "vout", errorId)} value={form.vout} onChange={(e) => set("vout", e.target.value)} inputMode="numeric" placeholder="all" />
           </label>
         </div>
         <div className="field">
@@ -374,7 +375,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
               <span className="muted small">
                 {runningText(
                   "bitcoin",
-                  progress && { read: progress.txs_examined, waiting: progress.pending, leads: progress.leads },
+                  progress && { read: progress.txs_examined, waiting: progress.pending, leads: progress.leads, toRead: progress.to_read },
                   page.budget,
                 )}
               </span>

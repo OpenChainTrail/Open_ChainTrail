@@ -208,7 +208,7 @@ export function caseChecks(file: CaseFile, traces: CaseTraceView[], verification
         level: "attention",
         subject,
         about,
-        text: "is incomplete: it stopped early or lost branches to data errors, so funds can have gone where it does not show. The report marks it as partial.",
+        text: "is not finished: it was stopped early, or some data could not be read, so funds can have gone where it does not show. The report marks it as partial.",
       });
     if (!saved.view.data)
       out.push({

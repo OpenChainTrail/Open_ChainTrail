@@ -34,6 +34,7 @@ import {
 import { aboutBlocks } from "./reportAbout";
 import { answerBlocks, busyStartAsk, busyStartRows, graphBlocks, listingBlocks, routeSteps, routeTitle, statBlocks } from "./reportParts";
 import type { Tone } from "./reportStyle";
+import { namedByCell } from "./namedBy";
 import { paidFrom, serviceTransfers } from "./routeTable";
 import { SECOND_SHARE, answerLead, canBeAsked, outcomeGroup } from "./story";
 
@@ -130,6 +131,26 @@ export function shortFactsBlock(ctx: TraceContext, demo = isDemo()): Block {
   return { kind: "callout", tone: s.tone, text: `Were the facts checked? ${f.value}. ${f.detail}${s.then}` };
 }
 
+/** A service with at least this share of the traced amount is named here with its address, however
+ * few rows the page has room for: it is never "smaller". */
+export const ASK_SHARE_PCT = 5;
+
+const isLargeShare = (t: Trace, l: MLead) => BigInt(l.equiv) * 100n >= BigInt(t.shareBase) * BigInt(ASK_SHARE_PCT);
+
+/** The services the table has no row for: the large ones in words, one by one, the others counted. */
+function otherServices(t: Trace, rest: { l: MLead; i: number }[]): string {
+  const large = rest.filter((x) => isLargeShare(t, x.l));
+  const said = large.map(({ l, i }) => {
+    const at = l.address ?? serviceTransfers(t, i)[0]?.to.address ?? "not known";
+    return `${l.title} (${describeClaim(l.claim).kind.toLowerCase()}), ${at}, ${formatShare(l.equiv, t.shareBase)} of the traced amount`;
+  });
+  const small = rest.length - large.length;
+  return [
+    ...(said.length > 0 ? [`Also to ask: ${said.join("; ")}. Their transactions are in the full report.`] : []),
+    ...(small > 0 ? [`${formatInt(small)} smaller service${small === 1 ? " is" : "s are"} in the full report${large.length > 0 ? `, each under ${ASK_SHARE_PCT}%` : ""}.`] : []),
+  ].join(" ");
+}
+
 /** Who to ask for records: one row for each exchange or service the trace reached, the largest
  * first, with the first transfer into it; the full report lists every transfer. */
 export function shortRequestBlocks(t: Trace, services: number): Block[] {
@@ -162,7 +183,7 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
     const more = leads.length - 1;
     out.push({
       kind: "text",
-      text: `${more > 0 ? "The largest: " : ""}${l.title} (${describeClaim(l.claim).kind.toLowerCase()}${unknown ? "; owner not named: identify it first" : ""}), address ${l.address ?? into?.to.address ?? "not known"}, ${exactAmount(t, l.amount, l.asset)} (${isAllocated(t, l) ? "allocated" : "on-chain"}), first transaction ${into?.txid ?? l.txid ?? "not known"}${time !== null && time !== undefined ? ` at ${formatUtc(time)}` : ""}.${more > 0 ? ` ${formatInt(more)} more service${more === 1 ? "" : "s"} could be asked; the full report lists each.` : ""}`,
+      text: `${more > 0 ? "The largest: " : ""}${l.title} (${describeClaim(l.claim).kind.toLowerCase()}${unknown ? "; owner not named: identify it first" : ""}), address ${l.address ?? into?.to.address ?? "not known"}, ${exactAmount(t, l.amount, l.asset)} (${isAllocated(t, l) ? "allocated" : "on-chain"}), first transaction ${into?.txid ?? l.txid ?? "not known"}${time !== null && time !== undefined ? ` at ${formatUtc(time)}` : ""}.${more > 0 ? ` ${otherServices(t, leads.slice(1))}` : ""}`,
     });
     return out;
   }
@@ -180,7 +201,7 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
     const c = describeClaim(l.claim);
     const unknown = l.category === "unknown_service" || l.category === null;
     const possibly = paysIntoAt(paysInto, i);
-    const who = `${l.title}${l.category ? `\n${leadCategory(l)}` : ""}\n${c.kind}${unknown ? "; owner not named: identify it first" : ""}${possibly ? `\n${possibly.cell}` : ""}`;
+    const who = `${l.title}${l.category ? `\n${leadCategory(l)}` : ""}\n${c.kind}${unknown ? "; owner not named: identify it first" : ""}${namedByCell(t, l)}${possibly ? `\n${possibly.cell}` : ""}`;
     const into = serviceTransfers(t, i);
     const first = into[0];
     // The address before the service's wallet: the deposit address where the service gathered it.
@@ -201,12 +222,7 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
     columns,
     rows,
   });
-  if (leads.length > services)
-    out.push({
-      kind: "text",
-      style: "small",
-      text: `${formatInt(leads.length - services)} smaller service${leads.length - services === 1 ? " is" : "s are"} in the full report.`,
-    });
+  if (leads.length > services) out.push({ kind: "text", style: "small", text: otherServices(t, leads.slice(services)) });
   return out;
 }
 

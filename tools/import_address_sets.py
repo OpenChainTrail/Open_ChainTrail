@@ -793,6 +793,7 @@ def write_walletexplorer(out_dir, directory, sections=WE_SECTIONS):
         'confidence = "medium"',
         'basis = "third_party"',
         f"caution = {toml_str(WE_CAUTION)}",
+        'named_by = "WalletExplorer.com"',
     ] + blocks
     la.write_text(os.path.join(out_dir, pack_id + ".toml"), "\n".join(lines) + "\n")
     return f"{pack_id}: {total} addresses of {len(by_entity)} services: " + ", ".join(summary)

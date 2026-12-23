@@ -252,6 +252,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `START_WALLET_LABELLED_MIN` other addresses spent with it carry one service's label (`start_wallet_named` in
   `ct-trace/src/btc.rs`, tests in `tests/btc_trace.rs`); measured by `ct-verify/examples/same_wallet_eval.rs`
   (leave one out, no pack on both sides); `named_ends` counts `label.same_wallet` ends as named
+- Reading ahead on Bitcoin (ADR-0113): `ct-providers/src/ahead.rs` (`ReadAhead`, wrapped round the provider under any recorder), hints from
+  `ct-trace/src/btc/ahead.rs`; no result may depend on it (every `btc_trace` test runs both ways); the second source is asked after `PATIENCE` (`bitcoin.rs`). The address paid is read to
+  6,000 movements (`START_HISTORY`, rule 2a, ADR-0114). `lib/namedBy.ts` says what a grouping's name rests on
 - One result per page: `components/traceRun.ts` (`useTraceRun`) is the one hook behind both trace pages: a result is
   shown only under the request it was made for. The results panel's words are `lib/panelWords.ts` (plain at Standard, the
   trade's at Advanced). A payout chain's ends are counted apart in the answer (`MLead.pastChain`, ADR-0099)

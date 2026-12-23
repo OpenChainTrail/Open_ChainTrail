@@ -1,3 +1,4 @@
+import { CODE_DATE, ageText } from "../lib/updateCheck";
 import { useEffect, useId, useRef, useState } from "react";
 import { call, isMock } from "../api/client";
 import type { AccountTxView, SettingsView } from "../api/types";
@@ -310,6 +311,7 @@ export function Home({ onLookup, lookupError = null }: { onLookup?: (query: stri
   const keys = useKeys();
   const evmLocked = keys !== null && !keys.alchemy_key_set;
   const cardId = useId();
+  const age = ageText(CODE_DATE, new Date());
   /** The person ticked "This is my own payment": the looked-up page and its traces say "your". */
   const [own, setOwn] = useState(false);
   return (
@@ -376,6 +378,12 @@ export function Home({ onLookup, lookupError = null }: { onLookup?: (query: stri
               ))}
             </div>
           </section>
+        )}
+
+        {age && (
+          <p className="small update-newer" data-old-copy>
+            {age} <a href={href({ page: "settings", section: "version" })}>Check for a newer version</a>
+          </p>
         )}
 
         <div className="home-legal muted small">

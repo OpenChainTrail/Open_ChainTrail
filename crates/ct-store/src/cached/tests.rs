@@ -426,6 +426,24 @@ async fn address_summary_expires() {
     assert_eq!(c.stats(), stats(1, 1));
 }
 
+/// The summary read with an address's first page is kept, and serves both later questions.
+#[tokio::test]
+async fn address_start_keeps_its_summary() {
+    let mut fake = Fake::default();
+    fake.summaries.insert(ADDR.into(), summary());
+    let c = cached(fake, LONG);
+    assert_eq!(
+        c.address_start(&addr()).await.unwrap().summary,
+        Some(summary())
+    );
+    assert_eq!(
+        c.address_start(&addr()).await.unwrap().summary,
+        Some(summary())
+    );
+    assert_eq!(c.address_summary(&addr()).await.unwrap(), summary());
+    assert_eq!(count(&c.inner.calls.address_summary), 1);
+}
+
 #[tokio::test]
 async fn address_pages() {
     let (t3, t2, t1) = (

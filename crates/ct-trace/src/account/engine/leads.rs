@@ -253,7 +253,12 @@ impl AccountTracer<'_> {
             self.terminate(key, Terminate::Unexplored(StopReason::Budget));
             return false;
         }
-        match self.history(key).await {
+        let most = if exempt {
+            self.followed_limit(key)
+        } else {
+            self.config.max_history
+        };
+        match self.history(key, most).await {
             Ok(h) => {
                 let state = &mut self.keys[key];
                 state.history = Some(h.events);
@@ -269,8 +274,7 @@ impl AccountTracer<'_> {
                 self.terminate(
                     key,
                     Terminate::Unexplored(StopReason::Error(format!(
-                        "the address has more than {} movements of {}; raise the history limit",
-                        self.config.max_history,
+                        "the address has more than {most} movements of {}{HISTORY_LIMIT_END}",
                         self.key_asset(key).symbol
                     ))),
                 );

@@ -77,6 +77,18 @@ mod tests {
     }
 
     #[test]
+    fn a_wallet_exactly_at_a_threshold_counts() {
+        let level = |txs, spends| service_from_summary(&summary(txs, spends)).map(|h| h.confidence);
+        let (high, medium) = (Some(Confidence::High), Some(Confidence::Medium));
+        assert_eq!(level(SERVICE_HIGH_TXS, SERVICE_HIGH_SPENDS), high);
+        assert_eq!(level(SERVICE_HIGH_TXS - 1, SERVICE_HIGH_SPENDS), medium);
+        assert_eq!(level(SERVICE_HIGH_TXS, SERVICE_HIGH_SPENDS - 1), medium);
+        assert_eq!(level(SERVICE_MEDIUM_TXS, SERVICE_MEDIUM_SPENDS), medium);
+        assert_eq!(level(SERVICE_MEDIUM_TXS - 1, SERVICE_MEDIUM_SPENDS), None);
+        assert_eq!(level(SERVICE_MEDIUM_TXS, SERVICE_MEDIUM_SPENDS - 1), None);
+    }
+
+    #[test]
     fn receive_only_and_small_wallets_are_not() {
         // Genesis address: ~67k incoming dust txs, never spent.
         assert!(service_from_summary(&summary(67_598, 0)).is_none());

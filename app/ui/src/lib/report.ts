@@ -241,13 +241,13 @@ export function pathText(path: string[]): string {
   ].join("\n");
 }
 
-export const INVESTIGATOR_NOTE = "Investigator's note: the investigator's own words, not from the blockchain or a label source";
+export const INVESTIGATOR_NOTE = "Note: the words of the person who made this report, not from the blockchain or a label source";
 
 /** Shown at the start of every report. */
 export const READING_GUIDE = [
   "Leads are leads, not proof. Each lead states how it is known: an on-chain fact (read from the blockchain), inferred (by a named heuristic, with its confidence and evidence) or a label (from a named third-party source). An inference or a label is never presented as a fact.",
   "Each amount states its basis too: on-chain where the traced funds were never mixed with other funds, otherwise an allocation under the trace's rule (a share, not an on-chain fact).",
-  "Notes marked as the investigator's own are their words; they are not data and never changed the trace.",
+  "Notes are the words of the person who made this report; they are not data and never changed the trace.",
 ];
 
 const DIRECTION_TEXT = {
@@ -1057,7 +1057,7 @@ export function traceReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
 
 /** Said before the findings of a case report. */
 export const FINDINGS_GUIDE =
-  "Findings are the investigator's: the observation is their summary of the records listed under it (which a reader can check), the assessment is their conclusion, and the confidence is theirs. ChainTrail did not write, score or check them.";
+  "Findings are written by the person who made this report: the observation is their summary of the records listed under it (which a reader can check), the assessment is their conclusion, and the confidence is theirs. ChainTrail did not write, score or check them.";
 
 /** The case's findings (ADR-0036): observation and records apart from the assessment, all
  * marked as the investigator's. Records no longer in the case are listed as such. */
@@ -1075,8 +1075,8 @@ export function findingBlocks(file: CaseFile): Block[] {
         kind: "fields",
         rows: [
           {
-            label: "Investigator's confidence",
-            value: f.confidence ? `${FINDING_CONFIDENCE[f.confidence]} (stated by the investigator, not computed)` : "Not stated",
+            label: "How sure the writer is",
+            value: f.confidence ? `${FINDING_CONFIDENCE[f.confidence]} (their own judgement, not computed)` : "Not stated",
           },
           { label: "Last changed", value: formatUtc(f.updated_at) },
         ],
@@ -1085,7 +1085,7 @@ export function findingBlocks(file: CaseFile): Block[] {
     if (f.observation.trim())
       out.push({
         kind: "note",
-        title: writtenSimply(f) ? SIMPLE_REPORT_TITLE : "Observation: the investigator's summary of the records below",
+        title: writtenSimply(f) ? SIMPLE_REPORT_TITLE : "Observation: the writer's summary of the records below",
         text: f.observation,
       });
     out.push({ kind: "text", style: "bold", text: "Records it rests on" });
@@ -1098,9 +1098,9 @@ export function findingBlocks(file: CaseFile): Block[] {
           },
     );
     if (f.assessment.trim())
-      out.push({ kind: "note", title: "Assessment: the investigator's conclusion, not a fact established by ChainTrail", text: f.assessment });
-    if (f.limitations.trim()) out.push({ kind: "note", title: "Limitations, as the investigator states them", text: f.limitations });
-    if (f.questions.trim()) out.push({ kind: "note", title: "Open questions, as the investigator lists them", text: f.questions });
+      out.push({ kind: "note", title: "Assessment: the writer's conclusion, not a fact established by ChainTrail", text: f.assessment });
+    if (f.limitations.trim()) out.push({ kind: "note", title: "Limitations, as the writer states them", text: f.limitations });
+    if (f.questions.trim()) out.push({ kind: "note", title: "Open questions, as the writer lists them", text: f.questions });
   }
   return out;
 }
@@ -1302,7 +1302,7 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
     blocks.push({
       kind: "text",
       style: "bold",
-      text: `Left out of this report by the investigator's choice: ${left.map((x) => x.name).join("; ")}. ${ALWAYS_IN_REPORT}`,
+      text: `Left out of this report by choice of the person who made it: ${left.map((x) => x.name).join("; ")}. ${ALWAYS_IN_REPORT}`,
     });
   // The details the person making the report gave (ADR-0068): on its first page.
   blocks.push(...aboutBlocks(file.about));

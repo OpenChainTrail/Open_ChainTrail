@@ -7,7 +7,8 @@
 use std::path::Path;
 
 use ct_core::{Address, Chain};
-use ct_trace::testing::{Recording, Replay};
+use ct_providers::ahead::ReadAhead;
+use ct_trace::testing::{Recorder, Recording, Replay};
 use ct_trace::{Direction, LeadKind, NoLabels, Seed, StopReason, TraceConfig, trace_bitcoin};
 use serde::Deserialize;
 
@@ -97,10 +98,38 @@ async fn golden_cases() {
             check_addresses: t.check_addresses,
             ..Default::default()
         };
-        let replay = Replay::new(rec);
-        let report = trace_bitcoin(&replay, &NoLabels, seed, config, &mut |_| {})
-            .await
-            .unwrap_or_else(|e| panic!("{}: {e}", case.case.id));
+        let replay = Replay::new(rec.clone());
+        let report = trace_bitcoin(
+            &replay,
+            &NoLabels,
+            seed.clone(),
+            config.clone(),
+            &mut |_| {},
+        )
+        .await
+        .unwrap_or_else(|e| panic!("{}: {e}", case.case.id));
+        // The same answer when what the next coins need is read ahead.
+        let (again, asked) = (Replay::new(rec.clone()), Replay::new(rec));
+        let ahead = ReadAhead::new(&again);
+        let direct = Recorder::new(&asked);
+        let early = Recorder::new(&ahead);
+        for r in [&direct, &early] {
+            let same = trace_bitcoin(r, &NoLabels, seed.clone(), config.clone(), &mut |_| {})
+                .await
+                .unwrap();
+            assert_eq!(
+                serde_json::to_value(&same).unwrap(),
+                serde_json::to_value(&report).unwrap(),
+                "{}: read ahead",
+                case.case.id
+            );
+        }
+        assert_eq!(
+            serde_json::to_value(direct.into_recording()).unwrap(),
+            serde_json::to_value(early.into_recording()).unwrap(),
+            "{}: only what the trace asked for is recorded",
+            case.case.id
+        );
         // Every read must come from the recording: the engine turns some failed reads into a
         // quieter result, which a missing lead error alone would not show.
         let misses = replay.misses();

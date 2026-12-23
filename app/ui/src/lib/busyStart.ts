@@ -75,7 +75,7 @@ export function busyHeadline(n: Pick<BusyStartNote, "large">, own: boolean): str
 /** The whole answer where nothing was followed past the address paid: one sentence, in place of the
  * "not followed" ones that said the same thing three ways. */
 export function busyStoppedText(t: Trace, own: boolean): string {
-  const limit = t.source.kind === "account" ? t.source.view.report.config.max_history : 0;
+  const limit = t.leads.reduce((m, l) => Math.max(m, (l.kind.kind === "unexplored" && historyLimit(l.kind.stop)?.limit) || 0), 0);
   const paid = `${paidUnits(t.seedAmount, t.seedAsset.decimals)} ${t.seedAsset.symbol}`;
   return `Where ${own ? `your ${paid}` : `the ${paid} paid`} went from there is not known: the address has more than the ${formatInt(limit)} movements this trace reads of one address.`;
 }

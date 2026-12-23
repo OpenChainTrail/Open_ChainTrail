@@ -400,12 +400,20 @@ impl crate::LabelLookup for RecordedLabels<'_> {
             .insert(address.to_string(), l.clone());
         l
     }
+
+    fn glance(&self, address: &Address) -> Option<ct_core::Label> {
+        self.inner.glance(address)
+    }
 }
 
 #[async_trait]
 impl BitcoinProvider for Recorder<'_> {
     fn name(&self) -> &str {
         self.inner.name()
+    }
+
+    fn ahead(&self, expected: Vec<ct_providers::ahead::Expected>) {
+        self.inner.ahead(expected);
     }
 
     async fn tip_height(&self) -> Result<u64, ProviderError> {

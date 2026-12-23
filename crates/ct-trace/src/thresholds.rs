@@ -498,6 +498,12 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "4",
                 ),
                 setting(
+                    "Movements read of an address followed whatever its activity (the start), where its counts say no more",
+                    n(crate::account::START_HISTORY.into()),
+                    "START_HISTORY",
+                    "4",
+                ),
+                setting(
                     "Smallest branch followed, unless set",
                     format!(
                         "{}% of the traced amount",
