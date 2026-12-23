@@ -134,6 +134,30 @@ describe("the short report's two pages", () => {
     // Before: a third of the second page stood empty and the graph was left out.
     expect((await shortPdf(colonial as never, {}, when)).picture).not.toBe("none");
   }, 120_000);
+  it("keep what is urgent on page one, the answer whole, the named exchange in the table and the check's box, at a busy address too", async () => {
+    vi.stubGlobal("window", { location: { search: "?mock=1" } });
+    const { default: forward } = await import("../../fixtures/synthetic-tron_trace_forward.json");
+    const to = forward.report.seed_to.value;
+    const claim = { kind: "inference", heuristic: "service.busy_wallet", confidence: "medium", evidence: ["address has 2002 transactions (busy wallet)"] };
+    const busy = { ...forward, busy_start: { address: to, tx_count: 2002, token_transfer_count: 1874, claim } };
+    const freeze = { address: to, symbol: "USDT", decimals: 6, issuer: "Tether", amount: 21_836_000_000n, state: "not_frozen", readAt: 1_797_256_800, source: "api.trongrid.io" } as const;
+    for (const v of [forward, busy]) {
+      const made = await shortPdf(v as never, { freeze }, when);
+      expect(made).toMatchObject({ pages: 2, cut: false });
+      expect(made.services).toBeGreaterThanOrEqual(2);
+      const { blocks } = shortReport(v as never, { freeze }, when, { steps: made.steps, services: made.services, brief: true });
+      const at = (f: (b: (typeof blocks)[number]) => boolean) => blocks.findIndex(f);
+      const freezeAt = at((b) => b.kind === "callout" && b.text.startsWith("Tether can freeze"));
+      expect(freezeAt).toBeGreaterThan(0);
+      // The answer is on page one uncut, so what stands before it is too.
+      expect(freezeAt).toBeLessThan(at((b) => b.kind === "bars"));
+      expect(blocks.some((b) => b.kind === "table" && b.rows.some((r) => r[0]!.startsWith("Example Exchange")))).toBe(true);
+      expect(at((b) => b.kind === "callout" && b.text.startsWith("Were the facts checked?"))).toBeGreaterThan(0);
+    }
+    // With no room for the table, the largest service is still named in full beside the address paid.
+    const words = JSON.stringify(shortReport(busy as never, { freeze }, when, { steps: 0, services: 0 }).blocks);
+    expect(words).toContain("The largest: Example Exchange (exchange)");
+  }, 120_000);
   it("does not tell a demo's reader to check the facts and hand it over", () => {
     const real = shortFactsBlock({}, false);
     const demo = shortFactsBlock({}, true);

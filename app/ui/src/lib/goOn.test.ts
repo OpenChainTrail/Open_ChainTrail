@@ -21,6 +21,13 @@ describe("follow it further", () => {
     expect(r.page === "trace" && r.params).toMatchObject({ vout: 0, direction: "forward", maxHops: 8, run: true });
   });
 
+  it("is not offered where the link already asked for that many steps: the demo's recorded trace answers with fewer", () => {
+    const c = fromBtc(colonial as unknown as TraceView);
+    expect(goOn(c, here(8))).toBeNull();
+    expect(goOn(c, here())).toBeNull();
+    expect(goOn(c, here(5))?.label).toBe("Follow it further (up to 8 steps)");
+  });
+
   it("is not offered for a small part, for a stop at a labelled address, nor on a page that is not a trace", () => {
     const t = fromBtc(allOutputs as unknown as TraceView);
     expect(limitLeads(t).length).toBeGreaterThan(0);

@@ -59,17 +59,23 @@ interface Line {
 
 const PORTRAIT: [number, number] = [595.28, 841.89];
 const LANDSCAPE: [number, number] = [841.89, 595.28];
-const MARGIN = { left: 46, right: 46, top: 54, bottom: 60 };
+const MARGIN = { left: 46, right: 46, top: 54, bottom: 54 };
 /** A page break is kept only where the page already holds this share of a page or more
  * (ADR-0089); else the next part follows on the same page, this far below, under a rule. */
 const NEAR_EMPTY = 1 / 3;
 const BREAK_GAP = 36;
 /** Bars up to this height (points) are kept on one page. */
 const BARS_TOGETHER = 220;
+/** The smallest a report's title is set to stay on one line. */
+const COVER_TITLE_LEAST = 19;
 /** Words on a tint up to this tall stay on one page. */
 const PANEL_TOGETHER = 240;
 /** Lines of a paragraph no page break may leave alone. */
 const LINES_TOGETHER = 2;
+/** A row of the answer's bars on one line: its colour mark, its words, its bar, its share, then its names. */
+const BARS = { shareW: 46, swatch: 12, labelW: 226, barW: 84, gap: 8 };
+/** Where a row's names start, from where its bar does. */
+const NAMES_X = BARS.barW + BARS.gap + BARS.shareW;
 /** Words under a heading up to this tall (four small lines) lead in to what comes after them. */
 const HEADING_WORDS = 56;
 /** A graph that would be drawn smaller than this on an upright page gets a page on its side. */
@@ -397,15 +403,23 @@ class Layout {
         const h = this.textHeight(b.text, style);
         if (b.style === "warn") return Math.min(h, PANEL_TOGETHER) + 16;
         const next = blocks[at + 1]?.kind;
-        const with_ = next === "table" || next === "bars" || next === "fields" || next === "list";
+        const more = blocks[at + 1];
+        const with_ = next === "table" || next === "bars" || next === "fields" || next === "list" || (more?.kind === "text" && more.style === "small");
         return h <= HEADING_WORDS ? h + 5 + (with_ ? this.startHeight(blocks, at + 1) : 0) : lineHeight(style) * LINES_TOGETHER;
       }
       case "table":
         return this.tableStart(b.columns, b.rows);
       case "callout":
       case "note":
+        // An answer whose bars may go over the page: its sentence, and the largest of them here.
+        if (b.kind === "callout" && b.flow && blocks[at + 1]?.kind === "bars") return this.textHeight(b.text, STYLES.callout, this.width - 20) + 26 + this.startHeight(blocks, at + 1);
         if (b.kind === "callout" && b.flow) return Math.min(this.textHeight(b.text, STYLES.callout, this.width - 20), lineHeight(STYLES.callout) * 4) + 16;
-        return Math.min(this.textHeight(b.text, STYLES.callout, this.width - 20), PANEL_TOGETHER) + 16;
+        return Math.min(this.textHeight(b.text, STYLES.callout, this.width - 20), PANEL_TOGETHER) + 16 + (blocks[at + 1]?.kind === "bars" ? 10 + this.startHeight(blocks, at + 1) : 0);
+      case "bars": {
+        const { strip, rows } = this.barsHeights(b.rows);
+        const all = strip + rows.reduce((a, h) => a + h, 0);
+        return !b.flow && all <= BARS_TOGETHER ? all + this.keyHeight(blocks[at + 1]) : strip + (rows[0] ?? 0);
+      }
       default:
         return 44;
     }
@@ -430,7 +444,7 @@ class Layout {
         return;
       case "heading": {
         const style = b.level === 1 ? STYLES.h1 : b.level === 2 ? STYLES.h2 : STYLES.h3;
-        this.space(b.level === 1 ? 16 : b.level === 2 ? 14 : 8);
+        this.space(b.level === 1 ? 16 : b.level === 2 ? 12 : 8);
         // Keep a heading with the start of what follows it, and with a whole route that fits on a page.
         // A heading, a few words and then a table: the heading goes where the table starts, never
         // alone with its words at the foot of the page before (`startHeight`).
@@ -460,6 +474,8 @@ class Layout {
         this.y -= 5;
         return;
       case "callout":
+        // An answer and its bars are read as one: never the sentence here and its bars over the leaf.
+        if (next?.kind === "bars") this.together(this.startHeight(blocks, at));
         this.tags.leaf("P", () => this.panel("", b.text, TONES[b.tone], STYLES.callout, b.flow === true));
         this.y -= 8;
         return;
@@ -488,7 +504,7 @@ class Layout {
         return;
       case "table":
         this.inTable = true;
-        this.tags.block("Table", () => this.table(b.columns, b.rows));
+        this.tags.block("Table", () => this.table(b.columns, b.rows, Math.min(this.keyHeight(next), HEADING_WORDS)));
         this.inTable = false;
         this.y -= 8;
         return;
@@ -497,7 +513,7 @@ class Layout {
         this.y -= 7;
         return;
       case "bars":
-        this.tags.block("Div", () => this.bars(b.rows, b.flow === true));
+        this.tags.block("Div", () => this.bars(b.rows, b.flow === true, this.keyHeight(next)));
         this.y -= 4;
         return;
       case "route":
@@ -540,15 +556,20 @@ class Layout {
   private cover(title: string, subtitle: string, meta: { label: string; value: string }[]) {
     this.covered = true;
     const inner = this.width - 70;
-    const titles = this.type.wrap(title, "bold", STYLES.coverTitle.size, inner);
+    // On one line where a slightly smaller size does it (the demo's longer title), else wrapped.
+    let size = STYLES.coverTitle.size;
+    while (size > COVER_TITLE_LEAST && this.type.width(title, "bold", size) > inner) size -= 0.5;
+    if (this.type.width(title, "bold", size) > inner) size = STYLES.coverTitle.size;
+    const titleStyle: Style = { ...STYLES.coverTitle, size };
+    const titles = this.type.wrap(title, "bold", size, inner);
     const subs = this.type.wrap(subtitle, "regular", STYLES.coverSub.size, inner);
-    const bandH = 34 + lineHeight(STYLES.coverKicker) + titles.length * STYLES.coverTitle.size * 1.2 + 6 + subs.length * lineHeight(STYLES.coverSub) + 20;
+    const bandH = 28 + lineHeight(STYLES.coverKicker) + titles.length * size * 1.2 + 6 + subs.length * lineHeight(STYLES.coverSub) + 14;
     const top = this.ph;
     this.rect(0, top - bandH, this.pw, bandH, INK);
     this.rect(0, top - bandH - 3, this.pw, 3, TRAIL);
     // The mark: a trail of three points.
     const mx = this.pw - MARGIN.right - 46;
-    const my = top - 54;
+    const my = top - 48;
     const dots: [number, number, number][] = [
       [0, 0, 4.5],
       [20, -12, 3.5],
@@ -557,13 +578,13 @@ class Layout {
     this.page.drawLine({ start: { x: mx, y: my }, end: { x: mx + 20, y: my - 12 }, thickness: 1.4, color: rgb(0.44, 0.69, 0.82) });
     this.page.drawLine({ start: { x: mx + 20, y: my - 12 }, end: { x: mx + 42, y: my - 4 }, thickness: 1.4, color: rgb(0.44, 0.69, 0.82) });
     dots.forEach(([dx, dy, r], i) => this.page.drawCircle({ x: mx + dx, y: my + dy, size: r, color: i === 2 ? rgb(0.94, 0.65, 0.24) : rgb(0.44, 0.69, 0.82) }));
-    let y = top - 34;
+    let y = top - 28;
     y -= lineHeight(STYLES.coverKicker);
     this.drawLine(this.type.wrap("CHAINTRAIL", "bold", STYLES.coverKicker.size, inner)[0]!, MARGIN.left, y + 3, STYLES.coverKicker);
     this.tags.leaf("H1", () => {
       for (const l of titles) {
-        y -= STYLES.coverTitle.size * 1.2;
-        this.drawLine(l, MARGIN.left, y + 5, STYLES.coverTitle);
+        y -= size * 1.2;
+        this.drawLine(l, MARGIN.left, y + 5, titleStyle);
       }
     });
     y -= 6;
@@ -598,7 +619,7 @@ class Layout {
       });
       this.y -= h;
     }
-    this.y -= 14;
+    this.y -= 10;
   }
 
   /** Key figures side by side: a tile each, its accent on top, the figure large. */
@@ -656,28 +677,20 @@ class Layout {
 
   /** The shares as one strip, then a row per outcome: its colour, its words, a bar as long as
    * its share, the share, and its names. */
-  private bars(rows: { label: string; share: string; permille: number; detail: string; tone?: BarTone }[], flow = false) {
+  private bars(rows: { label: string; share: string; permille: number; detail: string; tone?: BarTone }[], flow = false, key = 0) {
     const colour = (r: (typeof rows)[number]) => c(BAR_COLOURS[r.tone ?? "exchange"]);
     const sum = rows.reduce((a, r) => a + Math.max(0, r.permille), 0);
-    const swatch = 12;
-    const labelW = 200;
-    const barW = 140;
-    const gap = 8;
+    const { swatch, labelW, barW, gap } = BARS;
     const lh = lineHeight(STYLES.bold);
     // A few bars stay on one page: the answer is read as a whole, never two rows here and the
-    // third over the page.
-    const rowHeight = (r: { label: string; detail: string }) =>
-      lh * this.type.wrap(r.label, STYLES.bold.face, STYLES.bold.size, labelW - swatch).length +
-      (r.detail ? this.type.wrap(r.detail, STYLES.small.face, STYLES.small.size, this.width - labelW - gap).length * lineHeight(STYLES.small) : 0) +
-      5;
-    const all = rows.reduce((a, r) => a + rowHeight(r), 0);
-    // The strip above the rows belongs to them: it never ends a page with its rows over the
-    // leaf (the short report's strip stood above empty space).
-    const strip = rows.length > 1 && sum > 0 ? 22 : 0;
-    if (all <= BARS_TOGETHER && !flow) this.ensure(all + strip);
-    else if (strip > 0) this.ensure(strip + rowHeight(rows[0]!));
+    // third over the page. The strip above the rows belongs to them: it never ends a page with its
+    // rows over the leaf (the short report's strip stood above empty space).
+    const { strip, rows: heights } = this.barsHeights(rows);
+    const all = strip + heights.reduce((a, h) => a + h, 0);
+    if (all <= BARS_TOGETHER && !flow) this.ensure(all + key);
+    else if (strip > 0) this.ensure(strip + heights[0]!);
     if (rows.length > 1 && sum > 0) {
-      const h = 13;
+      const h = 12;
       let x = MARGIN.left;
       this.rect(MARGIN.left, this.y - h, this.width, h, BAR_TRACK);
       for (const r of rows) {
@@ -688,12 +701,14 @@ class Layout {
         if (x > MARGIN.left) this.rect(x - 0.4, this.y - h, 0.8, h, PAPER);
         x += w;
       }
-      this.y -= h + 9;
+      this.y -= h + 7;
     }
-    for (const r of rows) {
+    for (const [k, r] of rows.entries()) {
       const labels = this.type.wrap(r.label, STYLES.bold.face, STYLES.bold.size, labelW - swatch);
-      const details = r.detail ? this.type.wrap(r.detail, STYLES.small.face, STYLES.small.size, this.width - labelW - gap) : [];
-      this.ensure(lh * labels.length + lineHeight(STYLES.small) * details.length + 5);
+      const names = this.barNames(r.detail);
+      // The last row takes the words under the bars with it: a caption never opens a page alone.
+      this.ensure(heights[k]! + (k === rows.length - 1 ? key : 0));
+      const top = this.y;
       this.y -= lh;
       const base = this.y + lh * 0.26;
       this.rect(MARGIN.left, base - 1, 7, 7, colour(r));
@@ -706,15 +721,34 @@ class Layout {
       if (w > 0) this.rect(bx, base - 1, w, 7, colour(r));
       const share = this.type.wrap(r.share, STYLES.bold.face, STYLES.bold.size, this.width)[0];
       if (share) this.tags.as(row, () => this.drawLine(share, bx + barW + gap, base, STYLES.bold));
-      this.y -= lh * (labels.length - 1);
       this.tags.as(row, () => {
-        for (const d of details) {
-          this.y -= lineHeight(STYLES.small);
-          this.drawLine(d, bx, this.y + lineHeight(STYLES.small) * 0.26, STYLES.small);
-        }
+        names.lines.forEach((d, i) => this.drawLine(d, bx + names.x, base - names.down - i * lineHeight(STYLES.small), STYLES.small));
       });
-      this.y -= 5;
+      this.y = top - heights[k]!;
     }
+  }
+
+  /** A row's names: beside its share where they take a line or two there, else under its bar, where a
+   * long list has room. */
+  private barNames(detail: string): { lines: Line[]; x: number; down: number } {
+    const under = this.width - BARS.labelW - BARS.gap;
+    if (!detail) return { lines: [], x: NAMES_X, down: 0 };
+    const { face, size } = STYLES.small;
+    const beside = this.type.wrap(detail, face, size, under - NAMES_X);
+    return beside.length <= 2 ? { lines: beside, x: NAMES_X, down: 0 } : { lines: this.type.wrap(detail, face, size, under), x: 0, down: lineHeight(STYLES.bold) };
+  }
+
+  /** How tall `bars` draws its strip and each row (the same measures). */
+  private barsHeights(rows: { label: string; permille: number; detail: string }[]): { strip: number; rows: number[] } {
+    const { swatch, labelW } = BARS;
+    const sum = rows.reduce((a, r) => a + Math.max(0, r.permille), 0);
+    return {
+      strip: rows.length > 1 && sum > 0 ? 19 : 0,
+      rows: rows.map((r) => {
+        const names = this.barNames(r.detail);
+        return Math.max(this.textHeight(r.label, STYLES.bold, labelW - swatch), names.down + names.lines.length * lineHeight(STYLES.small)) + 5;
+      }),
+    };
   }
 
   /** Room for `h` on this page, else a new page, when `h` fits on a page at all. */
@@ -1050,9 +1084,9 @@ class Layout {
         if (l) this.tags.as(name, () => this.drawLine(l, MARGIN.left, base, STYLES.label));
         if (v) this.tags.as(value, () => this.drawLine(v, MARGIN.left + labelW + gap, base, vStyle));
       }
-      this.y -= 2.5;
+      this.y -= 1.8;
       this.rule(this.y, HAIR, 0.4);
-      this.y -= 1.5;
+      this.y -= 1;
     }
   }
 
@@ -1066,7 +1100,7 @@ class Layout {
     return (head + Math.min(Math.max(3, first), 24)) * lineHeight(STYLES.cell) + pad * 4;
   }
 
-  private table(columns: { title: string; width: number; mono?: boolean; right?: boolean; strong?: boolean }[], rows: string[][]) {
+  private table(columns: { title: string; width: number; mono?: boolean; right?: boolean; strong?: boolean }[], rows: string[][], key = 0) {
     const pad = 4;
     const total = columns.reduce((a, col) => a + col.width, 0);
     const widths = columns.map((col) => (col.width / total) * this.width);
@@ -1102,7 +1136,7 @@ class Layout {
       return { lines: [...cellLines(head, i, STYLES.cellStrong), ...(cut < 0 ? [] : cellLines(text.slice(cut + 1), i, STYLES.cellMuted))], right: !!col.right };
     });
     // The header stays with the first row, never alone at the foot of a page.
-    this.ensure(this.tableStart(columns, rows));
+    this.ensure(this.tableStart(columns, rows) + (rows.length === 1 ? key : 0));
     drawHeader();
     /** What the rows with empty first cells belong to: said again where they go on on a new page. */
     let belongs: string[] = [];
@@ -1113,7 +1147,9 @@ class Layout {
       const tr = this.tags.add("TR");
       const tds = columns.map(() => this.tags.inside(tr, () => this.tags.add("TD")));
       // A row that fits on a page is never split; a taller one continues on the next.
-      if (this.y - (height * lh + pad * 2) < MARGIN.bottom && height * lh + pad * 2 + headerH < this.ph - MARGIN.top - MARGIN.bottom) {
+      // The last one takes the words under the table with it, so that they never open a page alone.
+      const below = r === rows.length - 1 ? key : 0;
+      if (this.y - (height * lh + pad * 2) - below < MARGIN.bottom && height * lh + pad * 2 + headerH + below < this.ph - MARGIN.top - MARGIN.bottom) {
         this.newPage();
         drawHeader();
         if (!given[0] && belongs[0]) {

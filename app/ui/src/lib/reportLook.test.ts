@@ -5,7 +5,7 @@ import sdny from "../../fixtures/tron_trace_sdny.json";
 import { exactAmount } from "./export";
 import { formatShare } from "./format";
 import { toTrace } from "./model";
-import { type Block, factsFigure, traceHeading, traceReport, withContents } from "./report";
+import { type Block, factsFigure, traceReport, withContents } from "./report";
 import { BAR_COLOURS, rgbOf } from "./reportStyle";
 import { storyAnswer } from "./story";
 import { outcomeTone } from "./reportParts";
@@ -28,19 +28,21 @@ describe("how a trace report opens (ADR-0058)", () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     const cover = blocks[0]!;
     if (cover.kind !== "cover") throw new Error("no cover");
-    expect(cover.subtitle).toBe(traceHeading(t));
+    // The payment, right under it, has the addresses and the transaction.
+    expect(cover.subtitle).toBe(`${t.direction === "forward" ? "Forward trace on Bitcoin" : "Backward trace on Tron"}`);
     expect(cover.meta.map((m) => m.label)).toEqual(["Chain", "Direction", "Traced", "Report made"]);
     // The figures repeat what the report says below, in its own words and exact amounts.
     const stats = blocks[k.indexOf("stats")]!;
     if (stats.kind !== "stats") throw new Error("no stats");
     const a = storyAnswer(t);
     const top = [...a.outcomes].sort((x, y) => (y.equiv > x.equiv ? 1 : -1))[0]!;
-    expect(stats.items.map((x) => x.label)).toEqual(["Traced amount", top.label, "Followed", "Facts"]);
-    expect(stats.items[0]!.value).toBe(exactAmount(t, t.seedAmount));
-    expect(stats.items[1]!.value).toBe(formatShare(top.equiv, a.total));
-    expect(stats.items[1]!.accent).toBe(BAR_COLOURS[outcomeTone(top)]);
-    expect(stats.items[2]!.value).toBe(`${t.flows.length} transfers`);
-    expect(stats.items[3]!.value).toBe("Not checked");
+    // The traced amount is the payment's own, said right above: no figure repeats it.
+    expect(JSON.stringify(blocks[2])).toContain(exactAmount(t, t.seedAmount));
+    expect(stats.items.map((x) => x.label)).toEqual([top.label, "Followed", "Facts"]);
+    expect(stats.items[0]!.value).toBe(formatShare(top.equiv, a.total));
+    expect(stats.items[0]!.accent).toBe(BAR_COLOURS[outcomeTone(top)]);
+    expect(stats.items[1]!.value).toBe(`${t.flows.length} transfers`);
+    expect(stats.items[2]!.value).toBe("Not checked");
     // A bar's colour is its outcome's; what was not followed has its own.
     const bars = blocks.find((b) => b.kind === "bars");
     if (!bars || bars.kind !== "bars") throw new Error("no bars");

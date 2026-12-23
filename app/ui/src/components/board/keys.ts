@@ -2,10 +2,12 @@
 // Mod+Z undoes a change to the picture, Mod+Shift+Z or Mod+Y does it again, and Mod+Shift+S
 // takes a snip of the tab in view.
 
-import type { KeyboardEvent } from "react";
+import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useRef } from "react";
+
+type Pressed = KeyboardEvent | ReactKeyboardEvent<HTMLDivElement>;
 
 export function boardKeys(act: { undo: () => void; redo: () => void; snip: () => void }) {
-  return (e: KeyboardEvent<HTMLDivElement>) => {
+  return (e: Pressed) => {
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const k = e.key.toLowerCase();
     const t = e.target as HTMLElement;
@@ -21,4 +23,20 @@ export function boardKeys(act: { undo: () => void; redo: () => void; snip: () =>
     if (k === "y" || e.shiftKey) act.redo();
     else act.undo();
   };
+}
+
+/** The same keys while nothing has the focus: a press on a menu or a bar that then goes away (hide a branch)
+ * leaves it on the page itself, outside the board, and Mod+Z did nothing there. */
+export function useKeysWithoutFocus(keys: (e: Pressed) => void) {
+  const now = useRef(keys);
+  useEffect(() => {
+    now.current = keys;
+  });
+  useEffect(() => {
+    const pressed = (e: KeyboardEvent) => {
+      if (e.target === document.body) now.current(e);
+    };
+    document.addEventListener("keydown", pressed);
+    return () => document.removeEventListener("keydown", pressed);
+  }, []);
 }

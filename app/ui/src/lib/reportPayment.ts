@@ -84,6 +84,11 @@ function oneRows(t: Trace, s: MStart): { rows: Field[]; note: string | null } {
   };
 }
 
+/** The one payment printed above says the traced amount itself: no figure has to say it again. */
+export function amountAbove(t: Trace): boolean {
+  return t.starts.length === 1 && t.starts[0]!.traced === t.starts[0]!.amount && t.starts[0]!.amount === t.seedAmount;
+}
+
 /** The payment (or payments) the trace is about. `heading`: false where a heading above already
  * names the trace (a case report's answers). `short`: at most a few starts are listed. */
 export function paymentBlocks(t: Trace, { heading = true, short = false }: { heading?: boolean; short?: boolean } = {}): Block[] {
@@ -118,23 +123,27 @@ export function wholeWords(t: Pick<Trace, "chain">): string {
   return t.chain === "bitcoin" ? WHOLE_OUTPUT_WORDS : WHOLE_WORDS;
 }
 
-/** The same as a cell's second line, or nothing. `first`: the cell's amount is of several
+/** The same as a cell's second line, a short mark (`wholeGuide` says what it is), or nothing. `first`: the cell's amount is of several
  * transfers and this is the first one's. */
 export function wholeLine(t: Trace, amount: bigint, whole: bigint | null | undefined, asset: MAsset, first = false): string {
   const x = wholeAmount(t, amount, whole, asset);
-  return x ? `\n${first ? "the first one's " : ""}${wholeWords(t)} ${x}` : "";
+  return x ? `\n${first ? "the first one: " : ""}of a ${x} ${t.chain === "bitcoin" ? "output" : "transfer"}` : "";
 }
 
 /** Before a transfer's own amount, wherever it stands beside the traced part of it. */
 export const WHOLE_WORDS = "whole transfer on chain:";
 const WHOLE_OUTPUT_WORDS = "whole output on chain, from all senders together:";
 
-/** Whether a table's rows print such a line (its key is then said under it). */
+/** Whether a table's rows print such a line (its key is then said over the table). */
 export function printsWhole(rows: readonly (readonly string[])[]): boolean {
-  return rows.some((r) => r.some((c) => c.includes(WHOLE_WORDS) || c.includes(WHOLE_OUTPUT_WORDS)));
+  return rows.some((r) => r.some((c) => /^(the first one: )?of a \S.* (output|transfer)$/m.test(c)));
 }
 
-/** Said once under a table that prints both amounts. */
+/** Said once over a table that prints both amounts: the cells hold a short mark only. */
 export function wholeGuide(t: Pick<Trace, "chain">): string {
-  return `${t.chain === "bitcoin" ? "“Whole output on chain”" : "“Whole transfer on chain”"} is the amount an explorer shows for that transaction and the one to quote when asking about it; the traced amount beside it is the part of it counted as the funds traced here. It is printed only where the two differ.${t.chain === "bitcoin" ? " Bitcoin does not record which of a transaction's senders paid which output." : ""}`;
+  const [what, more] =
+    t.chain === "bitcoin"
+      ? ["output", " and was paid by all of its senders together: Bitcoin does not record which of them paid which output"]
+      : ["transfer", ""];
+  return `“Of a … ${what}”, under an amount: the whole ${what} on chain, where only part of it is counted as the funds traced here. It is the amount an explorer shows for the transaction, the one to quote when asking about it${more}.`;
 }

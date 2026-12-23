@@ -2,6 +2,7 @@
 // issuer has not frozen it, one line says so and what to do. Facts read now (the balance and the
 // issuer's freeze list, ADR-0051) and the issuer's power to freeze; never who holds the address.
 
+import { busyStartNote } from "./busyStart";
 import type { AccountChain, FreezeView, TokenBalanceView } from "../api/types";
 import { knownToken } from "./assets";
 import { formatUnitsShort, formatUtc } from "./format";
@@ -112,7 +113,12 @@ export function freezeReading(
 
 /** A reading in a report's words: what was read, when, and that it is a reading at that time. */
 export function freezeReadingText(r: FreezeReading): string {
-  const who = `the address the traced payment went to (${r.address})`;
+  const { read, basis, act, whose } = freezeReadingParts(r);
+  return `${read} ${basis} ${act}${whose ? ` ${whose}` : ""}`;
+}
+
+/** The same in its parts: what was read, what such a reading is worth, and what to do. */
+export function freezeReadingParts(r: FreezeReading, who = `the address the traced payment went to (${r.address})`): { read: string; basis: string; act: string; whose: string } {
   const held =
     r.amount === null
       ? `its ${r.symbol} balance could not be read`
@@ -128,12 +134,13 @@ export function freezeReadingText(r: FreezeReading): string {
           ? `whether it was on ${r.issuer}'s freeze list is not known (the sources disagreed)`
           : `${r.issuer}'s freeze list was not read`;
   const read = `ChainTrail read ${who} on ${formatUtc(r.readAt)}: ${held}, and ${listed}.`;
-  const basis = ` A reading at that time, from the token's contract${r.source ? ` as ${r.source} answered` : ""}: a fact then, not now. The balance and the list can change at any time; neither says who holds the address.`;
+  const basis = `Read then from the token's contract${r.source ? ` as ${r.source} answered` : ""}: both can change at any time, and neither says who holds the address.`;
   const act =
     r.state === "frozen" || r.amount === 0n
-      ? ` ${r.issuer} can freeze ${r.symbol} at an address on an official request; any address still holding traced funds may hold ${r.symbol} now.`
-      : ` ${r.issuer} can freeze ${r.symbol} at an address on an official request: report it quickly, with this address. It may be a service's wallet that holds other people's funds too.`;
-  return `${read}${basis}${act}`;
+      ? `${r.issuer} can freeze ${r.symbol} at an address on an official request; any address still holding traced funds may hold ${r.symbol} now.`
+      : `${r.issuer} can freeze ${r.symbol} at an address on an official request: report it quickly, with this address.`;
+  const whose = r.state === "frozen" || r.amount === 0n ? "" : "It may be a service's wallet that holds other people's funds too.";
+  return { read, basis, act, whose };
 }
 
 /** In a report of a forward trace of a token its issuer can freeze: the freeze route. With the
@@ -144,7 +151,14 @@ export function freezeRouteBlocks(t: Trace, reading?: FreezeReading | "not_read"
   if (t.chain === "bitcoin" || t.direction !== "forward") return [];
   const token = knownToken(t.chain, t.seedAsset.contract);
   if (!token?.issuer) return [];
-  if (reading && reading !== "not_read") return [{ kind: "callout", tone: "caution", text: freezeReadingText(reading) }];
+  // What was read and what to do in the box, near the top of page one; what a reading is worth, under it.
+  if (reading && reading !== "not_read") {
+    const { read, basis, act, whose } = freezeReadingParts(reading, "the address paid");
+    return [
+      { kind: "callout", tone: "caution", text: `${act} ${read}` },
+      { kind: "text", style: "small", text: `${whose && !busyStartNote(t) ? `${whose} ` : ""}${basis}` },
+    ];
+  }
   // Several starts (ADR-0095): several addresses were paid; the report's table of the starts names each.
   const paid = severalStarts(t) ? null : t.graph.nodes.find((n) => n.seed)?.address;
   const went = severalStarts(t) ? "The addresses the traced payments went to" : "The address the traced payment went to";

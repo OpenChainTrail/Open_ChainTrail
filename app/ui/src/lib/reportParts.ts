@@ -58,7 +58,7 @@ function byEquivDesc(a: MLead, b: MLead): number {
 
 /** Said under the answer's bars. */
 export const ANSWER_GUIDE =
-  "Shares of the traced amount. Where an end is named by a label, the label is a lead from a third-party source, not proof of ownership; each lead's basis is in the tables below.";
+  "Shares of the traced amount. A label is a third party's lead, not proof of ownership; each lead's basis is in the tables below.";
 
 /** The answer first: the Story's headline sentence and a bar for each outcome. */
 export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } | null = { level: 2, text: "The answer" }, guide: boolean | string = true, own = false, past: PastService = null): Block[] {
@@ -141,8 +141,9 @@ export function nothingFollowed(t: Trace): { short: string; long: string } {
 
 /** The key figures at the top of a trace (ADR-0058): the traced amount, the largest outcome,
  * how much the trace followed, and whether its facts were checked (`facts`, from the report).
- * Each repeats what a part below says in full; none is a new statement. */
-export function statBlocks(t: Trace, facts: { value: string; detail: string; accent: string }): Block[] {
+ * Each repeats what a part below says in full; none is a new statement. `amount`: false where the
+ * payment stands right above with the same amount, which makes room for the answer on page one. */
+export function statBlocks(t: Trace, facts: { value: string; detail: string; accent: string }, amount = true): Block[] {
   const a = storyAnswer(t);
   const top = [...a.outcomes].sort((x, y) => (y.equiv > x.equiv ? 1 : y.equiv < x.equiv ? -1 : 0))[0];
   const times = t.flows.flatMap((f) => (f.time !== null ? [f.time] : []));
@@ -163,12 +164,12 @@ export function statBlocks(t: Trace, facts: { value: string; detail: string; acc
     {
       kind: "stats",
       items: [
-        {
+        ...(amount ? [{
           label: "Traced amount",
           value: exactAmount(t, t.seedAmount),
           detail: `${severalStarts(t) ? `${formatInt(t.starts.length)} payments, ` : ""}${t.direction === "forward" ? (severalStarts(t) ? "followed forward" : "Followed forward") : severalStarts(t) ? "followed backward" : "Followed backward"} on ${CHAIN_NAMES[t.chain]}`,
           accent: INK,
-        },
+        }] : []),
         ...(top
           ? [{ label: top.label, value: formatShare(top.equiv, a.total), detail: top.names.join(", "), accent: BAR_COLOURS[outcomeTone(top)], list: true }]
           : []),
@@ -494,12 +495,12 @@ export function requestBlocks(t: Trace): Block[] {
       ]),
     );
   }
+  if (printsWhole(rows)) out.push({ kind: "text", style: "small", text: wholeGuide(t) });
   out.push({
     kind: "table",
     columns: REQUEST_COLUMNS,
     rows,
   });
-  if (printsWhole(rows)) out.push({ kind: "text", style: "small", text: wholeGuide(t) });
   if (leads.length > REQUEST_LEADS)
     out.push({ kind: "text", style: "small", text: `${formatInt(leads.length - REQUEST_LEADS)} smaller services are in the leads table.` });
   return out;
@@ -521,6 +522,7 @@ export function transferBlocks(t: Trace): Block[] {
     `${exactAmount(t, f.amount, f.asset)}${isAllocated(t, f) ? " (allocated)" : ""}${wholeLine(t, f.amount, f.transfer, f.asset)}`,
     `${flowRoleText(f.role)}${changeAlsoEnd(t, f.role, f.to)}${f.peel ? "; peel step" : ""}`,
   ]);
+  if (printsWhole(rows)) out.push({ kind: "text", style: "small", text: wholeGuide(t) });
   out.push({
     kind: "table",
     columns: [
@@ -533,7 +535,6 @@ export function transferBlocks(t: Trace): Block[] {
     ],
     rows,
   });
-  if (printsWhole(rows)) out.push({ kind: "text", style: "small", text: wholeGuide(t) });
   if (t.flows.length > flows.length)
     out.push({
       kind: "text",

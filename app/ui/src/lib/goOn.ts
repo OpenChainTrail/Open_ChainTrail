@@ -51,6 +51,8 @@ export function goOn(t: Trace, here: Route): GoOn | null {
   // More steps reach more places: what it may read goes up with them.
   const read = raised(reads, btc ? DEFAULT_MAX_TXS : DEFAULT_MAX_ADDRESSES, btc ? MOST.txs : MOST.addresses);
   if (more === steps && read === reads) return null;
+  // This page's link asked for that much already (a recorded trace answers with what it has).
+  if (more > steps && !reasons.has("budget") && (here.params.maxHops ?? DEFAULT_MAX_HOPS) >= more) return null;
   const route: Route =
     here.page === "trace"
       ? { ...here, params: { ...here.params, maxHops: more, maxTxs: read, run: true } }

@@ -68,12 +68,16 @@ describe("the freeze route (ADR-0084)", () => {
     expect(r).toEqual({ address: PAID, symbol: "USDT", decimals: 6, issuer: "Tether", amount: 22036120000n, state: "not_frozen", readAt: 1_766_000_000, source: "TronGrid" });
     const text = freezeReadingText(r);
     expect(text).toBe(
-      `ChainTrail read the address the traced payment went to (${PAID}) on 2025-12-17 19:33 UTC: it held 22,036.12 USDT, and it was not on Tether's freeze list. A reading at that time, from the token's contract as TronGrid answered: a fact then, not now. The balance and the list can change at any time; neither says who holds the address. Tether can freeze USDT at an address on an official request: report it quickly, with this address. It may be a service's wallet that holds other people's funds too.`,
+      `ChainTrail read the address the traced payment went to (${PAID}) on 2025-12-17 19:33 UTC: it held 22,036.12 USDT, and it was not on Tether's freeze list. Read then from the token's contract as TronGrid answered: both can change at any time, and neither says who holds the address. Tether can freeze USDT at an address on an official request: report it quickly, with this address. It may be a service's wallet that holds other people's funds too.`,
     );
     // The short and the full report print it, in place of "may hold USDT now".
     for (const doc of [shortReport(tron, { freeze: r }), traceReport(tron, { freeze: r })]) {
       const said = doc.blocks.flatMap((b) => (b.kind === "callout" ? [b.text] : []));
-      expect(said).toContain(text);
+      const at = doc.blocks.findIndex((b) => b.kind === "callout" && b.text.startsWith("Tether can freeze USDT at an address on an official request: report it quickly, with this address. ChainTrail read the address paid on 2025-12-17 19:33 UTC: it held 22,036.12 USDT, and it was not on Tether's freeze list."));
+      expect(at).toBeGreaterThan(-1);
+      // Before the answer (page one), what the reading is worth right under it.
+      expect(at).toBeLessThan(doc.blocks.findIndex((b) => b.kind === "bars"));
+      expect(doc.blocks[at + 1]).toEqual({ kind: "text", style: "small", text: "It may be a service's wallet that holds other people's funds too. Read then from the token's contract as TronGrid answered: both can change at any time, and neither says who holds the address." });
       expect(said.some((x) => x.includes("may hold USDT now: ChainTrail's address page reads"))).toBe(false);
     }
   });
@@ -85,7 +89,7 @@ describe("the freeze route (ADR-0084)", () => {
     expect(at([], [freeze(false)])).toMatch(/it held no USDT, and it was not on Tether's freeze list\./);
     expect(at([usdt("5000000")], [freeze(true, "disagrees")])).toMatch(/whether it was on Tether's freeze list is not known \(the sources disagreed\)/);
     // No freeze list read: the time is when the answer came, and no source is named.
-    expect(at(null, null)).toMatch(/on 2025-12-17 19:34 UTC: its USDT balance could not be read, and Tether's freeze list was not read\. A reading at that time, from the token's contract: /);
+    expect(at(null, null)).toMatch(/on 2025-12-17 19:34 UTC: its USDT balance could not be read, and Tether's freeze list was not read\. Read then from the token's contract: /);
   });
 
   it("says plainly when the report did not get the reading, and states neither", () => {

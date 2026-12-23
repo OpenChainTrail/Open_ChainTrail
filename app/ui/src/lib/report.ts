@@ -39,7 +39,7 @@ import type { AnyTrace } from "./graph";
 import { versionText } from "./madeWith";
 import { AT_START_NAME, CONFIDENCE_MEANING, CONFIDENCE_NAMES, atStartText, categoryName, describeClaim } from "./meaning";
 import { leadCategory } from "./leadNames";
-import { PAYMENTS_HEADING, paymentBlocks } from "./reportPayment";
+import { amountAbove, PAYMENTS_HEADING, paymentBlocks } from "./reportPayment";
 import { startsNote } from "./starts";
 import {
   type MLead,
@@ -471,10 +471,10 @@ export function busyStartBlocks(t: Trace): Block[] {
   if (!n) return [];
   const l = busyStartReportLines(n);
   return [
-    { kind: "heading", level: 2, text: "The address paid is a busy wallet" },
     { kind: "text", text: l.reading, style: "warn" },
     { kind: "text", text: l.means },
-    { kind: "fields", rows: [{ label: "Address", value: n.found.address, mono: true }] },
+    // One payment has its address right above, in full.
+    ...(severalStarts(t) ? [{ kind: "fields", rows: [{ label: "Address", value: n.found.address, mono: true }] } as Block] : []),
     { kind: "text", text: l.basis, style: "small" },
   ];
 }
@@ -568,14 +568,15 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
 
   // The key figures, the answer, then the pictures: the route that carries most of the funds,
   // the whole graph and the scene (ADR-0047, ADR-0058).
-  out.push(...statBlocks(t, factsFigure(ctx)));
+  out.push(...statBlocks(t, factsFigure(ctx), !amountAbove(t)));
+  // The urgent part first, as in the Story: a token that can still be frozen (ADR-0084).
+  out.push(...freezeRouteBlocks(t, ctx.freeze));
   out.push(...busyStartBlocks(t));
   if (!ctx.answered) out.push(...answerBlocks(t, { level: 2, text: "The answer" }, true, ctx.own === true, ctx.past ?? null));
   out.push(...payoutChainBlocks(t));
   if (!ctx.past) out.push(...paysIntoBlocks(t));
   out.push(...swapBlocks(t));
   out.push(...listingBlocks(t));
-  out.push(...freezeRouteBlocks(t, ctx.freeze));
   // The investigator's pictures, by what they show (ADR-0075): a main route's after it, the 3D
   // view's after the scene, a lead's in its details, the rest under "Your pictures".
   const placed = placeInTrace(ctx.pictures ?? [], t, routeLeads(t), has("lead_details"));
@@ -1019,7 +1020,8 @@ export function traceReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
       {
         kind: "cover",
         title: "Trace report",
-        subtitle: ctx.heading ?? traceHeading(t),
+        // The payment's address and transaction stand in full right under the cover.
+        subtitle: ctx.heading ?? (severalStarts(t) ? traceHeading(t) : `${t.direction === "forward" ? "Forward" : "Backward"} trace on ${CHAIN_NAMES[t.chain]}`),
         meta: [
           ...(ctx.caseTitle ? [{ label: "Case", value: ctx.caseTitle }] : []),
           { label: "Chain", value: CHAIN_NAMES[t.chain] },

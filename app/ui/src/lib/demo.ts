@@ -9,4 +9,4 @@ export const DEMO_TITLE = "DEMO, not a real trace: ";
 
 /** Said right under a demo report's cover. */
 export const DEMO_TEXT =
-  "This report was made in ChainTrail's demo, from recorded example data. Nothing in it was looked up or checked when it was made. Do not hand it over: trace the payment in ChainTrail itself and make the report there.";
+  "This report was made in ChainTrail's demo, from recorded example data: nothing in it was looked up or checked. Do not hand it over: trace the payment in ChainTrail itself.";

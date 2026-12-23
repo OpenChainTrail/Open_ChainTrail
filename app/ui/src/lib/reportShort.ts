@@ -14,7 +14,7 @@ import type { AnyTrace } from "./graph";
 import { describeClaim } from "./meaning";
 import { leadCategory } from "./leadNames";
 import { type MLead, type Trace, isAllocated, isAtStart, toTrace } from "./model";
-import { paymentBlocks, printsWhole, wholeGuide, wholeLine } from "./reportPayment";
+import { amountAbove, paymentBlocks, printsWhole, wholeGuide, wholeLine } from "./reportPayment";
 import {
   type Block,
   type ReportDoc,
@@ -80,6 +80,10 @@ function isService(l: MLead): boolean {
   return canBeAsked(outcomeGroup(l));
 }
 
+/** Where the answer's own end took more than this many times what the largest service did, the answer's
+ * route is the one pictured: an 11.81% route under an answer of 71.71% read as its route. */
+const ROUTE_ANSWER_TIMES = 3n;
+
 /** The lead whose route the short report pictures: the largest exchange or service, the one a
  * records request would go to; without one, or where what reached it is no real share of the
  * traced amount (`SECOND_SHARE`, as in the headline), the answer's own end: a 0.21% side branch
@@ -91,8 +95,11 @@ export function shortRouteLead(t: Trace): number | null {
     .sort((a, b) => byEquivDesc(a.l, b.l));
   const service = order.find((x) => isService(x.l));
   const there = service ? order.filter((x) => x === service || (service.l.address !== null && x.l.address === service.l.address)).reduce((s, x) => s + x.l.equiv, 0n) : 0n;
-  if (service && there * 100n >= t.shareBase * SECOND_SHARE) return service.i;
-  return answerLead(t) ?? order[0]?.i ?? null;
+  const answer = answerLead(t) ?? order[0]?.i ?? null;
+  const end = answer === null ? undefined : t.leads[answer];
+  const atEnd = end ? order.filter((x) => x.i === answer || (end.address !== null && x.l.address === end.address)).reduce((s, x) => s + x.l.equiv, 0n) : 0n;
+  if (service && there * 100n >= t.shareBase * SECOND_SHARE && there * ROUTE_ANSWER_TIMES >= atEnd) return service.i;
+  return answer;
 }
 
 /** The service named first under who to ask. */
@@ -147,10 +154,6 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
   }
   if (leads.length > 0 && services === 0) {
     // The address paid is in full right above and is the first to ask about: the others are counted.
-    if (busy.length > 0) {
-      out.push({ kind: "text", text: `${formatInt(leads.length)} service${leads.length === 1 ? "" : "s"} the trace reached could be asked too; the full report lists ${leads.length === 1 ? "it" : "each"} with its address, transaction and time.` });
-      return out;
-    }
     // Without the table, the largest one still in full: whom to ask, about which payment.
     const { l, i } = leads[0]!;
     const into = serviceTransfers(t, i)[0];
@@ -192,12 +195,12 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
       `${exactAmount(t, l.amount, l.asset)} (${isAllocated(t, l) ? "allocated" : "on-chain"})${first ? wholeLine(t, first.amount, first.whole, first.asset, into.length > 1) : ""}\n${formatShare(l.equiv, t.shareBase)} of the traced amount`,
     ];
   })];
+  if (printsWhole(rows)) out.push({ kind: "text", style: "small", text: wholeGuide(t) });
   out.push({
     kind: "table",
     columns,
     rows,
   });
-  if (printsWhole(rows)) out.push({ kind: "text", style: "small", text: wholeGuide(t) });
   if (leads.length > services)
     out.push({
       kind: "text",
@@ -209,7 +212,7 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
 
 /** Said under the answer's bars: this report has no table of the leads. */
 export const SHORT_ANSWER_GUIDE =
-  "Shares of the traced amount. Where an end is named by a label, the label is a lead from a third-party source, not proof of ownership; the full report states each lead's basis.";
+  "Shares of the traced amount. A label is a third party's lead, not proof of ownership; the full report gives each one's basis.";
 
 /** Under the graph: this report has no table of the transfers to send the reader to. */
 export function shortGraphCaption(forward: boolean): string {
@@ -268,9 +271,11 @@ export function shortReport(
   for (const n of otherLimitNotes(t)) blocks.push({ kind: "text", text: n });
   blocks.push(...pastServiceBlocks(t, ctx.past ?? null));
   blocks.push(...lookBlocks(ctx.look));
-  blocks.push(...statBlocks(t, factsFigure(ctx)));
-  // ADR-0066: a busy wallet at the start is the first thing a reader must know; the basis line
-  // is in the full report.
+  blocks.push(...statBlocks(t, factsFigure(ctx), !amountAbove(t)));
+  // The urgent part, on page one: a token that can still be frozen (ADR-0084).
+  blocks.push(...freezeRouteBlocks(t, ctx.freeze));
+  // ADR-0066: a busy wallet at the start is the first thing a reader must know; the basis line is in
+  // the full report.
   blocks.push(...busyStartBlocks(t).filter((b) => !(b.kind === "text" && b.style === "small")));
   blocks.push(...answerBlocks(t, { level: 2, text: "The answer" }, SHORT_ANSWER_GUIDE, ctx.own === true, ctx.past ?? null));
   const graph = picture === "none" ? [] : graphBlocks(t, null, true).map((b): Block => (b.kind === "graph" ? { ...b, caption: [shortGraphCaption(t.direction === "forward")], ...(small ? { small } : {}) } : b));
@@ -283,7 +288,6 @@ export function shortReport(
   blocks.push(...swapBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
   // Sanctions labels' listing dates, as in the full report.
   blocks.push(...listingBlocks(t));
-  blocks.push(...freezeRouteBlocks(t, ctx.freeze));
   // The traces followed on from it are in the full report only (ADR-0074): said, never left out unsaid.
   const followed = ctx.followed ?? [];
   if (followed.length > 0)
@@ -343,9 +347,7 @@ export function shortReport(
   // both addresses, the inferred reading and its limits; the list of movements is in the full report.
   blocks.push(...lookalikeBlocks(t).filter((b) => b.kind !== "list"));
   blocks.push({ kind: "heading", level: 2, text: "How to read this" });
-  // In the demo the tile on page one says the same and there is nothing to do about it: left out
-  // with the short closing guide, where it leaves room for the graph.
-  if (!(fit.brief && isDemo())) blocks.push(shortFactsBlock(ctx));
+  blocks.push(shortFactsBlock(ctx));
   for (const text of fit.brief ? SHORT_GUIDE_BRIEF : SHORT_GUIDE) blocks.push({ kind: "text", style: "small", text });
   // Only the answer's own box may go over a page with its bars: a warning does so only as the last resort.
   const answer = blocks.findIndex((b) => b.kind === "callout" && b.tone === "info");
