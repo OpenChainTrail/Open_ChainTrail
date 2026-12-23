@@ -6,7 +6,7 @@ import fanin from "../../fixtures/btc_trace_fanin.json";
 import large from "../../fixtures/btc_trace_large.json";
 import payout from "../../fixtures/btc_trace_payout_chain.json";
 import { isBundleId } from "./bundles";
-import { type Lean, buildDisplay, everyRouteBp, graphStyle, leanEdge, isGroupId, leadSpine, opensOnMainRoute } from "./graph";
+import { MIN_ROUTE_ZOOM, type Lean, buildDisplay, everyRouteBp, graphStyle, leanEdge, isGroupId, leadSpine, opensOnMainRoute } from "./graph";
 import { SMALL_GRAPH_NODES, overviewStep } from "./graphFit";
 import { nodeStyleKey } from "./meaning";
 import { toTrace } from "./model";
@@ -117,6 +117,13 @@ describe("points and lines in a view too small for captions", () => {
       expect(line(1.25)).toBeGreaterThanOrEqual(2);
       expect(line(10)).toBeGreaterThan(line(5) + 1);
       expect(line(1.25, ["quiet"])).toBeLessThan(line(1.25));
+    }
+  });
+  it("draws no point larger than the room between two rows while a long route is shown whole", () => {
+    for (const zoom of [overviewStep(MIN_ROUTE_ZOOM, false), 0.2, 0.3, 0.5]) {
+      const border = (selector: string) => (graphStyle(p, false, false, zoom).filter((b) => b.selector === selector).at(-1) as unknown as { style: Record<string, number> }).style["border-width"]!;
+      const across = (group: boolean) => at(zoom, "node", "width", { size: 30 }, group ? ["group"] : []) / zoom + border(group ? "node.group" : "node.lead, node.seed");
+      expect((across(false) + across(true)) / 2).toBeLessThan(95);
     }
   });
   it("changes size in steps, seldom while the view zooms, and not at all where captions are drawn", () => {

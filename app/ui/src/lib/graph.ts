@@ -1083,16 +1083,28 @@ export function defaultMinShareBp(view: AnyTrace): number {
 
 // ---- style ------------------------------------------------------------------------------
 
+/** A main route longer than the canvas at a readable size is still shown whole, from its start to
+ * its end, down to this zoom; its names are drawn over it at a readable size, as in a small graph
+ * (ADR-0116). A longer one opens from its end. */
+export const MIN_ROUTE_ZOOM = 0.15;
 /** The smallest a point or line is on screen in a view too small for captions (ADR-0082): the
  * main routes stand out, everything else stays there and quiet. */
 const OVERVIEW_PX = { seed: 24, main: 15, group: 13, quiet: 5, line: 2, quietLine: 1 } as const;
+/** A point is never drawn up to more than this (graph units; with its border a little under the
+ * least room between two rows), so that no two of them touch in a view of a very long route (`MIN_ROUTE_ZOOM`); a smaller view
+ * is only an overview, and its points stay large enough to see. */
+const OVERVIEW_MOST = { point: 74, group: 66, border: 6, groupBorder: 14 } as const;
 
 /** Points and lines at a zoom (`OVERVIEW_PX`): their own size, or what the smallest one takes. */
 function overview(zoom: number): StylesheetJsonBlock[] {
   const px = (n: number) => n / zoom;
+  // (Drawn for a step of the zoom, up to a third of a halving under it: `overviewStep`.)
+  const tiny = zoom < MIN_ROUTE_ZOOM / 1.27;
+  const upTo = (n: number, most: number) => (tiny ? n : Math.min(n, most));
   const size = (e: NodeSingular) => {
     const least = e.hasClass("seed") ? OVERVIEW_PX.seed : e.hasClass("group") ? OVERVIEW_PX.group : e.hasClass("quiet") ? OVERVIEW_PX.quiet : OVERVIEW_PX.main;
-    return Math.max(Number(e.data("size") ?? 0), px(least));
+    const most = e.hasClass("seed") ? Infinity : e.hasClass("group") ? OVERVIEW_MOST.group : OVERVIEW_MOST.point;
+    return Math.max(Number(e.data("size") ?? 0), upTo(px(least), most));
   };
   // How much of the money a line carries stays its thickness: a main line grows with its share.
   const thick = (e: EdgeSingular) => {
@@ -1103,8 +1115,8 @@ function overview(zoom: number): StylesheetJsonBlock[] {
   const head = (e: EdgeSingular) => arrowScale(thick(e));
   return [
     { selector: "node", style: { width: size, height: size } as never },
-    { selector: "node.lead, node.seed", style: { "border-width": Math.max(3, px(1.5)) } },
-    { selector: "node.group", style: { "border-width": Math.max(6, px(3.5)) } },
+    { selector: "node.lead, node.seed", style: { "border-width": Math.max(3, upTo(px(1.5), OVERVIEW_MOST.border)) } },
+    { selector: "node.group", style: { "border-width": Math.max(6, upTo(px(3.5), OVERVIEW_MOST.groupBorder)) } },
     { selector: "node.chain", style: { width: Math.max(54, px(24)), height: Math.max(20, px(9)) } },
     { selector: "edge", style: { width: thick, "arrow-scale": head } as never },
     { selector: "edge.quiet", style: { "line-opacity": DIM_LINE_OPACITY } },

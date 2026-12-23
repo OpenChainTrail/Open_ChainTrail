@@ -280,6 +280,32 @@ try {
     await wide.close();
   }
 
+  // ---- The start and the main route's end are both in view, however the graph is drawn (ADR-0116) -----------
+  const WANNACRY = "txid=409803bb5e124fd028c0482027c7722e84ce55b78204b279d3a44aba5e7c1698&dir=forward";
+  const FIRST = "txid=f4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16&dir=forward";
+  for (const [name, query] of [["WannaCry", WANNACRY], ["the first payment", FIRST], ["Silk Road", SILK_ROAD]])
+    for (const w of [1440, 1280, 1024]) {
+      const page = await open(query, "standard", w, "Graph");
+      const seen = () => page.evaluate(() => {
+        const cy = window.__chaintrailCy;
+        const whole = (n) => {
+          const [p, r] = [n.renderedPosition(), n.renderedWidth() / 2];
+          return p.x - r >= 0 && p.x + r <= cy.width() && p.y - r >= 0 && p.y + r <= cy.height();
+        };
+        const [start, end] = [cy.nodes(".seed"), cy.nodes(".path.lead")];
+        const px = [...document.querySelectorAll(".graph-name")].map((e) => parseFloat(getComputedStyle(e).fontSize));
+        return start.length > 0 && start.every(whole) && end.length > 0 && end.every(whole) && (px.length > 0 ? px.every((x) => x >= 11.95) : cy.zoom() * 13 >= 11.95);
+      });
+      check(await seen(), `${name}, ${w} px: opens with the start and the main route's end in view`);
+      await page.getByRole("button", { name: "Show every route", exact: true }).click();
+      await page.waitForTimeout(2500);
+      check(await seen(), `${name}, ${w} px: with every route drawn, both still in view`);
+      await page.getByLabel("Group small branches").click();
+      await page.waitForTimeout(2500);
+      check(await seen(), `${name}, ${w} px: with "Group small branches" unticked, both still in view`);
+      await page.close();
+    }
+
   // ---- A large graph opens on its main route, straight across; the rest is counted and opens (ADR-0116) -----
   const LARGE = "txid=f4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16&dir=forward";
   for (const w of [1440, 1280, 1024]) {
@@ -290,7 +316,8 @@ try {
       return {
         points: cy.nodes().length,
         level: main.length > 5 && main.every((n) => Math.abs(n.position().y - main[0].position().y) < 1),
-        under: side.every((n) => n.position().y - n.height() / 2 > main[0].position().y + 60),
+        // At its own size: a small view draws a point larger than it is.
+        under: side.every((n) => n.position().y - n.data("size") / 2 > main[0].position().y + 60),
         dated: cy.edges("[main]").every((e) => /\n\d{4}-\d\d-\d\d/.test(e.data("label"))),
       };
     });

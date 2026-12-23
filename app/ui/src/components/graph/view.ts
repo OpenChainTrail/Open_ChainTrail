@@ -2,6 +2,7 @@
 
 import type cytoscape from "cytoscape";
 import type { Core } from "cytoscape";
+import { MIN_ROUTE_ZOOM } from "../../lib/graph";
 import { MIN_READABLE_ZOOM, PAD, SMALL_GRAPH_NODES, maxFitZoom } from "../../lib/graphFit";
 import { CAMERA_MIN_ZOOM } from "../../lib/camera";
 import { inRows } from "./arrange";
@@ -73,7 +74,7 @@ function openingViewNow(cy: Core): OpeningFit {
     return "main";
   }
   const mb = main.boundingBox();
-  if (fitOf(mb) >= MIN_READABLE_ZOOM) {
+  if (fitOf(mb) >= MIN_READABLE_ZOOM || routeFitsWhole(cy, main)) {
     view(cy, main, seed, false);
     return "main";
   }
@@ -102,6 +103,17 @@ function openingViewNow(cy: Core): OpeningFit {
   return "end";
 }
 
+/** Whether `eles` are the main route and it is shown whole though its captions need drawing over it. */
+function routeFitsWhole(cy: Core, eles: Eles): boolean {
+  const route = cy.elements(".path");
+  if (route.empty() || !cy.nodes(".seed").union(route).same(eles as cytoscape.Collection)) return false;
+  const b = route.boundingBox();
+  const w = Math.max(cy.width() - PAD.left - PAD.right, 100);
+  const h = Math.max(cy.height() - PAD.top - PAD.bottom - NAMES_OVER, 100);
+  const zoom = Math.min(w / Math.max(b.w, 1), h / Math.max(b.h, 1));
+  return zoom >= MIN_ROUTE_ZOOM && zoom < MIN_READABLE_ZOOM;
+}
+
 /**
  * Show `eles` as large as fits, but never smaller than readable (unless `overview`). If they
  * do not fit readably, show as much as fits while keeping `focus` (e.g. the selected lead)
@@ -110,8 +122,9 @@ function openingViewNow(cy: Core): OpeningFit {
 export function view(cy: Core, eles: Eles, focus: Eles | null, animate: boolean, overview = false) {
   return atTrueSize(cy, () => viewNow(cy, eles, focus, animate, overview));
 }
-function viewNow(cy: Core, eles: Eles, focus: Eles | null, animate: boolean, overview: boolean) {
+function viewNow(cy: Core, eles: Eles, focus: Eles | null, animate: boolean, whole: boolean) {
   if (eles.empty()) return;
+  const overview = whole || routeFitsWhole(cy, eles);
   const w = Math.max(cy.width() - PAD.left - PAD.right, 100);
   const h = Math.max(cy.height() - PAD.top - PAD.bottom, 100);
   const fitOf = (b: { w: number; h: number }) => Math.min(w / Math.max(b.w, 1), h / Math.max(b.h, 1));

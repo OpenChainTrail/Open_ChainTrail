@@ -52,3 +52,12 @@ several main routes) and the opening of large graphs in ADR-0082.
 5. Checked on the 24 demo traces, short and full report, with and without the details for page one: no report is
    longer than before, no short report over two pages or with fewer steps or services, and four full ones are a page
    shorter. A trace of a very long route is still small print on a page on its side.
+
+## Addendum (2026-12-23): the start and the end both in view
+1. A main route longer than the canvas at a readable size opened on its end, the start out of view (ADR-0082,
+   ADR-0089); the same after "Show every route" or with "Group small branches" unticked. It is now shown whole, from
+   the start to the end, and its names are drawn over it at 12 px, as a small graph already did.
+2. Down to a zoom of 0.15 (`MIN_ROUTE_ZOOM` in `app/ui/src/lib/graph.ts`), about 30 steps on a usual
+   window. A longer route still opens on its end, and the line above the graph says so.
+3. `e2e/drawn.e2e.mjs` checks three crowded traces at 1440, 1280 and 1024 px, as opened, with every route and
+   ungrouped: the start and the end whole on the canvas, no name under 12 px.

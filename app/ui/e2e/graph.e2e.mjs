@@ -102,7 +102,10 @@ function reversedEdges() {
 function measure() {
   const cy = window.__chaintrailCy;
   const hit = (a, b) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
-  const nodes = cy.nodes().map((n) => ({ id: n.id(), b: n.boundingBox({ includeLabels: true, includeOverlays: false }) }));
+  // In a view too small for the graph's own captions none of those is drawn: the names over it are measured.
+  const over = [...document.querySelectorAll(".graph-name")].map((e) => ({ text: e.innerText.replace(/\n/g, " ").slice(0, 30), b: e.getBoundingClientRect() }));
+  const said = (el) => Number(el.style("text-opacity")) > 0;
+  const nodes = cy.nodes().map((n) => ({ id: n.id(), b: n.boundingBox({ includeLabels: said(n), includeOverlays: false }) }));
   const bodies = cy.nodes().map((n) => ({ id: n.id(), b: n.boundingBox({ includeLabels: false, includeOverlays: false }) }));
   // An amount drawn along a sloping line is measured as it lies: the upright box round it reaches
   // well past its corners.
@@ -118,6 +121,7 @@ function measure() {
     });
   const labels = [];
   cy.elements().forEach((el) => {
+    if (!said(el)) return;
     const shown = ["label", "source-label", "target-label"].some((k) => {
       try {
         return el.style(k) !== "";
@@ -133,6 +137,9 @@ function measure() {
   for (let i = 0; i < nodes.length; i++)
     for (let j = i + 1; j < nodes.length; j++) if (hit(nodes[i].b, nodes[j].b)) nodeOverlaps.push(`${nodes[i].id} / ${nodes[j].id}`);
   const labelOverlaps = [];
+  over.forEach((p, i) => over.slice(i + 1).forEach((q) => {
+    if (p.b.left < q.b.right && q.b.left < p.b.right && p.b.top < q.b.bottom && q.b.top < p.b.bottom) labelOverlaps.push(`"${p.text}" / "${q.text}"`);
+  }));
   for (let i = 0; i < labels.length; i++) {
     for (let j = i + 1; j < labels.length; j++) if (meet(labels[i].turned, labels[j].turned)) labelOverlaps.push(`"${labels[i].text}" / "${labels[j].text}"`);
     // A point's box is wider than its shape near its corners (a triangle's top, a ring's round): a
@@ -175,7 +182,10 @@ function captionSizes() {
     const px = parseFloat(el.style("font-size")) * zoom;
     smallest = smallest === null ? px : Math.min(smallest, px);
   });
-  return { zoom, drawn, smallest };
+  // The names over a view too small for the graph's own captions.
+  const over = [...document.querySelectorAll(".graph-name")].map((e) => parseFloat(getComputedStyle(e).fontSize));
+  for (const px of over) smallest = smallest === null ? px : Math.min(smallest, px);
+  return { zoom, drawn, over: over.length, smallest };
 }
 
 async function waitForServer() {
@@ -220,10 +230,11 @@ try {
     await page.waitForTimeout(900);
     const m = await page.evaluate(measure);
     const fromEnd = /^The end of the main route/.test(m.note ?? "");
-    if (m.zoom < MIN_ZOOM) fail(`opens at zoom ${m.zoom.toFixed(2)} (labels too small to read)`);
     const opened = await page.evaluate(captionSizes);
+    // A long main route opens whole, its names drawn over it at a readable size (ADR-0116).
+    if (m.zoom < MIN_ZOOM && opened.over < 6) fail(`opens at zoom ${m.zoom.toFixed(2)} (labels too small to read)`);
     if (opened.smallest !== null && opened.smallest < MIN_CAPTION_PX - 0.05) fail(`opens with captions drawn at ${opened.smallest.toFixed(1)} px`);
-    if (opened.drawn === 0) fail("opens with no caption drawn");
+    if (opened.drawn + opened.over === 0) fail("opens with no caption drawn");
     const most = maxFitZoom(m.nodes);
     if (m.zoom > most + 0.005) fail(`opens at zoom ${m.zoom.toFixed(2)} (captions over ${Math.round(most * 13)} px)`);
     // The start's caption says its address once, whether a label names it or not.
