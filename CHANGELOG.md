@@ -131,6 +131,8 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
 - "Stop" answers at once, and a check stopped half-way never replaces one that finished (ADR-0093).
 
 **Privacy and safety**
+- A `socks5://` proxy looks up host names itself, as `socks5h://` does, so no lookup goes around it.
+- Folders are shown without your account's name.
 - A picture you add to a case loses the details a camera hides in its file, unless you keep the original (ADR-0090).
 - A label pack or case file with hidden characters is refused, with the place named (ADR-0090).
 - A proxy you set or change stops every lookup until you start ChainTrail again.
@@ -144,6 +146,7 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
 - A saved key shows only its last two characters. Settings says when this version is more than two months old.
 
 **Fixes**
+- In the browser version, a picture of up to 10 MB can be added to a case.
 - A trace link or "Back" never shows an earlier trace's result under another trace's header.
 - A CoinJoin's matched change never counts for more than its coin.
 - Tron: a transaction without a block time takes its block's time, and TRX moved by contract creations and token
