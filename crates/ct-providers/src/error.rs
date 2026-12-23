@@ -37,6 +37,51 @@ pub enum ProviderError {
 }
 
 impl ProviderError {
+    /// The same error with `f` applied to every text it carries: how a caller that holds a
+    /// secret takes it out of an error, whichever kind it is (a new kind does not compile here
+    /// until its texts are named).
+    pub fn map_text(self, f: impl Fn(String) -> String) -> Self {
+        use ProviderError as P;
+        match self {
+            P::InvalidInput(t) => P::InvalidInput(f(t)),
+            P::NotFound(t) => P::NotFound(f(t)),
+            P::Rejected {
+                source_name,
+                status,
+                body,
+            } => P::Rejected {
+                source_name: f(source_name),
+                status,
+                body: f(body),
+            },
+            P::RateLimited(t) => P::RateLimited(f(t)),
+            P::Unavailable {
+                source_name,
+                detail,
+            } => P::Unavailable {
+                source_name: f(source_name),
+                detail: f(detail),
+            },
+            P::NotHeld {
+                source_name,
+                detail,
+            } => P::NotHeld {
+                source_name: f(source_name),
+                detail: f(detail),
+            },
+            P::BadResponse {
+                source_name,
+                detail,
+            } => P::BadResponse {
+                source_name: f(source_name),
+                detail: f(detail),
+            },
+            P::Unsupported(t) => P::Unsupported(f(t)),
+            P::KeyRequired(t) => P::KeyRequired(f(t)),
+            P::Cancelled => P::Cancelled,
+        }
+    }
+
     /// Whether the same request may be answered a little later: the source refused for the
     /// moment (too many requests), or gave no answer (a network or server error).
     pub fn is_transient(&self) -> bool {

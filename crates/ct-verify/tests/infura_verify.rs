@@ -242,35 +242,150 @@ async fn token_logs_within_a_window() {
     );
 }
 
-/// Refuses every request, echoing the URL (which holds the key) in its error.
-struct Refusing;
+/// Fails every request in one way, the URL (which holds the key) in every text it can put it in.
+struct Failing(fn(&str) -> ct_providers::Result<String>);
 
 #[async_trait::async_trait]
-impl ct_providers::Transport for Refusing {
-    async fn get_text(&self, source_name: &str, url: &str) -> ct_providers::Result<String> {
-        self.post_json_text(source_name, url, "").await
+impl ct_providers::Transport for Failing {
+    async fn get_text(&self, _: &str, url: &str) -> ct_providers::Result<String> {
+        self.0(url)
     }
 
-    async fn post_json_text(
-        &self,
-        source_name: &str,
-        url: &str,
-        _body: &str,
-    ) -> ct_providers::Result<String> {
-        Err(ct_providers::ProviderError::Rejected {
-            source_name: source_name.into(),
-            status: 401,
-            body: format!("invalid project id in {url}"),
-        })
+    async fn post_json_text(&self, _: &str, url: &str, _: &str) -> ct_providers::Result<String> {
+        self.0(url)
     }
 }
 
+/// However a request fails, no error made from it carries the key: neither its text nor its
+/// fields, whichever call it was.
 #[tokio::test]
 async fn the_key_never_shows_in_an_error() {
-    let inf = EthRpc::infura_with(INFURA_API, INFURA_TEST_KEY, std::sync::Arc::new(Refusing));
-    let e = inf.check().await.unwrap_err().to_string();
-    assert!(e.contains("<key>"), "{e}");
-    assert!(!e.contains(INFURA_TEST_KEY), "{e}");
+    use ct_providers::ProviderError as P;
+    let ways: [(&str, fn(&str) -> ct_providers::Result<String>); 13] = [
+        ("invalid input", |u| Err(P::InvalidInput(u.into()))),
+        ("not found", |u| Err(P::NotFound(u.into()))),
+        ("rejected", |u| {
+            Err(P::Rejected {
+                source_name: u.into(),
+                status: 401,
+                body: format!("invalid project id in {u}"),
+            })
+        }),
+        ("rate limited", |u| Err(P::RateLimited(u.into()))),
+        ("unavailable", |u| {
+            Err(P::Unavailable {
+                source_name: u.into(),
+                detail: format!("error sending request for url ({u})"),
+            })
+        }),
+        ("not held", |u| {
+            Err(P::NotHeld {
+                source_name: u.into(),
+                detail: u.into(),
+            })
+        }),
+        ("bad response", |u| {
+            Err(P::BadResponse {
+                source_name: u.into(),
+                detail: u.into(),
+            })
+        }),
+        ("unsupported", |u| Err(P::Unsupported(u.into()))),
+        ("key required", |u| Err(P::KeyRequired(u.into()))),
+        ("not json", |u| Ok(format!("<html>{u}</html>"))),
+        ("the node's own error", |u| {
+            Ok(serde_json::json!({ "error": { "code": -32602, "message": u } }).to_string())
+        }),
+        ("the node's limit", |u| {
+            Ok(serde_json::json!({ "error": { "code": -32005, "message": u } }).to_string())
+        }),
+        ("a result of another shape", |u| {
+            Ok(serde_json::json!({ "result": u }).to_string())
+        }),
+    ];
+    let one_block = Span {
+        from_block: 0,
+        to_block: 0,
+        from_time: None,
+        to_time: None,
+    };
+    for (way, fail) in ways {
+        let failing = std::sync::Arc::new(Failing(fail));
+        for node in [
+            EthRpc::infura_with(INFURA_API, INFURA_TEST_KEY, failing.clone()),
+            EthRpc::alchemy_with("https://node.example/v2/", INFURA_TEST_KEY, failing.clone()),
+        ] {
+            let errors = [
+                node.check().await.err(),
+                node.tx(SWAP, None).await.err(),
+                node.is_contract(EOA).await.err(),
+                node.balance_at(EOA, 1).await.err(),
+                node.token_balance_at(EOA, WETH, 1).await.err(),
+                node.nonce_at(EOA, 1).await.err(),
+                node.code_hash(EOA).await.err(),
+                node.receipt_logs(SWAP).await.err(),
+                node.history(EOA, Some(WETH), one_block).await.err(),
+            ];
+            assert!(errors[0].is_some() && errors[1].is_some(), "{way}");
+            for e in errors.into_iter().flatten() {
+                let text = format!("{e} {e:?}");
+                assert!(!text.contains(INFURA_TEST_KEY), "{way}: {text}");
+            }
+        }
+    }
+}
+
+/// The same through the app's own HTTP client, with a server that refuses and with none there.
+#[tokio::test]
+async fn the_key_never_shows_in_an_error_of_the_http_client() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let client = || {
+        ct_providers::HttpClient::new(ct_providers::HttpConfig {
+            direct: true,
+            max_retries: 0,
+            max_rate_limit_retries: 0,
+            ..Default::default()
+        })
+        .unwrap()
+    };
+    for status in [
+        "401 Unauthorized",
+        "404 Not Found",
+        "429 Too Many Requests",
+        "500 Error",
+        "200 OK",
+    ] {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}/v3/", listener.local_addr().unwrap());
+        // The answer repeats the request's first line, which holds the key.
+        let server = tokio::spawn(async move {
+            let (mut s, _) = listener.accept().await.unwrap();
+            let mut buf = [0u8; 4096];
+            let n = s.read(&mut buf).await.unwrap();
+            let line = String::from_utf8_lossy(&buf[..n]);
+            let line = line.lines().next().unwrap();
+            assert!(line.contains(INFURA_TEST_KEY), "{line}");
+            let answer = format!(
+                "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{line}",
+                line.len()
+            );
+            s.write_all(answer.as_bytes()).await.unwrap();
+        });
+        let node = EthRpc::infura_with(&base, INFURA_TEST_KEY, std::sync::Arc::new(client()));
+        let e = node.check().await.unwrap_err();
+        server.await.unwrap();
+        assert!(
+            !format!("{e} {e:?}").contains(INFURA_TEST_KEY),
+            "{status}: {e:?}"
+        );
+        // Nobody listens there any more: the client's own error names the address.
+        let e = node.check().await.unwrap_err();
+        let text = format!("{e} {e:?}");
+        assert!(
+            !text.contains(INFURA_TEST_KEY) && text.contains("<key>"),
+            "{text}"
+        );
+    }
 }
 
 /// Infura with contract names looked up on Sourcify (ADR-0024), answers saved in `set`.

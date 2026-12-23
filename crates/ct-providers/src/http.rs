@@ -751,7 +751,9 @@ impl HttpClient {
                             detail: with_causes(&e),
                         });
                     }
-                    tracing::debug!(error = %e, host, other_tries, "retrying after network error");
+                    // Without the URL, as above.
+                    let error = e.without_url();
+                    tracing::debug!(%error, host, other_tries, "retrying after network error");
                     other_tries += 1;
                     None
                 }
@@ -971,6 +973,71 @@ fn form_encode(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Everything logged at any level, as text.
+    struct Logged(Arc<std::sync::Mutex<String>>);
+
+    impl tracing::Subscriber for Logged {
+        fn enabled(&self, _: &tracing::Metadata<'_>) -> bool {
+            true
+        }
+        fn new_span(&self, _: &tracing::span::Attributes<'_>) -> tracing::span::Id {
+            tracing::span::Id::from_u64(1)
+        }
+        fn record(&self, _: &tracing::span::Id, _: &tracing::span::Record<'_>) {}
+        fn record_follows_from(&self, _: &tracing::span::Id, _: &tracing::span::Id) {}
+        fn event(&self, event: &tracing::Event<'_>) {
+            struct Text<'a>(&'a mut String);
+            impl tracing::field::Visit for Text<'_> {
+                fn record_debug(&mut self, f: &tracing::field::Field, v: &dyn std::fmt::Debug) {
+                    self.0.push_str(&format!("{f}={v:?} "));
+                }
+            }
+            if event.metadata().target().starts_with("ct_providers") {
+                event.record(&mut Text(&mut self.0.lock().unwrap()));
+            }
+        }
+        fn enter(&self, _: &tracing::span::Id) {}
+        fn exit(&self, _: &tracing::span::Id) {}
+    }
+
+    /// A URL can hold a key (Infura's path): no log line of a request that is tried again names
+    /// it, at any level, whether the host refused it or was not there.
+    #[tokio::test]
+    async fn a_retry_is_logged_without_the_url() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let logged = Arc::new(std::sync::Mutex::new(String::new()));
+        let _guard = tracing::subscriber::set_default(Logged(logged.clone()));
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/v3/not-a-real-key", l.local_addr().unwrap());
+        let http = HttpClient::new(HttpConfig {
+            direct: true,
+            max_retries: 2,
+            min_interval: Duration::ZERO,
+            initial_backoff: Duration::from_millis(1),
+            ..HttpConfig::default()
+        })
+        .unwrap();
+        // One answer "unavailable", then nobody there.
+        let server = tokio::spawn(async move {
+            let (mut s, _) = l.accept().await.unwrap();
+            let mut buf = [0u8; 4096];
+            let _ = s.read(&mut buf).await.unwrap();
+            s.write_all(
+                b"HTTP/1.1 503 Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+            )
+            .await
+            .unwrap();
+        });
+        http.get_text("test", &url).await.unwrap_err();
+        server.await.unwrap();
+        let text = logged.lock().unwrap().clone();
+        assert!(
+            text.contains("retrying") && text.contains("network error"),
+            "{text}"
+        );
+        assert!(!text.contains("not-a-real-key"), "{text}");
+    }
 
     #[test]
     fn proxy_addresses_are_checked() {

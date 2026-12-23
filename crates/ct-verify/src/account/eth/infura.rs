@@ -135,7 +135,7 @@ impl EthRpc {
                 }
                 return Err(ProviderError::Unavailable {
                     source_name: self.name.clone(),
-                    detail: format!("eth_getLogs {a}–{b}: {}", self.redact(msg)),
+                    detail: format!("eth_getLogs {a}–{b}: {}", msg),
                 });
             }
             let rows = v["result"]
