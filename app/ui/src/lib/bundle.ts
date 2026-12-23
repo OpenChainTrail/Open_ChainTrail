@@ -46,7 +46,7 @@ export interface BundleAnswers {
 
 /** The parts of a bundle; a part that is not held is `null` and the README says why. */
 export interface BundleParts {
-  /** "ChainTrail 0.5.0", as the trace's record or the app states it. */
+  /** "ChainTrail 0.1.0", as the trace's record or the app states it. */
   app: string;
   /** What was traced, in one line. */
   subject: string;

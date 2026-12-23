@@ -5,7 +5,7 @@
 import type { StatusView } from "../api/types";
 import { status } from "./export";
 
-/** "0.5.0, build 67e3288"; the version alone where its build did not know the commit. A test
+/** "0.1.0, build 67e3288"; the version alone where its build did not know the commit. A test
  * build's own mark ("+test.67e3288") says the same commit and is left out beside it. */
 export function versionText(version: string, build: string | null | undefined): string {
   return build ? `${version.replace(/\+test\..*$/, "")}, build ${build}` : version;

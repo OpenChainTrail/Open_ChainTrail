@@ -15,7 +15,7 @@ def pkg(name, version, *deps):
 
 
 ROOT = [
-    pkg("ct-core", "0.5.0", "idna"),
+    pkg("ct-core", "0.1.0", "idna"),
     pkg("idna", "1.1.0", "idna_adapter"),
     pkg("idna_adapter", "1.2.1", "icu"),
     pkg("icu", "2.1.1"),
@@ -28,7 +28,7 @@ class Agreement(unittest.TestCase):
 
     def test_a_dependency_at_another_version_is_named(self):
         shell = [
-            pkg("ct-core", "0.5.0", "idna"),
+            pkg("ct-core", "0.1.0", "idna"),
             pkg("idna", "1.1.0", "idna_adapter"),
             pkg("idna_adapter", "1.2.2", "icu"),
             pkg("icu", "2.4.0"),
@@ -47,9 +47,9 @@ class Agreement(unittest.TestCase):
         self.assertEqual(cla.disagreements(ROOT, shell), [])
 
     def test_two_versions_of_a_name_are_told_apart(self):
-        root = [pkg("ct-a", "0.5.0", "syn 2.0.1"), pkg("syn", "2.0.1"), pkg("syn", "1.0.9")]
-        shell = [pkg("ct-a", "0.5.0", "syn 1.0.9"), pkg("syn", "2.0.1"), pkg("syn", "1.0.9")]
-        self.assertEqual(cla.disagreements(root, shell), [("ct-a 0.5.0", "syn", ["2.0.1"], ["1.0.9"])])
+        root = [pkg("ct-a", "0.1.0", "syn 2.0.1"), pkg("syn", "2.0.1"), pkg("syn", "1.0.9")]
+        shell = [pkg("ct-a", "0.1.0", "syn 1.0.9"), pkg("syn", "2.0.1"), pkg("syn", "1.0.9")]
+        self.assertEqual(cla.disagreements(root, shell), [("ct-a 0.1.0", "syn", ["2.0.1"], ["1.0.9"])])
 
 
 if __name__ == "__main__":

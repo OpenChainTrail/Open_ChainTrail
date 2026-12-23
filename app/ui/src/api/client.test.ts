@@ -42,9 +42,9 @@ async function failure(p: Promise<unknown>): Promise<ApiError> {
 
 describe("call() against `chaintrail serve`", () => {
   it("posts the request as JSON to api/<command> and returns the answer", async () => {
-    const calls = stubFetch(() => answer({ status: 200, body: { version: "0.5.0" } }));
+    const calls = stubFetch(() => answer({ status: 200, body: { version: "0.1.0" } }));
     const s = await call("status", {});
-    expect((s as { version: string }).version).toBe("0.5.0");
+    expect((s as { version: string }).version).toBe("0.1.0");
     expect(calls).toHaveLength(1);
     expect(calls[0]!.url).toBe("api/status");
     expect(calls[0]!.init.method).toBe("POST");

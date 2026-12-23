@@ -3,7 +3,7 @@
 **Status:** Accepted (2026-12-17, by the owner, who picked option A of four mocked-up options).
 
 ## Context
-The owner, looking at the shareable screenshots of 0.5.0, found too much text on every screen:
+The owner, looking at the shareable screenshots of the build of 2026-12-13, found too much text on every screen:
 the Story's headline ran to some 70 words, each step was two lines of names and addresses, the
 side panel repeated what the Story said and ran to a wall of small print, and the start page,
 legends and explanation lines added more. A first-time reader has to read a page before they can

@@ -63,7 +63,7 @@ An outside security review of the case files found five things to put right.
    of the file as kept here, the case file's own staying in its record; the import's log line says which
    pictures were cleaned. A picture whose bytes do not give the fingerprint its record states is still not
    kept. Pictures already in a case on this computer are not changed: a kept file never changes (pictures
-   came after 0.5.0, so only test builds hold such cases).
+   came after the build of 2026-12-13, so only test builds hold such cases).
 6. **One check of text, shared** (`ct_core::text`): `hidden_char` finds either kind of character above,
    `reordering_char` only the text-direction ones, and `refusal` says what was found, where, by its name and
    code, and why ("Such a character can make text read as something it is not (another name, or letters in

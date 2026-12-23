@@ -42,7 +42,7 @@ const eth = exchange10 as unknown as AccountTraceView;
 const tron = hamas as unknown as AccountTraceView;
 
 const record: TraceData = {
-  app_version: "0.5.0",
+  app_version: "0.1.0",
   chain: "bitcoin",
   source: "mempool.space",
   tip_height: 926_101,
@@ -610,26 +610,26 @@ describe("a case report's parts (ADR-0036 stage 5)", () => {
   });
 
   it("names the version whose rules the method prints, and every trace another version made", () => {
-    // t1 and t2 record ChainTrail 0.5.0; t9 was made before traces recorded their version.
+    // t1 and t2 record ChainTrail 0.1.0; t9 was made before traces recorded their version.
     const list = [...traces.map((x) => ({ id: x.entry.id, view: x.view })), { id: "t9", view: btc }];
-    const same = text(methodBlocks(list, "0.5.0"));
-    expect(same).toContain("printed as ChainTrail 0.5.0 that made this report applies them");
+    const same = text(methodBlocks(list, "0.1.0"));
+    expect(same).toContain("printed as ChainTrail 0.1.0 that made this report applies them");
     expect(same).toContain("Not made by that version: Trace t9 (version not recorded). A saved trace keeps the verdicts of the version that made it, so a threshold below can have been different when that trace was made.");
-    const later = methodBlocks(list, "0.6.0");
+    const later = methodBlocks(list, "0.2.0");
     expect(text(later)).toContain(
-      "Not made by that version: Trace t1 (ChainTrail 0.5.0); Trace t2 (ChainTrail 0.5.0); Trace t9 (version not recorded). A saved trace keeps the verdicts of the version that made it, so a threshold below can have been different when those traces were made.",
+      "Not made by that version: Trace t1 (ChainTrail 0.1.0); Trace t2 (ChainTrail 0.1.0); Trace t9 (version not recorded). A saved trace keeps the verdicts of the version that made it, so a threshold below can have been different when those traces were made.",
     );
     expect(later.find((b) => b.kind === "text" && b.text.startsWith("Not made by that version"))).toMatchObject({ style: "bold" });
     // Nothing to say when every trace was made by the version that makes the report.
-    expect(text(methodBlocks(list.slice(0, 2), "0.5.0"))).not.toContain("A saved trace keeps the verdicts");
+    expect(text(methodBlocks(list.slice(0, 2), "0.1.0"))).not.toContain("A saved trace keeps the verdicts");
     // A report that cannot name its own version compares nothing and says so.
     const unknown = text(methodBlocks(list));
     expect(unknown).toContain("printed as the version of ChainTrail that made this report applies them");
-    expect(unknown).toContain("This report's own version could not be read, so it cannot be compared with the traces': Trace t1 (ChainTrail 0.5.0); Trace t2 (ChainTrail 0.5.0); Trace t9 (version not recorded).");
+    expect(unknown).toContain("This report's own version could not be read, so it cannot be compared with the traces': Trace t1 (ChainTrail 0.1.0); Trace t2 (ChainTrail 0.1.0); Trace t9 (version not recorded).");
     // The case report passes its version on, and carries it.
-    const made = caseReport(file, traces, when, { checks, verifications, appVersion: "0.6.0" });
-    expect(made.appVersion).toBe("0.6.0");
-    expect(text(made.blocks)).toContain("Not made by that version: Trace t1 (ChainTrail 0.5.0); Trace t2 (ChainTrail 0.5.0).");
+    const made = caseReport(file, traces, when, { checks, verifications, appVersion: "0.2.0" });
+    expect(made.appVersion).toBe("0.2.0");
+    expect(text(made.blocks)).toContain("Not made by that version: Trace t1 (ChainTrail 0.1.0); Trace t2 (ChainTrail 0.1.0).");
     expect(text(full.blocks)).toContain("This report's own version could not be read");
   });
 
