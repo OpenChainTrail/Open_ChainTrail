@@ -447,10 +447,17 @@ mod tests {
                 transfer(5, NATIVE, B, A, 1, 14),
                 // A mint to somebody else in its history.
                 transfer(6, INTERNAL, ZERO, C, 9, 15),
+                // One more deposit, and two more payments, the last of two equal transfers.
+                transfer(7, INTERNAL, ZERO, A, 50, 16),
+                transfer(8, NATIVE, A, C, 10, 17),
+                transfer(9, NATIVE, A, C, 4, 18),
+                transfer(9, NATIVE, A, C, 4, 18),
             ],
             Vec::new(),
         );
-        let ledger = Ledger::default().balance(A, "", 14, 27).nonce(14, 2);
+        let ledger = Ledger::default()
+            .balance(A, "", 18, 27 + 50 - 10 - 8)
+            .nonce(18, 5);
         assert_eq!(check(&read(A, "", "", p), &ledger, 20).await, None);
     }
 
@@ -506,5 +513,52 @@ mod tests {
             .unwrap();
             assert!(gap.contains("in 100, out 30"), "{gap}");
         }
+    }
+
+    /// An internal transfer no source lists, in a transaction the trace knows only from a
+    /// history whose last block may continue: the balance confirms it with the fee counted for
+    /// the one who paid it, and for nobody else.
+    #[tokio::test]
+    async fn a_fee_known_from_a_history_alone_counts_for_its_payer() {
+        let mut p = page(
+            vec![transfer(1, INTERNAL, C, A, 10, 15)],
+            vec![fee(1, A, 2, 15)],
+        );
+        p.next = Some("more".into());
+        let rec = read(A, "", "later", p);
+        let claims = super::super::claims::claims_of(&rec);
+        let claim = &claims[&hash(1)];
+        let h = histories(&rec, 20);
+        assert!(!h[0].covers(15));
+        // A's balance rose by 10 less its fee of 2; C is not readable.
+        for (after, agrees) in [(108, true), (110, false), (112, false)] {
+            let ledger = Ledger::default()
+                .balance(A, "", 0, 100)
+                .balance(A, "", 15, after);
+            let mut confirmed = [false];
+            let why = balance_confirm(&rec, &h, claim, &mut confirmed, &[&ledger]).await;
+            assert_eq!((confirmed[0], why.is_empty()), (agrees, agrees), "{after}");
+        }
+        // C's fell by 10: the fee is not C's.
+        for (after, agrees) in [(90, true), (88, false), (92, false)] {
+            let ledger = Ledger::default()
+                .balance(C, "", 0, 100)
+                .balance(C, "", 15, after);
+            let mut confirmed = [false];
+            balance_confirm(&rec, &h, claim, &mut confirmed, &[&ledger]).await;
+            assert_eq!(confirmed[0], agrees, "{after}");
+        }
+    }
+
+    #[test]
+    fn wrapping_is_weth_from_its_contract_and_unwrapping_weth_to_it() {
+        let weth = crate::account::eth::WETH;
+        let pair = |a: &str, b: &str| Some((a.to_string(), b.to_string()));
+        assert_eq!(wrap_as_minted(Some(weth), ZERO, A), pair(weth, A));
+        assert_eq!(wrap_as_minted(Some(weth), A, ZERO), pair(A, weth));
+        assert_eq!(wrap_as_minted(Some(weth), A, B), None);
+        assert_eq!(wrap_as_minted(Some(weth), ZERO, ZERO), None);
+        assert_eq!(wrap_as_minted(Some(TOKEN), ZERO, A), None);
+        assert_eq!(wrap_as_minted(None, ZERO, A), None);
     }
 }

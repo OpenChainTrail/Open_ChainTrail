@@ -10,7 +10,7 @@ use ct_core::{
 use ct_providers::{ProviderError, Result};
 use ct_trace::account::testing::AccountRecording;
 
-use crate::account::facts::{Activity, FactSource, TxFacts};
+use crate::account::facts::{Activity, FactSource, HistoryFacts, Move, Sees, Span, TxFacts};
 
 pub(super) const A: &str = "0x00000000000000000000000000000000000000a1";
 pub(super) const B: &str = "0x00000000000000000000000000000000000000b2";
@@ -27,6 +27,9 @@ pub(super) struct Ledger {
     pub(super) nonces: BTreeMap<u64, u64>,
     /// Transactions, and token transfers.
     pub(super) counts: Option<(u64, u64)>,
+    pub(super) txs: BTreeMap<String, TxFacts>,
+    /// What it answers when asked for a history.
+    pub(super) listed: Option<HistoryFacts>,
 }
 
 impl Ledger {
@@ -61,11 +64,16 @@ impl FactSource for Ledger {
     fn chain(&self) -> Chain {
         Chain::Ethereum
     }
-    async fn tx(&self, _: &str, _: Option<u64>) -> Result<Option<TxFacts>> {
-        Ok(None)
+    async fn tx(&self, hash: &str, _: Option<u64>) -> Result<Option<TxFacts>> {
+        Ok(self.txs.get(hash).cloned())
     }
     async fn is_contract(&self, _: &str) -> Result<bool> {
         Ok(false)
+    }
+    async fn history(&self, _: &str, _: Option<&str>, _: Span) -> Result<HistoryFacts> {
+        self.listed
+            .clone()
+            .ok_or_else(|| ProviderError::Unsupported("ledger: histories".into()))
     }
     async fn balance_at(&self, address: &str, block: u64) -> Result<u128> {
         self.balance_of(address, "", block)
@@ -129,6 +137,40 @@ pub(super) fn transfer(
         kind,
     }
 }
+
+/// The transfer as a source states it.
+pub(super) fn moved(t: &Transfer) -> Move {
+    Move {
+        kind: t.kind,
+        from: t.from.to_string(),
+        to: t.to.to_string(),
+        token: t.asset.contract.as_ref().map(|c| c.to_string()),
+        amount: t.amount.raw,
+    }
+}
+
+/// A transaction A sent in block 15 as a source that sees every kind reads it.
+pub(super) fn facts(moves: Vec<Move>, fee: u128) -> TxFacts {
+    TxFacts {
+        block_height: 15,
+        time: None,
+        tx_index: None,
+        success: true,
+        from: Some(A.into()),
+        fee: Some(fee),
+        moves,
+        sees: SEES_ALL,
+        delivered: Vec::new(),
+        deposits: None,
+        unaddressed: None,
+    }
+}
+
+pub(super) const SEES_ALL: Sees = Sees {
+    native: true,
+    internal: true,
+    token: true,
+};
 
 pub(super) fn fee(n: u8, payer: &str, amount: u128, block: u64) -> FeePayment {
     FeePayment {

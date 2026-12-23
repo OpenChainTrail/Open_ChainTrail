@@ -272,4 +272,35 @@ mod tests {
             }
         }
     }
+
+    /// Where no source counts, what the address sent is a lower bound: above the band recorded
+    /// it contradicts it; below it, the rest is not counted by anybody; in it, it confirms the
+    /// band's lower end only, and nothing more is to be said of the highest.
+    #[tokio::test]
+    async fn a_nonce_bounds_the_band_from_below() {
+        let received = "nothing counts the transactions and token transfers it received";
+        for (recorded, sent, problem, note) in [
+            (0, 1_000, true, false),
+            (0, 999, false, true),
+            (1_000, 999, true, false),
+            (1_000, 1_000, false, true),
+            (1_000, 10_000, true, false),
+            (10_000, 9_999, true, false),
+            (10_000, 10_000, false, false),
+        ] {
+            let ledger = Ledger::default().nonce(0, sent);
+            let b = activity_bands(A, &summary(recorded, 0), &[&ledger], 20, &mut |_| {}).await;
+            assert!(b.counted);
+            assert_eq!(
+                (b.problems.len(), b.notes.len()),
+                (usize::from(problem), usize::from(note)),
+                "{recorded} {sent}: {:?} {:?}",
+                b.problems,
+                b.notes
+            );
+            if problem {
+                assert_eq!(b.problems[0].contains(received), sent < recorded);
+            }
+        }
+    }
 }
