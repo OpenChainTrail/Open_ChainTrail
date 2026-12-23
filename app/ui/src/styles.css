@@ -1030,17 +1030,24 @@ details.caution-fold > .label-caution {
   line-height: calc(var(--text-m) * 1.5);
 }
 
+.trace-form details {
+  align-self: center;
+}
+
 /* "Add another payment" and "Limits and options" stand on the line of the Trace button's words,
    the way its row is aligned (at its foot), each as tall as the button. */
 .trace-form [data-act="add-payment"],
-.trace-form details > summary {
+form.trace-form > details > summary {
   min-height: 38.5px;
   padding-block: 0;
 }
-.trace-form details > summary {
+form.trace-form > details {
+  align-self: auto;
+}
+form.trace-form > details > summary {
   line-height: 38.5px;
 }
-.trace-form details[open] > summary {
+form.trace-form > details[open] > summary {
   min-height: 0;
   line-height: inherit;
 }
