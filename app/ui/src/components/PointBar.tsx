@@ -57,7 +57,7 @@ function useOnMove(cy: Core, f: () => void) {
 /** The centre of a point's +: over its edge, up and towards where the money goes on (`out`). */
 function markAt(cy: Core, id: string, out: 1 | -1): { x: number; y: number } | null {
   const n = cy.getElementById(id);
-  if (n.empty() || !n.isNode() || !n.visible() || n.renderedWidth() < MARK_FROM_PX) return null;
+  if (n.empty() || !n.isNode() || !n.visible() || Number(n.data("size") ?? 0) * cy.zoom() < MARK_FROM_PX) return null;
   const p = n.renderedPosition();
   const r = n.renderedWidth() / 2;
   const at = { x: p.x + out * (r * 0.72 + 4), y: p.y - r * 0.72 - 4 };
@@ -175,7 +175,7 @@ export function PointBar({
     });
     // The names over the graph, where it is too small for its own (lib/graphFit.ts), and the legend.
     const canvas = cy.container()!.getBoundingClientRect();
-    for (const e of el.parentElement?.querySelectorAll<HTMLElement>(".graph-name, .graph-peek, .legend, .minimap") ?? []) {
+    for (const e of el.closest(".graph-layer")?.querySelectorAll<HTMLElement>(".graph-name, .graph-peek, .legend, .minimap") ?? []) {
       const r = e.getBoundingClientRect();
       const b = { x1: r.left - canvas.left, y1: r.top - canvas.top, x2: r.right - canvas.left, y2: r.bottom - canvas.top };
       if (e.dataset.id === id || e.dataset.peek === id) grow(b);

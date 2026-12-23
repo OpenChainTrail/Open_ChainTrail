@@ -49,7 +49,7 @@ export function createHud(hud: FirstPersonHud, s: Shared, setup: Setup): (cam: C
     x.globalAlpha = 1;
     const lit = state.lit;
     if (lit) {
-      x.strokeStyle = pal.amber;
+      x.strokeStyle = pal.route;
       x.lineWidth = 1.5;
       x.beginPath();
       for (const i of lit.lines) {
@@ -66,7 +66,7 @@ export function createHud(hud: FirstPersonHud, s: Shared, setup: Setup): (cam: C
       if (!s.shown(k)) continue;
       const p = spot(k);
       const r = g.points[k]!.node.seed ? 2.6 : lit?.points.has(k) ? 1.8 : 1.2;
-      x.fillStyle = lit?.points.has(k) ? pal.amber : pal.nodes[g.points[k]!.style];
+      x.fillStyle = lit?.points.has(k) ? pal.route : pal.nodes[g.points[k]!.style];
       x.fillRect(p.x - r, p.y - r, 2 * r, 2 * r);
     }
     // The eye: a triangle pointing the way it looks, kept on the map's edge when outside it.

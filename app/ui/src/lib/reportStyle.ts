@@ -11,6 +11,7 @@ import type { OutcomeGroup } from "./story";
 export const INK = "#14283a";
 export const MUTED = "#5c6b78";
 export const TRAIL = "#2d6e8e";
+/** Caution, and nothing else (ADR-0082). */
 export const AMBER = "#b5700f";
 export const AMBER_TEXT = "#8f5a0b";
 export const AMBER_WASH = "#f7e7cc";
@@ -23,6 +24,12 @@ export const PAPER = "#ffffff";
 export const SURFACE = "#f4f7f9";
 export const SURFACE_2 = "#e4eaee";
 export const RULE = "#cfd8de";
+
+/** An end the trace stopped at, at an address a label names: its bar and its point. */
+export const LABELLED = "#a8447a";
+/** The end of the main route in a drawn route. */
+export const ROUTE = "#4338ca";
+export const ROUTE_WASH = "#eceafa";
 
 /** A point's colour by its kind, as on the app's graph. */
 export const NODE_COLOURS: Record<NodeStyleKey, string> = {
@@ -58,7 +65,7 @@ export const BAR_COLOURS: Record<BarTone, string> = {
   past_chain: NODE_COLOURS.unexplored,
   origin: NODE_COLOURS.mining,
   rest: "#c3ccd3",
-  label: AMBER,
+  label: LABELLED,
 };
 
 /** How a panel or a figure reads: plain, good news, a caution, a warning, or information. */

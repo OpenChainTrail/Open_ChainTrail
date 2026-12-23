@@ -10,6 +10,7 @@ import { formatInt } from "./format";
 import { type AnyTrace, NODE_SHAPES, buildDisplay, defaultMinShareBp } from "./graph";
 import { NODE_STYLES, type NodeStyleKey } from "./meaning";
 import { toTrace } from "./model";
+import { LABELLED, NODE_COLOURS } from "./reportStyle";
 
 /** Text sizes of the picture, in its own units (the app's graph pixels). */
 export const GRAPH_FONT = 12;
@@ -25,6 +26,8 @@ export interface GraphPoint {
   /** The shape's width and height. */
   size: number;
   key: NodeStyleKey;
+  /** Its kind's colour, or that of an end at an address a label names (as its bar). */
+  colour: string;
   /** The shape's outline as an SVG path around (0, 0). */
   shape: string;
   /** Name, short id and amount, as on the graph; drawn centred under the shape. */
@@ -59,7 +62,7 @@ export interface GraphPicture {
   points: GraphPoint[];
   lines: GraphLine[];
   /** The kinds of point drawn, for the key. */
-  kinds: { key: NodeStyleKey; name: string; shape: string }[];
+  kinds: { key: NodeStyleKey; colour: string; name: string; shape: string }[];
   /** Which line and outline styles appear, for the key. */
   marks: { change: boolean; swap: boolean; bridge: boolean; inferred: boolean; ring: boolean; lead: boolean };
   /** Points of the trace: drawn one by one, standing in a group or a run, and not drawn. */
@@ -209,6 +212,7 @@ export function graphPicture(view: AnyTrace): GraphPicture | null {
     const classes = new Set(String(el.classes ?? "").split(" "));
     const key = (Object.keys(NODE_STYLES) as NodeStyleKey[]).find((k) => classes.has(k)) ?? "address";
     const chain = classes.has("chain");
+    const labelled = classes.has("stop-labelled");
     const size = chain ? 30 : Math.max(22, Math.round(Number(el.data.size ?? 30) * 0.8));
     const wide = chain || classes.has("group") || key === "transaction" || key === "remote";
     const lines = String(el.data.label ?? "")
@@ -220,6 +224,7 @@ export function graphPicture(view: AnyTrace): GraphPicture | null {
     made.set(String(el.data.id), {
       size,
       key,
+      colour: labelled ? LABELLED : NODE_COLOURS[key],
       shape: chain ? roundRect(size * 1.5, size * 0.55, size * 0.27) : shapePath(key, size),
       lines,
       lead: classes.has("lead"),
@@ -231,7 +236,7 @@ export function graphPicture(view: AnyTrace): GraphPicture | null {
             ? "double"
             : "solid",
       ring: classes.has("attribution"),
-      pale: chain || classes.has("at_rest") || classes.has("unexplored") || [...classes].some((c) => c.startsWith("cross-") && c !== "cross-delivered"),
+      pale: chain || classes.has("at_rest") || (classes.has("unexplored") && !labelled) || [...classes].some((c) => c.startsWith("cross-") && c !== "cross-delivered"),
       below,
     });
   }
@@ -307,13 +312,17 @@ export function graphPicture(view: AnyTrace): GraphPicture | null {
     if (p.lead) marks.lead = true;
   }
   const size = g.graph() as { width?: number; height?: number };
-  const seen = new Set(points.map((p) => p.key));
+  const seen = new Set(points.filter((p) => p.colour !== LABELLED).map((p) => p.key));
+  const labelledEnd = points.some((p) => p.colour === LABELLED);
   return {
     width: Math.ceil(size.width ?? 0),
     height: Math.ceil(size.height ?? 0),
     points,
     lines,
-    kinds: (Object.keys(NODE_STYLES) as NodeStyleKey[]).filter((k) => seen.has(k)).map((key) => ({ key, name: NODE_STYLES[key].name, shape: shapePath(key, 10) })),
+    kinds: [
+      ...(Object.keys(NODE_STYLES) as NodeStyleKey[]).filter((k) => seen.has(k)).map((key) => ({ key, colour: NODE_COLOURS[key], name: NODE_STYLES[key].name, shape: shapePath(key, 10) })),
+      ...(labelledEnd ? [{ key: "unexplored" as const, colour: LABELLED, name: "Not followed, at a labelled address", shape: shapePath("unexplored", 10) }] : []),
+    ],
     marks,
     shown: display.shown,
     total: display.total,

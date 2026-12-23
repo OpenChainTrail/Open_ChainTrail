@@ -17,17 +17,18 @@
 // receives on the other chain) is a dash-dot line whose marker and words say how far it is
 // known (lib/cross.ts).
 
-import type { ElementDefinition, StylesheetJsonBlock } from "cytoscape";
+import type { EdgeSingular, ElementDefinition, NodeSingular, StylesheetJsonBlock } from "cytoscape";
 import type { AccountTraceView, TraceView } from "../api/types";
 import { CROSS_SHORT, type CrossStatus } from "./cross";
 import { distinctShortIds, formatUnitsShort, parseUnits, shareBasisPoints, shortId } from "./format";
-import { glyphUri } from "./glyphs";
-import { NODE_STYLES, type NodeStyleKey, nodeStyleKey } from "./meaning";
+import { LABELLED_GLYPH, glyphSvg, glyphUri } from "./glyphs";
+import { NODE_STYLES, type NodeStyleKey, drawnStyle, nodeStyleKey } from "./meaning";
 import { type MAsset, type MEdge, type MNode, type Trace, assetKey, groupByAsset, isAtStart, nodeAmountText, seedAmountAt, toTrace } from "./model";
 import { clipName, shortLabel, traceNames } from "./names";
 import { MARK_COLOURS, type MarkColour } from "./workspace";
 import { nodeSpoken } from "./spoken";
 import { traceMark } from "./join";
+import { bundles, isBundleId, mainPoints } from "./bundles";
 
 /** Any trace: the model, or a Bitcoin or account view (converted once, cached). */
 export type AnyTrace = Trace | TraceView | AccountTraceView;
@@ -39,7 +40,12 @@ export interface Palette {
   muted: string;
   surface: string;
   trail: string;
-  amber: string;
+  /** The main route. */
+  route: string;
+  /** What is chosen. */
+  select: string;
+  /** An end at an address a label names. */
+  labelled: string;
   nodes: Record<NodeStyleKey, string>;
 }
 
@@ -63,7 +69,7 @@ export const NODE_SHAPES: Record<NodeStyleKey, string> = {
 };
 
 /** Labels of dimmed points and lines: ink at this opacity over the paper is 5:1 or more. */
-export const DIM_TEXT_OPACITY = 0.72;
+export const DIM_TEXT_OPACITY = 0.86;
 
 /** Shapes of dimmed points: half strength, so that a point out of the chosen route still
  * reads as there, in the dark theme too (ADR-0082; it was 0.28). */
@@ -81,11 +87,11 @@ export const MIN_CAPTION_PX = 12;
 /** Captions and amounts are drawn at this size in the graph's own units. */
 export const CAPTION_UNITS = 13;
 
-/** Whether captions are drawn at a zoom: at `MIN_CAPTION_PX` on screen or more (a hair's
- * allowance for rounding, so that a view worked out at exactly that size shows them). */
 /** The longest name with its short address beside it that a caption holds on one line. */
 const KIND_AND_ID = 27;
 
+/** Whether captions are drawn at a zoom: at `MIN_CAPTION_PX` on screen or more (a hair's
+ * allowance for rounding, so that a view worked out at exactly that size shows them). */
 export function captionsShown(zoom: number): boolean {
   return zoom * CAPTION_UNITS >= MIN_CAPTION_PX - 0.05;
 }
@@ -107,6 +113,8 @@ const GROUP_KEEP = 2;
 const CHAIN_MIN = 3;
 /** What a label can say of a point that has to be seen first. */
 const DANGER: ReadonlySet<NodeStyleKey> = new Set(["sanctioned", "crime", "mixer"]);
+/** Where a lead has no point of its own (never drawn). */
+const NO_POINT = { seed: false, kind: "address", category: null, lead: null } as const;
 /** Edges below this share get no permanent label in busy graphs (shown on hover). */
 const LABEL_MIN_BP = 100;
 const BUSY_EDGES = 20;
@@ -330,7 +338,10 @@ export interface DisplayOptions {
   minShareBp: number;
   /** Group small leaf branches and collapse plain chains. */
   simplify: boolean;
-  /** Group and chain ids the user expanded. */
+  /** Everything off the main routes in one bundle to the point it leaves (lib/bundles.ts), for a
+   * graph that would draw more points than can be read (`needsBundles`); only with `simplify`. */
+  bundle?: boolean;
+  /** Group, chain and bundle ids the user expanded. */
   expanded: ReadonlySet<string>;
   /** Report node ids that must stay visible and ungrouped (revealed lead routes). */
   keep: ReadonlySet<string>;
@@ -346,18 +357,20 @@ export interface DisplayOptions {
 
 export interface DisplayGroup {
   id: string;
-  kind: "group" | "chain";
+  kind: "group" | "chain" | "bundle";
   /** Report node ids it stands for, largest first. */
   members: string[];
   /** Traced value entering the group, as a seed equivalent (shares and sizes). */
   equiv: bigint;
   /** Chains: traced value leaving the last address (the rest left in hidden branches or
-   * went to fees), as a seed equivalent. Groups: same as `equiv`. */
+   * went to fees), as a seed equivalent. Groups and bundles: same as `equiv`. */
   equivOut: bigint;
   /** The same in the transfers' own assets. */
   amounts: { asset: MAsset; amount: bigint }[];
   amountsOut: { asset: MAsset; amount: bigint }[];
   styleKey: NodeStyleKey;
+  /** Bundles: how many of its points a label names. */
+  labelled?: number;
 }
 
 export interface Display {
@@ -380,7 +393,7 @@ export interface Display {
   total: number;
 }
 
-const isGroupId = (id: string) => id.startsWith("group:") || id.startsWith("chain:");
+const isGroupId = (id: string) => id.startsWith("group:") || id.startsWith("chain:") || isBundleId(id);
 export { isGroupId };
 
 export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
@@ -452,6 +465,20 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
   const nodeOf = new Map<string, string>();
   const groups = new Map<string, DisplayGroup>();
 
+  if (o.simplify && o.bundle) {
+    // The main routes, what is kept, and what was opened; the rest in bundles.
+    const main = new Set([...mainRoutes(t), ...keep].filter((id) => visible.has(id)));
+    for (const [id, members] of bundles(visible, main, parents, children, toward, away, o.expanded)) {
+      members.sort((a, b) => desc(nodeEquiv(byId.get(a)!), nodeEquiv(byId.get(b)!)));
+      members.forEach((m) => nodeOf.set(m, id));
+      const into = edges.filter((e) => nodeOf.get(away(e)) === id && nodeOf.get(toward(e)) !== id);
+      const equiv = into.reduce((s, e) => s + e.equiv, 0n);
+      const amounts = groupByAsset(into.map((e) => ({ asset: e.asset, amount: e.amount })));
+      const labelled = members.filter((m) => byId.get(m)!.entity && byId.get(m)!.category !== "unknown_service").length;
+      groups.set(id, { id, kind: "bundle", members, equiv, equivOut: equiv, amounts, amountsOut: amounts, styleKey: "address", labelled });
+    }
+  }
+
   if (o.simplify) {
     // 2. Group leaf branches: same parent, same kind, many of them.
     for (const [parent, out] of children) {
@@ -459,7 +486,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
       for (const e of out) {
         const c = away(e);
         const n = byId.get(c);
-        if (!n || n.seed || o.keep.has(c) || children.has(c) || (parents.get(c)?.length ?? 0) !== 1) continue;
+        if (!n || n.seed || nodeOf.has(c) || o.keep.has(c) || children.has(c) || (parents.get(c)?.length ?? 0) !== 1) continue;
         const key = nodeStyleKey(n);
         (leaves.get(key) ?? leaves.set(key, []).get(key)!).push(e);
       }
@@ -547,6 +574,9 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
       }),
   );
   const traceName = traceNames(t);
+  // In a large graph what is off the main routes is drawn quietly where it is seen whole.
+  const mainOnes = t.graph.nodes.length > LARGE_GRAPH_NODES ? mainRoutes(t) : null;
+  const quiet = (id: string) => mainOnes !== null && !mainOnes.has(id);
   for (const id of visible) {
     if (nodeOf.has(id)) continue;
     nodeOf.set(id, id);
@@ -619,13 +649,14 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
       classes: [
         styleKey,
         n.lead ? "lead" : "",
-        // Not followed, at an address a label names: in the amber of its bar, so the end the
+        // Not followed, at an address a label names: in the colour of its bar, so the end the
         // answer leads with is not the palest point of its graph.
-        n.lead && styleKey === "unexplored" && t.leads[n.lead.index]?.stopLabel ? "stop-labelled" : "",
+        drawnStyle(t, n) === "labelled" ? "stop-labelled" : "",
         b,
         n.cross ? `cross-${n.cross.status}` : "",
         cut.has(id) ? "cut" : "",
         n.followed !== undefined ? "followed" : "",
+        quiet(id) && !n.seed ? "quiet" : "",
       ]
         .filter(Boolean)
         .join(" "),
@@ -637,16 +668,19 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     const label =
       g.kind === "chain"
         ? `${g.members.length} addresses in a row`
-        : `${g.members.length} more: ${NODE_STYLES[g.styleKey].name.toLowerCase()}`;
+        : g.kind === "bundle"
+          ? `+${g.members.length} ${t.chain === "bitcoin" ? "addresses" : "points"}`
+          : `${g.members.length} more: ${NODE_STYLES[g.styleKey].name.toLowerCase()}`;
     elements.push({
       group: "nodes",
       data: {
         id: g.id,
-        label: `${label}\n${amountsLabel(g.amounts)}`,
+        label: `${label}\n${amountsLabel(g.amounts)}${g.labelled ? `\n${g.labelled} with a label` : ""}`,
+        ...(g.kind === "bundle" ? { short: `${label}\n${amountsLabel(g.amounts)}` } : {}),
         size: nodeSize(g.equiv, seedAmount),
         isLead: 0,
       },
-      classes: [g.styleKey, g.kind].join(" "),
+      classes: [g.styleKey, g.kind === "bundle" ? "group bundle" : g.kind].join(" "),
     });
   }
 
@@ -811,6 +845,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
         !minor && !loop && fanIn ? "lbl-src" : "",
         !minor && !loop && fanOut ? "lbl-tgt" : "",
         m.members.some((e) => e.followed !== undefined) ? "followed" : "",
+        m.members.every((e) => quiet(e.source) || quiet(e.target)) ? "quiet" : "",
       ]
         .filter(Boolean)
         .join(" "),
@@ -866,6 +901,30 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
   };
 }
 
+/** Whether a trace with nothing smaller than `minShareBp` hidden draws more points than can be read,
+ * its small branches grouped: then what leaves the main routes is drawn in bundles. */
+export function needsBundles(view: AnyTrace, minShareBp: number, hidden: Pick<DisplayOptions, "leftOut" | "cut"> = {}): boolean {
+  return drawnAt(toTrace(view), minShareBp, hidden) > READABLE_NODES;
+}
+
+/** How many points are drawn at a threshold before anything is chosen or opened. */
+function drawnAt(t: Trace, minShareBp: number, hidden: Pick<DisplayOptions, "leftOut" | "cut"> = {}): number {
+  if (t.graph.nodes.length <= LARGE_GRAPH_NODES) return t.graph.nodes.length;
+  const d = buildDisplay(t, { ...hidden, minShareBp, simplify: true, expanded: new Set(), keep: new Set(), keepEdges: new Set() });
+  return d.elements.filter((e) => e.group === "nodes").length;
+}
+
+/** The points of a trace's main routes (`mainPoints` in lib/bundles.ts), worked out once. */
+const mainOf = new WeakMap<Trace, ReadonlySet<string>>();
+function mainRoutes(t: Trace): ReadonlySet<string> {
+  const known = mainOf.get(t);
+  if (known) return known;
+  const warned = t.leads.flatMap((_, i) => (DANGER.has(nodeStyleKey(nodeForLead(t, i) ?? NO_POINT)) ? [i] : []));
+  const main = mainPoints(t, (i) => leadSpine(t, i).nodes, warned);
+  mainOf.set(t, main);
+  return main;
+}
+
 /** Report path → displayed ids. */
 export function displayPath(d: Display, path: { nodes: Set<string>; edges: Set<string> }) {
   const nodes = new Set<string>();
@@ -886,19 +945,44 @@ export function displayPath(d: Display, path: { nodes: Set<string>; edges: Set<s
 export function defaultMinShareBp(view: AnyTrace): number {
   const t = toTrace(view);
   if (t.graph.nodes.length <= LARGE_GRAPH_NODES) return 0;
-  const drawn = (bp: number) =>
-    buildDisplay(t, { minShareBp: bp, simplify: true, expanded: new Set(), keep: new Set(), keepEdges: new Set() }).elements.filter(
-      (e) => e.group === "nodes",
-    ).length;
-  return DEFAULT_MIN_BP_STEPS.find((bp) => drawn(bp) <= READABLE_NODES) ?? DEFAULT_MIN_BP_STEPS.at(-1)!;
+  return DEFAULT_MIN_BP_STEPS.find((bp) => drawnAt(t, bp) <= READABLE_NODES) ?? DEFAULT_MIN_BP_STEPS.at(-1)!;
 }
 
 // ---- style ------------------------------------------------------------------------------
 
-export function graphStyle(p: Palette, still = false, captions = true): StylesheetJsonBlock[] {
+/** The smallest a point or line is on screen in a view too small for captions (ADR-0082): the
+ * main routes stand out, everything else stays there and quiet. */
+const OVERVIEW_PX = { seed: 24, main: 15, group: 13, quiet: 5, line: 2, quietLine: 1 } as const;
+
+/** Points and lines at a zoom (`OVERVIEW_PX`): their own size, or what the smallest one takes. */
+function overview(zoom: number): StylesheetJsonBlock[] {
+  const px = (n: number) => n / zoom;
+  const size = (e: NodeSingular) => {
+    const least = e.hasClass("seed") ? OVERVIEW_PX.seed : e.hasClass("group") ? OVERVIEW_PX.group : e.hasClass("quiet") ? OVERVIEW_PX.quiet : OVERVIEW_PX.main;
+    return Math.max(Number(e.data("size") ?? 0), px(least));
+  };
+  // How much of the money a line carries stays its thickness: a main line grows with its share.
+  const thick = (e: EdgeSingular) => {
+    const w = Number(e.data("width") ?? 1);
+    return Math.max(w, px(e.hasClass("quiet") ? OVERVIEW_PX.quietLine : OVERVIEW_PX.line + 0.55 * w));
+  };
+  // A head stays in proportion to the line it is on.
+  const head = (e: EdgeSingular) => arrowScale(thick(e));
+  return [
+    { selector: "node", style: { width: size, height: size } as never },
+    { selector: "node.lead, node.seed", style: { "border-width": Math.max(3, px(1.5)) } },
+    { selector: "node.group", style: { "border-width": Math.max(6, px(3.5)) } },
+    { selector: "node.chain", style: { width: Math.max(54, px(24)), height: Math.max(20, px(9)) } },
+    { selector: "edge", style: { width: thick, "arrow-scale": head } as never },
+    { selector: "edge.quiet", style: { "line-opacity": 0.6 } },
+  ];
+}
+
+export function graphStyle(p: Palette, still = false, captions = true, zoom = 1): StylesheetJsonBlock[] {
   // `still`: the system asks for reduced motion, so nothing fades (ADR-0036 stage 6).
   // `captions`: false at a zoom that would draw them under `MIN_CAPTION_PX` (ADR-0089); they keep
   // their room (the views and the layout measure them), only they are not drawn.
+  // `zoom`: that zoom, for the smallest points and lines a small view draws (`overview`).
   const fade = still ? 0 : 150;
   const nodeColor = (k: NodeStyleKey) => {
     // The kind's picture inside the point, in the paper's colour (display only, lib/glyphs.ts).
@@ -960,8 +1044,20 @@ export function graphStyle(p: Palette, still = false, captions = true): Styleshe
       style: { "border-style": "double", "border-width": 5, "border-color": p.nodes.at_rest, "background-opacity": 0.35 },
     },
     { selector: "node.unexplored", style: { "border-style": "dotted", "background-opacity": 0.35, "border-color": p.muted } },
-    { selector: "node.stop-labelled", style: { "background-color": p.amber, "background-opacity": 1, "border-color": p.ink } },
-    { selector: "node.seed", style: { "border-width": 3, "border-color": p.amber } },
+    {
+      // Its own colour, a name tag inside and a dotted ink outline: never told by colour alone.
+      selector: "node.stop-labelled",
+      style: {
+        "background-color": p.labelled,
+        "background-opacity": 1,
+        "border-color": p.ink,
+        "background-image": glyphSvg(LABELLED_GLYPH, p.surface),
+        "background-width": "58%",
+        "background-height": "58%",
+        "background-fit": "none",
+      } as never,
+    },
+    { selector: "node.seed", style: { "border-width": 3, "border-color": p.ink } },
     // Who receives on another chain: its own shape; filled only where that chain shows the
     // funds delivered, hollow where the bridge's record is all there is.
     { selector: "node.remote", style: { "border-width": 2, "border-color": p.nodes.remote, "text-max-width": "170px" } },
@@ -1090,6 +1186,7 @@ export function graphStyle(p: Palette, still = false, captions = true): Styleshe
     { selector: "edge.hover, edge:selected", style: { label: "data(full)", "z-index": 20 } },
     { selector: "edge.fan-in.hover, edge.fan-in:selected", style: { label: "", "source-label": "data(full)" } },
     { selector: "edge.fan-out.hover, edge.fan-out:selected", style: { label: "", "target-label": "data(full)" } },
+    ...(captions || zoom >= 1 ? [] : overview(zoom)),
     // Dimmed: shapes and lines fade, labels stay readable (at least 4.5:1 against the paper
     // in both themes, checked in graph.test.ts).
     // Half strength, not a quarter: a dimmed point still reads as there (ADR-0082).
@@ -1098,18 +1195,23 @@ export function graphStyle(p: Palette, still = false, captions = true): Styleshe
     {
       selector: "edge.path",
       style: {
-        "line-color": p.amber,
+        "line-color": p.route,
+        // A band of its colour along it: the route is wider than any other line, not only another
+        // colour.
+        "underlay-color": p.route,
+        "underlay-opacity": 0.2,
+        "underlay-padding": captions ? 5 : 4 / zoom,
         opacity: 1,
         "z-index": 10,
       },
     },
-    { selector: "node.path", style: { "border-color": p.amber, "border-width": 4, opacity: 1, "z-index": 10 } },
+    { selector: "node.path", style: { "border-color": p.route, "border-width": captions ? 4 : Math.max(4, 2 / zoom), opacity: 1, "z-index": 10 } },
     // The investigator's marks (ADR-0073): a ring of colour behind the point, never over its own
     // colours and borders (those say what the point is); its word is in the details and said aloud.
     ...MARK_COLOURS.map((c) => ({
       selector: `node.mark-${c}`,
       style: {
-        "underlay-color": p.marks?.[c] ?? p.amber,
+        "underlay-color": p.marks?.[c] ?? p.select,
         "underlay-opacity": 0.55,
         "underlay-padding": 9,
         "underlay-shape": "ellipse",
@@ -1118,9 +1220,21 @@ export function graphStyle(p: Palette, still = false, captions = true): Styleshe
     })),
     { selector: "edge.hover", style: { opacity: 1, "line-opacity": 1, "text-opacity": 1, "z-index": 20 } },
     {
-      selector: ":selected",
-      style: { "overlay-color": p.amber, "overlay-opacity": 0.18, "overlay-padding": 6 },
+      // Chosen: a heavy ring in the ink of the page clear of the point, and a pale wash. Its own
+      // colours and border stay (they say what it is).
+      selector: "node:selected",
+      style: {
+        "outline-width": captions ? 4 : Math.max(4, 2.5 / zoom),
+        "outline-style": "solid",
+        "outline-color": p.select,
+        "outline-offset": 3,
+        "outline-opacity": 1,
+        "overlay-color": p.select,
+        "overlay-opacity": 0.1,
+        "overlay-padding": 6,
+      } as never,
     },
+    { selector: "edge:selected", style: { "overlay-color": p.select, "overlay-opacity": 0.22, "overlay-padding": 6 } },
     ...(captions ? [] : [{ selector: "node, edge", style: { "text-opacity": 0, "text-background-opacity": 0 } }]),
   ];
 }

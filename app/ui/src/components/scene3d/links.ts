@@ -24,8 +24,8 @@ void main() { float d = length(gl_PointCoord - .5) * 2.; float a = max(0., 1. - 
 
 export interface Links {
   /** Draws every line and bit between the points where they stand this frame (`Shared.pos`).
-   * `amber` and `trail`: the colours of the lit route and of the other lines this frame. */
-  draw(amber: THREE.Color, trail: THREE.Color): void;
+   * `route` and `trail`: the colours of the lit route and of the other lines this frame. */
+  draw(route: THREE.Color, trail: THREE.Color): void;
   /** Tells the bits whether they add light (the night) or are drawn as colour (the day). */
   recolour(): void;
 }
@@ -101,7 +101,7 @@ export function createLinks(setup: Setup, s: Shared, pulse: Float32Array): Links
   };
 
   return {
-    draw(amber, trail) {
+    draw(route, trail) {
       const pal = setup.pal;
       const lit = state.lit;
       for (const t of beside) t.shift.value.set((2 * t.dx) / Math.max(1, s.width), (-2 * t.dy) / Math.max(1, s.height));
@@ -118,8 +118,8 @@ export function createLinks(setup: Setup, s: Shared, pulse: Float32Array): Links
         const strength = !on ? 0 : bright ? 1 : lit ? 0.07 : 0.16 + 0.5 * Math.sqrt(l.share);
         // At night a weaker line is a darker one (it adds less light); by day it is nearer the
         // page's colour, but never so near that it stops reading (`DAY_LEAST`).
-        if (pal.night) tint.copy(bright ? amber : trail).multiplyScalar(strength);
-        else tint.copy(ground).lerp(bright ? amber : trail, !on ? 0 : Math.min(1, DAY_LEAST + strength * 0.25));
+        if (pal.night) tint.copy(bright ? route : trail).multiplyScalar(strength);
+        else tint.copy(ground).lerp(bright ? route : trail, !on ? 0 : Math.min(1, DAY_LEAST + strength * 0.25));
         const gapTint = pal.night ? black : ground;
         let px = a.x;
         let py = a.y;
@@ -161,8 +161,8 @@ export function createLinks(setup: Setup, s: Shared, pulse: Float32Array): Links
         if (u < bit.last && on && s.shown(l.target)) pulse[l.target] = Math.min(1, pulse[l.target]! + (bright ? 0.9 : 0.35));
         bit.last = u;
         const size = (!on ? 0 : bright ? 3.4 : lit ? 0.7 : 1.5 + 1.6 * Math.sqrt(l.share)) * big;
-        if (pal.night) tint.copy(bright ? amber : white).lerp(bright ? white : trail, bright ? 0.25 : 0.45).multiplyScalar(lit && !bright ? 0.35 : 1);
-        else tint.copy(ground).lerp(bright ? amber : trail, lit && !bright ? DAY_LEAST : 1);
+        if (pal.night) tint.copy(bright ? route : white).lerp(bright ? white : trail, bright ? 0.25 : 0.45).multiplyScalar(lit && !bright ? 0.35 : 1);
+        else tint.copy(ground).lerp(bright ? route : trail, lit && !bright ? DAY_LEAST : 1);
         for (let q = 0; q < TAIL; q++) {
           curve(Math.max(0, u - q * 0.028), v);
           const o = k * TAIL + q;

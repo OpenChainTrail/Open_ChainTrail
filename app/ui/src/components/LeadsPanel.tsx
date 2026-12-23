@@ -337,7 +337,7 @@ interface Bucket {
 function outcomeColour(t: Trace, o: Outcome): string {
   // A label that names no kind of service (a forfeiture case, a person) takes the label's own
   // colour: a plain address's grey beside "not followed" read as one bar.
-  if (o.named) return o.named.category !== null && categoryStyle(o.named.category) === null ? "var(--amber)" : categoryColor(o.named.category);
+  if (o.named) return o.named.category !== null && categoryStyle(o.named.category) === null ? "var(--n-labelled)" : categoryColor(o.named.category);
   switch (o.group) {
     case "held":
       return "var(--n-at_rest)";

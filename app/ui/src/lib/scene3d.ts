@@ -10,7 +10,7 @@
 
 import { shareBasisPoints } from "./format";
 import { nodeEquiv, startAmount } from "./graph";
-import { type NodeStyleKey, nodeStyleKey } from "./meaning";
+import { type DrawnStyle, drawnStyle } from "./meaning";
 import type { MEdge, MNode, Trace } from "./model";
 import { traceNames } from "./names";
 
@@ -30,7 +30,7 @@ export const BITS_MOST = 4;
 
 /** The 3D shape of each kind of point: with its colour, never colour alone. */
 export type SceneShape = "gem" | "ball" | "diamond" | "cube" | "pyramid" | "ring" | "hollow";
-export const SCENE_SHAPES: Record<NodeStyleKey, SceneShape> = {
+export const SCENE_SHAPES: Record<DrawnStyle, SceneShape> = {
   seed: "gem",
   sanctioned: "pyramid",
   crime: "pyramid",
@@ -42,6 +42,7 @@ export const SCENE_SHAPES: Record<NodeStyleKey, SceneShape> = {
   unidentified: "diamond",
   at_rest: "cube",
   unexplored: "hollow",
+  labelled: "hollow",
   transaction: "ball",
   swap: "ring",
   origin: "cube",
@@ -63,7 +64,7 @@ export interface ScenePoint {
   share: number;
   /** The amount its name says, in its own asset (`startAmount`: the start says the traced amount). */
   amount: bigint;
-  style: NodeStyleKey;
+  style: DrawnStyle;
   shape: SceneShape;
   radius: number;
   /** The earliest transfer here (Unix seconds); null when none carries a time. */
@@ -193,7 +194,7 @@ export function sceneGraph(t: Trace, maxPoints = SCENE_MAX_POINTS): SceneGraph {
   const points: ScenePoint[] = order.map((i) => {
     const n = all[i]!;
     const s = share(equiv[i]!, t.shareBase);
-    const style = nodeStyleKey(n);
+    const style = drawnStyle(t, n);
     return {
       id: n.id,
       node: n,

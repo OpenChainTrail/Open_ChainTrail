@@ -1,5 +1,6 @@
-/* ChainTrail: a forensic light table. Cool survey paper, ink navy, and one bold signal:
-   amber marks the lead being examined. Everything else stays quiet. */
+/* ChainTrail: a forensic light table. Cool survey paper, ink navy, and each
+   signal colour with one meaning (ADR-0082): amber is a caution and nothing else, ink marks what is
+   chosen or in focus, violet is the main route, rose an end at an address a label names. */
 
 :root {
   --paper: #eef2f4;
@@ -14,11 +15,18 @@
   --ink: #14283a;
   --muted: #5c6b78;
   --trail: #2d6e8e;
-  /* Amber and address grey meet 3:1 against the page (focus rings, paths, nodes). */
+  /* Caution, and nothing else. Amber and address grey meet 3:1 against the page. */
   --amber: #b5700f;
   --amber-wash: #f7e7cc;
   /* Amber for text: at least 4.5:1 on every light surface and on the amber wash (WCAG AA). */
   --amber-text: #8f5a0b;
+  /* What is chosen, and what has the keyboard: neutral, so it says nothing about what it marks. */
+  --select: #14283a;
+  --select-wash: #e4ebf0;
+  --focus: #14283a;
+  /* The main route (the way to the chosen end) on every view. */
+  --route: #4338ca;
+  --route-text: #4338ca;
   --danger: #b4372f;
   --ok: #1f7a5c;
 
@@ -41,6 +49,8 @@
   --n-origin: #8a6a2a;
   --n-remote: #9d2f7c;
   --n-address: #71899b;
+  /* Not a kind of point: a trace that stopped at an address a label names (its label's tag is on it). */
+  --n-labelled: #a8447a;
   /* The investigator's own marks (ADR-0073): a ring behind a point, its word always beside it. */
   --mark-red: #c92a2a;
   --mark-amber: #e67700;
@@ -83,6 +93,11 @@
     --amber: #f0a73c;
     --amber-wash: #3a2c16;
     --amber-text: #f0a73c;
+    --select: #dce5ec;
+    --select-wash: #22384b;
+    --focus: #dce5ec;
+    --route: #9080ff;
+    --route-text: #b3a6ff;
     --danger: #ee7a70;
     --ok: #5cc39d;
     --n-seed: #dce5ec;
@@ -101,6 +116,7 @@
     --n-origin: #c79e4f;
     --n-remote: #e07bc0;
     --n-address: #6f8799;
+    --n-labelled: #f08bb4;
     --mark-red: #ff6b6b;
     --mark-amber: #ffa94d;
     --mark-green: #69db7c;
@@ -123,6 +139,11 @@
   --amber: #f0a73c;
   --amber-wash: #3a2c16;
   --amber-text: #f0a73c;
+  --select: #dce5ec;
+  --select-wash: #22384b;
+  --focus: #dce5ec;
+  --route: #9080ff;
+  --route-text: #b3a6ff;
   --danger: #ee7a70;
   --ok: #5cc39d;
   --n-seed: #dce5ec;
@@ -141,6 +162,7 @@
   --n-origin: #c79e4f;
   --n-remote: #e07bc0;
   --n-address: #6f8799;
+  --n-labelled: #f08bb4;
   --mark-red: #ff6b6b;
   --mark-amber: #ffa94d;
   --mark-green: #69db7c;
@@ -200,7 +222,7 @@ select {
 }
 
 :focus-visible {
-  outline: 2px solid var(--amber);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -473,7 +495,7 @@ p {
 
 .search-option.active {
   background: var(--surface-2);
-  border-left-color: var(--amber);
+  border-left-color: var(--select);
 }
 
 .search-place {
@@ -486,7 +508,7 @@ p {
 }
 
 .search-snippet mark {
-  background: var(--amber-wash);
+  background: var(--select-wash);
   color: var(--ink);
   padding: 0 1px;
 }
@@ -533,8 +555,8 @@ p {
 .nav a[aria-current="page"] {
   color: var(--ink);
   background: var(--surface-2);
-  /* An amber bar under the current page: the shade alone is too faint. */
-  box-shadow: inset 0 -3px 0 var(--amber);
+  /* A bar under the current page: the shade alone is too faint. */
+  box-shadow: inset 0 -3px 0 var(--select);
 }
 
 .status {
@@ -1269,6 +1291,17 @@ details.caution-fold > .label-caution {
   font-size: var(--text-xs);
 }
 
+/* Open, a strip under the graph and never over its points; the graph fits the room above. */
+.legend[open] {
+  position: static;
+  flex: none;
+  max-width: none;
+  max-height: 45%;
+  border-width: 1px 0 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
 .legend summary {
   cursor: pointer;
   font-weight: 600;
@@ -1279,7 +1312,8 @@ details.caution-fold > .label-caution {
   margin: 8px 0 0;
   padding: 0;
   display: grid;
-  gap: 4px;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 4px 20px;
 }
 
 .legend li {
@@ -1327,7 +1361,7 @@ details.caution-fold > .label-caution {
   display: block;
   width: 35%;
   height: 100%;
-  background: var(--amber);
+  background: var(--trail);
   animation: sweep 1.3s ease-in-out infinite;
 }
 
@@ -1404,8 +1438,8 @@ details.caution-fold > .label-caution {
 }
 
 .lead[aria-selected="true"] {
-  background: var(--amber-wash);
-  border-left-color: var(--amber);
+  background: var(--select-wash);
+  border-left-color: var(--select);
 }
 
 .lead-top {
@@ -1451,7 +1485,7 @@ details.caution-fold > .label-caution {
 }
 
 .lead[aria-selected="true"] .share > b {
-  background: var(--amber);
+  background: var(--select);
 }
 
 .group-toggle {
@@ -1481,7 +1515,7 @@ details.caution-fold > .label-caution {
 }
 
 .details {
-  border: 1px solid var(--amber);
+  border: 1px solid var(--select);
   border-radius: var(--radius-m);
   padding: 14px;
   display: grid;
@@ -1556,7 +1590,7 @@ details.caution-fold > .label-caution {
 }
 
 .example:hover {
-  border-color: var(--amber);
+  border-color: var(--trail);
 }
 
 .example-words {
@@ -1582,7 +1616,7 @@ details.caution-fold > .label-caution {
 }
 
 .example-link:focus-visible::after {
-  outline: 2px solid var(--amber);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -1846,7 +1880,7 @@ table.ledger a:hover,
   outline: none;
 }
 .details h2:focus-visible {
-  outline: 2px solid var(--amber);
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
 .evidence-box {
@@ -1938,7 +1972,7 @@ table.ledger a:hover,
   flex-basis: 100%;
   margin: 0;
   padding: 6px 10px;
-  border-left: 3px solid var(--amber);
+  border-left: 3px solid var(--trail);
   background: var(--paper);
   font-size: var(--text-m);
 }
@@ -2026,7 +2060,7 @@ table.ledger a:hover,
 }
 
 .canvas:focus-visible {
-  outline: 3px solid var(--amber);
+  outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
 
@@ -2157,7 +2191,7 @@ table.ledger a:hover,
   z-index: 20;
   padding: 6px 12px;
   background: var(--surface);
-  border: 2px solid var(--amber);
+  border: 2px solid var(--focus);
   border-radius: var(--radius-s);
   color: var(--ink);
   font: inherit;
@@ -2395,7 +2429,7 @@ table.ledger.activity td.num {
   color: var(--surface);
 }
 .segmented a:focus-visible {
-  outline: 2px solid var(--amber);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 .trace-form select {
@@ -2448,7 +2482,7 @@ table.ledger.activity td.num {
 }
 
 .resume {
-  border-left: 3px solid var(--amber);
+  border-left: 3px solid var(--trail);
 }
 
 .current-case {
@@ -2458,7 +2492,7 @@ table.ledger.activity td.num {
   white-space: nowrap;
   padding: 4px 10px;
   border: 1px solid var(--rule);
-  border-left: 3px solid var(--amber);
+  border-left: 3px solid var(--trail);
   border-radius: var(--radius-s);
   color: var(--ink);
   font-size: var(--text-s);
@@ -2496,8 +2530,8 @@ table.ledger.activity td.num {
   display: grid;
   gap: 4px;
   padding: 8px 10px;
-  border-left: 3px solid var(--amber);
-  background: var(--amber-wash);
+  border-left: 3px solid var(--ink);
+  background: var(--surface-2);
   border-radius: 0 var(--radius-s) var(--radius-s) 0;
 }
 
@@ -2579,14 +2613,14 @@ div.imported-trace {
 }
 
 /* Findings, bookmarks and the case's activity (ADR-0036 stage 2). A finding is the
-   investigator's own: the same amber edge as their notes. */
+   investigator's own: the same edge as their notes. */
 .finding,
 .finding-editor {
   display: grid;
   gap: 8px;
   padding: 10px 12px;
   border: 1px solid var(--rule);
-  border-left: 3px solid var(--amber);
+  border-left: 3px solid var(--ink);
   border-radius: var(--radius-m);
 }
 
@@ -2907,14 +2941,14 @@ div.imported-trace {
 }
 /* The entry a link asked for. */
 .glossary-entry.current {
-  border-left-color: var(--amber);
-  background: color-mix(in srgb, var(--amber-wash) 45%, transparent);
+  border-left-color: var(--select);
+  background: color-mix(in srgb, var(--select-wash) 45%, transparent);
 }
 .glossary-entry:focus {
   outline: none;
 }
 .glossary-entry:focus-visible {
-  outline: 2px solid var(--amber);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .glossary-rules {
@@ -3155,7 +3189,7 @@ div.imported-trace {
 }
 
 .view-tabs [role="tab"]:focus-visible {
-  outline: 3px solid var(--amber);
+  outline: 3px solid var(--focus);
   outline-offset: -2px;
 }
 
@@ -3181,6 +3215,15 @@ div.imported-trace {
 .graph-layer {
   position: absolute;
   inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* What lies over the graph is placed in here; the open legend takes its room from it. */
+.graph-area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
 }
 
 .graph-layer[data-off] {
@@ -3234,7 +3277,7 @@ div.imported-trace {
 }
 
 .route-scroll:focus-visible {
-  outline: 3px solid var(--amber);
+  outline: 3px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -3283,7 +3326,7 @@ table.route-table td:nth-child(3) {
 
 /* The chosen row: a bar at its start and a wash (the bar carries it without the colour). */
 table.route-table tr.selected td {
-  background: var(--amber-wash);
+  background: var(--select-wash);
 }
 
 /* A board narrower than the table (the results panel open at 1440 px): how the amount is known
@@ -3321,7 +3364,7 @@ table.route-table tr.selected td {
 }
 
 table.route-table tr.selected td:first-child {
-  box-shadow: inset 4px 0 0 var(--amber);
+  box-shadow: inset 4px 0 0 var(--select);
 }
 
 .route-pick {
@@ -3513,7 +3556,7 @@ table.route-table tr.route-cross td {
   font-size: var(--text-m);
 }
 .task-strip:focus {
-  outline: 2px solid var(--amber);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 .task-strip ul {
@@ -3672,7 +3715,7 @@ table.route-table tr.route-cross td {
   background: color-mix(in srgb, var(--trail) 35%, transparent);
 }
 .splitter:focus-visible {
-  outline: 2px solid var(--amber);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 /* No bar where there is nothing to share: no selection, or its details at full height. */
@@ -3848,9 +3891,9 @@ kbd {
 .settings-open[aria-current="page"] {
   color: var(--ink);
   background: var(--surface-2);
-  /* The current page's amber mark as a whole ring: an inset bar is cut by the circle (ADR-0085). */
-  border-color: var(--amber);
-  box-shadow: inset 0 0 0 1px var(--amber);
+  /* The current page's mark as a whole ring: an inset bar is cut by the circle (ADR-0085). */
+  border-color: var(--select);
+  box-shadow: inset 0 0 0 1px var(--select);
 }
 .shortcuts-open {
   width: 34px;
@@ -3884,7 +3927,7 @@ kbd {
 }
 
 .nav-more-open.current {
-  box-shadow: inset 0 -3px 0 var(--amber);
+  box-shadow: inset 0 -3px 0 var(--select);
 }
 
 .nav-more-list {
@@ -3912,7 +3955,7 @@ kbd {
 
 /* In the list the current page's bar stands at its side. */
 .nav .nav-more-list a[aria-current="page"] {
-  box-shadow: inset 3px 0 0 var(--amber);
+  box-shadow: inset 3px 0 0 var(--select);
 }
 
 .nav-more-status {
@@ -4144,8 +4187,8 @@ details.fold > :not(summary) {
 }
 
 .story-outcome.on {
-  border: 2px solid var(--amber);
-  background: var(--amber-wash);
+  border: 2px solid var(--select);
+  background: var(--select-wash);
   padding: 7px 11px;
 }
 
@@ -4227,14 +4270,14 @@ li.story-outcome-rest {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  border: 2px solid var(--amber);
+  border: 2px solid var(--route);
   background: var(--surface);
   font-weight: 700;
   font-size: var(--text-m);
 }
 
 .story-end .story-num {
-  background: var(--amber);
+  background: var(--route);
   color: var(--surface);
 }
 
@@ -4431,6 +4474,11 @@ details.story-step-body[open] > .story-line {
   --amber: #ffb648;
   --amber-wash: rgba(255, 182, 72, 0.16);
   --amber-text: #ffd596;
+  --select: #dff4ff;
+  --select-wash: rgba(223, 244, 255, 0.16);
+  --focus: #dff4ff;
+  --route: #a08fff;
+  --route-text: #cbc2ff;
   --n-seed: #ffffff;
   --n-sanctioned: #ff6257;
   --n-crime: #ff8a55;
@@ -4447,6 +4495,7 @@ details.story-step-body[open] > .story-line {
   --n-origin: #e3b65c;
   --n-remote: #f08fd0;
   --n-address: #5fd4ff;
+  --n-labelled: #ff9cc4;
   --night: 1;
   --bit: #ffffff;
   --night-ground: #040812;
@@ -4496,8 +4545,8 @@ details.story-step-body[open] > .story-line {
 .night button.quiet.pressed,
 .scene-bar button[aria-pressed="true"],
 .scene-bar button.pressed {
-  background: var(--amber-wash);
-  border-color: var(--amber);
+  background: var(--select-wash);
+  border-color: var(--select);
 }
 
 .flow-bits {
@@ -4594,7 +4643,7 @@ details.story-step-body[open] > .story-line {
 
 .river-end:hover,
 .river-end[aria-pressed="true"] {
-  border-color: var(--amber);
+  border-color: var(--select);
 }
 
 .river-mark {
@@ -4656,7 +4705,7 @@ details.story-step-body[open] > .story-line {
 
 .river-band.on {
   fill-opacity: 0.6;
-  stroke: var(--amber);
+  stroke: var(--route);
   stroke-width: 1.2;
   vector-effect: non-scaling-stroke;
 }
@@ -4690,7 +4739,7 @@ details.story-step-body[open] > .story-line {
 
 .river-node.on .river-share,
 .river-node.chosen .river-share {
-  fill: var(--amber-text);
+  fill: var(--route-text);
 }
 
 .river-choose,
@@ -4712,12 +4761,12 @@ details.story-step-body[open] > .story-line {
 }
 
 .river-node.chosen .river-hit {
-  stroke: var(--amber);
+  stroke: var(--select);
   stroke-width: 2;
 }
 
-/* Focus has its own look, a dashed ring, so it is never taken for the chosen end (solid amber);
-   on the chosen end the ring stays amber, dashed. */
+/* Focus has its own look, a dashed ring, so it is never taken for the chosen end (solid);
+   on the chosen end the ring is dashed too. */
 .river-choose:focus-visible .river-hit {
   stroke: var(--ink);
   stroke-width: 2;
@@ -4725,7 +4774,7 @@ details.story-step-body[open] > .story-line {
 }
 
 .river-node.chosen.river-choose:focus-visible .river-hit {
-  stroke: var(--amber);
+  stroke: var(--select);
 }
 
 @media (max-width: 640px) {
@@ -4871,11 +4920,11 @@ details.story-step-body[open] > .story-line {
 }
 
 .transit-end[aria-pressed="true"] .transit-hit {
-  stroke: var(--amber);
+  stroke: var(--select);
   stroke-width: 2;
 }
 
-/* Focus: a dashed ring of its own, never the chosen end's solid amber. */
+/* Focus: a dashed ring of its own, never the chosen end's solid one. */
 .transit-end:focus-visible .transit-hit {
   stroke: var(--ink);
   stroke-width: 2;
@@ -4883,11 +4932,11 @@ details.story-step-body[open] > .story-line {
 }
 
 .transit-end[aria-pressed="true"]:focus-visible .transit-hit {
-  stroke: var(--amber);
+  stroke: var(--select);
 }
 
 .transit-end[aria-pressed="true"] .transit-station {
-  stroke: var(--amber);
+  stroke: var(--route);
 }
 
 .transit-glyph path,
@@ -4999,7 +5048,7 @@ details.story-step-body[open] > .story-line {
 
 .timeline-mark.on line,
 .timeline-mark.on circle {
-  stroke: var(--amber);
+  stroke: var(--select);
   stroke-width: 3;
 }
 
@@ -5013,7 +5062,7 @@ details.story-step-body[open] > .story-line {
 
 .timeline-mark:focus-visible .timeline-hit,
 .timeline-mark:hover .timeline-hit {
-  stroke: var(--amber);
+  stroke: var(--select);
   stroke-width: 1.5;
 }
 
@@ -5109,8 +5158,8 @@ details.story-step-body[open] > .story-line {
   margin: 0;
   max-width: 76ch;
   padding: 8px 12px;
-  border-left: 3px solid var(--amber);
-  background: var(--amber-wash);
+  border-left: 3px solid var(--trail);
+  background: var(--surface-2);
   color: var(--ink);
   border-radius: var(--radius-s);
 }
@@ -5431,8 +5480,8 @@ details.story-step-body[open] > .story-line {
 }
 
 .scene-name.hot {
-  border-color: var(--amber);
-  color: var(--amber-text);
+  border-color: var(--select);
+  color: var(--ink);
   z-index: 2;
 }
 
@@ -5596,7 +5645,7 @@ details.story-step-body[open] > .story-line {
 .scene-bar input[type="range"] {
   flex: 1 1 160px;
   min-width: 120px;
-  accent-color: var(--amber);
+  accent-color: var(--select);
 }
 
 .scene-when {
@@ -5731,7 +5780,7 @@ details.story-step-body[open] > .story-line {
   margin-left: -6px;
   border-right: 6px solid transparent;
   border-left: 6px solid transparent;
-  border-bottom: 21px solid var(--amber);
+  border-bottom: 21px solid var(--trail);
   transform-origin: 6px 23px;
   transform: rotate(var(--turn, 0rad));
 }
@@ -5773,9 +5822,9 @@ details.story-step-body[open] > .story-line {
 .fp-knob {
   width: 48px;
   height: 48px;
-  border: 2px solid var(--amber);
+  border: 2px solid var(--select);
   border-radius: 50%;
-  background: var(--amber-wash);
+  background: var(--select-wash);
   grid-area: 1 / 1;
 }
 
@@ -6569,8 +6618,8 @@ a.mono,
 }
 .point-menu [role^="menuitem"]:hover,
 .point-menu [role^="menuitem"]:focus-visible {
-  background: var(--amber-wash);
-  outline: 2px solid var(--amber);
+  background: var(--select-wash);
+  outline: 2px solid var(--select);
   outline-offset: -2px;
 }
 .point-menu [role="menuitemradio"][aria-checked="true"]::after {
@@ -6604,10 +6653,10 @@ a.mono,
   border-radius: var(--radius-s);
 }
 .point-bar > :hover {
-  background: var(--amber-wash);
+  background: var(--select-wash);
 }
 .point-bar > :focus-visible {
-  outline: 2px solid var(--amber);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 .point-bar > [data-action="follow"] {
@@ -6938,7 +6987,7 @@ a.mono,
   font-weight: 600;
 }
 .route-scroll-wrap.more-right .route-scroll {
-  border-right: 3px solid var(--amber);
+  border-right: 3px solid var(--trail);
 }
 .route-scroll-wrap {
   container-type: inline-size;

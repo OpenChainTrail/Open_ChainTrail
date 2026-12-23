@@ -11,7 +11,7 @@ import { onThemeChange } from "../lib/theme";
 import { CAMERA_MAX_ZOOM, CAMERA_MIN_ZOOM, type Camera, cameraOf, panFor } from "../lib/camera";
 import cytoscape, { type Core, type EdgeSingular, type Position } from "cytoscape";
 import { type Display, type Lean, type Palette, captionsShown, graphStyle, isGroupId, leanEdge } from "../lib/graph";
-import { type FitNode, MIN_READABLE_ZOOM, PAD, type Box, NARROW_CANVAS, REFERENCE_CANVAS, type PlacedCaption, type Positions, SMALL_GRAPH_NODES, STEEP_LABEL_RAD, type Tilted, USUAL, amountOn, fitsReadable, layoutToFit, lineNeeds, maxFitZoom, placeCaptions, pointBox, tiltedMeet, untilted } from "../lib/graphFit";
+import { type FitNode, MIN_READABLE_ZOOM, PAD, type Box, NARROW_CANVAS, REFERENCE_CANVAS, type PlacedCaption, type Positions, SMALL_GRAPH_NODES, STEEP_LABEL_RAD, type Tilted, USUAL, amountOn, fitsReadable, layoutToFit, lineNeeds, maxFitZoom, overviewStep, placeCaptions, pointBox, tiltedMeet, untilted } from "../lib/graphFit";
 import { graphKey } from "../lib/shortcuts";
 import type { NodeStyleKey } from "../lib/meaning";
 import { NODE_STYLES } from "../lib/meaning";
@@ -62,8 +62,33 @@ const MOVE_MS = 350;
 /** `?debug=1`: the graph is exposed for tests and layout decisions are logged. */
 const DEBUG = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("debug");
 
+/** The zoom a graph's points and lines are drawn for now (`overviewStep`), 1 at their own size. */
+const drawnFor = new WeakMap<Core, number>();
+
+function draw(cy: Core, captions: boolean, zoom: number) {
+  drawnFor.set(cy, zoom);
+  cy.style(graphStyle(readPalette(), reducedMotion(), captions, zoom));
+}
+
+/** Works something out from the graph with every point and line at its own size: where things go and
+ * what fits never depends on how large a small view draws them. */
+function atTrueSize<T>(cy: Core, f: () => T): T {
+  const zoom = drawnFor.get(cy) ?? 1;
+  if (zoom === 1) return f();
+  draw(cy, false, 1);
+  try {
+    return f();
+  } finally {
+    // The view may have moved meanwhile, and been drawn for its new zoom.
+    if (!cy.destroyed() && drawnFor.get(cy) === 1 && !captionsShown(cy.zoom())) draw(cy, false, overviewStep(cy.zoom(), false));
+  }
+}
+
 /** Lays the graph out from left to right (lib/graphFit.ts: tighter where that shows it whole). */
 function layOut(cy: Core) {
+  return atTrueSize(cy, () => layOutNow(cy));
+}
+function layOutNow(cy: Core) {
   const nodes = cy.nodes().map((n) => {
     // With its caption, so a tall caption never touches the point below it.
     const d = n.layoutDimensions({ nodeDimensionsIncludeLabels: true });
@@ -186,7 +211,9 @@ function readPalette(): Palette {
     muted: v("--muted"),
     surface: v("--surface"),
     trail: v("--trail"),
-    amber: v("--amber"),
+    route: v("--route"),
+    select: v("--select"),
+    labelled: v("--n-labelled"),
     nodes,
     marks: Object.fromEntries(MARK_COLOURS.map((c) => [c, v(`--mark-${c}`)])) as Record<MarkColour, string>,
   };
@@ -218,6 +245,8 @@ type Named = PlacedCaption & { lines: string[] };
 
 /** Points drawn this large or larger hold a quarter of the money or more (`nodeSize` in lib/graph.ts). */
 const LARGE = 41;
+/** Under this zoom points are drawn larger than the room between them. */
+const CROWDED_ZOOM = 0.12;
 /** The most captions looked at for a place (the rest are the smallest points of a large graph). */
 const NAMED_MOST = 60;
 /** The legend's button, in the bottom left corner. */
@@ -239,6 +268,8 @@ function namedPoints(cy: Core, marks: readonly Box[]): Named[] {
     if (n.hasClass("path") && n.hasClass("lead")) return 1.5;
     const named = Number(n.data("named") ?? 0);
     if (named > 0) return 4 - named;
+    // How many a bundle stands for is said before the points the route only passes.
+    if (n.hasClass("bundle")) return 3.5;
     if (n.hasClass("path")) return 4;
     // A quarter of the money or more before the many small ends: an end or a group of branches
     // first, then an address it only passed through. A smaller one of those comes after every end.
@@ -255,8 +286,11 @@ function namedPoints(cy: Core, marks: readonly Box[]): Named[] {
   });
   const points = visible.map((n) => {
     const p = n.renderedPosition();
-    const rx = n.renderedOuterWidth() / 2;
-    const ry = n.renderedOuterHeight() / 2;
+    // A quiet point keeps the room of its own size only, and so does every point where hundreds are
+    // drawn a few pixels apart: they would leave the names none.
+    const own = n.hasClass("quiet") || cy.zoom() < CROWDED_ZOOM ? (Number(n.data("size") ?? 0) * cy.zoom()) / 2 : Infinity;
+    const rx = Math.min(own, n.renderedOuterWidth() / 2);
+    const ry = Math.min(own, n.renderedOuterHeight() / 2);
     return { id: n.id(), box: { x1: p.x - rx, x2: p.x + rx, y1: p.y - ry, y2: p.y + ry } };
   });
   const ranked = [...visible]
@@ -322,6 +356,9 @@ interface Span {
  * small or if that keeps them readable; else the start and the main route at a readable size; and if
  * even that is longer than the canvas, the start with as much of the route as fits. */
 function openingView(cy: Core): OpeningFit {
+  return atTrueSize(cy, () => openingViewNow(cy));
+}
+function openingViewNow(cy: Core): OpeningFit {
   const all = cy.elements();
   if (all.empty()) return "whole";
   const w = Math.max(cy.width() - PAD.left - PAD.right, 100);
@@ -377,6 +414,9 @@ function openingView(cy: Core): OpeningFit {
  * on screen.
  */
 function view(cy: Core, eles: Eles, focus: Eles | null, animate: boolean, overview = false) {
+  return atTrueSize(cy, () => viewNow(cy, eles, focus, animate, overview));
+}
+function viewNow(cy: Core, eles: Eles, focus: Eles | null, animate: boolean, overview: boolean) {
   if (eles.empty()) return;
   const w = Math.max(cy.width() - PAD.left - PAD.right, 100);
   const h = Math.max(cy.height() - PAD.top - PAD.bottom, 100);
@@ -480,6 +520,9 @@ function view(cy: Core, eles: Eles, focus: Eles | null, animate: boolean, overvi
  * their own shape; their amounts count as already placed.
  */
 function routeAroundNodes(cy: Core) {
+  return atTrueSize(cy, () => routeAroundNodesNow(cy));
+}
+function routeAroundNodesNow(cy: Core) {
   type Box = { x1: number; y1: number; x2: number; y2: number };
   const grow = (b: Box, d: number): Box => ({ x1: b.x1 - d, y1: b.y1 - d, x2: b.x2 + d, y2: b.y2 + d });
   const inside = (p: Position, b: Box) => p.x > b.x1 && p.x < b.x2 && p.y > b.y1 && p.y < b.y2;
@@ -644,6 +687,9 @@ const MAX_REMOVED = 6;
  * would still flow right to left; the caller then lays the whole graph out again.
  */
 function placeNear(cy: Core, added: cytoscape.NodeCollection, pinned: ReadonlySet<string> = new Set()): boolean {
+  return atTrueSize(cy, () => placeNearNow(cy, added, pinned));
+}
+function placeNearNow(cy: Core, added: cytoscape.NodeCollection, pinned: ReadonlySet<string>): boolean {
   type Box = { x1: number; y1: number; x2: number; y2: number };
   type N = cytoscape.NodeSingular;
   const box = (n: N, at?: Position): Box => {
@@ -797,10 +843,12 @@ function layoutOffThread(cy: Core): Promise<Map<string, Position> | null> {
   } catch {
     return Promise.resolve(onThread());
   }
-  const nodes = cy.nodes().map((n) => {
-    const d = n.layoutDimensions({ nodeDimensionsIncludeLabels: true });
-    return { id: n.id(), w: d.w, h: d.h };
-  });
+  const nodes = atTrueSize(cy, () =>
+    cy.nodes().map((n) => {
+      const d = n.layoutDimensions({ nodeDimensionsIncludeLabels: true });
+      return { id: n.id(), w: d.w, h: d.h };
+    }),
+  );
   const edges = cy.edges().map((e) => ({
     id: e.id(),
     source: e.source().id(),
@@ -850,6 +898,9 @@ const STOOD_MOST = 20;
 /** Whether every comb's line is long enough to turn between its two points: Cytoscape draws none
  * of a line that is not. */
 function combsFit(cy: Core): boolean {
+  return atTrueSize(cy, () => combsFitNow(cy));
+}
+function combsFitNow(cy: Core): boolean {
   let ok = true;
   cy.edges(".fan-in, .fan-out").forEach((e) => {
     if (!e.isLoop() && !combFits(e)) ok = false;
@@ -1058,22 +1109,26 @@ function Canvas({
       setPeek(peekOf(cy, hovered.current ?? (drawn.some((n) => n.id === chosen) ? null : chosen)));
     });
   };
-  /** Captions drawn or not, by the zoom; the stylesheet changes only when that changes. */
+  /** Captions drawn or not, and the least size of points and lines, by the zoom; the stylesheet
+   * changes only when one of them does. */
   const fitCaptions = (cy: Core) => {
     const off = !captionsShown(cy.zoom());
-    if (off === far.current) return;
+    const step = overviewStep(cy.zoom(), !off);
+    const changed = off !== far.current;
+    if (!changed && step === drawnFor.get(cy)) return;
     far.current = off;
-    cy.style(graphStyle(readPalette(), reducedMotion(), !off));
-    onCaptionsRef.current?.(!off);
+    draw(cy, !off, step);
+    if (changed) onCaptionsRef.current?.(!off);
   };
   /** Run `f` with every caption drawn (a picture of the graph has them, whatever the zoom). */
   const withCaptions = <T,>(cy: Core, f: () => T): T => {
     if (!far.current) return f();
-    cy.style(graphStyle(readPalette(), reducedMotion(), true));
+    const step = drawnFor.get(cy) ?? 1;
+    draw(cy, true, 1);
     try {
       return f();
     } finally {
-      cy.style(graphStyle(readPalette(), reducedMotion(), false));
+      draw(cy, false, step);
     }
   };
   const onMenuRef = useRef(onMenu);
@@ -1086,6 +1141,9 @@ function Canvas({
   const laidOut = useRef(false);
   /** The view on screen is the opening view: it is worked out again if the canvas changes size. */
   const atOpening = useRef(false);
+  /** Works out again the last view this page made itself of the whole graph or a route, when the
+   * canvas changes size (the legend opened under it); null once the person has moved the view. */
+  const refit = useRef<((cy: Core) => void) | null>(null);
   const openUp = (cy: Core) => {
     needOpening.current = false;
     atOpening.current = true;
@@ -1094,6 +1152,7 @@ function Canvas({
   /** Any other view: the opening's note no longer applies. */
   const leftOpening = () => {
     asLeft.current = false;
+    refit.current = null;
     if (!atOpening.current) return;
     atOpening.current = false;
     onFitRef.current?.(null);
@@ -1122,6 +1181,7 @@ function Canvas({
       maxZoom: CAMERA_MAX_ZOOM,
       boxSelectionEnabled: false,
     });
+    drawnFor.set(cy, 1);
     // A long press on a touch screen opens the same menu (ADR-0073); the lift that ends it is
     // not a tap (it would choose the point and move the view away).
     let held = false;
@@ -1245,7 +1305,9 @@ function Canvas({
       // nothing is cut by a strip that came or went around the canvas.
       clearTimeout(reopen);
       reopen = setTimeout(() => {
-        if (cyRef.current === cy && atOpening.current && cy.width() > 0 && cy.height() > 0) openUp(cy);
+        if (cyRef.current !== cy || cy.width() === 0 || cy.height() === 0) return;
+        if (atOpening.current) openUp(cy);
+        else refit.current?.(cy);
       }, 120);
     });
     ro.observe(host.current);
@@ -1270,6 +1332,7 @@ function Canvas({
       fit: () => {
         leftOpening();
         view(cy, cy.elements(), null, true, true);
+        refit.current = () => view(cy, cy.elements(), null, false, true);
       },
       relayout: () => {
         pinned.current.clear();
@@ -1552,7 +1615,7 @@ function Canvas({
   // Follow the theme, and the system's "reduce motion" setting.
   useEffect(() => {
     const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    const restyle = () => cyRef.current?.style(graphStyle(readPalette(), reducedMotion(), !far.current));
+    const restyle = () => cyRef.current && draw(cyRef.current, !far.current, drawnFor.get(cyRef.current) ?? 1);
     motion?.addEventListener("change", restyle);
     // The theme chosen in Settings, or the system's under "As the system" (`lib/theme.ts`).
     const offTheme = onThemeChange(restyle);
@@ -1600,9 +1663,13 @@ function Canvas({
     viewBack.current = false;
     if (path && !held && !back) {
       leftOpening();
-      const eles = cy.elements(".path");
-      const focus = focusId ? cy.getElementById(focusId) : null;
-      view(cy, eles.nonempty() ? eles : cy.elements(), focus, true, isSmall(cy));
+      const show = (animate: boolean) => {
+        const eles = cy.elements(".path");
+        const focus = focusId ? cy.getElementById(focusId) : null;
+        view(cy, eles.nonempty() ? eles : cy.elements(), focus, animate, isSmall(cy));
+      };
+      show(true);
+      refit.current = () => show(false);
     }
   }, [display, path, focusId]);
 

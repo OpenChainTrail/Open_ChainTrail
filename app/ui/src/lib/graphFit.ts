@@ -63,6 +63,13 @@ const overlap = (a: Box, b: Box) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 &&
  * out never puts a caption closer to the canvas's edge than this. */
 export const PAD = { top: 20, bottom: 58, left: 16, right: 16 };
 /** Views the app works out never draw a caption smaller than `MIN_CAPTION_PX`. */
+/** The zoom a small view's points and lines are drawn for (`overview` in lib/graph.ts): the largest
+ * step not above `zoom`, three to a halving, so that a turn of the wheel seldom draws them anew.
+ * 1 where captions are drawn: every size is its own then. */
+export function overviewStep(zoom: number, captions: boolean): number {
+  return captions ? 1 : Math.pow(2, Math.floor(Math.log2(Math.max(zoom, 1e-3)) * 3 + 1e-6) / 3);
+}
+
 export const MIN_READABLE_ZOOM = MIN_CAPTION_PX / CAPTION_UNITS;
 /** A trace of up to this many drawn points always opens whole. */
 export const SMALL_GRAPH_NODES = 25;
