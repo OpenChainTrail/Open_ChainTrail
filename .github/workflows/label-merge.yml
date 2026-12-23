@@ -1,0 +1,62 @@
+name: Label merge
+
+# Merges the weekly label refresh's own pull request, labels/weekly, once its checks have passed (ADR-0106).
+# GitHub holds the checks of a pull request that a workflow opened until a person presses "Approve
+# workflows to run" on it; this starts when they have finished. It asks for an ordinary merge: the rule on
+# main decides, and nothing here goes round it. Everything else, labels/weekly-review included, is left alone.
+#
+# The repository variable LABELS_AUTO_MERGE set to `off` stops it.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [labels/weekly]
+
+permissions:
+  contents: read
+
+jobs:
+  merge:
+    name: merge labels/weekly on green checks
+    # Only a pull request's checks count for the rule on main, and only this repository's own branch.
+    if: >-
+      github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.head_branch == 'labels/weekly'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && vars.LABELS_AUTO_MERGE != 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - name: Merge the commit that was checked
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        run: |
+          set -euo pipefail
+          # Somebody's own commit on the branch is their work: a person merges that.
+          made=$(gh api "repos/$GH_REPO/commits/$SHA" --jq '"\(.author.login) \(.commit.verification.verified)"')
+          if [ "$made" != "github-actions[bot] true" ]; then
+            echo "::notice::$SHA is not the label refresh's own commit: left for a person to merge."
+            exit 0
+          fi
+          if [ "$CONCLUSION" != success ]; then
+            # One second try for checks that failed, never more: this starts again when they are done.
+            if [ "$CONCLUSION" = failure ] && [ "$ATTEMPT" = 1 ]; then
+              gh run rerun "$RUN" --failed
+              exit 0
+            fi
+            # An outside advisory can fail its own check, which the rule on main does not ask for.
+            echo "::notice::The checks ended as $CONCLUSION: the rule on main says whether that is enough."
+          fi
+          gh pr merge labels/weekly --merge --match-head-commit "$SHA"
+          # A merge made with this token starts nothing on main: the checks there are started by hand.
+          gh workflow run ci.yml --ref main
+          gh workflow run macos.yml --ref main

@@ -91,10 +91,21 @@ class Workflows(unittest.TestCase):
         # The rule on main asks for a check of this name: without one no pull request can merge.
         text = workflow(watch.WORKFLOW)
         self.assertIn("\n  pull_request:\n", text)
-        self.assertIn("if: github.event_name == 'push' || inputs.run\n", text)
-        # Nor the weekly label refresh, whose pull requests start no checks by themselves.
-        self.assertIn(f'gh workflow run {watch.WORKFLOW} --ref "$branch" -f run=false', workflow("label-refresh.yml"))
-        self.assertIn(f"gh workflow run {watch.WORKFLOW} --ref main\n", workflow("label-refresh.yml"))
+        self.assertIn("if: github.event_name != 'pull_request'\n", text)
+        # The weekly labels' merge starts nothing on main by itself (ADR-0106).
+        self.assertIn(f"gh workflow run {watch.WORKFLOW} --ref main\n", workflow("label-merge.yml"))
+
+    def test_the_weekly_labels_merge_on_a_pull_requests_checks_only(self):
+        # Checks started any other way do not count for the rule on main (ADR-0106).
+        text = workflow("label-merge.yml")
+        ci = workflow("ci.yml").splitlines()[0].removeprefix("name: ")
+        self.assertIn(f"workflows: [{ci}]\n", text)
+        self.assertIn("github.event.workflow_run.event == 'pull_request'\n", text)
+        self.assertIn("vars.LABELS_AUTO_MERGE != 'off'\n", text)
+        self.assertIn('--match-head-commit "$SHA"\n', text)
+        # It holds a token that can write, so it never runs what the branch holds.
+        self.assertNotIn("actions/checkout", text)
+        self.assertNotIn("--admin", text)
 
     def test_the_watcher_follows_the_workflow_by_its_name(self):
         name = workflow(watch.WORKFLOW).splitlines()[0].removeprefix("name: ")
