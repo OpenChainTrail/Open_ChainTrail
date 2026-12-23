@@ -137,6 +137,33 @@ class SweptTogether(unittest.TestCase):
                           if n.startswith(st.PACK_ID)], [])
 
 
+class HeldOut(unittest.TestCase):
+    def test_hidden_labels_are_counted_and_the_tool_is_left_as_it_was(self):
+        rows = st.read_saved(FIXTURE)
+        inputs = sorted({a for r in rows if r["anchor"] == A for t in r["spends"] for a in t["ins"]})
+        # Every address the three transactions spend is labelled; one of them as another owner's.
+        mine = [a for a in inputs if a != OTHER_INPUT]
+        folder = Folder({"x": pack("x", [("OkLink.com", mine)]),
+                         "d": pack("d", [], confidence="low").replace("third_party", "derived"),
+                         "y": pack("y", [("Somebody Else", [OTHER_INPUT])], category="gambling")})
+        self.addCleanup(folder.close)
+        anchors, listed, sets = st.read_packs(folder.path)
+        before = st.owners
+        halves = st.held_out(rows, anchors, listed, sets, st.derived_packs(folder.path), halves=6)
+        self.assertIs(st.owners, before)
+        self.assertEqual(st.derived_packs(folder.path), {"d"})
+        self.assertEqual(len(halves), 6)
+        self.assertTrue(any(r["same"] for r in halves))
+        for r in halves:
+            self.assertEqual(r["unlabelled"], 0)
+            self.assertEqual(r["apart"], r["same"])
+            self.assertLessEqual(r["same"], len(mine))
+            for a, (entity, hidden) in r["other"].items():
+                self.assertEqual((a, entity, hidden), (OTHER_INPUT, "OkLink.com", ["somebody else"]))
+        # In some half the other owner's label is hidden and the rule names its address: an error counted.
+        self.assertTrue(any(r["other"] for r in halves))
+
+
 def sw_used(one_in, refused):
     """The fewest used transactions that still carry `refused` refused ones."""
     return refused * one_in - refused
