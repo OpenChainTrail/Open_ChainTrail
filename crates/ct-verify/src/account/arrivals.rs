@@ -26,7 +26,7 @@ fn finding(v: &mut Verification, severity: Severity, a: &BridgeArrival, detail: 
 }
 
 /// The chains whose sources check `rec`'s arrivals: those they are on, and the trace's own where
-/// USDC was minted by Circle's CCTP (the sender's other burns there, ADR-0116).
+/// USDC was minted by Circle's CCTP (the sender's other burns there, ADR-0117).
 pub fn arrival_check_chains(rec: &AccountRecording) -> Vec<ct_core::Chain> {
     let mut chains: Vec<_> = rec.arrivals.iter().map(|a| a.chain).collect();
     if rec.arrivals.iter().any(|a| a.cctp.is_some()) {
@@ -206,7 +206,7 @@ async fn check(
     }
 }
 
-/// What is wrong with `a` as the mint of a CCTP burn the trace read (ADR-0116), `None` when
+/// What is wrong with `a` as the mint of a CCTP burn the trace read (ADR-0117), `None` when
 /// nothing is: the receipt's own record of the mint, the burn whose record says what its message
 /// says, and for version 2, whose messages are not numbered on the burn's chain, that no other
 /// burn there says the same.

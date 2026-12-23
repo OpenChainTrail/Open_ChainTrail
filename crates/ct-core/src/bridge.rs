@@ -63,7 +63,7 @@ pub enum BridgeProtocol {
     /// caller and carries bytes for the recipient contract (ADR-0033).
     WormholeWithPayload,
     /// Circle's CCTP, for USDC: a TokenMessenger's `DepositForBurn` (version 1 or 2), which
-    /// names the depositor and the chain by Circle's own domain number (ADR-0116).
+    /// names the depositor and the chain by Circle's own domain number (ADR-0117).
     Cctp,
 }
 
@@ -146,13 +146,13 @@ pub struct BridgeDeposit {
     /// bridges.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wormhole: Option<WormholeMessage>,
-    /// What Circle's CCTP message of the burn states in Circle's own terms (ADR-0116); `None`
+    /// What Circle's CCTP message of the burn states in Circle's own terms (ADR-0117); `None`
     /// for other bridges.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cctp: Option<CctpMessage>,
 }
 
-/// What a CCTP burn's record states beyond the deposit's own fields (ADR-0116): with the
+/// What a CCTP burn's record states beyond the deposit's own fields (ADR-0117): with the
 /// deposit's token, depositor, recipient, amount and chain it is what the burn's message says,
 /// by which the other chain's mint is known to be this burn's.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -180,7 +180,7 @@ pub struct CctpMessage {
     pub time: u64,
 }
 
-/// The message a CCTP mint names (ADR-0116).
+/// The message a CCTP mint names (ADR-0117).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct CctpMint {
     /// Circle's number of the chain the USDC was burned on.
@@ -314,7 +314,7 @@ pub enum ChainNumbering {
     Eip155,
     /// Wormhole's own ids for the chains it serves (ADR-0033).
     Wormhole,
-    /// Circle's own numbers of the chains CCTP serves, its "domains" (ADR-0116).
+    /// Circle's own numbers of the chains CCTP serves, its "domains" (ADR-0117).
     Circle,
 }
 
@@ -653,7 +653,7 @@ pub struct BridgeArrival {
     /// (ADR-0027).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub withdrawal: Option<Box<WithdrawalRef>>,
-    /// For USDC minted by Circle's CCTP: the message the mint names (ADR-0116).
+    /// For USDC minted by Circle's CCTP: the message the mint names (ADR-0117).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cctp: Option<Box<CctpMint>>,
 }

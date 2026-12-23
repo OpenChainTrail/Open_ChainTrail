@@ -1,4 +1,4 @@
-//! Where USDC burned by Circle's CCTP was minted (ADR-0116), read from the other chain's own
+//! Where USDC burned by Circle's CCTP was minted (ADR-0117), read from the other chain's own
 //! records: the mints of its USDC to the recipient the burn names, from the burn's time on,
 //! whose message says what the burn's record says (`bridges::cctp::Mint::is_of`).
 //!
@@ -164,7 +164,7 @@ impl Alchemy {
         Ok(Err(next.is_none()))
     }
 
-    /// The mint this reader's chain shows for the burn `d` (ADR-0116).
+    /// The mint this reader's chain shows for the burn `d` (ADR-0117).
     pub async fn cctp_mint(&self, d: &BridgeDeposit) -> Result<Minted> {
         let chain = self.net.chain;
         let (Some(m), Some(to)) = (&d.cctp, &d.to_chain) else {

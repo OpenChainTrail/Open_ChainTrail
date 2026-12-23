@@ -47,7 +47,7 @@ import type {
   TraceView,
 } from "../api/types";
 import { NATIVE } from "./assets";
-import { type CrossFacts, type CrossStatus, bridgedAmount, crossFacts, crossLabel } from "./cross";
+import { type CrossFacts, type CrossStatus, bridgedAmount, crossFacts, crossLabel, sentAcross } from "./cross";
 import { formatShare, formatUnitsShort, shortId } from "./format";
 import { leadKindExplanation, leadKindName, leadTitle } from "./meaning";
 import { labelledStopKind, labelledStopTitle, plainStopTitle, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
@@ -415,6 +415,9 @@ export function leadMeaning(t: Pick<Trace, "chain" | "direction">, l: MLead, pla
     const back = t.direction === "backward";
     return `${back ? "These funds came from" : "These funds reached"} an address labelled ${quoted(s.entity)} (${categoryName(s.category).toLowerCase()}${conf}; a label, not a finding), and the trace did not ${back ? "trace them further back" : "follow them further"} (${stopWords(l.kind.stop)}). The trace stopped here; by its rules this is not an end, so the funds may have ${back ? "come from further back" : "moved on"}.`;
   }
+  const across = t.direction === "forward" && l.category !== "bridge" ? sentAcross(l) : null;
+  if (across)
+    return `The funds were paid to a contract, which sent ${across === "all" ? "them" : "a part of them"} on to another chain through a bridge in the same transaction: the bridge's record names who receives there, and that chain shows the delivery.${across === "part" ? " What it did with the rest is not followed." : ""}`;
   return leadKindExplanation(l.kind, l.category, t.direction, t.chain, l.title);
 }
 

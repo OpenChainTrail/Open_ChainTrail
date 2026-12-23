@@ -1,4 +1,4 @@
-//! Circle's CCTP for USDC (ADR-0116): what a chain's own contracts record when USDC is burned
+//! Circle's CCTP for USDC (ADR-0117): what a chain's own contracts record when USDC is burned
 //! there to be minted on another chain (`DepositForBurn`) and when it is minted
 //! (`MintAndWithdraw` with `MessageReceived`), versions 1 and 2.
 //!

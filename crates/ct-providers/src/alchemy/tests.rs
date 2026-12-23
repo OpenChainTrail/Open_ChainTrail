@@ -1908,7 +1908,7 @@ async fn hop_cctp_deposits_from_receipts() {
     let al = api("bridges-hop-cctp");
     for (hash, expected) in hop_cctp_deposits() {
         let tx = al.tx(hash).await.unwrap();
-        // Circle's own record of the same burn stands beside Hop's (ADR-0116): what Hop's
+        // Circle's own record of the same burn stands beside Hop's (ADR-0117): what Hop's
         // bridge, its depositor, passed on after the fee.
         let (circle, hop): (Vec<BridgeDeposit>, Vec<BridgeDeposit>) = tx
             .bridge_deposits
@@ -3177,7 +3177,7 @@ fn a_listing_event_names_the_holder_in_data_or_topic() {
     assert!(!freezes::names_holder(&lists[0], &me, &removed));
 }
 
-// ---- Circle's CCTP (ADR-0116) ----------------------------------------------------------
+// ---- Circle's CCTP (ADR-0117) ----------------------------------------------------------
 
 /// USDC paid to an app's contract on Ethereum, which burned 745.109354 of it for Arbitrum One
 /// (version 2).

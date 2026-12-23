@@ -1,4 +1,4 @@
-//! USDC a contract passed on into Circle's CCTP in the transaction that paid it (ADR-0116).
+//! USDC a contract passed on into Circle's CCTP in the transaction that paid it (ADR-0117).
 //!
 //! Most USDC sent to another chain goes through an app's contract, which burns it in the same
 //! transaction: the trace ends at that contract. Where the transaction itself shows that what

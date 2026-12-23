@@ -113,6 +113,12 @@ Observed:
   (`0x9a8a0592`). Chain names are Wormhole's TypeScript SDK's
   (`core/base/src/constants/chains.ts` of wormhole-foundation/wormhole-sdk-ts, Apache-2.0,
   commit 9008e5c), shown as an attribution.
+- **Circle's CCTP** (ADR-0117): both ends are read from Alchemy on the user's key: the burn from its
+  receipt, the mints and the sender's other burns from `alchemy_getAssetTransfers` and their
+  receipts. The verifier reads receipts and `eth_getLogs` of Infura. The contracts and the names
+  of Circle's chain numbers are from developers.circle.com/cctp (read 2026-12-23), the names shown
+  as an attribution. Circle's own lookup (iris-api.circle.com) answers without a key but is not
+  used: its terms allow business purposes only, and the chains' records say it all.
 - **Terms** (legal.alchemy.com, last updated 2025-06-27): use for one's own purposes, no
   resale, no sharing one account's access among others (multiplexing), no scraping; no
   attribution requirement found. Each user uses their own key. Re-read 2026-12-07 (version 3.0)

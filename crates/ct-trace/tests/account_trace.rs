@@ -3871,7 +3871,7 @@ async fn progress_names_an_address_check() {
     );
 }
 
-// ---- USDC another contract passed on into Circle's CCTP (ADR-0116) -----------------------
+// ---- USDC another contract passed on into Circle's CCTP (ADR-0117) -----------------------
 
 /// Ethereum's native USDC.
 fn usdc() -> ct_core::Asset {

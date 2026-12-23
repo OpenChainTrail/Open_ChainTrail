@@ -258,7 +258,7 @@ pub enum BridgeOutcome {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         wrap: Option<Box<Wrap>>,
         /// The transfer reached another contract, which passed it on into the bridge in the same
-        /// transaction (ADR-0116).
+        /// transaction (ADR-0117).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         passed_on: Option<PassedOn>,
     },
@@ -270,7 +270,7 @@ pub enum BridgeOutcome {
 }
 
 /// A payment that a contract passed on into Circle's CCTP in the transaction that made it
-/// (ADR-0116): the transaction's own transfers show that what was burned came out of it.
+/// (ADR-0117): the transaction's own transfers show that what was burned came out of it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PassedOn {
     /// The contract that burned it, as the burn's record names it.

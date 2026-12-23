@@ -17,7 +17,7 @@ import { categoryName } from "./meaning";
 import type { Trace } from "./model";
 import { labelName, quoted, shortLabel } from "./names";
 import type { PastService } from "./nextSteps";
-import { type Outcome, type StoryAnswer, oneExchange, unnamedService } from "./story";
+import { type Outcome, type StoryAnswer, allAcross, oneExchange, unnamedService } from "./story";
 
 export interface MoneyAnswer {
   /** The largest end in the person's money: "About 1,685 of your 2,000 USDT reached …". */
@@ -108,7 +108,16 @@ function points(t: Trace, o: Outcome, labelled: Map<string, string>): Point[] {
           : { equiv: o.equiv, phrase: "reached addresses labelled or detected as exchanges", brief: "reached exchanges (labelled or detected)" },
       ];
     }
-    case "contract":
+    case "contract": {
+      const across = allAcross(t, o.leads);
+      if (across)
+        return [
+          {
+            equiv: o.equiv,
+            phrase: `was paid into a contract, which sent ${across === "all" ? "it" : "a part of it"} on to another chain in the same transaction`,
+            brief: `was paid into a contract, which sent ${across === "all" ? "it" : "a part of it"} on to another chain`,
+          },
+        ];
       return [
         {
           equiv: o.equiv,
@@ -116,6 +125,7 @@ function points(t: Trace, o: Outcome, labelled: Map<string, string>): Point[] {
           brief: "was paid into a contract",
         },
       ];
+    }
     case "mixer":
       return [{ equiv: o.equiv, phrase: "went into a mixer, where it cannot be followed reliably", brief: "went into a mixer" }];
     case "flagged":

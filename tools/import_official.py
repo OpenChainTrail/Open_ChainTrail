@@ -685,7 +685,7 @@ CCTP_V1 = {
 
 
 def ex_cctp(_src):
-    """Circle's CCTP contracts (ADR-0116), as its documentation lists them; --check-chain reads the
+    """Circle's CCTP contracts (ADR-0117), as its documentation lists them; --check-chain reads the
     minter and the transmitter from the messenger itself."""
     out = []
     for chain in EVM_CHAINS:

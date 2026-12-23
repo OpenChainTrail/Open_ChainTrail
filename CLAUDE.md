@@ -235,6 +235,11 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   by itself on the other chain (delivered bridge deposits too): `lib/carryOn.ts`, `components/CarryOn.tsx`, in the
   demo only with `&carry=1`; the demo trace `fixtures/synthetic-btc_trace_swap.json` is written by
   `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service swaps`; `e2e/swaps.e2e.mjs`
+- USDC moved by Circle's CCTP (ADR-0117): `ct-providers/src/bridges/cctp.rs` (burn and mint records, contracts per chain)
+  and `alchemy/cctp.rs` (the mint found on the other chain, repeated burns); `ct-trace/src/account/passed_on.rs` a burn by
+  the contract a lead ends at, read after the trace and reapplied by `remake.rs`; checked by `ct-verify`'s
+  `account/eth/cctp.rs` and `arrivals.rs`; UI `bridgedAmount`, `sentAcross` and `continueRoute` in `lib/cross.ts`; demo
+  traces `fixtures/{eth,arb}_trace_cctp.json`, `lib/cctp.test.ts`, `e2e/swaps.e2e.mjs`; labels `circle-cctp.toml`
 - A busy end that pays into one exchange (ADR-0100): `ct_heuristics::pays_into`, said by `ct-service/src/pays_into.rs`,
   UI `lib/paysInto.ts` and `components/PaysInto.tsx`; "possibly an address at", always Low, never the end's name;
   forward traces on Tron, on Ethereum where a token reached the end (addendum: an entity's name is compared without a

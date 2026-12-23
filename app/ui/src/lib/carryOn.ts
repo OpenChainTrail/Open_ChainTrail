@@ -29,7 +29,7 @@ export interface CarryOn {
   by: "bridge" | "swap";
   route: FollowRoute;
   /** The part of the first trace's money that went that way, in its own units: less than the
-   * lead's where a contract passed on only a part of the payment (ADR-0116). */
+   * lead's where a contract passed on only a part of the payment (ADR-0117). */
   equiv: bigint;
   /** The task's and the section's name. */
   label: string;

@@ -36,7 +36,7 @@ impl BridgeArrivals {
 }
 
 impl BridgeArrivals {
-    /// Where USDC burned by Circle's CCTP was minted (ADR-0116).
+    /// Where USDC burned by Circle's CCTP was minted (ADR-0117).
     async fn cctp(&self, d: &BridgeDeposit) -> ArrivalOutcome {
         let to = d.to_chain.as_ref().and_then(|c| ct_core::cctp_chain(c.id));
         let Some(there) = to else {
@@ -157,7 +157,7 @@ pub async fn read_arrivals(
 
 /// The chains read for the arrivals of a trace on `chain`: those its bridges lead to that this
 /// app reads, and the chain itself, whose other burns say whether a CCTP mint can be another's
-/// (ADR-0116).
+/// (ADR-0117).
 pub fn arrival_chains(chain: Chain) -> &'static [Chain] {
     match chain {
         Chain::Ethereum | Chain::Arbitrum | Chain::Optimism | Chain::Base => &[

@@ -5,7 +5,7 @@
 // network's record states and that the other chain shows the payment out; "Continue on Ethereum"
 // is a trace at that payment with the traced part as its share; the trace on the other chain
 // starts by itself as a trace followed on the board, can be stopped, and is said in one line as a
-// trace of its own. Then the same for USDC moved by Circle's CCTP (ADR-0116), on two recorded
+// trace of its own. Then the same for USDC moved by Circle's CCTP (ADR-0117), on two recorded
 // traces. Run after `npm run build`:  npm run e2e
 
 import { spawn } from "node:child_process";
@@ -93,7 +93,7 @@ try {
   check(/the network's statement, not a fact of the ledger this trace reads/.test(fold) && /not the same coins/.test(fold), "the fold says the record is the network's statement and the payout is not the same coins");
   await shot(page, "swap-story-carried.png");
 
-  // ---- USDC through Circle's CCTP (ADR-0116): an app's contract passed a part of it on ---------------
+  // ---- USDC through Circle's CCTP (ADR-0117): an app's contract passed a part of it on ---------------
   await page.goto("about:blank");
   await page.goto(`${BASE}/?mock=1&debug=1&delay=1500&carry=1#/trace?chain=ethereum&hash=${CCTP_PAID}&to=${CCTP_APP}&token=${USDC}&dir=forward&run=1`);
   await page.locator(".story-headline").waitFor({ timeout: 30000 });

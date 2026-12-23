@@ -105,7 +105,7 @@ pub struct DepositFact {
     pub wormhole_numbering: bool,
     /// What a Wormhole record states in Wormhole's own terms (ADR-0033).
     pub wormhole: Option<WormholeFact>,
-    /// What Circle's CCTP message of a burn says beyond the fields above (ADR-0116); its
+    /// What Circle's CCTP message of a burn says beyond the fields above (ADR-0117); its
     /// `chain_id` is then in Circle's own numbering.
     pub cctp: Option<CctpFact>,
 }
@@ -126,7 +126,7 @@ impl DepositFact {
     }
 }
 
-/// A CCTP burn's message as a source reads it (ADR-0116): version, number (version 1),
+/// A CCTP burn's message as a source reads it (ADR-0117): version, number (version 1),
 /// Circle's number of the burn's chain, the largest fee, the finality asked for, the length and
 /// keccak256 of the bytes carried, and the burn's block time.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -140,7 +140,7 @@ pub struct CctpFact {
     pub time: u64,
 }
 
-/// A CCTP mint as a source reads it, with the message it was made for (ADR-0116).
+/// A CCTP mint as a source reads it, with the message it was made for (ADR-0117).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MintFact {
     pub to_domain: u32,
@@ -372,7 +372,7 @@ pub trait FactSource: Send + Sync {
         )))
     }
     /// How many CCTP burns on this chain say what `asked.burn` says, itself included
-    /// (ADR-0116), from the messenger's own events. `Unsupported` from a source that cannot
+    /// (ADR-0117), from the messenger's own events. `Unsupported` from a source that cannot
     /// search them.
     async fn cctp_burns_like(&self, asked: BurnsAsked<'_>) -> Result<usize> {
         let _ = asked;

@@ -158,7 +158,7 @@ const MIGRATIONS: &[&str] = &[
     DELETE FROM acct_history WHERE chain LIKE 'tron%' AND asset = '';
     DELETE FROM acct_recent WHERE chain LIKE 'tron%';",
     // 18: Ethereum, Arbitrum, OP Mainnet and Base transactions carry the USDC Circle's CCTP
-    // burned in them (ADR-0116): cached ones that move the chain's USDC may lack the record.
+    // burned in them (ADR-0117): cached ones that move the chain's USDC may lack the record.
     "DELETE FROM acct_tx WHERE
         (chain LIKE 'ethereum%' AND lower(json) LIKE '%a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48%')
         OR (chain LIKE 'arbitrum%' AND lower(json) LIKE '%af88d065e77c8cc2239327c5edb3a432268e5831%')

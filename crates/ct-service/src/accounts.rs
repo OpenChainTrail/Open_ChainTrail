@@ -393,7 +393,7 @@ impl AppService {
             waiting: None,
             to_read: None,
         });
-        // USDC a contract passed on into Circle's CCTP in the transaction that paid it (ADR-0116).
+        // USDC a contract passed on into Circle's CCTP in the transaction that paid it (ADR-0117).
         ct_trace::account::read_passed_on(&mut report, &recorder, &recorded_labels).await;
         // Each deposit a bridge recorded, looked up on the chain it went to (ADR-0026), and each
         // withdrawal from a rollup on Ethereum (ADR-0027).

@@ -97,14 +97,23 @@ export function crossLabel(c: CrossFacts): string {
 }
 
 /** The traced part of a transfer that went into the bridge: all of it, or what a contract that
- * was paid passed on (ADR-0116). */
+ * was paid passed on (ADR-0117). */
 export function bridgedAmount(e: { amount: bigint; outcome?: BridgeOutcome }): bigint {
   const p = e.outcome?.status === "recorded" ? e.outcome.passed_on : null;
   return p ? BigInt(p.amount) : e.amount;
 }
 
+/** Whether a contract that was paid sent the money on to another chain in the same transaction,
+ * and that chain shows it (ADR-0117): all of it, a part of it, or not known to have. */
+export function sentAcross(l: { bridgeExits?: { amount: bigint; outcome: BridgeOutcome; arrival: ArrivalOutcome | null }[] }): "all" | "part" | null {
+  const exits = l.bridgeExits ?? [];
+  const across = exits.filter((e) => e.arrival?.status === "arrived" && e.outcome.status === "recorded" && e.outcome.passed_on);
+  if (across.length === 0) return null;
+  return across.length === exits.length && across.every((e) => bridgedAmount(e) >= e.amount) ? "all" : "part";
+}
+
 /** The traced part of what arrived: the traced part of what the bridge took (what a contract
- * passed on of the payment, ADR-0116), less its part of the fee CCTP kept on the way. Never more
+ * passed on of the payment, ADR-0117), less its part of the fee CCTP kept on the way. Never more
  * than arrived. */
 function arrivedShare(e: { amount: bigint; outcome?: BridgeOutcome; arrival: ArrivalOutcome | null }): bigint {
   const o = e.outcome?.status === "recorded" ? e.outcome : null;

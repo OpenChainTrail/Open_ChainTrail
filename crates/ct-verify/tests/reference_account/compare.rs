@@ -110,7 +110,7 @@ pub fn normalize(r: &AccountTraceReport) -> RReport {
                                 deposit,
                                 identical,
                                 wrap,
-                                // Read beside the trace, never by the engine (ADR-0116).
+                                // Read beside the trace, never by the engine (ADR-0117).
                                 passed_on: _,
                             } => ROutcome::Recorded {
                                 destination: destination.clone(),

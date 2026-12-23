@@ -1650,11 +1650,11 @@ export interface BridgeDeposit {
   swap?: SwapAsk | null;
   /** What a Wormhole record states in Wormhole's own terms (ADR-0033). */
   wormhole?: WormholeMessage | null;
-  /** What a burn by Circle's CCTP states in Circle's own terms (ADR-0116). */
+  /** What a burn by Circle's CCTP states in Circle's own terms (ADR-0117). */
   cctp?: CctpMessage | null;
 }
 
-/** Mirrors `ct_core::CctpMessage` (ADR-0116). */
+/** Mirrors `ct_core::CctpMessage` (ADR-0117). */
 export interface CctpMessage {
   /** CCTP's version: 1 or 2. */
   version: number;
@@ -1672,7 +1672,7 @@ export interface CctpMessage {
   time: number;
 }
 
-/** Mirrors `ct_core::CctpMint` (ADR-0116): the message a mint names. */
+/** Mirrors `ct_core::CctpMint` (ADR-0117): the message a mint names. */
 export interface CctpMint {
   /** Circle's number of the chain the USDC was burned on. */
   from_domain: number;
@@ -1715,7 +1715,7 @@ export interface ToChain {
   /** The chain id the record names (on-chain fact). */
   id: number;
   /** Whose numbering `id` is in: EIP-155's (absent) Wormhole's own (ADR-0033) or
-   * Circle's domains (ADR-0116). */
+   * Circle's domains (ADR-0117). */
   numbering?: "eip155" | "wormhole" | "circle";
   /** The chain's contract whose request names the recipient: the one Ethereum's Bridgehub
    * names for `id` at the deposit's block. */
@@ -1767,7 +1767,7 @@ export interface BridgeArrival {
   event_index?: number | null;
   /** For a withdrawal: the one this Ethereum transaction finalizes (ADR-0027). */
   withdrawal?: WithdrawalRef | null;
-  /** For USDC minted by Circle's CCTP: the message the mint names (ADR-0116). */
+  /** For USDC minted by Circle's CCTP: the message the mint names (ADR-0117). */
   cctp?: CctpMint | null;
 }
 
@@ -1794,7 +1794,7 @@ export interface Wrap {
   message_fee?: Units | null;
 }
 
-/** Mirrors `ct_trace::account::PassedOn` (ADR-0116). */
+/** Mirrors `ct_trace::account::PassedOn` (ADR-0117). */
 export interface PassedOn {
   /** The contract that burned it, as the burn's record names it. */
   by: Address;
@@ -1815,7 +1815,7 @@ export type BridgeOutcome =
        * first (ADR-0032). Absent otherwise. */
       wrap?: Wrap | null;
       /** The transfer reached another contract, which passed it on into the bridge in the same
-       * transaction (ADR-0116). */
+       * transaction (ADR-0117). */
       passed_on?: PassedOn | null;
     }
   /** Several matching records that differ: which is this transfer's is not known. */

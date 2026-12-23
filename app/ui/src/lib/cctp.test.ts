@@ -5,11 +5,13 @@ import paid from "../../fixtures/eth_trace_cctp.json";
 import { arrivalShort, bridgeExitText } from "./bridge";
 import { carryLine, carryOns } from "./carryOn";
 import { bridgedAmount, continueRoute } from "./cross";
-import { type MBridgeExit, fromAccount } from "./model";
+import { type MBridgeExit, fromAccount, leadMeaning } from "./model";
 import { nextSteps } from "./nextSteps";
+import { storyAnswer } from "./story";
+import { moneyAnswer } from "./storyMoney";
 
 // A real payment of 2,755.45 USDC to an app's contract, which passed 745.11 of it on into
-// Circle's CCTP in the same transaction; Arbitrum One shows 745.03 minted (ADR-0116).
+// Circle's CCTP in the same transaction; Arbitrum One shows 745.03 minted (ADR-0117).
 const t = fromAccount(paid as unknown as AccountTraceView);
 const lead = t.leads[0]!;
 const exit = lead.bridgeExits![0]!;
@@ -21,7 +23,7 @@ const tracing = (amount: bigint, passed: string): MBridgeExit => ({
   outcome: { ...recorded, passed_on: { ...recorded.passed_on!, amount: passed } },
 });
 
-describe("USDC moved by Circle's CCTP (ADR-0116)", () => {
+describe("USDC moved by Circle's CCTP (ADR-0117)", () => {
   it("says what was passed on, burned and minted, and how each part is known", () => {
     const x = bridgeExitText(exit);
     expect(x.headline).toMatch(/^recorded for 0x0e5a2f23fd9ae369dccde755ecf4bf9ab249b713 through Circle CCTP.* for Arbitrum$/);
@@ -42,6 +44,9 @@ describe("USDC moved by Circle's CCTP (ADR-0116)", () => {
     expect(c).toMatchObject({ chain: "arbitrum", by: "bridge", equiv: 745_109_354n });
     expect(c!.route.page === "atrace" && c!.route.params?.share).toBeUndefined();
     expect(carryLine(t, c!, fromAccount(there as unknown as AccountTraceView))).toMatch(/^27(\.0\d*)?% of this went on to Arbitrum One through a bridge\. /);
+    expect(storyAnswer(t).short).toContain("which sent a part of it on to another chain in the same transaction");
+    expect(moneyAnswer(t, storyAnswer(t), { past: null, own: false })?.headline).toContain("was paid into a contract, which sent a part of it on to another chain in the same transaction");
+    expect(leadMeaning(t, lead)).toContain("sent a part of them on to another chain through a bridge");
     const link = t.graph.edges.find((e) => e.role.role === "bridge")!;
     expect(link.amount).toBe(745_109_354n);
     expect(nextSteps(t, lead).steps.join(" ")).toContain("Only a part of the payment was passed on into the bridge.");

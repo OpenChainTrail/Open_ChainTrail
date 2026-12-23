@@ -377,7 +377,7 @@ async fn withdrawals_and_their_finalization_agree_with_infura() {
 }
 
 /// USDC an app's contract burned by Circle's CCTP on Ethereum, minted on Arbitrum One
-/// (ADR-0116): the burn, the mint and that no other burn says the same, each checked by the
+/// (ADR-0117): the burn, the mint and that no other burn says the same, each checked by the
 /// verifier's own decoder on Infura's answers.
 #[tokio::test]
 async fn usdc_minted_by_cctp_agrees_with_infura() {

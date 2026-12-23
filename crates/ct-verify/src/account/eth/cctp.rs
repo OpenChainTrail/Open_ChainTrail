@@ -1,4 +1,4 @@
-//! The verifier's own reading of Circle's CCTP (ADR-0116), apart from the trace's reader
+//! The verifier's own reading of Circle's CCTP (ADR-0117), apart from the trace's reader
 //! (`ct_providers::bridges::cctp` and `alchemy::cctp`): the burn, the mint on the other chain
 //! and the message it names, each written again from the contracts' ABI and message format, and
 //! the sender's other burns from the messenger's own events.

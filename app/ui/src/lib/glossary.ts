@@ -547,7 +547,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     group: "account",
     short: "For a recorded bridge deposit, what the chain it went to shows: arrived (with the transaction, a fact of that chain), not delivered, or not known.",
     long: [
-      "From an arrival a new trace can be started on that chain. Arrivals are looked up on Arbitrum One, OP Mainnet and Base, and on Ethereum for withdrawals from them.",
+      "From an arrival a new trace can be started on that chain. Arrivals are looked up on Arbitrum One, OP Mainnet and Base, and on Ethereum for withdrawals from them and for USDC sent through Circle's bridge (CCTP).",
     ],
     see: ["bridge-deposit", "continuation"],
     words: ["arrived on", "arrival"],

@@ -352,7 +352,7 @@ function feeText(d: BridgeDeposit, asset: MBridgeExit["asset"]): string[] {
   return out;
 }
 
-/** What a CCTP burn states in Circle's own terms, and how CCTP works (ADR-0116), as lines. */
+/** What a CCTP burn states in Circle's own terms, and how CCTP works (ADR-0117), as lines. */
 function cctpText(d: BridgeDeposit, asset: MBridgeExit["asset"]): string[] {
   const m = d.cctp;
   if (!m) return [];
@@ -370,7 +370,7 @@ function cctpText(d: BridgeDeposit, asset: MBridgeExit["asset"]): string[] {
   return out;
 }
 
-/** A payment another contract passed on into the bridge (ADR-0116), as a line. */
+/** A payment another contract passed on into the bridge (ADR-0117), as a line. */
 function passedOnText(o: Extract<BridgeOutcome, { status: "recorded" }>, e: MBridgeExit): string[] {
   const p = o.passed_on;
   if (!p) return [];
