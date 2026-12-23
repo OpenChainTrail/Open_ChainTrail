@@ -55,6 +55,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 **Labels**
 - Marketplaces and bridges are no longer called "Darknet market", nor 1inch's and Etherscan's own addresses a scam: the
   kind of service in every built-in list was read again (ADR-0063).
+- Wanchain's bridge is named as a bridge on every chain the app reads. On Ethereum one research list had wrongly shown it
+  as a theft address (ADR-0044).
 - About 42.9 million labelled addresses are built in, among them every wallet WalletExplorer.com names, OKX's customer
   deposit addresses and BitMEX's 2022 reserve file (ADR-0062, ADR-0063).
 - Many more exchange wallets are named on Tron, Ethereum and the rollups, from the public tags of Tronscan and

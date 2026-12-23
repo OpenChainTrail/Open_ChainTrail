@@ -120,6 +120,32 @@ class Notes(unittest.TestCase):
                          [("2022-06-24", "evm", "0x52908400098527886e0f7030069857d2e4169ee7", "fbi list")])
 
 
+class Contracts(unittest.TestCase):
+    def test_a_contract_is_not_a_theft_address_and_a_delegating_account_may_be(self):
+        # What a node answered on 2026-12-23, each cut short: Wanchain's bridge, an account that hands its calls to a
+        # contract (EIP-7702) and a plain account.
+        code = {
+            "0xfceaaaeb8d564a9d0e71ef36f027b9d162bc334e": "0x6080604052600436106100b95763ffffffff7c01",
+            "0x9d42a049f88f1db4b304441081aff7c40d857bea": "0xef010063c0c19a282a1b52b07dd5a65b58948a07dae32b",
+            "0x2da3a8738c34ffb35182670bcb76ad722240bcc0": "0x",
+        }
+        saved = it.official.codes
+        it.official.codes = lambda _url, part: [code[a] for a in part]
+        try:
+            self.assertEqual(it.contracts("http://node", list(code)), {"0xfceaaaeb8d564a9d0e71ef36f027b9d162bc334e"})
+        finally:
+            it.official.codes = saved
+
+    def test_no_theft_address_is_one_a_bridge_states_for_itself(self):
+        labels = os.path.join(HERE, "..", "data", "labels")
+
+        def ethereum(pack):
+            with open(os.path.join(labels, pack + ".toml"), "rb") as f:
+                return {a for g in tomllib.load(f)["group"] for a in g.get("ethereum", [])}
+        theirs = set().union(*(ethereum(p) for p in ("relay", "meson", "rhino", "debridge", "wanchain", "thorchain")))
+        self.assertEqual(ethereum(it.PACK_ID) & theirs, set())
+
+
 class LabelsFolder(unittest.TestCase):
     def test_an_out_folder_without_built_in_packs_beside_it_stops_the_run(self):
         root = tempfile.mkdtemp()
