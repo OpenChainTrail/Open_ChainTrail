@@ -6,13 +6,15 @@ name: Label refresh
 #
 # Two pull requests, each from a branch only this workflow writes:
 #   labels/weekly         what services state about their own addresses, and official acts. Nothing is
-#                         taken away or renamed in it. Once a person has let its checks run
-#                         and they pass, label-merge.yml merges it, unless the
-#                         repository variable LABELS_AUTO_MERGE is set to `off`.
+#                         taken away or renamed in it. Once its checks pass, label-merge.yml
+#                         merges it, unless the repository variable LABELS_AUTO_MERGE
+#                         is set to `off`. It is opened with the owner's key
+#                         LABELS_PR_TOKEN, so that its checks start by themselves.
 #   labels/weekly-review  other people's lists, and any change that takes a label away. It waits.
 # Sources that gave no answer are listed in one issue, kept current and closed when all is well.
 #
-# No key is used: no source here needs one. The job that reads the outside world and runs the
+# No source here needs a key. LABELS_PR_TOKEN may open pull requests in this repository and nothing
+# else, and only the step that opens them holds it. The job that reads the outside world and runs the
 # build holds a read-only token; the jobs that can write run nothing of what it fetched.
 on:
   schedule:
@@ -134,6 +136,7 @@ jobs:
       - name: Branches and pull requests
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_TOKEN: ${{ secrets.LABELS_PR_TOKEN }}
           OWN: ${{ needs.read.outputs.own }}
           OTHERS: ${{ needs.read.outputs.others }}
         run: |
@@ -180,8 +183,10 @@ jobs:
           }
 
           # propose <branch> <local ref> <changed> <title> <report>: push, open or update.
-          # GitHub holds the checks of a pull request opened with this token until a person lets them run;
-          # checks started from here would not count for the rule on main.
+          # GitHub holds the checks of a pull request opened with this job's token until a person lets them
+          # run, and checks started from here would not count for the rule on main. So labels/weekly is
+          # opened anew each week with the owner's key. labels/weekly-review is not: a person reads that one,
+          # and nobody can approve a pull request of their own.
           propose() {
             local branch=$1 ref=$2 changed=$3 title=$4 report=$5 number
             number=$(open_pr "$branch")
@@ -197,7 +202,16 @@ jobs:
             fi
             git push --quiet --force origin "$ref:refs/heads/$branch"
             [ "$ref" != own ] || sign_own
-            { head -c 60000 "$report"; printf '\n\nThe checks start when somebody presses "Approve workflows to run" below. Read by [this run](%s) (ADR-0106).\n' "$run_url"; } > body.md
+            { head -c 60000 "$report"; printf '\n\nIf the checks below wait, "Approve workflows to run" starts them. Read by [this run](%s) (ADR-0106).\n' "$run_url"; } > body.md
+            if [ "$ref" = own ] && [ -n "$PR_TOKEN" ]; then
+              [ -z "$number" ] || gh pr close "$number" --comment "This week's read takes its place: $run_url"
+              if GH_TOKEN=$PR_TOKEN gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="$title" -f head="$branch" \
+                  -f base=main -F body=@body.md --jq .html_url; then
+                return 0
+              fi
+              echo "- The key LABELS_PR_TOKEN did not open the pull request for \`$branch\`: it may have run out. The job opened it with its own token, so its checks wait for \"Approve workflows to run\"." >> "$in/problems.md"
+              number=""
+            fi
             if [ -n "$number" ]; then
               gh pr edit "$number" --title "$title" --body-file body.md
             elif ! gh pr create --base main --head "$branch" --title "$title" --body-file body.md; then

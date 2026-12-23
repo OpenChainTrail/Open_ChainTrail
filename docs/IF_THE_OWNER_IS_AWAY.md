@@ -17,7 +17,8 @@ key anywhere else.
 | `CT_BLOCKSTREAM_CLIENT_ID`, `CT_BLOCKSTREAM_CLIENT_SECRET` | Bitcoin's second source, through an account | The public address is asked, which is meant for light use |
 
 GitHub makes `GITHUB_TOKEN` itself. The variable `LABELS_AUTO_MERGE`, set to `off`, stops labels from merging by
-themselves. The checks on the weekly label pull requests start when somebody presses "Approve workflows to run" on them.
+themselves. The secret `LABELS_PR_TOKEN` opens the weekly label pull request; when it has run out (a year at most),
+somebody presses "Approve workflows to run" on that pull request instead (ADR-0106).
 
 ## What runs by itself
 - **Every pull request and every merge:** CI. The macOS tests run after a merge (ADR-0108); an hourly job
