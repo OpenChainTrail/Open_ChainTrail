@@ -9,6 +9,7 @@ mod links;
 mod runs;
 
 use ct_service::progress::{PROGRESS_EVERY, ProgressPump};
+use ct_service::connect::{ConnectRequest, ConnectView};
 use ct_service::views::*;
 use ct_service::{AppService, ServiceConfig, ServiceError};
 use serde::Deserialize;
@@ -74,6 +75,11 @@ async fn account_address(
 #[tauri::command]
 async fn btc_address(service: State<'_, AppService>, req: AddressRequest) -> Res<AddressView> {
     service.btc_address(req).await
+}
+
+#[tauri::command]
+async fn btc_connect(service: State<'_, AppService>, req: ConnectRequest) -> Res<ConnectView> {
+    service.btc_connect(req).await
 }
 
 #[tauri::command]
@@ -636,6 +642,7 @@ fn main() {
             status,
             resolve,
             btc_address,
+            btc_connect,
             btc_tx,
             btc_trace,
             account_tx,

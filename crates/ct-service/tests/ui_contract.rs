@@ -26,6 +26,7 @@ fn read(rel: &str) -> String {
 /// The Rust files whose serialised types the UI mirrors.
 const RUST_FILES: &[&str] = &[
     "crates/ct-service/src/views.rs",
+    "crates/ct-service/src/connect.rs",
     "crates/ct-service/src/cases.rs",
     "crates/ct-service/src/cases/memory.rs",
     "crates/ct-service/src/cases/pictures.rs",
