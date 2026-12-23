@@ -107,8 +107,9 @@ export function ProxySection({ settings, onSaved }: { settings: SettingsView | n
       <h2 id="proxy">Proxy</h2>
       <p className="small" style={{ maxWidth: "75ch" }}>
         Send every request through a proxy, so the services above see the proxy's internet address instead of yours.
-        HTTP, HTTPS, SOCKS5 and SOCKS5h proxies work; for Tor, use <span className="mono">socks5h://127.0.0.1:9050</span>{" "}
-        (socks5h lets the proxy look up host names too). A proxy hides your address, not what you look up.
+        HTTP, HTTPS and SOCKS5 proxies work; for Tor, use <span className="mono">socks5h://127.0.0.1:9050</span>. The proxy
+        looks up host names too, also when you type <span className="mono">socks5://</span>. A proxy hides your address, not
+        what you look up.
       </p>
       {settings && (
         <p className="small" role="status">

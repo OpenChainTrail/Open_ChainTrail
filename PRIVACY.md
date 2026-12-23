@@ -87,8 +87,9 @@ and terms apply to what it receives. The app identifies itself to these services
 
 ## A proxy
 
-Settings → *Proxy* sends every request through an HTTP, HTTPS, SOCKS5 or SOCKS5h proxy (for
-Tor, `socks5h://127.0.0.1:9050`; socks5h lets the proxy look up host names too). It is saved in
+Settings → *Proxy* sends every request through an HTTP, HTTPS or SOCKS5 proxy (for
+Tor, `socks5h://127.0.0.1:9050`). The proxy looks up host names too; an address typed as `socks5://`
+is kept as `socks5h://`, which says so. It is saved in
 `settings.json`, a password in it is never shown again, and it applies when ChainTrail starts
 again. Until then nothing is sent at all: a proxy you set or change stops every lookup, so none goes out
 around it (removing the proxy does not stop them). A proxy hides your internet address, not what you look up, nor that ChainTrail is asking (the

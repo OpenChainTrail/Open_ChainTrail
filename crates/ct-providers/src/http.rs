@@ -42,8 +42,8 @@ pub struct HttpConfig {
     /// The accuracy gate sets it, so that a host that has stopped answering is asked again
     /// after a rest, not with every remaining lookup's tries (ADR-0035 A.9).
     pub unreachable_rest: Option<Duration>,
-    /// The proxy every request goes through (`http://`, `https://`, `socks5://` or
-    /// `socks5h://`, the last for Tor), from Settings; `None` connects directly (the system's
+    /// The proxy every request goes through (`http://`, `https://` or `socks5h://`, the last
+    /// for Tor; as [`parse_proxy`] gives it), from Settings; `None` connects directly (the system's
     /// proxy variables still apply). Defaults to the one set with [`set_proxy`].
     pub proxy: Option<String>,
     /// Why the proxy saved in Settings cannot be used (it cannot be read, or is not a proxy
@@ -148,7 +148,10 @@ pub fn configured_proxy() -> Option<String> {
 }
 
 /// Checks a proxy address typed in Settings and returns it in the form the client uses:
-/// `scheme://[user:password@]host:port` with scheme http, https, socks5 or socks5h, and a port.
+/// `scheme://[user:password@]host:port` with scheme http, https or socks5h, and a port.
+/// `socks5://` is taken as `socks5h://`: the two name the same proxies, but with the first the
+/// client looks each host name up itself, around the proxy, which tells the network which
+/// services are asked.
 pub fn parse_proxy(text: &str) -> std::result::Result<String, String> {
     let text = text.trim();
     let url = reqwest::Url::parse(text).map_err(|_| {
@@ -175,7 +178,11 @@ pub fn parse_proxy(text: &str) -> std::result::Result<String, String> {
         (u, None) => format!("{u}@"),
         (u, Some(p)) => format!("{u}:{p}@"),
     };
-    Ok(format!("{}://{auth}{host}:{port}", url.scheme()))
+    let scheme = match url.scheme() {
+        "socks5" => "socks5h",
+        other => other,
+    };
+    Ok(format!("{scheme}://{auth}{host}:{port}"))
 }
 
 /// The proxy address with any password replaced, for showing in Settings.
@@ -974,6 +981,11 @@ mod tests {
         assert_eq!(
             parse_proxy("http://u:p@proxy.example:8080/").unwrap(),
             "http://u:p@proxy.example:8080"
+        );
+        // Never a scheme that looks host names up around the proxy.
+        assert_eq!(
+            parse_proxy("socks5://me:secret@127.0.0.1:9050").unwrap(),
+            "socks5h://me:secret@127.0.0.1:9050"
         );
         assert!(parse_proxy("127.0.0.1:9150").is_err());
         assert!(parse_proxy("ftp://proxy.example:21").is_err());

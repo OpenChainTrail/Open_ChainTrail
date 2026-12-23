@@ -410,7 +410,7 @@ export async function mockCall<K extends keyof Commands>(
           message: "That is not a proxy address: write it like socks5h://127.0.0.1:9050 or http://proxy.example:8080.",
         };
       const user = m?.[2] ? `${m[2]}${m[3] ? ":(password hidden)" : ""}@` : "";
-      mockProxy = m ? `${(m[1] ?? "").toLowerCase()}://${user}${m[4]}:${m[5]}` : null;
+      mockProxy = m ? `${(m[1] ?? "").toLowerCase().replace(/^socks5$/, "socks5h")}://${user}${m[4]}:${m[5]}` : null;
       return mockSettings();
     }
     case "data_forget": {
