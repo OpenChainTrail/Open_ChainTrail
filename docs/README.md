@@ -31,7 +31,7 @@ One line for each document: read it if the question on the right is yours. The p
 - [ROADMAP.md](ROADMAP.md): read this if you want to know what is still open.
 - [ROADMAP_DONE.md](ROADMAP_DONE.md): read this if you want the record of every finished item, by phase.
 - [../CHANGELOG.md](../CHANGELOG.md): read this if you want to know what changed for users, one line each.
-- [changes/0.6-unreleased-detail.md](changes/0.6-unreleased-detail.md): the same changes since 0.5.0 in full.
+- [changes/0.1-detail.md](changes/0.1-detail.md): the changes for 0.1.0 since the build of 2026-12-13, in full.
 - [LABEL_SOURCES.md](LABEL_SOURCES.md): read this if you want the register of every label source looked at.
 - [LEGAL_REVIEW.md](LEGAL_REVIEW.md): read this if you care about data terms, label licences and wording.
 - [UX_AUDIT.md](UX_AUDIT.md): read this if you want to know which parts of the owner's UX specification were

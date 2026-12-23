@@ -9,7 +9,8 @@ person now sees or can do. The reasons, numbers and file names go into the decis
 
 ## Unreleased (on main)
 
-Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-detail.md) has each change in detail.
+The first release will be 0.1.0. These are the changes for it since the build of 2026-12-13, in short; the
+[full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
 - One trace can start from several payments and count the money once (ADR-0095).
@@ -172,7 +173,12 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
   program (ADR-0087, ADR-0092).
 - The command-line program is called `chaintrail`.
 
-## 0.5.0 (2026-12-13)
+## Earlier builds
+
+Development builds made before the version numbers were restarted at 0.1.0 (ADR-0034). All of it is in 0.1.0,
+except where a later change above replaced it.
+
+### Build of 2026-12-13
 
 **Labels**
 - Exchanges' own published reserve lists, read directly, with the date each was read; every label
@@ -235,9 +241,9 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
 - Verify facts says how many facts it has checked and what it checks now (a busy address's activity
   count can take minutes), and waits out a Tron source's stated suspension once instead of retrying into it.
 
-## 0.4.0 (2026-12-12)
+### Build of 2026-12-12
 
-The first release that passed the full accuracy gate with the short-trace set and measured error rates.
+The first build that passed the full accuracy gate with the short-trace set and measured error rates.
 
 - **Accuracy:** a short-trace set of sampled real traces, checked live before release; blind reference
   implementations of the tracing rules; measured error rates published in TRACING.md (ADR-0035).
@@ -257,7 +263,7 @@ The first release that passed the full accuracy gate with the short-trace set an
 - Installers for Windows, macOS (Apple Silicon and Intel) and Linux, with checksums and build
   provenance (ADR-0034).
 
-## 0.3.0 (2026-11-30)
+### Build of 2026-11-30
 
 - Case files: save and reopen investigations with notes; every trace records which chain and label
   data it used (ADR-0013).
@@ -265,9 +271,9 @@ The first release that passed the full accuracy gate with the short-trace set an
 - Re-run a trace as the chain stood at a block.
 - Fixes from audits: cache safety across reorganisations, Tron block order, Safe wallets.
 
-## 0.2.0 and earlier (November 2026)
+### Earlier in November 2026
 
-- 0.2.0: Ethereum and Tron lookups and traces, with a local cache, golden court cases and token
+- Ethereum and Tron lookups and traces, with a local cache, golden court cases and token
   balances; amounts mixed only with dust stay facts.
-- 0.1.0: Bitcoin tracing with change, CoinJoin and service detection, peel chains, the dormancy rule,
+- Bitcoin tracing with change, CoinJoin and service detection, peel chains, the dormancy rule,
   address labels with named endpoints, golden cases from public court records, and the desktop app.

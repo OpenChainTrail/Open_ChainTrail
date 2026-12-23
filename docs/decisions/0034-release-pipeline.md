@@ -111,3 +111,16 @@ Not set up; the gate stays a run a person starts. Written down so the choice can
 - **What is needed to switch it on.** A `schedule:` line in `accuracy-gate.yml`, the job skipped when `main` has not
   changed since the last pass, and its date, commit and result written where the README can show them.
 A release would still need its own run on its own commit.
+
+## Addendum (2026-12-23): the version numbers restart at 0.1.0
+The owner's decision: the first release from this repository is 0.1.0, and it is made only when the owner calls for
+it. The higher numbers in older records (0.2.0 to 0.4.0) are development builds made before; the CHANGELOG names
+them by their dates. What a lower number than an installed build's means:
+- **Windows.** Tauri's installer allows it (`allowDowngrades`, on by default): it says a newer version is installed
+  and offers to uninstall it first. The uninstaller removes no saved case: they are in the app's own data folder,
+  which neither it nor its "Delete the application data" box touches.
+- **Saved work.** Case files are read by their own format number, never the app's version. A trace saved by another
+  version opens with its result, and "Verify facts" checks its facts; its result is not made again from them, as
+  after any change of version. The last finished traces kept outside cases are dropped, as after any change of version.
+- **The version check** (ADR-0065) compares numbers, so a development build with a higher number is never told of
+  0.1.0; it has to be replaced by hand.

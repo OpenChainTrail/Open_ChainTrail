@@ -4,7 +4,7 @@
 
 ## Context
 ADR-0043 gave the board a 3D tab with two scenes, Skyline and Orbits, chosen by the owner from a
-prototype. After using them in 0.5.0 the owner found both "bland and confusing" and not what had
+prototype. After using them in the build of 2026-12-13 the owner found both "bland and confusing" and not what had
 been pictured: the wish was "a sci-fi style orbit with moving nodes and bits", "interesting yet
 simple to follow". A new prototype, Deep Orbit, was tried on recorded traces and the owner
 decided three things: routes that are easy to read come before true planet-like motion; the

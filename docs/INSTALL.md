@@ -4,20 +4,24 @@ The [README](../README.md#download) has the short way: download, check, open. Th
 
 ## Checking a download in more detail
 
-- **Checksums.** Releases from 0.4 on carry `SHA256SUMS`; the README says how to compare it on each system.
+- **Checksums.** Every release carries `SHA256SUMS`; the README says how to compare it on each system.
 - **Where it was built.** With the GitHub CLI, `gh attestation verify <installer> --repo <owner>/<repo>` shows that
   the file was built in this repository by the [release workflow](../.github/workflows/release.yml). The release
   notes give the command in full. Delete a file that fails either check.
 - **macOS says the app is damaged.** `xattr -dr com.apple.quarantine /Applications/ChainTrail.app` takes macOS's
   download mark off that one app, so macOS stops checking it. Do this only for an app from a checked download.
-- **Which installer.** The `.dmg` for Intel Macs (`x64`) exists from 0.4 on.
+- **Which installer.** Macs with an Intel processor take the `x64` `.dmg`, Apple Silicon Macs the `aarch64` one.
+- **A build with a higher number is already installed.** Development builds made before the first release had higher
+  numbers than 0.1.0 ([ADR-0034](decisions/0034-release-pipeline.md)). On Windows the installer then says a newer
+  version is installed: keep "Uninstall before installing" chosen and press Next. On macOS replace the app; on
+  Debian or Ubuntu use `sudo dpkg -i <file>.deb`, or remove the old package first. Saved cases and settings stay.
 
 ## What a release's checks cover
 
 Releases are made only when the accuracy checks pass ([ADR-0015](decisions/0015-accuracy-standard.md)). The release
 workflow refuses a commit on which CI and the live
 [Accuracy gate](../.github/workflows/accuracy-gate.yml) have not both passed
-([ADR-0034](decisions/0034-release-pipeline.md)). 0.4 was the first release made this way; 0.3 came before the gate.
+([ADR-0034](decisions/0034-release-pipeline.md)).
 
 The gate checks facts, never inferences. It reads the facts a trace used (transactions, transfers, balances, bridge
 records, history pages) live from the chain and from a second source, and lists a fact it cannot check as a stated
@@ -130,10 +134,10 @@ cd app/src-tauri && npm exec --no --prefix ../ui -- tauri build   # the Tauri CL
 
 | Chain | Assets traced | Status |
 |---|---|---|
-| Bitcoin | BTC | available since 0.3 |
-| Ethereum | ETH, USDT, USDC and any other ERC-20 | available since 0.3; your free Alchemy key since 0.4 |
-| Tron | TRX, USDT and any other TRC-20 | available since 0.3 |
-| Arbitrum One, OP Mainnet, Base | ETH, USDC and other ERC-20 | since 0.4, with the same Alchemy key; in the accuracy gate from 0.5 (chosen scenarios) |
+| Bitcoin | BTC | available |
+| Ethereum | ETH, USDT, USDC and any other ERC-20 | available, with your free Alchemy key |
+| Tron | TRX, USDT and any other TRC-20 | available |
+| Arbitrum One, OP Mainnet, Base | ETH, USDC and other ERC-20 | available, with the same Alchemy key; in the accuracy gate by chosen scenarios |
 
 Bitcoin, Ethereum and Tron carry most of the value in fraud, scam and ransomware cases, and each has a free data
 source. The rollups follow from Ethereum: its main bridges lead there. The reasoning is in the

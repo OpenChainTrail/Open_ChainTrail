@@ -52,7 +52,7 @@ struct Release {
     published_at: Option<String>,
 }
 
-/// The version's numbers: "v0.5.0", "0.5.0+run.12" and "0.5.0-rc.1" are all `[0, 5, 0]`.
+/// The version's numbers: "v0.3.0", "0.3.0+run.12" and "0.3.0-rc.1" are all `[0, 3, 0]`.
 /// `None` for anything that is not dotted numbers (never guessed at).
 pub fn numbers(version: &str) -> Option<Vec<u64>> {
     let v = version.trim();
@@ -155,21 +155,21 @@ mod tests {
 
     #[test]
     fn versions_compare_by_their_numbers() {
-        assert!(is_newer("v0.5.1", "0.5.0"));
+        assert!(is_newer("v0.3.1", "0.3.0"));
         assert!(is_newer("0.10.0", "0.9.9"));
         assert!(is_newer("1.0", "0.9.9"));
-        assert!(!is_newer("v0.5.0", "0.5.0"));
-        assert!(!is_newer("0.4.9", "0.5.0"));
+        assert!(!is_newer("v0.3.0", "0.3.0"));
+        assert!(!is_newer("0.2.9", "0.3.0"));
         // A test build of the same version is not older than its release.
-        assert!(!is_newer("v0.5.0", "0.5.0+run.41"));
-        assert!(is_newer("v0.5.1", "0.5.0+run.41"));
+        assert!(!is_newer("v0.3.0", "0.3.0+run.41"));
+        assert!(is_newer("v0.3.1", "0.3.0+run.41"));
         // Unreadable either way: never announced.
-        assert!(!is_newer("latest", "0.5.0"));
+        assert!(!is_newer("latest", "0.3.0"));
         assert!(!is_newer("v2", ""));
-        assert!(!is_newer("1.2.x", "0.5.0"));
+        assert!(!is_newer("1.2.x", "0.3.0"));
     }
 
-    /// GitHub's list as the release workflow leaves it: v0.5.0, v0.4.0 and v0.3.0, every one
+    /// GitHub's list as the release workflow leaves it: v0.3.0, v0.2.0 and v0.1.0, every one
     /// marked pre-release (ADR-0034), newest first. Written in the shape of GitHub's documented
     /// answer, not recorded (the tests make no request); its days are the CHANGELOG's.
     const RELEASES: &str = include_str!("../tests/fixtures/github/releases.json");
@@ -191,15 +191,15 @@ mod tests {
     #[test]
     fn the_newest_release_is_found_when_every_one_is_a_pre_release() {
         // The "latest release" call answered 404 to this list: the check said "none published".
-        let v = read_releases(RELEASES, "0.4.0").unwrap();
-        assert_eq!(v.latest.as_deref(), Some("0.5.0"));
+        let v = read_releases(RELEASES, "0.2.0").unwrap();
+        assert_eq!(v.latest.as_deref(), Some("0.3.0"));
         assert_eq!(v.published.as_deref(), Some("2026-12-13"));
         assert!(v.prerelease && v.newer);
         assert_eq!(v.page, RELEASES_PAGE);
-        let v = read_releases(RELEASES, "0.5.0").unwrap();
+        let v = read_releases(RELEASES, "0.3.0").unwrap();
         assert!(!v.newer && v.prerelease);
-        assert!(!read_releases(RELEASES, "0.5.0+run.41").unwrap().newer);
-        assert!(read_releases(RELEASES, "0.3.0").unwrap().newer);
+        assert!(!read_releases(RELEASES, "0.3.0+run.41").unwrap().newer);
+        assert!(read_releases(RELEASES, "0.1.0").unwrap().newer);
         // Only the list is asked for, pre-releases included.
         assert!(RELEASES_URL.ends_with("/releases?per_page=30"));
     }
@@ -208,51 +208,51 @@ mod tests {
     fn the_newest_is_the_highest_published_version() {
         let day = Some("2027-01-04T15:02:11Z");
         // A full release is named as one.
-        let v = read_releases(&list(&[release("v0.6.0", false, false, day)]), "0.5.0").unwrap();
-        assert_eq!(v.latest.as_deref(), Some("0.6.0"));
+        let v = read_releases(&list(&[release("v0.4.0", false, false, day)]), "0.3.0").unwrap();
+        assert_eq!(v.latest.as_deref(), Some("0.4.0"));
         assert_eq!(v.published.as_deref(), Some("2027-01-04"));
         assert!(v.newer && !v.prerelease);
         // A draft is not published, even with a newer number (GitHub lists drafts to the
         // project's own accounts only); neither is a release without a publication time.
         let body = list(&[
             release("v0.7.0", true, true, None),
-            release("v0.6.1", false, true, None),
-            release("v0.6.0", false, true, day),
+            release("v0.4.1", false, true, None),
+            release("v0.4.0", false, true, day),
         ]);
-        let v = read_releases(&body, "0.5.0").unwrap();
-        assert_eq!(v.latest.as_deref(), Some("0.6.0"));
+        let v = read_releases(&body, "0.3.0").unwrap();
+        assert_eq!(v.latest.as_deref(), Some("0.4.0"));
         assert!(v.prerelease);
         // A fix to an older line published after the newest does not hide it.
         let body = list(&[
-            release("v0.4.1", false, false, day),
-            release("v0.5.0", false, true, Some("2026-12-13T18:40:02Z")),
+            release("v0.2.1", false, false, day),
+            release("v0.3.0", false, true, Some("2026-12-13T18:40:02Z")),
         ]);
-        let v = read_releases(&body, "0.4.1").unwrap();
-        assert_eq!(v.latest.as_deref(), Some("0.5.0"));
+        let v = read_releases(&body, "0.2.1").unwrap();
+        assert_eq!(v.latest.as_deref(), Some("0.3.0"));
         assert!(v.newer && v.prerelease);
         // A tag this version cannot read is passed over, never announced.
         let body = list(&[
             release("nightly", false, true, day),
-            release("v0.5.0", false, true, day),
+            release("v0.3.0", false, true, day),
         ]);
         assert_eq!(
-            read_releases(&body, "0.5.0").unwrap().latest.as_deref(),
-            Some("0.5.0")
+            read_releases(&body, "0.3.0").unwrap().latest.as_deref(),
+            Some("0.3.0")
         );
         // Without a day, or with one in another shape, none is shown.
         let v = read_releases(
-            &list(&[release("0.6.0", false, true, Some("soon"))]),
-            "0.5.0",
+            &list(&[release("0.4.0", false, true, Some("soon"))]),
+            "0.3.0",
         );
         assert_eq!(v.unwrap().published, None);
     }
 
     #[test]
     fn an_answer_that_cannot_be_read_is_an_error_never_no_update() {
-        assert!(read_releases("<html>rate limited</html>", "0.5.0").is_err());
-        assert!(read_releases(r#"{"message":"Not Found"}"#, "0.5.0").is_err());
+        assert!(read_releases("<html>rate limited</html>", "0.3.0").is_err());
+        assert!(read_releases(r#"{"message":"Not Found"}"#, "0.3.0").is_err());
         // One release, not a list (the shape of the call no longer made).
-        assert!(read_releases(&release("v0.6.0", false, false, Some("x")), "0.5.0").is_err());
+        assert!(read_releases(&release("v0.4.0", false, false, Some("x")), "0.3.0").is_err());
         // Published releases, none with a tag this version can read.
         let body = list(&[release(
             "nightly",
@@ -260,14 +260,14 @@ mod tests {
             false,
             Some("2027-01-04T15:02:11Z"),
         )]);
-        assert!(read_releases(&body, "0.5.0").is_err());
+        assert!(read_releases(&body, "0.3.0").is_err());
         // Nothing published at all is said as such.
         for body in [
             "[]".to_string(),
-            list(&[release("v0.6.0", true, true, None)]),
+            list(&[release("v0.4.0", true, true, None)]),
         ] {
-            let none = read_releases(&body, "0.5.0").unwrap();
-            assert_eq!(none, none_published("0.5.0"));
+            let none = read_releases(&body, "0.3.0").unwrap();
+            assert_eq!(none, none_published("0.3.0"));
             assert!(!none.newer && none.latest.is_none() && !none.prerelease);
         }
     }

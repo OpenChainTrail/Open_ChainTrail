@@ -7,13 +7,13 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-ct-core = { version = "0.5.0", path = "../ct-core" }
-ct-heuristics = { version = "0.5.0", path = "../ct-heuristics" }
-ct-labels = { version = "0.5.0", path = "../ct-labels" }
-ct-providers = { version = "0.5.0", path = "../ct-providers" }
-ct-store = { version = "0.5.0", path = "../ct-store" }
-ct-trace = { version = "0.5.0", path = "../ct-trace" }
-ct-verify = { version = "0.5.0", path = "../ct-verify" }
+ct-core = { version = "0.1.0", path = "../ct-core" }
+ct-heuristics = { version = "0.1.0", path = "../ct-heuristics" }
+ct-labels = { version = "0.1.0", path = "../ct-labels" }
+ct-providers = { version = "0.1.0", path = "../ct-providers" }
+ct-store = { version = "0.1.0", path = "../ct-store" }
+ct-trace = { version = "0.1.0", path = "../ct-trace" }
+ct-verify = { version = "0.1.0", path = "../ct-verify" }
 memchr = "2.8.3"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["raw_value"] }

@@ -13,7 +13,7 @@ next session can continue without re-deriving context.
 - `docs/ROADMAP.md` – what is still open; a finished item is ticked and moved, unchanged, to the same heading in
   `docs/ROADMAP_DONE.md` in the same commit
 - `CHANGELOG.md` – "Unreleased" takes one plain line per change, the detail goes in the decision record (the full
-  text of the changes since 0.5.0 is `docs/changes/0.6-unreleased-detail.md`)
+  text of the changes since the build of 2026-12-13 is `docs/changes/0.1-detail.md`)
 - `docs/ARCHITECTURE.md` – crates and data model (`docs/HOW_A_TRACE_FLOWS.md` is the one-page way in for a
   person: keep its file and function names true when they move)
 - `docs/TRACING.md` – heuristics and confidence rules (code must follow it), with every threshold in one table; its
@@ -26,7 +26,7 @@ next session can continue without re-deriving context.
   and StrykerJS on `lib/{format,model,routeTable,report}.ts` weekly, ADR-0079, ADR-0094; `coverage.yml` a weekly
   coverage report, never a gate)
 - `docs/decisions/0034-release-pipeline.md` – how to release: bump the version in every manifest (a release is a
-  new commit; the 0.4.0 bump lists the files), merge, run `accuracy-gate.yml` on the commit to be released (Actions
+  new commit; `tools/check_versions.py` lists the files; the first release is 0.1.0), merge, run `accuracy-gate.yml` on the commit to be released (Actions
   tab, keys as repository secrets; Ethereum and Tron in parallel jobs, Bitcoin in parts one after another, ~6 h),
   then `release.yml` on that same commit, which refuses a commit without CI and the gate
 - `docs/decisions/0035-short-traces-and-error-rates.md` – the short-trace set (sampled seeds, admission, the

@@ -162,9 +162,9 @@ describe("the short report's pages", () => {
   const answer: Verification = { chain: "bitcoin", scope: "answer", sources: ["mempool.space"], verified_at: 1_797_960_000, trace_tip: 1, transactions: { ...zero, checked: 3, proved: 3 }, spends: zero, addresses: zero, histories: zero, findings: [], gaps: [] };
   it("have the graph of a small trace, and the whole figure for a check of the answer", async () => {
     // Drawn on two pages with the graph: the layout is asked for the same document.
-    const made = await shortPdf(btc, { verification: answer, app: "0.5.0, build 67e3288" }, when);
+    const made = await shortPdf(btc, { verification: answer, app: "0.1.0, build 67e3288" }, when);
     expect(made.pages).toBe(2);
-    const without = await renderPdfCounted(shortReport(btc, { verification: answer, app: "0.5.0, build 67e3288" }, when), fontFiles());
+    const without = await renderPdfCounted(shortReport(btc, { verification: answer, app: "0.1.0, build 67e3288" }, when), fontFiles());
     expect(made.bytes.length).toBeGreaterThan(without.bytes.length);
     const stats = shortReport(btc, { verification: answer }, when).blocks.find((b) => b.kind === "stats");
     expect(stats?.kind === "stats" && stats.items.at(-1)!.detail).not.toContain("…");
@@ -176,12 +176,12 @@ describe("the short report's pages", () => {
 
 describe("the build a report names", () => {
   it("is the version and the short commit, or the version alone", () => {
-    expect(versionText("0.5.0", "67e3288")).toBe("0.5.0, build 67e3288");
-    expect(versionText("0.5.0+test.67e3288", "67e3288")).toBe("0.5.0, build 67e3288");
-    expect(versionText("0.5.0", "")).toBe("0.5.0");
+    expect(versionText("0.1.0", "67e3288")).toBe("0.1.0, build 67e3288");
+    expect(versionText("0.1.0+test.67e3288", "67e3288")).toBe("0.1.0, build 67e3288");
+    expect(versionText("0.1.0", "")).toBe("0.1.0");
     expect(statusVersion(null)).toBeNull();
-    for (const doc of [shortReport(btc, { app: "0.5.0, build 67e3288" }, when), traceReport(btc, { app: "0.5.0, build 67e3288" }, when)])
-      expect(said(doc.blocks)).toContain("ChainTrail 0.5.0, build 67e3288");
+    for (const doc of [shortReport(btc, { app: "0.1.0, build 67e3288" }, when), traceReport(btc, { app: "0.1.0, build 67e3288" }, when)])
+      expect(said(doc.blocks)).toContain("ChainTrail 0.1.0, build 67e3288");
   });
 });
 

@@ -354,7 +354,7 @@ export async function mockCall<K extends keyof Commands>(
       // Larger recorded traces, loaded only when asked for (demos and browser tests).
       const r = req as { txid: string; direction: string; max_hops?: number | null };
       if (TRON_TXS.has(r.txid.trim().toLowerCase())) throw NOT_FOUND;
-      // The home cards' Colonial and Silk Road cases, recorded on 0.5.0 with the cards' own
+      // The home cards' Colonial and Silk Road cases, recorded with the cards' own
       // limit of 3 hops. Asked with other limits, the same seeds open the older recordings
       // (Colonial at 4 hops, Silk Road at 6), whose larger shapes the browser checks use.
       const card = r.max_hops === 3;
@@ -494,7 +494,7 @@ export async function mockCall<K extends keyof Commands>(
     }
     case "update_check":
       // Demo data: nothing is asked of anyone.
-      return { current: "0.5.0", latest: "0.5.0", published: "2026-12-13", prerelease: true, newer: false, page: "https://github.com/OpenChainTrail/Open_ChainTrail/releases" };
+      return { current: "0.1.0", latest: "0.1.0", published: "2026-12-13", prerelease: true, newer: false, page: "https://github.com/OpenChainTrail/Open_ChainTrail/releases" };
     case "update_ofac":
       return {
         as_of: "2026-11-23",

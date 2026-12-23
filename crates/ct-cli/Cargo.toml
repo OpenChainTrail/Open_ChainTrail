@@ -16,14 +16,14 @@ path = "src/main.rs"
 anyhow = "1.0.105"
 axum = "0.8.9"
 clap = { version = "4.6.10", features = ["derive"] }
-ct-core = { version = "0.5.0", path = "../ct-core" }
-ct-heuristics = { version = "0.5.0", path = "../ct-heuristics" }
-ct-labels = { version = "0.5.0", path = "../ct-labels" }
-ct-providers = { version = "0.5.0", path = "../ct-providers" }
-ct-service = { version = "0.5.0", path = "../ct-service" }
-ct-store = { version = "0.5.0", path = "../ct-store" }
-ct-trace = { version = "0.5.0", path = "../ct-trace" }
-ct-verify = { version = "0.5.0", path = "../ct-verify" }
+ct-core = { version = "0.1.0", path = "../ct-core" }
+ct-heuristics = { version = "0.1.0", path = "../ct-heuristics" }
+ct-labels = { version = "0.1.0", path = "../ct-labels" }
+ct-providers = { version = "0.1.0", path = "../ct-providers" }
+ct-service = { version = "0.1.0", path = "../ct-service" }
+ct-store = { version = "0.1.0", path = "../ct-store" }
+ct-trace = { version = "0.1.0", path = "../ct-trace" }
+ct-verify = { version = "0.1.0", path = "../ct-verify" }
 getrandom = "0.4.3"
 # Already built for axum (same versions and features): the server loop sets a header-read limit.
 hyper = { version = "1.13.0", features = ["http1", "server"] }

@@ -26,6 +26,6 @@
   "packs": 97,
   "provider": "mempool.space",
   "user_labels_dir": "~/.local/share/chaintrail/labels",
-  "version": "0.5.0",
+  "version": "0.1.0",
   "warnings": []
 }
