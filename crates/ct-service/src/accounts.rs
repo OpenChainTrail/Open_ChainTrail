@@ -10,7 +10,7 @@ use crate::error::{Result, ServiceError};
 use crate::label_commands::label_view;
 use crate::requests::{check_as_of, normalize_account_trail};
 use crate::views::*;
-use crate::{AppService, app_version, now_secs, off_the_async_workers};
+use crate::{AppService, app_build, app_version, now_secs, off_the_async_workers};
 use crate::{
     answers, busy_start, evidence, label_notes, lookalike, pays_into, recent, remake,
     start_payment, swaps, verify,
@@ -440,6 +440,7 @@ impl AppService {
             .set_answer(&evidence, verify::answer_facts(&report));
         let data = TraceData {
             app_version: app_version(),
+            build: app_build(),
             chain,
             source: provider.name().to_string(),
             tip_height,

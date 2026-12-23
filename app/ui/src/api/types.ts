@@ -71,6 +71,8 @@ export interface SourceView {
 
 export interface StatusView {
   version: string;
+  /** The commit this build was compiled from, short (missing: its build did not know it). */
+  build?: string | null;
   /** The Bitcoin data source. */
   provider: string;
   /** The data source of each account chain served (Ethereum, Tron). */
@@ -612,6 +614,8 @@ export interface ListingView {
 /** What a trace was made with, so it can be checked and repeated (views.rs `TraceData`). */
 export interface TraceData {
   app_version: string;
+  /** The commit that build was compiled from, short (missing: not known, or an older trace). */
+  build?: string | null;
   chain: Chain;
   /** The traced chain's data source (with its fallbacks). */
   source: string;

@@ -36,6 +36,7 @@ import { amountBasis, exactAmount, otherLimitNotes, partialNotes, settingsText }
 import { formatInt, formatShare, formatUnits, formatUtc, formatUtcDate } from "./format";
 import { AMBER, DANGER, MUTED, OK } from "./reportStyle";
 import type { AnyTrace } from "./graph";
+import { versionText } from "./madeWith";
 import { AT_START_NAME, CONFIDENCE_MEANING, CONFIDENCE_NAMES, atStartText, categoryName, describeClaim } from "./meaning";
 import { leadCategory } from "./leadNames";
 import { PAYMENTS_HEADING, paymentBlocks } from "./reportPayment";
@@ -315,6 +316,8 @@ export interface TraceContext {
   followed?: FollowedPart[];
   /** The investigator's pictures of this trace (ADR-0075), placed by what they show. */
   pictures?: ReportPicture[];
+  /** The ChainTrail that makes this report, version and build (`madeWith`). */
+  app?: string;
   /** It came in with an imported case file (ADR-0088 part B): printed first, in every report. */
   imported?: ImportedMark;
 }
@@ -626,7 +629,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
       rows: [
         { label: "Traced", value: at ? formatUtc(at) : "not recorded" },
         ...(ctx.savedAt ? [{ label: "Saved into the case", value: formatUtc(ctx.savedAt) }] : []),
-        { label: "ChainTrail", value: `version ${d.app_version}` },
+        { label: "ChainTrail", value: `version ${versionText(d.app_version, d.build)}` },
         { label: "Data source", value: `${d.source}${d.cached ? " (through the local cache)" : ""}` },
         {
           label: "Chain tip",
@@ -977,6 +980,11 @@ function withBreak(blocks: Block[]): Block[] {
   return blocks.length > 0 ? [{ kind: "pagebreak" }, ...blocks] : [];
 }
 
+/** The cover's line on the ChainTrail that made the report, where it is known. */
+export function madeWithMeta(app: string | undefined): { label: string; value: string }[] {
+  return app ? [{ label: "Made with", value: `ChainTrail ${app}` }] : [];
+}
+
 export function footerText(title: string, generatedAt: Date): string {
   return `ChainTrail · ${title} · made ${formatUtc(generatedAt.getTime() / 1000)} · Leads are leads, not proof: inferences and labels are marked as such`;
 }
@@ -988,7 +996,8 @@ export function finishReport(title: string, generatedAt: Date, appVersion: strin
   const named = `${DEMO_TITLE}${title}`;
   return {
     title: named,
-    footer: footerText(named, generatedAt),
+    // One line: that it is a demo matters more than how to read it, and its first page says both.
+    footer: `ChainTrail · ${named} · made ${formatUtc(generatedAt.getTime() / 1000)} · Not to be handed over`,
     generatedAt,
     appVersion,
     blocks: blocks.flatMap((b): Block[] => (b.kind === "cover" ? [{ ...b, title: `${DEMO_TITLE}${b.title}` }, { kind: "callout", tone: "bad", text: DEMO_TEXT }] : [b])),
@@ -1004,7 +1013,7 @@ export function traceReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
   return finishReport(
     title,
     generatedAt,
-    t.source.view.data?.app_version ?? null,
+    ctx.app ?? t.source.view.data?.app_version ?? null,
     [
       {
         kind: "cover",
@@ -1017,6 +1026,7 @@ export function traceReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
           { label: "Traced", value: t.source.view.generated_at ? formatUtc(t.source.view.generated_at) : "not recorded" },
           ...(followed.length > 0 ? [{ label: "And", value: followedCover(followed) }] : []),
           { label: "Report made", value: formatUtc(generatedAt.getTime() / 1000) },
+          ...madeWithMeta(ctx.app),
         ],
       },
       ...paymentBlocks(t),
@@ -1240,6 +1250,8 @@ export interface CaseReportOptions {
   verifications?: CaseVerifications | null;
   /** The ChainTrail that makes the report (its rules are the Method part's); null: not known. */
   appVersion?: string | null;
+  /** The same with its build, as the cover prints it (`madeWith`). */
+  app?: string;
   /** Pictures of the saved traces' 3D scenes, by trace id (those this computer could draw). */
   scenes?: ReadonlyMap<string, ScenePicture>;
   /** The case's pictures (ADR-0075): snips, each printed in its trace's part, and the supplied
@@ -1278,6 +1290,7 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
         { label: "Findings", value: formatInt(file.findings?.length ?? 0) },
         { label: "Case started", value: formatUtc(file.created_at) },
         { label: "Report made", value: formatUtc(generatedAt.getTime() / 1000) },
+        ...madeWithMeta(options.app),
       ],
     },
   ];
@@ -1401,7 +1414,7 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
   }
   if (has("packs"))
     blocks.push(...withBreak(packAppendix(traces.filter((x) => file.traces.some((e) => e.id === x.entry.id)).map((x) => ({ id: x.entry.id, view: x.view })), false)));
-  return finishReport(title, generatedAt, options.appVersion ?? null, withContents(blocks));
+  return finishReport(title, generatedAt, options.app ?? options.appVersion ?? null, withContents(blocks));
 }
 
 /** The blocks with a contents list before "The case" (or at the end of the opening when there

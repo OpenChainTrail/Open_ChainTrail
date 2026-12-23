@@ -9,7 +9,7 @@ use crate::error::Result;
 use crate::label_commands::label_view;
 use crate::requests::{check_as_of, normalize_trail};
 use crate::views::*;
-use crate::{AppService, app_version, now_secs};
+use crate::{AppService, app_build, app_version, now_secs};
 use crate::{
     evidence, label_notes, payout_chain, pays_into, recent, remake, start_payment, swaps, verify,
 };
@@ -276,6 +276,7 @@ impl AppService {
         self.evidence.set_answer(&evidence, answer);
         let data = TraceData {
             app_version: app_version(),
+            build: app_build(),
             chain: Chain::Bitcoin,
             source: self.provider.name().to_string(),
             tip_height,

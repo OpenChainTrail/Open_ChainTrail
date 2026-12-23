@@ -28,6 +28,7 @@ import {
   importedBlocks,
   lookalikeBlocks,
   lookBlocks,
+  madeWithMeta,
   pastServiceBlocks,
   traceHeading,
 } from "./report";
@@ -231,6 +232,7 @@ export function shortReport(
         { label: "Direction", value: t.direction === "forward" ? "Forward" : "Backward" },
         { label: "Traced", value: t.source.view.generated_at ? formatUtc(t.source.view.generated_at) : "not recorded" },
         { label: "Report made", value: formatUtc(generatedAt.getTime() / 1000) },
+        ...madeWithMeta(ctx.app),
       ],
     },
     // The payment the trace is about, first: when, how much, who paid whom, in which transaction.
@@ -317,5 +319,5 @@ export function shortReport(
   blocks.push(shortFactsBlock(ctx));
   for (const text of fit.brief ? SHORT_GUIDE_BRIEF : SHORT_GUIDE) blocks.push({ kind: "text", style: "small", text });
   const laid = flow ? blocks.map((b): Block => (b.kind === "bars" ? { ...b, flow: true } : b)) : blocks;
-  return finishReport(title, generatedAt, t.source.view.data?.app_version ?? null, laid);
+  return finishReport(title, generatedAt, ctx.app ?? t.source.view.data?.app_version ?? null, laid);
 }

@@ -6,6 +6,7 @@ import { type CaseReportData, caseReportDoc, caseScenes, loadCaseReportData, log
 import { download } from "./export";
 import type { AnyTrace } from "./graph";
 import { toTrace, fileSeed } from "./model";
+import { madeWith } from "./madeWith";
 import { fontFiles } from "./fonts";
 import { graphInline, renderPdf, renderPdfCounted } from "./pdf";
 import { SHORT_FITS, SHORT_PAGES, type ShortPicture, shortReport } from "./reportShort";
@@ -18,7 +19,7 @@ import { type ReportSection, type TraceContext, traceReport } from "./report";
 export async function traceReportPdf(view: AnyTrace, ctx: TraceContext = {}, log?: { case: string; trace: string }): Promise<Uint8Array> {
   const t = toTrace(view);
   const recorded = log && !ctx.verification ? await recordedFor(log.case, log.trace) : {};
-  const doc = traceReport(t, { ...ctx, ...recorded, scene: sceneInReports() ? await scenePicture(t) : null });
+  const doc = traceReport(t, { ...ctx, ...recorded, ...(await madeWith()), scene: sceneInReports() ? await scenePicture(t) : null });
   return renderPdf(doc, fontFiles());
 }
 
@@ -92,7 +93,7 @@ export function checkInName(ctx: Pick<TraceContext, "verification" | "recorded">
 export async function exportShortPdf(view: AnyTrace, ctx: TraceContext = {}, log?: { case: string; trace: string }): Promise<string> {
   const t = toTrace(view);
   const recorded = log && !ctx.verification ? await recordedFor(log.case, log.trace) : {};
-  const full = { ...ctx, ...recorded };
+  const full = { ...ctx, ...recorded, ...(await madeWith()) };
   const { bytes: pdf } = await shortPdf(t, full);
   const seed = fileSeed(t).split(/[^0-9a-zA-Z]+/).filter(Boolean);
   const name = reportFileName(["chaintrail-short-report", ...(t.chain === "bitcoin" ? [] : [t.chain]), t.direction, seed[0]?.slice(0, 16) ?? "trace", checkInName(full)], "pdf");

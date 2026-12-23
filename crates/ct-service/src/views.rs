@@ -12,6 +12,9 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize)]
 pub struct StatusView {
     pub version: String,
+    /// The commit this build was compiled from, short; `None`: its build did not know it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub build: Option<String>,
     /// The Bitcoin data source.
     pub provider: String,
     /// The data source of each account chain this build serves (Ethereum, Tron).
@@ -368,6 +371,10 @@ pub struct ListingView {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TraceData {
     pub app_version: String,
+    /// The commit that build was compiled from, short. `None`: not known, or a trace made
+    /// before it was kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub build: Option<String>,
     pub chain: Chain,
     /// The traced chain's data source (with its fallbacks).
     pub source: String,
