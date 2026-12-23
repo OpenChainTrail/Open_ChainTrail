@@ -1,0 +1,377 @@
+/* ---- controls ---------------------------------------------------------------------------- */
+
+.btn {
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn:hover {
+  border-color: var(--trail);
+}
+
+.btn.primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+}
+
+.btn.primary:hover {
+  background: var(--trail);
+  border-color: var(--trail);
+}
+
+.btn.subtle {
+  border-color: transparent;
+  background: transparent;
+  color: var(--trail);
+  padding: 4px 8px;
+}
+
+.btn.subtle:hover {
+  background: var(--surface-2);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+}
+
+.field > span {
+  font-size: var(--text-s);
+  color: var(--muted);
+}
+
+.field input,
+.field select,
+.field textarea {
+  padding: 7px 10px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  min-width: 0;
+}
+
+/* The file picker's button looks like every other button, in both themes. */
+.field input[type="file"] {
+  padding: 5px 8px;
+}
+
+.field input[type="file"]::file-selector-button {
+  margin-right: 12px;
+  padding: 4px 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-s);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.field input[type="file"]:hover::file-selector-button {
+  border-color: var(--trail);
+}
+
+/* A search form inside a panel: its box matches the fields around it. */
+.panel .search input {
+  background: var(--surface);
+}
+
+.field .hint {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+}
+
+.segmented button {
+  border: 0;
+  padding: 7px 12px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: var(--text-m);
+}
+
+.check input {
+  margin-top: 4px;
+}
+
+/* ---- panels & tables --------------------------------------------------------------------- */
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  padding: 18px 20px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px 24px;
+}
+
+.fact dt {
+  font-size: var(--text-s);
+  color: var(--muted);
+}
+
+.fact dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+
+table.ledger {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-m);
+}
+
+table.ledger th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--muted);
+  font-size: var(--text-s);
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--rule);
+}
+
+table.ledger td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--surface-2);
+  vertical-align: top;
+}
+
+table.ledger td.num,
+table.ledger th.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+table.ledger tr.clickable {
+  cursor: pointer;
+}
+
+table.ledger tr.clickable:hover td {
+  background: var(--surface-2);
+}
+
+/* ---- amounts ----------------------------------------------------------------------------- */
+
+.btc {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.btc .zeros {
+  color: var(--muted);
+}
+
+/* On a dark button the muted grey is 2.7:1 (2:1 in the dark theme): the button's own text, a
+   little lighter, instead (ADR-0089). */
+.btn.primary .btc .zeros,
+.btn.primary .btc .unit {
+  color: inherit;
+  opacity: 0.78;
+}
+
+.btc .unit {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.pos {
+  color: var(--ok);
+}
+
+.neg {
+  color: var(--danger);
+}
+
+/* ---- trust markers ----------------------------------------------------------------------- */
+
+.meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-s);
+  white-space: nowrap;
+}
+
+.meter i {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.meter i b {
+  width: 5px;
+  height: 11px;
+  border-radius: 1px;
+  background: var(--rule);
+}
+
+.meter i b.on {
+  background: var(--ink);
+}
+
+.basis {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  border: 1.5px solid var(--muted);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.basis.fact {
+  border-style: solid;
+}
+
+.basis.inference {
+  border-style: dashed;
+}
+
+/* A label is a tag: notched end. */
+.basis.caution {
+  background: var(--amber-wash);
+  color: var(--amber-text);
+  cursor: help;
+}
+
+.label-caution {
+  border-left: 3px solid var(--amber);
+  padding-left: 8px;
+}
+
+/* A label's caution beside it, opened in place: the tag is the summary; open,
+   the warning takes its own line under the label. */
+details.caution-fold > summary.basis.caution {
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+/* Says the tag opens: a small arrow, turned when open. */
+details.caution-fold > summary.basis.caution::after {
+  content: "▸";
+  content: "▸" / "";
+}
+
+details.caution-fold[open] > summary.basis.caution::after {
+  content: "▾";
+  content: "▾" / "";
+}
+
+details.caution-fold[open] {
+  flex-basis: 100%;
+}
+
+details.caution-fold[open] > summary {
+  margin-bottom: 4px;
+}
+
+details.caution-fold > .label-caution {
+  color: var(--ink);
+  max-width: 75ch;
+  white-space: normal;
+}
+
+.basis.attribution {
+  border-radius: 3px 999px 999px 3px;
+  border-left-width: 4px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px 2px 6px;
+  border-radius: var(--radius-s);
+  background: var(--surface-2);
+  font-size: var(--text-s);
+  white-space: nowrap;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex: none;
+}
+
+.callout {
+  padding: 10px 14px;
+  border-left: 3px solid var(--amber);
+  background: var(--amber-wash);
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+  font-size: var(--text-m);
+}
+
+.error {
+  padding: 10px 14px;
+  border-left: 3px solid var(--danger);
+  /* The one sentence to read: never the grey of what it stands in. */
+  color: var(--ink);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+}
+
+.copy {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 0 4px;
+  font-size: var(--text-s);
+}
+
+.copy:hover {
+  color: var(--trail);
+}
+
+.evidence {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: var(--text-s);
+  color: var(--muted);
+}

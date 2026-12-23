@@ -1,0 +1,512 @@
+/* ---- Ethereum and Tron ---------------------------------------------------------------------- */
+
+.status-ok {
+  color: var(--ok);
+}
+
+.status-failed {
+  color: var(--danger);
+}
+
+/* A token that carries a well-known symbol but is not the official contract. */
+.tag-warning {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.asset-tag {
+  overflow-wrap: anywhere;
+}
+
+/* Wide tables scroll on their own on small screens; the page never scrolls sideways. */
+.table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.from-to {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+}
+
+/* A trace whose amounts are upper bounds (the Poison rule). */
+.upper-bound {
+  border-left: 3px solid var(--danger);
+  background: var(--paper);
+  padding: 6px 10px;
+  margin: 0;
+  font-size: var(--text-m);
+}
+
+.rule-help {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--text-m);
+  color: var(--muted);
+}
+
+.transfer-pick {
+  max-width: 100%;
+}
+
+/* Many decimals are cut into two lines before a column is pushed out. */
+table.ledger.activity th {
+  white-space: normal;
+}
+@media (max-width: 1100px) {
+  table.ledger.activity td {
+    padding-inline: 7px;
+  }
+  table.ledger.activity .row-actions {
+    white-space: normal;
+  }
+}
+table.ledger.activity td.num {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 9em;
+}
+
+@media (max-width: 900px) {
+  table.ledger.transfers .row-actions,
+  table.ledger.activity .row-actions {
+    white-space: normal;
+  }
+}
+
+/* Wide content (tables, long ids) never widens the page. */
+.page-inner > * {
+  min-width: 0;
+}
+
+/* Small screens: transfer and activity tables become stacked cards. */
+@media (max-width: 900px) {
+  table.ledger.stack,
+  table.ledger.stack tbody,
+  table.ledger.stack tr,
+  table.ledger.stack td {
+    display: block;
+    width: 100%;
+  }
+  table.ledger.stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  table.ledger.stack tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  table.ledger.stack td {
+    border: 0;
+    padding: 2px 0;
+  }
+  table.ledger.stack td.num {
+    text-align: left;
+  }
+  table.ledger.stack td[data-label]::before {
+    content: attr(data-label) " ";
+    color: var(--muted);
+    font-size: var(--text-s);
+  }
+}
+
+/* Chain links in the trace form: look like the segmented buttons. */
+.segmented a {
+  padding: 7px 12px;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+.segmented a[aria-current="page"] {
+  background: var(--ink);
+  color: var(--surface);
+}
+.segmented a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.trace-form select {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--ink);
+  max-width: 100%;
+}
+
+/* ---- case files (ADR-0013) ---------------------------------------------------------------- */
+
+.save-status {
+  font-size: var(--text-s);
+  white-space: nowrap;
+  color: var(--muted);
+  max-width: 40ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.save-failed {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* A failure about the user's case files is shown whole, wrapped, never cut. */
+.save-status.save-failed {
+  white-space: normal;
+  overflow: visible;
+  max-width: 60ch;
+  overflow-wrap: anywhere;
+}
+
+.recent-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.recent-list li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.resume {
+  border-left: 3px solid var(--trail);
+}
+
+.current-case {
+  max-width: 28ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--trail);
+  border-radius: var(--radius-s);
+  color: var(--ink);
+  font-size: var(--text-s);
+  text-decoration: none;
+}
+
+.current-case:hover {
+  border-color: var(--trail);
+}
+
+.save-to-case {
+  flex-basis: 100%;
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  background: var(--paper);
+}
+
+.note-editor {
+  display: grid;
+  gap: 6px;
+}
+
+.note-editor textarea {
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+}
+
+/* The investigator's own words: marked as theirs, apart from labels and inferences. */
+.own-note {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--ink);
+  background: var(--surface-2);
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+}
+
+.own-note-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.own-note-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.case-traces,
+.case-notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.case-trace,
+.case-note {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+}
+
+.case-trace p,
+.case-note p {
+  margin: 0;
+}
+
+.saved-trace-bar {
+  align-items: center;
+}
+.saved-trace-title {
+  font-size: var(--text-l);
+  overflow-wrap: anywhere;
+}
+
+/* One line: what it is, then its record in a fold that opens under it (ADR-0085). */
+.saved-record,
+div.imported-trace {
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+}
+
+.saved-record > p,
+.imported-trace > p {
+  margin: 0;
+}
+
+.saved-record > details[open],
+.imported-trace > details[open] {
+  flex-basis: 100%;
+}
+
+/* A trace from an imported case file, not yet checked on this computer (lib/imported.ts). */
+.imported-trace {
+  border-left: 3px solid var(--amber);
+  background: var(--amber-wash);
+  padding: 6px 10px;
+}
+
+/* Its facts have passed here since; the result is still the file's. */
+.imported-trace.checked {
+  border-left-color: var(--muted);
+  background: transparent;
+}
+
+/* Findings, bookmarks and the case's activity (ADR-0036 stage 2). A finding is the
+   investigator's own: the same edge as their notes. */
+.finding,
+.finding-editor {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--ink);
+  border-radius: var(--radius-m);
+}
+
+.finding h3 {
+  margin: 0;
+}
+
+.finding p {
+  margin: 0;
+}
+
+.finding-part {
+  display: grid;
+  gap: 4px;
+}
+
+/* The simple way's saved traces to attach. */
+.finding-attach {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.finding-attach legend {
+  padding: 0;
+  margin-bottom: 2px;
+}
+
+.finding-editor textarea {
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+}
+
+.record-list,
+.history-list,
+.activity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.record-list li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+
+/* What a record points to was removed from the case: listed, struck through, never hidden. */
+.record-list li.gone > :first-child {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.gone-tag {
+  font-size: var(--text-s);
+  color: var(--muted);
+}
+
+.small-btn {
+  padding: 2px 8px;
+  font-size: var(--text-s);
+}
+
+.record-adder {
+  padding: 8px 10px;
+  background: var(--paper);
+  border-radius: var(--radius-s);
+}
+
+.error-text {
+  color: var(--danger);
+}
+
+.history-list > li {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-s);
+}
+
+.history-list p {
+  margin: 0;
+}
+
+.earlier-versions {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.activity-list li {
+  overflow-wrap: anywhere;
+}
+
+.activity-list time {
+  display: inline-block;
+  min-width: 17ch;
+}
+
+.memory-actions {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.check {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+/* "Verify facts" (ADR-0016): the verdict's colour says pass, wrong, or not fully checked. */
+.verify-panel {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-left: 4px solid var(--amber);
+  background: var(--paper);
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+  overflow-wrap: anywhere;
+}
+.verify-panel h3 {
+  margin: 0;
+  font-size: var(--text-l);
+}
+.verify-panel p {
+  margin: 0;
+}
+.verify-passed {
+  border-left-color: var(--ok);
+}
+.verify-wrong,
+.verify-differs {
+  border-left-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, var(--paper));
+}
+.verify-tallies {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+.verify-tallies div {
+  display: grid;
+}
+.verify-tallies dt {
+  font-weight: 600;
+}
+.verify-tallies dd {
+  margin: 0 0 2px;
+}
+.verify-findings {
+  margin: 4px 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 3px;
+}
+.finding-kind {
+  font-weight: 600;
+}
+.finding-mismatch .finding-kind {
+  color: var(--danger);
+}
+.verify-progress {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0;
+}
+.verify-line {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.verify-progress > progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--trail);
+}
+.check-time {
+  margin: 4px 0;
+}

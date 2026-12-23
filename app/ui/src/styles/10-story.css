@@ -1,0 +1,1159 @@
+/* ---- story view (ADR-0041) ------------------------------------------------------------------ */
+
+.story-layer {
+  container-type: inline-size;
+  background: var(--paper);
+}
+
+.story-layer:focus {
+  outline: none;
+}
+
+.story-view {
+  display: grid;
+  gap: 18px;
+  padding: 18px 20px 28px;
+  max-width: 1100px;
+}
+
+.story-kicker {
+  margin: 0;
+  font-size: var(--text-s);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.story-route-for {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+  color: var(--muted);
+}
+
+.story-route-for select {
+  padding: 4px 8px;
+  min-height: 32px;
+  max-width: 100%;
+  /* A long end's name never widens the page: the box takes what room there is (ADR-0085). */
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.story-answer {
+  display: grid;
+  gap: 10px;
+}
+
+.story-headline {
+  font-size: var(--text-xxl);
+  font-weight: 700;
+  line-height: 1.2;
+  max-width: 36ch;
+  overflow-wrap: anywhere;
+}
+
+/* A trace from several starts: how many and their sum, before the answer (ADR-0095). */
+.story-starts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  margin: 0 0 10px;
+}
+.story-starts-line {
+  margin: 0;
+  font-size: var(--text-l);
+  max-width: 78ch;
+}
+.story-starts-list {
+  margin: 6px 0 0;
+  padding-left: 22px;
+}
+.story-starts-list > li {
+  overflow-wrap: anywhere;
+}
+/* Where the answer's end has no name: what the person can do about it, in one line with its
+   button, before the route (ADR-0086). */
+.story-name-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  max-width: 90ch;
+}
+
+.story-further {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  max-width: 90ch;
+}
+
+.story-further > p {
+  flex: 0 1 auto;
+  max-width: 60ch;
+  font-size: var(--text-m);
+}
+
+.story-name-offer > p {
+  flex: 0 1 auto;
+  max-width: 60ch;
+  font-size: var(--text-m);
+}
+
+.story-name-offer > p.story-name-then {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.story-sub {
+  color: var(--muted);
+  font-size: var(--text-l);
+}
+
+/* A line under the answer that is not the trace's own: a document's claim, a look one step on. */
+.story-note {
+  color: var(--muted);
+  font-size: var(--text-m);
+  max-width: 90ch;
+}
+
+/* The one sentence under the headline and, beside it, the mark "Amounts are shares" (ADR-0089). */
+.story-lede {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.story-lede > .story-sub {
+  flex: 0 1 auto;
+  max-width: 70ch;
+}
+
+/* A mark that says what kind of amount or statement this is, and opens nothing: flat, no outline,
+   no arrow. What opens has the link colour and an arrow (ADR-0089, addendum of 2026-12-21). */
+.story-mark,
+.story-line-basis {
+  justify-self: start;
+  padding: 0 8px;
+  border-radius: var(--radius-s);
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.story-mark {
+  font-size: var(--text-s);
+}
+
+/* What the answer holds back, in one place. */
+details.fold.story-more[open] {
+  display: grid;
+  gap: 8px;
+  max-width: 80ch;
+  padding: 10px 14px 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+.story-more-part {
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
+}
+.story-more-part > h3 {
+  font-size: var(--text-m);
+}
+.story-more-part ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* A documented case: what its court document says of the addresses reached, marked as the
+   document's claim (never the trace's finding). */
+.story-document {
+  display: grid;
+  gap: 4px;
+  max-width: 78ch;
+}
+.story-document ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+}
+.story-end-place {
+  margin: 0;
+}
+
+/* A fold: longer words that open in place (ADR-0055, answer first, details on click). */
+details.fold > summary,
+.story-knowledge summary {
+  cursor: pointer;
+  color: var(--trail);
+  font-size: var(--text-m);
+  width: fit-content;
+}
+
+details.fold[open] > summary {
+  margin-bottom: 6px;
+}
+
+details.fold > :not(summary) {
+  font-size: var(--text-m);
+}
+
+.story-outcomes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.story-outcome {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+}
+
+.story-outcome:hover {
+  border-color: var(--trail);
+}
+
+.story-outcome.on {
+  border: 2px solid var(--select);
+  background: var(--select-wash);
+  padding: 7px 11px;
+}
+
+/* Six lines or more stand closer, so what to do at an unnamed end stays on a small screen. */
+.story-outcomes:has(> :nth-child(6)) {
+  gap: 4px;
+}
+
+.story-outcomes:has(> :nth-child(6)) .story-outcome {
+  padding-block: 4px;
+}
+
+li.story-outcome-rest {
+  cursor: default;
+  border-style: dashed;
+}
+
+.story-share {
+  font-weight: 700;
+  font-size: var(--text-l);
+  font-variant-numeric: tabular-nums;
+}
+
+.story-outcome-text {
+  /* Shortened addresses are one piece; ordinary words and labels still wrap. */
+  overflow-wrap: break-word;
+}
+
+.story-outcome-names {
+  overflow-wrap: break-word;
+}
+
+.story-route {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 900px;
+  gap: 20px;
+  align-items: start;
+  border-top: 1px solid var(--rule);
+  padding-top: 16px;
+}
+
+.story-route-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+
+.story-steps {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+}
+
+.story-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 12px;
+  padding-bottom: 18px;
+}
+
+/* The line that joins the steps, behind their numbers. */
+.story-step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 15px;
+  top: 30px;
+  bottom: 0;
+  width: 2px;
+  background: var(--rule);
+}
+
+.story-num {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid var(--route);
+  background: var(--surface);
+  font-weight: 700;
+  font-size: var(--text-m);
+}
+
+.story-end .story-num {
+  background: var(--route);
+  color: var(--surface);
+}
+
+.story-step-body {
+  display: grid;
+  gap: 6px;
+  padding-top: 4px;
+  min-width: 0;
+}
+
+/* The other ways to the same end: a dashed number, each way its own list. */
+.story-others .story-num {
+  border-style: dashed;
+}
+
+.story-others > details {
+  padding-top: 4px;
+  min-width: 0;
+}
+
+.story-way {
+  margin-top: 8px;
+}
+
+.story-way-line {
+  overflow-wrap: break-word;
+  font-weight: 700;
+}
+
+/* A labelled stop's bar in the short answer: the label's category beside its colour. */
+.story-outcome-tag {
+  margin-right: 8px;
+}
+
+.story-text {
+  overflow-wrap: break-word;
+}
+
+/* A step's one line; its sentence, basis and transaction open under it. */
+.story-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 7.5rem 4.5rem;
+  align-items: baseline;
+  gap: 4px 14px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.story-line::-webkit-details-marker {
+  display: none;
+}
+
+.story-line-text {
+  overflow-wrap: break-word;
+}
+
+.story-line-text::after {
+  content: " ▸";
+  color: var(--muted);
+}
+
+details[open] > .story-line .story-line-text::after {
+  content: " ▾";
+}
+
+.story-line-amount {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+details.story-step-body[open] > .story-line {
+  margin-bottom: 4px;
+}
+
+.story-rest {
+  font-size: var(--text-m);
+  color: var(--muted);
+  font-style: italic;
+}
+
+.story-meta,
+.story-badges,
+.story-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.story-transfers ol {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 2px;
+}
+
+.story-end-amount {
+  font-size: var(--text-l);
+}
+
+.story-knowledge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 10px;
+}
+
+.story-knowledge > details {
+  flex: 1 1 260px;
+  padding: 10px 14px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+.story-knowledge ul {
+  margin-top: 8px !important;
+}
+
+.story-known > summary {
+  color: var(--ok);
+}
+
+.story-unknown > summary {
+  color: var(--amber-text);
+}
+
+.story-unknown > summary::before {
+  content: "? ";
+  color: var(--amber-text);
+}
+
+.story-knowledge ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: var(--text-m);
+}
+
+/* A wide board: the answer on the left, the way to the end it tells on the right, each a
+   comfortable line long, so both are read without scrolling. */
+@container (min-width: 1160px) {
+  .story-view {
+    grid-template-columns: minmax(0, 11fr) minmax(0, 13fr);
+    grid-auto-rows: max-content;
+    gap: 18px 36px;
+    max-width: 1500px;
+    margin-inline: auto;
+    align-items: start;
+  }
+  .story-view > * {
+    grid-column: 1 / -1;
+  }
+  .story-view > .story-answer {
+    grid-column: 1;
+  }
+  .story-line {
+    grid-template-columns: minmax(0, 1fr) auto 6rem 3.6rem;
+    gap: 4px 10px;
+  }
+  .story-view > .story-route {
+    grid-column: 2;
+    border-top: 0;
+    padding-top: 6px;
+    border-left: 1px solid var(--rule);
+    padding-left: 36px;
+  }
+}
+
+/* A narrow board: a step's date and basis go under its line. */
+@container (max-width: 640px) {
+  .story-line {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+/* The night look (ADR-0054, ADR-0056): the dark theme's version of River, Route and 3D, a sky
+   with brighter kind colours for a black ground. In the light theme the same pictures are
+   drawn on the page's own colours (before: they were night in both themes). A report's 3D
+   picture is always the night one (`.scene-night`), so the file does not depend on the theme.
+   `--night` tells the canvases to add light instead of drawing ink; `--bit` is a travelling bit. */
+:root[data-theme="dark"] .night,
+:root[data-theme="dark"] .scene,
+.scene.scene-night {
+  --paper: #040812;
+  --surface: #040812;
+  --surface-2: #0b1626;
+  --rule: rgba(95, 212, 255, 0.28);
+  --ink: #dff4ff;
+  --muted: #8fa9c0;
+  --trail: #5fd4ff;
+  --amber: #ffb648;
+  --amber-wash: rgba(255, 182, 72, 0.16);
+  --amber-text: #ffd596;
+  --select: #dff4ff;
+  --select-wash: rgba(223, 244, 255, 0.16);
+  --focus: #dff4ff;
+  --route: #a08fff;
+  --route-text: #cbc2ff;
+  --n-seed: #ffffff;
+  --n-sanctioned: #ff6257;
+  --n-crime: #ff8a55;
+  --n-mixer: #b79cff;
+  --n-exchange: #58e0a8;
+  --n-mining: #e3b65c;
+  --n-defi: #7daaff;
+  --n-service: #9fd0e6;
+  --n-unidentified: #b4b8d6;
+  --n-at_rest: #6aa8ff;
+  --n-unexplored: #7f9bb3;
+  --n-transaction: #a99cff;
+  --n-swap: #7daaff;
+  --n-origin: #e3b65c;
+  --n-remote: #f08fd0;
+  --n-address: #5fd4ff;
+  --n-labelled: #ff9cc4;
+  --night: 1;
+  --bit: #ffffff;
+  --night-ground: #040812;
+  color: var(--ink);
+  color-scheme: dark;
+}
+
+.night,
+.scene {
+  --bit: var(--ink);
+  --night-ground: var(--surface);
+  color: var(--ink);
+}
+
+.night {
+  background: var(--surface);
+}
+
+:root[data-theme="dark"] .night {
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(40, 90, 150, 0.2), transparent 70%),
+    #040812;
+}
+
+/* The buttons of Route, River and 3D are the app's own (ADR-0089, addendum of 2026-12-21): the
+   shape and size of a small button, in the night's colours where the theme is dark. */
+.night button.quiet,
+.scene-bar button,
+.scene-tour button {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: var(--text-s);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-m);
+  cursor: pointer;
+}
+
+.night button.quiet:hover,
+.scene-bar button:hover:not(:disabled),
+.scene-tour button:hover:not(:disabled) {
+  border-color: var(--trail);
+}
+
+.night button.quiet[aria-pressed="true"],
+.night button.quiet.pressed,
+.scene-bar button[aria-pressed="true"],
+.scene-bar button.pressed {
+  background: var(--select-wash);
+  border-color: var(--select);
+}
+
+.flow-bits {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+/* The money river (ADR-0041), drawn as the Stream (ADR-0056): bands as wide as the share of the
+   traced amount they carry, with bits riding them the way the money moved. */
+.river-layer {
+  background: var(--surface);
+}
+
+:root[data-theme="dark"] .river-layer,
+:root[data-theme="dark"] .space-layer {
+  background: #040812;
+}
+
+.river-layer:focus {
+  outline: none;
+}
+
+.river {
+  display: grid;
+  gap: 12px;
+  padding: 16px 20px 24px;
+  min-height: 100%;
+  align-content: start;
+}
+
+.river-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
+  align-items: start;
+  max-width: 900px;
+}
+
+.river-answer {
+  display: grid;
+  gap: 8px;
+}
+
+.river-strip {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+}
+
+.river-strip span {
+  flex-basis: 0;
+  min-width: 3px;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--trail) 35%, transparent);
+}
+
+.river-ends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-s);
+  align-items: center;
+}
+
+.river-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-m);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.river-end span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 28ch;
+  color: var(--muted);
+}
+
+.river-end strong {
+  color: var(--n-seed);
+}
+
+.river-end:hover,
+.river-end[aria-pressed="true"] {
+  border-color: var(--select);
+}
+
+.river-mark {
+  flex: none;
+}
+
+.river-help {
+  grid-column: 1 / -1;
+}
+
+.river-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.river-main-note {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.river details.fold > summary {
+  cursor: pointer;
+  color: var(--trail);
+  font-size: var(--text-m);
+  width: fit-content;
+}
+
+.river-help ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  max-width: 75ch;
+  color: var(--muted);
+  font-size: var(--text-m);
+}
+
+.river-box {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.river-svg {
+  display: block;
+  max-width: 100%;
+}
+
+.river-band {
+  fill-opacity: 0.34;
+  stroke: none;
+  transition: fill-opacity 120ms;
+}
+
+.river-band:hover {
+  fill-opacity: 0.55;
+}
+
+.river-band.on {
+  fill-opacity: 0.6;
+  stroke: var(--route);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+
+.river-bar {
+  filter: drop-shadow(0 0 5px currentColor);
+}
+
+/* A name keeps a rim of the panel's own colour, so where it must cross a band it is still read
+   (ADR-0085: names are placed off the bands where they can be). */
+.river-label {
+  fill: var(--ink);
+  font-size: var(--text-s);
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--night-ground);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.river-share {
+  fill: var(--n-seed);
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: var(--text-m);
+}
+
+.river-name {
+  fill: var(--muted);
+}
+
+.river-node.on .river-share,
+.river-node.chosen .river-share {
+  fill: var(--route-text);
+}
+
+.river-choose,
+.river-tag {
+  cursor: pointer;
+}
+
+.river-hit {
+  fill: transparent;
+  stroke: transparent;
+}
+
+.river-tag:hover .river-name {
+  fill: var(--ink);
+}
+
+.river-choose:focus {
+  outline: none;
+}
+
+.river-node.chosen .river-hit {
+  stroke: var(--select);
+  stroke-width: 2;
+}
+
+/* Focus has its own look, a dashed ring, so it is never taken for the chosen end (solid);
+   on the chosen end the ring is dashed too. */
+.river-choose:focus-visible .river-hit {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+}
+
+.river-node.chosen.river-choose:focus-visible .river-hit {
+  stroke: var(--select);
+}
+
+@media (max-width: 640px) {
+  .river {
+    padding: 12px 8px 20px;
+  }
+  .river-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .river-band {
+    transition: none;
+  }
+}
+
+/* The River or 3D tab of a trace too small for it: one line and a button, no empty picture. */
+.small-trace {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  max-width: 60ch;
+  padding: 28px 32px;
+}
+.small-trace p {
+  margin: 0;
+}
+/* The same line above the picture, where it is drawn at once (Advanced). */
+.small-trace-line {
+  flex: none;
+  margin: 0;
+  padding: 10px 16px;
+  color: var(--muted);
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+}
+.space-layer:has(> .small-trace-line) {
+  display: flex;
+  flex-direction: column;
+}
+.space-layer:has(> .small-trace-line) > .scene {
+  position: relative;
+  inset: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+/* The transit map on the Route tab (ADR-0056): one line per route to the largest ends. */
+.transit {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px 10px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  margin-bottom: 16px;
+}
+
+.transit-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 16px;
+  align-items: center;
+}
+
+.transit-title {
+  margin: 0;
+  font-size: var(--text-m);
+  font-weight: 700;
+}
+
+.transit-help {
+  grid-column: 1 / -1;
+}
+
+.transit details.fold > summary {
+  cursor: pointer;
+  color: var(--trail);
+  font-size: var(--text-m);
+  width: fit-content;
+}
+
+.transit-help ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  max-width: 75ch;
+  color: var(--muted);
+  font-size: var(--text-m);
+}
+
+.transit-box {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.transit-svg {
+  display: block;
+  max-width: 100%;
+}
+
+.transit-line path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px currentColor);
+}
+
+.transit-line .transit-core {
+  stroke: rgba(255, 255, 255, 0.3);
+  filter: none;
+}
+
+/* Only the lines of the other leads are dimmed: their ends stay readable buttons, their share and
+   name at full contrast. */
+.transit-line.dim {
+  opacity: 0.3;
+}
+
+.transit-station {
+  fill: var(--surface-2);
+  stroke: color-mix(in srgb, var(--ink) 90%, transparent);
+  stroke-width: 2.5;
+}
+
+.transit-station.seed {
+  stroke: var(--n-seed);
+  filter: drop-shadow(0 0 6px var(--trail));
+}
+
+.transit-end {
+  cursor: pointer;
+}
+
+.transit-end:focus {
+  outline: none;
+}
+
+.transit-hit {
+  fill: transparent;
+  stroke: transparent;
+}
+
+.transit-end[aria-pressed="true"] .transit-hit {
+  stroke: var(--select);
+  stroke-width: 2;
+}
+
+/* Focus: a dashed ring of its own, never the chosen end's solid one. */
+.transit-end:focus-visible .transit-hit {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+}
+
+.transit-end[aria-pressed="true"]:focus-visible .transit-hit {
+  stroke: var(--select);
+}
+
+.transit-end[aria-pressed="true"] .transit-station {
+  stroke: var(--route);
+}
+
+.transit-glyph path,
+.transit-glyph circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.transit-glyph circle.solid {
+  fill: currentColor;
+}
+
+.transit-label {
+  font-size: var(--text-s);
+  pointer-events: none;
+}
+
+.transit-share {
+  fill: var(--n-seed);
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: var(--text-m);
+}
+
+.transit-name {
+  fill: var(--muted);
+}
+
+.transit-end:hover + .transit-tag .transit-name {
+  fill: var(--ink);
+}
+
+/* The timeline (ADR-0041): when the money moved on the chosen lead's route. */
+.timeline-layer {
+  background: var(--paper);
+}
+
+.timeline-layer:focus {
+  outline: none;
+}
+
+.timeline {
+  display: grid;
+  gap: 12px;
+  padding: 16px 20px 24px;
+  max-width: 1400px;
+}
+
+.timeline-head {
+  display: grid;
+  gap: 4px;
+  max-width: 80ch;
+}
+
+.timeline-head p {
+  margin: 0;
+}
+
+.timeline-box {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.timeline-svg {
+  display: block;
+  font-family: inherit;
+}
+
+.timeline-stripe {
+  fill: transparent;
+}
+
+.timeline-lane.odd .timeline-stripe {
+  fill: var(--surface-2);
+  fill-opacity: 0.5;
+}
+
+.timeline-name {
+  font-size: var(--text-xs);
+  fill: var(--ink);
+}
+
+.timeline-bar.end {
+  fill-opacity: 0.55;
+}
+
+.timeline-held {
+  font-size: var(--text-xs);
+  fill: var(--muted);
+}
+
+.timeline-mark {
+  cursor: pointer;
+}
+
+.timeline-mark line {
+  stroke: var(--trail);
+  stroke-width: 2;
+}
+
+.timeline-mark circle {
+  fill: var(--surface);
+  stroke: var(--trail);
+  stroke-width: 2;
+}
+
+.timeline-mark.on line,
+.timeline-mark.on circle {
+  stroke: var(--select);
+  stroke-width: 3;
+}
+
+.timeline-hit {
+  fill: transparent;
+}
+
+.timeline-mark:focus {
+  outline: none;
+}
+
+.timeline-mark:focus-visible .timeline-hit,
+.timeline-mark:hover .timeline-hit {
+  stroke: var(--select);
+  stroke-width: 1.5;
+}
+
+.timeline-axis line {
+  stroke: var(--muted);
+}
+
+.timeline-axis .timeline-gap {
+  stroke-dasharray: 3 4;
+  stroke-width: 2;
+  stroke: var(--paper);
+}
+
+.timeline-gap-text {
+  font-size: var(--text-xs);
+  fill: var(--muted);
+  font-style: italic;
+}
+
+.timeline-date {
+  font-size: var(--text-xs);
+  fill: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The investigator board (ADR-0041 point 9, Advanced level): the route table or the timeline
+   under the graph, both at once. */
+.under-pane {
+  flex: 0 0 var(--under, 40%);
+  min-height: 0;
+  overflow: auto;
+  background: var(--surface);
+  border-top: 1px solid var(--rule);
+  position: relative;
+}
+
+.under-pane .timeline {
+  padding-top: 10px;
+}
+
+.canvas-tools select {
+  margin-left: 6px;
+  padding: 3px 6px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--ink);
+}

@@ -1,0 +1,595 @@
+/* The trace form folded to one line after a run. */
+.trace-form-folded {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.fold-line {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-m);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fold-line:hover,
+.fold-line:focus-visible {
+  border-color: var(--rule);
+  background: var(--surface);
+}
+.fold-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fold-edit {
+  color: var(--trail);
+  text-decoration: underline;
+  flex: none;
+}
+
+/* What you can do now (Story and lead details). */
+.next-steps {
+  border-top: 1px solid var(--rule);
+  padding-top: 10px;
+  display: grid;
+  gap: 8px;
+}
+.next-steps h3 {
+  margin: 0;
+  font-size: var(--text-l);
+}
+.next-steps ol {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}
+.next-steps p {
+  margin: 0;
+}
+.next-steps .lookups {
+  display: grid;
+  gap: 4px;
+}
+.next-steps .lookups ul {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}
+.next-steps .lookups details p {
+  margin: 4px 0 0;
+}
+.backward-summary {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 10px;
+}
+.backward-summary p {
+  margin: 0;
+}
+.look-past {
+  margin: 0 0 12px;
+}
+
+/* The big search under the home page's headline. */
+.hero-search {
+  display: flex;
+  gap: 8px;
+  max-width: 760px;
+}
+.hero-search input {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-l);
+  padding: 12px 14px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: inherit;
+  font-family: var(--mono);
+}
+.hero-search .btn {
+  font-size: var(--text-l);
+  padding-left: 18px;
+  padding-right: 18px;
+}
+
+/* The Alchemy key steps, drawn: simple panels, not the provider's site. */
+.key-steps-drawn {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  counter-reset: keystep;
+  max-width: none;
+}
+.key-steps-drawn > li {
+  counter-increment: keystep;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  font-size: var(--text-m);
+}
+.key-steps-drawn > li > div::before {
+  content: counter(keystep) ". ";
+  font-weight: 700;
+}
+.key-picture {
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+}
+.kp-frame {
+  fill: var(--surface);
+  stroke: var(--rule);
+}
+.kp-bar {
+  fill: var(--rule);
+}
+.kp-dot {
+  fill: var(--surface);
+}
+.kp-text {
+  font: 600 10px var(--font);
+  fill: currentColor;
+}
+.kp-small {
+  font: 7.5px var(--font);
+  fill: currentColor;
+}
+.kp-mono {
+  font-family: var(--mono);
+}
+.kp-faint {
+  opacity: 0.6;
+}
+.kp-field {
+  fill: none;
+  stroke: var(--rule);
+}
+.kp-check,
+.kp-button {
+  fill: var(--trail);
+}
+.kp-on-button {
+  fill: var(--surface);
+}
+.kp-tick,
+.kp-arrow {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+.kp-tick {
+  stroke: var(--surface);
+}
+.kp-copy {
+  fill: none;
+  stroke: var(--surface);
+}
+.key-facts {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 2px;
+}
+.key-more {
+  max-width: 75ch;
+}
+
+/* The graph's overview (components/Minimap.tsx): bottom right of the graph, shown while part
+   of the graph is out of view. The legend has the bottom left. */
+/* A caption shown over the graph while the view is too small to draw them (ADR-0089): a point's
+   under it, an amount above its line; never in the way of the pointer. */
+.graph-peek {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, 0);
+  max-width: 260px;
+  padding: 2px 7px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-s);
+  box-shadow: var(--shadow);
+  font-size: var(--text-s);
+  line-height: 1.3;
+  text-align: center;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+/* The captions that matter most in a view too small for all of them (lib/graphFit.ts): at the
+   marks' size whatever the zoom, each clear of the others and of every point. */
+.graph-names {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.graph-name {
+  position: absolute;
+  display: grid;
+  max-width: 178px;
+  padding: 1px 4px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border-radius: var(--radius-s);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  /* As the canvas measures it (GraphCanvas): figures of one width would make a name wider than
+     the place worked out for it. */
+  font-variant-numeric: normal;
+  text-align: center;
+  white-space: nowrap;
+}
+.graph-name-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.graph-name-lines line {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+.graph-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.graph-peek.edge {
+  transform: translate(-50%, -100%);
+  font-family: var(--mono);
+}
+
+.minimap {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 4;
+  padding: 3px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow);
+  line-height: 0;
+}
+.minimap[hidden] {
+  display: none;
+}
+/* Off the graph's points (lib/minimap.ts overviewPlace): the top corner when a point is under
+   the bottom one, else not drawn. */
+.minimap.top-right {
+  top: 12px;
+  bottom: auto;
+}
+.minimap.top-left {
+  top: 12px;
+  bottom: auto;
+  right: auto;
+  left: 12px;
+}
+.minimap canvas {
+  display: block;
+  cursor: crosshair;
+  touch-action: none;
+  border-radius: var(--radius-s);
+}
+
+/* The findings tray (components/FindingsTray.tsx): along the bottom of the board while a
+   point, a lead or a transfer is dragged with a case open; above the legend and overview. */
+.findings-tray {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 20;
+  max-height: 45%;
+  overflow-y: auto;
+  padding: 8px 10px 10px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--trail);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow);
+  font-size: var(--text-s);
+}
+.findings-tray .tray-head {
+  margin: 0 0 8px;
+  color: var(--muted);
+}
+.findings-tray ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 6px;
+}
+.tray-target {
+  display: grid;
+  gap: 2px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px dashed var(--rule);
+  border-radius: var(--radius-s);
+  background: var(--paper);
+}
+.tray-target.new {
+  border-color: var(--trail);
+}
+.tray-target.over {
+  border-style: solid;
+  border-color: var(--trail);
+  background: color-mix(in srgb, var(--trail) 14%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--trail);
+}
+.tray-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tray-sub {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.tray-note {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 24px);
+  padding: 6px 6px 6px 12px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--trail);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow);
+  font-size: var(--text-s);
+}
+.tray-note.tray-error {
+  border-left-color: var(--danger);
+}
+
+/* The start of the trace is a busy wallet (ADR-0066): the plain answer first. */
+/* Ticking payments to trace them together (ADR-0095): a narrow first column, and a bar that
+   stays in view under the list once one is ticked. */
+table.ledger th.tick-cell,
+table.ledger td.tick-cell {
+  width: 28px;
+  padding-right: 0;
+}
+table.ledger td.tick-cell input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  vertical-align: middle;
+}
+@media (max-width: 900px) {
+  table.ledger.stack td.tick-cell {
+    width: 100%;
+  }
+  table.ledger.stack td.tick-cell:empty {
+    display: none;
+  }
+}
+.tick-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+.tick-bar-line {
+  flex: 1 1 28ch;
+  min-width: 0;
+}
+
+.check-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.callout.busy-start {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+.callout.busy-start h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0;
+  font-size: var(--text-l);
+}
+.callout.busy-start p {
+  margin: 0;
+}
+.busy-start-reading {
+  font-weight: 600;
+}
+/* A payment into a swap network (ADR-0104): "Continue on …" for each payment out the other chain shows. */
+.swap-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.swap-note .busy-start-basis {
+  font-size: var(--text-s);
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* The freeze route (ADR-0084): one line per freezable token still at the address, its fold under it. */
+.freeze-route {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+}
+.freeze-route p {
+  margin: 0;
+}
+/* First in the Story: its place is kept while the address is read, about the height of its line
+   and fold at the Story's width, so the answer below does not jump (ADR-0084 addendum). */
+.story-freeze-first > .freeze-route {
+  margin: 0 0 12px;
+  max-width: 90ch;
+}
+.freeze-route-wait {
+  min-height: 7.5em;
+  align-content: start;
+}
+
+/* A look-alike address (ADR-0059): both addresses in full, what they share strong and what
+   differs plain, so the difference is where the eye lands. */
+.callout.lookalike {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+}
+.callout.lookalike h3 {
+  font-size: var(--text-l);
+}
+.alike-pair {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.alike-pair > div {
+  display: grid;
+  grid-template-columns: 5.5em 1fr;
+  gap: 8px;
+  align-items: baseline;
+}
+.alike-pair dt {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+.alike-pair dd {
+  margin: 0;
+}
+.alike {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  text-decoration: none;
+}
+.alike:hover {
+  text-decoration: underline;
+}
+.alike strong {
+  font-weight: 700;
+  background: color-mix(in srgb, var(--amber) 30%, transparent);
+  border-radius: 2px;
+}
+.alike-lead,
+.alike-middle {
+  color: var(--muted);
+}
+.alike-tag {
+  margin-left: 6px;
+  border: 1px dashed var(--amber);
+  background: var(--amber-wash);
+}
+.callout.lookalike h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.lookalike-basis {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+}
+.lookalike-reading {
+  margin: 0;
+}
+.alike-shared {
+  margin: 0;
+  color: var(--muted);
+}
+.alike-rows {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0;
+}
+.alike-rows > div {
+  display: grid;
+  grid-template-columns: 13em 1fr;
+  gap: 8px;
+  align-items: baseline;
+}
+.alike-rows dt {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+.alike-rows dd {
+  margin: 0;
+  font-size: var(--text-m);
+}
+
+/* Settings' Appearance: light, dark, or as the system. */
+.theme-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.theme-choice label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-m);
+  cursor: pointer;
+}
+.theme-choice label.chosen {
+  border-color: var(--trail);
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+/* Keeping a result (Save to case, the PDF report): first in the results panel. */
+.keep-actions {
+  margin-top: 2px;
+}
+.report-parts-what dl {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0 0;
+}
+.report-parts-what dt {
+  font-weight: 600;
+}
+.report-parts-what dd {
+  margin: 0;
+}
+.update-newer {
+  font-weight: 600;
+  color: var(--amber-text);
+}

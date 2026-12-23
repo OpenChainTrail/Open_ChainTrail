@@ -494,7 +494,7 @@ Linux GUI testing: `xvfb-run` + `import -window root` screenshots; Playwright is
 - Dependency licences: see ADR-0007 (no copyleft without a decision).
 - UI layout: the app shell never scrolls as a whole; a panel that scrolls is a containing block (`position:
   relative`) so nothing inside it stretches the page; marks that carry meaning are 3:1 or more (ADR-0082).
-- UI text sizes: a rule in `styles.css` takes one of the steps `--text-xs` … `--text-xxl`, never a size of its own
+- UI text sizes: a rule in `styles.css` (its parts are `src/styles/NN-*.css`, in the order of the cascade) takes one of the steps `--text-xs` … `--text-xxl`, never a size of its own
   (the start page's headings and the 3D scene's floating names keep theirs).
 - UI: answer first, details on click (ADR-0055): a screen shows the short form, longer sentences open in
   place in a `<details className="fold">`; the short form still says "labelled", "possibly", "share", "inferred".

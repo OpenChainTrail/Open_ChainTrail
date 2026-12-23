@@ -1,0 +1,301 @@
+/* ---- accuracy (ADR-0040) ----------------------------------------------------------------- */
+.acc-head {
+  display: grid;
+  gap: 8px;
+}
+.acc-head p {
+  max-width: 70ch;
+  margin: 0;
+}
+.acc-section {
+  display: grid;
+  gap: 10px;
+}
+.acc-section > h2,
+.acc-section > p {
+  margin: 0;
+}
+.acc-section > p {
+  max-width: 76ch;
+}
+.acc-kinds,
+.acc-sets {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.acc-sets {
+  padding-left: 1.2em;
+  list-style: disc;
+}
+.acc-kinds li {
+  display: grid;
+  grid-template-columns: 9.5rem 1fr;
+  gap: 12px;
+  align-items: start;
+  max-width: 80ch;
+}
+.acc-kinds .basis {
+  justify-self: start;
+}
+.acc-promise {
+  margin: 0;
+  max-width: 76ch;
+  padding: 8px 12px;
+  border-left: 3px solid var(--trail);
+  background: var(--surface-2);
+  color: var(--ink);
+  border-radius: var(--radius-s);
+}
+.acc-row {
+  display: grid;
+  gap: 8px;
+  max-width: 80ch;
+  padding: 14px 0 14px 12px;
+  border-top: 1px solid var(--rule);
+  border-left: 3px solid transparent;
+  scroll-margin-top: 12px;
+}
+.acc-row.current {
+  border-left-color: var(--trail);
+}
+.acc-row h3 {
+  margin: 0;
+  font-size: var(--text-l);
+}
+.acc-row h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+.acc-row h3 a:hover,
+.acc-row h3 a:focus-visible {
+  text-decoration: underline;
+}
+.acc-row p {
+  margin: 0;
+}
+.acc-cases {
+  color: var(--muted);
+}
+.acc-outcome {
+  display: grid;
+  gap: 6px;
+}
+.acc-bar {
+  display: flex;
+  height: 10px;
+  max-width: 28rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--rule);
+}
+.acc-bar-right {
+  background: var(--trail);
+}
+/* Not as the source says: striped, so the bar reads without colour. */
+.acc-bar-wrong {
+  background: repeating-linear-gradient(135deg, var(--amber) 0 3px, var(--amber-wash) 3px 6px);
+}
+.acc-facts,
+.acc-detail dl,
+.acc-not {
+  display: grid;
+  grid-template-columns: minmax(9rem, 13rem) 1fr;
+  gap: 6px 16px;
+  margin: 0;
+  font-size: var(--text-m);
+}
+.acc-not > div {
+  display: contents;
+}
+.acc-facts dt,
+.acc-detail dt,
+.acc-not dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+.acc-facts dd,
+.acc-detail dd,
+.acc-not dd {
+  margin: 0;
+}
+.acc-detail > summary {
+  cursor: pointer;
+  color: var(--trail);
+  width: fit-content;
+  font-size: var(--text-m);
+}
+.acc-detail[open] > summary {
+  margin-bottom: 8px;
+}
+.acc-detail dd {
+  overflow-wrap: anywhere;
+}
+.acc-tested {
+  display: grid;
+  gap: 4px;
+  margin-top: 4px;
+}
+.acc-tested p {
+  margin: 0;
+}
+@media (max-width: 700px) {
+  .acc-kinds li,
+  .acc-facts,
+  .acc-detail dl,
+  .acc-not {
+    grid-template-columns: 1fr;
+  }
+  .acc-facts dd,
+  .acc-detail dd,
+  .acc-not dd {
+    margin-bottom: 6px;
+  }
+}
+.acc-row:focus {
+  outline: none;
+}
+.acc-row:focus-visible {
+  outline: 2px solid var(--trail);
+  outline-offset: 2px;
+}
+
+/* A free key set up where it is needed (ADR-0042, components/KeySetup.tsx). */
+.key-setup {
+  display: grid;
+  gap: 10px;
+  max-width: 70ch;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--trail);
+  border-radius: 0 var(--radius-m) var(--radius-m) 0;
+  text-align: left;
+}
+.key-setup h3 {
+  margin: 0;
+}
+.key-setup p {
+  margin: 0;
+}
+.key-setup-done {
+  border-left-color: var(--ok);
+}
+.key-steps {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 20px;
+  max-width: 75ch;
+}
+.key-setup-form {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: end;
+}
+.key-setup-form .field {
+  flex: 1 1 18rem;
+}
+.key-setup-offer > summary {
+  cursor: pointer;
+  margin: 6px 0;
+}
+
+/* What works now, on the start page (ADR-0042). */
+.readiness {
+  display: grid;
+  gap: 10px;
+}
+/* "Were you scammed? Start here" (ADR-0089): three plain steps, where the id is in a fold. */
+.scam-start {
+  display: grid;
+  gap: 8px;
+  padding: 14px 18px;
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--trail);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+.scam-start > h2 {
+  font-size: var(--text-l);
+  margin: 0;
+}
+.scam-steps {
+  margin: 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: 4px;
+}
+.scam-where {
+  margin: 8px 0;
+}
+/* One chip per chain (ADR-0055): its name, whether it is ready, who sees its lookups; the
+   longer words are in the chip's tooltip. */
+.readiness-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.readiness-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 6px 8px 6px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--surface);
+}
+.readiness-needs {
+  border-color: var(--amber) !important;
+  background: var(--amber-wash) !important;
+}
+.readiness-state {
+  font-weight: 600;
+}
+.readiness-state::before {
+  content: "· ";
+  color: var(--muted);
+}
+.readiness-who {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--muted);
+}
+.readiness-who:hover {
+  color: var(--trail);
+  background: var(--surface-2);
+}
+.home-legal {
+  display: grid;
+  gap: 6px;
+}
+.readiness-ready .readiness-state {
+  color: var(--ok);
+}
+.readiness-needs .readiness-state {
+  color: var(--amber-text);
+}
+/* A documented case's one line; the whole sentence is its tooltip (ADR-0055). */
+.example-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.example-note {
+  color: var(--amber-text);
+}
+/* The key's setup, opened on the start page, scrolls in clear of the top bar (ADR-0085). */
+.ready-setup {
+  scroll-margin-top: 16px;
+}

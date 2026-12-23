@@ -3,7 +3,7 @@
 // themes and told apart with a colour-blind eye too.
 
 import { describe, expect, it } from "vitest";
-import source from "../styles.css?raw";
+import source from "./stylesSource";
 import { DIM_TEXT_OPACITY, type Palette, graphStyle } from "./graph";
 import { NODE_STYLES } from "./meaning";
 import { BAR_COLOURS, LABELLED, ROUTE } from "./reportStyle";

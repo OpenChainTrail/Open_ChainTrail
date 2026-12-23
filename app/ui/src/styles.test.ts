@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import source from "./styles.css?raw";
+import source from "./lib/stylesSource";
 import { DIM_TEXT_OPACITY } from "./lib/graph";
 
 // A merge can drop a closing brace and the build still passes, nesting every later rule under

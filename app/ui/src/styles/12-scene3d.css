@@ -1,0 +1,446 @@
+/* The 3D view (ADR-0054): the scene fills its tab; names, legend and tools lie over it. */
+.space-layer {
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.space-layer:focus {
+  outline: none;
+}
+
+/* The 3D scene: a night sky in the dark theme (the night look above), the page's own
+   colours in the light one. Everything drawn over it reads these. */
+.scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.scene-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.scene-canvas.pick {
+  cursor: pointer;
+}
+
+.scene-canvas:focus-visible {
+  outline-offset: -3px;
+}
+
+.scene-names {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Placed by its top left corner over or under its point (Scene3D's `NAME_H`: 17 + 2 + 2 px high). */
+.scene-name {
+  position: absolute;
+  padding: 1px 6px;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  line-height: 17px;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  border: 1px solid var(--rule);
+  border-left: 2px solid var(--trail);
+}
+
+/* A long name is cut short; the amount after it never is. */
+.scene-name-who {
+  display: inline-block;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
+.scene-name.hot {
+  border-color: var(--select);
+  color: var(--ink);
+  z-index: 2;
+}
+
+.scene-name.scene-guide {
+  transform: translate(-50%, -50%);
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.scene-top,
+.scene-note,
+.scene-tour,
+.scene-bar {
+  position: absolute;
+  font-size: var(--text-s);
+  color: var(--ink);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  border: 1px solid var(--rule);
+  backdrop-filter: blur(8px);
+}
+
+/* Corner marks on the boxes over the scene. */
+.scene-top::before,
+.scene-tour::before,
+.scene-bar::before,
+.scene-top::after,
+.scene-tour::after,
+.scene-bar::after {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--trail);
+  pointer-events: none;
+}
+
+.scene-top::before,
+.scene-tour::before,
+.scene-bar::before {
+  left: -1px;
+  top: -1px;
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.scene-top::after,
+.scene-tour::after,
+.scene-bar::after {
+  right: -1px;
+  bottom: -1px;
+  border-left: 0;
+  border-top: 0;
+}
+
+.scene-top {
+  left: 12px;
+  top: 12px;
+  display: grid;
+  gap: 8px;
+  padding: 4px 10px;
+  max-width: min(300px, 60%);
+  /* Open, never taller than the picture above the tools: a long legend scrolls. */
+  max-height: calc(100% - 110px);
+  overflow-y: auto;
+}
+
+.scene-legend {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scene-legend li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.scene-legend svg {
+  flex: none;
+}
+
+.scene-legend .scene-legend-note {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.scene-note {
+  right: 12px;
+  top: 12px;
+  max-width: 300px;
+  margin: 0;
+  padding: 8px 10px;
+  color: var(--muted);
+}
+
+/* The legend's line; open, the legend and how to move the scene. */
+.scene-key summary {
+  min-height: 24px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.scene-key[open] summary {
+  margin-bottom: 6px;
+}
+
+.scene-hint {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.scene-tour {
+  right: 12px;
+  top: 12px;
+  width: min(440px, calc(100% - 24px));
+  padding: 10px 12px;
+  z-index: 3;
+}
+
+.scene-tour p {
+  margin: 0;
+}
+
+.scene-tour .scene-basis {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.scene-tour-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.scene-gap {
+  flex: 1;
+}
+
+.scene-bar {
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+  padding: 8px 10px;
+}
+
+.scene-bar input[type="range"] {
+  flex: 1 1 160px;
+  min-width: 120px;
+  accent-color: var(--select);
+}
+
+.scene-when {
+  min-width: 150px;
+  font-size: var(--text-xs);
+}
+
+.scene-bar button:disabled,
+.scene-tour button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.scene-failed,
+.scene-loading {
+  display: grid;
+  place-items: center;
+  padding: 30px;
+  text-align: center;
+}
+
+.scene-failed p {
+  max-width: 60ch;
+}
+
+/* Orbit, Fly and Ride (ADR-0076): the mode switch, the ride's card, the map and the compass,
+   and the thumb sticks on a touch screen. They stand above the tools (`--bar-h`, set by Scene3D). */
+.scene-modes {
+  display: inline-flex;
+}
+
+.scene-modes button + button {
+  margin-left: -1px;
+}
+
+.scene-modes button:not(:last-child) {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.scene-modes button:not(:first-child) {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+/* One chosen beside another: its edge is whole. */
+.scene-modes button[aria-pressed="true"] {
+  position: relative;
+  z-index: 1;
+}
+
+.fp-note p {
+  margin: 0;
+}
+
+.fp-note p + p {
+  margin-top: 6px;
+}
+
+.fp-card .fp-where,
+.fp-card .fp-name,
+.fp-card .fp-label,
+.fp-card .fp-amount {
+  margin: 0;
+}
+
+.fp-card .fp-name {
+  margin-top: 2px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fp-card .fp-label {
+  margin-top: 4px;
+  font-size: var(--text-xs);
+}
+
+.fp-card .fp-amount {
+  margin-top: 6px;
+}
+
+.fp-hud {
+  position: absolute;
+  right: 12px;
+  bottom: calc(var(--bar-h, 66px) + 10px);
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.fp-hud[hidden] {
+  display: none;
+}
+
+.fp-map,
+.fp-compass {
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  border: 1px solid var(--rule);
+  backdrop-filter: blur(8px);
+}
+
+.fp-map {
+  width: 132px;
+  height: 132px;
+}
+
+.fp-compass {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+}
+
+/* The needle turns about the dial's middle (29 px down: 6 px from its top edge, 23 px into it);
+   its back half is the dial's dot. */
+.fp-compass::after {
+  content: "";
+  position: absolute;
+  left: 25px;
+  top: 25px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.fp-needle {
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  margin-left: -6px;
+  border-right: 6px solid transparent;
+  border-left: 6px solid transparent;
+  border-bottom: 21px solid var(--trail);
+  transform-origin: 6px 23px;
+  transform: rotate(var(--turn, 0rad));
+}
+
+.fp-compass-box {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.fp-compass-word {
+  padding: 0 4px;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+
+.fp-stick {
+  position: absolute;
+  bottom: calc(var(--bar-h, 66px) + 10px);
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 120px;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  touch-action: none;
+}
+
+.fp-stick-move {
+  left: 16px;
+}
+
+.fp-stick-look {
+  right: 16px;
+}
+
+.fp-knob {
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--select);
+  border-radius: 50%;
+  background: var(--select-wash);
+  grid-area: 1 / 1;
+}
+
+.fp-stick-word {
+  grid-area: 1 / 1;
+  align-self: end;
+  margin-bottom: 6px;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+/* Flying on a touch screen the sticks take the bottom corners: the map and the compass go to
+   the top left, where the legend was (it comes back in Orbit). */
+.scene.coarse[data-mode="fly"] .scene-top {
+  display: none;
+}
+
+.scene.coarse[data-mode="fly"] .fp-hud {
+  left: 12px;
+  right: auto;
+  top: 12px;
+  bottom: auto;
+  justify-items: start;
+}
+
+.scene.coarse .fp-note {
+  max-width: calc(100% - 170px);
+}
+
+@media (max-width: 760px) {
+  .scene-top {
+    display: none;
+  }
+}

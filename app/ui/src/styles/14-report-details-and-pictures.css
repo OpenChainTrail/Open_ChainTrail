@@ -1,0 +1,623 @@
+/* ---- details for a report's first page (ADR-0068) ------------------------------------------ */
+.about-odd {
+  color: var(--amber-text);
+}
+
+.about-fields {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0 12px;
+}
+/* A form over the page (components/Sheet.tsx): narrower than the help sheet. */
+.form-sheet {
+  width: min(560px, 100%);
+}
+.form-sheet .save-to-case {
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.report-about .about-fields {
+  max-width: 560px;
+}
+
+/* The start page's one search: the big box, what went wrong said under it. */
+.topbar-fill {
+  flex: 1;
+}
+.search-hero {
+  display: grid;
+  gap: 8px;
+  max-width: 760px;
+}
+.search-hero .search-box {
+  max-width: none;
+}
+.hero-search .btn {
+  border-radius: var(--radius-m);
+}
+.search-hero-note {
+  margin: 0;
+  color: var(--danger);
+}
+.search-hero-hint {
+  margin: 0;
+}
+
+/* A transaction page's id: once, in full, its Copy beside it. */
+.page-id {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.page-id h1 {
+  margin: 0;
+  min-width: 0;
+}
+
+/* The choice of a 3D picture in reports (ADR-0068 point 10): an item of the Export menu, and a
+   line under the case report's parts. */
+.export-check,
+.report-scene {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: var(--text-s);
+  cursor: pointer;
+}
+.export-check {
+  padding: 4px 8px;
+  max-width: 260px;
+}
+.export-check input,
+.report-scene input {
+  margin-top: 3px;
+  flex: none;
+}
+.report-scene {
+  margin-top: 8px;
+}
+
+/* ---- click targets ----------------------------------------------------------------------- */
+/* At least 24 px high (WCAG 2.2 2.5.8): Copy beside an address, a word that opens
+   its meaning, a link-like button, the line that opens a fold. Made by padding, never by bigger
+   text. A word inside a sentence keeps the sentence's line: its padding reaches over the gap
+   between lines instead of widening it. */
+.copy {
+  min-height: 24px;
+  padding-block: 2px;
+}
+.term {
+  min-height: 24px;
+  padding-block: 2px;
+  margin-block: -2px;
+}
+.linklike {
+  min-height: 24px;
+  padding-block: 2px;
+}
+summary {
+  min-height: 24px;
+}
+/* A link set in a line of text (an address, a transaction, "About this test"): padding on an
+   inline box reaches over the gap between lines without moving them. */
+a.mono,
+.acc-tested a {
+  padding-block: 3px;
+}
+.note-close {
+  min-width: 24px;
+  min-height: 24px;
+}
+
+/* The menu of a point (ADR-0073), in the Graph and the 3D view alike. */
+.point-menu {
+  position: fixed;
+  z-index: 60;
+  min-width: 14rem;
+  max-width: min(22rem, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 4px;
+  font-size: var(--text-m);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow);
+}
+.point-menu-name {
+  margin: 2px 8px 4px;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.point-menu-rule {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--rule);
+}
+.point-menu [role^="menuitem"] {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 10px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-s);
+}
+.point-menu [role^="menuitem"]:hover,
+.point-menu [role^="menuitem"]:focus-visible {
+  background: var(--select-wash);
+  outline: 2px solid var(--select);
+  outline-offset: -2px;
+}
+.point-menu [role="menuitemradio"][aria-checked="true"]::after {
+  margin-left: auto;
+  content: "✓";
+}
+/* What can be done with a point, on the point (components/PointBar.tsx). */
+.point-bar {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  padding: 2px;
+  background: var(--surface);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow);
+}
+.point-bar > * {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 2px 6px;
+  font: inherit;
+  font-size: var(--text-xs);
+  color: var(--ink);
+  white-space: pre;
+  text-decoration: none;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-s);
+}
+.point-bar > :hover {
+  background: var(--select-wash);
+}
+.point-bar > :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.point-bar > [data-action="follow"] {
+  font-weight: 600;
+}
+/* The + on a point that can be followed further: 18 px drawn, 24 px to press. */
+.follow-mark {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+.follow-mark span {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  font-size: var(--text-m);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--surface);
+  background: var(--trail);
+  border: 1px solid var(--surface);
+  border-radius: 50%;
+}
+.follow-mark:hover span {
+  background: var(--ink);
+}
+/* An end of the same kind that is too busy to follow: a hollow mark with a stroke through it. */
+.follow-mark.busy span {
+  color: transparent;
+  background: linear-gradient(to top right, transparent 44%, var(--muted) 44%, var(--muted) 56%, transparent 56%), var(--surface);
+  border-color: var(--muted);
+}
+.follow-mark.busy:hover span {
+  border-color: var(--ink);
+}
+@media (pointer: coarse) {
+  .point-bar > * {
+    min-height: 40px;
+    padding-inline: 12px;
+  }
+}
+.mark-dot {
+  display: inline-block;
+  flex: none;
+  width: 0.8em;
+  height: 0.8em;
+  border-radius: 50%;
+}
+.mark-dot.mark-red {
+  background: var(--mark-red);
+}
+.mark-dot.mark-amber {
+  background: var(--mark-amber);
+}
+.mark-dot.mark-green {
+  background: var(--mark-green);
+}
+.mark-dot.mark-blue {
+  background: var(--mark-blue);
+}
+
+/* What the investigator changed on the picture, with Undo and Redo (ADR-0073). One line in the
+   bar of tabs, cut at its end where the bar is narrow: it never makes the bar taller, so the
+   picture under it does not move when it comes. */
+.workspace-bar {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  gap: 6px;
+  align-items: center;
+  align-self: center;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 6px;
+  font-size: var(--text-s);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.workspace-bar > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.workspace-bar .btn {
+  min-height: 28px;
+}
+
+.your-mark {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 4px 0;
+}
+/* A marked point's name in the 3D view: the mark's colour beside it, its word in the title. */
+.scene-name[data-mark] {
+  border-left: 4px solid var(--mark-amber);
+}
+.scene-name[data-mark="red"] {
+  border-left-color: var(--mark-red);
+}
+.scene-name[data-mark="green"] {
+  border-left-color: var(--mark-green);
+}
+.scene-name[data-mark="blue"] {
+  border-left-color: var(--mark-blue);
+}
+.space-find {
+  flex: 0 1 12rem;
+  align-self: center;
+  min-width: 8rem;
+  padding: 0 6px;
+}
+.space-find .find input {
+  width: 100%;
+}
+
+/* ---- snips and the picture tray (ADR-0075) ------------------------------------------------- */
+.snip-btn {
+  flex: none;
+  align-self: center;
+  min-height: 28px;
+  margin: 4px 0 0 6px;
+}
+.snip-btn[aria-disabled="true"] {
+  opacity: 0.6;
+}
+.snip-note {
+  align-self: center;
+  max-width: 22rem;
+  padding: 4px 6px 0;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.warn {
+  color: var(--danger);
+}
+.snip-sheet,
+.pictures-sheet {
+  width: min(760px, 100%);
+}
+.snip-sheet form {
+  display: grid;
+  gap: 10px;
+}
+/* The picture with the area to keep dragged out on it. */
+.crop-picker {
+  position: relative;
+  max-width: 100%;
+  margin: 0 auto;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.crop-picker img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.crop-area {
+  position: absolute;
+  border: 2px solid var(--trail);
+  box-shadow: 0 0 0 9999px color-mix(in srgb, var(--ink) 35%, transparent);
+  pointer-events: none;
+}
+.snip-caption {
+  margin: 0;
+  font-weight: 600;
+}
+.supplied-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 45vh;
+  margin: 0 auto;
+  border: 1px solid var(--rule);
+}
+/* What a supplied picture's file hides besides the picture, and the choice to keep it (ADR-0090). */
+.hidden-details {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--trail);
+  background: var(--paper);
+}
+.hidden-details p {
+  margin: 0;
+}
+.picture-tray {
+  display: grid;
+  gap: 14px;
+}
+.tray-part h4 {
+  margin: 0 0 6px;
+  font-size: var(--text-s);
+  color: var(--muted);
+  font-weight: 600;
+}
+.tray-part ol {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tray-item {
+  display: grid;
+  grid-template-columns: minmax(96px, 180px) 1fr;
+  gap: 12px;
+  padding: 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+}
+.tray-item[draggable="true"] {
+  cursor: grab;
+}
+.tray-thumb {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+.tray-thumb img {
+  display: block;
+  width: 100%;
+}
+.tray-thumb-wait {
+  aspect-ratio: 16 / 9;
+}
+.tray-text {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.tray-caption {
+  margin: 0;
+  font-size: var(--text-s);
+  overflow-wrap: anywhere;
+}
+.tray-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tray-crop {
+  display: grid;
+  gap: 6px;
+}
+/* A picture dragged from elsewhere over the case's pictures. */
+.case-pictures.drop-over {
+  outline: 2px dashed var(--trail);
+  outline-offset: -4px;
+}
+@media (max-width: 560px) {
+  .tray-item {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* An account transaction page opens with what it paid and "Follow it" (ADR-0081 addendum). */
+.follow-box {
+  display: grid;
+  gap: 10px;
+}
+.follow-one {
+  font-size: var(--text-l);
+}
+.follow-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.follow-rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+.follow-tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.follow-tick input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex: none;
+}
+.follow-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The Route table beside the results panel at 1024 and 1280 px, and at 200% zoom: smaller
+   cells, the date over the time and words that wrap, so it fits its box; where a table still
+   does not (a long label, a narrower board), the box scrolls and says so (ADR-0082 addendum). */
+.route-scroll-wrap {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.route-more-cue {
+  margin: 0;
+  justify-self: end;
+  color: var(--ink);
+  font-weight: 600;
+}
+.route-scroll-wrap.more-right .route-scroll {
+  border-right: 3px solid var(--trail);
+}
+.route-scroll-wrap {
+  container-type: inline-size;
+}
+@container (max-width: 800px) {
+  table.route-table {
+    min-width: 0;
+    font-size: var(--text-s);
+  }
+  table.route-table td,
+  table.route-table th {
+    padding: 6px 6px;
+  }
+  table.route-table td:nth-child(4),
+  table.route-table td:nth-child(5),
+  table.route-table td:nth-child(6),
+  table.route-table td:nth-child(7) {
+    min-width: 0;
+  }
+  table.route-table td:nth-child(3) {
+    min-width: 9ch;
+  }
+  /* The date over the time (never inside either: each is one word). */
+  table.route-table td:nth-child(3) .mono {
+    white-space: normal;
+  }
+  table.route-table .route-known-under {
+    min-width: 0;
+  }
+}
+
+/* The trace forms' id field shows the whole id (64 or 66 characters): it takes the room left on
+   its row and goes to a row of its own where that is too little (ADR-0082 addendum). */
+.trace-form .field:has(> input[data-field="hash"]),
+.trace-form .field:has(> input[name="txid"]) {
+  flex: 1 1 64ch;
+  min-width: min(64ch, 100%);
+  max-width: 80ch;
+}
+.trace-form .field input[data-field="hash"],
+.trace-form .field input[name="txid"] {
+  width: 100%;
+  font-family: var(--mono);
+  font-size: var(--text-s);
+}
+
+
+/* Why Snip is greyed on this tab, beside it (never only a hover title). */
+.snip-why {
+  align-self: center;
+  padding: 4px 6px 0;
+  color: var(--muted);
+}
+
+/* The question before a link traces stands above the form: the form keeps its own height and
+   the board below takes the rest. */
+.workspace:has(> .retrace-ask) {
+  grid-template-rows: auto auto 1fr;
+}
+
+/* A button in the details panel shrinks to the panel and wraps its words. */
+.details .btn {
+  white-space: normal;
+  text-align: left;
+}
+
+/* A date or time in a table cell stays on one line. */
+td.when {
+  white-space: nowrap;
+}
+
+/* A host name is one word: it never breaks inside. */
+td.host {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+@media (max-width: 900px) {
+  td.host {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* A word beside the answer that opens its explanation in "More about this answer". */
+.story-opens {
+  justify-self: start;
+  font-size: var(--text-s);
+}
+.story-more [tabindex="-1"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
