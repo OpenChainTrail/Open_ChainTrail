@@ -1,0 +1,9 @@
+{
+  "POST https://arb-mainnet.g.alchemy.com/v2 [{\"id\":0,\"jsonrpc\":\"2.0\",\"method\":\"eth_getTransactionReceipt\",\"params\":[\"0xaa0d5d1db6af0742fb8007e7282f67994f1018bd9ab31d1db77e4d5999109b5c\"]}]": "cctp-mint-005.json",
+  "POST https://arb-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"alchemy_getAssetTransfers\",\"params\":[{\"category\":[\"erc20\"],\"contractAddresses\":[\"0xaf88d065e77c8cc2239327c5edb3a432268e5831\"],\"excludeZeroValue\":true,\"fromAddress\":\"0x0000000000000000000000000000000000000000\",\"fromBlock\":\"0x1ff3f964\",\"maxCount\":\"0x3e8\",\"order\":\"asc\",\"toAddress\":\"0x0e5a2f23fd9ae369dccde755ecf4bf9ab249b713\",\"toBlock\":\"0x1ff42ff2\",\"withMetadata\":true}]}": "cctp-mint-004.json",
+  "POST https://arb-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"alchemy_getTokenMetadata\",\"params\":[\"0xaf88d065e77c8cc2239327c5edb3a432268e5831\"]}": "cctp-mint-006.json",
+  "POST https://arb-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_blockNumber\",\"params\":[]}": "cctp-mint-000.json",
+  "POST https://arb-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_getBlockByNumber\",\"params\":[\"0x1\",false]}": "cctp-mint-001.json",
+  "POST https://arb-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_getBlockByNumber\",\"params\":[\"0x1ff3f964\",false]}": "cctp-mint-003.json",
+  "POST https://arb-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_getBlockByNumber\",\"params\":[\"0x1ff42ff2\",false]}": "cctp-mint-002.json"
+}

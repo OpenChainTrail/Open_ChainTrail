@@ -38,6 +38,7 @@ fn hop_record(amount: u128, fee: u128) -> BridgeDeposit {
         }),
         withdrawal: None,
         swap: None,
+        cctp: None,
         wormhole: None,
     }
 }

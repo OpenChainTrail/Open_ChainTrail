@@ -30,7 +30,11 @@ use wormhole::is_wormhole;
 /// The bridge label of `a`, if it has one: a label of category bridge that names its bridge
 /// (an entity) and is as strong as the trace's stop confidence, as the lead's label must be
 /// (TRACING.md §4.5 rule 24). A weaker one does not make a contract part of the bridge.
-fn bridge_label(labels: &dyn LabelLookup, a: &Address, stop: Confidence) -> Option<Label> {
+pub(super) fn bridge_label(
+    labels: &dyn LabelLookup,
+    a: &Address,
+    stop: Confidence,
+) -> Option<Label> {
     labels.lookup(a).filter(|l| {
         l.category == EntityCategory::Bridge && !l.entity.is_empty() && l.claim.confidence() >= stop
     })
@@ -65,6 +69,9 @@ fn alike(a: &BridgeDeposit, b: &BridgeDeposit) -> bool {
         };
         if let Some(w) = &mut k.wormhole {
             w.sequence = 0;
+        }
+        if let Some(m) = &mut k.cctp {
+            m.nonce = None;
         }
         k
     };
@@ -238,6 +245,7 @@ pub fn match_deposit(
         deposit: Box::new((*first).clone()),
         identical: (matching.len() - 1) as u32,
         wrap,
+        passed_on: None,
     }
 }
 

@@ -220,6 +220,7 @@ pub(super) fn base_deposit(
             numbering: Default::default(),
         }),
         swap: None,
+        cctp: None,
         wormhole: None,
     })
 }
@@ -246,6 +247,7 @@ pub(super) fn priority_deposit(l: &Value, all: &[&Value]) -> Option<BridgeDeposi
         withdrawal: None,
         to_chain: None,
         swap: None,
+        cctp: None,
         wormhole: None,
     })
 }
@@ -287,6 +289,7 @@ fn deposit(
             numbering: Default::default(),
         }),
         swap: None,
+        cctp: None,
         wormhole: None,
     })
 }

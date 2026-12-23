@@ -10,7 +10,7 @@ use ct_providers::AccountProvider;
 use ct_trace::account::testing::AccountRecorder;
 use ct_trace::account::{
     AccountLead, AccountSeed, AccountTraceConfig, AccountTraceReport, AllocationRule, BridgeExit,
-    BridgeOutcome, trace_account,
+    BridgeOutcome, read_passed_on, trace_account,
 };
 use ct_trace::{Direction, LeadKind};
 
@@ -196,13 +196,13 @@ pub async fn account_trace(
     let (mut report, recording) = if args.record.is_some() || args.verify {
         let recorder = AccountRecorder::new(p);
         let recorded_labels = recorder.labels(labels);
-        let r = trace_account(&recorder, &recorded_labels, seed, config, &mut progress).await?;
+        let mut r = trace_account(&recorder, &recorded_labels, seed, config, &mut progress).await?;
+        read_passed_on(&mut r, &recorder, &recorded_labels).await;
         (r, Some(recorder.into_recording()))
     } else {
-        (
-            trace_account(p, labels, seed, config, &mut progress).await?,
-            None,
-        )
+        let mut r = trace_account(p, labels, seed, config, &mut progress).await?;
+        read_passed_on(&mut r, p, labels).await;
+        (r, None)
     };
     if show_progress {
         eprint!("\r{:70}\r", "");
@@ -503,14 +503,28 @@ fn render_bridge_exit(out: &mut String, x: &BridgeExit) -> Result<()> {
             deposit,
             identical,
             wrap,
-        } => recorded_lines(
-            out,
-            x,
-            (destination, destination_claim),
-            deposit,
-            *identical,
-            wrap.as_deref(),
-        )?,
+            passed_on,
+        } => {
+            if let Some(p) = passed_on {
+                writeln!(
+                    out,
+                    "              {} passed it on in the same transaction: {} burned {} of it, {} of that traced (on-chain fact: every transfer of {} in the transaction comes out of this payment)",
+                    x.bridge,
+                    p.by,
+                    units(&x.asset, deposit.amount),
+                    units(&x.asset, p.amount),
+                    x.asset.symbol
+                )?;
+            }
+            recorded_lines(
+                out,
+                x,
+                (destination, destination_claim),
+                deposit,
+                *identical,
+                wrap.as_deref(),
+            )?;
+        }
         BridgeOutcome::Ambiguous { recipients } => writeln!(
             out,
             "              not known which deposit: the records that match it differ (recipients {})",
@@ -590,7 +604,8 @@ fn record_line(out: &mut String, deposit: &ct_core::BridgeDeposit) -> Result<()>
         )?,
         None => writeln!(
             out,
-            "              deposit recorded on Ethereum for recipient {} (on-chain fact: {} event, log {}, contract {})",
+            "              deposit recorded on {} for recipient {} (on-chain fact: {} event, log {}, contract {})",
+            deposit.contract.chain().display_name(),
             deposit.recipient,
             deposit.protocol.as_str(),
             deposit.index,
@@ -681,6 +696,12 @@ fn chain_lines(out: &mut String, deposit: &ct_core::BridgeDeposit) -> Result<()>
                 "              into Wormhole chain {}{name}: the chain id the record names (on-chain fact), in Wormhole's own numbering, not an EIP-155 chain id",
                 c.id
             )?;
+        } else if c.numbering == ct_core::ChainNumbering::Circle {
+            writeln!(
+                out,
+                "              into Circle's domain {}{name}: the number the record names (on-chain fact), in Circle's own numbering, not an EIP-155 chain id",
+                c.id
+            )?;
         } else {
             writeln!(
                 out,
@@ -725,6 +746,13 @@ fn fee_lines(out: &mut String, x: &BridgeExit, deposit: &ct_core::BridgeDeposit)
             out,
             "              fee {} recorded with the deposit (paid in the same transfer{to}{refund})",
             units(&x.asset, f)
+        )?;
+    }
+    if let Some(m) = deposit.cctp.as_ref().filter(|m| m.max_fee > 0) {
+        writeln!(
+            out,
+            "              up to {} of it may be kept as a fee when it is minted (the record's maxFee)",
+            units(&x.asset, m.max_fee)
         )?;
     }
     if deposit.fee.unstated {
@@ -791,6 +819,9 @@ fn arrival_lines(out: &mut String, x: &BridgeExit) -> Result<()> {
             let found_by = match &x.outcome {
                 BridgeOutcome::Recorded { deposit, .. } if deposit.withdrawal.is_some() => {
                     "the transaction in which the portal or outbox finalized this withdrawal"
+                }
+                BridgeOutcome::Recorded { deposit, .. } if deposit.cctp.is_some() => {
+                    "Circle's contracts there minted it for a message that says what this burn's record says"
                 }
                 _ => "the transaction this deposit's records derive",
             };

@@ -1690,7 +1690,8 @@ export type BridgeProtocol =
   | "synapse"
   | "synapse_and_swap"
   | "wormhole"
-  | "wormhole_with_payload";
+  | "wormhole_with_payload"
+  | "cctp";
 
 /** A deposit as the bridge contract's event records it on the chain the funds leave: an
  * on-chain fact about what the contract recorded (mirrors `ct_core::BridgeDeposit`). */
@@ -1726,6 +1727,36 @@ export interface BridgeDeposit {
   swap?: SwapAsk | null;
   /** What a Wormhole record states in Wormhole's own terms (ADR-0033). */
   wormhole?: WormholeMessage | null;
+  /** What a burn by Circle's CCTP states in Circle's own terms (ADR-0117). */
+  cctp?: CctpMessage | null;
+}
+
+/** Mirrors `ct_core::CctpMessage` (ADR-0117). */
+export interface CctpMessage {
+  /** CCTP's version: 1 or 2. */
+  version: number;
+  /** Version 1: the message's number on this chain. Version 2's record has none. */
+  nonce?: number | null;
+  /** Circle's number of the chain the USDC was burned on. */
+  from_domain: number;
+  /** Version 2: the most that may be kept as a fee when it is minted (decimal base units). */
+  max_fee: string;
+  /** Version 2: the finality asked for; 0 in version 1. */
+  min_finality: number;
+  /** The bytes the message carries for the recipient's contract. */
+  hook?: { len: number; keccak: string } | null;
+  /** The burn's block time. */
+  time: number;
+}
+
+/** Mirrors `ct_core::CctpMint` (ADR-0117): the message a mint names. */
+export interface CctpMint {
+  /** Circle's number of the chain the USDC was burned on. */
+  from_domain: number;
+  /** Version 1 a decimal number, version 2 a 32-byte word. */
+  nonce: string;
+  /** What was kept of the burned amount as a fee, in base units. */
+  fee: string;
 }
 
 /** Mirrors `ct_core::WormholeMessage` (ADR-0033). */
@@ -1760,8 +1791,9 @@ export interface SwapAsk {
 export interface ToChain {
   /** The chain id the record names (on-chain fact). */
   id: number;
-  /** Whose numbering `id` is in: EIP-155's (absent) or Wormhole's own (ADR-0033). */
-  numbering?: "eip155" | "wormhole";
+  /** Whose numbering `id` is in: EIP-155's (absent) Wormhole's own (ADR-0033) or
+   * Circle's domains (ADR-0117). */
+  numbering?: "eip155" | "wormhole" | "circle";
   /** The chain's contract whose request names the recipient: the one Ethereum's Bridgehub
    * names for `id` at the deposit's block. */
   contract?: Address | null;
@@ -1812,6 +1844,8 @@ export interface BridgeArrival {
   event_index?: number | null;
   /** For a withdrawal: the one this Ethereum transaction finalizes (ADR-0027). */
   withdrawal?: WithdrawalRef | null;
+  /** For USDC minted by Circle's CCTP: the message the mint names (ADR-0117). */
+  cctp?: CctpMint | null;
 }
 
 /** What the chain a deposit went to shows for it (mirrors `ct_core::ArrivalOutcome`). */
@@ -1837,6 +1871,14 @@ export interface Wrap {
   message_fee?: Units | null;
 }
 
+/** Mirrors `ct_trace::account::PassedOn` (ADR-0117). */
+export interface PassedOn {
+  /** The contract that burned it, as the burn's record names it. */
+  by: Address;
+  /** The traced part of what was burned. */
+  amount: Units;
+}
+
 export type BridgeOutcome =
   | {
       status: "recorded";
@@ -1849,6 +1891,9 @@ export type BridgeOutcome =
       /** The transfer was ether and the record is of WETH: the bridge's contract wrapped it
        * first (ADR-0032). Absent otherwise. */
       wrap?: Wrap | null;
+      /** The transfer reached another contract, which passed it on into the bridge in the same
+       * transaction (ADR-0117). */
+      passed_on?: PassedOn | null;
     }
   /** Several matching records that differ: which is this transfer's is not known. */
   | { status: "ambiguous"; recipients: string[] }

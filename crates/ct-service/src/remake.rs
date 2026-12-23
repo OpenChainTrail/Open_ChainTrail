@@ -12,7 +12,7 @@
 use ct_core::{Address, ArrivalOutcome};
 use ct_labels::LabelIndex;
 use ct_trace::account::testing::AccountReplay;
-use ct_trace::account::{AccountSeed, trace_account};
+use ct_trace::account::{AccountSeed, read_passed_on, trace_account};
 use ct_trace::testing::Replay;
 use ct_trace::{LeadKind, Seed, StopReason, trace_bitcoin};
 use ct_verify::Remade;
@@ -150,7 +150,7 @@ pub(crate) async fn remake(
             }
             let replay = AccountReplay::new(recording.clone());
             let replay_labels = replay.labels(labels);
-            let made = trace_account(
+            let mut made = trace_account(
                 &replay,
                 &replay_labels,
                 seed,
@@ -158,6 +158,9 @@ pub(crate) async fn remake(
                 &mut |_| {},
             )
             .await;
+            if let Ok(r) = &mut made {
+                read_passed_on(r, &replay, &replay_labels).await;
+            }
             judged(made, replay.misses(), &view.report, without_arrivals)
         }
         _ => not("its kept facts are of another kind of trace"),

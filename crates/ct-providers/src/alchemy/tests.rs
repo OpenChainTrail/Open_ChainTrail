@@ -1093,6 +1093,7 @@ async fn bridge_deposits_from_receipts() {
                 to_chain: None,
                 withdrawal: None,
                 swap: None,
+                cctp: None,
                 wormhole: None,
             }],
             "{hash}"
@@ -1137,6 +1138,7 @@ async fn bridge_deposits_of_an_aggregator_batch() {
             to_chain: None,
             withdrawal: None,
             swap: None,
+            cctp: None,
             wormhole: None,
         }]
     );
@@ -1172,6 +1174,7 @@ fn more_bridge_deposits() -> Vec<(&'static str, BridgeDeposit)> {
             to_chain: None,
             withdrawal: None,
             swap: None,
+            cctp: None,
             wormhole: None,
         }
     }
@@ -1447,6 +1450,7 @@ fn zksync_deposits() -> Vec<(&'static str, BridgeDeposit)> {
                 numbering: Default::default(),
             }),
             swap: None,
+            cctp: None,
             wormhole: None,
         }
     }
@@ -1638,6 +1642,7 @@ fn hop_deposits() -> Vec<(&'static str, BridgeDeposit)> {
                 numbering: Default::default(),
             }),
             swap: None,
+            cctp: None,
             wormhole: None,
         }
     };
@@ -1836,6 +1841,7 @@ fn hop_cctp_deposits() -> Vec<(&'static str, BridgeDeposit)> {
             numbering: Default::default(),
         }),
         swap: None,
+        cctp: None,
         wormhole: None,
     };
     vec![
@@ -1902,11 +1908,19 @@ async fn hop_cctp_deposits_from_receipts() {
     let al = api("bridges-hop-cctp");
     for (hash, expected) in hop_cctp_deposits() {
         let tx = al.tx(hash).await.unwrap();
-        assert_eq!(
-            tx.bridge_deposits.unwrap(),
-            vec![expected.clone()],
-            "{hash}"
-        );
+        // Circle's own record of the same burn stands beside Hop's (ADR-0117): what Hop's
+        // bridge, its depositor, passed on after the fee.
+        let (circle, hop): (Vec<BridgeDeposit>, Vec<BridgeDeposit>) = tx
+            .bridge_deposits
+            .unwrap()
+            .into_iter()
+            .partition(|d| d.protocol == BridgeProtocol::Cctp);
+        assert_eq!(hop, vec![expected.clone()], "{hash}");
+        assert_eq!(circle.len(), 1, "{hash}");
+        assert_eq!(circle[0].depositor.as_ref(), Some(&expected.contract));
+        assert_eq!(circle[0].recipient, expected.recipient);
+        assert_eq!(circle[0].amount, expected.amount);
+        assert_eq!(circle[0].cctp.as_ref().unwrap().version, 1);
         let into: Vec<&Transfer> = tx
             .transfers
             .iter()
@@ -1974,6 +1988,7 @@ fn synapse_deposits() -> Vec<Option<BridgeDeposit>> {
                 min_out: min_out.into(),
                 deadline: deadline.into(),
             }),
+            cctp: None,
             wormhole: None,
         })
     };
@@ -2379,6 +2394,7 @@ fn wormhole_deposits() -> Vec<Option<BridgeDeposit>> {
                     numbering: ChainNumbering::Wormhole,
                 }),
                 swap: None,
+                cctp: None,
                 wormhole: Some(WormholeMessage {
                     sequence: w.sequence,
                     amount: w.units.0,
@@ -3159,4 +3175,115 @@ fn a_listing_event_names_the_holder_in_data_or_topic() {
     let mut removed = usdt_log.clone();
     removed["removed"] = json!(true);
     assert!(!freezes::names_holder(&lists[0], &me, &removed));
+}
+
+// ---- Circle's CCTP (ADR-0117) ----------------------------------------------------------
+
+/// USDC paid to an app's contract on Ethereum, which burned 745.109354 of it for Arbitrum One
+/// (version 2).
+const CCTP_BURN: &str = "0xe35477890b4f6d3e56d30e6607e102e75772a7b5266b0a030f116600869fe8cc";
+/// One of several burns of 1,000 USDC a contract made on Base within a day, all for the same
+/// recipient (version 2), each allowing another largest fee.
+const CCTP_OTHER_FEES: &str = "0x6962bb7496f02f395b112becf69488afc579a6e38969dbbe5bf1258aca4aa8c8";
+/// One of two burns of 10 USDC on Base within a day whose records say the same in full.
+const CCTP_REPEATED: &str = "0x0dbd7e6a9d7ddf37cda72f509b3cb47cbd11bfdaa5987f9241098e8ecbd14670";
+
+async fn cctp_burn(al: &Alchemy, hash: &str) -> BridgeDeposit {
+    let deposits = al.tx(hash).await.unwrap().bridge_deposits.unwrap();
+    let mut burns: Vec<_> = deposits.into_iter().filter(|d| d.cctp.is_some()).collect();
+    assert_eq!(burns.len(), 1, "{burns:#?}");
+    burns.remove(0)
+}
+
+#[tokio::test]
+async fn usdc_burned_by_cctp_is_found_where_it_was_minted() {
+    use super::cctp_arrival;
+    use ct_core::ArrivalOutcome;
+    let (here, there) = (api("cctp-burn"), rollup_api(network::ARBITRUM, "cctp-mint"));
+    let d = cctp_burn(&here, CCTP_BURN).await;
+    assert_eq!(
+        (d.protocol, d.amount, d.index, d.recipient.as_str()),
+        (
+            BridgeProtocol::Cctp,
+            745_109_354,
+            113,
+            "0x0e5a2f23fd9ae369dccde755ecf4bf9ab249b713"
+        )
+    );
+    let to = d.to_chain.as_ref().unwrap();
+    assert_eq!((to.id, to.numbering), (3, ct_core::ChainNumbering::Circle));
+    let m = d.cctp.as_ref().unwrap();
+    assert_eq!(
+        (m.version, m.nonce, m.from_domain, m.max_fee),
+        (2, None, 0, 74_511)
+    );
+    let ArrivalOutcome::Arrived(a) = cctp_arrival(&d, Some(&here), &there).await.unwrap() else {
+        panic!("not arrived")
+    };
+    assert_eq!(
+        (a.chain, a.amount, a.recipient.as_str(), a.tx_hash.as_str()),
+        (
+            Chain::Arbitrum,
+            745_034_844,
+            "0x0e5a2f23fd9ae369dccde755ecf4bf9ab249b713",
+            "0xaa0d5d1db6af0742fb8007e7282f67994f1018bd9ab31d1db77e4d5999109b5c"
+        )
+    );
+    assert_eq!(a.cctp.as_ref().unwrap().fee, 74_510);
+
+    // A burn whose record says anything else is not this mint's: never guessed by amount.
+    let unknown = async |change: fn(&mut BridgeDeposit)| {
+        let mut other = d.clone();
+        change(&mut other);
+        match cctp_arrival(&other, Some(&here), &there).await.unwrap() {
+            ArrivalOutcome::Unknown { reason } => reason,
+            o => panic!("{o:?}"),
+        }
+    };
+    let why = unknown(|d| d.cctp.as_mut().unwrap().max_fee += 1).await;
+    assert!(why.contains("shows no mint for this burn"), "{why}");
+    let why = unknown(|d| d.depositor = Some(eth(OP_ACCOUNT))).await;
+    assert!(why.contains("shows no mint for this burn"), "{why}");
+    // Without the burn's own chain, that no other burn says the same is not known.
+    let ArrivalOutcome::Unknown { reason } = cctp_arrival(&d, None, &there).await.unwrap() else {
+        panic!("taken without the other burns")
+    };
+    assert!(reason.contains("other burns could not"), "{reason}");
+}
+
+/// Where two burns' records say the same, which mint is which burn's is not known; one that
+/// allows another largest fee is told apart by it.
+#[tokio::test]
+async fn a_repeated_cctp_burn_is_noticed() {
+    let here = rollup_api(network::BASE, "cctp-repeated");
+    for (hash, repeated) in [(CCTP_REPEATED, true), (CCTP_OTHER_FEES, false)] {
+        let d = cctp_burn(&here, hash).await;
+        let until = d.cctp.as_ref().unwrap().time + 1_200;
+        assert_eq!(
+            here.cctp_burn_repeated(&d, until).await.unwrap(),
+            Some(repeated),
+            "{hash}"
+        );
+    }
+}
+
+/// Version 1 numbers its messages on the burn's chain: the mint names the number, and the
+/// burn's own chain is not asked.
+#[tokio::test]
+async fn a_version_1_burn_is_known_by_its_number() {
+    use ct_core::ArrivalOutcome;
+    let hash = "0x60c9842c6be7e66e056f50fff80eb872dd71b6de81c17fec45bfca2b1cf2f65a";
+    let d = cctp_burn(&api("bridges-hop-cctp"), hash).await;
+    let nonce = d.cctp.as_ref().unwrap().nonce.unwrap();
+    let there = rollup_api(network::ARBITRUM, "cctp-mint-v1");
+    let o = super::cctp_arrival(&d, None, &there).await.unwrap();
+    let ArrivalOutcome::Arrived(a) = o else {
+        panic!("{o:?}")
+    };
+    let named = a.cctp.unwrap();
+    assert_eq!((named.nonce, named.fee), (nonce.to_string(), 0));
+    assert_eq!(
+        (a.amount, a.recipient.as_str()),
+        (d.amount, d.recipient.as_str())
+    );
 }

@@ -26,8 +26,8 @@ use ct_providers::{HttpClient, ProviderError, Result, Transport};
 use serde_json::{Value, json};
 
 use super::facts::{
-    Activity, Delivery, FactSource, HistoryFacts, Move, Sees, Span, TxFacts, VerifiedName,
-    hex_u128, word_address,
+    Activity, BurnsAsked, Delivery, FactSource, HistoryFacts, Move, Sees, Span, TxFacts,
+    VerifiedName, hex_u128, word_address,
 };
 
 const ZERO_ADDRESS: &str = "0x0000000000000000000000000000000000000000";
@@ -42,6 +42,7 @@ const WITHDRAWAL_TOPIC: &str = "0x7fcf532c15f0a6db0bd6d0e038bea71d30d808c7d98cb3
 
 mod alchemy;
 mod bridges;
+pub(crate) mod cctp;
 mod hop;
 mod infura;
 mod keyed;
@@ -605,11 +606,15 @@ impl FactSource for EthRpc {
                 let read = self.confirm_synapse(read, logs, height).await?;
                 let mut read = self.hop_tokens(read, height).await?;
                 read.extend(self.wormhole_deposits(logs, height).await?);
+                read.extend(cctp::burns(self.chain, logs, time));
                 read.sort_by_key(|d| d.index);
                 Some(read)
             }
             (Chain::Arbitrum | Chain::Optimism | Chain::Base, true) => {
-                Some(withdrawals::withdrawals(self.chain, logs))
+                let mut read = withdrawals::withdrawals(self.chain, logs);
+                read.extend(cctp::burns(self.chain, logs, time));
+                read.sort_by_key(|d| d.index);
+                Some(read)
             }
             (Chain::Ethereum | Chain::Arbitrum | Chain::Optimism | Chain::Base, false) => {
                 Some(Vec::new())
@@ -634,6 +639,17 @@ impl FactSource for EthRpc {
             deposits,
             delivered,
         }))
+    }
+
+    async fn cctp_burns_like(&self, asked: BurnsAsked<'_>) -> Result<usize> {
+        // Only Infura's node searches events over a range (`eth/infura.rs`).
+        if !matches!(self.endpoint, Endpoint::Infura(_)) {
+            return Err(ProviderError::Unsupported(format!(
+                "{}: event search",
+                self.name
+            )));
+        }
+        self.burns_like(&asked).await
     }
 
     async fn is_contract(&self, address: &str) -> Result<bool> {

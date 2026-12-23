@@ -29,7 +29,7 @@ mod run;
 mod sources;
 mod transactions;
 
-pub(crate) use deposits::withdrawal_fact;
+pub(crate) use deposits::{deposit_fact, withdrawal_fact};
 pub use plan::work;
 
 use std::collections::HashSet;

@@ -406,6 +406,7 @@ impl Finalized<'_> {
             amount: self.d.amount,
             event_index: Some(index),
             withdrawal: Some(Box::new(self.w.clone())),
+            cctp: None,
         })
     }
 

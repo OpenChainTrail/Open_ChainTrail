@@ -139,6 +139,7 @@ impl Message {
                 numbering: ChainNumbering::Wormhole,
             }),
             swap: None,
+            cctp: None,
             wormhole: Some(WormholeMessage {
                 sequence: self.sequence,
                 amount: self.amount,

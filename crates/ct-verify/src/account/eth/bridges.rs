@@ -147,6 +147,7 @@ fn fact(
         asks_swap: false,
         swap: None,
         wormhole_numbering: false,
+        cctp: None,
         wormhole: None,
     }
 }

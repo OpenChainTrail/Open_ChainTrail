@@ -425,6 +425,11 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
           : forward
             ? "The funds went into a bridge to another chain. Where they arrived is not read here, so the trail stops for this trace."
             : "The funds came through a bridge from another chain; the trail stops here for this trace.",
+        ...(l.bridgeExits ?? []).flatMap((e) =>
+          e.outcome.status === "recorded" && e.outcome.passed_on && BigInt(e.outcome.deposit.amount) < e.transferAmount
+            ? ["Only a part of the payment was passed on into the bridge. The rest went elsewhere in the same transaction, a service's fee for example, and is not followed."]
+            : [],
+        ),
         reportIt + " Give the bridge's name too.",
       );
       if (l.claim.kind === "attribution") steps.push(`“${name}” is a label (${l.claim.source}): a lead, not proof.`);

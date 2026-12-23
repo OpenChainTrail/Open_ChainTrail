@@ -14,7 +14,7 @@ use ct_core::Chain;
 use ct_providers::Result;
 
 use crate::account::facts::{
-    Activity, Delivery, FactSource, HistoryFacts, Span, TxFacts, VerifiedName,
+    Activity, BurnsAsked, Delivery, FactSource, HistoryFacts, Span, TxFacts, VerifiedName,
 };
 use crate::btc::source::{Counts, MerkleProof, ProofSource, Spend};
 
@@ -158,6 +158,9 @@ impl FactSource for Watched<'_, dyn FactSource + '_> {
     async fn bridge_delivery(&self, hash: &str, index: u32) -> Result<Option<Delivery>> {
         self.failures
             .see(self.source.bridge_delivery(hash, index).await)
+    }
+    async fn cctp_burns_like(&self, asked: BurnsAsked<'_>) -> Result<usize> {
+        self.failures.see(self.source.cctp_burns_like(asked).await)
     }
     async fn block_times(
         &self,

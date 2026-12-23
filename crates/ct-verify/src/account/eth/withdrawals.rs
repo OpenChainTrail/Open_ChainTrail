@@ -99,6 +99,7 @@ fn arbitrum(l: &Log) -> Option<DepositFact> {
         asks_swap: false,
         swap: None,
         wormhole_numbering: false,
+        cctp: None,
         wormhole: None,
         withdrawal: Some(WithdrawalFact {
             contract: ARB_OUTBOX.into(),
@@ -179,6 +180,7 @@ fn op_stack(chain: Chain, logs: &[Log]) -> Vec<DepositFact> {
                 asks_swap: false,
                 swap: None,
                 wormhole_numbering: false,
+                cctp: None,
                 wormhole: None,
             });
             continue;
@@ -247,6 +249,7 @@ fn op_stack(chain: Chain, logs: &[Log]) -> Vec<DepositFact> {
             asks_swap: false,
             swap: None,
             wormhole_numbering: false,
+            cctp: None,
             wormhole: None,
         });
     }

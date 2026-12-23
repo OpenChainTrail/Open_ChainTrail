@@ -3,7 +3,7 @@
 use crate::account::facts::DepositFact;
 
 /// A deposit the trace read, in the form a source gives it.
-pub(super) fn deposit_fact(d: &ct_core::BridgeDeposit) -> DepositFact {
+pub(crate) fn deposit_fact(d: &ct_core::BridgeDeposit) -> DepositFact {
     let lower = |a: &ct_core::Address| a.as_str().to_ascii_lowercase();
     DepositFact {
         index: d.index,
@@ -52,6 +52,28 @@ pub(super) fn deposit_fact(d: &ct_core::BridgeDeposit) -> DepositFact {
                     .as_ref()
                     .map(|p| (p.len, p.keccak.to_ascii_lowercase())),
                 message_fee: w.message_fee,
+            }),
+        // Stated only where the record names the chain in Circle's numbering, as its own does.
+        cctp: d
+            .cctp
+            .as_ref()
+            .filter(|_| {
+                d.protocol == ct_core::BridgeProtocol::Cctp
+                    && d.to_chain
+                        .as_ref()
+                        .is_some_and(|c| c.numbering == ct_core::ChainNumbering::Circle)
+            })
+            .map(|m| crate::account::facts::CctpFact {
+                version: m.version,
+                nonce: m.nonce,
+                from_domain: m.from_domain,
+                max_fee: m.max_fee,
+                min_finality: m.min_finality,
+                hook: m
+                    .hook
+                    .as_ref()
+                    .map(|p| (p.len, p.keccak.to_ascii_lowercase())),
+                time: m.time,
             }),
     }
 }
@@ -116,6 +138,23 @@ pub(super) fn describe_deposit(d: &DepositFact) -> String {
                 .unwrap_or_else(|| "not read the same before and after the block".into())
         ),
         None if d.wormhole_numbering => format!("{chain} in Wormhole's numbering"),
+        None => chain,
+    };
+    let chain = match &d.cctp {
+        Some(c) => format!(
+            "{chain} in Circle's numbering; CCTP version {} message from its chain {}{}: at most {} \
+             kept, finality {}{}, burned at {}",
+            c.version,
+            c.from_domain,
+            c.nonce.map(|n| format!(" number {n}")).unwrap_or_default(),
+            c.max_fee,
+            c.min_finality,
+            c.hook
+                .as_ref()
+                .map(|(n, k)| format!(", {n} bytes carried keccak {k}"))
+                .unwrap_or_default(),
+            c.time
+        ),
         None => chain,
     };
     format!(

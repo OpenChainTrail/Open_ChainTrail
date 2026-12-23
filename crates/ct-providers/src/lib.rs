@@ -28,6 +28,7 @@ pub mod withdrawals;
 pub use account::{AccountProvider, FallbackAccount, KeySource};
 pub use alchemy::{ALCHEMY_HOST, ALCHEMY_URL, Alchemy, KEY_REQUIRED};
 pub use bitcoin::{BitcoinProvider, FallbackBitcoin};
+pub use bridges::cctp::usdc as usdc_burned_by_cctp;
 pub use error::{ProviderError, Result};
 pub use esplora::Esplora;
 /// `text` with every address-like or hash-like word (25 or more letters and digits in a row,
