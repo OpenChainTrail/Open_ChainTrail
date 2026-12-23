@@ -243,7 +243,10 @@ async fn token_logs_within_a_window() {
 }
 
 /// Fails every request in one way, the URL (which holds the key) in every text it can put it in.
-struct Failing(fn(&str) -> ct_providers::Result<String>);
+struct Failing(Way);
+
+/// What a request to a URL gives.
+type Way = fn(&str) -> ct_providers::Result<String>;
 
 #[async_trait::async_trait]
 impl ct_providers::Transport for Failing {
@@ -261,7 +264,7 @@ impl ct_providers::Transport for Failing {
 #[tokio::test]
 async fn the_key_never_shows_in_an_error() {
     use ct_providers::ProviderError as P;
-    let ways: [(&str, fn(&str) -> ct_providers::Result<String>); 13] = [
+    let ways: [(&str, Way); 13] = [
         ("invalid input", |u| Err(P::InvalidInput(u.into()))),
         ("not found", |u| Err(P::NotFound(u.into()))),
         ("rejected", |u| {
