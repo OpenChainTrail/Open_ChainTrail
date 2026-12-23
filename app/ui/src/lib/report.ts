@@ -25,7 +25,8 @@ import { OWN_GUIDE, OWN_HEADING, SUPPLIED_GUIDE, SUPPLIED_HEADING, inOrder, pict
 import { DEMO_TEXT, DEMO_TITLE, isDemo } from "./demo";
 import { aboutBlocks, traceAboutBlocks } from "./reportAbout";
 import { CHAIN_NAMES } from "./assets";
-import { ANSWER_GUIDE, answerBlocks, graphBlocks, listingBlocks, requestBlocks, routeBlocks, routeLeads, statBlocks, transferBlocks } from "./reportParts";
+import { ALWAYS_IN_REPORT, REPORT_SECTIONS, type ReportSection, routeLeads } from "./reportSections";
+import { ANSWER_GUIDE, answerBlocks, graphBlocks, listingBlocks, requestBlocks, routeBlocks, statBlocks, transferBlocks } from "./reportParts";
 import { startLabelText } from "./labelNotes";
 import { type PastService, pastServiceNote } from "./nextSteps";
 import type { GraphPicture } from "./reportGraph";
@@ -149,63 +150,6 @@ export interface ReportDoc {
   appVersion: string | null;
   blocks: Block[];
 }
-
-/** A part of a case report that the investigator can leave out. */
-export type ReportSection =
-  | "limits"
-  | "notes"
-  | "findings"
-  | "request"
-  | "leads"
-  | "transfers"
-  | "lead_details"
-  | "labels"
-  | "item_notes"
-  | "method"
-  | "accuracy"
-  | "packs";
-
-/** The parts, in the order the report has them, with what each holds. */
-export const REPORT_SECTIONS: { id: ReportSection; name: string; what: string }[] = [
-  {
-    id: "limits",
-    name: "Limits of this report",
-    what: "What the check before the report pointed out: incomplete traces, facts not verified or wrong, findings without records",
-  },
-  { id: "notes", name: "Case notes", what: "Your notes on the case" },
-  { id: "findings", name: "Findings", what: "Your findings, each with the records it rests on" },
-  {
-    id: "request",
-    name: "For a records request",
-    what: "For each exchange or service a trace reached: its address and each transfer into it (transaction, time, amount), and how the service is known",
-  },
-  { id: "leads", name: "Leads of each trace", what: "The table of every lead: amount, share, confidence and basis" },
-  { id: "transfers", name: "Transfers", what: "Every transfer each trace followed, by step (the first 150 of a long trace)" },
-  {
-    id: "lead_details",
-    name: "Lead details and paths",
-    what: "Each lead in full: how it is known, its evidence and the transactions on its path (the longest part)",
-  },
-  { id: "labels", name: "Labelled addresses the trace met", what: "The labelled addresses each trace met, with the source, basis and caution of each label" },
-  { id: "item_notes", name: "Notes on traces, addresses and transactions", what: "Your notes on each saved trace and on addresses and transactions" },
-  {
-    id: "method",
-    name: "Method",
-    what: "The rules behind the verdicts in the report: how each decides and what it does not establish",
-  },
-  {
-    id: "accuracy",
-    name: "How accurate the method is",
-    what: "How the facts are checked, and how the rules this report used did where they were tested (counts from ChainTrail's own measurements)",
-  },
-  { id: "packs", name: "Label pack digests", what: "An appendix table of every label pack the traces were made with and the start of each pack's digest" },
-];
-
-export const ALL_SECTIONS: ReadonlySet<ReportSection> = new Set(REPORT_SECTIONS.map((s) => s.id));
-
-/** What no choice leaves out. */
-export const ALWAYS_IN_REPORT =
-  "Always in the report: each trace's answer and main route, the case's details, how to read the report, which parts were left out, the list of saved traces, and for each trace its warnings, what was traced, the record of what it was made with, the verification of its facts and the accounting.";
 
 /** The label on every note in the investigator's own words. */
 /** Leads given in full (details and path) in a report; the others are in its Leads table and,

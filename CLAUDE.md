@@ -346,7 +346,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   in the full report's own blocks and words, laid out with less (`SHORT_FITS`) until it fits; it states nothing the full report does not;
   "Report to hand over (PDF)" saves it once Verify facts has run, through `lib/tasks.ts`, or at once unchecked
   (`lib/handoverReport.ts`, `components/board/handover.tsx`, ADR-0089: the check is a `ReportCheck`; on an account trace its `quick` check of the answer's facts runs first and the report is saved with it, said as a quick check, then the full one, ADR-0093 addendum); a case report (ADR-0036 stage 5) starts from
-  `components/CaseReport.tsx`: the check before it (`lib/caseChecks.ts`; `lib/caseReportData.ts` reads the
+  `components/CaseReport.tsx`: the check before it (`lib/caseChecks.ts`; the parts and pictured routes the
+  pages name are `lib/reportSections.ts`, so that `lib/report.ts` loads only when a report is made; `lib/caseReportData.ts` reads the
   saved traces and each one's latest facts check from the activity log), the parts to print, and PDF or
   HTML (`lib/html.ts`, `lib/htmlExport.ts`: the same blocks, one file that loads and runs nothing; one trace's report
   from the Export menu's Reports group by `exportTraceHtml`, ADR-0085) or Excel

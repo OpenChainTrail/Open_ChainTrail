@@ -4,12 +4,14 @@
 
 import { madeWith } from "./madeWith";
 import type { CaseFile } from "../api/types";
-import { type CaseReportData, caseReportDoc, caseScenes, loadCaseReportData, logReport, recordedFor, reportFileName, reportLogText } from "./caseReportData";
+import { type CaseReportData, caseScenes, loadCaseReportData, logReport, recordedFor, reportFileName, reportLogText } from "./caseReportData";
+import { caseReportDoc } from "./caseReportDoc";
 import { download } from "./export";
 import type { AnyTrace } from "./graph";
 import { renderHtml } from "./html";
 import { toTrace, fileSeed } from "./model";
-import { type ReportSection, type TraceContext, traceReport } from "./report";
+import { type TraceContext, traceReport } from "./report";
+import { type ReportSection } from "./reportSections";
 import { scenePicture } from "./scenePicture";
 import { sceneInReports } from "./scenePref";
 

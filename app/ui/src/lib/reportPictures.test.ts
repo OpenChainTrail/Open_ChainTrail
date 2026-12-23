@@ -9,7 +9,7 @@ import { toTrace } from "./model";
 import { renderPdf } from "./pdf";
 import { solidPng } from "./png.test-util";
 import { type Block, type ReportPicture, caseReport, traceReport } from "./report";
-import { routeLeads } from "./reportParts";
+import { routeLeads } from "./reportSections";
 import { shortReport } from "./reportShort";
 import { sha256Hex } from "./sha256";
 import { OWN_HEADING, SUPPLIED_HEADING } from "./snips";

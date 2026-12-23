@@ -9,7 +9,8 @@
 // significant digits, and an amount in wei has up to 27. Hops and shares are numbers.
 
 import type { CaseFile } from "../api/types";
-import { type CaseReportData, caseReportDoc } from "./caseReportData";
+import { type CaseReportData } from "./caseReportData";
+import { caseReportDoc } from "./caseReportDoc";
 import { type Provenance, leadsTable, provenance } from "./export";
 import { formatUtc, plainUnits } from "./format";
 import type { AnyTrace } from "./graph";
@@ -20,7 +21,8 @@ import { labelCaution, labelStatement } from "./labelBasis";
 import { ABOUT_HEADING } from "./reportAbout";
 import { flowRoleText } from "./reportParts";
 import { isPaymentHeading } from "./reportPayment";
-import { type Block, type ReportDoc, type ReportSection, type TraceContext, traceReport } from "./report";
+import { type Block, type ReportDoc, type TraceContext, traceReport } from "./report";
+import { type ReportSection } from "./reportSections";
 import type { Cell, CellStyle, Sheet } from "./xlsx";
 
 /** Said under the title of every workbook. */

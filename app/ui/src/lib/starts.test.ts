@@ -18,7 +18,7 @@ import { recentEntry } from "./recent";
 import { continuationTrail, href, moreUnreadable, paramsForAccountSeed, paramsForSeed, parseRoute, sameAccountTrace, sameTrace, trailSeed } from "./route";
 import { startRows, startsAnswer, startsTableBlocks } from "./starts";
 import { type Block, traceBlocks } from "./report";
-import { routeLeads } from "./reportParts";
+import { routeLeads } from "./reportSections";
 import { paymentBlocks } from "./reportPayment";
 import { shortReport, shortRouteLead } from "./reportShort";
 import { startsTable, summaryBlocks, traceWorkbook } from "./workbook";

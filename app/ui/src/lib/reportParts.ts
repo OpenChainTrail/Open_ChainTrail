@@ -11,6 +11,7 @@ import { formatInt, formatShare, formatUtc, formatUtcDate } from "./format";
 import { type MLead, type MRole, type Trace, changeAlsoEnd, isAllocated, isAtStart, severalStarts, traceHops } from "./model";
 import { busyFirst, busyHeadline, busyStartNote, busyStoppedText, stoppedAtStart } from "./busyStart";
 import { paysIntoAt, paysIntoNotes } from "./paysInto";
+import { byEquivDesc, routeLeads } from "./reportSections";
 import { printsWhole, wholeAmount, wholeGuide, wholeLine, wholeWords } from "./reportPayment";
 import { type RouteEnd, type RouteRow, paidFrom, routeTable, rowWhat, serviceTransfers } from "./routeTable";
 import { type Outcome, outcomeGroup, canBeAsked, routeWays, storyAnswer, wayTransfers } from "./story";
@@ -26,8 +27,6 @@ import { BAR_COLOURS, type BarTone, INK, TRAIL } from "./reportStyle";
 /** Steps of a route picture in the full report; a longer path keeps its first and last steps
  * and says how many are between. */
 export const ROUTE_STEPS = 24;
-/** Routes pictured: the largest lead's, and the largest service's when that is another. */
-export const ROUTES = 2;
 /** Transfers printed in the body; every one is in the workbook's Transfers sheet. */
 export const TRANSFER_ROWS = 60;
 /** Services listed for a records request. */
@@ -51,10 +50,6 @@ export function flowRoleText(role: MRole): string {
  * a swap or cross-chain link, or an amount that is an allocation. */
 export function stepInferred(r: RouteRow): boolean {
   return r.role.role === "change" || r.role.role === "swap" || r.role.role === "bridge" || r.basis === "allocation";
-}
-
-function byEquivDesc(a: MLead, b: MLead): number {
-  return b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0;
 }
 
 /** Said under the answer's bars. */
@@ -207,21 +202,6 @@ export function graphBlocks(t: Trace, scene: ScenePicture | null, narrow = false
       ],
     });
   return out;
-}
-
-/** The leads whose routes are pictured: the largest, and the largest exchange or service. */
-export function routeLeads(t: Trace): number[] {
-  const order = t.leads
-    .map((l, i) => ({ l, i }))
-    .filter((x) => !isAtStart(x.l))
-    .sort((a, b) => byEquivDesc(a.l, b.l));
-  const picked: number[] = [];
-  if (order[0]) picked.push(order[0].i);
-  const service = order.find((x) => {
-    return canBeAsked(outcomeGroup(x.l));
-  });
-  if (service && !picked.includes(service.i)) picked.push(service.i);
-  return picked.slice(0, ROUTES);
 }
 
 /** The transactions of the routes the reports picture ([`routeLeads`]), the start's first: what

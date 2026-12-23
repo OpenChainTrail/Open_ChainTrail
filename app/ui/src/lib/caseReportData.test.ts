@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ActivityView } from "../api/types";
 import { latestVerification } from "./caseChecks";
 import { LOG_TEXT_MAX, checksByTrace, reportFileName, reportLogText } from "./caseReportData";
-import { ALL_SECTIONS, REPORT_SECTIONS, type ReportSection } from "./report";
+import { ALL_SECTIONS, REPORT_SECTIONS, type ReportSection } from "./reportSections";
 
 describe("a saved case report's name and log entry (ADR-0036 stage 5)", () => {
   it("names the file from the case's title and id, with nothing a file system refuses", () => {

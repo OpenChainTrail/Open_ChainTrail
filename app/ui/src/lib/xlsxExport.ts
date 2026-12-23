@@ -7,7 +7,8 @@ import { type CaseReportData, loadCaseReportData, logReport, recordedFor, report
 import { download, provenance, status } from "./export";
 import type { AnyTrace } from "./graph";
 import { toTrace, fileSeed } from "./model";
-import type { ReportSection, TraceContext } from "./report";
+import type { TraceContext } from "./report";
+import type { ReportSection } from "./reportSections";
 import { caseWorkbook, traceWorkbook } from "./workbook";
 import { XLSX_TYPE, writeXlsx } from "./xlsx";
 

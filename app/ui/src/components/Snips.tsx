@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { BoardView } from "../lib/boardView";
 import type { Trace } from "../lib/model";
 import { type PictureSource, caseSource, heldSource } from "../lib/pictureSource";
-import { routeLeads } from "../lib/reportParts";
+import { routeLeads } from "../lib/reportSections";
 import { type TrayPart, byTrace, onHeldChange, pictureHeader, traceKey, trayParts } from "../lib/snips";
 import { canvasPng, dataUrlBytes, svgPng } from "../lib/svgPicture";
 import type { CasePicture } from "../api/types";

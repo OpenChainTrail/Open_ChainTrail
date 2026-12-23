@@ -14,27 +14,8 @@ import { toTrace } from "./model";
 import { fontFiles } from "./fonts";
 import { renderPdf } from "./pdf";
 import { CHECKED, type CaseVerifications, type VerificationRecord, caseChecks } from "./caseChecks";
-import {
-  ALL_SECTIONS,
-  ALWAYS_IN_REPORT,
-  type Block,
-  DETAIL_LEADS,
-  PATH_STEPS,
-  FINDINGS_GUIDE,
-  INVESTIGATOR_NOTE,
-  PACK_DIGEST_CHARS,
-  REPORT_SECTIONS,
-  type ReportSection,
-  caseReport,
-  findingBlocks,
-  limitBlocks,
-  methodBlocks,
-  notesFor,
-  pathText,
-  rulesUsed,
-  traceBlocks,
-  traceReport,
-} from "./report";
+import { type Block, DETAIL_LEADS, PATH_STEPS, FINDINGS_GUIDE, INVESTIGATOR_NOTE, PACK_DIGEST_CHARS, caseReport, findingBlocks, limitBlocks, methodBlocks, notesFor, pathText, rulesUsed, traceBlocks, traceReport } from "./report";
+import { ALL_SECTIONS, ALWAYS_IN_REPORT, REPORT_SECTIONS, type ReportSection } from "./reportSections";
 import { RULES } from "./rules";
 
 const btc = forward as unknown as TraceView;

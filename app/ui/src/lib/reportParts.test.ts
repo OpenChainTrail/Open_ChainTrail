@@ -11,8 +11,8 @@ import ethBack from "../../fixtures/synthetic-eth_trace_backward.json";
 import tronBack from "../../fixtures/synthetic-tron_trace_backward.json";
 import { isAllocated, isCertain, toTrace } from "./model";
 import { type Block, traceBlocks, traceReport } from "./report";
-import { ROUTE_STEPS, TRANSFER_ROWS, answerBlocks, mainRouteTxids, PAID_FROM_NOTE,
-  requestBlocks, routeLeads, routeSteps, transferBlocks } from "./reportParts";
+import { ROUTE_STEPS, TRANSFER_ROWS, answerBlocks, mainRouteTxids, PAID_FROM_NOTE, requestBlocks, routeSteps, transferBlocks } from "./reportParts";
+import { routeLeads } from "./reportSections";
 import { routeTable } from "./routeTable";
 import { routeWays, storyAnswer } from "./story";
 import { shortRouteLead } from "./reportShort";
