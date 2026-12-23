@@ -21,7 +21,7 @@ export function startLabelText(t: Trace): string | null {
   return `${l.address}: ${labelWords(l)}`;
 }
 
-function labelWords(l: MLabelSeen): string {
+export function labelWords(l: MLabelSeen): string {
   const where =
     l.claim.kind === "attribution"
       ? `, a label from the “${l.claim.source}” pack, ${CONFIDENCE_NAMES[l.claim.confidence].toLowerCase()} confidence`

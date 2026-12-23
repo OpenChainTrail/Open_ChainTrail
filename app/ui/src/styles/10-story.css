@@ -1157,3 +1157,17 @@ details.story-step-body[open] > .story-line {
   background: var(--surface);
   color: var(--ink);
 }
+
+/* The address to report and the button that copies it: one line where there is room. */
+.story-report-first {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+}
+.story-report-first .btn {
+  font-size: var(--text-m);
+}
+.about-carried {
+  margin: 0.5rem 0;
+}

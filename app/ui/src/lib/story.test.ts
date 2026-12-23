@@ -65,8 +65,8 @@ describe("story: the short answer", () => {
     // only what a backward trace passed through, and the addresses it got back to, may stand before it.
     const main = a.outcomes[0]!;
     const lead = a.named !== null && a.headline.includes(main.text) === false ? a.named : /^[^.]*[\d.]+% was traced back to /.test(a.headline) && !a.headline.includes(main.text)
-      ? // The largest place is named by the sentence before: not a second time.
-        main.text.replace(/ \(the largest part, [^)]*\)/, "")
+      ? // The places and their shares are the sentence before: only why it stopped comes after.
+        a.headline.slice(a.headline.indexOf("That is as far as this trace went: "))
       : main.text;
     const before = a.headline.slice(0, a.headline.indexOf(lead));
     expect(a.headline).toContain(lead);
@@ -162,9 +162,10 @@ describe("story: the short answer", () => {
     // Several leads at one address: "the largest part" is the address's whole part.
     const silk = storyAnswer(btc(btcSilkroad));
     // The report's answer opens the same way, then says why the trace stopped.
-    expect(silk.headline).toMatch(/^68\.31% was traced back to 1BBqjKsY…gHqtPN and 31\.69% to 1BADznNF…TaGuYZ\. >99\.99% was not traced further back: /);
+    expect(silk.headline).toMatch(/^68\.31% was traced back to 1BBqjKsY…gHqtPN and 31\.69% to 1BADznNF…TaGuYZ\. That is as far as this trace went: the trace reached its limit of 3 steps at 2 places\. /);
     expect(silk.headline.split("68.31%")).toHaveLength(2);
-    expect(silk.headline).toContain("was not traced further back: the trace reached its limit of 3 steps at 2 places.");
+    // One set of shares: a total beside them read as a second, conflicting answer.
+    expect(silk.headline).not.toContain("99.99%");
     expect(silk.short).toBe(
       "68.31% was traced back to 1BBqjKsY…gHqtPN and 31.69% to 1BADznNF…TaGuYZ. That is as far as this trace went. On the way, all of it passed through 1HQ3Go3g…G8Hbhx.",
     );

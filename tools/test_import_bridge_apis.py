@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests of tools/import_bridge_apis.py on the services' real answers of 2026-12-13
+"""Tests of tools/import_bridge_apis.py on the services' real answers of 2026-12-13, Wanchain's of 2026-12-23
 (tools/fixtures/bridge_apis; Relay's cut to eight chains and without its token lists, rhino.fi's with one
 token a chain, deBridge's page cut to its tables).
 Run: python3 -B tools/test_import_bridge_apis.py"""
@@ -75,6 +75,19 @@ class BridgeApis(unittest.TestCase):
             ib.parse_debridge(page.replace(b"DlnExternalCallAdapter", b"DlnAdapter"))
         with self.assertRaises(ValueError):
             ib.parse_debridge(page.replace(b"TRON", b"Tron (soon)"))
+
+    def test_wanchain_states_its_asset_lock_address_a_chain(self):
+        rows = {(r.chain, r.address) for r in ib.parse_wanchain(data("wanchain")).rows}
+        self.assertEqual(rows, {
+            ("bitcoin", "bc1pk3klyd7qx3phktnc5m8q5tyxfrurwzrpquhfj2egxswm5ewqlvaqfhzjj2"),
+            ("tron", "TZ9grqg3LwBKiddGra3WGHPdddJz3tow8N"),
+            ("ethereum", "0xfceaaaeb8d564a9d0e71ef36f027b9d162bc334e"),
+            ("arbitrum", "0xf7ba155556e2cd4dfe3fe26e506a14d2f4b97613"),
+            ("optimism", "0xc6ae1db6c66d909f7bfeeeb24f9adb8620bf9dbf"),
+            ("base", "0x2715aa7156634256ae75240c2c5543814660cd04"),
+        })
+        with self.assertRaises(ValueError):
+            ib.parse_wanchain(b'{"success": false}')
 
     def test_another_shape_stops_the_run(self):
         with self.assertRaises(ValueError):

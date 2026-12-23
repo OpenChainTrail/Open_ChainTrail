@@ -16,6 +16,9 @@ export interface BusyStartNote {
   short: string;
   /** What that means for the amounts below, and what to report. */
   means: string;
+  /** The same as a report prints it: its answer box repeats what to report, and its records request
+   * says why. */
+  printed: string;
   /** The trace stopped at this address: its history is past the trace's limit. */
   stopped: boolean;
   /** Its activity is on a large service's scale (the rule's high band); below that, the wallet of whoever
@@ -54,10 +57,12 @@ export function busyStartNote(t: Trace): BusyStartNote | null {
     : `The address this payment went to is a busy wallet: it has ${counts} to date. That fits a service's shared wallet, such as an exchange's, and also a collecting wallet of whoever was paid (inferred).`;
   const pooled = large ? "A wallet like that handles many people's money at once" : "Many payments pass through a wallet like that";
   const ask = large ? "only the service's own records say whose account was credited" : "if it is a service's, only its own records say whose account was credited";
-  const means = stopped
-    ? `${pooled}, and it has more movements than this trace reads, so the ${paid} could not be followed past it. Tracing again with the same settings gives the same result. What to report is this address and this payment: ${ask}.`
-    : `${pooled}, so past it the ${paid} cannot be followed as separate coins: the leads below are proportional shares of what the wallet paid out next, not this payment followed coin by coin. What to report first is this address and this payment: ${ask}.`;
-  return { found, short, means, stopped, large };
+  const amounts = stopped
+    ? `${pooled}, and it has more movements than this trace reads, so the ${paid} could not be followed past it. Tracing again with the same settings gives the same result.`
+    : `${pooled}, so past it the ${paid} cannot be followed as separate coins: the leads below are proportional shares of what the wallet paid out next, not this payment followed coin by coin.`;
+  const means = `${amounts} What to report${stopped ? "" : " first"} is this address and this payment: ${ask}.`;
+  const printed = `${amounts.replace(" of what the wallet paid out next", "")} Report this address and this payment first.`;
+  return { found, short, means, printed, stopped, large };
 }
 
 /** The answer's first sentence where the address paid is a busy wallet: what to report first,
@@ -85,6 +90,12 @@ export function busyAfter(n: Pick<BusyStartNote, "stopped">): string {
   return n.stopped ? "Past that address the trace could not go:" : "Past that address, as estimated shares:";
 }
 
+/** Both in one short line, for a report's answer box: the report says right above it that the address
+ * is a busy wallet, and its first page has no room to say it twice. */
+export function busyFirst(n: Pick<BusyStartNote, "stopped">, own: boolean): string {
+  return `Report the address ${own ? "you paid" : "paid"} first. ${n.stopped ? "The trace stopped there:" : "Past it, as estimated shares:"}`;
+}
+
 /** The same in a clause for the answer's own sentence, where the Story leads with something
  * more urgent (the freeze route) and keeps the long form in a fold: still "inferred". `own`: the
  * Story speaks to the person whose payment it is. */
@@ -102,5 +113,5 @@ export function busyStartReportLines(n: BusyStartNote): { reading: string; means
     c.kind === "inference"
       ? `Inferred from the address's activity (confidence ${c.confidence}); no label names it here and this is not a finding about who owns it. ${c.evidence[0] ?? ""}.`
       : "";
-  return { reading: n.short, means: n.means, basis };
+  return { reading: n.short, means: n.printed, basis };
 }

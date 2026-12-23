@@ -139,6 +139,28 @@ try {
   const lit = await page.evaluate(() => window.__chaintrailCy.elements(".path").filter((e) => /^t2~/.test(e.id())).length);
   check(lit > 0, "its route is drawn through the followed trace");
 
+  // ---- Undone and done again as a step of the person's ----------------------------------------------
+  const off = async (what) => {
+    await page.waitForFunction(() => !document.querySelector(".followed"), null, { timeout: 5000 }).catch(() => {});
+    await settled();
+    check((await page.locator(".followed").count()) === 0 && (await drawn()).nodes === 0, `${what} takes the followed trace off the graph and the list`);
+  };
+  const back = async (what) => {
+    await list();
+    await page.locator(".followed li.lead").first().waitFor({ timeout: 15000 }).catch(() => {});
+    await settled();
+    check((await drawn()).nodes === d.nodes && /^Trace 2, /.test((await page.locator(".followed h3").first().textContent().catch(() => "")) ?? ""), `${what} puts it back whole, still trace 2`);
+  };
+  await list();
+  await page.keyboard.press("Control+z");
+  await off("Ctrl+Z");
+  await page.keyboard.press("Control+Shift+z");
+  await back("Ctrl+Shift+Z");
+  await page.locator(".followed").first().getByRole("button", { name: "Close" }).click();
+  await off("Close");
+  await page.keyboard.press("Control+z");
+  await back("Ctrl+Z after Close");
+
   // ---- Kept with the board on reload -------------------------------------------------------------
   await page.waitForTimeout(500);
   await page.reload();

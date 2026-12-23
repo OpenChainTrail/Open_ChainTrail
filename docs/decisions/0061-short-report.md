@@ -102,3 +102,9 @@ The payment block had pushed other things off page one. What a report gives up f
 - **Both amounts in a table** are a short mark, "of a 69.60 BTC output"; what it means is said once, over the table.
 - **The route pictured** is the answer's where its end took more than three times what the largest service did
   (`ROUTE_ANSWER_TIMES`): an 11.81% route stood under an answer of 71.71%.
+
+## Addendum (2026-12-23): one word for one count
+
+- "Step" is the trace's own count (Route tab, tables, workbook). A route is counted in transfers everywhere else.
+- A backward answer that has named its places and their shares says why the trace stopped, never a second total.
+- The full report's graph note names the transfer table where the report prints every transfer, else the workbook.

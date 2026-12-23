@@ -293,7 +293,8 @@ export function shortReport(
   // ADR-0066: a busy wallet at the start is the first thing a reader must know; the basis line is in
   // the full report.
   blocks.push(...busyStartBlocks(t).filter((b) => !(b.kind === "text" && b.style === "small")));
-  blocks.push(...answerBlocks(t, { level: 2, text: "The answer" }, SHORT_ANSWER_GUIDE, ctx.own === true, ctx.past ?? null));
+  // Where the answer has no room to stay on one page, what to report first is said once, right above.
+  blocks.push(...answerBlocks(t, { level: 2, text: "The answer" }, SHORT_ANSWER_GUIDE, ctx.own === true, ctx.past ?? null, flow === false));
   const graph = picture === "none" ? [] : graphBlocks(t, null, true).map((b): Block => (b.kind === "graph" ? { ...b, caption: [shortGraphCaption(t.direction === "forward")], ...(small ? { small } : {}) } : b));
   if (picture === "answer") blocks.push(...graph);
   // ADR-0098: possibly a service on the way, in its one sentence; the full report has the rest.
@@ -329,7 +330,6 @@ export function shortReport(
   if (lead !== null && route && fit.steps === 0) {
     const l = t.leads[lead]!;
     const whole = routeSteps(t, lead, Number.MAX_SAFE_INTEGER, true)!;
-    const n = whole.steps.filter((x) => x.link).length;
     const first = whole.steps[0]!.point;
     const last = whole.steps[whole.steps.length - 1]!.point;
     const at = (p: typeof first) => (p.address ? `${p.name} (${p.address})` : p.name);
@@ -341,8 +341,8 @@ export function shortReport(
       // Named in full right above by the tightest fit: not a second time.
       text:
         tightest && lead === largestService(t)
-          ? `The funds ${t.direction === "backward" ? "came from it" : "reached it"} in ${formatInt(n)} step${n === 1 ? "" : "s"}. The full report pictures each with its transaction, amount and time.`
-          : `The route ${t.direction === "backward" ? "from" : "to"} the lead “${l.title}” (${formatShare(l.equiv, t.shareBase)} of the traced amount) runs from ${at(first)} to ${at(last)} in ${formatInt(n)} step${n === 1 ? "" : "s"}. The full report pictures each step with its transaction, amount and time.`,
+          ? `The funds ${t.direction === "backward" ? "came from it" : "reached it"} by ${whole.counted}. The full report pictures each with its transaction, amount and time.`
+          : `The route ${t.direction === "backward" ? "from" : "to"} the lead “${l.title}” (${formatShare(l.equiv, t.shareBase)} of the traced amount) runs from ${at(first)} to ${at(last)}: ${whole.counted}. The full report pictures each with its transaction, amount and time.`,
     });
   } else if (lead !== null && route) {
     blocks.push({ kind: "heading", level: 2, text: "The main route" });

@@ -27,7 +27,7 @@ import { nodeForLead } from "../lib/graph";
 import { type Trace, leadName, txHref } from "../lib/model";
 import { STARTS_SHOWN, startText } from "../lib/starts";
 import { href, ownHref, parseRoute } from "../lib/route";
-import { paymentLines } from "../lib/reportPayment";
+import { busyReportLines, paymentLines } from "../lib/reportPayment";
 import { type Outcome, type StepBasis, type StoryStep, backwardAddresses, basisText, endHeading, placesOf, plainKind, routeChoices, sharesNote, storyAnswer, storyRoute } from "../lib/story";
 import { categoryName } from "../lib/meaning";
 import { groupedNamesNote } from "../lib/namedBy";
@@ -47,6 +47,7 @@ import {
   lookPastRoute,
   pastService,
   CopyDetails,
+  CopyText,
 } from "./NextSteps";
 import { backwardSummary, nameOffer, nextSteps, recordsFrom } from "../lib/nextSteps";
 import { useAdvanced } from "../lib/level";
@@ -244,6 +245,20 @@ export function StoryView({
   // With the freeze route first, or nothing past the address paid, the busy wallet has no notice of its own
   // above the answer: the answer itself then opens with what to report.
   const ledByBusy = busy !== null && t.chain !== "bitcoin" && past === null && (freezeFirst || atStart);
+  // The headline says to report the address paid first, so the main button copies that; what is copied
+  // for an end past it is a second choice. Where the answer's own end is that address, the offer
+  // under the bars does not repeat the button.
+  const reportFirst = busy !== null && t.chain !== "bitcoin" && past === null;
+  const offerIsPaid = offer !== null && answerIndex !== undefined && t.leads[answerIndex]?.address === busy?.found.address;
+  const copyPaid =
+    reportFirst ? (
+      <CopyText
+        text={() => busyReportLines(t, busy).join("\n")}
+        className="btn primary"
+        label="Copy what to report"
+        title="Copies the payment and the address paid, to paste into a message"
+      />
+    ) : null;
   // The way on where a real part stopped at the trace's own limit: the main button of the answer.
   // The Story is of this page's own trace only outside a case (a case's page is not a trace to run again).
   const further = useMemo(() => {
@@ -296,7 +311,9 @@ export function StoryView({
           <StoryFreezeRoute trace={t} />
         </div>
       )}
-      {busy && t.chain !== "bitcoin" && past === null && !ledByBusy && <BusyStartNotice chain={t.chain} note={busy} />}
+      {busy && t.chain !== "bitcoin" && past === null && !ledByBusy && (
+        <BusyStartNotice chain={t.chain} note={busy} action={copyPaid} />
+      )}
       <section className="story-answer" aria-labelledby={answerHead}>
         <h2 id={answerHead} className="sr-only">
           The short answer
@@ -319,9 +336,10 @@ export function StoryView({
               <StoryText text={busyHeadline(busy, own)} />
             </p>
             {/* What to report, ready to copy. */}
-            <p className="story-sub">
+            <div className="story-sub story-report-first">
               <Id value={busy.found.address} />
-            </p>
+              {copyPaid}
+            </div>
             <p className="story-sub story-after-busy">
               <StoryText text={atStart ? busyStoppedText(t, ownPayment) : `${busyAfter(busy)} ${money?.headline ?? answer.short}`} />
             </p>
@@ -469,7 +487,7 @@ export function StoryView({
           <div className="story-name-offer">
             <p>{offer.line}</p>
             {/* What anyone can do comes first; the withdrawal needs an account at that exchange, so it is a link. */}
-            {offerSteps && offerSteps.give.length > 0 && <CopyDetails next={offerSteps} first={paymentLines(t)} className="btn primary" label="Copy what to report" />}
+            {offerSteps && offerSteps.give.length > 0 && !(reportFirst && offerIsPaid) && <CopyDetails next={offerSteps} first={paymentLines(t)} className={reportFirst ? "btn" : "btn primary"} label={reportFirst ? "Copy this end's details" : "Copy what to report"} />}
             {offer.explorer && (
               <>
                 <a className="btn" href={offer.explorer.link.url} target="_blank" rel="noreferrer noopener">
@@ -569,7 +587,7 @@ export function StoryView({
                 </select>
               </label>
             )}
-            <p className="muted small">{story.intro} Click a step for its details.</p>
+            <p className="muted small">{story.intro} Click a line for its details.</p>
             <ol className="story-steps">
               {story.steps.map((s, i) => (
                 <Step key={s.rows[0]!.edge} trace={t} step={s} index={i} />
@@ -635,14 +653,14 @@ export function StoryView({
                   <div className="story-actions">
                     {/* At a service's own address the records request comes first (ADR-0089,
                         addendum of 2026-12-21); going on through the service is a quiet button. */}
-                    {asks && <CopyDetails next={steps!} className={looking ? "btn" : "btn primary"} label={`Copy the details for the ${asks}`} />}
+                    {asks && <CopyDetails next={steps!} className={looking || reportFirst ? "btn" : "btn primary"} label={`Copy the details for the ${asks}`} />}
                     {looking && (
-                      <a className="btn primary" href={href(look)} title={LOOK_PAST_HINT}>
+                      <a className={reportFirst ? "btn" : "btn primary"} href={href(look)} title={LOOK_PAST_HINT}>
                         Look one step past the sweep
                       </a>
                     )}
                     {next && (
-                      <a className={look || asks ? "btn" : "btn primary"} href={href(next.route)} title={next.caution}>
+                      <a className={look || asks || reportFirst ? "btn" : "btn primary"} href={href(next.route)} title={next.caution}>
                         {next.label}
                       </a>
                     )}

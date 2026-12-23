@@ -101,7 +101,8 @@ describe("the route picture", () => {
         // Every break in it is the same path's steps left out, with their number and where they are.
         const gaps = r.steps.slice(0, -1).filter((s) => s.link === null);
         expect(gaps.length).toBe(legs.size > max ? 1 : 0);
-        for (const g of gaps) expect(g.gap).toBe(`(${legs.size - max} more step${legs.size - max === 1 ? "" : "s"} of this path between these two points: ${short ? "in the full report" : t.flows.length <= TRANSFER_ROWS ? "in the transfer table" : "in the Excel workbook's Transfers sheet and the CSV export"})`);
+        const left = main.length - r.steps.reduce((n, s) => n + (s.link ? Number(/ in ([\d,]+) transfers$/.exec(s.link.amount)?.[1]?.replace(/,/g, "") ?? 1) : 0), 0);
+        for (const g of gaps) expect(g.gap).toBe(`(${left} more transfer${left === 1 ? "" : "s"} of this path between these two points: ${short ? "in the full report" : t.flows.length <= TRANSFER_ROWS ? "in the transfer table" : "in the Excel workbook's Transfers sheet and the CSV export"})`);
         expect(r.steps.filter((s) => s.link).length).toBe(Math.min(legs.size, max));
         // What else reached the lead is one line, and a short report never names a table.
         expect(r.notes.length).toBe(rows.length > main.length ? 1 : 0);

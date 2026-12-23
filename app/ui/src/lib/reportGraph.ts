@@ -349,12 +349,14 @@ export function graphPicture(view: AnyTrace, narrow = false): GraphPicture | nul
   };
 }
 
-/** What the picture shows and what it leaves out, in words under it. */
-export function graphCaption(p: GraphPicture, forward: boolean): string[] {
+/** What the picture shows and what it leaves out, in words under it. `inTable`: the report's own
+ * transfer table holds every transfer. No longer in either form than before: a line more made the picture
+ * smaller, and it lost its amounts. */
+export function graphCaption(p: GraphPicture, forward: boolean, inTable: boolean): string[] {
   const out: string[] = [];
   const grouped = p.total - p.shown - p.hidden;
   out.push(
-    `The trace as the app's Graph tab draws it, ${forward ? "from the start on the left to where the funds went" : "from the sources on the left to the traced funds on the right"}: ${formatInt(p.shown)} of its ${formatInt(p.total)} points drawn one by one${grouped > 0 ? `, ${formatInt(grouped)} standing in a group or a run of addresses` : ""}${p.hidden > 0 ? `, ${formatInt(p.hidden)} not drawn${p.minShareBp > 0 ? ` (flows under ${p.minShareBp / 100}% of the traced amount)` : ""}` : ""}. A line is as thick as its share of the traced amount; the amount on it is the traced amount it carried. A long trace's transfers are all in its Excel workbook.`,
+    `The trace as the app's Graph tab draws it, ${forward ? "from the start on the left to where the funds went" : "from the sources on the left to the traced funds on the right"}: ${formatInt(p.shown)} of its ${formatInt(p.total)} points drawn one by one${grouped > 0 ? `, ${formatInt(grouped)} standing in a group or a run of addresses` : ""}${p.hidden > 0 ? `, ${formatInt(p.hidden)} not drawn${p.minShareBp > 0 ? ` (flows under ${p.minShareBp / 100}% of the traced amount)` : ""}` : ""}. A line is as thick as its share of the traced amount; the amount on it is the traced amount it carried. ${inTable ? "Every transfer is in the transfer table." : "Every transfer is in the Excel workbook."}`,
   );
   const marks: string[] = ["Solid line: a transfer."];
   if (p.marks.change) marks.push("Long dashes: likely change returned to the sender (inferred).");

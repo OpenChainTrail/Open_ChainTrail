@@ -34,20 +34,25 @@ export const LOOK_PAST_SHORT = "A short check of the wallet this deposit address
 
 /** Copies what to do at an end and the details to give, as plain text. */
 /** `first`: lines put before the steps (the payment the trace is about). */
-export function CopyDetails({ next: n, className, label, first = [] }: { next: NextSteps; className: string; label: string; first?: readonly string[] }) {
+/** A button that copies text to paste into a message, and says when it has. */
+export function CopyText({ text, className, label, title }: { text: () => string; className: string; label: string; title: string }) {
   const [copied, setCopied] = useState(false);
   const copy = () => {
-    const text = [...(first.length > 0 ? [...first, ""] : []), ...n.steps, "", ...n.give.map((d) => `${d.label}: ${d.value}`)].join("\n");
-    navigator.clipboard?.writeText(text).then(
+    navigator.clipboard?.writeText(text()).then(
       () => setCopied(true),
       () => setCopied(false),
     );
   };
   return (
-    <button type="button" className={className} onClick={copy} title="Copies the steps and the details below, to paste into a message">
+    <button type="button" className={className} onClick={copy} title={title}>
       {copied ? "Copied" : label}
     </button>
   );
+}
+
+export function CopyDetails({ next: n, className, label, first = [] }: { next: NextSteps; className: string; label: string; first?: readonly string[] }) {
+  const text = () => [...(first.length > 0 ? [...first, ""] : []), ...n.steps, "", ...n.give.map((d) => `${d.label}: ${d.value}`)].join("\n");
+  return <CopyText text={text} className={className} label={label} title="Copies the steps and the details below, to paste into a message" />;
 }
 
 /** `copyShown`: the page already shows the button that copies these details. `lookShown`: the page already shows the "Look one step past the sweep" button beside this block. */

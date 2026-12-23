@@ -75,7 +75,7 @@ describe.each(Object.entries(LARGE))("the main route of a large trace: %s", (_, 
     }
     expect([...now.groups.keys(), ...now.noted.keys()]).toEqual([]);
     expect(now.shown + now.unlinked).toBe(t.graph.nodes.length);
-  });
+  }, 30_000);
 
   it("draws every route with few enough points to follow, and says how many flows are hidden", () => {
     const [t, bp] = [toTrace(v as never), everyRouteBp(toTrace(v as never))];

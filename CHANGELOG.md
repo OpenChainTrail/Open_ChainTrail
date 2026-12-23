@@ -23,6 +23,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - Where a tenth of the money or more stopped at the trace's own limit, one button follows it further (ADR-0089).
 - A trace that got no further than a busy address you paid says so in one sentence, gives both readings of such an
   address, and reads all of it on one press where that can finish (ADR-0066).
+- At a busy address you paid, the main button copies that payment and that address, as the headline says (ADR-0066).
+- Undo takes a followed trace off the board and Redo puts it back; closing one no longer stops the page (ADR-0074).
 - At an end no label names, the first button copies what to report; Bitcoin ends have an explorer link too (ADR-0086).
 - The Story's headline names the exchange, and says when a label comes from the case's own document (ADR-0089).
 - The time left of a running trace starts right and says "many hours" at most, never millions of minutes.
@@ -57,6 +59,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 **Labels**
 - Marketplaces and bridges are no longer called "Darknet market", nor 1inch's and Etherscan's own addresses a scam: the
   kind of service in every built-in list was read again (ADR-0063).
+- Wanchain's bridge is named as a bridge on every chain the app reads. On Ethereum one research list had wrongly shown it
+  as a theft address (ADR-0044).
 - About 42.9 million labelled addresses are built in, among them every wallet WalletExplorer.com names, OKX's customer
   deposit addresses and BitMEX's 2022 reserve file (ADR-0062, ADR-0063).
 - Many more exchange wallets are named on Tron, Ethereum and the rollups, from the public tags of Tronscan and
@@ -84,6 +88,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A label you added yourself can be removed again, and labels that say the same are shown as one line.
 
 **Reports**
+- A report counts a route in transfers and keeps "step" for the trace's own count, and a demo's JSON and CSV say so inside (ADR-0061,
+  ADR-0068).
 - Every report opens with the payment as the chain has it: date and time, amount, from, to, transaction id, and gives a
   transfer's whole amount beside the traced part where they differ (ADR-0061).
 - A low-confidence name says "(Low)" in reports and their pictures; a busy address you paid is the first to ask about.

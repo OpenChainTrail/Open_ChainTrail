@@ -850,6 +850,37 @@ try {
     await ctx.close();
   }
 
+  // Two payments outside a case: the second form says the name is the last report's, and clears it.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const two = await ctx.newPage();
+    two.on("pageerror", (e) => errors.push(String(e)));
+    const sheet = two.locator(".about-sheet");
+    const name = sheet.getByLabel("Victim or complainant (optional)");
+    const open = async (hash) => {
+      // By way of the start page, so the menu waited for is the new trace's.
+      await two.goto(`${BASE}/?mock=1#/`);
+      await two.locator(".example-link").first().waitFor();
+      await two.goto(`${BASE}/?mock=1#/trace?${hash}&run=1`);
+      await two.locator(".export-menu > summary").waitFor({ timeout: 30000 });
+      await two.locator(".export-menu > summary").click();
+      await two.getByRole("button", { name: /^Details for page one/ }).click();
+      await sheet.waitFor();
+    };
+    const OTHER = "txid=3f036ff88bb851b57a1e28780dbce35a6457a8b57995c095b55b3b0cf48ba9fd&vout=0&dir=backward";
+    await open(TRACE);
+    check((await sheet.locator(".about-carried").count()) === 0, "the first report's form says nothing of an earlier one");
+    await name.fill("A. Person");
+    await sheet.getByRole("button", { name: "Keep these details" }).click();
+    await sheet.waitFor({ state: "detached" });
+    await open(OTHER);
+    check((await name.inputValue()) === "A. Person" && /from your last report/.test((await sheet.locator(".about-carried").textContent()) ?? ""), "a second report's form says whose name it opens with");
+    if (process.env.CT_E2E_SHOTS) await two.screenshot({ path: join(process.env.CT_E2E_SHOTS, "about-carried.png") });
+    await sheet.getByRole("button", { name: "Clear them" }).click();
+    check((await name.inputValue()) === "" && (await sheet.locator(".about-carried").count()) === 0, "\"Clear them\" empties the name and the reference");
+    await ctx.close();
+  }
+
   check(errors.length === 0, `no console errors${errors.length ? `: ${errors.slice(0, 2).join(" | ")}` : ""}`);
   await browser.close();
 } finally {

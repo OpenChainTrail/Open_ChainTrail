@@ -96,7 +96,7 @@ export function FindForm({ view, finder }: { view: BoardView; finder: Finder }) 
 
 /** What the investigator changed on the picture (ADR-0073), with Undo and Redo; nothing while
  * there is nothing to undo, redo or show. */
-export function WorkspaceBar({ steps, bt, change }: { steps: BoardSteps; bt: Trace; change: (c: WorkspaceChange) => void }) {
+export function WorkspaceBar({ steps, bt, change }: { steps: Omit<BoardSteps, "undo" | "redo"> & { undo: () => void; redo: () => void }; bt: Trace; change: (c: WorkspaceChange) => void }) {
   const { ws, canUndo, canRedo, undoWords, redoWords } = steps;
   if (!(canUndo || canRedo || !isEmptyWorkspace(ws))) return null;
   const markCounts = MARK_COLOURS.map((c) => [c, Object.values(ws.marks).filter((x) => x === c).length] as const).filter(([, n]) => n > 0);

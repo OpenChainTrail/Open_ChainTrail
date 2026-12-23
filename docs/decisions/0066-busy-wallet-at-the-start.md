@@ -87,3 +87,8 @@ another service", said three times that nothing was followed, and left the way o
   The trace's rules and the default limit are unchanged.
 
 The button also says its wait (ADR-0114).
+
+**Addendum (2026-12-23): one main button.** The headline said to report the address paid, and the main button copied an
+exchange's details from past it. Now the one main button stands beside that address and copies the payment and the address
+(`busyReportLines`); what is copied for an end past it is a plain button. The report's answer box opens with the same advice,
+except where the answer has no room to stay on page one: it is then said once, right above.

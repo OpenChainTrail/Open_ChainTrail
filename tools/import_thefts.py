@@ -13,7 +13,9 @@ victims must never be labelled, and the others are the author's inferences about
 
 No victim is named: a group is called by the theft's date, never by the file's title. An EVM
 address is written without its chain in the notes, so it is labelled on Ethereum only, and only if
-a node shows it has sent a transaction there. Low confidence, worded as research, with a caution
+a node shows it has sent a transaction there. A contract is not taken: its count of transactions
+starts at one without its ever sending any, and it is a service the funds went through (the notes
+mark Wanchain's bridge as the theft of 2021-05-17). Low confidence, worded as research, with a caution
 beside every label; built in since the owner read and approved the set (2026-12-13, ADR-0044).
 
 A second pack, `tayvano-service-deposits.toml`, takes the addresses a line of the notes
@@ -237,6 +239,17 @@ def has_sent(url, addresses):
     return sent
 
 
+def contracts(url, addresses):
+    """The addresses that hold a contract on Ethereum. An account that hands its calls to a contract
+    (EIP-7702: code that is 0xef0100 and an address) is still a person's account, not one of these."""
+    out = set()
+    for i in range(0, len(addresses), 40):
+        part = addresses[i:i + 40]
+        out |= {a for a, code in zip(part, official.codes(url, part))
+                if code and code != "0x" and not code.lower().startswith("0xef0100")}
+    return out
+
+
 def write(rows, commit, date, out_dir):
     q = official.toml_str
     lines = [
@@ -296,12 +309,14 @@ def main():
     fbi_labelled = sum(1 for r in fbi if r[2] in have)
     notes += [r for r in fbi if r[2] not in have]
     evm = sorted({a for _d, c, a, _r in notes if c == "evm"})
-    sent = has_sent(url, evm)
+    held = contracts(url, evm)
+    sent = has_sent(url, [a for a in evm if a not in held])
     rows = [(d, "ethereum" if c == "evm" else c, a, r) for d, c, a, r in notes if c != "evm" or a in sent]
     write(rows, commit, date, out_dir)
     n = {c: sum(1 for r in rows if r[1] == c) for c in ("bitcoin", "ethereum", "tron")}
     print(f"{PACK_ID}: {len(rows)} addresses {n} of {len({r[0] for r in rows})} thefts; "
-          f"{len(evm) - len(sent)} EVM addresses left out: no transaction sent on Ethereum; "
+          f"{len(held)} contracts left out {sorted(held)}; "
+          f"{len(evm) - len(held) - len(sent)} EVM addresses left out: no transaction sent on Ethereum; "
           f"{sum(1 for r in rows if r[3] == FBI_ROLE)} are from a copied FBI list "
           f"({fbi_labelled} more left to the built-in pack that labels them)")
     deposits = read_deposits(clone)

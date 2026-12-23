@@ -14,7 +14,7 @@ import type { Display } from "../../lib/graph";
 import type { Trace } from "../../lib/model";
 import type { PictureSource } from "../../lib/pictureSource";
 import { lookForReport } from "../../lib/autoLook";
-import { aboutPayment, aboutStart, aboutTrimmed, carryAbout, savedAbout, savedAboutStart, rememberPerson, savedCopies, sessionAbout, setSessionAbout } from "../../lib/reportAbout";
+import { aboutPayment, aboutStart, aboutTrimmed, carriedOver, carryAbout, savedAbout, savedAboutStart, rememberPerson, savedCopies, sessionAbout, setSessionAbout } from "../../lib/reportAbout";
 import type { FollowedPart, TraceContext } from "../../lib/report";
 import { boardPictures } from "../../lib/reportPictures";
 import { traceKey } from "../../lib/snips";
@@ -128,6 +128,8 @@ export function useExports(o: {
     /** What the form for them opens with: the case's, the trace's own, or the name and reference
      * last given in this window. */
     aboutStart: aboutCase ? savedAboutStart(aboutCase.file, aboutCase.trace) : aboutStart(aboutKey),
+    /** The name and reference in it are the last report's, not given for this trace yet. */
+    aboutCarried: carriedOver(aboutCase ? savedAboutStart(aboutCase.file, aboutCase.trace) : aboutStart(aboutKey), about),
     /** Whether they still have to be asked for: in a case, the case's name alone does not say what
      * happened with this payment. */
     aboutMissing: aboutCase !== null && !aboutPayment(about),

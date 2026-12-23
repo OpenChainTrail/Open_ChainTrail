@@ -87,3 +87,9 @@ trace from the person's later steps.
   trace is in it once, no amount changes, and the first trace's leads keep their numbers.
 - The reports' writers (PDF, HTML, Excel) get no new kind of block: a followed trace is printed
   with the blocks a trace already has.
+
+## Addendum (2026-12-23): undo
+
+Following a trace and closing one are steps to undo and do again, like a mark; the trace comes back under its own number.
+One the app followed by itself is no step, and undoing an earlier one leaves it. Points a chosen lead of a closed trace had
+kept on the graph go with that trace: they stopped the page.

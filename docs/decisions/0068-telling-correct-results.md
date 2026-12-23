@@ -125,3 +125,8 @@ trace on screen" was decided outside a case and never inside one. Now:
   about yet, even where the case has a name;
 - the form says when the own address does not read as one of the traced chain (its shape alone; it
   can be kept anyway).
+
+## Addendum (2026-12-23): whose name it is
+
+A form opened with the name and reference of the last report says so and clears both on one press. JSON and CSV files saved in
+the demo say inside that they are not a real trace.

@@ -55,7 +55,7 @@ export const SHORTCUTS: ShortcutGroup[] = [
       { keys: [["↑"], ["↓"]], does: "In the list of leads: the lead above or below, and selects it." },
       { keys: [["Home"], ["End"]], does: "In the list of leads: the first or the last lead." },
       { keys: [["Esc"]], does: "In the list of leads: clears the selection." },
-      { keys: [["Mod", "Z"]], does: "Undoes your last change to the picture (a branch hidden, a mark, a group opened), outside a text box." },
+      { keys: [["Mod", "Z"]], does: "Undoes your last change to the picture (a branch hidden, a mark, a group opened, a trace followed), outside a text box." },
       { keys: [["Mod", "Shift", "Z"], ["Mod", "Y"]], does: "Does it again." },
       { keys: [["Mod", "Shift", "S"]], does: "Snip: keeps a picture of the tab in view as it is now, for the reports, outside a text box." },
     ],
