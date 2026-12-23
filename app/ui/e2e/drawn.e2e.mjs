@@ -198,6 +198,26 @@ try {
       const after = await stand();
       check(after.missing.length === 0 && after.at === before.at && after.view === before.view, `${w} px: "${back}" after "Show only its routes" draws every line, every point and the view as before (${after.missing.length} lines missing)`);
     }
+    // A bar on screen belongs to the point it stands beside: one only pointed at closes with a step.
+    const other = await page.evaluate(() => {
+      const cy = window.__chaintrailCy;
+      const p = cy.nodes().filter((n) => n.id().toLowerCase().includes("0x1131b4"))[0].renderedPosition();
+      const r = cy.container().getBoundingClientRect();
+      return { x: r.x + p.x, y: r.y + p.y };
+    });
+    const bars = () => page.evaluate(() => {
+      const cy = window.__chaintrailCy;
+      return [...document.querySelectorAll(".point-bar")].map((e) => ({ id: e.dataset.id, chosen: cy.getElementById(e.dataset.id).selected() }));
+    });
+    await page.mouse.move(other.x, other.y);
+    await page.waitForTimeout(500);
+    const pointedAt = (await bars()).some((b) => b.id.toLowerCase().includes("0x1131b4"));
+    await page.mouse.click(other.x, other.y, { button: "right" });
+    await page.getByRole("menuitem", { name: "Show only its routes" }).click();
+    await page.waitForTimeout(900);
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await page.waitForTimeout(900);
+    check(pointedAt && (await bars()).every((b) => b.chosen), `${w} px: after "Undo" no bar is left of a point that was only pointed at`);
     await page.getByLabel("Group small branches").uncheck();
     await page.waitForTimeout(900);
     await fit(page);
@@ -220,6 +240,12 @@ try {
     const end = await big.evaluate(() => window.__chaintrailCy.nodes(".path.lead").map((n) => n.id())[0]);
     const grouped = await names(big);
     check(/^Likely service\n[\d,.]+ BTC$/.test(grouped.find((n) => n.id === end)?.text ?? ""), `${w} px: the whole graph names the answer's own end, with its amount`);
+    const bare = await big.evaluate(() => {
+      const cy = window.__chaintrailCy;
+      const said = new Map([...document.querySelectorAll(".graph-name")].map((e) => [e.dataset.id, e.innerText]));
+      return cy.nodes().filter((n) => n.data("size") >= 40 && !/\d BTC$/.test(said.get(n.id()) ?? "")).map((n) => n.data("label"));
+    });
+    check(bare.length === 0, `${w} px: every point with a large part of the money has its amount (${bare.join(", ") || "all"})`);
     check(grouped.length >= 14, `${w} px: the whole graph has 14 names or more (${grouped.length})`);
     await big.getByRole("button", { name: "Show all", exact: true }).click();
     await big.waitForTimeout(3000);
@@ -227,7 +253,7 @@ try {
     await big.waitForTimeout(4000);
     await fit(big);
     const all = await names(big);
-    check(all.length >= 13 && all.some((n) => n.id === end), `${w} px: with every address drawn there are still 13 names or more, the answer's end among them (${all.length})`);
+    check(all.length >= 13 && all.some((n) => n.id === end) && all.some((n) => /^1BADznNF[^]*21,980\.70 BTC$/.test(n.text)), `${w} px: with every address drawn there are still 13 names or more, the answer's end and the large 1BADznNF… among them (${all.length})`);
     await big.close();
   }
 

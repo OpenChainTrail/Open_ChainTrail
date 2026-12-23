@@ -508,9 +508,10 @@ export function placeCaptions(
     return undefined;
   };
   const inView = items.filter((c) => c.x >= 0 && c.y >= 0 && c.x <= canvas.width && c.y <= canvas.height);
-  // Names before amounts: what has no room with its amount keeps its name.
+  // Names before amounts: what has no room with its amount keeps its name. One that must be named
+  // rather stands further off than without its amount.
   for (const c of inView) {
-    const p = clear(c, false) ?? (c.less && clear(c, true)) ?? (c.key ? (tied(c, false) ?? (c.less && tied(c, true))) : undefined);
+    const p = clear(c, false) ?? (c.key ? tied(c, false) : undefined) ?? (c.less && (clear(c, true) ?? (c.key ? tied(c, true) : undefined)));
     if (p) set.set(c.id, p);
   }
   /** Sets `c` where one caption in its way finds another place; false where none does. */
