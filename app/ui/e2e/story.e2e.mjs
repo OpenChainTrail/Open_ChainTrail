@@ -940,9 +940,13 @@ try {
       await p.goto(`${BASE}/?mock=1`);
       await p.getByText("Ethereum: a USDT payment", { exact: false }).first().click();
       await p.locator(".story-outcomes li").first().waitFor({ timeout: 20000 });
-      const alike = (await p.locator(".story-alike").boundingBox()) ?? { y: 1e6, height: 0 };
+      // Both places in one reading: the freeze line above can arrive between two of them.
+      const above = await p.evaluate(() => {
+        const [alike, bars] = [document.querySelector(".story-alike"), document.querySelector(".story-outcomes li")];
+        return /address poisoning/.test(alike?.textContent ?? "") && alike.getBoundingClientRect().bottom <= bars.getBoundingClientRect().top;
+      });
       const bar = await firstBar();
-      check(/address poisoning/.test((await p.locator(".story-alike").textContent().catch(() => "")) ?? "") && alike.y + alike.height <= bar.y, `${w} x ${h}: a look-alike address is said before the answer's bars`);
+      check(above, `${w} x ${h}: a look-alike address is said before the answer's bars`);
       check(bar.y + bar.height <= h, `${w} x ${h}: and the first bar is still in view under it`);
       await p.locator(".story-alike button").click();
       check(await p.locator("#story-lookalike").evaluate((e) => e.contains(document.activeElement) || e === document.activeElement), "its button goes to the two addresses");
