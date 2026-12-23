@@ -34,10 +34,10 @@ describe("amounts said as about", () => {
 describe("the answer in the person's money", () => {
   it("says the largest end first, in the payment's own asset, and the next two in one sentence", () => {
     expect(money(trace(tronForward))).toEqual({
-      headline: "About 30,000 of your 50,000 USDT reached addresses labelled or detected as exchanges.",
+      headline: "About 30,000 of your 50,000 USDT reached an address labelled “Example Exchange” (an exchange).",
       line: "That is 60.00% of your payment; 19,990 USDT (39.98%) reached unnamed wallets that behave like a service and 10 USDT (0.02%) is still held where it arrived.",
     });
-    expect(money(trace(ethForward))?.headline).toBe("About 92,188 of your 250,000 USDT reached addresses labelled or detected as exchanges.");
+    expect(money(trace(ethForward))?.headline).toBe("About 92,188 of your 250,000 USDT reached an address likely one of “Example Exchange”, an exchange (inferred).");
     expect(money(trace(tronHamas))?.line).toBe("That is 99.80% of your payment; 89.07 USDT (0.20%) was paid into a contract.");
   });
 

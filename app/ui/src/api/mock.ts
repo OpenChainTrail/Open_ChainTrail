@@ -173,6 +173,38 @@ const SYNTH_TRON_HELD = {
   freezes: [{ ...TP36_FREEZES[0]!, listed: false }],
 };
 
+/** A recorded account trace as it reads where nothing could be followed past the address paid: its one
+ * lead is the whole payment, stopped there by the trace's history limit. */
+export function stoppedAtSeed(report: Record<string, unknown>, like: Record<string, unknown>): Record<string, unknown> {
+  const seed = report as { seed_to: { value: string }; seed_amount: string; seed_asset: { symbol: string }; seed_tx: string; seed_time: number; config: { max_history: number } };
+  return {
+    ...report,
+    flows: [],
+    small_branches: [],
+    leads: [
+      {
+        ...like,
+        address: seed.seed_to,
+        amount: seed.seed_amount,
+        seed_equivalent: seed.seed_amount,
+        certain: seed.seed_amount,
+        asset: seed.seed_asset,
+        category: null,
+        claim: { kind: "fact" },
+        confidence: "high",
+        first_time: seed.seed_time,
+        hops: 0,
+        kind: { kind: "unexplored", stop: { reason: "error", detail: `the address has more than ${seed.config.max_history} movements of ${seed.seed_asset.symbol}; raise the history limit` } },
+        mixed_in: null,
+        path: [seed.seed_tx],
+        title: `Not followed: the address has more than ${seed.config.max_history} movements of ${seed.seed_asset.symbol}; raise the history limit`,
+        tx_hash: seed.seed_tx,
+        via: null,
+      },
+    ],
+  };
+}
+
 export async function mockCall<K extends keyof Commands>(
   name: K,
   req: Commands[K][0],
@@ -268,18 +300,22 @@ export async function mockCall<K extends keyof Commands>(
       // `&busy=1`: the start address answers as a busy wallet does (ADR-0066), to try the note.
       if (!back && new URLSearchParams(window.location.search).has("busy")) {
         const v = (await file).default as unknown as { report: { seed_to: { value: string } } };
+        // `&busy=stopped`: and the trace got no further than it, its history past the trace's limit.
+        const lead = (v.report as unknown as { leads: Record<string, unknown>[] }).leads[0]!;
+        const stopped = new URLSearchParams(window.location.search).get("busy") === "stopped";
         return withEvidence({
           ...v,
+          ...(stopped ? { report: stoppedAtSeed(v.report as unknown as Record<string, unknown>, lead) } : {}),
           busy_start: {
             address: v.report.seed_to.value,
             tx_count: 2002,
-            token_transfer_count: 1874,
+            token_transfer_count: stopped ? 2310 : 1874,
             claim: {
               kind: "inference",
               heuristic: "service.busy_wallet",
               confidence: "medium",
               evidence: [
-                "address has 2002 transactions and 1874 token transfers (busy wallet)",
+                `address has 2002 transactions and ${stopped ? 2310 : 1874} token transfers (busy wallet)`,
                 "counted over the address's whole history to date, not only up to this transfer",
                 "the trace follows its start address whatever its activity; this note changes no amount and no end",
               ],

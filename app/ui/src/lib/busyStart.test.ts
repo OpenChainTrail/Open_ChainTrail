@@ -30,7 +30,15 @@ describe("a busy wallet at the start of a trace (ADR-0066)", () => {
   it("says it first, as an inference, with the counts and what to report", () => {
     const n = busyStartNote(fromAccount(busyView))!;
     expect(busyCounts(found)).toBe("2,002 transactions and 1,800 token transfers");
-    expect(n.short).toContain("behaves like a service's busy wallet (inferred)");
+    // Two thousand transactions are also what a collecting wallet of whoever was paid has: both readings.
+    expect(n.short).toContain("is a busy wallet");
+    expect(n.short).toContain("such as an exchange's, and also a collecting wallet of whoever was paid (inferred)");
+    expect(n.large).toBe(false);
+    // On a large service's scale (the rule's high band) the service reading stands alone.
+    const high = { ...found, tx_count: 250_000, claim: { ...found.claim, confidence: "high" } } as typeof found;
+    const big = busyStartNote(fromAccount({ ...view, busy_start: high } as AccountTraceView))!;
+    expect(big.short).toContain("behaves like a service's busy wallet (inferred)");
+    expect(big.short).not.toContain("collecting wallet");
     expect(n.short).toContain("2,002 transactions");
     expect(n.stopped).toBe(false);
     expect(n.means).toContain("proportional shares");
@@ -71,7 +79,7 @@ describe("a busy wallet at the start of a trace (ADR-0066)", () => {
     expect(at("The address paid is a busy wallet")).toBeGreaterThan(-1);
     expect(at("The address paid is a busy wallet")).toBeLessThan(at("What was traced"));
     const short = shortReport(busyView).blocks;
-    expect(short.some((b) => b.kind === "text" && b.text.includes("behaves like a service's busy wallet (inferred)"))).toBe(true);
+    expect(short.some((b) => b.kind === "text" && b.text.includes("is a busy wallet: it has"))).toBe(true);
     expect(traceBlocks(view).some((b) => b.kind === "heading" && b.text === "The address paid is a busy wallet")).toBe(false);
   });
 });
@@ -79,10 +87,15 @@ describe("a busy wallet at the start of a trace (ADR-0066)", () => {
 describe("the answer led by what to report (the freeze route above it)", () => {
   it("says the address and the payment first, the reading marked inferred", async () => {
     const { busyAfter, busyHeadline } = await import("./busyStart");
-    expect(busyHeadline(true)).toBe(
+    expect(busyHeadline({ large: true }, true)).toBe(
       "Report the address you paid first. It looks like the wallet of an exchange or another service (inferred), so only they know whose account got your money.",
     );
-    expect(busyHeadline(false)).toContain("Report the address paid first.");
+    expect(busyHeadline({ large: true }, false)).toContain("Report the address paid first.");
+    // Below that scale: never that it "looks like an exchange's" alone.
+    expect(busyHeadline({ large: false }, true)).toBe(
+      "Report the address you paid first. It is a busy wallet: a service's, such as an exchange's, or one that whoever you paid collects money in (inferred).",
+    );
+    expect(busyHeadline({ large: false }, false)).toContain("whoever was paid collects money in (inferred)");
     expect(busyAfter({ stopped: false })).toBe("Past that address, as estimated shares:");
     expect(busyAfter({ stopped: true })).toBe("Past that address the trace could not go:");
   });

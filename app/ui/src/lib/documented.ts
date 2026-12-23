@@ -3,7 +3,8 @@
 // of them (ADR-0089); `documented.test.ts` keeps this list and the start page's cards the same.
 
 import { CRIME_CATEGORIES } from "./meaning";
-import type { Trace } from "./model";
+import type { MLabelSeen, MLead, Trace } from "./model";
+import { labelName } from "./names";
 
 export const DOCUMENTED_SEEDS: ReadonlySet<string> = new Set([
   "fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264",
@@ -119,4 +120,18 @@ export function mostStoppedAt(t: { leads: readonly { address: string | null; equ
   const by = new Map<string, bigint>();
   for (const l of t.leads) if (l.address) by.set(l.address, (by.get(l.address) ?? 0n) + l.equiv);
   return [...by].filter(([, v]) => v * 2n > t.shareBase).map(([a]) => a);
+}
+
+/** Where the label that names an end is read from the same court document as another label of the
+ * trace (the address paid, in a documented case): said beside it, since the two agreeing is one source,
+ * not two. Null otherwise. The document is known by its address, which every court label carries. */
+export function sameDocumentNote(t: Pick<Trace, "labelsSeen" | "startLabels">, l: Pick<MLead, "claim" | "address" | "stopLabel"> | undefined): string | null {
+  const document = (c: MLabelSeen["claim"]) => (c.kind === "attribution" && c.source.startsWith("court-") && c.url ? c.url : null);
+  const claim = l?.stopLabel?.claim ?? l?.claim;
+  const url = claim ? document(claim) : null;
+  if (!url || !l) return null;
+  const entity = t.labelsSeen.find((x) => x.address === l.address && document(x.claim) === url)?.entity;
+  const others = [...t.startLabels, ...t.labelsSeen].filter((x) => x.address !== l.address && x.entity !== entity && document(x.claim) === url);
+  if (others.length === 0) return null;
+  return `The label ${entity ? `${labelName(entity)} ` : ""}comes from the same court document as this case: it is what that document says, not a second source that confirms it.`;
 }

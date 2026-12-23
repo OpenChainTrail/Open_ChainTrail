@@ -19,7 +19,7 @@ import { formatShare, formatUnits, formatUnitsShort, formatUtc, shortId } from "
 import { CRIME_CATEGORIES, categoryName, historyLimit } from "./meaning";
 import { type MLead, type Trace, isAllocated, isAtStart } from "./model";
 import { duration, paidFrom, serviceTransfers } from "./routeTable";
-import { quoted } from "./names";
+import { quoted, shortLabel } from "./names";
 
 /** The kinds of end, for the advice. */
 export type EndingKind =
@@ -108,12 +108,14 @@ export function lookups(t: Trace, l: MLead, kind: EndingKind): Lookup[] {
 }
 
 /** The offer under the Story's answer where the answer's own end is one no label names (ADR-0086,
- * as amended 2026-12-20): one short line and the way to the withdrawal form, with why it helps on
- * click. The same condition as the line under "What you can do now", so it is never shown where a
+ * as amended 2026-12-20 and 2026-12-23): what every person can do first (copy what to report), then the
+ * explorer's page, then the way to the withdrawal form for the few it fits, with why it helps on click. The same condition as the line under "What you can do now", so it is never shown where a
  * label names the end, backward, or past a service. */
 export type NameOffer = {
   chain: Chain;
   line: string;
+  /** The exchange inferred for it, where one is. */
+  who: string | null;
   /** The free explorer whose page may show a name tag, and what to do with a name found there. */
   explorer: { link: ExplorerLink; then: string } | null;
   more: string;
@@ -125,9 +127,15 @@ export function nameOffer(t: Trace, l: MLead | undefined, past: PastService = nu
   const w = found.find((k) => k.kind === "withdrawal");
   if (!w || w.kind !== "withdrawal") return null;
   const x = found.find((k) => k.kind === "explorer");
+  const who = endingKind(l) === "exchange_likely" ? (/^Likely (.+?) \(/.exec(l.title)?.[1] ?? null) : null;
+  // A label the trace did not stop on (a court's, a low one) is on the address all the same: said here,
+  // since "no label" beside a labelled address reads as a contradiction.
+  const other = t.labelsSeen.find((s) => s.address === l.address && s.entity);
+  const said = other ? ` The address carries another label: ${quoted(shortLabel(other.entity))} (${categoryName(other.category).toLowerCase()}; a label, not proof).` : "";
   return {
     chain: w.chain,
-    line: `No label names this end.${x ? "" : " If you have an account at the exchange you think it is, you can name it yourself."}`,
+    line: `${who ? `No label names this address: ${who} is inferred from how it moved the money.` : other ? "No label says which service this is." : "No label names this end."}${said}`,
+    who,
     explorer:
       x?.kind === "explorer"
         ? {
@@ -440,7 +448,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
       if (l.kind.kind === "unexplored" && historyLimit(l.kind.stop))
         steps.push(
           "This address has more movements than the trace reads, so the funds were not followed through it. Tracing again with the same settings gives the same result.",
-          "It behaves like a service's busy wallet: include this address and the payment into it when you report the theft. Only the service's own records say whose account was credited.",
+          "It is as busy as a service's wallet: if money was stolen, include this address and the payment into it when you report it. If it is a service's, only its own records say whose account was credited.",
         );
       else steps.push("The trail could not be followed past here. Include this point when you hand over the report: others may have more sources.");
       break;

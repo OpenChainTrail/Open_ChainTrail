@@ -135,7 +135,7 @@ describe("no trace on where the history limit stops it at once (ADR-0088 part C)
     view.report.leads[j]!.title = `Not followed: data error (${detail})`;
     const t = toTrace(view);
     const lead = t.leads[j]!;
-    expect(lead.title).toBe("Not followed: too busy to follow (more than 2000 movements of USDC)");
+    expect(lead.title).toBe("Not followed: too busy to follow (more than 2,000 movements of USDC)");
     expect(nextTrace(t, nodeForLead(t, j)!, lead)).toBeNull();
     expect(tooBusyToFollow(t, lead)).toMatch(/^Too busy to follow: this address has more than 2,000 movements of USDC, more than this trace reads \(its history limit, 2,000 movements per address\)\. A trace on from here would stop at once, so none is offered\./);
     // The form is still there, filled in and not run, to raise the limit first.

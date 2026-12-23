@@ -83,6 +83,11 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
     ],
   },
   {
+    area: "bitcoin",
+    action: "Links you open yourself",
+    hosts: [{ host: "www.blockchain.com", what: EXPLORER_PAGE }],
+  },
+  {
     area: "ethereum",
     action: "Lookups and traces",
     hosts: [

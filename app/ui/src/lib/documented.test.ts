@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import home from "../views/Home.tsx?raw";
 import btcSilkRoad from "../../fixtures/btc_trace_silkroad.json";
-import type { TraceView } from "../api/types";
-import { DOCUMENTED_SEEDS, PASSED_TEXT, documentSays, mostStoppedAt, isDocumentedCase } from "./documented";
-import { fromBtc } from "./model";
+import tronHamas from "../../fixtures/tron_trace_hamas.json";
+import ethExchange from "../../fixtures/eth_trace_exchange10.json";
+import type { AccountTraceView, TraceView } from "../api/types";
+import { DOCUMENTED_SEEDS, PASSED_TEXT, documentSays, mostStoppedAt, sameDocumentNote, isDocumentedCase } from "./documented";
+import { fromAccount, fromBtc } from "./model";
 
 describe("the documented cases' seeds (ADR-0089)", () => {
   it("are every case the start page offers, and only those", () => {
@@ -47,5 +49,22 @@ describe("the documented cases' seeds (ADR-0089)", () => {
     // A small part left there on a trace taken further: the sentence would contradict the list.
     expect(mostStoppedAt({ leads: [lead(a, 7n), lead("x", 78n)], shareBase: 100n })).toEqual(["x"]);
     expect(mostStoppedAt({ leads: [lead(a, 30n), lead(a, 25n), lead("x", 45n)], shareBase: 100n })).toEqual([a]);
+  });
+});
+
+describe("a label read from the case's own document", () => {
+  it("is said to be that document's word, not a second source", () => {
+    const t = fromAccount(tronHamas as unknown as AccountTraceView);
+    const labelled = t.leads.find((l) => l.claim.kind === "attribution")!;
+    expect(sameDocumentNote(t, labelled)).toBe(
+      "The label “Binance” comes from the same court document as this case: it is what that document says, not a second source that confirms it.",
+    );
+    // An end named by how it moved the money, or a trace with no such label, has no such line.
+    expect(sameDocumentNote(t, t.leads.find((l) => l.claim.kind === "inference"))).toBeNull();
+    const other = fromAccount(ethExchange as unknown as AccountTraceView);
+    for (const l of other.leads) expect(sameDocumentNote(other, l)).toBeNull();
+    // The exchange's own list naming it as well is a second source: a different document.
+    const own = { ...labelled, claim: { ...labelled.claim, source: "ex-binance", url: "https://www.binance.com/en/proof-of-reserves" } } as typeof labelled;
+    expect(sameDocumentNote(t, own)).toBeNull();
   });
 });

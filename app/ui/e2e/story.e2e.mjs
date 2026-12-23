@@ -155,7 +155,7 @@ try {
   // ADR-0089: the answer in the money paid, then one sentence; a court case's payment is not
   // the person's ("the 75 BTC paid", never "your").
   const headline = (await page.locator(".story-headline").textContent()) ?? "";
-  check(/^About [\d,.]+ of the 75 BTC paid /.test(headline), `the headline says the money in the payment's own asset ("${headline}")`);
+  check(/^(?:About [\d,.]+|Almost all) of the 75 BTC paid /.test(headline), `the headline says the money in the payment's own asset ("${headline}")`);
   const lede = (await page.locator(".story-answer .story-sub").textContent()) ?? "";
   check(/^That is [\d.]+% of the payment/.test(lede) && lede.split(". ").length === 1, `one sentence under it ("${lede}")`);
   const shareWord = page.locator(".story-answer .story-lede button.story-opens");
@@ -498,7 +498,7 @@ try {
   await acct.getByText("Tron: a USDT (TRC-20) payment followed onward").waitFor();
   await acct.locator("a.example-link", { hasText: "Tron: a USDT (TRC-20) payment followed onward" }).click();
   await acct.locator(".story-headline").waitFor();
-  check(/reached addresses labelled or detected as exchanges/.test(await acct.locator(".story-headline").textContent()), "an exchange reached is the headline, named as labelled or detected");
+  check(/reached an address labelled “Example Exchange” \(an exchange\)/.test(await acct.locator(".story-headline").textContent()), "an exchange reached is the headline, by its name, as a label");
   // The freeze route (ADR-0084): USDT still at the address paid, not frozen, said in one line.
   const freezeLine = acct.locator(".story-view .freeze-route .callout");
   await freezeLine.waitFor({ timeout: 10000 }).catch(() => {});
@@ -542,12 +542,12 @@ try {
   const offer = unnamed.locator(".story-answer .story-name-offer");
   await offer.waitFor({ timeout: 30000 });
   const offerAt = await offer.evaluate((el) => {
-    const link = el.querySelector("a.btn[href*='withdrawal=']");
+    const link = el.querySelector("a[href*='withdrawal=']");
     const box = link.getBoundingClientRect();
-    return { text: el.querySelector("p").textContent, link: link.textContent.trim(), href: link.getAttribute("href"), bottom: box.bottom, win: innerHeight, fold: !!link.closest("details"), buttons: document.querySelectorAll(".story-view a.btn[href*='withdrawal=']").length };
+    return { text: el.querySelector("p").textContent, link: link.textContent.trim(), href: link.getAttribute("href"), bottom: box.bottom, win: innerHeight, fold: !!link.closest("details"), buttons: document.querySelectorAll(".story-view a.btn[href*='withdrawal=']").length, first: el.querySelector(".btn")?.textContent.trim() };
   });
   check(
-    /^No label names this end\./.test(offerAt.text) && offerAt.link === "Name the exchange from your own withdrawal" && offerAt.href === "#/labels?withdrawal=ethereum",
+    /^No label names this end\./.test(offerAt.text) && offerAt.link === "Name it from your own withdrawal" && offerAt.href === "#/labels?withdrawal=ethereum",
     `the unnamed answer says in one line what the person can do, with its button (${JSON.stringify(offerAt)})`,
   );
   check(
@@ -556,7 +556,8 @@ try {
     "beside the unnamed answer: where to look the name up, and what to do with one",
   );
   check(offerAt.bottom < offerAt.win && !offerAt.fold, "the button is in the first screen and in no fold");
-  check(offerAt.buttons === 1, `the Story shows the button once for the answer's end (${offerAt.buttons})`);
+  // What anyone can do is the button; the withdrawal, which needs an account there, is a link.
+  check(offerAt.buttons === 0 && offerAt.first === "Copy what to report", `the first button copies what to report (${offerAt.first}, ${offerAt.buttons})`);
   const lookups = unnamed.locator(".next-steps .lookups").first();
   await lookups.waitFor({ timeout: 30000 });
   const explorer = lookups.locator("a", { hasText: "Look it up on Etherscan" });
@@ -577,6 +578,24 @@ try {
   }));
   check(seed.chain === "ethereum" && seed.top >= 0 && seed.top < 300 && seed.focus, `the withdrawal form opens in view on the trace's chain (${JSON.stringify(seed)})`);
 
+  // ---- Nothing followed past the address paid, and money stopped at the trace's own limit -------
+  const stoppedAt = await fresh();
+  await stoppedAt.goto(
+    `${BASE}/?mock=1&busy=stopped#/trace?chain=ethereum&hash=0xd4fb772dab980fe6d6d59e2f414e7b499cddd8616e6edb272316fc8e57a73635&to=0x57efff6c3ef1891662c04adfd0fb92aeda736456&token=0xdac17f958d2ee523a2206206994597c13d831ec7&dir=forward&own=1&run=1`,
+  );
+  await stoppedAt.locator(".story-headline").waitFor({ timeout: 30000 });
+  const said = await stoppedAt.locator(".story-answer").innerText();
+  check(/Where your 250,000 USDT went from there is not known: the address has more than the 2,000 movements this trace reads of one address\./.test(said), "a trace stopped at the address paid says so in one sentence");
+  check(!/could not go:|was not followed further/.test(said), "and in no second one");
+  const readAll = stoppedAt.locator(".story-further .btn");
+  check((await readAll.count()) === 1 && /^Read all of its movements and go on/.test(await readAll.innerText()), "one button reads on");
+  check(/up to 3,000 movements instead of 2,000/.test(await stoppedAt.locator(".story-further").innerText()), "and says how much more it reads");
+  const limited = await fresh();
+  await limited.goto(`${BASE}/?mock=1#/trace?txid=fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264&vout=0&dir=forward&hops=3&run=1`);
+  await limited.locator(".story-further").waitFor({ timeout: 30000 });
+  const go = await limited.locator(".story-further").innerText();
+  check(/^15\.00% stopped at this trace's own limit, after 3 steps/.test(go) && /Follow it further \(up to 8 steps\)/.test(go), `a real part stopped at the limit has its way on (${go.replace(/\n+/g, " | ")})`);
+
   // ---- The address paid is itself a busy wallet (ADR-0066) -------------------------------------
   const busy = await fresh();
   await busy.goto(`${BASE}/?mock=1&busy=1#/`);
@@ -591,13 +610,13 @@ try {
   check((await busy.locator(".callout.busy-start").count()) === 0, "the busy-wallet box does not stand before the freeze route");
   // The answer opens with what to report, as the report's page one does; the shares come second.
   const clause = (await busy.locator(".story-answer .story-headline").textContent()) ?? "";
-  check(/^Report the address (you )?paid first\. It looks like the wallet of an exchange or another service \(inferred\)/.test(clause), `the answer opens with what to report, the busy wallet an inference (${clause})`);
+  check(/^Report the address (you )?paid first\. It is a busy wallet: a service's, such as an exchange's, or one that whoever (you paid|was paid) collects money in \(inferred\)/.test(clause), `the answer opens with what to report, the busy wallet an inference (${clause})`);
   const after = (await busy.locator(".story-answer .story-after-busy").textContent()) ?? "";
   check(/^Past that address(, as estimated shares| the trace could not go):/.test(after), `the shares follow as the second sentence (${after.slice(0, 80)})`);
   await busy.locator(".story-answer details.story-more > summary").click();
   const busyFold = busy.locator(".story-answer .story-more .busy-start-fold");
   const busyText = (await busyFold.textContent()) ?? "";
-  check(/behaves like a service's busy wallet \(inferred\)/.test(busyText), "a busy wallet at the start is said as an inference");
+  check(/is a busy wallet: .*also a collecting wallet of whoever was paid \(inferred\)/.test(busyText), "a busy wallet at the start is said as an inference");
   check(/2,002 transactions/.test(busyText) && /this address and this payment/.test(busyText), "with the counts and what to report");
   check(
     await busy.evaluate(() => {
