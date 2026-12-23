@@ -414,3 +414,108 @@ fn compare_histories(
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::histories::histories;
+    use super::super::ledger::*;
+    use super::*;
+
+    const INTERNAL: TransferKind = TransferKind::Internal;
+
+    /// The same move with one thing changed at a time.
+    fn others(m: &Move) -> Vec<Move> {
+        let mut all = vec![m.clone(); 4];
+        all[0].kind = TransferKind::Native;
+        all[1].from = B.into();
+        all[2].to = B.into();
+        all[3].amount += 1;
+        all
+    }
+
+    /// A failed transaction moves nothing but an OP Stack deposit's mint, exactly as the source
+    /// lists it: anything else the trace shows moved in it is wrong.
+    #[test]
+    fn only_the_mint_itself_moves_in_a_failed_transaction() {
+        let t = transfer(1, INTERNAL, ZERO, A, 50, 15);
+        let mint = moved(&t);
+        let claim = Claim {
+            transfers: vec![&t],
+            ..Default::default()
+        };
+        let wrong = |moves: Vec<Move>| {
+            let mut f = facts(moves, 0);
+            f.success = false;
+            let mut wrong = Vec::new();
+            compare_fees(&claim, &f, &mut wrong);
+            wrong
+        };
+        assert!(wrong(vec![mint.clone()]).is_empty());
+        for other in others(&mint) {
+            assert_eq!(
+                wrong(vec![other.clone()]),
+                ["moved value, but the transaction failed"],
+                "{other:?}"
+            );
+        }
+    }
+
+    /// A transfer the source does not see is confirmed by the paying contract's own record of
+    /// that very payment, never by one of another amount, receiver, payer or asset, and one
+    /// record confirms one transfer.
+    #[test]
+    fn a_delivery_confirms_its_own_transfer_only() {
+        let t = transfer(1, INTERNAL, C, A, 50, 15);
+        let confirmed = |claimed: &[&Transfer], delivered: Vec<Move>| {
+            let mut f = facts(Vec::new(), 0);
+            f.sees.internal = false;
+            f.delivered = delivered;
+            let claim = Claim {
+                transfers: claimed.to_vec(),
+                ..Default::default()
+            };
+            let mut wrong = Vec::new();
+            let c = compare_transfers(&claim, &f, &mut wrong);
+            assert!(wrong.is_empty());
+            c
+        };
+        let record = moved(&t);
+        assert_eq!(confirmed(&[&t], vec![record.clone()]), [true]);
+        assert_eq!(confirmed(&[&t, &t], vec![record.clone()]), [true, false]);
+        let mut in_token = record.clone();
+        in_token.token = Some(TOKEN.into());
+        for other in others(&record).into_iter().chain([in_token]) {
+            assert_eq!(confirmed(&[&t], vec![other.clone()]), [false], "{other:?}");
+        }
+        let mut of_token = t.clone();
+        of_token.asset.contract = Some(addr(TOKEN));
+        assert_eq!(confirmed(&[&of_token], vec![record]), [false]);
+    }
+
+    /// What a history lacks is named by its kind and address; after the last block an older
+    /// recording holds, it is said that when it arrived cannot be told, and is not wrong.
+    #[test]
+    fn what_a_history_lacks_is_named() {
+        let unseen = transfer(1, INTERNAL, C, A, 50, 15);
+        let f = facts(vec![moved(&unseen)], 0);
+        let check = |last: u64| {
+            let p = page(vec![transfer(2, INTERNAL, B, A, 1, last)], Vec::new());
+            let rec = read(A, "", "", p);
+            let (wrong, _, unsure) = compare(&hash(1), &Claim::default(), &f, &histories(&rec, 20));
+            (wrong, unsure)
+        };
+        let what = format!("lacks internal {C} → {A} 50");
+        let (wrong, unsure) = check(16);
+        assert!(wrong.len() == 1 && wrong[0].contains(&what), "{wrong:?}");
+        assert!(unsure.is_empty());
+        let (wrong, unsure) = check(14);
+        assert!(wrong.is_empty(), "{wrong:?}");
+        assert!(
+            unsure.len() == 1
+                && unsure[0].contains(&what)
+                && unsure[0].contains("in block 15")
+                && unsure[0].contains("cannot be told"),
+            "{unsure:?}"
+        );
+    }
+}

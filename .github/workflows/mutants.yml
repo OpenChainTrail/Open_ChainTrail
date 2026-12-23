@@ -11,7 +11,8 @@ name: Mutation testing
 # request: it takes hours, and a survivor is something to read, not a failed check. Each
 # part's results are kept 30 days as an artifact (`mutants.out`: missed.txt, caught.txt,
 # timeout.txt, unviable.txt and a log per mutant; Stryker's HTML and JSON report); the run's
-# summary lists the missed ones. Only the mutated crate's own tests run (for ct-verify, its
+# summary lists the missed ones, and the last job keeps one issue labelled `agents` with them all
+# (tools/report_mutants.py), so that somebody reads them. Only the mutated crate's own tests run (for ct-verify, its
 # unit tests and its fact-check tests, not the engine comparisons: see `verify` below), so a
 # mutant listed as missed may still be caught elsewhere (the trace engine's tests, the blind
 # reference comparison in ct-verify): plant it by hand and run those before adding a test.
@@ -177,3 +178,23 @@ jobs:
           path: app/ui/reports/mutation
           retention-days: 30
           if-no-files-found: warn
+
+  report:
+    name: one issue for what no test noticed
+    needs: [mutants, stryker]
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: results
+      - run: python3 -B tools/report_mutants.py results 28
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

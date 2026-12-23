@@ -77,6 +77,7 @@ export interface StatusView {
   provider: string;
   /** The data source of each account chain served (Ethereum, Tron). */
   account_sources?: SourceView[];
+  /** Folders and files are shown with the person's home folder shortened (`~/…`): their account's name is in it. */
   cache: string | null;
   labelled_addresses: number;
   packs: number;
@@ -828,7 +829,7 @@ export interface ForgetView {
   cache_rows: number | null;
   /** Whether the log file was emptied (false: this run writes no log file). */
   log_cleared: boolean;
-  /** Case files are kept: how many there are, and the folder they are in. */
+  /** Case files are kept: how many there are, and the folder they are in (home shortened to `~`). */
   cases_kept: number;
   cases_folder: string | null;
 }
@@ -1323,6 +1324,7 @@ export interface CaseListView {
   cases: CaseSummary[];
   /** Case folders that could not be read. */
   problems: string[];
+  /** Where the cases are kept, the home folder shortened to `~`. */
   folder: string;
 }
 

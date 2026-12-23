@@ -77,3 +77,10 @@ Planting small bugs one at a time and running the tests showed two kinds of gap.
   deleted note or finding stays in it until the next save; Cross-Origin-Opener-Policy was not
   added. Both are left for a later change.
 - A message the app writes longer than 1,000 characters would be cut on the page; none is today.
+
+## Addendum (2026-12-23): the missed ones reach somebody
+The weekly run listed what it missed on each job's summary page and kept it as an artifact for 30 days;
+nothing told anybody, and two gaps in the fact checker's own account checks stayed open. The run's last
+job (`tools/report_mutants.py`) now keeps one issue labelled `agents`: what is new since the last run
+first, then all of them, rewritten each week and closed when none is left. A part that left no result is
+said, never counted as clean.

@@ -354,3 +354,211 @@ pub(super) fn wrap_as_minted(
         _ => None,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use ct_core::UnlistedNative;
+
+    use super::super::histories::histories;
+    use super::super::ledger::*;
+    use super::*;
+
+    const NATIVE: TransferKind = TransferKind::Native;
+    const INTERNAL: TransferKind = TransferKind::Internal;
+
+    async fn check(rec: &AccountRecording, ledger: &Ledger, to: u64) -> Option<String> {
+        let h = histories(rec, to);
+        assert_eq!(h.len(), 1);
+        balance_check_history(&h[0], ledger, to).await.unwrap()
+    }
+
+    /// A's native history from block 10 on: 100 in, then 30 out with a fee of 2.
+    fn native() -> AccountRecording {
+        let p = page(
+            vec![
+                transfer(1, NATIVE, B, A, 100, 10),
+                transfer(2, NATIVE, A, C, 30, 15),
+            ],
+            vec![fee(2, A, 2, 15)],
+        );
+        // Not from its first movement: the balance and the nonce before block 10 count.
+        read(A, "", "later", p)
+    }
+
+    /// The chain that agrees with [`native`]: 5 and three sent before it.
+    fn agrees() -> Ledger {
+        Ledger::default()
+            .balance(A, "", 0, 5)
+            .balance(A, "", 10, 105)
+            .balance(A, "", 15, 73)
+            .nonce(0, 3)
+            .nonce(15, 4)
+    }
+
+    #[tokio::test]
+    async fn a_native_history_needs_its_balance_and_its_nonce_to_agree() {
+        assert_eq!(check(&native(), &agrees(), 20).await, None);
+        // The balance fits, but it sent one transaction the history lacks (or did not send
+        // the one it holds): not confirmed, whatever the balance says.
+        for (nonce, rose) in [(5, "rose by 2"), (3, "rose by 0")] {
+            let gap = check(&native(), &agrees().nonce(15, nonce), 20).await;
+            let gap = gap.expect("a different nonce is a gap");
+            assert!(
+                gap.contains(rose) && gap.contains("in 1 sent transactions"),
+                "{gap}"
+            );
+        }
+        // The nonce fits, the balance does not.
+        for after in [72, 74] {
+            let gap = check(&native(), &agrees().balance(A, "", 15, after), 20).await;
+            assert!(gap.is_some_and(|g| g.contains("not confirmed by ledger")));
+        }
+    }
+
+    #[tokio::test]
+    async fn what_the_history_holds_after_the_window_is_left_out() {
+        let mut rec = native();
+        let p = rec.history.values_mut().next().unwrap();
+        p.transfers.push(transfer(3, NATIVE, A, C, 7, 21));
+        p.fees.push(fee(3, A, 1, 21));
+        assert_eq!(check(&rec, &agrees(), 20).await, None);
+        // Up to its block they count.
+        let later = agrees().balance(A, "", 21, 65).nonce(21, 5);
+        assert_eq!(check(&rec, &later, 21).await, None);
+    }
+
+    #[tokio::test]
+    async fn a_history_from_the_first_block_starts_from_nothing() {
+        let p = page(vec![transfer(1, NATIVE, B, A, 100, 10)], Vec::new());
+        let ledger = Ledger::default().balance(A, "", 10, 100).nonce(10, 0);
+        assert_eq!(check(&read(A, "", "", p), &ledger, 20).await, None);
+    }
+
+    #[tokio::test]
+    async fn what_counts_as_sent_by_it() {
+        // A payment it sent whose fee is not listed, and an OP Stack deposit (a mint to itself).
+        let p = page(
+            vec![
+                transfer(1, INTERNAL, ZERO, A, 50, 10),
+                transfer(2, NATIVE, A, C, 20, 11),
+                // Not sent by it: paid out through a contract, and received.
+                transfer(3, INTERNAL, A, C, 5, 12),
+                transfer(4, INTERNAL, B, A, 1, 13),
+                transfer(5, NATIVE, B, A, 1, 14),
+                // A mint to somebody else in its history.
+                transfer(6, INTERNAL, ZERO, C, 9, 15),
+                // One more deposit, and two more payments, the last of two equal transfers.
+                transfer(7, INTERNAL, ZERO, A, 50, 16),
+                transfer(8, NATIVE, A, C, 10, 17),
+                transfer(9, NATIVE, A, C, 4, 18),
+                transfer(9, NATIVE, A, C, 4, 18),
+            ],
+            Vec::new(),
+        );
+        let ledger = Ledger::default()
+            .balance(A, "", 18, 27 + 50 - 10 - 8)
+            .nonce(18, 5);
+        assert_eq!(check(&read(A, "", "", p), &ledger, 20).await, None);
+    }
+
+    #[tokio::test]
+    async fn ether_found_by_the_balance_counts_up_to_the_windows_end() {
+        let mut rec = native();
+        let found = |from_block, to_block, amount, inflow| UnlistedNative {
+            from_block,
+            to_block,
+            inflow,
+            amount,
+        };
+        let p = rec.history.values_mut().next().unwrap();
+        p.unlisted = vec![
+            found(12, 12, 40, true),
+            found(20, 22, 3, false),
+            found(21, 22, 500, true),
+        ];
+        let ledger = agrees().balance(A, "", 15, 73 + 40 - 3);
+        assert_eq!(check(&rec, &ledger, 20).await, None);
+        let gap = check(&rec, &agrees(), 20).await.unwrap();
+        assert!(gap.contains("unlisted 37"), "{gap}");
+    }
+
+    #[tokio::test]
+    async fn a_token_history_is_the_tokens_moves_alone() {
+        const T: TransferKind = TransferKind::Token;
+        let mut other = transfer(4, T, B, A, 1_000, 12);
+        other.asset.contract = Some(addr(C));
+        let p = page(
+            vec![
+                transfer(1, T, B, A, 100, 10),
+                transfer(2, T, A, C, 30, 15),
+                transfer(3, NATIVE, B, A, 9, 15),
+                other,
+            ],
+            Vec::new(),
+        );
+        let rec = read(A, TOKEN, "later", p);
+        let ledger = Ledger::default()
+            .balance(A, TOKEN, 0, 5)
+            .balance(A, TOKEN, 15, 75);
+        assert_eq!(check(&rec, &ledger, 20).await, None);
+        for after in [74, 76] {
+            let gap = check(
+                &rec,
+                &Ledger::default()
+                    .balance(A, TOKEN, 0, 5)
+                    .balance(A, TOKEN, 15, after),
+                20,
+            )
+            .await
+            .unwrap();
+            assert!(gap.contains("in 100, out 30"), "{gap}");
+        }
+    }
+
+    /// An internal transfer no source lists, in a transaction the trace knows only from a
+    /// history whose last block may continue: the balance confirms it with the fee counted for
+    /// the one who paid it, and for nobody else.
+    #[tokio::test]
+    async fn a_fee_known_from_a_history_alone_counts_for_its_payer() {
+        let mut p = page(
+            vec![transfer(1, INTERNAL, C, A, 10, 15)],
+            vec![fee(1, A, 2, 15)],
+        );
+        p.next = Some("more".into());
+        let rec = read(A, "", "later", p);
+        let claims = super::super::claims::claims_of(&rec);
+        let claim = &claims[&hash(1)];
+        let h = histories(&rec, 20);
+        assert!(!h[0].covers(15));
+        // A's balance rose by 10 less its fee of 2; C is not readable.
+        for (after, agrees) in [(108, true), (110, false), (112, false)] {
+            let ledger = Ledger::default()
+                .balance(A, "", 0, 100)
+                .balance(A, "", 15, after);
+            let mut confirmed = [false];
+            let why = balance_confirm(&rec, &h, claim, &mut confirmed, &[&ledger]).await;
+            assert_eq!((confirmed[0], why.is_empty()), (agrees, agrees), "{after}");
+        }
+        // C's fell by 10: the fee is not C's.
+        for (after, agrees) in [(90, true), (88, false), (92, false)] {
+            let ledger = Ledger::default()
+                .balance(C, "", 0, 100)
+                .balance(C, "", 15, after);
+            let mut confirmed = [false];
+            balance_confirm(&rec, &h, claim, &mut confirmed, &[&ledger]).await;
+            assert_eq!(confirmed[0], agrees, "{after}");
+        }
+    }
+
+    #[test]
+    fn wrapping_is_weth_from_its_contract_and_unwrapping_weth_to_it() {
+        let weth = crate::account::eth::WETH;
+        let pair = |a: &str, b: &str| Some((a.to_string(), b.to_string()));
+        assert_eq!(wrap_as_minted(Some(weth), ZERO, A), pair(weth, A));
+        assert_eq!(wrap_as_minted(Some(weth), A, ZERO), pair(A, weth));
+        assert_eq!(wrap_as_minted(Some(weth), A, B), None);
+        assert_eq!(wrap_as_minted(Some(weth), ZERO, ZERO), None);
+        assert_eq!(wrap_as_minted(Some(TOKEN), ZERO, A), None);
+        assert_eq!(wrap_as_minted(None, ZERO, A), None);
+    }
+}

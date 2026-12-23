@@ -20,6 +20,8 @@ mod compare;
 mod deposits;
 mod histories;
 mod history_check;
+#[cfg(test)]
+mod ledger;
 mod lists;
 mod missing;
 mod plan;

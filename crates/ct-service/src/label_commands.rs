@@ -223,7 +223,7 @@ impl AppService {
             unsupported: stats.unsupported,
             reassigned: stats.reassigned,
             invalid: stats.invalid,
-            path: path.display().to_string(),
+            path: crate::home_path(&path),
         })
     }
 }

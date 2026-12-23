@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Watches the macOS tests on main (ADR-0108), run by .github/workflows/mac-check.yml
-after each CI run on main and every hour.
+after each run of macos.yml on main and every hour.
 
 They run after each merge, and GitHub often has no Mac free: the job then ends cancelled without a
 step. This starts it again on the newest commit, and keeps one issue open while the tests fail or
@@ -14,6 +14,7 @@ import os
 import subprocess
 import sys
 
+WORKFLOW = "macos.yml"
 JOB = "fmt, clippy, test (macos-latest)"
 TITLE = "For Claude: the macOS tests on main need a look"
 LABEL = "agents"
@@ -40,7 +41,7 @@ def verdict(run, job):
 
 
 def decide(seen, now):
-    """What to do about `seen`, main's CI runs newest first as (run, verdict), up to the first that
+    """What to do about `seen`, main's runs of the tests, newest first as (run, verdict), up to the first that
     passed or failed. Returns (run to start again or None, issue text, or None when all is well)."""
     if not seen:
         return None, None
@@ -51,8 +52,8 @@ def decide(seen, now):
         return again, (
             f"The macOS tests failed on {last['head_sha']}: {last['html_url']}\n\n"
             "Windows and Linux are checked before a merge, macOS only after it (ADR-0108), so a merge "
-            "since the last pass broke it on the Mac. Fix it in a pull request, with the macOS box "
-            "ticked when starting CI on that branch. No release can be made from this commit."
+            "since the last pass broke it on the Mac. Fix it in a pull request, and start "
+            "the workflow \"macOS tests\" on that branch. No release can be made from this commit."
         )
     unrun = [run for run, what in seen if what != "passed"]
     if unrun:
@@ -78,7 +79,7 @@ def gh(*args, body=None):
 
 
 def read_runs(repo):
-    runs = gh(f"repos/{repo}/actions/workflows/ci.yml/runs?branch=main&per_page={LOOK_BACK}")["workflow_runs"]
+    runs = gh(f"repos/{repo}/actions/workflows/{WORKFLOW}/runs?branch=main&per_page={LOOK_BACK}")["workflow_runs"]
     seen = []
     for run in runs:
         # A fork's branch may be called main too: its pull request's runs are not main's.
@@ -93,9 +94,15 @@ def read_runs(repo):
     return seen
 
 
-def keep_issue(repo, text, dry):
+def find_issue(repo, title):
+    """The open issue of that title a workflow made, or None."""
     found = gh(f"repos/{repo}/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100")
-    issue = next((one for one in found if one["title"] == TITLE), None)
+    return next((one for one in found if one["title"] == title), None)
+
+
+def keep_issue(repo, title, text, dry):
+    """Opens the issue `title`, or brings its text up to date; closes it when `text` is None."""
+    issue = find_issue(repo, title)
     if text is None:
         if issue:
             print(f"closing issue #{issue['number']}")
@@ -104,7 +111,7 @@ def keep_issue(repo, text, dry):
     elif issue is None:
         print(f"opening an issue: {text}")
         if not dry:
-            gh("-X", "POST", f"repos/{repo}/issues", body={"title": TITLE, "body": text, "labels": [LABEL]})
+            gh("-X", "POST", f"repos/{repo}/issues", body={"title": title, "body": text, "labels": [LABEL]})
     elif issue["body"] != text:
         print(f"updating issue #{issue['number']}: {text}")
         if not dry:
@@ -116,7 +123,7 @@ def main():
     repo = os.environ["GITHUB_REPOSITORY"]
     again, text = decide(read_runs(repo), datetime.datetime.now(datetime.timezone.utc))
     # The issue first: a refused re-run must not hide a failure.
-    keep_issue(repo, text, dry)
+    keep_issue(repo, TITLE, text, dry)
     if again:
         print(f"no Mac was free: starting the jobs that did not pass again in {again['html_url']}")
         if not dry:

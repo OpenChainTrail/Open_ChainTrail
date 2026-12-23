@@ -4,14 +4,15 @@
 //! - **Alchemy** with the user's free key: an archive node (every receipt) plus its Transfers
 //!   API for internal transfers, whole address histories and activity counts
 //!   (`eth/alchemy.rs`); it checks traces read before Ethereum came from Alchemy (ADR-0023).
-//!   The key ends the request URL and is removed from every error message.
+//!   The key ends the request URL; only `eth/keyed.rs` knows it, and takes it out of every
+//!   answer and error.
 //! - **Infura** with the user's free key (ADR-0023), the second source for traces read from
 //!   Alchemy: an archive node without traces (`eth/infura.rs`). Transactions from its own
 //!   transaction, receipt and block; internal transfers by balance arithmetic, native
 //!   histories by nonce and balance at the window's ends (both in `check/`, from
 //!   [`FactSource::balance_at`] and [`FactSource::nonce_at`]); token histories by `eth_getLogs`
 //!   within the trace's block window. The key ends the request URL (the only way Infura takes
-//!   it) and is removed from every error message.
+//!   it), hidden the same way.
 //! - **A public JSON-RPC node** (free, no key): top-level transfers, token events and fees,
 //!   not internal transfers (public nodes do not serve traces). Free public nodes keep only
 //!   recent history: a transaction they cannot find is "not available", never "not on the
@@ -43,10 +44,13 @@ mod alchemy;
 mod bridges;
 mod hop;
 mod infura;
+mod keyed;
 mod synapse;
 pub(crate) mod withdrawals;
 mod wormhole;
 mod zksync;
+
+use keyed::KeyedNode;
 
 pub use infura::INFURA_API;
 
@@ -57,16 +61,10 @@ enum Endpoint {
     Rpc {
         url: String,
     },
-    /// A JSON-RPC archive node at `base` + key, with the Transfers API.
-    Alchemy {
-        base: String,
-        key: String,
-    },
-    /// A JSON-RPC archive node at `base` + key, without traces (Infura).
-    Infura {
-        base: String,
-        key: String,
-    },
+    /// A JSON-RPC archive node with the Transfers API.
+    Alchemy(KeyedNode),
+    /// A JSON-RPC archive node without traces (Infura).
+    Infura(KeyedNode),
 }
 
 pub struct EthRpc {
@@ -133,10 +131,7 @@ impl EthRpc {
         EthRpc {
             chain: Chain::Ethereum,
             name: "eth-mainnet.g.alchemy.com".into(),
-            endpoint: Endpoint::Alchemy {
-                base: base.into(),
-                key: key.into(),
-            },
+            endpoint: Endpoint::Alchemy(KeyedNode::new(base, key)),
             transport,
             names: None,
         }
@@ -156,10 +151,7 @@ impl EthRpc {
         EthRpc {
             chain: Chain::Ethereum,
             name: "mainnet.infura.io".into(),
-            endpoint: Endpoint::Infura {
-                base: base.into(),
-                key: key.into(),
-            },
+            endpoint: Endpoint::Infura(KeyedNode::new(base, key)),
             transport,
             names: None,
         }
@@ -179,7 +171,7 @@ impl EthRpc {
     /// Answers are `chain`'s (Ethereum or a rollup): its name becomes the chain's Infura host.
     pub fn on_chain(mut self, chain: Chain) -> Self {
         self.chain = chain;
-        if let (Endpoint::Infura { .. }, Some(host)) = (&self.endpoint, infura_host(chain)) {
+        if let (Endpoint::Infura(_), Some(host)) = (&self.endpoint, infura_host(chain)) {
             self.name = host.to_string();
         }
         self
@@ -199,17 +191,7 @@ impl EthRpc {
     fn bad(&self, detail: impl Into<String>) -> ProviderError {
         ProviderError::BadResponse {
             source_name: self.name.clone(),
-            detail: self.redact(&detail.into()),
-        }
-    }
-
-    /// Text with the key (if any) removed.
-    fn redact(&self, text: &str) -> String {
-        match &self.endpoint {
-            Endpoint::Alchemy { key, .. } | Endpoint::Infura { key, .. } if !key.is_empty() => {
-                text.replace(key.as_str(), "<key>")
-            }
-            _ => text.to_string(),
+            detail: detail.into(),
         }
     }
 
@@ -238,10 +220,7 @@ impl EthRpc {
     fn call_result(&self, v: Value, method: &str) -> Result<Value> {
         if let Some(e) = v.get("error") {
             let source_name = self.name.clone();
-            let detail = format!(
-                "{method}: {}",
-                self.redact(e["message"].as_str().unwrap_or("error"))
-            );
+            let detail = format!("{method}: {}", e["message"].as_str().unwrap_or("error"));
             // A node that refuses for the moment (a limit, an internal error) may answer later.
             // Pruned or archive-only history is unavailable here, not absent from the chain.
             return Err(
@@ -263,35 +242,30 @@ impl EthRpc {
 
     /// A JSON-RPC call's whole answer (`result` or `error`).
     async fn rpc(&self, method: &str, params: Value) -> Result<Value> {
-        let url = match &self.endpoint {
-            Endpoint::Alchemy { base, key } | Endpoint::Infura { base, key } => {
-                format!("{base}{key}")
-            }
-            Endpoint::Rpc { url } => url.clone(),
-        };
         let body =
             json!({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).to_string();
-        // Errors name the URL, which holds Alchemy's key: removed.
-        let text = self
-            .transport
-            .post_json_text(&self.name, &url, &body)
-            .await
-            .map_err(|e| match e {
-                ProviderError::RateLimited(_) => ProviderError::RateLimited(self.name.clone()),
-                ProviderError::Rejected { status, body, .. } => ProviderError::Rejected {
-                    source_name: self.name.clone(),
-                    status,
-                    body: self.redact(&body),
-                },
-                e if e.is_transient() => ProviderError::Unavailable {
-                    source_name: self.name.clone(),
-                    detail: self.redact(&e.to_string()),
-                },
-                e => ProviderError::NotHeld {
-                    source_name: self.name.clone(),
-                    detail: self.redact(&e.to_string()),
-                },
-            })?;
+        let answer = match &self.endpoint {
+            Endpoint::Alchemy(node) | Endpoint::Infura(node) => {
+                node.post(&self.transport, &self.name, &body).await
+            }
+            Endpoint::Rpc { url } => self.transport.post_json_text(&self.name, url, &body).await,
+        };
+        let text = answer.map_err(|e| match e {
+            ProviderError::RateLimited(_) => ProviderError::RateLimited(self.name.clone()),
+            ProviderError::Rejected { status, body, .. } => ProviderError::Rejected {
+                source_name: self.name.clone(),
+                status,
+                body,
+            },
+            e if e.is_transient() => ProviderError::Unavailable {
+                source_name: self.name.clone(),
+                detail: e.to_string(),
+            },
+            e => ProviderError::NotHeld {
+                source_name: self.name.clone(),
+                detail: e.to_string(),
+            },
+        })?;
         serde_json::from_str::<Value>(&text).map_err(|e| self.bad(format!("{method}: {e}")))
     }
 
@@ -299,7 +273,7 @@ impl EthRpc {
     /// week of it, so it is not asked.
     fn archive(&self, what: &str) -> Result<()> {
         match self.endpoint {
-            Endpoint::Alchemy { .. } | Endpoint::Infura { .. } => Ok(()),
+            Endpoint::Alchemy(_) | Endpoint::Infura(_) => Ok(()),
             Endpoint::Rpc { .. } => {
                 Err(ProviderError::Unsupported(format!("{}: {what}", self.name)))
             }
@@ -315,8 +289,8 @@ impl EthRpc {
     /// Internal transfers of a transaction (Alchemy): `None` from a plain node.
     async fn internal(&self, hash: &str, block: u64) -> Result<Option<Vec<Move>>> {
         match &self.endpoint {
-            Endpoint::Alchemy { .. } => self.alchemy_internal(hash, block).await.map(Some),
-            Endpoint::Rpc { .. } | Endpoint::Infura { .. } => Ok(None),
+            Endpoint::Alchemy(_) => self.alchemy_internal(hash, block).await.map(Some),
+            Endpoint::Rpc { .. } | Endpoint::Infura(_) => Ok(None),
         }
     }
 
@@ -828,15 +802,16 @@ impl FactSource for EthRpc {
         span: Span,
     ) -> Result<HistoryFacts> {
         match &self.endpoint {
-            Endpoint::Alchemy { .. } => self.alchemy_history(address, token, span).await,
+            Endpoint::Alchemy(_) => self.alchemy_history(address, token, span).await,
             // Token histories from its logs; native ones by balance and nonce (`check/balances.rs`).
-            Endpoint::Infura { .. } if token.is_some() => {
+            Endpoint::Infura(_) if token.is_some() => {
                 self.log_history(address, token.unwrap_or_default(), span)
                     .await
             }
-            Endpoint::Rpc { .. } | Endpoint::Infura { .. } => Err(ProviderError::Unsupported(
-                format!("{}: address histories", self.name),
-            )),
+            Endpoint::Rpc { .. } | Endpoint::Infura(_) => Err(ProviderError::Unsupported(format!(
+                "{}: address histories",
+                self.name
+            ))),
         }
     }
 
@@ -849,13 +824,14 @@ impl FactSource for EthRpc {
         to_block: u64,
     ) -> Result<bool> {
         match &self.endpoint {
-            Endpoint::Alchemy { .. } => {
+            Endpoint::Alchemy(_) => {
                 self.alchemy_activity_at_least(address, kind, n, to_block)
                     .await
             }
-            Endpoint::Rpc { .. } | Endpoint::Infura { .. } => Err(ProviderError::Unsupported(
-                format!("{}: activity counts", self.name),
-            )),
+            Endpoint::Rpc { .. } | Endpoint::Infura(_) => Err(ProviderError::Unsupported(format!(
+                "{}: activity counts",
+                self.name
+            ))),
         }
     }
 }

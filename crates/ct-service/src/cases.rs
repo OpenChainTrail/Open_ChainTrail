@@ -1056,7 +1056,7 @@ impl CaseStore {
                 })
                 .collect(),
             problems,
-            folder: self.dir.display().to_string(),
+            folder: crate::home_path(&self.dir),
         }
     }
 
