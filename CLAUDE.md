@@ -363,6 +363,13 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   the Accuracy page `views/AccuracyView.tsx` with `lib/accuracy.ts` (plain wording per measured row; its
   numbers only from the generated `lib/errorRates.json` and `lib/factChecks.json`, ADR-0040; a new
   error-rate row needs its wording there), `components/Tested.tsx` in the Why box, `accuracyBlocks` in reports
+- Where a trace stops and what comes next (2026-12-23): `lib/goOn.ts` "Follow it further" and "Read all of its
+  movements" (the same trace, higher limits; the demo says it cannot), `stoppedAtStart` and `BusyStartNote.large` in
+  `lib/busyStart.ts`, `oneExchange` in `lib/story.ts`, `sameDocumentNote` in `lib/documented.ts`; `&busy=stopped` in
+  the demo is a trace stopped at the address paid
+- The payment a report opens with: `ct-service/src/start_payment.rs`, `lib/reportPayment.ts`; the build that made it,
+  `lib/madeWith.ts`; a saved trace's facts check kept beside it, `ct-service/src/cases/kept_check.rs` (bound to the result and
+  the facts by SHA-256, never exported or imported)
 - `app/src-tauri` – Tauri 2 shell (own Cargo workspace; MPL deps allowed here only, ADR-0009)
 
 ## Commands

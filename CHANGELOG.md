@@ -71,6 +71,13 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
 - A label you added yourself can be removed again, and labels that say the same are shown as one line.
 
 **Reports**
+- Every report opens with the payment as the chain has it: date and time, amount, from, to, transaction id, and gives a
+  transfer's whole amount beside the traced part where they differ (ADR-0061).
+- A low-confidence name says "(Low)" in reports and their pictures; a busy address you paid is the first to ask about.
+- "Report to hand over" prints a saved trace's earlier check with its date instead of running it again (ADR-0093).
+- Your name and reference carry over to the next trace's report form.
+- The short report has the graph on more traces, reports name the exact build that made them, and the Excel report
+  sheet looks like the PDF.
 - "Report to hand over (PDF)" checks the facts first, then saves two pages: the answer, the main route and who to ask
   for records (ADR-0061, ADR-0089).
 - A report opens with the answer in your own money, with share bars, then the main route and the graph as pictures
