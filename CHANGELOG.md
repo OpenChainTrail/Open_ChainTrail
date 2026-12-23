@@ -80,7 +80,7 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
 - Every place on screen and in reports gives an end the same name, the same share and the same words.
 - The graph opens at a size you can read, with an overview of the whole while part is out of view.
 - On a graph too large for all its names, more of them are shown, each tied to its point by a thin line, and the end
-  of the main route always has its name. "Undo" and "Show everything" bring back every line and point where it was.
+  of the main route and the largest amounts always have theirs. "Undo" and "Show everything" bring back every line and point where it was.
 - Point at or press a point on the graph and what you can do with it stands beside it. Every amount is printed on its
   line at a size you can read (ADR-0073).
 - Right-click a point to light its route, hide what follows, mark it or trace on from it, with undo (ADR-0073).

@@ -216,6 +216,8 @@ function peekOf(cy: Core, id: string | null): Peek | null {
  * its top left corner is on the canvas. */
 type Named = PlacedCaption & { lines: string[] };
 
+/** Points drawn this large or larger hold a large part of the money (`nodeSize` in lib/graph.ts). */
+const LARGE = 40;
 /** The most captions looked at for a place (the rest are the smallest points of a large graph). */
 const NAMED_MOST = 60;
 /** The legend's button, in the bottom left corner. */
@@ -223,8 +225,8 @@ const legendBox = (h: number) => ({ x1: 0, y1: h - PAD.bottom, x2: 116, y2: h })
 let measuring: CanvasRenderingContext2D | null = null;
 
 /** The captions of the points that matter most, where they are clear of each other: what is
- * chosen, the start, the points a label names (warnings first), the main route, then the ends and
- * the other points, the largest first. */
+ * chosen, the start, the points a label names (warnings first), the main route and what holds a large
+ * part of the money, then the ends and the other points, the largest first. */
 function namedPoints(cy: Core, marks: readonly Box[]): Named[] {
   measuring ??= document.createElement("canvas").getContext("2d");
   if (!measuring) return [];
@@ -236,7 +238,9 @@ function namedPoints(cy: Core, marks: readonly Box[]): Named[] {
     // The answer's own end, before the points on the way to it.
     if (n.hasClass("path") && n.hasClass("lead")) return 1.5;
     const named = Number(n.data("named") ?? 0);
-    return named > 0 ? 4 - named : n.hasClass("path") ? 4 : n.hasClass("lead") ? 5 : 6;
+    if (named > 0) return 4 - named;
+    // A large part of the money, a group of small branches too, before the many small ends.
+    return n.hasClass("path") || Number(n.data("size") ?? 0) >= LARGE ? 4 : n.hasClass("lead") ? 5 : 6;
   };
   const w = cy.width();
   const h = cy.height();
@@ -1392,6 +1396,9 @@ function Canvas({
     const first = nodeSet.current === "";
     const nodesChanged = ids !== nodeSet.current;
     const left: Stood = { at: new Map(cy.nodes().map((n) => [n.id(), { ...n.position() }])), words: cy.scratch("_lean"), camera: asLeft.current ? undefined : { zoom: cy.zoom(), pan: { ...cy.pan() } } };
+    // The bar of a point that was pointed at closes: the pointer is not on it any more, and the
+    // point stands elsewhere. A chosen point keeps its bar.
+    if (nodesChanged && !first) pointAt(null, true);
     if (nodesChanged && !first && laidOut.current) {
       stood.current.delete(nodeSet.current);
       stood.current.set(nodeSet.current, left);
