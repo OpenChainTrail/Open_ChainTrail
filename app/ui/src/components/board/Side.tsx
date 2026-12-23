@@ -155,9 +155,11 @@ export function KeepActions({ save, handover, check, onVerify, className = "" }:
       <button
         type="button"
         className="btn"
-        onClick={onVerify}
+        // Greyed while it runs, not `disabled`: that would drop a keyboard's focus.
+        onClick={verifying ? undefined : onVerify}
         data-verify-facts
-        disabled={!target || !!verifying}
+        disabled={!target}
+        aria-disabled={verifying ? true : undefined}
         title={
           target
             ? "Check every fact this trace read (transactions, amounts, addresses, blocks, spends) against independent sources, live"

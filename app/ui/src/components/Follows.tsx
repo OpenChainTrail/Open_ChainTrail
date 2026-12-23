@@ -392,8 +392,9 @@ function FollowedResult({
         <button
           type="button"
           className="btn"
-          onClick={check.start}
-          disabled={!check.target || !!check.verifying}
+          onClick={check.verifying ? undefined : check.start}
+          disabled={!check.target}
+          aria-disabled={check.verifying ? true : undefined}
           title="Check every fact this followed trace read against independent sources, live: its own check, apart from the first trace's"
         >
           {check.verification ? "Verify its facts again" : "Verify its facts"}

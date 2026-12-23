@@ -53,7 +53,9 @@ export function useHandoverReport(trace: Trace, check: FactCheck, ex: Exports, s
     state,
     run: () => {
       if (!asksAboutFirst(key, ex.aboutMissing ? null : ex.about)) return void make();
-      setAsking(document.activeElement instanceof HTMLElement ? document.activeElement : null);
+      const at = document.activeElement;
+      // Pressed in the Export menu, which closes: its own button is what stays.
+      setAsking(at?.closest(".export-menu")?.querySelector("summary") ?? (at instanceof HTMLElement ? at : null));
     },
     /** The details are being asked for before the report: the control to give the focus back to. */
     asking,
@@ -94,7 +96,8 @@ export type Handover = ReturnType<typeof useHandoverReport>;
 export function HandoverButton({ handover, className = "btn primary", short = false }: { handover: Handover; className?: string; short?: boolean }) {
   const busy = handover.state.kind === "checking" || handover.state.kind === "saving";
   return (
-    <button type="button" className={className} title={HANDOVER_TITLE} onClick={handover.run} disabled={busy} data-handover-report>
+    // Greyed, never `disabled`: that would drop a keyboard's focus to the top of the page.
+    <button type="button" className={className} title={HANDOVER_TITLE} onClick={busy ? undefined : handover.run} aria-disabled={busy || undefined} data-handover-report>
       Report to hand over{short ? "" : " (PDF)"}
     </button>
   );

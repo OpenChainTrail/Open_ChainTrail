@@ -95,6 +95,8 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
 - A report's first page keeps the answer and its bars together, and a table's whole amounts are a short mark explained
   once, so full reports are shorter (ADR-0061).
 - Ctrl+Z undoes a hidden branch at once, without a click on the graph first (ADR-0073).
+- By keyboard, the focus stays on the button after a report is saved or the facts are checked, and is no longer sent
+  to the top of the page.
 - A report made in the demo, or from an imported case, says so on its first page.
 - "Report to hand over" saves one file per press, asks first where the check would take minutes, and its name says how
   far the facts were checked (ADR-0089).
