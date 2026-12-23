@@ -62,3 +62,19 @@ it is one pack file and one tool, removed by deleting them.
   anchors gave one address: its sweeps pay many addresses once each).
 - The same on Ethereum and Tron, where exchanges' forwarding is already rule 15.
 - Not in the weekly refresh (ADR-0106): 1,329 paced requests, before a release.
+
+## Addendum of 2026-12-23: a second run, and two steps measured and not built
+- **Second run.** After ADR-0110 and ADR-0111 added exchange addresses, the tool was run again with
+  `--limit 400`: 1,949 more labelled addresses read (3,278 in all). The pack has 16 addresses of 13
+  exchanges (one more of Bybit; Pionex, anchored on the addresses DefiLlama lists for it, a third
+  party's). Of 41 addresses found that already carried a label, 40 name the same exchange, 9 of them
+  by a pack that labels none of the addresses spent. The saved pages are kept outside the repository;
+  `--from` makes the pack again from them.
+- **Not built: the page of an address too few sweeps were seen to pay.** Read for the 165 such
+  addresses of the first run: none reached three sweeps of labelled addresses. 124 are paid whole
+  once only; the 20 paid whole three times or more are paid by sweeps of addresses no pack labels,
+  which this rule cannot count. More labelled addresses find more wallets; deeper pages do not.
+- **Not built: ShapeShift's deposit addresses (ADR-0111) as anchors here.** Of 400 read, one is
+  spent by a transaction with a single output: that service spends its deposits in payments with
+  several outputs, so this rule has nothing to say. Naming the addresses spent together with them
+  is ADR-0102's rule with a third party's anchors, and needs its own measurement.
