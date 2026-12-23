@@ -30,8 +30,9 @@ import { href, ownHref, parseRoute } from "../lib/route";
 import { type Outcome, type StepBasis, type StoryStep, basisText, endHeading, placesOf, plainKind, routeChoices, sharesNote, storyAnswer, storyRoute } from "../lib/story";
 import { categoryName } from "../lib/meaning";
 import { shortAddressPieces, shortLabel } from "../lib/names";
-import { Amount, Basis, Id, Meter, categoryColor } from "./bits";
+import { Amount, Basis, Id, Meter } from "./bits";
 import { OtherTransfers, TooBusy, busyForm, nextTrace, tooBusyToFollow } from "./DetailsPanel";
+import { outcomeColour } from "./LeadsPanel";
 import { LookalikeNotice } from "./Lookalike";
 import { lookalikeReading } from "../lib/lookalike";
 import {
@@ -407,7 +408,7 @@ export function StoryView({
                       // The labelled stop the headline leads with, in its label's colour; the
                       // words beside it say what the colour stands for (ADR-0068).
                       <span className="tag story-outcome-tag">
-                        <span className="swatch" style={{ background: categoryColor(o.named.category) }} />
+                        <span className="swatch" style={{ background: outcomeColour(t, o) }} />
                         Label: {categoryName(o.named.category)}
                       </span>
                     )}

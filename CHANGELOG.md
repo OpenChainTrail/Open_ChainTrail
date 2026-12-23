@@ -86,6 +86,12 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
 - PDF reports are tagged for a screen reader: headings, lists, tables and pictures are read in order (ADR-0014).
 
 **Views**
+- A large trace shown whole is readable: the main routes at full weight, side branches as counts that open on click,
+  the start and the largest ends named (ADR-0082).
+- Amber only means caution; the chosen route is violet, a selection dark, and a stop at a labelled address rose with a
+  tag, in every view and report (ADR-0082).
+- The graph's legend stands under the graph and explains only what is drawn.
+- The Route table has the window's width below 1440 px, and the trace form's last controls stand on one line.
 - The Story opens with a short answer, and the longer sentences open with a click (ADR-0055, ADR-0064).
 - Every place on screen and in reports gives an end the same name, the same share and the same words.
 - The graph opens at a size you can read, with an overview of the whole while part is out of view.
