@@ -84,3 +84,5 @@ it.
 - Without room for the service table, the largest service is still named in full: address, amount, first transaction.
 - A warning or an answer is never cut by a page break while there is room for it on two pages, one line of a paragraph
   never stands alone, and a heading always has the start of its part under it (`startHeight` in `lib/pdf.ts`).
+- No box and no row of bars is cut while the route can still show three steps (`WHOLE_STEPS`); after that the answer
+  may go over the page, and a warning only where nothing else holds the report to two pages.

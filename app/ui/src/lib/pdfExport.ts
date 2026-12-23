@@ -9,7 +9,7 @@ import { toTrace, fileSeed } from "./model";
 import { madeWith } from "./madeWith";
 import { fontFiles } from "./fonts";
 import { graphInline, renderPdf, renderPdfCounted } from "./pdf";
-import { SHORT_FITS, SHORT_PAGES, type ShortPicture, shortReport } from "./reportShort";
+import { SHORT_FITS, type ShortFit, SHORT_PAGES, type ShortPicture, shortReport } from "./reportShort";
 import { scenePicture } from "./scenePicture";
 import { sceneInReports } from "./scenePref";
 import { verdict } from "./verification";
@@ -37,34 +37,54 @@ export async function exportTracePdf(view: AnyTrace, ctx: TraceContext = {}, log
   return result;
 }
 
+/** Steps of a route a short report draws before its boxes may be cut by a page break. */
+const WHOLE_STEPS = 3;
+
 /** The short report as a PDF of `SHORT_PAGES` pages: with as much of the route and as many services as
  * fit, and with the trace's graph where there is room for it, on the first page or at the end. */
-export async function shortPdf(view: AnyTrace, ctx: TraceContext = {}, when = new Date()): Promise<{ bytes: Uint8Array; pages: number; steps: number }> {
+export async function shortPdf(view: AnyTrace, ctx: TraceContext = {}, when = new Date()): Promise<{ bytes: Uint8Array; pages: number; steps: number; picture: ShortPicture }> {
   const t = toTrace(view);
-  let made = { bytes: new Uint8Array() as Uint8Array, pages: 0, steps: 0 };
+  let made = { bytes: new Uint8Array() as Uint8Array, pages: 0, steps: 0, picture: "none" as ShortPicture };
   // Per fit: with the picture, without it, and last with the answer's bars free to end a page
   // between two rows, before the next fit leaves out steps of the route.
   // The graph is worth the closing guide's longer form, which says nothing more than the brief one.
-  const tries: { picture: ShortPicture; flow?: boolean; brief?: boolean; small?: boolean }[] = [
+  const tries: { picture: ShortPicture; flow?: boolean | "all"; brief?: boolean; small?: boolean }[] = [
     ...[{}, { brief: true }, { brief: true, small: true }].flatMap((how) => (["answer", "first", "last"] as const).map((picture) => ({ picture, ...how }))),
     { picture: "none" },
+    { picture: "none", brief: true },
     { picture: "none", flow: true },
     { picture: "none", flow: true, brief: true },
   ];
-  for (const fit of SHORT_FITS)
-    for (const { picture, flow = false, brief = false, small = false } of tries) {
-      const doc = shortReport(t, ctx, when, brief ? { ...fit, brief } : fit, picture, flow, small);
-      const at = doc.blocks.findIndex((b) => b.kind === "graph");
-      const graph = doc.blocks[at];
-      // One too wide for an upright page is in the full report only, on a page of its own.
-      if (picture !== "none" && (graph?.kind !== "graph" || !graphInline(graph.picture))) continue;
-      const m = await renderPdfCounted(doc, fontFiles());
-      made = { bytes: m.bytes, pages: m.pages, steps: fit.steps };
-      if (m.pages > SHORT_PAGES) continue;
-      const ordinal = doc.blocks.slice(0, at).filter((b) => b.kind === "heading" || b.kind === "graph").length;
-      if ((picture === "first" || picture === "answer") && m.headingPages[ordinal] !== 1) continue;
-      return made;
+  // A box or the bars cut by the page break read worse than a route with its middle steps left to
+  // the full report: every fit with three steps or more is tried whole before anything is cut.
+  const whole = SHORT_FITS.filter((f) => f.steps >= WHOLE_STEPS).flatMap((fit) => tries.filter((x) => !x.flow).map((how) => ({ fit, how })));
+  const cut = SHORT_FITS.flatMap((fit) => tries.filter((x) => x.flow || fit.steps < WHOLE_STEPS).map((how) => ({ fit, how })));
+  const last = { fit: SHORT_FITS[SHORT_FITS.length - 1]!, how: { picture: "none" as ShortPicture, flow: "all" as const, brief: true } };
+  const lay = async (fit: ShortFit, how: (typeof tries)[number]) => {
+    const { picture, flow = false, brief = false, small = false } = how;
+    const doc = shortReport(t, ctx, when, brief ? { ...fit, brief } : fit, picture, flow, small);
+    const at = doc.blocks.findIndex((b) => b.kind === "graph");
+    const graph = doc.blocks[at];
+    // One too wide for an upright page is in the full report only, on a page of its own.
+    if (picture !== "none" && (graph?.kind !== "graph" || !graphInline(graph.picture))) return null;
+    const m = await renderPdfCounted(doc, fontFiles());
+    const ordinal = doc.blocks.slice(0, at).filter((b) => b.kind === "heading" || b.kind === "graph").length;
+    const placed = (picture !== "first" && picture !== "answer") || m.headingPages[ordinal] === 1;
+    return { made: { bytes: m.bytes, pages: m.pages, steps: fit.steps, picture }, fits: m.pages <= SHORT_PAGES && placed };
+  };
+  // What does not fit bare and brief does not fit with a picture either: one layout says it.
+  const bare = new Map<ShortFit, boolean>();
+  for (const { fit, how } of [...whole, ...cut, last]) {
+    if (!how.flow) {
+      const fits = bare.get(fit) ?? (await lay(fit, { picture: "none", brief: true }))!.fits;
+      bare.set(fit, fits);
+      if (!fits) continue;
     }
+    const x = await lay(fit, how);
+    if (!x) continue;
+    made = x.made;
+    if (x.fits) return made;
+  }
   return made;
 }
 

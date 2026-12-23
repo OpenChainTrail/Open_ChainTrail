@@ -146,6 +146,11 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
     if (leads.length === 0) return out;
   }
   if (leads.length > 0 && services === 0) {
+    // The address paid is in full right above and is the first to ask about: the others are counted.
+    if (busy.length > 0) {
+      out.push({ kind: "text", text: `${formatInt(leads.length)} service${leads.length === 1 ? "" : "s"} the trace reached could be asked too; the full report lists ${leads.length === 1 ? "it" : "each"} with its address, transaction and time.` });
+      return out;
+    }
     // Without the table, the largest one still in full: whom to ask, about which payment.
     const { l, i } = leads[0]!;
     const into = serviceTransfers(t, i)[0];
@@ -229,8 +234,9 @@ export function shortReport(
   generatedAt = new Date(),
   fit: ShortFit = SHORT_FITS[0]!,
   picture: ShortPicture = "none",
-  /** The answer's bars may end a page between two rows: tried before steps of the route are left out. */
-  flow = false,
+  /** The answer's box and bars may go over the page, `all`: any box may, where nothing else holds
+   * the report to its two pages. */
+  flow: boolean | "all" = false,
   /** The graph at the smallest size that still reads. */
   small = false,
 ): ReportDoc {
@@ -338,9 +344,11 @@ export function shortReport(
   blocks.push(...lookalikeBlocks(t).filter((b) => b.kind !== "list"));
   blocks.push({ kind: "heading", level: 2, text: "How to read this" });
   // In the demo the tile on page one says the same and there is nothing to do about it: left out
-  // with the tightest fit.
-  if (!(fit.brief && fit.services === 0 && isDemo())) blocks.push(shortFactsBlock(ctx));
+  // with the short closing guide, where it leaves room for the graph.
+  if (!(fit.brief && isDemo())) blocks.push(shortFactsBlock(ctx));
   for (const text of fit.brief ? SHORT_GUIDE_BRIEF : SHORT_GUIDE) blocks.push({ kind: "text", style: "small", text });
-  const laid = flow ? blocks.map((b): Block => (b.kind === "bars" || b.kind === "callout" ? { ...b, flow: true } : b)) : blocks;
+  // Only the answer's own box may go over a page with its bars: a warning does so only as the last resort.
+  const answer = blocks.findIndex((b) => b.kind === "callout" && b.tone === "info");
+  const laid = flow ? blocks.map((b, i): Block => (b.kind === "bars" || (b.kind === "callout" && (i === answer || flow === "all")) ? { ...b, flow: true } : b)) : blocks;
   return finishReport(title, generatedAt, ctx.app ?? t.source.view.data?.app_version ?? null, laid);
 }
