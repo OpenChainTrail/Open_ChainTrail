@@ -79,7 +79,7 @@ export function usePointMenu({
     return {
       next,
       leadIndex: o?.node?.lead ? o.node.lead.index : null,
-      name: node ? node.label : g ? `${formatInt(g.members.length)} ${g.kind === "chain" ? "addresses in a row" : "addresses in a group"}` : "this point",
+      name: node ? node.label : g ? `${formatInt(g.members.length)} ${g.kind === "chain" ? "addresses in a row" : g.kind === "bundle" ? "off the main routes" : "addresses in a group"}` : "this point",
       menu: pointMenu({
         view: m.in,
         id: m.id,

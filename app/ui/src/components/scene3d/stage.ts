@@ -75,7 +75,7 @@ export function createStage(
   };
 
   // ---- frame ----
-  const amber = new THREE.Color();
+  const route = new THREE.Color();
   const trail = new THREE.Color();
   let raf = 0;
   let before = performance.now();
@@ -93,10 +93,10 @@ export function createStage(
     if (moving) s.clock += dt;
     if (moving && cam.mode === "orbit") s.place += dt;
     const fp = cam.mode !== "orbit";
-    amber.set(setup.pal.amber);
+    route.set(setup.pal.route);
     trail.set(setup.pal.trail);
-    points.draw(dt, moving, fp, cam.eye, amber);
-    links.draw(amber, trail);
+    points.draw(dt, moving, fp, cam.eye, route);
+    links.draw(route, trail);
     cam.step(now, dt);
     camera.updateMatrixWorld();
     renderer.render(scene, camera);

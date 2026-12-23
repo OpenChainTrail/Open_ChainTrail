@@ -1,5 +1,5 @@
 // The graph's overview in the corner of the board: every point drawn small, the selected
-// lead's route in the trail colour, and a frame where the view is. A click or a drag on it
+// lead's route in its own colour, and a frame where the view is. A click or a drag on it
 // moves the view there. It appears only while part of the graph is out of view and in a corner
 // with no point under it, and it is
 // display only (lib/minimap.ts): a point's place in it states nothing the graph does not.
@@ -91,8 +91,9 @@ export function Minimap({ cy }: { cy: Core }) {
       const muted = cssVar("--muted");
       const trail = cssVar("--trail");
       const ink = cssVar("--ink");
-      const amber = cssVar("--amber");
-      // Lines first, faint; the selected lead's route over them in the trail colour.
+      const route = cssVar("--route");
+      const select = cssVar("--select");
+      // Lines first, faint; the selected lead's route over them in its own.
       const line = (edges: EdgeCollection, colour: string, width: number, alpha: number) => {
         ctx.globalAlpha = alpha;
         ctx.strokeStyle = colour;
@@ -107,18 +108,18 @@ export function Minimap({ cy }: { cy: Core }) {
         ctx.stroke();
       };
       line(cy.edges().not(".path"), muted, 1, 0.35);
-      line(cy.edges(".path"), trail, 2, 0.9);
+      line(cy.edges(".path"), route, 2, 0.9);
       ctx.globalAlpha = 1;
       // Points as small blocks in their own colour, never smaller than can be seen.
       nodes.forEach((n) => {
         const p = toMap(f, n.position("x"), n.position("y"));
         const s = Math.max(3, Math.min(10, n.width() * f.scale));
         ctx.globalAlpha = n.hasClass("dim") ? 0.35 : 1;
-        ctx.fillStyle = n.hasClass("seed") ? amber : String(n.style("background-color"));
+        ctx.fillStyle = n.hasClass("seed") ? ink : String(n.style("background-color"));
         ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s);
         if (n.selected() || n.hasClass("lead")) {
           ctx.globalAlpha = 1;
-          ctx.strokeStyle = n.selected() ? trail : ink;
+          ctx.strokeStyle = n.selected() ? select : ink;
           ctx.lineWidth = n.selected() ? 2 : 1;
           ctx.strokeRect(p.x - s / 2 - 1, p.y - s / 2 - 1, s + 2, s + 2);
         }

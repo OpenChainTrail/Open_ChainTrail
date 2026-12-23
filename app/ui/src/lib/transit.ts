@@ -7,7 +7,7 @@
 
 import { leadPath } from "./graph";
 import { distinctShortIds } from "./format";
-import { type NodeStyleKey, nodeStyleKey } from "./meaning";
+import { type DrawnStyle, drawnStyle } from "./meaning";
 import { type MNode, type Trace, isAtStart } from "./model";
 import { traceNames } from "./names";
 
@@ -23,7 +23,7 @@ export interface TransitStation {
   /** The graph node. */
   id: string;
   name: string;
-  style: NodeStyleKey;
+  style: DrawnStyle;
   seed: boolean;
   column: number;
   lane: number;
@@ -31,7 +31,7 @@ export interface TransitStation {
 
 export interface TransitLine {
   lead: number;
-  style: NodeStyleKey;
+  style: DrawnStyle;
   /** What ended at the line's end point: every lead there together (`leads` of them). */
   equiv: bigint;
   /** How many leads end at that point and are in `equiv` (before: the map said 16.90% for a
@@ -143,7 +143,7 @@ export function transitLayout(t: Trace, maxLines = TRANSIT_MAX_LINES): TransitLa
     const leads = together ? 1 + node!.lead!.others.length : 1;
     const share = largest > 0n ? Number((equiv * 10_000n) / largest) / 10_000 : 1;
     const width = Math.max(TRANSIT_LINE_MIN, Math.min(TRANSIT_LINE_MAX, TRANSIT_LINE_MIN + (TRANSIT_LINE_MAX - TRANSIT_LINE_MIN) * Math.sqrt(share)));
-    lines.push({ lead: i, style: nodeStyleKey(node!), equiv, leads, stations, edges, width });
+    lines.push({ lead: i, style: drawnStyle(t, node!), equiv, leads, stations, edges, width });
   }
   // Lanes: the largest line runs straight; each further line keeps the lane of the stations it
   // shares and takes a new lane, alternately on each side, for its own.
@@ -155,7 +155,7 @@ export function transitLayout(t: Trace, maxLines = TRANSIT_MAX_LINES): TransitLa
     for (const id of line.stations) {
       if (stations.has(id)) continue;
       const n = byId.get(id)!;
-      stations.set(id, { id, name: "", style: nodeStyleKey(n), seed: n.seed, column: column(id), lane });
+      stations.set(id, { id, name: "", style: drawnStyle(t, n), seed: n.seed, column: column(id), lane });
     }
   });
   // Unlabelled stations are named by a short id, longer only where two would read the same.

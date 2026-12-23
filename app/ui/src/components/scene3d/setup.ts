@@ -5,7 +5,7 @@
 // the stage makes for the GPU is kept here, to be given back when the view is put away.
 
 import * as THREE from "three";
-import { NODE_STYLES, type NodeStyleKey } from "../../lib/meaning";
+import { type DrawnStyle, NODE_STYLES } from "../../lib/meaning";
 import { MARK_COLOURS, type MarkColour } from "../../lib/workspace";
 
 export interface Palette {
@@ -13,8 +13,9 @@ export interface Palette {
   muted: string;
   surface: string;
   trail: string;
-  amber: string;
-  nodes: Record<NodeStyleKey, string>;
+  /** The lit route's colour. */
+  route: string;
+  nodes: Record<DrawnStyle, string>;
   marks: Record<MarkColour, string>;
   /** The night sky (the dark theme, and every report picture): light on black, glowing.
    * Otherwise the light theme's scene: the same shapes and lines as ink on the page's surface. */
@@ -30,10 +31,10 @@ function scenePalette(el: Element): Palette {
     muted: v("--muted"),
     surface: v("--surface"),
     trail: v("--trail"),
-    amber: v("--amber"),
+    route: v("--route"),
     night: css.getPropertyValue("--night").trim() === "1",
     marks: Object.fromEntries(MARK_COLOURS.map((c) => [c, v(`--mark-${c}`)])) as Record<MarkColour, string>,
-    nodes: Object.fromEntries((Object.keys(NODE_STYLES) as NodeStyleKey[]).map((k) => [k, v(`--n-${k}`)])) as Record<NodeStyleKey, string>,
+    nodes: Object.fromEntries([...(Object.keys(NODE_STYLES) as DrawnStyle[]), "labelled" as const].map((k) => [k, v(`--n-${k}`)])) as Record<DrawnStyle, string>,
   };
 }
 

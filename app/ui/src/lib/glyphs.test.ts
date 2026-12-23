@@ -16,7 +16,7 @@ describe("graph pictures and contrast", () => {
   });
 
   it("an exchange, an unidentified service and a mixer carry their picture on the graph", () => {
-    const style = graphStyle({ ink: "#000000", muted: "#555555", surface: "#ffffff", trail: "#336699", amber: "#aa6600", nodes: Object.fromEntries(Object.keys(NODE_STYLES).map((k) => [k, "#777777"])) as never });
+    const style = graphStyle({ ink: "#000000", muted: "#555555", surface: "#ffffff", trail: "#336699", route: "#4433cc", select: "#111111", labelled: "#aa4477", nodes: Object.fromEntries(Object.keys(NODE_STYLES).map((k) => [k, "#777777"])) as never });
     for (const k of ["exchange", "unidentified", "mixer"]) {
       const s = (style.find((b) => b.selector === `node.${k}`) as { style?: Record<string, unknown> } | undefined)?.style ?? {};
       expect(String(s["background-image"])).toContain("data:image/svg+xml");

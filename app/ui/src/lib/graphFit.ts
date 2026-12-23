@@ -63,6 +63,13 @@ const overlap = (a: Box, b: Box) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 &&
  * out never puts a caption closer to the canvas's edge than this. */
 export const PAD = { top: 20, bottom: 58, left: 16, right: 16 };
 /** Views the app works out never draw a caption smaller than `MIN_CAPTION_PX`. */
+/** The zoom a small view's points and lines are drawn for (`overview` in lib/graph.ts): the largest
+ * step not above `zoom`, three to a halving, so that a turn of the wheel seldom draws them anew.
+ * 1 where captions are drawn: every size is its own then. */
+export function overviewStep(zoom: number, captions: boolean): number {
+  return captions ? 1 : Math.pow(2, Math.floor(Math.log2(Math.max(zoom, 1e-3)) * 3 + 1e-6) / 3);
+}
+
 export const MIN_READABLE_ZOOM = MIN_CAPTION_PX / CAPTION_UNITS;
 /** A trace of up to this many drawn points always opens whole. */
 export const SMALL_GRAPH_NODES = 25;
@@ -500,8 +507,9 @@ export function placeCaptions(
       const box = { x1: x, y1: y, x2: x + w, y2: y + h };
       const line = { x1: side > 0 ? box.x1 : box.x2, y1: c.y + dy, x2: c.x + side * rx, y2: c.y };
       if (avoid.some((t) => overlap(roomOf(box), t) || lineMeets(line, t))) continue;
+      // A point drawn over this one is met by any line to it.
       const off = c.r >= LINE_OFF ? LINE_OFF : 0;
-      if (points.some((q) => q.id !== c.id && (between(box, q.box) < OFF_OTHERS || (off > 0 && lineMeets(line, { x1: q.box.x1 - off, y1: q.box.y1 - off, x2: q.box.x2 + off, y2: q.box.y2 + off }))))) continue;
+      if (points.some((q) => q.id !== c.id && (between(box, q.box) < OFF_OTHERS || (off > 0 && !(own && overlap(own, q.box)) && lineMeets(line, { x1: q.box.x1 - off, y1: q.box.y1 - off, x2: q.box.x2 + off, y2: q.box.y2 + off }))))) continue;
       const p = { c, box, away: true, less, line };
       if (inWay(p).length === 0) return p;
     }

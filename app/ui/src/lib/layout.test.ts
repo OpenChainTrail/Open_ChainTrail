@@ -72,6 +72,15 @@ describe("the board's layout (ADR-0036 stage 6)", () => {
     expect(parseLayout(JSON.stringify({ sideHidden: false })).sideHidden).toBe(false);
   });
 
+  it("folds it on the Route tab in a window under 1440 px, where its table is cramped beside it", () => {
+    expect(sideIsHidden({ sideHidden: null }, 1280, true)).toBe(true);
+    expect(sideIsHidden({ sideHidden: null }, 1439, true)).toBe(true);
+    expect(sideIsHidden({ sideHidden: null }, 1440, true)).toBe(false);
+    expect(sideIsHidden({ sideHidden: null }, 900, true)).toBe(false);
+    // Opened by the person, it stays open.
+    expect(sideIsHidden({ sideHidden: false }, 1280, true)).toBe(false);
+  });
+
   it("moves a splitter by the keyboard: a step per arrow, Home and End to the limits", () => {
     const side = { min: SIDE_MIN, max: SIDE_MAX, step: SIDE_STEP };
     expect(splitterKey("ArrowLeft", 400, side, "ArrowLeft", "ArrowRight")).toBe(400 + SIDE_STEP);

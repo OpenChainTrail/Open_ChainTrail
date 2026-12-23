@@ -209,7 +209,7 @@ try {
   await noDangling(page, "on the River tab");
   const bands = page.locator(".river-band");
   check((await bands.count()) >= 3, "the river draws the trace as bands");
-  check((await page.locator(".river-band.on").count()) >= 1, "the chosen lead's way is drawn in amber");
+  check((await page.locator(".river-band.on").count()) >= 1, "the chosen lead's way is drawn in the main route's colour");
   const ends = page.locator(".river-choose");
   // What a button shows is part of its name, said as shown (WCAG 2.5.3).
   const misnamed = await page.evaluate(() =>
