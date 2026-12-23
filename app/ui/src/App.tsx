@@ -258,7 +258,7 @@ export function App() {
       page = <AccuracyView key={route.row ?? ""} row={route.row} />;
       break;
     case "connect":
-      page = <ConnectView addresses={route.addresses ?? []} run={route.run === true} />;
+      page = <ConnectView addresses={route.addresses ?? []} run={route.run === true} wallets={route.wallets} steps={route.steps} />;
       break;
     case "cases":
       page = <CasesView />;

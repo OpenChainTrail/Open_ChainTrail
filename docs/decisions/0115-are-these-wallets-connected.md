@@ -41,7 +41,10 @@ and the owner's own addresses were joined in 5 of the 12 groups that had some.
 The owner of this project asked whether pasted wallets are linked when what joins them is a wallet nobody pasted. Until
 now only an address two of them had both dealt with was found.
 - Where the wallets are not all joined, the search goes on from each of them through the wallets strong signs lead to
-  (TRACING.md §3.5, "Looking further out"). It ends when all are joined, when nothing leads further, or at 60 wallets.
+  (TRACING.md §3.5, "Looking further out"). It ends when all are joined, when nothing leads further, or at a limit.
+- The two limits, extra wallets to check (60) and steps out (3), are the person's to set, up to 5,000 and 50, as a trace's
+  are. The page says how long that can take, says which limit ended the search, and offers the next one up. A link found
+  more than 3 steps out is Low: further than that there is little to test it on.
 - Weak signs are never followed. One payment had two owners in a third of the pairs; three in a row would say nothing.
 - A group that needs a wallet found this way is Medium at most.
 - The other wallets each one leads to are listed also when they reach none of the others: that is what a person

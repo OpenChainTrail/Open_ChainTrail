@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ConnectView } from "../api/types";
 import demo from "../../fixtures/synthetic-btc_connect.json";
-import { connectMap, furtherOthers, headline, limits, marks, outsiders, pastedAddresses, searchText, setAsideText, signText, signs, underHeadline, waveText, withOthers, withThese } from "./connect";
+import { USUAL_REACH, connectMap, furtherOthers, furtherReach, reachTime, readReach, headline, limits, marks, outsiders, pastedAddresses, searchText, setAsideText, signText, signs, underHeadline, waveText, withOthers, withThese } from "./connect";
 import { href, parseRoute } from "./route";
 
 // The service's own answer on a made-up chain (crates/ct-service/src/connect/tests.rs writes it).
@@ -59,9 +59,9 @@ describe("wallets compared (ADR-0115)", () => {
   });
 
   it("says how far it looked and which other wallets it found for each", () => {
-    const s = { read: 60, end: "limit" as const, others: [] };
-    expect(searchText({ ...s, end: "nothing_left", read: 1 })).toBe("ChainTrail also read 1 wallet you did not paste. No strong sign leads further, up to three wallets out.");
-    expect(searchText(s)).toMatch(/60 wallets .* the most it reads, so a longer way between yours can be missing/);
+    const s = { read: 60, max_wallets: 60, max_steps: 3, end: "limit" as const, others: [] };
+    expect(searchText({ ...s, end: "nothing_left", read: 1 })).toBe("ChainTrail also read 1 wallet you did not paste. No strong sign leads further.");
+    expect(searchText(s)).toMatch(/60 wallets .* the most you allowed, so a longer way between yours can be missing/);
     expect(searchText({ ...s, end: "stopped" })).toMatch(/before you stopped it/);
     // The group's others are the wave's and those between them, which have their own places.
     expect(view.search!.others).toHaveLength(2);
@@ -69,6 +69,25 @@ describe("wallets compared (ADR-0115)", () => {
     expect(rest).toEqual([]);
     expect(own).toMatchObject({ of: [asked[4]], count: 1 });
     expect(withThese(view, own!.others)).toHaveLength(6);
+  });
+
+  it("takes how far to look from the person, and offers more only where a limit ended the search", () => {
+    expect(readReach("", " ")).toEqual(USUAL_REACH);
+    expect(readReach("500", "10")).toEqual({ wallets: 500, steps: 10 });
+    expect(readReach("0", "3")).toMatchObject({ field: "wallets" });
+    expect(readReach("60", "51")).toMatchObject({ field: "steps", message: expect.stringMatching(/from 1 to 50/) });
+    const s = { read: 60, max_wallets: 60, max_steps: 3, end: "limit" as const, others: [] };
+    expect(furtherReach(s)).toEqual({ wallets: 300, steps: 3 });
+    expect(furtherReach({ ...s, end: "step_limit" })).toEqual({ wallets: 60, steps: 6 });
+    expect(furtherReach({ ...s, end: "nothing_left" })).toBeNull();
+    expect(furtherReach({ ...s, max_wallets: 5000 })).toBeNull();
+    expect(searchText({ ...s, end: "step_limit" })).toMatch(/further than the 3 steps out you allowed/);
+    expect([reachTime(60), reachTime(300), reachTime(5000)]).toEqual(["about a minute", "about 5 minutes", "about 84 minutes"]);
+  });
+
+  it("says possibly where a group is of low confidence", () => {
+    const low = view.groups.map((g) => ({ ...g, claim: { ...g.claim, confidence: "low" as const } })) as ConnectView["groups"];
+    expect(headline({ ...view, groups: low })).toBe("4 of the 5 wallets possibly have one owner.");
   });
 
   it("draws a group together, a shared address once and strong links as strong", () => {
@@ -85,6 +104,8 @@ describe("wallets compared (ADR-0115)", () => {
   it("keeps the wallets in the link, and runs only where the link says so", () => {
     const r = { page: "connect" as const, addresses: asked, run: true };
     expect(parseRoute(href(r))).toEqual(r);
+    const far = { ...r, wallets: 500, steps: 10 };
+    expect(parseRoute(href(far))).toEqual(far);
     expect(parseRoute("#/connect")).toEqual({ page: "connect" });
     expect(parseRoute(`#/connect?a=${asked[0]}`)).toEqual({ page: "connect", addresses: [asked[0]] });
   });

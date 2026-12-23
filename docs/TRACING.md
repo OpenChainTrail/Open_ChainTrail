@@ -766,12 +766,14 @@ says that the one owner can be the service and its customers different people.
 them through wallets nobody asked about (`connect::web`, `ct_service::connect::outward`):
 - one step is one transaction that spends several addresses, one wave of addresses emptied together, or one address
   handed back to; only these strong signs are followed, never a payment;
-- wallets up to three steps from one asked about are read, 60 at most in all, the nearest first and in turns, so one
-  large wallet does not use up the limit of the others;
+- how far it goes is the person's choice ("How far to look"): wallets up to 3 steps from one asked about and 60 in all
+  unless set otherwise, at most 50 steps and 5,000 wallets; the nearest are read first and in turns, so one large wallet
+  does not use up the limit of the others;
 - a way counts only when every wallet on it was read or looked at. None leads through a wallet with more than 200
   transactions, one that behaves as a service's or as a deposit address, or one labelled as a service's; a step
   that holds such a labelled wallet, or more than 50 addresses, is a service at work and is not taken;
 - a group joined this way is Medium at most, whatever its signs: each step adds its own chance of being wrong.
+  A group that needs a wallet more than 3 steps from every one asked about is Low, and said with "possibly".
 
 The page says how many were read, why the search ended, and, for each wallet asked about, the other wallets strong
 signs lead to, also where they lead to none of the others. Stop, or a source that no longer answers, ends the search and

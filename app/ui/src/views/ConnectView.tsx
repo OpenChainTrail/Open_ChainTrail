@@ -11,11 +11,14 @@ import { ConnectMap } from "../components/ConnectMap";
 import { Why } from "../components/Why";
 import {
   MAX_COMPARED,
+  type Reach,
   SIGN_NAMES,
   type Sign,
+  USUAL_REACH,
   activityText,
   compareProgressText,
   furtherOthers,
+  furtherReach,
   headline,
   isStrong,
   limits,
@@ -23,6 +26,8 @@ import {
   outsiders,
   searchText,
   pastedAddresses,
+  reachTime,
+  readReach,
   setAsideText,
   signText,
   signs,
@@ -32,10 +37,11 @@ import {
   waveText,
   withOthers,
 } from "../lib/connect";
+import { type FieldError, invalidProps, showFieldError } from "../lib/formError";
 import { formatInt, formatUtc, plural } from "../lib/format";
 import { askedHere } from "../lib/linkIntent";
 import { privacyAnchor, whoSeesName } from "../lib/privacy";
-import { go, href } from "../lib/route";
+import { type Route, go, href } from "../lib/route";
 import { claimRule, reasons } from "../lib/rules";
 import { tasks } from "../lib/tasks";
 
@@ -43,35 +49,53 @@ import { tasks } from "../lib/tasks";
 const made = new Map<string, Compared>();
 const KEPT = 6;
 
-const taskKey = (addresses: string[]) => `connect:${addresses.join(",")}`;
+/** What a comparison is of: the wallets, and how far it looks. */
+const keyOf = (addresses: string[], r: Reach) => `${addresses.join(",")}|${r.wallets}|${r.steps}`;
+/** The link of a comparison; the usual limits are not written in it. */
+const routeOf = (addresses: string[], r: Reach): Route => ({
+  page: "connect",
+  addresses,
+  ...(r.wallets !== USUAL_REACH.wallets ? { wallets: r.wallets } : {}),
+  ...(r.steps !== USUAL_REACH.steps ? { steps: r.steps } : {}),
+  run: true,
+});
 
-export function ConnectView({ addresses, run }: { addresses: string[]; run: boolean }) {
-  const key = addresses.join(",");
+export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, steps = USUAL_REACH.steps }: { addresses: string[]; run: boolean; wallets?: number; steps?: number }) {
+  const pasted = addresses.join(",");
+  const key = keyOf(addresses, { wallets, steps });
   const [text, setText] = useState(addresses.join("\n"));
   const [view, setView] = useState<{ key: string; view: Compared } | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [progress, setProgress] = useState<TraceProgress | null>(null);
   const [running, setRunning] = useState(false);
   /** Bumped by the button, so the same wallets can be compared again after an error. */
+  const [reach, setReach] = useState({ wallets: String(wallets), steps: String(steps) });
+  const [reachError, setReachError] = useState<FieldError | null>(null);
+  const form = useRef<HTMLFormElement>(null);
   const [again, setAgain] = useState(0);
   const stop = useRef<(() => void) | null>(null);
   const pressed = useRef(0);
 
-  useEffect(() => setText(key.split(",").join("\n")), [key]);
+  useEffect(() => setText(pasted.split(",").join("\n")), [pasted]);
+  useEffect(() => {
+    setReach({ wallets: String(wallets), steps: String(steps) });
+    setReachError(null);
+  }, [wallets, steps]);
+  useEffect(() => showFieldError(form.current, reachError), [reachError]);
 
   // The demo's box holds the wallets its made-up answer is about.
   useEffect(() => {
-    if (!isMock || key) return;
+    if (!isMock || pasted) return;
     void import("../../fixtures/synthetic-btc_connect.json").then((f) =>
       setText((old) => old || f.default.addresses.filter((a) => a.asked).map((a) => a.address).join("\n")),
     );
-  }, [key]);
+  }, [pasted]);
 
   useEffect(() => {
     setError(null);
     setProgress(null);
     setRunning(false);
-    const list = key ? key.split(",") : [];
+    const list = pasted ? pasted.split(",") : [];
     if (!run || list.length === 0) return;
     const force = again !== pressed.current;
     pressed.current = again;
@@ -80,8 +104,8 @@ export function ConnectView({ addresses, run }: { addresses: string[]; run: bool
       setView({ key, view: kept });
       return;
     }
-    const target = href({ page: "connect", addresses: list, run: true });
-    const id = taskKey(list);
+    const target = href(routeOf(list, { wallets, steps }));
+    const id = `connect:${key}`;
     const held = tasks.take<Compared>(id);
     const show = (v: Compared) => {
       made.delete(key);
@@ -102,7 +126,7 @@ export function ConnectView({ addresses, run }: { addresses: string[]; run: bool
         kind: "compare",
         title: `${list.length} Bitcoin wallets`,
         href: target,
-        run: (onProgress) => startTrace("btc_connect", { addresses: list }, onProgress),
+        run: (onProgress) => startTrace("btc_connect", { addresses: list, max_wallets: wallets, max_steps: steps }, onProgress),
         summary: headline,
       });
       setRunning(true);
@@ -128,19 +152,26 @@ export function ConnectView({ addresses, run }: { addresses: string[]; run: bool
       live = false;
       unwatch();
     };
-  }, [key, run, again]);
+  }, [key, pasted, wallets, steps, run, again]);
 
   const found = pastedAddresses(text);
-  const compare = (list: string[]) => {
-    go({ page: "connect", addresses: list, run: true });
-    if (list.join(",") === key && run) setAgain((n) => n + 1);
+  const compare = (list: string[], r: Reach = { wallets, steps }) => {
+    go(routeOf(list, r));
+    if (keyOf(list, r) === key && run) setAgain((n) => n + 1);
   };
+  const setLimit = (field: keyof Reach, value: string) => {
+    setReach({ ...reach, [field]: value });
+    setReachError(null);
+  };
+  const typed = readReach(reach.wallets, reach.steps);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (found.length >= 2 && found.length <= MAX_COMPARED) compare(found);
+    if ("message" in typed) return setReachError(typed);
+    setReachError(null);
+    if (found.length >= 2 && found.length <= MAX_COMPARED) compare(found, typed);
   };
   const shown = view && view.key === key && run ? view.view : null;
-  const waiting = key !== "" && !shown && !running && !error;
+  const waiting = pasted !== "" && !shown && !running && !error;
 
   return (
     <div className="page">
@@ -151,7 +182,7 @@ export function ConnectView({ addresses, run }: { addresses: string[]; run: bool
             Paste Bitcoin addresses. ChainTrail reads what each of them did and looks for signs that one person holds them.
           </p>
         </header>
-        <form className="panel connect-form" onSubmit={submit}>
+        <form className="panel connect-form" ref={form} onSubmit={submit}>
           <label className="field">
             <span>Bitcoin addresses, 2 to {MAX_COMPARED}</span>
             <textarea
@@ -165,6 +196,47 @@ export function ConnectView({ addresses, run }: { addresses: string[]; run: bool
               aria-describedby="connect-count"
             />
           </label>
+          <details className="fold">
+            <summary>
+              How far to look{"message" in typed ? "" : `: up to ${plural(typed.wallets, "extra wallet")}, ${plural(typed.steps, "step")} out`}
+            </summary>
+            <div className="connect-reach">
+              <label className="field">
+                <span>Extra wallets to check, at most</span>
+                <input
+                  className="narrow"
+                  data-field="wallets"
+                  {...invalidProps(reachError, "wallets", "connect-reach-error")}
+                  value={reach.wallets}
+                  onChange={(e) => setLimit("wallets", e.target.value)}
+                  placeholder={String(USUAL_REACH.wallets)}
+                  inputMode="numeric"
+                />
+              </label>
+              <label className="field">
+                <span>Steps out from yours, at most</span>
+                <input
+                  className="narrow"
+                  data-field="steps"
+                  {...invalidProps(reachError, "steps", "connect-reach-error")}
+                  value={reach.steps}
+                  onChange={(e) => setLimit("steps", e.target.value)}
+                  placeholder={String(USUAL_REACH.steps)}
+                  inputMode="numeric"
+                />
+              </label>
+            </div>
+            <p className="small muted">
+              Where yours are not joined directly, ChainTrail goes on through wallets you did not paste.
+              {!("message" in typed) && ` This can take ${reachTime(typed.wallets)}, and Stop keeps what was found.`} A link more than{" "}
+              {USUAL_REACH.steps} steps out is less sure and is marked Low.
+            </p>
+          </details>
+          {reachError && (
+            <p className="form-error" role="alert" id="connect-reach-error">
+              {reachError.message}
+            </p>
+          )}
           <div className="actions">
             <button type="submit" className="btn primary" disabled={running || found.length < 2 || found.length > MAX_COMPARED}>
               {running ? "Comparing…" : "Compare"}
@@ -193,13 +265,14 @@ export function ConnectView({ addresses, run }: { addresses: string[]; run: bool
           </div>
         )}
         <ErrorBox error={error} />
-        {shown && <Result view={shown} onCompare={compare} />}
+        {shown && <Result view={shown} onCompare={compare} onFurther={(r) => compare(addresses, r)} />}
       </div>
     </div>
   );
 }
 
-function Result({ view, onCompare }: { view: Compared; onCompare: (addresses: string[]) => void }) {
+function Result({ view, onCompare, onFurther }: { view: Compared; onCompare: (addresses: string[]) => void; onFurther: (r: Reach) => void }) {
+  const further = view.search && furtherReach(view.search);
   const m = marks(view);
   const all = signs(view);
   const strong = all.filter(isStrong);
@@ -240,6 +313,14 @@ function Result({ view, onCompare }: { view: Compared; onCompare: (addresses: st
         <section className="panel connect-further">
           <h2>Further out</h2>
           <p>{searchText(view.search)}</p>
+          {further && (
+            <div className="actions">
+              <button type="button" className="btn" onClick={() => onFurther(further)}>
+                Look further: up to {plural(further.wallets, "extra wallet")}, {plural(further.steps, "step")} out
+              </button>
+              <span className="small muted">Can take {reachTime(further.wallets)}</span>
+            </div>
+          )}
           {furtherOthers(view).map((o) => (
             <Others key={o.of[0]} view={view} others={o} marks={m} onCompare={onCompare} />
           ))}
@@ -342,7 +423,7 @@ function Others({ view, others: o, marks: m, onCompare }: { view: Compared; othe
   return (
     <details className="fold">
       <summary>
-        {walletsText(o.of, m)}: {plural(o.count, "other wallet")}, probably of the same owner
+        {walletsText(o.of, m)}: {plural(o.count, "other wallet")}, {(view.search?.max_steps ?? 0) > USUAL_REACH.steps ? "possibly" : "probably"} of the same owner
       </summary>
       {added > 0 && (
         <div className="actions">

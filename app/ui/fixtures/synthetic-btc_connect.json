@@ -298,6 +298,8 @@
   "not_looked_at": 0,
   "search": {
     "read": 9,
+    "max_wallets": 60,
+    "max_steps": 3,
     "end": "nothing_left",
     "others": [
       {

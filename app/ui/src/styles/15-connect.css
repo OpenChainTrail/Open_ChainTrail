@@ -16,6 +16,12 @@
   resize: vertical;
   font-size: var(--text-s);
 }
+.connect-reach {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin: 10px 0;
+}
 .connect-form .actions {
   align-items: center;
 }

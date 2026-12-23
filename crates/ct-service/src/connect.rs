@@ -26,7 +26,9 @@ use crate::label_commands::label_view;
 use crate::views::LabelView;
 
 mod outward;
-pub use outward::{ConnectOthersView, ConnectSearchEnd, ConnectSearchView, MAX_OUTWARD};
+pub use outward::{
+    ConnectLimits, ConnectOthersView, ConnectSearchEnd, ConnectSearchView, MAX_STEPS, MAX_WALLETS,
+};
 
 /// The most addresses compared at once.
 pub const MAX_ADDRESSES: usize = 20;
@@ -44,6 +46,39 @@ const MAX_TXIDS: usize = 10;
 #[derive(Debug, Clone, Deserialize)]
 pub struct ConnectRequest {
     pub addresses: Vec<String>,
+    /// Wallets nobody asked about that may be read; none for the usual number.
+    #[serde(default)]
+    pub max_wallets: Option<u32>,
+    /// Steps from the wallets asked about that may be gone; none for the usual number.
+    #[serde(default)]
+    pub max_steps: Option<u32>,
+}
+
+impl ConnectRequest {
+    /// The limits asked for, the usual ones where none are given.
+    pub fn limits(&self) -> Result<ConnectLimits> {
+        let usual = ConnectLimits::default();
+        let within = |given: Option<u32>, usual: u32, most: u32, what: &str| match given {
+            Some(n) if n == 0 || n > most => Err(ServiceError::invalid(format!(
+                "{what}: give a number from 1 to {most}."
+            ))),
+            n => Ok(n.unwrap_or(usual)),
+        };
+        Ok(ConnectLimits {
+            wallets: within(
+                self.max_wallets,
+                usual.wallets,
+                MAX_WALLETS,
+                "Extra wallets to check",
+            )?,
+            steps: within(
+                self.max_steps,
+                usual.steps,
+                MAX_STEPS,
+                "Steps out from yours",
+            )?,
+        })
+    }
 }
 
 /// What a comparison found.
@@ -512,6 +547,7 @@ pub async fn compare(
     provider: &dyn BitcoinProvider,
     labels: &LabelIndex,
     addresses: &[String],
+    limits: ConnectLimits,
     progress: &mut (dyn FnMut(Progress) + Send),
     stop: &AtomicBool,
 ) -> Result<ConnectView> {
@@ -531,9 +567,11 @@ pub async fn compare(
     let mut searched = Vec::new();
     let mut search = None;
     let mut on_the_way = BTreeSet::new();
+    let mut far = BTreeSet::new();
     if !all_joined(&asked, &known_of(&near, &histories, &[], labels)) {
-        let out = outward::outward(provider, labels, &asked, &histories, &mut run).await;
+        let out = outward::outward(provider, labels, &asked, &histories, limits, &mut run).await;
         on_the_way = &out.on_the_way - &near;
+        far = &out.far - &near;
         searched = out.histories;
         search = Some(out.view);
         let (on, off): (Vec<_>, Vec<_>) = searched
@@ -553,16 +591,18 @@ pub async fn compare(
                 return None;
             }
             // Each step through wallets nobody asked about adds its own chance of being wrong.
-            let level = if set.is_disjoint(&on_the_way) {
-                level
-            } else {
+            let level = if !set.is_disjoint(&far) {
+                Confidence::Low
+            } else if !set.is_disjoint(&on_the_way) {
                 level.min(Confidence::Medium)
+            } else {
+                level
             };
             let of: Vec<&(Address, History)> =
                 histories.iter().filter(|(a, _)| set.contains(a)).collect();
             Some(ConnectGroupView {
                 between: names(set.iter().filter(|a| !asked.contains(a))),
-                claim: group_claim(level, &set, &links, &on_the_way),
+                claim: group_claim(level, &set, &links, &on_the_way, &far),
                 maybe_service: of.iter().any(|(a, h)| {
                     h.busy
                         || h.deposit
@@ -641,6 +681,7 @@ fn group_claim(
     set: &BTreeSet<Address>,
     links: &[Link],
     on_the_way: &BTreeSet<Address>,
+    far: &BTreeSet<Address>,
 ) -> Claim {
     let used: Vec<&Link> = links
         .iter()
@@ -674,6 +715,12 @@ fn group_claim(
             "joined through {n} wallets nobody asked about, found further out"
         )),
     }
+    if !set.is_disjoint(far) {
+        evidence.push(format!(
+            "some of those are more than {} steps out, further than this search was tried on wallets with known owners",
+            outward::TRIED_STEPS
+        ));
+    }
     evidence.push("who the owner is, the chain does not say".into());
     let weakest = used
         .iter()
@@ -698,11 +745,13 @@ impl AppService {
         progress: &mut (dyn FnMut(Progress) + Send),
         stop: &AtomicBool,
     ) -> Result<ConnectView> {
+        let limits = req.limits()?;
         let labels = self.labels();
         compare(
             self.provider.as_ref(),
             &labels,
             &req.addresses,
+            limits,
             progress,
             stop,
         )

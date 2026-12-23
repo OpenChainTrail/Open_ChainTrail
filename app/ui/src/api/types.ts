@@ -980,6 +980,9 @@ export interface Commands {
 
 export interface ConnectRequest {
   addresses: string[];
+  /** Wallets nobody asked about that may be read, and steps out that may be gone; none for the usual. */
+  max_wallets?: number | null;
+  max_steps?: number | null;
 }
 
 /** `all`: one group holds all of them; `some`; `weak`: only weak links; `none_found`. */
@@ -1003,13 +1006,17 @@ export interface ConnectView {
   source: string;
 }
 
-/** `joined`: all were joined; `limit`: as many wallets read as are at most; `nothing_left`; `stopped`
+/** `joined`: all were joined; `limit`: as many wallets read as were allowed; `step_limit`: every wallet
+ * within the steps allowed was read and strong signs lead further; `nothing_left`; `stopped`
  * by the person; `refused`: the data source stopped answering. */
-export type ConnectSearchEnd = "joined" | "limit" | "nothing_left" | "stopped" | "refused";
+export type ConnectSearchEnd = "joined" | "limit" | "step_limit" | "nothing_left" | "stopped" | "refused";
 
 export interface ConnectSearchView {
   /** Wallets nobody asked about that were read or looked at. */
   read: number;
+  /** The limits it ran with. */
+  max_wallets: number;
+  max_steps: number;
   end: ConnectSearchEnd;
   /** The other wallets strong signs lead to, for each set of wallets asked about that are joined. */
   others: ConnectOthersView[];

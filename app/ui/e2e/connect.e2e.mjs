@@ -54,7 +54,18 @@ try {
   await page.locator(".connect-form textarea").fill("121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn");
   check(await compare.isDisabled(), "one address alone cannot be compared");
   await page.locator(".connect-form textarea").fill("121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn, 126hYM5ueRNjeiSdQGUXDEzNwG2PSfR98J");
+  const reach = page.locator(".connect-form details");
+  await reach.locator("summary").click();
+  await page.locator('[data-field="wallets"]').fill("0");
   await compare.click();
+  check(/from 1 to 5000/.test(await text(".form-error")) && (await page.locator(".progress").count()) === 0, "a limit that cannot be is refused beside its field");
+  await page.locator('[data-field="wallets"]').fill("500");
+  await page.locator('[data-field="steps"]').fill("6");
+  check((await page.locator(".form-error").count()) === 0, "the message goes once the field is changed");
+  check(/up to 500 extra wallets, 6 steps out/.test(await text(".connect-form summary")) && /about 9 minutes/.test(await text(".connect-form details")), "how far to look is the person's choice, with its time");
+  if (process.env.CT_E2E_SHOTS) await page.screenshot({ path: join(process.env.CT_E2E_SHOTS, "connect-reach.png") });
+  await compare.click();
+  check(/wallets=500&steps=6/.test(page.url()), "the link keeps how far it looked");
   await page.locator(".progress").waitFor();
   check(/to go/.test(await text(".progress")) || /Reading/.test(await text(".progress")), "it says how far it is");
   // Left while it runs: the strip lists it, and its link opens the answer.
