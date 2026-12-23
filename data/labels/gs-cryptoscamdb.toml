@@ -10314,7 +10314,7 @@ ethereum = [
 ]
 
 [[group]]
-entity = "Fake DaoStack ICO Telegram"
+entity = "Fake DaoStack token sale on Telegram"
 source = "https://cryptoscamdb.org/"
 ethereum = [
     "0x4985a8d068a9cac4b81faaafb8d4516ae46dd768",
@@ -12309,13 +12309,6 @@ entity = "gooddrop.cn"
 source = "https://cryptoscamdb.org/"
 ethereum = [
     "0x96c94575af5c6755123de2f2a9c4f7b62c43c511",
-]
-
-[[group]]
-entity = "Google Doc"
-source = "https://cryptoscamdb.org/"
-ethereum = [
-    "0x9aee620a4d7df8e0056fb2896528d0c63819390f",
 ]
 
 [[group]]
@@ -16402,6 +16395,20 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Scam reported in a Google document"
+source = "https://cryptoscamdb.org/"
+ethereum = [
+    "0x9aee620a4d7df8e0056fb2896528d0c63819390f",
+]
+
+[[group]]
+entity = "Scam reported on Telegram"
+source = "https://cryptoscamdb.org/"
+ethereum = [
+    "0xac57457748d66139ec89a6d1b13bf119a1efb31a",
+]
+
+[[group]]
 entity = "secglobal.icu"
 source = "https://cryptoscamdb.org/"
 bitcoin = [
@@ -17398,13 +17405,6 @@ entity = "telegra.ph/Manual-unblocking-procedure-for-block-of-transaction-due-to
 source = "https://cryptoscamdb.org/"
 ethereum = [
     "0xd808259ca07fdf4d8fa825c4704f624352e2dc14",
-]
-
-[[group]]
-entity = "Telegram"
-source = "https://cryptoscamdb.org/"
-ethereum = [
-    "0xac57457748d66139ec89a6d1b13bf119a1efb31a",
 ]
 
 [[group]]

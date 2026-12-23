@@ -9,6 +9,8 @@ mod builtin;
 mod compact;
 mod error;
 mod index;
+#[cfg(test)]
+mod kinds_tests;
 pub mod ofac;
 pub mod pack;
 mod sets_file;

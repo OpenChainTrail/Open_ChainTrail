@@ -8,13 +8,14 @@ licence = "MIT (GraphSense TagPacks); facts attributed to the original source"
 as_of = "2021-11-11"
 via = "GraphSense TagPacks (MIT licence), https://github.com/graphsense/graphsense-tagpacks"
 description = "WalletExplorer.com's author named these wallets from his own test deposits and withdrawals; the names have not been updated since 2016."
-category = "unknown_service"
+category = "exchange"
 confidence = "medium"
 basis = "third_party"
 caution = "WalletExplorer.com, a third party, named this wallet in or before 2016 from its author's own test payments; the service itself has not confirmed it."
 
 [[group]]
 entity = "10xBitco.in"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/16RtSf2McLsAewZGy3DWDSLGqZMJS9BVeK"
 bitcoin = [
     "16RtSf2McLsAewZGy3DWDSLGqZMJS9BVeK",
@@ -22,6 +23,7 @@ bitcoin = [
 
 [[group]]
 entity = "50BTC.com"
+category = "mining_pool"
 source = "https://www.walletexplorer.com/address/12NzgD8f3t8CFgVhNXYmqv4XrMyUhyoVuQ"
 bitcoin = [
     "12NzgD8f3t8CFgVhNXYmqv4XrMyUhyoVuQ",
@@ -29,6 +31,7 @@ bitcoin = [
 
 [[group]]
 entity = "50BTC.com"
+category = "mining_pool"
 source = "https://www.walletexplorer.com/address/15Gj66mc33RHgMThZCZcg4Y6kevwRatXRT"
 bitcoin = [
     "15Gj66mc33RHgMThZCZcg4Y6kevwRatXRT",
@@ -36,6 +39,7 @@ bitcoin = [
 
 [[group]]
 entity = "50BTC.com"
+category = "mining_pool"
 source = "https://www.walletexplorer.com/address/198i5jrY1B4xGnQwbiDVuQzcq17thzaH1s"
 bitcoin = [
     "198i5jrY1B4xGnQwbiDVuQzcq17thzaH1s",
@@ -43,6 +47,7 @@ bitcoin = [
 
 [[group]]
 entity = "50BTC.com"
+category = "mining_pool"
 source = "https://www.walletexplorer.com/address/1PaGc2CUvmS8W3qxELxcehzyughnDVyVH5"
 bitcoin = [
     "1PaGc2CUvmS8W3qxELxcehzyughnDVyVH5",
@@ -58,7 +63,6 @@ bitcoin = [
 
 [[group]]
 entity = "796.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1EdiJAgeX91JvVie2LbHgNXhP4pdMxAUdn"
 bitcoin = [
     "1EdiJAgeX91JvVie2LbHgNXhP4pdMxAUdn",
@@ -82,6 +86,7 @@ bitcoin = [
 
 [[group]]
 entity = "ActionCrypto.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1CmBsU9zR3HYsv6hMEqMpjZ7yYF8H6DznY"
 bitcoin = [
     "1CmBsU9zR3HYsv6hMEqMpjZ7yYF8H6DznY",
@@ -89,6 +94,7 @@ bitcoin = [
 
 [[group]]
 entity = "AdmiralCoin.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/12X7NuzuSNQpQwmcXkQwUKp9oXx51Ea2FB"
 bitcoin = [
     "12X7NuzuSNQpQwmcXkQwUKp9oXx51Ea2FB",
@@ -166,6 +172,7 @@ bitcoin = [
 
 [[group]]
 entity = "ASICMiner"
+category = "mining_pool"
 source = "https://www.walletexplorer.com/address/1NyZo89LWsnAfbWoZ3kymebcKpdWXUsWGB"
 bitcoin = [
     "1NyZo89LWsnAfbWoZ3kymebcKpdWXUsWGB",
@@ -181,7 +188,6 @@ bitcoin = [
 
 [[group]]
 entity = "Banx.io"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1A5uojZdwuf5TUApwzcFQ2XvnSKb91hHJv"
 bitcoin = [
     "1A5uojZdwuf5TUApwzcFQ2XvnSKb91hHJv",
@@ -189,7 +195,6 @@ bitcoin = [
 
 [[group]]
 entity = "Banx.io"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1H4Bdvtc6ri4iRfjRJoeST7or3vDqY3Tnq"
 bitcoin = [
     "1H4Bdvtc6ri4iRfjRJoeST7or3vDqY3Tnq",
@@ -197,7 +202,6 @@ bitcoin = [
 
 [[group]]
 entity = "Banx.io"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1LRGtCGbJQNqmCBs3mmCdWdTCcEZBjDVf4"
 bitcoin = [
     "1LRGtCGbJQNqmCBs3mmCdWdTCcEZBjDVf4",
@@ -229,6 +233,7 @@ bitcoin = [
 
 [[group]]
 entity = "BetcoinDice.tm"
+category = "gambling"
 source = "https://www.walletexplorer.com/address/1Bet56kWEpCq8ugG9tqAkLNXqaAQ4eUALp"
 bitcoin = [
     "1Bet56kWEpCq8ugG9tqAkLNXqaAQ4eUALp",
@@ -236,6 +241,7 @@ bitcoin = [
 
 [[group]]
 entity = "Betcoins.net"
+category = "gambling"
 source = "https://www.walletexplorer.com/address/14CL3a7xwcFr9ed34v95p9J8w9dcrC6E5U"
 bitcoin = [
     "14CL3a7xwcFr9ed34v95p9J8w9dcrC6E5U",
@@ -251,6 +257,7 @@ bitcoin = [
 
 [[group]]
 entity = "BetsOfBitco.in"
+category = "gambling"
 source = "https://www.walletexplorer.com/address/1H3pTUTVKRxpDKezfubjAJoxSGqCfgB9W4"
 bitcoin = [
     "1H3pTUTVKRxpDKezfubjAJoxSGqCfgB9W4",
@@ -258,7 +265,6 @@ bitcoin = [
 
 [[group]]
 entity = "Binance.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/16ftSEQ4ctQFDtVZiUBusQUjRrGhM3JYwe"
 bitcoin = [
     "16ftSEQ4ctQFDtVZiUBusQUjRrGhM3JYwe",
@@ -266,7 +272,6 @@ bitcoin = [
 
 [[group]]
 entity = "Binance.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/bc1ql42rmpvvq488tkqxvg8wmaa7j3jsrkxgnm8cy6"
 bitcoin = [
     "bc1ql42rmpvvq488tkqxvg8wmaa7j3jsrkxgnm8cy6",
@@ -274,7 +279,6 @@ bitcoin = [
 
 [[group]]
 entity = "Bit-x.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/34UmEXBUdBb4PcSZt6s2uJRHcyEBS5FJfc"
 bitcoin = [
     "34UmEXBUdBb4PcSZt6s2uJRHcyEBS5FJfc",
@@ -282,6 +286,7 @@ bitcoin = [
 
 [[group]]
 entity = "BitAces.me"
+category = "gambling"
 source = "https://www.walletexplorer.com/address/1FqL6bbHgLLKgmKhoqBrmzRtCBHhw4Xgn9"
 bitcoin = [
     "1FqL6bbHgLLKgmKhoqBrmzRtCBHhw4Xgn9",
@@ -289,6 +294,7 @@ bitcoin = [
 
 [[group]]
 entity = "BitAces.me"
+category = "gambling"
 source = "https://www.walletexplorer.com/address/1Gkrccykb4yNkCM3nAs6q5CJKfq8bC8Kth"
 bitcoin = [
     "1Gkrccykb4yNkCM3nAs6q5CJKfq8bC8Kth",
@@ -296,7 +302,6 @@ bitcoin = [
 
 [[group]]
 entity = "BitBargain.co.uk"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/13ozh1W6FDf8vtFsaLxTJtZgKtWm2WYBZC"
 bitcoin = [
     "13ozh1W6FDf8vtFsaLxTJtZgKtWm2WYBZC",
@@ -304,7 +309,6 @@ bitcoin = [
 
 [[group]]
 entity = "BitBay.net"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/14ubK5amkDXXHwXNKCxUfTxC8wsq12134r"
 bitcoin = [
     "14ubK5amkDXXHwXNKCxUfTxC8wsq12134r",
@@ -312,6 +316,7 @@ bitcoin = [
 
 [[group]]
 entity = "Bitbond.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/131BxXXEvuEBzwkVPv36EWsoHWzKuXr6Rn"
 bitcoin = [
     "131BxXXEvuEBzwkVPv36EWsoHWzKuXr6Rn",
@@ -319,6 +324,7 @@ bitcoin = [
 
 [[group]]
 entity = "Bitcash.cz"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1J5DbUnxn25s5s3ZcM3bzGSuMkgxHSoCCY"
 bitcoin = [
     "1J5DbUnxn25s5s3ZcM3bzGSuMkgxHSoCCY",
@@ -326,6 +332,7 @@ bitcoin = [
 
 [[group]]
 entity = "BitClix.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/13Fes87EQbbGgCmpT3nGTeL2LSnWPcrZzb"
 bitcoin = [
     "13Fes87EQbbGgCmpT3nGTeL2LSnWPcrZzb",
@@ -347,6 +354,7 @@ bitcoin = [
 
 [[group]]
 entity = "Bitcoin-Roulette.com"
+category = "gambling"
 source = "https://www.walletexplorer.com/address/1Num28t7MtuKkES4nviZhtjwt8R6N17CBX"
 bitcoin = [
     "1Num28t7MtuKkES4nviZhtjwt8R6N17CBX",
@@ -354,7 +362,6 @@ bitcoin = [
 
 [[group]]
 entity = "Bitcoin.de"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1FjjzDjrvpc9vP3xnPmjJs2AUFnMQiKaCy"
 bitcoin = [
     "1FjjzDjrvpc9vP3xnPmjJs2AUFnMQiKaCy",
@@ -362,7 +369,6 @@ bitcoin = [
 
 [[group]]
 entity = "Bitcoin.de"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1MyQmLuSxsdBcCpZXEdBE1eTCdYQk4toK9"
 bitcoin = [
     "1MyQmLuSxsdBcCpZXEdBE1eTCdYQk4toK9",
@@ -424,7 +430,6 @@ bitcoin = [
 
 [[group]]
 entity = "BitcoinVietnam.com.vn"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/12HLwCH3haK8nA8J7hGtraxM3PgjXyt48a"
 bitcoin = [
     "12HLwCH3haK8nA8J7hGtraxM3PgjXyt48a",
@@ -432,6 +437,7 @@ bitcoin = [
 
 [[group]]
 entity = "BitcoinWallet.com"
+category = "wallet_service"
 source = "https://www.walletexplorer.com/address/14xGktVgDJaDrSSJnF15d2kwXpwyeG3J2D"
 bitcoin = [
     "14xGktVgDJaDrSSJnF15d2kwXpwyeG3J2D",
@@ -439,6 +445,7 @@ bitcoin = [
 
 [[group]]
 entity = "BitcoinWeBank.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1KePeYZbB3G96y7N3xwdviq4Xk5QUB1vrW"
 bitcoin = [
     "1KePeYZbB3G96y7N3xwdviq4Xk5QUB1vrW",
@@ -446,7 +453,6 @@ bitcoin = [
 
 [[group]]
 entity = "Bitcurex.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/18SvPRMG3o6DWAcQPgvDZRr3VSnACR5pfZ"
 bitcoin = [
     "18SvPRMG3o6DWAcQPgvDZRr3VSnACR5pfZ",
@@ -454,6 +460,7 @@ bitcoin = [
 
 [[group]]
 entity = "BitElfin.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1CBG46uY2KrYodgbMh7Xpna4bGHu2BNnMK"
 bitcoin = [
     "1CBG46uY2KrYodgbMh7Xpna4bGHu2BNnMK",
@@ -461,7 +468,6 @@ bitcoin = [
 
 [[group]]
 entity = "Bitfinex.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1129A9dFqy4ABDsGQ8RGusbMWYBoZc4myc"
 bitcoin = [
     "1129A9dFqy4ABDsGQ8RGusbMWYBoZc4myc",
@@ -469,7 +475,6 @@ bitcoin = [
 
 [[group]]
 entity = "Bitfinex.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/16TTYQEwSM5krF5MkQx6d1ePaHk4DPeq7a"
 bitcoin = [
     "16TTYQEwSM5krF5MkQx6d1ePaHk4DPeq7a",
@@ -477,7 +482,6 @@ bitcoin = [
 
 [[group]]
 entity = "Bitfinex.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1HPM1sNGef6Hq3YYd2hYQkpnRhQkkaWGVK"
 bitcoin = [
     "1HPM1sNGef6Hq3YYd2hYQkpnRhQkkaWGVK",
@@ -493,7 +497,6 @@ bitcoin = [
 
 [[group]]
 entity = "BitKonan.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/19xL684pZ2LjUQecg2sRgCuiapSCWutZXd"
 bitcoin = [
     "19xL684pZ2LjUQecg2sRgCuiapSCWutZXd",
@@ -509,6 +512,7 @@ bitcoin = [
 
 [[group]]
 entity = "BitMillions.com"
+category = "gambling"
 source = "https://www.walletexplorer.com/address/171Mu3bBKQ9yBMjafJLEGEPKkNQAVeJj6R"
 bitcoin = [
     "171Mu3bBKQ9yBMjafJLEGEPKkNQAVeJj6R",
@@ -524,6 +528,7 @@ bitcoin = [
 
 [[group]]
 entity = "Bitmit.net"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1MBrBQWfQeD9w15JVCdkw1egCGVYmQ1Mi5"
 bitcoin = [
     "1MBrBQWfQeD9w15JVCdkw1egCGVYmQ1Mi5",
@@ -545,6 +550,7 @@ bitcoin = [
 
 [[group]]
 entity = "BIToomBa.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1HVnhAshA2HT5fpsfUtarZM2qkBKD6aUmM"
 bitcoin = [
     "1HVnhAshA2HT5fpsfUtarZM2qkBKD6aUmM",
@@ -552,6 +558,7 @@ bitcoin = [
 
 [[group]]
 entity = "BitPay.com"
+category = "payment_processor"
 source = "https://www.walletexplorer.com/address/1Cnc6HdErHyxmMXn8i8k9RWQDVCoM52BNv"
 bitcoin = [
     "1Cnc6HdErHyxmMXn8i8k9RWQDVCoM52BNv",
@@ -559,6 +566,7 @@ bitcoin = [
 
 [[group]]
 entity = "BitPay.com"
+category = "payment_processor"
 source = "https://www.walletexplorer.com/address/1HfEsg8ywgGneUFd7h48jpK45aU7TbbfD2"
 bitcoin = [
     "1HfEsg8ywgGneUFd7h48jpK45aU7TbbfD2",
@@ -566,6 +574,7 @@ bitcoin = [
 
 [[group]]
 entity = "BitPay.com"
+category = "payment_processor"
 source = "https://www.walletexplorer.com/address/1HvE1V3i8rhCUgR1qu1JeJ9xhJkAkRoWHr"
 bitcoin = [
     "1HvE1V3i8rhCUgR1qu1JeJ9xhJkAkRoWHr",
@@ -573,6 +582,7 @@ bitcoin = [
 
 [[group]]
 entity = "BitPay.com"
+category = "payment_processor"
 source = "https://www.walletexplorer.com/address/1LrEDfQr96WbaySJtqBXHbckgpaHPFs91e"
 bitcoin = [
     "1LrEDfQr96WbaySJtqBXHbckgpaHPFs91e",
@@ -580,7 +590,6 @@ bitcoin = [
 
 [[group]]
 entity = "Bitso.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1JRij36KPEyusBNdUtwZZSmgqMd7aRiXYZ"
 bitcoin = [
     "1JRij36KPEyusBNdUtwZZSmgqMd7aRiXYZ",
@@ -588,7 +597,6 @@ bitcoin = [
 
 [[group]]
 entity = "Bitstamp.net"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/19jQz2ajiCN1hmavUkCrxKWnZwCfhQgJ9e"
 bitcoin = [
     "19jQz2ajiCN1hmavUkCrxKWnZwCfhQgJ9e",
@@ -596,7 +604,6 @@ bitcoin = [
 
 [[group]]
 entity = "Bitstamp.net"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/3Fh9p2W79ZHG54ettRJupkPTs23XcjrkT2"
 bitcoin = [
     "3Fh9p2W79ZHG54ettRJupkPTs23XcjrkT2",
@@ -612,7 +619,6 @@ bitcoin = [
 
 [[group]]
 entity = "Bittrex.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1JoFwz68wWLPHmEBeiBHA9XkanVLcWALNt"
 bitcoin = [
     "1JoFwz68wWLPHmEBeiBHA9XkanVLcWALNt",
@@ -620,7 +626,6 @@ bitcoin = [
 
 [[group]]
 entity = "BitVC.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1AggqtjcbkBwvrRFn3Vb3j8itR9cHJziCW"
 bitcoin = [
     "1AggqtjcbkBwvrRFn3Vb3j8itR9cHJziCW",
@@ -628,6 +633,7 @@ bitcoin = [
 
 [[group]]
 entity = "BitYes.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1KCL6vv1vm1sxb6UdkTXcQbXtgRdigeiyd"
 bitcoin = [
     "1KCL6vv1vm1sxb6UdkTXcQbXtgRdigeiyd",
@@ -651,7 +657,6 @@ bitcoin = [
 
 [[group]]
 entity = "BitZlato.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1AeTnARKQhdp8MMYk7LiRTnoJURwjgD7SN"
 bitcoin = [
     "1AeTnARKQhdp8MMYk7LiRTnoJURwjgD7SN",
@@ -667,7 +672,6 @@ bitcoin = [
 
 [[group]]
 entity = "Bleutrade.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1Js5P9JVjTgPWfhf7xvWQB47jBZ4LbxBtj"
 bitcoin = [
     "1Js5P9JVjTgPWfhf7xvWQB47jBZ4LbxBtj",
@@ -675,7 +679,6 @@ bitcoin = [
 
 [[group]]
 entity = "BlockTrades.us"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1BfnVVzcWpToA2uEcgt9n7LiTUGpC8DAt1"
 bitcoin = [
     "1BfnVVzcWpToA2uEcgt9n7LiTUGpC8DAt1",
@@ -691,6 +694,7 @@ bitcoin = [
 
 [[group]]
 entity = "Brawker.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1McGKcYG228cfuTECQ3J7qfn4VU7a2Xxp4"
 bitcoin = [
     "1McGKcYG228cfuTECQ3J7qfn4VU7a2Xxp4",
@@ -698,7 +702,6 @@ bitcoin = [
 
 [[group]]
 entity = "BTC-e.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/13hejvFY71WzJN3yAwcTDZpvAA35a6DruE"
 bitcoin = [
     "13hejvFY71WzJN3yAwcTDZpvAA35a6DruE",
@@ -706,7 +709,6 @@ bitcoin = [
 
 [[group]]
 entity = "Btc38.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/13xcqLTZYxaxYb1q4cnaKcYrTTGnpFiZ3e"
 bitcoin = [
     "13xcqLTZYxaxYb1q4cnaKcYrTTGnpFiZ3e",
@@ -714,7 +716,6 @@ bitcoin = [
 
 [[group]]
 entity = "BTCC.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/153XRu5aS1JmnxnGfboVmZj46k9pfXDMSF"
 bitcoin = [
     "153XRu5aS1JmnxnGfboVmZj46k9pfXDMSF",
@@ -722,7 +723,6 @@ bitcoin = [
 
 [[group]]
 entity = "BTCC.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/175bAuvzF6iE5YN1B9AB2LZZoiqEgTjnhN"
 bitcoin = [
     "175bAuvzF6iE5YN1B9AB2LZZoiqEgTjnhN",
@@ -730,7 +730,6 @@ bitcoin = [
 
 [[group]]
 entity = "BTCC.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/19RvvJxhLz9BNNQPgVgGQ6XhL9VCGoHthg"
 bitcoin = [
     "19RvvJxhLz9BNNQPgVgGQ6XhL9VCGoHthg",
@@ -746,6 +745,7 @@ bitcoin = [
 
 [[group]]
 entity = "BtcDice.com"
+category = "gambling"
 source = "https://www.walletexplorer.com/address/1BTCDicei8W5eHzLzv1eqzfSGhhinNqkzd"
 bitcoin = [
     "1BTCDicei8W5eHzLzv1eqzfSGhhinNqkzd",
@@ -760,6 +760,7 @@ bitcoin = [
 
 [[group]]
 entity = "BTCGuild.com"
+category = "mining_pool"
 source = "https://www.walletexplorer.com/address/1PsbZbPCFuLSuqfyftGhTUbuxybYhCTpEP"
 bitcoin = [
     "1PsbZbPCFuLSuqfyftGhTUbuxybYhCTpEP",
@@ -767,6 +768,7 @@ bitcoin = [
 
 [[group]]
 entity = "BTCJam.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1FBdATuiou5nC13tGBAXfSQNMJ1NE92Tb6"
 bitcoin = [
     "1FBdATuiou5nC13tGBAXfSQNMJ1NE92Tb6",
@@ -774,6 +776,7 @@ bitcoin = [
 
 [[group]]
 entity = "BTCLend.org"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1J2n69nCj3c1sFjKxxW1w7ytkNwXW6ym2w"
 bitcoin = [
     "1J2n69nCj3c1sFjKxxW1w7ytkNwXW6ym2w",
@@ -781,7 +784,6 @@ bitcoin = [
 
 [[group]]
 entity = "BtcMarkets.net"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/15cNN9rkvbNjKTKppYuCHwJDEXMeghUrC4"
 bitcoin = [
     "15cNN9rkvbNjKTKppYuCHwJDEXMeghUrC4",
@@ -797,6 +799,7 @@ bitcoin = [
 
 [[group]]
 entity = "BTCPop.co"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/135J3XAVdDvCadgidoZsGx6tWpemQkVAA8"
 bitcoin = [
     "135J3XAVdDvCadgidoZsGx6tWpemQkVAA8",
@@ -804,6 +807,7 @@ bitcoin = [
 
 [[group]]
 entity = "Btcst.com-pirateat40"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1HDG83XDDDb5D8koLD5y8M8vx3UfnraLY8"
 bitcoin = [
     "1HDG83XDDDb5D8koLD5y8M8vx3UfnraLY8",
@@ -811,6 +815,7 @@ bitcoin = [
 
 [[group]]
 entity = "BTCt.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1L59UBU5Ve7N2bGdxoMNxcXnz8pkyXk6sK"
 bitcoin = [
     "1L59UBU5Ve7N2bGdxoMNxcXnz8pkyXk6sK",
@@ -818,7 +823,6 @@ bitcoin = [
 
 [[group]]
 entity = "BtcTrade.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1CtV38vefpRDJXo6GwpmYr73e9XsNs6LG4"
 bitcoin = [
     "1CtV38vefpRDJXo6GwpmYr73e9XsNs6LG4",
@@ -826,7 +830,6 @@ bitcoin = [
 
 [[group]]
 entity = "Bter.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/14Fg9xfaNi5pcLD8WJpQEKiEiCB4vwjYYd"
 bitcoin = [
     "14Fg9xfaNi5pcLD8WJpQEKiEiCB4vwjYYd",
@@ -834,7 +837,6 @@ bitcoin = [
 
 [[group]]
 entity = "Bter.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/14Hs9wrbKRBzmHXwasKs9KFVzRfa4Zr3KC"
 bitcoin = [
     "14Hs9wrbKRBzmHXwasKs9KFVzRfa4Zr3KC",
@@ -842,7 +844,6 @@ bitcoin = [
 
 [[group]]
 entity = "Bter.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/14ovrGnLzrf5EZdvTTrZRqVynJN5gQhDqS"
 bitcoin = [
     "14ovrGnLzrf5EZdvTTrZRqVynJN5gQhDqS",
@@ -850,7 +851,6 @@ bitcoin = [
 
 [[group]]
 entity = "Bter.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1LzPpkNSQ7BqGnN62BiXAhPvMdfueuxHVL"
 bitcoin = [
     "1LzPpkNSQ7BqGnN62BiXAhPvMdfueuxHVL",
@@ -858,7 +858,6 @@ bitcoin = [
 
 [[group]]
 entity = "Bter.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1NyC4UT7u7G2sjXTxLW478RYsHnLRnvro4"
 bitcoin = [
     "1NyC4UT7u7G2sjXTxLW478RYsHnLRnvro4",
@@ -866,7 +865,6 @@ bitcoin = [
 
 [[group]]
 entity = "BTradeAustralia.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/12HzwqW7tH1Mf9SpiyyQwj8bJfXb2jVkDY"
 bitcoin = [
     "12HzwqW7tH1Mf9SpiyyQwj8bJfXb2jVkDY",
@@ -882,7 +880,6 @@ bitcoin = [
 
 [[group]]
 entity = "BX.in.th"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1DP9ESTJFbmkCPEpcJwAx4i1XMP3jk1W8Q"
 bitcoin = [
     "1DP9ESTJFbmkCPEpcJwAx4i1XMP3jk1W8Q",
@@ -890,6 +887,7 @@ bitcoin = [
 
 [[group]]
 entity = "Bylls.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/12nWEXvsZ9UMnkun54TDR7xnQPnLibFe4o"
 bitcoin = [
     "12nWEXvsZ9UMnkun54TDR7xnQPnLibFe4o",
@@ -897,7 +895,6 @@ bitcoin = [
 
 [[group]]
 entity = "C-Cex.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/12sfMXwNtTkWTvk6aPWzxRKmnzgsPCwuLK"
 bitcoin = [
     "12sfMXwNtTkWTvk6aPWzxRKmnzgsPCwuLK",
@@ -905,7 +902,6 @@ bitcoin = [
 
 [[group]]
 entity = "C-Cex.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/18xNZC5xNC4H9zfQui949r4CPPAexJPPDq"
 bitcoin = [
     "18xNZC5xNC4H9zfQui949r4CPPAexJPPDq",
@@ -913,7 +909,6 @@ bitcoin = [
 
 [[group]]
 entity = "CampBX.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1GLTa4dVQzM4SfwXRsr5LCtYwR2ttKmxAV"
 bitcoin = [
     "1GLTa4dVQzM4SfwXRsr5LCtYwR2ttKmxAV",
@@ -921,7 +916,6 @@ bitcoin = [
 
 [[group]]
 entity = "CampBX.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1LWYWLoLDJp63D4wP6QPy9egad9y2xZCxU"
 bitcoin = [
     "1LWYWLoLDJp63D4wP6QPy9egad9y2xZCxU",
@@ -937,7 +931,6 @@ bitcoin = [
 
 [[group]]
 entity = "Cavirtex.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1NN7YrRe9muJM4XZLpNd6vwsYRRkEaMqaE"
 bitcoin = [
     "1NN7YrRe9muJM4XZLpNd6vwsYRRkEaMqaE",
@@ -945,7 +938,6 @@ bitcoin = [
 
 [[group]]
 entity = "Ccedk.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/19FConZdZrhKEat2hgjfpZDPouqXde8Eq5"
 bitcoin = [
     "19FConZdZrhKEat2hgjfpZDPouqXde8Eq5",
@@ -953,7 +945,6 @@ bitcoin = [
 
 [[group]]
 entity = "Cex.io"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1GwePtfuQKtV8YfUADi77RDVX5YKxNbFmp"
 bitcoin = [
     "1GwePtfuQKtV8YfUADi77RDVX5YKxNbFmp",
@@ -961,6 +952,7 @@ bitcoin = [
 
 [[group]]
 entity = "Chainroll.com"
+category = "gambling"
 source = "https://www.walletexplorer.com/address/1ChainN1SGSsWSpkEfBDCVaFPmTfGtB52j"
 bitcoin = [
     "1ChainN1SGSsWSpkEfBDCVaFPmTfGtB52j",
@@ -968,6 +960,7 @@ bitcoin = [
 
 [[group]]
 entity = "Chainroll.com"
+category = "gambling"
 source = "https://www.walletexplorer.com/address/1J17B4Vd4Ueehf6ESjrMFJtapoZbJ51gxB"
 bitcoin = [
     "1J17B4Vd4Ueehf6ESjrMFJtapoZbJ51gxB",
@@ -975,6 +968,7 @@ bitcoin = [
 
 [[group]]
 entity = "ChangeTip.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/16reEBPhkZdMyLSsQFanCFq5tU6EbaJ5aj"
 bitcoin = [
     "16reEBPhkZdMyLSsQFanCFq5tU6EbaJ5aj",
@@ -982,6 +976,7 @@ bitcoin = [
 
 [[group]]
 entity = "ChangeTip.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/19WAMAnJXfeZaZZiXyqLqLARJVZM9fuhbD"
 bitcoin = [
     "19WAMAnJXfeZaZZiXyqLqLARJVZM9fuhbD",
@@ -997,7 +992,6 @@ bitcoin = [
 
 [[group]]
 entity = "ChBtc.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1M9uRdnapve2E2qkka737dwgZceQwKA5sh"
 bitcoin = [
     "1M9uRdnapve2E2qkka737dwgZceQwKA5sh",
@@ -1005,7 +999,6 @@ bitcoin = [
 
 [[group]]
 entity = "CleverCoin.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1Pay5KuWjYkefTvSLQ6E6rsB8ompgKaRF"
 bitcoin = [
     "1Pay5KuWjYkefTvSLQ6E6rsB8ompgKaRF",
@@ -1021,6 +1014,7 @@ bitcoin = [
 
 [[group]]
 entity = "CloudHashing.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1HCj6GTidAQTKLYMazYS1cyQbPHsLheVjt"
 bitcoin = [
     "1HCj6GTidAQTKLYMazYS1cyQbPHsLheVjt",
@@ -1028,6 +1022,7 @@ bitcoin = [
 
 [[group]]
 entity = "Coin-Swap.net"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1NbJcTdsDwUH3TNjnsDX3zXGSCXnVSUXrR"
 bitcoin = [
     "1NbJcTdsDwUH3TNjnsDX3zXGSCXnVSUXrR",
@@ -1035,6 +1030,7 @@ bitcoin = [
 
 [[group]]
 entity = "Coin-Sweeper.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/15cqTaE1bsMU1pdkzPirEVbQdTV3qWD3kR"
 bitcoin = [
     "15cqTaE1bsMU1pdkzPirEVbQdTV3qWD3kR",
@@ -1049,6 +1045,7 @@ bitcoin = [
 
 [[group]]
 entity = "CoinApult.com"
+category = "wallet_service"
 source = "https://www.walletexplorer.com/address/15KFH9B24dVuJdHdpDeUD6eRUd9UQHTBxw"
 bitcoin = [
     "15KFH9B24dVuJdHdpDeUD6eRUd9UQHTBxw",
@@ -1056,6 +1053,7 @@ bitcoin = [
 
 [[group]]
 entity = "CoinApult.com"
+category = "wallet_service"
 source = "https://www.walletexplorer.com/address/3GoYLfZnLfCRkNsC8Wpdw2GGC2LnMAgaYm"
 bitcoin = [
     "3GoYLfZnLfCRkNsC8Wpdw2GGC2LnMAgaYm",
@@ -1063,7 +1061,6 @@ bitcoin = [
 
 [[group]]
 entity = "CoinArch.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1FpZLEspFZ6TRUr3bZbSnjPj2y6SD5dEoF"
 bitcoin = [
     "1FpZLEspFZ6TRUr3bZbSnjPj2y6SD5dEoF",
@@ -1071,6 +1068,7 @@ bitcoin = [
 
 [[group]]
 entity = "CoinBox.me"
+category = "wallet_service"
 source = "https://www.walletexplorer.com/address/1cointQVgw2EwnJx3EFVPvD65gSsD9nJ7"
 bitcoin = [
     "1cointQVgw2EwnJx3EFVPvD65gSsD9nJ7",
@@ -1078,7 +1076,6 @@ bitcoin = [
 
 [[group]]
 entity = "Coinbroker.io"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1Djjej8xaufZqwA7tT2vA6siiADsqiysFg"
 bitcoin = [
     "1Djjej8xaufZqwA7tT2vA6siiADsqiysFg",
@@ -1086,7 +1083,6 @@ bitcoin = [
 
 [[group]]
 entity = "CoinCafe.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/17W4PZ2PS3KksDy5T6yE7FaJsgjmnYMXuP"
 bitcoin = [
     "17W4PZ2PS3KksDy5T6yE7FaJsgjmnYMXuP",
@@ -1094,7 +1090,6 @@ bitcoin = [
 
 [[group]]
 entity = "CoinCafe.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1GgwvpxYDUNRQkvdMSsXBz8yhCKcHurCv8"
 bitcoin = [
     "1GgwvpxYDUNRQkvdMSsXBz8yhCKcHurCv8",
@@ -1102,7 +1097,6 @@ bitcoin = [
 
 [[group]]
 entity = "CoinChimp.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/13R9RgUsPb4qfx3V3E5kQRQvvvpjyuf24U"
 bitcoin = [
     "13R9RgUsPb4qfx3V3E5kQRQvvvpjyuf24U",
@@ -1118,7 +1112,6 @@ bitcoin = [
 
 [[group]]
 entity = "Coingi.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1QJa4Lp3cEAZuXwGpryizdaEbFE2Y7wmer"
 bitcoin = [
     "1QJa4Lp3cEAZuXwGpryizdaEbFE2Y7wmer",
@@ -1126,7 +1119,6 @@ bitcoin = [
 
 [[group]]
 entity = "CoinHako.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/37Gq87Ni5XAuPGuzGwVsrftsTCimNdWjJA"
 bitcoin = [
     "37Gq87Ni5XAuPGuzGwVsrftsTCimNdWjJA",
@@ -1142,7 +1134,6 @@ bitcoin = [
 
 [[group]]
 entity = "Coinimal.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1MLgaxVMmhscDAN3Mjg1wPYNvSAG4mMDbf"
 bitcoin = [
     "1MLgaxVMmhscDAN3Mjg1wPYNvSAG4mMDbf",
@@ -1150,6 +1141,7 @@ bitcoin = [
 
 [[group]]
 entity = "CoinJar.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1GXA41EhA6sCBsDqbSLK5SLmZL6ohUPi2c"
 bitcoin = [
     "1GXA41EhA6sCBsDqbSLK5SLmZL6ohUPi2c",
@@ -1157,6 +1149,7 @@ bitcoin = [
 
 [[group]]
 entity = "CoinKite.com"
+category = "wallet_service"
 source = "https://www.walletexplorer.com/address/1Q7TG4fhNp3c8DabSTudDv8UTaAtaNueHz"
 bitcoin = [
     "1Q7TG4fhNp3c8DabSTudDv8UTaAtaNueHz",
@@ -1164,7 +1157,6 @@ bitcoin = [
 
 [[group]]
 entity = "Coinmate.io"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1Q33qtdzSmnuw1PKXUrUfA2eGSG7mBdhT8"
 bitcoin = [
     "1Q33qtdzSmnuw1PKXUrUfA2eGSG7mBdhT8",
@@ -1179,7 +1171,6 @@ bitcoin = [
 
 [[group]]
 entity = "CoinMotion.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1P73v4KZjFwqrm8jep4UQQcFHHFjER6S4J"
 bitcoin = [
     "1P73v4KZjFwqrm8jep4UQQcFHHFjER6S4J",
@@ -1187,7 +1178,6 @@ bitcoin = [
 
 [[group]]
 entity = "Coinomat.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1PBpVk1UJs5baR4rLLt21FA4J3c4dm74Tz"
 bitcoin = [
     "1PBpVk1UJs5baR4rLLt21FA4J3c4dm74Tz",
@@ -1195,6 +1185,7 @@ bitcoin = [
 
 [[group]]
 entity = "CoinPayments.net"
+category = "payment_processor"
 source = "https://www.walletexplorer.com/address/3ESRX5P14MRLktdbP16yBMQNRWvVayGkMh"
 bitcoin = [
     "3ESRX5P14MRLktdbP16yBMQNRWvVayGkMh",
@@ -1202,6 +1193,7 @@ bitcoin = [
 
 [[group]]
 entity = "CoinPayments.net"
+category = "payment_processor"
 source = "https://www.walletexplorer.com/address/3L442o8oyW3ho3kQ7xoZq6BezzsmNEApr2"
 bitcoin = [
     "3L442o8oyW3ho3kQ7xoZq6BezzsmNEApr2",
@@ -1241,7 +1233,6 @@ bitcoin = [
 
 [[group]]
 entity = "Coins-e.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1QEZAwpeQ8tCVWjg3iWty4A9rWu6uqsdfW"
 bitcoin = [
     "1QEZAwpeQ8tCVWjg3iWty4A9rWu6uqsdfW",
@@ -1249,7 +1240,6 @@ bitcoin = [
 
 [[group]]
 entity = "CoinSpot.com.au"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1QEJi2srHeHnqBK1RhDw2BKz8Aucm8bnVr"
 bitcoin = [
     "1QEJi2srHeHnqBK1RhDw2BKz8Aucm8bnVr",
@@ -1257,6 +1247,7 @@ bitcoin = [
 
 [[group]]
 entity = "CoinURL.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1AVr5bfxJhxDTSjg97aopr4gpU283mzUnR"
 bitcoin = [
     "1AVr5bfxJhxDTSjg97aopr4gpU283mzUnR",
@@ -1264,6 +1255,7 @@ bitcoin = [
 
 [[group]]
 entity = "CoinVault"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1GefPt71woWCPXQZayBHwfuHswV91TESvH"
 bitcoin = [
     "1GefPt71woWCPXQZayBHwfuHswV91TESvH",
@@ -1271,6 +1263,7 @@ bitcoin = [
 
 [[group]]
 entity = "CoinWorker.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1Codxq4pdK72K6vDMQEhhmat2eVCcJ1XUX"
 bitcoin = [
     "1Codxq4pdK72K6vDMQEhhmat2eVCcJ1XUX",
@@ -1285,6 +1278,7 @@ bitcoin = [
 
 [[group]]
 entity = "CrimeNet.biz"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1MXK3LHnqbjEKavuQLFCXGkNUeaLKy7oGX"
 bitcoin = [
     "1MXK3LHnqbjEKavuQLFCXGkNUeaLKy7oGX",
@@ -1292,6 +1286,7 @@ bitcoin = [
 
 [[group]]
 entity = "CrimeNetwork.biz"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1HjyazUrFoXwPtdU5qHyndBJ8wwwFX3nag"
 bitcoin = [
     "1HjyazUrFoXwPtdU5qHyndBJ8wwwFX3nag",
@@ -1299,6 +1294,7 @@ bitcoin = [
 
 [[group]]
 entity = "CrimeNetwork.cc"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/13kXGqPXshAx79U8n33VoRjCDQBFmHgrKG"
 bitcoin = [
     "13kXGqPXshAx79U8n33VoRjCDQBFmHgrKG",
@@ -1306,6 +1302,7 @@ bitcoin = [
 
 [[group]]
 entity = "CrimeNetwork.cc"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1ABKXbyVmCotXKggqqErW1aZ3hF6W1ZW9s"
 bitcoin = [
     "1ABKXbyVmCotXKggqqErW1aZ3hF6W1ZW9s",
@@ -1313,6 +1310,7 @@ bitcoin = [
 
 [[group]]
 entity = "CrimeNetwork.cc"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1BaTt89GGSXzuzVoQFtGHUFZKme7YFSztd"
 bitcoin = [
     "1BaTt89GGSXzuzVoQFtGHUFZKme7YFSztd",
@@ -1320,6 +1318,7 @@ bitcoin = [
 
 [[group]]
 entity = "CrimeNetwork.cc"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1LPN9RkvTwm4LV4vK5Apz9qFDvKtqvuMiZ"
 bitcoin = [
     "1LPN9RkvTwm4LV4vK5Apz9qFDvKtqvuMiZ",
@@ -1327,6 +1326,7 @@ bitcoin = [
 
 [[group]]
 entity = "CrimeNetwork.co"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/33LJyHzNEv6wbftVKnNzbWDTp6CwZsmG4a"
 bitcoin = [
     "33LJyHzNEv6wbftVKnNzbWDTp6CwZsmG4a",
@@ -1334,6 +1334,7 @@ bitcoin = [
 
 [[group]]
 entity = "CrimeNetwork.co"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/3PFXcGE89a3fGKjXUisnat2TmWxNtTWSrV"
 bitcoin = [
     "3PFXcGE89a3fGKjXUisnat2TmWxNtTWSrV",
@@ -1341,6 +1342,7 @@ bitcoin = [
 
 [[group]]
 entity = "CryptcoMiner.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1BaqXw9tWkcQvjqeQTzk7beUfF4NZURZtv"
 bitcoin = [
     "1BaqXw9tWkcQvjqeQTzk7beUfF4NZURZtv",
@@ -1363,6 +1365,7 @@ bitcoin = [
 
 [[group]]
 entity = "CryptoBounty.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1juicyo4Jpkm6L7cKiCgyqkr1o1uQ2Tib"
 bitcoin = [
     "1juicyo4Jpkm6L7cKiCgyqkr1o1uQ2Tib",
@@ -1370,6 +1373,7 @@ bitcoin = [
 
 [[group]]
 entity = "CryptoLocker"
+category = "ransomware"
 source = "https://www.walletexplorer.com/address/12P776pWtePmBcNopLXGHWzAw76ZiyfuCL"
 bitcoin = [
     "12P776pWtePmBcNopLXGHWzAw76ZiyfuCL",
@@ -1377,6 +1381,7 @@ bitcoin = [
 
 [[group]]
 entity = "Cryptomine.io"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1BNGVtaD8fAAd7hv6eWFZsNdsCRonohqyA"
 bitcoin = [
     "1BNGVtaD8fAAd7hv6eWFZsNdsCRonohqyA",
@@ -1384,6 +1389,7 @@ bitcoin = [
 
 [[group]]
 entity = "Cryptomine.io"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1JAURjs5obKhfhDVsUWHtcDpLufC6JXckf"
 bitcoin = [
     "1JAURjs5obKhfhDVsUWHtcDpLufC6JXckf",
@@ -1407,7 +1413,6 @@ bitcoin = [
 
 [[group]]
 entity = "Cryptonit.net"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/17ScNZRH8Po8vsdePDY25KaDgd4EjYkdMq"
 bitcoin = [
     "17ScNZRH8Po8vsdePDY25KaDgd4EjYkdMq",
@@ -1415,7 +1420,6 @@ bitcoin = [
 
 [[group]]
 entity = "Cryptonit.net"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1N2PpfzKEQ2GvgCieQrBBX85Jn66h7ygKp"
 bitcoin = [
     "1N2PpfzKEQ2GvgCieQrBBX85Jn66h7ygKp",
@@ -1423,6 +1427,7 @@ bitcoin = [
 
 [[group]]
 entity = "Cryptopay.me"
+category = "payment_processor"
 source = "https://www.walletexplorer.com/address/1G8Gw2Ri7iNXK9huKT4xpVLwxu1ieg8Sc2"
 bitcoin = [
     "1G8Gw2Ri7iNXK9huKT4xpVLwxu1ieg8Sc2",
@@ -1430,6 +1435,7 @@ bitcoin = [
 
 [[group]]
 entity = "Cryptopay.me"
+category = "payment_processor"
 source = "https://www.walletexplorer.com/address/39GR2mespJVLv7Nit63RVg8dzRmF5PNpQg"
 bitcoin = [
     "39GR2mespJVLv7Nit63RVg8dzRmF5PNpQg",
@@ -1444,6 +1450,7 @@ bitcoin = [
 
 [[group]]
 entity = "CryptoStocks.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/16xMFrPNyobst5bHFLxipY7zDfUibqKjkK"
 bitcoin = [
     "16xMFrPNyobst5bHFLxipY7zDfUibqKjkK",
@@ -1451,7 +1458,6 @@ bitcoin = [
 
 [[group]]
 entity = "Cryptsy.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/191iQZd1aYxxTNNDYGY4SGBjvvNV4pDZTf"
 bitcoin = [
     "191iQZd1aYxxTNNDYGY4SGBjvvNV4pDZTf",
@@ -1459,7 +1465,6 @@ bitcoin = [
 
 [[group]]
 entity = "Cryptsy.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1Empt7dGo7ZR7QemR2mBon6NdbLa4tMaSU"
 bitcoin = [
     "1Empt7dGo7ZR7QemR2mBon6NdbLa4tMaSU",
@@ -1467,7 +1472,6 @@ bitcoin = [
 
 [[group]]
 entity = "Cubits.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/3Nrm8YHo6sbqzJd7Qwbj16gLL1N6r55XZy"
 bitcoin = [
     "3Nrm8YHo6sbqzJd7Qwbj16gLL1N6r55XZy",
@@ -1475,6 +1479,7 @@ bitcoin = [
 
 [[group]]
 entity = "DaDice.com"
+category = "gambling"
 source = "https://www.walletexplorer.com/address/1PpaKoeMWSzULjnWFQd3u1DH684DCk8E7L"
 bitcoin = [
     "1PpaKoeMWSzULjnWFQd3u1DH684DCk8E7L",
@@ -1482,6 +1487,7 @@ bitcoin = [
 
 [[group]]
 entity = "Dagensia.eu"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1eBTCe5wjBwdoxhM3r9xqk9bbvzpqrkJF"
 bitcoin = [
     "1eBTCe5wjBwdoxhM3r9xqk9bbvzpqrkJF",
@@ -1489,6 +1495,7 @@ bitcoin = [
 
 [[group]]
 entity = "DeepBit.net"
+category = "mining_pool"
 source = "https://www.walletexplorer.com/address/1VayNert3x1KzbpzMGt2qdqrAThiRovi8"
 bitcoin = [
     "1VayNert3x1KzbpzMGt2qdqrAThiRovi8",
@@ -1510,6 +1517,7 @@ bitcoin = [
 
 [[group]]
 entity = "DiceBitco.in"
+category = "gambling"
 source = "https://www.walletexplorer.com/address/1729zYJYNp1GXsr2gUb6BLHhLkPkarGziT"
 bitcoin = [
     "1729zYJYNp1GXsr2gUb6BLHhLkPkarGziT",
@@ -1533,6 +1541,7 @@ bitcoin = [
 
 [[group]]
 entity = "DiceOnCrack.com"
+category = "gambling"
 source = "https://www.walletexplorer.com/address/1GD2EiVa1rbbXcmFceyM47YN16fzVwn9j"
 bitcoin = [
     "1GD2EiVa1rbbXcmFceyM47YN16fzVwn9j",
@@ -1540,6 +1549,7 @@ bitcoin = [
 
 [[group]]
 entity = "Dispenser.tf"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/12264YHxBJqMPJYsnbkjcFpNKW9Ur2JNo7"
 bitcoin = [
     "12264YHxBJqMPJYsnbkjcFpNKW9Ur2JNo7",
@@ -1547,6 +1557,7 @@ bitcoin = [
 
 [[group]]
 entity = "DoctorDMarket"
+category = "darknet"
 source = "https://www.walletexplorer.com/address/1MfYPgT7NrhfKoTxi3gobmJ9u7Hvs4M2ac"
 bitcoin = [
     "1MfYPgT7NrhfKoTxi3gobmJ9u7Hvs4M2ac",
@@ -1594,7 +1605,6 @@ bitcoin = [
 
 [[group]]
 entity = "EmpoEX.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/12gCdrdTRnRXxJvpVoSzvZKoabpuwbup1y"
 bitcoin = [
     "12gCdrdTRnRXxJvpVoSzvZKoabpuwbup1y",
@@ -1602,6 +1612,7 @@ bitcoin = [
 
 [[group]]
 entity = "ePay.info"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1JtTHybwdQi4o61izdNPvg3myL8GidmbwM"
 bitcoin = [
     "1JtTHybwdQi4o61izdNPvg3myL8GidmbwM",
@@ -1609,6 +1620,7 @@ bitcoin = [
 
 [[group]]
 entity = "Europex.eu"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1GeQRaBMDAFTkp75UjHVD9eN3uLkBGoTgD"
 bitcoin = [
     "1GeQRaBMDAFTkp75UjHVD9eN3uLkBGoTgD",
@@ -1632,7 +1644,6 @@ bitcoin = [
 
 [[group]]
 entity = "Exchange-Credit.ru"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1Q7PTybd4ybhKAi8a9pph6NjVCEMVfUhBt"
 bitcoin = [
     "1Q7PTybd4ybhKAi8a9pph6NjVCEMVfUhBt",
@@ -1640,7 +1651,6 @@ bitcoin = [
 
 [[group]]
 entity = "Exchanging.ir"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1Ks5aLkREyVUba3QiS64ZL5PPdcgXDXhBp"
 bitcoin = [
     "1Ks5aLkREyVUba3QiS64ZL5PPdcgXDXhBp",
@@ -1648,7 +1658,6 @@ bitcoin = [
 
 [[group]]
 entity = "Exmo.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/13qt1ipJ8i9sXnRAPtjiDqSdnf8deriKPn"
 bitcoin = [
     "13qt1ipJ8i9sXnRAPtjiDqSdnf8deriKPn",
@@ -1664,6 +1673,7 @@ bitcoin = [
 
 [[group]]
 entity = "FaucetBOX.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1PoCt21VE2KHk9uRTRVV1NkPrrwnSFSAuJ"
 bitcoin = [
     "1PoCt21VE2KHk9uRTRVV1NkPrrwnSFSAuJ",
@@ -1679,7 +1689,6 @@ bitcoin = [
 
 [[group]]
 entity = "FoxBit.com.br"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/12RZE3EXnzjcydQkhHX3pLriLxSEH9xpM6"
 bitcoin = [
     "12RZE3EXnzjcydQkhHX3pLriLxSEH9xpM6",
@@ -1687,7 +1696,6 @@ bitcoin = [
 
 [[group]]
 entity = "FoxBit.com.br"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1CcQjmpete8MJsXXLB9xUBvYxFxM5aoFug"
 bitcoin = [
     "1CcQjmpete8MJsXXLB9xUBvYxFxM5aoFug",
@@ -1695,7 +1703,6 @@ bitcoin = [
 
 [[group]]
 entity = "FoxBit.com.br"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/3LX3QGv3wiudeDC8fg8kAhsw1apDiUjiYu"
 bitcoin = [
     "3LX3QGv3wiudeDC8fg8kAhsw1apDiUjiYu",
@@ -1703,7 +1710,6 @@ bitcoin = [
 
 [[group]]
 entity = "FoxBit.com.br"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/3P5rBGxLAF9wKSxMCq9NZtcwW8sLEHT2Zd"
 bitcoin = [
     "3P5rBGxLAF9wKSxMCq9NZtcwW8sLEHT2Zd",
@@ -1711,7 +1717,6 @@ bitcoin = [
 
 [[group]]
 entity = "FYBSG.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1FP7hmpYcKuokNhDSof6do4HMMHTgVSmXb"
 bitcoin = [
     "1FP7hmpYcKuokNhDSof6do4HMMHTgVSmXb",
@@ -1719,7 +1724,6 @@ bitcoin = [
 
 [[group]]
 entity = "Gatecoin.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1B9Zn2hn7k73SoxnJjVzYdT68YWfatA2jT"
 bitcoin = [
     "1B9Zn2hn7k73SoxnJjVzYdT68YWfatA2jT",
@@ -1727,7 +1731,6 @@ bitcoin = [
 
 [[group]]
 entity = "Gatecoin.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1LEUTU5szxXwMjfZYDGQQB7yvMjs3v7cqV"
 bitcoin = [
     "1LEUTU5szxXwMjfZYDGQQB7yvMjs3v7cqV",
@@ -1735,6 +1738,7 @@ bitcoin = [
 
 [[group]]
 entity = "Genesis-Mining.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1E16DwuYa3osBRL6WbGoYFcPE4W5t9Y1b8"
 bitcoin = [
     "1E16DwuYa3osBRL6WbGoYFcPE4W5t9Y1b8",
@@ -1758,6 +1762,7 @@ bitcoin = [
 
 [[group]]
 entity = "GoCelery.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1E1tjUYpMXHrQWoEbPkwhsFPZgFXJXhSfJ"
 bitcoin = [
     "1E1tjUYpMXHrQWoEbPkwhsFPZgFXJXhSfJ",
@@ -1773,6 +1778,7 @@ bitcoin = [
 
 [[group]]
 entity = "HaoBTC.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/3QTzR5VNRBJScnwdrXXRFNxnXgGUe3zZj5"
 bitcoin = [
     "3QTzR5VNRBJScnwdrXXRFNxnXgGUe3zZj5",
@@ -1780,7 +1786,6 @@ bitcoin = [
 
 [[group]]
 entity = "HappyCoins.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1PgSXhDrZf93s7qJt4kLm3knNda8uafkdN"
 bitcoin = [
     "1PgSXhDrZf93s7qJt4kLm3knNda8uafkdN",
@@ -1788,7 +1793,6 @@ bitcoin = [
 
 [[group]]
 entity = "Hashnest.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/15NqUTYyUegiPrkd573JUNn4e8vsZ9SGBq"
 bitcoin = [
     "15NqUTYyUegiPrkd573JUNn4e8vsZ9SGBq",
@@ -2076,7 +2080,6 @@ bitcoin = [
 
 [[group]]
 entity = "HitBtc.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/19W1qPcx2addfmSRsRem6rFVLpnvd41A1P"
 bitcoin = [
     "19W1qPcx2addfmSRsRem6rFVLpnvd41A1P",
@@ -2084,7 +2087,6 @@ bitcoin = [
 
 [[group]]
 entity = "HitBtc.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/19n49Jd8qN5zoKCoQhNMBbTZ3KPa5q7peD"
 bitcoin = [
     "19n49Jd8qN5zoKCoQhNMBbTZ3KPa5q7peD",
@@ -2092,6 +2094,7 @@ bitcoin = [
 
 [[group]]
 entity = "HolyTransaction.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/3CnzPpbn2saMxFtKXcebX6SS14fpCVYtLb"
 bitcoin = [
     "3CnzPpbn2saMxFtKXcebX6SS14fpCVYtLb",
@@ -2099,7 +2102,6 @@ bitcoin = [
 
 [[group]]
 entity = "Huobi.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1H3nwrL8acJDhejt2mW7ianBrQtTw9LTvn"
 bitcoin = [
     "1H3nwrL8acJDhejt2mW7ianBrQtTw9LTvn",
@@ -2107,7 +2109,6 @@ bitcoin = [
 
 [[group]]
 entity = "Huobi.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1vdXJDiDSzeUAoM7eAcWZPhM9wEKmH8dG"
 bitcoin = [
     "1vdXJDiDSzeUAoM7eAcWZPhM9wEKmH8dG",
@@ -2115,6 +2116,7 @@ bitcoin = [
 
 [[group]]
 entity = "Ice-Dice.com"
+category = "gambling"
 source = "https://www.walletexplorer.com/address/16TqNffTtXcNDM8skipD9NEv2wvN7oKX6y"
 bitcoin = [
     "16TqNffTtXcNDM8skipD9NEv2wvN7oKX6y",
@@ -2122,7 +2124,6 @@ bitcoin = [
 
 [[group]]
 entity = "Igot.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/13AQEQcXhReiyxgF7inksknkdCAmoxm8mD"
 bitcoin = [
     "13AQEQcXhReiyxgF7inksknkdCAmoxm8mD",
@@ -2130,7 +2131,6 @@ bitcoin = [
 
 [[group]]
 entity = "Indacoin.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1KhAnwCKmky1JV9De1SidddbV2PWgNA1jK"
 bitcoin = [
     "1KhAnwCKmky1JV9De1SidddbV2PWgNA1jK",
@@ -2138,6 +2138,7 @@ bitcoin = [
 
 [[group]]
 entity = "Inputs.io"
+category = "wallet_service"
 source = "https://www.walletexplorer.com/address/1BQPxuwZ9gvnmBxZMzsPvGaRAXUpvViGFk"
 bitcoin = [
     "1BQPxuwZ9gvnmBxZMzsPvGaRAXUpvViGFk",
@@ -2145,6 +2146,7 @@ bitcoin = [
 
 [[group]]
 entity = "Instawallet.org"
+category = "wallet_service"
 source = "https://www.walletexplorer.com/address/1PNGgjTAYALD7Ga4QV65U2j9EdJB1rFwD8"
 bitcoin = [
     "1PNGgjTAYALD7Ga4QV65U2j9EdJB1rFwD8",
@@ -2223,7 +2225,6 @@ bitcoin = [
 
 [[group]]
 entity = "Korbit.co.kr"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1PMCE8CS9MRy4pKuHSNSij9dyAAA5hfMAH"
 bitcoin = [
     "1PMCE8CS9MRy4pKuHSNSij9dyAAA5hfMAH",
@@ -2231,7 +2232,6 @@ bitcoin = [
 
 [[group]]
 entity = "Kraken.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/196pUYs6kGpwii2KjV138SXrJ2hwKLaMVr"
 bitcoin = [
     "196pUYs6kGpwii2KjV138SXrJ2hwKLaMVr",
@@ -2239,7 +2239,6 @@ bitcoin = [
 
 [[group]]
 entity = "Kraken.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/3G3VG4X1WquWjqXT27JRwrRoyZgdyWf1dT"
 bitcoin = [
     "3G3VG4X1WquWjqXT27JRwrRoyZgdyWf1dT",
@@ -2247,7 +2246,6 @@ bitcoin = [
 
 [[group]]
 entity = "LakeBTC.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1JEbMUo2EbaSHqVaF8dhccXTsjSVr1R2x2"
 bitcoin = [
     "1JEbMUo2EbaSHqVaF8dhccXTsjSVr1R2x2",
@@ -2255,6 +2253,7 @@ bitcoin = [
 
 [[group]]
 entity = "Leancy.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/145SmDToAhtfcBQhNxfeM8hnS6CBeiRukY"
 bitcoin = [
     "145SmDToAhtfcBQhNxfeM8hnS6CBeiRukY",
@@ -2262,7 +2261,6 @@ bitcoin = [
 
 [[group]]
 entity = "LiteBit.eu"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/129Ny4AeMDVHjm7A319BA6FRnoudDqYmiF"
 bitcoin = [
     "129Ny4AeMDVHjm7A319BA6FRnoudDqYmiF",
@@ -2270,6 +2268,7 @@ bitcoin = [
 
 [[group]]
 entity = "Loanbase.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1p6ysKSRmraXfNpZ9LdR4tztVVoLy5osq"
 bitcoin = [
     "1p6ysKSRmraXfNpZ9LdR4tztVVoLy5osq",
@@ -2277,7 +2276,6 @@ bitcoin = [
 
 [[group]]
 entity = "LocalBitcoins.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1CYhbeZNHsqTxmpgug7pK2E2G98ziQUeju"
 bitcoin = [
     "1CYhbeZNHsqTxmpgug7pK2E2G98ziQUeju",
@@ -2285,7 +2283,6 @@ bitcoin = [
 
 [[group]]
 entity = "LocalBitcoins.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1MoBpijEWMbXhKQkyr5FemGEmnyowvAvYG"
 bitcoin = [
     "1MoBpijEWMbXhKQkyr5FemGEmnyowvAvYG",
@@ -2301,7 +2298,6 @@ bitcoin = [
 
 [[group]]
 entity = "Luno.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/14whipLwqHE8LYQKHUim6egLVNp4sjbzT1"
 bitcoin = [
     "14whipLwqHE8LYQKHUim6egLVNp4sjbzT1",
@@ -2309,7 +2305,6 @@ bitcoin = [
 
 [[group]]
 entity = "MaiCoin.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/16EoTzqH35sRViCPirUhCMQFkwZr5krkgC"
 bitcoin = [
     "16EoTzqH35sRViCPirUhCMQFkwZr5krkgC",
@@ -2324,7 +2319,6 @@ bitcoin = [
 
 [[group]]
 entity = "Matbea.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/12UpN72E5MyU1quSPVHnhquTVy81Jpfd3q"
 bitcoin = [
     "12UpN72E5MyU1quSPVHnhquTVy81Jpfd3q",
@@ -2339,7 +2333,6 @@ bitcoin = [
 
 [[group]]
 entity = "MercadoBitcoin.com.br"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/3L1smrPn5chgVCehpUhvs5h5nJGxGQe6sD"
 bitcoin = [
     "3L1smrPn5chgVCehpUhvs5h5nJGxGQe6sD",
@@ -2347,7 +2340,6 @@ bitcoin = [
 
 [[group]]
 entity = "MeXBT.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1KNsnY427p1hEAisSEcbCi1a9YLA6WK8P8"
 bitcoin = [
     "1KNsnY427p1hEAisSEcbCi1a9YLA6WK8P8",
@@ -2378,6 +2370,7 @@ bitcoin = [
 
 [[group]]
 entity = "MoonBit.co.in"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/38V2yeJmverjzqU5xQJrwENujseZUs6y2Y"
 bitcoin = [
     "38V2yeJmverjzqU5xQJrwENujseZUs6y2Y",
@@ -2406,6 +2399,7 @@ bitcoin = [
 
 [[group]]
 entity = "MyBitcoin.com"
+category = "wallet_service"
 source = "https://www.walletexplorer.com/address/1NvHQuuddkQgEpXTat6fiWhSyeEAzg4f5n"
 bitcoin = [
     "1NvHQuuddkQgEpXTat6fiWhSyeEAzg4f5n",
@@ -2429,7 +2423,6 @@ bitcoin = [
 
 [[group]]
 entity = "OKCoin.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/159kpiQjEuEVmcMXGGhsjUC13RHcEcNNJo"
 bitcoin = [
     "159kpiQjEuEVmcMXGGhsjUC13RHcEcNNJo",
@@ -2437,7 +2430,6 @@ bitcoin = [
 
 [[group]]
 entity = "OKCoin.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1JdXuWHRrVPTRkesF7mwBBGoHiBfvH2aiZ"
 bitcoin = [
     "1JdXuWHRrVPTRkesF7mwBBGoHiBfvH2aiZ",
@@ -2445,6 +2437,7 @@ bitcoin = [
 
 [[group]]
 entity = "OkLink.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1BqobbJbiFgip9Cp4ZB9Zh8GBSLeaMXUh9"
 bitcoin = [
     "1BqobbJbiFgip9Cp4ZB9Zh8GBSLeaMXUh9",
@@ -2452,7 +2445,6 @@ bitcoin = [
 
 [[group]]
 entity = "OrderBook.net"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1BjtiSPSTecqikZhSjRPY7AZfbubgTA4nD"
 bitcoin = [
     "1BjtiSPSTecqikZhSjRPY7AZfbubgTA4nD",
@@ -2468,6 +2460,7 @@ bitcoin = [
 
 [[group]]
 entity = "PandoraOpenMarket"
+category = "darknet"
 source = "https://www.walletexplorer.com/address/1BQ41qwps4v2hJQs9CTLvFs8ZKzf4JqH1B"
 bitcoin = [
     "1BQ41qwps4v2hJQs9CTLvFs8ZKzf4JqH1B",
@@ -2475,7 +2468,6 @@ bitcoin = [
 
 [[group]]
 entity = "Paxful.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1NZRtAdUkD15k2u26y9fkFZNPhG3FBoLrj"
 bitcoin = [
     "1NZRtAdUkD15k2u26y9fkFZNPhG3FBoLrj",
@@ -2498,6 +2490,7 @@ bitcoin = [
 
 [[group]]
 entity = "PinballCoin.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/138nTWrsamJPaVFJH25MJunmUc9FPBcpfo"
 bitcoin = [
     "138nTWrsamJPaVFJH25MJunmUc9FPBcpfo",
@@ -2505,6 +2498,7 @@ bitcoin = [
 
 [[group]]
 entity = "Playt.in"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1KkVeDgBbGXTEGJJSyoirmq2Z8KK5yVEzh"
 bitcoin = [
     "1KkVeDgBbGXTEGJJSyoirmq2Z8KK5yVEzh",
@@ -2520,6 +2514,7 @@ bitcoin = [
 
 [[group]]
 entity = "PocketRocketsCasino.eu"
+category = "gambling"
 source = "https://www.walletexplorer.com/address/1K7LCXScZXwJYQfrFNDpd7crMVWRbNi8rA"
 bitcoin = [
     "1K7LCXScZXwJYQfrFNDpd7crMVWRbNi8rA",
@@ -2527,6 +2522,7 @@ bitcoin = [
 
 [[group]]
 entity = "Polmine.pl"
+category = "mining_pool"
 source = "https://www.walletexplorer.com/address/134V5Dj1ftzsGX61GpM3r2XVsPYZFRbMh9"
 bitcoin = [
     "134V5Dj1ftzsGX61GpM3r2XVsPYZFRbMh9",
@@ -2534,7 +2530,6 @@ bitcoin = [
 
 [[group]]
 entity = "Poloniex.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/17Jhdq75dX77ZdkVQrcozMXd54WGHAxrw"
 bitcoin = [
     "17Jhdq75dX77ZdkVQrcozMXd54WGHAxrw",
@@ -2542,6 +2537,7 @@ bitcoin = [
 
 [[group]]
 entity = "PonziCoin.co"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/13HrfEaMkQjCSh7BT6XXzVpCNDS2Y4q9pN"
 bitcoin = [
     "13HrfEaMkQjCSh7BT6XXzVpCNDS2Y4q9pN",
@@ -2589,6 +2585,7 @@ bitcoin = [
 
 [[group]]
 entity = "Purse.io"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1GtFNukD3h6h8ufw37cdqbivHRf4VRyhtj"
 bitcoin = [
     "1GtFNukD3h6h8ufw37cdqbivHRf4VRyhtj",
@@ -2596,7 +2593,6 @@ bitcoin = [
 
 [[group]]
 entity = "QuadrigaCX.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/16xAAvXw4H2m2i1ASEeTAfg4sMVbWGBYkc"
 bitcoin = [
     "16xAAvXw4H2m2i1ASEeTAfg4sMVbWGBYkc",
@@ -2676,6 +2672,7 @@ bitcoin = [
 
 [[group]]
 entity = "SealsWithClubs.eu"
+category = "gambling"
 source = "https://www.walletexplorer.com/address/14gHieB8Tb6CKtmgaxZZBhd13H8nkykikb"
 bitcoin = [
     "14gHieB8Tb6CKtmgaxZZBhd13H8nkykikb",
@@ -2691,6 +2688,7 @@ bitcoin = [
 
 [[group]]
 entity = "SecureVPN.to"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/14pPdjCEPBEivhKG84jbBr6exBRygCQm2p"
 bitcoin = [
     "14pPdjCEPBEivhKG84jbBr6exBRygCQm2p",
@@ -2698,6 +2696,7 @@ bitcoin = [
 
 [[group]]
 entity = "SecureVPN.to"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1NoqU1hKXxz8tzHeyacDZNsLRk8osW6Cfn"
 bitcoin = [
     "1NoqU1hKXxz8tzHeyacDZNsLRk8osW6Cfn",
@@ -2729,7 +2728,6 @@ bitcoin = [
 
 [[group]]
 entity = "SimpleCoin.cz"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/12xnb8qNjRGeL2J3rJoeFrqNBJwQFaMrkt"
 bitcoin = [
     "12xnb8qNjRGeL2J3rJoeFrqNBJwQFaMrkt",
@@ -2737,7 +2735,6 @@ bitcoin = [
 
 [[group]]
 entity = "SimpleCoin.cz"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/13N69SPqEJTLNDH3v4d4Ux7nZsABRyhpur"
 bitcoin = [
     "13N69SPqEJTLNDH3v4d4Ux7nZsABRyhpur",
@@ -2745,7 +2742,6 @@ bitcoin = [
 
 [[group]]
 entity = "SimpleCoin.cz"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1732nSxjfAj1Z9pBiaAgtk4ekA7Bm3Z9na"
 bitcoin = [
     "1732nSxjfAj1Z9pBiaAgtk4ekA7Bm3Z9na",
@@ -2753,7 +2749,6 @@ bitcoin = [
 
 [[group]]
 entity = "SimpleCoin.cz"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1927zCBQXa6nG4ZaTDNtaek4ubHpEbJGxP"
 bitcoin = [
     "1927zCBQXa6nG4ZaTDNtaek4ubHpEbJGxP",
@@ -2761,7 +2756,6 @@ bitcoin = [
 
 [[group]]
 entity = "SimpleCoin.cz"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1Bgytxtbvmj7B2DTEHYQmmNiwgdbvxjyQV"
 bitcoin = [
     "1Bgytxtbvmj7B2DTEHYQmmNiwgdbvxjyQV",
@@ -2769,7 +2763,6 @@ bitcoin = [
 
 [[group]]
 entity = "SimpleCoin.cz"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1KGs4rfaNbyRtNPPLmGkNyHbnAMnjXZaD5"
 bitcoin = [
     "1KGs4rfaNbyRtNPPLmGkNyHbnAMnjXZaD5",
@@ -2808,7 +2801,6 @@ bitcoin = [
 
 [[group]]
 entity = "SpectroCoin.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1AjxBHA34yLCnbsDhwPiYdio6op1XcnrYa"
 bitcoin = [
     "1AjxBHA34yLCnbsDhwPiYdio6op1XcnrYa",
@@ -2816,6 +2808,7 @@ bitcoin = [
 
 [[group]]
 entity = "StrongCoin.com-fee"
+category = "wallet_service"
 source = "https://www.walletexplorer.com/address/19vfz2AJj4kSkvC9t2mLg5sgtkLTk7Kwwu"
 bitcoin = [
     "19vfz2AJj4kSkvC9t2mLg5sgtkLTk7Kwwu",
@@ -2847,7 +2840,6 @@ bitcoin = [
 
 [[group]]
 entity = "TheRockTrading.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/32fKWz4NuWmig5qda1KCXqEcQH1sVBNMyP"
 bitcoin = [
     "32fKWz4NuWmig5qda1KCXqEcQH1sVBNMyP",
@@ -2855,7 +2847,6 @@ bitcoin = [
 
 [[group]]
 entity = "TheRockTrading.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/33BibcTnn55sseWxYirQ9cdvNxs356sZ4L"
 bitcoin = [
     "33BibcTnn55sseWxYirQ9cdvNxs356sZ4L",
@@ -2863,6 +2854,7 @@ bitcoin = [
 
 [[group]]
 entity = "UpDown.BT"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1474DAcEAmX7E3XJpyhzLcWWZMa9s6XZnr"
 bitcoin = [
     "1474DAcEAmX7E3XJpyhzLcWWZMa9s6XZnr",
@@ -2870,7 +2862,6 @@ bitcoin = [
 
 [[group]]
 entity = "UseCryptos.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1Ch7SkX8n1PLJPR5aCu6uAs441iRuMLT4T"
 bitcoin = [
     "1Ch7SkX8n1PLJPR5aCu6uAs441iRuMLT4T",
@@ -2885,7 +2876,6 @@ bitcoin = [
 
 [[group]]
 entity = "Vaultoro.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1Jyw4Zkn7BYXQRDniiSi3WBNq6PucEgiY3"
 bitcoin = [
     "1Jyw4Zkn7BYXQRDniiSi3WBNq6PucEgiY3",
@@ -2893,6 +2883,7 @@ bitcoin = [
 
 [[group]]
 entity = "Vic-Socks.to"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/17CGpNBEGhduMvEtvmGWQF647wSA1xNkye"
 bitcoin = [
     "17CGpNBEGhduMvEtvmGWQF647wSA1xNkye",
@@ -2900,6 +2891,7 @@ bitcoin = [
 
 [[group]]
 entity = "VIP72.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/15hMSiYVaH1bpZ1zRXgEoRnEEYvzju3Veo"
 bitcoin = [
     "15hMSiYVaH1bpZ1zRXgEoRnEEYvzju3Veo",
@@ -2907,7 +2899,6 @@ bitcoin = [
 
 [[group]]
 entity = "Vircurex.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1Aa9tZ6ktDVSTp4sJdyZsVFbmVGceAKAuc"
 bitcoin = [
     "1Aa9tZ6ktDVSTp4sJdyZsVFbmVGceAKAuc",
@@ -2915,7 +2906,6 @@ bitcoin = [
 
 [[group]]
 entity = "VirWoX.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/15hqpeJGFECgSQqsYm2AYN37nNfwUPkQf8"
 bitcoin = [
     "15hqpeJGFECgSQqsYm2AYN37nNfwUPkQf8",
@@ -2923,6 +2913,7 @@ bitcoin = [
 
 [[group]]
 entity = "WatchMyBit.com"
+category = "unknown_service"
 source = "https://www.walletexplorer.com/address/1LNrZ9JGpCqiBKz2bJRMX39k8Dk7hvs6YM"
 bitcoin = [
     "1LNrZ9JGpCqiBKz2bJRMX39k8Dk7hvs6YM",
@@ -2930,7 +2921,6 @@ bitcoin = [
 
 [[group]]
 entity = "Xapo.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/337RfngTLRTpU7RT9sKWQWDdmfcdmWnugi"
 bitcoin = [
     "337RfngTLRTpU7RT9sKWQWDdmfcdmWnugi",
@@ -2946,7 +2936,6 @@ bitcoin = [
 
 [[group]]
 entity = "YoBit.net"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/16Uis1fhMgwJfQFAYBhBA2arocySbQ3WbN"
 bitcoin = [
     "16Uis1fhMgwJfQFAYBhBA2arocySbQ3WbN",
@@ -2954,7 +2943,6 @@ bitcoin = [
 
 [[group]]
 entity = "Zyado.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/12pw1MoNhGw18cP5Kn4drdWPbndD2jnAEU"
 bitcoin = [
     "12pw1MoNhGw18cP5Kn4drdWPbndD2jnAEU",
@@ -2962,7 +2950,6 @@ bitcoin = [
 
 [[group]]
 entity = "Zyado.com"
-category = "exchange"
 source = "https://www.walletexplorer.com/address/1EWcssKiXkADhmh4afNCNCWYzKSPQK1761"
 bitcoin = [
     "1EWcssKiXkADhmh4afNCNCWYzKSPQK1761",

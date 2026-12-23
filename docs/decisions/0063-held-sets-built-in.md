@@ -170,3 +170,24 @@ confidence that says so, and the weekly refresh adds and removes as we see fit.
    the sets of point 5 above were; LEGAL_REVIEW.md lists it with them.
 5. CryptoLabel, measured the same day, is not built in: it has no file to take, only a lookup of
    one address at a time (docs/LABEL_SOURCES.md).
+
+## Addendum, 2026-12-23: the kind of service each imported label gives
+A review found the Ronin Bridge shown as "Darknet market". GraphSense's category "market" was mapped to it
+everywhere, and in its copy of Etherscan's page "market" is marketplaces for collectibles and their tokens.
+Every built-in pack's categories were then read, against each other and against a 2026 copy of Etherscan's tags.
+
+1. **A "market" is no longer mapped by itself.** A pack says what its markets are (`tag_category`), and the tool
+   stops on a category nobody has mapped. Only WalletExplorer's names, each a darknet market of its time, are
+   darknet. All 239 groups of `gs-etherscan-markets` are named services of no stated kind, the two Ronin
+   Bridge contracts bridges.
+2. **Eight addresses called a fraud that are not one** leave `gs-defi-fraud-thesis`: 1inch's two routers and its
+   token, the donation addresses of Etherscan, MyEtherWallet and MyCrypto, and Upbit's two "savior" addresses;
+   and the two the thesis itself calls "whitehat". The named hacks and exploits in it are "hack", not "scam".
+3. **A token's contract is not the service it is named after**: "BNB (BNB)" was an exchange, "TORN Token" a mixer.
+   In the four other Etherscan lists by kind such tags give no kind now. Changelly, ShapeShift and four like them
+   are swap services there, as elsewhere.
+4. **The same service has one kind**: WalletExplorer's names in the older copy take the kinds of the full one;
+   ShapeShift's deposit addresses are a swap service's; CoinPayments and Celsius are no exchanges. A scam
+   reported "on Telegram" is said so, not named "Telegram".
+5. Two tests hold it (`crates/ct-labels/src/kinds_tests.rs`): well-known addresses and the kind each must have,
+   and no crime label beside a service's own label unless a court or the source says both are true.

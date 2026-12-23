@@ -53,7 +53,9 @@ CATEGORIES = [
 NOT_THE_SERVICE = re.compile(r"(?i)(caller|user|depositor|customer)")
 # The sample's spelling -> the name the other packs use.
 NAMES = {"Mxc": "MEXC"}
-WORDS = {"exchange": "an exchange", "payment_processor": "a payment service", "mixer": "a mixer",
+# Where the sample's "Exchange" is not what the service is; the other packs say the same.
+KINDS = {"CoinPayments": "payment_processor", "Celsius": "wallet_service"}
+WORDS = {"wallet_service": "a service that held customers' coins", "exchange": "an exchange", "payment_processor": "a payment service", "mixer": "a mixer",
          "gambling": "a gambling service", "bridge": "a bridge", "dex": "a decentralised exchange",
          "defi": "a lending or trading protocol"}
 CAUTION = ("From a public sample of Codatta's address annotations, a data set gathered from contributors "
@@ -140,6 +142,7 @@ def read(text, listed=None, in_sets=()):
         if category is None:
             counts["other_category"] += 1
             continue
+        kind = KINDS.get(entity, category)
         raw = r["address"].strip()
         if chain == "ethereum":
             address = la.ethereum(raw)
@@ -167,7 +170,7 @@ def read(text, listed=None, in_sets=()):
         src = r["src"].strip()
         if src not in ("ground_truth", "external"):
             raise ValueError(f"codatta: a src the tool does not know: {src!r}")
-        groups.setdefault((entity, category, src), {}).setdefault(chain, []).append(address)
+        groups.setdefault((entity, kind, src), {}).setdefault(chain, []).append(address)
         counts["taken"] += 1
     return groups, counts, agreement
 
