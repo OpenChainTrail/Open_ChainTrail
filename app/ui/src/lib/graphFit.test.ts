@@ -169,7 +169,8 @@ describe("the graph's spacing", () => {
       const zoom = Math.min(fitZoom(e, REFERENCE_CANVAS), maxFitZoom(nodes.length));
       expect(zoom * 13, file).toBeGreaterThan(14);
       expect(e.w * zoom, file).toBeLessThanOrEqual(REFERENCE_CANVAS.width);
-      expect((e.w * zoom) / REFERENCE_CANVAS.width, file).toBeGreaterThan(0.5);
+      // One point alone has no line to draw out.
+      if (nodes.length > 1) expect((e.w * zoom) / REFERENCE_CANVAS.width, file).toBeGreaterThan(0.5);
     }
   });
 
