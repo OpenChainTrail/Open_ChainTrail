@@ -216,8 +216,8 @@ function peekOf(cy: Core, id: string | null): Peek | null {
  * its top left corner is on the canvas. */
 type Named = PlacedCaption & { lines: string[] };
 
-/** Points drawn this large or larger hold a large part of the money (`nodeSize` in lib/graph.ts). */
-const LARGE = 40;
+/** Points drawn this large or larger hold a quarter of the money or more (`nodeSize` in lib/graph.ts). */
+const LARGE = 41;
 /** The most captions looked at for a place (the rest are the smallest points of a large graph). */
 const NAMED_MOST = 60;
 /** The legend's button, in the bottom left corner. */
@@ -239,8 +239,12 @@ function namedPoints(cy: Core, marks: readonly Box[]): Named[] {
     if (n.hasClass("path") && n.hasClass("lead")) return 1.5;
     const named = Number(n.data("named") ?? 0);
     if (named > 0) return 4 - named;
-    // A large part of the money, a group of small branches too, before the many small ends.
-    return n.hasClass("path") || Number(n.data("size") ?? 0) >= LARGE ? 4 : n.hasClass("lead") ? 5 : 6;
+    if (n.hasClass("path")) return 4;
+    // A quarter of the money or more before the many small ends: an end or a group of branches
+    // first, then an address it only passed through. A smaller one of those comes after every end.
+    const end = n.hasClass("lead") || n.hasClass("group");
+    if (Number(n.data("size") ?? 0) >= LARGE) return end ? 4.2 : 4.4;
+    return n.hasClass("lead") ? 5 : 6;
   };
   const w = cy.width();
   const h = cy.height();
@@ -269,7 +273,7 @@ function namedPoints(cy: Core, marks: readonly Box[]): Named[] {
       lines.set(n.id(), text);
       const p = n.renderedPosition();
       const size = (ls: string[]) => ({ w: Math.min(NAMED_WIDEST, Math.ceil(Math.max(...ls.map((l) => ctx.measureText(l).width)))) + 8, h: ls.length * NAMED_LINE + 2 });
-      return { id: n.id(), x: p.x, y: p.y, r: n.renderedOuterHeight() / 2, ...(n.hasClass("seed") ? { start: true } : rank(n) >= 5 ? { plain: true } : {}), ...(rank(n) <= 4 ? { key: true } : {}), ...size(text), ...(text.length > whole ? { less: size(text.slice(0, whole)) } : {}) };
+      return { id: n.id(), x: p.x, y: p.y, r: n.renderedOuterHeight() / 2, ...(n.hasClass("seed") ? { start: true } : rank(n) >= 5 ? { plain: true } : {}), ...(rank(n) < 5 ? { key: true } : {}), ...size(text), ...(text.length > whole ? { less: size(text.slice(0, whole)) } : {}) };
     });
     return placeCaptions(items, points, { width: w, height: h }, [legendBox(h), ...marks]).map((p) => {
       const text = lines.get(p.id)!;

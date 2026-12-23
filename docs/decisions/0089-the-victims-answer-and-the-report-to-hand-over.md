@@ -209,6 +209,7 @@ What they found, in short:
   comb of lines needs, else the graph is laid out anew.
 - **No name or amount goes under a "+" or "too busy" mark** (`markBoxes` in `components/PointBar.tsx`), the open legend
   is over the marks, and a graph that opens at the end of its route shows the start whole or not at all.
-- **A point that holds a large part of the money is named with its amount** before the many small ends, a group of
+- **A point that holds a quarter of the money or more is named with its amount** before the many small ends, a group of
   small branches too (`LARGE` in `components/GraphCanvas.tsx`); it rather stands further off than without its amount.
+  An address the money only passed through comes after an end of the same kind, and a smaller one after every end.
 - **The bar of a point only pointed at closes when other points are drawn**; a chosen point keeps its bar.
