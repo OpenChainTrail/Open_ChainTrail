@@ -168,16 +168,20 @@ function onDrag(g: Shared, cy: Core, host: HTMLElement) {
 function onResize(g: Shared, cy: Core, host: HTMLElement) {
   // The canvas changes size with the strips around it (notice, tools), not only the window.
   let reopen: ReturnType<typeof setTimeout> | undefined;
+  const again = () => {
+    if (g.cy !== cy || cy.width() === 0 || cy.height() === 0) return;
+    // Points still gliding to their places: worked out from where they are now, the view would
+    // miss where they stop (the start was lost when small branches were ungrouped).
+    if (cy.nodes(":animated").nonempty()) reopen = setTimeout(again, 60);
+    else if (g.atOpening) openUp(g, cy);
+    else g.refit?.(cy);
+  };
   const ro = new ResizeObserver(() => {
     cy.resize();
     // Still at the opening view (nothing moved it): worked out again for the new size, so
     // nothing is cut by a strip that came or went around the canvas.
     clearTimeout(reopen);
-    reopen = setTimeout(() => {
-      if (g.cy !== cy || cy.width() === 0 || cy.height() === 0) return;
-      if (g.atOpening) openUp(g, cy);
-      else g.refit?.(cy);
-    }, 120);
+    reopen = setTimeout(again, 120);
   });
   ro.observe(host);
   cy.on("destroy", () => {

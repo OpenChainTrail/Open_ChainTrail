@@ -177,8 +177,7 @@ pub async fn account_trace(
         check_addresses: !args.no_address_checks,
         as_of_height: args.as_of,
         ..Default::default()
-    }
-    .with_start_history();
+    };
     let show_progress = std::io::stderr().is_terminal();
     let mut progress = |pr: ct_trace::Progress| {
         if show_progress {

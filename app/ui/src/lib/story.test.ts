@@ -64,7 +64,10 @@ describe("story: the short answer", () => {
     // The first thing the headline says of an end is the largest group's sentence (ADR-0064);
     // only what a backward trace passed through, and the addresses it got back to, may stand before it.
     const main = a.outcomes[0]!;
-    const lead = a.named !== null && a.headline.includes(main.text) === false ? a.named : main.text;
+    const lead = a.named !== null && a.headline.includes(main.text) === false ? a.named : /^[^.]*[\d.]+% was traced back to /.test(a.headline) && !a.headline.includes(main.text)
+      ? // The largest place is named by the sentence before: not a second time.
+        main.text.replace(/ \(the largest part, [^)]*\)/, "")
+      : main.text;
     const before = a.headline.slice(0, a.headline.indexOf(lead));
     expect(a.headline).toContain(lead);
     if (before !== "") {
@@ -160,7 +163,8 @@ describe("story: the short answer", () => {
     const silk = storyAnswer(btc(btcSilkroad));
     // The report's answer opens the same way, then says why the trace stopped.
     expect(silk.headline).toMatch(/^68\.31% was traced back to 1BBqjKsY…gHqtPN and 31\.69% to 1BADznNF…TaGuYZ\. >99\.99% was not traced further back: /);
-    expect(silk.headline).toContain("(the largest part, 68.31%, at address 1BBqjKsY…gHqtPN)");
+    expect(silk.headline.split("68.31%")).toHaveLength(2);
+    expect(silk.headline).toContain("was not traced further back: the trace reached its limit of 3 steps at 2 places.");
     expect(silk.short).toBe(
       "68.31% was traced back to 1BBqjKsY…gHqtPN and 31.69% to 1BADznNF…TaGuYZ. That is as far as this trace went. On the way, all of it passed through 1HQ3Go3g…G8Hbhx.",
     );

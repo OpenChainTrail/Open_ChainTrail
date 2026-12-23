@@ -157,7 +157,6 @@ writes this table from the code and fails when a constant has no row here.
 | Steps from the start, unless set | 8 | `AccountTraceConfig::max_hops` | [ct-trace/account/report.rs](../crates/ct-trace/src/account/report.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
 | Address histories read, unless set | 60 | `AccountTraceConfig::max_addresses` | [ct-trace/account/report.rs](../crates/ct-trace/src/account/report.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
 | Movements read of one address, unless set | 2,000 | `AccountTraceConfig::max_history` | [ct-trace/account/report.rs](../crates/ct-trace/src/account/report.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
-| Movements read of an address followed whatever its activity (the start), where its counts say no more | 6,000 | `START_HISTORY` | [ct-trace/account/report.rs](../crates/ct-trace/src/account/report.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
 | Smallest branch followed, unless set | 0.1% of the traced amount | `account::engine::default_min_amount` | [ct-trace/account/engine/mod.rs](../crates/ct-trace/src/account/engine/mod.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
 | Address look-ups per address of the budget | 4 | `ACCOUNT_CHECKS_PER_ADDRESS` | [ct-trace/account/engine/mod.rs](../crates/ct-trace/src/account/engine/mod.rs) | [§4.5](tracing/EXACT_RULES_ACCOUNTS.md) |
 | Replays per address of the budget | 8 | `REPLAYS_PER_ADDRESS` | [ct-trace/account/engine/mod.rs](../crates/ct-trace/src/account/engine/mod.rs) | [§4.5](tracing/EXACT_RULES_ACCOUNTS.md) |
@@ -805,10 +804,7 @@ How account traces work is decided in ADR-0012; in short (implemented in
   9). It is 0 unless a later replay moved traced funds away from a payment already followed.
 - **Limits.** Max hops (transfers from the seed), max addresses (histories read; also 8
   work steps per address, `REPLAYS_PER_ADDRESS`) and the history limit per address (default
-  2,000 movements). An address followed whatever its activity (the start, or one followed
-  through by its label) is read up to 6,000 where its own counts say the whole history fits
-  (§4.5, rule 2a; ADR-0114): a wallet a little past the limit is read to its end, not left at
-  the first step.
+  2,000 movements).
 - **Exact rules.** §4.5 states every rule needed to reproduce an account trace's report
   exactly (ADR-0035 A.8), with the allocation rules' arithmetic in §5.1 and the claims in §6.
 

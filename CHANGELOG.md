@@ -47,9 +47,9 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - While a trace reads a long history it says how many movements it has read, of how many at most, and the time left.
 - Long Bitcoin traces finish sooner: the answers needed next are asked for while the trace waits, and a data source
   that keeps it waiting is passed over for the other one, with the same result (ADR-0113).
-- The address you paid is read to its end up to 6,000 movements, so a payment to a small shop's or a scammer's busy
-  address is followed instead of stopping at once (ADR-0114).
-- A trace backward opens with the addresses the money came from, and steps are numbered without gaps.
+- Where the address you paid is too busy to read through, the answer comes first and one button reads on, saying how
+  long that takes with and without keys (ADR-0114).
+- A trace backward opens with the addresses the money came from, and the Route table says why a step number is missing.
 - A trace that meets a wallet too busy to read is a finished result: it is kept and opens again, its limit said once.
 
 **Labels**

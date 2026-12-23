@@ -73,8 +73,6 @@ export interface RouteRow {
   /** The graph line this row is (the two views share their selection by it). */
   edge: string;
   hop: number;
-  /** Its place in the route, counted without gaps from the start (the payment itself is 0). */
-  step: number;
   /** When the transfer was made; for a cross-chain link, when the other chain shows the
    * arrival (null: not known, or not arrived). */
   time: number | null;
@@ -107,8 +105,9 @@ export interface RouteRow {
 export interface RouteTable {
   lead: number;
   rows: RouteRow[];
-  /** Steps the trace counted between the first and the last row that are no row here. */
-  between: number;
+  /** Steps the trace counted on the way that are no row here, by their numbers: rows are numbered
+   * as in the workbook and the reports, so a number left out has to be said. */
+  skipped: number[];
   /** The first row whose amount is an allocation; null when every amount is an on-chain fact. */
   allocatedFrom: number | null;
   /** Rows share a hop: the funds reached the lead by more than one route, or split on the way. */
@@ -234,7 +233,6 @@ export function routeTable(t: Trace, leadIndex: number): RouteTable | null {
       return {
         edge: e.id,
         hop: e.hop,
-        step: e.hop,
         time: e.time,
         txid: e.txid,
         from: end(from, e.source, names, weak),
@@ -259,7 +257,6 @@ export function routeTable(t: Trace, leadIndex: number): RouteTable | null {
     return {
       edge: e.id,
       hop: e.hop,
-      step: e.hop,
       time: e.time,
       txid: e.txid,
       from: end(from, e.source, names, weak),
@@ -293,14 +290,12 @@ export function routeTable(t: Trace, leadIndex: number): RouteTable | null {
   const allocatedFrom = rows.findIndex((r) => r.basis === "allocation");
   const times = rows.filter((r) => r.time !== null).map((r) => r.time!);
   const hops = new Set(rows.map((r) => r.hop));
-  // Numbered without gaps: the trace counts transactions it read between two of these transfers too
-  // (a wallet moving its own coins), and "1, 3, 4" read as a missing row. The payment itself is 0.
-  const inOrder = [...hops].sort((a, b) => a - b);
-  const between = inOrder.length > 0 ? inOrder[inOrder.length - 1]! - inOrder[0]! + 1 - inOrder.length : 0;
-  for (const r of rows) r.step = inOrder.indexOf(r.hop) + (hops.has(0) ? 0 : 1);
+  // Such as a wallet moving its own coins between two of these transfers.
+  const skipped: number[] = [];
+  for (let n = 1; n < Math.max(0, ...hops); n += 1) if (!hops.has(n)) skipped.push(n);
   return {
     lead: leadIndex,
-    between,
+    skipped,
     rows,
     allocatedFrom: allocatedFrom >= 0 ? allocatedFrom : null,
     branches: hops.size < rows.length,
@@ -315,6 +310,22 @@ export function routeLines(t: Trace, leadIndex: number): { nodes: Set<string>; e
   const path = leadPath(t, leadIndex);
   const rows = routeTable(t, leadIndex)?.rows ?? [];
   return { nodes: path.nodes, edges: new Set([...path.edges, ...rows.map((r) => r.edge)]) };
+}
+
+/** Why the rows' numbers skip some: said wherever they do. */
+export function skippedText(skipped: readonly number[], unit: "step" | "hop"): string {
+  const one = skipped.length === 1;
+  // Three or more in a row as "4 to 9".
+  const runs: number[][] = [];
+  for (const n of skipped) {
+    const last = runs[runs.length - 1];
+    if (last && last[last.length - 1] === n - 1) last.push(n);
+    else runs.push([n]);
+  }
+  const parts = runs.flatMap((r) => (r.length > 2 ? [`${r[0]} to ${r[r.length - 1]}`] : r.map(String)));
+  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+  const name = unit === "hop" ? "Hop" : "Step";
+  return `${name}${one ? "" : "s"} ${list} ${one ? "is" : "are"} not in this table: the trace counted ${one ? "a move" : "moves"} there such as an address paying itself, named in the lead's path.`;
 }
 
 /** What a row is, in a few words. */

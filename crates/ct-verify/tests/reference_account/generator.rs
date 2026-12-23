@@ -2567,10 +2567,6 @@ pub fn checked_fixed_cases() -> Vec<Case> {
         generate_rollup(7640),
         swap_small_case(),
         check_budget_case(),
-        start_history_case("read whole", 0, 0, true),
-        start_history_case("its counts say more", 100, 0, true),
-        start_history_case("the next address is read as usual", 0, 8, true),
-        start_history_case("no facts of it", 0, 0, false),
         renamed_swap_case(),
         spam_case(),
         spam_poison_case(),
@@ -2977,56 +2973,6 @@ fn swap_small_case() -> Case {
 /// Rule 13, the check budget (20 reads with `max-addresses` 2) running out: S pays 24
 /// addresses; those read after the budget have no facts, so the busy one among the last is not
 /// a busy wallet (mutation "check budget off by one").
-/// Rule 2a: S has 8 movements past a history limit of 5 and is read up to the start history
-/// limit of 12, unless its counts (`extra`) say there is more or no facts were read; A, which it
-/// pays, has `busy` movements more and keeps the usual limit.
-fn start_history_case(name: &str, extra: u64, busy: u64, checks: bool) -> Case {
-    let chain = Chain::Ethereum;
-    let assets = Assets::new(chain);
-    let mut rng = Rng::new(54);
-    let mut b = Multi::new(chain, 100);
-    let a = |n| address(chain, n);
-    let (f, s, aa) = (a(0xF), a(0x5), a(0xA));
-    let tok = assets.tok.clone();
-    let seed = b.tx(&mut rng, &f, &[(f.clone(), s.clone(), tok.clone(), 700)], 0);
-    for i in 0..7u64 {
-        b.block += 1;
-        let to = if i == 0 { aa.clone() } else { a(0x7000 + i) };
-        b.tx(&mut rng, &s, &[(s.clone(), to, tok.clone(), 100)], 0);
-    }
-    for i in 0..busy {
-        b.block += 1;
-        b.tx(
-            &mut rng,
-            &aa,
-            &[(aa.clone(), a(0x7100 + i), tok.clone(), 10)],
-            0,
-        );
-    }
-    let facts = BTreeMap::from([(
-        s.clone(),
-        FactPatch {
-            extra_tokens: extra,
-            ..Default::default()
-        },
-    )]);
-    let cfg = AccountTraceConfig {
-        max_history: 5,
-        start_history: Some(12),
-        check_addresses: checks,
-        ..checked_config(Direction::Forward, AllocationRule::ProRata, 2)
-    };
-    checked_fixed(
-        &format!("rule 2a, a start address past the history limit: {name}"),
-        b,
-        seed,
-        s,
-        tok.contract.clone(),
-        cfg,
-        facts,
-    )
-}
-
 fn check_budget_case() -> Case {
     let chain = Chain::Ethereum;
     let assets = Assets::new(chain);

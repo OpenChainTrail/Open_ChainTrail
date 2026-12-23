@@ -587,7 +587,7 @@ pub async fn deposit_probe(
         confidence: None,
         evidence: Vec::new(),
     };
-    let history = match t.history(&key, t.config.max_history).await {
+    let history = match t.history(&key).await {
         Ok(h) => h.events,
         Err(None) => {
             probe.outcome = "history_too_long".into();

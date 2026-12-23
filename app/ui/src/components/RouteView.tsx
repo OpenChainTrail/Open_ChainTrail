@@ -14,7 +14,7 @@ import { type Trace, RULE_NAMES, changeAlsoEnd, addressHref, assetKey, foundBySp
 import { useAdvanced } from "../lib/level";
 import { hopsBeyond } from "../lib/meaning";
 import { shortLabel } from "../lib/names";
-import { type RouteEnd, type RouteRow, LONG_GAP, basisWords, days, routeTable, rowWhat } from "../lib/routeTable";
+import { type RouteEnd, type RouteRow, LONG_GAP, basisWords, days, routeTable, rowWhat, skippedText } from "../lib/routeTable";
 import { Amount, Id } from "./bits";
 import { CrossMark } from "./CrossDetails";
 import { useFindingDrag } from "./FindingsTray";
@@ -194,11 +194,10 @@ export function RouteView({
           )}
           . {transfers === 1 ? "1 transfer" : `${transfers} transfers`} on the way
           {table.span !== null && table.span > 0 ? `, over ${days(table.span)}` : ""}.
-          {!advanced && table.between > 0 && (
+          {table.skipped.length > 0 && (
             <span className="muted">
               {" "}
-              {table.between === 1 ? "1 more step" : `${table.between} more steps`} of the trace between them, such as an address paying itself, {table.between === 1 ? "is" : "are"} left out here
-              and named in the lead's path.
+              {skippedText(table.skipped, unit)}
             </span>
           )}
           {start && (
@@ -313,11 +312,11 @@ export function RouteView({
                       <button
                         type="button"
                         className="linklike route-pick"
-                        aria-label={`${advanced ? "Hop" : "Step"} ${advanced ? r.hop : r.step}: ${what}. Show its details`}
+                        aria-label={`${advanced ? "Hop" : "Step"} ${r.hop}: ${what}. Show its details`}
                         aria-pressed={on}
                         onClick={() => onSelect(r.edge)}
                       >
-                        {advanced ? r.hop : r.step}
+                        {r.hop}
                       </button>
                     </td>
                     <td className="num">

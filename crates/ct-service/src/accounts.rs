@@ -367,8 +367,7 @@ impl AppService {
                 .transpose()?,
             as_of_height: req.as_of_height,
             ..defaults
-        }
-        .with_start_history();
+        };
         if let Some(h) = req.as_of_height {
             check_as_of(h, provider.tip_height().await.ok())?;
         }

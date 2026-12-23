@@ -79,8 +79,8 @@ try {
     await new Promise((r) => setTimeout(r, 250));
   }
   const browser = await launchBrowser();
-  const open = async (query, level, width, tab) => {
-    const page = await browser.newPage({ viewport: { width, height: SIZES[width] }, reducedMotion: "reduce" });
+  const open = async (query, level, width, tab, reducedMotion = "reduce") => {
+    const page = await browser.newPage({ viewport: { width, height: SIZES[width] }, reducedMotion });
     await page.addInitScript((l) => localStorage.setItem("chaintrail-level", l), level);
     await page.goto(`${BASE}/?mock=1&debug=1#/trace?${query}&run=1`);
     await page.waitForSelector(".view-tabs", { timeout: 30000 });
@@ -256,6 +256,28 @@ try {
     const all = await names(big);
     check(all.length >= 13 && all.some((n) => n.id === end) && all.some((n) => /^1BADznNF[^]*21,980\.70 BTC$/.test(n.text)), `${w} px: with every address drawn there are still 13 names or more, the answer's end and the large 1BADznNF… among them (${all.length})`);
     await big.close();
+
+    // Drawing small branches one by one, with the canvas changing size while the points still move (the
+    // note above it gets shorter): the view was worked out from where they were on the way, and the start
+    // and the answer's end were out of it in some runs. Worked out again at rest it must not change.
+    const wide = await open(SILK_ROAD, "standard", w, "Graph", "no-preference");
+    const moving = wide.waitForFunction(() => window.__chaintrailCy.nodes(":animated").length > 10, null, { polling: "raf", timeout: 10000 });
+    await wide.getByLabel("Group small branches").uncheck();
+    await moving;
+    const settled = async (height) => {
+      await wide.setViewportSize({ width: w, height });
+      await wide.waitForTimeout(1200);
+      return wide.evaluate(() => {
+        const cy = window.__chaintrailCy;
+        const n = cy.getElementById(window.__chaintrailFocus()).renderedPosition();
+        return { y: cy.pan().y, end: n.x > 0 && n.x < cy.width() && n.y > 0 && n.y < cy.height() };
+      });
+    };
+    const after = await settled(860);
+    await settled(880);
+    const still = await settled(860);
+    check(after.end && Math.abs(after.y - still.y) < 1.5, `${w} px: ungrouping while the canvas changes size shows what the same view shows at rest (${after.y.toFixed(0)}, ${still.y.toFixed(0)})`);
+    await wide.close();
   }
 
   // ---- A large graph whole: the main routes stand out, the rest is counted and opens --------------------

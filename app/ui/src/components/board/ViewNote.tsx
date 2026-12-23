@@ -62,10 +62,10 @@ export function ViewNote({
             {inGroups > 0 && (bundled
                 ? `, the main routes one by one (${formatInt(inGroups)} more where they leave them, in counts like “+57”, which open on click)`
                 : ` (${formatInt(inGroups)} in groups that open on click)`)}
-            {display.hidden > 0 && `; ${formatInt(display.hidden)} with smaller flows hidden`}
+            {display.hidden > 0 && `; ${formatInt(display.hidden)} with smaller flows hidden (slider below)`}
             {display.unlinked > 0 && `; ${formatInt(display.unlinked)} not linked to the start`}
             {display.leftOut > 0 && `; ${formatInt(display.leftOut)} hidden by you`}.
-            {inGroups === 0 && display.groups.size > 0 && " Groups open on click."}
+            {inGroups === 0 && display.groups.size > 0 && " Groups open on click."} Every lead is in the results.
           </>
         )}
       </p>

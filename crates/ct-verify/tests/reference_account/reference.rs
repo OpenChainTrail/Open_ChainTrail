@@ -365,10 +365,6 @@ pub struct Mutations {
     pub busy_ignores_stop: bool,
     /// Rule 14 step 3: the seed sender exempt from the busy test backward too.
     pub busy_seed_exempt_backward: bool,
-    /// Rule 2a: the start history limit at every address.
-    pub start_limit_everywhere: bool,
-    /// Rule 2a: the start history limit whatever the facts' counts.
-    pub start_limit_ignores_counts: bool,
     /// Rule 14 step 2: a name from a stated source makes a contract wallet too.
     pub wallet_any_name: bool,
     /// Rule 14 step 2: the name's evidence always "verified contract name: …".
@@ -655,20 +651,6 @@ impl Mutations {
                 "busy level ends a key whatever the stop confidence",
                 Mutations {
                     busy_ignores_stop: true,
-                    ..base
-                },
-            ),
-            (
-                "the start history limit at every address",
-                Mutations {
-                    start_limit_everywhere: true,
-                    ..base
-                },
-            ),
-            (
-                "the start history limit whatever the counts",
-                Mutations {
-                    start_limit_ignores_counts: true,
                     ..base
                 },
             ),
@@ -2942,8 +2924,7 @@ impl Trace<'_> {
             self.histories += 1;
             let addr = self.keys[k].addr.clone();
             let token = self.keys[k].asset.contract.clone();
-            let most = self.history_limit(k);
-            match self.read(&addr, token.as_ref(), most)? {
+            match self.read(&addr, token.as_ref())? {
                 Read::Failed(msg) => {
                     hit(self.cov, "data_error");
                     self.end(
@@ -2964,8 +2945,8 @@ impl Trace<'_> {
                             hit(self.cov, "busy.seed_forward");
                         }
                         let msg = format!(
-                            "the address has more than {most} movements of {}; raise the history limit",
-                            self.keys[k].asset.symbol
+                            "the address has more than {} movements of {}; raise the history limit",
+                            self.cfg.max_history, self.keys[k].asset.symbol
                         );
                         self.end(
                             k,
@@ -3023,43 +3004,8 @@ impl Trace<'_> {
         Ok(())
     }
 
-    /// Rule 2a: the history limit of a key. A seed address forward and an address followed
-    /// through by its label have the start history limit where the facts read of them (rule 13)
-    /// give a whole count of the asset's kind of movement that is no more than it.
-    fn history_limit(&mut self, k: usize) -> u32 {
-        let usual = self.cfg.max_history;
-        let Some(start) = self.cfg.start_history else {
-            return usual;
-        };
-        let addr = &self.keys[k].addr;
-        let whatever = self.forward && self.seed_addrs.contains(addr) || self.keys[k].followed;
-        if !whatever && !self.m.start_limit_everywhere {
-            return usual;
-        }
-        let Some(FactRead::Ok(s)) = self.facts.get(addr) else {
-            hit(self.cov, "history.start_limit_no_facts");
-            return usual;
-        };
-        let (count, least) = if self.keys[k].asset.contract.is_some() {
-            (s.token_transfer_count, s.token_transfer_count_at_least)
-        } else {
-            (s.tx_count, s.tx_count_at_least)
-        };
-        if (least || count > u64::from(start)) && !self.m.start_limit_ignores_counts {
-            hit(self.cov, "history.start_limit_too_many");
-            return usual;
-        }
-        hit(self.cov, "history.start_limit");
-        start.max(usual)
-    }
-
-    /// Rule 2: reads an address's history of the asset, oldest first, `most` movements at most.
-    fn read(
-        &mut self,
-        addr: &Address,
-        token: Option<&Address>,
-        most: u32,
-    ) -> Result<Read, Refusal> {
+    /// Rule 2: reads an address's history of the asset, oldest first.
+    fn read(&mut self, addr: &Address, token: Option<&Address>) -> Result<Read, Refusal> {
         if let Some(msg) = self.data.failing.get(addr.as_str()) {
             return Ok(Read::Failed(msg.clone()));
         }
@@ -3149,9 +3095,9 @@ impl Trace<'_> {
                 }
             }
             let busy = if self.m.busy_off_by_one {
-                kept.len() >= most as usize
+                kept.len() >= self.cfg.max_history as usize
             } else {
-                kept.len() > most as usize
+                kept.len() > self.cfg.max_history as usize
             };
             if busy {
                 return Ok(Read::Busy);

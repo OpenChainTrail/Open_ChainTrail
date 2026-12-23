@@ -9,6 +9,7 @@
 import { busyStart, busyStartNote, stoppedAtStart } from "./busyStart";
 import { formatInt, formatShare, plural } from "./format";
 import { type Trace, isAtStart } from "./model";
+import { bandText } from "./verification";
 import { DEFAULT_MAX_ADDRESSES, DEFAULT_MAX_HISTORY, DEFAULT_MAX_HOPS, DEFAULT_MAX_TXS, type Route } from "./route";
 
 /** The smallest part stopped at a limit, in percent of the traced amount, that makes going on the main button. */
@@ -79,14 +80,25 @@ export function historyToRead(t: Trace): number | null {
   return need > now && need <= READ_ON_MOST ? need : null;
 }
 
+/** How long reading a Tron wallet of `movements` to its end and going on takes, in minutes: about 0.65
+ * for each 1,000 movements (200 a page), then the addresses it paid, where the two free keys count.
+ * From one payment to a wallet of 2,211, ADR-0114: 366, 384 and 630 s without keys, 133 and 227 s with them. */
+export function tronReadOnWait(movements: number): string {
+  const read = (movements / 1000) * 0.65;
+  const band = (low: number, high: number) => bandText({ low: Math.round((read + low) * 60), high: Math.round((read + high) * 60) });
+  return `On Tron that takes ${band(4, 10)}, or ${band(0.8, 2.5)} with its two free keys (Settings). “Verify facts” on every fact can then take over half an hour without them.`;
+}
+
 /** Where the trace got no further than the address paid because it is a little past what a trace reads: the
  * same trace, reading all of it. */
 export function readOn(t: Trace, here: Route): GoOn | null {
   if (here.page !== "atrace" || !here.params || !stoppedAtStart(t, busyStartNote(t))) return null;
   const all = historyToRead(t);
   if (all === null) return null;
+  const b = busyStart(t)!;
+  const wait = t.chain === "tron" ? ` ${tronReadOnWait(t.seedAsset.contract !== null ? b.token_transfer_count : b.tx_count)}` : "";
   return {
-    line: `Tracing again with up to ${formatInt(all)} movements instead of ${formatInt(here.params.maxHistory ?? DEFAULT_MAX_HISTORY)} can go past it, and takes longer. Past this address the amounts are shares of everything it paid out, not this payment followed coin by coin.`,
+    line: `Tracing again with up to ${formatInt(all)} movements instead of ${formatInt(here.params.maxHistory ?? DEFAULT_MAX_HISTORY)} can go past it${wait === "" ? ", and takes longer." : `.${wait}`} Past this address the amounts are shares of everything it paid out, not this payment followed coin by coin.`,
     label: "Read all of its movements and go on",
     route: { ...here, params: { ...here.params, maxHistory: all, run: true } },
   };

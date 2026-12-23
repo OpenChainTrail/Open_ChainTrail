@@ -350,8 +350,9 @@ function atLimit(l: MLead): boolean {
 
 /** The "not followed" outcome: how much, where the trail stopped and why, and what would
  * follow it further. Says nothing about where the funds went after. `after`: said after the
- * labelled stop of the same group (ADR-0068), as "Another …", of the rest of the group. */
-function openText(t: Trace, leads: number[], share: string, after: { saidWhy: string[] } | null = null): string {
+ * labelled stop of the same group (ADR-0068), as "Another …", of the rest of the group. `saidWhere`:
+ * the sentence before named the largest place and its share: only how many there are. */
+function openText(t: Trace, leads: number[], share: string, after: { saidWhy: string[] } | null = null, saidWhere = false): string {
   const forward = t.direction === "forward";
   const ls = leads.map((i) => t.leads[i]!);
   const whys = [...new Set(ls.map((l) => stopWhy(t, l)).filter((w) => w !== ""))];
@@ -376,7 +377,9 @@ function openText(t: Trace, leads: number[], share: string, after: { saidWhy: st
   const at =
     places === 1
       ? `at ${where}`
-      : `at ${places} places (the largest part, ${formatShare(top.equiv, t.shareBase)}, at ${where})`;
+      : saidWhere
+        ? `at ${places} places`
+        : `at ${places} places (the largest part, ${formatShare(top.equiv, t.shareBase)}, at ${where})`;
   // After the labelled stop that said why already: only where, unless other reasons apply.
   const said = after !== null && whys.every((w) => after.saidWhy.includes(w));
   const reason = whys.length > 0 ? `the trace ${whys.join(" and ")}` : "the trace stopped";
@@ -732,7 +735,7 @@ function headlinePoints(
     // The same answer first as in the short form, then why the trace stopped there
     // (one address alone is named by that sentence itself).
     const back = through ? tracedBackShort(t, main) : null;
-    full.push(back && furthestBack(t, main.leads).length > 1 ? `${back.slice(0, -AS_FAR_BACK.length)}${main.text}` : main.text);
+    full.push(back && furthestBack(t, main.leads).length > 1 ? `${back.slice(0, -AS_FAR_BACK.length)}${openText(t, main.leads, share(main.equiv), null, true)}` : main.text);
     short.push(back ?? shorts.get(main.group) ?? outcomeShort(main.group, share(main.equiv), forward, main.text));
     if (withMain) {
       full.push(namedEnd(t, n!, false));

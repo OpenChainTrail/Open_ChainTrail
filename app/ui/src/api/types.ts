@@ -1555,8 +1555,6 @@ export interface AccountTraceConfig {
   max_hops: number;
   max_addresses: number;
   max_history: number;
-  /** The most movements read at the address paid (rule 2a, ADR-0114); left out in older reports. */
-  start_history?: number | null;
   min_amount: Units | null;
   rule: AllocationRule;
   check_addresses: boolean;

@@ -457,7 +457,8 @@ export function StoryView({
                 {further.label} (not in the demo)
               </button>
             ) : (
-              <a className="btn primary" href={href(further.route)}>
+              // At a busy address paid the thing to do is to report it: reading on is the second choice.
+              <a className={atStart ? "btn" : "btn primary"} href={href(further.route)}>
                 {further.label}
               </a>
             )}

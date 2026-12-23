@@ -85,3 +85,5 @@ another service", said three times that nothing was followed, and left the way o
   takes the whole address by the source's own counts, up to 20,000 movements. It says beside it that this takes longer
   and that the amounts past the address are shares. It is not offered where the counts are only "at least" or too many.
   The trace's rules and the default limit are unchanged.
+
+The button also says its wait (ADR-0114).
