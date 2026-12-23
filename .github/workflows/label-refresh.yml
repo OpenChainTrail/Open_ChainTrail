@@ -6,12 +6,15 @@ name: Label refresh
 #
 # Two pull requests, each from a branch only this workflow writes:
 #   labels/weekly         what services state about their own addresses, and official acts. Nothing is
-#                         taken away or renamed in it. It merges by itself once CI passes, unless the
-#                         repository variable LABELS_AUTO_MERGE is set to `off`.
+#                         taken away or renamed in it. Once its checks pass, label-merge.yml
+#                         merges it, unless the repository variable LABELS_AUTO_MERGE
+#                         is set to `off`. It is opened with the owner's key
+#                         LABELS_PR_TOKEN, so that its checks start by themselves.
 #   labels/weekly-review  other people's lists, and any change that takes a label away. It waits.
 # Sources that gave no answer are listed in one issue, kept current and closed when all is well.
 #
-# No key is used: no source here needs one. The job that reads the outside world and runs the
+# No source here needs a key. LABELS_PR_TOKEN may open pull requests in this repository and nothing
+# else, and only the step that opens them holds it. The job that reads the outside world and runs the
 # build holds a read-only token; the jobs that can write run nothing of what it fetched.
 on:
   schedule:
@@ -121,10 +124,6 @@ jobs:
       contents: write
       pull-requests: write
       issues: write
-      actions: write
-    outputs:
-      own_sha: ${{ steps.prs.outputs.own_sha }}
-      own_run: ${{ steps.prs.outputs.own_run }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -134,10 +133,10 @@ jobs:
         with:
           name: label-refresh
           path: ${{ runner.temp }}/handover
-      - name: Branches, pull requests, checks
-        id: prs
+      - name: Branches and pull requests
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_TOKEN: ${{ secrets.LABELS_PR_TOKEN }}
           OWN: ${{ needs.read.outputs.own }}
           OTHERS: ${{ needs.read.outputs.others }}
         run: |
@@ -183,7 +182,11 @@ jobs:
             fi
           }
 
-          # propose <branch> <local ref> <changed> <title> <report>: push, open or update, start CI.
+          # propose <branch> <local ref> <changed> <title> <report>: push, open or update.
+          # GitHub holds the checks of a pull request opened with this job's token until a person lets them
+          # run, and checks started from here would not count for the rule on main. So labels/weekly is
+          # opened anew each week with the owner's key. labels/weekly-review is not: a person reads that one,
+          # and nobody can approve a pull request of their own.
           propose() {
             local branch=$1 ref=$2 changed=$3 title=$4 report=$5 number
             number=$(open_pr "$branch")
@@ -199,30 +202,25 @@ jobs:
             fi
             git push --quiet --force origin "$ref:refs/heads/$branch"
             [ "$ref" != own ] || sign_own
-            { head -c 60000 "$report"; printf '\n\nRead by [this run](%s) (ADR-0106).\n' "$run_url"; } > body.md
+            { head -c 60000 "$report"; printf '\n\nIf the checks below wait, "Approve workflows to run" starts them. Read by [this run](%s) (ADR-0106).\n' "$run_url"; } > body.md
+            if [ "$ref" = own ] && [ -n "$PR_TOKEN" ]; then
+              [ -z "$number" ] || gh pr close "$number" --comment "This week's read takes its place: $run_url"
+              if GH_TOKEN=$PR_TOKEN gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="$title" -f head="$branch" \
+                  -f base=main -F body=@body.md --jq .html_url; then
+                return 0
+              fi
+              echo "- The key LABELS_PR_TOKEN did not open the pull request for \`$branch\`: it may have run out. The job opened it with its own token, so its checks wait for \"Approve workflows to run\"." >> "$in/problems.md"
+              number=""
+            fi
             if [ -n "$number" ]; then
               gh pr edit "$number" --title "$title" --body-file body.md
             elif ! gh pr create --base main --head "$branch" --title "$title" --body-file body.md; then
               echo "- The branch \`$branch\` is ready but GitHub did not let this job open its pull request: [open it]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch?expand=1), or allow it once under Settings, Actions, General, Workflow permissions." >> "$in/problems.md"
             fi
-            # A pull request opened with this token starts no checks by itself; a dispatch does.
-            gh workflow run ci.yml --ref "$branch"
-            # Reports the macOS job as skipped, as on any pull request: the rule on main asks for it.
-            gh workflow run macos.yml --ref "$branch" -f run=false
           }
 
           propose labels/weekly own "$OWN" "Weekly label refresh: services' own lists and official acts" "$in/own.md"
           propose labels/weekly-review others "$OTHERS" "Weekly label refresh, to read first: other people's lists" "$in/others.md"
-
-          if [ -n "$own_sha" ] && [ -n "$(open_pr labels/weekly)" ]; then
-            sha=$own_sha
-            for _ in $(seq 20); do
-              run=$(gh run list --workflow ci.yml --commit "$sha" --event workflow_dispatch --json databaseId --jq '.[0].databaseId // empty')
-              [ -z "$run" ] || break
-              sleep 10
-            done
-            { echo "own_sha=$sha"; echo "own_run=$run"; } >> "$GITHUB_OUTPUT"
-          fi
       - name: One issue for what did not answer
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -243,55 +241,3 @@ jobs:
           elif [ -n "$number" ]; then
             gh issue close "$number" --comment "Every source answered this week."
           fi
-
-  merge:
-    name: merge on green checks
-    needs: propose
-    if: needs.propose.outputs.own_run != '' && vars.LABELS_AUTO_MERGE != 'off'
-    runs-on: ubuntu-latest
-    timeout-minutes: 350
-    permissions:
-      contents: write
-      pull-requests: write
-      actions: write
-    steps:
-      - name: Wait for CI on that commit, then merge it
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          SHA: ${{ needs.propose.outputs.own_sha }}
-          RUN: ${{ needs.propose.outputs.own_run }}
-        run: |
-          set -euo pipefail
-          # Every job but the advisories one, which an outside advisory can fail (as the rule on main).
-          green() {
-            gh run view "$RUN" --json jobs --jq \
-              '[.jobs[] | select(.name | startswith("dependency advisories") | not) | .conclusion] | length > 0 and all(. == "success")'
-          }
-          # Jobs that ran and did not pass; a job GitHub had no runner for ends cancelled without a step.
-          broken() {
-            gh run view "$RUN" --json jobs --jq \
-              '[.jobs[] | select(.conclusion != "success" and (.steps | length) > 0) | select(.name | startswith("dependency advisories") | not)] | length'
-          }
-          second_look=no
-          for _ in 1 2 3 4 5 6; do
-            gh run watch "$RUN" --interval 60 > /dev/null || true
-            [ "$(green)" != true ] || break
-            if [ "$(broken)" != 0 ]; then
-              # One second try for a job that ran and failed, never more.
-              [ "$second_look" = no ] || break
-              second_look=yes
-            else
-              sleep 600
-            fi
-            gh run rerun "$RUN" --failed || true
-            sleep 30
-          done
-          if [ "$(green)" != true ]; then
-            echo "::error::CI is not green on $SHA: the pull request stays open."
-            exit 1
-          fi
-          gh pr merge labels/weekly --merge --match-head-commit "$SHA"
-          # A merge made with this token starts nothing on main: the checks there are started by hand.
-          gh workflow run ci.yml --ref main
-          gh workflow run macos.yml --ref main

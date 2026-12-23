@@ -66,10 +66,28 @@ looking.
 - If the repository does not let a workflow open a pull request (Settings, Actions, General), the branch
   is still pushed and the issue says so with the link that opens it.
 
-## Addendum, 2026-12-23: the merge needs a signed commit
+## Addendum, 2026-12-23: a signed commit
+(The cause given here was not the whole of it: see the next addendum.)
+
 The first full run stopped at the merge. The rule on main asks for a person's approval of a commit GitHub
 cannot tie to an account, and a commit made by git inside a job is one. The owner decided that
 `labels/weekly` merges without a person from now on. The job therefore has GitHub make that one commit
 itself (same files, same message), which signs it as the job's account. The rule on main stays as it is, and
 every required check still has to pass. `labels/weekly-review` is not signed: it needs a person's approval.
 `LABELS_AUTO_MERGE` set to `off` still stops the merging.
+
+## Addendum, 2026-12-23: the checks start with the owner's key
+With the signed commit the merge was refused again: the six required checks were "expected". GitHub holds the
+checks of a pull request that a workflow opened until somebody with write access presses "Approve workflows
+to run" on it, and checks a workflow starts itself do not count for the rule on `main`. After that press the
+checks of the first `labels/weekly-review` pull request ran, passed, and it could be merged.
+
+So the refresh no longer starts checks of its own. It opens the `labels/weekly` pull request with a key the
+owner keeps in the repository's secrets, `LABELS_PR_TOKEN`: a fine-grained token for this repository that may
+write pull requests and nothing else, so it can change no code. The checks then start by themselves, and `.github/workflows/label-merge.yml` merges `labels/weekly` when the checks have passed.
+It takes only the refresh's own signed commit, checks out nothing, and asks for an ordinary merge, so the
+rule on `main` decides. Checks that failed are started once more, never twice.
+
+Without the key, or when it has run out (a year at most), the job opens the pull request with its own token,
+says so in its issue, and a person presses the button. `labels/weekly-review` is always opened that way:
+it needs the owner's approval, and GitHub lets nobody approve a pull request of their own.

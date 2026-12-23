@@ -6,8 +6,8 @@ on:
   push:
     branches: [main]
   pull_request:
-  # The weekly label refresh starts it on its own branches (label-refresh.yml, ADR-0106): a pull
-  # request opened with a workflow's token starts no checks.
+  # label-merge.yml starts it on main after its merge (ADR-0106): a merge made with a workflow's
+  # token starts nothing there.
   workflow_dispatch:
 
 permissions:

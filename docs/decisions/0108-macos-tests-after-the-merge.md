@@ -38,11 +38,11 @@ nothing broken: about one run in three. A red that usually means nothing is not 
    A red CI run on `main` now means something is broken. A commit's own mark on GitHub still sums up every
    workflow, so it shows a Mac that was not free until the tests have been started again and passed.
 2. **On a pull request that workflow runs with its job skipped.** The rule on `main` asks for a check of
-   that name; without one no pull request could merge. The weekly label refresh asks for the same on its
-   branches (`run=false`) and starts the real tests on `main` after its merge.
+   that name; without one no pull request could merge. The weekly labels' merge (`label-merge.yml`) starts
+   the real tests on `main`, where a merge made by a workflow starts nothing.
 3. **On a branch** they are started from the Actions tab: "macOS tests", "Run workflow". This replaces the
    box in CI's form.
 4. **The watcher** reads this workflow's runs and starts when one ends. **The release** asks for the push to
    `main` of this workflow on the exact commit, and for the job in it by name.
 
-`tools/test_watch_mac_check.py` holds the names in the five workflow files together.
+`tools/test_watch_mac_check.py` holds the names in the workflow files together.

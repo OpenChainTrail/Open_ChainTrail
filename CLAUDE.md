@@ -137,8 +137,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   the same for the EU's consolidated list (`eu-sanctions.toml`); `tools/import_forfeiture_notices.py` adds to
   `forfeiture-notices.toml` the addresses in forfeiture.gov's running notices (never removes; no names kept)
 - `tools/refresh_labels.py` + `.github/workflows/label-refresh.yml` – the weekly label refresh (ADR-0106): runs the
-  import tools as they are, puts a source back that fails or shrinks, `labels/weekly` merges on green, `labels/weekly-review`
-  waits for a reader; a new import tool gets a line in its `SOURCES` or `LEFT_OUT` (tests `tools/test_refresh_labels.py`);
+  import tools as they are, puts a source back that fails or shrinks, `labels/weekly` merges on green (`label-merge.yml`,
+  opened with the owner's secret `LABELS_PR_TOKEN` so its checks start), `labels/weekly-review` waits for a reader; a new import tool gets a line in its `SOURCES` or `LEFT_OUT` (tests `tools/test_refresh_labels.py`);
   `docs/MOST_WANTED.md` is written by `ct-verify/examples/most_wanted.rs` (`-- --write`; notes on wallets already looked
   into in `examples/most_wanted/notes.toml`; `wbtc-custody`, the official packs, `l2beat-escrows` and `oss-directory` keep what their source
   dropped, dated, only through this tool: refresh them with `--only ID`, not by the import tool alone; half of each sampled set held out so `named_ends` stays an honest measure)
