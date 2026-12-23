@@ -6,9 +6,9 @@ Services that ChainTrail's own test traces end at, or come from when traced back
 
 Read from 261 public payments kept in this repository for tests, never from a user's trace. 115 more are left aside to measure naming on (`named_ends`), and 14 could not be replayed with today's labels.
 
-## Bitcoin (53)
+## Bitcoin (52)
 
-The first 25 are shown; 39 more addresses with fewer than 100 transactions are left off, since a name would serve them once.
+The first 25 are shown; 38 more addresses with fewer than 100 transactions are left off, since a name would serve them once.
 
 | # | Address | Traces | Share of the money | Movements | Payments to it seen | Known |
 |---:|---|---:|---:|---:|---:|---|
@@ -16,27 +16,27 @@ The first 25 are shown; 39 more addresses with fewer than 100 transactions are l
 | 2 | `1KSuWHN6Hc36tJmYtk4RyAbkKDtNjACRX9` | 1 | 99% | 62,569 | 2 | one lookup site says Cryptopia without a source: a lead to confirm |
 | 3 | `19mJhZAZsRCC6abZXRrz8jQixTqEWfrXUM` | 1 | 99% | 24,887 | 2 |  |
 | 4 | `19FAWb2DEuH6tvFs9esKberJzYz7ghY58n` | 1 | 99% | 9,431 | 2 | WalletExplorer groups it with 9.2 million addresses: that group says nothing |
-| 5 | `18zGCEFT5RrahLf84QUtAvSDVKiD4bR6Df` | 1 | 99% | 8,032 | 1 |  |
-| 6 | `115C3r4VtEHHmpB8ybX2p8wXiFJdvErf74` | 1 | 91% | 1,432 | 1 | a payment traced backward came from it |
-| 7 | `1FaMdUvwXQiLJ7CQpw3ZrL7bkVgZuQmzNg` | 1 | 83% | 7,181 | 1 |  |
-| 8 | `3LbNVJhA1DF5JrGw1QVu2oRAAvZxyv9d7T` | 1 | 62% | 397 | 13 |  |
-| 9 | `32xa6raK7CtUb8fPbFHux9vQKZ7DqNLYb3` | 1 | 51% | 56,884 | 4 |  |
-| 10 | `bc1qqklgjygam28aa3sptq9sgnjy9j42f9fllvj02e` | 1 | 52% | 13,707 | 1 | a payment traced backward came from it |
-| 11 | `1Po88ALhB8aDvvLM7n1QqZt2J48t2BbMKT` | 1 | 49% | 30,081 | 6 |  |
-| 12 | `bc1qsm5a57t55ll0wnwhw0fej82e2emapl46pqc6x7` | 1 | 47% | 29,613 | 1 | a payment traced backward came from it |
-| 13 | `1CeqdwGuLtFhRPJSJAxTML21pMZpT7kLU7` | 1 | 42% | 8,107 | 1 |  |
-| 14 | `17Facz3wsHhwKNBYT3DCJDGcNf4rdhrPgk` | 1 | 39% | 34,400 | 4 |  |
-| 15 | `1HpQJikpAKFinDG6y4yNWfTjo1FP43HmwG` | 1 | 20% | 11,571 | 15 |  |
-| 16 | `3N4MLouzSwVkdayNf5UXPQG3tJZDaFHWEf` | 1 | 23% | 158 | 13 |  |
-| 17 | `1Btc2UrZTqcbjLrr8trx66K9TozQmKeDGN` | 1 | 10% | 167,824 | 2 | a payment traced backward came from it |
-| 18 | `bc1qyemk24czaa6a2nr89nrz775ewvptxg7yfe750u` | 1 | 14% | 142,747 | 2 |  |
-| 19 | `1PdBiUNQahmKi3qsfPFoUzPNFBCsxSo4em` | 1 | 18% | 17,870 | 11 |  |
-| 20 | `1Jp3YswRCQKhtxH9EoYustkioSXgHh1AYr` | 1 | 13% | 7,889 | 8 |  |
-| 21 | `3GmBeHvCSF2kaabLNjYXr5eaxidw2Euq8g` | 1 | 10% | 304 | 16 |  |
-| 22 | `198N378grF2bE7CLhfe1ZvQRBP5XXy9gxc` | 1 | 15% | 292 | 13 |  |
-| 23 | `1L3moKent5TmMkNf8XYTgJcX1fjmbDF4go` | 1 | 14% | 238 | 12 |  |
-| 24 | `144j8zKBXLA3yz3w7j4XBJ2cwkAQczW38k` | 1 | 11% | 123 | 13 |  |
-| 25 | `bc1q7cyrfmck2ffu2ud3rn5l5a8yv6f0chkp0zpemf` | 1 | 4% | 3,160,175 | 1 | a payment traced backward came from it |
+| 5 | `115C3r4VtEHHmpB8ybX2p8wXiFJdvErf74` | 1 | 91% | 1,432 | 1 | a payment traced backward came from it |
+| 6 | `1FaMdUvwXQiLJ7CQpw3ZrL7bkVgZuQmzNg` | 1 | 83% | 7,181 | 1 |  |
+| 7 | `3LbNVJhA1DF5JrGw1QVu2oRAAvZxyv9d7T` | 1 | 62% | 397 | 13 |  |
+| 8 | `32xa6raK7CtUb8fPbFHux9vQKZ7DqNLYb3` | 1 | 51% | 56,884 | 4 |  |
+| 9 | `bc1qqklgjygam28aa3sptq9sgnjy9j42f9fllvj02e` | 1 | 52% | 13,707 | 1 | a payment traced backward came from it |
+| 10 | `1Po88ALhB8aDvvLM7n1QqZt2J48t2BbMKT` | 1 | 49% | 30,081 | 6 |  |
+| 11 | `bc1qsm5a57t55ll0wnwhw0fej82e2emapl46pqc6x7` | 1 | 47% | 29,613 | 1 | a payment traced backward came from it |
+| 12 | `1CeqdwGuLtFhRPJSJAxTML21pMZpT7kLU7` | 1 | 42% | 8,107 | 1 |  |
+| 13 | `17Facz3wsHhwKNBYT3DCJDGcNf4rdhrPgk` | 1 | 39% | 34,400 | 4 |  |
+| 14 | `1HpQJikpAKFinDG6y4yNWfTjo1FP43HmwG` | 1 | 20% | 11,571 | 15 |  |
+| 15 | `3N4MLouzSwVkdayNf5UXPQG3tJZDaFHWEf` | 1 | 23% | 158 | 13 |  |
+| 16 | `1Btc2UrZTqcbjLrr8trx66K9TozQmKeDGN` | 1 | 10% | 167,824 | 2 | a payment traced backward came from it |
+| 17 | `bc1qyemk24czaa6a2nr89nrz775ewvptxg7yfe750u` | 1 | 14% | 142,747 | 2 |  |
+| 18 | `1PdBiUNQahmKi3qsfPFoUzPNFBCsxSo4em` | 1 | 18% | 17,870 | 11 |  |
+| 19 | `1Jp3YswRCQKhtxH9EoYustkioSXgHh1AYr` | 1 | 13% | 7,889 | 8 |  |
+| 20 | `3GmBeHvCSF2kaabLNjYXr5eaxidw2Euq8g` | 1 | 10% | 304 | 16 |  |
+| 21 | `198N378grF2bE7CLhfe1ZvQRBP5XXy9gxc` | 1 | 15% | 292 | 13 |  |
+| 22 | `1L3moKent5TmMkNf8XYTgJcX1fjmbDF4go` | 1 | 14% | 238 | 12 |  |
+| 23 | `144j8zKBXLA3yz3w7j4XBJ2cwkAQczW38k` | 1 | 11% | 123 | 13 |  |
+| 24 | `bc1q7cyrfmck2ffu2ud3rn5l5a8yv6f0chkp0zpemf` | 1 | 4% | 3,160,175 | 1 | a payment traced backward came from it |
+| 25 | `bc1q7dmjqztn342e7qyl4tlfyqc8mju8ny7me8vm4n` | 1 | 6% | 411,762 | 0 | a payment traced backward came from it |
 
 ## Ethereum (16)
 

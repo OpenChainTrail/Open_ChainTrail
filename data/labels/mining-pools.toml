@@ -2,10 +2,10 @@
 [pack]
 id = "mining-pools"
 title = "Bitcoin mining pools: payout addresses"
-source = "https://github.com/bitcoin-data/mining-pools/tree/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools"
+source = "https://github.com/bitcoin-data/mining-pools/tree/84fd1d974ab3a7800e4a45880096b736d1766791/pools"
 publisher = "bitcoin-data/mining-pools (0xB10C and contributors)"
 licence = "MIT"
-as_of = "2026-06-30"
+as_of = "2026-12-22"
 description = "Addresses that Bitcoin mining pools pay their block rewards to, from the open list used to name the miner of a block. The maintainers' statement, not the pools' own; only addresses no other built-in pack labels."
 category = "mining_pool"
 confidence = "medium"
@@ -14,7 +14,7 @@ basis = "third_party"
 [[group]]
 entity = "1THash"
 role = "block reward payout address"
-source = "https://github.com/bitcoin-data/mining-pools/blob/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools/1thash.json"
+source = "https://github.com/bitcoin-data/mining-pools/blob/84fd1d974ab3a7800e4a45880096b736d1766791/pools/1thash.json"
 note = "Listed as a payout address of the mining pool 1THash in bitcoin-data/mining-pools"
 bitcoin = [
     "147SwRQdpCfj5p8PnfsXV2SsVVpVcz3aPq",
@@ -23,26 +23,16 @@ bitcoin = [
 [[group]]
 entity = "AntPool"
 role = "block reward payout address"
-source = "https://github.com/bitcoin-data/mining-pools/blob/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools/antpool.json"
+source = "https://github.com/bitcoin-data/mining-pools/blob/84fd1d974ab3a7800e4a45880096b736d1766791/pools/antpool.json"
 note = "Listed as a payout address of the mining pool AntPool in bitcoin-data/mining-pools"
 bitcoin = [
     "12dRugNcdxK39288NjcDV4GX7rMsKCGn6B",
 ]
 
 [[group]]
-entity = "BTC.com"
-role = "block reward payout address"
-source = "https://github.com/bitcoin-data/mining-pools/blob/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools/btc-com.json"
-note = "Listed as a payout address of the mining pool BTC.com in bitcoin-data/mining-pools"
-bitcoin = [
-    "1Bf9sZvBHPFGVPX71WX2njhd1NXKv5y7v5",
-    "36cWgjEtxQSFgbHTJDw5AB96ZX7fJk1URd",
-]
-
-[[group]]
 entity = "Binance Pool"
 role = "block reward payout address"
-source = "https://github.com/bitcoin-data/mining-pools/blob/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools/binance-pool.json"
+source = "https://github.com/bitcoin-data/mining-pools/blob/84fd1d974ab3a7800e4a45880096b736d1766791/pools/binance-pool.json"
 note = "Listed as a payout address of the mining pool Binance Pool in bitcoin-data/mining-pools"
 bitcoin = [
     "3L8Ck6bm3sve1vJGKo6Ht2k167YKSKi8TZ",
@@ -51,7 +41,7 @@ bitcoin = [
 [[group]]
 entity = "CKPool"
 role = "block reward payout address"
-source = "https://github.com/bitcoin-data/mining-pools/blob/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools/ckpool.json"
+source = "https://github.com/bitcoin-data/mining-pools/blob/84fd1d974ab3a7800e4a45880096b736d1766791/pools/ckpool.json"
 note = "Listed as a payout address of the mining pool CKPool in bitcoin-data/mining-pools"
 bitcoin = [
     "3P8sR3K8wAk3bom7tqpr5VrzCz9TVYNTQd",
@@ -60,7 +50,7 @@ bitcoin = [
 [[group]]
 entity = "CN/TT"
 role = "block reward payout address"
-source = "https://github.com/bitcoin-data/mining-pools/blob/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools/cntt.json"
+source = "https://github.com/bitcoin-data/mining-pools/blob/84fd1d974ab3a7800e4a45880096b736d1766791/pools/cntt.json"
 note = "Listed as a payout address of the mining pool CN/TT in bitcoin-data/mining-pools"
 bitcoin = [
     "3QLeXx1J9Tp3TBnQyHrhVxne9KqkAS9JSR",
@@ -69,7 +59,7 @@ bitcoin = [
 [[group]]
 entity = "Carbon Negative (unidentified)"
 role = "block reward payout address"
-source = "https://github.com/bitcoin-data/mining-pools/blob/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools/carbon-negative-unidentified.json"
+source = "https://github.com/bitcoin-data/mining-pools/blob/84fd1d974ab3a7800e4a45880096b736d1766791/pools/carbon-negative-unidentified.json"
 note = "Listed as a payout address of the mining pool Carbon Negative (unidentified) in bitcoin-data/mining-pools"
 bitcoin = [
     "33SAB6pzbhEGPbfY6NVgRDV7jVfspZ3A3Z",
@@ -77,27 +67,55 @@ bitcoin = [
 ]
 
 [[group]]
+entity = "CloverPool"
+role = "block reward payout address"
+source = "https://github.com/bitcoin-data/mining-pools/blob/84fd1d974ab3a7800e4a45880096b736d1766791/pools/cloverpool.json"
+note = "Listed as a payout address of the mining pool CloverPool in bitcoin-data/mining-pools"
+bitcoin = [
+    "1Bf9sZvBHPFGVPX71WX2njhd1NXKv5y7v5",
+    "36cWgjEtxQSFgbHTJDw5AB96ZX7fJk1URd",
+]
+
+[[group]]
 entity = "DPOOL"
 role = "block reward payout address"
-source = "https://github.com/bitcoin-data/mining-pools/blob/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools/dpool.json"
+source = "https://github.com/bitcoin-data/mining-pools/blob/84fd1d974ab3a7800e4a45880096b736d1766791/pools/dpool.json"
 note = "Listed as a payout address of the mining pool DPOOL in bitcoin-data/mining-pools"
 bitcoin = [
     "1AM2fYfpY3ZeMeCKXmN66haoWxvB89pJUx",
 ]
 
 [[group]]
+entity = "Est3lar"
+role = "block reward payout address"
+source = "https://github.com/bitcoin-data/mining-pools/blob/84fd1d974ab3a7800e4a45880096b736d1766791/pools/est3lar.json"
+note = "Listed as a payout address of the mining pool Est3lar in bitcoin-data/mining-pools"
+bitcoin = [
+    "34qGNFx6uQv6SzjYPbYVWtjvuy5DSGugt8",
+]
+
+[[group]]
 entity = "F2Pool"
 role = "block reward payout address"
-source = "https://github.com/bitcoin-data/mining-pools/blob/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools/f2pool.json"
+source = "https://github.com/bitcoin-data/mining-pools/blob/84fd1d974ab3a7800e4a45880096b736d1766791/pools/f2pool.json"
 note = "Listed as a payout address of the mining pool F2Pool in bitcoin-data/mining-pools"
 bitcoin = [
     "bc1q7wedv4zdu5smt3shljpu5mgns48jn299mukymc",
 ]
 
 [[group]]
+entity = "LSoftware DMCC"
+role = "block reward payout address"
+source = "https://github.com/bitcoin-data/mining-pools/blob/84fd1d974ab3a7800e4a45880096b736d1766791/pools/lsoftware-dmcc.json"
+note = "Listed as a payout address of the mining pool LSoftware DMCC in bitcoin-data/mining-pools"
+bitcoin = [
+    "188KSFkdzuZmDhTUXBBAeYSvUU9nuPgKmq",
+]
+
+[[group]]
 entity = "MegaBigPower"
 role = "block reward payout address"
-source = "https://github.com/bitcoin-data/mining-pools/blob/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools/megabigpower.json"
+source = "https://github.com/bitcoin-data/mining-pools/blob/84fd1d974ab3a7800e4a45880096b736d1766791/pools/megabigpower.json"
 note = "Listed as a payout address of the mining pool MegaBigPower in bitcoin-data/mining-pools"
 bitcoin = [
     "17JJ3oZyF4ShQMGukDjpMWhmooCjEvoVVB",
@@ -106,18 +124,38 @@ bitcoin = [
 ]
 
 [[group]]
+entity = "Neopool"
+role = "block reward payout address"
+source = "https://github.com/bitcoin-data/mining-pools/blob/84fd1d974ab3a7800e4a45880096b736d1766791/pools/neopool.json"
+note = "Listed as a payout address of the mining pool Neopool in bitcoin-data/mining-pools"
+bitcoin = [
+    "1HCAb2h89bUinm6QZrAPpfbk4ySBrT2V4w",
+]
+
+[[group]]
 entity = "NiceHash"
 role = "block reward payout address"
-source = "https://github.com/bitcoin-data/mining-pools/blob/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools/nicehash.json"
+source = "https://github.com/bitcoin-data/mining-pools/blob/84fd1d974ab3a7800e4a45880096b736d1766791/pools/nicehash.json"
 note = "Listed as a payout address of the mining pool NiceHash in bitcoin-data/mining-pools"
 bitcoin = [
+    "bc1q28d6w54p3xc03a2j5ppmkua09akep9vtke20ny",
+    "bc1q85z0lxe86pkcg2fmppfnykat2375s0pnxjx9sc",
     "bc1qvfzssz36y4gxcg9gh234rzem9k0vrdlx4kq5sg",
+]
+
+[[group]]
+entity = "Ocean.xyz"
+role = "block reward payout address"
+source = "https://github.com/bitcoin-data/mining-pools/blob/84fd1d974ab3a7800e4a45880096b736d1766791/pools/ocean.json"
+note = "Listed as a payout address of the mining pool Ocean.xyz in bitcoin-data/mining-pools"
+bitcoin = [
+    "37dvwZZoT3D7RXpTCpN2yKzMmNs2i2Fd1n",
 ]
 
 [[group]]
 entity = "Polmine"
 role = "block reward payout address"
-source = "https://github.com/bitcoin-data/mining-pools/blob/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools/polmine.json"
+source = "https://github.com/bitcoin-data/mining-pools/blob/84fd1d974ab3a7800e4a45880096b736d1766791/pools/polmine.json"
 note = "Listed as a payout address of the mining pool Polmine in bitcoin-data/mining-pools"
 bitcoin = [
     "16jnC5hVyjk4gE6BJtLqkkyfZHqXCB5PBu",
@@ -126,7 +164,7 @@ bitcoin = [
 [[group]]
 entity = "Poolin"
 role = "block reward payout address"
-source = "https://github.com/bitcoin-data/mining-pools/blob/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools/poolin.json"
+source = "https://github.com/bitcoin-data/mining-pools/blob/84fd1d974ab3a7800e4a45880096b736d1766791/pools/poolin.json"
 note = "Listed as a payout address of the mining pool Poolin in bitcoin-data/mining-pools"
 bitcoin = [
     "1M1Xw2rczxkF3p3wiNHaTmxvbpZZ7M6vaa",
@@ -140,7 +178,7 @@ bitcoin = [
 [[group]]
 entity = "Rawpool"
 role = "block reward payout address"
-source = "https://github.com/bitcoin-data/mining-pools/blob/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools/rawpool.json"
+source = "https://github.com/bitcoin-data/mining-pools/blob/84fd1d974ab3a7800e4a45880096b736d1766791/pools/rawpool.json"
 note = "Listed as a payout address of the mining pool Rawpool in bitcoin-data/mining-pools"
 bitcoin = [
     "35y82tEPDa2wm6tzkEacMG8GPPW7zbMj83",
@@ -149,18 +187,48 @@ bitcoin = [
 ]
 
 [[group]]
+entity = "RedRock Pool"
+role = "block reward payout address"
+source = "https://github.com/bitcoin-data/mining-pools/blob/84fd1d974ab3a7800e4a45880096b736d1766791/pools/redrock-pool.json"
+note = "Listed as a payout address of the mining pool RedRock Pool in bitcoin-data/mining-pools"
+bitcoin = [
+    "3554kSaWNnP3B49Xyybert7gmxq2YSnfnx",
+]
+
+[[group]]
+entity = "SoloPool.com"
+role = "block reward payout address"
+source = "https://github.com/bitcoin-data/mining-pools/blob/84fd1d974ab3a7800e4a45880096b736d1766791/pools/solopool-com.json"
+note = "Listed as a payout address of the mining pool SoloPool.com in bitcoin-data/mining-pools"
+bitcoin = [
+    "bc1qreaftg3lr53nv84dnxhcvchmswevzlp9tdj2jd",
+]
+
+[[group]]
 entity = "UKRPool"
 role = "block reward payout address"
-source = "https://github.com/bitcoin-data/mining-pools/blob/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools/ukrpool.json"
+source = "https://github.com/bitcoin-data/mining-pools/blob/84fd1d974ab3a7800e4a45880096b736d1766791/pools/ukrpool.json"
 note = "Listed as a payout address of the mining pool UKRPool in bitcoin-data/mining-pools"
 bitcoin = [
     "125K2xfiBdae42gSKiCGwi85Frpy1vHmGj",
 ]
 
 [[group]]
+entity = "UUID Miner (unidentified)"
+role = "block reward payout address"
+source = "https://github.com/bitcoin-data/mining-pools/blob/84fd1d974ab3a7800e4a45880096b736d1766791/pools/uuid-miner.json"
+note = "Listed as a payout address of the mining pool UUID Miner (unidentified) in bitcoin-data/mining-pools"
+bitcoin = [
+    "33MSRYBewgM91eNgkmtuPRiBNmJ6hdG2rQ",
+    "bc1q0a5zgnc08lhw23ddy7p34kkqwvkhhwn0u0nsnc",
+    "bc1q4k98v8y3sg8e7r3nfr0kmfufcf7mplyjq7utu6",
+    "bc1qvpstwkk28wpcrnuej0uf7af9u3lvns4epfdysh",
+]
+
+[[group]]
 entity = "Ultimus Pool"
 role = "block reward payout address"
-source = "https://github.com/bitcoin-data/mining-pools/blob/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools/ultimus-pool.json"
+source = "https://github.com/bitcoin-data/mining-pools/blob/84fd1d974ab3a7800e4a45880096b736d1766791/pools/ultimus-pool.json"
 note = "Listed as a payout address of the mining pool Ultimus Pool in bitcoin-data/mining-pools"
 bitcoin = [
     "3C9sAKXrBVpJVe3b738yik4LPHpPmceBgd",
@@ -169,8 +237,17 @@ bitcoin = [
 [[group]]
 entity = "Waterhole"
 role = "block reward payout address"
-source = "https://github.com/bitcoin-data/mining-pools/blob/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools/waterhole.json"
+source = "https://github.com/bitcoin-data/mining-pools/blob/84fd1d974ab3a7800e4a45880096b736d1766791/pools/waterhole.json"
 note = "Listed as a payout address of the mining pool Waterhole in bitcoin-data/mining-pools"
 bitcoin = [
     "1FLH1SoLv4U68yUERhDiWzrJn5TggMqkaZ",
+]
+
+[[group]]
+entity = "Zulupool"
+role = "block reward payout address"
+source = "https://github.com/bitcoin-data/mining-pools/blob/84fd1d974ab3a7800e4a45880096b736d1766791/pools/zulupool.json"
+note = "Listed as a payout address of the mining pool Zulupool in bitcoin-data/mining-pools"
+bitcoin = [
+    "1ZULUPooLEQfkrTgynLV4uHyMgQYx71ip",
 ]

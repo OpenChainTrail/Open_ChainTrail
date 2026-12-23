@@ -113,7 +113,7 @@ The app includes the address label packs of data/labels. Each label names its so
 | mayan | https://github.com/mayan-finance/swap-sdk/blob/175c518afd3d03a5e0d34ca50acdcdebd2d3471d/src/addresses.ts | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from mayan-finance/swap-sdk (MIT) |
 | meson | https://docs.meson.fi/ | Stated by the service so that anyone can pay into it; only the addresses and what the service calls them are taken (facts) |
 | mining-pools-chain | https://github.com/bitcoin-data/mining-pools/tree/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools | MIT (pool tags, bitcoin-data/mining-pools); the payouts are read from the ledger |
-| mining-pools | https://github.com/bitcoin-data/mining-pools/tree/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools | MIT |
+| mining-pools | https://github.com/bitcoin-data/mining-pools/tree/84fd1d974ab3a7800e4a45880096b736d1766791/pools | MIT |
 | ofac-sdn | https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML | Public domain (work of the U.S. federal government) |
 | okx-deposits | https://www.okx.com/proof-of-reserves/download | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
 | op-stack-bridges | https://github.com/ethereum-optimism/superchain-registry/blob/f03068f75ce200dd39c6f77639015cc6fc413d34/superchain/extra/addresses/addresses.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from ethereum-optimism/superchain-registry (MIT) |
