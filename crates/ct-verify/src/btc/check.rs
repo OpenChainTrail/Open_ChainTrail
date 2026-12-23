@@ -2085,6 +2085,7 @@ mod tests {
                 is_coinbase: true,
                 sequence: u32::MAX,
                 witness_script: None,
+                signed_alone: None,
             }],
             outputs: vec![ct_core::TxOutput {
                 index: 0,

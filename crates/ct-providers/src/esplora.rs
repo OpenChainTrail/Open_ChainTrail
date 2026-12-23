@@ -251,6 +251,73 @@ pub(crate) struct EVin {
     sequence: u32,
     #[serde(default)]
     inner_witnessscript_asm: Option<String>,
+    #[serde(default)]
+    scriptsig: String,
+    #[serde(default)]
+    witness: Vec<String>,
+}
+
+/// The pieces of data a script pushes (hex); what is no push is passed over.
+fn pushes(script: &[u8]) -> Vec<&[u8]> {
+    let mut out = Vec::new();
+    let mut at = 0;
+    while at < script.len() {
+        let (skip, len) = match script[at] {
+            n @ 1..=75 => (1, usize::from(n)),
+            0x4c if at + 1 < script.len() => (2, usize::from(script[at + 1])),
+            0x4d if at + 2 < script.len() => (
+                3,
+                usize::from(u16::from_le_bytes([script[at + 1], script[at + 2]])),
+            ),
+            _ => (1, 0),
+        };
+        let start = at + skip;
+        let end = (start + len).min(script.len());
+        if len > 0 {
+            out.push(&script[start..end]);
+        }
+        at = end;
+    }
+    out
+}
+
+impl EVin {
+    /// Whether a signature of this input leaves the other inputs open: the last byte of a
+    /// signature says what it covers, and its highest bit is `SIGHASH_ANYONECANPAY`.
+    fn signed_alone(&self) -> bool {
+        const ANYONE_CAN_PAY: u8 = 0x80;
+        // A signature of the older kind: 0x30, its length, 0x02, …, and that byte.
+        let der = |s: &[u8]| {
+            (9..=73).contains(&s.len())
+                && s[0] == 0x30
+                && usize::from(s[1]) == s.len() - 3
+                && s[2] == 0x02
+        };
+        let sig = hex::decode(&self.scriptsig).unwrap_or_default();
+        let mut witness: Vec<Vec<u8>> = self
+            .witness
+            .iter()
+            .map(|w| hex::decode(w).unwrap_or_default())
+            .collect();
+        let taproot = self
+            .prevout
+            .as_ref()
+            .is_some_and(|p| p.scriptpubkey_type == "v1_p2tr");
+        if taproot {
+            // Not signatures: the annex, and with a script the script and its control block.
+            if witness.len() > 1 && witness.last().is_some_and(|w| w.first() == Some(&0x50)) {
+                witness.pop();
+            }
+            if witness.len() > 1 {
+                witness.truncate(witness.len() - 2);
+            }
+        }
+        let covers = |s: &[u8]| s.last().is_some_and(|b| b & ANYONE_CAN_PAY != 0);
+        pushes(&sig).into_iter().any(|s| der(s) && covers(s))
+            || witness
+                .iter()
+                .any(|s| (if taproot { s.len() == 65 } else { der(s) }) && covers(s))
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -282,8 +349,10 @@ impl ETx {
                         is_coinbase: true,
                         sequence: i.sequence,
                         witness_script: None,
+                        signed_alone: None,
                     });
                 }
+                let signed_alone = Some(i.signed_alone());
                 let prev = i
                     .prevout
                     .ok_or_else(|| format!("input {}:{} has no prevout", i.txid, i.vout))?;
@@ -296,6 +365,7 @@ impl ETx {
                     is_coinbase: false,
                     sequence: i.sequence,
                     witness_script: i.inner_witnessscript_asm,
+                    signed_alone,
                 })
             })
             .collect::<std::result::Result<Vec<_>, String>>()?;
@@ -393,6 +463,58 @@ mod tests {
             .unwrap()
             .into_tx()
             .unwrap()
+    }
+
+    #[test]
+    fn a_signature_that_leaves_the_other_inputs_open_is_told() {
+        // Two marketplace sales: the seller's input is signed for its own part only (0x83).
+        let alone = |name: &str| -> Vec<Option<bool>> {
+            let tx = parse_tx(name);
+            tx.inputs.iter().map(|i| i.signed_alone).collect()
+        };
+        assert_eq!(alone("tx_sale_9a8eb67d.json"), [Some(false), Some(true)]);
+        assert_eq!(alone("tx_sale_34302e3b.json"), [Some(true), Some(false)]);
+        // Signatures of the oldest kind, in the script: ordinary ones.
+        assert_eq!(
+            alone("tx_two_party_c38aac99.json"),
+            [Some(false), Some(false)]
+        );
+        assert_eq!(alone("tx_coinbase_block1.json"), [None]);
+        // The same with the last byte of one changed.
+        let text = fixture("tx_two_party_c38aac99.json");
+        let v: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let script = v["vin"][0]["scriptsig"].as_str().unwrap();
+        let len = usize::from_str_radix(&script[..2], 16).unwrap();
+        let mut open = script.to_string();
+        open.replace_range(len * 2..len * 2 + 2, "81");
+        let tx: ETx = serde_json::from_str(&text.replace(script, &open)).unwrap();
+        assert_eq!(tx.into_tx().unwrap().inputs[0].signed_alone, Some(true));
+    }
+
+    #[test]
+    fn a_taproot_script_and_its_control_block_are_no_signatures() {
+        let input = |witness: Vec<String>| EVin {
+            txid: String::new(),
+            vout: 0,
+            prevout: Some(EVout {
+                scriptpubkey: String::new(),
+                scriptpubkey_type: "v1_p2tr".into(),
+                scriptpubkey_address: None,
+                value: 0,
+            }),
+            is_coinbase: false,
+            sequence: 0,
+            inner_witnessscript_asm: None,
+            scriptsig: String::new(),
+            witness,
+        };
+        let (long, open) = ("11".repeat(65), format!("{}83", "11".repeat(64)));
+        assert!(input(vec![open.clone()]).signed_alone());
+        assert!(input(vec![open.clone(), "50aa".into()]).signed_alone());
+        assert!(input(vec![open.clone(), "51".into(), long.clone()]).signed_alone());
+        // The control block's last byte says nothing.
+        assert!(!input(vec!["11".repeat(64), "51".into(), open]).signed_alone());
+        assert!(!input(vec![long]).signed_alone());
     }
 
     #[test]

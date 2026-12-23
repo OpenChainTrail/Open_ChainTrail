@@ -205,6 +205,7 @@ mod tests {
             is_coinbase: false,
             sequence: 0,
             witness_script: None,
+            signed_alone: None,
         }
     }
 

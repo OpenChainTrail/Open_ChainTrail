@@ -8,10 +8,31 @@ use ct_heuristics::btc::connect::web::{Web, between, events};
 
 use super::*;
 
-/// Wallets read or looked at on the way out, of all those asked about together.
-pub const MAX_OUTWARD: u32 = 60;
-/// How many steps from a wallet asked about the wallets read may be.
-const OUTWARD_STEPS: u32 = 3;
+/// How far the search goes: the person's own choice, within `MAX_WALLETS` and `MAX_STEPS`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ConnectLimits {
+    /// Wallets read or looked at on the way out, of all those asked about together.
+    pub wallets: u32,
+    /// How many steps from a wallet asked about the wallets read may be.
+    pub steps: u32,
+}
+
+impl Default for ConnectLimits {
+    fn default() -> Self {
+        Self {
+            wallets: 60,
+            steps: TRIED_STEPS,
+        }
+    }
+}
+
+/// The most wallets a person can ask for.
+pub const MAX_WALLETS: u32 = 5_000;
+/// The most steps a person can ask for.
+pub const MAX_STEPS: u32 = 50;
+/// As far as the search was tried on wallets with known owners (TRACING.md §3.5): a group that
+/// needs a wallet further out is Low.
+pub(super) const TRIED_STEPS: u32 = 3;
 /// After this many wallets of one event were read, its others wait as if a step further away.
 const READ_AT_ONCE: u32 = 4;
 
@@ -23,7 +44,9 @@ pub enum ConnectSearchEnd {
     Joined,
     /// The limit of wallets was reached.
     Limit,
-    /// Every wallet strong signs lead to was read, as far out as is looked.
+    /// Every wallet within the limit of steps was read, and strong signs lead further.
+    StepLimit,
+    /// Every wallet strong signs lead to was read.
     NothingLeft,
     /// The person stopped it.
     Stopped,
@@ -35,6 +58,9 @@ pub enum ConnectSearchEnd {
 pub struct ConnectSearchView {
     /// Wallets nobody asked about that were read or looked at.
     pub read: u32,
+    /// The limits it ran with.
+    pub max_wallets: u32,
+    pub max_steps: u32,
     pub end: ConnectSearchEnd,
     /// The other wallets strong signs lead to, for each set of wallets asked about that are
     /// joined.
@@ -55,6 +81,8 @@ pub struct ConnectOthersView {
 /// read on the way.
 pub(super) struct Outward {
     pub on_the_way: BTreeSet<Address>,
+    /// Those of them more than `TRIED_STEPS` from every wallet asked about.
+    pub far: BTreeSet<Address>,
     pub histories: Vec<(Address, History)>,
     pub view: ConnectSearchView,
 }
@@ -63,6 +91,7 @@ struct Search<'a> {
     provider: &'a dyn BitcoinProvider,
     labels: &'a LabelIndex,
     asked: &'a [Address],
+    limits: ConnectLimits,
     web: Web,
     /// Read or looked at: it may stand on a way.
     known: BTreeSet<Address>,
@@ -99,7 +128,7 @@ impl Search<'_> {
 
     /// Reads an address, or only looks at it where it turns out to be busy.
     async fn look(&mut self, address: &Address, run: &mut Run<'_>) -> Result<()> {
-        run.next((MAX_OUTWARD - self.read) as usize)?;
+        run.next((self.limits.wallets - self.read) as usize)?;
         self.read += 1;
         let tx_count = self.provider.address_activity(address).await?.tx_count;
         if tx_count > CONNECT_QUIET_MAX_TXS {
@@ -143,8 +172,9 @@ impl Search<'_> {
         (sets, None)
     }
 
-    /// The next wallet to read for the set of wallets asked about in `set`: the nearest.
-    fn next(&self, set: &BTreeSet<Address>) -> Option<Address> {
+    /// The next wallet to read for the set of wallets asked about in `set`, at most `steps`
+    /// from one of them: the nearest.
+    fn next(&self, set: &BTreeSet<Address>, steps: u32) -> Option<Address> {
         let mut best: Option<(u32, Address)> = None;
         for a in self.asked.iter().filter(|a| set.contains(a)) {
             let reach = self.web.reach(a);
@@ -169,13 +199,13 @@ impl Search<'_> {
                     let turn = s.by.as_ref().map_or(0, |(n, _)| {
                         read_of.get(n).copied().unwrap_or(0) / READ_AT_ONCE
                     });
-                    if s.steps + turn <= OUTWARD_STEPS {
+                    if s.steps + turn <= steps {
                         offer(s.steps + turn, m);
                     }
                 }
                 for (n, to) in self.receivers.get(m).into_iter().flatten().enumerate() {
                     let far = s.steps + 1 + n as u32 / READ_AT_ONCE;
-                    if !self.known.contains(to) && far <= OUTWARD_STEPS {
+                    if !self.known.contains(to) && far <= steps {
                         offer(far, to);
                     }
                 }
@@ -189,7 +219,7 @@ impl Search<'_> {
         let mut spent: BTreeMap<Address, u32> = BTreeMap::new();
         loop {
             let (sets, unknown) = self.joined();
-            if self.read >= MAX_OUTWARD {
+            if self.read >= self.limits.wallets {
                 return Ok(ConnectSearchEnd::Limit);
             }
             if let Some(a) = unknown {
@@ -207,10 +237,15 @@ impl Search<'_> {
             };
             let next = sets
                 .iter()
-                .filter_map(|s| self.next(s).map(|n| (first(s), n)))
+                .filter_map(|s| self.next(s, self.limits.steps).map(|n| (first(s), n)))
                 .min_by_key(|(a, _)| spent.get(a).copied().unwrap_or(0));
             let Some((of, a)) = next else {
-                return Ok(ConnectSearchEnd::NothingLeft);
+                let further = sets.iter().any(|s| self.next(s, u32::MAX).is_some());
+                return Ok(if further {
+                    ConnectSearchEnd::StepLimit
+                } else {
+                    ConnectSearchEnd::NothingLeft
+                });
             };
             *spent.entry(of).or_default() += 1;
             self.look(&a, run).await?;
@@ -245,12 +280,14 @@ pub(super) async fn outward(
     labels: &LabelIndex,
     asked: &[Address],
     histories: &[(Address, History)],
+    limits: ConnectLimits,
     run: &mut Run<'_>,
 ) -> Outward {
     let mut search = Search {
         provider,
         labels,
         asked,
+        limits,
         web: Web::default(),
         known: BTreeSet::new(),
         receivers: BTreeMap::new(),
@@ -269,15 +306,24 @@ pub(super) async fn outward(
     };
     let (sets, _) = search.joined();
     let others = search.others(&sets);
-    let on_the_way = sets
+    let on_the_way: BTreeSet<Address> = sets
         .into_iter()
         .flatten()
         .filter(|a| !asked.contains(a))
         .collect();
+    let near: BTreeSet<Address> = asked
+        .iter()
+        .flat_map(|a| search.web.reach(a))
+        .filter(|(_, s)| s.steps <= TRIED_STEPS)
+        .map(|(a, _)| a)
+        .collect();
     Outward {
+        far: &on_the_way - &near,
         on_the_way,
         view: ConnectSearchView {
             read: search.read,
+            max_wallets: limits.wallets,
+            max_steps: limits.steps,
             end,
             others,
         },

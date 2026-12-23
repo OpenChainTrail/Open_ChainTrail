@@ -159,6 +159,7 @@ mod tests {
                     is_coinbase: false,
                     sequence: 0xffff_ffff,
                     witness_script: None,
+                    signed_alone: None,
                 })
                 .collect(),
             outputs: outs

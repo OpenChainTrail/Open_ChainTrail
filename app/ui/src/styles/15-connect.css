@@ -8,13 +8,19 @@
 .connect p {
   margin: 0;
 }
-.connect > .panel {
+.connect .panel {
   display: grid;
   gap: 12px;
 }
 .connect-form textarea {
   resize: vertical;
   font-size: var(--text-s);
+}
+.connect-reach {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin: 10px 0;
 }
 .connect-form .actions {
   align-items: center;
@@ -128,4 +134,14 @@
   display: grid;
   gap: 6px;
   max-width: 80ch;
+}
+.connect-result {
+  display: grid;
+  gap: inherit;
+}
+.connect-result > * {
+  min-width: 0;
+}
+.connect-result.stale {
+  opacity: 0.55;
 }

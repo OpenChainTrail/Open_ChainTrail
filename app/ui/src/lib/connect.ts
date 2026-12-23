@@ -4,10 +4,50 @@
 // the ones found between them have letters, so a sentence can name them without long addresses.
 
 import type { Claim, ConnectAddressView, ConnectOthersView, ConnectSearchView, ConnectSetAsideView, ConnectView, ConnectWaveView, LinkKind, TraceProgress } from "../api/types";
+import type { FieldError } from "./formError";
 import { formatInt, formatUtc, formatUtcTime, plural } from "./format";
 
 /** The most addresses compared at once (`ct_service::connect::MAX_ADDRESSES`). */
 export const MAX_COMPARED = 20;
+
+/** How far the search further out goes: the usual limits and the most a person can set
+ * (`ct_service::connect::ConnectLimits`, `MAX_WALLETS`, `MAX_STEPS`). */
+export interface Reach {
+  wallets: number;
+  steps: number;
+}
+export const USUAL_REACH: Reach = { wallets: 60, steps: 3 };
+export const MOST_REACH: Reach = { wallets: 5000, steps: 50 };
+
+/** The limits typed, or what is wrong with one of them. An empty field is the usual limit. */
+export function readReach(wallets: string, steps: string): Reach | FieldError<"wallets" | "steps"> {
+  const typed = { wallets, steps };
+  const out = { ...USUAL_REACH };
+  for (const field of ["wallets", "steps"] as const) {
+    const s = typed[field].trim();
+    if (!s) continue;
+    const n = /^\d+$/.test(s) ? Number(s) : 0;
+    if (n < 1 || n > MOST_REACH[field])
+      return { field, message: `${field === "wallets" ? "Extra wallets to check" : "Steps out from yours"}: give a whole number from 1 to ${MOST_REACH[field]}.` };
+    out[field] = n;
+  }
+  return out;
+}
+
+/** The longest the search can take, in words: a wallet took up to a second when it was tried. */
+export function reachTime(wallets: number): string {
+  const minutes = Math.ceil(wallets / 60);
+  return minutes < 2 ? "about a minute" : minutes < 90 ? `about ${minutes} minutes` : `about ${plural(Math.round(minutes / 60), "hour")}`;
+}
+
+/** The next larger limits where a limit ended the search: only the one that ended it is raised.
+ * Null where none did, or it is at its most. */
+export function furtherReach(s: ConnectSearchView): Reach | null {
+  const now = { wallets: s.max_wallets, steps: s.max_steps };
+  if (s.end === "limit" && now.wallets < MOST_REACH.wallets) return { ...now, wallets: Math.min(now.wallets * 5, MOST_REACH.wallets) };
+  if (s.end === "step_limit" && now.steps < MOST_REACH.steps) return { ...now, steps: Math.min(now.steps + 3, MOST_REACH.steps) };
+  return null;
+}
 
 /** The addresses in pasted text, once each, in order: split at anything no address holds. */
 export function pastedAddresses(text: string): string[] {
@@ -45,13 +85,18 @@ export function walletsText(addresses: string[], m: Map<string, string>): string
 export function headline(v: ConnectView): string {
   const n = v.addresses.filter((a) => a.asked).length;
   const sizes = v.groups.map((g) => g.members.length);
+  // Joined further out than the search was tried: Low, so not "probably".
+  const word = v.groups.some((g) => g.claim.kind !== "fact" && g.claim.confidence === "low") ? "possibly" : "probably";
+  // An exchange's customers' wallets have one holder, who is not the person asked about.
+  const service = v.groups.length === 1 && v.groups[0]!.maybe_service;
+  const owner = service ? "one holder, likely a service such as an exchange" : "one owner";
   switch (v.answer) {
     case "all":
-      return n === 2 ? "Both wallets probably have one owner." : `All ${n} wallets probably have one owner.`;
+      return n === 2 ? `Both wallets ${word} have ${owner}.` : `All ${n} wallets ${word} have ${owner}.`;
     case "some":
       return sizes.length === 1
-        ? `${sizes[0]} of the ${n} wallets probably have one owner.`
-        : `${sizes.length} groups found: ${list(sizes.map((s) => `${s} wallets`))}, each group probably with one owner.`;
+        ? `${sizes[0]} of the ${n} wallets ${word} have ${owner}.`
+        : `${sizes.length} groups found: ${list(sizes.map((s) => `${s} wallets`))}, each group ${word} with one owner.`;
     case "weak":
       return "Only weak links: nothing here shows one owner.";
     case "none_found":
@@ -131,9 +176,9 @@ export function signText(s: Sign, m: Map<string, string>): string {
   const who = walletsText(s.addresses, m);
   switch (s.kind) {
     case "spent_together":
-      return `${who} were spent in one transaction, which takes the keys of both.`;
+      return `${who} were spent in one transaction, which takes the keys of both. Two people who build one together can look the same.`;
     case "emptied_together":
-      return `${who} were each emptied into the same address within the hour.`;
+      return `${who} were each emptied into the same address within the hour. Different people paying one receiver can look the same.`;
     case "pass_through":
       return `One of ${who.replace("Wallets", "wallets")} only took the other's coins and handed them back in the same block.`;
     case "paid":
@@ -171,7 +216,7 @@ export function setAsideText(s: ConnectSetAsideView, m: Map<string, string>): st
     case "coin_join":
       return `${who} are in one CoinJoin, a transaction strangers build together.`;
     case "trade":
-      return `${who} signed one transaction that looks like a purchase: a buyer and a seller sign it together.`;
+      return `${who} signed one transaction that looks like a purchase: a buyer and a seller sign it together, so it links nobody.`;
   }
 }
 
@@ -183,6 +228,7 @@ export function limits(v: ConnectView, m = marks(v)): string[] {
     out.push(`Wallet ${m.get(a.address)}: only the newest ${formatInt(a.read)} of ${plural(a.tx_count, "transaction")} were read, so an older link can be missing.`);
   if (v.not_looked_at > 0)
     out.push(`${plural(v.not_looked_at, "more address", "more addresses")} that several of them used ${v.not_looked_at === 1 ? "was" : "were"} not looked at.`);
+  out.push("Coins paid to a bare public key, as in Bitcoin's first years, are not filed under an address, so such payments are not seen.");
   return out;
 }
 
@@ -201,9 +247,11 @@ export function searchText(s: ConnectSearchView): string {
     case "joined":
       return `${read}, and through them all of yours are joined.`;
     case "limit":
-      return `${read}, the most it reads, so a longer way between yours can be missing.`;
+      return `${read}, the most you allowed, so a longer way between yours can be missing.`;
+    case "step_limit":
+      return `${read}. Strong signs lead further than the ${plural(s.max_steps, "step")} out you allowed, so a longer way between yours can be missing.`;
     case "nothing_left":
-      return s.read === 0 ? "No strong sign leads from yours to any other wallet." : `${read}. No strong sign leads further, up to three wallets out.`;
+      return s.read === 0 ? "No strong sign leads from yours to any other wallet." : `${read}. No strong sign leads further.`;
     case "stopped":
       return `${read} before you stopped it, so a way between yours can be missing.`;
     case "refused":

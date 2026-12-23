@@ -177,6 +177,12 @@ enum BtcCommand {
     Connect {
         #[arg(required = true, num_args = 2..=20)]
         addresses: Vec<String>,
+        /// Other wallets the search may read on the way between them (1 to 5000; usual: 60).
+        #[arg(long)]
+        max_wallets: Option<u32>,
+        /// Steps the search may go from each of them (1 to 50; usual: 3).
+        #[arg(long)]
+        max_steps: Option<u32>,
         /// Compare without looking any address up in the labels.
         #[arg(long)]
         no_labels: bool,
@@ -416,6 +422,8 @@ async fn main() -> Result<()> {
                 }
                 BtcCommand::Connect {
                     addresses,
+                    max_wallets,
+                    max_steps,
                     no_labels,
                 } => {
                     let labels = if no_labels {
@@ -423,7 +431,12 @@ async fn main() -> Result<()> {
                     } else {
                         labels_cmd::load_index(cli.labels.as_deref())?
                     };
-                    connect_cmd::run(provider, &labels, &addresses, cli.json).await?
+                    let req = ct_service::connect::ConnectRequest {
+                        addresses,
+                        max_wallets,
+                        max_steps,
+                    };
+                    connect_cmd::run(provider, &labels, &req, cli.json).await?
                 }
                 BtcCommand::Tx { txid } => {
                     let labels = labels_cmd::load_index(cli.labels.as_deref())?;

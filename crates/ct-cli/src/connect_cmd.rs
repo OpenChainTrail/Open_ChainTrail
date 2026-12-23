@@ -3,21 +3,25 @@
 use std::fmt::Write as _;
 
 use anyhow::Result;
+use ct_core::Confidence;
 use ct_core::time::format_utc;
 use ct_labels::LabelIndex;
 use ct_providers::BitcoinProvider;
-use ct_service::connect::{ConnectAnswer, ConnectSearchEnd, ConnectSetAsideView, compare};
+use ct_service::connect::{
+    ConnectAnswer, ConnectLimits, ConnectRequest, ConnectSearchEnd, ConnectSetAsideView, compare,
+};
 
 pub async fn run(
     provider: &dyn BitcoinProvider,
     labels: &LabelIndex,
-    addresses: &[String],
+    req: &ConnectRequest,
     json: bool,
 ) -> Result<String> {
     let v = compare(
         provider,
         labels,
-        addresses,
+        &req.addresses,
+        req.limits()?,
         &mut |_| {},
         &std::sync::atomic::AtomicBool::new(false),
     )
@@ -27,10 +31,18 @@ pub async fn run(
         writeln!(out, "{}", serde_json::to_string_pretty(&v)?)?;
         return Ok(out);
     }
+    let low = v
+        .groups
+        .iter()
+        .any(|g| g.claim.confidence() == Confidence::Low);
     writeln!(
         out,
         "{}",
         match v.answer {
+            ConnectAnswer::All if low =>
+                "Possibly one owner behind all of them (an inference of low confidence).",
+            ConnectAnswer::Some if low =>
+                "Some of them possibly have one owner (an inference of low confidence); the rest are not joined to them.",
             ConnectAnswer::All => "Probably one owner behind all of them (an inference).",
             ConnectAnswer::Some =>
                 "Some of them probably have one owner (an inference); the rest are not joined to them.",
@@ -95,17 +107,29 @@ pub async fn run(
             "\nLooked further out: {} other wallets read; {}.",
             s.read,
             match s.end {
-                ConnectSearchEnd::Joined => "all of them are joined",
-                ConnectSearchEnd::Limit => "the limit was reached",
-                ConnectSearchEnd::NothingLeft => "no strong sign leads further",
-                ConnectSearchEnd::Stopped => "stopped before the end",
-                ConnectSearchEnd::Refused => "the data source stopped answering",
+                ConnectSearchEnd::Joined => "all of them are joined".into(),
+                ConnectSearchEnd::Limit => format!(
+                    "--max-wallets {} was reached: a higher one looks further",
+                    s.max_wallets
+                ),
+                ConnectSearchEnd::StepLimit => format!(
+                    "--max-steps {} was reached: a higher one looks further",
+                    s.max_steps
+                ),
+                ConnectSearchEnd::NothingLeft => "no strong sign leads further".into(),
+                ConnectSearchEnd::Stopped => "stopped before the end".into(),
+                ConnectSearchEnd::Refused => "the data source stopped answering".into(),
             }
         )?;
         for o in &s.others {
             writeln!(
                 out,
-                "  Probably the same owner as {}: {} more, such as {}",
+                "  {} the same owner as {}: {} more, such as {}",
+                if s.max_steps > ConnectLimits::default().steps {
+                    "Possibly"
+                } else {
+                    "Probably"
+                },
                 o.of.join(", "),
                 o.count,
                 o.others[..o.others.len().min(3)].join(", ")

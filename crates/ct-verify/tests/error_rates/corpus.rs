@@ -197,6 +197,7 @@ pub fn expand(c: &CTx) -> UtxoTx {
                 is_coinbase: i.c,
                 sequence: i.q,
                 witness_script: i.w.clone(),
+                signed_alone: None,
             })
             .collect(),
         outputs: c

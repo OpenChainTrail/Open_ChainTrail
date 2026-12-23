@@ -1,4 +1,5 @@
 use super::*;
+use crate::btc::fixtures;
 use ct_core::{BlockRef, Chain, ScriptType, TxInput, TxOutput};
 
 /// A few valid addresses, told apart by a number.
@@ -41,6 +42,7 @@ fn tx(id: &str, minute: u64, ins: &[(usize, u64)], outs: &[(usize, u64)]) -> Utx
                 is_coinbase: false,
                 sequence: 0,
                 witness_script: None,
+                signed_alone: None,
             })
             .collect(),
         outputs: outs
@@ -150,6 +152,62 @@ fn a_carried_coin_is_small_and_goes_to_another_address() {
             &[(1, 90_000), (3, 49_000)]
         )),
         None
+    );
+}
+
+/// Two real sales on a marketplace (blocks 858,000 and 856,000) that were once joined: the
+/// seller is paid at another address, and the coin handed over is not passed on at its value.
+#[test]
+fn a_listing_completed_by_a_stranger_joins_nobody() {
+    for name in ["sale_signed_alone_9a8eb67d", "sale_signed_alone_34302e3b"] {
+        let real = fixtures::tx(name);
+        assert_eq!(joint(&real), Some(JointKind::Trade), "{name}");
+        let k = Known {
+            addresses: real.input_addresses().into_iter().cloned().collect(),
+            txs: BTreeMap::from([(real.txid.as_str(), &real)]),
+            ..Known::default()
+        };
+        assert_eq!(k.addresses.len(), 2);
+        assert!(links(&k).is_empty(), "{name}");
+        // Only how it is signed tells it.
+        let mut all = real.clone();
+        for i in &mut all.inputs {
+            i.signed_alone = Some(false);
+        }
+        assert_eq!(joint(&all), None, "{name}");
+    }
+}
+
+/// A real two-party round (block 298,332): two equal outputs, and each input's own change.
+#[test]
+fn a_coinjoin_of_two_joins_nobody() {
+    let real = fixtures::tx("coinjoin_two_party");
+    assert_eq!(detect_coinjoin(&real), None);
+    assert_eq!(joint(&real), Some(JointKind::CoinJoin));
+
+    let of = |outs: &[(usize, u64)]| joint(&tx("t", 0, &[(1, 670_000), (2, 560_000)], outs));
+    let round = [(3, 100_000), (4, 569_900), (5, 100_000), (6, 459_900)];
+    assert_eq!(of(&round), Some(JointKind::CoinJoin));
+    // One change output for both, change no input explains, or both equal ones to one address:
+    // an ordinary payment.
+    assert_eq!(of(&[(3, 100_000), (5, 100_000), (6, 1_029_800)]), None);
+    assert_eq!(
+        of(&[(3, 100_000), (4, 560_000), (5, 100_000), (6, 469_800)]),
+        None
+    );
+    assert_eq!(
+        of(&[(3, 100_000), (4, 569_900), (3, 100_000), (6, 459_900)]),
+        None
+    );
+    // One of them put in the round amount and the fee, and keeps nothing back.
+    assert_eq!(
+        joint(&tx(
+            "t",
+            0,
+            &[(1, 100_200), (2, 560_000)],
+            &[(3, 100_000), (5, 100_000), (6, 460_000)]
+        )),
+        Some(JointKind::CoinJoin)
     );
 }
 

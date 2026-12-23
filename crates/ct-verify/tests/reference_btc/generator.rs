@@ -299,6 +299,7 @@ impl World {
                     is_coinbase: false,
                     sequence: u32::MAX,
                     witness_script: None,
+                    signed_alone: None,
                 })
                 .collect(),
             outputs: outs
@@ -343,6 +344,7 @@ impl World {
                 is_coinbase: true,
                 sequence: u32::MAX,
                 witness_script: None,
+                signed_alone: None,
             });
             t.fee = 0;
         })

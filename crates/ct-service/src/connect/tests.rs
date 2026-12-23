@@ -78,6 +78,7 @@ async fn compared(
         provider,
         labels,
         asked,
+        ConnectLimits::default(),
         &mut |_| {},
         &AtomicBool::new(false),
     )
@@ -236,9 +237,16 @@ async fn it_says_how_far_it_is_and_stops_when_told() {
         seen.push((p.txs_examined, p.pending));
         stop.store(seen.len() == 2, Ordering::Relaxed);
     };
-    let e = compare(&provider, &labels, &asked, &mut said, &stop)
-        .await
-        .unwrap_err();
+    let e = compare(
+        &provider,
+        &labels,
+        &asked,
+        ConnectLimits::default(),
+        &mut said,
+        &stop,
+    )
+    .await
+    .unwrap_err();
     assert!(matches!(e.kind, ErrorKind::Cancelled));
     assert_eq!(seen, [(0, 2), (1, 1)]);
 }
@@ -377,13 +385,16 @@ async fn stop_and_the_limit_keep_the_answer_found_so_far() {
     let provider = chain(txs);
     let v = ask(&provider, &LabelIndex::new(), &[&a, &b]).await;
     let s = v.search.unwrap();
-    assert_eq!((s.end, s.read), (ConnectSearchEnd::NothingLeft, 3));
+    // More of them follow, further out than the usual three steps.
+    assert_eq!((s.end, s.read), (ConnectSearchEnd::StepLimit, 3));
+    assert_eq!((s.max_wallets, s.max_steps), (60, 3));
 
     let stop = AtomicBool::new(false);
     let v = compare(
         &provider,
         &LabelIndex::new(),
         &[a.to_string(), b.to_string()],
+        ConnectLimits::default(),
         &mut |p| {
             if p.txs_examined == 3 {
                 stop.store(true, Ordering::Relaxed);
@@ -396,4 +407,92 @@ async fn stop_and_the_limit_keep_the_answer_found_so_far() {
     let s = v.search.unwrap();
     assert_eq!(s.end, ConnectSearchEnd::Stopped);
     assert_eq!(v.answer, ConnectAnswer::NoneFound);
+}
+
+/// `ask` with the limits a person chose.
+async fn ask_within(
+    provider: &MemoryBitcoin,
+    asked: &[&Address],
+    max_wallets: Option<u32>,
+    max_steps: Option<u32>,
+) -> ConnectView {
+    let req = ConnectRequest {
+        addresses: asked.iter().map(ToString::to_string).collect(),
+        max_wallets,
+        max_steps,
+    };
+    compare(
+        provider,
+        &LabelIndex::new(),
+        &req.addresses,
+        req.limits().unwrap(),
+        &mut |_| {},
+        &AtomicBool::new(false),
+    )
+    .await
+    .unwrap()
+}
+
+#[tokio::test]
+async fn the_person_sets_how_far_it_looks() {
+    // Nine wallets between the two: the middle one is five steps from both.
+    let (a, b) = (addr(1), addr(2));
+    let way = |n: u8| match n {
+        0 => a.clone(),
+        10 => b.clone(),
+        n => addr(10 + n),
+    };
+    let provider = chain(
+        (0..10)
+            .map(|n| {
+                together(
+                    u32::from(1 + n),
+                    100 + u64::from(n),
+                    [&way(n), &way(n + 1)],
+                    40 + n,
+                )
+            })
+            .collect(),
+    );
+    let v = ask_within(&provider, &[&a, &b], None, None).await;
+    assert_eq!(v.answer, ConnectAnswer::NoneFound);
+    assert_eq!(v.search.unwrap().end, ConnectSearchEnd::StepLimit);
+
+    let v = ask_within(&provider, &[&a, &b], None, Some(5)).await;
+    assert_eq!(v.answer, ConnectAnswer::All);
+    assert_eq!(v.groups[0].between.len(), 9);
+    // Further than the search was tried on known wallets: Low, and it says so.
+    let claim = &v.groups[0].claim;
+    assert_eq!(claim.confidence(), Confidence::Low);
+    let Claim::Inference { evidence, .. } = claim else {
+        panic!("a conclusion is never a fact");
+    };
+    assert!(evidence.iter().any(|e| e.contains("more than 3 steps out")));
+
+    let v = ask_within(&provider, &[&a, &b], Some(4), Some(5)).await;
+    let s = v.search.unwrap();
+    assert_eq!((s.end, s.read), (ConnectSearchEnd::Limit, 4));
+    assert_eq!(v.answer, ConnectAnswer::NoneFound);
+}
+
+#[test]
+fn limits_out_of_range_are_refused() {
+    let limits = |max_wallets, max_steps| {
+        ConnectRequest {
+            addresses: Vec::new(),
+            max_wallets,
+            max_steps,
+        }
+        .limits()
+    };
+    assert_eq!(limits(None, None).unwrap(), ConnectLimits::default());
+    assert!(limits(Some(MAX_WALLETS), Some(MAX_STEPS)).is_ok());
+    for (w, s) in [
+        (Some(0), None),
+        (Some(MAX_WALLETS + 1), None),
+        (None, Some(0)),
+        (None, Some(MAX_STEPS + 1)),
+    ] {
+        assert!(matches!(limits(w, s), Err(e) if e.kind == ErrorKind::InvalidInput));
+    }
 }

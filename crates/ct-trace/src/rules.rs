@@ -817,18 +817,20 @@ fn connections() -> Vec<Rule> {
                 .into(),
             thresholds: vec![
                 "One transaction is enough. It is High, and joins the two into one group.".into(),
-                "A CoinJoin is left out: there many people sign one transaction on purpose.".into(),
+                "A CoinJoin is left out: there several people sign one transaction on purpose. So is a small one of its \
+                 shape: as many equal outputs as input addresses, and beside them each one's own change."
+                    .into(),
                 format!(
                     "A purchase is left out: there the buyer and the seller sign one transaction. It is told by an \
-                     input address that gets back more than it put in, or by a coin of at most {} sats handed on at \
+                     input signed for its own part only, as a marketplace's listing is, by an input address that gets back more than it put in, or by a coin of at most {} sats handed on at \
                      exactly its own value to another address, as a collectible is.",
                     n(CONNECT_CARRIED_MAX_SATS)
                 ),
                 same_page.into(),
             ],
             limits: "Who the hand is. A service signs for all its customers, so two addresses at one exchange can \
-                     belong to two people. A deal between two parties of a shape not known here would join them \
-                     wrongly."
+                     belong to two people. Two people who build one transaction together in a shape not known here, as \
+                     in a PayJoin, would be joined wrongly."
                 .into(),
         },
         Rule {

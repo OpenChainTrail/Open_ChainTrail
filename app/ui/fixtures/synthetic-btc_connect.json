@@ -126,7 +126,8 @@
         "confidence": "high",
         "evidence": [
           "coins of both addresses were spent in one transaction, which takes both keys",
-          "it is not a CoinJoin and does not have the shape of a purchase between two parties"
+          "each signed for the whole transaction, and it has neither a CoinJoin's nor a purchase's shape",
+          "two people can still build one together so that it looks like this, as in a PayJoin"
         ]
       }
     },
@@ -147,7 +148,8 @@
         "confidence": "high",
         "evidence": [
           "coins of both addresses were spent in one transaction, which takes both keys",
-          "it is not a CoinJoin and does not have the shape of a purchase between two parties"
+          "each signed for the whole transaction, and it has neither a CoinJoin's nor a purchase's shape",
+          "two people can still build one together so that it looks like this, as in a PayJoin"
         ]
       }
     },
@@ -168,7 +170,8 @@
         "confidence": "high",
         "evidence": [
           "coins of both addresses were spent in one transaction, which takes both keys",
-          "it is not a CoinJoin and does not have the shape of a purchase between two parties"
+          "each signed for the whole transaction, and it has neither a CoinJoin's nor a purchase's shape",
+          "two people can still build one together so that it looks like this, as in a PayJoin"
         ]
       }
     },
@@ -298,6 +301,8 @@
   "not_looked_at": 0,
   "search": {
     "read": 9,
+    "max_wallets": 60,
+    "max_steps": 3,
     "end": "nothing_left",
     "others": [
       {
