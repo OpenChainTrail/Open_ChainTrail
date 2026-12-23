@@ -74,6 +74,7 @@ pub(super) fn one(l: &Log) -> Option<DepositFact> {
         asks_swap: swap,
         swap: terms,
         wormhole_numbering: false,
+        cctp: None,
         wormhole: None,
     })
 }

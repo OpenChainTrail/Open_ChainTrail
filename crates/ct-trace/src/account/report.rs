@@ -257,12 +257,28 @@ pub enum BridgeOutcome {
         /// first (ADR-0032).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         wrap: Option<Box<Wrap>>,
+        /// The transfer reached another contract, which passed it on into the bridge in the same
+        /// transaction (ADR-0116).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        passed_on: Option<PassedOn>,
     },
     /// Several deposit records match the transfer and differ (in recipient, chain, amount or
     /// fee): which one is this transfer's is not known. `recipients`: theirs, each once.
     Ambiguous { recipients: Vec<String> },
     /// No deposit record matches the transfer.
     NotRecorded { reason: String },
+}
+
+/// A payment that a contract passed on into Circle's CCTP in the transaction that made it
+/// (ADR-0116): the transaction's own transfers show that what was burned came out of it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PassedOn {
+    /// The contract that burned it, as the burn's record names it.
+    pub by: Address,
+    /// The traced part of what was burned (base units): the payment's traced part, scaled where
+    /// the contract burned less than it was paid.
+    #[serde(with = "units")]
+    pub amount: u128,
 }
 
 /// Ether a bridge's contract wrapped as WETH in the deposit transaction before its record of

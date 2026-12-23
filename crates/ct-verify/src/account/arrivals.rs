@@ -25,6 +25,18 @@ fn finding(v: &mut Verification, severity: Severity, a: &BridgeArrival, detail: 
     });
 }
 
+/// The chains whose sources check `rec`'s arrivals: those they are on, and the trace's own where
+/// USDC was minted by Circle's CCTP (the sender's other burns there, ADR-0116).
+pub fn arrival_check_chains(rec: &AccountRecording) -> Vec<ct_core::Chain> {
+    let mut chains: Vec<_> = rec.arrivals.iter().map(|a| a.chain).collect();
+    if rec.arrivals.iter().any(|a| a.cctp.is_some()) {
+        chains.extend(rec.txs.values().map(|t| t.chain));
+    }
+    chains.sort();
+    chains.dedup();
+    chains
+}
+
 /// Check every arrival in `rec` against the source of its chain among `sources`, adding to
 /// `v` (each counts as a transaction checked). An arrival whose chain has no source here is a
 /// gap. One its source did not answer for is asked once more after a pause, unless `stop` is set
@@ -54,7 +66,7 @@ pub async fn verify_arrivals(
             v.sources.push(s.name().to_string());
         }
         let (before, noted, failed) = (v.transactions, v.findings.len(), failures.count());
-        check(rec, s, a, v).await;
+        check(rec, s, &sources, a, v).await;
         // Left unverified while its source refused for the moment: asked once more below.
         let unread = v.findings[noted..]
             .iter()
@@ -74,7 +86,7 @@ pub async fn verify_arrivals(
             v.transactions.add(&counted);
             v.findings.extend(findings);
         } else {
-            check(rec, s, a, v).await;
+            check(rec, s, &sources, a, v).await;
         }
     }
 }
@@ -83,6 +95,7 @@ pub async fn verify_arrivals(
 async fn check(
     rec: &AccountRecording,
     s: &dyn FactSource,
+    sources: &[&dyn FactSource],
     a: &BridgeArrival,
     v: &mut Verification,
 ) {
@@ -115,6 +128,16 @@ async fn check(
                 .as_ref()
                 .map(|c| c.as_str().to_ascii_lowercase());
             match (a.event_index, &a.withdrawal) {
+                _ if a.cctp.is_some() => match minted(rec, s, sources, a).await {
+                    Ok(None) => {}
+                    Ok(Some(why)) => wrong.push(why),
+                    Err(e) if !wrong.is_empty() => wrong.push(format!("mint not checked: {e}")),
+                    Err(e) => {
+                        v.transactions.unverified += 1;
+                        finding(v, Severity::Unverified, a, format!("mint not checked: {e}"));
+                        return;
+                    }
+                },
                 (_, Some(w)) => {
                     if let Some(why) = finalizes(rec, s, a, w).await {
                         match why {
@@ -181,6 +204,85 @@ async fn check(
         v.transactions.mismatched += 1;
         finding(v, Severity::Mismatch, a, wrong.join("; "));
     }
+}
+
+/// What is wrong with `a` as the mint of a CCTP burn the trace read (ADR-0116), `None` when
+/// nothing is: the receipt's own record of the mint, the burn whose record says what its message
+/// says, and for version 2, whose messages are not numbered on the burn's chain, that no other
+/// burn there says the same.
+async fn minted(
+    rec: &AccountRecording,
+    s: &dyn FactSource,
+    sources: &[&dyn FactSource],
+    a: &BridgeArrival,
+) -> Result<Option<String>, ct_providers::ProviderError> {
+    let (Some(named), Some(index)) = (&a.cctp, a.event_index) else {
+        return Ok(Some("it names no record of the mint".into()));
+    };
+    let logs = s.receipt_logs(&a.tx_hash).await?;
+    let m = match super::eth::cctp::mint(a.chain, &logs, index) {
+        Ok(m) => m,
+        Err(why) => return Ok(Some(why)),
+    };
+    let lower = |x: &ct_core::Address| x.as_str().to_ascii_lowercase();
+    if (named.from_domain, named.nonce.as_str(), named.fee) != (m.from_domain, &m.nonce, m.fee)
+        || m.recipient != lower(&a.recipient)
+        || m.minted != a.amount
+    {
+        return Ok(Some(format!(
+            "log {index} mints {} to {} for message {} of Circle's chain {}, less a fee of {} (the \
+             trace: {} to {} for message {} of chain {}, less {})",
+            m.minted,
+            m.recipient,
+            m.nonce,
+            m.from_domain,
+            m.fee,
+            a.amount,
+            a.recipient,
+            named.nonce,
+            named.from_domain,
+            named.fee
+        )));
+    }
+    let burns = rec.txs.values().flat_map(|t| {
+        let deposits = t.bridge_deposits.iter().flatten();
+        deposits.map(move |d| (t, super::check::deposit_fact(d)))
+    });
+    let Some((tx, burn)) = burns
+        .filter(|(t, _)| super::eth::cctp::domain_of(t.chain) == Some(m.from_domain))
+        .find(|(_, d)| m.is_of(d))
+    else {
+        return Ok(Some(
+            "no burn the trace read says what the message it was minted for says".into(),
+        ));
+    };
+    let block = tx.block.as_ref().map_or(0, |b| b.height);
+    if burn.cctp.as_ref().is_some_and(|c| c.nonce.is_some()) {
+        return Ok(None);
+    }
+    let Some(there) = sources.iter().find(|x| x.chain() == tx.chain) else {
+        return Err(ct_providers::ProviderError::Unsupported(format!(
+            "no source here searches {}'s burns",
+            tx.chain.display_name()
+        )));
+    };
+    let asked = super::facts::BurnsAsked {
+        burn: &burn,
+        block,
+        until: a.time,
+    };
+    Ok(match there.cctp_burns_like(asked).await? {
+        1 => None,
+        0 => Some(format!(
+            "{} does not show the burn its message is of",
+            there.name()
+        )),
+        n => Some(format!(
+            "{} shows {n} burns that say what its message says: which one it was minted for is not \
+             shown",
+            there.name()
+        )),
+    })
 }
 
 /// Whether `a` finalizes withdrawal `w` as the trace recorded it on the rollup: `None` when
@@ -301,6 +403,7 @@ mod tests {
                 amount: 5,
                 event_index: Some(3),
                 withdrawal: None,
+                cctp: None,
             }],
             ..Default::default()
         };

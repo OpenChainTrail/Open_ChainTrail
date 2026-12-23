@@ -561,9 +561,7 @@ impl AppService {
     ) -> Result<()> {
         let mut l2: Vec<Box<dyn FactSource>> = Vec::new();
         if let Some(k) = &infura_key {
-            let mut chains: Vec<Chain> = recording.arrivals.iter().map(|a| a.chain).collect();
-            chains.sort();
-            chains.dedup();
+            let chains = ct_verify::account::arrival_check_chains(recording);
             for c in chains {
                 if let Some(s) = EthRpc::infura_on(c, k.clone(), self.http()?) {
                     l2.push(Box::new(s));

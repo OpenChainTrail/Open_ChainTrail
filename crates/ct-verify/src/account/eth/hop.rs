@@ -91,6 +91,7 @@ pub(super) fn one(l: &Log) -> Option<DepositFact> {
         asks_swap: false,
         swap,
         wormhole_numbering: false,
+        cctp: None,
         wormhole: None,
     })
 }
@@ -149,6 +150,7 @@ pub(super) fn cctp(l: &Log, all: &[Log]) -> Option<DepositFact> {
         asks_swap: false,
         swap: None,
         wormhole_numbering: false,
+        cctp: None,
         wormhole: None,
     })
 }

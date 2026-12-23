@@ -115,9 +115,7 @@ pub async fn verify_account(
     if !rec.arrivals.is_empty() {
         let mut l2: Vec<Box<dyn FactSource>> = Vec::new();
         if let Some(key) = infura_key() {
-            let mut chains: Vec<ct_core::Chain> = rec.arrivals.iter().map(|a| a.chain).collect();
-            chains.sort();
-            chains.dedup();
+            let chains = ct_verify::account::arrival_check_chains(rec);
             for c in chains {
                 if let Some(s) = EthRpc::infura_on(c, key.clone(), keyed_http_client()?) {
                     l2.push(Box::new(s));

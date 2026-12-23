@@ -10,7 +10,7 @@ pub mod freeze;
 pub mod tron;
 
 pub use crate::answer::AnswerFacts;
-pub use arrivals::verify_arrivals;
+pub use arrivals::{arrival_check_chains, verify_arrivals};
 pub use check::{
     verify_account_recording, verify_account_recording_stoppable, verify_account_recording_with,
     work,

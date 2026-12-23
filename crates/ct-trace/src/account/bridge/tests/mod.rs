@@ -121,6 +121,7 @@ fn the_one_deposit_of_the_transfer_is_recorded() {
             deposit: Box::new(d),
             identical: 0,
             wrap: None,
+            passed_on: None,
         }
     );
 }

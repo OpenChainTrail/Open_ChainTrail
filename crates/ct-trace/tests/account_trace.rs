@@ -2493,6 +2493,7 @@ impl ct_trace::account::ArrivalReader for OnBase {
                 amount: d.amount,
                 event_index: None,
                 withdrawal: None,
+                cctp: None,
             }),
             None => ct_core::ArrivalOutcome::Unknown {
                 reason: "not derived".into(),

@@ -90,7 +90,7 @@ pub(crate) fn contracts(chain: Chain, version: u8) -> Option<Contracts> {
 }
 
 /// The chain's own USDC, which CCTP burns and mints there, lowercase.
-pub(crate) fn usdc(chain: Chain) -> Option<&'static str> {
+pub fn usdc(chain: Chain) -> Option<&'static str> {
     Some(match chain {
         Chain::Ethereum => "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
         Chain::Optimism => "0x0b2c639c533813f4aa9d7837caf62653d097ff85",

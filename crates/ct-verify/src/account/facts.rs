@@ -105,6 +105,83 @@ pub struct DepositFact {
     pub wormhole_numbering: bool,
     /// What a Wormhole record states in Wormhole's own terms (ADR-0033).
     pub wormhole: Option<WormholeFact>,
+    /// What Circle's CCTP message of a burn says beyond the fields above (ADR-0116); its
+    /// `chain_id` is then in Circle's own numbering.
+    pub cctp: Option<CctpFact>,
+}
+
+impl DepositFact {
+    /// Whether two CCTP burns' messages say the same: all but the finality asked for, which a
+    /// mint's record does not name, and where and when they were recorded.
+    pub(crate) fn says_what(&self, d: &DepositFact) -> bool {
+        let key = |d: &DepositFact| {
+            let mut k = d.clone();
+            k.index = 0;
+            if let Some(c) = &mut k.cctp {
+                (c.min_finality, c.time) = (0, 0);
+            }
+            k
+        };
+        self.cctp.is_some() && key(self) == key(d)
+    }
+}
+
+/// A CCTP burn's message as a source reads it (ADR-0116): version, number (version 1),
+/// Circle's number of the burn's chain, the largest fee, the finality asked for, the length and
+/// keccak256 of the bytes carried, and the burn's block time.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct CctpFact {
+    pub version: u8,
+    pub nonce: Option<u64>,
+    pub from_domain: u32,
+    pub max_fee: u128,
+    pub min_finality: u32,
+    pub hook: Option<(u64, String)>,
+    pub time: u64,
+}
+
+/// A CCTP mint as a source reads it, with the message it was made for (ADR-0116).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MintFact {
+    pub to_domain: u32,
+    pub version: u8,
+    pub nonce: String,
+    pub from_domain: u32,
+    pub token: String,
+    pub recipient: String,
+    pub amount: u128,
+    pub depositor: String,
+    pub max_fee: u128,
+    pub fee: u128,
+    pub hook: Option<(u64, String)>,
+    /// What was minted to the recipient.
+    pub minted: u128,
+}
+
+impl MintFact {
+    /// Whether the message is the burn `d`'s: it says what the burn's record says.
+    pub(crate) fn is_of(&self, d: &DepositFact) -> bool {
+        let Some(c) = &d.cctp else {
+            return false;
+        };
+        (self.version, self.from_domain) == (c.version, c.from_domain)
+            && c.nonce.is_none_or(|n| n.to_string() == self.nonce)
+            && d.chain_id == Some(u64::from(self.to_domain))
+            && d.token.as_deref() == Some(self.token.as_str())
+            && d.depositor.as_deref() == Some(self.depositor.as_str())
+            && d.recipient == self.recipient
+            && d.amount == self.amount
+            && (c.max_fee, &c.hook) == (self.max_fee, &self.hook)
+    }
+}
+
+/// Which CCTP burns to count: those saying what `burn` says, from about a day before its block
+/// `block` to the time `until`.
+#[derive(Debug, Clone, Copy)]
+pub struct BurnsAsked<'a> {
+    pub burn: &'a DepositFact,
+    pub block: u64,
+    pub until: u64,
 }
 
 /// A Wormhole message as a source reads it (ADR-0033): its sequence, whether it is a
@@ -291,6 +368,16 @@ pub trait FactSource: Send + Sync {
         let _ = (hash, index);
         Err(ProviderError::Unsupported(format!(
             "{}: bridge deliveries",
+            self.name()
+        )))
+    }
+    /// How many CCTP burns on this chain say what `asked.burn` says, itself included
+    /// (ADR-0116), from the messenger's own events. `Unsupported` from a source that cannot
+    /// search them.
+    async fn cctp_burns_like(&self, asked: BurnsAsked<'_>) -> Result<usize> {
+        let _ = asked;
+        Err(ProviderError::Unsupported(format!(
+            "{}: CCTP burns",
             self.name()
         )))
     }
