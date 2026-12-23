@@ -23,6 +23,8 @@ const MARK_FROM_PX = 12;
 const NEAR = 700;
 /** The + is a target of 24 px. */
 const MARK = 24;
+/** And drawn at 18. */
+const MARK_DRAWN = 18;
 
 const boxOf = (b: { x1: number; y1: number; x2: number; y2: number }): Box => ({ x1: b.x1, y1: b.y1, x2: b.x2, y2: b.y2 });
 
@@ -62,16 +64,27 @@ function markAt(cy: Core, id: string, out: 1 | -1): { x: number; y: number } | n
   return at.x < 0 || at.y < 0 || at.x > cy.width() || at.y > cy.height() ? null : at;
 }
 
+/** The points whose + is drawn, and where. Two of them one over the other could not be told apart:
+ * the first is drawn. */
+function marksAt(cy: Core, ids: readonly string[], out: 1 | -1): { id: string; x: number; y: number }[] {
+  const next: { id: string; x: number; y: number }[] = [];
+  for (const id of ids) {
+    const p = markAt(cy, id, out);
+    if (p && !next.some((q) => Math.abs(q.x - p.x) < MARK && Math.abs(q.y - p.y) < MARK)) next.push({ id, ...p });
+  }
+  return next;
+}
+
+/** Where they are, as drawn: no name or amount goes under one. */
+export function markBoxes(cy: Core, open: readonly string[], busy: ReadonlyMap<string, string>, out: 1 | -1): Box[] {
+  return marksAt(cy, [...open, ...busy.keys()], out).map((m) => ({ x1: m.x - MARK_DRAWN / 2, y1: m.y - MARK_DRAWN / 2, x2: m.x + MARK_DRAWN / 2, y2: m.y + MARK_DRAWN / 2 }));
+}
+
 export function FollowMarks({ cy, ids: open, busy, out, actions, onAct, onPoint }: { cy: Core; ids: readonly string[]; /** Ends too busy to follow, and why: a hollow mark with a stroke through it. */ busy: ReadonlyMap<string, string>; out: 1 | -1; actions: (id: string) => PointActions; onAct: (id: string, item: MenuItem) => void; onPoint: (id: string | null) => void }) {
   const ids = [...open, ...busy.keys()];
   const [at, setAt] = useState<{ id: string; x: number; y: number }[]>([]);
   const place = () => {
-    const next: typeof at = [];
-    for (const id of ids) {
-      const p = markAt(cy, id, out);
-      // Two of them one over the other could not be told apart: the first is drawn.
-      if (p && !next.some((q) => Math.abs(q.x - p.x) < MARK && Math.abs(q.y - p.y) < MARK)) next.push({ id, ...p });
-    }
+    const next = marksAt(cy, ids, out);
     setAt((cur) => (cur.length === next.length && cur.every((c, i) => c.id === next[i]!.id && c.x === next[i]!.x && c.y === next[i]!.y) ? cur : next));
   };
   useOnMove(cy, place);

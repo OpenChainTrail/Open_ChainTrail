@@ -985,6 +985,13 @@ details.caution-fold > .label-caution {
   border-bottom: 1px solid var(--rule);
 }
 
+.field-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: inherit;
+}
+
 .trace-form .field input[name="txid"] {
   width: 34ch;
   font-family: var(--mono);
@@ -1235,6 +1242,8 @@ details.caution-fold > .label-caution {
 
 .legend {
   position: absolute;
+  /* Over the marks on the points under it. */
+  z-index: 5;
   left: 12px;
   bottom: 12px;
   /* Never taller than the graph it sits on: a long legend scrolls. */
@@ -6025,6 +6034,16 @@ details.story-step-body[open] > .story-line {
   font-variant-numeric: normal;
   text-align: center;
   white-space: nowrap;
+}
+.graph-name-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.graph-name-lines line {
+  stroke: var(--muted);
+  stroke-width: 1;
 }
 .graph-name span {
   overflow: hidden;
