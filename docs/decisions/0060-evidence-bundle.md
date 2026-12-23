@@ -54,3 +54,10 @@ would present an untested claim as a fact.
   user, is the anchor. (ADR-0072 adds, as choices off by default, the answers as received for the
   main route and an OpenTimestamps proof of the fingerprint.)
 - Traces made before this have no request list; the bundle says so.
+
+## Addendum (2026-12-23): the exact build
+Reports and the bundle name the version and the commit it was built from ("ChainTrail 0.5.0, build 67e3288"), as two
+copies of one version could not be told apart. `ct-service/build.rs` takes the commit from git where the workspace is
+its own checkout ("-changed" after it where tracked Rust files differ), else from `GITHUB_SHA`, else prints none
+(`app_build`, `StatusView::build`, `TraceData::build`; words in `lib/madeWith.ts`). One commit always gives the same
+build. `app_version`, which decides whether a saved result can be made again, is unchanged.
