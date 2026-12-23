@@ -133,6 +133,7 @@ The app includes the address label packs of data/labels. Each label names its so
 | starknet-bridge | https://github.com/starknet-io/starknet-addresses/blob/51b31a7854442e020508f2fc625078f65eb279d8/README.md | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from starknet-io/starknet-addresses (no licence file) |
 | sunswap | https://github.com/sun-protocol/smart-exchange-router/blob/75afa0d390f5d82c76be7a40a3692fdeea84676f/scripts/config.js | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from sun-protocol/smart-exchange-router (ISC (package.json)) |
 | swept-into-wallets | https://mempool.space/ | Ledger facts; the anchors are addresses the built-in packs already label |
+| swept-together-deposits | https://mempool.space/ | Ledger facts; the anchors are addresses the built-in packs already label |
 | synapse-bridge | https://github.com/synapsecns/synapse-contracts/blob/60f1c25cf2f115911e11255f515e1450fe96100c/deployments/mainnet/SynapseBridge.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from synapsecns/synapse-contracts (ISC (package.json)) |
 | tayvano-service-deposits | https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265 | CC0-1.0 |
 | tayvano-thefts | https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts | CC0-1.0 |

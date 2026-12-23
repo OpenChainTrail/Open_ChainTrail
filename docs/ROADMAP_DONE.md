@@ -54,6 +54,9 @@ order. It is a record: an item is added when it is finished and not changed afte
       Done 2026-12-22 (ADR-0109): `swept-into-wallets`, `tools/import_swept_into.py`, 14 addresses of 12
       exchanges from 1,329 labelled addresses read; 35 of 36 already-labelled addresses found name the same exchange
       (2026-12-23, 3,278 read: 16 addresses of 13 exchanges, 40 of 41)
+- [x] Name the addresses emptied together with labelled exchange addresses (ADR-0112, 2026-12-23):
+      `swept-together-deposits`, `tools/import_swept_together.py`, 102,931 addresses of 10 exchanges from the
+      pages already read, in address sets; two labels must meet in a group, none of 6,369 transactions joins two exchanges
 - [x] The wallets DefiLlama lists for each exchange (ADR-0110, 2026-12-23): `defillama-cex-wallets`,
       `tools/import_defillama_cex.py`, 2,559 addresses of 73 exchanges (1,054 Ethereum, 247 Tron), Medium, third
       party; 929 of 933 addresses another pack also gives to an exchange name the same one; in the weekly refresh

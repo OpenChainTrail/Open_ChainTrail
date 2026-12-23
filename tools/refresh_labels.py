@@ -67,6 +67,7 @@ LEFT_OUT = [
     ("Tronscan's name tags", "about 600 requests with the owner's key: before a release"),
     ("Bitcoin wallets spent with published addresses", "about 630 paced requests: before a release"),
     ("Bitcoin wallets that labelled exchange addresses are swept into", "over 1,300 paced requests: before a release"),
+    ("Bitcoin addresses emptied together with labelled exchange addresses", "made from the read above, no request of its own: after that read"),
     ("WalletExplorer's unnamed wallets named from published addresses", "a read of about three hours, one request an address: before a release"),
     ("Codatta's public sample", "a fixed file of 2025-12-08: nothing to read again"),
     ("ShapeShift's deposit addresses of 2019 and 2020", "a fixed file of 2021: nothing to read again"),

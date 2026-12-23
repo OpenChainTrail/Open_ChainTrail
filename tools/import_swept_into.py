@@ -69,13 +69,13 @@ CAUTION = ("Inferred: addresses labelled as this exchange's were emptied into th
            "account holder who is paid whole coins without change would look the same.")
 
 
-def read_packs(labels_dir):
-    """(anchors, listed, sets): anchors {address: (entity, pack id)} of every list that gives a
+def read_packs(labels_dir, own=PACK_ID):
+    """Every pack but `own`. (anchors, listed, sets): anchors {address: (entity, pack id)} of every list that gives a
     Bitcoin address to an exchange at Medium or High; listed {address: {(normalised entity, pack id)}}
     of every pack's lists but this tool's own; sets [(normalised entity, pack id, form, width, bytes)]."""
     anchors, listed, sets = {}, collections.defaultdict(set), []
     for name in sorted(os.listdir(labels_dir)):
-        if not name.endswith(".toml") or name == PACK_ID + ".toml":
+        if not name.endswith(".toml") or name == own + ".toml":
             continue
         with open(os.path.join(labels_dir, name), "rb") as f:
             d = tomllib.load(f)
