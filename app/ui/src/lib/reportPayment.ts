@@ -52,6 +52,19 @@ export function payerField(t: Trace, s: MStart): { field: Field; note: string | 
   };
 }
 
+/** The payment as lines to copy, first in what a person sends an exchange: they are asked for
+ * the transaction before anything else. Several starts: each one's transaction and address. */
+export function paymentLines(t: Trace): string[] {
+  const back = t.direction === "backward";
+  if (severalStarts(t))
+    return [
+      `The payments traced${back ? BACK_ALL : ""}:`,
+      ...t.starts.map((s) => `${s.time !== null ? formatUtc(s.time) : "time not known"}: ${exactAmount(t, s.amount)}${s.address ? ` to ${s.address}` : ""}, transaction ${s.txid}`),
+    ];
+  if (!t.starts[0]) return [];
+  return [`The payment traced${back ? BACK : ""}:`, ...oneRows(t, t.starts[0]).rows.map((r) => `${r.label}: ${r.value.replace(/\n/g, ", ")}`)];
+}
+
 function oneRows(t: Trace, s: MStart): { rows: Field[]; note: string | null } {
   const bitcoin = t.chain === "bitcoin";
   const back = t.direction === "backward";
@@ -99,21 +112,29 @@ export function wholeAmount(t: Trace, amount: bigint, whole: bigint | null | und
   return whole !== null && whole !== undefined && whole > amount ? exactAmount(t, whole, asset) : null;
 }
 
+/** Said before that amount. A Bitcoin output is paid by every address its transaction spends from
+ * together, so the whole of it is never put down to the one sender a route or a row names. */
+export function wholeWords(t: Pick<Trace, "chain">): string {
+  return t.chain === "bitcoin" ? WHOLE_OUTPUT_WORDS : WHOLE_WORDS;
+}
+
 /** The same as a cell's second line, or nothing. `first`: the cell's amount is of several
  * transfers and this is the first one's. */
 export function wholeLine(t: Trace, amount: bigint, whole: bigint | null | undefined, asset: MAsset, first = false): string {
   const x = wholeAmount(t, amount, whole, asset);
-  return x ? `\n${first ? "the first one's " : ""}${WHOLE_WORDS} ${x}` : "";
+  return x ? `\n${first ? "the first one's " : ""}${wholeWords(t)} ${x}` : "";
 }
 
 /** Before a transfer's own amount, wherever it stands beside the traced part of it. */
 export const WHOLE_WORDS = "whole transfer on chain:";
+const WHOLE_OUTPUT_WORDS = "whole output on chain, from all senders together:";
 
 /** Whether a table's rows print such a line (its key is then said under it). */
 export function printsWhole(rows: readonly (readonly string[])[]): boolean {
-  return rows.some((r) => r.some((c) => c.includes(WHOLE_WORDS)));
+  return rows.some((r) => r.some((c) => c.includes(WHOLE_WORDS) || c.includes(WHOLE_OUTPUT_WORDS)));
 }
 
 /** Said once under a table that prints both amounts. */
-export const WHOLE_GUIDE =
-  "“Whole transfer on chain” is the amount an explorer shows for that transaction and the one to quote when asking about it; the traced amount beside it is the part of it counted as the funds traced here. It is printed only where the two differ.";
+export function wholeGuide(t: Pick<Trace, "chain">): string {
+  return `${t.chain === "bitcoin" ? "“Whole output on chain”" : "“Whole transfer on chain”"} is the amount an explorer shows for that transaction and the one to quote when asking about it; the traced amount beside it is the part of it counted as the funds traced here. It is printed only where the two differ.${t.chain === "bitcoin" ? " Bitcoin does not record which of a transaction's senders paid which output." : ""}`;
+}

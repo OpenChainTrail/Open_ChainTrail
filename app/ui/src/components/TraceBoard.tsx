@@ -509,6 +509,10 @@ function Board({
             account={trace.chain !== "bitcoin"}
             onFit={() => controls.current?.fit()}
             onShowAll={() => settings.setSliderBp(0)}
+            onUngroup={() => {
+              settings.setSimplifyBox(false);
+              settings.heavy(() => settings.setSimplify(false));
+            }}
             onClose={() => setNoteClosed(true)}
           />
         )}

@@ -13,7 +13,7 @@ import tronHamas from "../../fixtures/tron_trace_hamas.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { type MLead, type Trace, fromAccount, fromBtc } from "./model";
 import { formatUtc } from "./format";
-import { serviceTransfers } from "./routeTable";
+import { paidFrom, serviceTransfers } from "./routeTable";
 import { limitNotes, partialNotes } from "./export";
 import { historyLimit, stopReasonText } from "./meaning";
 import {
@@ -413,5 +413,26 @@ describe("backward summary", () => {
     if (t.direction === "forward") expect(s).toBeNull();
     if (!s) return;
     for (const xs of [s.sources, s.through]) for (let k = 1; k < xs.length; k++) expect(xs[k - 1]!.equiv >= xs[k]!.equiv).toBe(true);
+  });
+});
+
+describe("the amounts into the address one step before a service", () => {
+  it("are summed per coin or token, never across two", () => {
+    let mixed = 0;
+    for (const v of [ethForward, tronForward, tronHamas, ethExchange]) {
+      const t = fromAccount(v as unknown as AccountTraceView);
+      t.leads.forEach((l, i) => {
+        const before = paidFrom(t, i);
+        const said = nextSteps(t, l).give.filter((d) => d.label === "Amount into that address").map((d) => d.value);
+        if (!before || said.length === 0) return;
+        const symbols = [...new Set(before.into.map((r) => r.asset.symbol))];
+        if (symbols.length > 1) mixed++;
+        expect(said).toHaveLength(symbols.length);
+        for (const s of symbols) expect(said.filter((x) => x.includes(` ${s} (`))).toHaveLength(1);
+        // Before: ether and dollars added up, printed as 30 trillion USDT.
+        for (const x of said) expect(Number(x.split(" ")[0]!.replace(/,/g, ""))).toBeLessThan(1e9);
+      });
+    }
+    expect(mixed).toBeGreaterThan(0);
   });
 });

@@ -10,7 +10,7 @@ import { formatInt, formatShare, formatUtc, formatUtcDate } from "./format";
 import { type MLead, type MRole, type Trace, changeAlsoEnd, isAllocated, isAtStart, severalStarts, traceHops } from "./model";
 import { busyHeadline, busyStartNote, busyStoppedText, stoppedAtStart } from "./busyStart";
 import { paysIntoAt, paysIntoNotes } from "./paysInto";
-import { WHOLE_GUIDE, WHOLE_WORDS, printsWhole, wholeAmount, wholeLine } from "./reportPayment";
+import { printsWhole, wholeAmount, wholeGuide, wholeLine, wholeWords } from "./reportPayment";
 import { type RouteEnd, type RouteRow, paidFrom, routeTable, rowWhat, serviceTransfers } from "./routeTable";
 import { type Outcome, outcomeGroup, canBeAsked, routeWays, storyAnswer } from "./story";
 import { moneyAnswer } from "./storyMoney";
@@ -327,7 +327,7 @@ export function routeSteps(t: Trace, leadIndex: number, max = ROUTE_STEPS, short
             : `${formatUtc(Math.min(...times))} to ${formatUtc(Math.max(...times))}`,
       tx: txids.length === 1 ? `transaction ${txids[0]}` : `transactions ${txids[0]} and ${formatInt(txids.length - 1)} more (${where})`,
       inferred: rows.some(stepInferred),
-      basis: `${rows.some((x) => x.basis === "allocation") ? "amount allocated" : "amount on-chain"}${rows.length === 1 && whole ? `; ${WHOLE_WORDS} ${whole}` : ""}`,
+      basis: `${rows.some((x) => x.basis === "allocation") ? "amount allocated" : "amount on-chain"}${rows.length === 1 && whole ? `; ${wholeWords(t)} ${whole}` : ""}`,
     };
     steps.push({ point: point(r.to), link: null });
     at = r.to.node;
@@ -352,6 +352,18 @@ export function routeSteps(t: Trace, leadIndex: number, max = ROUTE_STEPS, short
   return { steps, notes };
 }
 
+/** A pictured route's title: whose end it is, and its share. Where more of the money reached the
+ * same address by other ways, that is said too: one coin's 3.60% beside an answer of 68.31%
+ * read as another end. */
+export function routeTitle(t: Trace, i: number): string {
+  const l = t.leads[i]!;
+  const there = l.address ? t.leads.filter((x) => x.address === l.address && !isAtStart(x)) : [l];
+  const all = there.reduce((s, x) => s + x.equiv, 0n);
+  const share = `${formatShare(l.equiv, t.shareBase)} of the traced amount`;
+  const back = t.direction === "backward";
+  return `Route ${back ? "from" : "to"} the lead “${l.title}” (${there.length > 1 ? `${share} by this way; ${formatShare(all, t.shareBase)} ${back ? "came from" : "reached"} this address in all` : share})`;
+}
+
 function betweenText(n: number, where: string): string {
   return `(${formatInt(n)} more step${n === 1 ? "" : "s"} of this path between these two points: ${where})`;
 }
@@ -361,7 +373,6 @@ export function routeBlocks(t: Trace, after: (lead: number) => Block[] = () => [
   const out: Block[] = [];
   for (const i of routeLeads(t)) {
     const r = routeSteps(t, i);
-    const l = t.leads[i]!;
     // The investigator's pictures of this route (ADR-0075) come after it, or here when it is not drawn.
     if (!r) {
       out.push(...after(i));
@@ -370,7 +381,7 @@ export function routeBlocks(t: Trace, after: (lead: number) => Block[] = () => [
     if (out.length === 0) out.push({ kind: "heading", level: 2, text: "The main route" });
     out.push({
       kind: "route",
-      title: `Route ${t.direction === "backward" ? "from" : "to"} the lead “${l.title}” (${formatShare(l.equiv, t.shareBase)} of the traced amount)`,
+      title: routeTitle(t, i),
       steps: r.steps,
       notes: r.notes,
     });
@@ -488,7 +499,7 @@ export function requestBlocks(t: Trace): Block[] {
     columns: REQUEST_COLUMNS,
     rows,
   });
-  if (printsWhole(rows)) out.push({ kind: "text", style: "small", text: WHOLE_GUIDE });
+  if (printsWhole(rows)) out.push({ kind: "text", style: "small", text: wholeGuide(t) });
   if (leads.length > REQUEST_LEADS)
     out.push({ kind: "text", style: "small", text: `${formatInt(leads.length - REQUEST_LEADS)} smaller services are in the leads table.` });
   return out;
@@ -522,7 +533,7 @@ export function transferBlocks(t: Trace): Block[] {
     ],
     rows,
   });
-  if (printsWhole(rows)) out.push({ kind: "text", style: "small", text: WHOLE_GUIDE });
+  if (printsWhole(rows)) out.push({ kind: "text", style: "small", text: wholeGuide(t) });
   if (t.flows.length > flows.length)
     out.push({
       kind: "text",

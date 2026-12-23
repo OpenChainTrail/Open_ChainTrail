@@ -33,10 +33,11 @@ export const LOOK_PAST_HINT =
 export const LOOK_PAST_SHORT = "A short check of the wallet this deposit address was swept into. It may be labelled as an exchange.";
 
 /** Copies what to do at an end and the details to give, as plain text. */
-export function CopyDetails({ next: n, className, label }: { next: NextSteps; className: string; label: string }) {
+/** `first`: lines put before the steps (the payment the trace is about). */
+export function CopyDetails({ next: n, className, label, first = [] }: { next: NextSteps; className: string; label: string; first?: readonly string[] }) {
   const [copied, setCopied] = useState(false);
   const copy = () => {
-    const text = [...n.steps, "", ...n.give.map((d) => `${d.label}: ${d.value}`)].join("\n");
+    const text = [...(first.length > 0 ? [...first, ""] : []), ...n.steps, "", ...n.give.map((d) => `${d.label}: ${d.value}`)].join("\n");
     navigator.clipboard?.writeText(text).then(
       () => setCopied(true),
       () => setCopied(false),

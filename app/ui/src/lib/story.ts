@@ -398,7 +398,10 @@ export function plainKind(kind: string, direction: Trace["direction"]): string {
 }
 
 export function endHeading(end: { kind: string; title: string }): string {
-  return end.title.toLowerCase().startsWith(end.kind.toLowerCase()) ? end.title : `${end.kind}: ${end.title}`;
+  const title = end.title.toLowerCase();
+  // "Not followed: Not traced further back" said it twice.
+  const said = title.startsWith(end.kind.toLowerCase()) || (end.kind === "Not followed" && title.startsWith("not traced further"));
+  return said ? end.title : `${end.kind}: ${end.title}`;
 }
 
 /** Where the traced funds ended up, largest share first. */
@@ -801,6 +804,28 @@ function tracedBackShort(t: Trace, o: Outcome): string {
   const share = formatShare(o.equiv, t.shareBase);
   if (places.length === 1) return `${share} was traced back as far as one address, and no further.`;
   return `${share} was traced back as far as ${places.length} addresses, and no further: the largest part, ${formatShare(places[0]![1], t.shareBase)}, at one of them.`;
+}
+
+/** The addresses a backward headline speaks of without printing them ("traced back as far as one
+ * address"), in its order, for the line right under it. None where the headline names a label's
+ * address or an exchange. */
+export function backwardAddresses(t: Trace): { what: string; address: string }[] {
+  if (t.direction !== "backward") return [];
+  const main = storyAnswer(t).outcomes[0];
+  if (!main || main.group !== "open" || main.named) return [];
+  const through = passedThrough(t);
+  if (!through) return [];
+  const byPlace = new Map<string, bigint>();
+  for (const i of main.leads) {
+    const l = t.leads[i]!;
+    if (l.address) byPlace.set(l.address, (byPlace.get(l.address) ?? 0n) + l.equiv);
+  }
+  const furthest = [...byPlace].sort((a, b) => (b[1] > a[1] ? 1 : b[1] < a[1] ? -1 : 0))[0]?.[0];
+  const way = through.addresses[0];
+  return [
+    ...(furthest ? [{ what: byPlace.size === 1 ? "Traced back as far as" : "The largest part, traced back as far as", address: furthest }] : []),
+    ...(way && way !== furthest ? [{ what: "Passed through", address: way }] : []),
+  ];
 }
 
 /** An outcome's sentence cut to its first point (the reasons open below it). */

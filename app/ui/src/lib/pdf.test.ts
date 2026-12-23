@@ -211,3 +211,19 @@ describe("tags for a screen reader", () => {
     expect(line.match(/ Tj/g)).toHaveLength(1);
   });
 });
+
+describe("page breaks", () => {
+  it("never leave a heading at the foot of a page, whatever stands above it", async () => {
+    const when = new Date(Date.UTC(2026, 0, 1));
+    for (let n = 24; n < 60; n++) {
+      const blocks: Block[] = [
+        ...Array.from({ length: n }, (_, i): Block => ({ kind: "text", text: `Line ${i}` })),
+        { kind: "heading", level: 2, text: "A part" },
+        { kind: "heading", level: 3, text: "Its first piece" },
+        { kind: "text", text: "Words that go on for a few lines. ".repeat(20) },
+      ];
+      const { headingPages: p } = await renderPdfCounted({ title: "Test", footer: "Test", generatedAt: when, appVersion: null, blocks }, fontFiles());
+      expect(p[0], `after ${n} lines`).toBe(p[1]);
+    }
+  }, 60_000);
+});

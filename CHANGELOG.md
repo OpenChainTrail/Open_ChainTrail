@@ -75,6 +75,9 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
   transfer's whole amount beside the traced part where they differ (ADR-0061).
 - A low-confidence name says "(Low)" in reports and their pictures; a busy address you paid is the first to ask about.
 - "Report to hand over" prints a saved trace's earlier check with its date instead of running it again (ADR-0093).
+- "Copy what to report" starts with the payment itself, and never adds up two different coins (ADR-0061).
+- PDF reports no longer cut a warning in two or leave a heading alone at the foot of a page (ADR-0061).
+- A backward trace gives the addresses its headline speaks of right under it, to copy.
 - Your name and reference carry over to the next trace's report form.
 - The short report has the graph on more traces, reports name the exact build that made them, and the Excel report
   sheet looks like the PDF.
@@ -95,7 +98,7 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
 - PDF reports are tagged for a screen reader: headings, lists, tables and pictures are read in order (ADR-0014).
 
 **Views**
-- A large trace shown whole is readable: the main routes at full weight, side branches as counts that open on click,
+- A large trace shown whole is readable, and one press draws every address: the main routes at full weight, side branches as counts that open on click,
   the start and the largest ends named (ADR-0082).
 - Amber only means caution; the chosen route is violet, a selection dark, and a stop at a labelled address rose with a
   tag, in every view and report (ADR-0082).

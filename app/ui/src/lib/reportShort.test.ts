@@ -16,9 +16,10 @@ import type { AnyTrace } from "./graph";
 import { toTrace } from "./model";
 import { renderPdfCounted } from "./pdf";
 import { type Block, traceReport } from "./report";
-import { SHORT_FITS, SHORT_PAGES, shortFactsBlock, shortReport, shortRequestBlocks } from "./reportShort";
+import { SHORT_FITS, SHORT_PAGES, shortFactsBlock, shortReport, shortRequestBlocks, shortRouteLead } from "./reportShort";
 import { EMPTY_ABOUT } from "./reportAbout";
-import { outcomeGroup } from "./story";
+import { answerLead, outcomeGroup } from "./story";
+import { routeTitle } from "./reportParts";
 
 const when = new Date(Date.UTC(2026, 0, 1));
 const traces: [string, AnyTrace][] = [
@@ -137,5 +138,31 @@ describe("the short report (ADR-0061)", () => {
     const doc = shortReport(sdny as unknown as AccountTraceView, {}, when);
     expect(doc.blocks).toContainEqual(b);
     expect(doc.blocks.flatMap(words).join(" ")).toContain("Leads are leads, not proof");
+  });
+});
+
+describe("the route a short report pictures", () => {
+  it("is the answer's own where the only service got next to nothing", () => {
+    // Before: a 0.21% unnamed service was "the main route" beside a 9.54% end in the answer.
+    const t = toTrace(large as unknown as TraceView);
+    const i = shortRouteLead(t)!;
+    expect(t.leads[i]!.equiv * 100n).toBeGreaterThan(t.shareBase);
+    expect(i).toBe(answerLead(t));
+    // A real share still leads to the service a request would go to.
+    const h = toTrace(hamas as unknown as AccountTraceView);
+    expect(outcomeGroup(h.leads[shortRouteLead(h)!]!)).toBe("exchange");
+  });
+  it("says what reached its end by every way, where one coin's share is a part of it", () => {
+    const t = toTrace(silkroad as unknown as TraceView);
+    expect(routeTitle(t, shortRouteLead(t)!)).toMatch(/3\.60% of the traced amount by this way; 68\.31% .* in all\)$/);
+  });
+  it("names the largest service in full even with no room for the table", () => {
+    for (const [name, v] of traces) {
+      const t = toTrace(v);
+      if (!t.leads.some((l) => ["exchange", "service"].includes(outcomeGroup(l)))) continue;
+      const words = JSON.stringify(shortRequestBlocks(t, 0));
+      expect(words, name).toContain("first transaction ");
+      expect(words, name).toMatch(/address [0-9a-zA-Z]{26,}/);
+    }
   });
 });

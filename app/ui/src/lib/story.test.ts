@@ -23,7 +23,7 @@ import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { type Trace, fromAccount, fromBtc } from "./model";
 import { routeTable } from "./routeTable";
 import { formatShare } from "./format";
-import { QUICK_STEP, basisText, heldText, endHeading, mainRouteHops, outcomeGroup, routeLengthText, sharesNote, storyAnswer, storyRoute, suggestedOwner } from "./story";
+import { QUICK_STEP, backwardAddresses, basisText, heldText, endHeading, mainRouteHops, outcomeGroup, routeLengthText, sharesNote, storyAnswer, storyRoute, suggestedOwner } from "./story";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
@@ -304,6 +304,7 @@ describe("story: the short answer", () => {
 
   it("does not say an end's kind twice", () => {
     expect(endHeading({ kind: "Not followed", title: "Not followed: step limit reached" })).toBe("Not followed: step limit reached");
+    expect(endHeading({ kind: "Not followed", title: "Not traced further back (the trace stops after 3 steps)" })).toBe("Not traced further back (the trace stops after 3 steps)");
     expect(endHeading({ kind: "Endpoint", title: "Binance" })).toBe("Endpoint: Binance");
   });
 });
@@ -448,5 +449,22 @@ describe("a trace that starts from a whole transaction", () => {
     const intros = t.leads.map((_, i) => storyRoute(t, i)?.intro ?? "");
     expect(intros.some((i) => /the payment itself and \d+ transfers? before it back to this end/.test(i))).toBe(true);
     expect(intros.some((i) => /after it back to/.test(i))).toBe(false);
+  });
+});
+
+describe("a backward headline's addresses", () => {
+  it("are given to stand under it wherever it says one without printing it", () => {
+    let seen = 0;
+    for (const [name, t] of traces) {
+      const short = storyAnswer(t).short;
+      if (!/one address|one of them/.test(short)) continue;
+      const at = backwardAddresses(t);
+      expect(at.length, name).toBeGreaterThan(0);
+      const known = new Set(t.graph.nodes.map((n) => n.address));
+      for (const x of at) expect(known.has(x.address), name).toBe(true);
+      seen++;
+    }
+    expect(seen).toBeGreaterThan(0);
+    for (const [, t] of traces) if (t.direction === "forward") expect(backwardAddresses(t)).toEqual([]);
   });
 });

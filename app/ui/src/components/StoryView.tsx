@@ -27,7 +27,8 @@ import { nodeForLead } from "../lib/graph";
 import { type Trace, leadName, txHref } from "../lib/model";
 import { STARTS_SHOWN, startText } from "../lib/starts";
 import { href, ownHref, parseRoute } from "../lib/route";
-import { type Outcome, type StepBasis, type StoryStep, basisText, endHeading, placesOf, plainKind, routeChoices, sharesNote, storyAnswer, storyRoute } from "../lib/story";
+import { paymentLines } from "../lib/reportPayment";
+import { type Outcome, type StepBasis, type StoryStep, backwardAddresses, basisText, endHeading, placesOf, plainKind, routeChoices, sharesNote, storyAnswer, storyRoute } from "../lib/story";
 import { categoryName } from "../lib/meaning";
 import { shortAddressPieces, shortLabel } from "../lib/names";
 import { Amount, Basis, Id, Meter } from "./bits";
@@ -204,6 +205,7 @@ export function StoryView({
   const looked = lookedHere && leadIndex !== null && leadIndex === answer.outcomes[0]?.leads[0];
   const forward = t.direction === "forward";
   const back = useMemo(() => backwardSummary(t), [t]);
+  const backAt = useMemo(() => backwardAddresses(t), [t]);
   // At an end no label names, naming it from the person's own withdrawal is one of the end's
   // buttons (ADR-0089; the way itself is ADR-0050 and ADR-0086).
   const steps = useMemo(() => (lead ? nextSteps(t, lead, pastService()) : null), [t, lead]);
@@ -327,6 +329,12 @@ export function StoryView({
             <StoryText text={money?.headline ?? answer.short} />
           </p>
         )}
+        {/* The addresses the headline speaks of, to copy. */}
+        {backAt.map((x) => (
+          <p className="story-sub story-back-at" key={x.address}>
+            {x.what}: <Id value={x.address} />
+          </p>
+        ))}
         {past === null && chains.map((n) => <PayoutChainNotice key={n.found.first} note={n} />)}
         {past === null && paysInto.map((n) => <PaysIntoNotice key={n.found.address} chain={t.chain} note={n} />)}
         {/* ADR-0104: a payment into a swap network, its record and what the other chain shows. */}
@@ -452,7 +460,7 @@ export function StoryView({
           <div className="story-name-offer">
             <p>{offer.line}</p>
             {/* What anyone can do comes first; the withdrawal needs an account at that exchange, so it is a link. */}
-            {offerSteps && offerSteps.give.length > 0 && <CopyDetails next={offerSteps} className="btn primary" label="Copy what to report" />}
+            {offerSteps && offerSteps.give.length > 0 && <CopyDetails next={offerSteps} first={paymentLines(t)} className="btn primary" label="Copy what to report" />}
             {offer.explorer && (
               <>
                 <a className="btn" href={offer.explorer.link.url} target="_blank" rel="noreferrer noopener">

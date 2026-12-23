@@ -247,10 +247,11 @@ try {
     });
     check(bare.length === 0, `${w} px: every point with a large part of the money has its amount (${bare.join(", ") || "all"})`);
     check(grouped.length >= 14, `${w} px: the whole graph has 14 names or more (${grouped.length})`);
-    await big.getByRole("button", { name: "Show all", exact: true }).click();
+    await big.getByRole("button", { name: "Show smaller flows", exact: true }).click();
     await big.waitForTimeout(3000);
-    await big.getByLabel("Group small branches").uncheck();
+    await big.getByRole("button", { name: /^Draw all \d+$/ }).click();
     await big.waitForTimeout(4000);
+    check(!(await big.getByLabel("Group small branches").isChecked()), `${w} px: the line above the graph draws every address in two presses`);
     await fit(big);
     const all = await names(big);
     check(all.length >= 13 && all.some((n) => n.id === end) && all.some((n) => /^1BADznNF[^]*21,980\.70 BTC$/.test(n.text)), `${w} px: with every address drawn there are still 13 names or more, the answer's end and the large 1BADznNF… among them (${all.length})`);
@@ -261,7 +262,7 @@ try {
   const LARGE = "txid=f4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16&dir=forward";
   for (const w of [1440, 1280, 1024]) {
     const page = await open(LARGE, "standard", w, "Graph");
-    await page.getByRole("button", { name: "Show all", exact: true }).click();
+    await page.getByRole("button", { name: "Show smaller flows", exact: true }).click();
     await page.waitForTimeout(1500);
     await fit(page);
     const whole = () => page.evaluate(() => {

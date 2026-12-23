@@ -5,6 +5,7 @@ import type { AccountTraceView, TraceView, Verification } from "../api/types";
 import colonial from "../../fixtures/btc_trace_colonial.json";
 import fanin from "../../fixtures/btc_trace_fanin.json";
 import btcBackward from "../../fixtures/btc_trace_backward.json";
+import silkroad from "../../fixtures/btc_trace_silkroad.json";
 import hamas from "../../fixtures/tron_trace_hamas.json";
 import sdny from "../../fixtures/tron_trace_sdny.json";
 import { provenance } from "./export";
@@ -15,7 +16,7 @@ import { toTrace } from "./model";
 import { renderPdfCounted } from "./pdf";
 import { shortPdf } from "./pdfExport";
 import { type Block, type ReportDoc, traceReport } from "./report";
-import { payerField } from "./reportPayment";
+import { payerField, paymentLines } from "./reportPayment";
 import { shortReport } from "./reportShort";
 import { reportSheet, traceWorkbook } from "./workbook";
 import { workbookFiles } from "./xlsx";
@@ -197,5 +198,26 @@ describe("the Excel report sheet", () => {
     expect(page).toContain('showGridLines="0"');
     // The band and the rules run over every cell a line spans, not the first alone.
     expect(page).toMatch(/<c r="F1" s="\d+"\/>/);
+  });
+});
+
+describe("a Bitcoin output paid by several senders", () => {
+  it("is said to be from all of them, never one sender's transfer", () => {
+    for (const v of [silkroad, colonial]) {
+      const words = said(traceReport(v as unknown as TraceView, {}, when).blocks) + said(shortReport(v as unknown as TraceView, {}, when).blocks);
+      expect(words).toContain("whole output on chain, from all senders together:");
+      expect(words).not.toMatch(/whole transfer on chain/i);
+    }
+  });
+});
+
+describe("the payment as lines to copy", () => {
+  it("has the transaction, the amount and the time", () => {
+    const t = toTrace(tron);
+    const lines = paymentLines(t).join("\n");
+    expect(lines).toContain(t.starts[0]!.txid);
+    expect(lines).toContain(t.starts[0]!.address!);
+    expect(lines).toMatch(/Amount: [\d,.]+ USDT/);
+    expect(lines).toMatch(/Date and time: 20\d\d-/);
   });
 });

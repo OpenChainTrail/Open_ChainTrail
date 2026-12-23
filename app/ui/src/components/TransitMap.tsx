@@ -115,7 +115,7 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
     <div className="transit night">
       <div className="transit-top">
         <p className="transit-title">
-          {layout.lines.length === 1 ? "The route" : `The ${layout.lines.length} largest routes`}
+          {layout.lines.length === 1 ? "The route" : `The routes ${backward ? "from" : "to"} the ${layout.lines.length} largest ends`}
           {layout.more.count > 0 && (
             <span className="muted">
               {" "}

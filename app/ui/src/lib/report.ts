@@ -78,7 +78,8 @@ export type Block =
   /** Key figures side by side, each with the words that say what it counts. */
   | { kind: "stats"; items: { label: string; value: string; detail: string; accent: string; /** The words are a list of names, said in full elsewhere: a tile may cut it. */ list?: boolean }[] }
   /** A sentence set apart in a panel: the answer, or something the reader must not miss. */
-  | { kind: "callout"; tone: Tone; text: string }
+  /** `flow`: may go on over a page after four lines (the short report, where nothing else fits). */
+  | { kind: "callout"; tone: Tone; text: string; flow?: boolean }
   /** The trace's graph as a picture (`reportGraph.ts`), with what it shows said under it. */
   | { kind: "graph"; title: string; picture: GraphPicture; caption: string[]; /** Drawn at the smallest size that still reads: the short report, where it then fits. */ small?: boolean }
   /** A picture made on this computer (the 3D scene, a snip) or supplied by the investigator, as

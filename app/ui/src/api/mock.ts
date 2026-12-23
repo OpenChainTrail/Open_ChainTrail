@@ -181,6 +181,8 @@ export function stoppedAtSeed(report: Record<string, unknown>, like: Record<stri
     ...report,
     flows: [],
     small_branches: [],
+    labels_seen: [],
+    stats: { ...(report.stats as object), addresses_checked: 1, below_threshold: "0", fees: "0", histories: 1 },
     leads: [
       {
         ...like,
@@ -203,6 +205,14 @@ export function stoppedAtSeed(report: Record<string, unknown>, like: Record<stri
       },
     ],
   };
+}
+
+type MockGraph = { nodes: { seed: boolean; lead: unknown }[]; edges: unknown[] };
+
+/** The same trace's graph: its start alone, which is where it stopped. */
+export function stoppedGraph(g: MockGraph, report: { seed_amount: string }): MockGraph {
+  const lead = { confidence: "high", index: 0, kind: { kind: "unexplored", stop: { reason: "error", detail: "" } }, others: [], seed_equivalent: report.seed_amount, title: "Not followed" };
+  return { nodes: g.nodes.filter((n) => n.seed).map((n) => ({ ...n, equiv_out: "0", lead })), edges: [] };
 }
 
 export async function mockCall<K extends keyof Commands>(
@@ -305,7 +315,7 @@ export async function mockCall<K extends keyof Commands>(
         const stopped = new URLSearchParams(window.location.search).get("busy") === "stopped";
         return withEvidence({
           ...v,
-          ...(stopped ? { report: stoppedAtSeed(v.report as unknown as Record<string, unknown>, lead) } : {}),
+          ...(stopped ? { report: stoppedAtSeed(v.report as unknown as Record<string, unknown>, lead), graph: stoppedGraph((v as unknown as { graph: MockGraph }).graph, v.report as unknown as { seed_amount: string }) } : {}),
           busy_start: {
             address: v.report.seed_to.value,
             tx_count: 2002,

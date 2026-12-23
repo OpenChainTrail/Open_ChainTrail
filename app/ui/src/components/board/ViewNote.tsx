@@ -15,6 +15,7 @@ export function ViewNote({
   account,
   onFit,
   onShowAll,
+  onUngroup,
   onClose,
 }: {
   display: Display;
@@ -28,6 +29,8 @@ export function ViewNote({
   onFit: () => void;
   /** Draw every flow, with none hidden under the slider's share. */
   onShowAll: () => void;
+  /** Draw every point one by one, none gathered. */
+  onUngroup: () => void;
   onClose: () => void;
 }) {
   const countsNote = display.hidden > 0 || display.unlinked > 0 || display.groups.size > 0 || display.leftOut > 0;
@@ -67,8 +70,13 @@ export function ViewNote({
         )}
       </p>
       {countsNote && display.hidden > 0 && (
-        <button type="button" className="btn small" onClick={onShowAll} title="Draw every address, with no flow hidden (a large graph takes a moment)">
-          Show all
+        <button type="button" className="btn small" onClick={onShowAll} title="Hide no flow, however small. In a large graph what leaves the main routes is gathered in counts that open on click">
+          Show smaller flows
+        </button>
+      )}
+      {bundled && display.hidden === 0 && (
+        <button type="button" className="btn small" onClick={onUngroup} title="Draw each one, none gathered in a count: a large graph then needs zooming to be read (“Group small branches” below gathers them again)">
+          Draw all {formatInt(display.total)}
         </button>
       )}
       <button type="button" className="note-close" aria-label="Close this note" onClick={onClose}>

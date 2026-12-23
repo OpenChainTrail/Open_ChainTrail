@@ -17,7 +17,7 @@ import { crossFacts } from "./cross";
 import { type ExplorerLink, explorerLink } from "./explorer";
 import { formatShare, formatUnits, formatUnitsShort, formatUtc, shortId } from "./format";
 import { CRIME_CATEGORIES, categoryName, historyLimit } from "./meaning";
-import { type MLead, type Trace, isAllocated, isAtStart } from "./model";
+import { type MLead, type Trace, assetKey, groupByAsset, isAllocated, isAtStart } from "./model";
 import { type RouteRow, duration, paidFrom, serviceTransfers } from "./routeTable";
 import { wholeAmount } from "./reportPayment";
 import { quoted, shortLabel } from "./names";
@@ -293,9 +293,10 @@ function wholeDetail(t: Trace, rows: RouteRow[]): Detail | null {
   const first = rows.find((r) => wholeAmount(t, r.amount, r.whole, r.asset) !== null);
   if (!first) return null;
   const text = wholeAmount(t, first.amount, first.whole, first.asset)!;
+  const label = t.chain === "bitcoin" ? "Whole output on chain, from all senders together" : "Whole transfer on chain";
   return rows.length === 1
-    ? { label: "Whole transfer on chain", value: text }
-    : { label: "Whole transfer on chain", value: `${text} in transaction ${first.txid}; the report gives each one's` };
+    ? { label, value: text }
+    : { label, value: `${text} in transaction ${first.txid}; the report gives each one's` };
 }
 
 function details(t: Trace, l: MLead, index: number): Detail[] {
@@ -330,12 +331,13 @@ function details(t: Trace, l: MLead, index: number): Detail[] {
   const before = index >= 0 && SERVICE_ENDS.has(endingKind(l)) ? paidFrom(t, index) : null;
   if (before) {
     const ids = [...new Set(before.into.map((r) => r.txid))];
-    const exact = before.into.every((r) => r.basis !== "allocation");
-    const sum = before.into.reduce((x, r) => x + r.amount, 0n);
-    const asset = before.into[0]!.asset;
     out.push({ label: "Paid from (the deposit address, if the service gathered it into this wallet)", value: before.address });
     out.push({ label: ids.length > 1 ? "Transactions into that address" : "Transaction into that address", value: ids.length > 3 ? `${ids.slice(0, 3).join(", ")} and ${ids.length - 3} more (in the route)` : ids.join(", ") });
-    out.push({ label: "Amount into that address", value: `${formatUnits(sum, asset.decimals)} ${asset.symbol}${exact ? " (on-chain)" : " (a share counted by the allocation rule)"}` });
+    // One line per coin or token: a sum across them is no amount at all.
+    for (const s of groupByAsset(before.into)) {
+      const exact = before.into.every((r) => assetKey(r.asset) !== assetKey(s.asset) || r.basis !== "allocation");
+      out.push({ label: "Amount into that address", value: `${formatUnits(s.amount, s.asset.decimals)} ${s.asset.symbol}${exact ? " (on-chain)" : " (a share counted by the allocation rule)"}` });
+    }
   }
   return out;
 }

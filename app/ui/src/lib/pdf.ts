@@ -66,6 +66,12 @@ const NEAR_EMPTY = 1 / 3;
 const BREAK_GAP = 36;
 /** Bars up to this height (points) are kept on one page. */
 const BARS_TOGETHER = 220;
+/** Words on a tint up to this tall stay on one page. */
+const PANEL_TOGETHER = 240;
+/** Lines of a paragraph no page break may leave alone. */
+const LINES_TOGETHER = 2;
+/** Words under a heading up to this tall (four small lines) lead in to what comes after them. */
+const HEADING_WORDS = 56;
 /** A graph that would be drawn smaller than this on an upright page gets a page on its side. */
 const GRAPH_INLINE = 0.62;
 
@@ -366,17 +372,50 @@ class Layout {
   private paragraph(text: string, style: Style, x = MARGIN.left, width = this.width, tag: TagType = "P") {
     const lh = lineHeight(style);
     this.tags.leafUnlessTaken(tag, () => {
-      for (const line of this.type.wrap(text, style.face, style.size, width)) {
-        this.ensure(lh);
+      const lines = this.type.wrap(text, style.face, style.size, width);
+      lines.forEach((line, k) => {
+        // Never one line of a paragraph alone at the foot of a page or at the top of the next.
+        const left = lines.length - k;
+        this.ensure(lh * (k === 0 || left <= LINES_TOGETHER ? Math.min(left, lines.length <= LINES_TOGETHER + 1 ? left : LINES_TOGETHER) : 1));
         this.y -= lh;
         this.drawLine(line, x, this.y + lh * 0.26, style);
-      }
+      });
     });
   }
 
-  /** `next`, `then`: the two blocks after this one, so that a route stays on one page with its
-   * heading and its key. */
-  block(b: Block, next?: Block, then?: Block) {
+  /** The room the start of `blocks[at]` takes: what a heading above it has to stay with. A part
+   * whose first words are short takes what comes after them too, so that a table never starts a
+   * page without its heading. */
+  private startHeight(blocks: readonly Block[], at: number): number {
+    const b = blocks[at];
+    if (!b) return 0;
+    switch (b.kind) {
+      case "heading":
+        return lineHeight(b.level === 1 ? STYLES.h1 : b.level === 2 ? STYLES.h2 : STYLES.h3) * 2 + 8 + this.startHeight(blocks, at + 1);
+      case "text": {
+        const style = STYLES[b.style ?? "normal"];
+        const h = this.textHeight(b.text, style);
+        if (b.style === "warn") return Math.min(h, PANEL_TOGETHER) + 16;
+        const next = blocks[at + 1]?.kind;
+        const with_ = next === "table" || next === "bars" || next === "fields" || next === "list";
+        return h <= HEADING_WORDS ? h + 5 + (with_ ? this.startHeight(blocks, at + 1) : 0) : lineHeight(style) * LINES_TOGETHER;
+      }
+      case "table":
+        return this.tableStart(b.columns, b.rows);
+      case "callout":
+      case "note":
+        if (b.kind === "callout" && b.flow) return Math.min(this.textHeight(b.text, STYLES.callout, this.width - 20), lineHeight(STYLES.callout) * 4) + 16;
+        return Math.min(this.textHeight(b.text, STYLES.callout, this.width - 20), PANEL_TOGETHER) + 16;
+      default:
+        return 44;
+    }
+  }
+
+  /** `blocks`, `at`: the report's blocks and this one's place in them, so that a heading stays
+   * with what it heads and a route with its heading and its key. */
+  block(b: Block, blocks: readonly Block[] = [], at = 0) {
+    const next = blocks[at + 1];
+    const then = blocks[at + 2];
     // After a figure on a page of its own, the text goes on upright.
     if (this.pw !== PORTRAIT[0] && !this.held) this.newPage();
     switch (b.kind) {
@@ -394,12 +433,8 @@ class Layout {
         this.space(b.level === 1 ? 16 : b.level === 2 ? 14 : 8);
         // Keep a heading with the start of what follows it, and with a whole route that fits on a page.
         // A heading, a few words and then a table: the heading goes where the table starts, never
-        // alone with its words at the foot of the page before.
-        // A sentence that is all there is under it needs only its own room: a part of one line went
-        // over the page, and the graph with it, where there was room for the part.
-        const words = next?.kind === "text" && next.style !== "warn" && then?.kind !== "table" && then?.kind !== "text" ? STYLES[next.style ?? "normal"] : null;
-        const alone = words && next?.kind === "text" ? this.type.wrap(next.text, words.face, words.size, this.width).length * lineHeight(words) : Infinity;
-        this.ensure(alone < 44 ? lineHeight(style) + 8 + alone : lineHeight(style) * 2 + (next?.kind === "text" && then?.kind === "table" ? 190 : 44));
+        // alone with its words at the foot of the page before (`startHeight`).
+        this.ensure(Math.min(lineHeight(style) * 2 + this.startHeight(blocks, at + 1), (this.ph - MARGIN.top - MARGIN.bottom) / 2));
         if (next?.kind === "route") this.together(lineHeight(style) * 2 + 10 + this.routeHeight(next.title, next.steps, next.notes) + this.keyHeight(then));
         this.headingPages[this.ordinal++] = this.pages.length;
         // The cover's or the title's line is the first heading; a part's comes under it.
@@ -425,7 +460,7 @@ class Layout {
         this.y -= 5;
         return;
       case "callout":
-        this.tags.leaf("P", () => this.panel("", b.text, TONES[b.tone], STYLES.callout));
+        this.tags.leaf("P", () => this.panel("", b.text, TONES[b.tone], STYLES.callout, b.flow === true));
         this.y -= 8;
         return;
       case "stats":
@@ -1021,6 +1056,16 @@ class Layout {
     }
   }
 
+  /** The room a table starts with: its header and its first row (at least three lines of it). */
+  private tableStart(columns: { title: string; width: number; mono?: boolean; strong?: boolean }[], rows: string[][]): number {
+    const pad = 4;
+    const total = columns.reduce((a, col) => a + col.width, 0);
+    const lines = (text: string, i: number, style: Style) => this.type.wrap(text, style.face, style.size, (columns[i]!.width / total) * this.width - pad * 2).length;
+    const head = Math.max(...columns.map((col, i) => lines(col.title, i, STYLES.cellHead)));
+    const first = Math.max(1, ...columns.map((col, i) => lines(rows[0]?.[i] ?? "", i, col.mono ? STYLES.cellMono : col.strong ? STYLES.cellStrong : STYLES.cell)));
+    return (head + Math.min(Math.max(3, first), 24)) * lineHeight(STYLES.cell) + pad * 4;
+  }
+
   private table(columns: { title: string; width: number; mono?: boolean; right?: boolean; strong?: boolean }[], rows: string[][]) {
     const pad = 4;
     const total = columns.reduce((a, col) => a + col.width, 0);
@@ -1057,8 +1102,7 @@ class Layout {
       return { lines: [...cellLines(head, i, STYLES.cellStrong), ...(cut < 0 ? [] : cellLines(text.slice(cut + 1), i, STYLES.cellMuted))], right: !!col.right };
     });
     // The header stays with the first row, never alone at the foot of a page.
-    const firstRow = rows[0] ? Math.max(1, ...rowCells(rows[0]).map((cell) => cell.lines.length)) : 0;
-    this.ensure(headerH + Math.min(Math.max(3, firstRow), 24) * lh + pad * 2);
+    this.ensure(this.tableStart(columns, rows));
     drawHeader();
     /** What the rows with empty first cells belong to: said again where they go on on a new page. */
     let belongs: string[] = [];
@@ -1107,7 +1151,7 @@ class Layout {
 
   /** Words set apart on a tint with a bar at their left: the investigator's own (a note), the
    * answer, or a warning. */
-  private panel(title: string, text: string, tone: { bar: string; wash: string; text: string }, body: Style) {
+  private panel(title: string, text: string, tone: { bar: string; wash: string; text: string }, body: Style, flow = false) {
     const bar = 3.5;
     const pad = 8;
     const inner = this.width - bar - pad * 2;
@@ -1116,7 +1160,9 @@ class Layout {
       ...(title ? this.type.wrap(title, titleStyle.face, titleStyle.size, inner).map((line) => ({ line, style: titleStyle })) : []),
       ...this.type.wrap(text.trimEnd() || "(empty)", body.face, body.size, inner).map((line) => ({ line, style: body })),
     ];
-    this.ensure(Math.min(lines.length, 4) * lineHeight(body) + pad * 2);
+    // A warning or an answer is read as one: it goes over the page whole, unless it is a long note.
+    const all = lines.reduce((a, l) => a + lineHeight(l.style), 0) + pad * 2;
+    this.ensure(all <= PANEL_TOGETHER && !flow ? all : Math.min(lines.length, 4) * lineHeight(body) + pad * 2);
     this.y -= 2;
     lines.forEach(({ line, style }, k) => {
       const lh = lineHeight(style);
@@ -1195,7 +1241,7 @@ async function pass(doc: ReportDoc, files: FontFiles, known: number[] | null) {
     if (b.kind === "image" && !images.has(b.png)) images.set(b.png, b.format === "jpeg" ? await pdf.embedJpg(b.png) : await pdf.embedPng(b.png));
   const type = new Typesetter(faces);
   const layout = new Layout(pdf, type, known, images);
-  doc.blocks.forEach((b, i) => layout.block(b, doc.blocks[i + 1], doc.blocks[i + 2]));
+  doc.blocks.forEach((b, i) => layout.block(b, doc.blocks, i));
   layout.flush();
   const escaped = type.escaped;
   if (escaped > 0)
