@@ -225,7 +225,7 @@ were last listed.
 | `ex-bybit` | 26 | 150 | 41 | 63 | 15 | 2026-12-22 | https://www.bybit.com/app/user/proof-of-reserve | https://api2.bybit.com/common-static/por/bybit_por_YYYYMM.csv |
 | `ex-htx` | 18 | 58 | 22 | 0 | 70 | 2026-12-22 | https://github.com/huobiapi/Tool-Node.js-VerifyAddress/blob/main/snapshot/huobi_por.csv | the same file, and every earlier snapshot from the repository's tags `por_YYYYMMDD` (repository licence: MIT) |
 | `ex-swissborg` | 11 | 42 | 2 | 0 | 0 | 2026-12-22 | https://github.com/SwissBorg/pub/blob/main/swissborg-wallets.csv | the same file |
-| `ex-bitstamp` | 794 | 73 | 3 | 1 | 187 | 2026-12-22 | https://www.bitstamp.net/api/v2/wallet_transparency/ | the same API, all pages |
+| `ex-bitstamp` | 912 | 73 | 3 | 1 | 377 | 2026-12-23 | https://www.bitstamp.net/api/v2/wallet_transparency/ | the same API, all pages |
 | `ex-kraken` | 1 | 0 | 0 | 0 | 0 | 2026-12-22 | https://www.kraken.com/kbtc/whitepaper | the same page |
 | `ex-bitget` | 3 | 0 | 0 | 0 | 0 | 2026-12-22 | https://www.bitget.com/protection-fund | the script that page loads |
 | `ex-block` | 117 | 0 | 0 | 0 | 0 | 2026-09-23 | https://block.xyz/proof-of-reserves | the proof archive that page links |
@@ -564,8 +564,24 @@ addresses are, and the addresses are in `data/labels/sets` as sorted fixed-width
 | `sextortion-spam` | bitcoin (p2pkh) | 12500 | 2021-11-15 | https://github.com/MatteoRomiti/Sextortion_Spam_Bitcoin |
 | `sextortion-spam` | bitcoin (p2sh) | 21 | 2021-11-15 | https://github.com/MatteoRomiti/Sextortion_Spam_Bitcoin |
 | `sextortion-spam` | bitcoin (p2pkh) | 49980 | 2021-11-15 | https://blog.talosintelligence.com/2018/10/anatomy-of-sextortion-scam.html |
+| `swept-together-deposits` | bitcoin (p2pkh) | 50665 | 2026-12-23 | https://mempool.space/tx/002255946b6c96d3bb32cdbfe1cf7799c10b9ab5944a9b08ca494c7cb12ecf76 |
+| `swept-together-deposits` | bitcoin (p2sh) | 21 | 2026-12-23 | https://mempool.space/tx/002255946b6c96d3bb32cdbfe1cf7799c10b9ab5944a9b08ca494c7cb12ecf76 |
+| `swept-together-deposits` | bitcoin (p2wpkh) | 12308 | 2026-12-23 | https://mempool.space/tx/002255946b6c96d3bb32cdbfe1cf7799c10b9ab5944a9b08ca494c7cb12ecf76 |
+| `swept-together-deposits` | bitcoin (p2wsh) | 9 | 2026-12-23 | https://mempool.space/tx/c6cc35458f800a98416dcfc43226327ac546678e5ceca08dffb8ebe05b5663e6 |
+| `swept-together-deposits` | bitcoin (p2sh) | 4 | 2026-12-23 | https://mempool.space/tx/0d467eb1682076b78df91fc24d90ecbc8b363aa88fc26ab11dcd39334474b38c |
+| `swept-together-deposits` | bitcoin (p2wsh) | 24 | 2026-12-23 | https://mempool.space/tx/0d467eb1682076b78df91fc24d90ecbc8b363aa88fc26ab11dcd39334474b38c |
+| `swept-together-deposits` | bitcoin (p2pkh) | 354 | 2026-12-23 | https://mempool.space/tx/009e78523531ad8af32bf6e09e5d55547185d4abf985e6a6a7142ee48289c9a6 |
+| `swept-together-deposits` | bitcoin (p2pkh) | 381 | 2026-12-23 | https://mempool.space/tx/078f150a13574cb12b8432f7619a4fdbbc8d9ede0921a76d1638ce4829b52152 |
+| `swept-together-deposits` | bitcoin (p2sh) | 11143 | 2026-12-23 | https://mempool.space/tx/078f150a13574cb12b8432f7619a4fdbbc8d9ede0921a76d1638ce4829b52152 |
+| `swept-together-deposits` | bitcoin (p2wpkh) | 637 | 2026-12-23 | https://mempool.space/tx/078f150a13574cb12b8432f7619a4fdbbc8d9ede0921a76d1638ce4829b52152 |
+| `swept-together-deposits` | bitcoin (p2sh) | 10323 | 2026-12-23 | https://mempool.space/tx/004acb12629d68d168ac99ffee5bc7eb2d36e227997b49d2e43b9a947b13b939 |
+| `swept-together-deposits` | bitcoin (p2wpkh) | 1 | 2026-12-23 | https://mempool.space/tx/01067d4fa194e3e5269b12743826817ea1847866d91884130d8790a4d0b40d12 |
+| `swept-together-deposits` | bitcoin (p2sh) | 2 | 2026-12-23 | https://mempool.space/tx/0078d6bd7c538aad8beaaa016152c5ab7a90a52ad86535d8704a7f5299bcdbb6 |
+| `swept-together-deposits` | bitcoin (p2sh) | 16319 | 2026-12-23 | https://mempool.space/tx/004255ab9be51a0df7d4e376d9b817e377734a19f5c89c06a0165818a884a63a |
+| `swept-together-deposits` | bitcoin (p2wpkh) | 485 | 2026-12-23 | https://mempool.space/tx/004255ab9be51a0df7d4e376d9b817e377734a19f5c89c06a0165818a884a63a |
+| `swept-together-deposits` | bitcoin (p2sh) | 255 | 2026-12-23 | https://mempool.space/tx/0aae51aa9a0fc780bcd375e1340ee2e10a377c4d0148437875a3e543ed10015f |
 | `walletexplorer-published-groups` | bitcoin (p2sh) | 47 | 2026-12-21 | https://www.walletexplorer.com/wallet/002159fb2e8c00ef/addresses |
-| `walletexplorer-published-groups` | bitcoin (p2sh) | 11331 | 2026-12-21 | https://www.walletexplorer.com/wallet/00029416c6e8d7af/addresses |
+| `walletexplorer-published-groups` | bitcoin (p2sh) | 11330 | 2026-12-21 | https://www.walletexplorer.com/wallet/00029416c6e8d7af/addresses |
 | `walletexplorer-published-groups` | bitcoin (p2wsh) | 21012 | 2026-12-21 | https://www.walletexplorer.com/wallet/00029416c6e8d7af/addresses |
 | `walletexplorer-published-groups` | bitcoin (p2pkh) | 2012548 | 2026-12-21 | https://www.walletexplorer.com/wallet/000002996ce830a7/addresses |
 | `walletexplorer-published-groups` | bitcoin (p2tr) | 2 | 2026-12-21 | https://www.walletexplorer.com/wallet/000002996ce830a7/addresses |
