@@ -5,8 +5,8 @@ title = "Wallets that an exchange's labelled addresses are swept into"
 source = "https://mempool.space/"
 publisher = "Read from the Bitcoin ledger, anchored on built-in exchange labels"
 licence = "Ledger facts; the anchors are addresses the built-in packs already label"
-as_of = "2026-12-22"
-description = "Addresses paid whole, with no other output, by 3 or more transactions that spend addresses labelled as one exchange's: 14 addresses of 12 exchanges. Of the addresses found this way that already carried a label, 35 named the same exchange (8 of them by a source other than the one that labels the addresses spent) and 1 another owner."
+as_of = "2026-12-23"
+description = "Addresses paid whole, with no other output, by 3 or more transactions that spend addresses labelled as one exchange's: 16 addresses of 13 exchanges. Of the addresses found this way that already carried a label, 40 named the same exchange (9 of them by a source other than the one that labels the addresses spent) and 1 another owner."
 category = "exchange"
 confidence = "medium"
 caution = "Inferred: addresses labelled as this exchange's were emptied into this address in several transactions that paid nobody else. The exchange has not confirmed this address; an account holder who is paid whole coins without change would look the same."
@@ -55,8 +55,9 @@ bitcoin = [
 [[group]]
 entity = "Bybit"
 role = "wallet the exchange's labelled addresses are swept into (inferred)"
-note = "Paid by 4 sweep(s) of addresses that cospend-published-wallets, court-order-deposits, ex-bybit, gs-bybit-reserves label as Bybit, on the first history page of 85 of them; 3 address(es) found the same way already carried a label naming Bybit, none another owner."
+note = "Paid by 7 sweep(s) of addresses that cospend-published-wallets, court-order-deposits, ex-bybit, gs-bybit-reserves label as Bybit, on the first history page of 168 of them; 3 address(es) found the same way already carried a label naming Bybit, none another owner."
 bitcoin = [
+    "1BDSBE9xDyAY1sDjVY2UHsXzvgThUVkPHr",
     "1PfuYcTNQKUCHbFYt1MRfxCae3e3wCePMt",
 ]
 
@@ -88,7 +89,7 @@ bitcoin = [
 [[group]]
 entity = "Kraken"
 role = "wallet the exchange's labelled addresses are swept into (inferred)"
-note = "Paid by 242 sweep(s) of addresses that cospend-exchange-wallets, court-exchange-wallets, ex-kraken label as Kraken, on the first history page of 182 of them; 12 address(es) found the same way already carried a label naming Kraken, none another owner."
+note = "Paid by 464 sweep(s) of addresses that cospend-exchange-wallets, court-exchange-wallets, defillama-cex-wallets, ex-kraken label as Kraken, on the first history page of 433 of them; 13 address(es) found the same way already carried a label naming Kraken, none another owner."
 bitcoin = [
     "1BxgwUXszgVMrs9ZSfdcGLqne2vMYaW8jf",
     "bc1qx9n80t5q7tfmutzaj0ramzzzsvtveara68zntc",
@@ -108,4 +109,12 @@ role = "wallet the exchange's labelled addresses are swept into (inferred)"
 note = "Paid by 4 sweep(s) of addresses that gs-walletexplorer label as MaiCoin.com, on the first history page of 1 of them; 0 address(es) found the same way already carried a label naming MaiCoin.com, none another owner."
 bitcoin = [
     "34dLz99jQp8VidJRjEMy8i9EQpLZVPuxKM",
+]
+
+[[group]]
+entity = "Pionex"
+role = "wallet the exchange's labelled addresses are swept into (inferred)"
+note = "Paid by 6 sweep(s) of addresses that defillama-cex-wallets label as Pionex, on the first history page of 14 of them; 0 address(es) found the same way already carried a label naming Pionex, none another owner."
+bitcoin = [
+    "3DRoYsjP7LrSuaVshCYnUafc3d84xUWYEs",
 ]
