@@ -65,3 +65,11 @@ looking.
   is activity.
 - If the repository does not let a workflow open a pull request (Settings, Actions, General), the branch
   is still pushed and the issue says so with the link that opens it.
+
+## Addendum, 2026-12-23: the merge needs a signed commit
+The first full run stopped at the merge. The rule on main asks for a person's approval of a commit GitHub
+cannot tie to an account, and a commit made by git inside a job is one. The owner decided that
+`labels/weekly` merges without a person from now on. The job therefore has GitHub make that one commit
+itself (same files, same message), which signs it as the job's account. The rule on main stays as it is, and
+every required check still has to pass. `labels/weekly-review` is not signed: it needs a person's approval.
+`LABELS_AUTO_MERGE` set to `off` still stops the merging.
