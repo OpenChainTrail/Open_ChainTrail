@@ -21,7 +21,7 @@ describe("the Bitcoin trace form's errors name their field", () => {
     [{ txid: "0x57efff6c3ef1891662c04adfd0fb92aeda736456" }, "txid", /an Ethereum address .*choose the chain above/],
     [{ to: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t" }, "to", /a Tron address: choose Tron above/],
     [{ txid: "nope" }, "txid", /Enter a transaction id/],
-    [{ vout: "1", to: "bc1qxyz" }, "vout", /either the output number/],
+    [{ vout: "1", to: "bc1qxyz" }, "vout", /either the payment number/],
     [{ vout: "x" }, "vout", /whole number/],
     [{ vout: "99999999999" }, "vout", /too large/],
     [{ minBtc: "abc" }, "minBtc", /amount in BTC/],

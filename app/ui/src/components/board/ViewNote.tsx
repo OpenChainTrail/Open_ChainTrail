@@ -44,7 +44,7 @@ export function ViewNote({
       <p>
         {fitNote && (
           <span className="fit-note">
-            {openFit === "main" ? "The start and the main route" : "The end of the main route and the part before it"}, at a size to read.{" "}
+            {openFit === "main" ? "The start and the main route" : "The end of the main route"}.{" "}
             <button type="button" className="linklike" onClick={onFit}>
               Show the whole graph
             </button>
@@ -61,11 +61,11 @@ export function ViewNote({
             Showing {formatInt(display.shown)} of {formatInt(display.total)} {account ? "points" : "addresses"}
             {inGroups > 0 && (bundled
                 ? `, the main routes one by one (${formatInt(inGroups)} more where they leave them, in counts like “+57”, which open on click)`
-                : ` (${formatInt(inGroups)} more in groups and runs, which open on click)`)}
-            {display.hidden > 0 && `; ${formatInt(display.hidden)} with smaller flows hidden (slider below)`}
+                : ` (${formatInt(inGroups)} in groups that open on click)`)}
+            {display.hidden > 0 && `; ${formatInt(display.hidden)} with smaller flows hidden`}
             {display.unlinked > 0 && `; ${formatInt(display.unlinked)} not linked to the start`}
             {display.leftOut > 0 && `; ${formatInt(display.leftOut)} hidden by you`}.
-            {inGroups === 0 && display.groups.size > 0 && " Groups and runs open on click."} Every lead is listed with the results.
+            {inGroups === 0 && display.groups.size > 0 && " Groups open on click."}
           </>
         )}
       </p>

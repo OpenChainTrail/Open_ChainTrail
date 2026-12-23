@@ -28,6 +28,13 @@ describe("follow it further", () => {
     expect(goOn(c, here(5))?.label).toBe("Follow it further (up to 8 steps)");
   });
 
+  it("doubles the usual limit where the trace already ran at it", () => {
+    const c = fromBtc(colonial as unknown as TraceView);
+    const usual = goOn({ ...c, config: { ...c.config, maxHops: 8 } }, here(8))!;
+    expect(usual.label).toBe("Follow it further (up to 16 steps)");
+    expect(usual.route.page === "trace" && usual.route.params).toMatchObject({ maxHops: 16, maxTxs: 200 });
+  });
+
   it("is not offered for a small part, for a stop at a labelled address, nor on a page that is not a trace", () => {
     const t = fromBtc(allOutputs as unknown as TraceView);
     expect(limitLeads(t).length).toBeGreaterThan(0);

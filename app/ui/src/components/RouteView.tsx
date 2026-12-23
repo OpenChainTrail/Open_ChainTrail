@@ -194,6 +194,13 @@ export function RouteView({
           )}
           . {transfers === 1 ? "1 transfer" : `${transfers} transfers`} on the way
           {table.span !== null && table.span > 0 ? `, over ${days(table.span)}` : ""}.
+          {!advanced && table.between > 0 && (
+            <span className="muted">
+              {" "}
+              {table.between === 1 ? "1 more step" : `${table.between} more steps`} of the trace between them, such as an address paying itself, {table.between === 1 ? "is" : "are"} left out here
+              and named in the lead's path.
+            </span>
+          )}
           {start && (
             <>
               {" "}
@@ -228,7 +235,7 @@ export function RouteView({
           <table className={`ledger route-table${crossing ? " route-crossing" : ""}`}>
             <thead>
               <tr>
-                <th scope="col" title="Transfers from the start of the trace, as the trace counts them">
+                <th scope="col" title={advanced ? "Transfers from the start of the trace, as the trace counts them" : "The transfers of this route, in order from the start of the trace"}>
                   {advanced ? "Hop" : "Step"}
                 </th>
                 {/* The amount second, so that a board narrower than the table still shows it
@@ -306,11 +313,11 @@ export function RouteView({
                       <button
                         type="button"
                         className="linklike route-pick"
-                        aria-label={`${advanced ? "Hop" : "Step"} ${r.hop}: ${what}. Show its details`}
+                        aria-label={`${advanced ? "Hop" : "Step"} ${advanced ? r.hop : r.step}: ${what}. Show its details`}
                         aria-pressed={on}
                         onClick={() => onSelect(r.edge)}
                       >
-                        {r.hop}
+                        {advanced ? r.hop : r.step}
                       </button>
                     </td>
                     <td className="num">

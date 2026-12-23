@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use ct_core::{Address, AddressSummary, OutputSpend, UtxoTx};
-use ct_providers::bitcoin::normalize_txid;
+use ct_providers::bitcoin::{AddressStart, normalize_txid};
 use ct_providers::{BitcoinProvider, Result};
 
 use crate::error::StoreError;
@@ -172,6 +172,18 @@ impl<P: BitcoinProvider> CachedBitcoin<P> {
     }
 }
 
+impl<P: BitcoinProvider> CachedBitcoin<P> {
+    /// Keeps a confirmed transaction, final once deep.
+    async fn save_tx(&self, tx: &UtxoTx) {
+        if let Some((key, t)) = cacheable(tx) {
+            let height = t.block.as_ref().map_or(u64::MAX, |b| b.height);
+            let f = Finality::of(self.is_deep(height).await);
+            self.save("tx", move |store| store.put_tx(&key, &t, f))
+                .await;
+        }
+    }
+}
+
 fn spent_and_confirmed(s: &OutputSpend) -> bool {
     s.spent && s.block.is_some()
 }
@@ -313,6 +325,35 @@ impl<P: BitcoinProvider> BitcoinProvider for CachedBitcoin<P> {
         Ok(summary)
     }
 
+    async fn address_start(&self, address: &Address) -> Result<AddressStart> {
+        let key = address.as_str().to_owned();
+        let ttl = self.policy.volatile_ttl;
+        let k = key.clone();
+        let cached = self
+            .lookup("address_summary", move |store| {
+                let row = store.get_address_summary(&k)?;
+                Ok(row.filter(|r| r.is_fresh(ttl)).map(|r| r.value))
+            })
+            .await;
+        if cached.is_some() {
+            return Ok(AddressStart {
+                summary: cached,
+                txs: Vec::new(),
+            });
+        }
+        let start = self.inner.address_start(address).await?;
+        if let Some(s) = start.summary.clone() {
+            self.save("address_summary", move |store| {
+                store.put_address_summary(&key, &s)
+            })
+            .await;
+        }
+        for tx in &start.txs {
+            self.save_tx(tx).await;
+        }
+        Ok(start)
+    }
+
     async fn address_txs(
         &self,
         address: &Address,
@@ -392,12 +433,7 @@ impl<P: BitcoinProvider> BitcoinProvider for CachedBitcoin<P> {
         }
 
         let tx = self.inner.tx(&txid).await?;
-        if let Some((key, t)) = cacheable(&tx) {
-            let height = t.block.as_ref().map_or(u64::MAX, |b| b.height);
-            let f = Finality::of(self.is_deep(height).await);
-            self.save("tx", move |store| store.put_tx(&key, &t, f))
-                .await;
-        }
+        self.save_tx(&tx).await;
         Ok(tx)
     }
 

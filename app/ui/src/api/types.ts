@@ -112,6 +112,9 @@ export interface LabelView {
   listed_to: string | null;
   /** What the label does not establish, in the source's terms; shown as a warning beside it. */
   caution?: string | null;
+  /** The third party whose grouping of addresses into wallets gave the name
+   * ("WalletExplorer.com"); absent for every other label. */
+  named_by?: string | null;
 }
 
 export type LabelBasis = "entity_published" | "official_act" | "ledger" | "research" | "third_party" | "user" | "derived";
@@ -876,6 +879,18 @@ export interface TraceProgress {
   percent?: number | null;
   /** "Verify facts" only: the source it waits for, when nothing has moved for a while. */
   waiting?: Waiting | null;
+  /** Bitcoin traces only: the most transactions still to read. */
+  to_read?: StillToRead | null;
+}
+
+/** What a running Bitcoin trace may still read, at most (`ct_trace::StillToRead`). */
+export interface StillToRead {
+  /** Under the "Max transactions to fetch" limit. */
+  budget: number;
+  /** Along long chains of payments, outside that limit. */
+  chain: number;
+  /** Whether such a chain is being followed now. */
+  on_chain: boolean;
 }
 
 /** A source asked and not answering yet, and for how long (`ct_trace::Waiting`). */
@@ -1540,6 +1555,8 @@ export interface AccountTraceConfig {
   max_hops: number;
   max_addresses: number;
   max_history: number;
+  /** The most movements read at the address paid (rule 2a, ADR-0114); left out in older reports. */
+  start_history?: number | null;
   min_amount: Units | null;
   rule: AllocationRule;
   check_addresses: boolean;

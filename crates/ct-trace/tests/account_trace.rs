@@ -1076,6 +1076,47 @@ async fn long_histories_are_busy_wallets() {
 }
 
 #[tokio::test]
+async fn a_start_address_a_little_past_the_limit_is_read_to_its_end() {
+    // A victim's payment to a wallet with 31 movements where 20 are read of an address: the
+    // trace used to end there with nothing followed.
+    let mut txs = vec![victim_pays()];
+    for k in 0..30u32 {
+        txs.push(atx(
+            100 + k,
+            101 + k as u64,
+            0,
+            &eth(2),
+            0,
+            &[(eth(2), eth(3), tok(), 1_000)],
+        ));
+    }
+    let run_at = |start_history, extra| {
+        let p = MemoryAccount::new(txs.clone())
+            .with_page(10)
+            .with_activity(&eth(2), 0, extra);
+        async move {
+            let config = AccountTraceConfig {
+                max_history: 20,
+                start_history,
+                ..fwd()
+            };
+            run(&p, seed_to(2, 1), config).await
+        }
+    };
+    let stopped = |r: &AccountTraceReport| {
+        r.leads.iter().any(|l| {
+            matches!(&l.kind, LeadKind::Unexplored { stop: StopReason::Error(e) } if e.contains("more than 20 movements"))
+        })
+    };
+    assert!(stopped(&run_at(None, 0).await));
+    let whole = run_at(Some(40), 0).await;
+    assert!(!stopped(&whole));
+    assert!(whole.leads.iter().any(|l| l.address == Some(eth(3))));
+    // One whose counts say it is longer still is not read past the usual limit.
+    assert!(stopped(&run_at(Some(40), 100).await));
+}
+
+#[tokio::test]
 async fn a_perpetrators_long_history_is_not_called_a_service() {
     // The same wallet, labelled as a ransomware group's: perpetrators' wallets are followed
     // whatever their activity (TRACING.md §4), so one whose history is past the limit is "not

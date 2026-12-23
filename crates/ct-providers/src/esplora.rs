@@ -8,7 +8,7 @@ use ct_core::{
 };
 use serde::Deserialize;
 
-use crate::bitcoin::{BitcoinProvider, normalize_txid, require_bitcoin};
+use crate::bitcoin::{AddressStart, BitcoinProvider, normalize_txid, require_bitcoin};
 use crate::error::{ProviderError, Result};
 use crate::http::HttpClient;
 
@@ -72,6 +72,20 @@ impl BitcoinProvider for Esplora {
         Ok(raw.into_summary(address.clone()))
     }
 
+    async fn address_start(&self, address: &Address) -> Result<AddressStart> {
+        require_bitcoin(address)?;
+        // Unconfirmed transactions first, then the newest confirmed ones.
+        let raw: Vec<ETx> = self.get(&format!("/address/{address}/txs")).await?;
+        let txs: Vec<UtxoTx> = raw
+            .into_iter()
+            .map(|t| t.into_tx().map_err(|e| self.bad(e)))
+            .collect::<Result<_>>()?;
+        Ok(AddressStart {
+            summary: whole_history_summary(address, &txs),
+            txs,
+        })
+    }
+
     async fn address_txs(
         &self,
         address: &Address,
@@ -99,6 +113,61 @@ impl BitcoinProvider for Esplora {
         let raw: Vec<EOutspend> = self.get(&format!("/tx/{txid}/outspends")).await?;
         Ok(raw.into_iter().map(EOutspend::into_spend).collect())
     }
+}
+
+/// The most transactions of a page taken for an address's whole history: far fewer than any
+/// Esplora server puts on one page (25 on both public ones).
+const WHOLE_HISTORY_MAX: usize = 8;
+
+/// The summary `/address/:address` would give, counted from the address's whole history;
+/// `None` when the page may not hold all of it: too long, or a coin spent from the address
+/// whose arrival is not on it.
+fn whole_history_summary(address: &Address, txs: &[UtxoTx]) -> Option<AddressSummary> {
+    if txs.is_empty() || txs.len() > WHOLE_HISTORY_MAX {
+        return None;
+    }
+    let ours = |a: &Option<Address>| a.as_ref() == Some(address);
+    let mut s = AddressSummary {
+        address: address.clone(),
+        tx_count: 0,
+        received_outputs: 0,
+        received: 0,
+        spent_outputs: 0,
+        spent: 0,
+        unconfirmed_tx_count: 0,
+        unconfirmed_delta: 0,
+    };
+    for t in txs {
+        let paid: Vec<u64> = t
+            .outputs
+            .iter()
+            .filter(|o| ours(&o.address))
+            .map(|o| o.value)
+            .collect();
+        let mut used: Vec<u64> = Vec::new();
+        for i in t.inputs.iter().filter(|i| ours(&i.address)) {
+            let from = i.prev_txid.as_deref()?;
+            if !txs.iter().any(|p| p.txid == from) {
+                return None;
+            }
+            used.push(i.value);
+        }
+        if paid.is_empty() && used.is_empty() {
+            return None; // not a movement of this address: not the page asked for
+        }
+        let sum = |v: &[u64]| v.iter().map(|x| u128::from(*x)).sum::<u128>();
+        if t.block.is_some() {
+            s.tx_count += 1;
+            s.received_outputs += paid.len() as u64;
+            s.received += sum(&paid);
+            s.spent_outputs += used.len() as u64;
+            s.spent += sum(&used);
+        } else {
+            s.unconfirmed_tx_count += 1;
+            s.unconfirmed_delta += sum(&paid) as i128 - sum(&used) as i128;
+        }
+    }
+    Some(s)
 }
 
 /// Parse a raw Esplora `/tx/:txid` JSON document. Used to load saved fixtures in tests.
@@ -445,6 +514,31 @@ mod tests {
         let txs: Vec<UtxoTx> = raw.into_iter().map(|t| t.into_tx().unwrap()).collect();
         assert_eq!(txs.len(), 2);
         assert!(txs.iter().all(|t| t.block.is_some()));
+    }
+
+    /// A saved page of mempool.space: the counts are taken from it only where it holds an
+    /// address's whole history.
+    #[test]
+    fn a_whole_history_page_gives_the_address_counts() {
+        let raw: Vec<ETx> = serde_json::from_str(&fixture("address_txs_page.json")).unwrap();
+        let txs: Vec<UtxoTx> = raw.into_iter().map(|t| t.into_tx().unwrap()).collect();
+        let at = |a: &str| Address::parse(Chain::Bitcoin, a).unwrap();
+        let paid = at("12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S");
+        let s = whole_history_summary(&paid, &txs).unwrap();
+        assert_eq!((s.tx_count, s.unconfirmed_tx_count), (2, 0));
+        assert_eq!((s.received_outputs, s.received), (2, 546 + 1_497));
+        assert_eq!((s.spent_outputs, s.spent), (0, 0));
+
+        // This one spent a coin whose arrival is not on the page: there is more to read.
+        let spender = at("bc1quxcmegx57kq6uvy5nupslnwhua5l0m2t6gqz97");
+        assert!(whole_history_summary(&spender, &txs[1..]).is_none());
+        // Not a movement of the address, no movement at all, and a page that may be cut short.
+        assert!(whole_history_summary(&spender, &txs[..1]).is_none());
+        assert!(whole_history_summary(&paid, &[]).is_none());
+        let long: Vec<UtxoTx> =
+            std::iter::repeat_n(txs[1].clone(), WHOLE_HISTORY_MAX + 1).collect();
+        assert!(whole_history_summary(&paid, &long).is_none());
+        assert!(whole_history_summary(&paid, &long[1..]).is_some());
     }
 
     /// A listener on 127.0.0.1 that answers each request by its path with a saved answer of

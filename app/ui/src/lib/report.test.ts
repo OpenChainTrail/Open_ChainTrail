@@ -348,10 +348,10 @@ describe("a case report", () => {
     const notes = doc.blocks.filter((b): b is Extract<Block, { kind: "note" }> => b.kind === "note");
     const observation = notes.find((b) => b.text.startsWith("Lead 1 of t2"))!;
     const assessment = notes.find((b) => b.text.startsWith("The exchange likely"))!;
-    expect(observation.title).toMatch(/^Observation: the investigator's/);
-    expect(assessment.title).toMatch(/^Assessment: the investigator's conclusion, not a fact/);
+    expect(observation.title).toMatch(/^Observation: the writer's/);
+    expect(assessment.title).toMatch(/^Assessment: the writer's conclusion, not a fact/);
     // The investigator's confidence, said to be theirs; none is made up when not stated.
-    expect(s).toContain("Moderate (stated by the investigator, not computed)");
+    expect(s).toContain("Moderate (their own judgement, not computed)");
     expect(s).toContain("Not stated");
     expect(s).toContain("No records are linked to this finding.");
   });
@@ -507,7 +507,7 @@ describe("a case report's parts (ADR-0036 stage 5)", () => {
       id === "method" ? [...all.slice(0, methodAt), ...(afterMethod < 0 ? [] : all.slice(afterMethod))] : all.filter((x) => !OWN[id].test(x)),
     );
     const said = doc.blocks.find((b) => b.kind === "text" && b.text.startsWith("Left out of this report"));
-    expect(said).toMatchObject({ style: "bold", text: `Left out of this report by the investigator's choice: ${name}. ${ALWAYS_IN_REPORT}` });
+    expect(said).toMatchObject({ style: "bold", text: `Left out of this report by choice of the person who made it: ${name}. ${ALWAYS_IN_REPORT}` });
     // Before anything of the case itself.
     expect(doc.blocks.indexOf(said!)).toBeLessThan(doc.blocks.findIndex((b) => b.kind === "heading"));
   });
@@ -523,7 +523,7 @@ describe("a case report's parts (ADR-0036 stage 5)", () => {
     for (const always of ["What was traced", "Record: what this trace was made with", "Verification of the facts", "Accounting"])
       expect(h.filter((x) => x === always)).toHaveLength(2);
     expect(h).toContain("Saved traces");
-    expect(s).toContain(`Left out of this report by the investigator's choice: ${REPORT_SECTIONS.map((p) => p.name).join("; ")}.`);
+    expect(s).toContain(`Left out of this report by choice of the person who made it: ${REPORT_SECTIONS.map((p) => p.name).join("; ")}.`);
     // None of the investigator's words, and no lead, when all of that is left out.
     expect(bare.blocks.some((b) => b.kind === "note")).toBe(false);
     expect(s).not.toContain("Seen before in another case.");

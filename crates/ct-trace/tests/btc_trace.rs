@@ -2,7 +2,10 @@
 //! Every test also checks conservation: leads + fees + dust = seed amount.
 
 use ct_core::{Claim, Confidence, EntityCategory, Label};
-use ct_trace::testing::{MemoryBitcoin, addr, coinbase, tx, txid, with_funding};
+use ct_providers::ahead::ReadAhead;
+use ct_trace::testing::{
+    MemoryBitcoin, Recorder, Recording, Replay, addr, coinbase, tx, txid, with_funding,
+};
 use ct_trace::{
     Direction, FlowRole, LeadKind, MemoryLabels, NoLabels, Seed, StopReason, TraceConfig,
     TraceReport, trace_bitcoin,
@@ -14,15 +17,41 @@ async fn run(p: &MemoryBitcoin, seed: Seed, config: TraceConfig) -> TraceReport 
     run_with_labels(p, &NoLabels, seed, config).await
 }
 
+/// Reading ahead changes when an answer is fetched, never what is found or recorded: the same
+/// recorded chain, traced with and without it.
+async fn same_when_read_ahead(
+    chain: Recording,
+    labels: &dyn ct_trace::LabelLookup,
+    seed: Seed,
+    config: TraceConfig,
+) {
+    let replay = Replay::new(chain);
+    let mut found = Vec::new();
+    for read_ahead in [false, true] {
+        let ahead = ReadAhead::new(&replay);
+        let recorder = Recorder::new(if read_ahead { &ahead } else { &replay });
+        let report = trace_bitcoin(&recorder, labels, seed.clone(), config.clone(), &mut |_| {})
+            .await
+            .unwrap();
+        found.push((
+            serde_json::to_value(&report).unwrap(),
+            serde_json::to_value(recorder.into_recording()).unwrap(),
+        ));
+    }
+    assert_eq!(found[0], found[1]);
+}
+
 async fn run_with_labels(
     p: &MemoryBitcoin,
     labels: &dyn ct_trace::LabelLookup,
     seed: Seed,
     config: TraceConfig,
 ) -> TraceReport {
-    let r = trace_bitcoin(p, labels, seed, config, &mut |_| {})
+    let recorder = Recorder::new(p);
+    let r = trace_bitcoin(&recorder, labels, seed.clone(), config.clone(), &mut |_| {})
         .await
         .unwrap();
+    same_when_read_ahead(recorder.into_recording(), labels, seed, config).await;
     assert_eq!(r.accounted(), r.seed_amount, "conservation: {r:#?}");
     // Every sum a saved result is checked by (ADR-0088 part B) holds for the engine's own.
     let graph = ct_trace::graph::build(&r);

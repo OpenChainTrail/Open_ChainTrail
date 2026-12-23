@@ -167,7 +167,26 @@ impl From<ct_store::StoreError> for ServiceError {
 
 impl From<std::io::Error> for ServiceError {
     fn from(e: std::io::Error) -> Self {
-        Self::internal(e.to_string())
+        Self::internal(io_text(&e))
+    }
+}
+
+/// What a file error means, in words a person can act on, never the system's number.
+fn io_text(e: &std::io::Error) -> String {
+    use std::io::ErrorKind as K;
+    match e.kind() {
+        K::NotFound => "a file or folder ChainTrail needs is not there".into(),
+        K::PermissionDenied => {
+            "this computer does not let ChainTrail read or write one of its files; check the folder's permissions".into()
+        }
+        K::StorageFull => "the disk is full: free some space and try again".into(),
+        _ => {
+            let text = e.to_string();
+            text.split(" (os error")
+                .next()
+                .unwrap_or_default()
+                .to_string()
+        }
     }
 }
 
@@ -176,6 +195,14 @@ pub type Result<T, E = ServiceError> = std::result::Result<T, E>;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_file_error_is_said_in_words_without_the_systems_number() {
+        for n in [1, 2, 13, 28, 5] {
+            let said = ServiceError::from(std::io::Error::from_raw_os_error(n)).message;
+            assert!(!said.contains("os error") && !said.is_empty(), "{said}");
+        }
+    }
 
     #[test]
     fn a_message_names_a_file_without_the_folders_above_it() {

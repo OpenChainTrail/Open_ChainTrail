@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import source from "./stylesSource";
-import { DIM_TEXT_OPACITY, type Palette, graphStyle } from "./graph";
+import { DIM_LINE_OPACITY, DIM_TEXT_OPACITY, type Palette, graphStyle } from "./graph";
 import { NODE_STYLES } from "./meaning";
 import { BAR_COLOURS, LABELLED, ROUTE } from "./reportStyle";
 
@@ -57,6 +57,11 @@ describe.each(Object.entries(THEMES))("the colours' roles, %s", (_, t) => {
       for (const other of ["amber", "n-labelled", "trail"]) expect(apart(t.route!, t[other]!, eye), `route and ${other}, ${name}`).toBeGreaterThanOrEqual(8);
   });
 
+  it("keeps the lines and outlines off the chosen route, and a small view's thin lines, at 3:1 or more", () => {
+    for (const paper of [t.paper!, t.surface!])
+      for (const line of [t.muted!, t.trail!]) expect(contrast(over(rgb(line), rgb(paper), DIM_LINE_OPACITY), rgb(paper))).toBeGreaterThanOrEqual(3);
+  });
+
   it("writes a dimmed point's name and amount at 7:1 or more, thin strokes on a small letter included", () => {
     for (const paper of [t.paper!, t.surface!]) expect(contrast(over(rgb(t.ink!), rgb(paper), DIM_TEXT_OPACITY), rgb(paper))).toBeGreaterThanOrEqual(7);
   });
@@ -70,6 +75,13 @@ describe("the colours in use", () => {
     expect(uses.length).toBeGreaterThan(5);
     const caution = /caution|callout|mock-banner|partial|imported|route-note|attention|verify-panel|needs|unknown|example-note|update-newer|about-odd|alike|bar-wrong|warning/;
     expect(uses.filter((u) => !caution.test(u))).toEqual([]);
+  });
+
+  it("draws what is off the route in the muted ink at that strength", () => {
+    const p = { muted: "#000002", nodes: {} } as unknown as Palette;
+    const of = (selector: string) => (graphStyle(p).find((b) => b.selector === selector) as unknown as { style: Record<string, unknown> }).style;
+    expect(of("edge.dim")).toMatchObject({ "line-color": p.muted, "line-opacity": DIM_LINE_OPACITY });
+    expect(of("node.dim")).toMatchObject({ "border-color": p.muted, "border-opacity": DIM_LINE_OPACITY });
   });
 
   it("draws the route, a choice and a labelled end by more than a colour", () => {

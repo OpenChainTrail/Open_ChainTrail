@@ -90,9 +90,20 @@ describe("runningText", () => {
       "1 address read (it stops at 60, the “Max addresses” limit), none waiting, 0 leads so far.",
     );
     expect(runningText("bitcoin", { read: 1200, waiting: 1, leads: 3 }, 2000)).toBe(
-      "1,200 transactions read (it stops at 2,000, the “Max transactions to fetch” limit; steps along a peel chain are extra), 1 branch waiting, 3 leads so far.",
+      "1,200 transactions read (it stops at 2,000, the “Max transactions to fetch” limit, unless a long chain of payments turns up), 1 branch waiting, 3 leads so far.",
     );
     expect(runningText("bitcoin", { read: 1, waiting: 0, leads: 0 }, 2000)).toMatch(/^1 transaction read .* no branch waiting/);
+  });
+
+  it("never says a trace stops at a number it is already past", () => {
+    const at = (budget: number, chain: number, on_chain: boolean) =>
+      runningText("bitcoin", { read: 207, waiting: 191, leads: 12, toRead: { budget, chain, on_chain } }, 100);
+    expect(at(0, 143, true)).toBe(
+      "207 transactions read, at most 143 more (the “Max transactions to fetch” limit of 100 is reached; only the long chain of payments goes on), 191 branches waiting, 12 leads so far.",
+    );
+    expect(at(20, 123, true)).toContain("at most 143 more");
+    expect(at(0, 0, false)).toContain("it is finishing");
+    for (const t of [at(0, 143, true), at(20, 123, true), at(0, 0, false)]) expect(t).not.toMatch(/stops at/);
   });
 });
 

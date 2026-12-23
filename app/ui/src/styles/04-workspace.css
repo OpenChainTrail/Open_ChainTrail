@@ -146,7 +146,8 @@ form.trace-form > details[open] > summary {
 
 /* The Story at the Standard level (ADR-0089, addendum of 2026-12-21): the whole width is the
    Story's, and the results panel is a slim bar of actions under it. It grows with what is
-   opened in it, up to half the window, and scrolls past that. */
+   opened in it, up to a third of the window or so, and scrolls past that: the answer above it stays
+   in view after a check and a report too. */
 .board.story-wide {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
@@ -154,7 +155,7 @@ form.trace-form > details[open] > summary {
 .board.story-wide > .side {
   grid-column: 1;
   flex-direction: row-reverse;
-  max-height: 50vh;
+  max-height: max(180px, 36vh);
   border-top: 1px solid var(--rule);
 }
 .board.story-wide > .side > .splitter {

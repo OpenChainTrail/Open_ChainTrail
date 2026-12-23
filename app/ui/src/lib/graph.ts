@@ -72,8 +72,10 @@ export const NODE_SHAPES: Record<NodeStyleKey, string> = {
 export const DIM_TEXT_OPACITY = 0.86;
 
 /** Shapes of dimmed points: half strength, so that a point out of the chosen route still
- * reads as there, in the dark theme too (ADR-0082; it was 0.28). */
+ * reads as there, in the dark theme too (ADR-0082; it was 0.28). Its outline and the dimmed lines carry
+ * the 3:1 a mark needs, in the muted ink at `DIM_LINE_OPACITY` (checked in colours.test.ts). */
 export const DIM_SHAPE_OPACITY = 0.5;
+export const DIM_LINE_OPACITY = 0.8;
 
 /** Captions drawn smaller than this on screen are hidden rather than shown as a blur (ADR-0089;
  * 12 px since 2026-12-22, it was 11). The canvas hides them itself, by the zoom (`captionsShown`):
@@ -974,7 +976,7 @@ function overview(zoom: number): StylesheetJsonBlock[] {
     { selector: "node.group", style: { "border-width": Math.max(6, px(3.5)) } },
     { selector: "node.chain", style: { width: Math.max(54, px(24)), height: Math.max(20, px(9)) } },
     { selector: "edge", style: { width: thick, "arrow-scale": head } as never },
-    { selector: "edge.quiet", style: { "line-opacity": 0.6 } },
+    { selector: "edge.quiet", style: { "line-opacity": DIM_LINE_OPACITY } },
   ];
 }
 
@@ -1190,8 +1192,8 @@ export function graphStyle(p: Palette, still = false, captions = true, zoom = 1)
     // Dimmed: shapes and lines fade, labels stay readable (at least 4.5:1 against the paper
     // in both themes, checked in graph.test.ts).
     // Half strength, not a quarter: a dimmed point still reads as there (ADR-0082).
-    { selector: "node.dim", style: { "background-opacity": DIM_SHAPE_OPACITY, "border-opacity": DIM_SHAPE_OPACITY, "background-image-opacity": 0.6, "text-opacity": DIM_TEXT_OPACITY } },
-    { selector: "edge.dim", style: { opacity: 1, "line-opacity": 0.35, "text-opacity": DIM_TEXT_OPACITY } },
+    { selector: "node.dim", style: { "background-opacity": DIM_SHAPE_OPACITY, "border-color": p.muted, "border-opacity": DIM_LINE_OPACITY, "background-image-opacity": 0.6, "text-opacity": DIM_TEXT_OPACITY } },
+    { selector: "edge.dim", style: { opacity: 1, "line-color": p.muted, "target-arrow-color": p.muted, "line-opacity": DIM_LINE_OPACITY, "text-opacity": DIM_TEXT_OPACITY } },
     {
       selector: "edge.path",
       style: {

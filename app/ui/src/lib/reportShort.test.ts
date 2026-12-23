@@ -16,7 +16,7 @@ import type { AnyTrace } from "./graph";
 import { toTrace } from "./model";
 import { renderPdfCounted } from "./pdf";
 import { type Block, traceReport } from "./report";
-import { SHORT_FITS, SHORT_PAGES, shortFactsBlock, shortReport, shortRequestBlocks, shortRouteLead } from "./reportShort";
+import { ASK_SHARE_PCT, SHORT_FITS, SHORT_PAGES, shortFactsBlock, shortReport, shortRequestBlocks, shortRouteLead } from "./reportShort";
 import { EMPTY_ABOUT } from "./reportAbout";
 import { answerLead, outcomeGroup } from "./story";
 import { routeTitle } from "./reportParts";
@@ -110,6 +110,22 @@ describe("the short report (ADR-0061)", () => {
     const part = full.slice(at, at + 6).filter((b) => b.kind !== "list");
     if (at < 0) return expect(short.some((b) => b.kind === "heading" && b.text === "Look-alike address")).toBe(false);
     for (const b of part) expect(short).toContainEqual(b);
+  });
+
+  it("names every service of a large share, however few rows there is room for", () => {
+    let cut = 0;
+    for (const [name, v] of traces) {
+      const t = toTrace(v);
+      const large = t.leads.filter(
+        (l) => ["exchange", "service", "contract"].includes(outcomeGroup(l)) && BigInt(l.equiv) * 100n >= BigInt(t.shareBase) * BigInt(ASK_SHARE_PCT),
+      );
+      for (const services of [0, 1, 2, 3]) {
+        const said = shortRequestBlocks(t, services).flatMap(words).join(" ");
+        for (const l of large) expect(said, `${name}, ${services} rows`).toContain(l.address!);
+        if (large.length > services && services > 0) cut += 1;
+      }
+    }
+    expect(cut).toBeGreaterThan(0);
   });
 
   it("says a trace without a service has none to ask", () => {

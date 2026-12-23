@@ -87,6 +87,17 @@ pub enum StopReason {
     AtStart,
 }
 
+impl StopReason {
+    /// The address is too busy to read whole: a limit of the trace, met as it should be, not a
+    /// read that failed (a retry gives the same).
+    pub fn is_history_limit(&self) -> bool {
+        matches!(self, StopReason::Error(e) if e.ends_with(HISTORY_LIMIT_END))
+    }
+}
+
+/// How the reason of a stop at the history limit ends.
+pub(crate) const HISTORY_LIMIT_END: &str = "; raise the history limit";
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum LeadKind {
@@ -325,6 +336,22 @@ pub struct Progress {
     /// "Verify facts" only: nothing has moved for a while, because this source has not
     /// answered. The time left is then the last one reckoned while it did.
     pub waiting: Option<Waiting>,
+    /// Bitcoin traces only: how many more transactions may be read ([`StillToRead`]).
+    pub to_read: Option<StillToRead>,
+}
+
+/// What a running Bitcoin trace may still read, at most. A long chain of payments is read
+/// outside the limit the user set, under one of its own, so that limit alone is no bound (a
+/// page once said "it stops at 100" at 207).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StillToRead {
+    /// Under the limit on transactions.
+    pub budget: u32,
+    /// Along chains of payments, outside it.
+    pub chain: u32,
+    /// Whether such a chain is being followed now; if not, `chain` is needed only when one
+    /// turns up.
+    pub on_chain: bool,
 }
 
 /// The source a check waits for.

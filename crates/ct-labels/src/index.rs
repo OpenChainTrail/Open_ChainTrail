@@ -34,6 +34,8 @@ pub struct LabelRecord {
     pub listed_to: Option<String>,
     /// What the label does not establish, in the source's terms; shown beside it.
     pub caution: Option<String>,
+    /// The third party whose grouping of addresses gave the name; `None` for every other label.
+    pub named_by: Option<String>,
 }
 
 impl LabelRecord {
@@ -508,6 +510,7 @@ fn group_label(pack: &PackFile, g: &crate::pack::Group) -> LabelRecord {
         listed_from: g.listed_from.clone(),
         listed_to: g.listed_to.clone(),
         caution: g.caution.clone().or_else(|| pack.pack.caution.clone()),
+        named_by: pack.pack.named_by.clone(),
     }
 }
 
@@ -531,6 +534,7 @@ fn set_label(pack: &PackFile, set: &AddressSet) -> LabelRecord {
         listed_from: set.listed_from.clone(),
         listed_to: set.listed_to.clone(),
         caution: set.caution.clone().or_else(|| pack.pack.caution.clone()),
+        named_by: pack.pack.named_by.clone(),
     }
 }
 

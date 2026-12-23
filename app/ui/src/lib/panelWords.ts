@@ -1,5 +1,5 @@
-// The results panel's words at the Standard level: the Story's own ("places", "steps", "split
-// by share"), never the trade's ("leads", "hops", "endpoint", "pro-rata"), which stay at the
+// The results panel's words at the Standard level: the Story's own ("places", "steps", "estimated
+// share"), never the trade's ("leads", "hops", "endpoint", "pro-rata"), which stay at the
 // Advanced level and in the glossary. Display only: the same things, counted the same way.
 
 import { formatInt, plural } from "./format";
@@ -23,13 +23,13 @@ export function stepsText(hops: number, maxHops: number, advanced: boolean): str
 
 /** What marks an amount as a share of mixed funds. */
 export function shareTag(t: Trace, advanced: boolean): string {
-  return !advanced && (t.chain === "bitcoin" || t.rule === "pro_rata") ? "split by share" : allocationTag(t);
+  return !advanced && (t.chain === "bitcoin" || t.rule === "pro_rata") ? "estimated share" : allocationTag(t);
 }
 
 /** How the shares are worked out, where the panel names the rule. */
 export function ruleWords(t: Trace, advanced: boolean): { term: string; rule: string } {
   if (advanced) return { term: "Allocation", rule: `${RULE_NAMES[t.rule]}${t.rule === "pro_rata" ? " (default)" : ""}` };
-  return { term: "Mixed money", rule: t.rule === "pro_rata" ? "split by share" : `split by the ${RULE_NAMES[t.rule]} rule` };
+  return { term: "Mixed money", rule: t.rule === "pro_rata" ? "amounts are estimated shares" : `amounts are shares by the ${RULE_NAMES[t.rule]} rule` };
 }
 
 /** How many of a summary bar's leads: at Standard the places they are at, as the Story counts. */

@@ -169,7 +169,7 @@ function KeyFacts({ which }: { which: NeededKey }) {
 /** What the key opens, in one line. */
 const UNLOCKS: Record<NeededKey, string> = {
   alchemy:
-    "Ethereum, Arbitrum, OP Mainnet and Base are read from Alchemy, which needs a free key of your own. One key serves all four; Bitcoin and Tron need none.",
+    "Ethereum, Arbitrum, OP Mainnet and Base are read from Alchemy, which needs a free key of your own. One key serves all four; Bitcoin and Tron need none. “Verify facts” on these chains asks later for a second free key, from Infura: you can add it then.",
   infura:
     "Verify facts checks Ethereum, Arbitrum, OP Mainnet and Base facts against Infura, a second independent source, which needs a free key of your own.",
 };

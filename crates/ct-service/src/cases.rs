@@ -268,7 +268,8 @@ pub struct CaseTraceEntry {
     pub decimals: u8,
     pub leads: usize,
     pub endpoints: usize,
-    /// Stopped early or branches lost to data errors (the trace shows which).
+    /// Stopped early or branches lost to data errors (the trace shows which); a wallet too busy to
+    /// read whole is neither.
     pub partial: bool,
     pub generated_at: u64,
     /// From the trace's data record (absent in traces made before it existed).
@@ -837,8 +838,8 @@ fn summarize(id: String, kind: TraceKind, request: &Value, view: &Value) -> Resu
             matches!(
                 k,
                 LeadKind::Unexplored {
-                    stop: StopReason::Stopped | StopReason::Error(_)
-                }
+                    stop: stop @ (StopReason::Stopped | StopReason::Error(_))
+                } if !stop.is_history_limit()
             ),
         )
     };

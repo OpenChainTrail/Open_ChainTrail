@@ -111,6 +111,11 @@ pub struct PackMeta {
     /// `caution` replaces it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caution: Option<String>,
+    /// The third party that named the wallets by grouping addresses ("WalletExplorer.com"), where
+    /// neither the service nor a document says so: every answer that gives such a name says whose
+    /// it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub named_by: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -448,6 +453,7 @@ impl PackFile {
             ("via", m.via.as_ref()),
             ("description", m.description.as_ref()),
             ("caution", m.caution.as_ref()),
+            ("named_by", m.named_by.as_ref()),
         ];
         for (field, text) in meta {
             if let Some(c) = text.and_then(|t| hidden_char(t)) {

@@ -112,7 +112,13 @@ impl Tracer<'_> {
                     seconds_left: None,
                     percent: None,
                     waiting: None,
+                    to_read: Some(
+                        self.still_to_read(
+                            src.on_chain || work.pending.waiting().any(|s| s.on_chain),
+                        ),
+                    ),
                 });
+                self.expect_sources(&src, work.pending.waiting(), min_amount);
                 self.trace_back(src, min_amount, &mut work).await;
             }
             if !self.retry_deferred_sources(&mut work) {
@@ -636,6 +642,7 @@ impl Tracer<'_> {
         }
         let note = allocation_note(channel, dormant_note, shape);
         let per_input = self.split_over_inputs(b, total_in, along_chain, &note);
+        self.expect_inputs(tx, &per_input, min_amount);
         for (k, input) in tx.inputs.iter().enumerate() {
             let share = per_input[k];
             if share == 0 {

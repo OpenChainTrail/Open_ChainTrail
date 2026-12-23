@@ -729,8 +729,11 @@ function headlinePoints(
     short.push(namedShort(t, n!, false));
     named = full[full.length - 1]!;
   } else {
-    full.push(main.text);
-    short.push(through ? tracedBackShort(t, main) : (shorts.get(main.group) ?? outcomeShort(main.group, share(main.equiv), forward, main.text)));
+    // The same answer first as in the short form, then why the trace stopped there
+    // (one address alone is named by that sentence itself).
+    const back = through ? tracedBackShort(t, main) : null;
+    full.push(back && furthestBack(t, main.leads).length > 1 ? `${back.slice(0, -AS_FAR_BACK.length)}${main.text}` : main.text);
+    short.push(back ?? shorts.get(main.group) ?? outcomeShort(main.group, share(main.equiv), forward, main.text));
     if (withMain) {
       full.push(namedEnd(t, n!, false));
       short.push(namedShort(t, n!, false));
@@ -743,7 +746,8 @@ function headlinePoints(
     const ends = t.leads.flatMap((l) => (l.address ? [l.address] : []));
     const named = documentSays(t.seed, through.addresses) !== null && documentSays(t.seed, ends) === null;
     full.splice(named ? 0 : full.length, 0, through.full);
-    short.splice(named ? 0 : short.length, 0, through.short);
+    const first = through.short.replace(/^On the way, /, "");
+    short.splice(named ? 0 : short.length, 0, named ? first[0]!.toUpperCase() + first.slice(1) : through.short);
   }
   // One second point: the exchanges or a labelled stop elsewhere, the larger, when it is a
   // real share of the traced amount.
@@ -776,9 +780,7 @@ function passedThrough(t: Trace): { full: string; short: string; addresses: stri
   if (!first) {
     const list = through.map((c) => `${c.name}, ${c.share}`).join("; ");
     const top = through[0]!;
-    // The headline says how much; which address is under it and in the route (never a cut-off
-    // address at headline size).
-    return { full: `On the way back, the funds passed through: ${list}.`, short: `On the way back, ${of(top)} passed through one address.`, addresses };
+    return { full: `On the way back, the funds passed through: ${list}.`, short: `On the way, ${of(top)} passed through ${shortId(top.address, 8, 6)}.`, addresses };
   }
   const label = labels.get(first.address)!;
   const what = label.category ? `${categoryName(label.category).toLowerCase()}; ` : "";
@@ -786,28 +788,43 @@ function passedThrough(t: Trace): { full: string; short: string; addresses: stri
   const head = `On the way back, ${of(first)} passed through an address labelled ${quoted(label.entity)} (${shortId(first.address, 8, 6)}; ${what}a label, not a finding).`;
   return {
     full: others.length > 0 ? `${head} The funds also passed through: ${others.map((c) => `${c.name}, ${c.share}`).join("; ")}.` : head,
-    short: `On the way back, ${of(first)} passed through an address labelled ${labelName(label.entity)}.`,
-    addresses,
+    short: `On the way, ${of(first)} passed through an address labelled ${labelName(label.entity)}.`,
+    // The one the headline speaks of first: it is the one printed in full under it.
+    addresses: [first.address, ...others.map((c) => c.address)],
   };
 }
 
-/** A backward trace's "not traced further back" in the words of what the trace did: how far
- * back it got, by place, in one short sentence. */
-function tracedBackShort(t: Trace, o: Outcome): string {
-  const byPlace = new Map<string, bigint>();
-  for (const i of o.leads) {
+/** Where a backward trace got to, by address, the largest part first. */
+function furthestBack(t: Trace, leads: number[]): { id: string; address: string | null; equiv: bigint }[] {
+  const at = new Map<string, { id: string; address: string | null; equiv: bigint }>();
+  for (const i of leads) {
     const l = t.leads[i]!;
-    const key = l.address ?? l.txid ?? "";
-    byPlace.set(key, (byPlace.get(key) ?? 0n) + l.equiv);
+    const id = l.address ?? l.txid ?? "";
+    const p = at.get(id) ?? { id, address: l.address, equiv: 0n };
+    p.equiv += l.equiv;
+    at.set(id, p);
   }
-  const places = [...byPlace].sort((a, b) => (b[1] > a[1] ? 1 : b[1] < a[1] ? -1 : 0));
-  const share = formatShare(o.equiv, t.shareBase);
-  if (places.length === 1) return `${share} was traced back as far as one address, and no further.`;
-  return `${share} was traced back as far as ${places.length} addresses, and no further: the largest part, ${formatShare(places[0]![1], t.shareBase)}, at one of them.`;
+  return [...at.values()].sort((a, b) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0));
 }
 
-/** The addresses a backward headline speaks of without printing them ("traced back as far as one
- * address"), in its order, for the line right under it. None where the headline names a label's
+const AS_FAR_BACK = "That is as far as this trace went.";
+
+/** A backward trace's "not traced further back" in the words of what the trace did: the addresses it
+ * got back to (each is in full right under the headline),
+ * the two largest at most. */
+function tracedBackShort(t: Trace, o: Outcome): string {
+  const places = furthestBack(t, o.leads);
+  const from = (p: { id: string; address: string | null; equiv: bigint }) =>
+    `${formatShare(p.equiv, t.shareBase)} was traced back to ${p.address ? "" : "transaction "}${shortId(p.id, 8, 6)}`;
+  // A second part too small to name is only counted.
+  const second = places[1] && places[1].equiv * 100n >= t.shareBase ? places[1] : null;
+  const more = places.length - (second ? 2 : 1);
+  const rest = more === 0 ? "" : `, ${second ? "and " : "with "}smaller parts to ${plural(more, "more address", "more addresses")}`;
+  const named = second ? `${from(places[0]!)}${rest ? "," : " and"} ${from(second).replace(" was traced back to ", " to ")}` : from(places[0]!);
+  return `${named}${rest}. ${AS_FAR_BACK}`;
+}
+
+/** The addresses a backward headline names in their short form, in full and in its order, for the line right under it. None where the headline names a label's
  * address or an exchange. */
 export function backwardAddresses(t: Trace): { what: string; address: string }[] {
   if (t.direction !== "backward") return [];
@@ -815,15 +832,11 @@ export function backwardAddresses(t: Trace): { what: string; address: string }[]
   if (!main || main.group !== "open" || main.named) return [];
   const through = passedThrough(t);
   if (!through) return [];
-  const byPlace = new Map<string, bigint>();
-  for (const i of main.leads) {
-    const l = t.leads[i]!;
-    if (l.address) byPlace.set(l.address, (byPlace.get(l.address) ?? 0n) + l.equiv);
-  }
-  const furthest = [...byPlace].sort((a, b) => (b[1] > a[1] ? 1 : b[1] < a[1] ? -1 : 0))[0]?.[0];
+  const places = furthestBack(t, main.leads).filter((p) => p.address !== null);
+  const furthest = places[0]?.address;
   const way = through.addresses[0];
   return [
-    ...(furthest ? [{ what: byPlace.size === 1 ? "Traced back as far as" : "The largest part, traced back as far as", address: furthest }] : []),
+    ...(furthest ? [{ what: places.length === 1 ? "Traced back as far as" : "The largest part, traced back as far as", address: furthest }] : []),
     ...(way && way !== furthest ? [{ what: "Passed through", address: way }] : []),
   ];
 }
@@ -1269,8 +1282,8 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
       ? ` (${routeLengthText(lead.hops, reach)})`
       : lead.hops > main.length && main.length > 0 && !(lead.kind.kind === "unexplored" && lead.kind.stop.reason === "hop_limit")
         ? lead.claim.kind === "inference" && lead.kind.kind === "endpoint"
-          ? ` (counted as ${plural(lead.hops, "step")}: the last is the transaction that shows what this end is)`
-          : ` (counted as ${plural(lead.hops, "step")})`
+          ? ` (the trace took ${plural(lead.hops, "step")}: the last is the transaction that shows what this end is)`
+          : ` (the trace took ${plural(lead.hops, "step")})`
         : "";
   // Where the trace starts from a whole transaction, the way's first transfer is the payment
   // itself (hop 0): it is said apart, so the count agrees with the steps the panel, the Route

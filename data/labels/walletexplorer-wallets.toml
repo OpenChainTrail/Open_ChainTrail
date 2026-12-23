@@ -11,6 +11,7 @@ category = "unknown_service"
 confidence = "medium"
 basis = "third_party"
 caution = "WalletExplorer.com, a third party, names the wallet this address is in. Its author named the wallet years ago, mostly from the author's own test payments; the address joined the wallet by the site's rule alone (it was spent together with another address of the wallet, at any time since). The service has not confirmed it, and such a rule can join another owner's addresses to a wallet."
+named_by = "WalletExplorer.com"
 
 [[set]]
 entity = "Huobi"

@@ -249,7 +249,8 @@ PACKS = [
          description_note="WalletExplorer.com's author named these wallets from his own test deposits "
          "and withdrawals; the names have not been updated since 2016.",
          caution="WalletExplorer.com, a third party, named this wallet in or before 2016 from its "
-         "author's own test payments; the service itself has not confirmed it."),
+         "author's own test payments; the service itself has not confirmed it.",
+         named_by="WalletExplorer.com"),
     dict(file="hacks.yaml", id="gs-hacks", basis="third_party", confidence="low",
          caution="Forum posts and public notes name this address in a hack of a service, as the "
          "service's wallet or the thief's; not verified."),
@@ -490,6 +491,8 @@ def convert(gs_dir, spec, known=frozenset()):
         lines.append(f"basis = {toml_str(spec['basis'])}")
     if spec.get("caution"):
         lines.append(f"caution = {toml_str(spec['caution'])}")
+    if spec.get("named_by"):
+        lines.append(f"named_by = {toml_str(spec['named_by'])}")
     for (entity, cat, conf, src, note), addrs in sorted(
         groups.items(), key=lambda kv: (str(kv[0][0]).lower(), str(kv[0][3]))
     ):

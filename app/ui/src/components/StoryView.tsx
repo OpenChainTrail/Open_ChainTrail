@@ -30,6 +30,7 @@ import { href, ownHref, parseRoute } from "../lib/route";
 import { paymentLines } from "../lib/reportPayment";
 import { type Outcome, type StepBasis, type StoryStep, backwardAddresses, basisText, endHeading, placesOf, plainKind, routeChoices, sharesNote, storyAnswer, storyRoute } from "../lib/story";
 import { categoryName } from "../lib/meaning";
+import { groupedNamesNote } from "../lib/namedBy";
 import { shortAddressPieces, shortLabel } from "../lib/names";
 import { Amount, Basis, Id, Meter } from "./bits";
 import { OtherTransfers, TooBusy, busyForm, nextTrace, tooBusyToFollow } from "./DetailsPanel";
@@ -227,6 +228,7 @@ export function StoryView({
   // ADR-0100: a busy end that is possibly an address at a named exchange; said under the answer.
   const paysInto = useMemo(() => paysIntoNotes(t), [t]);
   const swaps = useMemo(() => swapNotes(t), [t]);
+  const grouped = useMemo(() => (pastService() === null ? groupedNamesNote(t) : null), [t]);
   // ADR-0077: a trace past a service says first that its ends are the service's own payments.
   const past = pastService();
   // ADR-0089: the answer in the person's own money where the trace starts from their payment;
@@ -329,6 +331,12 @@ export function StoryView({
             <StoryText text={money?.headline ?? answer.short} />
           </p>
         )}
+        {/* A name a third party gave the wallet by grouping addresses is said as that party's. */}
+        {grouped && !atStart && (
+          <p className="story-sub">
+            <StoryText text={grouped} />
+          </p>
+        )}
         {/* The addresses the headline speaks of, to copy. */}
         {backAt.map((x) => (
           <p className="story-sub story-back-at" key={x.address}>
@@ -352,7 +360,7 @@ export function StoryView({
                 longer be pressed for its explanation). */}
             {shares && (
               <button type="button" className="linklike story-opens" onClick={() => openMore(sharesPart)}>
-                {t.chain !== "bitcoin" && t.rule === "poison" ? "Amounts are upper bounds" : advanced ? "Amounts are shares" : "Amounts are split by share"}
+                {t.chain !== "bitcoin" && t.rule === "poison" ? "Amounts are upper bounds" : advanced ? "Amounts are shares" : "The money was mixed: amounts are estimates"}
               </button>
             )}
             {sayOwn && (

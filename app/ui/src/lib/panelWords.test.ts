@@ -15,9 +15,9 @@ describe("the panel's words", () => {
     expect(stepsText(1, 8, false)).toBe("1 step");
     expect(stepsText(3, 8, true)).toBe("3 hops");
     expect(stepsText(0, 8, false)).toBe("at the start");
-    expect(shareTag(t, false)).toBe("split by share");
+    expect(shareTag(t, false)).toBe("estimated share");
     expect(shareTag(t, true)).toBe("proportional share");
-    expect(ruleWords(t, false)).toEqual({ term: "Mixed money", rule: "split by share" });
+    expect(ruleWords(t, false)).toEqual({ term: "Mixed money", rule: "amounts are estimated shares" });
     expect(sameplaceWords(t, 40, false)).toBe("40 coins");
   });
 

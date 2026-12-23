@@ -18,6 +18,13 @@ export function standardMethod(selector: string): string | null {
   return STANDARD_METHODS[selector.toLowerCase()] ?? null;
 }
 
+/** The same at the Standard level, without the trade's words. */
+const PLAIN_METHODS: Record<string, string> = {
+  "0xa9059cbb": "it probably sent tokens",
+  "0x23b872dd": "it probably sent tokens for someone else",
+  "0x095ea7b3": "it probably let another address spend tokens",
+};
+
 /** The "The contract it used" card's line: which contract this is where that is known, and the method. A
  * token's symbol is only what its contract calls itself; an issuer's own deployment is known by
  * its address (`KNOWN_TOKENS`). */
@@ -30,8 +37,8 @@ export function calledText(chain: AccountChain, tx: Pick<AccountTxView, "to" | "
       ? `This is the contract of the token that calls itself ${own.asset.symbol} (a name any token can take). `
       : "";
   // The transfers below are the chain's own record: where the token called moved in one, "probably" would doubt it.
-  const guess = standardMethod(tx.method ?? "");
-  const standard = guess && own && /token transfer/.test(guess) ? guess.replace("probably ", "") : guess;
+  const guess = advanced ? standardMethod(tx.method ?? "") : (PLAIN_METHODS[(tx.method ?? "").toLowerCase()] ?? null);
+  const standard = guess && own && /token transfer|sent tokens/.test(guess) ? guess.replace("probably ", "") : guess;
   const how = named ?? (standard && advanced ? `${standard} (read from the call's first bytes, ${tx.method})` : standard) ?? (advanced ? (tx.method ?? "a function") : "a function");
   return `${what}What it did: ${how}; the value moved is in the transfers below.`;
 }

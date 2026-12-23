@@ -160,7 +160,7 @@ try {
   check(/^That is [\d.]+% of the payment/.test(lede) && lede.split(". ").length === 1, `one sentence under it ("${lede}")`);
   const shareWord = page.locator(".story-answer .story-lede button.story-opens");
   const shareMark = (await shareWord.textContent()) ?? "";
-  check(shareMark === "Amounts are split by share", `a word beside it says the amounts are shares ("${shareMark}")`);
+  check(shareMark === "The money was mixed: amounts are estimates", `a word beside it says the amounts are shares ("${shareMark}")`);
   check(
     (await page.locator(".story-answer details").count()) === 1 && /mixed with other money/.test((await page.locator(".story-more").textContent()) ?? ""),
     "one fold under the answer holds everything it leaves out, that sentence too",

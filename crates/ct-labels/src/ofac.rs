@@ -202,6 +202,7 @@ pub fn pack_from_sdn_xml(xml: &str) -> Result<(PackFile, OfacStats), LabelError>
             confidence: Confidence::High,
             basis: Some(Basis::OfficialAct),
             caution: None,
+            named_by: None,
         },
         groups,
         sets: Vec::new(),

@@ -5,6 +5,7 @@
 //! every adapter takes a base URL so a self-hosted node can be used instead.
 
 pub mod account;
+pub mod ahead;
 pub mod alchemy;
 pub mod bitcoin;
 pub mod blockstream;

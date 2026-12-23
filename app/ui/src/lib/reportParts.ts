@@ -3,6 +3,7 @@
 // Built only from what the trace says (`storyAnswer`, `routeTable`, the flows), in the same
 // words as the Story and Route tabs; nothing here decides anything the trace does not.
 
+import { groupedNamesNote, namedByCell } from "./namedBy";
 import { CRIME_CATEGORIES, categoryName, categoryStyle, describeClaim, roleText } from "./meaning";
 import { leadCategory } from "./leadNames";
 import { exactAmount } from "./export";
@@ -75,6 +76,7 @@ export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } |
     ];
   const answerIndex = a.outcomes[0]?.leads[0];
   const sameDocument = sameDocumentNote(t, answerIndex === undefined ? undefined : t.leads[answerIndex]);
+  const grouped = past === null ? groupedNamesNote(t) : null;
   const rows = a.outcomes.map((o) => ({
     label: o.label,
     share: formatShare(o.equiv, a.total),
@@ -94,6 +96,7 @@ export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } |
     ...(heading ? [{ kind: "heading", ...heading } as Block] : []),
     { kind: "callout", tone: "info", text: money?.headline ?? a.headline },
     ...(rows.length > 0 ? [{ kind: "bars", rows } as Block] : []),
+    ...(grouped ? [{ kind: "text", style: "small", text: grouped } as Block] : []),
     ...(sameDocument ? [{ kind: "text", style: "small", text: sameDocument } as Block] : []),
     ...(guide ? [{ kind: "text", style: "small", text: guide === true ? ANSWER_GUIDE : guide } as Block] : []),
   ];
@@ -466,7 +469,7 @@ export function requestBlocks(t: Trace): Block[] {
     const c = describeClaim(l.claim);
     const unknown = l.category === "unknown_service" || l.category === null;
     const possibly = paysIntoAt(paysInto, i);
-    const who = `${l.title}${l.category ? `\n${leadCategory(l)}` : ""}\n${c.kind}${unknown ? "; owner not named: identify it first" : ""}${l.pastChain ? "\nPast a possible payout chain: may be another person's payment" : ""}${possibly ? `\n${possibly.cell}` : ""}`;
+    const who = `${l.title}${l.category ? `\n${leadCategory(l)}` : ""}\n${c.kind}${unknown ? "; owner not named: identify it first" : ""}${namedByCell(t, l)}${l.pastChain ? "\nPast a possible payout chain: may be another person's payment" : ""}${possibly ? `\n${possibly.cell}` : ""}`;
     const into = serviceTransfers(t, i);
     const basis = isAllocated(t, l) ? "allocated" : "on-chain";
     if (into.length === 0) {

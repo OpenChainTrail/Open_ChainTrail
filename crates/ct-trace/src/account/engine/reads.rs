@@ -41,9 +41,32 @@ impl AccountTracer<'_> {
         Ok(t)
     }
 
-    /// The address's full history of the asset, oldest first. `Err(None)`: longer than the
-    /// limit; `Err(Some(e))`: a data error.
-    pub(super) async fn history(&mut self, key: &Key) -> Result<History, Option<String>> {
+    /// The movements read of an address followed whatever its activity: the start limit where the
+    /// address's own summary says all of it fits, the usual limit otherwise.
+    pub(super) fn followed_limit(&self, (address, token): &Key) -> u32 {
+        let usual = self.config.max_history;
+        let (Some(start), Some(Ok(s))) = (self.config.start_history, self.summaries.get(address))
+        else {
+            return usual;
+        };
+        let (count, at_least) = match token {
+            Some(_) => (s.token_transfer_count, s.token_transfer_count_at_least),
+            None => (s.tx_count, s.tx_count_at_least),
+        };
+        if !at_least && count <= start.into() {
+            usual.max(start)
+        } else {
+            usual
+        }
+    }
+
+    /// The address's full history of the asset, oldest first. `Err(None)`: longer than `most`;
+    /// `Err(Some(e))`: a data error.
+    pub(super) async fn history(
+        &mut self,
+        key: &Key,
+        most: u32,
+    ) -> Result<History, Option<String>> {
         let (address, token) = key;
         let mut events = Vec::new();
         let mut unlisted = Vec::new();
@@ -66,7 +89,7 @@ impl AccountTracer<'_> {
                 asset: asset.clone(),
                 page: page_no,
                 movements: events.len() as u32,
-                most: self.config.max_history,
+                most,
             }));
             let page = self
                 .provider
@@ -119,7 +142,7 @@ impl AccountTracer<'_> {
                     });
                 }
             }
-            if events.len() as u32 > self.config.max_history {
+            if events.len() as u32 > most {
                 return Err(None);
             }
             if reached_end {

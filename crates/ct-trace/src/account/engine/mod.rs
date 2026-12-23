@@ -31,7 +31,9 @@ use super::report::{
 use super::unlisted;
 use crate::btc::{label_evidence, label_title, sanctioned_individual};
 use crate::labels::LabelLookup;
-use crate::report::{Direction, LabelSeen, LeadKind, Progress, Reading, StopReason};
+use crate::report::{
+    Direction, HISTORY_LIMIT_END, LabelSeen, LeadKind, Progress, Reading, StopReason,
+};
 
 mod backward;
 mod deposit;
@@ -585,7 +587,7 @@ pub async fn deposit_probe(
         confidence: None,
         evidence: Vec::new(),
     };
-    let history = match t.history(&key).await {
+    let history = match t.history(&key, t.config.max_history).await {
         Ok(h) => h.events,
         Err(None) => {
             probe.outcome = "history_too_long".into();
@@ -802,6 +804,7 @@ impl<'a> AccountTracer<'a> {
             seconds_left: None,
             percent: None,
             waiting: None,
+            to_read: None,
         };
         (self.progress)(p);
     }

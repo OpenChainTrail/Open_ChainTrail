@@ -106,6 +106,9 @@ pub async fn btc_trace(
             let _ = e.flush();
         }
     };
+    // What the next coins need is fetched while the trace waits for the one it follows.
+    let ahead = ct_providers::ahead::ReadAhead::new(p);
+    let p: &dyn BitcoinProvider = &ahead;
     // The tip before the first request (ADR-0088): everything the trace reads is later.
     let start_height = match args.as_of {
         Some(h) => Some(h),

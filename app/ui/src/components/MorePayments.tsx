@@ -63,7 +63,7 @@ export function MoreBitcoinPayments({
   return (
     <Shell
       count={rows.length}
-      note="Several payments are traced forward only, and each needs its output number or the address it paid (the first one too)."
+      note="Several payments are traced forward only, and each needs the address it paid or its number in the transaction (the first one too)."
       onAdd={() => onChange([...rows, { txid: "", vout: "", to: "" }])}
     >
       {rows.map((r, i) => (
@@ -82,12 +82,12 @@ export function MoreBitcoinPayments({
             />
           </label>
           <label className="field">
-            <span>Output number</span>
-            <input className="narrow" value={r.vout} onChange={(e) => edit(i, { vout: e.target.value })} inputMode="numeric" />
+            <span>The address paid</span>
+            <input value={r.to} onChange={(e) => edit(i, { to: e.target.value })} spellCheck={false} autoComplete="off" style={{ width: "22ch", ...MONO }} />
           </label>
           <label className="field">
-            <span>or the address paid</span>
-            <input value={r.to} onChange={(e) => edit(i, { to: e.target.value })} spellCheck={false} autoComplete="off" style={{ width: "22ch", ...MONO }} />
+            <span>or output number</span>
+            <input className="narrow" value={r.vout} onChange={(e) => edit(i, { vout: e.target.value })} inputMode="numeric" />
           </label>
           <button type="button" className="btn subtle" aria-label={`Remove payment ${i + 2}`} onClick={() => onChange(rows.filter((_, k) => k !== i))}>
             Remove

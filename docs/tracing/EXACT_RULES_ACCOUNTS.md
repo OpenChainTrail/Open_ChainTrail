@@ -176,7 +176,16 @@ read; a page cursor given twice is a data error. When, after a page, the movemen
 are more than the history limit, the address is **busy** and nothing more is read (so an
 address is busy exactly when it has more movements up to the as-of block than the limit). Each
 history read, busy or failing ones included, counts toward `max-addresses` and the report's
-histories. Order:
+histories.
+
+**2a. The start history limit.** Where the settings give one, it takes the place of the history
+limit (when it is the larger) for a seed address forward and for an address followed through by
+its label (rule 20), if the address's facts have been read (rule 13) and count no more than it:
+the token transfers for a token, the transactions for the native coin, neither of them "at
+least". Rule 4 step 4's "more than N movements" states the limit that was in force. Every other
+address, and every address without such facts, keeps the history limit.
+
+Order of a history:
 - **Ethereum:** by block, then the transaction's position in the block, then place, then
   transaction hash. Native histories give each transaction's position; token and WETH histories
   give position 0 and number transfers by the block-wide log index, so this is exact chain

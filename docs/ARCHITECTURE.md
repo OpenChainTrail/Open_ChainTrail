@@ -57,7 +57,8 @@ responses in `tests/fixtures`. Bitcoin reads two Esplora hosts. Ethereum and the
 with the user's free key (`alchemy.rs`, `alchemy/`), including bridge deposits decoded from receipts
 (`bridges.rs`, `bridges/`) and rollup withdrawals (`withdrawals.rs`). Tron reads TronGrid, with
 Tronscan for some facts (`trongrid.rs`). `http.rs` is the one shared client: per-host pacing, backoff
-on 429 and 5xx, keys only in headers, keys redacted from every error.
+on 429 and 5xx, keys only in headers, keys redacted from every error. `ahead.rs` asks for a Bitcoin
+trace's next answers while it waits, at the same pace and with the same result (ADR-0113).
 
 **`ct-store`** wraps any provider with a SQLite cache (`CachedBitcoin`, `CachedAccount`). Data deep
 enough below the chain tip that it cannot be reorganised away is kept for good (Bitcoin 6 blocks,
