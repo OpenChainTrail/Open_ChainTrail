@@ -974,8 +974,10 @@ fn form_encode(s: &str) -> String {
 mod tests {
     use super::*;
 
-    /// Everything logged at any level, as text.
-    struct Logged(Arc<std::sync::Mutex<String>>);
+    /// Everything one thread logs at any level, as text. Set for the whole test program, never for one
+    /// thread: a log line first met by another test's thread, which has no reader, can be switched off for
+    /// all of them.
+    struct Logged(std::thread::ThreadId, Arc<std::sync::Mutex<String>>);
 
     impl tracing::Subscriber for Logged {
         fn enabled(&self, _: &tracing::Metadata<'_>) -> bool {
@@ -993,8 +995,10 @@ mod tests {
                     self.0.push_str(&format!("{f}={v:?} "));
                 }
             }
-            if event.metadata().target().starts_with("ct_providers") {
-                event.record(&mut Text(&mut self.0.lock().unwrap()));
+            if std::thread::current().id() == self.0
+                && event.metadata().target().starts_with("ct_providers")
+            {
+                event.record(&mut Text(&mut self.1.lock().unwrap()));
             }
         }
         fn enter(&self, _: &tracing::span::Id) {}
@@ -1007,7 +1011,11 @@ mod tests {
     async fn a_retry_is_logged_without_the_url() {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
         let logged = Arc::new(std::sync::Mutex::new(String::new()));
-        let _guard = tracing::subscriber::set_default(Logged(logged.clone()));
+        tracing::subscriber::set_global_default(Logged(
+            std::thread::current().id(),
+            logged.clone(),
+        ))
+        .expect("the only test that reads the log");
         let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let url = format!("http://{}/v3/not-a-real-key", l.local_addr().unwrap());
         let http = HttpClient::new(HttpConfig {
