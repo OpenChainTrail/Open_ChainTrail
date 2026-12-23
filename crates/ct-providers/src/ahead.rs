@@ -344,7 +344,6 @@ impl BitcoinProvider for ReadAhead<'_> {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::atomic::{AtomicU32, Ordering};
     use std::time::Duration;
 
     use ct_core::{Chain, ScriptType, TxInput, TxOutput};
@@ -361,20 +360,19 @@ mod tests {
     #[derive(Default)]
     struct Slow {
         asked: std::sync::Mutex<Vec<String>>,
-        fail_first: AtomicU32,
+        fail_first: std::sync::Mutex<u32>,
     }
 
     impl Slow {
         async fn wait(&self, what: String) -> Result<()> {
             self.asked.lock().unwrap().push(what);
             tokio::time::sleep(Duration::from_secs(1)).await;
-            match self
-                .fail_first
-                .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1))
-            {
-                Ok(_) => Err(ProviderError::NotFound("not now".into())),
-                Err(_) => Ok(()),
+            let mut left = self.fail_first.lock().unwrap();
+            if *left == 0 {
+                return Ok(());
             }
+            *left -= 1;
+            Err(ProviderError::NotFound("not now".into()))
         }
         fn asked(&self) -> Vec<String> {
             self.asked.lock().unwrap().clone()
@@ -525,7 +523,7 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn a_failure_read_ahead_is_asked_again_and_only_the_engines_own_is_its_answer() {
         let slow = Slow {
-            fail_first: AtomicU32::new(4),
+            fail_first: std::sync::Mutex::new(4),
             ..Default::default()
         };
         let p = ReadAhead::new(&slow);
@@ -535,7 +533,7 @@ mod tests {
         assert_eq!(follow(&p, 4).await, tx_of(5));
         // Its own question's failure is its answer.
         let slow = Slow {
-            fail_first: AtomicU32::new(1),
+            fail_first: std::sync::Mutex::new(1),
             ..Default::default()
         };
         let p = ReadAhead::new(&slow);
