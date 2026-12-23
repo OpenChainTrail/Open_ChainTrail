@@ -38,7 +38,8 @@ import { AMBER, DANGER, MUTED, OK } from "./reportStyle";
 import type { AnyTrace } from "./graph";
 import { AT_START_NAME, CONFIDENCE_MEANING, CONFIDENCE_NAMES, atStartText, categoryName, describeClaim } from "./meaning";
 import { leadCategory } from "./leadNames";
-import { startsNote, startsTableBlocks } from "./starts";
+import { PAYMENTS_HEADING, paymentBlocks } from "./reportPayment";
+import { startsNote } from "./starts";
 import {
   type MLead,
   type Trace,
@@ -74,11 +75,11 @@ export type Block =
    * how it was made. */
   | { kind: "cover"; title: string; subtitle: string; meta: { label: string; value: string }[] }
   /** Key figures side by side, each with the words that say what it counts. */
-  | { kind: "stats"; items: { label: string; value: string; detail: string; accent: string }[] }
+  | { kind: "stats"; items: { label: string; value: string; detail: string; accent: string; /** The words are a list of names, said in full elsewhere: a tile may cut it. */ list?: boolean }[] }
   /** A sentence set apart in a panel: the answer, or something the reader must not miss. */
   | { kind: "callout"; tone: Tone; text: string }
   /** The trace's graph as a picture (`reportGraph.ts`), with what it shows said under it. */
-  | { kind: "graph"; title: string; picture: GraphPicture; caption: string[] }
+  | { kind: "graph"; title: string; picture: GraphPicture; caption: string[]; /** Drawn at the smallest size that still reads: the short report, where it then fits. */ small?: boolean }
   /** A picture made on this computer (the 3D scene, a snip) or supplied by the investigator, as
    * PNG bytes (`png`; JPEG where `format` says so). A snip or supplied picture carries its record
    * (`picture`), which the Excel workbook lists (ADR-0075). */
@@ -395,7 +396,7 @@ export function factsFigure(ctx: TraceContext): { value: string; detail: string;
     switch (kind) {
       // The check of the answer only (ADR-0093): never "Checked", which says every fact was.
       case "answer":
-        return { value: "Answer's facts checked", detail: `The facts the answer rests on (the transactions of its routes and the addresses on them) were checked against independent sources${when}, and none was wrong. Not every fact the trace read was checked.`, accent: OK };
+        return { value: "Answer's facts checked", detail: `The facts the answer rests on were checked against independent sources${when}: none was wrong. The other facts the trace read were not.`, accent: OK };
       case "differs":
         return { value: "Result differs", detail: `Made again from its facts${when}, its result is not the one shown: do not rely on this trace.`, accent: DANGER };
       case "passed":
@@ -552,7 +553,9 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   const out: Block[] = [];
   const has = (part: ReportSection) => !ctx.sections || ctx.sections.has(part);
   const amount = (a: bigint, asset = t.seedAsset) => exactAmount(t, a, asset);
-  if (!ctx.covered) out.push({ kind: "heading", level: 1, text: ctx.heading ?? traceHeading(t) });
+  // The payment the trace is about, before anything said of it (a covered report has it right
+  // under its cover).
+  if (!ctx.covered) out.push({ kind: "heading", level: 1, text: ctx.heading ?? traceHeading(t) }, ...paymentBlocks(t));
   out.push(...importedBlocks(ctx.imported));
   for (const n of partialNotes(t)) out.push({ kind: "text", text: n, style: "warn" });
   for (const n of otherLimitNotes(t)) out.push({ kind: "text", text: n });
@@ -590,7 +593,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
       { label: "Direction", value: DIRECTION_TEXT[t.direction] },
       { label: "Chain", value: CHAIN_NAMES[t.chain] },
       ...(startsNote(t) !== null
-        ? [{ label: "Starts", value: `${startsNote(t)} Each is listed in the table below.` }]
+        ? [{ label: "Starts", value: `${startsNote(t)} Each is listed under “${PAYMENTS_HEADING}” at the start.` }]
         : [{ label: "Start", value: t.seed, mono: true }]),
       // The start's label where the record has none (a backward trace's start).
       ...(startLabelText(t) ? [{ label: "Start address", value: startLabelText(t)! }] : []),
@@ -607,7 +610,6 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
       { label: "Settings", value: settingsText(t) },
     ],
   });
-  out.push(...startsTableBlocks(t));
 
   // The record: what it was made with.
   out.push({ kind: "heading", level: 2, text: "Record: what this trace was made with" });
@@ -1017,6 +1019,7 @@ export function traceReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
           { label: "Report made", value: formatUtc(generatedAt.getTime() / 1000) },
         ],
       },
+      ...paymentBlocks(t),
       ...aboutBlocks(ctx.about),
       ...traceBlocks(t, { ...ctx, covered: true, guide: READING_GUIDE.map((text): Block => ({ kind: "text", text, style: "small" })) }),
       // The traces followed on from it (ADR-0074): each a part of its own, with its own answer,
@@ -1292,7 +1295,13 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
   for (const e of file.traces) {
     const saved = traces.find((x) => x.entry.id === e.id);
     if (!saved) continue;
-    answers.push(...answerBlocks(toTrace(saved.view), { level: 3, text: `Trace ${e.id}: ${e.title}` }, false), ...traceAboutBlocks(e.about));
+    const t = toTrace(saved.view);
+    answers.push(
+      { kind: "heading", level: 3, text: `Trace ${e.id}: ${e.title}` },
+      ...paymentBlocks(t, { heading: false, short: true }),
+      ...answerBlocks(t, null, false),
+      ...traceAboutBlocks(e.about),
+    );
   }
   if (answers.length > 0)
     blocks.push({ kind: "heading", level: 2, text: file.traces.length === 1 ? "The answer" : "The answers, trace by trace" }, ...answers, {

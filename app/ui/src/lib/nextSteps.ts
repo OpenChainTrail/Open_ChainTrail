@@ -18,7 +18,8 @@ import { type ExplorerLink, explorerLink } from "./explorer";
 import { formatShare, formatUnits, formatUnitsShort, formatUtc, shortId } from "./format";
 import { CRIME_CATEGORIES, categoryName, historyLimit } from "./meaning";
 import { type MLead, type Trace, isAllocated, isAtStart } from "./model";
-import { duration, paidFrom, serviceTransfers } from "./routeTable";
+import { type RouteRow, duration, paidFrom, serviceTransfers } from "./routeTable";
+import { wholeAmount } from "./reportPayment";
 import { quoted } from "./names";
 
 /** The kinds of end, for the advice. */
@@ -278,6 +279,17 @@ function amountText(t: Trace, l: MLead): string {
   return isAllocated(t, l) ? `${amount} (a share counted by the allocation rule, not an exact on-chain amount)` : amount;
 }
 
+/** The transfers' own amounts as an explorer shows them, where only a part of one is traced: a
+ * service finds a deposit by this amount, never by a share. */
+function wholeDetail(t: Trace, rows: RouteRow[]): Detail | null {
+  const first = rows.find((r) => wholeAmount(t, r.amount, r.whole, r.asset) !== null);
+  if (!first) return null;
+  const text = wholeAmount(t, first.amount, first.whole, first.asset)!;
+  return rows.length === 1
+    ? { label: "Whole transfer on chain", value: text }
+    : { label: "Whole transfer on chain", value: `${text} in transaction ${first.txid}; the report gives each one's` };
+}
+
 function details(t: Trace, l: MLead, index: number): Detail[] {
   const out: Detail[] = [];
   if (l.address) out.push({ label: "Address", value: l.address });
@@ -303,6 +315,8 @@ function details(t: Trace, l: MLead, index: number): Detail[] {
     if (l.first_time !== null) out.push({ label: "Time", value: formatUtc(l.first_time) });
   }
   out.push({ label: "Amount", value: amountText(t, l) });
+  const whole = wholeDetail(t, rows);
+  if (whole) out.push(whole);
   // A service finds the account by the address its customer paid. Where the end is a wallet
   // the service gathers deposits into, that address is the one before it on the route.
   const before = index >= 0 && SERVICE_ENDS.has(endingKind(l)) ? paidFrom(t, index) : null;

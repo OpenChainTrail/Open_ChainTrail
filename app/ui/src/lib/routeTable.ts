@@ -19,6 +19,7 @@ import {
   type MRole,
   type Trace,
   allocationTag,
+  assetKey,
   certainPart,
   isAllocated,
   isCertain,
@@ -82,6 +83,9 @@ export interface RouteRow {
   asset: MAsset;
   /** The traced amount the transfer carried, in its own asset. */
   amount: bigint;
+  /** The whole transfer as an explorer shows it (Bitcoin: the output it paid); null where the
+   * trace did not record it. More than `amount` where only a part of it is traced. */
+  whole: bigint | null;
   /** How much of the traced amount it stands for. */
   equiv: bigint;
   role: MRole;
@@ -141,6 +145,29 @@ function mixedIn(t: Trace, e: MEdge, to: MNode | undefined): string | null {
   if (t.chain !== "bitcoin") return e.mixed_in;
   const address = to?.address ?? null;
   return t.flows.find((f) => f.txid === e.txid && f.to === address && !!f.mixed_in)?.mixed_in ?? null;
+}
+
+/** The whole on-chain amount of the transfers a graph line stands for: its own flows', each
+ * transfer once; null where they cannot be told apart or were not recorded. */
+function wholeOf(t: Trace, e: MEdge, from: MNode | undefined, to: MNode | undefined): bigint | null {
+  if (e.role.role === "seed") return t.starts.find((s) => s.txid === e.txid && s.address === (e.to ?? to?.address))?.amount ?? null;
+  const bitcoin = t.chain === "bitcoin";
+  const [a, b] = bitcoin ? [from?.address ?? null, to?.address ?? null] : [e.from ?? null, e.to ?? null];
+  const same = t.flows.filter((f) => f.txid === e.txid && f.to === b && (f.from === a || (bitcoin && a === null)) && assetKey(f.asset) === assetKey(e.asset));
+  // One line can stand for several flows; where the line is one of several, its own by amount.
+  const sum = same.reduce((x, f) => x + f.amount, 0n);
+  const own = sum === e.amount ? same : same.filter((f) => f.amount === e.amount);
+  if (own.length === 0 || (sum !== e.amount && own.length > 1)) return null;
+  if (own.some((f) => f.transfer === null)) return null;
+  const whole = new Map<string, bigint>();
+  for (const f of own) {
+    // Bitcoin: several coins spent into one output are one output. Accounts: two transfers of
+    // one amount between the same two addresses cannot be told from one listed twice.
+    const key = bitcoin ? (f.to_coin ?? "") : String(f.transfer);
+    if (!bitcoin && whole.has(key)) return null;
+    whole.set(key, f.transfer!);
+  }
+  return [...whole.values()].reduce((x, v) => x + v, 0n);
 }
 
 function end(n: MNode | undefined, id: string, names: Map<string, string>, weak?: ReadonlySet<string>): RouteEnd {
@@ -209,6 +236,8 @@ export function routeTable(t: Trace, leadIndex: number): RouteTable | null {
         to: end(to, e.target, names, weak),
         asset: e.asset,
         amount: e.amount,
+        // The bridge's own record states the deposit (`bridgeExits`).
+        whole: null,
         equiv: e.equiv,
         role: e.role,
         peel: false,
@@ -231,6 +260,7 @@ export function routeTable(t: Trace, leadIndex: number): RouteTable | null {
       to: end(to, e.target, names, weak),
       asset: e.asset,
       amount: e.amount,
+      whole: wholeOf(t, e, from, to),
       equiv: e.equiv,
       role: e.role,
       peel: e.peel,

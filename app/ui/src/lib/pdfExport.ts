@@ -43,15 +43,15 @@ export async function shortPdf(view: AnyTrace, ctx: TraceContext = {}, when = ne
   let made = { bytes: new Uint8Array() as Uint8Array, pages: 0, steps: 0 };
   // Per fit: with the picture, without it, and last with the answer's bars free to end a page
   // between two rows, before the next fit leaves out steps of the route.
-  const tries: [ShortPicture, boolean][] = [
-    ["first", false],
-    ["last", false],
-    ["none", false],
-    ["none", true],
+  // The graph is worth the closing guide's longer form, which says nothing more than the brief one.
+  const tries: { picture: ShortPicture; flow?: boolean; brief?: boolean; small?: boolean }[] = [
+    ...[{}, { brief: true }, { brief: true, small: true }].flatMap((how) => (["answer", "first", "last"] as const).map((picture) => ({ picture, ...how }))),
+    { picture: "none" },
+    { picture: "none", flow: true },
   ];
   for (const fit of SHORT_FITS)
-    for (const [picture, flow] of tries) {
-      const doc = shortReport(t, ctx, when, fit, picture, flow);
+    for (const { picture, flow = false, brief = false, small = false } of tries) {
+      const doc = shortReport(t, ctx, when, brief ? { ...fit, brief } : fit, picture, flow, small);
       const at = doc.blocks.findIndex((b) => b.kind === "graph");
       const graph = doc.blocks[at];
       // One too wide for an upright page is in the full report only, on a page of its own.
@@ -60,7 +60,7 @@ export async function shortPdf(view: AnyTrace, ctx: TraceContext = {}, when = ne
       made = { bytes: m.bytes, pages: m.pages, steps: fit.steps };
       if (m.pages > SHORT_PAGES) continue;
       const ordinal = doc.blocks.slice(0, at).filter((b) => b.kind === "heading" || b.kind === "graph").length;
-      if (picture === "first" && m.headingPages[ordinal] !== 1) continue;
+      if ((picture === "first" || picture === "answer") && m.headingPages[ordinal] !== 1) continue;
       return made;
     }
   return made;

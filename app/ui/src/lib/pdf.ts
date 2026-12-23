@@ -253,7 +253,7 @@ const NO_PAGE = "00";
 /** Said at the end of a report. The file carries tags (`pdfTags.ts`); a graph is one picture
  * with its words, which the HTML report gives as a table too. */
 export const PDF_READER_NOTE =
-  "For a screen reader: this PDF is tagged with its headings, lists and tables in reading order. The same report saved as HTML (a trace's Export menu, Save report (HTML); a case's Report on this case, Save as HTML) has the same content as one web page.";
+  "For a screen reader: this PDF is tagged in reading order; the same report saved as HTML (Export menu) is one web page.";
 
 const graphScaleOf = (p: GraphPicture): number => Math.min(0.9, (PORTRAIT[0] - MARGIN.left - MARGIN.right - 20) / p.width, 470 / p.height);
 
@@ -426,6 +426,8 @@ class Layout {
         this.y -= 8;
         return;
       case "stats":
+        // Clear of a list of details right above it (the payment's).
+        this.space(6);
         this.tags.block("Div", () => this.stats(b.items));
         this.y -= 10;
         return;
@@ -471,7 +473,7 @@ class Layout {
         // Too wide to read on an upright page: it waits for a page on its side, which comes
         // where the text next turns the page, so no page is left half empty for it.
         if (this.graphScale(b.picture) < GRAPH_INLINE) this.waiting.push(() => this.graph(b.title, b.picture, b.caption, ordinal, true));
-        else this.graph(b.title, b.picture, b.caption, ordinal, false);
+        else this.graph(b.title, b.picture, b.caption, ordinal, false, b.small === true);
         return;
       }
       case "image":
@@ -562,7 +564,7 @@ class Layout {
   }
 
   /** Key figures side by side: a tile each, its accent on top, the figure large. */
-  private stats(items: { label: string; value: string; detail: string; accent: string }[]) {
+  private stats(items: { label: string; value: string; detail: string; accent: string; list?: boolean }[]) {
     if (items.length === 0) return;
     const gap = 8;
     const w = (this.width - gap * (items.length - 1)) / items.length;
@@ -578,8 +580,9 @@ class Layout {
         style,
         label: this.type.wrap(it.label.toUpperCase(), "bold", STYLES.statLabel.size, w - pad * 2),
         value: this.type.wrap(it.value, "bold", size, w - pad * 2),
-        // A long list of names ends with how many lines more it had: the bars below name them all.
-        details: details.length > 4 ? [...details.slice(0, 3), ...this.type.wrap("…", "regular", STYLES.statDetail.size, w)] : details,
+        // A list of names ends after four lines: the bars below name them all. A sentence is
+        // never cut (the tile grows): what follows the cut could change what it says.
+        details: it.list && details.length > 4 ? [...details.slice(0, 3), ...this.type.wrap("…", "regular", STYLES.statDetail.size, w)] : details,
       };
     });
     const heightOf = (t: (typeof tiles)[number]) =>
@@ -840,16 +843,16 @@ class Layout {
     return graphScaleOf(p);
   }
 
-  private graph(title: string, p: GraphPicture, caption: string[], ordinal: number, turned: boolean) {
+  private graph(title: string, p: GraphPicture, caption: string[], ordinal: number, turned: boolean, small = false) {
     // A figure that waited for its page is drawn while other text is open: it is a part of its own.
-    this.tags.apart(() => this.graphApart(title, p, caption, ordinal, turned));
+    this.tags.apart(() => this.graphApart(title, p, caption, ordinal, turned, small));
   }
 
-  private graphApart(title: string, p: GraphPicture, caption: string[], ordinal: number, turned: boolean) {
+  private graphApart(title: string, p: GraphPicture, caption: string[], ordinal: number, turned: boolean, small: boolean) {
     const captionH = (w: number) => caption.reduce((a, t) => a + this.type.wrap(t, STYLES.small.face, STYLES.small.size, w).length * lineHeight(STYLES.small) + 3, 0);
     const pad = 10;
     const titleH = lineHeight(STYLES.h2) + 24;
-    let scale = this.graphScale(p);
+    let scale = small ? Math.min(GRAPH_INLINE, this.graphScale(p)) : this.graphScale(p);
     if (turned) {
       this.held = true;
       this.newPage(LANDSCAPE);
