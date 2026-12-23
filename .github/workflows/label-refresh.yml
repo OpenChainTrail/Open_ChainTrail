@@ -221,6 +221,31 @@ jobs:
 
           propose labels/weekly own "$OWN" "Weekly label refresh: services' own lists and official acts" "$in/own.md"
           propose labels/weekly-review others "$OTHERS" "Weekly label refresh, to read first: other people's lists" "$in/others.md"
+      - name: The owner's key still works
+        env:
+          PR_TOKEN: ${{ secrets.LABELS_PR_TOKEN }}
+        run: |
+          set -euo pipefail
+          problems="$RUNNER_TEMP/handover/problems.md"
+          renew="make a new one (this repository only, pull requests: read and write) and save it as the secret LABELS_PR_TOKEN (ADR-0106)"
+          if [ -z "$PR_TOKEN" ]; then
+            echo "- There is no key LABELS_PR_TOKEN, so the checks on \`labels/weekly\` wait for \"Approve workflows to run\". To change that, $renew." >> "$problems"
+            exit 0
+          fi
+          # A pull request from main to main cannot exist: GitHub answers 422 to a key that may open pull
+          # requests, 401 or 403 to one that may not. Nothing is made either way.
+          answer=$(GH_TOKEN=$PR_TOKEN gh api -i "repos/$GITHUB_REPOSITORY/pulls" -f title=check -f head=main -f base=main 2> /dev/null || true)
+          status=$(printf '%s\n' "$answer" | awk 'NR == 1 { print $2 }')
+          ends=$(printf '%s\n' "$answer" | tr -d '\r' | sed -n 's/^github-authentication-token-expiration: *//Ip' | head -1)
+          echo "GitHub answered ${status:-nothing}; the key ends ${ends:-on no stated day}."
+          case "$status" in
+            422) ;;
+            401 | 403 | 404) echo "- GitHub refuses the key LABELS_PR_TOKEN (answer $status): $renew." >> "$problems" ;;
+            *) echo "::warning::The key could not be tried: GitHub answered ${status:-nothing}." ;;
+          esac
+          if [ -n "$ends" ] && [ "$(date -d "$ends" +%s)" -lt "$(date -d '+30 days' +%s)" ]; then
+            echo "- The key LABELS_PR_TOKEN ends on ${ends%% *}: $renew." >> "$problems"
+          fi
       - name: One issue for what did not answer
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
