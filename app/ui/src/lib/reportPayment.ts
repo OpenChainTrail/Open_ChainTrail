@@ -1,0 +1,119 @@
+// What every report opens with: the payment the trace is about, as the chain has it (its date
+// and time, amount, who paid, who was paid, the transaction). And the on-chain amount of a
+// transfer beside the traced part of it, said only where the two differ, so that a reader who
+// looks the transaction up finds the number printed here.
+//
+// Facts read from the trace's view (`MStart`, `RouteRow.whole`); nothing here works one out.
+
+import { exactAmount } from "./export";
+import { formatInt, formatUtc } from "./format";
+import { type MAsset, type MStart, type Trace, severalStarts } from "./model";
+import type { Block } from "./report";
+import { STARTS_SHOWN, startsNote, startsTableBlocks } from "./starts";
+
+/** Payer addresses printed; the rest are counted. */
+export const PAYERS_SHOWN = 3;
+
+export const PAYMENT_HEADING = "The payment traced";
+export const PAYMENTS_HEADING = "The payments traced";
+const BACK = " back to its sources";
+const BACK_ALL = " back to their sources";
+
+/** Whether a heading is the payment's own (the Excel report sheet keeps what is under it). */
+export function isPaymentHeading(text: string): boolean {
+  return text === PAYMENT_HEADING || text === PAYMENTS_HEADING || text === PAYMENT_HEADING + BACK || text === PAYMENTS_HEADING + BACK_ALL;
+}
+
+type Field = { label: string; value: string; mono?: boolean };
+
+/** Who paid a start: the addresses, and the line that says how to read them where there is more
+ * than one or none. A Bitcoin transaction spends from many addresses at once and does not say
+ * which of them paid which output: never one sender picked from them. */
+export function payerField(t: Trace, s: MStart): { field: Field; note: string | null } {
+  const bitcoin = t.chain === "bitcoin";
+  const p = s.payers;
+  if (p?.newly_mined) return { field: { label: "From", value: "no address: a block reward, newly mined coins" }, note: null };
+  const addresses = p ? p.addresses : s.from ? [s.from] : [];
+  const count = p ? p.count : addresses.length;
+  const unnamed = p?.unnamed_inputs ?? 0;
+  if (count === 0)
+    return unnamed > 0
+      ? { field: { label: "From", value: "an early form of output that has no address" }, note: null }
+      : { field: { label: "From", value: "not recorded in this trace; the transaction itself shows it" }, note: null };
+  if (count === 1 && unnamed === 0) return { field: { label: "From", value: addresses[0]!, mono: true }, note: null };
+  const shown = addresses.slice(0, PAYERS_SHOWN);
+  const more = count - shown.length;
+  const note = bitcoin
+    ? `This transaction spent from ${formatInt(count)} address${count === 1 ? "" : "es"}${unnamed > 0 ? ` and ${formatInt(unnamed)} output${unnamed === 1 ? "" : "s"} without one` : ""} together${more > 0 ? `; the first ${formatInt(shown.length)} are printed` : ""}. Bitcoin does not record which of them paid which output.`
+    : `${formatInt(count)} addresses paid this address in the one transaction${more > 0 ? `; the first ${formatInt(shown.length)} are printed` : ""}.`;
+  return {
+    field: { label: count === 1 ? "From" : `From (${formatInt(count)} addresses)`, value: [...shown, ...(more > 0 ? [`and ${formatInt(more)} more`] : [])].join("\n"), mono: true },
+    note,
+  };
+}
+
+function oneRows(t: Trace, s: MStart): { rows: Field[]; note: string | null } {
+  const bitcoin = t.chain === "bitcoin";
+  const back = t.direction === "backward";
+  const part = s.traced < s.amount ? `, of which ${exactAmount(t, s.traced)} is traced${back ? " back" : ""}` : "";
+  const { field, note } = payerField(t, s);
+  return {
+    rows: [
+      { label: "Date and time", value: s.time !== null ? formatUtc(s.time) : "not known: the transaction was not confirmed, or its time was not recorded" },
+      { label: "Amount", value: `${exactAmount(t, s.amount)}${part}` },
+      field,
+      s.address
+        ? { label: bitcoin && s.vout !== null ? `To (output ${s.vout})` : "To", value: s.address, mono: true }
+        : { label: "To", value: s.vout !== null ? `output ${s.vout}, which has no address` : "all outputs of the transaction" },
+      { label: "Transaction id", value: s.txid, mono: true },
+    ],
+    note,
+  };
+}
+
+/** The payment (or payments) the trace is about. `heading`: false where a heading above already
+ * names the trace (a case report's answers). `short`: at most a few starts are listed. */
+export function paymentBlocks(t: Trace, { heading = true, short = false }: { heading?: boolean; short?: boolean } = {}): Block[] {
+  if (t.starts.length === 0) return [];
+  const back = t.direction === "backward";
+  if (severalStarts(t)) {
+    const left = t.starts.length - STARTS_SHOWN;
+    return [
+      ...(heading ? [{ kind: "heading", level: 2, text: `${PAYMENTS_HEADING}${back ? BACK_ALL : ""}` } as Block] : []),
+      { kind: "text", text: startsNote(t)! },
+      ...startsTableBlocks(t, short ? STARTS_SHOWN : undefined),
+      ...(short && left > 0 ? [{ kind: "text", style: "small", text: `The first ${formatInt(STARTS_SHOWN)} of ${formatInt(t.starts.length)} payments: the full report lists every one.` } as Block] : []),
+    ];
+  }
+  const { rows, note } = oneRows(t, t.starts[0]!);
+  return [
+    ...(heading ? [{ kind: "heading", level: 2, text: `${PAYMENT_HEADING}${back ? BACK : ""}` } as Block] : []),
+    { kind: "fields", rows },
+    ...(note ? [{ kind: "text", style: "small", text: note } as Block] : []),
+  ];
+}
+
+/** "23,605.985034 USDT": the whole transfer as an explorer shows it, where the traced part of it
+ * is less; null where they are the same or the trace did not record it. */
+export function wholeAmount(t: Trace, amount: bigint, whole: bigint | null | undefined, asset: MAsset): string | null {
+  return whole !== null && whole !== undefined && whole > amount ? exactAmount(t, whole, asset) : null;
+}
+
+/** The same as a cell's second line, or nothing. `first`: the cell's amount is of several
+ * transfers and this is the first one's. */
+export function wholeLine(t: Trace, amount: bigint, whole: bigint | null | undefined, asset: MAsset, first = false): string {
+  const x = wholeAmount(t, amount, whole, asset);
+  return x ? `\n${first ? "the first one's " : ""}${WHOLE_WORDS} ${x}` : "";
+}
+
+/** Before a transfer's own amount, wherever it stands beside the traced part of it. */
+export const WHOLE_WORDS = "whole transfer on chain:";
+
+/** Whether a table's rows print such a line (its key is then said under it). */
+export function printsWhole(rows: readonly (readonly string[])[]): boolean {
+  return rows.some((r) => r.some((c) => c.includes(WHOLE_WORDS)));
+}
+
+/** Said once under a table that prints both amounts. */
+export const WHOLE_GUIDE =
+  "“Whole transfer on chain” is the amount an explorer shows for that transaction and the one to quote when asking about it; the traced amount beside it is the part of it counted as the funds traced here. It is printed only where the two differ.";

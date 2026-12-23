@@ -15,6 +15,7 @@
 // its facts were not checked, and that is the press's one file.
 
 import type { CheckBand, Verification } from "../api/types";
+import { formatUtc } from "./format";
 import { bandText, verdict } from "./verification";
 
 /** The check a report waits for. */
@@ -43,9 +44,10 @@ export type HandoverState =
   | { kind: "checking"; quick: boolean }
   | { kind: "saving" }
   /** Saved: where it went, and the check's verdict in its own words (null: not checked, `why`).
+   * `made`: the check was on record already, made then (Unix seconds); null: this press ran it.
    * `all`: only the answer's facts were checked, and checking every fact takes this long (in
    * words; "" where not known). */
-  | { kind: "saved"; where: string; verdict: string | null; why: string | null; all: string | null }
+  | { kind: "saved"; where: string; verdict: string | null; why: string | null; all: string | null; made: number | null }
   | { kind: "failed"; reason: string };
 
 const IDLE: HandoverState = { kind: "idle" };
@@ -82,18 +84,20 @@ export class HandoverReports {
   }
 
   /** Makes the report: at once where a check is done already or there is nothing to check, else when
-   * the check ends. `waits`: the person chose to wait for a check that may take minutes. */
-  run(key: string, check: ReportCheck, save: SaveReport, waits = false): void {
+   * the check ends. `waits`: the person chose to wait for a check that may take minutes. `again`:
+   * they asked for a new check although one is on record (as wide as that one). */
+  run(key: string, check: ReportCheck, save: SaveReport, waits = false, again = false): void {
     const cur = this.state(key);
     if (cur.kind === "checking" || cur.kind === "saving") return;
     const done = check.done();
-    if (done) return void this.saveNow(key, save, done, null, check);
-    const first = check.time?.first;
+    if (done && !again) return void this.saveNow(key, save, done, null, check, done.verified_at);
+    const full = again && done?.scope !== "answer";
+    const first = full ? check.time?.all : check.time?.first;
     if (!waits && first && first.high > ASK_OVER) return this.set(key, { kind: "asking", time: bandText(first) });
     let started: Promise<Verification> | null;
     let quick = true;
     try {
-      started = check.quick?.() ?? null;
+      started = full ? null : (check.quick?.() ?? null);
       if (!started) {
         quick = false;
         started = check.start();
@@ -134,12 +138,12 @@ export class HandoverReports {
     this.set(key, IDLE);
   }
 
-  private async saveNow(key: string, save: SaveReport, checked: Verification | null, why: string | null, check: ReportCheck): Promise<void> {
+  private async saveNow(key: string, save: SaveReport, checked: Verification | null, why: string | null, check: ReportCheck, made: number | null = null): Promise<void> {
     this.set(key, { kind: "saving" });
     const all = checked?.scope === "answer" ? (check.time?.all ? bandText(check.time.all) : "") : null;
     try {
       const where = await save(checked);
-      this.set(key, { kind: "saved", where, verdict: checked ? verdict(checked).title : null, why, all });
+      this.set(key, { kind: "saved", where, verdict: checked ? verdict(checked).title : null, why, all, made });
     } catch (e) {
       this.set(key, { kind: "failed", reason: `the report was not saved (${reasonOf(e)})` });
     }
@@ -176,11 +180,15 @@ export function handoverText(s: HandoverState): string | null {
       if (s.verdict === null) return `${s.where} Its facts were not checked${s.why ? `: ${s.why}` : ""}.`;
       // A check that confirmed nothing checked nothing: the report says so, and so does this line.
       if (s.verdict.startsWith(NOTHING_TITLE)) return `${s.where} The report says its facts were not checked: the check could confirm none.`;
-      return `${s.where} The report prints the check of its facts: ${s.verdict}.`;
+      return `${s.where} The report prints the check of its facts${s.made ? ` made ${formatUtc(s.made)}` : ""}: ${s.verdict}.`;
     case "failed":
       return `The report to hand over: ${s.reason}.`;
   }
 }
+
+/** Said where the check's progress shows, while the details for page one are asked for: nothing
+ * runs before they are given or skipped. */
+export const WAITING_TEXT = "Waiting for your answer above: the details for the report's first page. The report is made once you keep or skip them.";
 
 /** What the action says about itself. */
 export const HANDOVER_TITLE =

@@ -16,9 +16,10 @@ import { MAX_STARTS, countedTwice, fromBtc, isAtStart, leadShare, severalStarts,
 import { backwardSummary, endingKind, nextSteps } from "./nextSteps";
 import { recentEntry } from "./recent";
 import { continuationTrail, href, moreUnreadable, paramsForAccountSeed, paramsForSeed, parseRoute, sameAccountTrace, sameTrace, trailSeed } from "./route";
-import { startRows, startsAnswer, startsShortRows, startsTableBlocks } from "./starts";
+import { startRows, startsAnswer, startsTableBlocks } from "./starts";
 import { type Block, traceBlocks } from "./report";
 import { routeLeads } from "./reportParts";
+import { paymentBlocks } from "./reportPayment";
 import { shortReport, shortRouteLead } from "./reportShort";
 import { startsTable, summaryBlocks, traceWorkbook } from "./workbook";
 import { leadsTable, provenance } from "./export";
@@ -363,14 +364,14 @@ describe("a trace from several starts (ADR-0095): the reports", () => {
     expect(said.indexOf(NOTE)).toBeGreaterThanOrEqual(0);
     expect(said.indexOf(NOTE)).toBeLessThan(said.indexOf(storyAnswer(fwd()).headline));
     const rows = fields(blocks);
-    expect(rows.find((r) => r.label === "Starts")?.value).toBe(`${NOTE} Each is listed in the table below.`);
+    expect(rows.find((r) => r.label === "Starts")?.value).toBe(`${NOTE} Each is listed under “The payments traced” at the start.`);
     expect(rows.some((r) => r.label === "Start")).toBe(false);
     expect(rows.find((r) => r.label === "Traced amount")?.value).toContain("(the starts added up)");
     expect(rows.find((r) => r.label === "Counted at another start")?.value).toMatch(/^25,000\.00 USDT in 1 payment /);
     expect(rows.find((r) => r.label === "Leads (4)")?.value).toBe("40,000.00 USDT (100.00%)");
     expect(rows.find((r) => r.label === "Total")?.value).toBe("65,000.00 USDT, the traced amount (the starts added up)");
-    const at = blocks.findIndex((b) => b.kind === "heading" && b.text === "The 3 starts");
-    const table = blocks[at + 1]!;
+    const at = blocks.findIndex((b) => b.kind === "heading" && b.text === "The payments traced");
+    const table = blocks[at + 2]!;
     if (table.kind !== "table") throw new Error("no table of the starts");
     expect(table.rows).toHaveLength(3);
     expect(table.rows.map((r) => r[1])).toEqual(fwd().starts.map((s) => s.txid));
@@ -385,11 +386,12 @@ describe("a trace from several starts (ADR-0095): the reports", () => {
   it("the short report names the first starts and the sum, and pictures no route to the counted-twice money", () => {
     const doc = shortReport(view, {}, when);
     const rows = fields(doc.blocks);
-    expect(rows.find((r) => r.label === "Starts")?.value).toBe(NOTE);
-    expect(rows.find((r) => r.label === "The payments")?.value.split("\n")).toHaveLength(3);
-    // Said once: in the start block, not again over the answer.
-    expect(texts(doc.blocks)).not.toContain(NOTE);
-    expect(doc.blocks.some((b) => b.kind === "cover" && b.subtitle === "Forward trace on Ethereum from 3 payments (USDT)")).toBe(true);
+    expect(rows.some((r) => r.label === "Starts")).toBe(false);
+    // Said once: with the payments, first, and not again over the answer.
+    expect(texts(doc.blocks).filter((x) => x === NOTE)).toHaveLength(1);
+    const table = doc.blocks[3]!;
+    expect(doc.blocks[1]).toMatchObject({ kind: "heading", text: "The payments traced" });
+    expect(table.kind === "table" && table.rows.length).toBe(3);
     const t = fwd();
     expect(isAtStart(t.leads[shortRouteLead(t)!]!)).toBe(false);
     for (const i of routeLeads(t)) expect(isAtStart(t.leads[i]!)).toBe(false);
@@ -398,10 +400,11 @@ describe("a trace from several starts (ADR-0095): the reports", () => {
   it("a long list of starts is cut in the short report and whole in the full one", () => {
     const t = fwd();
     const many = { ...t, starts: Array.from({ length: 9 }, (_, i) => ({ ...t.starts[0]!, txid: H(String(i)) })) };
-    const lines = startsShortRows(many)[1]!.value.split("\n");
-    expect(lines).toHaveLength(6);
-    expect(lines[5]).toBe("and 4 more: the full report lists every one.");
-    const table = startsTableBlocks(many)[1]!;
+    const short = paymentBlocks(many, { short: true });
+    const cut = short.find((b) => b.kind === "table");
+    expect(cut?.kind === "table" && cut.rows.length).toBe(5);
+    expect(texts(short).at(-1)).toBe("The first 5 of 9 payments: the full report lists every one.");
+    const table = startsTableBlocks(many)[0]!;
     expect(table.kind === "table" && table.rows.length).toBe(9);
   });
 

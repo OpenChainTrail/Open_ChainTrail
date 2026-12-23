@@ -2,6 +2,7 @@
 // read and the request lists, and saves them as one ZIP with a checksum of each file. Loaded
 // only when a bundle is made (it brings the PDF writer).
 
+import { statusVersion } from "./madeWith";
 import { asServiceError, call } from "../api/client";
 import type { CalendarAnswerView, Verification, VerifyRequest } from "../api/types";
 import { type BundleAnswers, type BundleParts, bundleAnswers, bundleFiles, groupedFingerprint, timestampFiles } from "./bundle";
@@ -51,7 +52,7 @@ export async function exportBundle(
     answers = bundleAnswers(got ?? { held: false, answers: [], not_kept: 0, withheld: 0 }, txs, traceRequests);
   }
   const parts: BundleParts = {
-    app: `ChainTrail${meta.app_version ? ` ${meta.app_version}` : ""}`,
+    app: `ChainTrail${s ? ` ${statusVersion(s)}` : meta.app_version ? ` ${meta.app_version}` : ""}`,
     subject: meta.settings,
     demo: isDemo(),
     made,

@@ -8,7 +8,8 @@ import type { CaseAbout } from "../../api/types";
 import { aboutAsked, aboutEmpty, asksAboutFirst } from "../../lib/reportAbout";
 import { type FactCheck, checkKeyOf } from "../../lib/factCheck";
 import type { Trace } from "../../lib/model";
-import { HANDOVER_TITLE, type ReportCheck, SAVE_NOW_AFTER, handoverReports, handoverText, saveNowFirst } from "../../lib/handoverReport";
+import { HANDOVER_TITLE, type ReportCheck, SAVE_NOW_AFTER, WAITING_TEXT, handoverReports, handoverText, saveNowFirst } from "../../lib/handoverReport";
+import { bandText } from "../../lib/verification";
 import type { Exports } from "./exports";
 
 export function useHandoverReport(trace: Trace, check: FactCheck, ex: Exports, said: (text: string) => void) {
@@ -37,11 +38,21 @@ export function useHandoverReport(trace: Trace, check: FactCheck, ex: Exports, s
   // The details for page one (ADR-0068) are asked for the first time the report is made for a
   // trace, with a plain "Skip": a report downloaded at once never said they exist.
   const [asking, setAsking] = useState<HTMLElement | null | false>(false);
-  const make = (waits = false) => handoverReports.run(key, reportCheck(), ex.shortPdfWith, waits);
+  // A check of exactly this result that is on record is printed, not made again: the service may
+  // still be reading it (a saved trace just opened), so its answer is waited for.
+  const reading = useRef(false);
+  const make = async (waits = false, again = false) => {
+    if (reading.current) return;
+    reading.current = true;
+    const held = await check.known();
+    reading.current = false;
+    const c = reportCheck();
+    handoverReports.run(key, { ...c, done: () => held ?? c.done() }, ex.shortPdfWith, waits, again);
+  };
   return {
     state,
     run: () => {
-      if (!asksAboutFirst(key, ex.aboutMissing ? null : ex.about)) return make();
+      if (!asksAboutFirst(key, ex.aboutMissing ? null : ex.about)) return void make();
       setAsking(document.activeElement instanceof HTMLElement ? document.activeElement : null);
     },
     /** The details are being asked for before the report: the control to give the focus back to. */
@@ -51,18 +62,26 @@ export function useHandoverReport(trace: Trace, check: FactCheck, ex: Exports, s
       if (!aboutEmpty(a)) await ex.keepAbout(a);
       aboutAsked(key);
       setAsking(false);
-      make();
+      void make();
     },
     /** Makes the report without them, and does not ask again for this trace. */
     skip: () => {
       aboutAsked(key);
       setAsking(false);
-      make();
+      void make();
     },
     /** Closes the question: no report is made, and it is asked again the next time. */
     cancel: () => setAsking(false),
     /** Waits for a check that may take minutes, then saves the report with its result. */
-    wait: () => make(true),
+    wait: () => void make(true),
+    /** Checks again although a check is on record, then saves the report with the new one. */
+    checkAgain: () => void make(true, true),
+    /** How long that takes, in words: as wide a check as the one on record. */
+    againTime: (() => {
+      const time = check.plan && (check.verification?.scope === "answer" ? check.plan.answer : null);
+      const band = time ?? check.plan?.all;
+      return band ? bandText(band) : null;
+    })(),
     saveNow: () => void handoverReports.saveUnchecked(key, reportCheck(), ex.shortPdfWith),
     /** Checks every fact, where the report saved printed the check of the answer's facts only. */
     checkAll: check.start,
@@ -94,6 +113,12 @@ export function HandoverStatus({ handover, started, after = null }: { handover: 
     return () => clearTimeout(t);
   }, [started]);
   const long = s.kind === "checking" && saveNowFirst(started, now);
+  if (handover.asking !== false)
+    return (
+      <div className="handover-status small" role="status" data-handover-waiting>
+        <p>{WAITING_TEXT}</p>
+      </div>
+    );
   const text = handoverText(s);
   if (!text) return null;
   return (
@@ -124,6 +149,15 @@ export function HandoverStatus({ handover, started, after = null }: { handover: 
             </button>
           </div>
         </>
+      )}
+      {s.kind === "saved" && s.made !== null && started === null && (
+        <p>
+          {s.verdict?.startsWith("Not checked") ? "" : "Nothing was asked again: that check is of exactly this result. "}
+          <button type="button" className="linklike small" onClick={handover.checkAgain} data-check-again>
+            Check again and save a new report
+          </button>
+          {handover.againTime ? ` (${handover.againTime})` : ""}
+        </p>
       )}
       {s.kind === "saved" && s.all !== null && after === "passed" && <p>Every fact has been checked since: make the report again for a copy that says so.</p>}
       {s.kind === "saved" && s.all !== null && started === null && after === null && (

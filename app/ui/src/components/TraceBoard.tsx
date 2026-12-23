@@ -417,7 +417,7 @@ function Board({
   // What only the results panel says and has to be read keeps it open whatever the layout
   // says: an error, or a check that found facts wrong ("do not rely on this trace").
   const checked = check.verification ? verdict(check.verification) : null;
-  const mustShow = Boolean(error || check.error || checked?.kind === "wrong" || checked?.kind === "differs" || handover.state.kind === "checking" || handover.state.kind === "failed");
+  const mustShow = Boolean(error || check.error || checked?.kind === "wrong" || checked?.kind === "differs" || handover.asking !== false || handover.state.kind === "checking" || handover.state.kind === "failed");
   // At the Standard level the Story has the board's width, and the panel is a slim bar under it:
   // the actions, the leads in a fold (ADR-0089 and its addendum of 2026-12-21). A lead chosen in
   // that fold shows its details beside it; one chosen in the Story is told by the Story.

@@ -9,8 +9,27 @@
 // dropped: those XML cannot hold are written as their code point ("U+0001"), and a text over
 // Excel's limit for a cell is cut with a note that says so.
 
-/** How a cell looks. */
-export type CellStyle = "plain" | "header" | "wrap" | "bold" | "warn" | "title" | "heading" | "small" | "mono" | "note" | "label";
+import { INK, MUTED, PAPER, RULE, SURFACE, SURFACE_2, TONES, TRAIL, type Tone } from "./reportStyle";
+
+/** How a cell looks. The report sheet's (from "title" on) have the PDF's look (`reportStyle.ts`). */
+export type CellStyle =
+  | "plain"
+  | "header"
+  | "wrap"
+  | "bold"
+  | "warn"
+  | "title"
+  | "heading"
+  | "small"
+  | "mono"
+  | "note"
+  | "label"
+  | "cell"
+  | "cellMono"
+  | "figure"
+  | "figureLabel"
+  | "figureText"
+  | `callout-${Tone}`;
 
 export interface CellObject {
   v: string | number;
@@ -36,6 +55,8 @@ export interface Sheet {
   /** Printed landscape. Every sheet is printed fitted to the page width (ADR-0089); a table
    * wider than an upright page is printed landscape without being asked (`printsLandscape`). */
   landscape?: boolean;
+  /** A page rather than a table: no grid behind it. */
+  page?: boolean;
   /** Row heights for wrapped text (a spreadsheet does not always size them itself). */
   fitRows?: boolean;
 }
@@ -48,21 +69,47 @@ export interface WorkbookMeta {
 /** Excel holds at most this many characters in a cell. */
 export const CELL_MAX = 32767;
 
-const STYLE_INDEX: Record<CellStyle, number> = {
-  plain: 0,
-  header: 1,
-  wrap: 2,
-  bold: 3,
-  warn: 4,
-  title: 5,
-  heading: 6,
-  small: 7,
-  mono: 8,
-  note: 9,
-  label: 10,
+interface Look {
+  size?: number;
+  bold?: boolean;
+  mono?: boolean;
+  colour?: string;
+  fill?: string;
+  /** A rule under the cell, or a bar at its left. */
+  under?: { colour: string; medium?: boolean };
+  bar?: string;
+  wrap?: boolean;
+}
+
+const callout = (t: Tone): Look => ({ size: 12, bold: true, colour: TONES[t].text, fill: TONES[t].wash, bar: TONES[t].bar, wrap: true });
+const HAIRLINE = { colour: RULE };
+
+const LOOKS: Record<CellStyle, Look> = {
+  plain: {},
+  header: { bold: true, colour: INK, fill: SURFACE_2, under: { colour: MUTED }, wrap: true },
+  wrap: { wrap: true },
+  bold: { bold: true, wrap: true },
+  warn: { bold: true, colour: TONES.bad.text, wrap: true },
+  title: { size: 17, bold: true, colour: PAPER, fill: INK, wrap: true },
+  heading: { size: 13, bold: true, colour: TRAIL, under: { colour: TRAIL, medium: true }, wrap: true },
+  small: { colour: MUTED, wrap: true },
+  mono: { size: 10, mono: true, wrap: true },
+  note: { fill: SURFACE, bar: TRAIL, wrap: true },
+  label: { colour: MUTED, under: HAIRLINE, wrap: true },
+  cell: { under: HAIRLINE, wrap: true },
+  cellMono: { size: 10, mono: true, under: HAIRLINE, wrap: true },
+  figure: { size: 13, bold: true, colour: INK, fill: SURFACE, under: HAIRLINE, wrap: true },
+  figureLabel: { colour: MUTED, fill: SURFACE, under: HAIRLINE, wrap: true },
+  figureText: { colour: INK, fill: SURFACE, under: HAIRLINE, wrap: true },
+  "callout-neutral": callout("neutral"),
+  "callout-good": callout("good"),
+  "callout-caution": callout("caution"),
+  "callout-bad": callout("bad"),
+  "callout-info": callout("info"),
 };
 
-const WRAPPED = new Set<CellStyle>(["header", "wrap", "bold", "warn", "title", "heading", "small", "mono", "note", "label"]);
+const STYLE_NAMES = Object.keys(LOOKS) as CellStyle[];
+const STYLE_INDEX = Object.fromEntries(STYLE_NAMES.map((n, i) => [n, i])) as Record<CellStyle, number>;
 
 /** Characters XML cannot hold written as code points ("U+0001"); the rest kept. */
 export function xmlChars(s: string): string {
@@ -137,6 +184,12 @@ function linesIn(text: string, width: number): number {
 }
 
 const LINE_PT = 15;
+/** The height a line of this style takes: larger letters take more, and a heading stands apart. */
+function linePt(style: CellStyle): number {
+  if (style === "title") return 26;
+  if (style === "heading") return 21;
+  return (LOOKS[style].size ?? 11) > 11 ? 18 : LINE_PT;
+}
 /** Excel takes rows up to 409 points high. */
 const MAX_ROW_PT = 409;
 
@@ -146,7 +199,7 @@ function sheetXml(sheet: Sheet): string {
   let maxCol = 0;
   const rowsXml = sheet.rows
     .map((row, r) => {
-      let height = 1;
+      let height = LINE_PT;
       const cells = row
         .map((raw, col) => {
           const c = cellOf(raw);
@@ -163,15 +216,18 @@ function sheetXml(sheet: Sheet): string {
           }
           // Code points first, so the cut counts the characters the cell will hold.
           const text = fitCell(xmlChars(c.v));
-          if (sheet.fitRows && WRAPPED.has(style)) {
+          if (sheet.fitRows && LOOKS[style].wrap) {
             let w = 0;
             for (let k = 0; k < span; k++) w += width(col + k);
-            height = Math.max(height, linesIn(text, w));
+            // Larger letters: fewer of them to a line.
+            height = Math.max(height, linesIn(text, (w * 11) / (LOOKS[style].size ?? 11)) * linePt(style));
           }
-          return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xmlText(text)}</t></is></c>`;
+          // A merged cell's rule and fill are each covered cell's own.
+          const covered = STYLE_INDEX[style] ? Array.from({ length: span - 1 }, (_, k) => `<c r="${columnName(col + 1 + k)}${r + 1}"${s}/>`).join("") : "";
+          return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xmlText(text)}</t></is></c>${covered}`;
         })
         .join("");
-      const ht = sheet.fitRows && height > 1 ? ` ht="${Math.min(MAX_ROW_PT, height * LINE_PT)}" customHeight="1"` : "";
+      const ht = sheet.fitRows && height > LINE_PT ? ` ht="${Math.min(MAX_ROW_PT, height)}" customHeight="1"` : "";
       return `<row r="${r + 1}"${ht}>${cells}</row>`;
     })
     .join("");
@@ -201,48 +257,41 @@ function sheetXml(sheet: Sheet): string {
   return (
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n` +
     `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` +
-    `${sheetPr}${dim}<sheetViews><sheetView workbookViewId="0">${pane}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols}` +
+    `${sheetPr}${dim}<sheetViews><sheetView${sheet.page ? ` showGridLines="0"` : ""} workbookViewId="0">${pane}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols}` +
     `<sheetData>${rowsXml}</sheetData>${filter}${merged}${margins}${setup}${footer}${rowBreaks}${ignored}</worksheet>`
   );
 }
 
-const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+/** The styles' XML, written from `LOOKS`: a font, a fill and a border for each. */
+const STYLES = (() => {
+  const argb = (hex: string) => `FF${hex.slice(1).toUpperCase()}`;
+  const looks = STYLE_NAMES.map((n) => LOOKS[n]);
+  const fonts = looks.map(
+    (l) =>
+      `<font>${l.bold ? "<b/>" : ""}<sz val="${l.size ?? 11}"/>${l.colour ? `<color rgb="${argb(l.colour)}"/>` : ""}<name val="${l.mono ? "Consolas" : "Calibri"}"/><family val="${l.mono ? 3 : 2}"/></font>`,
+  );
+  // The first two fills are the format's own.
+  const fills = looks.map((l) =>
+    l.fill ? `<fill><patternFill patternType="solid"><fgColor rgb="${argb(l.fill)}"/><bgColor indexed="64"/></patternFill></fill>` : `<fill><patternFill patternType="none"/></fill>`,
+  );
+  const borders = looks.map(
+    (l) =>
+      `<border>${l.bar ? `<left style="thick"><color rgb="${argb(l.bar)}"/></left>` : "<left/>"}<right/><top/>${l.under ? `<bottom style="${l.under.medium ? "medium" : "thin"}"><color rgb="${argb(l.under.colour)}"/></bottom>` : "<bottom/>"}<diagonal/></border>`,
+  );
+  const xfs = looks.map(
+    (l, i) =>
+      `<xf numFmtId="0" fontId="${i}" fillId="${l.fill ? i + 2 : 0}" borderId="${i}" xfId="0"${i ? ` applyFont="1" applyFill="1" applyBorder="1"` : ""}${l.wrap ? ` applyAlignment="1"><alignment vertical="${l === LOOKS.title ? "center" : "top"}" wrapText="1"${l.bar || l === LOOKS.title ? ` horizontal="left" indent="1"` : ""}/></xf>` : "/>"}`,
+  );
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<fonts count="7">
-<font><sz val="11"/><name val="Calibri"/><family val="2"/></font>
-<font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font>
-<font><b/><sz val="11"/><color rgb="FF9E1C0D"/><name val="Calibri"/><family val="2"/></font>
-<font><b/><sz val="16"/><name val="Calibri"/><family val="2"/></font>
-<font><b/><sz val="13"/><name val="Calibri"/><family val="2"/></font>
-<font><sz val="10"/><color rgb="FF55555C"/><name val="Calibri"/><family val="2"/></font>
-<font><sz val="10"/><name val="Consolas"/><family val="3"/></font>
-</fonts>
-<fills count="4">
-<fill><patternFill patternType="none"/></fill>
-<fill><patternFill patternType="gray125"/></fill>
-<fill><patternFill patternType="solid"><fgColor rgb="FFEBEBEF"/><bgColor indexed="64"/></patternFill></fill>
-<fill><patternFill patternType="solid"><fgColor rgb="FFF7F2E0"/><bgColor indexed="64"/></patternFill></fill>
-</fills>
-<borders count="2">
-<border><left/><right/><top/><bottom/><diagonal/></border>
-<border><left/><right/><top/><bottom style="thin"><color rgb="FFC7C7CC"/></bottom><diagonal/></border>
-</borders>
+<fonts count="${fonts.length}">${fonts.join("")}</fonts>
+<fills count="${fills.length + 2}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fills.join("")}</fills>
+<borders count="${borders.length}">${borders.join("")}</borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="11">
-<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
-<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
-<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
-<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
-<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
-<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
-<xf numFmtId="0" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
-<xf numFmtId="0" fontId="5" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
-<xf numFmtId="0" fontId="6" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
-<xf numFmtId="0" fontId="0" fillId="3" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
-<xf numFmtId="0" fontId="5" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
-</cellXfs>
+<cellXfs count="${xfs.length}">${xfs.join("")}</cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
+})();
 
 /** The printed footer: the sheet's name on the left, "Page 2 of 5" on the right. */
 const PAGE_FOOTER = "&L&A&RPage &P of &N";

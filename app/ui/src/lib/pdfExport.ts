@@ -6,6 +6,7 @@ import { type CaseReportData, caseReportDoc, caseScenes, loadCaseReportData, log
 import { download } from "./export";
 import type { AnyTrace } from "./graph";
 import { toTrace, fileSeed } from "./model";
+import { madeWith } from "./madeWith";
 import { fontFiles } from "./fonts";
 import { graphInline, renderPdf, renderPdfCounted } from "./pdf";
 import { SHORT_FITS, SHORT_PAGES, type ShortPicture, shortReport } from "./reportShort";
@@ -18,7 +19,7 @@ import { type ReportSection, type TraceContext, traceReport } from "./report";
 export async function traceReportPdf(view: AnyTrace, ctx: TraceContext = {}, log?: { case: string; trace: string }): Promise<Uint8Array> {
   const t = toTrace(view);
   const recorded = log && !ctx.verification ? await recordedFor(log.case, log.trace) : {};
-  const doc = traceReport(t, { ...ctx, ...recorded, scene: sceneInReports() ? await scenePicture(t) : null });
+  const doc = traceReport(t, { ...ctx, ...recorded, ...(await madeWith()), scene: sceneInReports() ? await scenePicture(t) : null });
   return renderPdf(doc, fontFiles());
 }
 
@@ -43,15 +44,16 @@ export async function shortPdf(view: AnyTrace, ctx: TraceContext = {}, when = ne
   let made = { bytes: new Uint8Array() as Uint8Array, pages: 0, steps: 0 };
   // Per fit: with the picture, without it, and last with the answer's bars free to end a page
   // between two rows, before the next fit leaves out steps of the route.
-  const tries: [ShortPicture, boolean][] = [
-    ["first", false],
-    ["last", false],
-    ["none", false],
-    ["none", true],
+  // The graph is worth the closing guide's longer form, which says nothing more than the brief one.
+  const tries: { picture: ShortPicture; flow?: boolean; brief?: boolean; small?: boolean }[] = [
+    ...[{}, { brief: true }, { brief: true, small: true }].flatMap((how) => (["answer", "first", "last"] as const).map((picture) => ({ picture, ...how }))),
+    { picture: "none" },
+    { picture: "none", flow: true },
+    { picture: "none", flow: true, brief: true },
   ];
   for (const fit of SHORT_FITS)
-    for (const [picture, flow] of tries) {
-      const doc = shortReport(t, ctx, when, fit, picture, flow);
+    for (const { picture, flow = false, brief = false, small = false } of tries) {
+      const doc = shortReport(t, ctx, when, brief ? { ...fit, brief } : fit, picture, flow, small);
       const at = doc.blocks.findIndex((b) => b.kind === "graph");
       const graph = doc.blocks[at];
       // One too wide for an upright page is in the full report only, on a page of its own.
@@ -60,7 +62,7 @@ export async function shortPdf(view: AnyTrace, ctx: TraceContext = {}, when = ne
       made = { bytes: m.bytes, pages: m.pages, steps: fit.steps };
       if (m.pages > SHORT_PAGES) continue;
       const ordinal = doc.blocks.slice(0, at).filter((b) => b.kind === "heading" || b.kind === "graph").length;
-      if (picture === "first" && m.headingPages[ordinal] !== 1) continue;
+      if ((picture === "first" || picture === "answer") && m.headingPages[ordinal] !== 1) continue;
       return made;
     }
   return made;
@@ -92,7 +94,7 @@ export function checkInName(ctx: Pick<TraceContext, "verification" | "recorded">
 export async function exportShortPdf(view: AnyTrace, ctx: TraceContext = {}, log?: { case: string; trace: string }): Promise<string> {
   const t = toTrace(view);
   const recorded = log && !ctx.verification ? await recordedFor(log.case, log.trace) : {};
-  const full = { ...ctx, ...recorded };
+  const full = { ...ctx, ...recorded, ...(await madeWith()) };
   const { bytes: pdf } = await shortPdf(t, full);
   const seed = fileSeed(t).split(/[^0-9a-zA-Z]+/).filter(Boolean);
   const name = reportFileName(["chaintrail-short-report", ...(t.chain === "bitcoin" ? [] : [t.chain]), t.direction, seed[0]?.slice(0, 16) ?? "trace", checkInName(full)], "pdf");

@@ -8,13 +8,14 @@ import { leadCategory } from "./leadNames";
 import { exactAmount } from "./export";
 import { formatInt, formatShare, formatUtc, formatUtcDate } from "./format";
 import { type MLead, type MRole, type Trace, changeAlsoEnd, isAllocated, isAtStart, severalStarts, traceHops } from "./model";
-import { startsNote } from "./starts";
+import { busyHeadline, busyStartNote, busyStoppedText, stoppedAtStart } from "./busyStart";
 import { paysIntoAt, paysIntoNotes } from "./paysInto";
+import { WHOLE_GUIDE, WHOLE_WORDS, printsWhole, wholeAmount, wholeLine } from "./reportPayment";
 import { type RouteEnd, type RouteRow, paidFrom, routeTable, rowWhat, serviceTransfers } from "./routeTable";
 import { type Outcome, outcomeGroup, canBeAsked, routeWays, storyAnswer } from "./story";
 import { moneyAnswer } from "./storyMoney";
 import type { PastService } from "./nextSteps";
-import { isDocumentedCase, sentFromFlagged } from "./documented";
+import { isDocumentedCase, sameDocumentNote, sentFromFlagged } from "./documented";
 import type { Block, RouteStep, ScenePicture } from "./report";
 import { CHAIN_NAMES } from "./assets";
 import { graphCaption, graphPicture } from "./reportGraph";
@@ -60,10 +61,20 @@ export const ANSWER_GUIDE =
   "Shares of the traced amount. Where an end is named by a label, the label is a lead from a third-party source, not proof of ownership; each lead's basis is in the tables below.";
 
 /** The answer first: the Story's headline sentence and a bar for each outcome. */
-export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } | null = { level: 2, text: "The answer" }, guide = true, own = false, past: PastService = null): Block[] {
+export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } | null = { level: 2, text: "The answer" }, guide: boolean | string = true, own = false, past: PastService = null): Block[] {
   const a = storyAnswer(t);
   const ownPayment = own && !isDocumentedCase(t.seed) && !sentFromFlagged(t);
   const money = ownPayment ? moneyAnswer(t, a, { past, own: true }) : null;
+  // Nothing was followed past a busy address paid: one sentence says what to report and why, as the
+  // Story does, in place of "not followed" said by a headline, a bar and a guide.
+  const busy = busyStartNote(t);
+  if (busy && past === null && stoppedAtStart(t, busy))
+    return [
+      ...(heading ? [{ kind: "heading", ...heading } as Block] : []),
+      { kind: "callout", tone: "info", text: `${busyHeadline(busy, ownPayment)} ${busyStoppedText(t, ownPayment)}` },
+    ];
+  const answerIndex = a.outcomes[0]?.leads[0];
+  const sameDocument = sameDocumentNote(t, answerIndex === undefined ? undefined : t.leads[answerIndex]);
   const rows = a.outcomes.map((o) => ({
     label: o.label,
     share: formatShare(o.equiv, a.total),
@@ -81,11 +92,10 @@ export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } |
     });
   return [
     ...(heading ? [{ kind: "heading", ...heading } as Block] : []),
-    // Several starts (ADR-0095): how many, their sum and what is counted once, before the answer.
-    ...(startsNote(t) !== null ? [{ kind: "text", text: startsNote(t)! } as Block] : []),
     { kind: "callout", tone: "info", text: money?.headline ?? a.headline },
     ...(rows.length > 0 ? [{ kind: "bars", rows } as Block] : []),
-    ...(guide ? [{ kind: "text", style: "small", text: ANSWER_GUIDE } as Block] : []),
+    ...(sameDocument ? [{ kind: "text", style: "small", text: sameDocument } as Block] : []),
+    ...(guide ? [{ kind: "text", style: "small", text: guide === true ? ANSWER_GUIDE : guide } as Block] : []),
   ];
 }
 
@@ -115,6 +125,18 @@ function labelTone(c: MLead["category"]): BarTone {
   // own colour: the service colour beside "not followed" read as one grey.
   if (c && categoryStyle(c) === null) return "label";
   return "service";
+}
+
+/** A trace that followed no transfer, in plain words (never "0 transfers, up to 0 steps"): why the
+ * leads say it stayed at its start. */
+export function nothingFollowed(t: Trace): { short: string; long: string } {
+  const kinds = t.leads.map((l) => l.kind.kind);
+  const paid = t.direction === "forward" ? "the address paid" : "the payment itself";
+  if (kinds.length > 0 && kinds.every((k) => k === "at_rest"))
+    return { short: "Not moved", long: `The money was still at ${paid} when the trace ran: there was no transfer to follow.` };
+  if (kinds.length > 0 && kinds.every((k) => k !== "unexplored" && k !== "at_rest"))
+    return { short: "Ends at once", long: `The trace ends at ${paid}: no further transfer was followed.` };
+  return { short: "Not past the start", long: `The trace did not get past ${paid}: no transfer after it was followed.` };
 }
 
 /** The key figures at the top of a trace (ADR-0058): the traced amount, the largest outcome,
@@ -148,12 +170,12 @@ export function statBlocks(t: Trace, facts: { value: string; detail: string; acc
           accent: INK,
         },
         ...(top
-          ? [{ label: top.label, value: formatShare(top.equiv, a.total), detail: top.names.join(", "), accent: BAR_COLOURS[outcomeTone(top)] }]
+          ? [{ label: top.label, value: formatShare(top.equiv, a.total), detail: top.names.join(", "), accent: BAR_COLOURS[outcomeTone(top)], list: true }]
           : []),
         {
           label: "Followed",
-          value: `${formatInt(t.flows.length)} transfer${t.flows.length === 1 ? "" : "s"}`,
-          detail: `${formatInt(ends)} lead${ends === 1 ? "" : "s"}, up to ${formatInt(hops)} step${hops === 1 ? "" : "s"} from the start${past}${span}`,
+          value: t.flows.length === 0 ? nothingFollowed(t).short : `${formatInt(t.flows.length)} transfer${t.flows.length === 1 ? "" : "s"}`,
+          detail: t.flows.length === 0 ? nothingFollowed(t).long : `${formatInt(ends)} lead${ends === 1 ? "" : "s"}, up to ${formatInt(hops)} step${hops === 1 ? "" : "s"} from the start${past}${span}`,
           accent: TRAIL,
         },
         { label: "Facts", ...facts },
@@ -164,8 +186,8 @@ export function statBlocks(t: Trace, facts: { value: string; detail: string; acc
 
 /** The pictures of the whole trace (ADR-0058): its graph, drawn as on the Graph tab, and the
  * 3D scene where this computer could draw one. */
-export function graphBlocks(t: Trace, scene: ScenePicture | null): Block[] {
-  const picture = graphPicture(t);
+export function graphBlocks(t: Trace, scene: ScenePicture | null, narrow = false): Block[] {
+  const picture = graphPicture(t, narrow);
   const out: Block[] = [];
   if (picture) {
     out.push({ kind: "graph", title: "The flow of funds", picture, caption: graphCaption(picture, t.direction === "forward") });
@@ -214,7 +236,9 @@ export function mainRouteTxids(t: Trace): string[] {
 }
 
 function point(e: RouteEnd): RouteStep["point"] {
-  return { name: e.seed ? `Start: ${e.name}` : e.name, address: e.address && e.address !== e.name ? e.address : null };
+  // A name from a label of low confidence says so, as every list on screen does (ADR-0083).
+  const name = e.weak ? `${e.name} (Low)` : e.name;
+  return { name: e.seed ? `Start: ${name}` : name, address: e.address && e.address !== e.name ? e.address : null };
 }
 
 /** The main way's steps in the order the funds took them: transfers between the same two
@@ -291,6 +315,7 @@ export function routeSteps(t: Trace, leadIndex: number, max = ROUTE_STEPS, short
     const times = rows.flatMap((x) => (x.time !== null ? [x.time] : []));
     const whats = [...new Set(rows.map(rowWhat))];
     const txids = [...new Set(rows.map((x) => x.txid))];
+    const whole = wholeAmount(t, r.amount, r.whole, r.asset);
     last.link = {
       amount: `${stepAmount(t, rows)}${rows.length > 1 ? ` in ${formatInt(rows.length)} transfers` : ""}`,
       what: whats.length === 1 ? whats[0]! : whats.join("; "),
@@ -302,7 +327,7 @@ export function routeSteps(t: Trace, leadIndex: number, max = ROUTE_STEPS, short
             : `${formatUtc(Math.min(...times))} to ${formatUtc(Math.max(...times))}`,
       tx: txids.length === 1 ? `transaction ${txids[0]}` : `transactions ${txids[0]} and ${formatInt(txids.length - 1)} more (${where})`,
       inferred: rows.some(stepInferred),
-      basis: rows.some((x) => x.basis === "allocation") ? "amount allocated" : "amount on-chain",
+      basis: `${rows.some((x) => x.basis === "allocation") ? "amount allocated" : "amount on-chain"}${rows.length === 1 && whole ? `; ${WHOLE_WORDS} ${whole}` : ""}`,
     };
     steps.push({ point: point(r.to), link: null });
     at = r.to.node;
@@ -360,10 +385,43 @@ export function routeBlocks(t: Trace, after: (lead: number) => Block[] = () => [
   return out;
 }
 
+const REQUEST_COLUMNS = [
+  { title: "Service and how it is known", width: 0.24, strong: true },
+  { title: "Address", width: 0.22, mono: true },
+  { title: "Transaction", width: 0.24, mono: true },
+  { title: "Time (UTC)", width: 0.13 },
+  { title: "Traced amount", width: 0.17 },
+];
+
 /** Said in a records request beside the address one step before a service's wallet. */
 export const PAID_FROM_NOTE = "Paid from this address: the deposit address, if the service gathered it into the wallet above. A service finds the account by it.";
 
 /** The transfers into a lead's address: those a records request names. */
+/** The address a forward trace starts at, where it is itself a busy wallet (ADR-0066): the first
+ * one to ask about, since only whoever runs it can say whose account was credited. It is not
+ * identified, and the row says so. One row for each payment into it; empty where it is not one. */
+export function busyStartRows(t: Trace): string[][] {
+  const n = busyStartNote(t);
+  if (!n) return [];
+  return t.starts
+    .filter((s) => s.address === n.found.address)
+    .map((s, k) => [
+      k === 0
+        ? `The address paid\nNot identified: ${n.large ? "it behaves like a service's busy wallet (inferred)" : "a busy wallet, a service's or one that whoever was paid collects money in (inferred)"}. Find out who runs it first.`
+        : "",
+      k === 0 ? n.found.address : "",
+      s.txid,
+      s.time !== null ? formatUtc(s.time) : "not known",
+      `${exactAmount(t, s.amount)} (on-chain, the payment itself)`,
+    ]);
+}
+
+/** Said over that row: why the address paid is the one to ask about. */
+export function busyStartAsk(t: Trace, others: boolean): string {
+  const paid = t.starts.length > 1 ? "these payments" : "this payment";
+  return `${others ? "Ask about the address paid first" : "The address paid is the one to ask about; the trace reached no exchange or other service past it"}. No name is known for it, so find out who runs it before a request is sent (an explorer's page for the address, or the place the address was given). Whoever runs it can say whose account ${paid} went to.`;
+}
+
 /** What to ask which service for: for each exchange or service the trace reached, its address
  * and each transfer into it (a backward trace: out of it) (transaction, time, traced amount), with the basis of the name. */
 export function requestBlocks(t: Trace): Block[] {
@@ -374,6 +432,12 @@ export function requestBlocks(t: Trace): Block[] {
     })
     .sort((a, b) => byEquivDesc(a.l, b.l));
   const out: Block[] = [{ kind: "heading", level: 2, text: "For a records request" }];
+  const busy = busyStartRows(t);
+  if (busy.length > 0) out.push({ kind: "text", text: busyStartAsk(t, leads.length > 0) });
+  if (leads.length === 0 && busy.length > 0) {
+    out.push({ kind: "table", columns: REQUEST_COLUMNS, rows: busy });
+    return out;
+  }
   if (leads.length === 0) {
     out.push({ kind: "text", text: "The trace reached no exchange or other service that could be asked for records." });
     return out;
@@ -383,7 +447,7 @@ export function requestBlocks(t: Trace): Block[] {
     style: "small",
     text: `What to ask each service for: the account behind the address, and the deposits listed (transaction, time, amount). How the service is known is stated for each: a label is a third party's statement and an inferred service is a guess from behaviour, so confirm who runs it before sending a request.${t.direction === "backward" ? " In a backward trace these are the services the funds came from." : ""}`,
   });
-  const rows: string[][] = [];
+  const rows: string[][] = [...busy];
   // ADR-0100: beside a busy wallet no label names, the exchange its own payments went to.
   const paysInto = paysIntoNotes(t);
   for (const { l, i } of leads.slice(0, REQUEST_LEADS)) {
@@ -403,7 +467,7 @@ export function requestBlocks(t: Trace): Block[] {
         k === 0 ? (l.address ?? r.to.address ?? "") : "",
         r.txid,
         r.time !== null ? formatUtc(r.time) : "not known",
-        `${exactAmount(t, r.amount, r.asset)} (${r.basis === "allocation" ? "allocated" : "on-chain"})`,
+        `${exactAmount(t, r.amount, r.asset)} (${r.basis === "allocation" ? "allocated" : "on-chain"})${wholeLine(t, r.amount, r.whole, r.asset)}`,
       ]),
     );
     // The address that paid the service's wallet, and the transfers into it: the deposit address
@@ -415,21 +479,16 @@ export function requestBlocks(t: Trace): Block[] {
         k === 0 ? before.address : "",
         r.txid,
         r.time !== null ? formatUtc(r.time) : "not known",
-        `${exactAmount(t, r.amount, r.asset)} (${r.basis === "allocation" ? "allocated" : "on-chain"})`,
+        `${exactAmount(t, r.amount, r.asset)} (${r.basis === "allocation" ? "allocated" : "on-chain"})${wholeLine(t, r.amount, r.whole, r.asset)}`,
       ]),
     );
   }
   out.push({
     kind: "table",
-    columns: [
-      { title: "Service and how it is known", width: 0.24, strong: true },
-      { title: "Address", width: 0.22, mono: true },
-      { title: "Transaction", width: 0.24, mono: true },
-      { title: "Time (UTC)", width: 0.13 },
-      { title: "Traced amount", width: 0.17 },
-    ],
+    columns: REQUEST_COLUMNS,
     rows,
   });
+  if (printsWhole(rows)) out.push({ kind: "text", style: "small", text: WHOLE_GUIDE });
   if (leads.length > REQUEST_LEADS)
     out.push({ kind: "text", style: "small", text: `${formatInt(leads.length - REQUEST_LEADS)} smaller services are in the leads table.` });
   return out;
@@ -439,10 +498,18 @@ export function requestBlocks(t: Trace): Block[] {
 export function transferBlocks(t: Trace): Block[] {
   const out: Block[] = [{ kind: "heading", level: 2, text: `Transfers (${formatInt(t.flows.length)})` }];
   if (t.flows.length === 0) {
-    out.push({ kind: "text", text: "No transfers." });
+    out.push({ kind: "text", text: `None. ${nothingFollowed(t).long}` });
     return out;
   }
   const flows = [...t.flows].sort((a, b) => a.hop - b.hop).slice(0, TRANSFER_ROWS);
+  const rows = flows.map((f) => [
+    String(f.hop),
+    `${f.txid}\n${f.time !== null ? formatUtc(f.time) : "time not known"}`,
+    f.from ?? "",
+    f.to ?? "",
+    `${exactAmount(t, f.amount, f.asset)}${isAllocated(t, f) ? " (allocated)" : ""}${wholeLine(t, f.amount, f.transfer, f.asset)}`,
+    `${flowRoleText(f.role)}${changeAlsoEnd(t, f.role, f.to)}${f.peel ? "; peel step" : ""}`,
+  ]);
   out.push({
     kind: "table",
     columns: [
@@ -453,15 +520,9 @@ export function transferBlocks(t: Trace): Block[] {
       { title: "Traced amount", width: 0.14 },
       { title: "What", width: 0.14 },
     ],
-    rows: flows.map((f) => [
-      String(f.hop),
-      `${f.txid}\n${f.time !== null ? formatUtc(f.time) : "time not known"}`,
-      f.from ?? "",
-      f.to ?? "",
-      `${exactAmount(t, f.amount, f.asset)}${isAllocated(t, f) ? " (allocated)" : ""}`,
-      `${flowRoleText(f.role)}${changeAlsoEnd(t, f.role, f.to)}${f.peel ? "; peel step" : ""}`,
-    ]),
+    rows,
   });
+  if (printsWhole(rows)) out.push({ kind: "text", style: "small", text: WHOLE_GUIDE });
   if (t.flows.length > flows.length)
     out.push({
       kind: "text",

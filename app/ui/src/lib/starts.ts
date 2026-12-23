@@ -63,6 +63,15 @@ export function startText(t: Trace, s: MStart): string {
   return `${shortId(s.txid, 8, 6)}${out}${to}, ${exact(t, s.amount)}${part}${day}`;
 }
 
+/** Who paid a start, in a table's cell: its sender, or a Bitcoin transaction's payers (as many as
+ * its inputs: the first and how many more, never one picked as the sender). Empty: not recorded. */
+export function paidByText(s: MStart): string {
+  const p = s.payers;
+  if (p?.newly_mined) return "newly mined coins";
+  if (p && p.count > 1) return `${p.addresses[0]}\nand ${formatInt(p.count - 1)} more, together`;
+  return p?.addresses[0] ?? s.from ?? "";
+}
+
 /** One row per start for a table: number, transaction, paid by, paid to, time, amount, traced. */
 export interface StartRow {
   n: number;
@@ -76,7 +85,7 @@ export interface StartRow {
 }
 
 export function startRows(t: Trace): StartRow[] {
-  return t.starts.map((s, i) => ({ n: i + 1, txid: s.txid, vout: s.vout, from: s.from, to: s.address, time: s.time, amount: s.amount, traced: s.traced }));
+  return t.starts.map((s, i) => ({ n: i + 1, txid: s.txid, vout: s.vout, from: paidByText(s).replace("\n", " ") || null, to: s.address, time: s.time, amount: s.amount, traced: s.traced }));
 }
 
 /** The first start and how many more, for a line that names the trace's start: "1a2b…5e6f → bc1q… + 2 more". */
@@ -101,13 +110,12 @@ export function isStartsNote(text: string): boolean {
   return /^[\d,]+ payments, .+ in all\./.test(text);
 }
 
-/** Every start as a report table: transaction, who paid whom, when, the payment and how much of it is traced. */
-export function startsTableBlocks(t: Trace): Block[] {
+/** Every start (the first `max`) as a report table: transaction, who paid whom, when, the payment and how much of it is traced. */
+export function startsTableBlocks(t: Trace, max = Number.MAX_SAFE_INTEGER): Block[] {
   if (!severalStarts(t)) return [];
-  const from = t.starts.some((s) => s.from !== null);
+  const from = t.starts.some((s) => paidByText(s) !== "");
   const part = t.starts.some((s) => s.traced !== s.amount);
   return [
-    { kind: "heading", level: 3, text: `The ${formatInt(t.starts.length)} starts` },
     {
       kind: "table",
       columns: [
@@ -118,26 +126,14 @@ export function startsTableBlocks(t: Trace): Block[] {
         { title: "Time (UTC)", width: 0.12 },
         { title: part ? "Payment, and traced" : "Amount", width: 0.16, right: true },
       ],
-      rows: t.starts.map((s, i) => [
+      rows: t.starts.slice(0, max).map((s, i) => [
         String(i + 1),
         `${s.txid}${s.vout !== null ? `:${s.vout}` : ""}`,
-        ...(from ? [s.from ?? ""] : []),
+        ...(from ? [paidByText(s) || "not recorded"] : []),
         s.address ?? "",
         s.time !== null ? formatUtc(s.time) : "not known",
         part && s.traced !== s.amount ? `${exact(t, s.amount)}\n${exact(t, s.traced)} traced` : exact(t, s.amount),
       ]),
     },
-  ];
-}
-
-/** The short report's start: the first few starts in a few words, then how many more. */
-export function startsShortRows(t: Trace): { label: string; value: string }[] {
-  const note = startsNote(t);
-  if (note === null) return [];
-  const shown = t.starts.slice(0, STARTS_SHOWN).map((s, i) => `${i + 1}. ${startText(t, s)}`);
-  const left = t.starts.length - shown.length;
-  return [
-    { label: "Starts", value: note },
-    { label: "The payments", value: [...shown, ...(left > 0 ? [`and ${formatInt(left)} more: the full report lists every one.`] : [])].join("\n") },
   ];
 }

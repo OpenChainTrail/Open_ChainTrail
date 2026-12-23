@@ -270,5 +270,20 @@
         ]
       }
     }
+  ],
+  "start_payers": [
+    {
+      "tx": "66383fee723268ac0dedb769ffc66c6445aad9d2820d0a4b46f15c123941e6df",
+      "addresses": [
+        "1KPxZ3vConn4tiemDihUY3KavLei21YEMy"
+      ],
+      "count": 1,
+      "unnamed_inputs": 0,
+      "newly_mined": false
+    }
+  ],
+  "output_values": [
+    191800000,
+    25289
   ]
 }

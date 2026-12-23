@@ -2,6 +2,7 @@
 // the PDF (`pdfExport.ts`), written by `html.ts`. Needs neither pdf-lib nor the fonts. The PDF
 // is tagged for a screen reader (`pdfTags.ts`); the HTML file is the same report as one web page.
 
+import { madeWith } from "./madeWith";
 import type { CaseFile } from "../api/types";
 import { type CaseReportData, caseReportDoc, caseScenes, loadCaseReportData, logReport, recordedFor, reportFileName, reportLogText } from "./caseReportData";
 import { download } from "./export";
@@ -16,7 +17,7 @@ import { sceneInReports } from "./scenePref";
 export async function traceReportHtml(view: AnyTrace, ctx: TraceContext = {}, log?: { case: string; trace: string }): Promise<string> {
   const t = toTrace(view);
   const recorded = log && !ctx.verification ? await recordedFor(log.case, log.trace) : {};
-  const doc = traceReport(t, { ...ctx, ...recorded, scene: sceneInReports() ? await scenePicture(t) : null });
+  const doc = traceReport(t, { ...ctx, ...recorded, ...(await madeWith()), scene: sceneInReports() ? await scenePicture(t) : null });
   return renderHtml(doc);
 }
 

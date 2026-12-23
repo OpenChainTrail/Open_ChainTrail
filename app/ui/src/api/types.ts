@@ -71,6 +71,8 @@ export interface SourceView {
 
 export interface StatusView {
   version: string;
+  /** The commit this build was compiled from, short (missing: its build did not know it). */
+  build?: string | null;
   /** The Bitcoin data source. */
   provider: string;
   /** The data source of each account chain served (Ethereum, Tron). */
@@ -538,6 +540,28 @@ export interface TraceView {
   /** Payments of a forward trace into THORChain and what the network paid out for each
    * (views.rs `SwapView`, ADR-0104): beside the report. Missing: none. */
   swaps?: SwapView[];
+  /** Who paid the transactions the trace starts at, one entry a transaction. Missing: a trace
+   * made before this was kept. */
+  start_payers?: StartPayersView[];
+  /** For each of the report's flows (same order) the whole value of the output it paid, as an
+   * explorer shows it (sats); the flow's own amount is the traced part of it. Null: the flow
+   * names no single output. Missing: a trace made before this was kept. */
+  output_values?: (number | null)[];
+}
+
+/** The addresses that paid one transaction a trace starts at, as the chain has them (views.rs).
+ * A Bitcoin transaction has as many as it has inputs and does not say which paid which output:
+ * never "the" sender. */
+export interface StartPayersView {
+  tx: string;
+  /** Each address once, the first 20. */
+  addresses: string[];
+  /** How many different addresses there were. */
+  count: number;
+  /** Bitcoin: inputs that spent an output with no address form. */
+  unnamed_inputs: number;
+  /** Bitcoin: a block reward, paid by no address. */
+  newly_mined: boolean;
 }
 
 /** A run of quick single-coin payments at one fee rate, entered by a payment made at another
@@ -590,6 +614,8 @@ export interface ListingView {
 /** What a trace was made with, so it can be checked and repeated (views.rs `TraceData`). */
 export interface TraceData {
   app_version: string;
+  /** The commit that build was compiled from, short (missing: not known, or an older trace). */
+  build?: string | null;
   chain: Chain;
   /** The traced chain's data source (with its fallbacks). */
   source: string;
@@ -1930,6 +1956,9 @@ export interface AccountTraceView {
   pays_into?: PaysIntoView[];
   /** As `TraceView.swaps`. */
   swaps?: SwapView[];
+  /** As `TraceView.start_payers`, only for a start several addresses paid: otherwise the
+   * report's own sender is the one. */
+  start_payers?: StartPayersView[];
 }
 
 /** A payment of a forward trace into THORChain, and what the network paid out for it (ADR-0104).

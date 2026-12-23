@@ -19,6 +19,7 @@ import { isStartsNote, startRows } from "./starts";
 import { labelCaution, labelStatement } from "./labelBasis";
 import { ABOUT_HEADING } from "./reportAbout";
 import { flowRoleText } from "./reportParts";
+import { isPaymentHeading } from "./reportPayment";
 import { type Block, type ReportDoc, type ReportSection, type TraceContext, traceReport } from "./report";
 import type { Cell, CellStyle, Sheet } from "./xlsx";
 
@@ -33,7 +34,7 @@ export const PICTURE_ELSEWHERE =
   "This picture is in the PDF and the HTML report. Everything it draws is in this workbook as rows: the leads, and every transfer on the Transfers sheet.";
 
 /** Columns of the report sheet: labels, then values over the rest. */
-const REPORT_WIDTHS = [26, 46, 34, 18, 18, 38];
+const REPORT_WIDTHS = [30, 46, 34, 18, 18, 38];
 const SPAN = REPORT_WIDTHS.length;
 
 const TEXT_STYLE: Record<NonNullable<Extract<Block, { kind: "text" }>["style"]>, CellStyle> = {
@@ -56,7 +57,9 @@ export function summaryBlocks(blocks: Block[]): Block[] {
   let pending: Block[] = [];
   /** Where the blocks are: a trace's opening (before its first part), the answers, the person's
    * own details for the first page (ADR-0068 point 9), or elsewhere. */
-  let at: "opening" | "answer" | "about" | "other" = "opening";
+  let at: "opening" | "payment" | "answer" | "about" | "other" = "opening";
+  /** A case report's answers name each trace's payment: once is enough on this sheet. */
+  let paymentsSaid = false;
   const keep = (b: Block) => {
     out.push(...pending, b);
     pending = [];
@@ -74,12 +77,19 @@ export function summaryBlocks(blocks: Block[]): Block[] {
         } else if (b.level === 2 && b.text === ABOUT_HEADING) {
           pending = [...pending, b];
           at = "about";
-        } else if (b.level === 2 && at === "opening" && OPENING_PARTS.test(b.text)) pending = [...pending, b];
-        else if (b.level === 2 && /^The answers?\b/.test(b.text)) {
+        } else if (b.level === 2 && isPaymentHeading(b.text)) {
+          at = paymentsSaid ? "opening" : "payment";
+          if (!paymentsSaid) pending = [...pending, b];
+        } else if (b.level === 2 && at !== "answer" && at !== "other" && OPENING_PARTS.test(b.text)) {
+          pending = [...pending, b];
+          at = "opening";
+        } else if (b.level === 2 && /^The answers?\b/.test(b.text)) {
           pending = [...pending, b];
           at = "answer";
-        } else if (b.level === 3 && at === "answer") pending = [...pending.filter((x) => !(x.kind === "heading" && x.level === 3)), b];
-        else at = "other";
+        } else if (b.level === 3 && at === "answer") {
+          pending = [...pending.filter((x) => !(x.kind === "heading" && x.level === 3)), b];
+          paymentsSaid = true;
+        } else at = "other";
         break;
       case "stats":
         keep(b);
@@ -90,11 +100,12 @@ export function summaryBlocks(blocks: Block[]): Block[] {
         break;
       case "fields":
       case "note":
-        if (at === "about") keep(b);
+      case "table":
+        if (at === "about" || at === "payment" || at === "answer") keep(b);
         break;
       case "text":
         if (b.style === "bold" && b.text.startsWith("Left out of this report")) keep(b);
-        else if (at === "about") keep(b);
+        else if (at === "about" || at === "payment") keep(b);
         else if (at !== "other" && (b.style === "warn" || (at === "answer" && (b.style === "small" || isStartsNote(b.text))))) keep(b);
         break;
       default:
@@ -132,13 +143,14 @@ export function reportSheet(doc: ReportDoc): Sheet {
           guided = true;
         }
         line(b.subtitle, "bold");
-        for (const m of b.meta) rows.push([{ v: m.label, style: "label" }, { v: m.value, style: "wrap", span: SPAN - 1 }]);
+        for (const m of b.meta) rows.push([{ v: m.label, style: "label" }, { v: m.value, style: "cell", span: SPAN - 1 }]);
         break;
       case "stats":
-        for (const x of b.items) rows.push([{ v: x.label, style: "label" }, { v: x.value, style: "bold" }, { v: x.detail, style: "small", span: SPAN - 2 }]);
+        rows.push([]);
+        for (const x of b.items) rows.push([{ v: x.label, style: "figureLabel" }, { v: x.value, style: "figure" }, { v: x.detail, style: "figureText", span: SPAN - 2 }]);
         break;
       case "callout":
-        line(b.text, b.tone === "bad" ? "warn" : "bold");
+        line(b.text, `callout-${b.tone}`);
         break;
       case "graph":
       case "image":
@@ -158,21 +170,21 @@ export function reportSheet(doc: ReportDoc): Sheet {
         line(b.text, TEXT_STYLE[b.style ?? "normal"]);
         break;
       case "fields":
-        for (const f of b.rows) rows.push([{ v: f.label, style: "label" }, { v: f.value, style: f.mono ? "mono" : "wrap", span: SPAN - 1 }]);
+        for (const f of b.rows) rows.push([{ v: f.label, style: "label" }, { v: f.value, style: f.mono ? "cellMono" : "cell", span: SPAN - 1 }]);
         break;
       case "list":
         for (const item of b.items) line(`- ${item}`, b.mono ? "mono" : "wrap");
         break;
       case "table":
         rows.push(b.columns.map((c): Cell => ({ v: c.title, style: "header" })));
-        for (const r of b.rows) rows.push(r.map((v, i): Cell => ({ v, style: b.columns[i]?.mono ? "mono" : "wrap" })));
+        for (const r of b.rows) rows.push(r.map((v, i): Cell => ({ v, style: b.columns[i]?.mono ? "cellMono" : "cell" })));
         break;
       case "note":
         line(b.title, "label");
         line(b.text, "note");
         break;
       case "bars":
-        for (const r of b.rows) rows.push([{ v: r.label, style: "bold" }, { v: r.share, style: "bold" }, { v: r.detail, style: "small", span: SPAN - 2 }]);
+        for (const r of b.rows) rows.push([{ v: r.label, style: "figureText" }, { v: r.share, style: "figure" }, { v: r.detail, style: "figureText", span: SPAN - 2 }]);
         break;
       case "route": {
         // The route as a table: a picture does not fit a sheet's cells (ADR-0047).
@@ -187,12 +199,12 @@ export function reportSheet(doc: ReportDoc): Sheet {
           step += 1;
           const at = (p: typeof s.point) => (p.address ? `${p.name}\n${p.address}` : p.name);
           rows.push([
-            { v: String(step), style: "wrap" },
-            { v: at(s.point), style: "wrap" },
-            { v: at(next.point), style: "wrap" },
-            { v: s.link.amount, style: "wrap" },
-            { v: `${s.link.what} (${s.link.basis})${s.link.inferred ? "; not wholly an on-chain fact" : ""}`, style: "wrap" },
-            { v: `${s.link.when}\n${s.link.tx}`, style: "mono" },
+            { v: String(step), style: "cell" },
+            { v: at(s.point), style: "cell" },
+            { v: at(next.point), style: "cell" },
+            { v: s.link.amount, style: "cell" },
+            { v: `${s.link.what} (${s.link.basis})${s.link.inferred ? "; not wholly an on-chain fact" : ""}`, style: "cell" },
+            { v: `${s.link.when}\n${s.link.tx}`, style: "cellMono" },
           ]);
         });
         for (const n of b.notes) line(n, "small");
@@ -205,7 +217,7 @@ export function reportSheet(doc: ReportDoc): Sheet {
   }
   rows.push([]);
   line(doc.footer, "small");
-  return { name: "Report", widths: REPORT_WIDTHS, rows, breaks, landscape: true, fitRows: true };
+  return { name: "Report", widths: REPORT_WIDTHS, rows, breaks, landscape: true, fitRows: true, page: true };
 }
 
 /** A table: its header and rows. */
@@ -241,6 +253,7 @@ function joinTables(parts: { id: string | null; table: Table }[], numeric: Reado
 /** Titles that are not just the column's id with spaces. */
 const COLUMN_TITLES: Readonly<Record<string, string>> = {
   amount_btc: "Amount (BTC)",
+  whole_transfer: "Whole transfer on chain",
   time_utc: "Time (UTC)",
   first_seen_utc: "First seen (UTC)",
   taken_utc: "Taken (UTC)",
@@ -318,7 +331,7 @@ export function transfersTable(view: AnyTrace): Table {
     "to",
     ...(account
       ? ["asset", "asset_contract", "amount", "seed_equivalent", "seed_asset", "whole_transfer", "at_least_traced_whatever_the_rule"]
-      : ["from_coin", "to_coin", "amount_btc"]),
+      : ["from_coin", "to_coin", "amount_btc", "whole_transfer"]),
     "role",
     "peel_chain",
     "mixed_in",
@@ -340,7 +353,7 @@ export function transfersTable(view: AnyTrace): Table {
           f.transfer !== null ? plainUnits(f.transfer, f.asset.decimals) : "",
           f.certain !== null && f.certain !== undefined ? plainUnits(f.certain, f.asset.decimals) : "",
         ]
-      : [f.from_coin ?? "", f.to_coin ?? "", plainUnits(f.amount, 8)]),
+      : [f.from_coin ?? "", f.to_coin ?? "", plainUnits(f.amount, 8), f.transfer !== null ? plainUnits(f.transfer, 8) : ""]),
     flowRoleText(f.role) + changeAlsoEnd(t, f.role, f.to),
     f.peel ? "yes" : "",
     f.mixed_in ?? "",

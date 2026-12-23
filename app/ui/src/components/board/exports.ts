@@ -14,7 +14,7 @@ import type { Display } from "../../lib/graph";
 import type { Trace } from "../../lib/model";
 import type { PictureSource } from "../../lib/pictureSource";
 import { lookForReport } from "../../lib/autoLook";
-import { aboutPayment, aboutStart, aboutTrimmed, carryAbout, savedAbout, savedAboutStart, savedCopies, sessionAbout, setSessionAbout } from "../../lib/reportAbout";
+import { aboutPayment, aboutStart, aboutTrimmed, carryAbout, savedAbout, savedAboutStart, rememberPerson, savedCopies, sessionAbout, setSessionAbout } from "../../lib/reportAbout";
 import type { FollowedPart, TraceContext } from "../../lib/report";
 import { boardPictures } from "../../lib/reportPictures";
 import { traceKey } from "../../lib/snips";
@@ -70,6 +70,7 @@ export function useExports(o: {
     if (aboutCase) {
       caseChanged(await call("case_update_trace", { id: aboutCase.file.id, trace: aboutCase.trace, about: a }));
       aboutNow.current = aboutTrimmed(a);
+      rememberPerson(a);
     } else {
       setSessionAbout(aboutKey, a);
       aboutKept((n) => n + 1);

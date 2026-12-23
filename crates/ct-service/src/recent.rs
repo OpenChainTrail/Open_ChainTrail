@@ -303,6 +303,31 @@ impl RecentTraces {
             .map(|(_, v)| v.clone())
     }
 
+    /// Whether `view`, a result handed back by the page, is the one this app made and kept under
+    /// this evidence id, unchanged.
+    pub(crate) fn made(&self, evidence: &str, view: &serde_json::Value) -> bool {
+        let items = self.items.lock().unwrap_or_else(|e| e.into_inner());
+        let Some((_, kept)) = items.iter().find(|(_, k)| k.evidence() == Some(evidence)) else {
+            return false;
+        };
+        // Both read as the same type first: a page may write 1.0 as 1, or leave out a null.
+        let (made, given) = match kept {
+            Kept::Bitcoin(v) => (
+                serde_json::to_value(v).ok(),
+                TraceView::deserialize(view)
+                    .ok()
+                    .and_then(|g| serde_json::to_value(g).ok()),
+            ),
+            Kept::Account(v) => (
+                serde_json::to_value(v).ok(),
+                AccountTraceView::deserialize(view)
+                    .ok()
+                    .and_then(|g| serde_json::to_value(g).ok()),
+            ),
+        };
+        made.is_some() && made == given
+    }
+
     pub fn put_bitcoin(&self, key: Option<String>, view: &TraceView, evidence: &EvidenceStore) {
         self.put(key, Kept::Bitcoin(Box::new(view.clone())), evidence);
     }

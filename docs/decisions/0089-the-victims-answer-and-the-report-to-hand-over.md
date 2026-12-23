@@ -226,3 +226,9 @@ What they found, in short:
 - **A label read from the case's own document is said to be that document's word**, not a second source
   (`sameDocumentNote` in `lib/documented.ts`: a court label at the end and another court label of the trace name the
   same document).
+
+## Addendum (2026-12-23): fewer questions, and the workbook's look
+- The name and the reference kept for a trace in a case are offered in the form for the next one. The own address and
+  what happened never are: they belong to one payment.
+- While that form is open, the place of the check's progress says that it waits for the answer.
+- The Excel report sheet has the PDF's look (`LOOKS` in `lib/xlsx.ts`, colours from `lib/reportStyle.ts`).

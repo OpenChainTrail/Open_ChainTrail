@@ -27,6 +27,7 @@ pub mod recent;
 mod remake;
 mod requests;
 pub mod settings;
+mod start_payment;
 mod swaps;
 mod timestamp;
 pub mod update;
@@ -327,6 +328,7 @@ impl AppService {
         let labels = self.labels();
         StatusView {
             version: app_version(),
+            build: app_build(),
             provider: self.provider.name().to_string(),
             account_sources: self
                 .accounts
@@ -548,6 +550,14 @@ pub fn app_version() -> String {
         Some(id) if !id.is_empty() => format!("{}+{id}", env!("CARGO_PKG_VERSION")),
         _ => env!("CARGO_PKG_VERSION").to_string(),
     }
+}
+
+/// The commit this build was compiled from, short, where its build knew it (`build.rs`): printed
+/// in reports beside the version, never compared (two builds of one version make the same trace).
+pub fn app_build() -> Option<String> {
+    Some(env!("CT_COMMIT"))
+        .filter(|c| !c.is_empty())
+        .map(str::to_string)
 }
 
 /// The time now, in Unix seconds.

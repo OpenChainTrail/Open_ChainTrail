@@ -10,6 +10,7 @@ import { formatInt } from "./format";
 import { type AnyTrace, NODE_SHAPES, buildDisplay, defaultMinShareBp } from "./graph";
 import { NODE_STYLES, type NodeStyleKey } from "./meaning";
 import { toTrace } from "./model";
+import { weakLabelled } from "./routeTable";
 import { LABELLED, NODE_COLOURS } from "./reportStyle";
 
 /** Text sizes of the picture, in its own units (the app's graph pixels). */
@@ -195,7 +196,21 @@ function onCircle(from: [number, number], c: [number, number], r: number): [numb
 }
 
 /** The trace's graph, laid out; null when there is nothing to draw (no transfer followed). */
-export function graphPicture(view: AnyTrace): GraphPicture | null {
+/** A point's lines with "(Low)" after the name of a low-confidence label: the line before the
+ * point's short address. */
+function marked(lines: string[], address: string | undefined): string[] {
+  if (!address) return lines;
+  const at = lines.findIndex((l) => l.startsWith(address.slice(0, 4)) && l.endsWith(address.slice(-4)));
+  const name = at < 0 ? 0 : at - 1;
+  return lines.map((l, i) => (i === name ? `${l} (Low)` : l));
+}
+
+/** Space between the picture's columns, and a closer one for the short report, where a graph
+ * that would be too wide to read upright may still fit (`narrow`). */
+const RANK_SPACE = 64;
+const RANK_SPACE_NARROW = 22;
+
+export function graphPicture(view: AnyTrace, narrow = false): GraphPicture | null {
   const t = toTrace(view);
   const minShareBp = defaultMinShareBp(t);
   const display = buildDisplay(t, { minShareBp, simplify: true, expanded: new Set(), keep: new Set(), keepEdges: new Set() });
@@ -203,8 +218,12 @@ export function graphPicture(view: AnyTrace): GraphPicture | null {
   const edges = display.elements.filter((e) => e.group === "edges" && e.data.source !== e.data.target);
   if (nodes.length < 2 || edges.length === 0) return null;
 
+  // Points named by a label of low confidence: said in the picture as in every list (ADR-0083).
+  const weak = weakLabelled(t);
+  const low = new Map(t.graph.nodes.flatMap((n): [string, string][] => (n.entity && n.address && weak.has(n.address) ? [[n.id, n.address]] : [])));
+
   const g = new Graph({ multigraph: true });
-  g.setGraph({ rankdir: "LR", nodesep: 14, ranksep: 64, edgesep: 12, marginx: 14, marginy: 6 });
+  g.setGraph({ rankdir: "LR", nodesep: 14, ranksep: narrow ? RANK_SPACE_NARROW : RANK_SPACE, edgesep: 12, marginx: 14, marginy: 6 });
   g.setDefaultEdgeLabel(() => ({}));
   const made = new Map<string, Omit<GraphPoint, "x" | "y"> & { below: number }>();
   const sizes = new Map<string, { width: number; size: number }>();
@@ -215,8 +234,7 @@ export function graphPicture(view: AnyTrace): GraphPicture | null {
     const labelled = classes.has("stop-labelled");
     const size = chain ? 30 : Math.max(22, Math.round(Number(el.data.size ?? 30) * 0.8));
     const wide = chain || classes.has("group") || key === "transaction" || key === "remote";
-    const lines = String(el.data.label ?? "")
-      .split("\n")
+    const lines = marked(String(el.data.label ?? "").split("\n"), low.get(String(el.data.id)))
       .flatMap((l) => wrap(l, wide ? WIDE_LABEL_CHARS : LABEL_CHARS));
     const below = 5 + lines.length * LINE;
     const width = Math.max(size, ...lines.map((l) => l.length * CHAR)) + 6;

@@ -282,11 +282,15 @@ impl AppService {
 
     /// The latest "Verify facts" of a trace of this app run, as it ended: a page opened again
     /// (a reload, the trace's link) shows it and every export from it says it. `None`: not
-    /// checked in this run, or no longer held. A saved trace's checks are in its case's
-    /// activity log, which its page and reports read.
+    /// checked in this run, or no longer held. Of a saved trace: the check kept beside it, only
+    /// while its files are the ones that were checked (`cases/kept_check.rs`).
     pub fn verify_recall(&self, req: VerifyRequest) -> Option<VerificationView> {
-        match (&req.case, &req.evidence) {
-            (None, Some(id)) => self.evidence.verification(id).map(|v| (*v).clone()),
+        match (&req.case, &req.trace, &req.evidence) {
+            // Reads and hashes the saved files: not on a worker the other requests need.
+            (Some(case), Some(trace), _) => {
+                off_the_async_workers(|| self.case_store().ok()?.kept_check(case, trace))
+            }
+            (None, _, Some(id)) => self.evidence.verification(id).map(|v| (*v).clone()),
             _ => None,
         }
     }
@@ -374,6 +378,13 @@ impl AppService {
             })?),
             _ => None,
         };
+        // What this check will be of, read before it starts: it may run for minutes.
+        let checked_of = match (&req.case, &req.trace) {
+            (Some(case), Some(trace)) => {
+                off_the_async_workers(|| self.case_store()?.checked_of(case, trace))?
+            }
+            _ => None,
+        };
         let fits = saved
             .as_ref()
             .is_none_or(|s| evidence_fits(&evidence, &s.request));
@@ -434,7 +445,16 @@ impl AppService {
             });
         }
         let tally = crate::evidence::CheckTally::of(&v);
+        // Kept with the check wherever it is kept, for the evidence bundle.
+        v.requests = Some(log.list());
         self.record_check(&req, &tally, &mut v)?;
+        if let (Some(case), Some(trace), Some(of)) = (&req.case, &req.trace, &checked_of) {
+            let kept = off_the_async_workers(|| self.case_store()?.keep_check(case, trace, of, &v));
+            if let Err(e) = kept {
+                // The result is shown and logged all the same; a report would check again.
+                tracing::warn!("a check of a saved trace was not kept: {}", e.message);
+            }
+        }
         Ok(v)
     }
 
@@ -573,6 +593,11 @@ impl AppService {
             }
             // Kept whole, for the page opened again and its exports (`verify_recall`).
             self.evidence.set_verification(id, v);
+            off_the_async_workers(|| {
+                for (case, trace) in self.evidence.saved(id) {
+                    self.keep_check_of_run(id, &case, &trace, v);
+                }
+            });
         }
         // A saved trace's verification goes into its case's activity log (ADR-0036).
         if let (Some(case), Some(trace)) = (&req.case, &req.trace) {
@@ -605,6 +630,35 @@ impl AppService {
             }
         }
         Ok(())
+    }
+
+    /// Keeps a check of a trace of this run beside its saved copy, where that copy is the result
+    /// made here with the facts read here, unchanged.
+    pub(crate) fn keep_check_of_run(
+        &self,
+        evidence: &str,
+        case: &str,
+        trace: &str,
+        v: &VerificationView,
+    ) {
+        let kept = (|| -> Result<()> {
+            let store = self.case_store()?;
+            let Some(of) = store.checked_of(case, trace)? else {
+                return Ok(());
+            };
+            let facts = self.evidence.get(evidence).map(|e| e.to_file());
+            if facts.is_some_and(|f| ct_providers::sha256_hex(&f) == of.facts)
+                && self.recent.made(evidence, &store.trace(case, trace)?.view)
+            {
+                store.keep_check(case, trace, &of, v)?;
+            }
+            Ok(())
+        })();
+        if let Err(e) = kept
+            && e.kind != ErrorKind::NotFound
+        {
+            tracing::warn!("a check of a saved trace was not kept: {}", e.message);
+        }
     }
 
     /// Records a check of a held trace's facts in every case the trace was saved into during
