@@ -242,11 +242,14 @@ fn servable<T>(
     }
 }
 
-/// A cached tx from before witness scripts were stored: it has a P2WSH input without one.
+/// A cached tx from before witness scripts were stored (it has a P2WSH input without one), or
+/// from before it was kept what signatures cover (which matters where several addresses sign).
 fn missing_witness(tx: &UtxoTx) -> bool {
-    tx.inputs
-        .iter()
-        .any(|i| i.script_type == Some(ct_core::ScriptType::P2wsh) && i.witness_script.is_none())
+    let several = tx.input_addresses().len() > 1;
+    tx.inputs.iter().any(|i| {
+        (i.script_type == Some(ct_core::ScriptType::P2wsh) && i.witness_script.is_none())
+            || (several && !i.is_coinbase && i.signed_alone.is_none())
+    })
 }
 
 /// The cache key and value for a fetched tx, if it may be cached (confirmed, valid txid).
@@ -257,7 +260,7 @@ fn cacheable(tx: &UtxoTx) -> Option<(String, UtxoTx)> {
 }
 
 /// Read a cached tx for serving: `None` if missing, not servable, or (rows saved before
-/// witness scripts were kept) a P2WSH input lacks its witness script.
+/// that was kept) what its inputs' witnesses say is missing.
 fn servable_tx(store: &Store, txid: &str, ttl: Duration) -> Result<Option<UtxoTx>, StoreError> {
     Ok(store
         .get_tx(txid)?

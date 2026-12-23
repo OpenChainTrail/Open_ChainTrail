@@ -87,12 +87,15 @@ export function headline(v: ConnectView): string {
   const sizes = v.groups.map((g) => g.members.length);
   // Joined further out than the search was tried: Low, so not "probably".
   const word = v.groups.some((g) => g.claim.kind !== "fact" && g.claim.confidence === "low") ? "possibly" : "probably";
+  // An exchange's customers' wallets have one holder, who is not the person asked about.
+  const service = v.groups.length === 1 && v.groups[0]!.maybe_service;
+  const owner = service ? "one holder, likely a service such as an exchange" : "one owner";
   switch (v.answer) {
     case "all":
-      return n === 2 ? `Both wallets ${word} have one owner.` : `All ${n} wallets ${word} have one owner.`;
+      return n === 2 ? `Both wallets ${word} have ${owner}.` : `All ${n} wallets ${word} have ${owner}.`;
     case "some":
       return sizes.length === 1
-        ? `${sizes[0]} of the ${n} wallets ${word} have one owner.`
+        ? `${sizes[0]} of the ${n} wallets ${word} have ${owner}.`
         : `${sizes.length} groups found: ${list(sizes.map((s) => `${s} wallets`))}, each group ${word} with one owner.`;
     case "weak":
       return "Only weak links: nothing here shows one owner.";
@@ -173,9 +176,9 @@ export function signText(s: Sign, m: Map<string, string>): string {
   const who = walletsText(s.addresses, m);
   switch (s.kind) {
     case "spent_together":
-      return `${who} were spent in one transaction, which takes the keys of both.`;
+      return `${who} were spent in one transaction, which takes the keys of both. Two people who build one together can look the same.`;
     case "emptied_together":
-      return `${who} were each emptied into the same address within the hour.`;
+      return `${who} were each emptied into the same address within the hour. Different people paying one receiver can look the same.`;
     case "pass_through":
       return `One of ${who.replace("Wallets", "wallets")} only took the other's coins and handed them back in the same block.`;
     case "paid":
@@ -213,7 +216,7 @@ export function setAsideText(s: ConnectSetAsideView, m: Map<string, string>): st
     case "coin_join":
       return `${who} are in one CoinJoin, a transaction strangers build together.`;
     case "trade":
-      return `${who} signed one transaction that looks like a purchase: a buyer and a seller sign it together.`;
+      return `${who} signed one transaction that looks like a purchase: a buyer and a seller sign it together, so it links nobody.`;
   }
 }
 
@@ -225,6 +228,7 @@ export function limits(v: ConnectView, m = marks(v)): string[] {
     out.push(`Wallet ${m.get(a.address)}: only the newest ${formatInt(a.read)} of ${plural(a.tx_count, "transaction")} were read, so an older link can be missing.`);
   if (v.not_looked_at > 0)
     out.push(`${plural(v.not_looked_at, "more address", "more addresses")} that several of them used ${v.not_looked_at === 1 ? "was" : "were"} not looked at.`);
+  out.push("Coins paid to a bare public key, as in Bitcoin's first years, are not filed under an address, so such payments are not seen.");
   return out;
 }
 

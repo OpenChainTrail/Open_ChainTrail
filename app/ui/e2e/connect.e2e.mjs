@@ -92,6 +92,9 @@ try {
   await page.locator(".connect-answer").waitFor({ timeout: 1000 });
   check(true, "Back shows the earlier answer at once");
 
+  await page.locator(".connect-form textarea").fill("121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn");
+  check(/not about the addresses now in the box/.test(await text(".callout[role=status]")) && (await page.locator(".connect-result.stale").count()) === 1, "other addresses typed: the answer says it is about the earlier ones");
+
   // A phone: only the drawing may be wider than the window, in its own box.
   await page.setViewportSize({ width: 390, height: 800 });
   const wide = await page.evaluate(() => document.querySelector(".page").scrollWidth - document.querySelector(".page").clientWidth);

@@ -51,7 +51,7 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-1-bitcoin-tracing-cli).
 - [ ] "Are these wallets connected?" (ADR-0115), next: a lookup in groups made from the whole ledger before the
       live search further out; Ethereum and Tron addresses; a comparison saved to a case and
       printed in a report; the traces' own use of shared spends (`start_wallet_named`, `name_service`,
-      `add_common_inputs`) leaving out purchases as this does; a purchase told by its partial signatures, not by its shape
+      `add_common_inputs`) leaving out purchases as this does (`joint`)
 - [ ] Let the user "continue through" a detected service or CoinJoin from a lead
 
 ## Phase 2: Labels

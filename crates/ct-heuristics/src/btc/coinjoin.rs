@@ -622,6 +622,7 @@ mod tests {
                     is_coinbase: false,
                     sequence: u32::MAX,
                     witness_script: None,
+                    signed_alone: None,
                 })
                 .collect(),
             outputs: outputs

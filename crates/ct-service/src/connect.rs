@@ -335,7 +335,9 @@ fn link_view(l: Link) -> ConnectLinkView {
     let evidence = match l.kind {
         LinkKind::SpentTogether => vec![
             "coins of both addresses were spent in one transaction, which takes both keys".into(),
-            "it is not a CoinJoin and does not have the shape of a purchase between two parties"
+            "each signed for the whole transaction, and it has neither a CoinJoin's nor a purchase's shape"
+                .into(),
+            "two people can still build one together so that it looks like this, as in a PayJoin"
                 .into(),
         ],
         LinkKind::EmptiedTogether => vec![

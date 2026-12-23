@@ -97,9 +97,10 @@ pub enum JointKind {
 
 /// Whether several parties built `tx` together, so that its inputs say nothing about one owner.
 ///
-/// A trade is told by either sign: an input address gets back more than it put in (the
-/// seller's price), or a small coin passes at exactly its own value from one input address to
-/// another address (the collectible) while another address's coins pay. The second also covers
+/// A trade is told by any of three signs: an input is signed without covering the others, as a
+/// marketplace's listing is, for a stranger to complete; an input address gets back more than it put in (the
+/// seller's price); or a small coin passes at exactly its own value from one input address to
+/// another address (the collectible) while another address's coins pay. The last also covers
 /// an owner sending a collectible with the fee from another of their addresses: that link is
 /// lost, which is the safe side.
 pub fn joint(tx: &UtxoTx) -> Option<JointKind> {
@@ -114,6 +115,12 @@ pub fn joint(tx: &UtxoTx) -> Option<JointKind> {
     }
     if put.len() < 2 {
         return None;
+    }
+    if tx.inputs.iter().any(|i| i.signed_alone == Some(true)) {
+        return Some(JointKind::Trade);
+    }
+    if small_coinjoin(tx, &put) {
+        return Some(JointKind::CoinJoin);
     }
     let mut got: BTreeMap<&Address, u64> = BTreeMap::new();
     for o in &tx.outputs {
@@ -136,6 +143,50 @@ pub fn joint(tx: &UtxoTx) -> Option<JointKind> {
                     })
             });
     carried.then_some(JointKind::Trade)
+}
+
+/// A `CoinJoin` of a few, too small for [`detect_coinjoin`]: as many equal outputs as input
+/// addresses, all to separate addresses, and beside them only what each address put in less
+/// that amount, at another address or its own. Up to the whole fee may come off one of them.
+fn small_coinjoin(tx: &UtxoTx, put: &BTreeMap<&Address, u64>) -> bool {
+    if tx.inputs.iter().any(|i| i.address.is_none()) {
+        return false;
+    }
+    let outs: Vec<_> = tx.outputs.iter().filter(|o| o.value > 0).collect();
+    let equal = outs.iter().map(|o| o.value).find(|v| {
+        let to: BTreeSet<_> = outs
+            .iter()
+            .filter(|o| o.value == *v)
+            .map(|o| (&o.address, o.address.is_none().then_some(o.index)))
+            .collect();
+        to.len() == put.len() && outs.iter().filter(|o| o.value == *v).count() == put.len()
+    });
+    let Some(equal) = equal else {
+        return false;
+    };
+    let mut change: Vec<u64> = outs
+        .iter()
+        .map(|o| o.value)
+        .filter(|v| *v != equal)
+        .collect();
+    change.sort_unstable();
+    let mut left: Vec<u64> = Vec::new();
+    for v in put.values() {
+        match v.checked_sub(equal) {
+            Some(rest) => left.push(rest),
+            None => return false,
+        }
+    }
+    left.sort_unstable();
+    // The smallest may have kept nothing back: the fee took it.
+    let none = left.len().saturating_sub(change.len());
+    change.len() <= left.len()
+        && !change.is_empty()
+        && left[..none].iter().all(|r| *r <= tx.fee)
+        && left[none..]
+            .iter()
+            .zip(&change)
+            .all(|(r, c)| c <= r && r - c <= tx.fee)
 }
 
 /// How another address met `address` in a transaction.

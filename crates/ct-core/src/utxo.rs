@@ -53,6 +53,11 @@ pub struct TxInput {
     /// 2-of-2 multisig (Lightning channels). `None` when not known (older cached data).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub witness_script: Option<String>,
+    /// A signature of this input leaves the other inputs open (`SIGHASH_ANYONECANPAY`): its
+    /// signer agreed to their own part, whoever adds the rest. `None` when not known (older
+    /// cached or recorded data).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signed_alone: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

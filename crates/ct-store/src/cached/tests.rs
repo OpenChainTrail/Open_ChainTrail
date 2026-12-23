@@ -603,6 +603,7 @@ async fn rows_saved_without_witness_scripts_are_fetched_again() {
         is_coinbase: false,
         sequence: u32::MAX,
         witness_script: Some("5221".into()),
+        signed_alone: None,
     });
     let mut old = new.clone();
     old.inputs[0].witness_script = None;
@@ -628,6 +629,7 @@ async fn a_cached_page_with_a_row_without_witness_scripts_is_fetched_again() {
         is_coinbase: false,
         sequence: u32::MAX,
         witness_script: Some("5221".into()),
+        signed_alone: None,
     });
     let mut old = new.clone();
     old.inputs[0].witness_script = None;
@@ -644,6 +646,41 @@ async fn a_cached_page_with_a_row_without_witness_scripts_is_fetched_again() {
     // Rewritten with the script: served from the cache again.
     assert_eq!(c.address_txs(&addr(), None).await.unwrap(), vec![new]);
     assert_eq!(count(&c.inner.calls.address_txs), 2);
+}
+
+#[tokio::test]
+async fn rows_saved_without_what_the_signatures_cover_are_fetched_again_where_several_sign() {
+    let mut new = tx(1, true, &[ScriptType::P2wpkh]);
+    let input = |address: ct_core::Address| ct_core::TxInput {
+        prev_txid: Some(txid(9)),
+        prev_vout: 0,
+        address: Some(address),
+        value: 20_000,
+        script_type: Some(ScriptType::P2pkh),
+        is_coinbase: false,
+        sequence: u32::MAX,
+        witness_script: None,
+        signed_alone: None,
+    };
+    let other = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa";
+    new.inputs = vec![input(addr())];
+    let one = new.clone();
+    new.inputs.push(input(
+        ct_core::Address::parse(ct_core::Chain::Bitcoin, other).unwrap(),
+    ));
+    let old = new.clone();
+    for i in &mut new.inputs {
+        i.signed_alone = Some(false);
+    }
+    let c = cached(Fake::default().with_tx(&new), LONG);
+    c.store.put_tx(&txid(1), &old, Finality::Final).unwrap();
+    assert_eq!(c.tx(&txid(1)).await.unwrap(), new);
+    assert_eq!(c.tx(&txid(1)).await.unwrap(), new);
+    assert_eq!(count(&c.inner.calls.tx), 1);
+    // One address signs: it changes nothing, and the row is served as it is.
+    c.store.put_tx(&txid(1), &one, Finality::Final).unwrap();
+    assert_eq!(c.tx(&txid(1)).await.unwrap(), one);
+    assert_eq!(count(&c.inner.calls.tx), 1);
 }
 
 /// Near the tip: block 800,000 with the tip at 800,002 (three confirmations).

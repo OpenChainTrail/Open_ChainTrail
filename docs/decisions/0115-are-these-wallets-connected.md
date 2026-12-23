@@ -53,10 +53,21 @@ now only an address two of them had both dealt with was found.
   owners, and of the other wallets listed 479 carry a label of the same owner and 3 of another (TRACING.md §3.5).
 - Not done: a lookup in groups made from the whole ledger, which would answer at once and further out for large wallets.
 
+## Addendum (2026-12-23): a buyer and a seller were joined
+A reader who tried the page found two real marketplace sales (9a8eb67d…, 34302e3b…) whose buyer and seller it called one owner,
+High. The seller was paid at another address and the coin was not handed on at its exact value, so neither sign of a
+purchase was there. The tests on known wallets had not shown it: their labels are of exchanges and thefts, which do not trade
+collectibles.
+- The readers now keep, for each input, whether a signature leaves the other inputs open (`TxInput::signed_alone`). A
+  transaction with such an input joins nobody. Cached transactions of several addresses without it are read again.
+- A CoinJoin of two (c38aac99…) was High too. A transaction with as many equal outputs as input addresses and each one's own
+  change joins nobody either.
+- The page says beside the sign, not behind a click, that two people can build one transaction together. A PayJoin cannot be told
+  from one owner's payment by anything on the chain.
+- Where a member looks like a service's, the headline says the holder is likely a service.
+
 ## Not done
 - Ethereum and Tron: their signs are others (a shared first payer, a shared deposit address) and need their own measurement.
-- A purchase told by its signatures (each party signs only its own part) instead of its shape: surer, and the
-  readers do not keep signatures yet.
 - The traces' own uses of shared spending do not leave out purchases yet; both are on the ROADMAP.
 - No measured error rate: the pairs above are mostly exchanges' wallets, which are not the wallets people ask about.
 

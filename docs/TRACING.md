@@ -740,10 +740,13 @@ transactions is set aside as busy, and the histories of up to 8 quiet ones are r
 comparison. What was not read is said.
 
 **Transactions several parties build** say nothing about one owner and are left out of every sign:
-- a CoinJoin ([§3.3](#33-coinjoin-detection));
-- a purchase, told by an input address that gets back more than it put in (the seller's price), or, from block 767,430
+- a CoinJoin ([§3.3](#33-coinjoin-detection)), or a smaller one of its shape: as many equal outputs, each to an address
+  of its own, as input addresses, and beside them only each input address's own change (what it put in less the equal
+  amount, less at most the fee; an address with no more than the fee left may have none);
+- a purchase, told by an input with a signature that leaves the other inputs open (`SIGHASH_ANYONECANPAY`), as a
+  marketplace's listing has for a stranger to complete; by an input address that gets back more than it put in (the seller's price), or, from block 767,430
   (the first inscription), by a coin of at most 10,000 sats from one input address handed on at exactly its own value to
-  another address. The second also drops an owner's own transfer of a collectible: a link lost, never one made up.
+  another address. The last also drops an owner's own transfer of a collectible: a link lost, never one made up.
 
 **The signs**, for two addresses among those compared:
 

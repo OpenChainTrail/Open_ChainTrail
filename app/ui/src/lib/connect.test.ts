@@ -37,7 +37,7 @@ describe("wallets compared (ADR-0115)", () => {
     const strong = signs(view).filter((s) => s.kind === "emptied_together");
     expect(strong).toHaveLength(1);
     expect(strong[0]!.addresses).toHaveLength(3);
-    expect(signText(strong[0]!, m)).toBe("Wallets 1, 2 and 3 were each emptied into the same address within the hour.");
+    expect(signText(strong[0]!, m)).toBe("Wallets 1, 2 and 3 were each emptied into the same address within the hour. Different people paying one receiver can look the same.");
     expect(signs(view)[0]!.kind).toBe("spent_together");
   });
 
@@ -50,11 +50,13 @@ describe("wallets compared (ADR-0115)", () => {
 
   it("says why a shared address was left out, and what was not read", () => {
     expect(setAsideText(view.set_aside[0]!, m)).toMatch(/labelled Example Exchange\. Many people do, so it links nobody/);
-    expect(limits(view)).toEqual([]);
+    const always = [expect.stringMatching(/bare public key/)];
+    expect(limits(view)).toEqual(always);
     const cut = { ...view, addresses: view.addresses.map((a, i) => (i === 0 ? { ...a, whole: false, read: 200, tx_count: 950 } : a)), not_looked_at: 2 };
     expect(limits(cut)).toEqual([
       "Wallet 1: only the newest 200 of 950 transactions were read, so an older link can be missing.",
       "2 more addresses that several of them used were not looked at.",
+      ...always,
     ]);
   });
 
@@ -83,6 +85,11 @@ describe("wallets compared (ADR-0115)", () => {
     expect(furtherReach({ ...s, max_wallets: 5000 })).toBeNull();
     expect(searchText({ ...s, end: "step_limit" })).toMatch(/further than the 3 steps out you allowed/);
     expect([reachTime(60), reachTime(300), reachTime(5000)]).toEqual(["about a minute", "about 5 minutes", "about 84 minutes"]);
+  });
+
+  it("names a service as the likely holder where one of them looks like one", () => {
+    const groups = view.groups.map((g) => ({ ...g, maybe_service: true }));
+    expect(headline({ ...view, groups })).toBe("4 of the 5 wallets probably have one holder, likely a service such as an exchange.");
   });
 
   it("says possibly where a group is of low confidence", () => {

@@ -171,6 +171,7 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
     if (found.length >= 2 && found.length <= MAX_COMPARED) compare(found, typed);
   };
   const shown = view && view.key === key && run ? view.view : null;
+  const stale = shown !== null && !running && found.join(",") !== pasted;
   const waiting = pasted !== "" && !shown && !running && !error;
 
   return (
@@ -246,7 +247,9 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
                 ? `${formatInt(found.length)} addresses: at most ${MAX_COMPARED} can be compared at once.`
                 : waiting
                   ? `${plural(found.length, "address", "addresses")}. Press Compare to look them up.`
-                  : plural(found.length, "address", "addresses")}
+                  : found.length < 2
+                    ? `${plural(found.length, "address", "addresses")}. Paste at least two different ones.`
+                    : plural(found.length, "address", "addresses")}
             </span>
             <a className="small" href={href({ page: "settings", section: privacyAnchor("bitcoin") })}>
               {whoSeesName("bitcoin")}
@@ -265,7 +268,23 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
           </div>
         )}
         <ErrorBox error={error} />
-        {shown && <Result view={shown} onCompare={compare} onFurther={(r) => compare(addresses, r)} />}
+        {shown && (
+          <p className="sr-only" role="status">
+            {headline(shown)}
+          </p>
+        )}
+        {shown && isMock && <p className="callout">This is the demo: the answer is always about the same made-up wallets.</p>}
+        {stale && (
+          <p className="callout" role="status">
+            The answer below is about the {plural(addresses.length, "wallet")} compared before, not about the addresses now in
+            the box. Press Compare for those.
+          </p>
+        )}
+        {shown && (
+          <div className={stale ? "connect-result stale" : "connect-result"}>
+            <Result view={shown} onCompare={compare} onFurther={(r) => compare(addresses, r)} />
+          </div>
+        )}
       </div>
     </div>
   );
@@ -296,8 +315,8 @@ function Result({ view, onCompare, onFurther }: { view: Compared; onCompare: (ad
         <p>{underHeadline(view)}</p>
         {service && (
           <p className="callout">
-            One of them looks like a service's wallet, such as an exchange's. Then the one owner can be that service, and the
-            people behind the wallets can be different customers.
+            At least one of them looks like a service's wallet, such as an exchange's. Then the one holder can be that
+            service, and the people behind the wallets can be different customers.
           </p>
         )}
         <ConnectMap view={view} />
