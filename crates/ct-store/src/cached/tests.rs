@@ -631,7 +631,7 @@ async fn rows_saved_without_witness_scripts_are_fetched_again() {
         witness_script: Some("5221".into()),
         signed_alone: None,
         signature: Some(ct_core::SignatureKind::Other),
-        keys: Some(Vec::new()),
+        keys: Some(ct_core::ShownKeys::default()),
     });
     let mut old = new.clone();
     old.inputs[0].witness_script = None;
@@ -641,6 +641,33 @@ async fn rows_saved_without_witness_scripts_are_fetched_again() {
     assert_eq!(c.tx(&txid(1)).await.unwrap(), new);
     assert_eq!(count(&c.inner.calls.tx), 1);
     // Saved again with the script: the next call is served from the cache.
+    assert_eq!(c.tx(&txid(1)).await.unwrap(), new);
+    assert_eq!(count(&c.inner.calls.tx), 1);
+}
+
+#[tokio::test]
+async fn rows_saved_without_the_keys_a_spend_shows_are_fetched_again() {
+    let mut new = tx(1, true, &[ScriptType::P2wpkh]);
+    new.inputs.push(ct_core::TxInput {
+        prev_txid: Some(txid(9)),
+        prev_vout: 0,
+        address: Some(addr()),
+        value: 20_000,
+        script_type: Some(ScriptType::P2pkh),
+        is_coinbase: false,
+        sequence: u32::MAX,
+        witness_script: None,
+        signed_alone: None,
+        signature: Some(ct_core::SignatureKind::Der),
+        keys: Some(ct_core::ShownKeys::one(format!("02{}", "ab".repeat(32)))),
+    });
+    let mut old = new.clone();
+    old.inputs[0].keys = None;
+    let c = cached(Fake::default().with_tx(&new), LONG);
+    c.store.put_tx(&txid(1), &old, Finality::Final).unwrap();
+
+    assert_eq!(c.tx(&txid(1)).await.unwrap(), new);
+    assert_eq!(count(&c.inner.calls.tx), 1);
     assert_eq!(c.tx(&txid(1)).await.unwrap(), new);
     assert_eq!(count(&c.inner.calls.tx), 1);
 }
@@ -659,7 +686,7 @@ async fn a_cached_page_with_a_row_without_witness_scripts_is_fetched_again() {
         witness_script: Some("5221".into()),
         signed_alone: None,
         signature: Some(ct_core::SignatureKind::Other),
-        keys: Some(Vec::new()),
+        keys: Some(ct_core::ShownKeys::default()),
     });
     let mut old = new.clone();
     old.inputs[0].witness_script = None;
@@ -692,7 +719,7 @@ async fn rows_saved_without_what_the_signatures_cover_are_fetched_again_where_se
         witness_script: None,
         signed_alone: None,
         signature: Some(ct_core::SignatureKind::Other),
-        keys: Some(Vec::new()),
+        keys: Some(ct_core::ShownKeys::default()),
     };
     let other = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa";
     new.inputs = vec![input(addr())];

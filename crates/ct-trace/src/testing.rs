@@ -369,6 +369,10 @@ pub struct Recording {
     /// before it was kept, and in those made without labels.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub labels: Option<std::collections::BTreeMap<String, Option<ct_core::Label>>>,
+    /// The listed keys the trace met in shared-signature scripts and what the label index knew
+    /// of each (ADR-0132). A key that is not here was not listed.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub keys: std::collections::BTreeMap<String, ct_core::KeyFamily>,
 }
 
 /// Wraps a provider and records every successful answer.
@@ -420,6 +424,13 @@ impl crate::LabelLookup for RecordedLabels<'_> {
             .get_or_insert_with(Default::default)
             .insert(address.to_string(), l.clone());
         l
+    }
+
+    fn by_key(&self, x: &str) -> Option<ct_core::KeyFamily> {
+        let f = self.inner.by_key(x)?;
+        let mut rec = self.recording.lock().unwrap();
+        rec.keys.insert(x.to_string(), f.clone());
+        Some(f)
     }
 
     fn glance(&self, address: &Address) -> Option<ct_core::Label> {
@@ -576,6 +587,13 @@ impl crate::LabelLookup for ReplayLabels<'_> {
                 }
             },
             None => self.fallback.lookup(address),
+        }
+    }
+
+    fn by_key(&self, x: &str) -> Option<ct_core::KeyFamily> {
+        match &self.replay.recording.labels {
+            Some(_) => self.replay.recording.keys.get(x).cloned(),
+            None => self.fallback.by_key(x),
         }
     }
 }

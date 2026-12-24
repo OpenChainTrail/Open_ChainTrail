@@ -411,6 +411,7 @@ impl CourtCase {
             shown_spends: BTreeMap::new(),
             habits: BTreeMap::new(),
             uses: BTreeMap::new(),
+            keys: BTreeMap::new(),
             txs: self
                 .txs
                 .iter()

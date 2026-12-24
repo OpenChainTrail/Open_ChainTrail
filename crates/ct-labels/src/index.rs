@@ -5,7 +5,9 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 
-use ct_core::{Address, Chain, Claim, CodeFamily, Confidence, EntityCategory, Label, LabelLookup};
+use ct_core::{
+    Address, Chain, Claim, CodeFamily, Confidence, EntityCategory, KeyFamily, Label, LabelLookup,
+};
 
 use crate::USER_PACK_ID;
 use crate::compact::CompactSet;
@@ -89,6 +91,9 @@ pub struct PackSummary {
     /// Contract codes the pack lists (ADR-0127): each names every contract that holds it, none
     /// of them counted among `labels`.
     pub codes: usize,
+    /// Keys the pack lists (ADR-0132): each names every shared-signature address that has it,
+    /// none of them counted among `labels`.
+    pub keys: usize,
     /// Where it was loaded from: "built-in" or a file path.
     pub origin: String,
     /// The pack's file name, never its folder (built-in packs: their file in `data/labels`);
@@ -122,6 +127,8 @@ pub struct LabelIndex {
     /// Contracts known by their code (ADR-0127), by chain and code hash. A pack loaded later
     /// answers first, as with everything it repeats.
     codes: HashMap<(Chain, String), Vec<CodeFamily>>,
+    /// Shared-signature addresses known by their keys (ADR-0132), by each key.
+    keys: HashMap<String, Vec<KeyFamily>>,
 }
 
 /// One address set of a pack: what its addresses are, and the sorted records.
@@ -312,6 +319,20 @@ impl LabelIndex {
                 ((row.chain, row.keccak256.clone()), family)
             })
             .collect();
+        let keys: Vec<KeyFamily> = pack
+            .key_rows()?
+            .into_iter()
+            .map(|(row, named_by)| KeyFamily {
+                keys: row.keys.clone(),
+                needs: row.needs,
+                of: row.of,
+                named_by,
+                addresses: row.addresses,
+                named: row.named,
+                source: pack.pack.id.clone(),
+                as_of: pack.pack.as_of.clone(),
+            })
+            .collect();
         let id = pack.pack.id.clone();
         if self.packs.iter().any(|p| p.meta.id == id) {
             self.packs.retain(|p| p.meta.id != id);
@@ -324,6 +345,10 @@ impl LabelIndex {
                 list.retain(|f| f.source != id);
             }
             self.codes.retain(|_, list| !list.is_empty());
+            for list in self.keys.values_mut() {
+                list.retain(|f| f.source != id);
+            }
+            self.keys.retain(|_, list| !list.is_empty());
         }
         let sets = self.read_sets(&pack, origin)?;
         let mut count = sets.iter().map(IndexedSet::count).sum::<usize>();
@@ -342,10 +367,18 @@ impl LabelIndex {
         for (key, family) in codes {
             self.codes.entry(key).or_default().push(family);
         }
+        let key_count = keys.iter().map(|f| f.keys.len()).sum();
+        for family in keys {
+            for key in &family.keys {
+                let list = self.keys.entry(key.clone()).or_default();
+                list.push(family.clone());
+            }
+        }
         self.packs.push(PackSummary {
             meta: pack.pack,
             labels: count,
             codes: code_count,
+            keys: key_count,
             origin: origin.to_string(),
             file,
             digest,
@@ -588,6 +621,10 @@ impl LabelLookup for LabelIndex {
             .get(&(chain, code_hash.to_ascii_lowercase()))
             .and_then(|list| list.last())
             .cloned()
+    }
+
+    fn by_key(&self, x: &str) -> Option<KeyFamily> {
+        self.keys.get(x).and_then(|list| list.last()).cloned()
     }
 }
 

@@ -11,7 +11,7 @@ use ct_heuristics::btc::{CoinJoinInfo, TxShape, is_peel_step};
 
 use super::{
     Coin, Queue, Tracer, allocation_note, block_time, inconsistent, label_evidence, label_title,
-    sanctioned_individual, stop_reason,
+    named_end, sanctioned_individual, stop_reason,
 };
 use crate::report::{Flow, FlowRole, LeadKind, Progress, SmallBranch, StopReason};
 
@@ -204,6 +204,16 @@ impl Tracer<'_> {
                 &coin,
             );
             return;
+        }
+        // The payment out shows the address's keys, which can name it.
+        if let Some(addr) = &coin.address
+            && let Some(l) = self.label_by_key(addr)
+        {
+            if self.stops_at(&l) && !self.exempt(&coin) {
+                self.coin_endpoint(&coin, addr.clone(), named_end(l));
+                return;
+            }
+            self.saw_label(l);
         }
         let shape = self.shape_of(&step.tx);
         if let TxShape::CoinJoin(info) = &shape {
@@ -620,7 +630,7 @@ impl Tracer<'_> {
         let holder = coin
             .address
             .as_ref()
-            .and_then(|a| self.labels.lookup(a))
+            .and_then(|a| self.label_of(a))
             .filter(|l| {
                 (!l.category.is_endpoint() || sanctioned_individual(l))
                     && l.claim.confidence() >= self.config.stop_confidence

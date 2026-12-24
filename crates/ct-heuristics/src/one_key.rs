@@ -26,11 +26,11 @@ pub struct Key {
     long: Vec<u8>,
 }
 
-fn hash160(bytes: &[u8]) -> [u8; 20] {
+pub(crate) fn hash160(bytes: &[u8]) -> [u8; 20] {
     <Ripemd160 as ripemd::Digest>::digest(Sha256::digest(bytes)).into()
 }
 
-fn bitcoin(kind: BitcoinAddressKind, program: &[u8]) -> Address {
+pub(crate) fn bitcoin(kind: BitcoinAddressKind, program: &[u8]) -> Address {
     Address::bitcoin_from_program(kind, program).expect("a program of this kind's length")
 }
 

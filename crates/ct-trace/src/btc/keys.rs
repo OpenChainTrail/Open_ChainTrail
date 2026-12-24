@@ -1,0 +1,132 @@
+//! What the public keys a spend shows say of the address it empties (`docs/TRACING.md` §3.6).
+//! An address without a label of its own, or with a weak one, can still be named by its keys.
+//! Nothing is read for it: the keys stand in the transactions the trace has read anyway.
+
+use std::collections::HashMap;
+use std::sync::OnceLock;
+
+use ct_core::{Address, Claim, Confidence, Label, LabelLookup, ShownKeys, UtxoTx};
+use ct_heuristics::btc::company_key::{company_key_confidence, is_of, shared_addresses, x_of};
+
+use super::{label_evidence, sanctioned_individual};
+use crate::rules::n;
+
+/// The addresses whose keys the trace has seen, and what those keys say of each.
+#[derive(Default)]
+pub(super) struct KeyNames {
+    seen: HashMap<Address, Seen>,
+}
+
+struct Seen {
+    /// The transaction whose input showed them.
+    txid: String,
+    keys: ShownKeys,
+    /// Worked out when it is first asked for.
+    name: OnceLock<Option<Label>>,
+}
+
+impl KeyNames {
+    /// Keep the keys `tx` shows of the addresses it empties.
+    pub(super) fn note(&mut self, tx: &UtxoTx) {
+        for i in &tx.inputs {
+            let Some(a) = i.address.as_ref().filter(|a| !self.seen.contains_key(*a)) else {
+                continue;
+            };
+            if let Some(keys) = i.shown_keys() {
+                self.seen.insert(
+                    a.clone(),
+                    Seen {
+                        txid: tx.txid.clone(),
+                        keys,
+                        name: OnceLock::new(),
+                    },
+                );
+            }
+        }
+    }
+
+    /// The label of `address`: its own, or the one its keys give it where it has none or only
+    /// a weak one of a service.
+    pub(super) fn label_of(&self, labels: &dyn LabelLookup, address: &Address) -> Option<Label> {
+        let own = labels.lookup(address);
+        if own
+            .as_ref()
+            .is_some_and(|l| l.claim.confidence() > Confidence::Low || !l.category.is_endpoint())
+        {
+            return own;
+        }
+        let by_key = self.seen.get(address).and_then(|s| {
+            s.name
+                .get_or_init(|| key_label(labels, address, &s.keys, &s.txid))
+                .clone()
+        });
+        match (own, by_key) {
+            (Some(own), Some(k)) if k.claim.confidence() <= own.claim.confidence() => Some(own),
+            (own, by_key) => by_key.or(own),
+        }
+    }
+}
+
+/// What the keys a payment out of `address` showed (in `txid`) say of it: the company whose
+/// keys stand in its script (ADR-0132). An inference, never surer than the label it rests on.
+pub fn key_label(
+    labels: &dyn LabelLookup,
+    address: &Address,
+    shown: &ShownKeys,
+    txid: &str,
+) -> Option<Label> {
+    let family = shown
+        .keys
+        .iter()
+        .filter_map(|k| labels.by_key(&x_of(k)?))
+        .find(|f| is_of(f, shown))?;
+    if !shared_addresses(shown).contains(address) {
+        return None;
+    }
+    let company = labels
+        .lookup(&family.named_by)
+        .filter(|l| l.category.is_endpoint() && !sanctioned_individual(l))?;
+    let sure = company_key_confidence(&family);
+    let counted = family
+        .as_of
+        .as_deref()
+        .map(|d| format!(", counted {d}"))
+        .unwrap_or_default();
+    let (keys, have) = match family.keys.len() {
+        1 => ("one of its keys is".to_string(), "it"),
+        k => (format!("{k} of its keys are"), "them"),
+    };
+    let mut evidence = vec![format!(
+        "the payment out of it in transaction {txid} shows its script ({} of {} keys must sign): {keys} the same in all of {} addresses seen with {have} (list {}{counted}), and the {} of those that had a name already were all one company's",
+        family.needs,
+        family.of,
+        n(family.addresses),
+        family.source,
+        n(family.named),
+    )];
+    evidence.push(if sure == Confidence::Low {
+        "the other keys are enough to sign without the company's, so anybody could have put its key there to look like it".to_string()
+    } else {
+        "nobody can pay out of it unless the company signs too".to_string()
+    });
+    evidence.push(if family.named_by == *address {
+        label_evidence(&company)
+    } else {
+        format!(
+            "the name is that of {}: {}",
+            company.address,
+            label_evidence(&company)
+        )
+    });
+    Some(Label {
+        address: address.clone(),
+        entity: company.entity,
+        category: company.category,
+        claim: Claim::Inference {
+            heuristic: "label.company_key".into(),
+            confidence: sure.min(company.claim.confidence()),
+            evidence,
+        },
+        note: None,
+    })
+}
