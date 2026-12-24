@@ -326,6 +326,38 @@
     },
     {
       "chains": [
+        "account"
+      ],
+      "detects": "On Tron an account can hand its signing rights to another key. The key behind each transaction is read from its signature: one key signed transactions of both accounts.",
+      "id": "connect.one_key",
+      "limits": "Who held the key, and whether the accounts are one person's: a service holds the keys of many customers, and a thief can take an owner's rights.",
+      "name": "One key signed for them",
+      "section": "3.5",
+      "thresholds": [
+        "Of each account the newest 200 transactions it sent are read. One of each account is enough.",
+        "Only transactions with exactly one signature count, and only those that pay, call a contract, or were signed with the owner's right. A right used only to lend energy or bandwidth is a rental service's.",
+        "It is High, and joins the accounts into one group. The page says that one key signed for them, never that they have one owner.",
+        "Said only on the page that compares addresses: it changes no trace."
+      ]
+    },
+    {
+      "chains": [
+        "account"
+      ],
+      "detects": "On Ethereum a new wallet needs ether before it can do anything. One of the two sent the other the first it ever received.",
+      "id": "connect.first_ether",
+      "limits": "How often it is one owner: the estimates for wallets whose owners are not known do not agree, so the page gives no number. People also open wallets for others.",
+      "name": "Gave the other its first ether",
+      "section": "3.5",
+      "thresholds": [
+        "Only a payment by a transaction counts, not ether a contract sent. Looked for on Ethereum itself, not on its rollups.",
+        "Left out where the giver is a labelled service, has more than 1,000 transactions or token transfers, or made more than 8 a day on the days it did anything: such wallets open wallets for strangers.",
+        "It is Low and joins nobody.",
+        "Said only on the page that compares addresses: it changes no trace."
+      ]
+    },
+    {
+      "chains": [
         "bitcoin"
       ],
       "detects": "Coins of both addresses were spent in one transaction, which takes the keys of both. Most often that is one owner.",

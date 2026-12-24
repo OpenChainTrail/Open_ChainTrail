@@ -39,6 +39,29 @@
   "groups": [],
   "links": [
     {
+      "kind": "first_ether",
+      "wallets": [
+        "0x000000008722191a02d60fa37d10b48b392166e5",
+        "0x00000000c3910c8d016b07d1be885a459c90b372"
+      ],
+      "via": null,
+      "change": null,
+      "txids": [
+        "0x0000000000000000000000000000000000000000000000000000000000000001"
+      ],
+      "tx_count": 1,
+      "time": 1700000012,
+      "both_ways": false,
+      "claim": {
+        "kind": "inference",
+        "heuristic": "connect.first_ether",
+        "confidence": "low",
+        "evidence": [
+          "one gave the other its first ether; often that is one owner, but people also open wallets for others"
+        ]
+      }
+    },
+    {
       "kind": "paid",
       "wallets": [
         "0x000000008722191a02d60fa37d10b48b392166e5",

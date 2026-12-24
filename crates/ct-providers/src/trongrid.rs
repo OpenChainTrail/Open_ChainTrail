@@ -41,7 +41,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use ct_core::{
     AccountSummary, AccountTx, Address, Amount, Asset, BlockRef, Chain, FeePayment, FreezeList,
-    FreezeState, HistoryPage, TokenBalance, Transfer, TransferKind, UnaddressedNative,
+    FreezeState, HistoryPage, SignedTx, TokenBalance, Transfer, TransferKind, UnaddressedNative,
 };
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -1733,11 +1733,31 @@ impl AccountProvider for TronGrid {
         })
     }
 
+    async fn signed_by(&self, address: &Address) -> Result<Vec<SignedTx>> {
+        require_chain(Chain::Tron, address)?;
+        let url = format!(
+            "/v1/accounts/{address}/transactions?only_confirmed=true&only_from=true\
+             &order_by=block_timestamp,desc&limit={LIST_LIMIT}"
+        );
+        let page: V1Page = self.get(&url).await?;
+        if !page.success {
+            let why = page.error.unwrap_or_else(|| "success: false".into());
+            return Err(self.bad(format!("{url}: {why}")));
+        }
+        Ok(page
+            .data
+            .into_iter()
+            .filter_map(|row| signer::signed_by(address, row))
+            .collect())
+    }
+
     async fn recent(&self, address: &Address, cursor: Option<&str>) -> Result<HistoryPage> {
         require_chain(Chain::Tron, address)?;
         self.recent_page(address, cursor).await
     }
 }
+
+mod signer;
 
 #[cfg(test)]
 mod tests;

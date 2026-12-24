@@ -262,7 +262,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   (leave one out, no pack on both sides); `named_ends` counts `label.same_wallet` ends as named
 - "Are these wallets connected?" (ADR-0115, TRACING.md §3.5): the rules `ct-heuristics/src/btc/connect.rs` (`joint` says which
   shared spends are a CoinJoin or a purchase and count for nothing; `links`, `waves`, `groups`), the reading and the answer
-  `ct-service/src/connect.rs` (Ethereum, rollups and Tron: dealings only, joining nobody until a sign is measured,
+  `ct-service/src/connect.rs` (Ethereum, rollups and Tron: dealings, and on Tron one key that signed for two accounts joins them, said as control and
+  never one owner, the key recovered in `ct-providers/src/trongrid/signer.rs`; a first ether on Ethereum is listed only, ADR-0121:
   `ct-heuristics/src/account/connect.rs`, `connect/accounts.rs`, command `account_connect`; Bitcoin: command `btc_connect`, with progress and Stop; `connect/outward.rs` looks further out
   through wallets nobody asked about, as far as `ConnectLimits` says (the person's "How far to look"), over the strong signs `connect/web.rs` in ct-heuristics keeps, the change of a payment among them by the score card
   `btc/change_card.rs`, ADR-0120, which no trace uses), `ct-cli/src/connect_cmd.rs`; UI `#/connect`:
