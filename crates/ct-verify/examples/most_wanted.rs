@@ -378,8 +378,8 @@ fn page(list: &List, held: usize, notes: &BTreeMap<String, Note>) -> String {
          crates/ct-verify/examples/most_wanted/notes.toml. -->\n\n\
          Services that ChainTrail's own test traces end at, or come from when traced backward, and that no \
          built-in label names. The first of each list is where one name helps most. A place here says only \
-         that nobody is named: not who holds the address, and nothing bad about it. To propose a name, bring \
-         a source for it ([label corrections](LABEL_CORRECTIONS.md)).\n\n",
+         that nobody is named: not who holds the address, and nothing bad about it. Know one of them? \
+         [Suggest a name](LABEL_CORRECTIONS.md#suggesting-a-name), with proof the project can check.\n\n",
     );
     let _ = writeln!(
         out,

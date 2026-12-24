@@ -18,7 +18,7 @@ One line for each document: read it if the question on the right is yours. The p
   their limits are.
 - [../PRIVACY.md](../PRIVACY.md): read this if you want to know what is sent where.
 - [../SECURITY.md](../SECURITY.md): read this if you found a vulnerability.
-- [LABEL_CORRECTIONS.md](LABEL_CORRECTIONS.md): read this if a built-in label is wrong.
+- [LABEL_CORRECTIONS.md](LABEL_CORRECTIONS.md): read this if a built-in label is wrong or a name is missing.
 
 **Understanding the code**
 - [HOW_A_TRACE_FLOWS.md](HOW_A_TRACE_FLOWS.md): read this first if you are new to the code: one page from
