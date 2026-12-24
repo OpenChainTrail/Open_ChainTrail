@@ -762,7 +762,7 @@ comparison. What was not read is said.
 | Sign | Exactly | Level |
 |---|---|---|
 | Spent together | both are input addresses of one transaction | Medium; High where a second transaction says it of the same two: spent together again, emptied together or handed back |
-| Emptied together | each sent on, in a transaction of its own whose inputs are all its own and which has one output, to the same quiet address with no label; the last at most 60 minutes after the first of its wave; the amounts of the wave not all equal; and wallets emptied so are at least half of all the payments others ever made to that address | Medium |
+| Emptied together | each sent on, in a transaction of its own whose inputs are all its own and which has one output, to the same quiet address with no label; the last at most 60 minutes after the first of its wave; the amounts of the wave not all equal; and wallets emptied so are at least half of all the payments others ever made to that address | Low; Medium where a second sign says it of the same two: spent together, one paid the other, handed back, or emptied together into a second address |
 | Handed back in the same block | its whole history read, one address was paid only by the other, each payment in a transaction with that one input address, and sent everything back there in one-output transactions, in the same blocks | Medium |
 | One paid the other | an output of a transaction one of them signs pays the other, which does not sign it | Low |
 | Paid the same address | both paid one quiet address with no label, and were not emptied into it together | Low |
@@ -771,14 +771,17 @@ comparison. What was not read is said.
 only listed among the things left out. The page lists one entry a transaction (or a shared address) with every wallet it
 links, not one a pair, and says in the answer itself how the signs it rests on can be wrong.
 
-**Groups.** High and Medium signs join addresses; Low ones never do. A group is High when High signs alone join all of
-it, else Medium. Where a member is a service's by its label, its activity or the way it is emptied (§3.3a), the page
-says that the one owner can be the service and its customers different people.
+**Groups.** High and Medium signs join addresses; Low ones never do, so wallets emptied together are joined only where a
+second sign agrees. A group is High when High signs alone join all of it, else Medium. Where a member is a service's by its label, its activity or the way it is emptied (§3.3a), the page
+says that the one owner can be the service and its customers different people. It says "possibly a service" where a
+transaction that spends members together has one output, to an address with more than 200 transactions or one labelled as
+a service's (up to 4 such addresses are looked at): that is how a service gathers what its customers deposited. Every
+answer that joins wallets also says that a service signs for its customers.
 
 **Looking further out.** Where what the wallets did themselves does not join them all, the search goes on from each of
 them through wallets nobody asked about (`connect::web`, `ct_service::connect::outward`):
-- one step is one transaction that spends several addresses, one wave of addresses emptied together, or one address
-  handed back to; only these strong signs are followed, never a payment;
+- one step is one transaction that spends several addresses, or one address handed back to; only these strong signs are
+  followed, never a payment, and never wallets emptied together, which alone show nothing;
 - how far it goes is the person's choice ("How far to look"): wallets up to 3 steps from one asked about and 60 in all
   unless set otherwise, at most 50 steps and 5,000 wallets; the nearest are read first and in turns, so one large wallet
   does not use up the limit of the others;
@@ -789,7 +792,8 @@ them through wallets nobody asked about (`connect::web`, `ct_service::connect::o
   A group that needs a wallet more than 3 steps from every one asked about is Low, and said with "possibly".
 
 The page says how many were read, why the search ended, and, for each wallet asked about, the other wallets strong
-signs lead to, also where they lead to none of the others. Stop, or a source that no longer answers, ends the search and
+signs lead to, also where they lead to none of the others, with the confidence (Medium; Low beyond 3 steps) and how that can
+be wrong. Of wallets emptied in the same go only the number is said: nobody asked about them, and they can be strangers. Stop, or a source that no longer answers, ends the search and
 keeps what the wallets did themselves.
 
 **Measured** on 52 whole days of the chain from 2013 to 2026, on pairs of addresses that labels of other
@@ -821,7 +825,8 @@ These counts and sets were read before the rules of 2026-12-24 (deposits of two 
 half of all payments a wave must make up), which only take signs away or lower them. Why that half: of 691 quiet addresses that
 labels give to scams, ransoms and one forfeiture case, 17 were paid within an hour by wallets emptied into them, 85 pairs
 that would have been joined with nothing known to connect them. At 16 of the 17 those payments were less than a third of all the address got; the
-last, at half, still passes. The limit was chosen on these addresses, so they do not measure its error.
+last, at half, still passes. The limit was chosen on these addresses, so they do not measure its error. Since a further addendum of that day the
+sign joins nobody alone, whatever that share.
 
 ## 4. Ethereum and Tron (account) heuristics
 

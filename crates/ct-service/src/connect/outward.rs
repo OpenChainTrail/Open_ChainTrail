@@ -3,7 +3,6 @@
 //! wallets joined to those, until the ways meet or the limit is reached. Only strong signs are
 //! followed, and never through a service's or a busy wallet.
 
-use ct_heuristics::btc::connect::emptied;
 use ct_heuristics::btc::connect::web::{Web, between, events};
 
 use super::*;
@@ -75,6 +74,10 @@ pub struct ConnectOthersView {
     pub count: u32,
     /// The nearest of them, the first 50.
     pub others: Vec<String>,
+    /// The signs they were reached by.
+    pub kinds: Vec<LinkKind>,
+    /// That they have one owner with `of`.
+    pub claim: Claim,
 }
 
 /// What the search found: the wallets on the ways between those asked about, and everything
@@ -95,8 +98,6 @@ struct Search<'a> {
     web: Web,
     /// Read or looked at: it may stand on a way.
     known: BTreeSet<Address>,
-    /// Quiet addresses a wallet was emptied into, by that wallet: others may have been, too.
-    receivers: BTreeMap<Address, BTreeSet<Address>>,
     histories: Vec<(Address, History)>,
     read: u32,
 }
@@ -110,18 +111,11 @@ impl Search<'_> {
         if h.busy || h.deposit || h.tx_count > CONNECT_QUIET_MAX_TXS || named(address) {
             self.web.close(address);
         }
-        let quiet = !self.web.is_closed(address) && labels.lookup(address).is_none();
-        for e in events(address, &h.txs, quiet, h.whole) {
-            // Spent or emptied together with a service's wallet: that is the service at work,
+        for e in events(address, &h.txs, h.whole) {
+            // Spent together with a service's wallet: that is the service at work,
             // and the others are its customers'.
             if !e.members.iter().any(named) {
                 self.web.add(e);
-            }
-        }
-        for e in h.txs.iter().filter_map(emptied) {
-            if e.from == *address && self.labels.lookup(&e.to).is_none() {
-                let to = self.receivers.entry(address.clone()).or_default();
-                to.insert(e.to);
             }
         }
     }
@@ -203,12 +197,6 @@ impl Search<'_> {
                         offer(s.steps + turn, m);
                     }
                 }
-                for (n, to) in self.receivers.get(m).into_iter().flatten().enumerate() {
-                    let far = s.steps + 1 + n as u32 / READ_AT_ONCE;
-                    if !self.known.contains(to) && far <= steps {
-                        offer(far, to);
-                    }
-                }
             }
         }
         best.map(|(_, a)| a)
@@ -256,21 +244,57 @@ impl Search<'_> {
         let of_set = |set: &BTreeSet<Address>| {
             let ours: Vec<&Address> = self.asked.iter().filter(|a| set.contains(a)).collect();
             let mut near: BTreeMap<Address, u32> = BTreeMap::new();
+            let mut kinds: BTreeSet<LinkKind> = BTreeSet::new();
             for (m, s) in ours.iter().flat_map(|a| self.web.reach(a)) {
                 if !self.asked.contains(&m) && !self.web.is_closed(&m) {
                     let steps = near.entry(m).or_insert(s.steps);
                     *steps = s.steps.min(*steps);
+                    kinds.extend(s.by.map(|(n, _)| self.web.kind(n)));
                 }
             }
             let mut near: Vec<(u32, Address)> = near.into_iter().map(|(a, s)| (s, a)).collect();
             near.sort();
-            (!near.is_empty()).then(|| ConnectOthersView {
+            let (furthest, _) = near.last()?;
+            Some(ConnectOthersView {
+                claim: others_claim(&kinds, *furthest > TRIED_STEPS),
+                kinds: kinds.into_iter().collect(),
                 of: names(ours),
                 count: near.len() as u32,
                 others: names(near.into_iter().map(|(_, m)| m).take(MAX_OTHERS)),
             })
         };
         sets.iter().filter_map(of_set).collect()
+    }
+}
+
+/// "The same owner" for wallets nobody asked about, as sure as the signs that lead to them.
+fn others_claim(kinds: &BTreeSet<LinkKind>, far: bool) -> Claim {
+    let mut evidence: Vec<String> = kinds
+        .iter()
+        .map(|k| match k {
+            LinkKind::SpentTogether => "coins spent together in one transaction, step by step",
+            _ => "one used only to pass the other's coins back",
+        })
+        .map(Into::into)
+        .collect();
+    if far {
+        evidence.push(format!(
+            "some are more than {TRIED_STEPS} steps out, further than this search was tried on wallets with known owners"
+        ));
+    }
+    evidence.push("nobody asked about them; who the owner is, the chain does not say".into());
+    Claim::Inference {
+        heuristic: kinds
+            .first()
+            .unwrap_or(&LinkKind::SpentTogether)
+            .heuristic()
+            .into(),
+        confidence: if far {
+            Confidence::Low
+        } else {
+            Confidence::Medium
+        },
+        evidence,
     }
 }
 
@@ -290,7 +314,6 @@ pub(super) async fn outward(
         limits,
         web: Web::default(),
         known: BTreeSet::new(),
-        receivers: BTreeMap::new(),
         histories: Vec::new(),
         read: 0,
     };

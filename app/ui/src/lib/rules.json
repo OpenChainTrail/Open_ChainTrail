@@ -330,7 +330,7 @@
       ],
       "detects": "Coins of both addresses were spent in one transaction, which takes the keys of both. Most often that is one owner.",
       "id": "connect.spent_together",
-      "limits": "Who the hand is. A service signs for all its customers, so two addresses at one exchange can belong to two people. Two people who build one transaction together in a shape not known here, as in a PayJoin, would be joined wrongly.",
+      "limits": "Who the hand is. A service signs for all its customers, so two addresses at one exchange can belong to two people, and so can wallets whose keys one thief took. Two people who build one transaction together in a shape not known here, as in a PayJoin or a Lightning channel both pay into, would be joined wrongly.",
       "name": "Spent together",
       "section": "3.5",
       "thresholds": [
@@ -345,7 +345,7 @@
       "chains": [
         "bitcoin"
       ],
-      "detects": "Each address sent on everything it spent, with nothing kept back, to one and the same address in the same hour. A person moving out of several wallets looks like this.",
+      "detects": "Each address sent on everything it spent, with nothing kept back, to one and the same address in the same hour. A person moving out of several wallets looks like this, and so do two people a thief told to pay the same address.",
       "id": "connect.emptied_together",
       "limits": "That it was one person: several people who agreed to pay one receiver in the same hour look the same. Who the receiver is, the ledger does not say.",
       "name": "Emptied together",
@@ -354,7 +354,7 @@
         "Each did so in a transaction of its own with one output, the last at most 60 minutes after the first, and the amounts are not all the same (one amount for all reads as a price).",
         "The address they went to has at most 200 transactions in its whole history and no label names it: a busy one is a service that many people pay.",
         "Wallets emptied so make up at least 50% of all the payments others ever made to that address: at one that strangers pay now and then, two meet within an hour by chance.",
-        "It is Medium, and joins them into one group.",
+        "Alone it is Low and joins nobody. It is Medium, and joins two of them, where a second sign says it of the same two: they were also spent together, one paid the other, one handed its coins back to the other, or they were emptied together into a second address.",
         "Said only on the page that compares addresses: it changes no trace."
       ]
     },

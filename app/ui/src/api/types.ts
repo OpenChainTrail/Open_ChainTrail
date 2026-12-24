@@ -1028,6 +1028,10 @@ export interface ConnectOthersView {
   count: number;
   /** The nearest of them, the first 50. */
   others: string[];
+  /** The signs they were reached by. */
+  kinds: LinkKind[];
+  /** That they have one owner with those of `of`. */
+  claim: Claim;
 }
 
 export interface ConnectAddressView {
@@ -1049,6 +1053,13 @@ export interface ConnectGroupView {
   claim: Claim;
   /** The one hand can be a service's: then its customers are different people. */
   maybe_service: boolean;
+  /** The busy address their coins were sent on to whole when spent together, as a service gathers deposits. */
+  swept_into: ConnectSweptView | null;
+}
+
+export interface ConnectSweptView {
+  address: string;
+  tx_count: number;
 }
 
 /** One sign with every wallet it links: a transaction that spends coins of ten is one sign. */
@@ -1070,8 +1081,8 @@ export interface ConnectWaveView {
   from_time: number;
   to_time: number;
   count: number;
+  /** Those asked about; the others are counted and not named, they can be strangers. */
   asked: string[];
-  others: string[];
 }
 
 export type ConnectSetAsideView =

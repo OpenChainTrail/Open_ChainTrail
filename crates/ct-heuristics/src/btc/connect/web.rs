@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use ct_core::{Address, UtxoTx};
 
-use super::{Known, LinkKind, joint, passes_through, waves};
+use super::{Known, LinkKind, joint, passes_through};
 
 /// An event of more addresses than this is a service sweeping its customers' addresses more
 /// often than a person's: no way leads through it.
@@ -24,9 +24,9 @@ pub struct Event {
     pub txids: Vec<String>,
 }
 
-/// The strong signs in `txs`, the history of `address`. `quiet`: it is quiet and no service,
-/// so addresses emptied into it in one go count. `whole`: all of its history is there.
-pub fn events(address: &Address, txs: &[UtxoTx], quiet: bool, whole: bool) -> Vec<Event> {
+/// The strong signs in `txs`, the history of `address`. `whole`: all of it is there. Addresses
+/// emptied together are none: by itself that joins nobody ([`LinkKind::confidence`]).
+pub fn events(address: &Address, txs: &[UtxoTx], whole: bool) -> Vec<Event> {
     let mut out: Vec<Event> = txs
         .iter()
         .filter(|t| t.block.is_some() && !t.is_coinbase() && joint(t).is_none())
@@ -36,13 +36,6 @@ pub fn events(address: &Address, txs: &[UtxoTx], quiet: bool, whole: bool) -> Ve
             txids: vec![t.txid.clone()],
         })
         .collect();
-    if quiet {
-        out.extend(waves(address, txs).into_iter().map(|w| Event {
-            kind: LinkKind::EmptiedTogether,
-            members: w.from.iter().map(|e| e.from.clone()).collect(),
-            txids: w.from.into_iter().map(|e| e.txid).collect(),
-        }));
-    }
     if whole {
         let known = Known {
             whole: BTreeSet::from([address.clone()]),
@@ -97,6 +90,11 @@ impl Web {
     /// No way leads through `address` from now on; it can still be where one starts or ends.
     pub fn close(&mut self, address: &Address) {
         self.closed.insert(address.clone());
+    }
+
+    /// The sign the event at `n` is (a [`Step`]'s `by`).
+    pub fn kind(&self, n: usize) -> LinkKind {
+        self.events[n].kind
     }
 
     pub fn is_closed(&self, address: &Address) -> bool {

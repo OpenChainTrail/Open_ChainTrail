@@ -66,10 +66,10 @@ impl LinkKind {
     /// The level of "one owner" the sign alone supports, seen once ([`Link::confidence`]).
     pub fn confidence(self) -> Confidence {
         match self {
-            LinkKind::SpentTogether | LinkKind::EmptiedTogether | LinkKind::PassThrough => {
-                Confidence::Medium
+            LinkKind::SpentTogether | LinkKind::PassThrough => Confidence::Medium,
+            LinkKind::EmptiedTogether | LinkKind::Paid | LinkKind::SharedReceiver => {
+                Confidence::Low
             }
-            LinkKind::Paid | LinkKind::SharedReceiver => Confidence::Low,
         }
     }
 
@@ -99,18 +99,20 @@ pub struct Link {
     pub time: u64,
     /// For [`LinkKind::Paid`]: money went both ways.
     pub both_ways: bool,
-    /// For [`LinkKind::SpentTogether`]: another transaction says the same of the two, by this
-    /// sign or by another strong one.
+    /// Something else says the same of the two. For [`LinkKind::SpentTogether`]: another
+    /// transaction, by this sign, emptied together or handed back. For
+    /// [`LinkKind::EmptiedTogether`]: any other sign but a shared receiver, or the same into a
+    /// second address.
     pub again: bool,
 }
 
 impl Link {
-    /// The level of "one owner" it supports: High only where it was seen again.
+    /// The level of "one owner" it supports: one step more where something else agrees.
     pub fn confidence(&self) -> Confidence {
-        if self.again {
-            Confidence::High
-        } else {
-            self.kind.confidence()
+        match (self.kind, self.again) {
+            (LinkKind::SpentTogether, true) => Confidence::High,
+            (LinkKind::EmptiedTogether, true) => Confidence::Medium,
+            (kind, _) => kind.confidence(),
         }
     }
 }
@@ -597,14 +599,29 @@ pub fn links(known: &Known<'_>) -> Vec<Link> {
     // One shared transaction can be two people's; a second transaction that says the same is
     // what makes it High. (An address is emptied, or hands coins back, by itself: such a
     // transaction is never the shared one.)
-    let otherwise: BTreeSet<(Address, Address)> = links
-        .iter()
-        .filter(|l| matches!(l.kind, LinkKind::EmptiedTogether | LinkKind::PassThrough))
-        .map(|l| (l.a.clone(), l.b.clone()))
-        .collect();
+    //
+    // Emptied together is what two victims of one thief do as well, so by itself it joins
+    // nobody. That both paid one address elsewhere does not help: such victims do that, too.
+    let mut signs: BTreeMap<(Address, Address), Vec<LinkKind>> = BTreeMap::new();
+    for l in &links {
+        let pair = (l.a.clone(), l.b.clone());
+        signs.entry(pair).or_default().push(l.kind);
+    }
     for l in &mut links {
-        l.again = l.kind == LinkKind::SpentTogether
-            && (l.txids.len() > 1 || otherwise.contains(&(l.a.clone(), l.b.clone())));
+        let kinds = &signs[&(l.a.clone(), l.b.clone())];
+        let has = |k: LinkKind| kinds.contains(&k);
+        l.again = match l.kind {
+            LinkKind::SpentTogether => {
+                l.txids.len() > 1 || has(LinkKind::EmptiedTogether) || has(LinkKind::PassThrough)
+            }
+            LinkKind::EmptiedTogether => {
+                has(LinkKind::SpentTogether)
+                    || has(LinkKind::PassThrough)
+                    || has(LinkKind::Paid)
+                    || kinds.iter().filter(|k| **k == l.kind).count() > 1
+            }
+            _ => false,
+        };
     }
     links.sort_by(|x, y| (x.kind, &x.a, &x.b, &x.via).cmp(&(y.kind, &y.a, &y.b, &y.via)));
     links
