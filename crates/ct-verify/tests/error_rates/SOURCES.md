@@ -376,6 +376,10 @@ cases is decided by the offline test from the stored requests and transactions
 (`wbtc_rows.rs`): the rule is ADR-0096's. The merchants are the contract's member addresses;
 the contract states no names and none is added.
 
+What the change card reads beside each of them (what spent its two outputs, whether their addresses were
+used before) is in `../change_signals/card.json.gz`, read from mempool.space alone on 2026-12-24 by
+`examples/card_eval.rs` (ADR-0122); the ids of the spending transactions are kept to check it again.
+
 ## 7. OKX's deposit addresses on Tron (`okx-tron.json.gz`)
 
 Deposit-address detection on Tron (ADR-0096 part B). The truth is the built-in address set

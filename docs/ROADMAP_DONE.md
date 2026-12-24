@@ -46,6 +46,8 @@ order. It is a record: an item is added when it is finished and not changed afte
 - [x] Possibly a service's payout chain on Bitcoin (ADR-0098): a run of quick single-coin payments at one fee rate,
       entered by a payment at another, said under the answer as a Low possibility with both readings; never a stop
       (a documented thief's own chain shows the shape too)
+- [x] The change card of ADR-0120 in the Bitcoin traces: 2 wrong answers instead of 26 on 913 payments with known
+      change, 8 of 166 stored traces go further, none shorter (ADR-0122)
 - [x] Change detection measured against a truth the rule does not read (ADR-0096): the payments the WBTC
       Factory contract's approved mint and burn requests state, two rows in TRACING.md's "Measured error rates"
       with counts per confidence level (`ct-verify --example error_rates -- wbtc`)

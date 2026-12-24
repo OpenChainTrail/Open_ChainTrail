@@ -1,0 +1,79 @@
+# 0122: Bitcoin traces ask the change card too
+
+**Status:** Accepted once its pull request is merged; the owner sees the examples below first (2026-12-24)
+
+## Context
+[0120](0120-a-wallet-and-its-change.md) gave the page that compares wallets a score card that finds the change of a payment. The traces kept
+their own rule ([0038](0038-change-detection-signals.md)), which reads the payment alone, and left open whether they should ask the card.
+
+What a change guess does in a trace is less than it sounds. A trace follows **every** output of an ordinary payment, whatever
+the guess. Medium or High names one edge "change" and can make a **peel step**: the main money moving on while small payments leave
+it, which costs no step of the limit. So a better guess shows as peel chains followed further, and a wrong one as following the person
+paid as if they were the sender. A guess that is given up can end a peel chain sooner.
+
+## Decision
+1. **The card is asked beside the signals** for each payment it can read (TRACING.md §3.2): exactly two outputs, to two addresses
+   that are not the payer's, confirmed, not built by several parties. Any other payment keeps the rule it had.
+2. **Where the card names an output** (46 points ahead, at a new address), that is the change: High where the signals say the same at High,
+   otherwise Medium.
+3. **Where it names none**, a guess of the signals is used only if the card leans to it: 25 points ahead at a new address. It is then Medium at
+   most. Any other guess becomes Low, which no trace uses.
+4. **It reads only what the answer hangs on**: what spent the two outputs, then whether an address was used before. A fact
+   that cannot be read never makes a firmer answer. "Verify facts" proves these reads like the others.
+5. **On in the app and the command line; off in what was recorded before** (`TraceConfig::change_card`), so a saved trace, a case or the
+   short-trace set gives the result it gave.
+
+## Measured
+**The app's own payments** (`cargo run --release -p ct-verify --example card_eval`): the payments the WBTC contract states and every payment of the
+stored traces the card can read, 1,164 in all. The change is known in 913, by a sign neither rule reads.
+
+| Payments with known change | Before: right, wrong | Now: right, wrong |
+|---|---|---|
+| 408 into WBTC (many payers) | 381, 7 | 377, 0 |
+| 336 out of WBTC (one payer) | 227, 17 | 278, 1 |
+| 31 whose change was later spent with the payer's coins | 20, 1 | 25, 0 |
+| 138 to a labelled service | 126, 1 | 123, 1 |
+| **All 913** | **754, 26** | **803, 2** |
+
+- 3.3% of the answers were wrong, now 0.2%, with slightly more answers. The two wrong ones: `ac87c241…`, where the person paid also got a new address
+  (the old rule was wrong too), and `b4e41a44…`, judged by a label.
+- Wallets of companies and services are most of these. The 31 are the nearest to ordinary people's, and they are few.
+- The error-rate rows ask the card now. `change-wbtc-mints`: 0 of 473 (it was 7 of 484: eleven fewer answers). The row for burns has 1 error in 440, where it had 17 in 405.
+
+**The part this record adds to the study's card** (point 3) was fixed by a look at the numbers, so it is no clean test. The study's plan
+was to give up every such guess. That cost a stored trace 23 steps of a plain peel chain. The study's thread then counted, in its own
+payments, guesses of the signals at Medium that the card leans to by 25 at a new address:
+
+| Period | Small wallets: right | Services paid: right |
+|---|---|---|
+| 2019 | 99.3% | 99.8% |
+| 2023 | 98.8% | 99.9% |
+| 2024 | 99.8% | 99.8% |
+| 2026 | 98.9% | 99.9% |
+| April and May 2025, where the points were fitted | 92.6% | 97.7% |
+
+At a lead of 15 to 24 small wallets were right 60 to 98% of the time, and services paid at a used address as little as 15%: neither is used. In our 913, all 30 kept
+this way are right, and 19 of the 73 given up were wrong.
+
+**Every stored Bitcoin trace, before and after** (`--example card_traces`: 5 golden, 11 scenarios, 150 short traces, most of them set to stop after two steps): 158 of 166 end exactly where they did, 8 go further, **none gets shorter**.
+
+| Trace | Before | Now |
+|---|---|---|
+| `bitcoin/116` backward | 2 steps | 7 steps, along five peel steps |
+| `bitcoin/053` forward | 67% left at one address after 2 steps | follows it 5 steps on; a first payment into a named exchange (Huobi, 0.2%) |
+| `bitcoin/054` backward | 2 steps | 5 steps |
+| `bitcoin/043` forward | 98% left at one address after 2 steps | 2 steps further |
+| `colonial-pipeline-2021` forward | 85% at the address named in the court paper | one step further, where that address was emptied; 78% at the next one |
+| `bitcoin/026`, `037`, `081` | | one step further |
+
+Whether each new step is right is not known here; the measurement above says how often such answers are.
+
+**Cost:** 756 more reads over the 166 traces, about a third more. More than a fifth of them went to a single trace. A check of one such trace live
+passed with every fact confirmed.
+
+## Not covered, and needed before a release
+- **The short-trace set still tests the old rule**: its traces are replayed with the card off. The accuracy gate therefore does not test what the app now
+  does. The set needs a new version with the card on, and the blind reference (ADR-0035) its own card, written from TRACING.md alone.
+- Traces at the app's own limits (8 steps) were not compared: that means reading hundreds of new pages live.
+- The transaction page and `btc tx` still show the signals' guess alone, so a page can mark change where a trace no longer does.
+- Whether an address is new can only be told as of today. An address used often since then counts as used, and the card is silent.
