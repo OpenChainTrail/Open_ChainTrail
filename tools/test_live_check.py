@@ -117,7 +117,9 @@ class Command(unittest.TestCase):
                 "as_of_height", "max_chain_steps"}
         for chain in live.PAYMENTS:
             config = of(chain)["config"]
-            self.assertEqual({k: v for k, v in config.items() if k not in said}, usual, chain)
+            # The program asks the change card in every Bitcoin trace (ADR-0123).
+            also = {"change_card": True} if chain == "btc" else {}
+            self.assertEqual({k: v for k, v in config.items() if k not in said}, {**usual, **also}, chain)
             backward = config["direction"] == "backward"
             self.assertEqual("--backward" in live.command("chaintrail", chain, of(chain)), backward)
 
