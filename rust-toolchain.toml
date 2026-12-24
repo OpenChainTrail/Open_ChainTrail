@@ -1,0 +1,8 @@
+# The one Rust version ChainTrail is tested and released with, on every machine (ADR-0126): rustup
+# fetches it by itself. It is raised on purpose: each month Dependabot opens a pull request for the
+# newest, and whatever that version newly complains about is settled there, never in somebody
+# else's work. The oldest version that still builds is `rust-version` in Cargo.toml.
+[toolchain]
+channel = "1.101.0"
+components = ["rustfmt", "clippy"]
+profile = "minimal"
