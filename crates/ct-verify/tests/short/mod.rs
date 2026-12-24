@@ -71,7 +71,8 @@ pub struct Carded {
     pub id: String,
     pub commit: String,
     pub date: String,
-    /// Whether the trace now ends elsewhere, or marks other change, than without the card.
+    /// Whether the trace's report is another one than without the card, in its ends, its marks
+    /// or what it says for them.
     pub changed: bool,
     /// Why it stays as it was, without the card, where the new recording was not admitted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
