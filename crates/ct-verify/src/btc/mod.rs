@@ -5,6 +5,7 @@ pub mod header;
 mod plan;
 pub mod raw;
 pub mod script;
+mod share;
 pub mod source;
 
 pub use check::{

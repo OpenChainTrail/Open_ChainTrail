@@ -8,6 +8,7 @@ use ct_core::{AddressSummary, OutputSpend, UtxoTx};
 use ct_trace::CheckStep;
 use ct_trace::testing::Recording;
 
+use super::share::Ask;
 use crate::answer::{AnswerFacts, AnswerKeys};
 
 /// Transactions an Esplora history page lists.
@@ -69,25 +70,42 @@ pub(super) struct Planned<'r> {
 /// What earlier facts of the run have read already: each is asked for once.
 struct Read<'r> {
     sources: u64,
+    /// The requests of the facts so far, in the order the check makes them.
+    asks: Vec<Ask>,
     raw: HashSet<&'r str>,
     headers: HashSet<&'r str>,
     heights: HashSet<u64>,
 }
 
 impl<'r> Read<'r> {
+    /// A transaction's bytes: a request the first time.
+    fn bytes(&mut self, txid: &'r str) -> u64 {
+        let new = self.raw.insert(txid);
+        if new {
+            self.asks.push(Ask::Raw(txid.to_string()));
+        }
+        u64::from(new)
+    }
+
     /// A transaction's proof: its bytes, those of each transaction it spends from, its Merkle
     /// proof, its block's header, and every source's block at that height.
     fn tx(&mut self, t: &'r UtxoTx) -> u64 {
-        let mut n = u64::from(self.raw.insert(&t.txid));
+        let mut n = self.bytes(&t.txid);
         for prev in t.inputs.iter().filter(|i| !i.is_coinbase) {
             if let Some(prev) = &prev.prev_txid {
-                n += u64::from(self.raw.insert(prev));
+                n += self.bytes(prev);
             }
         }
         match &t.block {
             Some(b) => {
-                n += 1 + u64::from(self.headers.insert(&b.hash));
+                if self.headers.insert(&b.hash) {
+                    self.asks.push(Ask::Header(b.hash.clone()));
+                    n += 1;
+                }
+                self.asks.push(Ask::Merkle(t.txid.clone()));
+                n += 1;
                 if self.heights.insert(b.height) {
+                    self.asks.push(Ask::BlockAt(b.height));
                     n += self.sources;
                 }
             }
@@ -98,18 +116,20 @@ impl<'r> Read<'r> {
 }
 
 /// The facts of `rec` to check (all, or those `answer` names) in the order they are checked,
-/// with their work when `sources` sources are asked.
+/// with their work when `sources` sources are asked, and the requests they take in the order
+/// they are made (a history's pages apart: each says where the next starts).
 pub(super) fn facts<'r>(
     rec: &'r Recording,
     answer: Option<&AnswerFacts>,
     sources: usize,
-) -> Vec<Planned<'r>> {
+) -> (Vec<Planned<'r>>, Vec<Ask>) {
     let keys: Option<AnswerKeys> = answer.map(AnswerFacts::keys);
     let wants_tx = |id: &str| keys.as_ref().is_none_or(|k| k.tx(id));
     let wants_address = |a: &str| keys.as_ref().is_none_or(|k| k.address(a));
     let sources = sources as u64;
     let mut read = Read {
         sources,
+        asks: Vec::new(),
         raw: HashSet::new(),
         headers: HashSet::new(),
         heights: HashSet::new(),
@@ -126,11 +146,13 @@ pub(super) fn facts<'r>(
     }
     for (txid, claimed) in rec.outspends.iter().filter(|(t, _)| wants_tx(t)) {
         // A spend by a transaction the trace read is proved from that transaction's bytes.
-        let spenders = claimed
+        read.asks.push(Ask::Spends(txid.clone()));
+        let spenders: u64 = claimed
             .iter()
             .filter_map(|s| s.spending_txid.as_deref())
-            .filter(|t| rec.txs.contains_key(*t) && read.raw.insert(t))
-            .count() as u64;
+            .filter(|t| rec.txs.contains_key(*t))
+            .map(|t| read.bytes(t))
+            .sum();
         add(Fact::Spends { txid, claimed }, sources + spenders);
     }
     for (output, claimed) in &rec.shown_spends {
@@ -140,12 +162,16 @@ pub(super) fn facts<'r>(
         }
         let spender = claimed.spending_txid.as_deref().unwrap_or_default();
         let work = match rec.txs.get(spender) {
-            Some(t) => u64::from(read.raw.insert(&t.txid)),
-            None => sources,
+            Some(t) => read.bytes(&t.txid),
+            None => {
+                read.asks.push(Ask::Spends(txid.to_string()));
+                sources
+            }
         };
         add(Fact::Shown { output, claimed }, work);
     }
     for (address, summary) in rec.summaries.iter().filter(|(a, _)| wants_address(a)) {
+        read.asks.push(Ask::Counts(address.clone()));
         add(Fact::Counts { address, summary }, sources);
     }
     // A check of the answer lists no history (ADR-0093).
@@ -158,11 +184,12 @@ pub(super) fn facts<'r>(
             add(Fact::Page { address, page }, sources * pages);
         }
     }
-    out
+    (out, read.asks)
 }
 
 /// The work of checking `rec` (all of it, or the facts `answer` names) against `sources`
 /// sources, in requests: known before the first is sent.
 pub fn work(rec: &Recording, answer: Option<&AnswerFacts>, sources: usize) -> u64 {
-    facts(rec, answer, sources).iter().map(|p| p.work).sum()
+    let (facts, _) = facts(rec, answer, sources);
+    facts.iter().map(|p| p.work).sum()
 }

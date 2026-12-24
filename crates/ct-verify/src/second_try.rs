@@ -50,7 +50,7 @@ impl Failures {
         self.0.fetch_add(1, Ordering::Relaxed);
     }
 
-    fn see<T>(&self, answer: Result<T>) -> Result<T> {
+    pub(crate) fn see<T>(&self, answer: Result<T>) -> Result<T> {
         if answer.as_ref().is_err_and(|e| e.is_transient()) {
             self.add();
         }
