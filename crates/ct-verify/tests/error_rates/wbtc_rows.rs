@@ -9,9 +9,20 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use ct_core::{Confidence, UtxoTx};
 use ct_heuristics::btc::change::{ChangeSignal, change_votes, combine_votes};
+use ct_heuristics::btc::change_card::{Facts, decide, readable, with_card};
+use ct_heuristics::btc::connect::joint;
 
 use super::corpus::{WbtcCorpus, WbtcRequest, expand, wbtc_txid};
 use super::{Row, date, plural, short};
+
+/// What the score card reads for each payment it can judge (ADR-0123), by transaction id: read
+/// from mempool.space by `examples/card_eval.rs`, which measures the same payments.
+pub type CardFacts = BTreeMap<String, CardCase>;
+
+#[derive(serde::Deserialize)]
+pub struct CardCase {
+    facts: [Facts; 2],
+}
 
 /// The request's address as the transaction's outputs and inputs would print it.
 fn same_address(stated: &str, on_chain: &str) -> bool {
@@ -130,7 +141,7 @@ const KINDS: [Kind; 2] = [
     },
 ];
 
-pub fn wbtc_rows(c: &WbtcCorpus, failures: &mut Vec<String>) -> Vec<Row> {
+pub fn wbtc_rows(c: &WbtcCorpus, card: &CardFacts, failures: &mut Vec<String>) -> Vec<Row> {
     // What is stored is exactly what the rule asks for: one transaction for every approved
     // request whose text is a transaction id no earlier request named (mints first, as the
     // builder reads them), or the reason there is none.
@@ -174,18 +185,25 @@ pub fn wbtc_rows(c: &WbtcCorpus, failures: &mut Vec<String>) -> Vec<Row> {
             } else {
                 &c.burns
             };
-            row(c, kind, list)
+            row(c, card, kind, list, failures)
         })
         .collect()
 }
 
-fn row(c: &WbtcCorpus, kind: &Kind, list: &[WbtcRequest]) -> Row {
+fn row(
+    c: &WbtcCorpus,
+    card: &CardFacts,
+    kind: &Kind,
+    list: &[WbtcRequest],
+    failures: &mut Vec<String>,
+) -> Row {
     let mint = kind.word == "mint";
     let mut status: BTreeMap<&str, usize> = BTreeMap::new();
     let mut left_out: BTreeMap<String, usize> = BTreeMap::new();
     let mut seen: BTreeSet<String> = BTreeSet::new();
     let mut cases: Vec<Outcome> = Vec::new();
     let mut approved = 0;
+    let (mut asked, mut named) = (0, 0);
     for r in list {
         *status.entry(r.status.as_str()).or_default() += 1;
         if r.status != "approved" {
@@ -217,7 +235,20 @@ fn row(c: &WbtcCorpus, kind: &Kind, list: &[WbtcRequest]) -> Row {
             }
         };
         let votes = change_votes(&tx);
-        let guess = votes.as_deref().and_then(combine_votes);
+        let mut guess = votes.as_deref().and_then(combine_votes);
+        // As the trace asks (§3.2): the card beside the signals wherever it reads the payment.
+        if readable(&tx) && joint(&tx).is_none() {
+            asked += 1;
+            match card.get(&txid) {
+                Some(k) => {
+                    guess = {
+                        named += usize::from(decide(k.facts).is_some());
+                        with_card(guess, Some(k.facts))
+                    }
+                }
+                None => failures.push(format!("wbtc: the card's facts of {txid} are missing")),
+            }
+        }
         cases.push(Outcome {
             request: r,
             txid,
@@ -429,8 +460,9 @@ fn row(c: &WbtcCorpus, kind: &Kind, list: &[WbtcRequest]) -> Row {
     Row {
         id: kind.id,
         title: kind.title.to_string(),
-        decision: "which output of a payment returns to the sender (§3.2; `detect_change`, \
-                   which the engine applies to every transaction it follows). A guess of Medium \
+        decision: "which output of a payment returns to the sender (§3.2: the signals of the \
+                   transaction and the score card beside them, as the app's traces ask both of \
+                   every transaction they follow). A guess of Medium \
                    or High names the \"change\" edge and can make a peel step (§3.4). An error \
                    names the payment as the change: the payee's coin is drawn as the sender's \
                    own, and where the transaction is a peel step the trace follows the payee \
@@ -480,13 +512,18 @@ fn row(c: &WbtcCorpus, kind: &Kind, list: &[WbtcRequest]) -> Row {
              address and the id; the senders are institutions moving large amounts, not \
              people paying from a phone wallet. Independent of the rule: the signals read \
              only the transaction's addresses, script types and values, never the contract; \
-             labels are off. No signal or weight was tuned on these transactions.",
+             labels are off. The card reads what spent the two outputs and whether \
+             their addresses were used before, never the contract; mempool.space alone was asked \
+             for that (2026-12-24). No signal or weight was tuned on these transactions; the \
+             card's points were fitted on payments of April and May 2025 drawn from the whole \
+             chain (ADR-0120).",
             n_cases = cases.len(),
         ),
         result: format!(
             "{} of {n}: of the {n} guesses the engine uses, {errors} name the payment. All {} \
              cases, by the level of the guess: {per_level}; no guess: {none}{}. A guess was \
-             used in {n} of the {} cases. Each signal's votes (§3.2): {per_signal}. Wrong at Medium or High: \
+             used in {n} of the {} cases. The card reads {asked} of them and names an output in \
+             {named}; elsewhere a guess of the signals is used only where the card leans to it. Each signal's votes (§3.2): {per_signal}. Wrong at Medium or High: \
              {wrong_list}.",
             plural(errors, "error", "errors"),
             cases.len(),

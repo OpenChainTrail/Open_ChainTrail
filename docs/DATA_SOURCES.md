@@ -379,13 +379,14 @@ mempool.space and blockstream.info:
 
 | Need | Endpoint | How it is used |
 |---|---|---|
-| Raw transaction | `/tx/{txid}/hex` | Proof: its double SHA-256 (witness removed) must be the txid; inputs, outputs, scripts, addresses, fee and size are read from the bytes |
+| Raw transaction | `/tx/{txid}/hex` | Proof: its double SHA-256 (witness removed) must be the txid; inputs, outputs, scripts, addresses, fee and size are read from the bytes. What an input held needs the earlier transaction's bytes too; not for one the trace only compared (ADR-0123) |
 | Merkle proof | `/tx/{txid}/merkle-proof` | Proof: must lead to the merkle root of the block header |
 | Block header | `/block/{hash}/header` | Proof: 80 bytes whose hash meets their own target (no easier than difficulty 1) |
 | Block at a height | `/block-height/{height}` | Both sources must name the same block |
 | Where a transaction is now | `/tx/{txid}/status` | Only to explain a failed proof |
 | Spend status | `/tx/{txid}/outspends` | Both must agree; a spend whose spending transaction was read is proved from its input. A trace asks only where the address's page did not show the spend (ADR-0119) |
 | Address counts | `/address/{address}` | Recorded counts may not exceed what both sources report now |
+| Address history | `/address/{address}/txs/chain` | Both must list the transactions the trace read on a page, each in the same block, and none between them that it did not read |
 | Tip | `/blocks/tip/height` | The trace's tip may not be above every source's |
 
 A trace asks up to 12 questions at once and still sends each host one request per quarter of a
@@ -524,6 +525,17 @@ and 4-byte selectors are sent, never a key.
   out on history queries when tried; not used.
 - The record is the network's statement: see ADR-0104 for how it is worded and what is read from
   the other chain itself.
+
+### SideShift: sideshift.ai (saved by a scheduled job, not asked by the app; ADR-0128, checked 2026-12-24)
+
+- What: `GET /api/v2/recent-shifts?limit=100`, the latest 100 finished swaps, the one that finished last
+  on top: `createdAt`, `depositCoin`, `depositNetwork`, `depositAmount`, `settleCoin`, `settleNetwork`,
+  `settleAmount`, all as text. No address, no transaction, no id. No key.
+- Limits: more than 100 is refused ("Limit must be a whole number between 1 and 100"); none stated for the
+  number of requests. The list reached back 100 minutes when read. The job asks at most every five minutes.
+- `createdAt` is when the swap was ordered, before the coins came in; the list's order is that of finishing.
+- The saved rows are on the branch `data/sideshift-swaps`, a file per day
+  (`2026/2026-12-24.csv`), with the stretches without a hole in `periods.csv`.
 
 ### Not supported (yet), and why
 

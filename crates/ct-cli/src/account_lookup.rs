@@ -4,9 +4,10 @@ use std::fmt::Write as _;
 
 use anyhow::Result;
 use ct_core::time::format_utc;
-use ct_core::{Address, Amount, Asset, Chain, LabelLookup, TransferKind};
+use ct_core::{Address, Amount, Asset, Chain, Confidence, LabelLookup, TransferKind};
 use ct_providers::AccountProvider;
 use ct_providers::account::normalize_tx_hash;
+use ct_trace::account::deposit_code;
 
 use crate::lookup::describe_label;
 
@@ -60,6 +61,25 @@ pub async fn account_address(
     if summary.is_contract {
         let name = summary.contract_name.as_deref().unwrap_or("unverified");
         writeln!(out, "Contract  yes ({name})")?;
+    }
+    if let Some(d) = deposit_code(labels, chain, &summary) {
+        let whose = match &d.label {
+            Some(l) => format!("{} ({})", l.entity, l.category.as_str()),
+            None => "a service no label names".into(),
+        };
+        writeln!(
+            out,
+            "By code   {} a customer's deposit address at {whose}: inferred, {} confidence",
+            if d.confidence >= Confidence::Medium {
+                "likely"
+            } else {
+                "possibly"
+            },
+            d.confidence,
+        )?;
+        for e in &d.evidence {
+            writeln!(out, "          - {e}")?;
+        }
     }
     let at_least = |b: bool| if b { "at least " } else { "" };
     writeln!(

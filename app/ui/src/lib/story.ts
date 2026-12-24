@@ -8,7 +8,7 @@
 // named as a label; an inference says it is one, with its confidence.
 
 import { sentAcross } from "./cross";
-import type { Claim, Confidence, LabelView } from "../api/types";
+import type { Claim, Confidence, EntityCategory, LabelView } from "../api/types";
 import { knownToken } from "./assets";
 import { formatShare, formatUnitsShort, formatUtcDate, shortId } from "./format";
 import { CONFIDENCE_NAMES, CRIME_CATEGORIES, categoryName, describeClaim, historyLimit } from "./meaning";
@@ -16,7 +16,7 @@ import { type MAsset, type MLead, type Trace, RULE_NAMES, assetKey, isAllocated,
 import { formatInt, plural } from "./format";
 import { type StartsAnswer, startsAnswer } from "./starts";
 import { behaviourWords, isPlainContract } from "./leadNames";
-import { labelName, quoted, shortLabel } from "./names";
+import { labelName, nameInTitle, quoted, shortLabel } from "./names";
 import { documentSays } from "./documented";
 import { backwardSummary } from "./nextSteps";
 import { type RouteEnd, type RouteRow, LONG_GAP, days, duration, routeTable } from "./routeTable";
@@ -201,16 +201,42 @@ function groupLabel(g: OutcomeGroup, forward: boolean): string {
 /** The one exchange these ends are at, in the words of a sentence: a reader who asks "which
  * exchange?" has it in the headline. Null where they are at several. Labelled and inferred stay apart. */
 export function oneExchange(t: Trace, leads: readonly number[]): string | null {
+  return oneNamed(t, leads, (l) => (l.category === "exchange" || l.category === null ? "an exchange" : null));
+}
+
+/** What a service that is no exchange is, for a sentence that names it. */
+const SERVICE_KINDS: Partial<Record<EntityCategory, string>> = {
+  token_issuer: "a token issuer",
+  bridge: "a bridge",
+  dex: "a decentralised exchange (DEX)",
+  defi: "a DeFi protocol",
+  swap_service: "a swap service",
+  payment_processor: "a payment processor",
+  wallet_service: "a wallet service",
+  mining_pool: "a mining pool",
+  gambling: "a gambling service",
+};
+
+/** As `oneExchange`, for a service that is none, with what it is: "services other than
+ * exchanges, each named by a label" sends a reader who has one name to look for it. */
+export function oneService(t: Trace, leads: readonly number[]): string | null {
+  return oneNamed(t, leads, (l) => (l.category ? (SERVICE_KINDS[l.category] ?? null) : null));
+}
+
+/** `kind`: what the one place is, null for a lead that is not of the group's kind. */
+function oneNamed(t: Trace, leads: readonly number[], kind: (l: MLead) => string | null): string | null {
   const ls = leads.map((i) => t.leads[i]!);
-  const names = new Set(ls.map((l) => /^(?:Likely )?(.+?) \(exchange\)/.exec(l.title)?.[1] ?? ""));
+  const names = new Set(ls.map((l) => nameInTitle(l.title) ?? ""));
+  const kinds = new Set(ls.map(kind));
   const [name] = names;
-  if (names.size !== 1 || !name) return null;
+  const [what] = kinds;
+  if (names.size !== 1 || !name || kinds.size !== 1 || !what) return null;
   const labelled = ls.filter((l) => l.claim.kind === "attribution").length;
   const an = new Set(ls.map((l) => l.address)).size === 1 ? "an address" : "addresses";
   const said = labelName(name);
-  if (labelled === ls.length) return `${an} labelled ${said} (an exchange)`;
-  if (labelled === 0) return `${an} likely ${an === "addresses" ? "those" : "one"} of ${said}, an exchange (inferred)`;
-  return `addresses labelled or detected as ${said} (an exchange)`;
+  if (labelled === ls.length) return `${an} labelled ${said} (${what})`;
+  if (labelled === 0) return `${an} likely ${an === "addresses" ? "those" : "one"} of ${said}, ${what} (inferred)`;
+  return `addresses labelled or detected as ${said} (${what})`;
 }
 
 /** Whether every one of these ends sent the money on to another chain that shows it (ADR-0117). */
@@ -220,14 +246,16 @@ export function allAcross(t: Trace, leads: number[]): "all" | "part" | null {
   return each.includes("part") ? "part" : "all";
 }
 
-function groupText(g: OutcomeGroup, share: string, forward: boolean, exchange: string | null = null, across: "all" | "part" | null = null): string {
+/** `one`: the one exchange or service the ends are at, where they are at one. */
+function groupText(g: OutcomeGroup, share: string, forward: boolean, one: string | null = null, across: "all" | "part" | null = null): string {
   switch (g) {
     case "exchange":
-      if (exchange) return `${share} ${forward ? "reached" : "came from"} ${exchange}.`;
+      if (one) return `${share} ${forward ? "reached" : "came from"} ${one}.`;
       return forward
         ? `${share} reached addresses labelled or detected as exchanges.`
         : `${share} came from addresses labelled or detected as exchanges.`;
     case "service":
+      if (one) return `${share} ${forward ? "reached" : "came from"} ${one}.`;
       return forward
         ? `${share} reached services other than exchanges, each named by a label or identified by the trace.`
         : `${share} came from services other than exchanges, each named by a label or identified by the trace.`;
@@ -461,7 +489,7 @@ export function storyAnswer(t: Trace): StoryAnswer {
               ? `${share} ${forward ? "reached" : "came from"} addresses that behave like a service (an exchange or similar); a label on some of them is only a possibility.`
               : parts
               ? parts.full
-              : groupText(group, share, forward, group === "exchange" ? oneExchange(t, leads) : null, group === "contract" ? allAcross(t, leads) : null);
+              : groupText(group, share, forward, group === "exchange" ? oneExchange(t, leads) : group === "service" ? oneService(t, leads) : null, group === "contract" ? allAcross(t, leads) : null);
     const label = unnamed
       ? forward
         ? "Reached services no label names (an exchange or similar)"

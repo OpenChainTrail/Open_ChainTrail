@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use ct_core::{BlockRef, OutputSpend, ScriptType, UtxoTx};
+use ct_core::{BlockRef, OutputSpend, ScriptType, TxHabits, UtxoTx};
 use ct_trace::testing::Recording;
 
 use super::header::{self, Header};
@@ -22,6 +22,7 @@ use super::plan::{self, Fact, Planned};
 use super::raw::{self, RawTx};
 use super::script::{self, Kind};
 use super::share::{Answer, Ask, Shared};
+use super::signatures;
 use super::source::{Counts, ProofSource, Spend};
 use crate::answer::AnswerFacts;
 use crate::report::{CheckScope, Finding, Progress, Severity, Tally, Verification};
@@ -482,6 +483,8 @@ impl Verifier<'_> {
                 &mut wrong,
                 &mut unchecked,
             );
+            let taproot = script::classify(&po.script) == Kind::P2tr;
+            wrong.extend(signatures::differences(k, i, ri, taproot));
             if let Some(asm) = &i.witness_script {
                 match witness_script(&po.script, &ri.witness).map(script::asm) {
                     Some(Ok(chain)) if chain == *asm => {}
@@ -521,6 +524,22 @@ impl Verifier<'_> {
         match &t.block {
             Some(b) => self.in_block(&t.txid, b).await,
             None => self.unconfirmed(&t.txid, tips).await,
+        }
+    }
+
+    /// How a transaction was put together, from its own bytes, and its block.
+    async fn check_habits(&mut self, txid: &str, h: &TxHabits, tips: Tips) -> Outcome {
+        let r = match self.raw(txid).await {
+            Ok(r) => r,
+            Err(e) => return Outcome::Unchecked(format!("transaction not available: {e}")),
+        };
+        let wrong = signatures::other_habits(h, &r);
+        if !wrong.is_empty() {
+            return Outcome::Wrong(wrong.join("; "));
+        }
+        match &h.block {
+            Some(b) => self.in_block(txid, b).await,
+            None => self.unconfirmed(txid, tips).await,
         }
     }
 
@@ -661,6 +680,11 @@ impl Verifier<'_> {
     }
 }
 
+/// A confirmed transaction as a history page's row.
+fn row(t: &UtxoTx) -> Option<(&str, u64)> {
+    Some((&t.txid, t.block.as_ref()?.height))
+}
+
 /// Whether the script type and address the trace used are those of the script.
 /// The script an input's witness runs: a P2WSH (or P2SH-wrapped) spend's last item; a taproot
 /// script-path spend's tapscript, the item before the control block (BIP 341: an annex, a
@@ -739,10 +763,10 @@ fn record(tally: &mut Tally, v: &mut Verifier<'_>, subject: String, outcome: Out
 /// The tally a fact's outcomes are counted in.
 fn tally_of<'v>(out: &'v mut Verification, fact: &Fact<'_>) -> &'v mut Tally {
     match fact {
-        Fact::Tx { .. } | Fact::PageTx { .. } => &mut out.transactions,
+        Fact::Tx { .. } | Fact::Habits { .. } | Fact::PageTx { .. } => &mut out.transactions,
         Fact::Spends { .. } | Fact::Shown { .. } => &mut out.spends,
         Fact::Counts { .. } => &mut out.addresses,
-        Fact::Page { .. } => &mut out.histories,
+        Fact::Page { .. } | Fact::Uses { .. } => &mut out.histories,
     }
 }
 
@@ -935,6 +959,12 @@ impl Verifier<'_> {
                 };
                 vec![(under.to_string(), o)]
             }
+            Fact::Habits { txid, habits } => {
+                vec![(
+                    txid.to_string(),
+                    self.check_habits(txid, habits, tips).await,
+                )]
+            }
             Fact::Spends { txid, claimed } => {
                 self.check_outspends(txid, claimed, recorded, tips).await
             }
@@ -958,16 +988,35 @@ impl Verifier<'_> {
                 vec![(tx.txid.clone(), self.check_page_tx(address, tx, tips).await)]
             }
             Fact::Page { address, page } => {
-                let meter = &mut self.meter;
-                let mut read = || meter.page_read();
-                let complete = page_complete(self.sources, address, page, tips, &mut read);
-                let (o, later) = self.share.during(complete).await;
-                if let Some(later) = later {
-                    self.note(Severity::Note, address, later);
-                }
-                vec![(address.to_string(), o)]
+                let rows: Vec<_> = page.iter().filter_map(row).collect();
+                self.check_page(address, &rows, false, tips).await
+            }
+            // When an address was used (the change card, §3.2): with fewer rows than a page
+            // holds they are its whole history, so no source may list an older one.
+            Fact::Uses { address, uses } => {
+                let rows: Vec<_> = uses.iter().map(|(t, h)| (t.as_str(), *h)).collect();
+                let whole = (uses.len() as u64) < plan::PAGE_ROWS;
+                self.check_page(address, &rows, whole, tips).await
             }
         }
+    }
+
+    /// The rows of an address's history page, id and height, against every source's list.
+    async fn check_page(
+        &mut self,
+        address: &str,
+        rows: &[(&str, u64)],
+        whole: bool,
+        tips: Tips,
+    ) -> Vec<(String, Outcome)> {
+        let meter = &mut self.meter;
+        let mut read = || meter.page_read();
+        let complete = page_complete(self.sources, address, rows, whole, tips, &mut read);
+        let (o, later) = self.share.during(complete).await;
+        if let Some(later) = later {
+            self.note(Severity::Note, address, later);
+        }
+        vec![(address.to_string(), o)]
     }
 
     /// The facts held back, asked once more after a pause (ADR-0093): what each finds now is
@@ -1223,19 +1272,24 @@ fn counts_outcome(
 /// address may have grown since the trace).
 pub const MAX_HISTORY_PAGES: usize = 40;
 
-/// Whether every source lists exactly the recorded page's transactions between its oldest
-/// and newest blocks (at its oldest block, at least those: a page can end inside a block),
-/// and, when the trace's tip is known, none newer up to it (the page was the newest).
-/// `page_read` is told after each page of a source's list.
+/// Whether every source lists exactly the recorded page's transactions, each in the same block,
+/// between its oldest and newest (at its oldest block, at least those: a page can end inside one),
+/// and, when the trace's tip is known, none newer up to it (the page was the newest). `whole`:
+/// the page is the address's whole history, so none older either. `page_read` is told after each
+/// page of a source's list.
 async fn page_complete(
     sources: &[&dyn ProofSource],
     address: &str,
-    page: &[ct_core::UtxoTx],
+    recorded: &[(&str, u64)],
+    whole: bool,
     tips: Tips,
     page_read: &mut (dyn FnMut() + Send),
 ) -> (Outcome, Option<String>) {
     let mut later = None;
-    let outcome = page_outcome(sources, address, page, tips, &mut later, page_read).await;
+    let read = page_outcome(
+        sources, address, recorded, whole, tips, &mut later, page_read,
+    );
+    let outcome = read.await;
     (outcome, later)
 }
 
@@ -1243,29 +1297,31 @@ async fn page_complete(
 async fn page_outcome(
     sources: &[&dyn ProofSource],
     address: &str,
-    page: &[ct_core::UtxoTx],
+    recorded: &[(&str, u64)],
+    whole: bool,
     tips: Tips,
     later: &mut Option<String>,
     page_read: &mut (dyn FnMut() + Send),
 ) -> Outcome {
     let trace_tip = tips.exact;
-    let recorded: Vec<(&str, u64)> = page
-        .iter()
-        .filter_map(|t| t.block.as_ref().map(|b| (t.txid.as_str(), b.height)))
-        .collect();
     let (Some(lo), Some(hi)) = (
         recorded.iter().map(|r| r.1).min(),
         recorded.iter().map(|r| r.1).max(),
     ) else {
-        return Outcome::Agreed; // no confirmed transaction: nothing the rule could use
+        return if whole {
+            // The trace asks when an address was used only where a confirmed payment paid it.
+            Outcome::Wrong("no transaction read at an address the trace saw paid".into())
+        } else {
+            Outcome::Agreed // no confirmed transaction: nothing the rule could use
+        };
     };
-    let inner = |v: &[(&str, u64)]| -> std::collections::BTreeSet<String> {
+    let inner = |v: &[(&str, u64)]| -> std::collections::BTreeSet<(String, u64)> {
         v.iter()
             .filter(|(_, h)| *h > lo && *h <= hi)
-            .map(|(t, _)| t.to_string())
+            .map(|(t, h)| (t.to_string(), *h))
             .collect()
     };
-    let want = inner(&recorded);
+    let want = inner(recorded);
     let want_lo: std::collections::BTreeSet<&str> = recorded
         .iter()
         .filter(|(_, h)| *h == lo)
@@ -1339,9 +1395,17 @@ async fn page_outcome(
                 s.name()
             ));
         }
+        let older = listed.iter().any(|(_, h)| *h < lo);
+        if whole && (older || have_lo != want_lo) {
+            return Outcome::Wrong(format!(
+                "{} lists other transactions in block {lo} or before it than the trace read as the \
+                 address's whole history",
+                s.name()
+            ));
+        }
         if have != want || !want_lo.is_subset(&have_lo) {
-            let missing: Vec<&String> = have.difference(&want).collect();
-            let extra: Vec<&String> = want.difference(&have).collect();
+            let missing: Vec<_> = have.difference(&want).collect();
+            let extra: Vec<_> = want.difference(&have).collect();
             return Outcome::Wrong(format!(
                 "{} lists other transactions in blocks {lo}–{hi}: not on the page {missing:?}, \
                  not in its history {extra:?}",
@@ -1461,31 +1525,30 @@ mod tests {
             .collect(),
         );
         let s: [&dyn ProofSource; 1] = [&src];
-        let page = |v: &[(&str, u64)]| v.iter().map(|(t, h)| page_tx(t, *h)).collect::<Vec<_>>();
         // The page cut inside its oldest block (10): only "d" of it is enough.
-        let full = page(&[("a", 20), ("b", 20), ("c", 15), ("d", 10)]);
+        let full = &[("a", 20), ("b", 20), ("c", 15), ("d", 10)];
         let ended = |tip| Tips {
             exact: tip,
             start: None,
             floor: None,
         };
         assert!(matches!(
-            page_complete(&s, "A", &full, ended(Some(25)), &mut || {})
+            page_complete(&s, "A", full, false, ended(Some(25)), &mut || {})
                 .await
                 .0,
             Outcome::Agreed
         ));
         // A transaction left out between its blocks.
-        let gap = page(&[("a", 20), ("b", 20), ("d", 10)]);
+        let gap = &[("a", 20), ("b", 20), ("d", 10)];
         assert!(matches!(
-            page_complete(&s, "A", &gap, ended(Some(25)), &mut || {})
+            page_complete(&s, "A", gap, false, ended(Some(25)), &mut || {})
                 .await
                 .0,
             Outcome::Wrong(_)
         ));
         // A newer transaction by the trace's tip: not known to be the newest page.
         assert!(matches!(
-            page_complete(&s, "A", &full, ended(Some(30)), &mut || {})
+            page_complete(&s, "A", full, false, ended(Some(30)), &mut || {})
                 .await
                 .0,
             Outcome::Unchecked(_)
@@ -1497,7 +1560,7 @@ mod tests {
             start: Some(25),
             floor: None,
         };
-        let (outcome, later) = page_complete(&s, "A", &full, began, &mut || {}).await;
+        let (outcome, later) = page_complete(&s, "A", full, false, began, &mut || {}).await;
         assert!(matches!(outcome, Outcome::Agreed));
         assert!(later.is_some_and(|l| l.contains("after the trace began")));
         // One before it is not.
@@ -1506,17 +1569,66 @@ mod tests {
             ..began
         };
         assert!(matches!(
-            page_complete(&s, "A", &full, began, &mut || {}).await.0,
+            page_complete(&s, "A", full, false, began, &mut || {})
+                .await
+                .0,
             Outcome::Unchecked(_)
         ));
         // One the source does not list.
-        let extra = page(&[("a", 20), ("x", 20), ("b", 20), ("c", 15), ("d", 10)]);
+        let extra = &[("a", 20), ("x", 20), ("b", 20), ("c", 15), ("d", 10)];
         assert!(matches!(
-            page_complete(&s, "A", &extra, ended(None), &mut || {})
+            page_complete(&s, "A", extra, false, ended(None), &mut || {})
                 .await
                 .0,
             Outcome::Wrong(_)
         ));
+        // Said to be the whole history: one older, or another in its oldest block, is wrong.
+        let whole = |rows: &'static [(&'static str, u64)]| async {
+            let none = &mut || {};
+            page_complete(&s, "A", rows, true, ended(Some(30)), none)
+                .await
+                .0
+        };
+        const ALL: &[(&str, u64)] = &[
+            ("n", 30),
+            ("a", 20),
+            ("b", 20),
+            ("c", 15),
+            ("d", 10),
+            ("e", 10),
+            ("f", 5),
+        ];
+        assert!(matches!(whole(ALL).await, Outcome::Agreed));
+        assert!(matches!(whole(&ALL[..6]).await, Outcome::Wrong(_)));
+        assert!(matches!(whole(&ALL[..5]).await, Outcome::Wrong(_)));
+    }
+
+    /// When an address was used, as the change card read it: every row against the source's
+    /// list, and with fewer rows than a page holds, nothing older either.
+    #[tokio::test]
+    async fn when_an_address_was_used_is_checked_against_the_lists() {
+        let rows = |v: &[(&str, u64)]| -> Vec<(String, u64)> {
+            v.iter().map(|(t, h)| (t.to_string(), *h)).collect()
+        };
+        let source = History(rows(&[("n", 30), ("a", 20), ("c", 15)]));
+        let said = async |v: &[(&str, u64)]| {
+            let mut rec = Recording::default();
+            rec.uses.insert("A".into(), rows(v));
+            let v = verify(&rec, None, &[&source]).await;
+            assert_eq!(v.histories.checked, 1);
+            (v.histories.agreed, v.histories.mismatched)
+        };
+        assert_eq!(said(&[("n", 30), ("a", 20), ("c", 15)]).await, (1, 0));
+        let wrong: [&[(&str, u64)]; 5] = [
+            &[("n", 30), ("c", 15)],
+            &[("n", 30), ("a", 20)],
+            &[("n", 30), ("a", 21), ("c", 15)],
+            &[("n", 30), ("a", 20), ("x", 16), ("c", 15)],
+            &[],
+        ];
+        for v in wrong {
+            assert_eq!(said(v).await, (0, 1), "{v:?}");
+        }
     }
 
     /// A source with fixed answers on a transaction's block, an output's spend and the tip
@@ -2119,7 +2231,8 @@ mod tests {
                 .collect();
             rec.histories.insert("A".into(), page);
             let of_page = plan::work(&rec, None, 2) - 5;
-            assert_eq!(of_page, 5 * n + 2 * (n / 25 + 1), "{n}");
+            // Each source's list is read to its end: an empty page.
+            assert_eq!(of_page, 5 * n + 2 * (n.div_ceil(25) + 1), "{n}");
             let (counted, _) = plan::facts(&rec, None, 2);
             assert_eq!(counted.iter().filter(|p| p.fact.counts()).count(), 2);
         }
@@ -2133,7 +2246,47 @@ mod tests {
         page.truncate(1);
         page[0].txid = "a".into();
         rec.histories.insert("A".into(), page);
+        assert_eq!(plan::work(&rec, None, 2), 5 + 4);
+    }
+
+    /// What the change card only compares or looks an address up for costs no proof of what it
+    /// did not read (ADR-0123).
+    #[test]
+    fn a_compared_transaction_weighs_its_own_proof_and_an_address_its_list() {
+        let block = |height: u64| BlockRef {
+            height,
+            hash: format!("h{height}"),
+            time: 0,
+        };
+        let mut rec = Recording::default();
+        let habits = |block| TxHabits {
+            block,
+            version: 2,
+            locktime: 0,
+            inputs: vec![(0, None); 200],
+        };
+        // Its bytes, proof and header, and each source's block there: not its 200 inputs.
+        rec.habits.insert("a".into(), habits(Some(block(7))));
+        assert_eq!(plan::work(&rec, None, 2), 5);
+        // Another in that block; one in none is asked of each source.
+        rec.habits.insert("b".into(), habits(Some(block(7))));
         assert_eq!(plan::work(&rec, None, 2), 5 + 2);
+        rec.habits.insert("c".into(), habits(None));
+        assert_eq!(plan::work(&rec, None, 2), 5 + 2 + 3);
+        rec.habits.clear();
+        rec.uses.insert("A".into(), vec![("a".into(), 7); 3]);
+        assert_eq!(plan::work(&rec, None, 2), 4);
+        // They are facts like any other, but a check of the answer lists no history.
+        let (counted, _) = plan::facts(&rec, None, 2);
+        assert_eq!(counted.iter().filter(|p| p.fact.counts()).count(), 1);
+        let answer = AnswerFacts {
+            txs: ["b".to_string()].into(),
+            addresses: ["A".to_string()].into(),
+        };
+        assert_eq!(plan::work(&rec, Some(&answer), 2), 0);
+        rec.habits.insert("a".into(), habits(Some(block(7))));
+        rec.habits.insert("b".into(), habits(Some(block(7))));
+        assert_eq!(plan::work(&rec, Some(&answer), 2), 5);
     }
 
     #[tokio::test]

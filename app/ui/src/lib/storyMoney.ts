@@ -17,7 +17,7 @@ import { categoryName } from "./meaning";
 import type { Trace } from "./model";
 import { labelName, quoted, shortLabel } from "./names";
 import type { PastService } from "./nextSteps";
-import { type Outcome, type StoryAnswer, allAcross, oneExchange, unnamedService } from "./story";
+import { type Outcome, type StoryAnswer, allAcross, oneExchange, oneService, unnamedService } from "./story";
 
 export interface MoneyAnswer {
   /** The largest end in the person's money: "About 1,685 of your 2,000 USDT reached …". */
@@ -180,11 +180,8 @@ function servicePoints(t: Trace, o: Outcome, labelled: Map<string, string>): Poi
   }
   if (named.length > 0) {
     const cats = [...new Set(named.map((i) => categoryName(t.leads[i]!.category).toLowerCase()))].join(", ");
-    out.push({
-      equiv: sum(t, named),
-      phrase: `reached services a label names or the trace identified (${cats})`,
-      brief: `reached services a label names or the trace identified (${cats})`,
-    });
+    const said = oneService(t, named) ?? `services a label names or the trace identified (${cats})`;
+    out.push({ equiv: sum(t, named), phrase: `reached ${said}`, brief: `reached ${said}` });
   }
   return out.sort((a, b) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0));
 }

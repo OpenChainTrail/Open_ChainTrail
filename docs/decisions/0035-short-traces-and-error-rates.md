@@ -210,6 +210,30 @@ under Consequences.
     - **Out of scope:** arrivals (rule 25, read after the trace and checked on the other chain), as
       §4.5 says.
 
+15. **The Bitcoin sets with the change card on** (third version of the set, 2026-12-24,
+    [0123](0123-the-change-card-in-the-traces.md)). The app now asks the card, so the gate has to test traces that
+    do. The seeds, the as-of blocks and every other setting stay; only `change_card` is new, and a trace
+    sampled later has it too. Made by `examples/short_traces.rs card <set> <cache>`:
+    - **What was recorded is used as it is.** Its transactions are read again, because older recordings lack the
+      kind of each signature, which the card compares; anything else in one that differs stops the run. What
+      only the card asks for is read live, at half the usual pace.
+    - **Admission:** the trace replays from the new recording alone, balances, has no data error, and stays within
+      A.5's budget by the time its whole check took before plus what is new. What is new is checked live: the
+      facts the old recording did not hold, as "Verify facts" checks them, and the signatures of the
+      transactions it did, from their bytes. A wrong fact stops the run; a source that does not answer
+      leaves the trace for the next run.
+    - **Changed while it ran, twice.** The first five traces were checked whole. During the sixth blockstream.info
+      refused every request, and a whole check of both sets asks about 25,000. The facts the old recordings hold
+      were checked when they were admitted and by every gate run since, and the next gate run checks all of
+      them again, the new ones included. After 43 traces the run was stopped and begun again from the old
+      recordings: two of them had grown past the budget, because a check also proved what every input of the
+      transactions the card only compares had held (0123, point 4). None of the 43 held a wrong fact, and no
+      trace was judged by its result.
+    - **Nothing is swapped.** A trace that is not admitted stays in the set as it was, without the card. The
+      manifest's `carded` lists every trace, with that reason where there is one, and CI checks it.
+    - **Result:** all 161 traces are in, and 35 reports changed. A whole check of both sets takes about 86
+      minutes by its requests, where it took 79.
+
 **Implementation** (2026-12-10). The first set, in `crates/ct-verify/tests/short_traces/` (3.75 MB):
 - **Bitcoin:** 150 admitted of 159 considered: 8 over the per-trace budget (3 took more than
   240 s, 5 needed more requests than it allows), 1 left unverified by a blockstream.info rate

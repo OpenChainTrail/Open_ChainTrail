@@ -141,6 +141,13 @@ several starts" (209), "start addresses of the first of several starts only" (14
 cases). D5 was then adjudicated (ENGINE BUG, fixed): with it closed, the default run has none that
 differ.
 
+The score card (§3.2, ADR-0123), first round: `generator::card_case` adds one case with the card on for
+every two others. Default run 5,440 graphs, 1,600 of them with the card on and 911 where it is asked:
+every difference is D6 (6 cases), D7 (13) or D8 (5), all OPEN; with `CT_REFERENCE_CASES=12800` (21,760
+graphs, 6,400 with the card on) the same three, 21, 59 and 19 cases. All three were gaps in the text (below):
+with TRACING.md's sentences added and the reference following them, the default run has none that differ.
+No stored recording was made with the card on, so none of this is checked on real transactions yet.
+
 ## D1. A 2-of-2 witness script whose key is not 33 bytes is a channel close to the engine
 
 - **Status:** RESOLVED (adjudicated in round 1: DOC GAP). The reference now follows §3.3 as
@@ -346,6 +353,66 @@ counts above; every synthetic case that differed only as D3 now agrees.
   "where the funds were just before reaching it"). The text states neither; whichever is
   meant, §2 should say what `via` is for this lead (and, better, for every lead at a coin).
 
+## D6. Whether a spend the guess no longer depends on must be readable
+
+RESOLVED (DOC GAP; the engine kept). It reads both spends always, which costs one read at most and gives the
+more cautious answer where a source fails. §3.2 now says that the two spends are read first, both.
+
+As found: §3.2: "Both are read only while the guess still depends on them, the address of the output with
+more points first (of equal ones the last output's). Where something cannot be read the card is silent
+and leans to nothing." "Both" are what spent an output and whether its address is new. The order is given
+for the addresses, not for the two spends.
+
+Reading taken: each output's spending transaction, in output order, and only while the guess can still
+change with it. Smallest case (`boundaries::settled_case(0)`, test `d6_to_d8_smallest_cases`): a payment of
+two inputs whose output 0 has the inputs' script type and is under the smaller input, and whose output 1
+ends in exactly three zeros. Output 0 is spent with the payment's own habits, at a new address. Without
+output 1's spend it leads by 6 + 33 + 34 - 8 = 65 before the addresses' points, and points for that
+spend are only ever taken from output 1. That spend's transaction cannot be read. The reference names
+output 0; the engine names nothing.
+
+The reference with one change, both spends always read (now what it does; the old reading is the mutation `card_spends_lazy`), gives the engine's
+report in every case that differs. The effect is only ever a guess not used, and only where the data
+source fails.
+
+## D7. A purchase whose inputs are all one address's
+
+RESOLVED (DOC GAP; the engine kept). Several parties need two addresses to sign: what one address builds
+alone is its own. §3.5 now says "with two input addresses or more".
+
+As found: §3.5, "Transactions several parties build": "a purchase, told by an input with a signature that
+leaves the other inputs open (`SIGHASH_ANYONECANPAY`)", or "from block 767,430 ..., by a coin of at most
+10,000 sats from one input address handed on at exactly its own value to another address". Neither says
+that the transaction must have two input addresses.
+
+Reading taken: as written, whatever the number of input addresses. Smallest cases: a payment of one
+input with such a signature (`settled_case(1)`), the same with two inputs of one address, and a coin of
+9,998 sats handed on beside another coin of the same address. The script type names output *a* at Medium.
+The reference does not ask the card, so the guess stands; the engine asks it, it is silent, and the guess
+is not used.
+
+The reference with one change, no purchase where all inputs are one address's (now what it does; the old reading is the mutation `card_one_payer`),
+gives the engine's report in every case that differs. With two input addresses both agree.
+
+## D8. Two equal outputs alone, from two input addresses
+
+RESOLVED (DOC GAP; the engine kept). Two people who pay one sum each to two others, or a payment in two
+halves, look the same; without the change it is no sign of a CoinJoin. §3.5 now asks for at least one such change.
+
+As found: §3.5: "or a smaller one of its shape: as many equal outputs, each to an address of its own, as
+input addresses, and beside them only each input address's own change (what it put in less the equal
+amount, less at most the fee; an address with no more than the fee left may have none)".
+
+Reading taken: two equal outputs to two addresses from two input addresses, each with no more than the
+fee left, are such a CoinJoin (no change beside them), so the card is not asked. Smallest case
+(`settled_case(2)`): inputs of 8,519,181 and 8,521,181 sats at two addresses, outputs of 8,516,181 sats
+twice, fee 8,000 (3,000 and 5,000 left). The reference keeps the script type's Medium guess; the engine
+asks the card, which is silent. By the text this is a CoinJoin; the text gives no least number of equal
+outputs, and one equal output from one input address would meet its words too, which cannot be meant.
+
+The reference without this case (now what it does; the old reading is the mutation `card_two_equal`) gives the engine's report in every case that
+differs.
+
 ## Interpretations
 
 Places where TRACING.md left a choice; the reference takes the reading given. Those marked
@@ -497,6 +564,38 @@ and each is reached at least once; "agrees" means no compared case differs on it
     starts …". Agrees in every refused case.
 31. **`seed` as text** (§2 "The report": "*N* starts: "): *N* is the number of starts given
     (not of seed outputs or transactions). Agrees.
+
+The score card (§3.2, ADR-0123), written blind from §3.2 and §3.5:
+
+32. **An address is new** (§3.2: "when it was paid exactly once in its whole history (that payment is
+    this one). With 25 or more transactions it is not new. Otherwise its first history page
+    decides"): three steps, the first that applies deciding. Paid once by its counts: new, no
+    page read. So an address paid again only later is new too ("never paid and never spent
+    before the payment", §3.5). Mutation "an address paid once judged by its page". Counts that
+    contradict themselves (paid once, 25 transactions) are not generated. Agrees.
+33. **Address checks off** (§2 step 3: "With address checks off ... no address is looked up"): said
+    of the endpoint checks; the card still reads its two addresses. Agrees.
+34. **The card's reads and what the trace knows** (§3.2: "None of it uses the transaction or address
+    budget"; §2 "Limits limit requests too": "where an output of its transaction went was already
+    read"): the spends the card read count as read, so with the budget used up an unspent output
+    of that payment is at rest, not "not followed: budget". A transaction the card read counts
+    neither as fetched nor as a sample. Mutation "its spends not known to the trace". Agrees.
+35. **Not a service's address** (§3.5: "and is not a service's (by label, activity or the way it is
+    emptied)"; §3.2 names only a new address): not applied in a trace. The case
+    "emptied-like-a-deposit" (paid first by the payment, then by three others, each payment swept
+    on with other wallets' coins) is named. Agrees; the text could say it.
+36. **An output of 0 sats** (§3.5: "ends in exactly three zeros / in four or more"): no points for
+    zeros. Agrees.
+37. **Sequence habits** (§3.5: "all another value"): all inputs the same value, one not listed; two
+    transactions with different such values have the same habit, and different values within one
+    transaction are "mixed". Agrees.
+38. **Lock-time habits**: each transaction's against its own block; 0 is "none" at any height. Agrees.
+39. **An unconfirmed spend without its transaction**: unconfirmed first, so it counts as none.
+    Agrees.
+40. **One transaction spending both outputs**: the four rows give both the same points, so the guess
+    does not depend on it. (Under D6's other reading it is read.)
+41. **"Of equal ones the last output's"** decides nothing: with equal points the lead is at most the 18
+    of a new address, so the guess depends on neither address and neither is read.
 
 Adjudication: ENGINE BUG, with a DOC GAP. The lead is at the seed output, one more lead at a coin, and a
 reader of a report expects `via` to mean the same at every such lead. The engine stamped the address of
