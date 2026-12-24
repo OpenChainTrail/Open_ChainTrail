@@ -15,7 +15,7 @@ use ct_core::{
 };
 use ct_heuristics::account::{
     DEPOSIT_HIGH_SENDERS, DEPOSIT_HIGH_SWEEPS, DEPOSIT_MAX_UNLABELLED_COLLECTORS, Move,
-    contract_wallet, deposit_pattern, service_from_account, sweep_test,
+    contract_wallet, deposit_code_confidence, deposit_pattern, service_from_account, sweep_test,
 };
 use ct_providers::{AccountProvider, ProviderError};
 
@@ -913,16 +913,22 @@ fn given_share(given: u128, traced: u128, received: u128) -> u128 {
     }
 }
 
-fn contract_endpoint(s: &AccountSummary) -> Terminate {
+/// The name a contract's verified source code gives it, as evidence.
+fn contract_name_evidence(s: &AccountSummary) -> Option<String> {
+    let n = s.contract_name.as_ref()?;
+    Some(match &s.contract_name_source {
+        Some(src) => format!("name in its verified source code: {n} ({src})"),
+        None => format!("verified contract name: {n}"),
+    })
+}
+
+/// A contract nothing says more of. `more`: what else is known of it, after its own facts.
+fn contract_endpoint(s: &AccountSummary, more: Vec<String>) -> Terminate {
     let mut evidence = vec![
         "the address holds contract code: funds sent to it are pooled by the contract".to_string(),
     ];
-    if let Some(n) = &s.contract_name {
-        evidence.push(match &s.contract_name_source {
-            Some(src) => format!("name in its verified source code: {n} ({src})"),
-            None => format!("verified contract name: {n}"),
-        });
-    }
+    evidence.extend(contract_name_evidence(s));
+    evidence.extend(more);
     Terminate::Endpoint {
         title: match &s.contract_name {
             Some(n) => format!("Sent to a contract: {n} (not identified)"),

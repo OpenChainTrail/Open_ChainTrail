@@ -1,5 +1,6 @@
 //! The deposit-address check (TRACING.md §4.5 rule 15, ADR-0053): everything an address
-//! received forwarded to one busy or labelled wallet, or to a few wallets of one service.
+//! received forwarded to one busy or labelled wallet, or to a few wallets of one service. And
+//! the contracts a service makes for the same use, known by their code (rule 14a, ADR-0127).
 
 use super::*;
 
@@ -239,6 +240,93 @@ impl AccountTracer<'_> {
                 evidence,
             },
         })
+    }
+
+    /// How a trace ends at a contract (what it is paid is pooled), rule 14a (ADR-0127): where
+    /// its code is one a service makes its customers' deposit addresses with, the end is that
+    /// deposit address, named by the label of the wallet such contracts pay. The contract need
+    /// not have paid anyone yet, and its history is not read.
+    pub(super) async fn contract_end(&mut self, s: &AccountSummary) -> Terminate {
+        let chain = self.provider.chain();
+        let Some(family) = s
+            .code_hash
+            .as_deref()
+            .and_then(|h| self.labels.by_code(chain, h))
+        else {
+            return contract_endpoint(s, Vec::new());
+        };
+        let level = deposit_code_confidence(&family);
+        let counted = family
+            .as_of
+            .as_deref()
+            .map(|d| format!(", counted {d}"))
+            .unwrap_or_default();
+        let mut evidence = vec![
+            format!(
+                "its code is the same, byte for byte, as that of {} contracts on {} (list {}{counted}): a service makes its customers' deposit addresses this way",
+                family.contracts,
+                chain.display_name(),
+                family.source
+            ),
+            format!(
+                "{} of them were seen paying out, most often to {}",
+                family.paying, family.pays
+            ),
+        ];
+        let label = self.labels.lookup(&family.pays);
+        // Contracts that always pay a pool, a protocol or a mixer are no customers' deposit
+        // addresses; a bridge's are (it gives each customer one to pay into).
+        let named = label.filter(|l| {
+            l.category.is_endpoint()
+                && !sanctioned_individual(l)
+                && (collects_deposits(l.category) || l.category == EntityCategory::Bridge)
+        });
+        let (title, category, confidence) = match named {
+            Some(l) => {
+                evidence.push(format!("{}: {}", l.address, label_evidence(&l)));
+                let confidence = level.min(l.claim.confidence());
+                if confidence < self.config.stop_confidence {
+                    evidence.push(format!(
+                        "possibly a deposit address of {}: not named, since {}",
+                        label_title(&l),
+                        if level <= l.claim.confidence() {
+                            "too few of these contracts were seen paying"
+                        } else {
+                            "the label of the wallet they pay is not sure enough"
+                        }
+                    ));
+                    return contract_endpoint(s, evidence);
+                }
+                let named = (
+                    format!("Likely {}: deposit address", label_title(&l)),
+                    l.category,
+                    confidence,
+                );
+                self.saw_label(l);
+                named
+            }
+            None if level >= self.config.stop_confidence
+                && self.service_wallet(&family.pays).await =>
+            {
+                evidence.push(format!("{} is a busy wallet", family.pays));
+                (
+                    "Likely service: deposit address".to_string(),
+                    EntityCategory::UnknownService,
+                    level,
+                )
+            }
+            None => return contract_endpoint(s, evidence),
+        };
+        evidence.extend(contract_name_evidence(s));
+        Terminate::Endpoint {
+            title,
+            category,
+            claim: Claim::Inference {
+                heuristic: "account.deposit_code".into(),
+                confidence,
+                evidence,
+            },
+        }
     }
 
     /// Rule 15 step 2: a service wallet by its facts (no contract code, busy).

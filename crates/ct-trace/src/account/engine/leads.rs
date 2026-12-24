@@ -214,7 +214,10 @@ impl AccountTracer<'_> {
                 // A smart-contract wallet (Safe) holds its owners' funds like a plain address:
                 // followed, not an endpoint.
                 if s.is_contract && !contract_wallet(&s) {
-                    return Some(start_label.unwrap_or_else(|| contract_endpoint(&s)));
+                    return Some(match start_label {
+                        Some(end) => end,
+                        None => self.contract_end(&s).await,
+                    });
                 }
                 if !exempt
                     && !followed

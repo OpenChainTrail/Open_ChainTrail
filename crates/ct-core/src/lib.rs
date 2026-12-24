@@ -28,7 +28,7 @@ pub use bridge::{
 };
 pub use chain::Chain;
 pub use claim::{Claim, Confidence};
-pub use entity::{EntityCategory, Label, LabelLookup};
+pub use entity::{CodeFamily, EntityCategory, Label, LabelLookup};
 pub use swap::{
     MemoAnswer, SwapLeg, SwapOut, SwapRecord, THOR_DECIMALS, is_swap_memo, memo_answer,
     op_return_text, swap_asset, swap_chain, swap_chain_name, swap_tx_id,
