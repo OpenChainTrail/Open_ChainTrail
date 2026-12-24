@@ -5,8 +5,8 @@
       "address": "121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn",
       "asked": true,
       "labels": [],
-      "tx_count": 3,
-      "read": 3,
+      "tx_count": 4,
+      "read": 4,
       "whole": true,
       "busy": false,
       "deposit": false
@@ -15,8 +15,8 @@
       "address": "126hYM5ueRNjeiSdQGUXDEzNwG2PSfR98J",
       "asked": true,
       "labels": [],
-      "tx_count": 2,
-      "read": 2,
+      "tx_count": 4,
+      "read": 4,
       "whole": true,
       "busy": false,
       "deposit": false
@@ -25,8 +25,8 @@
       "address": "12C1RHvehYEt3C4bbsbeZbVKvwwfnH9J6n",
       "asked": true,
       "labels": [],
-      "tx_count": 1,
-      "read": 1,
+      "tx_count": 2,
+      "read": 2,
       "whole": true,
       "busy": false,
       "deposit": false
@@ -100,12 +100,13 @@
         "confidence": "medium",
         "evidence": [
           "coins of several of them spent together in 3 transactions",
-          "3 pairs: emptied into one address within the hour",
+          "2 pairs: emptied into one address within the hour, and another sign agrees",
           "joined through 2 wallets nobody asked about, found further out",
           "who the owner is, the chain does not say"
         ]
       },
-      "maybe_service": false
+      "maybe_service": false,
+      "swept_into": null
     }
   ],
   "links": [
@@ -204,7 +205,7 @@
         "evidence": [
           "each sent on everything it spent, with nothing kept back, to one address within 60 minutes",
           "that address is quiet (at most 200 transactions ever) and no label names it",
-          "different people paying one receiver in the same hour could look the same"
+          "a second sign says the same of them: a payment from one to the other, coins spent together or handed back, or emptied together a second time"
         ]
       }
     },
@@ -229,6 +230,50 @@
           "one paid the other; a payment by itself says nothing about who owns the receiver"
         ]
       }
+    },
+    {
+      "kind": "paid",
+      "wallets": [
+        "121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn",
+        "126hYM5ueRNjeiSdQGUXDEzNwG2PSfR98J"
+      ],
+      "via": null,
+      "txids": [
+        "0000000000000000000000000000000000000000000000000000000000000009"
+      ],
+      "tx_count": 1,
+      "time": 1725204000,
+      "both_ways": false,
+      "claim": {
+        "kind": "inference",
+        "heuristic": "connect.paid",
+        "confidence": "low",
+        "evidence": [
+          "one paid the other; a payment by itself says nothing about who owns the receiver"
+        ]
+      }
+    },
+    {
+      "kind": "paid",
+      "wallets": [
+        "126hYM5ueRNjeiSdQGUXDEzNwG2PSfR98J",
+        "12C1RHvehYEt3C4bbsbeZbVKvwwfnH9J6n"
+      ],
+      "via": null,
+      "txids": [
+        "000000000000000000000000000000000000000000000000000000000000001e"
+      ],
+      "tx_count": 1,
+      "time": 1725210000,
+      "both_ways": false,
+      "claim": {
+        "kind": "inference",
+        "heuristic": "connect.paid",
+        "confidence": "low",
+        "evidence": [
+          "one paid the other; a payment by itself says nothing about who owns the receiver"
+        ]
+      }
     }
   ],
   "waves": [
@@ -241,14 +286,6 @@
         "121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn",
         "126hYM5ueRNjeiSdQGUXDEzNwG2PSfR98J",
         "12C1RHvehYEt3C4bbsbeZbVKvwwfnH9J6n"
-      ],
-      "others": [
-        "12vUSreb8VA3912MCiafNRUutTHvf7g7A6",
-        "131nKoVLBc2BXUeKQKhnimyrt9DD2XFAnj",
-        "1376CkL5EitKuxGHbvpv58Uosq8VSbeciF",
-        "13CQ5hApHqkUJRtFoXx3RUyksX3mifjGuF",
-        "13Hhxe1ZLxccguWE195AmqUhsCy48BbCDt",
-        "13P1qarJQ5Um5P8CCkCJ8ByerttLWx3thv"
       ]
     }
   ],
@@ -266,7 +303,7 @@
   ],
   "not_looked_at": 0,
   "search": {
-    "read": 9,
+    "read": 3,
     "max_wallets": 60,
     "max_steps": 3,
     "end": "nothing_left",
@@ -274,21 +311,25 @@
       {
         "of": [
           "121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn",
-          "126hYM5ueRNjeiSdQGUXDEzNwG2PSfR98J",
-          "12C1RHvehYEt3C4bbsbeZbVKvwwfnH9J6n",
           "12HKJEmPkf72RfgZoUimuwzGvdrx883DF1"
         ],
-        "count": 8,
+        "count": 2,
         "others": [
           "12ZEw5Hcv1hTb6YUQJ69y1V7uhcoDz92PH",
-          "12eYp28My8ZbyaASbuDHKMz4uPY5bBbqBu",
-          "12vUSreb8VA3912MCiafNRUutTHvf7g7A6",
-          "131nKoVLBc2BXUeKQKhnimyrt9DD2XFAnj",
-          "1376CkL5EitKuxGHbvpv58Uosq8VSbeciF",
-          "13CQ5hApHqkUJRtFoXx3RUyksX3mifjGuF",
-          "13Hhxe1ZLxccguWE195AmqUhsCy48BbCDt",
-          "13P1qarJQ5Um5P8CCkCJ8ByerttLWx3thv"
-        ]
+          "12eYp28My8ZbyaASbuDHKMz4uPY5bBbqBu"
+        ],
+        "kinds": [
+          "spent_together"
+        ],
+        "claim": {
+          "kind": "inference",
+          "heuristic": "connect.spent_together",
+          "confidence": "medium",
+          "evidence": [
+            "coins spent together in one transaction, step by step",
+            "nobody asked about them; who the owner is, the chain does not say"
+          ]
+        }
       },
       {
         "of": [
@@ -297,7 +338,19 @@
         "count": 1,
         "others": [
           "12jrgxy72FRkN3nQoWLQfiV1u5TMxetsjq"
-        ]
+        ],
+        "kinds": [
+          "spent_together"
+        ],
+        "claim": {
+          "kind": "inference",
+          "heuristic": "connect.spent_together",
+          "confidence": "medium",
+          "evidence": [
+            "coins spent together in one transaction, step by step",
+            "nobody asked about them; who the owner is, the chain does not say"
+          ]
+        }
       }
     ]
   },

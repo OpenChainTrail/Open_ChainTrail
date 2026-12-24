@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ConnectView } from "../api/types";
 import demo from "../../fixtures/synthetic-btc_connect.json";
-import { USUAL_REACH, connectMap, furtherOthers, furtherReach, canBeWrong, reachTime, readReach, headline, limits, marks, outsiders, pastedAddresses, searchText, setAsideText, signText, underHeadline, waveText, withOthers, withThese } from "./connect";
+import { USUAL_REACH, connectMap, furtherOthers, furtherReach, canBeWrong, reachTime, readReach, headline, limits, marks, outsiders, pastedAddresses, searchText, setAsideText, signText, underHeadline, waveText, spokenAnswer, groupKinds, withThese } from "./connect";
 import { href, parseRoute } from "./route";
 
 // The service's own answer on a made-up chain (crates/ct-service/src/connect/tests.rs writes it).
@@ -12,6 +12,8 @@ const asked = view.addresses.filter((a) => a.asked).map((a) => a.address);
 describe("wallets compared (ADR-0115)", () => {
   it("takes addresses out of pasted text, once each, in order", () => {
     expect(pastedAddresses(`1. ${asked[0]}, ${asked[1]};\n"${asked[0]}" and ${asked[2]}`)).toEqual([asked[0], asked[1], asked[2]]);
+    const low = "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4";
+    expect(pastedAddresses(`${low} ${low.toUpperCase()}`)).toEqual([low]);
     expect(pastedAddresses("nothing here")).toEqual([]);
   });
 
@@ -37,16 +39,27 @@ describe("wallets compared (ADR-0115)", () => {
     const emptied = view.links.filter((s) => s.kind === "emptied_together");
     expect(emptied).toHaveLength(1);
     expect(emptied[0]!.wallets).toHaveLength(3);
-    expect(signText(emptied[0]!, m)).toBe("Wallets 1, 2 and 3 were each emptied into the same address within the hour.");
+    expect(signText(emptied[0]!, m)).toBe("Wallets 1, 2 and 3 were each emptied into the same address within the hour, and a second sign agrees.");
+    const alone = { ...emptied[0]!, claim: { ...emptied[0]!.claim, confidence: "low" as const } } as ConnectView["links"][number];
+    expect(signText(alone, m)).toMatch(/nothing else agrees/);
     const spent = view.links[0]!;
     expect(signText(spent, m)).toBe("Wallets 1 and A were spent together in one transaction, which takes the keys of both.");
     expect(signText({ ...spent, wallets: asked, tx_count: 3 }, m)).toBe("Wallets 1, 2, 3, 4 and 5 were spent together in 3 transactions, which takes the keys of all of them.");
   });
 
   it("says with the answer how it can be wrong, by the signs it rests on", () => {
-    expect(canBeWrong(view)).toEqual([expect.stringMatching(/^Two people who build one transaction together.*PayJoin/), expect.stringMatching(/^Strangers who each empty a wallet/)]);
-    expect(canBeWrong({ ...view, links: view.links.filter((l) => l.kind === "emptied_together") })).toHaveLength(1);
-    expect(canBeWrong({ ...view, groups: [] })).toEqual([]);
+    expect(canBeWrong(groupKinds(view))).toEqual([
+      expect.stringMatching(/^Two people who build one transaction together.*PayJoin or a Lightning channel/),
+      expect.stringMatching(/customers of a service that signs for them.*stole the keys of several people/),
+      expect.stringMatching(/each empty a wallet/),
+    ]);
+    expect(canBeWrong(["emptied_together"])).toHaveLength(1);
+    expect(groupKinds({ ...view, groups: [] })).toEqual([]);
+  });
+
+  it("tells a screen reader how sure the answer is", () => {
+    expect(spokenAnswer(view)).toBe("4 of the 5 wallets probably have one owner. Inferred, medium confidence, not a fact.");
+    expect(spokenAnswer({ ...view, groups: [], answer: "none_found" })).toBe("No link found between these wallets.");
   });
 
   it("says how many transactions of one kind two wallets share, as one entry", () => {
@@ -56,11 +69,10 @@ describe("wallets compared (ADR-0115)", () => {
     expect(setAsideText({ why: "coin_join", ...of }, m)).toMatch(/are together in 90 CoinJoins/);
   });
 
-  it("tells of the wallets emptied in the same go and adds them", () => {
+  it("counts the wallets emptied in the same go and names none nobody pasted", () => {
     const w = view.waves[0]!;
     expect(waveText(w)).toBe("9 wallets were emptied into one address on 2024-09-02 between 01:20 and 01:40 UTC.");
-    expect(withOthers(view, w)).toHaveLength(11);
-    expect(withOthers(view, { ...w, others: Array.from({ length: 40 }, (_, i) => `x${i}`) })).toHaveLength(20);
+    expect(Object.keys(w)).not.toContain("others");
   });
 
   it("says why a shared address was left out, and what was not read", () => {
@@ -80,7 +92,7 @@ describe("wallets compared (ADR-0115)", () => {
     expect(searchText({ ...s, end: "nothing_left", read: 1 })).toBe("ChainTrail also read 1 wallet you did not paste. No strong sign leads further.");
     expect(searchText(s)).toMatch(/60 wallets .* the most you allowed, so a longer way between yours can be missing/);
     expect(searchText({ ...s, end: "stopped" })).toMatch(/before you stopped it/);
-    // The group's others are the wave's and those between them, which have their own places.
+    // The group's others are those between them, which have their own place.
     expect(view.search!.others).toHaveLength(2);
     const [own, ...rest] = furtherOthers(view);
     expect(rest).toEqual([]);
@@ -105,6 +117,13 @@ describe("wallets compared (ADR-0115)", () => {
   it("names a service as the likely holder where one of them looks like one", () => {
     const groups = view.groups.map((g) => ({ ...g, maybe_service: true }));
     expect(headline({ ...view, groups })).toBe("4 of the 5 wallets probably have one holder, likely a service such as an exchange.");
+  });
+
+  it("names a service as a possible holder where the coins were swept into a busy address", () => {
+    const groups = view.groups.map((g) => ({ ...g, swept_into: { address: asked[4]!, tx_count: 30_000 } }));
+    expect(headline({ ...view, groups })).toBe("4 of the 5 wallets probably have one holder, possibly a service such as an exchange.");
+    const two = { ...view, groups: [...groups, view.groups[0]!] };
+    expect(headline(two)).toMatch(/each group probably with one holder\.$/);
   });
 
   it("says possibly where a group is of low confidence", () => {

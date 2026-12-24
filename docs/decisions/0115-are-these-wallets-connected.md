@@ -23,7 +23,7 @@ and the owner's own addresses were joined in 5 of the 12 groups that had some.
 ## Decision
 1. **A page and a command compare 2 to 20 Bitcoin addresses.** The exact rules are TRACING.md §3.5, the code
    `ct_heuristics::btc::connect`. It changes no trace.
-2. **Three signs join wallets into a group:** spent together (High; since the addendum on two traders Medium when seen once), emptied together (Medium), handed back in the same
+2. **Three signs join wallets into a group:** spent together (High; since the addendum on two traders Medium when seen once), emptied together (Medium; since the third addendum Low alone), handed back in the same
    block (Medium). A group is as sure as the weakest sign it needs.
 3. **Two signs are listed and join nobody:** one paid the other, and both paid the same quiet address (Low).
 4. **One payer of both is no sign at all.** It was as common between strangers as between addresses of one owner. It is
@@ -33,8 +33,8 @@ and the owner's own addresses were joined in 5 of the 12 groups that had some.
 6. **The answer names nobody** and is worded "probably". No link found is said as "no link found", with the
    sentence that this does not mean the wallets are unconnected. Where a member looks like a service's wallet, the page
    says that the one owner can be the service.
-7. **The other wallets of a wave are offered.** Where wallets were emptied into one address in one go, the page says how many,
-   lists them, and compares again with them on one press.
+7. **The other wallets of a wave are counted.** Where wallets were emptied into one address in one go, the page says how many.
+   (It listed them as probably one owner's until the third addendum: they can be strangers.)
 8. **Nothing is looked up unasked.** A link opened from elsewhere fills the box and waits for the button.
 
 ## Addendum (2026-12-23): looking further out
@@ -90,6 +90,26 @@ out were right. Six of six Bisq trades and the PayJoin the Bitcoin Wiki document
 - **The sets with known owners** were read again with the new rules, no labels, up to 300 wallets and 10 steps:
   47 sets (35 of two owners, 12 of strangers), 11 groups, none joining two owners, 19 of 208 pairs with one owner. On the 23 of
   them also read with the old rules at the same limits, one true group of two was lost to the limit on waves and two went from High to Medium.
+
+## Addendum (2026-12-24): emptied together joins nobody alone, and a possible service is said
+A third reader made 79 comparisons with an answer argued from the ledger. No trade, sale or CoinJoin was joined any more. Wrong were
+two strangers who paid one scam address within the hour, four sets of customers of one service, victims of a key thief, and two shapes known to look
+like one owner (a PayJoin, a Lightning channel both sides pay into). The page also named wallets nobody had pasted without a confidence or a warning.
+- **Emptied together is Low alone.** Two victims of one thief do exactly that, also at an address with three payments in all, where
+  no limit on their share of the payments can tell. It is Medium, and joins, where a second sign says it of the same two:
+  spent together, one paid the other, handed back, or emptied together into a second address. That both paid another address
+  too does not count: victims of one thief do that as well. The search further out no longer follows it.
+- **Possibly a service.** Where one transaction spends members together into one output at a busy address, the page says "one
+  holder, possibly a service such as an exchange", names the address and says that the customers can be different people.
+  It may be a person paying everything they hold into an exchange, so it is no more than "possibly".
+- **Wallets nobody pasted** carry the answer's own mark, confidence and warning; those of a wave are counted and not named.
+- **The warning** names every known way to be wrong: trades, PayJoin, a shared Lightning channel, a service that signs for its
+  customers, a thief who holds several people's keys. The last three leave the same transaction as one owner's, so nothing on the chain tells
+  them apart, and such wallets are still joined.
+- **What it cost and gained.** The reader's strangers and customers are now answered right. Of the 12 sets the reader argues have one owner, 2 are
+  joined, against 4 before: the two lost rested on emptied together alone. On the 47 sets with known owners, no labels, up to 300 wallets and
+  10 steps nothing changed: 11 groups, none joining two owners, 19 of 208 pairs. Those sets hold no victims and no customers, so they show
+  neither the gain nor the loss.
 
 ## Not done
 - Ethereum and Tron: their signs are others (a shared first payer, a shared deposit address) and need their own measurement.

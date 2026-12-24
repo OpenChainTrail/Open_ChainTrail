@@ -836,8 +836,9 @@ fn connections() -> Vec<Rule> {
                 same_page.into(),
             ],
             limits: "Who the hand is. A service signs for all its customers, so two addresses at one exchange can \
-                     belong to two people. Two people who build one transaction together in a shape not known here, as \
-                     in a PayJoin, would be joined wrongly."
+                     belong to two people, and so can wallets whose keys one thief took. Two people who build one \
+                     transaction together in a shape not known here, as in a PayJoin or a Lightning channel both pay \
+                     into, would be joined wrongly."
                 .into(),
         },
         Rule {
@@ -846,7 +847,8 @@ fn connections() -> Vec<Rule> {
             chains: BITCOIN,
             section: "3.5",
             detects: "Each address sent on everything it spent, with nothing kept back, to one and the same address \
-                      in the same hour. A person moving out of several wallets looks like this."
+                      in the same hour. A person moving out of several wallets looks like this, and so do two \
+                      people a thief told to pay the same address."
                 .into(),
             thresholds: vec![
                 format!(
@@ -862,7 +864,10 @@ fn connections() -> Vec<Rule> {
                     "Wallets emptied so make up at least {CONNECT_WAVE_MIN_SHARE_PCT}% of all the payments others ever made to \
                      that address: at one that strangers pay now and then, two meet within an hour by chance."
                 ),
-                "It is Medium, and joins them into one group.".into(),
+                "Alone it is Low and joins nobody. It is Medium, and joins two of them, where a second sign says it of the \
+                 same two: they were also spent together, one paid the other, one handed its coins back to the other, \
+                 or they were emptied together into a second address."
+                    .into(),
                 same_page.into(),
             ],
             limits: "That it was one person: several people who agreed to pay one receiver in the same hour look the \

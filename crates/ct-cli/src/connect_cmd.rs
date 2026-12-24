@@ -8,8 +8,13 @@ use ct_core::time::format_utc;
 use ct_labels::LabelIndex;
 use ct_providers::BitcoinProvider;
 use ct_service::connect::{
-    ConnectAnswer, ConnectLimits, ConnectRequest, ConnectSearchEnd, ConnectSetAsideView, compare,
+    ConnectAnswer, ConnectRequest, ConnectSearchEnd, ConnectSetAsideView, compare,
 };
+
+/// Said once wherever wallets are given one owner.
+const CAN_BE_WRONG: &str = "How this can be wrong: two people who build one transaction together (a trade, a PayJoin, a \
+     Lightning channel), customers of a service that signs for them, and the victims of someone who stole the keys of \
+     several people look the same as one owner.";
 
 /// Of `count` transactions, those not listed.
 fn more(count: u32, listed: &[String]) -> String {
@@ -79,6 +84,17 @@ pub async fn run(
                 "  The owner can be a service: then its customers are different people."
             )?;
         }
+        if let Some(s) = &g.swept_into {
+            writeln!(
+                out,
+                "  Their coins were swept together into {}, a busy address ({} transactions), as a service gathers \
+                 deposits: the holder is possibly a service, and its customers are different people.",
+                s.address, s.tx_count
+            )?;
+        }
+    }
+    if !v.groups.is_empty() {
+        writeln!(out, "\n{CAN_BE_WRONG}")?;
     }
     writeln!(out, "\nLinks")?;
     for l in &v.links {
@@ -132,16 +148,20 @@ pub async fn run(
         for o in &s.others {
             writeln!(
                 out,
-                "  {} the same owner as {}: {} more, such as {}",
-                if s.max_steps > ConnectLimits::default().steps {
+                "  {} the same owner as {} ({} confidence, an inference): {} more, such as {}",
+                if o.claim.confidence() == Confidence::Low {
                     "Possibly"
                 } else {
                     "Probably"
                 },
                 o.of.join(", "),
+                o.claim.confidence(),
                 o.count,
                 o.others[..o.others.len().min(3)].join(", ")
             )?;
+        }
+        if v.groups.is_empty() && !s.others.is_empty() {
+            writeln!(out, "  {CAN_BE_WRONG}")?;
         }
     }
     writeln!(out, "\nLooked at and not counted")?;

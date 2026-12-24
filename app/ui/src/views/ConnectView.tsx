@@ -5,7 +5,7 @@
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { isMock, startTrace } from "../api/client";
-import type { ConnectLinkView, ConnectOthersView, ConnectView as Compared, ConnectWaveView, TraceProgress } from "../api/types";
+import type { ConnectLinkView, ConnectOthersView, ConnectView as Compared, TraceProgress } from "../api/types";
 import { Basis, ErrorBox, Id, LabelInline, Meter } from "../components/bits";
 import { ConnectMap } from "../components/ConnectMap";
 import { Why } from "../components/Why";
@@ -19,6 +19,7 @@ import {
   compareProgressText,
   furtherOthers,
   furtherReach,
+  groupKinds,
   headline,
   isStrong,
   limits,
@@ -30,11 +31,11 @@ import {
   readReach,
   setAsideText,
   signText,
+  spokenAnswer,
   underHeadline,
   walletsText,
   withThese,
   waveText,
-  withOthers,
 } from "../lib/connect";
 import { type FieldError, invalidProps, showFieldError } from "../lib/formError";
 import { formatInt, formatUtc, plural } from "../lib/format";
@@ -168,6 +169,8 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
   const typed = readReach(reach.wallets, reach.steps);
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    // The button keeps the focus while it runs, and does nothing.
+    if (running) return;
     if ("message" in typed) {
       setError(null);
       return setReachError(typed);
@@ -254,16 +257,16 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
             </p>
           )}
           <div className="actions">
-            <button type="submit" className="btn primary" disabled={running || found.length < 2 || found.length > MAX_COMPARED}>
+            <button type="submit" className="btn primary" disabled={!running && (found.length < 2 || found.length > MAX_COMPARED)} aria-disabled={running}>
               {running ? "Comparing…" : "Compare"}
             </button>
             <span id="connect-count" className="small muted" role="status">
               {found.length > MAX_COMPARED
                 ? `${formatInt(found.length)} addresses: at most ${MAX_COMPARED} can be compared at once.`
-                : waiting
-                  ? `${plural(found.length, "address", "addresses")}. Press Compare to look them up.`
-                  : found.length < 2
-                    ? `${plural(found.length, "address", "addresses")}. Paste at least two different ones.`
+                : found.length < 2
+                  ? `${plural(found.length, "address", "addresses")}. Paste at least two different ones.`
+                  : waiting
+                    ? `${plural(found.length, "address", "addresses")}. Press Compare to look them up.`
                     : plural(found.length, "address", "addresses")}
             </span>
             <a className="small" href={href({ page: "settings", section: privacyAnchor("bitcoin") })}>
@@ -285,7 +288,7 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
         <ErrorBox error={error} />
         {shown && (
           <p className="sr-only" role="status">
-            {headline(shown)}
+            {spokenAnswer(shown)}
           </p>
         )}
         {shown && isMock && <p className="callout">This is the demo: the answer is always about the same made-up wallets.</p>}
@@ -310,7 +313,8 @@ function Result({ view, onCompare, onFurther }: { view: Compared; onCompare: (ad
   const m = marks(view);
   const strong = view.links.filter(isStrong);
   const weak = view.links.filter((s) => !isStrong(s));
-  const wrong = canBeWrong(view);
+  const wrong = canBeWrong(groupKinds(view));
+  const swept = view.groups.flatMap((g) => (g.swept_into ? [g.swept_into] : []));
   const service = view.groups.some((g) => g.maybe_service);
   const left = limits(view, m);
   return (
@@ -333,20 +337,20 @@ function Result({ view, onCompare, onFurther }: { view: Compared; onCompare: (ad
             <strong>How this can be wrong.</strong> {wrong.join(" ")}
           </p>
         )}
-        {service && (
+        {(service || swept.length > 0) && (
           <p className="callout">
-            At least one of them looks like a service's wallet, such as an exchange's. Then the one holder can be that
-            service, and the people behind the wallets can be different customers.
+            {service && "At least one of them looks like a service's wallet, such as an exchange's. "}
+            {swept.map((s) => (
+              <span key={s.address}>
+                Their coins were swept together into one busy address (<Id value={s.address} short href={href({ page: "address", address: s.address })} copy={false} />,{" "}
+                {plural(s.tx_count, "transaction")}), as a service gathers what its customers deposited.{" "}
+              </span>
+            ))}
+            Then the one holder can be that service, and the people behind the wallets can be different customers.
           </p>
         )}
         <ConnectMap view={view} />
       </section>
-
-      {view.waves
-        .filter((w) => w.others.length > 0)
-        .map((w) => (
-          <Wave key={`${w.to}-${w.from_time}`} view={view} wave={w} marks={m} onCompare={onCompare} />
-        ))}
 
       {view.search && (
         <section className="panel connect-further">
@@ -369,7 +373,7 @@ function Result({ view, onCompare, onFurther }: { view: Compared; onCompare: (ad
       {strong.length > 0 && (
         <section className="panel">
           <h2>What joins them</h2>
-          <SignList signs={strong} marks={m} />
+          <SignList view={view} signs={strong} marks={m} />
         </section>
       )}
 
@@ -383,8 +387,8 @@ function Result({ view, onCompare, onFurther }: { view: Compared; onCompare: (ad
           <h2>What does not count as proof</h2>
           {weak.length > 0 && (
             <details className="fold" open={strong.length === 0}>
-              <summary>{plural(weak.length, "weak sign")}: they dealt with each other, which joins nobody</summary>
-              <SignList signs={weak} marks={m} />
+              <summary>{plural(weak.length, "weak sign")}, which join{weak.length === 1 ? "s" : ""} nobody</summary>
+              <SignList view={view} signs={weak} marks={m} />
             </details>
           )}
           {view.set_aside.length > 0 && (
@@ -422,48 +426,21 @@ function Result({ view, onCompare, onFurther }: { view: Compared; onCompare: (ad
   );
 }
 
-function Wave({ view, wave, marks: m, onCompare }: { view: Compared; wave: ConnectWaveView; marks: Map<string, string>; onCompare: (addresses: string[]) => void }) {
-  const next = withOthers(view, wave);
-  const added = next.length - view.addresses.filter((a) => a.asked).length;
-  return (
-    <section className="panel connect-wave">
-      <h2>More wallets, probably of the same owner</h2>
-      <p>
-        {waveText(wave)} {walletsText(wave.asked, m)} {wave.asked.length === 1 ? "is" : "are"} among them. You did not paste the other {formatInt(wave.count - wave.asked.length)}.
-      </p>
-      <p className="small">
-        They went to <Id value={wave.to} short href={href({ page: "address", address: wave.to })} />
-      </p>
-      {added > 0 && (
-        <div className="actions">
-          <button type="button" className="btn" onClick={() => onCompare(next)}>
-            {added === wave.others.length ? `Add ${added === 1 ? "it" : `the ${added}`} and compare again` : `Add ${added} of them and compare again`}
-          </button>
-        </div>
-      )}
-      <details className="fold">
-        <summary>{plural(wave.others.length, "other wallet")}</summary>
-        <ul className="connect-others">
-          {wave.others.map((a) => (
-            <li key={a}>
-              <Id value={a} href={href({ page: "address", address: a })} />
-            </li>
-          ))}
-        </ul>
-      </details>
-    </section>
-  );
-}
-
 /** The wallets strong signs lead to from some of those pasted, whether or not they lead to the others. */
 function Others({ view, others: o, marks: m, onCompare }: { view: Compared; others: ConnectOthersView; marks: Map<string, string>; onCompare: (addresses: string[]) => void }) {
+  const low = o.claim.kind !== "fact" && o.claim.confidence === "low";
   const next = withThese(view, o.others);
   const added = next.length - view.addresses.filter((a) => a.asked).length;
   return (
     <details className="fold">
       <summary>
-        {walletsText(o.of, m)}: {plural(o.count, "other wallet")}, {(view.search?.max_steps ?? 0) > USUAL_REACH.steps ? "possibly" : "probably"} of the same owner
+        {walletsText(o.of, m)}: {plural(o.count, "other wallet")}, {low ? "possibly" : "probably"} of the same owner{" "}
+        <Basis claim={o.claim} /> {o.claim.kind !== "fact" && <Meter confidence={o.claim.confidence} />}
       </summary>
+      <p className="callout">
+        <strong>How this can be wrong.</strong> Nobody pasted {o.count === 1 ? "this wallet" : "these wallets"}: ChainTrail's own
+        conclusion, not a fact. {canBeWrong(o.kinds).join(" ")}
+      </p>
       {added > 0 && (
         <div className="actions">
           <button type="button" className="btn" onClick={() => onCompare(next)}>
@@ -497,7 +474,8 @@ function TxList({ txids, count }: { txids: string[]; count: number }) {
   );
 }
 
-function SignList({ signs: list, marks: m }: { signs: ConnectLinkView[]; marks: Map<string, string> }) {
+function SignList({ view, signs: list, marks: m }: { view: Compared; signs: ConnectLinkView[]; marks: Map<string, string> }) {
+  const wave = (s: ConnectLinkView) => (s.kind === "emptied_together" ? view.waves.find((w) => w.to === s.via) : undefined);
   return (
     <ul className="connect-signs">
       {list.map((s) => (
@@ -505,7 +483,10 @@ function SignList({ signs: list, marks: m }: { signs: ConnectLinkView[]; marks: 
           <h3>
             {SIGN_NAMES[s.kind]} {s.claim.kind !== "fact" && <Meter confidence={s.claim.confidence} term />}
           </h3>
-          <p>{signText(s, m)}</p>
+          <p>
+            {signText(s, m)}
+            {wave(s) && ` In all, ${waveText(wave(s)!)}`}
+          </p>
           <p className="small muted">
             {s.via && (
               <>
