@@ -1,0 +1,5 @@
+{
+  "POST https://transfers.main.fastnear.com/v0/transfers {\"account_id\":\"hoangvietanh.near\",\"from_timestamp_ms\":1738478347000,\"limit\":100}": "own_account-002.json",
+  "POST https://transfers.main.fastnear.com/v0/transfers {\"account_id\":\"intents.near\",\"asset_id\":\"nep141:eth.omft.near\",\"direction\":\"receiver\",\"from_timestamp_ms\":1738481855000,\"limit\":100,\"min_amount\":\"15000000000000000\",\"to_timestamp_ms\":1738568315000}": "own_account-000.json",
+  "POST https://tx.main.fastnear.com/v0/transactions {\"tx_hashes\":[\"AHWd4auGvZPy5gB3ANYG4QSqEYvHEwMQ4gQrg4WBctNR\"]}": "own_account-001.json"
+}

@@ -1,0 +1,10 @@
+{"transactions":[
+{"transaction":{"hash":"dKRiZnM1YtikXt3yw1L7zfd9y78vpv7MRPon4XE8QiL"},"receipts":[
+{"receipt":{"receiver_id":"intents.near"},"execution_outcome":{"outcome":{"logs":["EVENT_JSON:{\"standard\":\"dip4\",\"version\":\"0.2.1\",\"event\":\"intents_executed\",\"data\":[{\"intent_hash\":\"Apkn8FLcxeTutKcdTZnmnXZRuCquW7iim59dTop9ga51\",\"account_id\":\"0x26805b6b3d54c39eae37acea769ac6f59b33b70c\"}]}","EVENT_JSON:{\"standard\":\"nep245\",\"version\":\"1.0.0\",\"event\":\"mt_burn\",\"data\":[{\"owner_id\":\"0x26805b6b3d54c39eae37acea769ac6f59b33b70c\",\"token_ids\":[\"nep141:sol.omft.near\"],\"amounts\":[\"14190747986\"],\"memo\":\"withdraw\"}]}"],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"intents.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"sol.omft.near"},"execution_outcome":{"outcome":{"logs":["EVENT_JSON:{\"standard\":\"nep141\",\"version\":\"1.0.0\",\"event\":\"ft_burn\",\"data\":[{\"owner_id\":\"intents.near\",\"amount\":\"14190747986\",\"memo\":\"WITHDRAW_TO:9BGJYuoYGQD1eq6QRHm9ZWcjttjBPDdYEfFuVnLVdpok\"}]}"],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"intents.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"intents.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"intents.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}}
+]}
+]}

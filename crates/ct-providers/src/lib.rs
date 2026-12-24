@@ -96,6 +96,14 @@ pub const PUBLIC_HOST_INTERVALS: &[(&str, std::time::Duration)] = &[
         "api.4byte.sourcify.dev",
         std::time::Duration::from_millis(250),
     ),
+    // FastNEAR's index of NEAR's ledger (ADR-0125), asked without a key: no limit is published
+    // for that. On 2026-12-24 about 25 requests at four a second were answered before a refusal,
+    // on each of the two hosts; a payment takes two or three of each.
+    (
+        near::NEAR_TRANSFERS_HOST,
+        std::time::Duration::from_millis(500),
+    ),
+    (near::NEAR_TX_HOST, std::time::Duration::from_millis(500)),
     // Alchemy's free plan: 300 compute units a second. The reader paces itself by compute
     // units (a Transfers API call costs 120, a node call 20); this only spaces requests.
     (

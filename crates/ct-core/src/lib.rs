@@ -31,10 +31,10 @@ pub use chain::Chain;
 pub use claim::{Claim, Confidence};
 pub use entity::{EntityCategory, Label, LabelLookup};
 pub use intents::{
-    INTENTS_SETTLEMENT, INTENTS_TREASURY_EVM, INTENTS_TREASURY_TRON, IntentsCoin, IntentsCredit,
-    IntentsMove, IntentsOut, IntentsRecord, IntentsRun, IntentsTo, IntentsWay, NEAR_INTENTS,
-    follow_intents, hot_address, intents_chain, intents_chain_name, intents_coin, intents_symbol,
-    intents_tokens,
+    INTENTS_OLD_TREASURY_BTC, INTENTS_SETTLEMENT, INTENTS_TREASURY_EVM, INTENTS_TREASURY_TRON,
+    IntentsCoin, IntentsCredit, IntentsMove, IntentsOut, IntentsRecord, IntentsRun, IntentsTo,
+    IntentsWay, NEAR_INTENTS, follow_intents, hot_address, intents_chain, intents_chain_name,
+    intents_coin, intents_payer, intents_symbol, intents_tokens,
 };
 pub use swap::{
     MemoAnswer, SwapLeg, SwapOut, SwapRecord, THOR_DECIMALS, is_swap_memo, memo_answer,

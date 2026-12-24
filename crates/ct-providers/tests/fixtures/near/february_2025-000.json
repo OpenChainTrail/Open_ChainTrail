@@ -1,0 +1,3 @@
+{"transfers":[
+{"block_timestamp":"1738384905029703329","transaction_id":"A8izr1aAHeXakVjVeir73Tnzh3xthG9foy6CyaMa8fN1","account_id":"intents.near","asset_id":"nep141:eth.omft.near","amount":"1000000000000000000","other_account_id":"omft.near","start_of_block_balance":"19519334302648866713","human_amount":1.0}
+],"resume_token":null}

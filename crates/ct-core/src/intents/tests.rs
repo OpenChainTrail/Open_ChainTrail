@@ -1,6 +1,7 @@
-//! The movements are those of real accounts inside the service, read from the ledger on
-//! 24 December 2026 (transactions shortened to their first six characters); where a case was
-//! not seen on the ledger, the test says so.
+//! The movements follow real accounts inside the service, read from the ledger on 24 December
+//! 2026: the same steps, coins and accounts (transactions shortened to their first six
+//! characters, some long amounts rounded). Where a case was not seen on the ledger, the test
+//! says so. The reader's own tests read the ledger's answers as they were saved.
 
 use super::*;
 use crate::Address;
@@ -241,6 +242,47 @@ fn an_account_that_holds_other_money_is_never_divided() {
 }
 
 #[test]
+fn a_swap_paid_in_two_parts_and_one_still_open_from_before() {
+    // The settlement account pays the coin wanted, and after its withdrawal a rest of the coin
+    // given comes back (made up from the real run: no such case was met).
+    let (c, mut moves) = plain();
+    moves.push(mv("Rest11", USDT, 20_000_000, 0, S));
+    assert_eq!(follow_intents(&c, &moves, false), followed(&[3], &[], true));
+    moves.push(mv("Rest22", USDT, -20_000_000, 20_000_000, None));
+    assert_eq!(
+        follow_intents(&c, &moves, false),
+        followed(&[3, 5], &[], false)
+    );
+    // Paid anew before that: the coin is not told apart any more, and the first run is over.
+    let (c, mut moves) = plain();
+    moves.push(mv("Nextin", ETH, 7, 0, None));
+    moves.push(mv("Rest11", USDT, 20_000_000, 0, S));
+    assert_eq!(
+        follow_intents(&c, &moves, false),
+        followed(&[3], &[], false)
+    );
+    // An earlier payment's swap was still open when this one came in.
+    let (c, real) = plain();
+    let before = |settled: bool| {
+        let mut m = vec![
+            mv("Early1", ETH, 5_000_000_000, 0, None),
+            mv("Early2", ETH, -5_000_000_000, 5_000_000_000, S),
+        ];
+        if settled {
+            m.push(mv("Early3", NEAR, 9_000_000_000, 0, S));
+            m.push(mv("Early4", NEAR, -9_000_000_000, 9_000_000_000, None));
+        }
+        m.extend(real.clone());
+        m
+    };
+    assert_eq!(follow_intents(&c, &before(false), false), IntentsRun::Mixed);
+    assert_eq!(
+        follow_intents(&c, &before(true), false),
+        followed(&[7], &[], false)
+    );
+}
+
+#[test]
 fn a_withdrawal_that_came_back_is_not_a_payout() {
     // As the contract's `ft_resolve_withdraw` returns a coin the other contract refused
     // (made up from the real run: no such case was met).
@@ -327,6 +369,30 @@ fn coins_and_chains_by_the_ledgers_names() {
     assert_eq!(intents_chain_name("btc"), "Bitcoin");
     assert_eq!(intents_chain_name("sol"), "Solana");
     assert_eq!(intents_chain_name("newchain"), "NEWCHAIN");
+    // Who pays a coin out on its own chain: the service's published wallet there, for the
+    // coins of its own bridge only.
+    assert_eq!(
+        intents_payer(USDT),
+        Some((Chain::Ethereum, INTENTS_TREASURY_EVM))
+    );
+    assert_eq!(
+        intents_payer(TRON_USDT_TOKEN),
+        Some((Chain::Tron, INTENTS_TREASURY_TRON))
+    );
+    assert_eq!(
+        intents_payer("nep141:btc.omft.near"),
+        Some((Chain::Bitcoin, INTENTS_OLD_TREASURY_BTC))
+    );
+    for other in ["nep141:nbtc.bridge.near", POL_USDC, HOT_BNB, NEAR] {
+        assert_eq!(intents_payer(other), None, "{other}");
+    }
+    for (chain, address) in [
+        (Chain::Ethereum, INTENTS_TREASURY_EVM),
+        (Chain::Tron, INTENTS_TREASURY_TRON),
+        (Chain::Bitcoin, INTENTS_OLD_TREASURY_BTC),
+    ] {
+        assert!(Address::parse(chain, address).is_ok(), "{address}");
+    }
     // The second bridge's BNB Smart Chain recipient of a real withdrawal.
     let to = hot_address("bnb", "4RdeYaBq8SLUypGdrB8cHqStngBZ").unwrap();
     assert!(Address::parse(Chain::Ethereum, &to).is_ok(), "{to}");

@@ -14,7 +14,7 @@
 //! succeeded: anyone can write a text that looks like one into a transaction of their own.
 //! What the other chain shows for a payment out is read from that chain by the caller.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use ct_core::{
@@ -38,18 +38,32 @@ const BRIDGE: &str = "omft.near";
 const BTC_CONNECTOR: &str = "btc-connector.bridge.near";
 const OMNI_BRIDGE: &str = "omni.bridge.near";
 const NBTC: &str = "nep141:nbtc.bridge.near";
+/// The bridge that carries coins of further chains, and its contract that also pays a
+/// recipient's first fee.
+const HOT_BRIDGE: &str = "v2_1.omni.hot.tg";
+const HOT_REFUEL: &str = "bridge-refuel.hot.tg";
+/// NEAR's own coin, in which a bridge's fee is paid.
+const NEAR_COIN: &str = "nep141:wrap.near";
+/// How the service's own bridge writes whom to pay.
+const WITHDRAW_TO: &str = "WITHDRAW_TO:";
 
 /// Rows of one page, the most the index gives.
 const PAGE_ROWS: usize = 100;
 /// Pages of credits looked through for one payment, and of its account's movements.
 const CREDIT_PAGES: usize = 4;
 const ACCOUNT_PAGES: usize = 3;
+/// Payments out said for one payment in; an account that made more is a busy one.
+const MAX_OUTS: usize = 20;
 /// Transactions asked for in one request, the most the index gives.
 const TX_BATCH: usize = 20;
-/// How long after a payment its credit is looked for.
+/// How long after a payment its credit is looked for. Measured on 2026-12-24: 65 to 78 seconds
+/// after the block on Ethereum, 5 to 10 on Base and Arbitrum, 1 to 15 minutes on Bitcoin.
 const CREDIT_WITHIN_SECS: u64 = 24 * 3_600;
-/// How long before it: a Bitcoin block may state a time up to two hours ahead of the clock.
-const CLOCK_AHEAD_SECS: u64 = 2 * 3_600;
+/// How long before the payment's own time the search begins: a Bitcoin block may state a time
+/// ahead of the clock, by a few minutes as a rule and two hours at most.
+const CLOCKS_APART_SECS: u64 = 60;
+const BITCOIN_AHEAD_SECS: u64 = 10 * 60;
+const BITCOIN_AHEAD_MAX_SECS: u64 = 2 * 3_600;
 /// Movements of the account from this long before the credit are read too, so that a swap still
 /// open from an earlier payment is seen.
 const BEFORE_CREDIT_SECS: u64 = 3_600;
@@ -73,9 +87,13 @@ pub enum IntentsFound {
     Recorded(Box<IntentsRecord>),
     /// The ledger credits no such payment to the service in the day after it.
     NotCredited,
-    /// More payments of the coin came in that day than are looked through.
-    TooMany,
+    /// Which credit is the payment's is not known: the reason in plain words.
+    Unclear(&'static str),
 }
+
+const TOO_MANY: &str = "more payments of this coin came in after it than are looked through";
+const TWO_CREDITS: &str = "one transaction paid the service twice in the same amount, and the ledger does not say \
+     which credit is this payment's";
 
 pub struct NearLedger {
     transport: Arc<dyn Transport>,
@@ -124,7 +142,8 @@ struct TxHead {
 #[derive(Deserialize)]
 struct Receipt {
     receipt: ReceiptHead,
-    execution_outcome: Execution,
+    /// Absent while the step has not run.
+    execution_outcome: Option<Execution>,
 }
 
 #[derive(Deserialize)]
@@ -179,10 +198,13 @@ fn decimals(raw: u128, coins: Option<f64>) -> Option<u8> {
 }
 
 impl Row {
-    fn at_ns(&self) -> Result<u64> {
-        self.block_timestamp
+    /// Unix seconds.
+    fn at(&self) -> Result<u64> {
+        let ns: u64 = self
+            .block_timestamp
             .parse()
-            .map_err(|_| bad("a time that is not a number"))
+            .map_err(|_| bad("a time that is not a number"))?;
+        Ok(ns / 1_000_000_000)
     }
 
     /// The amount without its sign, and whether it came in.
@@ -211,7 +233,7 @@ impl Row {
             .ok_or_else(|| bad("a movement without the balance before it"))?;
         Ok(Some(IntentsMove {
             tx: word(tx, "a transaction's name")?,
-            at: self.at_ns()? / 1_000_000_000,
+            at: self.at()?,
             token: word(token, "a coin's name")?,
             amount,
             incoming,
@@ -239,13 +261,16 @@ impl Tx {
     fn events(&self) -> Vec<Event> {
         let mut out = Vec::new();
         for r in &self.receipts {
-            let status = &r.execution_outcome.outcome.status;
-            let done =
-                status.get("SuccessValue").is_some() || status.get("SuccessReceiptId").is_some();
+            let Some(Execution { outcome }) = &r.execution_outcome else {
+                continue;
+            };
+            let done = ["SuccessValue", "SuccessReceiptId"]
+                .iter()
+                .any(|k| outcome.status.get(k).is_some());
             if !done {
                 continue;
             }
-            for log in &r.execution_outcome.outcome.logs {
+            for log in &outcome.logs {
                 let contract = r.receipt.receiver_id.clone();
                 if let Some(text) = log.strip_prefix("EVENT_JSON:") {
                     let Ok(v) = serde_json::from_str::<Value>(text) else {
@@ -352,88 +377,114 @@ impl PaymentId {
     }
 }
 
-/// Where the withdrawal `event` says the coin is to be paid.
-fn destination(event: &Event, token: &str) -> Result<IntentsTo> {
-    let d = &event.data;
-    let receiver = d["receiver_id"].as_str().unwrap_or_default();
-    let on = |code: &str, address: &str| -> Result<IntentsTo> {
-        Ok(IntentsTo::Chain {
-            code: word(code, "a chain's code")?.to_ascii_lowercase(),
-            address: word(address, "a recipient")?,
-        })
-    };
-    let coin = intents_coin(token);
-    match event.name.as_str() {
-        "dip4 ft_withdraw" => {
-            // The service's own bridge: the coin's contract is told whom to pay.
-            if let Some(to) = d["memo"]
-                .as_str()
-                .and_then(|m| m.strip_prefix("WITHDRAW_TO:"))
-            {
-                return match coin {
-                    Some(c) if token.strip_prefix("nep141:") == Some(receiver) => on(&c.chain, to),
-                    _ => Ok(IntentsTo::Unread),
-                };
-            }
-            if receiver == OMNI_BRIDGE {
-                let msg = d["msg"].as_str().unwrap_or_default();
-                let v: Value = serde_json::from_str(msg).unwrap_or_default();
-                return match v["recipient"].as_str().and_then(|r| r.split_once(':')) {
-                    Some((code, to)) => on(code, to),
-                    None => Ok(IntentsTo::Unread),
-                };
-            }
-            Ok(IntentsTo::Near(word(receiver, "a recipient")?))
-        }
-        "dip4 mt_withdraw" => {
-            // The other bridge writes the recipient in the memo, or in the message to the
-            // contract that also pays the recipient's first fee.
-            let msg = d["msg"].as_str().unwrap_or_default();
-            let v: Value = serde_json::from_str(msg).unwrap_or_default();
-            let to = d["memo"].as_str().or_else(|| v["receiver_id"].as_str());
-            match (coin, to) {
-                (Some(c), Some(to)) if receiver.ends_with(".hot.tg") => {
-                    match hot_address(&c.chain, to) {
-                        Some(a) => on(&c.chain, &a),
-                        None => Ok(IntentsTo::Unread),
-                    }
-                }
-                _ => Ok(IntentsTo::Unread),
-            }
-        }
-        "dip4 native_withdraw" => Ok(IntentsTo::Near(word(receiver, "a recipient")?)),
-        _ => Ok(IntentsTo::Unread),
-    }
+/// An address or account the ledger says is to be paid; `None` for a text no address could be.
+fn payee(s: &str) -> Option<String> {
+    word(s, "a recipient").ok()
 }
 
-/// The record of the withdrawal that movement `m` out of `account` is; `None` for a movement
-/// that pays the bridge's own fee.
-fn withdrawal<'a>(events: &'a [Event], account: &str, m: &IntentsMove) -> Option<&'a Event> {
-    let amount = m.amount.to_string();
-    events.iter().find(|e| {
-        let d = &e.data;
-        if e.contract != INTENTS || d["account_id"] != account {
-            return false;
+/// Where the withdrawal `event` says the coin is to be paid.
+fn destination(event: &Event, token: &str) -> IntentsTo {
+    let d = &event.data;
+    let text = |field: &str| d[field].as_str().unwrap_or_default();
+    let message: Value = serde_json::from_str(text("msg")).unwrap_or_default();
+    let on = |code: &str, address: &str| -> Option<IntentsTo> {
+        Some(IntentsTo::Chain {
+            code: payee(code)?.to_ascii_lowercase(),
+            address: payee(address)?,
+        })
+    };
+    let receiver = text("receiver_id");
+    let coin = intents_coin(token);
+    let to = match event.name.as_str() {
+        // The service's own bridge: the coin's contract is told whom to pay.
+        "dip4 ft_withdraw" if text("memo").starts_with(WITHDRAW_TO) => coin
+            .filter(|_| token.strip_prefix("nep141:") == Some(receiver))
+            .and_then(|c| on(&c.chain, &text("memo")[WITHDRAW_TO.len()..])),
+        "dip4 ft_withdraw" if receiver == OMNI_BRIDGE => message["recipient"]
+            .as_str()
+            .and_then(|r| r.split_once(':'))
+            .and_then(|(code, to)| on(code, to)),
+        "dip4 ft_withdraw" | "dip4 native_withdraw" => payee(receiver).map(IntentsTo::Near),
+        // The other bridge writes the recipient in the memo, or in the message to its contract
+        // that also pays the recipient's first fee.
+        "dip4 mt_withdraw" => {
+            let to = match receiver {
+                HOT_BRIDGE => d["memo"].as_str(),
+                HOT_REFUEL => message["receiver_id"].as_str(),
+                _ => None,
+            };
+            coin.zip(to)
+                .and_then(|(c, to)| on(&c.chain, &hot_address(&c.chain, to)?))
         }
+        _ => None,
+    };
+    to.unwrap_or(IntentsTo::Unread)
+}
+
+/// Whom movement `m` out of `account` paid, by the records of its own transaction; `None` for
+/// the bridge's fee for the withdrawal beside it, bought for the payment on the way. `nth`:
+/// how many movements of the same coin and amount came before it in that transaction.
+fn paid_to(events: &[Event], account: &str, m: &IntentsMove, nth: usize) -> Option<IntentsTo> {
+    let amount = m.amount.to_string();
+    let contract = m.token.strip_prefix("nep141:");
+    let own = || {
+        events
+            .iter()
+            .filter(|e| e.contract == INTENTS && e.data["account_id"] == account)
+    };
+    let mut withdrawals = own().filter(|e| {
+        let d = &e.data;
         match e.name.as_str() {
-            "dip4 ft_withdraw" => {
-                d["amount"] == amount && d["token"].as_str() == m.token.strip_prefix("nep141:")
-            }
+            "dip4 ft_withdraw" => d["amount"] == amount && d["token"].as_str() == contract,
             "dip4 mt_withdraw" => {
                 let contract = d["token"].as_str().unwrap_or_default();
                 let ids = d["token_ids"].as_array().into_iter().flatten();
                 let amounts = d["amounts"].as_array().into_iter().flatten();
                 ids.zip(amounts).any(|(id, a)| {
-                    *a == amount
-                        && id
-                            .as_str()
-                            .is_some_and(|id| m.token == format!("nep245:{contract}:{id}"))
+                    let id = id.as_str().unwrap_or_default();
+                    *a == amount && m.token == format!("nep245:{contract}:{id}")
                 })
             }
-            "dip4 native_withdraw" => d["amount"] == amount && m.token == "nep141:wrap.near",
+            "dip4 native_withdraw" => d["amount"] == amount && m.token == NEAR_COIN,
             _ => false,
         }
-    })
+    });
+    if let Some(e) = withdrawals.nth(nth) {
+        return Some(destination(e, &m.token));
+    }
+    if m.token == NEAR_COIN
+        && own().any(|e| e.name == "dip4 storage_deposit" && e.data["amount"] == amount)
+    {
+        return None;
+    }
+    // Without a record of the service's own (its first months, and a withdrawal an account asks
+    // its contract for directly), the coin's contract wrote where the coin went: given back to
+    // its bridge with the address to pay, or to an account on NEAR.
+    let coin = intents_coin(&m.token);
+    let mut gone = events.iter().filter_map(|e| {
+        let d = &e.data;
+        if Some(e.contract.as_str()) != contract || d["amount"] != amount {
+            return None;
+        }
+        match e.name.as_str() {
+            "nep141 ft_burn" if d["owner_id"] == INTENTS => {
+                let to = d["memo"].as_str()?.strip_prefix(WITHDRAW_TO)?;
+                Some(IntentsTo::Chain {
+                    code: coin.as_ref()?.chain.clone(),
+                    address: payee(to)?,
+                })
+            }
+            "nep141 ft_transfer" if d["old_owner_id"] == INTENTS => {
+                let to = d["new_owner_id"].as_str().filter(|to| *to != OMNI_BRIDGE)?;
+                payee(to).map(IntentsTo::Near)
+            }
+            _ => None,
+        }
+    });
+    match (gone.next(), gone.next()) {
+        (Some(to), None) => Some(to),
+        _ => Some(IntentsTo::Unread),
+    }
 }
 
 impl NearLedger {
@@ -502,81 +553,91 @@ impl NearLedger {
     /// What the ledger states of a payment into NEAR Intents.
     pub async fn record(&self, p: &IntentsPayment<'_>) -> Result<IntentsFound> {
         let id = PaymentId::parse(p.id)?;
-        let mut unread = false;
-        for token in intents_tokens(p.coin) {
-            match self.credit(&id, &token, p).await? {
-                Credit::Found(c) => {
-                    let way = self.way(&c).await?;
-                    let record = IntentsRecord { credit: c, way };
-                    return Ok(IntentsFound::Recorded(Box::new(record)));
+        let late = p.at.saturating_add(CREDIT_WITHIN_SECS);
+        // Where a Bitcoin block states a time ahead of the clock, the credit may come before
+        // it: looked for only when it does not come after.
+        let windows = if id.output.is_empty() {
+            vec![(p.at.saturating_sub(CLOCKS_APART_SECS), late)]
+        } else {
+            let from = p.at.saturating_sub(BITCOIN_AHEAD_SECS);
+            vec![
+                (from, late),
+                (p.at.saturating_sub(BITCOIN_AHEAD_MAX_SECS), from),
+            ]
+        };
+        let mut unclear = None;
+        for window in windows {
+            for token in intents_tokens(p.coin) {
+                match self.credit(&id, &token, p.amount, window).await? {
+                    Credit::Found(credit) => {
+                        let way = self.way(&credit).await?;
+                        let record = IntentsRecord { credit, way };
+                        return Ok(IntentsFound::Recorded(Box::new(record)));
+                    }
+                    Credit::None => {}
+                    Credit::Unclear(why) => unclear = Some(why),
                 }
-                Credit::None => {}
-                Credit::Unread => unread = true,
             }
         }
-        Ok(if unread {
-            IntentsFound::TooMany
-        } else {
-            IntentsFound::NotCredited
-        })
+        Ok(unclear.map_or(IntentsFound::NotCredited, IntentsFound::Unclear))
     }
 
-    /// The credit of the payment under one name of its coin.
-    async fn credit(&self, id: &PaymentId, token: &str, p: &IntentsPayment<'_>) -> Result<Credit> {
-        let early = if id.output.is_empty() {
-            60
-        } else {
-            CLOCK_AHEAD_SECS
-        };
+    /// The credit of the payment under one name of its coin, in a window of the ledger.
+    async fn credit(
+        &self,
+        id: &PaymentId,
+        token: &str,
+        paid: u128,
+        (from, to): (u64, u64),
+    ) -> Result<Credit> {
         let query = json!({
             "account_id": INTENTS,
             "direction": "receiver",
             "asset_id": token,
-            "min_amount": p.amount.to_string(),
-            "from_timestamp_ms": p.at.saturating_sub(early).saturating_mul(1000),
-            "to_timestamp_ms": p.at.saturating_add(CREDIT_WITHIN_SECS).saturating_mul(1000),
+            "min_amount": paid.to_string(),
+            "from_timestamp_ms": from.saturating_mul(1000),
+            "to_timestamp_ms": to.saturating_mul(1000),
             "limit": PAGE_ROWS,
         });
         let mut next: Option<String> = None;
         for _ in 0..CREDIT_PAGES {
             let (rows, more) = self.transfers(&query, next.as_deref()).await?;
-            let mut same: Vec<(String, u64)> = Vec::new();
+            let mut same: BTreeMap<String, u64> = BTreeMap::new();
             for r in &rows {
-                let (amount, incoming) = r.signed()?;
-                if amount == p.amount
-                    && incoming
+                if r.signed()? == (paid, true)
                     && let Some(tx) = &r.transaction_id
-                    && !same.iter().any(|(t, _)| t == tx)
                 {
-                    same.push((word(tx, "a transaction's name")?, r.at_ns()?));
+                    same.insert(word(tx, "a transaction's name")?, r.at()?);
                 }
             }
-            let hashes: Vec<String> = same.iter().map(|(t, _)| t.clone()).collect();
+            let hashes: Vec<String> = same.keys().cloned().collect();
+            let mut found: Option<IntentsCredit> = None;
             for tx in self.transactions(&hashes).await? {
-                if !tx.credits(id, token) {
-                    continue;
-                }
                 let hash = &tx.transaction.hash;
-                let Some((_, at)) = same.iter().find(|(t, _)| t == hash) else {
+                let (true, Some(&at)) = (tx.credits(id, token), same.get(hash)) else {
                     continue;
                 };
-                let account = tx
-                    .credited(token, p.amount)
-                    .ok_or_else(|| bad("a credit without one account"))?;
-                return Ok(Credit::Found(IntentsCredit {
+                let account = tx.credited(token, paid);
+                let (Some(account), None) = (account, &found) else {
+                    return Ok(Credit::Unclear(TWO_CREDITS));
+                };
+                found = Some(IntentsCredit {
                     tx: hash.clone(),
-                    at: at / 1_000_000_000,
+                    at,
                     account: word(&account, "an account's name")?,
                     token: token.to_string(),
-                    amount: p.amount,
-                }));
+                    amount: paid,
+                });
+            }
+            if let Some(credit) = found {
+                return Ok(Credit::Found(credit));
             }
             next = more;
             if next.is_none() {
                 return Ok(Credit::None);
             }
         }
-        Ok(Credit::Unread)
+        Ok(Credit::Unclear(TOO_MANY))
     }
 
     /// What became of a credited payment.
@@ -607,37 +668,51 @@ impl NearLedger {
                 left,
                 inside,
                 pending,
-            } => (left, inside, pending),
-            // Not there after its whole history was read: the index lags behind itself.
+            } if left.len() <= MAX_OUTS => (left, inside, pending),
+            // Not there after all of its movements were read: an answer that contradicts the
+            // one that named the credit.
             IntentsRun::NotThere if next.is_none() => {
                 return Err(bad("the account's movements do not hold the payment"));
             }
-            IntentsRun::Mixed | IntentsRun::ReadOn | IntentsRun::NotThere => {
-                return Ok(IntentsWay::Mixed);
-            }
+            _ => return Ok(IntentsWay::Mixed),
         };
-        let hashes: Vec<String> = left
-            .iter()
-            .map(|&i| moves[i].tx.clone())
-            .collect::<BTreeSet<_>>()
+        let outs = self.outs(credit, &moves, &left).await?;
+        let inside: BTreeSet<String> = inside
             .into_iter()
+            .filter_map(|i| moves[i].other.clone())
             .collect();
+        Ok(IntentsWay::Followed {
+            outs,
+            inside: inside.into_iter().collect(),
+            pending,
+        })
+    }
+
+    /// The payments out that the movements `left` are, each with the address its own
+    /// transaction says is to be paid.
+    async fn outs(
+        &self,
+        credit: &IntentsCredit,
+        moves: &[IntentsMove],
+        left: &[usize],
+    ) -> Result<Vec<IntentsOut>> {
+        let hashes: BTreeSet<String> = left.iter().map(|&i| moves[i].tx.clone()).collect();
+        let hashes: Vec<String> = hashes.into_iter().collect();
         let txs = self.transactions(&hashes).await?;
         let mut outs = Vec::new();
-        for i in left {
-            let m = &moves[i];
+        for (k, m) in left.iter().map(|&i| &moves[i]).enumerate() {
             let tx = txs
                 .iter()
                 .find(|t| t.transaction.hash == m.tx)
                 .ok_or_else(|| bad("a withdrawal whose transaction is not there"))?;
             let events = tx.events();
-            let Some(event) = withdrawal(&events, &credit.account, m) else {
+            let same = |o: &IntentsMove| (&o.tx, &o.token, o.amount) == (&m.tx, &m.token, m.amount);
+            let nth = left[..k].iter().filter(|&&i| same(&moves[i])).count();
+            let Some(to) = paid_to(&events, &credit.account, m, nth) else {
                 continue;
             };
-            let to = destination(event, &m.token)?;
-            let paid_by = if m.token == NBTC
-                && matches!(&to, IntentsTo::Chain { code, .. } if code == "btc")
-            {
+            let on_bitcoin = matches!(&to, IntentsTo::Chain { code, .. } if code == "btc");
+            let paid_by = if on_bitcoin && m.token == NBTC {
                 self.paid_on_bitcoin(&events, m).await?
             } else {
                 None
@@ -652,15 +727,7 @@ impl NearLedger {
                 paid_by,
             });
         }
-        let inside: BTreeSet<String> = inside
-            .into_iter()
-            .filter_map(|i| moves[i].other.clone())
-            .collect();
-        Ok(IntentsWay::Followed {
-            outs,
-            inside: inside.into_iter().collect(),
-            pending,
-        })
+        Ok(outs)
     }
 
     /// The Bitcoin transaction the ledger names for a withdrawal: the bridge numbers each one,
@@ -719,8 +786,7 @@ impl NearLedger {
 enum Credit {
     Found(IntentsCredit),
     None,
-    /// The credits of that day are more than are looked through.
-    Unread,
+    Unclear(&'static str),
 }
 
 #[cfg(test)]

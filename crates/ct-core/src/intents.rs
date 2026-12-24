@@ -20,6 +20,10 @@ pub const NEAR_INTENTS: &str = "NEAR Intents";
 pub const INTENTS_TREASURY_EVM: &str = "0x2cff890f0378a11913b6129b2e97417a2c302680";
 /// The same on Tron.
 pub const INTENTS_TREASURY_TRON: &str = "TX5XiRXdyz7sdFwF5mnhT1QoGCpbkncpke";
+/// The same on Bitcoin, for the service's own bridge (`nep141:btc.omft.near`). The bridge that
+/// carries Bitcoin for it now (`nep141:nbtc.bridge.near`) has no such wallet: it pays out of the
+/// deposit addresses themselves.
+pub const INTENTS_OLD_TREASURY_BTC: &str = "1C6XJtNXiuXvk4oUAVMkKF57CRpaTrN5Ra";
 /// The account through which the service settles swaps: a payment's account gives it the coin
 /// paid in, and gets the other coin from it in a transaction of its own some seconds later.
 pub const INTENTS_SETTLEMENT: &str =
@@ -119,7 +123,11 @@ pub fn follow_intents(credit: &IntentsCredit, moves: &[IntentsMove], more: bool)
     }) else {
         return IntentsRun::NotThere;
     };
-    if moves[start].held_before > credit.amount / INTENTS_DUST_PART {
+    // Money it held already, or a swap of earlier money still open: what that brings could not
+    // be told from what this payment brings.
+    if moves[start].held_before > credit.amount / INTENTS_DUST_PART
+        || open_swaps(&moves[..start]) > 0
+    {
         return IntentsRun::Mixed;
     }
     let mut held: BTreeMap<&str, Holding> = BTreeMap::new();
@@ -134,7 +142,13 @@ pub fn follow_intents(credit: &IntentsCredit, moves: &[IntentsMove], more: bool)
     let mut over = false;
     for (i, m) in moves.iter().enumerate().skip(start + 1) {
         let last_out = left.last().max(given.last());
+        // The settlement account may pay in parts: a coin that comes from it before the
+        // account is paid anew is still for what this payment gave it.
+        let settled = m.incoming
+            && m.other.as_deref() == Some(INTENTS_SETTLEMENT)
+            && given.iter().any(|&g| moves[g].other == m.other);
         if last_out.is_some_and(|&l| moves[l].tx != m.tx)
+            && !settled
             && held.values().all(Holding::empty)
             && !given.iter().any(|&g| awaited(moves, g, i))
         {
@@ -152,17 +166,13 @@ pub fn follow_intents(credit: &IntentsCredit, moves: &[IntentsMove], more: bool)
                 },
                 // A coin is this payment's when it came in exchange for one: in a transaction
                 // that took one, or from the account that settles swaps after it got one.
-                Some(from) => {
-                    let after_settlement = from == INTENTS_SETTLEMENT
-                        && given
-                            .iter()
-                            .any(|&g| moves[g].other.as_deref() == Some(INTENTS_SETTLEMENT));
+                Some(_) => {
                     let in_exchange = moves[start..]
                         .iter()
                         .any(|o| !o.incoming && o.tx == m.tx && o.other.is_some());
                     let held_already = !held.contains_key(m.token.as_str())
                         && m.held_before > m.amount / INTENTS_DUST_PART;
-                    if !(after_settlement || in_exchange) || held_already {
+                    if !(settled || in_exchange) || held_already {
                         return IntentsRun::Mixed;
                     }
                 }
@@ -228,6 +238,23 @@ fn awaited(moves: &[IntentsMove], g: usize, now: usize) -> bool {
         && !moves[g + 1..now.max(g + 1)]
             .iter()
             .any(|m| m.incoming && m.other == moves[g].other)
+}
+
+/// Coins given to the account that settles swaps in these movements for which nothing has come
+/// back from it.
+fn open_swaps(moves: &[IntentsMove]) -> usize {
+    let mut open = 0_usize;
+    for (i, m) in moves.iter().enumerate() {
+        if m.other.as_deref() != Some(INTENTS_SETTLEMENT) {
+            continue;
+        }
+        if m.incoming {
+            open = open.saturating_sub(1);
+        } else if !exchanged(moves, i) {
+            open += 1;
+        }
+    }
+    open
 }
 
 /// Where a withdrawal says its coin is to be paid.
@@ -380,6 +407,22 @@ pub fn intents_chain(code: &str) -> Option<Chain> {
     }
 }
 
+/// The address that pays this coin out on its own chain, where the service's own bridge carries
+/// it: the wallet the service publishes for that chain. `None` for a coin another bridge
+/// carries, for a coin on NEAR itself, and for a chain without such a wallet.
+pub fn intents_payer(token: &str) -> Option<(Chain, &'static str)> {
+    if !token.ends_with(".omft.near") {
+        return None;
+    }
+    let chain = intents_chain(&intents_coin(token)?.chain)?;
+    let payer = match chain {
+        Chain::Bitcoin => INTENTS_OLD_TREASURY_BTC,
+        Chain::Tron => INTENTS_TREASURY_TRON,
+        Chain::Ethereum | Chain::Arbitrum | Chain::Optimism | Chain::Base => INTENTS_TREASURY_EVM,
+    };
+    Some((chain, payer))
+}
+
 /// A chain code in words, for a chain the app reads or not.
 pub fn intents_chain_name(code: &str) -> String {
     if let Some(c) = intents_chain(code) {
@@ -444,9 +487,9 @@ pub fn hot_address(code: &str, base58: &str) -> Option<String> {
     (bytes.len() == 20).then(|| format!("0x{}", hex::encode(bytes)))
 }
 
-/// The coin's symbol, where its name says which coin it is: a chain's own coin, and the tokens
-/// that leave the service most (each symbol read from the coin's contract on NEAR,
-/// 2026-12-24). `None` for any other: a symbol is never made up.
+/// The coin's usual symbol, where its name says which coin it is: a chain's own coin, and the
+/// tokens that leave the service most (which coin each contract is was read from the contract
+/// on NEAR on 2026-12-24, where there is one). `None` for any other: a symbol is never made up.
 pub fn intents_symbol(token: &str) -> Option<&'static str> {
     let coin = intents_coin(token)?;
     let list = match &coin.contract {

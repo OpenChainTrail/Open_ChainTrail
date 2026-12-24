@@ -1,0 +1,16 @@
+{"transactions":[
+{"transaction":{"hash":"AHWd4auGvZPy5gB3ANYG4QSqEYvHEwMQ4gQrg4WBctNR"},"receipts":[
+{"receipt":{"receiver_id":"omft.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessReceiptId":""}}}},
+{"receipt":{"receiver_id":"eth.omft.near"},"execution_outcome":{"outcome":{"logs":["The account is already registered, refunding the deposit","EVENT_JSON:{\"standard\":\"nep141\",\"version\":\"1.0.0\",\"event\":\"ft_mint\",\"data\":[{\"owner_id\":\"omft.near\",\"amount\":\"15000000000000000\"}]}"],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"bridge-mng.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"bridge-mng.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"eth.omft.near"},"execution_outcome":{"outcome":{"logs":["EVENT_JSON:{\"standard\":\"nep141\",\"version\":\"1.0.0\",\"event\":\"ft_transfer\",\"data\":[{\"old_owner_id\":\"omft.near\",\"new_owner_id\":\"intents.near\",\"amount\":\"15000000000000000\",\"memo\":\"BRIDGED_FROM:{\\\"networkType\\\":\\\"eth\\\",\\\"chainId\\\":\\\"1\\\",\\\"txHash\\\":\\\"0x9e30b118d5fca2cd3cb2240dd6309c4299f5ab7ae3d5784912352f15456b5c9e\\\"}\"}]}"],"status":{"SuccessReceiptId":""}}}},
+{"receipt":{"receiver_id":"omft.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"bridge-mng.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"bridge-mng.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"intents.near"},"execution_outcome":{"outcome":{"logs":["EVENT_JSON:{\"standard\":\"nep245\",\"version\":\"1.0.0\",\"event\":\"mt_mint\",\"data\":[{\"owner_id\":\"hoangvietanh.near\",\"token_ids\":[\"nep141:eth.omft.near\"],\"amounts\":[\"15000000000000000\"],\"memo\":\"deposit\"}]}"],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"bridge-mng.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"eth.omft.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"bridge-mng.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}}
+]}
+]}
