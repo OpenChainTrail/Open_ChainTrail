@@ -233,6 +233,39 @@ async fn coins_swept_into_a_busy_address_are_possibly_a_services() {
     assert!(v.groups[0].swept_into.is_none());
 }
 
+#[tokio::test]
+async fn many_wallets_emptied_in_one_go_are_possibly_a_services() {
+    let (a, b) = (addr(1), addr(2));
+    // Emptied together twice, each time into another address and beside `more` wallets.
+    let twice = |more: u32| {
+        let mut txs = Vec::new();
+        for go in [0, 1] {
+            let to = addr(100 + go as u8);
+            for w in 0..2 + more {
+                let from = addr(1 + w as u8);
+                let n = 1 + go * 100 + w;
+                txs.push(empties(
+                    n,
+                    100 + u64::from(go) * 500,
+                    &from,
+                    &to,
+                    50_000 + u64::from(n),
+                ));
+            }
+        }
+        chain(txs)
+    };
+    let v = ask(&twice(18), &LabelIndex::new(), &[&a, &b]).await;
+    assert_eq!(v.groups[0].claim.confidence(), Confidence::Medium);
+    assert_eq!(v.groups[0].emptied_among, Some(20));
+    let Claim::Inference { evidence, .. } = &v.links[0].claim else {
+        panic!("an inference")
+    };
+    assert!(evidence[2].ends_with("emptied together a second time, into another address"));
+    let v = ask(&twice(17), &LabelIndex::new(), &[&a, &b]).await;
+    assert_eq!(v.groups[0].emptied_among, None);
+}
+
 /// `from` spent together `n` times, a day apart.
 fn times(n: u32, from: &[&Address]) -> Vec<UtxoTx> {
     let coin = |t: u32, k: usize| txid(1_000 + 100 * t + k as u32);

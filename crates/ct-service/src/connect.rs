@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use ct_core::{Address, Chain, Claim, Confidence, LabelLookup, UtxoTx};
 use ct_heuristics::btc::connect::{
-    self, CONNECT_QUIET_MAX_TXS, JointKind, Known, Link, LinkKind, Met,
+    self, CONNECT_MANY_EMPTIED, CONNECT_QUIET_MAX_TXS, JointKind, Known, Link, LinkKind, Met,
 };
 use ct_heuristics::btc::{deposit_forwarding, service_from_summary};
 use ct_labels::LabelIndex;
@@ -155,6 +155,9 @@ pub struct ConnectGroupView {
     /// The busy address their coins were sent on to whole when spent together, as a service
     /// gathers what its customers deposited: then the hand is possibly the service's.
     pub swept_into: Option<ConnectSweptView>,
+    /// How many wallets were emptied in the largest go that joins members, where those are
+    /// many: then the hand is possibly a service's, too.
+    pub emptied_among: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -644,6 +647,7 @@ pub async fn compare(
             histories.iter().filter(|(a, _)| set.contains(a)).collect();
         groups.push(ConnectGroupView {
             swept_into: swept_into(provider, labels, &set, &links, &known.txs, stop).await,
+            emptied_among: emptied_among(&set, &links, &known.txs),
             between: names(set.iter().filter(|a| !asked.contains(a))),
             claim: group_claim(level, &set, &links, &on_the_way, &far),
             maybe_service: of.iter().any(|(a, h)| {
@@ -759,6 +763,36 @@ async fn swept_into(
         }
     }
     None
+}
+
+/// The wallets of the largest wave that joins two of `set`, where they are many.
+fn emptied_among(
+    set: &BTreeSet<Address>,
+    links: &[Link],
+    txs: &BTreeMap<&str, &UtxoTx>,
+) -> Option<u32> {
+    let joins: Vec<&Link> = links
+        .iter()
+        .filter(|l| {
+            l.kind == LinkKind::EmptiedTogether
+                && l.confidence() >= Confidence::Medium
+                && set.contains(&l.a)
+                && set.contains(&l.b)
+        })
+        .collect();
+    let to: BTreeSet<&Address> = joins.iter().filter_map(|l| l.via.as_ref()).collect();
+    to.into_iter()
+        .flat_map(|to| connect::waves(to, txs.values().copied()))
+        .filter(|w| {
+            let has = |a: &Address| w.from.iter().any(|e| e.from == *a);
+            joins
+                .iter()
+                .any(|l| l.via.as_ref() == Some(&w.to) && has(&l.a) && has(&l.b))
+        })
+        .map(|w| w.from.len())
+        .max()
+        .filter(|n| *n >= CONNECT_MANY_EMPTIED)
+        .map(|n| n as u32)
 }
 
 /// "One owner" for a group: as sure as the weakest link it needs, under that link's rule.

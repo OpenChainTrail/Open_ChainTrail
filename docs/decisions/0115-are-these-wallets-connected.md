@@ -118,6 +118,15 @@ first payer, a shared deposit address) are not measured here yet. A sign joins w
 measurement, on wallets of strangers as well as of one owner. Only the chain's coin and USDT and USDC by contract are counted: a
 made-up token can name a payer who never paid.
 
+## Addendum (2026-12-24): many wallets emptied in one go
+The reader's fourth look passed the page and left two points of wording. Two wallets emptied together on two days, beside 35 and 85 others, still had
+"one owner", under a warning that named neither a service's customers nor a thief's victims.
+- Where a go of 20 wallets or more joins members, the page says "one holder, possibly a service such as an exchange" and how
+  many wallets there were. The number is chosen, not measured; the grouping and its confidence do not change.
+- The warning on wallets emptied together names a service's customers and a thief's victims, and "Why am I seeing this?" says which
+  second sign was found.
+- "Further out" says "the same holder, who can be a service" of wallets nobody pasted.
+
 ## Not done
 - Ethereum and Tron: a measured sign that joins wallets.
 - The traces' own uses of shared spending do not leave out purchases yet; both are on the ROADMAP.

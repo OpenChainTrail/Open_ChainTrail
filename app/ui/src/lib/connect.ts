@@ -101,10 +101,10 @@ export function headline(v: ConnectView): string {
   const only = v.groups.length === 1 ? v.groups[0]! : null;
   const owner = only?.maybe_service
     ? "one holder, likely a service such as an exchange"
-    : only?.swept_into
+    : only?.swept_into || only?.emptied_among
       ? "one holder, possibly a service such as an exchange"
       : "one owner";
-  const each = v.groups.some((g) => g.maybe_service || g.swept_into) ? "one holder" : "one owner";
+  const each = v.groups.some((g) => g.maybe_service || g.swept_into || g.emptied_among) ? "one holder" : "one owner";
   switch (v.answer) {
     case "all":
       return n === 2 ? `Both wallets ${word} have ${owner}.` : `All ${n} wallets ${word} have ${owner}.`;
@@ -158,11 +158,10 @@ export function canBeWrong(kinds: LinkKind[]): string[] {
   const used = new Set(kinds);
   const out: string[] = [];
   if (used.has("spent_together"))
-    out.push(
-      "Two people who build one transaction together look the same as one owner, as in some trades, a PayJoin or a Lightning channel both pay into.",
-      "So do the customers of a service that signs for them, such as an exchange, and the victims of someone who stole the keys of several people.",
-    );
-  if (used.has("emptied_together")) out.push("Two people who deal with each other and each empty a wallet to pay one receiver within the hour look like one owner.");
+    out.push("Two people who build one transaction together look the same as one owner, as in some trades, a PayJoin or a Lightning channel both pay into.");
+  if (used.has("emptied_together")) out.push("Two people who each empty a wallet to pay one receiver within the hour look like one owner.");
+  if (used.has("spent_together") || used.has("emptied_together"))
+    out.push("So do the customers of a service that holds their coins, such as an exchange, and the victims of someone who stole the keys of several people.");
   if (used.has("pass_through")) out.push("A service that hands a customer's coins straight back looks the same as the customer.");
   return out;
 }

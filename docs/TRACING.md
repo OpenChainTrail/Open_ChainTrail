@@ -177,6 +177,7 @@ writes this table from the code and fails when a constant has no row here.
 | **Are these wallets connected?** | | | | |
 | Emptied together: into one address within, at most | 60 minutes | `CONNECT_WINDOW_SECS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Emptied together: the share of all payments into that address, at least | 50% | `CONNECT_WAVE_MIN_SHARE_PCT` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
+| Emptied together: possibly a service's, from this many wallets in one go | 20 | `CONNECT_MANY_EMPTIED` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Quiet address in between: transactions ever, at most | 200 | `CONNECT_QUIET_MAX_TXS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Purchase: a coin handed on at its own value, at most | 10,000 sats | `CONNECT_CARRIED_MAX_SATS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Purchase: a larger coin counts too with this many outputs, at least | 3 | `CONNECT_SALE_MIN_OUTPUTS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
@@ -776,7 +777,9 @@ second sign agrees. A group is High when High signs alone join all of it, else M
 says that the one owner can be the service and its customers different people. It says "possibly a service" where a
 transaction that spends members together has one output, to an address with more than 200 transactions or one labelled as
 a service's (up to 4 such addresses are looked at): that is how a service gathers what its customers deposited. Every
-answer that joins wallets also says that a service signs for its customers.
+answer that joins wallets also says that a service signs for its customers. It says "possibly a service" too where members are
+joined by wallets emptied together, 20 or more in one go: a service, or a thief, empties many people's wallets so, and few
+people keep that many. The 20 is chosen, not measured.
 
 **Looking further out.** Where what the wallets did themselves does not join them all, the search goes on from each of
 them through wallets nobody asked about (`connect::web`, `ct_service::connect::outward`):

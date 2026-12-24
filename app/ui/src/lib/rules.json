@@ -347,7 +347,7 @@
       ],
       "detects": "Each address sent on everything it spent, with nothing kept back, to one and the same address in the same hour. A person moving out of several wallets looks like this, and so do two people a thief told to pay the same address.",
       "id": "connect.emptied_together",
-      "limits": "That it was one person: several people who agreed to pay one receiver in the same hour look the same. Who the receiver is, the ledger does not say.",
+      "limits": "That it was one person: several people who agreed to pay one receiver in the same hour look the same, and so do the customers of a service that empties their wallets, or the victims of a thief who does. Who the receiver is, the ledger does not say.",
       "name": "Emptied together",
       "section": "3.5",
       "thresholds": [
@@ -355,6 +355,7 @@
         "The address they went to has at most 200 transactions in its whole history and no label names it: a busy one is a service that many people pay.",
         "Wallets emptied so make up at least 50% of all the payments others ever made to that address: at one that strangers pay now and then, two meet within an hour by chance.",
         "Alone it is Low and joins nobody. It is Medium, and joins two of them, where a second sign says it of the same two: they were also spent together, one paid the other, one handed its coins back to the other, or they were emptied together into a second address.",
+        "Where 20 wallets or more were emptied in one go, the page says that the one holder is possibly a service.",
         "Said only on the page that compares addresses: it changes no trace."
       ]
     },

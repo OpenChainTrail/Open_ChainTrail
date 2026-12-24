@@ -118,6 +118,12 @@ fn print(v: &ConnectView, json: bool) -> Result<String> {
             )?;
         }
     }
+    for n in v.groups.iter().filter_map(|g| g.emptied_among) {
+        writeln!(
+            out,
+            "\n{n} wallets were emptied in one go: the holder is possibly a service, and its customers are different people."
+        )?;
+    }
     if !v.groups.is_empty() {
         writeln!(out, "\n{CAN_BE_WRONG}")?;
     }
@@ -173,7 +179,7 @@ fn print(v: &ConnectView, json: bool) -> Result<String> {
         for o in &s.others {
             writeln!(
                 out,
-                "  {} the same owner as {} ({} confidence, an inference): {} more, such as {}",
+                "  {} the same holder, who can be a service, as {} ({} confidence, an inference): {} more, such as {}",
                 if o.claim.confidence() == Confidence::Low {
                     "Possibly"
                 } else {

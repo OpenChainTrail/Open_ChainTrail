@@ -45,7 +45,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
   network's record says it paid out, and a next trace there that starts by itself (ADR-0104).
 - "Are these wallets connected?" compares up to 20 addresses of one chain you paste. On Ethereum, its rollups and Tron it
   lists who dealt with whom and joins nobody yet. On Bitcoin it says which of them probably have one owner,
-  what joins them, how that can be wrong, and what only looks like a link (ADR-0115). It also
+  what joins them, whether the holder may be a service, how that can be wrong, and what only looks like a link (ADR-0115). It also
   looks for a way between them through wallets you did not paste, as far out as you set, and lists each one's other wallets.
 - When the address you paid is itself a busy wallet, the answer says so first (ADR-0066).
 - Look-alike addresses (address poisoning) are named, with the matching characters set apart (ADR-0059).
