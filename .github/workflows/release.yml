@@ -191,6 +191,61 @@ jobs:
           echo "id=$id" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
+  # What is new, changed and gone since the version before, read from the code of both (ADR-0132): the
+  # owner reads it before publishing. It runs a library of the interface's, so it gets no token that can write.
+  whats-new:
+    name: list of what is new, changed and gone
+    needs: draft
+    if: needs.draft.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+        working-directory: app/ui
+      - name: Which version came before
+        id: before
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # The one published last whose tag is a version's (the labels' release is none, ADR-0130).
+        run: |
+          set -euo pipefail
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '[.[] | select((.draft | not) and (.tag_name | test("^v[0-9]+(\\.[0-9]+)*$")))] | max_by(.published_at) | .tag_name // ""')
+          echo "The version before: ${tag:-none}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.before.outputs.tag != ''
+        with:
+          ref: ${{ steps.before.outputs.tag }}
+          path: before
+          persist-credentials: false
+      - name: The list
+        env:
+          TAG: ${{ needs.draft.outputs.tag }}
+          BEFORE: ${{ steps.before.outputs.tag }}
+        run: |
+          set -euo pipefail
+          title="ChainTrail $TAG: what is in it"
+          [ -z "$BEFORE" ] || title="ChainTrail $TAG: what is new, changed and gone since $BEFORE"
+          node app/ui/scripts/whats-new.mjs . ${BEFORE:+before} --title "$title" > WHATS-NEW.md
+          # A run's page takes 1 MB; the whole list is on the draft.
+          head -c 900000 WHATS-NEW.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: whats-new
+          if-no-files-found: error
+          retention-days: 7
+          path: WHATS-NEW.md
+
   # The builds run third-party code (npm install scripts, crate build scripts, the Tauri CLI),
   # so they get no token that can write: they hand their files to the upload job, which runs
   # none of that code and alone may write to the draft and sign the provenance.
@@ -366,7 +421,7 @@ jobs:
 
   finish:
     name: checksums and what was checked
-    needs: [gate, draft, upload]
+    needs: [gate, draft, upload, whats-new]
     if: needs.draft.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -376,6 +431,10 @@ jobs:
           pattern: toolchain-*
           merge-multiple: true
           path: toolchain
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: whats-new
+          path: whats-new
       - name: SHA256SUMS of every installer, and the release notes
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -392,10 +451,10 @@ jobs:
           api="repos/$GITHUB_REPOSITORY/releases"
           mkdir assets && cd assets
           # Every installer on the draft, read back from the release itself (what people
-          # download), not from the build folders. A SHA256SUMS from an earlier run goes.
+          # download), not from the build folders. A SHA256SUMS or list from an earlier run goes.
           gh api "$api/$ID/assets?per_page=100" --jq '.[] | "\(.id) \(.name)"' > ../assets.txt
           while read -r aid name; do
-            if [ "$name" = SHA256SUMS ]; then
+            if [ "$name" = SHA256SUMS ] || [ "$name" = WHATS-NEW.md ]; then
               gh api -X DELETE "$api/assets/$aid"
               continue
             fi
@@ -409,11 +468,17 @@ jobs:
           curl --fail -sS -X POST -H "Authorization: Bearer $GH_TOKEN" \
             -H "Content-Type: text/plain" --data-binary @SHA256SUMS \
             "${upload%%\{*}?name=SHA256SUMS" > /dev/null
+          curl --fail -sS -X POST -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Content-Type: text/markdown" --data-binary @whats-new/WHATS-NEW.md \
+            "${upload%%\{*}?name=WHATS-NEW.md" > /dev/null
           short=${GITHUB_SHA::7}
           cat > body.md <<NOTES
           Early release, built from commit $short. The installers are not code-signed yet, so
           Windows and macOS will warn before opening them. See README.md for what this version
           can do. Third-party licences: THIRD_PARTY_NOTICES.md, installed with the app.
+
+          What is new, changed and gone since the version before, read from the code by a
+          program: WHATS-NEW.md below.
 
           ### What was checked on this commit (ADR-0015)
           - All automated tests on Windows, macOS and Linux, including every golden case
