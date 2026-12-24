@@ -264,7 +264,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   shared spends are a CoinJoin or a purchase and count for nothing; `links`, `waves`, `groups`), the reading and the answer
   `ct-service/src/connect.rs` (Ethereum, rollups and Tron: dealings only, joining nobody until a sign is measured,
   `ct-heuristics/src/account/connect.rs`, `connect/accounts.rs`, command `account_connect`; Bitcoin: command `btc_connect`, with progress and Stop; `connect/outward.rs` looks further out
-  through wallets nobody asked about, as far as `ConnectLimits` says (the person's "How far to look"), over the strong signs `connect/web.rs` in ct-heuristics keeps), `ct-cli/src/connect_cmd.rs`; UI `#/connect`:
+  through wallets nobody asked about, as far as `ConnectLimits` says (the person's "How far to look"), over the strong signs `connect/web.rs` in ct-heuristics keeps, the change of a payment among them by the score card
+  `btc/change_card.rs`, ADR-0119, which no trace uses), `ct-cli/src/connect_cmd.rs`; UI `#/connect`:
   `views/ConnectView.tsx`, `lib/connect.ts` the words and the drawing's places, `components/ConnectMap.tsx`; a link opened
   elsewhere waits for the button; the demo's answer `fixtures/synthetic-btc_connect.json` is written by
   `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service connect`; `e2e/connect.e2e.mjs`

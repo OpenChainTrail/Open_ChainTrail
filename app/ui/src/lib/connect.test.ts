@@ -153,6 +153,13 @@ describe("wallets compared (ADR-0115)", () => {
     expect(canBeWrong(["emptied_together"]).join(" ")).toMatch(/customers of a service.*stole the keys/);
   });
 
+  it("says who took the change of whose payment", () => {
+    const [a, b] = asked;
+    const s = { ...view.links[0]!, kind: "change" as const, wallets: [a!, b!], change: b!, tx_count: 1 };
+    expect(signText(s, marks(view))).toBe("Wallet 2 took the change of a payment by wallet 1.");
+    expect(canBeWrong(["change"]).join(" ")).toMatch(/payment to two other people/);
+  });
+
   it("says possibly where a group is of low confidence", () => {
     const low = view.groups.map((g) => ({ ...g, claim: { ...g.claim, confidence: "low" as const } })) as ConnectView["groups"];
     expect(headline({ ...view, groups: low })).toBe("4 of the 5 wallets possibly have one owner.");

@@ -159,6 +159,7 @@ export function canBeWrong(kinds: LinkKind[]): string[] {
   const out: string[] = [];
   if (used.has("spent_together"))
     out.push("Two people who build one transaction together look the same as one owner, as in some trades, a PayJoin or a Lightning channel both pay into.");
+  if (used.has("change")) out.push("Which part of a payment was its change is told by its pattern: a payment to two other people can look the same.");
   if (used.has("emptied_together")) out.push("Two people who each empty a wallet to pay one receiver within the hour look like one owner.");
   if (used.has("spent_together") || used.has("emptied_together"))
     out.push("So do the customers of a service that holds their coins, such as an exchange, and the victims of someone who stole the keys of several people.");
@@ -173,6 +174,7 @@ export function isStrong(s: Pick<ConnectLinkView, "claim">): boolean {
 
 export const SIGN_NAMES: Record<LinkKind, string> = {
   spent_together: "Spent together",
+  change: "Took the change of its payment",
   emptied_together: "Emptied together",
   pass_through: "Handed back in the same block",
   paid: "One paid the other",
@@ -187,6 +189,10 @@ export function signText(s: ConnectLinkView, m: Map<string, string>): string {
       return `${who} were spent together in ${s.tx_count === 1 ? "one transaction" : plural(s.tx_count, "transaction")}, which takes the ${s.wallets.length === 2 ? "keys of both" : "keys of all of them"}.`;
     case "emptied_together":
       return `${who} were each emptied into the same address within the hour${isStrong(s) ? ", and a second sign agrees" : "; nothing else agrees, and two people paying one receiver look the same"}.`;
+    case "change": {
+      const payers = s.wallets.filter((a) => a !== s.change);
+      return `${walletsText([s.change!], m)} took the change of ${s.tx_count === 1 ? "a payment" : plural(s.tx_count, "payment")} by ${walletsText(payers, m).replace(/^Wallet/, "wallet")}.`;
+    }
     case "pass_through":
       return `One of ${who.replace("Wallets", "wallets")} only took the other's coins and handed them back in the same block.`;
     case "paid":

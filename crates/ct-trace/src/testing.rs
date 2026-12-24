@@ -52,6 +52,7 @@ pub fn tx(
                 sequence: u32::MAX,
                 witness_script: None,
                 signed_alone: None,
+                signature: None,
             })
             .collect(),
         outputs: outputs
@@ -83,6 +84,7 @@ pub fn coinbase(id: &str, height: u64, to: &Address, value: u64) -> UtxoTx {
         sequence: u32::MAX,
         witness_script: None,
         signed_alone: None,
+        signature: None,
     });
     t.fee = 0;
     t

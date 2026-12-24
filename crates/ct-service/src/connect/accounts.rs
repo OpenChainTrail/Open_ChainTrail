@@ -60,6 +60,7 @@ fn weak(
         kind,
         wallets: names(wallets),
         via: via.map(|a| a.to_string()),
+        change: None,
         time: txs.first().map_or(0, |t| t.0),
         tx_count: txs.len() as u32,
         txids: txs.iter().take(MAX_TXIDS).map(|t| t.1.clone()).collect(),

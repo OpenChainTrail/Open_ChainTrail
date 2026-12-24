@@ -1,6 +1,7 @@
 //! Bitcoin (UTXO) heuristics. See `docs/TRACING.md` §3.
 
 pub mod change;
+pub mod change_card;
 pub mod cluster;
 pub mod coinjoin;
 pub mod connect;

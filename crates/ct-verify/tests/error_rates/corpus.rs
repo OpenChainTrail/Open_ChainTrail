@@ -198,6 +198,7 @@ pub fn expand(c: &CTx) -> UtxoTx {
                 sequence: i.q,
                 witness_script: i.w.clone(),
                 signed_alone: None,
+                signature: None,
             })
             .collect(),
         outputs: c

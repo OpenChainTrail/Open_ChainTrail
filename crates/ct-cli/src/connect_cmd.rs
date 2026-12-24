@@ -14,7 +14,7 @@ use ct_service::connect::{
 
 /// Said once wherever wallets are given one owner.
 const CAN_BE_WRONG: &str = "How this can be wrong: two people who build one transaction together (a trade, a PayJoin, a \
-     Lightning channel), customers of a service that signs for them, and the victims of someone who stole the keys of \
+     Lightning channel), a payment to two other people whose second part looks like change, customers of a service that signs for them, and the victims of someone who stole the keys of \
      several people look the same as one owner.";
 
 /// Of `count` transactions, those not listed.
@@ -61,6 +61,32 @@ pub async fn run_account(
         )?;
     }
     Ok(out)
+}
+
+fn print_links(out: &mut String, v: &ConnectView) -> Result<()> {
+    writeln!(out, "\nLinks")?;
+    for l in &v.links {
+        let kind = serde_json::to_value(l.kind)?;
+        writeln!(
+            out,
+            "  {} ({}): {}{}, {}, tx {}{}",
+            kind.as_str().unwrap_or_default().replace('_', " "),
+            l.claim.confidence(),
+            l.wallets.join(" and "),
+            l.via
+                .as_ref()
+                .map(|a| format!(" via {a}"))
+                .or(l
+                    .change
+                    .as_ref()
+                    .map(|a| format!(" (the change went to {a})")))
+                .unwrap_or_default(),
+            format_utc(l.time),
+            l.txids.join(", "),
+            more(l.tx_count, &l.txids)
+        )?;
+    }
+    Ok(())
 }
 
 fn print(v: &ConnectView, json: bool) -> Result<String> {
@@ -127,24 +153,7 @@ fn print(v: &ConnectView, json: bool) -> Result<String> {
     if !v.groups.is_empty() {
         writeln!(out, "\n{CAN_BE_WRONG}")?;
     }
-    writeln!(out, "\nLinks")?;
-    for l in &v.links {
-        let kind = serde_json::to_value(l.kind)?;
-        writeln!(
-            out,
-            "  {} ({}): {}{}, {}, tx {}{}",
-            kind.as_str().unwrap_or_default().replace('_', " "),
-            l.claim.confidence(),
-            l.wallets.join(" and "),
-            l.via
-                .as_ref()
-                .map(|a| format!(" via {a}"))
-                .unwrap_or_default(),
-            format_utc(l.time),
-            l.txids.join(", "),
-            more(l.tx_count, &l.txids)
-        )?;
-    }
+    print_links(&mut out, v)?;
     for w in &v.waves {
         writeln!(
             out,

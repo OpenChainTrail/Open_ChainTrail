@@ -160,6 +160,7 @@ mod tests {
                     sequence: 0xffff_ffff,
                     witness_script: None,
                     signed_alone: None,
+                    signature: None,
                 })
                 .collect(),
             outputs: outs

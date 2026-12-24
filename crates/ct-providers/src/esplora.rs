@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use ct_core::{
-    Address, AddressSummary, BlockRef, Chain, MAX_SATS, OutputSpend, ScriptType, TxInput, TxOutput,
-    UtxoTx,
+    Address, AddressSummary, BlockRef, Chain, MAX_SATS, OutputSpend, ScriptType, SignatureKind,
+    TxInput, TxOutput, UtxoTx,
 };
 use serde::Deserialize;
 
@@ -291,18 +291,32 @@ fn pushes(script: &[u8]) -> Vec<&[u8]> {
     out
 }
 
+/// A signature of the older kind: 0x30, its length, 0x02, …, and the byte that says what it
+/// covers.
+fn is_der(s: &[u8]) -> bool {
+    (9..=73).contains(&s.len()) && s[0] == 0x30 && usize::from(s[1]) == s.len() - 3 && s[2] == 0x02
+}
+
 impl EVin {
+    /// What kind its first signature is.
+    fn signature(&self) -> SignatureKind {
+        let script = hex::decode(&self.scriptsig).unwrap_or_default();
+        let witness = self.witness.iter().filter_map(|w| hex::decode(w).ok());
+        let mut all = pushes(&script)
+            .into_iter()
+            .map(<[u8]>::to_vec)
+            .chain(witness);
+        match all.find(|s| is_der(s)) {
+            Some(s) if s[3] == 33 => SignatureKind::DerLong,
+            Some(_) => SignatureKind::Der,
+            None => SignatureKind::Other,
+        }
+    }
+
     /// Whether a signature of this input leaves the other inputs open: the last byte of a
     /// signature says what it covers, and its highest bit is `SIGHASH_ANYONECANPAY`.
     fn signed_alone(&self) -> bool {
         const ANYONE_CAN_PAY: u8 = 0x80;
-        // A signature of the older kind: 0x30, its length, 0x02, …, and that byte.
-        let der = |s: &[u8]| {
-            (9..=73).contains(&s.len())
-                && s[0] == 0x30
-                && usize::from(s[1]) == s.len() - 3
-                && s[2] == 0x02
-        };
         let sig = hex::decode(&self.scriptsig).unwrap_or_default();
         let mut witness: Vec<Vec<u8>> = self
             .witness
@@ -323,10 +337,10 @@ impl EVin {
             }
         }
         let covers = |s: &[u8]| s.last().is_some_and(|b| b & ANYONE_CAN_PAY != 0);
-        pushes(&sig).into_iter().any(|s| der(s) && covers(s))
+        pushes(&sig).into_iter().any(|s| is_der(s) && covers(s))
             || witness
                 .iter()
-                .any(|s| (if taproot { s.len() == 65 } else { der(s) }) && covers(s))
+                .any(|s| (if taproot { s.len() == 65 } else { is_der(s) }) && covers(s))
     }
 }
 
@@ -360,9 +374,11 @@ impl ETx {
                         sequence: i.sequence,
                         witness_script: None,
                         signed_alone: None,
+                        signature: None,
                     });
                 }
                 let signed_alone = Some(i.signed_alone());
+                let signature = Some(i.signature());
                 let prev = i
                     .prevout
                     .ok_or_else(|| format!("input {}:{} has no prevout", i.txid, i.vout))?;
@@ -376,6 +392,7 @@ impl ETx {
                     sequence: i.sequence,
                     witness_script: i.inner_witnessscript_asm,
                     signed_alone,
+                    signature,
                 })
             })
             .collect::<std::result::Result<Vec<_>, String>>()?;
@@ -511,6 +528,13 @@ mod tests {
             [Some(false), Some(false)]
         );
         assert_eq!(alone("tx_coinbase_block1.json"), [None]);
+        // The first number of the second one's signature is a byte longer.
+        let tx = parse_tx("tx_two_party_c38aac99.json");
+        let kinds: Vec<_> = tx.inputs.iter().map(|i| i.signature).collect();
+        assert_eq!(
+            kinds,
+            [Some(SignatureKind::Der), Some(SignatureKind::DerLong)]
+        );
         // The same with the last byte of one changed.
         let text = fixture("tx_two_party_c38aac99.json");
         let v: serde_json::Value = serde_json::from_str(&text).unwrap();

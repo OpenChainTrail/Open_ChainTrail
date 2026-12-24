@@ -396,6 +396,7 @@ mod tests {
                 sequence: 0,
                 witness_script: None,
                 signed_alone: None,
+                signature: None,
             }],
             outputs: vec![TxOutput {
                 index: 0,
