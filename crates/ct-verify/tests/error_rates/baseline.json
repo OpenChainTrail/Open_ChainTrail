@@ -10,7 +10,7 @@
     { "id": "deposit-court-accounts-eth", "errors": 3, "n": 16, "accepted_adr": null },
     { "id": "busy-bitfinex-accounts-hot", "errors": 0, "n": 3, "accepted_adr": null },
     { "id": "busy-bitfinex-accounts-cold", "errors": 0, "n": 3, "accepted_adr": null },
-    { "id": "change-wbtc-mints", "errors": 7, "n": 484, "accepted_adr": null },
+    { "id": "change-wbtc-mints", "errors": 7, "n": 484, "accepted_adr": "docs/decisions/0122-the-change-card-in-the-traces.md" },
     { "id": "change-wbtc-burns", "errors": 17, "n": 405, "accepted_adr": null },
     { "id": "deposit-okx-tron", "errors": 10, "n": 110, "accepted_adr": null }
   ]

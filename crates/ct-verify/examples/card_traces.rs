@@ -15,7 +15,7 @@ use async_trait::async_trait;
 use ct_core::{Address, AddressSummary, Chain, OutputSpend, UtxoTx};
 use ct_labels::LabelIndex;
 use ct_providers::esplora::Esplora;
-use ct_providers::{BitcoinProvider, FallbackBitcoin, HttpClient, HttpConfig, ProviderError};
+use ct_providers::{BitcoinProvider, HttpClient, HttpConfig, ProviderError};
 use ct_store::{CachePolicy, CachedBitcoin, Store};
 use ct_trace::testing::{Recording, Replay};
 use ct_trace::{Direction, FlowRole, Seed, TraceConfig, TraceReport, trace_bitcoin};
@@ -181,12 +181,8 @@ async fn main() {
         ..HttpConfig::default()
     })
     .unwrap();
-    let hosts: Vec<Box<dyn BitcoinProvider>> = vec![
-        Box::new(Esplora::mempool_space(http.clone())),
-        Box::new(Esplora::blockstream(http)),
-    ];
     let live = CachedBitcoin::new(
-        FallbackBitcoin::new(hosts),
+        Esplora::mempool_space(http),
         Store::open(cache).unwrap(),
         CachePolicy::default(),
     );

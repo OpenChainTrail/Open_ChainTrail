@@ -31,6 +31,8 @@ pub const CARD_OTHER_SEQUENCE: i32 = -21;
 pub const CARD_OTHER_SIGNATURES: i32 = -28;
 /// The answer leads by at least this: 99 to 1.
 pub const CARD_MIN_LEAD: i32 = 46;
+/// In a trace, a lead of at least this keeps a guess the payment's own signals already made.
+pub const CARD_LEAN: i32 = 25;
 /// "The block's height" as a lock time reaches this many blocks below it.
 const LOCK_TIME_BELOW: u64 = 101;
 /// So many signatures without a long one say that a wallet never makes one.
@@ -76,22 +78,30 @@ impl Facts {
 
 /// Which of two outputs is the change: the one that leads clearly, at a never-used address.
 pub fn decide(outputs: [Facts; 2]) -> Option<usize> {
-    let lead = outputs[1].points() - outputs[0].points();
-    let best = usize::from(lead > 0);
-    (lead.abs() >= CARD_MIN_LEAD && outputs[best].new).then_some(best)
+    leader(outputs, CARD_MIN_LEAD)
 }
 
-/// The traces' change guess with the card beside it (ADR-0122). Where the card names an output
-/// that is the answer, Medium, or High where the rule on the transaction alone said the same
-/// at High. Where it is silent, that rule's answer counts one level less.
-pub fn with_card(alone: Option<ChangeGuess>, card: Option<usize>) -> Option<ChangeGuess> {
-    let Some(n) = card.map(|n| n as u32) else {
-        return alone.map(|g| ChangeGuess {
-            confidence: match g.confidence {
-                Confidence::Certain | Confidence::High => Confidence::Medium,
-                Confidence::Medium | Confidence::Low => Confidence::Low,
-            },
-            ..g
+/// The output that leads by at least `lead` points, if its address was never used before.
+fn leader(outputs: [Facts; 2], lead: i32) -> Option<usize> {
+    let ahead = outputs[1].points() - outputs[0].points();
+    let best = usize::from(ahead > 0);
+    (ahead.abs() >= lead && outputs[best].new).then_some(best)
+}
+
+/// The traces' change guess with the card beside it (ADR-0122); `card` is `None` where a fact
+/// could not be read. An output the card names is the answer: Medium, or High where the rule on
+/// the transaction alone says the same at High. Where the card is silent, that rule's answer is
+/// used only if the card leans to it (Medium); otherwise it is Low, which no trace uses.
+pub fn with_card(alone: Option<ChangeGuess>, card: Option<[Facts; 2]>) -> Option<ChangeGuess> {
+    let Some(n) = card.and_then(decide).map(|n| n as u32) else {
+        let leans = card.and_then(|c| leader(c, CARD_LEAN));
+        return alone.map(|g| {
+            let kept = leans.map(|n| n as u32) == Some(g.output);
+            let most = [Confidence::Low, Confidence::Medium][usize::from(kept)];
+            ChangeGuess {
+                confidence: g.confidence.min(most),
+                ..g
+            }
         });
     };
     let mut evidence = vec![CARD_EVIDENCE.to_string()];
@@ -218,19 +228,49 @@ mod tests {
             })
         };
         let said = |g: Option<ChangeGuess>| g.map(|g| (g.output, g.confidence, g.evidence.len()));
-        for (level, silent, agrees) in [
+        // Output 1 leads by `lead`: 32 as change of one input at a new address, 46 and more
+        // where the other was spent differently.
+        let facts = |new: bool, other_version: bool| {
+            let mut f = [Facts::default(); 2];
+            f[1] = Facts {
+                same_type: true,
+                last: true,
+                new,
+                ..f[1]
+            };
+            f[0].spent = Some(Differs {
+                version: other_version,
+                ..Differs::default()
+            });
+            Some(f)
+        };
+        let (names, leans) = (facts(true, true), facts(true, false));
+        // The lead is there, the address was used before; and nothing could be read.
+        for against in [facts(false, true), None] {
+            for level in [High, Medium, Low] {
+                let g = with_card(alone(1, level), against);
+                assert_eq!(said(g), Some((1, Low, 1)));
+            }
+        }
+        for (level, kept, agrees) in [
             (High, Medium, High),
-            (Medium, Low, Medium),
+            (Medium, Medium, Medium),
             (Low, Low, Medium),
         ] {
-            let g = alone(1, level);
-            assert_eq!(said(with_card(g.clone(), None)), Some((1, silent, 1)));
-            assert_eq!(said(with_card(g.clone(), Some(1))), Some((1, agrees, 2)));
+            assert_eq!(said(with_card(alone(1, level), leans)), Some((1, kept, 1)));
+            assert_eq!(said(with_card(alone(0, level), leans)), Some((0, Low, 1)));
+            assert_eq!(
+                said(with_card(alone(1, level), names)),
+                Some((1, agrees, 2))
+            );
             // The card names the other output: its answer, and none of the signals' evidence.
-            assert_eq!(said(with_card(g, Some(0))), Some((0, Medium, 1)));
+            assert_eq!(
+                said(with_card(alone(0, level), names)),
+                Some((1, Medium, 1))
+            );
         }
-        assert_eq!(said(with_card(None, Some(0))), Some((0, Medium, 1)));
-        assert_eq!(said(with_card(None, None)), None);
+        assert_eq!(said(with_card(None, names)), Some((1, Medium, 1)));
+        assert_eq!(said(with_card(None, leans)), None);
     }
 
     /// 150 made-up payments scored by the study's own script.

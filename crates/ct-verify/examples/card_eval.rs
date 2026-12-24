@@ -27,9 +27,9 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use ct_core::{Address, Confidence, OutputSpend, UtxoTx};
-use ct_heuristics::btc::change_card::{Facts, decide, facts, readable};
+use ct_heuristics::btc::change_card::{Facts, decide, facts, readable, with_card};
 use ct_heuristics::btc::connect::joint;
-use ct_heuristics::btc::detect_change;
+use ct_heuristics::btc::{ChangeGuess, detect_change};
 use ct_providers::esplora::Esplora;
 use ct_providers::{BitcoinProvider, HttpClient, HttpConfig};
 use ct_trace::testing::Recording;
@@ -333,17 +333,21 @@ fn measure(title: &str, cases: &[&Case]) {
         }
         if let Some((n, _)) = used {
             speaks
-                .entry("a. today, High or Medium")
+                .entry("a. what a trace used: High or Medium")
                 .or_default()
                 .add(n == truth(c));
         }
-        // What the build sheet asks: the card's answer, else today's High (at Medium).
-        let both = card.or(c.today.filter(|t| t.1 == Confidence::High).map(|t| t.0));
-        if let Some(n) = both {
+        let alone = c.today.map(|(output, confidence)| ChangeGuess {
+            output,
+            score: 0.0,
+            confidence,
+            evidence: Vec::new(),
+        });
+        if let Some(g) = with_card(alone, Some(c.facts)).filter(|g| g.confidence.followable()) {
             speaks
-                .entry("c. the card, else today's High")
+                .entry("c. what a trace now uses: the card, or a guess it leans to")
                 .or_default()
-                .add(n == truth(c));
+                .add(g.output == truth(c));
         }
         if let Some(n) = card.or(used.map(|t| t.0)) {
             speaks

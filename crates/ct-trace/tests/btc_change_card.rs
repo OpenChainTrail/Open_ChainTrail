@@ -93,18 +93,28 @@ async fn it_names_a_change_the_payment_alone_does_not_show() {
 }
 
 #[tokio::test]
-async fn where_it_is_silent_a_medium_answer_is_no_longer_used() {
+async fn where_it_is_silent_a_medium_answer_stays_only_if_it_leans_that_way() {
     // A round payment; the change stands first, so the card leads by 38 of the 46 needed.
     let p = MemoryBitcoin::new(payment(100_000_000, true, false));
-    let old = trace(&p, false).await;
-    assert_eq!(
-        change(&old),
-        Some((addr(4).to_string(), Confidence::Medium))
-    );
-    assert_eq!(old.stats.peel_steps, 1);
-    let new = trace(&p, true).await;
-    assert_eq!(change(&new), None);
-    assert_eq!(new.stats.peel_steps, 0);
+    let medium = Some((addr(4).to_string(), Confidence::Medium));
+    for card in [false, true] {
+        let r = trace(&p, card).await;
+        assert_eq!(change(&r), medium);
+        assert_eq!(r.stats.peel_steps, 1);
+    }
+    // The same at an address used before: the card cannot lean to it.
+    let mut txs = payment(100_000_000, true, false);
+    txs.push(tx(
+        &txid(7),
+        50,
+        &[(&txid(91), 0, &addr(8), 9_000)],
+        &[(&addr(4), 8_000)],
+    ));
+    let p = MemoryBitcoin::new(with_funding(txs)).with_summary(&addr(4), 3, 1);
+    assert_eq!(change(&trace(&p, false).await), medium);
+    let r = trace(&p, true).await;
+    assert_eq!(change(&r), None);
+    assert_eq!(r.stats.peel_steps, 0);
 }
 
 #[tokio::test]

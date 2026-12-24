@@ -47,7 +47,7 @@
         "Optimal change (0.55): exactly one output is smaller than every input (two or more inputs).",
         "Signals for the same output add up (one minus the product of their misses); a signal for another output cancels (best × (1 − runner-up)), so conflicting signals end up Low.",
         "Score 0.85 or more: High; 0.60 or more: Medium, followed as the same owner; lower: Low, not followed as change.",
-        "A payment with exactly two outputs is also read by the score card of \"Took the change of its payment\", which looks at whether each address is new (paid once; 25 or more transactions: not new) and at how each output was spent. Where it leads by 46 points its answer counts, Medium, or High where the signals above say the same at High. Where it is silent, their answer counts one level less.",
+        "A payment with exactly two outputs is also read by the score card of \"Took the change of its payment\", which looks at whether each address is new (paid once; 25 or more transactions: not new) and at how each output was spent. Where it leads by 46 points its answer counts, Medium, or High where the signals above say the same at High. Where it is silent, their answer is Medium at most, and only if the card leads by 25 points for the same output at a new address; otherwise it is Low.",
         "In an equal-output CoinJoin with a single equal amount: an input's change is the one output within 1% of that amount (or 10,000 sats, if that is more) of the input's value minus the amount, when no other input matches it too (High)."
       ]
     },

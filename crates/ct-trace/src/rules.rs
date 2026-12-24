@@ -267,7 +267,8 @@ fn bitcoin_paths() -> Vec<Rule> {
                     "A payment with exactly two outputs is also read by the score card of \"Took the change of its payment\", which \
                      looks at whether each address is new (paid once; {CHANGE_PAGE} or more transactions: not new) and at how each \
                      output was spent. Where it leads by {CARD_MIN_LEAD} points its answer counts, Medium, or High where the \
-                     signals above say the same at High. Where it is silent, their answer counts one level less."
+                     signals above say the same at High. Where it is silent, their answer is Medium at most, and only if the \
+                     card leads by {CARD_LEAN} points for the same output at a new address; otherwise it is Low."
                 ),
                 format!(
                     "In an equal-output CoinJoin with a single equal amount: an input's change is the one \

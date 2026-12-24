@@ -708,6 +708,11 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                 ),
                 row!("Change: the lead needed, in points", CARD_MIN_LEAD, "3.5"),
                 row!(
+                    "Change: in a trace, the lead that keeps a guess of the signals, in points",
+                    CARD_LEAN,
+                    "3.2"
+                ),
+                row!(
                     "Change: an address with this many transactions counts as used, at least",
                     CHANGE_PAGE,
                     "3.2"

@@ -5,7 +5,7 @@
 //! address paid was used before, and that only while the answer still depends on it.
 
 use ct_core::UtxoTx;
-use ct_heuristics::btc::change_card::{Facts, decide, facts, readable, with_card};
+use ct_heuristics::btc::change_card::{Facts, facts, readable, with_card};
 use ct_heuristics::btc::connect::joint;
 use ct_heuristics::btc::{ChangeGuess, detect_change};
 use ct_providers::ProviderError;
@@ -26,14 +26,18 @@ impl Tracer<'_> {
             return found.clone();
         }
         // What cannot be read leaves the card silent: never a firmer answer than without it.
-        let card = self.card(tx).await.unwrap_or(None);
+        let card = self.card(tx, alone.as_ref()).await.ok();
         let found = with_card(alone, card);
         self.changes.insert(tx.txid.clone(), found.clone());
         found
     }
 
-    /// The output the card names; `None` where it is silent.
-    async fn card(&mut self, tx: &UtxoTx) -> Result<Option<usize>, ProviderError> {
+    /// The card's facts of `tx`, each that `alone`'s answer with them depends on.
+    async fn card(
+        &mut self,
+        tx: &UtxoTx,
+        alone: Option<&ChangeGuess>,
+    ) -> Result<[Facts; 2], ProviderError> {
         let mut found = [Facts::default(); 2];
         for (n, fact) in found.iter_mut().enumerate() {
             let spend = self.outspend(&tx.txid, n as u32).await?;
@@ -47,12 +51,12 @@ impl Tracer<'_> {
         // there the card is silent whatever the other is.
         let first = usize::from(found[1].points() >= found[0].points());
         for (k, n) in [first, 1 - first].into_iter().enumerate() {
-            if !hangs_on(found, n, k == 1) {
+            if !hangs_on(alone, found, n, k == 1) {
                 continue;
             }
             found[n].new = self.is_new(tx, n).await?;
         }
-        Ok(decide(found))
+        Ok(found)
     }
 
     /// A transaction read only to compare it, outside the trace's budget.
@@ -83,15 +87,15 @@ impl Tracer<'_> {
     }
 }
 
-/// Whether the card's answer can still depend on output `n`'s address being new, the other's
+/// Whether the answer can still depend on output `n`'s address being new, the other's
 /// being settled or not.
-fn hangs_on(found: [Facts; 2], n: usize, settled: bool) -> bool {
+fn hangs_on(alone: Option<&ChangeGuess>, found: [Facts; 2], n: usize, settled: bool) -> bool {
     let other = 1 - n;
     let answer = |mine: bool, theirs: bool| {
         let mut f = found;
         f[n].new = mine;
         f[other].new = theirs;
-        decide(f)
+        with_card(alone.cloned(), Some(f)).map(|g| (g.output, g.confidence))
     };
     let theirs = found[other].new;
     let open = [theirs, !theirs];

@@ -196,6 +196,7 @@ writes this table from the code and fails when a constant has no row here.
 | Change, points: with another sequence habit | -21 | `CARD_OTHER_SEQUENCE` | [ct-heuristics/btc/change_card.rs](../crates/ct-heuristics/src/btc/change_card.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Change, points: with another signature habit | -28 | `CARD_OTHER_SIGNATURES` | [ct-heuristics/btc/change_card.rs](../crates/ct-heuristics/src/btc/change_card.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Change: the lead needed, in points | 46 | `CARD_MIN_LEAD` | [ct-heuristics/btc/change_card.rs](../crates/ct-heuristics/src/btc/change_card.rs) | [§3.5](#35-are-these-wallets-connected) |
+| Change: in a trace, the lead that keeps a guess of the signals, in points | 25 | `CARD_LEAN` | [ct-heuristics/btc/change_card.rs](../crates/ct-heuristics/src/btc/change_card.rs) | [§3.2](#32-change-detection) |
 | Change: an address with this many transactions counts as used, at least | 25 | `CHANGE_PAGE` | [ct-trace/btc/change.rs](../crates/ct-trace/src/btc/change.rs) | [§3.2](#32-change-detection) |
 | Change: the largest group a change link makes | 200 | `CONNECT_CHANGE_MAX_GROUP` | [ct-heuristics/btc/connect/web.rs](../crates/ct-heuristics/src/btc/connect/web.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Several steps in a row: chance together, at least | 0.95 | `CONNECT_WAY_MAX_COST` | [ct-heuristics/btc/connect/web.rs](../crates/ct-heuristics/src/btc/connect/web.rs) | [§3.5](#35-are-these-wallets-connected) |
@@ -387,14 +388,15 @@ input's address known, that no several parties built (§3.5) and that is not new
 - *Its address is new* when it was paid exactly once in its whole history (that payment is this one). With 25 or more transactions
   it is not new. Otherwise its first history page decides: not new where another transaction there is in an earlier block, or in the
   same block and does not spend an output of this payment.
-- Both are read only while the card's answer still depends on them, the address of the output with more points first (of equal
-  ones the last output's). Where something cannot be read the card is silent. None of it uses the transaction or address budget.
+- Both are read only while the guess still depends on them, the address of the output with more points first (of equal
+  ones the last output's). Where something cannot be read the card is silent and leans to nothing. None of it uses the transaction or address budget.
 
 | The card | The guess used |
 |---|---|
 | names the output the signals name | that output, at the signals' level, at least Medium |
 | names the other output, or the signals name none | the card's output, Medium |
-| is silent | the signals' output one level lower: High becomes Medium, Medium becomes Low (not used) |
+| is silent, but leads by 25 or more for the output the signals name, at a new address | that output, Medium (a Low guess stays Low) |
+| is silent otherwise | the signals' output, Low (not used) |
 
 A trace follows every output of an ordinary transaction whatever the guess, so the card moves only which edge is named "change" and
 which steps are peel steps (§3.4): a peel chain whose change is no longer sure uses hops again and can end sooner.

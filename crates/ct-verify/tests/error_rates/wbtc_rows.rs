@@ -240,7 +240,12 @@ fn row(
         if readable(&tx) && joint(&tx).is_none() {
             asked += 1;
             match card.get(&txid) {
-                Some(k) => guess = with_card(guess, decide(k.facts).inspect(|_| named += 1)),
+                Some(k) => {
+                    guess = {
+                        named += usize::from(decide(k.facts).is_some());
+                        with_card(guess, Some(k.facts))
+                    }
+                }
                 None => failures.push(format!("wbtc: the card's facts of {txid} are missing")),
             }
         }
@@ -518,7 +523,7 @@ fn row(
             "{} of {n}: of the {n} guesses the engine uses, {errors} name the payment. All {} \
              cases, by the level of the guess: {per_level}; no guess: {none}{}. A guess was \
              used in {n} of the {} cases. The card reads {asked} of them and names an output in \
-             {named}. Each signal's votes (§3.2): {per_signal}. Wrong at Medium or High: \
+             {named}; elsewhere a guess of the signals is used only where the card leans to it. Each signal's votes (§3.2): {per_signal}. Wrong at Medium or High: \
              {wrong_list}.",
             plural(errors, "error", "errors"),
             cases.len(),
