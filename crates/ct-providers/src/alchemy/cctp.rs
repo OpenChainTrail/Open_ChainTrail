@@ -52,7 +52,7 @@ impl Minted {
 }
 
 impl Alchemy {
-    async fn block_time(&self, block: u64) -> Result<u64> {
+    pub(super) async fn block_time(&self, block: u64) -> Result<u64> {
         let b = self
             .call(
                 "eth_getBlockByNumber",

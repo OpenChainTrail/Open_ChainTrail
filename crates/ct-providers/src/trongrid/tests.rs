@@ -1,3 +1,5 @@
+use std::sync::Mutex;
+
 use super::*;
 use crate::fixtures::Fixtures;
 
@@ -600,6 +602,7 @@ async fn a_full_answer_with_a_row_outside_the_range_does_not_end_the_list() {
                 list: List::Txs,
                 token: None,
                 dir: Dir::Asc,
+                only: None,
             };
             t.window::<serde_json::Value>(&q, Some(100), 3).await
         }
@@ -669,4 +672,129 @@ async fn each_history_page_says_how_far_its_lists_were_complete() {
             Some(h - crate::account::listing_margin(Chain::Tron))
         );
     }
+}
+
+/// The wallet FixedFloat pays its customers on Tron from.
+const SWAPPER: &str = "TDoXUNZ6PajKuiUkcYg3EDSV9bnqGqsbcf";
+/// 2026-12-24 12:00:00 UTC.
+const NOON: u64 = 1_798_113_600;
+
+#[tokio::test]
+async fn payments_between_two_times_are_read_page_by_page() {
+    let (mut t, f) = api("between");
+    // Twenty rows an answer, so that ten minutes take several.
+    t.limit = 20;
+    let mut asked = PaymentsAsked {
+        address: tron(SWAPPER),
+        side: Side::Out,
+        other: None,
+        coins: vec![None, Some(tron(USDT))],
+        from: NOON,
+        to: NOON + 612,
+    };
+    let list = t.payments_between(&asked).await.unwrap();
+    assert!(list.complete);
+    let p = &list.payments;
+    assert!(p.iter().all(|p| p.from == tron(SWAPPER) && p.to != p.from));
+    assert!(p.iter().all(|p| (NOON..=NOON + 612).contains(&p.time)));
+    assert!(p.is_sorted_by_key(|p| p.time));
+    let ids: HashSet<&str> = p.iter().map(|p| p.tx_hash.as_str()).collect();
+    assert_eq!(ids.len(), p.len(), "a payment twice");
+    let of = |symbol: &str| p.iter().filter(|p| p.asset.symbol == symbol).count();
+    assert_eq!((of("TRX"), of("USDT")), (29, 11));
+    // The first and the last second asked for are in it, and nothing after.
+    assert_eq!((p[0].time, p[p.len() - 1].time), (NOON + 9, NOON + 612));
+    // A transaction says its block; the token list does not, and none is made up.
+    assert!(
+        p.iter()
+            .all(|p| p.block_height.is_some() == p.asset.contract.is_none())
+    );
+    let big = p.iter().max_by_key(|p| {
+        if p.asset.contract.is_some() {
+            p.amount.raw
+        } else {
+            0
+        }
+    });
+    let big = big.unwrap();
+    assert_eq!(big.to, tron("TC2LdioQyiLmwskodvDhdLBy5vpGhLAZsD"));
+    assert_eq!((big.amount.raw, big.amount.decimals), (12_924_752_000, 6));
+    assert!(f.requested("only_from=true") >= 4 && f.requested("only_to") == 0);
+
+    // The other way round, from this wallet alone: two payments that reached one customer.
+    let me = tron("TWteoN1j8r8BTuTfMTDrwf7PskKGJXhgLY");
+    asked.other = Some(std::mem::replace(&mut asked.address, me));
+    asked.side = Side::In;
+    asked.to = NOON + 1_199;
+    let list = t.payments_between(&asked).await.unwrap();
+    assert!(list.complete);
+    let got: Vec<_> = list
+        .payments
+        .iter()
+        .map(|p| (p.time - NOON, p.amount.raw))
+        .collect();
+    assert_eq!(got, [(600, 1_342_952_000), (903, 1_342_954_000)]);
+    assert!(list.payments.iter().all(|p| p.from == tron(SWAPPER)));
+    assert_eq!(
+        f.requested("only_to=true"),
+        1,
+        "the list of tokens that reached it"
+    );
+}
+
+/// A wallet that pays a dollar every second, listed as TronGrid lists it.
+struct Steady(Mutex<usize>);
+
+#[async_trait]
+impl Transport for Steady {
+    async fn get_text(&self, _: &str, url: &str) -> Result<String> {
+        *self.0.lock().unwrap() += 1;
+        let of = |name: &str| {
+            let (_, rest) = url.split_once(name).unwrap();
+            let end = rest.find('&').unwrap_or(rest.len());
+            rest[..end].parse::<u64>().unwrap()
+        };
+        let (from, limit) = (of("min_timestamp="), of("limit="));
+        let first = from.div_ceil(1000);
+        let data: Vec<_> = (first..first + limit)
+            .map(|t| {
+                serde_json::json!({
+                    "transaction_id": format!("{t:064x}"), "block_timestamp": t * 1000,
+                    "token_info": {"symbol": "USDT", "address": USDT, "decimals": 6, "name": "T"},
+                    "from": SWAPPER, "to": ACCOUNT, "type": "Transfer", "value": "1000000"
+                })
+            })
+            .collect();
+        let v = serde_json::json!({
+            "data": data, "success": true, "meta": {"fingerprint": "f", "page_size": limit}
+        });
+        Ok(v.to_string())
+    }
+}
+
+#[tokio::test]
+async fn more_payments_than_are_read_are_never_said_to_be_all() {
+    let steady = Arc::new(Steady(Mutex::new(0)));
+    let mut t = TronGrid::with_transport("t", "https://t", steady.clone());
+    t.limit = 5;
+    let asked = |seconds: u64| PaymentsAsked {
+        address: tron(SWAPPER),
+        side: Side::Out,
+        other: None,
+        coins: vec![Some(tron(USDT))],
+        from: NOON,
+        to: NOON + seconds - 1,
+    };
+    let list = t.payments_between(&asked(1_000)).await.unwrap();
+    assert!(!list.complete);
+    assert_eq!(*steady.0.lock().unwrap(), 25);
+    let times: Vec<u64> = list.payments.iter().map(|p| p.time).collect();
+    assert_eq!(
+        times,
+        (NOON..NOON + 100).collect::<Vec<_>>(),
+        "the oldest, each once"
+    );
+    let list = t.payments_between(&asked(42)).await.unwrap();
+    assert!(list.complete);
+    assert_eq!(list.payments.len(), 42);
 }
