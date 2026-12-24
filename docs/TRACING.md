@@ -336,6 +336,21 @@ labels name ends there, as "Likely" that service (ADR-0105). The order of work, 
   transaction (common-input ownership), or, for consolidations, the address that received
   the swept funds (capped at Medium). The lead's confidence is the lower of the shape's and
   the label's, and its evidence includes the label's source link.
+- **A deposit the service spent in somebody else's payout** (ADR-0125). Some services never gather
+  their customers' Bitcoin first: a payout spends the deposit coins of other customers as they lie,
+  and returns the change to one address the service keeps for it. Such a payout is an ordinary
+  small transaction, so no shape gives it away, and following a deposit into it follows a
+  stranger's money. Where an output pays an address whose label says it is that service's **change
+  address** (`change address` as a part of the label's note; a label the trace stops at), the
+  transaction is the service's: forward the trace ends at the deposit address, "Likely ‹service›:
+  deposit spent in one of its own payouts" (or "gathered into its own wallet" where it pays
+  nobody else), also when that address is where the trace started; backward it ends at the
+  payout, "Likely ‹service›: paid out by it". The basis is `label.change_address`, at the label's
+  level where a coin of the change address was spent in the transaction too, and at most Medium
+  otherwise, because anybody can pay an address. It does not apply to a CoinJoin; to a coin that
+  is itself at the change address (a trace somebody started there); where such labels name two
+  services in one transaction; or, unless a coin of the change address was spent too, where at
+  least half of the input addresses carry a perpetrator's or a sanctioned individual's label.
 - A CoinJoin is named when a labelled mixer address (e.g. a coordinator fee address)
   appears in it.
 - When several labels exist for an address, the strongest wins; at equal confidence a

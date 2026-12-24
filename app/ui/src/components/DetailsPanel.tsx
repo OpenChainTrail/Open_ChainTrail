@@ -219,6 +219,9 @@ function nextBitcoin(t: Trace, node: MNode, lead: MLead | undefined): Next | nul
     }
     if (k === "endpoint") {
       if (!node.address) return null;
+      // Spent by the service in a payout to somebody else (ADR-0125): there is nothing of this
+      // payment to follow, and the same trace from here would end here again.
+      if (lead.claim.kind === "inference" && lead.claim.heuristic === "label.change_address") return null;
       // Backward, an endpoint is where the funds came from. Further back lies the service
       // wallet's own sources: the coin it spent on the way, followed with that said first.
       if (!forward) return behindService(nextBitcoin(t, node, undefined), lead);

@@ -78,7 +78,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
       "Labels come from published lists (the OFAC sanctions list, open tag collections, protocols' own contract lists) and from labels you add yourself. Each has a source, a category and a confidence.",
       "A label can be out of date or wrong, and an address can change hands. Check the source before relying on it.",
     ],
-    rules: ["label", "label.same_wallet"],
+    rules: ["label", "label.same_wallet", "label.change_address"],
     see: ["label-pack", "category", "stop-level", "passed-through"],
     words: ["label", "labels"],
   },

@@ -173,6 +173,17 @@ impl Tracer<'_> {
             }
             _ => {}
         }
+        // Paid out by a service whose payouts spend its customers' deposit coins themselves: the
+        // money came from the service, not from the strangers whose coins it used.
+        if let Some(service) = self.change_to_service(&b.tx)
+            && !src
+                .receivers
+                .iter()
+                .all(|r| r.address.as_ref() == Some(&service.label.address))
+        {
+            self.paid_by_service(&b, service, amount);
+            return;
+        }
         let Some((service, dormant_note)) = self.source_verdict(&b, &shape).await else {
             return;
         };
@@ -522,6 +533,36 @@ impl Tracer<'_> {
             None => dormant_note,
         };
         Some((service, dormant_note))
+    }
+
+    /// Funds paid out by a service known by where the transaction returned its change
+    /// ([`Tracer::change_to_service`]).
+    fn paid_by_service(&mut self, b: &Back<'_>, service: NamedService, amount: u64) {
+        let (tx, src) = (&b.tx, b.src);
+        let mut evidence = service.evidence;
+        evidence.push(
+            "the coins it spent were deposits of the service's customers, not the money of whoever \
+             it paid, so the trace does not follow them back"
+                .into(),
+        );
+        self.flows_from_tx(tx, src, b.time, Some("paid out by the service".into()));
+        self.add_lead(
+            LeadKind::Endpoint,
+            format!("Likely {}: paid out by it", label_title(&service.label)),
+            Some(service.label.category),
+            None,
+            Some(tx.txid.clone()),
+            None,
+            amount,
+            b.time,
+            src.hop,
+            Claim::Inference {
+                heuristic: "label.change_address".into(),
+                confidence: service.confidence,
+                evidence,
+            },
+            &src.path,
+        );
     }
 
     /// Funds left a service wallet (withdrawal batch or swept hot wallet). The whole

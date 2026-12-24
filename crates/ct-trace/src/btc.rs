@@ -816,6 +816,17 @@ pub(crate) fn sanctioned_individual(label: &Label) -> bool {
             .is_some_and(|n| n.split(';').any(|p| p.trim() == "Individual"))
 }
 
+/// A label that says the service returns the change of its own payouts to this address ("…;
+/// change address" in a pack's note, the same way as [`sanctioned_individual`] reads one). A
+/// service that pays out of its customers' deposit coins themselves, never gathering them
+/// first, is known by nothing else on Bitcoin (ADR-0125).
+fn change_address(label: &Label) -> bool {
+    label
+        .note
+        .as_deref()
+        .is_some_and(|n| n.split(';').any(|p| p.trim() == "change address"))
+}
+
 pub(crate) fn label_title(label: &Label) -> String {
     if label.entity.is_empty() {
         label.category.as_str().to_string()
@@ -1715,6 +1726,59 @@ impl<'a> Tracer<'a> {
             }
         }
         best.filter(|_| others >= START_WALLET_LABELLED_MIN)
+    }
+
+    /// The service that made `tx`, known by where the transaction's change went (ADR-0125): an
+    /// output pays an address a label says is where that service keeps the change of its own
+    /// payouts. Every coin spent there was then in the service's wallet, whoever's deposit it
+    /// had been, and what the transaction pays is somebody else's money: following the coin
+    /// into it, or back out of it, would follow a stranger. High only where a coin of the
+    /// change address was spent in it too; else at most Medium, because anybody can pay an
+    /// address. `None` where such labels name two services, or where at least half of the
+    /// input addresses are a perpetrator's or a listed person's own.
+    fn change_to_service(&self, tx: &UtxoTx) -> Option<NamedService> {
+        let mut best: Option<Label> = None;
+        for l in tx
+            .outputs
+            .iter()
+            .filter_map(|o| o.address.as_ref())
+            .filter_map(|a| self.labels.lookup(a))
+            .filter(|l| change_address(l) && self.stops_at(l))
+        {
+            match &best {
+                Some(b) if !b.entity.eq_ignore_ascii_case(&l.entity) => return None,
+                Some(b) if b.claim.confidence() >= l.claim.confidence() => {}
+                _ => best = Some(l),
+            }
+        }
+        let label = best?;
+        let spent_too = tx.input_addresses().contains(&&label.address);
+        if !spent_too
+            && self
+                .perpetrator_inputs(tx)
+                .is_some_and(|(_, n, d)| n * 2 >= d)
+        {
+            return None;
+        }
+        let mut evidence = vec![
+            format!(
+                "this transaction returned its change to {}, where the service keeps the change of \
+                 the payouts it makes",
+                label.address
+            ),
+            label_evidence(&label),
+        ];
+        let mut confidence = label.claim.confidence();
+        if spent_too {
+            evidence.push("a coin of that address was spent in it too".into());
+        } else {
+            confidence = confidence.min(Confidence::Medium);
+        }
+        (confidence >= self.config.stop_confidence).then_some(NamedService {
+            label,
+            confidence,
+            evidence,
+        })
     }
 
     /// Name the wallet behind a service-shaped transaction from labels on its inputs (all
