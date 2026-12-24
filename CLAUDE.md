@@ -221,7 +221,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   opens whole; captions are at least 12 px, and no demo trace may print fewer amounts or names than `e2e/drawn.e2e.mjs` says. The main route stands straight
   across and everything else under it (`lib/mainRows.ts`, ADR-0116); a crowded trace opens on that route alone
   (`opensOnMainRoute`, `mainOnly` in `lib/graph.ts`) with the rest in counted groups that open one route at a time
-  (`lib/bundles.ts`), "Show every route" draws all; `overview` in `lib/graph.ts` keeps points and lines a
+  (`lib/bundles.ts`), "Show every route" draws all; a long route is shown whole, start and end in view, down to `MIN_ROUTE_ZOOM`; `overview` in `lib/graph.ts` keeps points and lines a
   least size in a view too small for captions; amber is a caution only, the route `--route`, a choice `--select`
   (`lib/colours.test.ts`); the legend explains only what is drawn (`lib/legend.ts`). `components/PointBar.tsx` is the bar beside a
   point (its actions from `lib/pointMenu.ts`, `markMenu`; an end past the trace's limit says why it has none). `sideIsHidden` in `lib/layout.ts` (`sideHidden: null` is "by window width"); `.board.story-wide` is the
