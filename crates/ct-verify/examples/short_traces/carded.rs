@@ -148,6 +148,28 @@ enum Trouble {
     NoAnswer(String),
 }
 
+/// Whether two sources have to agree on anything in `agreed`.
+fn needs_two(agreed: &Recording) -> bool {
+    !(agreed.outspends.is_empty()
+        && agreed.summaries.is_empty()
+        && agreed.histories.is_empty()
+        && agreed.shown_spends.is_empty())
+}
+
+/// Every fact in `part` checked live, none wrong and none open.
+async fn settled(part: &Recording, sources: &[&dyn ProofSource]) -> Result<(), Trouble> {
+    let v = verify_recording(part, part.tip_height, sources, now_secs(), &mut |_| {}).await;
+    let of = |s: Severity| {
+        let f = v.findings.iter().find(|f| f.severity == s)?;
+        Some(format!("{}: {}", f.subject, f.detail))
+    };
+    match (of(Severity::Mismatch), of(Severity::Unverified)) {
+        (Some(e), _) => Err(Trouble::Wrong(e)),
+        (None, Some(e)) => Err(Trouble::NoAnswer(e)),
+        (None, None) => Ok(()),
+    }
+}
+
 /// Check live what `new` holds and `old` did not; `b` is asked only where agreement is the check.
 async fn check_added(
     old: &Recording,
@@ -155,6 +177,12 @@ async fn check_added(
     a: &dyn ProofSource,
     b: &dyn ProofSource,
 ) -> Result<(), Trouble> {
+    let (proved, agreed) = added(old, new);
+    // What needs `b` first: where it does not answer, nothing else was asked for nothing.
+    if needs_two(&agreed) {
+        settled(&agreed, &[a, b]).await?;
+    }
+    settled(&proved, &[a]).await?;
     for t in new.txs.values().filter(|t| old.txs.contains_key(&t.txid)) {
         let no_answer = |e: String| Trouble::NoAnswer(format!("{}: {e}", t.txid));
         let bytes = a.raw_tx(&t.txid).await;
@@ -177,20 +205,6 @@ async fn check_added(
             if let Some(d) = signatures::differences(k, said, input, taproot).first() {
                 return Err(Trouble::Wrong(format!("{}: {d}", t.txid)));
             }
-        }
-    }
-    let (proved, agreed) = added(old, new);
-    for (part, sources) in [(proved, &[a][..]), (agreed, &[a, b][..])] {
-        let v = verify_recording(&part, part.tip_height, sources, now_secs(), &mut |_| {}).await;
-        let of = |s: Severity| {
-            let f = v.findings.iter().find(|f| f.severity == s)?;
-            Some(format!("{}: {}", f.subject, f.detail))
-        };
-        if let Some(e) = of(Severity::Mismatch) {
-            return Err(Trouble::Wrong(e));
-        }
-        if let Some(e) = of(Severity::Unverified) {
-            return Err(Trouble::NoAnswer(e));
         }
     }
     Ok(())
@@ -264,7 +278,13 @@ pub async fn run(set: &str, cache: &Path) -> Result<(), String> {
     let commit = head_commit()?;
     let http = HttpClient::new(HttpConfig {
         min_interval: Duration::from_millis(500),
-        host_intervals: [("blockstream.info".into(), Duration::from_millis(1_500))].into(),
+        ..HttpConfig::default()
+    })
+    .map_err(|e| e.to_string())?;
+    // Refused once, it is left alone (`REST`), not tried again.
+    let slow = HttpClient::new(HttpConfig {
+        min_interval: Duration::from_millis(1_500),
+        max_rate_limit_retries: 0,
         ..HttpConfig::default()
     })
     .map_err(|e| e.to_string())?;
@@ -274,8 +294,8 @@ pub async fn run(set: &str, cache: &Path) -> Result<(), String> {
         CachePolicy::default(),
     );
     let (a, b) = (
-        EsploraProofs::mempool_space(http.clone()),
-        EsploraProofs::blockstream(http),
+        EsploraProofs::mempool_space(http),
+        EsploraProofs::blockstream(slow),
     );
     let mut rest: Option<Instant> = None;
     for i in 0..m.traces.len() {
@@ -302,10 +322,7 @@ pub async fn run(set: &str, cache: &Path) -> Result<(), String> {
             ));
         }
         if left.is_none() {
-            let (_, agreed) = added(had, has);
-            let needs_both =
-                agreed.outspends.len() + agreed.summaries.len() + agreed.histories.len() > 0
-                    || !agreed.shown_spends.is_empty();
+            let needs_both = needs_two(&added(had, has).1);
             if needs_both && rest.is_some_and(|at| at.elapsed() < REST) {
                 println!("{} {}: kept for the next run", now_secs(), e.id);
                 continue;
