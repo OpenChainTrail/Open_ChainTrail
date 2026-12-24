@@ -6,9 +6,9 @@
 //! The transaction id covers a signature in the input script. One in the witness is only what
 //! the source of the bytes says, as the size of a transaction is.
 
-use ct_core::{SignatureKind, TxInput};
+use ct_core::{SignatureKind, TxHabits, TxInput};
 
-use super::raw::RawInput;
+use super::raw::{RawInput, RawTx};
 
 /// An ECDSA signature: the length of its first number.
 fn ecdsa(item: &[u8]) -> Option<u8> {
@@ -89,6 +89,33 @@ pub fn differences(k: usize, said: &TxInput, input: &RawInput, taproot: bool) ->
         wrong.push(format!(
             "input {k}: another answer to what its signature covers"
         ));
+    }
+    wrong
+}
+
+/// Where what the trace says of how a transaction was put together is not what its bytes hold.
+pub fn other_habits(said: &TxHabits, raw: &RawTx) -> Vec<String> {
+    let mut wrong = Vec::new();
+    if said.version != raw.version {
+        wrong.push(format!("version {} (chain: {})", said.version, raw.version));
+    }
+    if said.locktime != raw.locktime {
+        let (said, chain) = (said.locktime, raw.locktime);
+        wrong.push(format!("locktime {said} (chain: {chain})"));
+    }
+    if said.inputs.len() != raw.inputs.len() {
+        let (said, chain) = (said.inputs.len(), raw.inputs.len());
+        wrong.push(format!("{said} inputs (chain: {chain})"));
+    }
+    for (k, ((sequence, signature), input)) in said.inputs.iter().zip(&raw.inputs).enumerate() {
+        if *sequence != input.sequence {
+            let chain = input.sequence;
+            wrong.push(format!("input {k}: sequence {sequence} (chain: {chain})"));
+        }
+        // Which kind the first signature is does not depend on the output spent.
+        if signature.is_some_and(|s| s != read(input, false).0) {
+            wrong.push(format!("input {k}: a first signature of another kind"));
+        }
     }
     wrong
 }

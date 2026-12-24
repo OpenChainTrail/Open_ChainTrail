@@ -26,7 +26,7 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use ct_core::{Address, Confidence, OutputSpend, UtxoTx};
+use ct_core::{Address, Confidence, OutputSpend, TxHabits, UtxoTx};
 use ct_heuristics::btc::change_card::{Facts, decide, facts, readable, with_card};
 use ct_heuristics::btc::connect::joint;
 use ct_heuristics::btc::{ChangeGuess, detect_change};
@@ -227,7 +227,10 @@ async fn judge(
         from,
         change: change.map(|(n, w)| (n, w.to_string())),
         today: detect_change(&tx).map(|g| (g.output, g.confidence)),
-        facts: [0, 1].map(|n| facts(&tx, n, new(n), spenders[n].as_ref())),
+        facts: [0, 1].map(|n| {
+            let spender = spenders[n].as_ref().map(TxHabits::from);
+            facts(&tx, n, new(n), spender.as_ref())
+        }),
         spent_by: [0, 1].map(|n: usize| spenders[n].as_ref().map(|t| t.txid.clone())),
         height,
     })

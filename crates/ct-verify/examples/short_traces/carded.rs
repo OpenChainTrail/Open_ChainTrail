@@ -127,6 +127,7 @@ fn added(old: &Recording, new: &Recording) -> (Recording, Recording) {
     };
     let (mut proved, mut agreed) = (empty(), empty());
     proved.txs = lacks(&old.txs, &new.txs);
+    proved.habits = lacks(&old.habits, &new.habits);
     for (output, spend) in lacks(&old.shown_spends, &new.shown_spends) {
         let by = spend.spending_txid.as_ref().and_then(|t| new.txs.get(t));
         if let Some(by) = by {
@@ -139,6 +140,7 @@ fn added(old: &Recording, new: &Recording) -> (Recording, Recording) {
     agreed.outspends = lacks(&old.outspends, &new.outspends);
     agreed.summaries = lacks(&old.summaries, &new.summaries);
     agreed.histories = lacks(&old.histories, &new.histories);
+    agreed.uses = lacks(&old.uses, &new.uses);
     (proved, agreed)
 }
 
@@ -153,6 +155,7 @@ fn needs_two(agreed: &Recording) -> bool {
     !(agreed.outspends.is_empty()
         && agreed.summaries.is_empty()
         && agreed.histories.is_empty()
+        && agreed.uses.is_empty()
         && agreed.shown_spends.is_empty())
 }
 

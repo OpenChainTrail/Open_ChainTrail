@@ -1195,16 +1195,9 @@ async fn account_candidate(
     }
 }
 
-/// About how many paced requests a Bitcoin check makes: each transaction, its proof and
-/// block, the previous transaction of each of its inputs (for their values), each spend
-/// list and address count on both hosts.
-fn btc_requests(rec: &ct_trace::testing::Recording) -> usize {
-    let prev: std::collections::HashSet<&str> = rec
-        .txs
-        .values()
-        .flat_map(|t| t.inputs.iter().filter_map(|i| i.prev_txid.as_deref()))
-        .collect();
-    rec.txs.len() * 4 + prev.len() + (rec.outspends.len() + rec.summaries.len()) * 2
+/// How many paced requests a Bitcoin check makes against its two sources, as it plans them.
+fn btc_requests(rec: &ct_trace::testing::Recording) -> u64 {
+    ct_verify::btc::work(rec, None, 2)
 }
 
 /// The distinct transactions an account check reads: the trace's own and every row of every

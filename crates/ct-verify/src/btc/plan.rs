@@ -4,7 +4,7 @@
 
 use std::collections::HashSet;
 
-use ct_core::{AddressSummary, OutputSpend, UtxoTx};
+use ct_core::{AddressSummary, BlockRef, OutputSpend, TxHabits, UtxoTx};
 use ct_trace::CheckStep;
 use ct_trace::testing::Recording;
 
@@ -12,13 +12,16 @@ use super::share::Ask;
 use crate::answer::{AnswerFacts, AnswerKeys};
 
 /// Transactions an Esplora history page lists.
-const PAGE_ROWS: u64 = 25;
+pub(super) const PAGE_ROWS: u64 = 25;
 
 /// One thing to check.
 #[derive(Clone, Copy)]
 pub(super) enum Fact<'r> {
     /// A transaction the trace read, recorded under `under`.
     Tx { under: &'r str, tx: &'r UtxoTx },
+    /// How a transaction was put together that the trace only compared with a payment: its own
+    /// bytes and its block, not what its inputs held (ADR-0123).
+    Habits { txid: &'r str, habits: &'r TxHabits },
     /// Where each output of `txid` went.
     Spends {
         txid: &'r str,
@@ -42,15 +45,20 @@ pub(super) enum Fact<'r> {
         address: &'r str,
         page: &'r [UtxoTx],
     },
+    /// When an address was used, by its history page: the ids and blocks alone (ADR-0123).
+    Uses {
+        address: &'r str,
+        uses: &'r [(String, u64)],
+    },
 }
 
 impl Fact<'_> {
     pub(super) fn step(&self) -> CheckStep {
         match self {
-            Fact::Tx { .. } => CheckStep::Transactions,
+            Fact::Tx { .. } | Fact::Habits { .. } => CheckStep::Transactions,
             Fact::Spends { .. } | Fact::Shown { .. } => CheckStep::Spends,
             Fact::Counts { .. } => CheckStep::Addresses,
-            Fact::PageTx { .. } | Fact::Page { .. } => CheckStep::Histories,
+            Fact::PageTx { .. } | Fact::Page { .. } | Fact::Uses { .. } => CheckStep::Histories,
         }
     }
 
@@ -96,20 +104,23 @@ impl<'r> Read<'r> {
                 n += self.bytes(prev);
             }
         }
-        match &t.block {
-            Some(b) => {
-                if self.headers.insert(&b.hash) {
-                    self.asks.push(Ask::Header(b.hash.clone()));
-                    n += 1;
-                }
-                self.asks.push(Ask::Merkle(t.txid.clone()));
-                n += 1;
-                if self.heights.insert(b.height) {
-                    self.asks.push(Ask::BlockAt(b.height));
-                    n += self.sources;
-                }
-            }
-            None => n += self.sources,
+        n + self.placed(&t.txid, t.block.as_ref())
+    }
+
+    /// The proof that a transaction is in its block, or every source's word that it is in none.
+    fn placed(&mut self, txid: &str, block: Option<&'r BlockRef>) -> u64 {
+        let Some(b) = block else {
+            return self.sources;
+        };
+        let mut n = 1;
+        if self.headers.insert(&b.hash) {
+            self.asks.push(Ask::Header(b.hash.clone()));
+            n += 1;
+        }
+        self.asks.push(Ask::Merkle(txid.to_string()));
+        if self.heights.insert(b.height) {
+            self.asks.push(Ask::BlockAt(b.height));
+            n += self.sources;
         }
         n
     }
@@ -143,6 +154,10 @@ pub(super) fn facts<'r>(
     };
     for (under, tx) in rec.txs.iter().filter(|(t, _)| wants_tx(t)) {
         add(Fact::Tx { under, tx }, read.tx(tx));
+    }
+    for (txid, habits) in rec.habits.iter().filter(|(t, _)| wants_tx(t)) {
+        let work = read.bytes(txid) + read.placed(txid, habits.block.as_ref());
+        add(Fact::Habits { txid, habits }, work);
     }
     for (txid, claimed) in rec.outspends.iter().filter(|(t, _)| wants_tx(t)) {
         // A spend by a transaction the trace read is proved from that transaction's bytes.
@@ -182,6 +197,10 @@ pub(super) fn facts<'r>(
             }
             let pages = page.len() as u64 / PAGE_ROWS + 1;
             add(Fact::Page { address, page }, sources * pages);
+        }
+        for (address, uses) in &rec.uses {
+            let pages = uses.len() as u64 / PAGE_ROWS + 1;
+            add(Fact::Uses { address, uses }, sources * pages);
         }
     }
     (out, read.asks)

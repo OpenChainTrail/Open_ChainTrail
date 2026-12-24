@@ -4,7 +4,7 @@
 //! whose change later spending showed, then frozen and tested on other years (ADR-0120).
 
 use ct_core::claim::MEDIUM_SCORE;
-use ct_core::{Confidence, ScriptType, SignatureKind, UtxoTx};
+use ct_core::{Confidence, ScriptType, SignatureKind, TxHabits, UtxoTx};
 use serde::{Deserialize, Serialize};
 
 use super::change::ChangeGuess;
@@ -152,7 +152,7 @@ enum LockTime {
     Other,
 }
 
-fn lock_time(tx: &UtxoTx) -> LockTime {
+fn lock_time(tx: &TxHabits) -> LockTime {
     let height = tx.block.as_ref().map_or(0, |b| b.height);
     match u64::from(tx.locktime) {
         0 => LockTime::None,
@@ -162,7 +162,7 @@ fn lock_time(tx: &UtxoTx) -> LockTime {
 }
 
 /// All inputs' sequence numbers as one habit: `None` where they are mixed.
-fn sequence(tx: &UtxoTx) -> Option<u8> {
+fn sequence(tx: &TxHabits) -> Option<u8> {
     let habit = |s: u32| match s {
         0xffff_ffff => 0,
         0xffff_fffe => 1,
@@ -170,19 +170,19 @@ fn sequence(tx: &UtxoTx) -> Option<u8> {
         0 => 3,
         _ => 4,
     };
-    let first = tx.inputs.first()?.sequence;
-    let one = tx.inputs.iter().all(|i| i.sequence == first);
+    let first = tx.inputs.first()?.0;
+    let one = tx.inputs.iter().all(|i| i.0 == first);
     one.then(|| habit(first))
 }
 
 /// Older-kind signatures, and those of them that are a byte longer.
-fn signatures(tx: &UtxoTx) -> (usize, usize) {
-    let of = |k| tx.inputs.iter().filter(|i| i.signature == Some(k)).count();
+fn signatures(tx: &TxHabits) -> (usize, usize) {
+    let of = |k| tx.inputs.iter().filter(|i| i.1 == Some(k)).count();
     let long = of(SignatureKind::DerLong);
     (of(SignatureKind::Der) + long, long)
 }
 
-fn differs(tx: &UtxoTx, spender: &UtxoTx) -> Differs {
+fn differs(tx: &TxHabits, spender: &TxHabits) -> Differs {
     let ((n, long), (m, other)) = (signatures(tx), signatures(spender));
     Differs {
         version: tx.version != spender.version,
@@ -195,7 +195,7 @@ fn differs(tx: &UtxoTx, spender: &UtxoTx) -> Differs {
 
 /// The facts about output `n` of a [`readable`] `tx`. `new`: its address was never paid and
 /// never spent before; `spender`: the confirmed transaction that spends it, where seen.
-pub fn facts(tx: &UtxoTx, n: usize, new: bool, spender: Option<&UtxoTx>) -> Facts {
+pub fn facts(tx: &UtxoTx, n: usize, new: bool, spender: Option<&TxHabits>) -> Facts {
     let out = &tx.outputs[n];
     let same = |t: &Option<ScriptType>| t.as_ref() == Some(&out.script_type);
     let smallest = tx.inputs.iter().map(|i| i.value).min().unwrap_or(0);
@@ -207,7 +207,7 @@ pub fn facts(tx: &UtxoTx, n: usize, new: bool, spender: Option<&UtxoTx>) -> Fact
         new,
         spent: spender
             .filter(|s| s.block.is_some())
-            .map(|s| differs(tx, s)),
+            .map(|s| differs(&tx.into(), s)),
     }
 }
 

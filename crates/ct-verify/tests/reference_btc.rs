@@ -39,7 +39,7 @@ mod rules;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
 
-use ct_core::{Address, AddressSummary, OutputSpend, UtxoTx};
+use ct_core::{Address, AddressSummary, BlockRef, Chain, OutputSpend, TxInput, UtxoTx};
 use ct_providers::ProviderError;
 use ct_trace::testing::Recording;
 use ct_trace::{Direction, LeadKind, Seed, TraceConfig, TraceReport};
@@ -123,6 +123,82 @@ impl Data for RecordingData<'_> {
             .get(a.as_str())
             .cloned()
             .ok_or_else(|| self.miss(format!("address transactions {a}")))
+    }
+
+    fn compared(&self, txid: &str) -> Result<UtxoTx, String> {
+        let Some(h) = self.rec.habits.get(txid) else {
+            return self.tx(txid);
+        };
+        let inputs = h.inputs.iter().map(|(sequence, signature)| TxInput {
+            sequence: *sequence,
+            signature: *signature,
+            ..blank_input()
+        });
+        Ok(UtxoTx {
+            version: h.version,
+            locktime: h.locktime,
+            inputs: inputs.collect(),
+            ..blank(txid, h.block.clone())
+        })
+    }
+
+    fn used(&self, a: &Address, pay: &UtxoTx) -> Result<Vec<UtxoTx>, String> {
+        let Some(rows) = self.rec.uses.get(a.as_str()) else {
+            return self.history(a);
+        };
+        // What spent an output of `pay`, as its spend list says: the rows do not.
+        let spends = self.outspends(&pay.txid)?;
+        let spends_it = |id: &str| {
+            spends
+                .iter()
+                .any(|s| s.spent && s.spending_txid.as_deref() == Some(id))
+        };
+        let row = |(id, height): &(String, u64)| {
+            let block = BlockRef {
+                height: *height,
+                hash: String::new(),
+                time: 0,
+            };
+            let input = TxInput {
+                prev_txid: spends_it(id).then(|| pay.txid.clone()),
+                ..blank_input()
+            };
+            UtxoTx {
+                inputs: vec![input],
+                ..blank(id, Some(block))
+            }
+        };
+        Ok(rows.iter().map(row).collect())
+    }
+}
+
+/// A transaction of which nothing else was recorded.
+fn blank(txid: &str, block: Option<BlockRef>) -> UtxoTx {
+    UtxoTx {
+        chain: Chain::Bitcoin,
+        txid: txid.into(),
+        block,
+        version: 0,
+        locktime: 0,
+        inputs: Vec::new(),
+        outputs: Vec::new(),
+        fee: 0,
+        vsize: 0,
+    }
+}
+
+fn blank_input() -> TxInput {
+    TxInput {
+        prev_txid: None,
+        prev_vout: 0,
+        address: None,
+        value: 0,
+        script_type: None,
+        is_coinbase: false,
+        sequence: 0,
+        witness_script: None,
+        signed_alone: None,
+        signature: None,
     }
 }
 

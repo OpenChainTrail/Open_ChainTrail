@@ -9,7 +9,8 @@ use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap, HashSet};
 
 use ct_core::{
-    Address, AddressSummary, Claim, Confidence, EntityCategory, Label, OutputSpend, UtxoTx,
+    Address, AddressSummary, Claim, Confidence, EntityCategory, Label, OutputSpend, TxHabits,
+    UtxoTx,
 };
 use ct_heuristics::btc::coinjoin::is_standard_denomination;
 use ct_heuristics::btc::deposit::{DEPOSIT_MIN_TXS, page_used};
@@ -657,8 +658,8 @@ struct Tracer<'a> {
     split: Splits,
     /// The change found per transaction (`btc/change.rs`).
     changes: HashMap<String, Option<ChangeGuess>>,
-    /// Transactions read only to compare them with a payment (`btc/change.rs`).
-    compared: HashMap<String, UtxoTx>,
+    /// How transactions were put together that are only compared with a payment (`btc/change.rs`).
+    compared: HashMap<String, TxHabits>,
 }
 
 /// Pro-rata shares kept per transaction (TRACING.md §5): each part is the traced amount that

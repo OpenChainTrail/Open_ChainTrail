@@ -28,6 +28,16 @@ pub trait Data {
     /// §3.3a deposit forwarding: the first page of the address's confirmed history, newest
     /// first (25 transactions).
     fn history(&self, address: &Address) -> Result<Vec<UtxoTx>, String>;
+    /// §3.2 "What spent an output", read only to compare it: all that is asked of it is its
+    /// version, lock time, block, and its inputs' sequence numbers and first signatures.
+    fn compared(&self, txid: &str) -> Result<UtxoTx, String> {
+        self.tx(txid)
+    }
+    /// §3.2 "Its first history page decides", for an address `pay` pays: all that is asked of a
+    /// transaction there is its id, its block and whether it spends an output of `pay`.
+    fn used(&self, address: &Address, _pay: &UtxoTx) -> Result<Vec<UtxoTx>, String> {
+        self.history(address)
+    }
 }
 
 /// How often each rule was reached (the synthetic corpus asserts every one is).
@@ -553,7 +563,7 @@ impl St<'_> {
                 };
                 let by = self
                     .data
-                    .tx(&id)
+                    .compared(&id)
                     .map_err(|_| self.hit("card: spending transaction not readable"))?;
                 self.count_habits(tx, &by);
                 let rows = rules::other_habits(tx, &by, self.m);
@@ -677,7 +687,7 @@ impl St<'_> {
         }
         let page = self
             .data
-            .history(a)
+            .used(a, pay)
             .map_err(|_| self.hit("card: an address history not readable"))?;
         let new = rules::page_says_new(pay, &page, self.m);
         let earlier =

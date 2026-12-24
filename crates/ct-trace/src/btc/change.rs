@@ -4,7 +4,7 @@
 //! The card reads as little as decides it: where the outputs went first, then whether an
 //! address paid was used before, and that only while the answer still depends on it.
 
-use ct_core::UtxoTx;
+use ct_core::{TxHabits, UtxoTx};
 use ct_heuristics::btc::change_card::{Facts, facts, readable, with_card};
 use ct_heuristics::btc::connect::joint;
 use ct_heuristics::btc::{ChangeGuess, detect_change};
@@ -39,13 +39,15 @@ impl Tracer<'_> {
         alone: Option<&ChangeGuess>,
     ) -> Result<[Facts; 2], ProviderError> {
         let mut found = [Facts::default(); 2];
+        let mut spenders = [None, None];
         for (n, fact) in found.iter_mut().enumerate() {
             let spend = self.outspend(&tx.txid, n as u32).await?;
-            let spender = match spend.spending_txid.filter(|_| spend.spent) {
-                Some(id) => Some(self.looked_at(&id).await?),
+            spenders[n] = spend.spending_txid.filter(|_| spend.spent);
+            let habits = match &spenders[n] {
+                Some(id) => Some(self.habits_of(id).await?),
                 None => None,
             };
-            *fact = facts(tx, n, false, spender.as_ref());
+            *fact = facts(tx, n, false, habits.as_ref());
         }
         // Whether the addresses are new, the output that leads first: without a new address
         // there the card is silent whatever the other is.
@@ -54,26 +56,32 @@ impl Tracer<'_> {
             if !hangs_on(alone, found, n, k == 1) {
                 continue;
             }
-            found[n].new = self.is_new(tx, n).await?;
+            found[n].new = self.is_new(tx, n, &spenders).await?;
         }
         Ok(found)
     }
 
-    /// A transaction read only to compare it, outside the trace's budget.
-    async fn looked_at(&mut self, txid: &str) -> Result<UtxoTx, ProviderError> {
+    /// How a transaction was put together, outside the trace's budget.
+    async fn habits_of(&mut self, txid: &str) -> Result<TxHabits, ProviderError> {
         if let Some(t) = self.txs.get(txid).or_else(|| self.samples.get(txid)) {
-            return Ok(t.clone());
+            return Ok(t.into());
         }
-        if let Some(t) = self.compared.get(txid) {
-            return Ok(t.clone());
+        if let Some(h) = self.compared.get(txid) {
+            return Ok(h.clone());
         }
-        let t = self.provider.tx(txid).await?;
-        self.compared.insert(txid.to_string(), t.clone());
-        Ok(t)
+        let h = self.provider.habits(txid).await?;
+        self.compared.insert(txid.to_string(), h.clone());
+        Ok(h)
     }
 
-    /// Whether output `n`'s address was never paid and never spent before `tx`.
-    async fn is_new(&mut self, tx: &UtxoTx, n: usize) -> Result<bool, ProviderError> {
+    /// Whether output `n`'s address was never paid and never spent before `tx`, whose outputs
+    /// `spenders` spent.
+    async fn is_new(
+        &mut self,
+        tx: &UtxoTx,
+        n: usize,
+        spenders: &[Option<String>; 2],
+    ) -> Result<bool, ProviderError> {
         let address = tx.outputs[n].address.as_ref().expect("readable");
         let known = match self.summaries.get(address) {
             Some(Some(s)) => s.clone(),
@@ -82,8 +90,14 @@ impl Tracer<'_> {
         if known.received_outputs == 1 || known.tx_count >= CHANGE_PAGE {
             return Ok(known.received_outputs == 1);
         }
-        let page = self.provider.address_txs(address, None).await?;
-        Ok(page.len() < CHANGE_PAGE as usize && !page.iter().any(|t| before(tx, t)))
+        let uses = self.provider.address_uses(address).await?;
+        // In the payment's own block, what spends one of its two outputs came after it.
+        let at = tx.block.as_ref().expect("readable").height;
+        let after = |id: &String| spenders.iter().flatten().any(|s| s == id);
+        let before = |(id, height): &(String, u64)| {
+            *id != tx.txid && (*height < at || *height == at && !after(id))
+        };
+        Ok(uses.len() < CHANGE_PAGE as usize && !uses.iter().any(before))
     }
 }
 
@@ -102,12 +116,4 @@ fn hangs_on(alone: Option<&ChangeGuess>, found: [Facts; 2], n: usize, settled: b
     open[..if settled { 1 } else { 2 }]
         .iter()
         .any(|t| answer(false, *t) != answer(true, *t))
-}
-
-/// Whether `t`, on the page of an address `tx` pays, shows the address used before `tx`.
-fn before(tx: &UtxoTx, t: &UtxoTx) -> bool {
-    let height = |t: &UtxoTx| t.block.as_ref().map_or(u64::MAX, |b| b.height);
-    let mut inputs = t.inputs.iter();
-    let spends_it = inputs.any(|i| i.prev_txid.as_ref() == Some(&tx.txid));
-    t.txid != tx.txid && (height(t) < height(tx) || height(t) == height(tx) && !spends_it)
 }
