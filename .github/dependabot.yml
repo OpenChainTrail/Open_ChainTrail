@@ -27,6 +27,13 @@ updates:
     groups:
       npm-minor:
         update-types: [minor, patch]
+    ignore:
+      # Moves when the AI sessions' ready-made browser does: another version does not find it, and no
+      # session could run the browser checks. Compare with `npm ls -g playwright` there.
+      - dependency-name: playwright
+      # Draws two side routes of a demo trace the other way up (see components/layoutWork.ts).
+      - dependency-name: "@dagrejs/dagre"
+        versions: ["3.1.4", "3.1.5"]
   - package-ecosystem: github-actions
     directories: [/, /.github/actions/rust]
     schedule:
