@@ -21,7 +21,7 @@ next session can continue without re-deriving context.
 - `docs/DATA_SOURCES.md` – free APIs, limits, what is not allowed (no scraping)
 - `docs/decisions/` – ADRs; add a new one for any significant decision
 - `docs/decisions/0015-accuracy-standard.md` – facts verified independently, release gate; no
-  release without it (test builds come from `.github/workflows/test-build.yml` on every push to main;
+  release without it (test builds come from `.github/workflows/test-build.yml` on every push to main, the Mac's from `test-build-mac.yml`;
   `.github/workflows/mutants.yml` runs cargo-mutants on the heuristics, trace engines, fact checker, parsers and labels
   and StrykerJS on `lib/{format,model,routeTable,report}.ts` weekly, ADR-0079, ADR-0094; `coverage.yml` a weekly
   coverage report, never a gate)
@@ -142,6 +142,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `docs/MOST_WANTED.md` is written by `ct-verify/examples/most_wanted.rs` (`-- --write`; notes on wallets already looked
   into in `examples/most_wanted/notes.toml`; `wbtc-custody`, the official packs, `l2beat-escrows` and `oss-directory` keep what their source
   dropped, dated, only through this tool: refresh them with `--only ID`, not by the import tool alone; half of each sampled set held out so `named_ends` stays an honest measure)
+- `tools/save_sideshift_swaps.py` + `.github/workflows/sideshift-swaps.yml` – SideShift's public list of swaps saved
+  before it is gone, on the branch `data/sideshift-swaps` that only this job writes, one commit a day, holes in
+  `periods.csv` (ADR-0128; tests `tools/test_save_sideshift_swaps.py` run the workflow's own shell)
 - `data/label-candidates` – packs prepared for review, not built in (README there; a test keeps them valid and
   free of conflicts with built-in labels); a pack moves to `data/labels` only after a person has read it (empty since
   2026-12-18: the owner had every held-back set built in, each with its source and a caution, weak ones Low so they never
@@ -520,7 +523,7 @@ Linux GUI testing: `xvfb-run` + `import -window root` screenshots; Playwright is
 - Wording (owner, 2026-12-21): the program is not tied to any public body. A report is one "to hand over", a theft is
   "reported", an issuer or exchange acts "on an official request"; never name who receives it, in the app, the docs,
   code names or commits.
-- Rust 2024 edition. Errors via `thiserror` in libraries, `anyhow` in the CLI.
+- Rust 2024 edition, the one version `rust-toolchain.toml` names on every machine (ADR-0126). Errors via `thiserror` in libraries, `anyhow` in the CLI.
 - Amounts: raw base units `u128` + decimals. Never floats for amounts.
 - New API parsing → save a real response as a fixture and test against it.
 - Small commits; tick and move the ROADMAP item in the same commit as the feature.

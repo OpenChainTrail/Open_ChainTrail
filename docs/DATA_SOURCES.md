@@ -526,6 +526,17 @@ and 4-byte selectors are sent, never a key.
 - The record is the network's statement: see ADR-0104 for how it is worded and what is read from
   the other chain itself.
 
+### SideShift: sideshift.ai (saved by a scheduled job, not asked by the app; ADR-0128, checked 2026-12-24)
+
+- What: `GET /api/v2/recent-shifts?limit=100`, the latest 100 finished swaps, the one that finished last
+  on top: `createdAt`, `depositCoin`, `depositNetwork`, `depositAmount`, `settleCoin`, `settleNetwork`,
+  `settleAmount`, all as text. No address, no transaction, no id. No key.
+- Limits: more than 100 is refused ("Limit must be a whole number between 1 and 100"); none stated for the
+  number of requests. The list reached back 100 minutes when read. The job asks at most every five minutes.
+- `createdAt` is when the swap was ordered, before the coins came in; the list's order is that of finishing.
+- The saved rows are on the branch `data/sideshift-swaps`, a file per day
+  (`2026/2026-12-24.csv`), with the stretches without a hole in `periods.csv`.
+
 ### Not supported (yet), and why
 
 - **BNB Smart Chain:** no free address-history source found. Etherscan v2 returns

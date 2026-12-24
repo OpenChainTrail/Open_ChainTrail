@@ -1,32 +1,43 @@
-# Weekly pull requests for dependency updates (free on GitHub). Security updates come as soon as an
-# advisory is published, when Dependabot security updates are on in the repository's settings.
+# Pull requests for newer versions of what ChainTrail is built from (free on GitHub), once a week.
+# They are taken in together, in one batch (ADR-0126): the shipped licence list has to be written
+# again with them (tools/third_party_notices.py), which no single one of them can do. Security updates
+# come as soon as an advisory is published, when Dependabot security updates are on in the
+# repository's settings.
 version: 2
 updates:
+  # Both lockfiles in one pull request: they have to name the same versions (tools/check_lock_agreement.py).
   - package-ecosystem: cargo
-    directory: /
+    directories: [/, /app/src-tauri]
     schedule:
       interval: weekly
+      day: thursday
     open-pull-requests-limit: 5
     groups:
       cargo-minor:
         update-types: [minor, patch]
-  - package-ecosystem: cargo
-    directory: /app/src-tauri
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
-    groups:
-      desktop-minor:
-        update-types: [minor, patch]
+      cargo-major:
+        group-by: dependency-name
+        update-types: [major]
   - package-ecosystem: npm
     directory: /app/ui
     schedule:
       interval: weekly
+      day: thursday
     open-pull-requests-limit: 5
     groups:
       npm-minor:
         update-types: [minor, patch]
   - package-ecosystem: github-actions
-    directory: /
+    directories: [/, /.github/actions/rust]
     schedule:
       interval: weekly
+      day: thursday
+    groups:
+      actions:
+        patterns: ["*"]
+  # The Rust version (rust-toolchain.toml): what a new one newly complains about is settled in its own
+  # pull request, not in everybody else's.
+  - package-ecosystem: rust-toolchain
+    directory: /
+    schedule:
+      interval: monthly

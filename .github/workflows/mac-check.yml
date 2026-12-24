@@ -1,14 +1,14 @@
 name: Mac check on main
 
-# After each run of the macOS tests on main (macos.yml), and every hour: are they done for the newest
-# commits there (ADR-0108)? Where GitHub had no Mac free they are started again; where they failed,
-# or stayed unrun for 12 hours, one issue says so and closes by itself once they pass.
-# `tools/watch_mac_check.py` decides.
+# After each run on main of the macOS tests (macos.yml) and of the Mac's test installers
+# (test-build-mac.yml), and every hour: are they done for the newest commit there (ADR-0108, ADR-0126)?
+# Where GitHub had no Mac free they are started again; where they failed, or the tests stayed unrun
+# for 12 hours, one issue says so and closes by itself once they pass. `tools/watch_mac_check.py` decides.
 on:
   # GitHub starts scheduled runs late or not at all when it is busy (none of the first four came),
-  # which is also when Macs are short: the end of a run of the tests starts this too.
+  # which is also when Macs are short: the end of either run starts this too.
   workflow_run:
-    workflows: [macOS tests]
+    workflows: [macOS tests, Test build (Mac)]
     types: [completed]
     branches: [main]
   schedule:
@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   watch:
-    name: start the macOS tests again if no machine was free
+    name: start the Mac's jobs again if no machine was free
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -33,7 +33,7 @@ jobs:
       actions: write
       issues: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: python3 -B tools/watch_mac_check.py
