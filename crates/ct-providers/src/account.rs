@@ -7,7 +7,8 @@
 
 use async_trait::async_trait;
 use ct_core::{
-    AccountSummary, AccountTx, Address, Chain, FreezeList, FreezeState, HistoryPage, TokenBalance,
+    AccountSummary, AccountTx, Address, Chain, FreezeList, FreezeState, HistoryPage, SignedTx,
+    TokenBalance,
 };
 
 use crate::error::{ProviderError, Result};
@@ -118,6 +119,16 @@ pub trait AccountProvider: Send + Sync {
         )))
     }
 
+    /// The newest transactions the address sent, each with the key that signed it: only those
+    /// with one signature that pay, call a contract, or were signed with the owner's right
+    /// (Tron, ADR-0121). Sources without signatures answer `Unsupported`.
+    async fn signed_by(&self, address: &Address) -> Result<Vec<SignedTx>> {
+        Err(ProviderError::Unsupported(format!(
+            "{} does not give the signatures of {address}",
+            self.name()
+        )))
+    }
+
     /// The address's native balance (base units) after block `block`: how unlisted ether
     /// (ADR-0026) is placed in narrower windows. Sources without it answer `Unsupported`.
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {
@@ -196,6 +207,10 @@ impl<P: AccountProvider + ?Sized> AccountProvider for Box<P> {
     }
     async fn token_balances(&self, address: &Address) -> Result<Vec<TokenBalance>> {
         (**self).token_balances(address).await
+    }
+
+    async fn signed_by(&self, address: &Address) -> Result<Vec<SignedTx>> {
+        (**self).signed_by(address).await
     }
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {
         (**self).balance_at(address, block).await
@@ -419,6 +434,10 @@ impl AccountProvider for FallbackAccount {
         try_each_account!(self, self.default_order(), |p| p.token_balances(address))
     }
 
+    async fn signed_by(&self, address: &Address) -> Result<Vec<SignedTx>> {
+        try_each_account!(self, self.default_order(), |p| p.signed_by(address))
+    }
+
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {
         try_each_account!(self, self.default_order(), |p| p.balance_at(address, block))
     }
@@ -534,6 +553,10 @@ impl AccountProvider for Stoppable<'_> {
 
     async fn token_balances(&self, address: &Address) -> Result<Vec<TokenBalance>> {
         self.guard(self.inner.token_balances(address)).await
+    }
+
+    async fn signed_by(&self, address: &Address) -> Result<Vec<SignedTx>> {
+        self.guard(self.inner.signed_by(address)).await
     }
 
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ConnectView } from "../api/types";
+import type { ConnectLinkView, ConnectView } from "../api/types";
 import demo from "../../fixtures/synthetic-btc_connect.json";
 import dealings from "../../fixtures/synthetic-eth_connect.json";
 import { pastedChain, USUAL_REACH, connectMap, furtherOthers, furtherReach, canBeWrong, reachTime, readReach, headline, limits, marks, outsiders, pastedAddresses, searchText, setAsideText, signText, underHeadline, waveText, spokenAnswer, groupKinds, withThese } from "./connect";
@@ -31,11 +31,29 @@ describe("wallets compared (ADR-0115)", () => {
   it("joins nobody on Ethereum, and says why", () => {
     const v = dealings as unknown as ConnectView;
     expect(headline(v)).toBe("Only weak links: nothing here shows one owner.");
-    expect(underHeadline(v)).toMatch(/On Ethereum ChainTrail has no tested sign of one owner yet/);
+    expect(underHeadline(v)).toMatch(/On Ethereum ChainTrail has no tested sign that proves one owner/);
     expect(underHeadline({ ...v, answer: "none_found" })).toMatch(/does not mean they are unconnected\. On Ethereum/);
     expect(limits(v).join()).toMatch(/USDT and USDC/);
     expect(connectMap(v).arcs.every((a) => !a.strong)).toBe(true);
     expect(setAsideText({ why: "contract", address: "0x1", used_by: [v.addresses[0]!.address] }, marks(v))).toMatch(/same contract/);
+  });
+
+  it("says of one key on Tron that it is control, never one owner", () => {
+    const v = dealings as unknown as ConnectView;
+    const [a, b, c] = v.addresses.map((x) => x.address) as [string, string, string];
+    const claim = { kind: "inference", heuristic: "connect.one_key", confidence: "high", evidence: [] as string[] } satisfies ConnectLinkView["claim"];
+    const key = { ...v.links[0]!, kind: "one_key" as const, wallets: [a, b], via: "T1", claim };
+    const group = { ...view.groups[0]!, members: [a, b], between: [], claim, maybe_service: false, swept_into: null, emptied_among: null };
+    const some = { ...v, chain: "tron" as const, answer: "some" as const, links: [key], groups: [group] };
+    expect(headline(some)).toBe("One key signed for 2 of the 3 wallets.");
+    expect(underHeadline(some)).toMatch(/proof of control, not of one person.*Wallet 3 is not joined/);
+    expect(headline(some) + underHeadline(some)).not.toMatch(/one owner|probably/);
+    const all = { ...some, answer: "all" as const, groups: [{ ...group, members: [a, b, c] }] };
+    expect(headline({ ...all, links: [{ ...key, wallets: [a, b, c] }] })).toBe("One key signed for all 3 wallets.");
+    expect(headline({ ...all, links: [key, { ...key, wallets: [b, c] }] })).toBe("Keys that signed for several of them join all 3 wallets.");
+    expect(canBeWrong(groupKinds(some)).join()).toMatch(/customers' keys/);
+    expect(connectMap(some).hubs[0]).toMatchObject({ kind: "one_key", strong: true });
+    expect(limits(some).join()).toMatch(/newest 200 transactions/);
   });
 
   it("numbers those asked about as they were pasted", () => {

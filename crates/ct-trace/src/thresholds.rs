@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use ct_core::claim::{HIGH_SCORE, MEDIUM_SCORE};
+use ct_heuristics::account::connect::{CONNECT_GIVER_MAX_PER_DAY, CONNECT_GIVER_MAX_TXS};
 use ct_heuristics::account::*;
 use ct_heuristics::btc::change::*;
 use ct_heuristics::btc::change_card::*;
@@ -613,6 +614,16 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                 row!(
                     "Emptied together: possibly a service's, from this many wallets in one go",
                     CONNECT_MANY_EMPTIED,
+                    "3.5"
+                ),
+                row!(
+                    "First ether: the giver's transactions or token transfers, at most",
+                    CONNECT_GIVER_MAX_TXS,
+                    "3.5"
+                ),
+                row!(
+                    "First ether: the giver's transfers a day on its active days, at most",
+                    CONNECT_GIVER_MAX_PER_DAY,
                     "3.5"
                 ),
                 row!(

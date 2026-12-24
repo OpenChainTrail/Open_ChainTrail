@@ -16,6 +16,7 @@ use std::sync::LazyLock;
 
 use ct_core::Confidence;
 use ct_core::claim::{HIGH_SCORE, MEDIUM_SCORE};
+use ct_heuristics::account::connect::{CONNECT_GIVER_MAX_PER_DAY, CONNECT_GIVER_MAX_TXS};
 use ct_heuristics::account::{
     ACCOUNT_SERVICE_HIGH, ACCOUNT_SERVICE_MEDIUM, DEPOSIT_HIGH_SENDERS, DEPOSIT_HIGH_SWEEPS,
     DEPOSIT_MAX_UNLABELLED_COLLECTORS, SWEEP_LEFTOVER_PER_MILLE,
@@ -814,10 +815,64 @@ fn possible_patterns() -> Vec<Rule> {
     ]
 }
 
+/// The same on Ethereum and Tron: a key behind two accounts, and a first ether (ADR-0121).
+fn connections_of_accounts(same_page: &str) -> Vec<Rule> {
+    vec![
+        Rule {
+            id: "connect.one_key",
+            name: "One key signed for them",
+            chains: ACCOUNT,
+            section: "3.5",
+            detects: "On Tron an account can hand its signing rights to another key. The key behind each transaction \
+                      is read from its signature: one key signed transactions of both accounts."
+                .into(),
+            thresholds: vec![
+                "Of each account the newest 200 transactions it sent are read. One of each account is enough.".into(),
+                "Only transactions with exactly one signature count, and only those that pay, call a contract, or were \
+                 signed with the owner's right. A right used only to lend energy or bandwidth is a rental service's."
+                    .into(),
+                "It is High, and joins the accounts into one group. The page says that one key signed for them, never \
+                 that they have one owner."
+                    .into(),
+                same_page.into(),
+            ],
+            limits: "Who held the key, and whether the accounts are one person's: a service holds the keys of many \
+                     customers, and a thief can take an owner's rights."
+                .into(),
+        },
+        Rule {
+            id: "connect.first_ether",
+            name: "Gave the other its first ether",
+            chains: ACCOUNT,
+            section: "3.5",
+            detects: "On Ethereum a new wallet needs ether before it can do anything. One of the two sent the other the \
+                      first it ever received."
+                .into(),
+            thresholds: vec![
+                "Only a payment by a transaction counts, not ether a contract sent. Looked for on Ethereum itself, not on \
+                 its rollups."
+                    .into(),
+                format!(
+                    "Left out where the giver is a labelled service, has more than {} transactions or token transfers, or \
+                     made more than {CONNECT_GIVER_MAX_PER_DAY} a day on the days it did anything: such wallets open \
+                     wallets for strangers.",
+                    n(CONNECT_GIVER_MAX_TXS)
+                ),
+                "It is Low and joins nobody.".into(),
+                same_page.into(),
+            ],
+            limits: "How often it is one owner: the estimates for wallets whose owners are not known do not agree, so the page \
+                     gives no number. People also open wallets for others."
+                .into(),
+        },
+    ]
+}
+
 /// "Are these wallets connected?": what links two addresses, strongest first (ADR-0115).
 fn connections() -> Vec<Rule> {
     let same_page = "Said only on the page that compares addresses: it changes no trace.";
-    vec![
+    let mut out = connections_of_accounts(same_page);
+    out.extend(vec![
         Rule {
             id: "connect.spent_together",
             name: "Spent together",
@@ -972,7 +1027,8 @@ fn connections() -> Vec<Rule> {
             ],
             limits: "That the two have one owner: two customers of one small seller look the same.".into(),
         },
-    ]
+    ]);
+    out
 }
 
 #[cfg(test)]

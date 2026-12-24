@@ -52,6 +52,8 @@ pub const CONNECT_ROUND_MAX_ADDRESSES: usize = 12;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum LinkKind {
+    /// One key signed transactions of both accounts (Tron).
+    OneKey,
     /// Coins of both were spent in one transaction: whoever signed held both keys.
     SpentTogether,
     /// One took the change of a payment the other made (`change_card`).
@@ -61,6 +63,8 @@ pub enum LinkKind {
     EmptiedTogether,
     /// One was used only to take the other's coin and hand it back in the same block.
     PassThrough,
+    /// One gave the other its first ether (Ethereum).
+    FirstEther,
     /// Money went from one to the other (or both ways).
     Paid,
     /// Both paid the same quiet address.
@@ -71,18 +75,22 @@ impl LinkKind {
     /// The level of "one owner" the sign alone supports, seen once ([`Link::confidence`]).
     pub fn confidence(self) -> Confidence {
         match self {
+            LinkKind::OneKey => Confidence::High,
             LinkKind::SpentTogether | LinkKind::Change | LinkKind::PassThrough => {
                 Confidence::Medium
             }
-            LinkKind::EmptiedTogether | LinkKind::Paid | LinkKind::SharedReceiver => {
-                Confidence::Low
-            }
+            LinkKind::EmptiedTogether
+            | LinkKind::FirstEther
+            | LinkKind::Paid
+            | LinkKind::SharedReceiver => Confidence::Low,
         }
     }
 
     /// The rule behind it (`ct_trace::rules`).
     pub fn heuristic(self) -> &'static str {
         match self {
+            LinkKind::OneKey => "connect.one_key",
+            LinkKind::FirstEther => "connect.first_ether",
             LinkKind::SpentTogether => "connect.spent_together",
             LinkKind::Change => "connect.change",
             LinkKind::EmptiedTogether => "connect.emptied_together",

@@ -16,6 +16,7 @@ import {
   USUAL_REACH,
   activityText,
   canBeWrong,
+  chainNote,
   compareProgressText,
   furtherOthers,
   furtherReach,
@@ -196,6 +197,12 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
     asked.current = true;
     if (ready) compare(found, typed);
   };
+  /** Asked from the answer, whose button goes away with it: the focus goes to Compare first, then to the new answer. */
+  const compareFromAnswer = (list: string[], r?: Reach) => {
+    form.current?.querySelector<HTMLButtonElement>('button[type="submit"]')?.focus();
+    asked.current = true;
+    compare(list, r);
+  };
   const shown = view && view.key === key && run ? view.view : null;
   useEffect(() => {
     if (!shown || running || !asked.current) return;
@@ -246,7 +253,7 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
           )}
           {on !== null && on !== "bitcoin" && (
             <p className="small muted">
-              On {CHAIN_NAMES[on]} ChainTrail lists who dealt with whom. It has no tested sign of one owner there yet, so it joins no wallets.
+              {chainNote(on)}
             </p>
           )}
           {(on === null || on === "bitcoin") && (
@@ -338,7 +345,7 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
         )}
         {shown && (
           <div className={stale ? "connect-result stale" : "connect-result"} ref={answer} tabIndex={-1}>
-            <Result view={shown} onCompare={compare} onFurther={(r) => compare(addresses, r)} />
+            <Result view={shown} onCompare={compareFromAnswer} onFurther={(r) => compareFromAnswer(addresses, r)} />
           </div>
         )}
       </div>

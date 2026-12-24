@@ -998,7 +998,7 @@ export interface AccountConnectRequest {
 export type ConnectAnswer = "all" | "some" | "weak" | "none_found";
 
 /** What links two addresses (`ct_heuristics::btc::connect::LinkKind`), strongest first. */
-export type LinkKind = "spent_together" | "change" | "emptied_together" | "pass_through" | "paid" | "shared_receiver";
+export type LinkKind = "one_key" | "spent_together" | "change" | "emptied_together" | "pass_through" | "first_ether" | "paid" | "shared_receiver";
 
 export interface ConnectView {
   chain: Chain;

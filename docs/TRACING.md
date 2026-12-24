@@ -179,6 +179,8 @@ writes this table from the code and fails when a constant has no row here.
 | Emptied together: into one address within, at most | 60 minutes | `CONNECT_WINDOW_SECS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Emptied together: the share of all payments into that address, at least | 50% | `CONNECT_WAVE_MIN_SHARE_PCT` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Emptied together: possibly a service's, from this many wallets in one go | 20 | `CONNECT_MANY_EMPTIED` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
+| First ether: the giver's transactions or token transfers, at most | 1,000 | `CONNECT_GIVER_MAX_TXS` | [ct-heuristics/account/connect.rs](../crates/ct-heuristics/src/account/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
+| First ether: the giver's transfers a day on its active days, at most | 8 | `CONNECT_GIVER_MAX_PER_DAY` | [ct-heuristics/account/connect.rs](../crates/ct-heuristics/src/account/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Quiet address in between: transactions ever, at most | 200 | `CONNECT_QUIET_MAX_TXS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Purchase: a coin handed on at its own value, at most | 10,000 sats | `CONNECT_CARRIED_MAX_SATS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Purchase: a larger coin counts too with this many outputs, at least | 3 | `CONNECT_SALE_MIN_OUTPUTS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
@@ -864,9 +866,17 @@ signs lead to, also where they lead to none of the others, with the confidence (
 be wrong. Of wallets emptied in the same go only the number is said: nobody asked about them, and they can be strangers. Stop, or a source that no longer answers, ends the search and
 keeps what the wallets did themselves.
 
-**On Ethereum, its rollups and Tron** only dealings are listed (`ct_heuristics::account::connect`,
-`ct_service::connect::accounts`): one paid the other, and both paid the same quiet address, each Low. No sign that joins
-wallets has been measured there, so nobody is joined, nothing further out is looked for, and the answer says so. Of each
+**On Ethereum, its rollups and Tron** (`ct_heuristics::account::connect`, `ct_service::connect::accounts`) dealings are listed: one
+paid the other, and both paid the same quiet address, each Low. Nothing further out is looked for, and the answer says so.
+- **One key that signed for two accounts joins them, on Tron** (`connect.one_key`, High, ADR-0121). The key is recovered from the
+  signature. Counted are the newest 200 transactions each account sent, where they have exactly one signature and pay, call a
+  contract, or were signed with the owner's right (a right used only to lend energy or bandwidth is a rental service's). It is proof that one key
+  controlled both at the time, not that they have one owner, and is said so.
+- **One gave the other its first ether, on Ethereum** (`connect.first_ether`, Low, joins nobody, no number given): the first payment of
+  ether by a transaction that the wallet took part in was the other's to it. Not where the giver is a labelled service, has more than 1,000
+  transactions or token transfers, or made more than 8 a day on the days it did anything.
+
+Of each
 address the newest movements are read (4 pages of the source). Counted are transfers of more than nothing in the chain's coin and in
 the tokens listed as known (USDT, USDC, by contract): a made-up token can name a payer who never paid, and a transfer of
 nothing can be sent in anyone's name. An address several of them dealt with is set aside where a label names it, where it is a
