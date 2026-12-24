@@ -1,7 +1,9 @@
 // What a label says, in words that name who says it (ADR-0044). A label is never a fact of the
 // ledger: "OKX lists this address as its own" is the exchange's statement, and it is worded so.
 
-import type { LabelView } from "../api/types";
+import type { Chain, LabelView } from "../api/types";
+import { CHAIN_NAMES } from "./assets";
+import { isAddressOf } from "./explorer";
 
 type Stated = Pick<LabelView, "entity" | "basis" | "role" | "listed_from" | "listed_to" | "as_of">;
 
@@ -115,7 +117,8 @@ export function labelPer(label: Pick<LabelView, "source" | "pack" | "as_of">): s
   return `per ${labelSourceShort(label)}${label.as_of ? `, ${label.as_of}` : ""}`;
 }
 
-/** Where to report a wrong label: a prefilled issue on the project's tracker (docs/LABEL_CORRECTIONS.md). */
+/** Where a wrong label is reported and a name suggested: a prefilled issue on the project's tracker, which
+ * is public (docs/LABEL_CORRECTIONS.md). The one place for this address. */
 export const REPORT_LABEL_BASE = "https://github.com/OpenChainTrail/Open_ChainTrail/issues/new";
 
 export function reportLabelHref(label: Pick<LabelView, "pack" | "entity">, address: string): string {
@@ -125,5 +128,14 @@ export function reportLabelHref(label: Pick<LabelView, "pack" | "entity">, addre
     address,
     pack: label.pack,
   });
+  return `${REPORT_LABEL_BASE}?${q.toString()}`;
+}
+
+/** The form to suggest a name for an address no label names (ADR-0129), filled in with the address and its
+ * chain and nothing else of the trace; null where the text is not an address of that chain. The parameters
+ * are the ids of the form's fields (`.github/ISSUE_TEMPLATE/suggest-a-name.yml`). */
+export function suggestNameHref(chain: Chain, address: string): string | null {
+  if (!isAddressOf(chain, address)) return null;
+  const q = new URLSearchParams({ template: "suggest-a-name.yml", address, chain: CHAIN_NAMES[chain] });
   return `${REPORT_LABEL_BASE}?${q.toString()}`;
 }
