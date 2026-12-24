@@ -1,6 +1,6 @@
 # 0123: Bitcoin traces ask the change card too
 
-**Status:** Accepted once its pull request is merged; the owner sees the examples below first (2026-12-24)
+**Status:** Accepted (2026-12-24)
 
 ## Context
 [0120](0120-a-wallet-and-its-change.md) gave the page that compares wallets a score card that finds the change of a payment. The traces kept
