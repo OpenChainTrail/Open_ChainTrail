@@ -69,12 +69,12 @@ try {
 
   // ---- The contract's own page --------------------------------------------------------------------
   await page.goto("about:blank");
-  await page.goto(`${BASE}/?mock=1&debug=1#/account?chain=ethereum&address=${CONTRACT}`);
+  await page.goto(`${BASE}/?mock=1&debug=1#/ethereum/address/${CONTRACT}`);
   const note = page.locator("section.deposit-code");
   await note.waitFor({ timeout: 15000 });
   const said = await text("section.deposit-code");
   check(/Likely a customer's deposit address at Example Exchange/.test(said), "the contract's page says whose customer's deposit address it likely is");
-  check(/Inferred, medium confidence/.test(said) && (await note.locator(".basis.inference").count()) === 1, "it is marked as inferred, with its level");
+  check(/Medium/.test(said) && (await note.locator(".basis.inference").count()) === 1, "it is marked as inferred, with its level");
   await note.locator("details.fold > summary").first().click();
   const more = await text("section.deposit-code details.fold");
   check(/52,400 contracts on Ethereum had exactly this code/.test(more) && /465 of them were seen paying out/.test(more), "the fold says what was counted");

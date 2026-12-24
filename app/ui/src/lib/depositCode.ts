@@ -6,7 +6,6 @@
 
 import type { Claim, DepositCodeView } from "../api/types";
 import { formatInt, formatUtcDate, shortId } from "./format";
-import { CONFIDENCE_NAMES } from "./meaning";
 
 export const DEPOSIT_CODE_RULE = "account.deposit_code";
 
@@ -28,7 +27,7 @@ export function depositCodeList(claim: Claim): string | null {
 export interface DepositCodeWords {
   /** "Likely a customer's deposit address at Bitso". */
   title: string;
-  /** One sentence for the screen. */
+  /** One sentence for the screen, beside the marks that say it is inferred and how sure. */
   short: string;
   /** What was counted, what it means and what to do. */
   more: string[];
@@ -38,13 +37,16 @@ export interface DepositCodeWords {
 export function depositCodeWords(d: DepositCodeView): DepositCodeWords {
   const who = d.label?.entity ?? null;
   const how = d.confidence === "low" ? "Possibly" : "Likely";
-  const level = CONFIDENCE_NAMES[d.confidence].toLowerCase();
   const when = d.as_of ? ` when they were counted (${dayOf(d.as_of)})` : "";
+  // A possibility says what it lacks: contracts seen paying, or a sure label on the wallet they pay.
+  const but = d.label?.confidence === "low" ? "the label of the wallet they pay is a low-confidence one itself" : `only ${formatInt(d.paying)} of those were seen paying out`;
   return {
     title: who ? `${how} a customer's deposit address at ${who}` : `${how} a customer's deposit address at a service no label names`,
     short: who
-      ? `Its contract code is the same as that of ${who}'s other deposit contracts. Inferred, ${level} confidence.`
-      : `Its contract code is the same as that of many contracts that all pay one wallet, ${shortId(d.pays)}. Inferred, ${level} confidence.`,
+      ? d.confidence === "low"
+        ? `Its contract code is the same as that of contracts that pay ${who}, but ${but}.`
+        : `Its contract code is the same as that of ${who}'s other deposit contracts.`
+      : `Its contract code is the same as that of many contracts that all pay one wallet, ${shortId(d.pays)}.`,
     more: [
       `${formatInt(d.contracts)} contracts on Ethereum had exactly this code${when}. ${formatInt(d.paying)} of them were seen paying out, and nearly all of those paid ${who ? `${who}'s wallets` : "one wallet"}.`,
       "A service makes such a contract for each customer, so what this one receives is one customer's, not many people's funds put together.",

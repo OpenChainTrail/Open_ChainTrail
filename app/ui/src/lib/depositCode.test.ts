@@ -112,10 +112,15 @@ describe("a contract known by its code", () => {
   it("the address page's words: likely or possibly, what was counted, and what it does not show", () => {
     const w = depositCodeWords(found);
     expect(w.title).toBe("Likely a customer's deposit address at Bitso");
-    expect(w.short).toBe("Its contract code is the same as that of Bitso's other deposit contracts. Inferred, medium confidence.");
+    expect(w.short).toBe("Its contract code is the same as that of Bitso's other deposit contracts.");
     expect(w.more[0]).toMatch(/^952,460 contracts on Ethereum had exactly this code when they were counted \(.*2026.*\)\. 465 of them were seen paying out/);
     expect(w.more.join(" ")).toContain("a lead, not proof");
-    expect(depositCodeWords({ ...found, confidence: "low" }).title).toBe("Possibly a customer's deposit address at Bitso");
+    // A possibility says what it lacks.
+    const few = depositCodeWords({ ...found, confidence: "low", paying: 8 });
+    expect(few.title).toBe("Possibly a customer's deposit address at Bitso");
+    expect(few.short).toBe("Its contract code is the same as that of contracts that pay Bitso, but only 8 of those were seen paying out.");
+    const unsure = depositCodeWords({ ...found, confidence: "low", label: { ...found.label!, confidence: "low" } });
+    expect(unsure.short).toMatch(/but the label of the wallet they pay is a low-confidence one itself\.$/);
     const unnamed = depositCodeWords({ ...found, label: null });
     expect(unnamed.title).toBe("Likely a customer's deposit address at a service no label names");
     expect(`${unnamed.short} ${unnamed.more.join(" ")}`).not.toContain("Bitso");
