@@ -91,7 +91,19 @@ pub(super) fn signs(
         });
     }
     for ((kind, via), pairs) in through {
-        for wallets in joined(&pairs) {
+        // Pairs a second sign agrees on apart from the others, which join nobody.
+        let (sure, rest): (Vec<&Link>, Vec<&Link>) = pairs
+            .into_iter()
+            .partition(|l| l.confidence() > Confidence::Low);
+        let sets = joined(&sure);
+        let rest: Vec<&Link> = rest
+            .into_iter()
+            .filter(|l| !sets.iter().any(|s| s.contains(&l.a) && s.contains(&l.b)))
+            .collect();
+        let sure = sets.into_iter().map(|s| (s, &sure, Confidence::Medium));
+        let weak = joined(&rest);
+        let weak = weak.into_iter().map(|s| (s, &rest, Confidence::Low));
+        for (wallets, pairs, level) in sure.chain(weak) {
             let txids = pairs
                 .iter()
                 .filter(|l| wallets.contains(&l.a))
@@ -104,7 +116,7 @@ pub(super) fn signs(
                 wallets,
                 txids,
                 both_ways: false,
-                level: kind.confidence(),
+                level,
             });
         }
     }
@@ -113,6 +125,19 @@ pub(super) fn signs(
         (of(x), &x.txids).cmp(&(of(y), &y.txids))
     });
     out.into_iter().map(view).collect()
+}
+
+/// Why a payment, or an address several paid, joins nobody.
+pub(super) fn weak_evidence(kind: LinkKind, both_ways: bool) -> &'static str {
+    match (kind, both_ways) {
+        (LinkKind::Paid, true) => {
+            "money went both ways between them; people who know each other pay each other too"
+        }
+        (LinkKind::Paid, false) => {
+            "one paid the other; a payment by itself says nothing about who owns the receiver"
+        }
+        _ => "they paid the same quiet address, which can be anyone they had business with",
+    }
 }
 
 fn view(s: Sign<'_>) -> ConnectLinkView {
@@ -137,23 +162,21 @@ fn view(s: Sign<'_>) -> ConnectLinkView {
             format!(
                 "that address is quiet (at most {CONNECT_QUIET_MAX_TXS} transactions ever) and no label names it"
             ),
-            "different people paying one receiver in the same hour could look the same".into(),
+            if s.level > Confidence::Low {
+                "a second sign says the same of them: a payment from one to the other, coins spent together or handed back, or emptied together a second time"
+                    .into()
+            } else {
+                "nothing else agrees: different people paying one receiver in the same hour look the same, as two victims of one thief do"
+                    .into()
+            },
         ],
         LinkKind::PassThrough => vec![
             "one of the two was used only to take the other's coins and hand them back in the same block"
                 .into(),
         ],
-        LinkKind::Paid if s.both_ways => vec![
-            "money went both ways between them; people who know each other pay each other too"
-                .into(),
-        ],
-        LinkKind::Paid => vec![
-            "one paid the other; a payment by itself says nothing about who owns the receiver"
-                .into(),
-        ],
-        LinkKind::SharedReceiver => vec![
-            "they paid the same quiet address, which can be anyone they had business with".into(),
-        ],
+        LinkKind::Paid | LinkKind::SharedReceiver => {
+            vec![weak_evidence(s.kind, s.both_ways).into()]
+        }
     };
     ConnectLinkView {
         kind: s.kind,

@@ -91,20 +91,26 @@ async fn ask(provider: &MemoryBitcoin, labels: &LabelIndex, asked: &[&Address]) 
 }
 
 #[tokio::test]
-async fn wallets_emptied_into_one_quiet_address_are_one_group() {
+async fn wallets_emptied_into_one_quiet_address_need_a_second_sign() {
     let (a, b, c, to) = (addr(1), addr(2), addr(3), addr(9));
-    let provider = chain(vec![
+    let mut txs = vec![
         empties(1, 100, &a, &to, 50_000),
         empties(2, 102, &b, &to, 70_000),
         empties(3, 103, &c, &to, 90_000),
-    ]);
-    let v = ask(&provider, &LabelIndex::new(), &[&a, &b]).await;
+    ];
+    // Two victims of one thief do the same: it joins nobody, and the third is offered nowhere.
+    let v = ask(&chain(txs.clone()), &LabelIndex::new(), &[&a, &b]).await;
+    assert_eq!(v.answer, ConnectAnswer::Weak);
+    assert_eq!(v.links[0].kind, LinkKind::EmptiedTogether);
+    assert_eq!(v.links[0].claim.confidence(), Confidence::Low);
+    assert!(!serde_json::to_string(&v).unwrap().contains(&c.to_string()));
+
+    txs.push(pays(4, 50, &a, &b, 20_000));
+    let v = ask(&chain(txs), &LabelIndex::new(), &[&a, &b]).await;
     assert_eq!(v.answer, ConnectAnswer::All);
     assert_eq!(v.groups[0].claim.confidence(), Confidence::Medium);
     assert!(!v.groups[0].maybe_service);
-    // The third was not asked about: the wave names it, the group does not.
     assert_eq!(v.waves[0].count, 3);
-    assert_eq!(v.waves[0].others, [c.to_string()]);
     assert!(v.addresses.iter().all(|x| x.whole));
 }
 
@@ -114,6 +120,7 @@ async fn the_wave_is_found_when_its_receiver_is_asked_about_too() {
     let provider = chain(vec![
         empties(1, 100, &a, &to, 50_000),
         empties(2, 102, &b, &to, 70_000),
+        pays(3, 50, &a, &b, 20_000),
     ]);
     let v = ask(&provider, &LabelIndex::new(), &[&a, &b, &to]).await;
     assert_eq!(v.answer, ConnectAnswer::Some, "the receiver stays out");
@@ -204,6 +211,28 @@ async fn a_labelled_or_busy_member_warns_of_a_service() {
     assert!(v.groups[0].maybe_service);
 }
 
+#[tokio::test]
+async fn coins_swept_into_a_busy_address_are_possibly_a_services() {
+    let (a, b, hot) = (addr(1), addr(2), addr(9));
+    let sweep = |outs: &[(&Address, u64)]| {
+        let ins = [
+            (&*txid(1_001), 0, &a, 50_000),
+            (&*txid(1_002), 0, &b, 60_000),
+        ];
+        chain(vec![tx(&txid(1), 100, &ins, outs)]).with_summary(&hot, 30_000, 1)
+    };
+    let v = ask(&sweep(&[(&hot, 109_000)]), &LabelIndex::new(), &[&a, &b]).await;
+    let swept = v.groups[0].swept_into.as_ref().unwrap();
+    assert_eq!((swept.tx_count, &swept.address), (30_000, &hot.to_string()));
+    // A payment to a busy address with change back is anyone's.
+    let paid = sweep(&[(&hot, 9_000), (&addr(8), 100_000)]);
+    let v = ask(&paid, &LabelIndex::new(), &[&a, &b]).await;
+    assert!(v.groups[0].swept_into.is_none());
+    // So is a move into a quiet address.
+    let v = ask(&chain(times(1, &[&a, &b])), &LabelIndex::new(), &[&a, &b]).await;
+    assert!(v.groups[0].swept_into.is_none());
+}
+
 /// `from` spent together `n` times, a day apart.
 fn times(n: u32, from: &[&Address]) -> Vec<UtxoTx> {
     let coin = |t: u32, k: usize| txid(1_000 + 100 * t + k as u32);
@@ -288,7 +317,7 @@ async fn sales_between_the_same_two_are_one_entry() {
 fn every_wrong_address_is_named_and_a_slip_is_told_from_another_chain() {
     let said = |list: &[&str]| {
         let list: Vec<String> = list.iter().map(ToString::to_string).collect();
-        parse(&list).unwrap_err().message
+        parse(Chain::Bitcoin, &list).unwrap_err().message
     };
     let slip = [
         "bc1qhca6ef4ylkrc8lucarqtravqamgk0s307ak25h",
@@ -300,7 +329,10 @@ fn every_wrong_address_is_named_and_a_slip_is_told_from_another_chain() {
         "{m}"
     );
     let m = said(&["0x00000000219ab540356cBB839Cbe05303d7705Fa", slip[0]]);
-    assert!(m.contains("Only Bitcoin addresses"), "{m}");
+    assert!(
+        m.contains("Not a Bitcoin address") && m.contains("one chain at a time"),
+        "{m}"
+    );
     // One address in capitals and in small letters is one address.
     let good = "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq";
     let m = said(&[good, &good.to_uppercase()]);
@@ -372,6 +404,8 @@ async fn the_demo_answer_is_what_the_service_gives() {
         together(6, 310, [&p, &q], 52),
         together(7, 320, [&q, &d], 53),
         together(8, 330, [&e, &r], 54),
+        pays(9, 340, &a, &b, 150_000),
+        pays(30, 350, &b, &c, 120_000),
     ];
     let others = (21..27).map(addr);
     for (n, from) in [a.clone(), b.clone(), c.clone()]
@@ -422,13 +456,12 @@ fn together(n: u32, height: u64, from: [&Address; 2], change: u8) -> UtxoTx {
 
 #[tokio::test]
 async fn wallets_are_joined_through_others_nobody_asked_about() {
-    // 1 with 11, 11 emptied beside 12, 12 with 2; 3 only with 13.
+    // 1 with 11, 11 with 12, 12 with 2; 3 only with 13.
     let [a, b, c] = [1, 2, 3].map(addr);
-    let [x, y, z, to] = [11, 12, 13, 20].map(addr);
+    let [x, y, z] = [11, 12, 13].map(addr);
     let provider = chain(vec![
         together(1, 100, [&a, &x], 31),
-        empties(2, 200, &x, &to, 50_000),
-        empties(3, 201, &y, &to, 70_000),
+        together(2, 200, [&x, &y], 34),
         together(4, 300, [&y, &b], 32),
         together(5, 400, [&c, &z], 33),
     ]);
@@ -443,8 +476,13 @@ async fn wallets_are_joined_through_others_nobody_asked_about() {
     // What belongs to the third is said, though it leads to none of the others.
     let third = s.others.iter().find(|o| o.of == [c.to_string()]).unwrap();
     assert_eq!(third.others, [z.to_string()]);
-    // Every link of the group is there to be drawn.
-    assert!(v.links.iter().any(|l| l.via == Some(to.to_string())));
+    assert_eq!(third.kinds, [LinkKind::SpentTogether]);
+    assert_eq!(third.claim.confidence(), Confidence::Medium);
+    assert_eq!(
+        v.links.len(),
+        3,
+        "every link of the group is there to be drawn"
+    );
 
     // Spent together all the way: still Medium, each step can be wrong.
     let provider = chain(vec![
@@ -456,6 +494,18 @@ async fn wallets_are_joined_through_others_nobody_asked_about() {
     assert_eq!(v.answer, ConnectAnswer::All);
     assert_eq!(v.groups[0].claim.confidence(), Confidence::Medium);
     assert_eq!(v.search.unwrap().end, ConnectSearchEnd::Joined);
+
+    // One of the wallets on the way emptied beside another: that alone leads nowhere.
+    let to = addr(20);
+    let provider = chain(vec![
+        together(1, 100, [&a, &x], 31),
+        empties(2, 200, &x, &to, 50_000),
+        empties(3, 201, &y, &to, 70_000),
+        together(4, 300, [&y, &b], 32),
+    ]);
+    let v = ask(&provider, &LabelIndex::new(), &[&a, &b]).await;
+    assert_eq!(v.answer, ConnectAnswer::NoneFound);
+    assert!(v.search.unwrap().others.iter().all(|o| o.count == 1));
 
     // The same way through a busy wallet, or a named service's, joins nobody.
     let txs = vec![

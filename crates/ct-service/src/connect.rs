@@ -25,8 +25,10 @@ use crate::error::{ErrorKind, Result, ServiceError};
 use crate::label_commands::label_view;
 use crate::views::LabelView;
 
+mod accounts;
 mod outward;
 mod signs;
+pub use accounts::{AccountConnectRequest, compare_accounts};
 pub use outward::{
     ConnectLimits, ConnectOthersView, ConnectSearchEnd, ConnectSearchView, MAX_STEPS, MAX_WALLETS,
 };
@@ -39,8 +41,10 @@ const MAX_PAGES: usize = 8;
 const MAX_BETWEEN_LOOKED: usize = 12;
 /// Of those, the quiet ones whose history is read too.
 const MAX_BETWEEN_READ: usize = 8;
-/// Other addresses emptied in the same go that are listed.
+/// Other wallets strong signs lead to that are listed.
 const MAX_OTHERS: usize = 50;
+/// Addresses a group's coins were swept into whose activity is looked at.
+const MAX_SWEPT_LOOKED: usize = 4;
 /// Transactions listed under one link.
 const MAX_TXIDS: usize = 10;
 
@@ -85,13 +89,14 @@ impl ConnectRequest {
 /// What a comparison found.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ConnectView {
+    pub chain: Chain,
     pub answer: ConnectAnswer,
     /// The addresses asked about, in the order given, then the quiet ones read between them.
     pub addresses: Vec<ConnectAddressView>,
     pub groups: Vec<ConnectGroupView>,
     /// Every sign that links them and the others of their groups, strongest first.
     pub links: Vec<ConnectLinkView>,
-    /// Addresses emptied into one place in one go, others than those asked about among them.
+    /// Addresses emptied into one place in one go, some of those asked about among them.
     pub waves: Vec<ConnectWaveView>,
     /// What looks like a link and was not counted.
     pub set_aside: Vec<ConnectSetAsideView>,
@@ -124,7 +129,9 @@ pub struct ConnectAddressView {
     pub asked: bool,
     pub labels: Vec<LabelView>,
     pub tx_count: u64,
-    /// Transactions read, the newest.
+    /// The source counted only that far: there are at least so many.
+    pub at_least: bool,
+    /// Transactions read, the newest (on an account chain: movements).
     pub read: u32,
     /// Its whole confirmed history was read.
     pub whole: bool,
@@ -145,6 +152,15 @@ pub struct ConnectGroupView {
     /// A member is a service's by its label, its activity or the way it is emptied: then the
     /// hand can be the service's, and its customers are different people.
     pub maybe_service: bool,
+    /// The busy address their coins were sent on to whole when spent together, as a service
+    /// gathers what its customers deposited: then the hand is possibly the service's.
+    pub swept_into: Option<ConnectSweptView>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ConnectSweptView {
+    pub address: String,
+    pub tx_count: u64,
 }
 
 /// One sign, with every wallet it links: one transaction that spends coins of ten wallets is
@@ -172,9 +188,8 @@ pub struct ConnectWaveView {
     pub to_time: u64,
     /// How many addresses were emptied.
     pub count: u32,
+    /// Those asked about. The others are counted and not named: they can be strangers.
     pub asked: Vec<String>,
-    /// The others, the first 50.
-    pub others: Vec<String>,
 }
 
 /// Why something several addresses share was not counted as a link.
@@ -191,6 +206,11 @@ pub enum ConnectSetAsideView {
     Busy {
         address: String,
         tx_count: u64,
+        used_by: Vec<String>,
+    },
+    /// The shared address is a contract, which many people use.
+    Contract {
+        address: String,
         used_by: Vec<String>,
     },
     /// The same address paid them, and nothing else joins it to them.
@@ -295,8 +315,8 @@ async fn read_all(
     Ok(out)
 }
 
-/// What is wrong with the texts that are no Bitcoin address: all of them named, up to five.
-fn not_addresses(wrong: &[&str]) -> String {
+/// What is wrong with the texts that are no address of `chain`: all of them named, up to five.
+fn not_addresses(chain: Chain, wrong: &[&str]) -> String {
     let named: Vec<String> = wrong
         .iter()
         .take(5)
@@ -306,34 +326,45 @@ fn not_addresses(wrong: &[&str]) -> String {
         0 => String::new(),
         n => format!(" and {n} more"),
     };
-    // Written as a Bitcoin address is, but its check fails.
+    // Written as one is, but its check fails.
     let typed = |t: &&str| {
         let t = t.to_ascii_lowercase();
+        match chain {
+            Chain::Bitcoin => {}
+            Chain::Tron => return t.len() == 34 && t.starts_with('t'),
+            _ => return t.starts_with("0x") && (40..=44).contains(&t.len()),
+        }
         (26..=62).contains(&t.len())
             && (t.starts_with("bc1") || t.starts_with('1') || t.starts_with('3'))
     };
     format!(
-        "Not a Bitcoin address: {}{more}. {}",
+        "Not {} {} address: {}{more}. {}",
+        if chain.display_name().starts_with(['E', 'A', 'O']) {
+            "an"
+        } else {
+            "a"
+        },
+        chain.display_name(),
         named.join(", "),
         if wrong.iter().all(typed) {
             "It looks like one, but a character is wrong or missing: copy it again."
         } else {
-            "Only Bitcoin addresses can be compared for now."
+            "Compare addresses of one chain at a time."
         }
     )
 }
 
-fn parse(addresses: &[String]) -> Result<Vec<Address>> {
+fn parse(chain: Chain, addresses: &[String]) -> Result<Vec<Address>> {
     let (mut out, mut wrong): (Vec<Address>, Vec<&str>) = (Vec::new(), Vec::new());
     for text in addresses.iter().map(|a| a.trim()).filter(|a| !a.is_empty()) {
-        match Address::parse(Chain::Bitcoin, text) {
+        match Address::parse(chain, text) {
             Ok(address) if !out.contains(&address) => out.push(address),
             Ok(_) => {}
             Err(_) => wrong.push(text),
         }
     }
     if !wrong.is_empty() {
-        return Err(ServiceError::invalid(not_addresses(&wrong)));
+        return Err(ServiceError::invalid(not_addresses(chain, &wrong)));
     }
     if out.len() < 2 {
         return Err(ServiceError::invalid(
@@ -478,18 +509,18 @@ fn wave_views(asked: &[Address], known: &Known<'_>) -> Vec<ConnectWaveView> {
         .iter()
         .flat_map(|to| connect::waves(to, known.txs.values().copied()))
         .filter_map(|w| {
-            let (ours, others): (Vec<&Address>, Vec<&Address>) = w
+            let ours: Vec<&Address> = w
                 .from
                 .iter()
                 .map(|e| &e.from)
-                .partition(|a| asked.contains(a));
+                .filter(|a| asked.contains(a))
+                .collect();
             (!ours.is_empty()).then(|| ConnectWaveView {
                 to: w.to.to_string(),
                 from_time: w.from[0].time,
                 to_time: w.from[w.from.len() - 1].time,
                 count: w.from.len() as u32,
                 asked: names(ours),
-                others: names(others.into_iter().take(MAX_OTHERS)),
             })
         })
         .collect();
@@ -568,7 +599,7 @@ pub async fn compare(
         progress,
         done: 0,
     };
-    let asked = parse(addresses)?;
+    let asked = parse(Chain::Bitcoin, addresses)?;
     let mut histories = read_all(provider, &asked, &mut run).await?;
     let shared = shared(&asked, &histories);
     let mut found = between(provider, labels, &shared, &mut run).await?;
@@ -595,35 +626,32 @@ pub async fn compare(
 
     let known = known_of(&(&near | &on_the_way), &histories, &searched, labels);
     let links = connect::links(&known);
-    let groups: Vec<ConnectGroupView> = connect::groups(&known.addresses, &links)
-        .into_iter()
-        .filter_map(|(set, level)| {
-            let members: Vec<&Address> = asked.iter().filter(|a| set.contains(a)).collect();
-            if members.len() < 2 {
-                return None;
-            }
-            // Each step through wallets nobody asked about adds its own chance of being wrong.
-            let level = if !set.is_disjoint(&far) {
-                Confidence::Low
-            } else if !set.is_disjoint(&on_the_way) {
-                level.min(Confidence::Medium)
-            } else {
-                level
-            };
-            let of: Vec<&(Address, History)> =
-                histories.iter().filter(|(a, _)| set.contains(a)).collect();
-            Some(ConnectGroupView {
-                between: names(set.iter().filter(|a| !asked.contains(a))),
-                claim: group_claim(level, &set, &links, &on_the_way, &far),
-                maybe_service: of.iter().any(|(a, h)| {
-                    h.busy
-                        || h.deposit
-                        || labels.lookup(a).is_some_and(|l| l.category.is_endpoint())
-                }),
-                members: names(members),
-            })
-        })
-        .collect();
+    let mut groups: Vec<ConnectGroupView> = Vec::new();
+    for (set, level) in connect::groups(&known.addresses, &links) {
+        let members: Vec<&Address> = asked.iter().filter(|a| set.contains(a)).collect();
+        if members.len() < 2 {
+            continue;
+        }
+        // Each step through wallets nobody asked about adds its own chance of being wrong.
+        let level = if !set.is_disjoint(&far) {
+            Confidence::Low
+        } else if !set.is_disjoint(&on_the_way) {
+            level.min(Confidence::Medium)
+        } else {
+            level
+        };
+        let of: Vec<&(Address, History)> =
+            histories.iter().filter(|(a, _)| set.contains(a)).collect();
+        groups.push(ConnectGroupView {
+            swept_into: swept_into(provider, labels, &set, &links, &known.txs, stop).await,
+            between: names(set.iter().filter(|a| !asked.contains(a))),
+            claim: group_claim(level, &set, &links, &on_the_way, &far),
+            maybe_service: of.iter().any(|(a, h)| {
+                h.busy || h.deposit || labels.lookup(a).is_some_and(|l| l.category.is_endpoint())
+            }),
+            members: names(members),
+        });
+    }
 
     let grouped: BTreeSet<&String> = groups.iter().flat_map(|g| &g.between).collect();
     for a in &found.quiet {
@@ -664,6 +692,7 @@ pub async fn compare(
         &known.txs,
     );
     Ok(ConnectView {
+        chain: Chain::Bitcoin,
         answer: answer(&asked, &groups, &links),
         waves: wave_views(&asked, &known),
         groups,
@@ -679,6 +708,7 @@ pub async fn compare(
                 asked: asked.contains(a),
                 labels: labels.all(a).iter().map(|r| label_view(r)).collect(),
                 tx_count: h.tx_count,
+                at_least: false,
                 read: h.txs.len() as u32,
                 whole: h.whole,
                 busy: h.busy,
@@ -686,6 +716,49 @@ pub async fn compare(
             })
             .collect(),
     })
+}
+
+/// The busy address coins of several of `set` were sent on to whole, spent together. A lookup
+/// that fails is left out: the page says of every group that a service can be behind it.
+async fn swept_into(
+    provider: &dyn BitcoinProvider,
+    labels: &LabelIndex,
+    set: &BTreeSet<Address>,
+    links: &[Link],
+    txs: &BTreeMap<&str, &UtxoTx>,
+    stop: &AtomicBool,
+) -> Option<ConnectSweptView> {
+    let mut to: Vec<&Address> = Vec::new();
+    for id in links
+        .iter()
+        .filter(|l| l.kind == LinkKind::SpentTogether && set.contains(&l.a) && set.contains(&l.b))
+        .flat_map(|l| &l.txids)
+    {
+        if let [out] = txs[id.as_str()].outputs.as_slice()
+            && let Some(a) = &out.address
+            && !set.contains(a)
+            && !to.contains(&a)
+        {
+            to.push(a);
+        }
+    }
+    for a in to.into_iter().take(MAX_SWEPT_LOOKED) {
+        if stop.load(Ordering::Relaxed) {
+            return None;
+        }
+        let Ok(seen) = provider.address_activity(a).await else {
+            continue;
+        };
+        if seen.tx_count > CONNECT_QUIET_MAX_TXS
+            || labels.lookup(a).is_some_and(|l| l.category.is_endpoint())
+        {
+            return Some(ConnectSweptView {
+                address: a.to_string(),
+                tx_count: seen.tx_count,
+            });
+        }
+    }
+    None
 }
 
 /// "One owner" for a group: as sure as the weakest link it needs, under that link's rule.
@@ -719,7 +792,7 @@ fn group_claim(
     for (kind, words) in [
         (
             LinkKind::EmptiedTogether,
-            "emptied into one address within the hour",
+            "emptied into one address within the hour, and another sign agrees",
         ),
         (
             LinkKind::PassThrough,

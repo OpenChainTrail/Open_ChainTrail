@@ -5,7 +5,7 @@
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { isMock, startTrace } from "../api/client";
-import type { ConnectLinkView, ConnectOthersView, ConnectView as Compared, ConnectWaveView, TraceProgress } from "../api/types";
+import type { AccountChain, Chain, ConnectLinkView, ConnectOthersView, ConnectView as Compared, TraceProgress } from "../api/types";
 import { Basis, ErrorBox, Id, LabelInline, Meter } from "../components/bits";
 import { ConnectMap } from "../components/ConnectMap";
 import { Why } from "../components/Why";
@@ -19,6 +19,7 @@ import {
   compareProgressText,
   furtherOthers,
   furtherReach,
+  groupKinds,
   headline,
   isStrong,
   limits,
@@ -26,16 +27,18 @@ import {
   outsiders,
   searchText,
   pastedAddresses,
+  pastedChain,
   reachTime,
   readReach,
   setAsideText,
   signText,
+  spokenAnswer,
   underHeadline,
   walletsText,
   withThese,
   waveText,
-  withOthers,
 } from "../lib/connect";
+import { CHAIN_NAMES, isEvm } from "../lib/assets";
 import { type FieldError, invalidProps, showFieldError } from "../lib/formError";
 import { formatInt, formatUtc, plural } from "../lib/format";
 import { askedHere } from "../lib/linkIntent";
@@ -49,19 +52,26 @@ const made = new Map<string, Compared>();
 const KEPT = 6;
 
 /** What a comparison is of: the wallets, and how far it looks. */
-const keyOf = (addresses: string[], r: Reach) => `${addresses.join(",")}|${r.wallets}|${r.steps}`;
+const keyOf = (addresses: string[], r: Reach, chain?: AccountChain) => `${chain ?? "bitcoin"}|${addresses.join(",")}|${r.wallets}|${r.steps}`;
+/** The chains an 0x address can be meant on. */
+const EVM_CHAINS: AccountChain[] = ["ethereum", "arbitrum", "optimism", "base"];
+const addressHref = (chain: Chain, address: string) => href(chain === "bitcoin" ? { page: "address", address } : { page: "aaddress", chain, address });
+const txHref = (chain: Chain, id: string) => href(chain === "bitcoin" ? { page: "tx", txid: id } : { page: "atx", chain, hash: id });
 /** The link of a comparison; the usual limits are not written in it. */
-const routeOf = (addresses: string[], r: Reach): Route => ({
+const routeOf = (addresses: string[], r: Reach, chain?: AccountChain): Route => ({
   page: "connect",
   addresses,
+  ...(chain ? { chain } : {}),
   ...(r.wallets !== USUAL_REACH.wallets ? { wallets: r.wallets } : {}),
   ...(r.steps !== USUAL_REACH.steps ? { steps: r.steps } : {}),
   run: true,
 });
 
-export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, steps = USUAL_REACH.steps }: { addresses: string[]; run: boolean; wallets?: number; steps?: number }) {
+export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, steps = USUAL_REACH.steps, chain }: { addresses: string[]; run: boolean; wallets?: number; steps?: number; chain?: AccountChain }) {
   const pasted = addresses.join(",");
-  const key = keyOf(addresses, { wallets, steps });
+  const key = keyOf(addresses, { wallets, steps }, chain);
+  /** Which chain 0x addresses are meant on. */
+  const [evm, setEvm] = useState<AccountChain>(chain && isEvm(chain) ? chain : "ethereum");
   const [text, setText] = useState(addresses.join("\n"));
   const [view, setView] = useState<{ key: string; view: Compared } | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -106,7 +116,7 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
       setView({ key, view: kept });
       return;
     }
-    const target = href(routeOf(list, { wallets, steps }));
+    const target = href(routeOf(list, { wallets, steps }, chain));
     const id = `connect:${key}`;
     const held = tasks.take<Compared>(id);
     const show = (v: Compared) => {
@@ -126,9 +136,12 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
       const t = tasks.start<Compared>({
         key: id,
         kind: "compare",
-        title: `${list.length} Bitcoin wallets`,
+        title: `${list.length} ${CHAIN_NAMES[chain ?? "bitcoin"]} wallets`,
         href: target,
-        run: (onProgress) => startTrace("btc_connect", { addresses: list, max_wallets: wallets, max_steps: steps }, onProgress),
+        run: (onProgress) =>
+          chain
+            ? startTrace("account_connect", { chain, addresses: list }, onProgress)
+            : startTrace("btc_connect", { addresses: list, max_wallets: wallets, max_steps: steps }, onProgress),
         summary: headline,
       });
       setRunning(true);
@@ -154,27 +167,34 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
       live = false;
       unwatch();
     };
-  }, [key, pasted, wallets, steps, run, again]);
+  }, [key, pasted, wallets, steps, chain, run, again]);
 
   const found = pastedAddresses(text);
+  const on = pastedChain(found, evm);
+  const ready = found.length >= 2 && found.length <= MAX_COMPARED && on !== null;
   const compare = (list: string[], r: Reach = { wallets, steps }) => {
-    go(routeOf(list, r));
-    if (keyOf(list, r) === key && run) setAgain((n) => n + 1);
+    const on = pastedChain(list, evm);
+    const account = on && on !== "bitcoin" ? on : undefined;
+    go(routeOf(list, r, account));
+    if (keyOf(list, r, account) === key && run) setAgain((n) => n + 1);
   };
   const setLimit = (field: keyof Reach, value: string) => {
     setReach({ ...reach, [field]: value });
     setReachError(null);
   };
+  const area = on === null || on === "bitcoin" ? "bitcoin" : on === "tron" ? "tron" : on === "ethereum" ? "ethereum" : "rollups";
   const typed = readReach(reach.wallets, reach.steps);
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    // The button keeps the focus while it runs, and does nothing.
+    if (running) return;
     if ("message" in typed) {
       setError(null);
       return setReachError(typed);
     }
     setReachError(null);
     asked.current = true;
-    if (found.length >= 2 && found.length <= MAX_COMPARED) compare(found, typed);
+    if (ready) compare(found, typed);
   };
   const shown = view && view.key === key && run ? view.view : null;
   useEffect(() => {
@@ -183,7 +203,7 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
     // Only where the person has not moved on to something else meanwhile.
     if (document.activeElement === document.body || form.current?.contains(document.activeElement)) answer.current?.focus();
   }, [shown, running]);
-  const stale = shown !== null && !running && found.join(",") !== pasted;
+  const stale = shown !== null && !running && (found.join(",") !== pasted || (on ?? "bitcoin") !== (chain ?? "bitcoin"));
   const waiting = pasted !== "" && !shown && !running && !error;
 
   return (
@@ -192,12 +212,12 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
         <header style={{ display: "grid", gap: 6 }}>
           <h1>Are these wallets connected?</h1>
           <p className="lede muted">
-            Paste Bitcoin addresses. ChainTrail reads what each of them did and looks for signs that one person holds them.
+            Paste addresses of one chain. ChainTrail reads what each of them did and looks for signs that one person holds them.
           </p>
         </header>
         <form className="panel connect-form" ref={form} onSubmit={submit}>
           <label className="field">
-            <span>Bitcoin addresses, 2 to {MAX_COMPARED}</span>
+            <span>Addresses of one chain, 2 to {MAX_COMPARED}</span>
             <textarea
               className="mono"
               rows={Math.min(8, Math.max(4, found.length + 1))}
@@ -212,6 +232,24 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
               aria-describedby="connect-count"
             />
           </label>
+          {on !== null && isEvm(on) && (
+            <label className="field">
+              <span>These 0x addresses on</span>
+              <select data-field="chain" value={evm} onChange={(e) => setEvm(e.target.value as AccountChain)}>
+                {EVM_CHAINS.map((c) => (
+                  <option key={c} value={c}>
+                    {CHAIN_NAMES[c]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {on !== null && on !== "bitcoin" && (
+            <p className="small muted">
+              On {CHAIN_NAMES[on]} ChainTrail lists who dealt with whom. It has no tested sign of one owner there yet, so it joins no wallets.
+            </p>
+          )}
+          {(on === null || on === "bitcoin") && (
           <details className="fold">
             <summary>
               How far to look{"message" in typed ? "" : `: up to ${plural(typed.wallets, "extra wallet")}, ${plural(typed.steps, "step")} out`}
@@ -248,26 +286,29 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
               {USUAL_REACH.steps} steps out is less sure and is marked Low.
             </p>
           </details>
+          )}
           {reachError && (
             <p className="form-error" role="alert" id="connect-reach-error">
               {reachError.message}
             </p>
           )}
           <div className="actions">
-            <button type="submit" className="btn primary" disabled={running || found.length < 2 || found.length > MAX_COMPARED}>
+            <button type="submit" className="btn primary" disabled={!running && !ready} aria-disabled={running}>
               {running ? "Comparing…" : "Compare"}
             </button>
             <span id="connect-count" className="small muted" role="status">
               {found.length > MAX_COMPARED
                 ? `${formatInt(found.length)} addresses: at most ${MAX_COMPARED} can be compared at once.`
-                : waiting
-                  ? `${plural(found.length, "address", "addresses")}. Press Compare to look them up.`
-                  : found.length < 2
-                    ? `${plural(found.length, "address", "addresses")}. Paste at least two different ones.`
+                : on === null
+                  ? "These are addresses of different chains. Compare those of one chain at a time."
+                : found.length < 2
+                  ? `${plural(found.length, "address", "addresses")}. Paste at least two different ones.`
+                  : waiting
+                    ? `${plural(found.length, "address", "addresses")}. Press Compare to look them up.`
                     : plural(found.length, "address", "addresses")}
             </span>
-            <a className="small" href={href({ page: "settings", section: privacyAnchor("bitcoin") })}>
-              {whoSeesName("bitcoin")}
+            <a className="small" href={href({ page: "settings", section: privacyAnchor(area) })}>
+              {whoSeesName(area)}
             </a>
           </div>
         </form>
@@ -285,7 +326,7 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
         <ErrorBox error={error} />
         {shown && (
           <p className="sr-only" role="status">
-            {headline(shown)}
+            {spokenAnswer(shown)}
           </p>
         )}
         {shown && isMock && <p className="callout">This is the demo: the answer is always about the same made-up wallets.</p>}
@@ -310,7 +351,8 @@ function Result({ view, onCompare, onFurther }: { view: Compared; onCompare: (ad
   const m = marks(view);
   const strong = view.links.filter(isStrong);
   const weak = view.links.filter((s) => !isStrong(s));
-  const wrong = canBeWrong(view);
+  const wrong = canBeWrong(groupKinds(view));
+  const swept = view.groups.flatMap((g) => (g.swept_into ? [g.swept_into] : []));
   const service = view.groups.some((g) => g.maybe_service);
   const left = limits(view, m);
   return (
@@ -333,20 +375,20 @@ function Result({ view, onCompare, onFurther }: { view: Compared; onCompare: (ad
             <strong>How this can be wrong.</strong> {wrong.join(" ")}
           </p>
         )}
-        {service && (
+        {(service || swept.length > 0) && (
           <p className="callout">
-            At least one of them looks like a service's wallet, such as an exchange's. Then the one holder can be that
-            service, and the people behind the wallets can be different customers.
+            {service && "At least one of them looks like a service's wallet, such as an exchange's. "}
+            {swept.map((s) => (
+              <span key={s.address}>
+                Their coins were swept together into one busy address (<Id value={s.address} short href={addressHref(view.chain, s.address)} copy={false} />,{" "}
+                {plural(s.tx_count, "transaction")}), as a service gathers what its customers deposited.{" "}
+              </span>
+            ))}
+            Then the one holder can be that service, and the people behind the wallets can be different customers.
           </p>
         )}
         <ConnectMap view={view} />
       </section>
-
-      {view.waves
-        .filter((w) => w.others.length > 0)
-        .map((w) => (
-          <Wave key={`${w.to}-${w.from_time}`} view={view} wave={w} marks={m} onCompare={onCompare} />
-        ))}
 
       {view.search && (
         <section className="panel connect-further">
@@ -369,7 +411,7 @@ function Result({ view, onCompare, onFurther }: { view: Compared; onCompare: (ad
       {strong.length > 0 && (
         <section className="panel">
           <h2>What joins them</h2>
-          <SignList signs={strong} marks={m} />
+          <SignList view={view} signs={strong} marks={m} />
         </section>
       )}
 
@@ -383,8 +425,8 @@ function Result({ view, onCompare, onFurther }: { view: Compared; onCompare: (ad
           <h2>What does not count as proof</h2>
           {weak.length > 0 && (
             <details className="fold" open={strong.length === 0}>
-              <summary>{plural(weak.length, "weak sign")}: they dealt with each other, which joins nobody</summary>
-              <SignList signs={weak} marks={m} />
+              <summary>{plural(weak.length, "weak sign")}, which join{weak.length === 1 ? "s" : ""} nobody</summary>
+              <SignList view={view} signs={weak} marks={m} />
             </details>
           )}
           {view.set_aside.length > 0 && (
@@ -396,9 +438,9 @@ function Result({ view, onCompare, onFurther }: { view: Compared; onCompare: (ad
                     <p>{setAsideText(s, m)}</p>
                     <p className="small">
                       {"txids" in s ? (
-                        <TxList txids={s.txids} count={s.tx_count} />
+                        <TxList chain={view.chain} txids={s.txids} count={s.tx_count} />
                       ) : (
-                        <Id value={s.address} short href={href({ page: "address", address: s.address })} />
+                        <Id value={s.address} short href={addressHref(view.chain, s.address)} />
                       )}
                     </p>
                   </li>
@@ -415,55 +457,28 @@ function Result({ view, onCompare, onFurther }: { view: Compared; onCompare: (ad
         ))}
         <p>
           How the wallets were picked matters: if they all came from one address's list of payments, sharing that address says
-          nothing about them. Read from {view.source}. Links between the wallets outside the Bitcoin chain cannot be seen here.
+          nothing about them. Read from {view.source}. Links between the wallets outside {CHAIN_NAMES[view.chain]} cannot be seen here.
         </p>
       </section>
     </>
   );
 }
 
-function Wave({ view, wave, marks: m, onCompare }: { view: Compared; wave: ConnectWaveView; marks: Map<string, string>; onCompare: (addresses: string[]) => void }) {
-  const next = withOthers(view, wave);
-  const added = next.length - view.addresses.filter((a) => a.asked).length;
-  return (
-    <section className="panel connect-wave">
-      <h2>More wallets, probably of the same owner</h2>
-      <p>
-        {waveText(wave)} {walletsText(wave.asked, m)} {wave.asked.length === 1 ? "is" : "are"} among them. You did not paste the other {formatInt(wave.count - wave.asked.length)}.
-      </p>
-      <p className="small">
-        They went to <Id value={wave.to} short href={href({ page: "address", address: wave.to })} />
-      </p>
-      {added > 0 && (
-        <div className="actions">
-          <button type="button" className="btn" onClick={() => onCompare(next)}>
-            {added === wave.others.length ? `Add ${added === 1 ? "it" : `the ${added}`} and compare again` : `Add ${added} of them and compare again`}
-          </button>
-        </div>
-      )}
-      <details className="fold">
-        <summary>{plural(wave.others.length, "other wallet")}</summary>
-        <ul className="connect-others">
-          {wave.others.map((a) => (
-            <li key={a}>
-              <Id value={a} href={href({ page: "address", address: a })} />
-            </li>
-          ))}
-        </ul>
-      </details>
-    </section>
-  );
-}
-
 /** The wallets strong signs lead to from some of those pasted, whether or not they lead to the others. */
 function Others({ view, others: o, marks: m, onCompare }: { view: Compared; others: ConnectOthersView; marks: Map<string, string>; onCompare: (addresses: string[]) => void }) {
+  const low = o.claim.kind !== "fact" && o.claim.confidence === "low";
   const next = withThese(view, o.others);
   const added = next.length - view.addresses.filter((a) => a.asked).length;
   return (
     <details className="fold">
       <summary>
-        {walletsText(o.of, m)}: {plural(o.count, "other wallet")}, {(view.search?.max_steps ?? 0) > USUAL_REACH.steps ? "possibly" : "probably"} of the same owner
+        {walletsText(o.of, m)}: {plural(o.count, "other wallet")}, {low ? "possibly" : "probably"} of the same owner{" "}
+        <Basis claim={o.claim} /> {o.claim.kind !== "fact" && <Meter confidence={o.claim.confidence} />}
       </summary>
+      <p className="callout">
+        <strong>How this can be wrong.</strong> Nobody pasted {o.count === 1 ? "this wallet" : "these wallets"}: ChainTrail's own
+        conclusion, not a fact. {canBeWrong(o.kinds).join(" ")}
+      </p>
       {added > 0 && (
         <div className="actions">
           <button type="button" className="btn" onClick={() => onCompare(next)}>
@@ -475,7 +490,7 @@ function Others({ view, others: o, marks: m, onCompare }: { view: Compared; othe
       <ul className="connect-others">
         {o.others.map((a) => (
           <li key={a}>
-            <Id value={a} href={href({ page: "address", address: a })} />
+            <Id value={a} href={addressHref(view.chain, a)} />
           </li>
         ))}
       </ul>
@@ -484,12 +499,12 @@ function Others({ view, others: o, marks: m, onCompare }: { view: Compared; othe
 }
 
 /** The first four of `count` transactions. */
-function TxList({ txids, count }: { txids: string[]; count: number }) {
+function TxList({ chain, txids, count }: { chain: Chain; txids: string[]; count: number }) {
   return (
     <>
       {txids.slice(0, 4).map((t) => (
         <span key={t}>
-          <Id value={t} short href={href({ page: "tx", txid: t })} copy={false} />{" "}
+          <Id value={t} short href={txHref(chain, t)} copy={false} />{" "}
         </span>
       ))}
       {count > 4 && `and ${formatInt(count - 4)} more`}
@@ -497,7 +512,8 @@ function TxList({ txids, count }: { txids: string[]; count: number }) {
   );
 }
 
-function SignList({ signs: list, marks: m }: { signs: ConnectLinkView[]; marks: Map<string, string> }) {
+function SignList({ view, signs: list, marks: m }: { view: Compared; signs: ConnectLinkView[]; marks: Map<string, string> }) {
+  const wave = (s: ConnectLinkView) => (s.kind === "emptied_together" ? view.waves.find((w) => w.to === s.via) : undefined);
   return (
     <ul className="connect-signs">
       {list.map((s) => (
@@ -505,14 +521,17 @@ function SignList({ signs: list, marks: m }: { signs: ConnectLinkView[]; marks: 
           <h3>
             {SIGN_NAMES[s.kind]} {s.claim.kind !== "fact" && <Meter confidence={s.claim.confidence} term />}
           </h3>
-          <p>{signText(s, m)}</p>
+          <p>
+            {signText(s, m)}
+            {wave(s) && ` In all, ${waveText(wave(s)!)}`}
+          </p>
           <p className="small muted">
             {s.via && (
               <>
-                The address: <Id value={s.via} short href={href({ page: "address", address: s.via })} />{" "}
+                The address: <Id value={s.via} short href={addressHref(view.chain, s.via)} />{" "}
               </>
             )}
-            First on {formatUtc(s.time)}, {plural(s.tx_count, "transaction")}: <TxList txids={s.txids} count={s.tx_count} />
+            First on {formatUtc(s.time)}, {plural(s.tx_count, "transaction")}: <TxList chain={view.chain} txids={s.txids} count={s.tx_count} />
           </p>
           <Why reasons={reasons(claimRule(s.claim)).map((r) => ({ ...r, signals: s.claim.kind === "inference" ? s.claim.evidence : [] }))} />
         </li>
@@ -544,7 +563,7 @@ function Wallets({ view, marks: m }: { view: Compared; marks: Map<string, string
               <strong>{m.get(a.address)}</strong>
             </td>
             <td data-label="Address">
-              <Id value={a.address} block href={href({ page: "address", address: a.address })} />
+              <Id value={a.address} block href={addressHref(view.chain, a.address)} />
               {a.labels.slice(0, 1).map((l) => (
                 <LabelInline key={l.pack} label={l} />
               ))}

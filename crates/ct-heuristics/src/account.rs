@@ -1,5 +1,7 @@
 //! Account-chain (Ethereum, Tron) heuristics (`docs/TRACING.md` §4).
 
+pub mod connect;
+
 use ct_core::{AccountSummary, Address, Confidence, EntityCategory};
 
 use crate::btc::ServiceHint;

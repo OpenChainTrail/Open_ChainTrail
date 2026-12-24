@@ -3,13 +3,19 @@
 use std::fmt::Write as _;
 
 use anyhow::Result;
-use ct_core::Confidence;
 use ct_core::time::format_utc;
+use ct_core::{Chain, Confidence};
 use ct_labels::LabelIndex;
-use ct_providers::BitcoinProvider;
+use ct_providers::{AccountProvider, BitcoinProvider};
 use ct_service::connect::{
-    ConnectAnswer, ConnectLimits, ConnectRequest, ConnectSearchEnd, ConnectSetAsideView, compare,
+    AccountConnectRequest, ConnectAnswer, ConnectRequest, ConnectSearchEnd, ConnectSetAsideView,
+    ConnectView, compare, compare_accounts,
 };
+
+/// Said once wherever wallets are given one owner.
+const CAN_BE_WRONG: &str = "How this can be wrong: two people who build one transaction together (a trade, a PayJoin, a \
+     Lightning channel), customers of a service that signs for them, and the victims of someone who stole the keys of \
+     several people look the same as one owner.";
 
 /// Of `count` transactions, those not listed.
 fn more(count: u32, listed: &[String]) -> String {
@@ -34,9 +40,33 @@ pub async fn run(
         &std::sync::atomic::AtomicBool::new(false),
     )
     .await?;
+    print(&v, json)
+}
+
+/// The same on an account chain, where only dealings are listed.
+pub async fn run_account(
+    provider: &dyn AccountProvider,
+    labels: &LabelIndex,
+    req: &AccountConnectRequest,
+    json: bool,
+) -> Result<String> {
+    let stop = std::sync::atomic::AtomicBool::new(false);
+    let v = compare_accounts(provider, labels, req, &mut |_| {}, &stop).await?;
+    let mut out = print(&v, json)?;
+    if !json {
+        writeln!(
+            out,
+            "On {} ChainTrail has no tested sign of one owner yet: it lists only who dealt with whom.",
+            v.chain.display_name()
+        )?;
+    }
+    Ok(out)
+}
+
+fn print(v: &ConnectView, json: bool) -> Result<String> {
     let mut out = String::new();
     if json {
-        writeln!(out, "{}", serde_json::to_string_pretty(&v)?)?;
+        writeln!(out, "{}", serde_json::to_string_pretty(v)?)?;
         return Ok(out);
     }
     let low = v
@@ -79,6 +109,17 @@ pub async fn run(
                 "  The owner can be a service: then its customers are different people."
             )?;
         }
+        if let Some(s) = &g.swept_into {
+            writeln!(
+                out,
+                "  Their coins were swept together into {}, a busy address ({} transactions), as a service gathers \
+                 deposits: the holder is possibly a service, and its customers are different people.",
+                s.address, s.tx_count
+            )?;
+        }
+    }
+    if !v.groups.is_empty() {
+        writeln!(out, "\n{CAN_BE_WRONG}")?;
     }
     writeln!(out, "\nLinks")?;
     for l in &v.links {
@@ -132,16 +173,20 @@ pub async fn run(
         for o in &s.others {
             writeln!(
                 out,
-                "  {} the same owner as {}: {} more, such as {}",
-                if s.max_steps > ConnectLimits::default().steps {
+                "  {} the same owner as {} ({} confidence, an inference): {} more, such as {}",
+                if o.claim.confidence() == Confidence::Low {
                     "Possibly"
                 } else {
                     "Probably"
                 },
                 o.of.join(", "),
+                o.claim.confidence(),
                 o.count,
                 o.others[..o.others.len().min(3)].join(", ")
             )?;
+        }
+        if v.groups.is_empty() && !s.others.is_empty() {
+            writeln!(out, "  {CAN_BE_WRONG}")?;
         }
     }
     writeln!(out, "\nLooked at and not counted")?;
@@ -165,6 +210,9 @@ pub async fn run(
                 "  {address}: busy ({tx_count} transactions), used by {}",
                 used_by.len()
             )?,
+            ConnectSetAsideView::Contract { address, used_by } => {
+                writeln!(out, "  {address}: a contract, used by {}", used_by.len())?
+            }
             ConnectSetAsideView::Payer { address, used_by } => {
                 writeln!(out, "  {address}: paid {} of them", used_by.len())?
             }
@@ -195,6 +243,14 @@ pub async fn run(
         }
     }
     for a in v.addresses.iter().filter(|a| !a.whole) {
+        if v.chain != Chain::Bitcoin {
+            writeln!(
+                out,
+                "Only the newest {} movements of {} were read.",
+                a.read, a.address
+            )?;
+            continue;
+        }
         writeln!(
             out,
             "Only the newest {} of {} transactions of {} were read.",

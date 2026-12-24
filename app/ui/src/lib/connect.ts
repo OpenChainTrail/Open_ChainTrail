@@ -3,8 +3,9 @@
 // in a group come from the service. The wallets asked about are numbered as they were pasted,
 // the ones found between them have letters, so a sentence can name them without long addresses.
 
-import type { ConnectAddressView, ConnectLinkView, ConnectOthersView, ConnectSearchView, ConnectSetAsideView, ConnectView, ConnectWaveView, LinkKind, TraceProgress } from "../api/types";
+import type { AccountChain, Chain, ConnectAddressView, ConnectLinkView, ConnectOthersView, ConnectSearchView, ConnectSetAsideView, ConnectView, ConnectWaveView, LinkKind, TraceProgress } from "../api/types";
 import type { FieldError } from "./formError";
+import { CHAIN_NAMES } from "./assets";
 import { formatInt, formatUtc, formatUtcTime, plural } from "./format";
 
 /** The most addresses compared at once (`ct_service::connect::MAX_ADDRESSES`). */
@@ -49,9 +50,18 @@ export function furtherReach(s: ConnectSearchView): Reach | null {
   return null;
 }
 
-/** The addresses in pasted text, once each, in order: split at anything no address holds. */
+/** The addresses in pasted text, once each, in order: split at anything no address holds. A
+ * bc1 address in capitals, as some QR codes give it, is the same address. */
 export function pastedAddresses(text: string): string[] {
-  return [...new Set(text.split(/[^0-9A-Za-z]+/).filter((x) => x.length >= 26))];
+  const found = text.split(/[^0-9A-Za-z]+/).filter((x) => x.length >= 26);
+  return [...new Set(found.map((x) => (/^(BC1[0-9A-Z]+|0x[0-9a-fA-F]+)$/.test(x) ? x.toLowerCase() : x)))];
+}
+
+/** The chain pasted addresses are written for; `null` where they are of several. An 0x address
+ * is the same on Ethereum and its rollups, so `evm` says which of them is meant. */
+export function pastedChain(addresses: string[], evm: AccountChain = "ethereum"): Chain | null {
+  const of = new Set(addresses.map((a): Chain => (a.startsWith("0x") ? evm : /^T.{33}$/.test(a) ? "tron" : "bitcoin")));
+  return of.size > 1 ? null : ([...of][0] ?? "bitcoin");
 }
 
 /** A to Z, then A2, B2. */
@@ -88,20 +98,30 @@ export function headline(v: ConnectView): string {
   // Joined further out than the search was tried: Low, so not "probably".
   const word = v.groups.some((g) => g.claim.kind !== "fact" && g.claim.confidence === "low") ? "possibly" : "probably";
   // An exchange's customers' wallets have one holder, who is not the person asked about.
-  const service = v.groups.length === 1 && v.groups[0]!.maybe_service;
-  const owner = service ? "one holder, likely a service such as an exchange" : "one owner";
+  const only = v.groups.length === 1 ? v.groups[0]! : null;
+  const owner = only?.maybe_service
+    ? "one holder, likely a service such as an exchange"
+    : only?.swept_into
+      ? "one holder, possibly a service such as an exchange"
+      : "one owner";
+  const each = v.groups.some((g) => g.maybe_service || g.swept_into) ? "one holder" : "one owner";
   switch (v.answer) {
     case "all":
       return n === 2 ? `Both wallets ${word} have ${owner}.` : `All ${n} wallets ${word} have ${owner}.`;
     case "some":
       return sizes.length === 1
         ? `${sizes[0]} of the ${n} wallets ${word} have ${owner}.`
-        : `${sizes.length} groups found: ${list(sizes.map((s) => `${s} wallets`))}, each group ${word} with one owner.`;
+        : `${sizes.length} groups found: ${list(sizes.map((s) => `${s} wallets`))}, each group ${word} with ${each}.`;
     case "weak":
       return "Only weak links: nothing here shows one owner.";
     case "none_found":
       return "No link found between these wallets.";
   }
+}
+
+/** Where no sign that joins wallets is known yet: the page can only list dealings. */
+function unproven(v: ConnectView): string {
+  return v.chain === "bitcoin" ? "" : ` On ${CHAIN_NAMES[v.chain]} ChainTrail has no tested sign of one owner yet, so it lists only who dealt with whom.`;
 }
 
 /** What stands under the headline: what the answer does not say. */
@@ -114,8 +134,9 @@ export function underHeadline(v: ConnectView): string {
       return `This is ChainTrail's own conclusion from public payments, not a fact. Who the owner is, the chain does not say.${rest}`;
     }
     case "weak":
-      return "They dealt with each other or paid the same address. People who only know each other do that too.";
+      return `They dealt with each other, or with the same address. Different people do that too, and so do two victims of one thief.${unproven(v)}`;
     case "none_found":
+      if (v.chain !== "bitcoin") return `That does not mean they are unconnected.${unproven(v)}`;
       return "That does not mean they are unconnected: one person can keep wallets apart so that no payment shows it.";
   }
 }
@@ -126,14 +147,22 @@ export function outsiders(v: ConnectView): string[] {
   return v.addresses.filter((a) => a.asked && !inGroup.has(a.address)).map((a) => a.address);
 }
 
-/** How the answer can be wrong, for the card that gives it: one sentence for each kind of sign
- * the groups rest on. */
-export function canBeWrong(v: ConnectView): string[] {
+/** The kinds of sign the groups rest on. */
+export function groupKinds(v: ConnectView): LinkKind[] {
   const grouped = new Set(v.groups.flatMap((g) => [...g.members, ...g.between]));
-  const used = new Set(v.links.filter((l) => isStrong(l) && l.wallets.every((a) => grouped.has(a))).map((l) => l.kind));
+  return [...new Set(v.links.filter((l) => isStrong(l) && l.wallets.every((a) => grouped.has(a))).map((l) => l.kind))];
+}
+
+/** How "one owner" can be wrong, for the place that says it: by the kinds of sign it rests on. */
+export function canBeWrong(kinds: LinkKind[]): string[] {
+  const used = new Set(kinds);
   const out: string[] = [];
-  if (used.has("spent_together")) out.push("Two people who build one transaction together, as in some trades and in a PayJoin, look the same as one owner.");
-  if (used.has("emptied_together")) out.push("Strangers who each empty a wallet to pay one receiver within the hour look like one owner.");
+  if (used.has("spent_together"))
+    out.push(
+      "Two people who build one transaction together look the same as one owner, as in some trades, a PayJoin or a Lightning channel both pay into.",
+      "So do the customers of a service that signs for them, such as an exchange, and the victims of someone who stole the keys of several people.",
+    );
+  if (used.has("emptied_together")) out.push("Two people who deal with each other and each empty a wallet to pay one receiver within the hour look like one owner.");
   if (used.has("pass_through")) out.push("A service that hands a customer's coins straight back looks the same as the customer.");
   return out;
 }
@@ -158,7 +187,7 @@ export function signText(s: ConnectLinkView, m: Map<string, string>): string {
     case "spent_together":
       return `${who} were spent together in ${s.tx_count === 1 ? "one transaction" : plural(s.tx_count, "transaction")}, which takes the ${s.wallets.length === 2 ? "keys of both" : "keys of all of them"}.`;
     case "emptied_together":
-      return `${who} were each emptied into the same address within the hour.`;
+      return `${who} were each emptied into the same address within the hour${isStrong(s) ? ", and a second sign agrees" : "; nothing else agrees, and two people paying one receiver look the same"}.`;
     case "pass_through":
       return `One of ${who.replace("Wallets", "wallets")} only took the other's coins and handed them back in the same block.`;
     case "paid":
@@ -195,6 +224,8 @@ export function setAsideText(s: ConnectSetAsideView, m: Map<string, string>): st
       return `${who} dealt with an address labelled ${s.entity}. Many people do, so it links nobody.`;
     case "busy":
       return `${who} dealt with a busy address (${formatInt(s.tx_count)} transactions). Many people do, so it links nobody.`;
+    case "contract":
+      return `${who} used the same contract. Many people do, so it links nobody.`;
     case "payer":
       return `${who} were paid by the same address. Anyone can pay several people, so it links nobody.`;
     case "coin_join":
@@ -211,16 +242,17 @@ export function limits(v: ConnectView, m = marks(v)): string[] {
   const out: string[] = [];
   const cut = v.addresses.filter((a) => a.asked && !a.whole);
   for (const a of cut)
-    out.push(`Wallet ${m.get(a.address)}: only the newest ${formatInt(a.read)} of ${plural(a.tx_count, "transaction")} were read, so an older link can be missing.`);
+    out.push(`Wallet ${m.get(a.address)}: only the newest ${v.chain === "bitcoin" ? `${formatInt(a.read)} of ${plural(a.tx_count, "transaction")}` : plural(a.read, "movement")} were read, so an older link can be missing.`);
   if (v.not_looked_at > 0)
     out.push(`${plural(v.not_looked_at, "more address", "more addresses")} that several of them used ${v.not_looked_at === 1 ? "was" : "were"} not looked at.`);
-  out.push("Coins paid to a bare public key, as in Bitcoin's first years, are not filed under an address, so such payments are not seen.");
+  if (v.chain !== "bitcoin") out.push("Counted are payments in the chain's own coin and in USDT and USDC from their issuers' own contracts. Other tokens can name a payer who never paid.");
+  else out.push("Coins paid to a bare public key, as in Bitcoin's first years, are not filed under an address, so such payments are not seen.");
   return out;
 }
 
 /** What an address's own activity says, beside it. */
 export function activityText(a: ConnectAddressView): string {
-  const n = plural(a.tx_count, "transaction");
+  const n = `${a.at_least ? "at least " : ""}${plural(a.tx_count, "transaction")}`;
   if (a.busy) return `${n}, as busy as a service's wallet`;
   if (a.deposit) return `${n}, emptied as an exchange empties a customer's address`;
   return n;
@@ -245,9 +277,16 @@ export function searchText(s: ConnectSearchView): string {
   }
 }
 
-/** The wallets each of those pasted leads to, without the ones the waves and the groups list. */
+/** What a screen reader is told when the answer comes: the headline with how sure it is. */
+export function spokenAnswer(v: ConnectView): string {
+  if (v.groups.length === 0) return headline(v);
+  const levels = [...new Set(v.groups.map((g) => (g.claim.kind === "fact" ? "" : g.claim.confidence)))].join(" and ");
+  return `${headline(v)} Inferred, ${levels} confidence, not a fact.`;
+}
+
+/** The wallets each of those pasted leads to, without the ones the groups list. */
 export function furtherOthers(v: ConnectView): ConnectOthersView[] {
-  const told = new Set([...v.waves.flatMap((w) => w.others), ...v.groups.flatMap((g) => g.between)]);
+  const told = new Set(v.groups.flatMap((g) => g.between));
   return (v.search?.others ?? []).filter((o) => o.count > o.others.length || o.others.some((a) => !told.has(a)));
 }
 
@@ -255,11 +294,6 @@ export function furtherOthers(v: ConnectView): ConnectOthersView[] {
 export function withThese(v: ConnectView, others: string[]): string[] {
   const asked = v.addresses.filter((a) => a.asked).map((a) => a.address);
   return [...asked, ...others.filter((o) => !asked.includes(o))].slice(0, MAX_COMPARED);
-}
-
-/** The next comparison with a wave's others added, as many as fit. */
-export function withOthers(v: ConnectView, w: ConnectWaveView): string[] {
-  return withThese(v, w.others);
 }
 
 /** Progress in the strip and on the page. */
@@ -285,7 +319,7 @@ export interface MapHub {
   /** Wallets that belong to it. */
   from: string[];
   strong: boolean;
-  /** How many wallets not drawn were emptied into it in the same go. */
+  /** How many other wallets were emptied into it in the same go. */
   others: number;
   y: number;
 }
@@ -331,7 +365,7 @@ export function connectMap(v: ConnectView): ConnectMap {
     .map((s): MapHub => {
       const wave = v.waves.filter((w) => w.to === s.via).sort((p, q) => q.count - p.count)[0];
       const mid = s.wallets.reduce((t, a) => t + (at.get(a) ?? 0), 0) / s.wallets.length;
-      return { address: s.via!, mark: m.get(s.via!) ?? null, kind: s.kind, from: s.wallets, strong: isStrong(s), others: wave && isStrong(s) ? wave.others.filter((a) => !at.has(a)).length : 0, y: mid };
+      return { address: s.via!, mark: m.get(s.via!) ?? null, kind: s.kind, from: s.wallets, strong: isStrong(s), others: wave && s.kind === "emptied_together" ? Math.max(0, wave.count - s.wallets.length) : 0, y: mid };
     })
     .sort((p, q) => p.y - q.y);
   // Hubs keep a row's distance from each other, moved down where they would touch.

@@ -8,7 +8,7 @@
 mod links;
 mod runs;
 
-use ct_service::connect::{ConnectRequest, ConnectView};
+use ct_service::connect::{AccountConnectRequest, ConnectRequest, ConnectView};
 use ct_service::fault::{caught, caught_now};
 use ct_service::progress::{PROGRESS_EVERY, ProgressPump};
 use ct_service::views::*;
@@ -90,6 +90,25 @@ async fn btc_connect(
     let stop = registered.stop_flag();
     let events = progress_events(app);
     caught(service.btc_connect(
+        req,
+        &mut |p: ct_trace::Progress| events.put(TraceProgress::new(id.clone(), &p)),
+        &stop,
+    ))
+    .await
+}
+
+#[tauri::command]
+async fn account_connect(
+    app: tauri::AppHandle,
+    service: State<'_, AppService>,
+    runs: State<'_, TraceRuns>,
+    req: AccountConnectRequest,
+    id: Option<String>,
+) -> Res<ConnectView> {
+    let registered = runs.start(id.clone());
+    let stop = registered.stop_flag();
+    let events = progress_events(app);
+    caught(service.account_connect(
         req,
         &mut |p: ct_trace::Progress| events.put(TraceProgress::new(id.clone(), &p)),
         &stop,
@@ -659,6 +678,7 @@ fn main() {
             resolve,
             btc_address,
             btc_connect,
+            account_connect,
             btc_tx,
             btc_trace,
             account_tx,

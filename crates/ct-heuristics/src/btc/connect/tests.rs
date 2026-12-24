@@ -401,7 +401,15 @@ fn a_group_is_as_sure_as_its_weakest_needed_link() {
         tx("b", 100, &[(2, 10_200)], &[(3, 10_000)]),
         tx("c", 101, &[(4, 7_200)], &[(3, 7_000)]),
         tx("d", 900, &[(5, 7_200)], &[(3, 7_000)]),
+        tx("e", 50, &[(2, 9_000)], &[(4, 3_000), (2, 5_800)]),
     ];
+    // Emptied together alone joins nobody; with a payment between the two it does.
+    let k = known(&txs[..4], &[1, 2, 4, 5], &[3], &[]);
+    let g = groups(&k.addresses, &links(&k));
+    assert_eq!(
+        g,
+        vec![(BTreeSet::from([at(1), at(2)]), Confidence::Medium)]
+    );
     let k = known(&txs, &[1, 2, 4, 5], &[3], &[]);
     let g = groups(&k.addresses, &links(&k));
     assert_eq!(
@@ -440,7 +448,7 @@ fn a_way_leads_through_wallets_nobody_asked_about_but_never_through_a_closed_one
     ];
     let mut web = Web::default();
     for (n, of) in [(0, &txs[..1]), (1, &txs[2..]), (2, &txs[..2])] {
-        for e in events(&at(n), of, false, false) {
+        for e in events(&at(n), of, false) {
             web.add(e);
         }
     }

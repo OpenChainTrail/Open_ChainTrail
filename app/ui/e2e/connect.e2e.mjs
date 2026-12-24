@@ -56,7 +56,7 @@ try {
   await page.waitForFunction(() => document.querySelector(".connect-form textarea")?.value.includes("\n"));
   check((await page.locator(".connect-answer").count()) === 0, "nothing is compared before the button is pressed");
   await page.locator(".connect-form textarea").fill("121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn");
-  check(await compare.isDisabled(), "one address alone cannot be compared");
+  check((await compare.isDisabled()) && /Paste at least two/.test(await text(".connect-form")) && !/Press Compare/.test(await text(".connect-form")), "one address alone cannot be compared, and the page says what is missing");
   await page.locator(".connect-form textarea").fill("121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn, 126hYM5ueRNjeiSdQGUXDEzNwG2PSfR98J");
   const reach = page.locator(".connect-form details");
   await reach.locator("summary").click();
@@ -69,6 +69,7 @@ try {
   check(/up to 500 extra wallets, 6 steps out/.test(await text(".connect-form summary")) && /about 9 minutes/.test(await text(".connect-form details")), "how far to look is the person's choice, with its time");
   if (process.env.CT_E2E_SHOTS) await page.screenshot({ path: join(process.env.CT_E2E_SHOTS, "connect-reach.png") });
   await compare.click();
+  check(await compare.evaluate((b) => document.activeElement === b), "the button keeps the focus while it compares");
   check(/wallets=500&steps=6/.test(page.url()), "the link keeps how far it looked");
   await page.locator(".progress").waitFor();
   check(/to go/.test(await text(".progress")) || /Reading/.test(await text(".progress")), "it says how far it is");
@@ -83,16 +84,18 @@ try {
   check(/not a fact/.test(await text(".connect-answer")) && /Medium/.test(await text(".connect-level")), "it says it is a conclusion, with its confidence");
   check(/How this can be wrong\. Two people who build one transaction together/.test(await text(".connect-answer .callout")), "the answer itself says how it can be wrong");
   if (process.env.CT_E2E_SHOTS) await page.locator(".connect-answer").screenshot({ path: join(process.env.CT_E2E_SHOTS, "connect-answer.png") });
+  check(/9 wallets were emptied into one address/.test(await text(".connect-signs")) && !/More wallets, probably/.test(await text(".connect-answer, .connect-result")), "the wave is counted, its other wallets are not offered as the same owner's");
   check((await page.locator(".connect-map .cm-wallet").count()) === 7 && (await page.locator(".connect-map .cm-hub").count()) === 1, "the drawing has every wallet, the two between them and the address they were emptied into");
+  check(/Inferred, medium confidence/.test(await text(".connect-result .sr-only, .connect .sr-only")), "a screen reader hears that the answer is inferred, with its confidence");
   check(/also read \d+ wallets you did not paste/.test(await text(".connect-further")), "it says how far it looked");
   await page.locator(".connect-further summary").first().click();
-  check(/Wallet 5: 1 other wallet, probably of the same owner/.test(await text(".connect-further")) && (await page.locator(".connect-further .connect-others li").count()) === 1, "a wallet joined to none of them shows its own other wallet");
+  check(/Wallet 5: 1 other wallet, probably of the same owner.*Medium.*How this can be wrong/.test(await text(".connect-further")) && (await page.locator(".connect-further .connect-others li").count()) === 1, "a wallet joined to none of them shows its own other wallet");
   await page.locator(".connect-signs .why summary").first().click();
   check(/purchase is left out/.test(await text(".connect-signs .why")), "“Why am I seeing this?” opens the rule");
   if (process.env.CT_E2E_SHOTS) await page.screenshot({ path: join(process.env.CT_E2E_SHOTS, "connect.png") });
-  await page.getByRole("button", { name: /Add the 6 and compare again/ }).click();
-  await page.waitForFunction(() => document.querySelector(".connect-form textarea").value.split("\n").length > 6);
-  check(true, "the other wallets of the wave are added on one press");
+  const again = page.locator(".connect-further").getByRole("button", { name: /compare again/ }).first();
+  await again.click();
+  check(await page.evaluate(() => document.activeElement !== document.body), "the focus is not lost while it compares again");
   await page.locator(".connect-answer").waitFor({ timeout: 10000 });
   await page.goBack();
   await page.locator(".connect-answer").waitFor({ timeout: 1000 });
@@ -100,6 +103,19 @@ try {
 
   await page.locator(".connect-form textarea").fill("121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn");
   check(/not about the addresses now in the box/.test(await text(".callout[role=status]")) && (await page.locator(".connect-result.stale").count()) === 1, "other addresses typed: the answer says it is about the earlier ones");
+
+  // Ethereum: the chain is told by the addresses, and nobody is joined.
+  const evm = ["0x00000000219ab540356cbb839cbe05303d7705fa", "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"];
+  await page.locator(".connect-form textarea").fill(`${evm[0]} 121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn`);
+  check((await compare.isDisabled()) && /different chains/.test(await text(".connect-form")), "addresses of two chains are not compared, and the page says why");
+  await page.locator(".connect-form textarea").fill(evm.join("\n"));
+  await page.locator('[data-field="chain"]').selectOption("base");
+  check(/On Base ChainTrail lists who dealt with whom/.test(await text(".connect-form")), "an 0x address is meant on the chain the person chooses");
+  await page.locator('[data-field="chain"]').selectOption("ethereum");
+  await compare.click();
+  await page.getByRole("heading", { name: "Only weak links: nothing here shows one owner." }).waitFor({ timeout: 10000 });
+  check(/no tested sign of one owner/.test(await text(".connect-answer")) && /chain=ethereum/.test(page.url()), "on Ethereum it lists dealings and joins nobody");
+  if (process.env.CT_E2E_SHOTS) await page.screenshot({ path: join(process.env.CT_E2E_SHOTS, "connect-eth.png"), fullPage: true });
 
   // A phone: only the drawing may be wider than the window, in its own box.
   await page.setViewportSize({ width: 390, height: 800 });
