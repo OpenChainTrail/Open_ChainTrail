@@ -278,12 +278,14 @@ fn servable<T>(
 }
 
 /// A cached tx from before witness scripts were stored (it has a P2WSH input without one), or
-/// from before it was kept what signatures cover (which matters where several addresses sign).
+/// from before it was kept what signatures cover (which matters where several addresses sign) or
+/// what kind they are.
 fn missing_witness(tx: &UtxoTx) -> bool {
     let several = tx.input_addresses().len() > 1;
     tx.inputs.iter().any(|i| {
         (i.script_type == Some(ct_core::ScriptType::P2wsh) && i.witness_script.is_none())
             || (several && !i.is_coinbase && i.signed_alone.is_none())
+            || (!i.is_coinbase && i.signature.is_none())
     })
 }
 

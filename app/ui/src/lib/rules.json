@@ -345,6 +345,23 @@
       "chains": [
         "bitcoin"
       ],
+      "detects": "One address paid somebody, and the other took what was left over. A wallet usually sends its change to a fresh address of its own.",
+      "id": "connect.change",
+      "limits": "That the other output was the payment: about 1 to 2 answers in 100 may be wrong at wallets of up to 20 addresses, and more at larger ones. A payment to two other people who both gave fresh addresses can look the same.",
+      "name": "Took the change of its payment",
+      "section": "3.5",
+      "thresholds": [
+        "Looked for in payments with exactly two outputs, to two addresses that are not the payer's, in no CoinJoin, purchase or deposit of two traders.",
+        "Ten facts give each output points: its address was never used before (+18), it is of the inputs' type (+6), smaller than every one of several inputs (+33), the last output (+8), a round amount (-34 for three zeros, -46 for more), and where it was spent again, by a transaction with another version (-33), lock time (-36), sequence (-21) or signature habit (-28).",
+        "One output is said to be the change only where it leads by 46 points, 99 to 1 on the payments they were fitted on, at an address never used before that is no service's. It is Medium.",
+        "It never makes a group of more than 200 addresses, and three such steps in a row are Low.",
+        "Said only on the page that compares addresses: it changes no trace."
+      ]
+    },
+    {
+      "chains": [
+        "bitcoin"
+      ],
       "detects": "Each address sent on everything it spent, with nothing kept back, to one and the same address in the same hour. A person moving out of several wallets looks like this, and so do two people a thief told to pay the same address.",
       "id": "connect.emptied_together",
       "limits": "That it was one person: several people who agreed to pay one receiver in the same hour look the same, and so do the customers of a service that empties their wallets, or the victims of a thief who does. Who the receiver is, the ledger does not say.",

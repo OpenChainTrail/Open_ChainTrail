@@ -54,6 +54,8 @@ pub const CONNECT_ROUND_MAX_ADDRESSES: usize = 12;
 pub enum LinkKind {
     /// Coins of both were spent in one transaction: whoever signed held both keys.
     SpentTogether,
+    /// One took the change of a payment the other made (`change_card`).
+    Change,
     /// Each sent all it spent, with nothing kept back, to the same quiet address within the
     /// hour.
     EmptiedTogether,
@@ -69,7 +71,9 @@ impl LinkKind {
     /// The level of "one owner" the sign alone supports, seen once ([`Link::confidence`]).
     pub fn confidence(self) -> Confidence {
         match self {
-            LinkKind::SpentTogether | LinkKind::PassThrough => Confidence::Medium,
+            LinkKind::SpentTogether | LinkKind::Change | LinkKind::PassThrough => {
+                Confidence::Medium
+            }
             LinkKind::EmptiedTogether | LinkKind::Paid | LinkKind::SharedReceiver => {
                 Confidence::Low
             }
@@ -80,6 +84,7 @@ impl LinkKind {
     pub fn heuristic(self) -> &'static str {
         match self {
             LinkKind::SpentTogether => "connect.spent_together",
+            LinkKind::Change => "connect.change",
             LinkKind::EmptiedTogether => "connect.emptied_together",
             LinkKind::PassThrough => "connect.pass_through",
             LinkKind::Paid => "connect.paid",
@@ -94,7 +99,8 @@ pub struct Link {
     pub a: Address,
     pub b: Address,
     pub kind: LinkKind,
-    /// The address both used, where the link goes through one.
+    /// The address both used, where the link goes through one; for [`LinkKind::Change`] the one
+    /// of the two that took the change.
     pub via: Option<Address>,
     /// The transactions it rests on, oldest first.
     pub txids: Vec<String>,
@@ -421,6 +427,8 @@ pub struct Known<'a> {
     pub quiet: BTreeSet<Address>,
     /// Addresses whose whole history is in `txs`.
     pub whole: BTreeSet<Address>,
+    /// The addresses that took a payment's change, by its id, as the search told them.
+    pub change: BTreeMap<String, Address>,
     /// Confirmed transactions by id.
     pub txs: BTreeMap<&'a str, &'a UtxoTx>,
 }
@@ -526,7 +534,10 @@ pub fn links(known: &Known<'_>) -> Vec<Link> {
                 if ins.contains(&to) {
                     continue;
                 }
-                if ours(to) {
+                if ours(to) && known.change.get(id) == Some(to) {
+                    let via = Some(to);
+                    add(&mut out, (a, to), LinkKind::Change, via, [(time, id)]);
+                } else if ours(to) {
                     directions.insert(((*a).clone(), to.clone()));
                     add(&mut out, (a, to), LinkKind::Paid, None, [(time, id)]);
                 }

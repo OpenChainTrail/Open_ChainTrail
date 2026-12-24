@@ -43,6 +43,7 @@ fn tx(id: &str, minute: u64, ins: &[(usize, u64)], outs: &[(usize, u64)]) -> Utx
                 sequence: 0,
                 witness_script: None,
                 signed_alone: None,
+                signature: None,
             })
             .collect(),
         outputs: outs
@@ -64,6 +65,7 @@ fn tx(id: &str, minute: u64, ins: &[(usize, u64)], outs: &[(usize, u64)]) -> Utx
 fn known<'a>(txs: &'a [UtxoTx], ours: &[usize], quiet: &[usize], whole: &[usize]) -> Known<'a> {
     let set = |l: &[usize]| l.iter().map(|&n| at(n)).collect();
     Known {
+        change: BTreeMap::new(),
         addresses: set(ours),
         quiet: set(quiet),
         whole: set(whole),

@@ -49,7 +49,7 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-1-bitcoin-tracing-cli).
 - [ ] Change detection at ordinary wallets: still not measured (published test seeds' wallets hold too few
       payments with change, ADR-0096); needs wallets whose own descriptor is published and used
 - [ ] "Are these wallets connected?" (ADR-0115), next: a lookup in groups made from the whole ledger before the
-      live search further out; Ethereum and Tron addresses; a comparison saved to a case and
+      live search further out; a sign that joins Ethereum and Tron wallets; the change card of ADR-0119 in the traces; a comparison saved to a case and
       printed in a report; the traces' own use of shared spends (`start_wallet_named`, `name_service`,
       `add_common_inputs`) leaving out purchases as this does (`joint`)
 - [ ] Let the user "continue through" a detected service or CoinJoin from a lead

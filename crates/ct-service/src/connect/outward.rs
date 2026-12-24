@@ -3,7 +3,10 @@
 //! wallets joined to those, until the ways meet or the limit is reached. Only strong signs are
 //! followed, and never through a service's or a busy wallet.
 
-use ct_heuristics::btc::connect::web::{Web, between, events};
+use ct_heuristics::btc::change_card::{Facts, decide, facts, readable};
+use ct_heuristics::btc::connect::web::{
+    CONNECT_CHANGE_MAX_GROUP, CONNECT_WAY_MAX_COST, Event, Web, between, events,
+};
 
 use super::*;
 
@@ -34,6 +37,9 @@ pub const MAX_STEPS: u32 = 50;
 pub(super) const TRIED_STEPS: u32 = 3;
 /// After this many wallets of one event were read, its others wait as if a step further away.
 const READ_AT_ONCE: u32 = 4;
+/// After the change of this many payments of one wallet was looked for, its other payments wait
+/// the same way.
+const PAYMENTS_AT_ONCE: u32 = 8;
 
 /// How the search further out ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -86,8 +92,22 @@ pub(super) struct Outward {
     pub on_the_way: BTreeSet<Address>,
     /// Those of them more than `TRIED_STEPS` from every wallet asked about.
     pub far: BTreeSet<Address>,
+    /// Wallets asked about that are joined only by a way whose steps together are too unsure.
+    pub unsure: BTreeSet<Address>,
+    /// The addresses that took a payment's change, by its id.
+    pub change: BTreeMap<String, Address>,
     pub histories: Vec<(Address, History)>,
     pub view: ConnectSearchView,
+}
+
+/// A payment whose change is looked for.
+struct Payment {
+    tx: UtxoTx,
+    /// The facts about each output, once its address was read.
+    facts: [Option<Facts>; 2],
+    /// Its address is a service's: then it is where the money went.
+    service: [bool; 2],
+    settled: bool,
 }
 
 struct Search<'a> {
@@ -100,9 +120,117 @@ struct Search<'a> {
     known: BTreeSet<Address>,
     histories: Vec<(Address, History)>,
     read: u32,
+    payments: BTreeMap<String, Payment>,
+    /// The payments each wallet made, or may have taken the change of.
+    of: BTreeMap<Address, Vec<String>>,
+    change: BTreeMap<String, Address>,
 }
 
 impl Search<'_> {
+    fn named(&self, a: &Address) -> bool {
+        let label = self.labels.lookup(a);
+        label.is_some_and(|l| l.category.is_endpoint())
+    }
+
+    /// Takes up the payments with two outputs that `address` made or was paid by, and what its
+    /// history says of the outputs it took.
+    fn take_payments(&mut self, address: &Address, h: &History) {
+        for tx in &h.txs {
+            let payers = tx.input_addresses();
+            if !readable(tx)
+                || payers.len() > CONNECT_CHANGE_MAX_GROUP
+                || payers.iter().any(|a| self.named(a))
+                || connect::joint(tx).is_some()
+            {
+                continue;
+            }
+            let height = |t: &UtxoTx| t.block.as_ref().map_or(u64::MAX, |b| b.height);
+            let spends = |t: &UtxoTx, n: Option<u32>| {
+                t.inputs.iter().any(|i| {
+                    i.prev_txid.as_ref() == Some(&tx.txid) && n.is_none_or(|n| i.prev_vout == n)
+                })
+            };
+            let mut ours = payers.contains(&address);
+            let service = [0, 1].map(|n| {
+                let to = tx.outputs[n].address.as_ref().expect("readable");
+                self.named(to)
+            });
+            let p = self
+                .payments
+                .entry(tx.txid.clone())
+                .or_insert_with(|| Payment {
+                    tx: tx.clone(),
+                    facts: [0, 1].map(|n| service[n].then(|| facts(tx, n, false, None))),
+                    service,
+                    settled: false,
+                });
+            for (n, out) in tx.outputs.iter().enumerate() {
+                if out.address.as_ref() != Some(address) || p.service[n] {
+                    continue;
+                }
+                let before = |t: &&UtxoTx| {
+                    t.txid != tx.txid
+                        && (height(t) < height(tx) || height(t) == height(tx) && !spends(t, None))
+                };
+                let new = h.whole && !h.txs.iter().any(|t| before(&t));
+                let spender = h.txs.iter().find(|t| spends(t, Some(out.index)));
+                p.facts[n] = Some(facts(tx, n, new, spender));
+                p.service[n] = h.busy || h.deposit;
+                ours |= new;
+            }
+            if ours {
+                self.of
+                    .entry(address.clone())
+                    .or_default()
+                    .push(tx.txid.clone());
+            }
+            self.settle(&tx.txid.clone());
+        }
+    }
+
+    /// Says which output is the change, once both addresses were read.
+    fn settle(&mut self, txid: &str) {
+        let p = self.payments.get_mut(txid).expect("taken up");
+        let [Some(first), Some(last)] = p.facts else {
+            return;
+        };
+        if std::mem::replace(&mut p.settled, true) {
+            return;
+        }
+        let Some(n) = decide([first, last]).filter(|n| !p.service[*n]) else {
+            return;
+        };
+        let change = p.tx.outputs[n].address.clone().expect("readable");
+        let mut members: BTreeSet<Address> = p.tx.input_addresses().into_iter().cloned().collect();
+        members.insert(change.clone());
+        self.web.add(Event {
+            kind: LinkKind::Change,
+            members,
+            txids: vec![txid.to_string()],
+        });
+        self.change.insert(txid.to_string(), change);
+    }
+
+    /// `address` is too busy to be read: no payment's change was new there.
+    fn too_busy(&mut self, address: &Address) {
+        let open: Vec<String> = self
+            .payments
+            .iter_mut()
+            .filter(|(_, p)| !p.settled)
+            .filter_map(|(id, p)| {
+                let n =
+                    p.tx.outputs
+                        .iter()
+                        .position(|o| o.address.as_ref() == Some(address))?;
+                p.facts[n] = Some(facts(&p.tx, n, false, None));
+                Some(id.clone())
+            })
+            .collect();
+        for id in open {
+            self.settle(&id);
+        }
+    }
+
     /// Takes up what `address` did.
     fn take(&mut self, address: &Address, h: &History) {
         self.known.insert(address.clone());
@@ -118,6 +246,7 @@ impl Search<'_> {
                 self.web.add(e);
             }
         }
+        self.take_payments(address, h);
     }
 
     /// Reads an address, or only looks at it where it turns out to be busy.
@@ -128,6 +257,7 @@ impl Search<'_> {
         if tx_count > CONNECT_QUIET_MAX_TXS {
             self.known.insert(address.clone());
             self.web.close(address);
+            self.too_busy(address);
             return Ok(());
         }
         let h = read(self.provider, address).await?;
@@ -169,7 +299,9 @@ impl Search<'_> {
     /// The next wallet to read for the set of wallets asked about in `set`, at most `steps`
     /// from one of them: the nearest.
     fn next(&self, set: &BTreeSet<Address>, steps: u32) -> Option<Address> {
-        let mut best: Option<(u32, Address)> = None;
+        // By distance, then the wallets of a strong sign, then the outputs of a payment half
+        // read, then of others.
+        let mut best: Option<(u32, u8, Address)> = None;
         for a in self.asked.iter().filter(|a| set.contains(a)) {
             let reach = self.web.reach(a);
             let mut read_of: BTreeMap<usize, u32> = BTreeMap::new();
@@ -180,9 +312,12 @@ impl Search<'_> {
                     *read_of.entry(n).or_default() += 1;
                 }
             }
-            let mut offer = |far: u32, address: &Address| {
-                if best.as_ref().is_none_or(|(f, b)| (far, address) < (*f, b)) {
-                    best = Some((far, address.clone()));
+            let mut offer = |far: u32, turn: u8, address: &Address| {
+                if best
+                    .as_ref()
+                    .is_none_or(|(f, t, b)| (far, turn, address) < (*f, *t, b))
+                {
+                    best = Some((far, turn, address.clone()));
                 }
             };
             for (m, s) in &reach {
@@ -194,12 +329,33 @@ impl Search<'_> {
                         read_of.get(n).copied().unwrap_or(0) / READ_AT_ONCE
                     });
                     if s.steps + turn <= steps {
-                        offer(s.steps + turn, m);
+                        offer(s.steps + turn, 0, m);
+                    }
+                    continue;
+                }
+                let payments = self.of.get(m).into_iter().flatten();
+                let (settled, open): (Vec<_>, Vec<_>) = payments
+                    .map(|id| &self.payments[id])
+                    .partition(|p| p.settled);
+                let far = s.steps + 1 + settled.len() as u32 / PAYMENTS_AT_ONCE;
+                if far > steps {
+                    continue;
+                }
+                for p in open {
+                    let half = p.facts.iter().any(Option::is_some);
+                    for (o, facts) in p.tx.outputs.iter().zip(&p.facts) {
+                        if facts.is_none() {
+                            offer(
+                                far,
+                                if half { 1 } else { 2 },
+                                o.address.as_ref().expect("readable"),
+                            );
+                        }
                     }
                 }
             }
         }
-        best.map(|(_, a)| a)
+        best.map(|(_, _, a)| a)
     }
 
     async fn go(&mut self, run: &mut Run<'_>) -> Result<ConnectSearchEnd> {
@@ -244,9 +400,11 @@ impl Search<'_> {
         let of_set = |set: &BTreeSet<Address>| {
             let ours: Vec<&Address> = self.asked.iter().filter(|a| set.contains(a)).collect();
             let mut near: BTreeMap<Address, u32> = BTreeMap::new();
+            let mut unsure = false;
             let mut kinds: BTreeSet<LinkKind> = BTreeSet::new();
             for (m, s) in ours.iter().flat_map(|a| self.web.reach(a)) {
                 if !self.asked.contains(&m) && !self.web.is_closed(&m) {
+                    unsure |= s.cost > CONNECT_WAY_MAX_COST;
                     let steps = near.entry(m).or_insert(s.steps);
                     *steps = s.steps.min(*steps);
                     kinds.extend(s.by.map(|(n, _)| self.web.kind(n)));
@@ -256,7 +414,7 @@ impl Search<'_> {
             near.sort();
             let (furthest, _) = near.last()?;
             Some(ConnectOthersView {
-                claim: others_claim(&kinds, *furthest > TRIED_STEPS),
+                claim: others_claim(&kinds, *furthest > TRIED_STEPS, unsure),
                 kinds: kinds.into_iter().collect(),
                 of: names(ours),
                 count: near.len() as u32,
@@ -268,11 +426,12 @@ impl Search<'_> {
 }
 
 /// "The same owner" for wallets nobody asked about, as sure as the signs that lead to them.
-fn others_claim(kinds: &BTreeSet<LinkKind>, far: bool) -> Claim {
+fn others_claim(kinds: &BTreeSet<LinkKind>, far: bool, unsure: bool) -> Claim {
     let mut evidence: Vec<String> = kinds
         .iter()
         .map(|k| match k {
             LinkKind::SpentTogether => "coins spent together in one transaction, step by step",
+            LinkKind::Change => "the change of a payment, step by step",
             _ => "one used only to pass the other's coins back",
         })
         .map(Into::into)
@@ -282,6 +441,9 @@ fn others_claim(kinds: &BTreeSet<LinkKind>, far: bool) -> Claim {
             "some are more than {TRIED_STEPS} steps out, further than this search was tried on wallets with known owners"
         ));
     }
+    if unsure {
+        evidence.push(UNSURE.into());
+    }
     evidence.push("nobody asked about them; who the owner is, the chain does not say".into());
     Claim::Inference {
         heuristic: kinds
@@ -289,13 +451,34 @@ fn others_claim(kinds: &BTreeSet<LinkKind>, far: bool) -> Claim {
             .unwrap_or(&LinkKind::SpentTogether)
             .heuristic()
             .into(),
-        confidence: if far {
+        confidence: if far || unsure {
             Confidence::Low
         } else {
             Confidence::Medium
         },
         evidence,
     }
+}
+
+/// Why a way of several steps is Low.
+pub(super) const UNSURE: &str =
+    "some rest on several steps in a row that can each be wrong, together more often than 1 in 20";
+
+/// Those of `set` that no way of [`CONNECT_WAY_MAX_COST`] joins to its first.
+fn unsure(web: &Web, asked: &[Address], set: &BTreeSet<Address>) -> BTreeSet<Address> {
+    let mut left: BTreeSet<Address> = asked.iter().filter(|a| set.contains(a)).cloned().collect();
+    let mut next: Vec<Address> = left.pop_first().into_iter().collect();
+    while let Some(a) = next.pop() {
+        let sure: Vec<Address> = web
+            .reach(&a)
+            .into_iter()
+            .filter(|(b, s)| s.cost <= CONNECT_WAY_MAX_COST && left.contains(b))
+            .map(|(b, _)| b)
+            .collect();
+        left.retain(|b| !sure.contains(b));
+        next.extend(sure);
+    }
+    left
 }
 
 /// Looks further out from `asked`, starting with what was read already.
@@ -316,6 +499,9 @@ pub(super) async fn outward(
         known: BTreeSet::new(),
         histories: Vec::new(),
         read: 0,
+        payments: BTreeMap::new(),
+        of: BTreeMap::new(),
+        change: BTreeMap::new(),
     };
     for (a, h) in histories {
         search.take(a, h);
@@ -329,6 +515,10 @@ pub(super) async fn outward(
     };
     let (sets, _) = search.joined();
     let others = search.others(&sets);
+    let unsure = sets
+        .iter()
+        .flat_map(|s| unsure(&search.web, asked, s))
+        .collect();
     let on_the_way: BTreeSet<Address> = sets
         .into_iter()
         .flatten()
@@ -340,7 +530,15 @@ pub(super) async fn outward(
         .filter(|(_, s)| s.steps <= TRIED_STEPS)
         .map(|(a, _)| a)
         .collect();
+    // Only the links the web uses: a change link never makes a large group.
+    let mut change = search.change;
+    change.retain(|id, to| {
+        let payers = search.payments[id].tx.input_addresses();
+        payers.iter().any(|a| search.web.reach(a).contains_key(to))
+    });
     Outward {
+        unsure,
+        change,
         far: &on_the_way - &near,
         on_the_way,
         view: ConnectSearchView {
