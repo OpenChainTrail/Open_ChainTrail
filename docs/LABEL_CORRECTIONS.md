@@ -25,8 +25,10 @@ may ask the maintainer for a private channel in an issue that holds no details.
    corrections, so a later import does not bring it back (`drop` in `tools/import_graphsense.py`,
    `tools/forfeiture_outcomes.toml` for forfeiture notices, and the equivalent in each importer),
    and listed in `data/labels/SOURCES.md`.
-5. **Ship**: labels are built into the app, so a correction reaches users with the next release;
-   the issue says which.
+5. **Ship**: the pull request that corrects a pack also names it in `data/label-corrections.toml`. Installed copies then
+   have the correction within about a week, without waiting the three days other labels wait
+   ([ADR-0130](decisions/0130-weekly-label-file.md)). A copy whose weekly look is switched off, and an address set
+   (a list too long for a pack file), change with the next version. The issue says when it went out.
 
 ## Automatic corrections
 

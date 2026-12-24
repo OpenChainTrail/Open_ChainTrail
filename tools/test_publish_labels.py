@@ -194,6 +194,21 @@ class Choose(Case):
             self.assertEqual(self.choose(runs, version, tags=tags)[0], self.c[4])
 
 
+class Runs(unittest.TestCase):
+    def test_a_forks_run_is_not_mains(self):
+        """A fork's branch can be called main too, and its pull request's checks can pass."""
+        class Answers(pl.GitHub):
+            def get(self, path):
+                self.asked = path
+                return {"workflow_runs": [
+                    {"event": "push", "head_sha": "a"}, {"event": "pull_request", "head_sha": "b"},
+                    {"event": "workflow_dispatch", "head_sha": "c"}, {"event": "pull_request_target", "head_sha": "d"}]}
+
+        hub = Answers("Example/Repo")
+        self.assertEqual(hub.passed("&head_sha=a"), ["a", "c"])
+        self.assertEqual(hub.asked, "actions/workflows/ci.yml/runs?branch=main&status=success&per_page=100&head_sha=a")
+
+
 class Assemble(Case):
     A, B, C = "1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2", "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", "1dice8EMZmqKvrGE4Qc9bUFf9PX3xaYDp"
 

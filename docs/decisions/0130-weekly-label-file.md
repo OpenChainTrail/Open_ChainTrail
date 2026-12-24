@@ -36,16 +36,20 @@ be easy to switch off, and send nothing about them.
 ### What keeps it honest
 5. **Signed.** The label file's description is signed (Ed25519). The app holds the public key and checks the signature
    and the file's digest after every download and at every start; a file that does not pass is not used. The private
-   key is worked out inside one GitHub job from a password only the owner has saved (secret `LABELS_SIGNING_KEY`):
-   nobody else has seen it, no Claude session either. A build without a public key asks for nothing.
-6. **Three days in public first.** A label file holds the labels as `main` had them three days earlier, or as the newest
-   published version has them where that is later. A wrong label merged on Sunday can so be seen and taken back before
+   key is worked out inside one GitHub job from a password only the owner has saved: the secret `LABELS_SIGNING_KEY` of the
+   repository's environment `labels`, which gives it to a run on `main` and to nothing else. Nobody else has seen it, no Claude
+   session either. That job runs none of the code the check built: it is told two commits, a digest and a count, makes the file
+   again from the repository and signs it only where the digest is the same. A build without a public key asks for nothing.
+6. **Three days in public first.** A label file holds the labels of the newest commit of `main` whose checks had passed three
+   days earlier (counted from the checks, not from a commit's own date, which whoever makes it can set), or of the newest
+   published version where that is later. A wrong label merged on Sunday can so be seen and taken back before
    any installed copy reads it. A **correction** does not wait: a pack named in `data/label-corrections.toml` is taken as it
    is now, so a label found wrong is gone from the next day's file.
 7. **Only from a commit that passed CI**, whose tests read every pack, compare the labels with each other and hold the
    measured error rates (ADR-0035). The accuracy gate checks facts, not labels, and is not run for a label file.
 8. **A file that shrinks is not published**, and not used if it were: the publishing job stops where a quarter of the
-   labels, or a pack of the last file without a correction that names it, would be gone; the app refuses a file with
+   labels, or a pack of the last file without a correction that names it, would be gone. A person can start it by hand
+   with `allow_shrink` where the first is on purpose; nothing lifts the second. The app refuses a file with
    fewer than half of its built-in labels.
 9. **Never backwards.** The app takes a label file only when it is newer than the one it has and not older than the labels
    its own version was built with. After a new version is installed, a label file older than its built-in labels is ignored.
@@ -111,5 +115,7 @@ meaning in every later format, so that an old version still learns that a newer 
 - An old version goes on getting labels for as long as it can read them, also where nobody updates it.
 - If the password is lost, a new one is saved and its public key goes into the next version. Older copies then keep
   the labels they have.
+- The release `labels` has its files replaced. GitHub's setting "immutable releases" forbids that for every release made
+  after it is switched on, so it is switched on only once this one exists, and `labels` is never deleted afterwards.
 - A label's name, source and licence are in its pack, so the Labels page shows them for a fetched pack as for a
   built-in one (docs/LEGAL_REVIEW.md).

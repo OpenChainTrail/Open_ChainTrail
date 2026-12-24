@@ -1408,6 +1408,32 @@ mod tests {
         (format!("http://{addr}/x"), h)
     }
 
+    /// The label file's download (ADR-0130): asked for once, whatever comes; one of the largest
+    /// size allowed is read whole, one byte more is an error, and so is a page that is not there.
+    #[tokio::test]
+    async fn a_file_is_asked_for_once_and_read_up_to_its_limit() {
+        for (status, body, max, want) in [
+            ("200 OK", "labels", 6, Some("labels")),
+            ("200 OK", "labels!", 6, None),
+            ("404 Not Found", "none", 6, None),
+            ("503 Service Unavailable", "busy", 6, None),
+        ] {
+            // The second answer is there for a second request, which must not come.
+            let answers = vec![(status, String::new(), body.to_string()); 2];
+            let (addr, server) = serve(answers).await;
+            let http = HttpClient::new(quick()).unwrap();
+            let got = http.get_bytes("t", &format!("http://{addr}/x"), max).await;
+            assert_eq!(
+                got.ok().as_deref(),
+                want.map(str::as_bytes),
+                "{status} {body}"
+            );
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            assert!(!server.is_finished(), "{status}: asked twice");
+            server.abort();
+        }
+    }
+
     /// A timestamp calendar's request: the bytes sent as they are, the answer's bytes back,
     /// never past the limit; a failure is an error, not an answer (ADR-0072).
     #[tokio::test]
