@@ -8,8 +8,8 @@ use std::sync::Arc;
 use ct_core::{Address, Asset, Chain};
 use ct_providers::damage::{Damaged, Dice, rounds, survives, words};
 use ct_providers::{
-    AccountProvider, Alchemy, BitcoinProvider, Esplora, IntentsPayment, NearLedger, Sourcify,
-    ThorNode, TronGrid, Tronscan, network,
+    AccountProvider, Alchemy, BitcoinProvider, Esplora, IntentsPayment, NearLedger, PaymentsAsked,
+    Side, Sourcify, ThorNode, TronGrid, Tronscan, network,
 };
 
 type Set = BTreeMap<String, String>;
@@ -49,7 +49,7 @@ async fn ask(p: &dyn AccountProvider, chain: Chain, set: &Set, dice: &mut Dice) 
         return;
     };
     let token = dice.pick(&addresses).filter(|t| *t != a);
-    match dice.below(7) {
+    match dice.below(8) {
         0 => drop(p.account(a).await),
         1 => drop(p.recent(a, None).await),
         2 => drop(p.token_balances(a).await),
@@ -63,6 +63,26 @@ async fn ask(p: &dyn AccountProvider, chain: Chain, set: &Set, dice: &mut Dice) 
             if let Some(t) = token {
                 let _ = p.transfers_past(a, t, 2_100).await;
             }
+        }
+        6 => {
+            // Between two times of the set (Tron's lists name them), or any two.
+            let ms = words(set, |w| {
+                w.len() == 13 && w.bytes().all(|b| b.is_ascii_digit())
+            });
+            let time = |d: &mut Dice| {
+                let t = d.pick(&ms).and_then(|t| t.parse::<u64>().ok());
+                t.map_or(1_798_113_600 + d.below(100_000) as u64, |t| t / 1000)
+            };
+            let (from, to) = (time(dice), time(dice));
+            let asked = PaymentsAsked {
+                address: a.clone(),
+                side: [Side::In, Side::Out][dice.below(2)],
+                other: dice.pick(&addresses).filter(|_| to % 2 == 0).cloned(),
+                coins: vec![None, token.cloned()],
+                from: from.min(to),
+                to: from.max(to),
+            };
+            let _ = p.payments_between(&asked).await;
         }
         _ => {
             // On through the pages, as a trace reads them.

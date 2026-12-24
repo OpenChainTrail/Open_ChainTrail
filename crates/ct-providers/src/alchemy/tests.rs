@@ -10,6 +10,7 @@ use ct_core::{
 
 use crate::evm::WETH;
 use crate::fixtures::Fixtures;
+use crate::{Payment, Side};
 
 /// A small 2021-2024 account: native in and out, a failed swap,
 /// EIP-1559 transactions, two internal receipts (one in someone else's transaction).
@@ -3368,4 +3369,275 @@ async fn token_names_are_read_a_few_at_a_time_and_once() {
     }
     assert_eq!(asked.load(SeqCst), 10);
     assert_eq!(most.load(SeqCst), TOKENS_AT_ONCE);
+}
+
+// --- Payments between two times --------------------------------------------------------------
+
+/// The wallet FixedFloat pays its customers on Ethereum from, about a hundred times an hour.
+const SWAPPER: &str = "0x4e5b2e1dc63f6b91cb6cd759936495434c7e972f";
+/// 2026-12-24 12:00:00 UTC.
+const NOON: u64 = 1_798_113_600;
+
+fn paid_by(address: &str, coins: Vec<Option<Address>>, from: u64, to: u64) -> PaymentsAsked {
+    PaymentsAsked {
+        address: eth(address),
+        side: Side::Out,
+        other: None,
+        coins,
+        from,
+        to,
+    }
+}
+
+#[tokio::test]
+async fn payments_between_two_times_are_read_without_the_history_before() {
+    let f = Arc::new(Fixtures::new("alchemy", "between"));
+    let al = Alchemy::with_transport(
+        ALCHEMY_HOST,
+        ALCHEMY_URL,
+        key_source(Some(test_key())),
+        f.clone(),
+    );
+    let al = if recording() { al } else { al.unpaced() };
+    let coins = vec![None, Some(eth(USDT)), Some(eth(USDC))];
+    let asked = paid_by(SWAPPER, coins, NOON, NOON + 719);
+    let list = al.payments_between(&asked).await.unwrap();
+    assert!(list.complete);
+    let p = &list.payments;
+    assert_eq!(p.len(), 23);
+    let of = |symbol: &str| p.iter().filter(|p| p.asset.symbol == symbol).count();
+    assert_eq!((of("ETH"), of("USDT"), of("USDC")), (11, 9, 3));
+    assert!(p.iter().all(|p| p.from == eth(SWAPPER) && p.to != p.from));
+    assert!(p.iter().all(|p| (NOON..NOON + 720).contains(&p.time)));
+    assert!(p.is_sorted_by_key(|p| (p.time, p.block_height)));
+    // One of each: the amounts and decimals of their own coin, with the block.
+    let tether = Payment {
+        tx_hash: "0x759f1fbe1fd4777a0f494f2c450c9ebeb3b128c125bb6694056ad279e045c32d".into(),
+        block_height: Some(26_700_100),
+        time: NOON + 71,
+        from: eth(SWAPPER),
+        to: eth("0x9b4ce48d6c2aab498db06229d6cc80e183bc1ec6"),
+        asset: Asset::token(Chain::Ethereum, eth(USDT), "USDT", 6),
+        amount: Amount::new(39_789_000, 6),
+    };
+    assert!(p.contains(&tether), "{:?}", p[0]);
+    let last = p.last().unwrap();
+    assert_eq!(
+        (last.asset.symbol.as_str(), last.amount.raw),
+        ("ETH", 6_409_510_000_000_000)
+    );
+    // One list, and a few blocks to find where the time starts and ends.
+    assert_eq!(f.requested("alchemy_getAssetTransfers"), 1);
+    assert!(f.requested("eth_getBlockByNumber") <= 8);
+}
+
+#[tokio::test]
+async fn payments_between_two_addresses_on_a_chain_of_fast_blocks() {
+    let f = Arc::new(Fixtures::new("alchemy", "between_base"));
+    let al = Alchemy::with_transport(
+        network::BASE.alchemy_host,
+        network::BASE.alchemy_url(),
+        key_source(Some(test_key())),
+        f.clone(),
+    )
+    .network(network::BASE);
+    let al = if recording() { al } else { al.unpaced() };
+    let base = |s: &str| Address::parse(Chain::Base, s).unwrap();
+    // Two payments of one customer into SideShift, 55 minutes apart; others paid between them.
+    let asked = PaymentsAsked {
+        address: base("0xcdd37ada79f589c15bd4f8fd2083dc88e34a2af2"),
+        side: Side::In,
+        other: Some(base("0x2cff890f0378a11913b6129b2e97417a2c302680")),
+        coins: vec![Some(base("0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"))],
+        from: NOON + 7_200,
+        to: NOON + 12_000,
+    };
+    let list = al.payments_between(&asked).await.unwrap();
+    assert!(list.complete);
+    let got: Vec<_> = list
+        .payments
+        .iter()
+        .map(|p| {
+            (
+                p.time - NOON,
+                p.block_height,
+                p.amount.raw,
+                p.asset.symbol.as_str(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        got,
+        [
+            (8_109, Some(74_656_670), 1_127_276_524, "USDC"),
+            (11_438, Some(74_673_312), 1_053_678_803, "USDC")
+        ]
+    );
+    assert!(f.requested("eth_getBlockByNumber") <= 8);
+}
+
+/// A chain of blocks at the times `time_of` gives them, with one payment of a dollar in every
+/// block of `paid`, listed as Alchemy lists them.
+struct Timed {
+    time_of: fn(u64) -> u64,
+    paid: std::ops::Range<u64>,
+    tip: u64,
+    /// The first and last block of each list asked for, and how many blocks were read.
+    lists: Mutex<Vec<(u64, u64)>>,
+    blocks: Mutex<usize>,
+}
+
+#[async_trait]
+impl Transport for Timed {
+    async fn get_text(&self, _: &str, url: &str) -> Result<String> {
+        panic!("GET {url}")
+    }
+
+    async fn post_json_text_bearer(&self, _: &str, _: &str, b: &str, _: &str) -> Result<String> {
+        let req: Value = serde_json::from_str(b).unwrap();
+        let n = |v: &Value| u64::from_str_radix(&v.as_str().unwrap()[2..], 16).unwrap();
+        let result = match req["method"].as_str().unwrap() {
+            "eth_blockNumber" => json!(format!("0x{:x}", self.tip)),
+            "eth_getBlockByNumber" => {
+                *self.blocks.lock().unwrap() += 1;
+                let block = n(&req["params"][0]);
+                assert!(block <= self.tip, "block {block}");
+                json!({"timestamp": format!("0x{:x}", (self.time_of)(block))})
+            }
+            "alchemy_getAssetTransfers" => {
+                let q = &req["params"][0];
+                let (start, end, max) = (n(&q["fromBlock"]), n(&q["toBlock"]), n(&q["maxCount"]));
+                self.lists.lock().unwrap().push((start, end));
+                let of = |b: u64| {
+                    let hash = format!("0x{b:064x}");
+                    let time = ct_core::time::format_utc((self.time_of)(b));
+                    let time = time.replace(' ', "T").replace("TUTC", ".000Z");
+                    json!({"blockNum": format!("0x{b:x}"), "uniqueId": format!("{hash}:log:0"),
+                           "hash": hash, "from": A1, "to": EOA, "category": "erc20",
+                           "rawContract": {"value": "0xf4240", "address": USDT, "decimal": "0x6"},
+                           "metadata": {"blockTimestamp": time}})
+                };
+                let blocks = start.max(self.paid.start)..(end + 1).min(self.paid.end);
+                let max = usize::try_from(max).unwrap();
+                let more = blocks.clone().count() > max;
+                let rows: Vec<Value> = blocks.take(max).map(of).collect();
+                if more {
+                    json!({"transfers": rows, "pageKey": "more"})
+                } else {
+                    json!({"transfers": rows})
+                }
+            }
+            "alchemy_getTokenMetadata" => json!({"decimals": 6, "symbol": "USDT"}),
+            m => panic!("{m}"),
+        };
+        Ok(json!({"jsonrpc": "2.0", "id": 1, "result": result}).to_string())
+    }
+}
+
+/// Twelve seconds a block, then the chain stands still for three days at block 1,000,000, then
+/// four blocks a second.
+fn uneven(block: u64) -> u64 {
+    if block <= 1_000_000 {
+        1_700_000_000 + block * 12
+    } else {
+        1_712_259_200 + (block - 1_000_000) / 4
+    }
+}
+
+fn timed(time_of: fn(u64) -> u64, paid: std::ops::Range<u64>, tip: u64) -> (Alchemy, Arc<Timed>) {
+    let t = Arc::new(Timed {
+        time_of,
+        paid,
+        tip,
+        lists: Mutex::new(Vec::new()),
+        blocks: Mutex::new(0),
+    });
+    let key = key_source(Some("SECRET".into()));
+    let al = Alchemy::with_transport(ALCHEMY_HOST, "https://x", key, t.clone()).unpaced();
+    (al, t)
+}
+
+#[tokio::test]
+async fn the_blocks_of_a_time_are_found_whatever_the_pace_of_the_chain() {
+    let tip = 9_000_000;
+    let last = uneven(tip);
+    for from in [
+        uneven(0) - 500,       // before the first block
+        uneven(0),             // the first block
+        uneven(31_337),        // the slow part
+        uneven(1_000_000) + 9, // while it stood still
+        uneven(1_000_001),     // the first block after
+        uneven(7_654_321),     // the fast part
+        last - 5,              // up to now
+        last + 60,             // a time still to come
+    ] {
+        let to = from + 600;
+        let (al, t) = timed(uneven, 0..0, tip);
+        let asked = paid_by(A1, vec![Some(eth(USDT))], from, to);
+        assert!(al.payments_between(&asked).await.unwrap().complete);
+        let (start, end) = t.lists.lock().unwrap()[0];
+        // Nothing of the time asked for lies outside the list …
+        assert!(
+            start <= 1 || uneven(start) <= from,
+            "{from}: starts at {start}"
+        );
+        assert!(end == tip || uneven(end + 1) > to, "{from}: ends at {end}");
+        // … which is not much longer than that time (the chain's own gap aside).
+        let gap = start == 1_000_000 || uneven(start) + 120 >= from.min(last);
+        assert!(gap || start <= 1, "{from}: starts at {start}");
+        let blocks = *t.blocks.lock().unwrap();
+        assert!(blocks <= 40, "{from}: {blocks} blocks read");
+    }
+}
+
+#[tokio::test]
+async fn more_payments_than_are_read_are_never_said_to_be_all() {
+    let steady: fn(u64) -> u64 = |b| 1_700_000_000 + b * 12;
+    // One payment a block over 10,500 blocks: more than ten lists of a thousand.
+    let (al, t) = timed(steady, 0..100_000, 200_000);
+    let read = async |blocks: u64| {
+        let from = steady(50_000);
+        let asked = paid_by(A1, vec![Some(eth(USDT))], from, from + (blocks - 1) * 12);
+        al.payments_between(&asked).await.unwrap()
+    };
+    let list = read(10_500).await;
+    assert!(!list.complete);
+    assert_eq!(t.lists.lock().unwrap().len(), 10);
+    // The oldest are there, each once, the newest missing.
+    let heights: Vec<u64> = list
+        .payments
+        .iter()
+        .filter_map(|p| p.block_height)
+        .collect();
+    assert_eq!(heights[0], 50_000);
+    assert!(heights.windows(2).all(|w| w[1] == w[0] + 1));
+    assert!(
+        (9_900..10_500).contains(&heights.len()),
+        "{}",
+        heights.len()
+    );
+    // Less than that is read whole, over several lists.
+    let list = read(2_500).await;
+    assert!(list.complete);
+    assert_eq!(list.payments.len(), 2_500);
+    assert!(list.payments.iter().all(|p| p.amount.raw == 1_000_000));
+}
+
+#[tokio::test]
+async fn a_question_about_no_coin_or_another_chain_asks_nobody() {
+    let (al, t) = timed(|b| b, 0..0, 100);
+    let mut asked = paid_by(A1, vec![], 10, 20);
+    assert!(al.payments_between(&asked).await.is_err());
+    asked.coins = vec![None];
+    asked.to = 9;
+    assert!(al.payments_between(&asked).await.is_err());
+    asked.to = 20;
+    asked.other = Some(Address::parse(Chain::Base, A1).unwrap());
+    assert!(al.payments_between(&asked).await.is_err());
+    assert!(t.lists.lock().unwrap().is_empty() && *t.blocks.lock().unwrap() == 0);
+    // Without a key: the error every reader gives.
+    let none = Alchemy::with_transport(ALCHEMY_HOST, "https://x", key_source(None), t);
+    asked.other = None;
+    let e = none.payments_between(&asked).await.unwrap_err();
+    assert!(matches!(e, ProviderError::KeyRequired(_)), "{e}");
 }

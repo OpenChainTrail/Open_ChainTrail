@@ -48,6 +48,7 @@ use futures_util::StreamExt;
 use serde_json::{Value, json};
 
 use crate::account::{AccountProvider, KeySource, normalize_tx_hash, require_chain};
+use crate::between::{Payments, PaymentsAsked};
 use crate::error::{ProviderError, Result};
 use crate::evm::{self, hex_u64, hex_u128};
 use crate::http::{HttpClient, Transport};
@@ -55,6 +56,7 @@ use crate::network::{self, Network};
 use crate::window::{self, Dir, Reach};
 
 mod arrivals;
+mod between;
 mod cctp;
 mod finalizations;
 pub(crate) mod freezes;
@@ -1354,6 +1356,11 @@ impl AccountProvider for Alchemy {
         require_chain(self.net.chain, address)?;
         self.need_key()?;
         self.balance_after(address, Some(block)).await
+    }
+
+    async fn payments_between(&self, asked: &PaymentsAsked) -> Result<Payments> {
+        self.need_key()?;
+        self.read_payments(asked).await
     }
 
     async fn freeze_state(&self, list: &FreezeList, holder: &Address) -> Result<FreezeState> {

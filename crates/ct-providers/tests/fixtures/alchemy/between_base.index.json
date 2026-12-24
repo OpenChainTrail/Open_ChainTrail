@@ -1,0 +1,13 @@
+{
+  "POST https://base-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"alchemy_getAssetTransfers\",\"params\":[{\"category\":[\"erc20\"],\"contractAddresses\":[\"0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\"],\"excludeZeroValue\":true,\"fromAddress\":\"0x2cff890f0378a11913b6129b2e97417a2c302680\",\"fromBlock\":\"0x47318b1\",\"maxCount\":\"0x3e8\",\"order\":\"asc\",\"toAddress\":\"0xcdd37ada79f589c15bd4f8fd2083dc88e34a2af2\",\"toBlock\":\"0x47378cd\",\"withMetadata\":true}]}": "between_base-009.json",
+  "POST https://base-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"alchemy_getTokenMetadata\",\"params\":[\"0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\"]}": "between_base-010.json",
+  "POST https://base-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_blockNumber\",\"params\":[]}": "between_base-000.json",
+  "POST https://base-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_getBlockByNumber\",\"params\":[\"0x1\",false]}": "between_base-002.json",
+  "POST https://base-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_getBlockByNumber\",\"params\":[\"0x239ba7d\",false]}": "between_base-004.json",
+  "POST https://base-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_getBlockByNumber\",\"params\":[\"0x3568e54\",false]}": "between_base-006.json",
+  "POST https://base-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_getBlockByNumber\",\"params\":[\"0x47318b1\",false]}": "between_base-007.json",
+  "POST https://base-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_getBlockByNumber\",\"params\":[\"0x473622c\",false]}": "between_base-005.json",
+  "POST https://base-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_getBlockByNumber\",\"params\":[\"0x47374f9\",false]}": "between_base-003.json",
+  "POST https://base-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_getBlockByNumber\",\"params\":[\"0x47378cd\",false]}": "between_base-008.json",
+  "POST https://base-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_getBlockByNumber\",\"params\":[\"0x4738346\",false]}": "between_base-001.json"
+}

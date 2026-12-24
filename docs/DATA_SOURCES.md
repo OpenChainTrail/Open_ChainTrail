@@ -49,6 +49,7 @@ fixtures in `crates/ct-verify/tests/fixtures/al_*.json` (filed without the key).
 | Transaction, receipt, block (hash, time) | `eth_getTransactionByHash`, `eth_getTransactionReceipt`, `eth_getBlockByNumber` (archive: the whole history) |
 | Internal transfers of a transaction | `alchemy_getAssetTransfers` for its block, `category: ["internal"]`, kept for its hash |
 | Whole histories | `alchemy_getAssetTransfers` from and to the address: `external` + `internal` (native), `erc20` with `contractAddresses` (one token) |
+| Payments between two times (`payments_between`, ADR-0127) | the first and last block found by the blocks' own times (`eth_getBlockByNumber`, 4 to 8 of them), then one `alchemy_getAssetTransfers` for ether and tokens together: `contractAddresses` filters only the tokens (checked 2026-12-24); up to 10,000 rows, never cached |
 | Activity counts | nonce at the tip block (`eth_getTransactionCount`; none for a contract, `eth_getCode`) plus distinct top-level transfers to it; ERC-20 transfers from and to it |
 | Contract flag, tip | `eth_getCode`, `eth_blockNumber` |
 
@@ -287,6 +288,11 @@ Observed:
   failed, without their TRX transfers (cache migration 16 drops what was kept).
 - **Counts:** TronGrid has no counters (its account summary counts one page of 200: a lower
   bound); Tronscan counts transactions and TRC-20 transfers.
+- **Payments between two times** (`payments_between`, ADR-0127, checked 2026-12-24): both lists take
+  `min_timestamp`, and `only_from=true` or `only_to=true` keep one side. The TRC-20 list has no
+  blocks, and none are looked up. For TRX, `only_from` leaves out what a contract itself paid out
+  inside calls, and what reached an address inside calls is only on the whole list, so that is
+  the one read for payments in. Up to 25 lists of 200 rows a coin, never cached.
 - **Not in the history:** TRC-10 assets (ignored), staking (freeze/unfreeze), voting
   rewards and other balance changes that are not transfers between addresses.
 - **TRC-10 sales and Bancor exchanges (ADR-0039, checked 2026-12-11 against java-tron's
