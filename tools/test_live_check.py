@@ -345,6 +345,10 @@ class Tries(unittest.TestCase):
             result = self.run_it("btc")
         self.assertEqual(result["btc"]["outcome"], live.NO_ANSWER)
         self.assertIn("no result after", result["btc"]["why"][0])
+        os.remove(os.path.join(self.folder, "calls"))
+        self.will("btc", ("", "", 30), (answer(of("btc")["report"]), "", 0))
+        with mock.patch.object(live, "TRY", 1):
+            self.assertEqual(self.run_it("btc")["btc"]["outcome"], live.FINE)
         with mock.patch.object(live, "ALL", 0):
             result = self.run_it("btc")
         self.assertEqual((result["btc"]["outcome"], result["btc"]["why"]),
@@ -416,8 +420,8 @@ class EarlierDays(unittest.TestCase):
         self.assertEqual(self.before(["btc"], *runs), {"btc": ("2026-12-24", live.NO_ANSWER)})
         self.assertEqual(self.asked, [0])
 
-    def test_a_run_that_began_before_midnight(self):
-        # It started on the 21st and asked the sources on the 22nd, or the other way round: the results' day counts.
+    def test_the_day_in_the_results_counts(self):
+        # Not the day of the run: one that waits for the accuracy gate can ask the sources a day later.
         found = self.before(["btc"], ("2026-12-22", self.result("2026-12-21", btc=live.NO_ANSWER)[1]))
         self.assertEqual(found, {})
 
@@ -509,7 +513,7 @@ class Commands(unittest.TestCase):
             self.assertEqual(result["day"], datetime.datetime.now(datetime.timezone.utc).date().isoformat())
             self.assertEqual((result["commit"], list(result["chains"])), ("c0ffee", ["btc", "tron"]))
             with open(summary, encoding="utf-8") as file:
-                self.assertIn(file.read(), said)
+                self.assertEqual(file.read(), live.table(result["chains"]))
             self.assertIn("| Tron | changed | 0 | `a: 1` |\n", said)
 
             for words, dry in [(["report", out], False), (["--dry-run", "report", out], True)]:
@@ -520,12 +524,10 @@ class Commands(unittest.TestCase):
             for words in ([], ["trace", "program"], ["report"], ["report", out, "more"], ["other", out, "btc"]):
                 with self.assertRaisesRegex(SystemExit, "live_check.py report FOLDER"):
                     run_it(*words)
-
-    def test_every_chain_when_none_is_named(self):
-        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()), \
-                mock.patch.dict(os.environ, {name: "key" for name in live.EVM}), \
-                mock.patch.object(live, "one_try", return_value=(live.FINE, [], False)):
-            self.assertEqual(list(live.trace_all("program", folder, [])), list(live.PAYMENTS))
+            # As the workflow calls it: every chain. Outside of GitHub there is no summary to write.
+            env.update({"GITHUB_STEP_SUMMARY": ""}, **{name: "key" for name in live.EVM})
+            _, tried, _ = run_it("trace", "program", out)
+            self.assertEqual([call.args[1] for call in tried.call_args_list], list(live.PAYMENTS) * 2)
 
 
 class Workflow(unittest.TestCase):
