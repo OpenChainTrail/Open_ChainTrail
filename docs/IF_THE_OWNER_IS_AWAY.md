@@ -23,7 +23,7 @@ somebody presses "Approve workflows to run" on that pull request instead (ADR-01
 ## What runs by itself
 - **Every pull request and every merge:** CI. The macOS tests run after a merge (ADR-0108); an hourly job
   starts them again when GitHub had no Mac free.
-- **Mondays:** the label refresh (ADR-0106). Services' own lists and official acts merge when CI is green; other
+- **Sundays:** the label refresh (ADR-0106). Services' own lists and official acts merge when CI is green; other
   people's lists wait as a pull request for a reader.
 - **Sundays:** the mutation run and the coverage report. Neither blocks anything.
 - **Issues to look for:** the ones labelled `agents` (macOS failed, planted bugs no test noticed) and "Weekly label
