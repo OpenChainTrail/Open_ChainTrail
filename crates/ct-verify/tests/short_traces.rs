@@ -7,6 +7,8 @@ mod short;
 
 use std::collections::BTreeSet;
 
+use short::Trace;
+
 #[tokio::test]
 async fn every_short_trace_replays_to_its_live_report() {
     let mut failures = Vec::new();
@@ -118,6 +120,21 @@ fn the_manifests_account_for_every_candidate() {
                 "{chain} {}: a replaced report must name its commit and the engine change",
                 r.id
             );
+        }
+        // The change card (A.15): every Bitcoin trace runs with it, or says why it does not.
+        for e in m.traces.iter().filter(|_| chain.starts_with("bitcoin")) {
+            let Trace::Bitcoin { config, .. } = short::read_trace(chain, e).unwrap() else {
+                panic!("{chain} {}: not a Bitcoin trace", e.id);
+            };
+            let left = m.carded.iter().find(|c| c.id == e.id);
+            let left = left.and_then(|c| c.left.as_deref());
+            assert_eq!(
+                config.change_card,
+                left.is_none(),
+                "{chain} {}: the change card, or the reason without it",
+                e.id
+            );
+            assert!(left.is_none_or(|r| !r.trim().is_empty()), "{}", e.id);
         }
     }
 }

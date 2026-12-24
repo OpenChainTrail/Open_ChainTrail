@@ -152,7 +152,7 @@ async fn a_value_one_satoshi_off_either_way_is_caught() {
 #[tokio::test]
 async fn each_compared_field_changed_alone_is_caught() {
     type Change = fn(&mut ct_core::UtxoTx);
-    let cases: [(&str, &str, Change); 12] = [
+    let cases: [(&str, &str, Change); 14] = [
         (HOP_1, "version 3 (chain: 2)", |t| t.version += 1),
         (HOP_1, "locktime 1 (chain: 0)", |t| t.locktime += 1),
         (HOP_1, "size 209 vB (chain: 208 vB)", |t| t.vsize += 1),
@@ -186,6 +186,14 @@ async fn each_compared_field_changed_alone_is_caught() {
         (SEED, "input 0: no witness script on chain", |t| {
             t.inputs[0].witness_script = Some("OP_TRUE".into())
         }),
+        (SEED, "input 0: a first signature of another kind", |t| {
+            t.inputs[0].signature = Some(ct_core::SignatureKind::Other)
+        }),
+        (
+            HOP_1,
+            "input 0: another answer to what its signature covers",
+            |t| t.inputs[0].signed_alone = Some(true),
+        ),
     ];
     for (subject, said, change) in cases {
         let mut rec = colonial();

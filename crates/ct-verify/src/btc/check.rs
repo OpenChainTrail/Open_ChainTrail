@@ -21,6 +21,7 @@ use super::header::{self, Header};
 use super::plan::{self, Fact, Planned};
 use super::raw::{self, RawTx};
 use super::script::{self, Kind};
+use super::signatures;
 use super::source::{ProofSource, Spend};
 use crate::answer::AnswerFacts;
 use crate::report::{CheckScope, Finding, Progress, Severity, Tally, Verification};
@@ -464,6 +465,7 @@ impl Verifier<'_> {
                 &mut wrong,
                 &mut unchecked,
             );
+            wrong.extend(signatures::differences(k, i, ri, &po.script));
             if let Some(asm) = &i.witness_script {
                 match witness_script(&po.script, &ri.witness).map(script::asm) {
                     Some(Ok(chain)) if chain == *asm => {}

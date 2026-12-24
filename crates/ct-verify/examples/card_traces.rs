@@ -2,7 +2,9 @@
 //! rule as it is and with the change card (ADR-0122), on the same facts: each request is
 //! answered from the trace's recording, and what only the card needs is read live into a cache.
 //!
-//! `cargo run --release -p ct-verify --example card_traces -- CACHE.sqlite OUT_DIR [ID…]`
+//! `cargo run --release -p ct-verify --example card_traces -- CACHE.sqlite OUT_DIR [--full] [ID…]`
+//! `--full` runs them at the app's own limits instead of the stored ones, which reads the most
+//! live: one request a second, the traces most likely to change first, then every seventh.
 
 #[path = "../tests/short/mod.rs"]
 mod short;
@@ -19,6 +21,7 @@ use ct_providers::{BitcoinProvider, HttpClient, HttpConfig, ProviderError};
 use ct_store::{CachePolicy, CachedBitcoin, Store};
 use ct_trace::testing::{Recording, Replay};
 use ct_trace::{Direction, FlowRole, Seed, TraceConfig, TraceReport, trace_bitcoin};
+use futures_util::StreamExt;
 use short::Trace;
 
 struct Both<'a> {
@@ -39,7 +42,10 @@ impl BitcoinProvider for Both<'_> {
         "recording, then live"
     }
     async fn tip_height(&self) -> Result<u64, ProviderError> {
-        self.stored.tip_height().await
+        match self.stored.tip_height().await {
+            Ok(h) if h > 0 => Ok(h),
+            _ => self.live.tip_height().await,
+        }
     }
     async fn address_summary(&self, a: &Address) -> Result<AddressSummary, ProviderError> {
         match self.stored.address_summary(a).await {
@@ -173,11 +179,13 @@ fn ends(r: &TraceReport) -> BTreeMap<(String, String), u64> {
 
 #[tokio::main]
 async fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    let full = args.iter().any(|a| a == "--full");
+    args.retain(|a| a != "--full");
     let (cache, dir) = (Path::new(&args[0]), Path::new(&args[1]));
     std::fs::create_dir_all(dir).unwrap();
     let http = HttpClient::new(HttpConfig {
-        min_interval: Duration::from_millis(700),
+        min_interval: Duration::from_millis(if full { 1000 } else { 700 }),
         ..HttpConfig::default()
     })
     .unwrap();
@@ -201,55 +209,107 @@ async fn main() {
         }
     }
     let labels = LabelIndex::with_builtin().unwrap();
+    if full {
+        // All read as it is now: older recordings lack the kind of each signature.
+        for (_, _, config, rec) in &mut all {
+            *config = TraceConfig {
+                direction: config.direction,
+                ..TraceConfig::default()
+            };
+            *rec = Recording::default();
+        }
+        order(&mut all);
+    }
+    all.retain(|t| args.len() <= 2 || args[2..].iter().any(|a| t.0.contains(a.as_str())));
+    let compared = futures_util::stream::iter(all)
+        .map(|t| compare(t, &live, &labels, dir))
+        .buffer_unordered(if full { 4 } else { 1 });
+    let mut compared = std::pin::pin!(compared);
     let (mut changed, mut n) = (0, 0);
-    for (id, seed, config, rec) in all {
-        if args.len() > 2 && !args[2..].iter().any(|a| id.contains(a.as_str())) {
-            continue;
-        }
-        let mut both = Vec::new();
-        let mut asked = 0;
-        for card in [false, true] {
-            let p = Both {
-                stored: Replay::new(rec.clone()),
-                live: &live,
-                asked: Default::default(),
-            };
-            let config = TraceConfig {
-                change_card: card,
-                ..config.clone()
-            };
-            let r = trace_bitcoin(&p, &labels, seed.clone(), config, &mut |_| {})
-                .await
-                .unwrap_or_else(|e| panic!("{id}: {e}"));
-            asked = *p.asked.lock().unwrap();
-            both.push(r);
-        }
+    while let Some(moved) = compared.next().await {
+        let Some(moved) = moved else { continue };
         n += 1;
-        let (old, new) = (&both[0], &both[1]);
-        let (a, b) = (ends(old), ends(new));
-        let moved = a != b;
         changed += usize::from(moved);
-        println!(
-            "{id} (extra reads {asked})\n  before: {}\n  after:  {}",
-            line(old),
-            line(new)
-        );
-        if moved {
-            let seed = old.seed_amount.max(1);
-            let pc = |v: u64| format!("{:.1}%", v as f64 * 100.0 / seed as f64);
-            for (k, v) in a.iter().filter(|(k, v)| b.get(*k) != Some(*v)) {
-                let now = b.get(k).copied().unwrap_or(0);
-                println!("    {} {}: {} -> {}", k.0, k.1, pc(*v), pc(now));
-            }
-            for (k, v) in b.iter().filter(|(k, _)| !a.contains_key(*k)) {
-                println!("    {} {}: 0% -> {}", k.0, k.1, pc(*v));
-            }
-        }
-        std::fs::write(
-            dir.join(format!("{}.json", id.replace('/', "_"))),
-            serde_json::to_vec(&both).unwrap(),
-        )
-        .unwrap();
     }
     println!("{n} traces, {changed} end differently");
+}
+
+/// The traces whose stored form changed or once lost steps, the golden cases, the scenarios,
+/// then the rest by every seventh: fixed before any full-length trace was read.
+fn order(all: &mut Vec<(String, Seed, TraceConfig, Recording)>) {
+    const FIRST: [&str; 9] = [
+        "/096-", "/116-", "/053-", "/054-", "/043-", "/026-", "/037-", "/081-", "colonial",
+    ];
+    let rank = |k: usize, id: &str| {
+        if let Some(n) = FIRST.iter().position(|f| id.contains(f)) {
+            (0, n)
+        } else if id.starts_with("golden/") {
+            (1, k)
+        } else if id.starts_with("bitcoin-scenarios/") {
+            (2, k)
+        } else {
+            (3 + k % 7, k)
+        }
+    };
+    let mut keyed: Vec<_> = std::mem::take(all).into_iter().enumerate().collect();
+    keyed.sort_by_key(|(k, t)| rank(*k, &t.0));
+    all.extend(keyed.into_iter().map(|(_, t)| t));
+}
+
+/// One trace without and with the card, printed; whether its ends differ, `None` where it
+/// could not be read.
+async fn compare(
+    (id, seed, config, rec): (String, Seed, TraceConfig, Recording),
+    live: &dyn BitcoinProvider,
+    labels: &LabelIndex,
+    dir: &Path,
+) -> Option<bool> {
+    let mut both = Vec::new();
+    let mut asked = Vec::new();
+    for card in [false, true] {
+        let p = Both {
+            stored: Replay::new(rec.clone()),
+            live,
+            asked: Default::default(),
+        };
+        let config = TraceConfig {
+            change_card: card,
+            ..config.clone()
+        };
+        match trace_bitcoin(&p, labels, seed.clone(), config, &mut |_| {}).await {
+            Ok(r) => both.push(r),
+            Err(e) => {
+                eprintln!("{id}: {e}");
+                return None;
+            }
+        }
+        asked.push(*p.asked.lock().unwrap());
+    }
+    let (old, new) = (&both[0], &both[1]);
+    let (a, b) = (ends(old), ends(new));
+    let mut out = format!(
+        "{id} (extra reads {}, before {})\n  before: {}\n  after:  {}\n",
+        asked[1] - asked[0].min(asked[1]),
+        asked[0],
+        line(old),
+        line(new)
+    );
+    if a != b {
+        let seed = old.seed_amount.max(1);
+        let pc = |v: u64| format!("{:.1}%", v as f64 * 100.0 / seed as f64);
+        for (k, v) in a.iter().filter(|(k, v)| b.get(*k) != Some(*v)) {
+            let now = b.get(k).copied().unwrap_or(0);
+            out += &format!("    {} {}: {} -> {}\n", k.0, k.1, pc(*v), pc(now));
+        }
+        for (k, v) in b.iter().filter(|(k, _)| !a.contains_key(*k)) {
+            out += &format!("    {} {}: 0% -> {}\n", k.0, k.1, pc(*v));
+        }
+    }
+    print!("{out}");
+    std::fs::write(
+        dir.join(format!("{}.json", id.replace('/', "_"))),
+        serde_json::to_vec(&both).unwrap(),
+    )
+    .unwrap();
+    Some(a != b)
 }
