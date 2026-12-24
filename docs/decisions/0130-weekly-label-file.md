@@ -77,7 +77,7 @@ enough, so a key can be changed by signing with the old and the new one for a wh
   "edition": 1798329600,
   "labels_of": 1798070400,
   "commit": "<40 hex digits: the commit of main the packs are from>",
-  "corrected": ["court-seizures"],
+  "corrected": {"commit": "<40 hex digits>", "packs": ["court-seizures"]},
   "file": "labels-20261227-000000.json.gz",
   "bytes": 5012345,
   "sha256": "<64 hex digits: of the file as downloaded>",
@@ -87,7 +87,8 @@ enough, so a key can be changed by signing with the old and the new one for a wh
 }
 ```
 - `edition`: when it was made, in Unix seconds, always larger than the last one's. `labels_of`: when `commit` was made.
-- `corrected`: the ids of packs taken from a later commit than `commit` (point 6).
+- `corrected`: the packs taken from a later commit than `commit` (point 6), by id, and that commit; `null` where there
+  are none.
 - `file`: always `labels-YYYYMMDD-HHMMSS.json.gz`, the edition's time in UTC. The app reads no other name.
 - `labels`: addresses listed in the packs themselves, address sets not counted.
 - `app`: the newest published version of ChainTrail, or `null`. The app can so say that a newer one is out without
@@ -100,7 +101,8 @@ enough, so a key can be changed by signing with the old and the new one for a wh
 every pack of `data/labels`, in the order of their file names.
 
 A change after which this version of the app would misread a pack without noticing gets a new `format`: the app then
-says that newer labels need a newer version of ChainTrail, and keeps what it has.
+says that newer labels need a newer version of ChainTrail, and keeps what it has. `for`, `format` and `app` keep their
+meaning in every later format, so that an old version still learns that a newer one is out.
 
 ## Consequences
 - "ChainTrail asks for nothing by itself" is no longer true. PRIVACY.md, the README and Settings say what it asks for,

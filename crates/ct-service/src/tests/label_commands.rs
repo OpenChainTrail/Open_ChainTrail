@@ -198,7 +198,7 @@ fn user_labels_round_trip() {
         None,
     )
     .unwrap();
-    let mut index = LabelIndex::new();
+    let mut index = ct_labels::LabelIndex::new();
     index.load_dir(path.parent().unwrap()).unwrap();
     assert_eq!(index.lookup(&a).unwrap().entity, "Genesis");
     assert!(

@@ -564,12 +564,7 @@ impl HttpClient {
         accept: &str,
         max: usize,
     ) -> Result<Vec<u8>> {
-        self.proxy_usable(source_name)?;
-        let unavailable = |e: reqwest::Error| ProviderError::Unavailable {
-            source_name: source_name.to_string(),
-            detail: with_causes(&e),
-        };
-        let mut resp = self
+        let request = self
             .inner
             .post(url)
             .header(reqwest::header::ACCEPT, accept)
@@ -577,10 +572,31 @@ impl HttpClient {
                 reqwest::header::CONTENT_TYPE,
                 "application/x-www-form-urlencoded",
             )
-            .body(body)
-            .send()
+            .body(body);
+        self.bytes_of(source_name, url, request, max).await
+    }
+
+    /// GET a file once and read its bytes, at most `max` of them: the label file (ADR-0130). No
+    /// retry and no pacing: whoever asked asks again hours later.
+    pub async fn get_bytes(&self, source_name: &str, url: &str, max: usize) -> Result<Vec<u8>> {
+        self.bytes_of(source_name, url, self.inner.get(url), max)
             .await
-            .map_err(unavailable)?;
+    }
+
+    /// Sends `request` once and reads the answer's bytes, at most `max` of them.
+    async fn bytes_of(
+        &self,
+        source_name: &str,
+        url: &str,
+        request: reqwest::RequestBuilder,
+        max: usize,
+    ) -> Result<Vec<u8>> {
+        self.proxy_usable(source_name)?;
+        let unavailable = |e: reqwest::Error| ProviderError::Unavailable {
+            source_name: source_name.to_string(),
+            detail: with_causes(&e),
+        };
+        let mut resp = request.send().await.map_err(unavailable)?;
         let status = resp.status();
         if !status.is_success() {
             let text = read_start(resp, ERROR_BODY_BYTES).await;

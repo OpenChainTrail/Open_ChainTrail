@@ -10,7 +10,7 @@
 // more starts (ADR-0095) gets the synthetic trace from several starts
 // (fixtures/synthetic-eth_trace_several*.json).
 
-import type { Commands, FreezeView, Verification } from "./types";
+import type { Commands, FreezeView, LabelUpdateView, Verification } from "./types";
 import status from "../../fixtures/status.json";
 import resolveAddress from "../../fixtures/resolve_address.json";
 import address from "../../fixtures/btc_address.json";
@@ -84,6 +84,29 @@ let mockInfuraKey: string | null = null;
 let mockTronGridKey: string | null = null;
 let mockTronscanKey: string | null = null;
 let mockProxy: string | null = null;
+/** The demo's labels: a label file fetched two days ago (ADR-0130). `&labels=first` is a copy that
+ * has never looked: the start page says what the app is going to do. */
+let labelUpdate: LabelUpdateView = mockLabelUpdate();
+
+function mockLabelUpdate(): LabelUpdateView {
+  const now = Math.floor(Date.now() / 1000);
+  const day = 86_400;
+  const first = new URLSearchParams(window.location.search).get("labels") === "first";
+  return {
+    available: true,
+    automatic: true,
+    by_itself: true,
+    labels_of: now - (first ? 20 : 5) * day,
+    in_use: first
+      ? null
+      : { edition: now - 2 * day, labels_of: now - 5 * day, commit: "0123456789abcdef0123456789abcdef01234567", packs: 137, changed: 9, kept_built_in: 0 },
+    looking: false,
+    last_look: first ? null : { at: now - 2 * day, outcome: "new", detail: null },
+    next_look: now + (first ? 3_600 : 5 * day),
+    to_say: first,
+    newer_version: null,
+  };
+}
 
 function mockSettings() {
   return {
@@ -519,6 +542,14 @@ export async function mockCall<K extends keyof Commands>(
     case "update_check":
       // Demo data: nothing is asked of anyone.
       return { current: "0.1.0", latest: "0.1.0", published: "2026-12-13", prerelease: true, newer: false, page: "https://github.com/OpenChainTrail/Open_ChainTrail/releases" };
+    case "label_update_now":
+      labelUpdate = { ...labelUpdate, last_look: { at: Math.floor(Date.now() / 1000), outcome: "no_newer", detail: null }, to_say: false };
+      return labelUpdate;
+    case "settings_label_updates":
+      labelUpdate = { ...labelUpdate, automatic: (req as { automatic: boolean }).automatic, to_say: false };
+      return labelUpdate;
+    case "label_update_status":
+      return labelUpdate;
     case "update_ofac":
       return {
         as_of: "2026-11-23",

@@ -229,6 +229,11 @@ impl LabelIndex {
         Self::default()
     }
 
+    /// Addresses the built-in packs list ([`Self::listed`]), counted without keeping their index.
+    pub fn builtin_listed() -> Result<usize, LabelError> {
+        Ok(Self::parse_builtin()?.listed())
+    }
+
     /// Index of the packs compiled into the binary. Parsed once per process and cloned after
     /// that (the user's packs are loaded over a fresh copy each time labels are reloaded).
     pub fn with_builtin() -> Result<Self, LabelError> {
@@ -383,6 +388,28 @@ impl LabelIndex {
     /// As [`Self::load_dir`], but a pack that cannot be read or parsed is skipped and
     /// reported (one damaged file must not stop the app); returns labels added and problems.
     pub fn load_dir_lenient(&mut self, dir: &Path) -> (usize, Vec<String>) {
+        self.load_dir_unless(dir, |_, _| false)
+    }
+
+    /// [`Self::load_dir_lenient`] for the folder of the user's own packs. OFAC's list downloaded
+    /// there counts only while it is newer than the one in the index: it used to stand in for
+    /// the built-in one for good, also after a newer one came with the program (ADR-0130).
+    pub fn load_user_dir(&mut self, dir: &Path) -> (usize, Vec<String>) {
+        self.load_dir_unless(dir, |index, pack| {
+            pack.pack.id == crate::ofac::OFAC_PACK_ID
+                && index
+                    .packs
+                    .iter()
+                    .any(|p| p.meta.id == pack.pack.id && p.meta.as_of >= pack.pack.as_of)
+        })
+    }
+
+    /// [`Self::load_dir_lenient`] without the packs `passed_over` names.
+    fn load_dir_unless(
+        &mut self,
+        dir: &Path,
+        passed_over: impl Fn(&Self, &PackFile) -> bool,
+    ) -> (usize, Vec<String>) {
         let entries = match std::fs::read_dir(dir) {
             Ok(e) => e,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return (0, Vec::new()),
@@ -400,7 +427,11 @@ impl LabelIndex {
             let loaded = std::fs::read_to_string(&p)
                 .map_err(|e| e.to_string())
                 .and_then(|text| {
-                    self.add_pack_text(&text, &name, &name)
+                    let pack = PackFile::parse(&text, &name).map_err(|e| e.to_string())?;
+                    if passed_over(self, &pack) {
+                        return Ok(0);
+                    }
+                    self.add_parsed(pack, &text, &name, &name)
                         .map_err(|e| e.to_string())
                 });
             match loaded {
@@ -1043,6 +1074,52 @@ bitcoin = ["1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"]
         assert_eq!(i.lookup(&genesis()).unwrap().entity, "New");
         assert_eq!(i.packs().len(), 1);
         assert_eq!(i.packs()[0].origin, "download");
+    }
+
+    /// The user's downloaded OFAC list stands in for the one in the index only while it is newer.
+    #[test]
+    fn the_newer_of_two_ofac_lists_counts() {
+        let dated = |entity: &str, as_of: Option<&str>| {
+            let mut p = pack("ofac-sdn", entity, "sanctioned", "high");
+            p.pack.as_of = as_of.map(str::to_string);
+            p
+        };
+        for (theirs, ours, counts) in [
+            (Some("2026-12-24"), Some("2026-12-23"), "Downloaded"),
+            (Some("2026-12-23"), Some("2026-12-23"), "Ours"),
+            (Some("2026-12-22"), Some("2026-12-23"), "Ours"),
+            (None, Some("2026-12-23"), "Ours"),
+            (Some("2026-12-22"), None, "Downloaded"),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            std::fs::write(
+                dir.path().join("ofac-sdn.toml"),
+                dated("Downloaded", theirs).to_toml(),
+            )
+            .unwrap();
+            let mut i = LabelIndex::new();
+            i.add_pack(dated("Ours", ours), "built-in").unwrap();
+            assert!(i.load_user_dir(dir.path()).1.is_empty());
+            assert_eq!(i.packs().len(), 1);
+            assert_eq!(
+                i.lookup(&genesis()).unwrap().entity,
+                counts,
+                "{theirs:?} beside {ours:?}"
+            );
+        }
+        // Any other pack of the user's replaces the one of its id, whatever its date.
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("mine.toml"),
+            pack("x", "Mine", "mixer", "medium").to_toml(),
+        )
+        .unwrap();
+        let mut i = LabelIndex::new();
+        let mut later = pack("x", "Ours", "mixer", "medium");
+        later.pack.as_of = Some("2030-01-01".into());
+        i.add_pack(later, "built-in").unwrap();
+        i.load_user_dir(dir.path());
+        assert_eq!(i.lookup(&genesis()).unwrap().entity, "Mine");
     }
 
     #[test]

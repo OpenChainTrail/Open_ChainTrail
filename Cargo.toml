@@ -43,5 +43,9 @@ opt-level = 3
 [profile.dev.package.sha2]
 opt-level = 3
 
+# The label file's tests pack and unpack every label pack (ADR-0130).
+[profile.dev.package.miniz_oxide]
+opt-level = 3
+
 [profile.release.package.sha2]
 opt-level = 3

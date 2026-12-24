@@ -2,8 +2,10 @@
 //! the commit it was compiled from, which reports print. The commit is git's, of this workspace
 //! only (a source archive unpacked inside another repository must not take that one's), else the
 //! build machine's `GITHUB_SHA`, else nothing: the same commit always gives the same build.
+//! With git's commit goes the time it was made, which is when the built-in labels are of
+//! (ADR-0130).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// Characters of a commit reports print, as GitHub shows it.
@@ -21,6 +23,13 @@ fn main() {
             .map(|s| s[..SHORT].to_string())
     });
     println!("cargo:rustc-env=CT_COMMIT={}", commit.unwrap_or_default());
+    println!(
+        "cargo:rustc-env=CT_COMMIT_TIME={}",
+        in_this_workspace()
+            .and_then(|_| git(&["show", "-s", "--format=%ct", "HEAD"]))
+            .filter(|t| !t.is_empty() && t.bytes().all(|b| b.is_ascii_digit()))
+            .unwrap_or_default()
+    );
 }
 
 fn is_commit(s: &str) -> bool {
@@ -34,9 +43,8 @@ fn git(args: &[&str]) -> Option<String> {
         .then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
-/// The commit checked out in this workspace; "-changed" after it where files git tracks were
-/// changed since (a build at a person's own desk, never a build machine's).
-fn git_commit() -> Option<String> {
+/// The workspace's folder, where the git repository here is its own and not one it lies in.
+fn in_this_workspace() -> Option<PathBuf> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()
@@ -44,9 +52,13 @@ fn git_commit() -> Option<String> {
     let top = Path::new(&git(&["rev-parse", "--show-toplevel"])?)
         .canonicalize()
         .ok()?;
-    if top != root {
-        return None;
-    }
+    (top == root).then_some(root)
+}
+
+/// The commit checked out in this workspace; "-changed" after it where files git tracks were
+/// changed since (a build at a person's own desk, never a build machine's).
+fn git_commit() -> Option<String> {
+    let root = in_this_workspace()?;
     // Read again when another commit is checked out or made, or the Rust sources change.
     for name in ["HEAD", "logs/HEAD"] {
         if let Some(path) = git(&["rev-parse", "--path-format=absolute", "--git-path", name])

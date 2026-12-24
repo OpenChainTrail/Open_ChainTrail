@@ -226,7 +226,7 @@ impl AppService {
         let recorder = ct_trace::testing::Recorder::new(&ahead);
         // Every label looked up is kept with the recording: a replay reads them from it
         // (ADR-0088 part B), whatever the packs hold by then.
-        let recorded_labels = recorder.labels(labels.as_ref());
+        let recorded_labels = recorder.labels(&labels.index);
         let report =
             ct_trace::trace_bitcoin(&recorder, &recorded_labels, seed, config, progress).await?;
         let graph = ct_trace::graph::build(&report);

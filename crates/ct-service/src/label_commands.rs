@@ -1,11 +1,12 @@
 //! The label commands: looking one up, the packs in use and the user's own.
 
 use ct_core::{Address, Chain};
-use ct_labels::{LabelIndex, LabelRecord};
+use ct_labels::{BUILT_IN, FROM_LABEL_FILE, LabelRecord};
 use ct_providers::account::normalize_tx_hash;
 use ct_providers::bitcoin::normalize_txid;
 
 use crate::error::{Result, ServiceError};
+use crate::labels::Labels;
 use crate::requests::address_on;
 use crate::views::*;
 use crate::{AppService, date, off_the_async_workers};
@@ -43,7 +44,7 @@ impl AppService {
     }
 
     /// The label data in use, as a trace records it.
-    pub(crate) fn label_data(&self, labels: &LabelIndex) -> LabelDataView {
+    pub(crate) fn label_data(&self, labels: &Labels) -> LabelDataView {
         let user = self.user_labels_dir();
         LabelDataView {
             digest: labels.digest(),
@@ -53,27 +54,27 @@ impl AppService {
                 .iter()
                 .map(|p| {
                     let path = std::path::Path::new(&p.origin);
-                    let builtin = p.origin == "built-in";
                     PackRef {
                         id: p.meta.id.clone(),
                         title: p.meta.title.clone(),
                         as_of: p.meta.as_of.clone(),
                         labels: p.labels,
-                        origin: if builtin {
-                            "built-in"
+                        origin: if p.origin == BUILT_IN || p.origin == FROM_LABEL_FILE {
+                            &p.origin
                         } else if user.as_deref().is_some_and(|u| path.starts_with(u)) {
                             "user"
                         } else {
                             "extra"
                         }
                         .to_string(),
-                        // Built-in packs name their file in data/labels, so their digest
-                        // can be checked against the published file.
+                        // Built-in packs and a label file's name their file in data/labels,
+                        // so their digest can be checked against the published file.
                         file: p.file.clone(),
                         digest: p.digest.clone(),
                     }
                 })
                 .collect(),
+            label_file: labels.file.clone(),
         }
     }
 
