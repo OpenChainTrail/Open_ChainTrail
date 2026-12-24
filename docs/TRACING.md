@@ -390,8 +390,8 @@ input's address known, that no several parties built (§3.5) and that is not new
 - *Its address is new* when it was paid exactly once in its whole history (that payment is this one). With 25 or more transactions
   it is not new. Otherwise its first history page decides: not new where another transaction there is in an earlier block, or in the
   same block and does not spend an output of this payment.
-- Both are read only while the guess still depends on them, the address of the output with more points first (of equal
-  ones the last output's). Where something cannot be read the card is silent and leans to nothing. None of it uses the transaction or address budget.
+- What spent the two outputs is read first, both. An address is read only while the guess still depends on it, that of the output
+  with more points first (of equal ones the last output's). Where something cannot be read the card is silent and leans to nothing. None of it uses the transaction or address budget.
 
 | The card | The guess used |
 |---|---|
@@ -784,10 +784,10 @@ with: one a label names is set aside; of the others the 12 used by most are look
 transactions is set aside as busy, and the histories of up to 8 quiet ones are read the same way and join the
 comparison. What was not read is said.
 
-**Transactions several parties build** say nothing about one owner and are left out of every sign:
+**Transactions several parties build**, with two input addresses or more, say nothing about one owner and are left out of every sign:
 - a CoinJoin ([§3.3](#33-coinjoin-detection)), or a smaller one of its shape: as many equal outputs, each to an address
   of its own, as input addresses, and beside them only each input address's own change (what it put in less the equal
-  amount, less at most the fee; an address with no more than the fee left may have none); or a CoinJoin of two people
+  amount, less at most the fee; an address with no more than the fee left may have none), at least one of them with such change; or a CoinJoin of two people
   with several coins each: two equal outputs to separate addresses, exactly two others, and at most 12 input addresses that
   can be shared out so that each side's coins make one of each, less at most the fee;
 - a purchase, told by an input with a signature that leaves the other inputs open (`SIGHASH_ANYONECANPAY`), as a

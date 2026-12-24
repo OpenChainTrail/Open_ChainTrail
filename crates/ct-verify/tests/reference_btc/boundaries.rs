@@ -1848,3 +1848,971 @@ fn deposit(w: &mut World, turn: usize) -> Case {
     cfg.check_addresses = true;
     fixed(w, "deposit", Seed::Tx { txid: seed }, cfg)
 }
+
+// ---- §3.2 the score card (ADR-0122) ----
+
+/// A transaction from outside the traced graph paying `value` to `a` at block `h`.
+pub(super) fn pay_to(w: &mut World, a: &Address, value: u64, h: u64) -> Coin {
+    coin_at(w, a, value, h, true)
+}
+
+/// What else happened at an output's address, beside the payment under test at block *h*.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Use {
+    /// Paid once: by this payment.
+    Once,
+    /// Paid by another transaction one block earlier.
+    Earlier,
+    /// Paid by another transaction of the same block.
+    SameBlock,
+    /// Paid again later, until the address has this many transactions.
+    Later(u64),
+}
+
+/// How an output was spent on.
+#[derive(Debug, Clone, Copy)]
+struct By {
+    habit: Habit,
+    /// Blocks after the payment; `None`: not confirmed.
+    after: Option<u64>,
+    /// Inputs of the spending transaction in all.
+    inputs: usize,
+}
+
+/// What a reading of the card meets that is not there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Gap {
+    None,
+    Counts(usize),
+    History(usize),
+    Spends,
+    ShortSpends,
+    Spender(usize),
+    SpenderUnnamed(usize),
+}
+
+/// One payment P with the outputs *a* (0) and *b* (1), set so that a chosen lead decides.
+#[derive(Clone)]
+struct Plan {
+    name: &'static str,
+    /// *a* is the last output.
+    a_last: bool,
+    /// The output has the inputs' script type.
+    same: [bool; 2],
+    /// Exactly this many trailing zeros.
+    zeros: [u32; 2],
+    /// Two inputs, and *a* is under the smaller one (its value, for `Some(true)`).
+    below: Option<bool>,
+    used: [Use; 2],
+    by: [Option<By>; 2],
+    pay: Habit,
+    /// P's inputs, beside the second one `below` adds.
+    inputs: usize,
+    /// As of this many blocks after P.
+    as_of: Option<u64>,
+    gap: Gap,
+    /// One transaction spends both outputs.
+    together: bool,
+}
+
+/// In [`Plan::zeros`]: an output of 0 sats.
+const NOTHING: u32 = 99;
+
+const SAME: By = By {
+    habit: PLAIN,
+    after: Some(2),
+    inputs: 1,
+};
+
+/// A spend with other habits than [`PLAIN`]'s: `v` version, `l` lock time, `s` sequence.
+fn by(rows: &str) -> Option<By> {
+    let mut b = SAME;
+    if rows.contains('v') {
+        b.habit.version = 1;
+    }
+    if rows.contains('l') {
+        b.habit.lock = LockAs::Below(0);
+    }
+    if rows.contains('s') {
+        b.habit.sequence = 0xffff_fffd;
+    }
+    Some(b)
+}
+
+/// A spend like [`SAME`] but for what `f` sets.
+fn by_with(f: impl FnOnce(&mut By)) -> Option<By> {
+    let mut b = SAME;
+    f(&mut b);
+    Some(b)
+}
+
+/// The plans of [`card`]: the leads of 24, 25, 45 and 46, each row's own boundary, the
+/// addresses' use, spends that do not count, and readings that fail.
+fn card_plans() -> Vec<Plan> {
+    let mut v = plans_of_leads();
+    v.extend(plans_of_rows());
+    v.extend(plans_of_use());
+    v.extend(plans_of_gaps());
+    v.extend(plans_of_locks_and_signatures());
+    let p = Plan {
+        same: [true, false],
+        used: [Use::Once, Use::Earlier],
+        ..card_plan()
+    };
+    // Sequences: another value in both (whichever it is), and mixed in both. The signals name
+    // a at Medium; b's spend decides whether the card leans to it.
+    let sequence = |sequence, mixed| Habit {
+        sequence,
+        mixed,
+        ..PLAIN
+    };
+    for (name, pay, spend) in [
+        (
+            "another-value-twice",
+            sequence(1, false),
+            sequence(2, false),
+        ),
+        (
+            "another-value-and-0",
+            sequence(1, false),
+            sequence(0, false),
+        ),
+        ("mixed-twice", sequence(9, true), sequence(77, true)),
+        ("mixed-and-final", sequence(9, true), PLAIN),
+    ] {
+        let spent = By {
+            habit: spend,
+            inputs: 2,
+            ..SAME
+        };
+        v.push(Plan {
+            name,
+            pay,
+            inputs: 2,
+            by: [None, Some(spent)],
+            ..p.clone()
+        });
+    }
+    v
+}
+
+/// Two outputs of other types than the inputs', one input, no zeros, unspent, at new addresses.
+fn card_plan() -> Plan {
+    use Use::Once;
+    Plan {
+        name: "",
+        a_last: false,
+        same: [false, false],
+        zeros: [0, 0],
+        below: None,
+        used: [Once, Once],
+        by: [None, None],
+        pay: PLAIN,
+        inputs: 1,
+        as_of: None,
+        gap: Gap::None,
+        together: false,
+    }
+}
+
+/// The leads of 24, 25, 45 and 46, and the card naming the output the signals do not.
+fn plans_of_leads() -> Vec<Plan> {
+    use Use::{Earlier, Once};
+    let p = card_plan();
+    // `lead24-high`: +6 +46 +8 -36 = 24 for a, whose address and b's are both new.
+    vec![
+        Plan {
+            name: "lead24-high",
+            a_last: true,
+            same: [true, false],
+            zeros: [0, 4],
+            by: [by("l"), None],
+            ..p.clone()
+        },
+        Plan {
+            name: "lead24-medium",
+            a_last: true,
+            zeros: [0, 4],
+            used: [Once, Earlier],
+            by: [by("vl"), by("s")],
+            ..p.clone()
+        },
+        Plan {
+            name: "lead37-medium",
+            same: [true, false],
+            used: [Once, Earlier],
+            by: [None, by("s")],
+            ..p.clone()
+        },
+        Plan {
+            name: "lead25-medium",
+            same: [true, false],
+            zeros: [4, 3],
+            used: [Once, Earlier],
+            by: [None, by("s")],
+            ..p.clone()
+        },
+        Plan {
+            name: "lead25-high",
+            same: [true, false],
+            zeros: [3, 4],
+            below: Some(false),
+            used: [Once, Earlier],
+            by: [by("l"), None],
+            ..p.clone()
+        },
+        Plan {
+            name: "lead25-low",
+            below: Some(false),
+            ..p.clone()
+        },
+        Plan {
+            name: "lead45-high",
+            a_last: true,
+            same: [true, false],
+            zeros: [0, 4],
+            used: [Once, Earlier],
+            by: [by("v"), None],
+            ..p.clone()
+        },
+        Plan {
+            name: "lead45-none",
+            a_last: true,
+            zeros: [0, 3],
+            used: [Once, Earlier],
+            by: [by("l"), by("s")],
+            ..p.clone()
+        },
+        Plan {
+            name: "lead45-conflict",
+            a_last: true,
+            same: [false, true],
+            zeros: [0, 4],
+            used: [Once, Earlier],
+            by: [by("s"), None],
+            ..p.clone()
+        },
+        Plan {
+            name: "lead46-none",
+            used: [Once, Earlier],
+            by: [None, by("l")],
+            ..p.clone()
+        },
+        Plan {
+            name: "lead46-high",
+            same: [true, false],
+            below: Some(false),
+            by: [by("s"), by("l")],
+            ..p.clone()
+        },
+        Plan {
+            name: "lead46-none-both-new",
+            by: [None, by("vs")],
+            ..p.clone()
+        },
+        Plan {
+            name: "lead46-low",
+            below: Some(false),
+            by: [None, by("s")],
+            ..p.clone()
+        },
+        Plan {
+            name: "lead46-high-a-last",
+            a_last: true,
+            same: [true, false],
+            zeros: [3, 0],
+            below: Some(false),
+            by: [None, by("v")],
+            ..p.clone()
+        },
+        // Names the output the signals do not: b has the inputs' type.
+        Plan {
+            name: "other-named",
+            a_last: true,
+            same: [false, true],
+            used: [Once, Earlier],
+            by: [None, by("vl")],
+            ..p.clone()
+        },
+    ]
+}
+
+/// The boundaries of the rows about the payment, and the spends that do not count.
+fn plans_of_rows() -> Vec<Plan> {
+    use Use::{Earlier, Once};
+    let p = card_plan();
+    vec![
+        // The rows' own boundaries.
+        Plan {
+            name: "zeros2",
+            a_last: true,
+            zeros: [0, 2],
+            used: [Once, Earlier],
+            ..p.clone()
+        },
+        Plan {
+            name: "zeros3",
+            a_last: true,
+            zeros: [0, 3],
+            used: [Once, Earlier],
+            ..p.clone()
+        },
+        Plan {
+            name: "zeros3-by-4",
+            a_last: true,
+            zeros: [0, 3],
+            ..p.clone()
+        },
+        Plan {
+            name: "zeros4-by-3",
+            a_last: true,
+            zeros: [0, 4],
+            ..p.clone()
+        },
+        Plan {
+            name: "zero-sats",
+            a_last: true,
+            zeros: [0, NOTHING],
+            used: [Once, Earlier],
+            ..p.clone()
+        },
+        Plan {
+            name: "at-smallest",
+            a_last: true,
+            below: Some(true),
+            used: [Once, Earlier],
+            ..p.clone()
+        },
+        Plan {
+            name: "below-smallest",
+            a_last: true,
+            below: Some(false),
+            used: [Once, Earlier],
+            ..p.clone()
+        },
+        // What spends do not count, and one that spends both.
+        Plan {
+            name: "spent-after-as-of",
+            used: [Once, Earlier],
+            by: [None, by("l")],
+            as_of: Some(1),
+            ..p.clone()
+        },
+        Plan {
+            name: "spent-at-as-of",
+            used: [Once, Earlier],
+            by: [None, by("l")],
+            as_of: Some(2),
+            ..p.clone()
+        },
+        Plan {
+            name: "spent-unconfirmed",
+            used: [Once, Earlier],
+            by: [
+                None,
+                by_with(|b| {
+                    b.after = None;
+                    b.habit.lock = LockAs::Fixed(3);
+                }),
+            ],
+            ..p.clone()
+        },
+        Plan {
+            name: "spent-together",
+            used: [Once, Earlier],
+            by: [by("vl"), None],
+            together: true,
+            ..p.clone()
+        },
+    ]
+}
+
+/// The addresses' other use.
+fn plans_of_use() -> Vec<Plan> {
+    use Use::{Earlier, Later, Once, SameBlock};
+    let p = card_plan();
+    vec![
+        // The address's other use (a lead of 54 with b's spend, both addresses new).
+        Plan {
+            name: "a-used-earlier",
+            used: [Earlier, Once],
+            by: [None, by("vls")],
+            ..p.clone()
+        },
+        Plan {
+            name: "a-used-same-block",
+            used: [SameBlock, Once],
+            by: [None, by("vls")],
+            ..p.clone()
+        },
+        Plan {
+            name: "a-paid-later",
+            used: [Later(3), Once],
+            by: [None, by("vls")],
+            ..p.clone()
+        },
+        Plan {
+            name: "a-24-transactions",
+            used: [Later(24), Once],
+            by: [None, by("vls")],
+            ..p.clone()
+        },
+        Plan {
+            name: "a-25-transactions",
+            used: [Later(25), Once],
+            by: [None, by("vls")],
+            ..p.clone()
+        },
+        Plan {
+            name: "a-spent-same-block",
+            used: [Later(4), Once],
+            by: [by_with(|b| b.after = Some(0)), by("vls")],
+            ..p.clone()
+        },
+    ]
+}
+
+/// Readings that fail, where the guess depends on them and where it does not.
+fn plans_of_gaps() -> Vec<Plan> {
+    use Use::{Earlier, Later, Once};
+    let p = card_plan();
+    vec![
+        // Readings that fail, where the guess depends on them and where it does not.
+        Plan {
+            name: "gap-a-counts",
+            by: [None, by("vls")],
+            gap: Gap::Counts(0),
+            ..p.clone()
+        },
+        Plan {
+            name: "gap-a-history",
+            used: [Later(3), Once],
+            by: [None, by("vls")],
+            gap: Gap::History(0),
+            ..p.clone()
+        },
+        Plan {
+            name: "gap-b-counts-needed",
+            used: [Once, Earlier],
+            by: [None, by("l")],
+            gap: Gap::Counts(1),
+            ..p.clone()
+        },
+        Plan {
+            name: "gap-b-counts-not-needed",
+            by: [None, by("vls")],
+            gap: Gap::Counts(1),
+            ..p.clone()
+        },
+        Plan {
+            name: "gap-b-counts-medium-either-way",
+            a_last: true,
+            same: [true, false],
+            used: [Once, Once],
+            by: [None, by("s")],
+            gap: Gap::Counts(1),
+            ..p.clone()
+        },
+        Plan {
+            name: "gap-spends",
+            same: [true, false],
+            by: [None, by("vls")],
+            gap: Gap::Spends,
+            ..p.clone()
+        },
+        Plan {
+            name: "gap-short-spends",
+            same: [true, false],
+            by: [None, by("vls")],
+            gap: Gap::ShortSpends,
+            ..p.clone()
+        },
+        Plan {
+            name: "gap-b-spender",
+            by: [None, by("vls")],
+            gap: Gap::Spender(1),
+            ..p.clone()
+        },
+        Plan {
+            name: "gap-a-spender",
+            by: [by(""), by("vls")],
+            gap: Gap::Spender(0),
+            ..p.clone()
+        },
+        Plan {
+            name: "gap-b-spender-unnamed",
+            by: [None, by("vls")],
+            gap: Gap::SpenderUnnamed(1),
+            ..p.clone()
+        },
+        // b's spend cannot matter once a's is known: a leads by 34 + 33 + 6 - 8 without it.
+        Plan {
+            name: "gap-b-spender-not-needed",
+            same: [true, false],
+            zeros: [0, 3],
+            below: Some(false),
+            by: [by(""), by("vls")],
+            gap: Gap::Spender(1),
+            ..p.clone()
+        },
+        Plan {
+            name: "gap-b-spender-not-needed-a-last",
+            a_last: true,
+            same: [true, false],
+            zeros: [0, 3],
+            below: Some(false),
+            by: [by(""), by("vls")],
+            gap: Gap::Spender(1),
+            ..p.clone()
+        },
+    ]
+}
+
+/// Lock times 100 to 102 below the block, and 3 or 4 signatures.
+fn plans_of_locks_and_signatures() -> Vec<Plan> {
+    use Use::{Earlier, Once};
+    let p = card_plan();
+    let mut v = Vec::new();
+    // Lock times 100, 101 and 102 below the block, in b's spend and in the payment.
+    for (n, name) in [(100, "lock100"), (101, "lock101"), (102, "lock102")] {
+        let near = Habit {
+            lock: LockAs::Below(3),
+            ..PLAIN
+        };
+        let deep = Habit {
+            lock: LockAs::Below(n),
+            ..PLAIN
+        };
+        let spent = |habit| By { habit, ..SAME };
+        v.push(Plan {
+            name,
+            used: [Once, Earlier],
+            pay: near,
+            by: [None, Some(spent(deep))],
+            ..p.clone()
+        });
+        v.push(Plan {
+            name,
+            used: [Once, Earlier],
+            pay: deep,
+            by: [None, Some(spent(near))],
+            ..p.clone()
+        });
+    }
+    // Signatures: a 33-byte R in one, 3 or 4 DER signatures (and none such) in the other.
+    let long = Habit {
+        long: true,
+        ..PLAIN
+    };
+    let der = |n| Habit { der: n, ..PLAIN };
+    // -6 +34 +8 +18 -36 +28 = 46 for a, where the signals name b.
+    v.push(Plan {
+        name: "lead46-signatures",
+        a_last: true,
+        same: [false, true],
+        zeros: [0, 3],
+        used: [Once, Earlier],
+        pay: long,
+        by: [
+            by("l"),
+            Some(By {
+                habit: der(4),
+                inputs: 5,
+                ..SAME
+            }),
+        ],
+        ..p.clone()
+    });
+    for (n, name) in [(3, "der3"), (4, "der4")] {
+        let four = By {
+            habit: der(n),
+            inputs: 5,
+            ..SAME
+        };
+        v.push(Plan {
+            name,
+            a_last: true,
+            used: [Once, Earlier],
+            pay: long,
+            by: [None, Some(four)],
+            ..p.clone()
+        });
+        let one = By {
+            habit: long,
+            ..SAME
+        };
+        v.push(Plan {
+            name,
+            a_last: true,
+            used: [Once, Earlier],
+            pay: der(n),
+            inputs: 5,
+            by: [None, Some(one)],
+            ..p.clone()
+        });
+        let both = By {
+            habit: Habit {
+                long: true,
+                ..der(n)
+            },
+            inputs: 5,
+            ..SAME
+        };
+        v.push(Plan {
+            name,
+            a_last: true,
+            used: [Once, Earlier],
+            pay: long,
+            by: [None, Some(both)],
+            ..p.clone()
+        });
+    }
+    v
+}
+
+/// A number near `around` with exactly `zeros` trailing zeros.
+fn with_zeros(around: u64, zeros: u32) -> u64 {
+    if zeros == NOTHING {
+        return 0;
+    }
+    let unit = 10u64.pow(zeros);
+    let k = (around / unit).max(1);
+    if k.is_multiple_of(10) {
+        (k + 1) * unit
+    } else {
+        k * unit
+    }
+}
+
+/// The smallest case of DISAGREEMENTS.md D6, D7 or D8 (0 to 2), forward from S.
+pub fn settled_case(n: usize) -> Case {
+    let mut w = World::new(6 + n as u64);
+    let mut case = match n {
+        0 => {
+            let p = card_plans()
+                .into_iter()
+                .find(|p| p.name == "gap-b-spender-not-needed")
+                .unwrap();
+            card_planned(&mut w, &p)
+        }
+        1 => card_parties(&mut w, 0),
+        _ => card_parties(&mut w, 2),
+    };
+    case.config.change_card = true;
+    case
+}
+
+/// The score card's boundaries (§3.2, §3.5): the plans of [`card_plans`], then what several
+/// parties built and what the card is not asked about ([`card_parties`]), in turn.
+pub fn card(turn: usize, w: &mut World) -> Case {
+    let plans = card_plans();
+    let n = turn % (plans.len() + PARTIES.len());
+    let mut case = match plans.get(n) {
+        Some(p) => card_planned(w, p),
+        None => card_parties(w, n - plans.len()),
+    };
+    case.config.change_card = true;
+    case
+}
+
+/// Forward from S, which pays the coin P spends, or back from P's output `a`.
+fn card_seed(w: &mut World, seed: String, p: &str, a: u32, back: bool) -> (Seed, TraceConfig) {
+    let mut cfg = config_varied(w, Direction::Forward);
+    if back {
+        cfg.direction = Direction::Backward;
+        let s = Seed::Output {
+            txid: p.to_string(),
+            vout: a,
+        };
+        return (s, cfg);
+    }
+    (Seed::Tx { txid: seed }, cfg)
+}
+
+fn card_planned(w: &mut World, p: &Plan) -> Case {
+    w.used.push(p.name);
+    let h = w.rng.range(20_000, 60_000);
+    let v = 8_000_001 + 10 * w.rng.below(100_000);
+    let (seed, x) = fed(w, v, h - 1);
+    let mut ins = vec![x];
+    // a and b by the plan: a more than 5 times b (a peel step where a is the change), or under
+    // the smallest of two inputs.
+    let a_value = match p.below {
+        None => with_zeros(v / 100 * 87, p.zeros[0]),
+        Some(false) => with_zeros(v / 2, p.zeros[0]),
+        Some(true) => v,
+    };
+    if p.below.is_some() {
+        let y = w.source(v * 2 + 14, h - 2, Src::Funded);
+        ins.push(y);
+    }
+    for _ in 1..p.inputs {
+        let c = w.source(30_001, h - 2, Src::Funded);
+        ins.push(c);
+    }
+    let total: u64 = ins.iter().map(|c| c.value).sum();
+    let b_value = with_zeros(total - a_value - 25_000, p.zeros[1]);
+    let addrs = [w.addr(), w.addr()];
+    let other = [ScriptType::P2pkh, ScriptType::P2sh];
+    let mut outs: Vec<OutSpec> = (0..2)
+        .map(|k| OutSpec {
+            address: Some(addrs[k].clone()),
+            value: [a_value, b_value][k],
+            script: if p.same[k] {
+                ScriptType::P2wpkh
+            } else {
+                other[k].clone()
+            },
+        })
+        .collect();
+    if p.a_last {
+        outs.swap(0, 1);
+    }
+    let pay = p.pay;
+    let (id, coins) = w.make(&ins, outs, Some(h), |t| pay.apply(t));
+    let coin = |k: usize| coins[if p.a_last { 1 - k } else { k }].clone();
+    // The spends.
+    let mut spenders: [Option<String>; 2] = [None, None];
+    for (k, spender) in spenders.iter_mut().enumerate() {
+        let Some(by) = p.by[k] else { continue };
+        let mut ins = vec![coin(k)];
+        if p.together {
+            ins.push(coin(1 - k));
+        }
+        while ins.len() < by.inputs {
+            let c = w.source(30_001, h - 2, Src::Funded);
+            ins.push(c);
+        }
+        let total: u64 = ins.iter().map(|c| c.value).sum();
+        let to = w.addr();
+        let (s, _) = w.make(
+            &ins,
+            vec![out(&to, total - 3_000)],
+            by.after.map(|n| h + n),
+            |t| by.habit.apply(t),
+        );
+        *spender = Some(s);
+    }
+    // The addresses' other use.
+    for (k, a) in addrs.iter().enumerate() {
+        let mut all = 1 + u64::from(p.by[k].is_some_and(|b| b.after.is_some()));
+        match p.used[k] {
+            Use::Once => continue,
+            Use::Earlier => {
+                pay_to(w, a, 40_001, h - 1);
+                all += 1;
+            }
+            Use::SameBlock => {
+                pay_to(w, a, 40_001, h);
+                all += 1;
+            }
+            Use::Later(n) => {
+                while all < n {
+                    pay_to(w, a, 40_001, h + 1 + all);
+                    all += 1;
+                }
+            }
+        }
+        w.busy.push((a.clone(), (all, 1)));
+    }
+    let back = p.below.is_none() && w.rng.chance(35);
+    let (s, mut cfg) = card_seed(w, seed, &id, coin(0).vout, back);
+    cfg.as_of_height = p.as_of.map(|n| h + n);
+    let mut case = fixed(w, "card", s, cfg);
+    if p.gap != Gap::None || w.rng.chance(60) {
+        case.summaries.clear();
+        honest(&mut case);
+    }
+    if let Some(rec) = &mut case.replay {
+        let vout = |k: usize| coin(k).vout as usize;
+        match p.gap {
+            Gap::None => {}
+            Gap::Counts(k) => {
+                rec.summaries.remove(addrs[k].as_str());
+            }
+            Gap::History(k) => {
+                rec.histories.remove(addrs[k].as_str());
+            }
+            Gap::Spends => {
+                rec.outspends.remove(&id);
+            }
+            Gap::ShortSpends => {
+                rec.outspends.get_mut(&id).unwrap().pop();
+            }
+            Gap::Spender(k) => {
+                rec.txs.remove(spenders[k].as_ref().unwrap());
+            }
+            Gap::SpenderUnnamed(k) => {
+                rec.outspends.get_mut(&id).unwrap()[vout(k)].spending_txid = None;
+            }
+        }
+    }
+    case
+}
+
+/// The cases [`card_parties`] has, by number.
+const PARTIES: [&str; 23] = [
+    "signed-alone",
+    "not-signed-alone",
+    "two-equal-outputs",
+    "equal-outputs-over-an-input",
+    "handed-on",
+    "handed-on-a-block-early",
+    "handed-on-10001-sats",
+    "handed-on-by-one-address",
+    "traders",
+    "traders-version-2",
+    "traders-a-sequence-not-final",
+    "traders-with-a-lock-time",
+    "traders-three-addresses",
+    "traders-script-second",
+    "op-return-of-two",
+    "op-return-of-three",
+    "paid-to-an-input",
+    "both-to-one-address",
+    "unconfirmed",
+    "input-without-an-address",
+    "emptied-like-a-deposit",
+    "signed-alone-of-two-addresses",
+    "signed-alone-of-one-address-twice",
+];
+
+/// Payments whose script type names output *a* at Medium and where the card, asked, would be
+/// silent: what several parties built (§3.5), each rule's own boundary beside it, and what
+/// §3.2 leaves out for another reason. One ("emptied-like-a-deposit") is a payment the card names, to an address
+/// that is later emptied as a service's deposit address is (§3.3a).
+fn card_parties(w: &mut World, k: usize) -> Case {
+    w.used.push(PARTIES[k]);
+    let mut h = w.rng.range(20_000, 60_000);
+    if (4..=7).contains(&k) {
+        h = if k == 5 { 767_429 } else { 767_430 };
+    }
+    let v = 8_000_001 + 10 * w.rng.below(100_000);
+    let (seed, x) = fed(w, v, h - 1);
+    let mut ins = vec![x.clone()];
+    let second = match k {
+        2 => Some(v + 2_000),
+        3 => Some(v + 13_000),
+        4 | 5 => Some(9_999),
+        6 => Some(10_001),
+        7 => Some(9_998),
+        8..=13 | 21 | 22 => Some(30_001),
+        _ => None,
+    };
+    if let Some(y) = second {
+        let c = if k == 7 || k == 22 {
+            // Another coin of the same address.
+            coin_at(w, x.address.as_ref().unwrap(), y, h - 2, true)
+        } else {
+            w.source(y, h - 2, Src::Funded)
+        };
+        ins.push(c);
+    }
+    if k == 12 {
+        let c = w.source(30_003, h - 2, Src::Funded);
+        ins.push(c);
+    }
+    let total: u64 = ins.iter().map(|c| c.value).sum();
+    let (pa, pb) = (w.addr(), w.addr());
+    let b_value = match k {
+        2 => v - 3_000,
+        // More than one of the two input addresses put in.
+        3 => v + 5_000,
+        4..=7 => ins[1].value,
+        _ => total / 100 * 13 + 1,
+    };
+    let a_value = match k {
+        2 | 3 => b_value,
+        _ => with_zeros(total - b_value - 3_000, 0),
+    };
+    let mut outs = vec![
+        out(&pa, a_value),
+        OutSpec {
+            address: Some(pb),
+            value: b_value,
+            script: ScriptType::P2wsh,
+        },
+    ];
+    let nothing = OutSpec {
+        address: None,
+        value: 0,
+        script: ScriptType::OpReturn,
+    };
+    match k {
+        // The first output the traders' script, but for the last of them.
+        8..=12 => outs.swap(0, 1),
+        14 => outs[1] = nothing,
+        15 => outs.push(nothing),
+        16 => outs[0].address = x.address.clone(),
+        17 => outs[1].address = Some(pa.clone()),
+        _ => {}
+    }
+    let height = (k != 18).then_some(h);
+    let (id, coins) = w.make(&ins, outs, height, |t| {
+        if (8..=13).contains(&k) {
+            t.version = if k == 9 { 2 } else { 1 };
+            t.locktime = if k == 11 { h as u32 } else { 0 };
+            if k == 10 {
+                t.inputs[1].sequence = 0xffff_fffe;
+            }
+        }
+        match k {
+            0 | 21 | 22 => t.inputs[0].signed_alone = Some(true),
+            1 => t.inputs[0].signed_alone = Some(false),
+            // An input of no known address.
+            19 => t.inputs[0].address = None,
+            _ => {}
+        }
+    });
+    let a = coins
+        .iter()
+        .find(|c| c.address.as_ref() == Some(&pa) || c.address == x.address)
+        .unwrap()
+        .clone();
+    if k == 20 {
+        emptied_like_a_deposit(w, &pa, &a, &coins[1], h);
+    }
+    let back = k > 7 && k != 14 && w.rng.chance(35);
+    let (s, cfg) = card_seed(w, seed, &id, a.vout, back);
+    let mut case = fixed(w, "card", s, cfg);
+    if k == 20 || w.rng.chance(50) {
+        honest(&mut case);
+    }
+    case
+}
+
+/// `a`, paid at `h`, is paid by three others later, and each payment is swept on by itself with
+/// coins of two more addresses to one wallet (§3.3a "Deposit forwarding"); `b`, the payment's
+/// other output, is spent by a wallet of other habits, so the card's lead names `a`.
+fn emptied_like_a_deposit(w: &mut World, a: &Address, first: &Coin, b: &Coin, h: u64) {
+    let to = w.addr();
+    let hub = w.addr();
+    let other = by("vls").unwrap().habit;
+    w.make(
+        std::slice::from_ref(b),
+        vec![out(&to, b.value - 2_000)],
+        Some(h + 1),
+        |t| other.apply(t),
+    );
+    let mut paid = vec![first.clone()];
+    for k in 0..3 {
+        let from = w.addr();
+        let c = coin_at(w, &from, 90_001, h + 1 + k, true);
+        let (_, r) = w.make(&[c], vec![out(a, 88_001)], Some(h + 2 + k), |_| {});
+        paid.push(r[0].clone());
+    }
+    for (k, c) in paid.into_iter().enumerate() {
+        let mut ins = vec![c];
+        for _ in 0..2 {
+            let c = w.source(20_001, h, Src::Coinbase);
+            ins.push(c);
+        }
+        let total: u64 = ins.iter().map(|c| c.value).sum();
+        w.make(
+            &ins,
+            vec![out(&hub, total - 2_000)],
+            Some(h + 10 + k as u64),
+            |_| {},
+        );
+    }
+}
