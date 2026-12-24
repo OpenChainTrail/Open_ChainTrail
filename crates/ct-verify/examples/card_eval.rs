@@ -13,8 +13,8 @@
 //!
 //! `cargo run --release -p ct-verify --example card_eval` measures from
 //! `tests/change_signals/card.json.gz`, offline. `… card_eval read CACHE_DIR` reads what the card
-//! needs live (each output address's first page, the spends the pages do not show), half of the
-//! payments from each public host, one request a second to each; it resumes after a stop.
+//! needs live (each output address's first page, the spends the pages do not show) from mempool.space,
+//! one request a second; it resumes after a stop.
 
 #[path = "../tests/error_rates/corpus.rs"]
 #[allow(dead_code)]
@@ -241,6 +241,13 @@ async fn read(dir: &Path) {
     let todo: Vec<_> = payments().into_iter().collect();
     eprintln!("{} payments", todo.len());
     let mut jobs = Vec::new();
+    // One client for both halves, so the host is asked once a second in all. (blockstream.info
+    // answered its half's first 302 on 2026-12-24, then limited the reader: left alone.)
+    let http = HttpClient::new(HttpConfig {
+        min_interval: Duration::from_secs(1),
+        ..HttpConfig::default()
+    })
+    .unwrap();
     for part in 0..2usize {
         let file = dir.join(format!("part{part}.jsonl"));
         let done: BTreeSet<String> = std::fs::read_to_string(&file)
@@ -256,17 +263,9 @@ async fn read(dir: &Path) {
             .map(|(_, x)| x.clone())
             .collect();
         let labels = labels.clone();
+        let http = http.clone();
         jobs.push(tokio::spawn(async move {
-            let http = HttpClient::new(HttpConfig {
-                min_interval: Duration::from_secs(1),
-                ..HttpConfig::default()
-            })
-            .unwrap();
-            let host = if part == 0 {
-                Esplora::mempool_space(http)
-            } else {
-                Esplora::blockstream(http)
-            };
+            let host = Esplora::mempool_space(http);
             let mut out = std::fs::OpenOptions::new()
                 .create(true)
                 .append(true)
