@@ -132,7 +132,8 @@ and its writers). `?mock=1` runs the UI on recorded fixtures with no network.
 Two transaction models, one graph.
 
 - **UTXO (Bitcoin):** `UtxoTx` with inputs (spending earlier outputs) and outputs. Forward tracing
-  follows *outspends* (which transaction spent each output).
+  follows *outspends* (which transaction spent each output), read from the address page already
+  fetched where that holds the spending transaction (ADR-0119).
 - **Account (Ethereum, rollups, Tron):** `Transfer` records (native, internal, token) between addresses.
   An address's history of one asset is replayed in chain order with the traced inflows marked; each
   outgoing transfer is split into a traced and an untraced part under the trace's allocation rule
