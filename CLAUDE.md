@@ -21,7 +21,7 @@ next session can continue without re-deriving context.
 - `docs/DATA_SOURCES.md` – free APIs, limits, what is not allowed (no scraping)
 - `docs/decisions/` – ADRs; add a new one for any significant decision
 - `docs/decisions/0015-accuracy-standard.md` – facts verified independently, release gate; no
-  release without it (test builds come from `.github/workflows/test-build.yml` on every push to main;
+  release without it (test builds come from `.github/workflows/test-build.yml` on every push to main, the Mac's from `test-build-mac.yml`;
   `.github/workflows/mutants.yml` runs cargo-mutants on the heuristics, trace engines, fact checker, parsers and labels
   and StrykerJS on `lib/{format,model,routeTable,report}.ts` weekly, ADR-0079, ADR-0094; `coverage.yml` a weekly
   coverage report, never a gate)
@@ -521,7 +521,7 @@ Linux GUI testing: `xvfb-run` + `import -window root` screenshots; Playwright is
 - Wording (owner, 2026-12-21): the program is not tied to any public body. A report is one "to hand over", a theft is
   "reported", an issuer or exchange acts "on an official request"; never name who receives it, in the app, the docs,
   code names or commits.
-- Rust 2024 edition. Errors via `thiserror` in libraries, `anyhow` in the CLI.
+- Rust 2024 edition, the one version `rust-toolchain.toml` names on every machine (ADR-0126). Errors via `thiserror` in libraries, `anyhow` in the CLI.
 - Amounts: raw base units `u128` + decimals. Never floats for amounts.
 - New API parsing → save a real response as a fixture and test against it.
 - Small commits; tick and move the ROADMAP item in the same commit as the feature.
