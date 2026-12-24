@@ -233,6 +233,8 @@ export function leadKindExplanation(
           ? `The funds came from an address that a label attributes to ${what}. The label names its source and how much to trust it; it is an attribution, not proof of who controls the address. The trace stops here.`
           : `The funds reached an address that a label attributes to ${what}. The label names its source and how much to trust it; it is an attribution, not proof of who controls the address. The trace stops here.`;
       }
+      if (claim?.kind === "inference" && claim.heuristic === "label.company_key")
+        return `The funds ${back ? "came from" : "reached"} an address whose script holds a key that a service puts into all its shared-signature addresses. The service can be asked whose account it belongs to.`;
       return back
         ? "The trace stopped here because the funds came from a known or detected service. A service such as an exchange keeps account records and can be asked who sent this withdrawal."
         : "The trace stopped here because the funds reached a known or detected service. A service such as an exchange keeps account records and can be asked who controls this deposit.";
@@ -280,6 +282,7 @@ const HEURISTIC_NAMES: Record<string, string> = {
   "address.lookalike": "the look-alike address check (two addresses that begin and end alike)",
   "service.tx_shape": "transaction shape (service behaviour)",
   "label.same_wallet": "a label on the same wallet",
+  "label.company_key": "a key in its script (one a service puts into all its shared-signature addresses)",
 };
 
 function heuristicName(h: string): string {

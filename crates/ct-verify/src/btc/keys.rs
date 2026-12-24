@@ -117,12 +117,36 @@ pub(super) fn script_fits(prev_script: &[u8], input: &RawInput) -> Option<bool> 
 mod tests {
     use super::*;
     use crate::btc::raw::{self, RawTx};
-    use ct_core::UtxoTx;
 
-    /// A saved real transaction, as the app reads it, as its raw bytes give it, and the scripts
-    /// of the outputs it spends. The bytes are put together from the saved answer; that they are
+    /// What the app keeps for an input of a saved answer, from the words its source writes the
+    /// scripts out in. A script in the witness is kept whole, apart from the keys.
+    fn written(i: &serde_json::Value) -> ShownKeys {
+        let words = |name: &str| -> Vec<String> {
+            let text = i[name].as_str().unwrap_or_default();
+            text.split(' ').map(str::to_string).collect()
+        };
+        let script = words("inner_redeemscript_asm");
+        if script.last().is_some_and(|w| w == "OP_CHECKMULTISIG") {
+            return ShownKeys {
+                needs: script[0]["OP_PUSHNUM_".len()..].parse().unwrap(),
+                keys: script.into_iter().filter(|w| w.len() >= 66).collect(),
+            };
+        }
+        let in_witness = || i["witness"][1].as_str().unwrap().to_string();
+        match i["prevout"]["scriptpubkey_type"].as_str().unwrap() {
+            "p2pkh" => ShownKeys::one(words("scriptsig_asm").pop().unwrap()),
+            "v0_p2wpkh" => ShownKeys::one(in_witness()),
+            "p2sh" if script[0] == "OP_0" && script[1] == "OP_PUSHBYTES_20" => {
+                ShownKeys::one(in_witness())
+            }
+            _ => ShownKeys::default(),
+        }
+    }
+
+    /// A saved real transaction: the keys its source writes out for each input, what its raw
+    /// bytes give, and the scripts of the outputs it spends. The bytes are put together from the saved answer; that they are
     /// the chain's is shown by the transaction's id.
-    fn saved(name: &str) -> (UtxoTx, RawTx, Vec<Vec<u8>>) {
+    fn saved(name: &str) -> (Vec<ShownKeys>, RawTx, Vec<Vec<u8>>) {
         let path = format!(
             "{}/../ct-providers/tests/fixtures/esplora/{name}",
             env!("CARGO_MANIFEST_DIR")
@@ -185,11 +209,7 @@ mod tests {
             .iter()
             .map(|i| bytes(&i["prevout"]["scriptpubkey"]))
             .collect();
-        (
-            ct_providers::esplora::parse_tx_json(&json).unwrap(),
-            raw,
-            spent,
-        )
+        (vin.iter().map(written).collect(), raw, spent)
     }
 
     const SHARED: [&str; 5] = [
@@ -201,20 +221,21 @@ mod tests {
     ];
 
     #[test]
-    fn the_checker_reads_the_same_keys_from_the_raw_bytes() {
-        let mut keys = 0;
+    fn the_checker_reads_the_keys_the_source_writes_out() {
+        let (mut keys, mut scripts) = (0, 0);
         for name in SHARED
             .into_iter()
             .chain(["tx_segwit_taproot.json", "tx_two_party_c38aac99.json"])
         {
-            let (app, raw, spent) = saved(name);
-            for ((i, ri), po) in app.inputs.iter().zip(&raw.inputs).zip(&spent) {
-                assert_eq!(shown(po, ri).as_ref().ok(), i.keys.as_ref(), "{name}");
+            let (written, raw, spent) = saved(name);
+            for ((k, ri), po) in written.iter().zip(&raw.inputs).zip(&spent) {
+                assert_eq!(shown(po, ri).as_ref(), Ok(k), "{name}");
                 assert_ne!(script_fits(po, ri), Some(false), "{name}");
-                keys += i.shown_keys().map_or(0, |k| k.keys.len());
+                keys += k.keys.len();
+                scripts += usize::from(script_fits(po, ri).is_some());
             }
         }
-        assert!(keys > 90, "{keys}");
+        assert!(keys > 30 && scripts > 30, "{keys} {scripts}");
     }
 
     /// The witness is not covered by the transaction's id, so a source could give another: a

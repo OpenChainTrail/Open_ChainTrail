@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use ct_core::{Address, Claim, Confidence, Label, LabelLookup, ShownKeys, UtxoTx};
+use ct_core::{Address, Claim, Confidence, Label, LabelLookup, ShownKeys, TxInput, UtxoTx};
 use ct_heuristics::btc::company_key::{company_key_confidence, is_of, shared_addresses, x_of};
 
 use super::{label_evidence, sanctioned_individual};
@@ -65,6 +65,18 @@ impl KeyNames {
             (own, by_key) => by_key.or(own),
         }
     }
+}
+
+/// The name the keys shown in `txs` give `address`, where one of them pays out of it: for the
+/// address's own page. Its own labels are not asked.
+pub fn key_label_in(labels: &dyn LabelLookup, address: &Address, txs: &[UtxoTx]) -> Option<Label> {
+    let mut paid_out = txs.iter().flat_map(|t| {
+        let own = |i: &&TxInput| i.address.as_ref() == Some(address);
+        let shown = t.inputs.iter().filter(own).find_map(TxInput::shown_keys);
+        shown.map(|keys| (keys, &t.txid))
+    });
+    let (shown, txid) = paid_out.next()?;
+    key_label(labels, address, &shown, txid)
 }
 
 /// What the keys a payment out of `address` showed (in `txid`) say of it: the company whose

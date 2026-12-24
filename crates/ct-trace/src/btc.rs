@@ -35,7 +35,7 @@ pub mod change;
 mod forward;
 mod keys;
 
-pub use keys::key_label;
+pub use keys::{key_label, key_label_in};
 
 /// Where a trace starts.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

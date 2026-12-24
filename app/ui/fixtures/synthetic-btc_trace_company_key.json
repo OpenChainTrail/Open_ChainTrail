@@ -1,0 +1,185 @@
+{
+  "report": {
+    "direction": "forward",
+    "seed": "5d0c7ea91f42b83607ce1d95ab30f8674e2b9cd3510f7a68e4b2c91d076fa385:0",
+    "seed_amount": 42000000,
+    "seed_outputs": [
+      {
+        "txid": "5d0c7ea91f42b83607ce1d95ab30f8674e2b9cd3510f7a68e4b2c91d076fa385",
+        "vout": 0,
+        "address": {
+          "chain": "bitcoin",
+          "value": "1E65cDB9gvdgR6gZcba8BYNbERNM23shfi"
+        },
+        "amount": 42000000,
+        "time": 1797331811,
+        "traced": 42000000
+      }
+    ],
+    "allocation": "pro_rata",
+    "min_amount": 42000,
+    "config": {
+      "direction": "forward",
+      "max_hops": 8,
+      "max_txs": 100,
+      "min_amount": null,
+      "check_addresses": true,
+      "stop_confidence": "medium",
+      "seed_share": null,
+      "mixed_in": null,
+      "continued_from": null
+    },
+    "leads": [
+      {
+        "kind": {
+          "kind": "endpoint"
+        },
+        "title": "Likely Example Exchange (exchange)",
+        "category": "exchange",
+        "address": {
+          "chain": "bitcoin",
+          "value": "bc1qgft2l634zgkdvre20yxhyr8mm5emzzjm8jfmh3h48quadr82tpas4kx5kw"
+        },
+        "via": {
+          "chain": "bitcoin",
+          "value": "bc1qgft2l634zgkdvre20yxhyr8mm5emzzjm8jfmh3h48quadr82tpas4kx5kw"
+        },
+        "txid": "7a94e1c0d35b628f9ae07c41b6d2503f8e19ca7b40d6f25839ce1b07a2f4d865",
+        "vout": null,
+        "mixed_in": null,
+        "amount": 41996000,
+        "certain": 41996000,
+        "first_time": 1797338411,
+        "hops": 1,
+        "confidence": "medium",
+        "claim": {
+          "kind": "inference",
+          "heuristic": "label.company_key",
+          "confidence": "medium",
+          "evidence": [
+            "the payment out of it in transaction b1830f5e6c29d7a4508e6bf2d1937ac04f5e82bd960c17a3e8d5402f9b7c61ea shows its script (2 of 2 keys must sign): one of its keys is the same in all of 4,210 addresses seen with it (list synthetic-keys, counted 2026-12-24), and the 4,185 of those that had a name already were all one company's",
+            "nobody can pay out of it unless the company signs too",
+            "the name is that of 1DuTrKVfaguPe9SdDPKsUqNhF3XnDmQaYV: labelled Example Exchange by synthetic-demo (as of 2026-12-24): https://example.org"
+          ]
+        },
+        "path": [
+          "5d0c7ea91f42b83607ce1d95ab30f8674e2b9cd3510f7a68e4b2c91d076fa385",
+          "7a94e1c0d35b628f9ae07c41b6d2503f8e19ca7b40d6f25839ce1b07a2f4d865"
+        ]
+      }
+    ],
+    "flows": [
+      {
+        "txid": "7a94e1c0d35b628f9ae07c41b6d2503f8e19ca7b40d6f25839ce1b07a2f4d865",
+        "hop": 1,
+        "time": 1797338411,
+        "from": {
+          "chain": "bitcoin",
+          "value": "1E65cDB9gvdgR6gZcba8BYNbERNM23shfi"
+        },
+        "to": {
+          "chain": "bitcoin",
+          "value": "bc1qgft2l634zgkdvre20yxhyr8mm5emzzjm8jfmh3h48quadr82tpas4kx5kw"
+        },
+        "from_coin": "5d0c7ea91f42b83607ce1d95ab30f8674e2b9cd3510f7a68e4b2c91d076fa385:0",
+        "to_coin": "7a94e1c0d35b628f9ae07c41b6d2503f8e19ca7b40d6f25839ce1b07a2f4d865:0",
+        "mixed_in": null,
+        "amount": 41996000,
+        "role": {
+          "role": "payment"
+        },
+        "peel": false,
+        "note": null
+      }
+    ],
+    "labels_seen": [],
+    "stats": {
+      "txs_examined": 3,
+      "addresses_checked": 1,
+      "fees": 4000,
+      "below_threshold": 0,
+      "peel_steps": 0,
+      "budget_exhausted": false,
+      "address_checks_failed": 0,
+      "address_checks_skipped": 0,
+      "start_input_checks_failed": 0,
+      "chain_txs": 0
+    },
+    "small_branches": []
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "1E65cDB9gvdgR6gZcba8BYNbERNM23shfi",
+        "kind": "address",
+        "address": "1E65cDB9gvdgR6gZcba8BYNbERNM23shfi",
+        "txid": null,
+        "label": "1E65cDB9…23shfi",
+        "seed": true,
+        "hop": 0,
+        "entity": null,
+        "category": null,
+        "confidence": null,
+        "lead": null,
+        "amount_in": 0,
+        "amount_out": 41996000
+      },
+      {
+        "id": "bc1qgft2l634zgkdvre20yxhyr8mm5emzzjm8jfmh3h48quadr82tpas4kx5kw",
+        "kind": "address",
+        "address": "bc1qgft2l634zgkdvre20yxhyr8mm5emzzjm8jfmh3h48quadr82tpas4kx5kw",
+        "txid": null,
+        "label": "Likely Example Exchange (exchange)",
+        "seed": false,
+        "hop": 1,
+        "entity": "Likely Example Exchange (exchange)",
+        "category": "exchange",
+        "confidence": "medium",
+        "lead": {
+          "index": 0,
+          "kind": {
+            "kind": "endpoint"
+          },
+          "title": "Likely Example Exchange (exchange)",
+          "amount": 41996000,
+          "confidence": "medium",
+          "others": []
+        },
+        "amount_in": 41996000,
+        "amount_out": 0
+      }
+    ],
+    "edges": [
+      {
+        "id": "7a94e1c0d35b628f9ae07c41b6d2503f8e19ca7b40d6f25839ce1b07a2f4d865|1E65cDB9gvdgR6gZcba8BYNbERNM23shfi|bc1qgft2l634zgkdvre20yxhyr8mm5emzzjm8jfmh3h48quadr82tpas4kx5kw",
+        "source": "1E65cDB9gvdgR6gZcba8BYNbERNM23shfi",
+        "target": "bc1qgft2l634zgkdvre20yxhyr8mm5emzzjm8jfmh3h48quadr82tpas4kx5kw",
+        "txid": "7a94e1c0d35b628f9ae07c41b6d2503f8e19ca7b40d6f25839ce1b07a2f4d865",
+        "hop": 1,
+        "time": 1797338411,
+        "amount": 41996000,
+        "role": {
+          "role": "payment"
+        },
+        "peel": false,
+        "note": null
+      }
+    ]
+  },
+  "generated_at": 1797950000,
+  "data": null,
+  "start_payers": [
+    {
+      "tx": "5d0c7ea91f42b83607ce1d95ab30f8674e2b9cd3510f7a68e4b2c91d076fa385",
+      "addresses": [
+        "1DzmjGLQdomY2d4bQzSzqBseEjT4cp3BHm"
+      ],
+      "count": 1,
+      "unnamed_inputs": 0,
+      "newly_mined": false
+    }
+  ],
+  "output_values": [
+    41996000
+  ]
+}
