@@ -27,7 +27,7 @@ fn seconds_a_unit(chain: Chain, keyed: bool) -> (f64, f64) {
     }
 }
 
-/// Both hosts of a Bitcoin check serve its first units side by side, about this many (ADR-0120),
+/// Both hosts of a Bitcoin check serve its first units side by side, about this many (ADR-0122),
 /// in half the time: 487 units took 52 s, 102 before.
 const SHARED_UNITS: u64 = 1_000;
 

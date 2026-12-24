@@ -1,9 +1,11 @@
 //! The comparison on Ethereum, its rollups and Tron (ADR-0115): who paid whom and whom several
-//! of them paid. No sign that joins wallets has been measured there, so there are no groups
-//! and no search further out; the answer says so.
+//! of them paid. Only one key that signed for two accounts joins them, on Tron (ADR-0121); on
+//! Ethereum the first ether is listed. There is no search further out; the answer says so.
 
 use ct_core::{AccountSummary, Transfer};
-use ct_heuristics::account::connect::{Dealings, dealings};
+use ct_heuristics::account::connect::{
+    Dealings, Signer, busy_giver, dealings, first_ether, one_key,
+};
 use ct_heuristics::account::{contract_wallet, service_from_account};
 use ct_providers::AccountProvider;
 
@@ -60,6 +62,7 @@ fn weak(
         kind,
         wallets: names(wallets),
         via: via.map(|a| a.to_string()),
+        change: None,
         time: txs.first().map_or(0, |t| t.0),
         tx_count: txs.len() as u32,
         txids: txs.iter().take(MAX_TXIDS).map(|t| t.1.clone()).collect(),
@@ -85,6 +88,106 @@ fn payments(met: &Dealings) -> Vec<ConnectLinkView> {
         out.push(weak(LinkKind::Paid, &pair, None, &all, back.is_some()));
     }
     out
+}
+
+/// The accounts each key signed for, as signs. The transactions listed are the newest of each
+/// account first, so that both sides of the proof are there.
+fn key_links(signers: &[Signer]) -> Vec<ConnectLinkView> {
+    signers
+        .iter()
+        .map(|(key, accounts)| {
+            let mut newest: Vec<&(u64, String)> =
+                accounts.values().filter_map(BTreeSet::last).collect();
+            newest.sort();
+            ConnectLinkView {
+                kind: LinkKind::OneKey,
+                wallets: names(accounts.keys()),
+                via: Some(key.to_string()),
+                change: None,
+                time: newest[0].0,
+                tx_count: accounts.values().map(|t| t.len() as u32).sum(),
+                txids: newest.iter().map(|t| t.1.clone()).collect(),
+                both_ways: false,
+                claim: Claim::Inference {
+                    heuristic: LinkKind::OneKey.heuristic().into(),
+                    confidence: LinkKind::OneKey.confidence(),
+                    evidence: KEY_EVIDENCE.map(String::from).into(),
+                },
+            }
+        })
+        .collect()
+}
+
+/// What one key behind several accounts proves, and what it does not.
+const KEY_EVIDENCE: [&str; 3] = [
+    "the signatures on their transactions, checked here, were made by one key: whoever held it could move the funds of each at that time",
+    "only transactions with one signature count, and only those that pay, call a contract or use the owner's right",
+    "that is control, not a person: a service holds the keys of many customers, and a thief can take an owner's rights",
+];
+
+/// Accounts joined by keys that signed for them.
+fn key_groups(
+    asked: &[Address],
+    signers: &[Signer],
+    labels: &LabelIndex,
+    busy: &BTreeSet<Address>,
+) -> Vec<ConnectGroupView> {
+    let mut sets: Vec<BTreeSet<&Address>> = Vec::new();
+    for (_, accounts) in signers {
+        let mut set: BTreeSet<&Address> = accounts.keys().collect();
+        sets.retain(|s| {
+            let apart = s.is_disjoint(&set);
+            if !apart {
+                set.extend(s);
+            }
+            apart
+        });
+        sets.push(set);
+    }
+    sets.sort_by_key(|s| (std::cmp::Reverse(s.len()), s.first().copied()));
+    sets.into_iter()
+        .map(|set| ConnectGroupView {
+            members: names(asked.iter().filter(|a| set.contains(a))),
+            between: Vec::new(),
+            claim: Claim::Inference {
+                heuristic: LinkKind::OneKey.heuristic().into(),
+                confidence: LinkKind::OneKey.confidence(),
+                evidence: KEY_EVIDENCE.map(String::from).into(),
+            },
+            maybe_service: set.iter().any(|a| {
+                busy.contains(a) || labels.lookup(a).is_some_and(|l| l.category.is_endpoint())
+            }),
+            swept_into: None,
+            emptied_among: None,
+        })
+        .collect()
+}
+
+/// Each wallet whose first ether another of them gave.
+async fn first_ethers(
+    provider: &dyn AccountProvider,
+    labels: &LabelIndex,
+    histories: &[(Address, AccountHistory)],
+) -> Result<Vec<ConnectLinkView>> {
+    let mut out = Vec::new();
+    for (a, _) in histories {
+        let page = provider.history(a, None, None).await?;
+        let Some(first) = first_ether(a, &page.transfers) else {
+            continue;
+        };
+        let giver = histories.iter().find(|(g, _)| *g == first.from);
+        let Some((g, _)) = giver.filter(|(g, h)| {
+            !busy_giver(&h.summary, &h.transfers)
+                && labels.lookup(g).is_none_or(|l| !l.category.is_endpoint())
+        }) else {
+            continue;
+        };
+        let tx = (first.time, first.tx_hash.clone());
+        let pair = BTreeSet::from([a, g]);
+        let txs = BTreeSet::from([&tx]);
+        out.push(weak(LinkKind::FirstEther, &pair, None, &txs, false));
+    }
+    Ok(out)
 }
 
 /// What the wallets say of the addresses two or more of them dealt with.
@@ -179,12 +282,32 @@ pub async fn compare_accounts(
         histories.iter().flat_map(|(_, h)| &h.transfers),
     );
     let (shared, set_aside, not_looked_at) = between(provider, labels, &met, &mut run).await?;
-    let mut links = payments(&met);
+    let mut signed = BTreeMap::new();
+    let mut links = Vec::new();
+    match req.chain {
+        Chain::Tron => {
+            for a in &asked {
+                signed.insert(a.clone(), provider.signed_by(a).await?);
+            }
+        }
+        // Measured on Ethereum itself only.
+        Chain::Ethereum => links = first_ethers(provider, labels, &histories).await?,
+        _ => {}
+    }
+    let signers = one_key(&signed);
+    links.extend(key_links(&signers));
+    links.extend(payments(&met));
     links.extend(shared);
+    let busy = histories
+        .iter()
+        .filter(|(_, h)| service_from_account(&h.summary).is_some())
+        .map(|(a, _)| a.clone())
+        .collect();
+    let groups = key_groups(&asked, &signers, labels, &busy);
     Ok(ConnectView {
         chain: req.chain,
-        answer: answer(&asked, &[], &links),
-        groups: Vec::new(),
+        answer: answer(&asked, &groups, &links),
+        groups,
         links,
         waves: Vec::new(),
         set_aside,
@@ -209,7 +332,8 @@ pub async fn compare_accounts(
 }
 
 impl AppService {
-    /// As [`AppService::btc_connect`] for Ethereum, the rollups and Tron: dealings only.
+    /// As [`AppService::btc_connect`] for Ethereum, the rollups and Tron: dealings, and on Tron
+    /// one key behind two accounts.
     pub async fn account_connect(
         &self,
         req: AccountConnectRequest,
@@ -272,16 +396,117 @@ mod tests {
         let kinds: Vec<_> = v.links.iter().map(|l| (l.kind, l.both_ways)).collect();
         assert_eq!(
             kinds,
-            [(LinkKind::Paid, true), (LinkKind::SharedReceiver, false)]
+            [
+                (LinkKind::FirstEther, false),
+                (LinkKind::Paid, true),
+                (LinkKind::SharedReceiver, false)
+            ]
         );
         assert!(
             v.links
                 .iter()
                 .all(|l| l.claim.confidence() == Confidence::Low)
         );
-        assert_eq!(v.links[1].via, Some(eth(9).to_string()));
+        assert_eq!(v.links[2].via, Some(eth(9).to_string()));
         assert_eq!(v.set_aside.len(), 3);
         assert_eq!(ask(&p, &[1, 3]).await.answer, ConnectAnswer::NoneFound);
+    }
+
+    #[tokio::test]
+    async fn one_key_joins_two_accounts_on_tron_and_only_them() {
+        let tron = |n: u8| Address::tron_from_hex(&format!("41{n:040x}")).unwrap();
+        let by = |n: u32, key: u8| ct_core::SignedTx {
+            time: n.into(),
+            tx_hash: format!("{n:064x}"),
+            key: tron(key),
+        };
+        let mut p = MemoryAccount::new([]).with_chain(Chain::Tron);
+        p.signed = std::collections::HashMap::from([
+            (tron(1), vec![by(9, 1), by(2, 1)]),
+            (tron(2), vec![by(7, 1)]),
+            (tron(3), vec![by(8, 3)]),
+        ]);
+        let ask = async |of: &[u8], labels: &LabelIndex| {
+            let req = AccountConnectRequest {
+                chain: Chain::Tron,
+                addresses: of.iter().map(|n| tron(*n).to_string()).collect(),
+            };
+            let stop = AtomicBool::new(false);
+            compare_accounts(&p, labels, &req, &mut |_| {}, &stop)
+                .await
+                .unwrap()
+        };
+        let v = ask(&[1, 2, 3], &LabelIndex::new()).await;
+        assert_eq!(v.answer, ConnectAnswer::Some);
+        assert_eq!(v.groups.len(), 1);
+        assert_eq!(v.groups[0].members, names([tron(1), tron(2)]));
+        let l = &v.links[0];
+        assert_eq!(l.kind, LinkKind::OneKey);
+        assert_eq!(l.via, Some(tron(1).to_string()));
+        // A transaction of each account is there to be looked up.
+        assert_eq!((l.tx_count, l.txids.len()), (3, 2));
+        assert_eq!(l.txids[0], by(7, 1).tx_hash);
+        assert_eq!(
+            ask(&[1, 2], &LabelIndex::new()).await.answer,
+            ConnectAnswer::All
+        );
+        assert_eq!(
+            ask(&[2, 3], &LabelIndex::new()).await.answer,
+            ConnectAnswer::NoneFound
+        );
+    }
+
+    #[test]
+    fn keys_that_meet_at_one_account_make_one_group() {
+        let signer = |key: u16, of: &[u16]| -> Signer {
+            let txs = |n: &u16| (eth(*n), BTreeSet::from([(1, format!("{key}{n}"))]));
+            (eth(key), of.iter().map(txs).collect())
+        };
+        let asked: Vec<Address> = (1..=6).map(eth).collect();
+        let signers = [
+            signer(20, &[1, 2]),
+            signer(21, &[4, 5]),
+            signer(22, &[2, 3]),
+        ];
+        let busy = BTreeSet::from([eth(5)]);
+        let groups = key_groups(&asked, &signers, &LabelIndex::new(), &busy);
+        let sizes: Vec<_> = groups.iter().map(|g| g.members.len()).collect();
+        assert_eq!(sizes, [3, 2]);
+        assert_eq!(groups[0].members, names([eth(1), eth(2), eth(3)]));
+        assert!(!groups[0].maybe_service && groups[1].maybe_service);
+    }
+
+    #[tokio::test]
+    async fn the_first_ether_is_listed_and_joins_nobody() {
+        let pay = |n: u32, from: u16, to: u16| {
+            let moves = [(eth(from), eth(to), ether(), 1_000)];
+            atx(n, n.into(), 0, &eth(from), 1, &moves)
+        };
+        let of = |txs: Vec<ct_core::AccountTx>| MemoryAccount::new(txs);
+        let first = |v: &ConnectView| {
+            let l = v.links.iter().find(|l| l.kind == LinkKind::FirstEther)?;
+            Some((l.txids.clone(), l.claim.confidence()))
+        };
+        let v = ask(&of(vec![pay(1, 1, 2), pay(2, 2, 1)]), &[1, 2]).await;
+        assert_eq!(v.answer, ConnectAnswer::Weak);
+        assert!(v.groups.is_empty());
+        let (txids, level) = first(&v).unwrap();
+        assert_eq!((txids, level), (vec![pay(1, 1, 2).hash], Confidence::Low));
+        // Somebody else opened it.
+        let v = ask(&of(vec![pay(1, 9, 2), pay(2, 1, 2)]), &[1, 2]).await;
+        assert_eq!(first(&v), None);
+        // A wallet that opens many.
+        let busy = of(vec![pay(1, 1, 2)]).with_activity(&eth(1), 5_000, 0);
+        assert_eq!(first(&ask(&busy, &[1, 2]).await), None);
+        // Not looked for on a rollup, where it was not measured.
+        let rollup = of(vec![pay(1, 1, 2)]).with_chain(Chain::Base);
+        let req = AccountConnectRequest {
+            chain: Chain::Base,
+            addresses: [1, 2].map(|n| eth(n).to_string()).to_vec(),
+        };
+        let stop = AtomicBool::new(false);
+        let v = compare_accounts(&rollup, &LabelIndex::new(), &req, &mut |_| {}, &stop).await;
+        assert!(v.is_ok_and(|v| first(&v).is_none()));
     }
 
     /// The demo's answer (`app/ui/fixtures/synthetic-eth_connect.json`), made by this code on a

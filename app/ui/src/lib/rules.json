@@ -326,6 +326,38 @@
     },
     {
       "chains": [
+        "account"
+      ],
+      "detects": "On Tron an account can hand its signing rights to another key. The key behind each transaction is read from its signature: one key signed transactions of both accounts.",
+      "id": "connect.one_key",
+      "limits": "Who held the key, and whether the accounts are one person's: a service holds the keys of many customers, and a thief can take an owner's rights.",
+      "name": "One key signed for them",
+      "section": "3.5",
+      "thresholds": [
+        "Of each account the newest 200 transactions it sent are read. One of each account is enough.",
+        "Only transactions with exactly one signature count, and only those that pay, call a contract, or were signed with the owner's right. A right used only to lend energy or bandwidth is a rental service's.",
+        "It is High, and joins the accounts into one group. The page says that one key signed for them, never that they have one owner.",
+        "Said only on the page that compares addresses: it changes no trace."
+      ]
+    },
+    {
+      "chains": [
+        "account"
+      ],
+      "detects": "On Ethereum a new wallet needs ether before it can do anything. One of the two sent the other the first it ever received.",
+      "id": "connect.first_ether",
+      "limits": "How often it is one owner: the estimates for wallets whose owners are not known do not agree, so the page gives no number. People also open wallets for others.",
+      "name": "Gave the other its first ether",
+      "section": "3.5",
+      "thresholds": [
+        "Only a payment by a transaction counts, not ether a contract sent. Looked for on Ethereum itself, not on its rollups.",
+        "Left out where the giver is a labelled service, has more than 1,000 transactions or token transfers, or made more than 8 a day on the days it did anything: such wallets open wallets for strangers.",
+        "It is Low and joins nobody.",
+        "Said only on the page that compares addresses: it changes no trace."
+      ]
+    },
+    {
+      "chains": [
         "bitcoin"
       ],
       "detects": "Coins of both addresses were spent in one transaction, which takes the keys of both. Most often that is one owner.",
@@ -338,6 +370,23 @@
         "A CoinJoin is left out: there several people sign one transaction on purpose. So is a small one of its shape: as many equal outputs as input addresses, and beside them each one's own change; or two equal outputs and two others that two people's coins explain.",
         "A purchase is left out: there the buyer and the seller sign one transaction. It is told by an input signed for its own part only, as a marketplace's listing is, by an input address that gets back more than it put in, or by a coin of at most 10,000 sats handed on at exactly its own value to another address, as a collectible is (a larger one too, where at least 3 outputs leave room for a price).",
         "The deposit two traders lock up together, as on Bisq, is left out: two input addresses, version 1, no lock time, final sequence numbers, and the first output a script (the older script form only with a 32-byte note beside it), with at most one other output.",
+        "Said only on the page that compares addresses: it changes no trace."
+      ]
+    },
+    {
+      "chains": [
+        "bitcoin"
+      ],
+      "detects": "One address paid somebody, and the other took what was left over. A wallet usually sends its change to a fresh address of its own.",
+      "id": "connect.change",
+      "limits": "That the other output was the payment: about 1 to 2 answers in 100 may be wrong at wallets of up to 20 addresses, and more at larger ones. A payment to two other people who both gave fresh addresses can look the same.",
+      "name": "Took the change of its payment",
+      "section": "3.5",
+      "thresholds": [
+        "Looked for in payments with exactly two outputs, to two addresses that are not the payer's, in no CoinJoin, purchase or deposit of two traders.",
+        "Ten facts give each output points: its address was never used before (+18), it is of the inputs' type (+6), smaller than every one of several inputs (+33), the last output (+8), a round amount (-34 for three zeros, -46 for more), and where it was spent again, by a transaction with another version (-33), lock time (-36), sequence (-21) or signature habit (-28).",
+        "One output is said to be the change only where it leads by 46 points, 99 to 1 on the payments they were fitted on, at an address never used before that is no service's. It is Medium.",
+        "It never makes a group of more than 200 addresses, and three such steps in a row are Low.",
         "Said only on the page that compares addresses: it changes no trace."
       ]
     },

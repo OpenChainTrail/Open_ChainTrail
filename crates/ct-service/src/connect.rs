@@ -174,6 +174,8 @@ pub struct ConnectLinkView {
     pub wallets: Vec<String>,
     /// The address both used.
     pub via: Option<String>,
+    /// For the change of a payment: the one of `wallets` that took it.
+    pub change: Option<String>,
     /// The first transactions it rests on, oldest first.
     pub txids: Vec<String>,
     pub tx_count: u32,
@@ -574,6 +576,7 @@ fn known_of<'a>(
             .filter(|(_, h)| h.whole)
             .map(|(a, _)| a.clone())
             .collect(),
+        change: BTreeMap::new(),
         txs: all()
             .flat_map(|(_, h)| &h.txs)
             .map(|t| (t.txid.as_str(), t))
@@ -614,10 +617,14 @@ pub async fn compare(
     let mut search = None;
     let mut on_the_way = BTreeSet::new();
     let mut far = BTreeSet::new();
+    let mut unsure = BTreeSet::new();
+    let mut change = BTreeMap::new();
     if !all_joined(&asked, &known_of(&near, &histories, &[], labels)) {
         let out = outward::outward(provider, labels, &asked, &histories, limits, &mut run).await;
         on_the_way = &out.on_the_way - &near;
         far = &out.far - &near;
+        unsure = out.unsure;
+        change = out.change;
         searched = out.histories;
         search = Some(out.view);
         let (on, off): (Vec<_>, Vec<_>) = searched
@@ -627,7 +634,10 @@ pub async fn compare(
         searched = off;
     }
 
-    let known = known_of(&(&near | &on_the_way), &histories, &searched, labels);
+    let known = Known {
+        change,
+        ..known_of(&(&near | &on_the_way), &histories, &searched, labels)
+    };
     let links = connect::links(&known);
     let mut groups: Vec<ConnectGroupView> = Vec::new();
     for (set, level) in connect::groups(&known.addresses, &links) {
@@ -636,7 +646,7 @@ pub async fn compare(
             continue;
         }
         // Each step through wallets nobody asked about adds its own chance of being wrong.
-        let level = if !set.is_disjoint(&far) {
+        let level = if !set.is_disjoint(&far) || !set.is_disjoint(&unsure) {
             Confidence::Low
         } else if !set.is_disjoint(&on_the_way) {
             level.min(Confidence::Medium)
@@ -649,7 +659,7 @@ pub async fn compare(
             swept_into: swept_into(provider, labels, &set, &links, &known.txs, stop).await,
             emptied_among: emptied_among(&set, &links, &known.txs),
             between: names(set.iter().filter(|a| !asked.contains(a))),
-            claim: group_claim(level, &set, &links, &on_the_way, &far),
+            claim: group_claim(level, &set, &links, &on_the_way, &far, &unsure),
             maybe_service: of.iter().any(|(a, h)| {
                 h.busy || h.deposit || labels.lookup(a).is_some_and(|l| l.category.is_endpoint())
             }),
@@ -802,6 +812,7 @@ fn group_claim(
     links: &[Link],
     on_the_way: &BTreeSet<Address>,
     far: &BTreeSet<Address>,
+    unsure: &BTreeSet<Address>,
 ) -> Claim {
     let used: Vec<&Link> = links
         .iter()
@@ -821,6 +832,18 @@ fn group_claim(
         1 => evidence.push("coins of several of them spent together in 1 transaction".into()),
         n => evidence.push(format!(
             "coins of several of them spent together in {n} transactions"
+        )),
+    }
+    let paid: BTreeSet<&String> = used
+        .iter()
+        .filter(|l| l.kind == LinkKind::Change)
+        .flat_map(|l| &l.txids)
+        .collect();
+    match paid.len() {
+        0 => {}
+        1 => evidence.push("one of them took the change of a payment by another".into()),
+        n => evidence.push(format!(
+            "the change of {n} payments by some of them went to others of them"
         )),
     }
     for (kind, words) in [
@@ -851,6 +874,9 @@ fn group_claim(
             "some of those are more than {} steps out, further than this search was tried on wallets with known owners",
             outward::TRIED_STEPS
         ));
+    }
+    if !set.is_disjoint(unsure) {
+        evidence.push(outward::UNSURE.into());
     }
     evidence.push("who the owner is, the chain does not say".into());
     let weakest = used

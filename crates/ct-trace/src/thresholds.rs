@@ -7,10 +7,14 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use ct_core::claim::{HIGH_SCORE, MEDIUM_SCORE};
+use ct_heuristics::account::connect::{CONNECT_GIVER_MAX_PER_DAY, CONNECT_GIVER_MAX_TXS};
 use ct_heuristics::account::*;
 use ct_heuristics::btc::change::*;
+use ct_heuristics::btc::change_card::*;
 use ct_heuristics::btc::coinjoin::*;
-use ct_heuristics::btc::connect::web::CONNECT_OUT_MAX_MEMBERS;
+use ct_heuristics::btc::connect::web::{
+    CONNECT_CHANGE_MAX_GROUP, CONNECT_OUT_MAX_MEMBERS, CONNECT_WAY_MAX_COST,
+};
 use ct_heuristics::btc::connect::*;
 use ct_heuristics::btc::deposit::*;
 use ct_heuristics::btc::dormancy::*;
@@ -612,6 +616,16 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "3.5"
                 ),
                 row!(
+                    "First ether: the giver's transactions or token transfers, at most",
+                    CONNECT_GIVER_MAX_TXS,
+                    "3.5"
+                ),
+                row!(
+                    "First ether: the giver's transfers a day on its active days, at most",
+                    CONNECT_GIVER_MAX_PER_DAY,
+                    "3.5"
+                ),
+                row!(
                     "Quiet address in between: transactions ever, at most",
                     CONNECT_QUIET_MAX_TXS,
                     "3.5"
@@ -640,6 +654,78 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                 row!(
                     "Looking further out: addresses in one step, at most",
                     CONNECT_OUT_MAX_MEMBERS,
+                    "3.5"
+                ),
+                row!(
+                    "Change, points: of the inputs' type",
+                    CARD_SAME_TYPE,
+                    |v| format!("{v:+}"),
+                    "3.5"
+                ),
+                row!(
+                    "Change, points: the amount ends in exactly three zeros",
+                    CARD_THREE_ZEROS,
+                    |v| format!("{v:+}"),
+                    "3.5"
+                ),
+                row!(
+                    "Change, points: in four zeros or more",
+                    CARD_FOUR_ZEROS,
+                    |v| format!("{v:+}"),
+                    "3.5"
+                ),
+                row!(
+                    "Change, points: smaller than every one of several inputs",
+                    CARD_BELOW_SMALLEST,
+                    |v| format!("{v:+}"),
+                    "3.5"
+                ),
+                row!(
+                    "Change, points: the last output",
+                    CARD_LAST,
+                    |v| format!("{v:+}"),
+                    "3.5"
+                ),
+                row!(
+                    "Change, points: its address never used before",
+                    CARD_NEW,
+                    |v| format!("{v:+}"),
+                    "3.5"
+                ),
+                row!(
+                    "Change, points: spent with another version",
+                    CARD_OTHER_VERSION,
+                    |v| format!("{v:+}"),
+                    "3.5"
+                ),
+                row!(
+                    "Change, points: with another lock-time habit",
+                    CARD_OTHER_LOCK_TIME,
+                    |v| format!("{v:+}"),
+                    "3.5"
+                ),
+                row!(
+                    "Change, points: with another sequence habit",
+                    CARD_OTHER_SEQUENCE,
+                    |v| format!("{v:+}"),
+                    "3.5"
+                ),
+                row!(
+                    "Change, points: with another signature habit",
+                    CARD_OTHER_SIGNATURES,
+                    |v| format!("{v:+}"),
+                    "3.5"
+                ),
+                row!("Change: the lead needed, in points", CARD_MIN_LEAD, "3.5"),
+                row!(
+                    "Change: the largest group a change link makes",
+                    CONNECT_CHANGE_MAX_GROUP,
+                    "3.5"
+                ),
+                row!(
+                    "Several steps in a row: chance together, at least",
+                    CONNECT_WAY_MAX_COST,
+                    |v| format!("{:.2}", (-f64::from(v) / 1e6).exp()),
                     "3.5"
                 ),
             ],
@@ -735,7 +821,7 @@ fn constants() -> BTreeMap<String, String> {
                 continue;
             };
             let kind = rest.trim_start_matches(['[', '(']);
-            if ["u32", "u64", "u128", "usize", "f64"]
+            if ["i32", "u32", "u64", "u128", "usize", "f64"]
                 .iter()
                 .any(|t| kind.starts_with(t))
             {

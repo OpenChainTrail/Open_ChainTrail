@@ -35,8 +35,9 @@ pub use swap::{
 };
 pub use transfer::{
     AccountSummary, AccountTx, ChainPosition, FeePayment, HistoryPage, MethodBasis, MethodName,
-    TokenBalance, Transfer, TransferKind, UnaddressedNative, UnlistedNative,
+    SignedTx, TokenBalance, Transfer, TransferKind, UnaddressedNative, UnlistedNative,
 };
 pub use utxo::{
-    AddressSummary, BlockRef, MAX_SATS, OutputSpend, ScriptType, TxInput, TxOutput, UtxoTx,
+    AddressSummary, BlockRef, MAX_SATS, OutputSpend, ScriptType, SignatureKind, TxInput, TxOutput,
+    UtxoTx,
 };

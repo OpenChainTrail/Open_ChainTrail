@@ -262,9 +262,11 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   (leave one out, no pack on both sides); `named_ends` counts `label.same_wallet` ends as named
 - "Are these wallets connected?" (ADR-0115, TRACING.md §3.5): the rules `ct-heuristics/src/btc/connect.rs` (`joint` says which
   shared spends are a CoinJoin or a purchase and count for nothing; `links`, `waves`, `groups`), the reading and the answer
-  `ct-service/src/connect.rs` (Ethereum, rollups and Tron: dealings only, joining nobody until a sign is measured,
+  `ct-service/src/connect.rs` (Ethereum, rollups and Tron: dealings, and on Tron one key that signed for two accounts joins them, said as control and
+  never one owner, the key recovered in `ct-providers/src/trongrid/signer.rs`; a first ether on Ethereum is listed only, ADR-0121:
   `ct-heuristics/src/account/connect.rs`, `connect/accounts.rs`, command `account_connect`; Bitcoin: command `btc_connect`, with progress and Stop; `connect/outward.rs` looks further out
-  through wallets nobody asked about, as far as `ConnectLimits` says (the person's "How far to look"), over the strong signs `connect/web.rs` in ct-heuristics keeps), `ct-cli/src/connect_cmd.rs`; UI `#/connect`:
+  through wallets nobody asked about, as far as `ConnectLimits` says (the person's "How far to look"), over the strong signs `connect/web.rs` in ct-heuristics keeps, the change of a payment among them by the score card
+  `btc/change_card.rs`, ADR-0120, which no trace uses), `ct-cli/src/connect_cmd.rs`; UI `#/connect`:
   `views/ConnectView.tsx`, `lib/connect.ts` the words and the drawing's places, `components/ConnectMap.tsx`; a link opened
   elsewhere waits for the button; the demo's answer `fixtures/synthetic-btc_connect.json` is written by
   `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service connect`; `e2e/connect.e2e.mjs`
@@ -276,7 +278,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   trade's at Advanced). A payout chain's ends are counted apart in the answer (`MLead.pastChain`, ADR-0099)
 - A coin's spend from the address page already read (ADR-0119): `BitcoinProvider::known_spend` (kept by `ReadAhead`, only a
   confirmed spender counts), recorded in `Recording::shown_spends`, proved by `check_shown` in `ct-verify/src/btc/check.rs`
-- A Bitcoin check asks both sources side by side (ADR-0120): `ct-verify/src/btc/share.rs`, fed by the requests `plan.rs` lists; a
+- A Bitcoin check asks both sources side by side (ADR-0122): `ct-verify/src/btc/share.rs`, fed by the requests `plan.rs` lists; a
   proof from either, agreement from every one; blockstream.info's share capped (`HELPS_MAX`: it refuses all after about 1,400)
 - Fewer Tron requests and faults kept apart (ADR-0118): `ct-providers/src/trongrid/slots.rs` block heights from block times;
   `AccountProvider::transfers_past` one request that shows a token history too long to read (`known_too_long` in

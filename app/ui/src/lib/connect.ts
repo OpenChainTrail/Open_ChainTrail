@@ -95,6 +95,12 @@ export function walletsText(addresses: string[], m: Map<string, string>): string
 export function headline(v: ConnectView): string {
   const n = v.addresses.filter((a) => a.asked).length;
   const sizes = v.groups.map((g) => g.members.length);
+  if (byKey(v)) {
+    const one = v.links.some((l) => l.kind === "one_key" && v.groups[0]!.members.every((a) => l.wallets.includes(a)));
+    const who = v.answer === "some" ? `${sizes[0]} of the ${n} wallets` : n === 2 ? "both wallets" : `all ${n} wallets`;
+    if (sizes.length > 1) return `${sizes.length} groups found: ${list(sizes.map((s) => `${s} wallets`))}, each joined by keys that signed for several of them.`;
+    return one ? `One key signed for ${who}.` : `Keys that signed for several of them join ${who}.`;
+  }
   // Joined further out than the search was tried: Low, so not "probably".
   const word = v.groups.some((g) => g.claim.kind !== "fact" && g.claim.confidence === "low") ? "possibly" : "probably";
   // An exchange's customers' wallets have one holder, who is not the person asked about.
@@ -119,10 +125,20 @@ export function headline(v: ConnectView): string {
   }
 }
 
-/** Where no sign that joins wallets is known yet: the page can only list dealings. */
-function unproven(v: ConnectView): string {
-  return v.chain === "bitcoin" ? "" : ` On ${CHAIN_NAMES[v.chain]} ChainTrail has no tested sign of one owner yet, so it lists only who dealt with whom.`;
+/** Whether the groups rest on keys that signed for several accounts (Tron): proof of control, which is
+ * not the same as one owner. */
+function byKey(v: ConnectView): boolean {
+  return v.chain === "tron" && v.groups.length > 0;
 }
+
+/** What the page looks for on a chain where little joins wallets. */
+export function chainNote(chain: Chain): string {
+  if (chain === "bitcoin") return "";
+  return chain === "tron"
+    ? "On Tron only one key that signed for two accounts joins them. Everything else is listed as dealings."
+    : `On ${CHAIN_NAMES[chain]} ChainTrail has no tested sign that proves one owner, so it joins no wallets and lists who dealt with whom.`;
+}
+const unproven = (v: ConnectView) => (v.chain === "bitcoin" ? "" : ` ${chainNote(v.chain)}`);
 
 /** What stands under the headline: what the answer does not say. */
 export function underHeadline(v: ConnectView): string {
@@ -130,6 +146,8 @@ export function underHeadline(v: ConnectView): string {
     case "all":
     case "some": {
       const out = outsiders(v);
+      if (byKey(v))
+        return `Whoever held ${v.links.filter((l) => l.kind === "one_key").length === 1 ? "that key" : "such a key"} could move the funds of each at the time. That is proof of control, not of one person: a service holds the keys of many customers, and a thief can take an owner's rights.${out.length === 0 ? "" : ` ${walletsText(out, marks(v))} ${out.length === 1 ? "is" : "are"} not joined by any key that was seen.`}`;
       const rest = out.length === 0 ? "" : ` ${walletsText(out, marks(v))} ${out.length === 1 ? "does" : "do"} not fit in by any strong sign.`;
       return `This is ChainTrail's own conclusion from public payments, not a fact. Who the owner is, the chain does not say.${rest}`;
     }
@@ -157,8 +175,10 @@ export function groupKinds(v: ConnectView): LinkKind[] {
 export function canBeWrong(kinds: LinkKind[]): string[] {
   const used = new Set(kinds);
   const out: string[] = [];
+  if (used.has("one_key")) out.push("A service that holds its customers' keys signs for all of them, and a thief who took the rights to several accounts does too.");
   if (used.has("spent_together"))
     out.push("Two people who build one transaction together look the same as one owner, as in some trades, a PayJoin or a Lightning channel both pay into.");
+  if (used.has("change")) out.push("Which part of a payment was its change is told by its pattern: a payment to two other people can look the same.");
   if (used.has("emptied_together")) out.push("Two people who each empty a wallet to pay one receiver within the hour look like one owner.");
   if (used.has("spent_together") || used.has("emptied_together"))
     out.push("So do the customers of a service that holds their coins, such as an exchange, and the victims of someone who stole the keys of several people.");
@@ -172,7 +192,10 @@ export function isStrong(s: Pick<ConnectLinkView, "claim">): boolean {
 }
 
 export const SIGN_NAMES: Record<LinkKind, string> = {
+  one_key: "One key signed for them",
+  first_ether: "Gave the other its first ether",
   spent_together: "Spent together",
+  change: "Took the change of its payment",
   emptied_together: "Emptied together",
   pass_through: "Handed back in the same block",
   paid: "One paid the other",
@@ -183,10 +206,18 @@ export const SIGN_NAMES: Record<LinkKind, string> = {
 export function signText(s: ConnectLinkView, m: Map<string, string>): string {
   const who = walletsText(s.wallets, m);
   switch (s.kind) {
+    case "one_key":
+      return `One key signed transactions of ${who.replace("Wallets", "wallets")}. The address below is the key's own.`;
+    case "first_ether":
+      return `One of ${who.replace("Wallets", "wallets")} gave the other its first ether. Often that is one owner, but people also open wallets for others.`;
     case "spent_together":
       return `${who} were spent together in ${s.tx_count === 1 ? "one transaction" : plural(s.tx_count, "transaction")}, which takes the ${s.wallets.length === 2 ? "keys of both" : "keys of all of them"}.`;
     case "emptied_together":
       return `${who} were each emptied into the same address within the hour${isStrong(s) ? ", and a second sign agrees" : "; nothing else agrees, and two people paying one receiver look the same"}.`;
+    case "change": {
+      const payers = s.wallets.filter((a) => a !== s.change);
+      return `${walletsText([s.change!], m)} took the change of ${s.tx_count === 1 ? "a payment" : plural(s.tx_count, "payment")} by ${walletsText(payers, m).replace(/^Wallet/, "wallet")}.`;
+    }
     case "pass_through":
       return `One of ${who.replace("Wallets", "wallets")} only took the other's coins and handed them back in the same block.`;
     case "paid":
@@ -244,6 +275,7 @@ export function limits(v: ConnectView, m = marks(v)): string[] {
     out.push(`Wallet ${m.get(a.address)}: only the newest ${v.chain === "bitcoin" ? `${formatInt(a.read)} of ${plural(a.tx_count, "transaction")}` : plural(a.read, "movement")} were read, so an older link can be missing.`);
   if (v.not_looked_at > 0)
     out.push(`${plural(v.not_looked_at, "more address", "more addresses")} that several of them used ${v.not_looked_at === 1 ? "was" : "were"} not looked at.`);
+  if (v.chain === "tron") out.push("Only the newest 200 transactions each wallet sent were checked for the key that signed them.");
   if (v.chain !== "bitcoin") out.push("Counted are payments in the chain's own coin and in USDT and USDC from their issuers' own contracts. Other tokens can name a payer who never paid.");
   else out.push("Coins paid to a bare public key, as in Bitcoin's first years, are not filed under an address, so such payments are not seen.");
   return out;

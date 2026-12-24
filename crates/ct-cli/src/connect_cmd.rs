@@ -14,7 +14,7 @@ use ct_service::connect::{
 
 /// Said once wherever wallets are given one owner.
 const CAN_BE_WRONG: &str = "How this can be wrong: two people who build one transaction together (a trade, a PayJoin, a \
-     Lightning channel), customers of a service that signs for them, and the victims of someone who stole the keys of \
+     Lightning channel), a payment to two other people whose second part looks like change, customers of a service that signs for them, and the victims of someone who stole the keys of \
      several people look the same as one owner.";
 
 /// Of `count` transactions, those not listed.
@@ -56,11 +56,44 @@ pub async fn run_account(
     if !json {
         writeln!(
             out,
-            "On {} ChainTrail has no tested sign of one owner yet: it lists only who dealt with whom.",
-            v.chain.display_name()
+            "{}",
+            if v.chain == Chain::Tron {
+                "On Tron only one key that signed for two accounts joins them: proof of control, not of one person.".into()
+            } else {
+                format!(
+                    "On {} ChainTrail has no tested sign that proves one owner: it lists only who dealt with whom.",
+                    v.chain.display_name()
+                )
+            }
         )?;
     }
     Ok(out)
+}
+
+fn print_links(out: &mut String, v: &ConnectView) -> Result<()> {
+    writeln!(out, "\nLinks")?;
+    for l in &v.links {
+        let kind = serde_json::to_value(l.kind)?;
+        writeln!(
+            out,
+            "  {} ({}): {}{}, {}, tx {}{}",
+            kind.as_str().unwrap_or_default().replace('_', " "),
+            l.claim.confidence(),
+            l.wallets.join(" and "),
+            l.via
+                .as_ref()
+                .map(|a| format!(" via {a}"))
+                .or(l
+                    .change
+                    .as_ref()
+                    .map(|a| format!(" (the change went to {a})")))
+                .unwrap_or_default(),
+            format_utc(l.time),
+            l.txids.join(", "),
+            more(l.tx_count, &l.txids)
+        )?;
+    }
+    Ok(())
 }
 
 fn print(v: &ConnectView, json: bool) -> Result<String> {
@@ -77,6 +110,10 @@ fn print(v: &ConnectView, json: bool) -> Result<String> {
         out,
         "{}",
         match v.answer {
+            ConnectAnswer::All if v.chain == Chain::Tron =>
+                "Keys that signed for several of them join all of them.",
+            ConnectAnswer::Some if v.chain == Chain::Tron =>
+                "Keys that signed for several of them join some of them.",
             ConnectAnswer::All if low =>
                 "Possibly one owner behind all of them (an inference of low confidence).",
             ConnectAnswer::Some if low =>
@@ -124,27 +161,10 @@ fn print(v: &ConnectView, json: bool) -> Result<String> {
             "\n{n} wallets were emptied in one go: the holder is possibly a service, and its customers are different people."
         )?;
     }
-    if !v.groups.is_empty() {
+    if !v.groups.is_empty() && v.chain == Chain::Bitcoin {
         writeln!(out, "\n{CAN_BE_WRONG}")?;
     }
-    writeln!(out, "\nLinks")?;
-    for l in &v.links {
-        let kind = serde_json::to_value(l.kind)?;
-        writeln!(
-            out,
-            "  {} ({}): {}{}, {}, tx {}{}",
-            kind.as_str().unwrap_or_default().replace('_', " "),
-            l.claim.confidence(),
-            l.wallets.join(" and "),
-            l.via
-                .as_ref()
-                .map(|a| format!(" via {a}"))
-                .unwrap_or_default(),
-            format_utc(l.time),
-            l.txids.join(", "),
-            more(l.tx_count, &l.txids)
-        )?;
-    }
+    print_links(&mut out, v)?;
     for w in &v.waves {
         writeln!(
             out,

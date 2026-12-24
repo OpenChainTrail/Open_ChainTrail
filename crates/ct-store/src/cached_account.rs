@@ -6,7 +6,8 @@ use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use ct_core::{
-    AccountSummary, AccountTx, Address, Chain, FreezeList, FreezeState, HistoryPage, TokenBalance,
+    AccountSummary, AccountTx, Address, Chain, FreezeList, FreezeState, HistoryPage, SignedTx,
+    TokenBalance,
 };
 use ct_providers::account::normalize_tx_hash;
 use ct_providers::{AccountProvider, Result, TransfersPast};
@@ -366,6 +367,11 @@ impl<P: AccountProvider> AccountProvider for CachedAccount<P> {
     }
 
     /// Kept forever once the block is at least the safe depth deep; never cached otherwise.
+    /// Never cached: asked once, by the page that compares wallets.
+    async fn signed_by(&self, address: &Address) -> Result<Vec<SignedTx>> {
+        self.inner.signed_by(address).await
+    }
+
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {
         let (chain, key) = (self.source_key(), address.as_str().to_owned());
         let (c, k) = (chain.clone(), key.clone());

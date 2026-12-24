@@ -179,12 +179,27 @@ writes this table from the code and fails when a constant has no row here.
 | Emptied together: into one address within, at most | 60 minutes | `CONNECT_WINDOW_SECS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Emptied together: the share of all payments into that address, at least | 50% | `CONNECT_WAVE_MIN_SHARE_PCT` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Emptied together: possibly a service's, from this many wallets in one go | 20 | `CONNECT_MANY_EMPTIED` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
+| First ether: the giver's transactions or token transfers, at most | 1,000 | `CONNECT_GIVER_MAX_TXS` | [ct-heuristics/account/connect.rs](../crates/ct-heuristics/src/account/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
+| First ether: the giver's transfers a day on its active days, at most | 8 | `CONNECT_GIVER_MAX_PER_DAY` | [ct-heuristics/account/connect.rs](../crates/ct-heuristics/src/account/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Quiet address in between: transactions ever, at most | 200 | `CONNECT_QUIET_MAX_TXS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Purchase: a coin handed on at its own value, at most | 10,000 sats | `CONNECT_CARRIED_MAX_SATS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Purchase: a larger coin counts too with this many outputs, at least | 3 | `CONNECT_SALE_MIN_OUTPUTS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Purchase: that sign counts from block | 767,430 | `CONNECT_CARRIED_FROM_HEIGHT` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | CoinJoin of two: looked for among input addresses, at most | 12 | `CONNECT_ROUND_MAX_ADDRESSES` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Looking further out: addresses in one step, at most | 50 | `CONNECT_OUT_MAX_MEMBERS` | [ct-heuristics/btc/connect/web.rs](../crates/ct-heuristics/src/btc/connect/web.rs) | [§3.5](#35-are-these-wallets-connected) |
+| Change, points: of the inputs' type | +6 | `CARD_SAME_TYPE` | [ct-heuristics/btc/change_card.rs](../crates/ct-heuristics/src/btc/change_card.rs) | [§3.5](#35-are-these-wallets-connected) |
+| Change, points: the amount ends in exactly three zeros | -34 | `CARD_THREE_ZEROS` | [ct-heuristics/btc/change_card.rs](../crates/ct-heuristics/src/btc/change_card.rs) | [§3.5](#35-are-these-wallets-connected) |
+| Change, points: in four zeros or more | -46 | `CARD_FOUR_ZEROS` | [ct-heuristics/btc/change_card.rs](../crates/ct-heuristics/src/btc/change_card.rs) | [§3.5](#35-are-these-wallets-connected) |
+| Change, points: smaller than every one of several inputs | +33 | `CARD_BELOW_SMALLEST` | [ct-heuristics/btc/change_card.rs](../crates/ct-heuristics/src/btc/change_card.rs) | [§3.5](#35-are-these-wallets-connected) |
+| Change, points: the last output | +8 | `CARD_LAST` | [ct-heuristics/btc/change_card.rs](../crates/ct-heuristics/src/btc/change_card.rs) | [§3.5](#35-are-these-wallets-connected) |
+| Change, points: its address never used before | +18 | `CARD_NEW` | [ct-heuristics/btc/change_card.rs](../crates/ct-heuristics/src/btc/change_card.rs) | [§3.5](#35-are-these-wallets-connected) |
+| Change, points: spent with another version | -33 | `CARD_OTHER_VERSION` | [ct-heuristics/btc/change_card.rs](../crates/ct-heuristics/src/btc/change_card.rs) | [§3.5](#35-are-these-wallets-connected) |
+| Change, points: with another lock-time habit | -36 | `CARD_OTHER_LOCK_TIME` | [ct-heuristics/btc/change_card.rs](../crates/ct-heuristics/src/btc/change_card.rs) | [§3.5](#35-are-these-wallets-connected) |
+| Change, points: with another sequence habit | -21 | `CARD_OTHER_SEQUENCE` | [ct-heuristics/btc/change_card.rs](../crates/ct-heuristics/src/btc/change_card.rs) | [§3.5](#35-are-these-wallets-connected) |
+| Change, points: with another signature habit | -28 | `CARD_OTHER_SIGNATURES` | [ct-heuristics/btc/change_card.rs](../crates/ct-heuristics/src/btc/change_card.rs) | [§3.5](#35-are-these-wallets-connected) |
+| Change: the lead needed, in points | 46 | `CARD_MIN_LEAD` | [ct-heuristics/btc/change_card.rs](../crates/ct-heuristics/src/btc/change_card.rs) | [§3.5](#35-are-these-wallets-connected) |
+| Change: the largest group a change link makes | 200 | `CONNECT_CHANGE_MAX_GROUP` | [ct-heuristics/btc/connect/web.rs](../crates/ct-heuristics/src/btc/connect/web.rs) | [§3.5](#35-are-these-wallets-connected) |
+| Several steps in a row: chance together, at least | 0.95 | `CONNECT_WAY_MAX_COST` | [ct-heuristics/btc/connect/web.rs](../crates/ct-heuristics/src/btc/connect/web.rs) | [§3.5](#35-are-these-wallets-connected) |
 | **Look-alike addresses** | | | | |
 | Characters shared at the end, at least | 4 | `LOOKALIKE_MIN_END` | [ct-heuristics/lookalike.rs](../crates/ct-heuristics/src/lookalike.rs) | [§4.6](#46-look-alike-addresses-address-poisoning) |
 | Characters shared in all, Ethereum and rollups, at least | 7 | `LOOKALIKE_MIN_SHARED_EVM` | [ct-heuristics/lookalike.rs](../crates/ct-heuristics/src/lookalike.rs) | [§4.6](#46-look-alike-addresses-address-poisoning) |
@@ -764,10 +779,35 @@ comparison. What was not read is said.
 | Sign | Exactly | Level |
 |---|---|---|
 | Spent together | both are input addresses of one transaction | Medium; High where a second transaction says it of the same two: spent together again, emptied together or handed back |
+| Took the change of its payment | the score card below names an output of a payment one of them signs, at the other's address, as its change | Medium |
 | Emptied together | each sent on, in a transaction of its own whose inputs are all its own and which has one output, to the same quiet address with no label; the last at most 60 minutes after the first of its wave; the amounts of the wave not all equal; and wallets emptied so are at least half of all the payments others ever made to that address | Low; Medium where a second sign says it of the same two: spent together, one paid the other, handed back, or emptied together into a second address |
 | Handed back in the same block | its whole history read, one address was paid only by the other, each payment in a transaction with that one input address, and sent everything back there in one-output transactions, in the same blocks | Medium |
 | One paid the other | an output of a transaction one of them signs pays the other, which does not sign it | Low |
 | Paid the same address | both paid one quiet address with no label, and were not emptied into it together | Low |
+
+**The change link.** The card (`ct_heuristics::btc::change_card`) reads a confirmed payment that no several parties built (as
+above), with exactly two outputs, to two different addresses, neither an input's. Each output gets these points, in tenths of a
+natural-log unit:
+
+| Fact about the output | Points |
+|---|---:|
+| the same script type as every input | +6 |
+| its value in sats ends in exactly three zeros / in four or more | -34 / -46 |
+| two or more inputs, and its value is below the smallest | +33 |
+| it is the last output | +8 |
+| its address was never paid and never spent before the payment | +18 |
+| spent by a transaction of another version | -33 |
+| of another lock-time habit: none, the block's height or up to 101 below it, anything else | -36 |
+| of another sequence habit: all ffffffff, all fffffffe, all fffffffd, all 0, all another value, mixed | -21 |
+| of another signature habit: one of the two holds a DER signature with a 33-byte R, the other at least four DER signatures and none such | -28 |
+
+An output not seen spent gets none of the last four. The output that leads by 46 points or more is the change, where its address was
+never used before and is not a service's (by label, activity or the way it is emptied); an address of more than 200 transactions counts as
+used, and is not read. The points were fitted on payments of April and May 2025 and tested, frozen, on five other periods
+(ADR-0120): 99.81 to 99.88% right on small wallets whose later spending shows the change, an estimated 1.9 to 2.3% wrong at most
+among all payments of wallets of up to 20 addresses, and up to 11% by one estimate at larger ones. A change link never makes a group of more than 200 addresses. Each step of a way has its chance, 0.98 for a change
+link and 0.995 for any other; they multiply, and a group that needs a way under 0.95 is Low: two change links in a row are Medium, three are not.
+**The traces do not use this card**; they keep §3.2.
 
 "Quiet" is at most 200 transactions in the address's whole history. That one address paid both is **not** a sign and is
 only listed among the things left out. The page lists one entry a transaction (or a shared address) with every wallet it
@@ -784,7 +824,8 @@ people keep that many. The 20 is chosen, not measured.
 
 **Looking further out.** Where what the wallets did themselves does not join them all, the search goes on from each of
 them through wallets nobody asked about (`connect::web`, `ct_service::connect::outward`):
-- one step is one transaction that spends several addresses, or one address handed back to; only these strong signs are
+- one step is one transaction that spends several addresses, a payment and its change, or one address handed back to; to find
+  the change, both addresses paid are read, which counts towards the limit, eight payments of a wallet before the search moves on. Only these strong signs are
   followed, never a payment, and never wallets emptied together, which alone show nothing;
 - how far it goes is the person's choice ("How far to look"): wallets up to 3 steps from one asked about and 60 in all
   unless set otherwise, at most 50 steps and 5,000 wallets; the nearest are read first and in turns, so one large wallet
@@ -800,9 +841,17 @@ signs lead to, also where they lead to none of the others, with the confidence (
 be wrong. Of wallets emptied in the same go only the number is said: nobody asked about them, and they can be strangers. Stop, or a source that no longer answers, ends the search and
 keeps what the wallets did themselves.
 
-**On Ethereum, its rollups and Tron** only dealings are listed (`ct_heuristics::account::connect`,
-`ct_service::connect::accounts`): one paid the other, and both paid the same quiet address, each Low. No sign that joins
-wallets has been measured there, so nobody is joined, nothing further out is looked for, and the answer says so. Of each
+**On Ethereum, its rollups and Tron** (`ct_heuristics::account::connect`, `ct_service::connect::accounts`) dealings are listed: one
+paid the other, and both paid the same quiet address, each Low. Nothing further out is looked for, and the answer says so.
+- **One key that signed for two accounts joins them, on Tron** (`connect.one_key`, High, ADR-0121). The key is recovered from the
+  signature. Counted are the newest 200 transactions each account sent, where they have exactly one signature and pay, call a
+  contract, or were signed with the owner's right (a right used only to lend energy or bandwidth is a rental service's). It is proof that one key
+  controlled both at the time, not that they have one owner, and is said so.
+- **One gave the other its first ether, on Ethereum** (`connect.first_ether`, Low, joins nobody, no number given): the first payment of
+  ether by a transaction that the wallet took part in was the other's to it. Not where the giver is a labelled service, has more than 1,000
+  transactions or token transfers, or made more than 8 a day on the days it did anything.
+
+Of each
 address the newest movements are read (4 pages of the source). Counted are transfers of more than nothing in the chain's coin and in
 the tokens listed as known (USDT, USDC, by contract): a made-up token can name a payer who never paid, and a transfer of
 nothing can be sent in anyone's name. An address several of them dealt with is set aside where a label names it, where it is a

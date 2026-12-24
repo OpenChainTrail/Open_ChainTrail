@@ -393,7 +393,7 @@ second (ADR-0113): on 2026-12-23 mempool.space had spells of 10 to 30 seconds in
 which it held every answer back, and answered in under a tenth of a second between them. After 5
 seconds without an answer the other source is asked.
 
-The checker takes a proof from either source, side by side, and what needs agreement from both (ADR-0120).
+The checker takes a proof from either source, side by side, and what needs agreement from both (ADR-0122).
 blockstream.info answered 1,383 requests at four a second on 2026-12-24 and then refused every one with 429 for
 more than six minutes, so it is asked for proofs only up to 600 requests in 20 minutes.
 

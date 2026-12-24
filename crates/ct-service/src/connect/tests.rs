@@ -572,7 +572,7 @@ async fn stop_and_the_limit_keep_the_answer_found_so_far() {
     let v = ask(&provider, &LabelIndex::new(), &[&a, &b]).await;
     let s = v.search.unwrap();
     // More of them follow, further out than the usual three steps.
-    assert_eq!((s.end, s.read), (ConnectSearchEnd::StepLimit, 3));
+    assert_eq!((s.end, s.read), (ConnectSearchEnd::StepLimit, 9));
     assert_eq!((s.max_wallets, s.max_steps), (60, 3));
 
     let stop = AtomicBool::new(false);
@@ -681,4 +681,60 @@ fn limits_out_of_range_are_refused() {
     ] {
         assert!(matches!(limits(w, s), Err(e) if e.kind == ErrorKind::InvalidInput));
     }
+}
+
+/// `from` pays 0.1 bitcoin to `to` and keeps the change, at `change`.
+fn with_change(n: u32, height: u64, from: &Address, to: &Address, change: &Address) -> UtxoTx {
+    tx(
+        &txid(n),
+        height,
+        &[(&txid(n + 1_000), 0, from, 23_456_789)],
+        &[(to, 10_000_000), (change, 13_455_123)],
+    )
+}
+
+#[tokio::test]
+async fn a_wallet_is_joined_to_the_change_of_its_payment() {
+    let [a, b, shop] = [1, 2, 3].map(addr);
+    let txs = vec![with_change(1, 100, &a, &shop, &b)];
+    let v = ask(&chain(txs.clone()), &LabelIndex::new(), &[&a, &b]).await;
+    assert_eq!(v.answer, ConnectAnswer::All);
+    assert_eq!(v.groups[0].claim.confidence(), Confidence::Medium);
+    assert_eq!((v.links.len(), v.links[0].kind), (1, LinkKind::Change));
+    assert_eq!(v.links[0].change, Some(b.to_string()));
+    assert_eq!(v.links[0].via, None);
+    // The one paid is not.
+    let v = ask(&chain(txs.clone()), &LabelIndex::new(), &[&a, &shop]).await;
+    assert_eq!(v.answer, ConnectAnswer::Weak);
+    // An address used before took no change.
+    let mut used = txs.clone();
+    used.push(pays(5, 50, &addr(9), &b, 20_000));
+    let v = ask(&chain(used), &LabelIndex::new(), &[&a, &b]).await;
+    assert_eq!(v.answer, ConnectAnswer::Weak);
+    // Nor did a service's.
+    let v = ask(&chain(txs), &labels(&b), &[&a, &b]).await;
+    assert_eq!(v.answer, ConnectAnswer::Weak);
+}
+
+#[tokio::test]
+async fn three_changes_in_a_row_are_only_possibly_one_owner() {
+    let way = [1, 2, 3, 4].map(addr);
+    let txs: Vec<UtxoTx> = (0..3)
+        .map(|n| {
+            let (from, change) = (&way[n], &way[n + 1]);
+            with_change(
+                1 + n as u32,
+                100 + n as u64,
+                from,
+                &addr(20 + n as u8),
+                change,
+            )
+        })
+        .collect();
+    let two = ask(&chain(txs.clone()), &LabelIndex::new(), &[&way[0], &way[2]]).await;
+    assert_eq!(two.groups[0].claim.confidence(), Confidence::Medium);
+    assert_eq!(two.groups[0].between, [way[1].to_string()]);
+    let three = ask(&chain(txs), &LabelIndex::new(), &[&way[0], &way[3]]).await;
+    assert_eq!(three.answer, ConnectAnswer::All);
+    assert_eq!(three.groups[0].claim.confidence(), Confidence::Low);
 }

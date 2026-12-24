@@ -996,7 +996,7 @@ export interface AccountConnectRequest {
 export type ConnectAnswer = "all" | "some" | "weak" | "none_found";
 
 /** What links two addresses (`ct_heuristics::btc::connect::LinkKind`), strongest first. */
-export type LinkKind = "spent_together" | "emptied_together" | "pass_through" | "paid" | "shared_receiver";
+export type LinkKind = "one_key" | "spent_together" | "change" | "emptied_together" | "pass_through" | "first_ether" | "paid" | "shared_receiver";
 
 export interface ConnectView {
   chain: Chain;
@@ -1080,6 +1080,8 @@ export interface ConnectLinkView {
   wallets: string[];
   /** The address both used. */
   via: string | null;
+  /** For the change of a payment: the one of `wallets` that took it. */
+  change: string | null;
   txids: string[];
   tx_count: number;
   time: number;

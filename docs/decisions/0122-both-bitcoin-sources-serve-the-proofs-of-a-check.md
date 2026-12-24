@@ -1,4 +1,4 @@
-# 0120: Both Bitcoin sources serve the proofs of a check
+# 0122: Both Bitcoin sources serve the proofs of a check
 
 **Status:** Accepted (2026-12-24)
 
@@ -30,7 +30,7 @@ stood still, because agreement needs that source too: it was stopped unfinished 
 600 is well below what it took then.
 
 ## Measured
-On 2026-12-24, without keys, old and new build turn about. All verdicts and counts of the finished runs are identical.
+On 2026-12-24, without keys, old and new build turn about (the last three runs of the short traces overlapped in part). All verdicts and counts of the finished runs are identical.
 
 | Check | Requests | Before, seconds | This one, seconds |
 |---|---|---|---|

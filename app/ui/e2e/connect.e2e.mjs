@@ -45,7 +45,8 @@ try {
     if (m.type() === "error") errors.push(m.text());
   });
   const text = async (sel) => ((await page.locator(sel).first().textContent()) ?? "").replace(/\s+/g, " ");
-  const compare = page.getByRole("button", { name: "Compare", exact: true });
+  // By its place: its words change to "Comparing…" while it runs.
+  const compare = page.locator('.connect-form button[type="submit"]');
 
   await page.goto(`${BASE}/?mock=1&delay=1500#/`);
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -95,7 +96,8 @@ try {
   if (process.env.CT_E2E_SHOTS) await page.screenshot({ path: join(process.env.CT_E2E_SHOTS, "connect.png") });
   const again = page.locator(".connect-further").getByRole("button", { name: /compare again/ }).first();
   await again.click();
-  check(await page.evaluate(() => document.activeElement !== document.body), "the focus is not lost while it compares again");
+  await page.locator(".progress").waitFor();
+  check(await compare.evaluate((b) => document.activeElement === b), "the focus is not lost while it compares again");
   await page.locator(".connect-answer").waitFor({ timeout: 10000 });
   await page.goBack();
   await page.locator(".connect-answer").waitFor({ timeout: 1000 });
@@ -110,11 +112,11 @@ try {
   check((await compare.isDisabled()) && /different chains/.test(await text(".connect-form")), "addresses of two chains are not compared, and the page says why");
   await page.locator(".connect-form textarea").fill(evm.join("\n"));
   await page.locator('[data-field="chain"]').selectOption("base");
-  check(/On Base ChainTrail lists who dealt with whom/.test(await text(".connect-form")), "an 0x address is meant on the chain the person chooses");
+  check(/On Base ChainTrail has no tested sign that proves one owner/.test(await text(".connect-form")), "an 0x address is meant on the chain the person chooses");
   await page.locator('[data-field="chain"]').selectOption("ethereum");
   await compare.click();
   await page.getByRole("heading", { name: "Only weak links: nothing here shows one owner." }).waitFor({ timeout: 10000 });
-  check(/no tested sign of one owner/.test(await text(".connect-answer")) && /chain=ethereum/.test(page.url()), "on Ethereum it lists dealings and joins nobody");
+  check(/no tested sign that proves one owner/.test(await text(".connect-answer")) && /chain=ethereum/.test(page.url()), "on Ethereum it lists dealings and joins nobody");
   if (process.env.CT_E2E_SHOTS) await page.screenshot({ path: join(process.env.CT_E2E_SHOTS, "connect-eth.png"), fullPage: true });
 
   // A phone: only the drawing may be wider than the window, in its own box.

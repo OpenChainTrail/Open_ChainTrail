@@ -16,6 +16,7 @@ use std::sync::LazyLock;
 
 use ct_core::Confidence;
 use ct_core::claim::{HIGH_SCORE, MEDIUM_SCORE};
+use ct_heuristics::account::connect::{CONNECT_GIVER_MAX_PER_DAY, CONNECT_GIVER_MAX_TXS};
 use ct_heuristics::account::{
     ACCOUNT_SERVICE_HIGH, ACCOUNT_SERVICE_MEDIUM, DEPOSIT_HIGH_SENDERS, DEPOSIT_HIGH_SWEEPS,
     DEPOSIT_MAX_UNLABELLED_COLLECTORS, SWEEP_LEFTOVER_PER_MILLE,
@@ -24,6 +25,7 @@ use ct_heuristics::btc::change::{
     NOT_ROUND_MAX_ZEROS, ROUND_MIN_ZEROS, W_ADDRESS_REUSE, W_OPTIMAL_CHANGE, W_ROUND_PAYMENT,
     W_SCRIPT_TYPE,
 };
+use ct_heuristics::btc::change_card::*;
 use ct_heuristics::btc::coinjoin::{
     CHANGE_MATCH_MIN_SATS, CHANGE_MATCH_TOLERANCE_PCT, CHIP_MIN_COUNT, GENERIC_HIGH_EQUAL,
     GENERIC_MAX_INPUTS_PER_EQUAL, GENERIC_MIN_EQUAL, SEPARATE_OWNERS_PCT, STANDARD_MIN_SATS,
@@ -31,6 +33,7 @@ use ct_heuristics::btc::coinjoin::{
     WABISABI_MIN_IO, WABISABI_MIN_STD_SHARE, WHIRLPOOL_MAX_INPUTS, WHIRLPOOL_MIN_INPUTS,
     WHIRLPOOL_POOLS,
 };
+use ct_heuristics::btc::connect::web::CONNECT_CHANGE_MAX_GROUP;
 use ct_heuristics::btc::connect::{
     CONNECT_CARRIED_MAX_SATS, CONNECT_MANY_EMPTIED, CONNECT_QUIET_MAX_TXS,
     CONNECT_SALE_MIN_OUTPUTS, CONNECT_WAVE_MIN_SHARE_PCT, CONNECT_WINDOW_SECS,
@@ -804,10 +807,64 @@ fn possible_patterns() -> Vec<Rule> {
     ]
 }
 
+/// The same on Ethereum and Tron: a key behind two accounts, and a first ether (ADR-0121).
+fn connections_of_accounts(same_page: &str) -> Vec<Rule> {
+    vec![
+        Rule {
+            id: "connect.one_key",
+            name: "One key signed for them",
+            chains: ACCOUNT,
+            section: "3.5",
+            detects: "On Tron an account can hand its signing rights to another key. The key behind each transaction \
+                      is read from its signature: one key signed transactions of both accounts."
+                .into(),
+            thresholds: vec![
+                "Of each account the newest 200 transactions it sent are read. One of each account is enough.".into(),
+                "Only transactions with exactly one signature count, and only those that pay, call a contract, or were \
+                 signed with the owner's right. A right used only to lend energy or bandwidth is a rental service's."
+                    .into(),
+                "It is High, and joins the accounts into one group. The page says that one key signed for them, never \
+                 that they have one owner."
+                    .into(),
+                same_page.into(),
+            ],
+            limits: "Who held the key, and whether the accounts are one person's: a service holds the keys of many \
+                     customers, and a thief can take an owner's rights."
+                .into(),
+        },
+        Rule {
+            id: "connect.first_ether",
+            name: "Gave the other its first ether",
+            chains: ACCOUNT,
+            section: "3.5",
+            detects: "On Ethereum a new wallet needs ether before it can do anything. One of the two sent the other the \
+                      first it ever received."
+                .into(),
+            thresholds: vec![
+                "Only a payment by a transaction counts, not ether a contract sent. Looked for on Ethereum itself, not on \
+                 its rollups."
+                    .into(),
+                format!(
+                    "Left out where the giver is a labelled service, has more than {} transactions or token transfers, or \
+                     made more than {CONNECT_GIVER_MAX_PER_DAY} a day on the days it did anything: such wallets open \
+                     wallets for strangers.",
+                    n(CONNECT_GIVER_MAX_TXS)
+                ),
+                "It is Low and joins nobody.".into(),
+                same_page.into(),
+            ],
+            limits: "How often it is one owner: the estimates for wallets whose owners are not known do not agree, so the page \
+                     gives no number. People also open wallets for others."
+                .into(),
+        },
+    ]
+}
+
 /// "Are these wallets connected?": what links two addresses, strongest first (ADR-0115).
 fn connections() -> Vec<Rule> {
     let same_page = "Said only on the page that compares addresses: it changes no trace.";
-    vec![
+    let mut out = connections_of_accounts(same_page);
+    out.extend(vec![
         Rule {
             id: "connect.spent_together",
             name: "Spent together",
@@ -839,6 +896,39 @@ fn connections() -> Vec<Rule> {
                      belong to two people, and so can wallets whose keys one thief took. Two people who build one \
                      transaction together in a shape not known here, as in a PayJoin or a Lightning channel both pay \
                      into, would be joined wrongly."
+                .into(),
+        },
+        Rule {
+            id: "connect.change",
+            name: "Took the change of its payment",
+            chains: BITCOIN,
+            section: "3.5",
+            detects: "One address paid somebody, and the other took what was left over. A wallet usually sends its change \
+                      to a fresh address of its own."
+                .into(),
+            thresholds: vec![
+                "Looked for in payments with exactly two outputs, to two addresses that are not the payer's, in no CoinJoin, \
+                 purchase or deposit of two traders."
+                    .into(),
+                format!(
+                    "Ten facts give each output points: its address was never used before (+{CARD_NEW}), it is of the inputs' \
+                     type (+{CARD_SAME_TYPE}), smaller than every one of several inputs (+{CARD_BELOW_SMALLEST}), the last output (+{CARD_LAST}), \
+                     a round amount ({CARD_THREE_ZEROS} for three zeros, {CARD_FOUR_ZEROS} for more), and where it was spent again, by a transaction \
+                     with another version ({CARD_OTHER_VERSION}), lock time ({CARD_OTHER_LOCK_TIME}), sequence ({CARD_OTHER_SEQUENCE}) or signature habit \
+                     ({CARD_OTHER_SIGNATURES})."
+                ),
+                format!(
+                    "One output is said to be the change only where it leads by {CARD_MIN_LEAD} points, 99 to 1 on the payments \
+                     they were fitted on, at an address never used before that is no service's. It is Medium."
+                ),
+                format!(
+                    "It never makes a group of more than {CONNECT_CHANGE_MAX_GROUP} addresses, and three such steps in a row are Low."
+                ),
+                same_page.into(),
+            ],
+            limits: "That the other output was the payment: about 1 to 2 answers in 100 may be wrong at wallets of up to 20 \
+                     addresses, and more at larger ones. A payment to two other \
+                     people who both gave fresh addresses can look the same."
                 .into(),
         },
         Rule {
@@ -929,7 +1019,8 @@ fn connections() -> Vec<Rule> {
             ],
             limits: "That the two have one owner: two customers of one small seller look the same.".into(),
         },
-    ]
+    ]);
+    out
 }
 
 #[cfg(test)]

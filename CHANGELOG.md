@@ -44,9 +44,10 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A payment into THORChain, a network that swaps coins across chains, is followed to the other chain: what the
   network's record says it paid out, and a next trace there that starts by itself (ADR-0104).
 - "Are these wallets connected?" compares up to 20 addresses of one chain you paste. On Ethereum, its rollups and Tron it
-  lists who dealt with whom and joins nobody yet. On Bitcoin it says which of them probably have one owner,
+  lists who dealt with whom; on Tron one key that signed for two accounts joins them, and on Ethereum it says who gave
+  a wallet its first ether (ADR-0121). On Bitcoin it says which of them probably have one owner,
   what joins them, whether the holder may be a service, how that can be wrong, and what only looks like a link (ADR-0115). It also
-  looks for a way between them through wallets you did not paste, as far out as you set, and lists each one's other wallets.
+  looks for a way between them through wallets you did not paste, also along the change of their payments (ADR-0120), as far out as you set, and lists each one's other wallets.
 - When the address you paid is itself a busy wallet, the answer says so first (ADR-0066).
 - Look-alike addresses (address poisoning) are named, with the matching characters set apart (ADR-0059).
 - Deposit addresses that sweep into several wallets of one labelled exchange are named as that exchange's (ADR-0053).
@@ -60,7 +61,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A Tron trace that ends at a wallet too busy to read answers in seconds without keys, instead of a minute and a half, and its "Verify facts" in about a minute instead of twenty (ADR-0118).
 - A mistake in the program ends only the action it happened in, with a message, and the app goes on (ADR-0118).
 - A long Bitcoin trace takes about 40% less time, with the same result: what one answer already says is not asked for again (ADR-0119).
-- "Verify facts" on an ordinary Bitcoin trace takes half the time, with the same facts checked (ADR-0120).
+- "Verify facts" on an ordinary Bitcoin trace takes half the time, with the same facts checked (ADR-0122).
 - A trace backward opens with the addresses the money came from, and the Route table says why a step number is missing.
 - A trace that meets a wallet too busy to read is a finished result: it is kept and opens again, its limit said once.
 

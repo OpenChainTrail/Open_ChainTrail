@@ -4,7 +4,7 @@
 //! proof. Each shows by itself whether it is right (`check.rs` hashes it), so it does not matter
 //! which source serves it, and one is enough. The rest is **agreement**, which every source is
 //! asked for. Asked one after another, a check waited for its first source's pace while the
-//! others stood idle (ADR-0120). Here the plan's requests are sent ahead, in its order: a source
+//! others stood idle (ADR-0122). Here the plan's requests are sent ahead, in its order: a source
 //! gets those only it can answer, and between them the next proof nobody has asked for.
 //!
 //! The first source serves most proofs. The others help up to [`HELPS_MAX`]: blockstream.info

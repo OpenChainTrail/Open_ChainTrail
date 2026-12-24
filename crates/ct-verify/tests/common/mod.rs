@@ -94,7 +94,7 @@ impl Fixtures {
 impl Transport for Fixtures {
     async fn get_text(&self, source_name: &str, url: &str) -> ct_providers::Result<String> {
         // A Bitcoin proof is the same bytes whichever source serves it, and a check takes it
-        // from either (ADR-0120): one saved answer stands for both.
+        // from either (ADR-0122): one saved answer stands for both.
         let proof = ["/hex", "/header", "/merkle-proof"];
         let twin = url.replace("://blockstream.info/", "://mempool.space/");
         let known = |u: &str| self.saved.lock().unwrap().contains_key(u);

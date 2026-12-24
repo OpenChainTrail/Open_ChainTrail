@@ -300,6 +300,7 @@ impl World {
                     sequence: u32::MAX,
                     witness_script: None,
                     signed_alone: None,
+                    signature: None,
                 })
                 .collect(),
             outputs: outs
@@ -345,6 +346,7 @@ impl World {
                 sequence: u32::MAX,
                 witness_script: None,
                 signed_alone: None,
+                signature: None,
             });
             t.fee = 0;
         })
