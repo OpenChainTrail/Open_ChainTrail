@@ -32,7 +32,7 @@ fn key_name_view(labels: &LabelIndex, address: &Address, txs: &[UtxoTx]) -> Opti
     else {
         return None;
     };
-    (!known).then(|| KeyNameView {
+    (!known).then_some(KeyNameView {
         entity: l.entity,
         category: l.category,
         confidence,

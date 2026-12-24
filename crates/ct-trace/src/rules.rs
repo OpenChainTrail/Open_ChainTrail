@@ -163,6 +163,7 @@ fn build() -> Vec<Rule> {
     let mut rules = foundations(stop);
     rules.extend(bitcoin_paths());
     rules.extend(services());
+    rules.extend(named_by_others());
     rules.extend(amounts_and_accounts());
     rules.extend(possible_patterns());
     rules.extend(connections());
@@ -534,6 +535,13 @@ fn services() -> Vec<Rule> {
             )],
             limits: "Which pool, unless a label names it, or which miner's share the traced funds were.".into(),
         },
+    ]
+}
+
+/// Bitcoin: names worked out from what a labelled address shares with another, and what a
+/// transaction not in a block yet leaves open.
+fn named_by_others() -> Vec<Rule> {
+    vec![
         Rule {
             id: "label.company_key",
             name: "Named by a company's key",
