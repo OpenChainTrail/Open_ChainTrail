@@ -54,6 +54,12 @@ pub trait BitcoinProvider: Send + Sync {
     /// Spend status of every output of `txid`, in output order.
     async fn outspends(&self, txid: &str) -> Result<Vec<OutputSpend>>;
 
+    /// Where output `txid:vout` went, when a transaction already read shows it (ADR-0119):
+    /// nothing is asked. `None` when none does, which says nothing about the output.
+    async fn known_spend(&self, _txid: &str, _vout: u32) -> Option<OutputSpend> {
+        None
+    }
+
     /// What the caller expects to ask for next, the most likely first; each call replaces the
     /// one before. Only a hint: [`crate::ahead::ReadAhead`] fetches it meanwhile, every other
     /// source ignores it.
@@ -311,6 +317,10 @@ impl BitcoinProvider for Stoppable<'_> {
 
     async fn outspends(&self, txid: &str) -> Result<Vec<OutputSpend>> {
         self.guard(self.inner.outspends(txid)).await
+    }
+
+    async fn known_spend(&self, txid: &str, vout: u32) -> Option<OutputSpend> {
+        self.inner.known_spend(txid, vout).await
     }
 }
 

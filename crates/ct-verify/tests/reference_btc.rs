@@ -80,11 +80,32 @@ impl Data for RecordingData<'_> {
     }
 
     fn outspends(&self, txid: &str) -> Result<Vec<OutputSpend>, String> {
-        self.rec
-            .outspends
-            .get(txid)
-            .cloned()
-            .ok_or_else(|| self.miss(format!("spends of {txid}")))
+        if let Some(s) = self.rec.outspends.get(txid) {
+            return Ok(s.clone());
+        }
+        // Spends the trace read from the spending transactions themselves (ADR-0119), as the
+        // list a source would give; an output not among them was not asked for.
+        let (prefix, mut out) = (format!("{txid}:"), Vec::new());
+        for (k, s) in &self.rec.shown_spends {
+            let Some(vout) = k
+                .strip_prefix(&prefix)
+                .and_then(|v| v.parse::<usize>().ok())
+            else {
+                continue;
+            };
+            let unspent = OutputSpend {
+                spent: false,
+                spending_txid: None,
+                spending_vin: None,
+                block: None,
+            };
+            out.resize(out.len().max(vout + 1), unspent);
+            out[vout] = s.clone();
+        }
+        if out.is_empty() {
+            return Err(self.miss(format!("spends of {txid}")));
+        }
+        Ok(out)
     }
 
     fn summary(&self, a: &Address) -> Result<AddressSummary, String> {

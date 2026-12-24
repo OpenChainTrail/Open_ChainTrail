@@ -246,6 +246,57 @@ async fn a_spend_the_spenders_bytes_contradict_is_caught() {
     );
 }
 
+/// Spends the trace read from the spending transactions themselves (ADR-0119) are proved from
+/// those transactions' bytes, without asking a source for a list; a wrong one is caught.
+#[tokio::test]
+async fn a_spend_shown_by_the_spending_transaction_is_proved_from_its_bytes() {
+    let mut rec = colonial();
+    let mut shown = std::collections::BTreeMap::new();
+    for (txid, spends) in std::mem::take(&mut rec.outspends) {
+        for (vout, s) in spends.into_iter().enumerate() {
+            shown.insert(format!("{txid}:{vout}"), s);
+        }
+    }
+    let read = |s: &ct_core::OutputSpend| {
+        let by = s.spending_txid.as_ref();
+        by.is_some_and(|t| rec.txs.contains_key(t))
+    };
+    // One whose spending transaction the trace did not read: every source is asked.
+    let elsewhere = shown.iter().find(|(_, s)| s.spent && !read(s));
+    let elsewhere = elsewhere.map(|(k, _)| k.clone()).unwrap();
+    shown.retain(|k, s| read(s) || *k == elsewhere);
+    let proved = shown.len() - 1;
+    assert!(proved >= 3);
+    rec.shown_spends = shown;
+    let v = verify(&rec, None).await;
+    assert!(v.passed(), "{:#?}", v.findings);
+    assert_eq!((v.spends.proved as usize, v.spends.agreed), (proved, 1));
+
+    let seed = format!("{SEED}:1");
+    for (what, change) in [
+        (
+            "does not spend",
+            (|s| s.spending_vin = Some(0)) as fn(&mut ct_core::OutputSpend),
+        ),
+        ("another block", |s| s.block.as_mut().unwrap().height += 1),
+        ("not the spend", |s| s.spent = false),
+    ] {
+        let mut wrong = rec.clone();
+        change(wrong.shown_spends.get_mut(&seed).unwrap());
+        let v = verify(&wrong, None).await;
+        assert!(
+            mismatch_on(&v, &seed)[0].contains(what),
+            "{:#?}",
+            v.findings
+        );
+    }
+    let mut wrong = rec.clone();
+    let s = wrong.shown_spends.get_mut(&elsewhere).unwrap();
+    s.spending_vin = Some(s.spending_vin.unwrap() + 1);
+    let v = verify(&wrong, None).await;
+    assert!(mismatch_on(&v, &elsewhere)[0].contains("spent by"));
+}
+
 const GENESIS_HEADER: &str = "0100000000000000000000000000000000000000000000000000000000000000000000003ba3edfd7a7b12b27ac72c3e67768f617fc81bc3888a51323a9fb8aa4b1e5e4a29ab5f49ffff001d1dac2b7c";
 
 /// Serves the genesis block's header, whichever block is asked for; the rest as saved.

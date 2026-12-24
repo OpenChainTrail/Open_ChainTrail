@@ -53,6 +53,15 @@ impl BitcoinProvider for Fake {
         "fake"
     }
 
+    /// The summary, with the address's newest page where the test gives one.
+    async fn address_start(&self, address: &Address) -> Result<AddressStart> {
+        let page = (address.as_str().to_string(), String::new());
+        Ok(AddressStart {
+            summary: Some(self.address_summary(address).await?),
+            txs: self.pages.get(&page).cloned().unwrap_or_default(),
+        })
+    }
+
     async fn tip_height(&self) -> Result<u64> {
         bump(&self.calls.tip_height);
         if self.tip_fails.load(Ordering::SeqCst) {
@@ -441,6 +450,23 @@ async fn address_start_keeps_its_summary() {
         Some(summary())
     );
     assert_eq!(c.address_summary(&addr()).await.unwrap(), summary());
+    assert_eq!(count(&c.inner.calls.address_summary), 1);
+}
+
+/// The confirmed transactions of that page are kept with it, so a trace run again still
+/// learns from them where its coins went (ADR-0119).
+#[tokio::test]
+async fn address_start_keeps_its_transactions() {
+    let (t2, new) = (
+        tx(2, true, &[ScriptType::P2wpkh]),
+        tx(3, false, &[ScriptType::P2wpkh]),
+    );
+    let mut fake = Fake::default().with_page(None, &[&new, &t2]);
+    fake.summaries.insert(ADDR.into(), summary());
+    let c = cached(fake, LONG);
+    let first = c.address_start(&addr()).await.unwrap();
+    assert_eq!(first.txs, vec![new, t2.clone()]);
+    assert_eq!(c.address_start(&addr()).await.unwrap().txs, vec![t2]);
     assert_eq!(count(&c.inner.calls.address_summary), 1);
 }
 

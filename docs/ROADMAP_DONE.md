@@ -333,6 +333,7 @@ order. It is a record: an item is added when it is finished and not changed afte
 - [x] A Tron trace that ends at a wallet too busy to read, and its facts check, in a few requests; block numbers from
       block times; a panic kept to its own command; damaged answers fed to every reader, checker and case import
       (ADR-0118)
+- [x] A Bitcoin trace learns where a coin went from the address page it has just read, instead of asking again (ADR-0119)
 
 ## Phase 5: Cross-chain and reports
 - (still open, see ROADMAP.md) Bridge matching (deterministic where the protocol allows, probable otherwise)

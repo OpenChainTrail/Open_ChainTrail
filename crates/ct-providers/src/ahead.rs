@@ -96,6 +96,8 @@ struct Pool<'a> {
     /// What the addresses and transactions read so far say about the coins expected.
     checked: HashMap<Address, Then>,
     spent_by: HashMap<String, Vec<Option<String>>>,
+    /// Coins whose spending transaction is on an address's page read here (ADR-0119).
+    shown: HashMap<String, HashMap<u32, OutputSpend>>,
     expected: VecDeque<Expected>,
 }
 
@@ -226,6 +228,7 @@ impl Pool<'_> {
         match (q, a) {
             (Question::Start(address), Answer::Start(start)) => {
                 for t in start.txs {
+                    self.show_spends(&t, &address);
                     let tx = Question::Tx(t.txid.clone());
                     // Not one the engine has, nor one under way.
                     if self.seen.insert(tx.clone()) {
@@ -240,6 +243,22 @@ impl Pool<'_> {
             }
             (q, a) => {
                 self.ready.insert(q, a);
+            }
+        }
+    }
+
+    /// Keeps what `t`, on `address`'s page, says about the coins of that address it spends.
+    fn show_spends(&mut self, t: &UtxoTx, address: &Address) {
+        let ours = t
+            .inputs
+            .iter()
+            .filter(|i| i.address.as_ref() == Some(address));
+        for i in ours {
+            if let Some(from) = &i.prev_txid
+                && let Some(s) = OutputSpend::shown_by(t, from, i.prev_vout)
+            {
+                let of = self.shown.entry(from.clone()).or_default();
+                of.insert(i.prev_vout, s);
             }
         }
     }
@@ -274,7 +293,15 @@ impl Pool<'_> {
                     },
                     None => Some(Then::Spender),
                 };
-                if let Some(q) = new(Question::Outspends(txid.clone())) {
+                let shown = self.shown.get(txid).and_then(|of| of.get(vout));
+                // The address's page may show where the coin went: waited for before asking.
+                let page_under_way = check
+                    .as_ref()
+                    .is_some_and(|a| self.asked.contains(&Question::Start(a.clone())));
+                if shown.is_none()
+                    && !page_under_way
+                    && let Some(q) = new(Question::Outspends(txid.clone()))
+                {
                     return Some(q);
                 }
                 // The rest once the address is known not to end the coin.
@@ -284,7 +311,10 @@ impl Pool<'_> {
                 {
                     return Some(q);
                 }
-                let spender = self.spent_by.get(txid)?.get(*vout as usize)?.clone()?;
+                let spender = match shown {
+                    Some(s) => s.spending_txid.clone()?,
+                    None => self.spent_by.get(txid)?.get(*vout as usize)?.clone()?,
+                };
                 follow.then(|| new(Question::Tx(spender))).flatten()
             }
         })
@@ -340,13 +370,18 @@ impl BitcoinProvider for ReadAhead<'_> {
     async fn outspends(&self, txid: &str) -> Result<Vec<OutputSpend>> {
         answer!(self, Question::Outspends(txid.to_string()), Outspends)
     }
+
+    async fn known_spend(&self, txid: &str, vout: u32) -> Option<OutputSpend> {
+        let pool = self.pool.lock().await;
+        pool.shown.get(txid)?.get(&vout).cloned()
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use std::time::Duration;
 
-    use ct_core::{Chain, ScriptType, TxInput, TxOutput};
+    use ct_core::{BlockRef, Chain, ScriptType, TxInput, TxOutput};
     use tokio::time::Instant;
 
     use super::*;
@@ -383,7 +418,11 @@ mod tests {
         UtxoTx {
             chain: Chain::Bitcoin,
             txid: format!("{n}"),
-            block: None,
+            block: Some(BlockRef {
+                height: n.into(),
+                hash: String::new(),
+                time: 0,
+            }),
             version: 2,
             locktime: 0,
             inputs: vec![TxInput {
@@ -484,8 +523,11 @@ mod tests {
     /// What the engine asks for one coin, in its order.
     async fn follow(p: &dyn BitcoinProvider, n: u8) -> UtxoTx {
         p.address_activity(&address(n)).await.unwrap();
-        let s = p.outspends(&format!("{n}")).await.unwrap();
-        p.tx(s[0].spending_txid.as_deref().unwrap()).await.unwrap()
+        let spend = match p.known_spend(&format!("{n}"), 0).await {
+            Some(s) => s,
+            None => p.outspends(&format!("{n}")).await.unwrap().remove(0),
+        };
+        p.tx(spend.spending_txid.as_deref().unwrap()).await.unwrap()
     }
 
     #[tokio::test(start_paused = true)]
@@ -496,10 +538,13 @@ mod tests {
         p.ahead(vec![coin(1), coin(4)]);
         assert_eq!(follow(&p, 1).await, tx_of(2));
         assert_eq!(follow(&p, 4).await, tx_of(5));
-        // Six questions one after another took six seconds; both coins' first pages and spends
-        // are asked at once, and the pages hold the spending transactions.
+        // Six questions one after another took six seconds; both coins' first pages are asked
+        // at once, and hold the transactions that spent them: nothing else is asked (ADR-0119).
         assert_eq!(began.elapsed(), Duration::from_secs(1));
-        assert_eq!(slow.asked().len(), 4, "{:?}", slow.asked());
+        assert_eq!(slow.asked().len(), 2, "{:?}", slow.asked());
+        // What a page does not show is not made up.
+        assert!(p.known_spend("1", 1).await.is_none());
+        assert!(p.known_spend("7", 0).await.is_none());
     }
 
     #[tokio::test(start_paused = true)]
@@ -524,7 +569,7 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn a_failure_read_ahead_is_asked_again_and_only_the_engines_own_is_its_answer() {
         let slow = Slow {
-            fail_first: std::sync::Mutex::new(4),
+            fail_first: std::sync::Mutex::new(2),
             ..Default::default()
         };
         let p = ReadAhead::new(&slow);
