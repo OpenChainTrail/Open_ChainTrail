@@ -10,6 +10,8 @@ pub mod alchemy;
 pub mod bitcoin;
 pub mod blockstream;
 pub mod bridges;
+#[doc(hidden)]
+pub mod damage;
 pub mod error;
 pub mod esplora;
 pub mod evm;
@@ -25,7 +27,7 @@ pub mod tronscan;
 mod window;
 pub mod withdrawals;
 
-pub use account::{AccountProvider, FallbackAccount, KeySource};
+pub use account::{AccountProvider, FallbackAccount, KeySource, TransfersPast};
 pub use alchemy::{ALCHEMY_HOST, ALCHEMY_URL, Alchemy, KEY_REQUIRED};
 pub use bitcoin::{BitcoinProvider, FallbackBitcoin};
 pub use bridges::cctp::usdc as usdc_burned_by_cctp;

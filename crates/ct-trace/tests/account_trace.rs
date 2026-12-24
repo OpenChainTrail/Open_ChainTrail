@@ -15,7 +15,7 @@ fn tok() -> ct_core::Asset {
 }
 
 async fn run_with(
-    p: &MemoryAccount,
+    p: &dyn ct_providers::AccountProvider,
     labels: &dyn ct_trace::LabelLookup,
     seed: AccountSeed,
     config: AccountTraceConfig,
@@ -62,7 +62,7 @@ fn no_allocation_is_a_fact(r: &AccountTraceReport) {
 }
 
 async fn run(
-    p: &MemoryAccount,
+    p: &dyn ct_providers::AccountProvider,
     seed: AccountSeed,
     config: AccountTraceConfig,
 ) -> AccountTraceReport {
@@ -1073,6 +1073,90 @@ async fn long_histories_are_busy_wallets() {
     .await;
     let l = r.leads.iter().find(|l| l.address == Some(eth(3))).unwrap();
     assert_eq!(l.title, "Likely service (busy wallet)");
+}
+
+/// The start paid, then `more` small payments to it: with a limit of 20, too long to read
+/// where `more` is 20 or more.
+fn paid_often(more: u32) -> MemoryAccount {
+    let mut txs = vec![victim_pays()];
+    for k in 0..more {
+        let from = eth(20);
+        let paid = [(from.clone(), eth(2), tok(), 1_000)];
+        txs.push(atx(100 + k, 50 + u64::from(k), 0, &from, 0, &paid));
+    }
+    MemoryAccount::new(txs).with_page(10)
+}
+
+/// The same from a source that can say so in one request.
+fn asked_first(more: u32) -> MemoryAccount {
+    let mut p = paid_often(more);
+    p.lists_from_an_offset = true;
+    p
+}
+
+#[tokio::test]
+async fn a_history_known_to_be_too_long_is_not_read() {
+    let config = AccountTraceConfig {
+        max_history: 20,
+        ..fwd()
+    };
+    // The same answer whether the history was read up to the limit or a source said in one
+    // request that it goes past it (ADR-0118).
+    let read = paid_often(140);
+    let slow = run(&read, seed_to(2, 1), config.clone()).await;
+    let asked = asked_first(140);
+    let quick = run(&asked, seed_to(2, 1), config.clone()).await;
+    let too_long = |r: &AccountTraceReport| {
+        matches!(&r.leads[0].kind, LeadKind::Unexplored { stop: StopReason::Error(e) }
+            if e.contains("more than 20 movements"))
+    };
+    assert!(too_long(&slow));
+    assert_eq!(
+        serde_json::to_string(&slow.leads).unwrap(),
+        serde_json::to_string(&quick.leads).unwrap()
+    );
+    let calls = |p: &MemoryAccount, m| p.calls.lock().unwrap().get(m).copied().unwrap_or(0);
+    assert_eq!(calls(&read, "history"), 3);
+    assert_eq!(calls(&asked, "history"), 0);
+    assert_eq!(calls(&asked, "transfers_past"), 1);
+
+    // As of a block the counts of today say nothing: the history is read.
+    let then = AccountTraceConfig {
+        as_of_height: Some(500),
+        ..config.clone()
+    };
+    let past = asked_first(140);
+    run(&past, seed_to(2, 1), then).await;
+    assert_eq!(calls(&past, "transfers_past"), 0);
+
+    // Not clearly past the limit (120 is within the room left for transfers to oneself): read.
+    let near = asked_first(119);
+    let r = run(&near, seed_to(2, 1), config).await;
+    assert!(calls(&near, "history") > 0);
+    assert!(too_long(&r));
+}
+
+#[tokio::test]
+async fn a_history_said_to_be_too_long_replays_from_its_recording() {
+    let p = asked_first(140);
+    let config = AccountTraceConfig {
+        max_history: 20,
+        ..fwd()
+    };
+    let rec = ct_trace::account::testing::AccountRecorder::new(&p);
+    let live = run(&rec, seed_to(2, 1), config.clone()).await;
+    let recording = rec.into_recording();
+    assert_eq!(recording.long_histories.len(), 1);
+    assert!(recording.history.is_empty());
+    let replay = ct_trace::account::testing::AccountReplay::new(
+        serde_json::from_str(&serde_json::to_string(&recording).unwrap()).unwrap(),
+    );
+    let again = run(&replay, seed_to(2, 1), config).await;
+    assert_eq!(replay.misses(), Vec::<String>::new());
+    assert_eq!(
+        serde_json::to_string(&live).unwrap(),
+        serde_json::to_string(&again).unwrap()
+    );
 }
 
 #[tokio::test]

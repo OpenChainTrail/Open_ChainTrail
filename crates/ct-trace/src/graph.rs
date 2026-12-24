@@ -161,7 +161,10 @@ impl Builder {
     ) {
         let id = format!("{txid}|{source}|{target}");
         if let Some(&i) = self.edge_index.get(&id) {
-            self.edges[i].amount += amount;
+            // The report may be a saved one: a sum past what a number holds stays at the top
+            // and `sums` refuses it.
+            let e = &mut self.edges[i];
+            e.amount = e.amount.saturating_add(amount);
         } else {
             self.edge_index.insert(id.clone(), self.edges.len());
             self.edges.push(GraphEdge {
@@ -180,8 +183,10 @@ impl Builder {
         // Funds an address sends back to itself are not new funds in or out; counting them
         // would inflate the node's total beyond the traced amount.
         if source != target {
-            self.nodes[self.index[source]].amount_out += amount;
-            self.nodes[self.index[target]].amount_in += amount;
+            let from = &mut self.nodes[self.index[source]];
+            from.amount_out = from.amount_out.saturating_add(amount);
+            let to = &mut self.nodes[self.index[target]];
+            to.amount_in = to.amount_in.saturating_add(amount);
         }
     }
 }
@@ -214,7 +219,7 @@ fn merge_leads(a: NodeLead, b: NodeLead, leads: &[Lead]) -> NodeLead {
         } else {
             (a, b)
         };
-    main.amount += other.amount;
+    main.amount = main.amount.saturating_add(other.amount);
     main.others.push(other.index);
     main.others.extend(other.others);
     main.others.sort_unstable();
@@ -479,5 +484,37 @@ mod tests {
             "bc1qq2eu…cfsegq"
         );
         assert_eq!(short_address("short"), "short");
+    }
+
+    /// A saved report can state any amount (ADR-0118): links that add up past what a number
+    /// holds stay at the top, for `sums` to refuse, and never stop the program.
+    #[test]
+    fn amounts_past_a_number_s_top_stay_at_the_top() {
+        let mut b = Builder {
+            nodes: Vec::new(),
+            index: HashMap::new(),
+            edges: Vec::new(),
+            edge_index: HashMap::new(),
+        };
+        b.node("a", NodeKind::Address, 0);
+        b.node("b", NodeKind::Address, 1);
+        for _ in 0..2 {
+            b.edge(
+                "a",
+                "b",
+                "t",
+                1,
+                None,
+                u64::MAX,
+                FlowRole::Payment,
+                false,
+                None,
+            );
+        }
+        assert_eq!(b.edges[0].amount, u64::MAX);
+        assert_eq!(
+            (b.nodes[0].amount_out, b.nodes[1].amount_in),
+            (u64::MAX, u64::MAX)
+        );
     }
 }

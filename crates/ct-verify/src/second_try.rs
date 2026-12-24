@@ -168,6 +168,19 @@ impl FactSource for Watched<'_, dyn FactSource + '_> {
     ) -> Result<std::collections::BTreeMap<u64, u64>> {
         self.failures.see(self.source.block_times(blocks).await)
     }
+    async fn transfers_at_least(
+        &self,
+        address: &str,
+        token: &str,
+        n: u64,
+        to_block: u64,
+    ) -> Result<bool> {
+        self.failures.see(
+            self.source
+                .transfers_at_least(address, token, n, to_block)
+                .await,
+        )
+    }
     async fn activity_at_least(
         &self,
         address: &str,

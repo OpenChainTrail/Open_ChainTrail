@@ -143,6 +143,12 @@ pub struct Alchemy {
     page_rows: usize,
 }
 
+/// The value under `key`, taken out of `v`; null where `v` has none or is no object (indexing
+/// to change a value that is no object would panic).
+pub(crate) fn take(v: &mut Value, key: &str) -> Value {
+    v.get_mut(key).map(Value::take).unwrap_or_default()
+}
+
 impl Alchemy {
     /// eth-mainnet.g.alchemy.com.
     pub fn mainnet(key: KeySource, http: HttpClient) -> Self {
@@ -329,7 +335,10 @@ impl Alchemy {
         if let Some(e) = v.get("error") {
             return Err(self.bad(format!("{method}: {e}")));
         }
-        Ok(v["result"].take())
+        // No result and no error is no JSON-RPC answer: never read as "nothing there".
+        v.get_mut("result")
+            .map(Value::take)
+            .ok_or_else(|| self.bad(format!("{method}: an answer without a result")))
     }
 
     /// Several calls, [`BATCH`] to a request; the results in the calls' order.
@@ -355,7 +364,11 @@ impl Alchemy {
                     let method = chunk.get(id as usize).map_or("?", |c| c.0);
                     return Err(self.bad(format!("{method}: {e}")));
                 }
-                by_id.insert(id, item["result"].take());
+                let result = item.get_mut("result").map(Value::take).ok_or_else(|| {
+                    let method = chunk.get(id as usize).map_or("?", |c| c.0);
+                    self.bad(format!("{method}: an answer without a result"))
+                })?;
+                by_id.insert(id, result);
             }
             for i in 0..chunk.len() {
                 out.push(
@@ -552,7 +565,7 @@ impl Alchemy {
                 }
                 out.push(r);
             }
-            let key = v["pageKey"].take();
+            let key = take(&mut v, "pageKey");
             let Some(key) = key.as_str().filter(|k| !k.is_empty()) else {
                 return Ok((out, done));
             };

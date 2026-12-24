@@ -51,8 +51,14 @@ use crate::error::{ProviderError, Result};
 use crate::http::{HttpClient, Transport, get_json};
 use crate::window::{self, Dir, Reach};
 
+mod slots;
+
 /// Block-height lookups (`gettransactioninfobyid`) for TRC-20 rows run this many at a time.
 const HEIGHT_LOOKUPS_IN_FLIGHT: usize = 2;
+/// Rounds of lookups that let the 3-second slots date the rest of a page's blocks, and the most
+/// lookups in one (`TronGrid::heights_by_slots`).
+const SLOT_ROUNDS: usize = 3;
+const SLOT_LOOKUPS: usize = 4;
 /// With a Tronscan height source: rows still without a height after the transaction list
 /// that are looked up one by one; more are asked from Tronscan's transfer list first.
 pub const TRONSCAN_HEIGHTS_MIN: usize = 3;
@@ -238,10 +244,13 @@ impl TronGrid {
         }
         // Keys are seconds; TronGrid takes milliseconds.
         if let Some(t) = range.0 {
-            url.push_str(&format!("&min_timestamp={}", t * 1000));
+            url.push_str(&format!("&min_timestamp={}", t.saturating_mul(1000)));
         }
         if let Some(t) = range.1 {
-            url.push_str(&format!("&max_timestamp={}", t * 1000 + 999));
+            url.push_str(&format!(
+                "&max_timestamp={}",
+                t.saturating_mul(1000).saturating_add(999)
+            ));
         }
         if let Some(f) = fingerprint {
             url.push_str(&format!("&fingerprint={f}"));
@@ -369,6 +378,7 @@ impl TronGrid {
         for t in &txs {
             known.insert(t.block_timestamp, t.block_number);
         }
+        self.heights_by_slots(rows, &missing, &mut known).await?;
         let left: Vec<&Trc20Row> = rows
             .iter()
             .filter(|r| !known.contains_key(&r.block_timestamp))
@@ -381,27 +391,80 @@ impl TronGrid {
                 .tronscan_heights(name, base, address, token, &left)
                 .await
             {
-                Ok(found) => known.extend(found),
+                Ok(found) => {
+                    known.extend(found);
+                    slots::fill(&mut known, missing.keys().copied());
+                }
                 // The rest are looked up one by one.
                 Err(e) => {
                     tracing::warn!(error = %crate::redact_ids(&e.to_string()), "Tronscan heights failed")
                 }
             }
         }
-        // One lookup per remaining block, a few at a time: each takes a round trip, and the
-        // client's per-host spacing keeps the rate within TronGrid's limit.
-        use futures_util::stream::{self, StreamExt, TryStreamExt};
-        let lookups: Vec<_> = missing
-            .into_iter()
-            .filter(|(ts, _)| !known.contains_key(ts))
-            .map(|(ts, txid)| self.height_of(ts, txid.to_string()))
-            .collect();
-        let found: Vec<(u64, u64)> = stream::iter(lookups)
-            .buffer_unordered(HEIGHT_LOOKUPS_IN_FLIGHT)
-            .try_collect()
+        let found = self
+            .heights_of(
+                missing
+                    .iter()
+                    .filter(|(ts, _)| !known.contains_key(ts))
+                    .map(|(ts, txid)| (*ts, *txid)),
+            )
             .await?;
         known.extend(found);
         Ok(known)
+    }
+
+    /// Heights of the blocks in `missing` that follow from the heights in `known` and Tron's
+    /// 3-second slots ([`slots`], ADR-0118), added to `known`. A block outside the known ones, or
+    /// between two of them with a slot lost somewhere, has a few blocks looked up: the first
+    /// and the last, then the middle one of each such stretch. Where many stretches are
+    /// left (a history of a few movements a day), it stops: a list is cheaper there, and
+    /// so is one page of Tronscan's list where that holds all that is missing.
+    async fn heights_by_slots(
+        &self,
+        rows: &[Trc20Row],
+        missing: &BTreeMap<u64, &str>,
+        known: &mut HashMap<u64, u64>,
+    ) -> Result<()> {
+        for _ in 0..SLOT_ROUNDS {
+            slots::fill(known, missing.keys().copied());
+            let ask = slots::to_ask(known, missing.keys().copied());
+            let mut open = missing.keys().filter(|ts| !known.contains_key(ts));
+            let Some(first) = open.next() else {
+                break;
+            };
+            let last = open.next_back().unwrap_or(first);
+            let listed = rows
+                .iter()
+                .filter(|r| (first..=last).contains(&&r.block_timestamp))
+                .count();
+            if ask.len() > SLOT_LOOKUPS || (self.heights_from.is_some() && listed <= TRONSCAN_ROWS)
+            {
+                break;
+            }
+            known.extend(
+                self.heights_of(ask.iter().map(|ts| (*ts, missing[ts])))
+                    .await?,
+            );
+        }
+        slots::fill(known, missing.keys().copied());
+        Ok(())
+    }
+
+    /// The height of each block given by its time and a transaction in it, one lookup each, a
+    /// few at a time: each takes a round trip, and the client's per-host spacing keeps the rate
+    /// within TronGrid's limit.
+    async fn heights_of(
+        &self,
+        blocks: impl Iterator<Item = (u64, &str)>,
+    ) -> Result<Vec<(u64, u64)>> {
+        use futures_util::stream::{self, StreamExt, TryStreamExt};
+        let lookups: Vec<_> = blocks
+            .map(|(ts, txid)| self.height_of(ts, txid.to_string()))
+            .collect();
+        stream::iter(lookups)
+            .buffer_unordered(HEIGHT_LOOKUPS_IN_FLIGHT)
+            .try_collect()
+            .await
     }
 
     /// Heights (by block timestamp) of `rows` from Tronscan's TRC-20 transfer list for the

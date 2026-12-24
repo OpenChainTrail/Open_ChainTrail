@@ -37,4 +37,6 @@ pub use transfer::{
     AccountSummary, AccountTx, ChainPosition, FeePayment, HistoryPage, MethodBasis, MethodName,
     TokenBalance, Transfer, TransferKind, UnaddressedNative, UnlistedNative,
 };
-pub use utxo::{AddressSummary, BlockRef, OutputSpend, ScriptType, TxInput, TxOutput, UtxoTx};
+pub use utxo::{
+    AddressSummary, BlockRef, MAX_SATS, OutputSpend, ScriptType, TxInput, TxOutput, UtxoTx,
+};

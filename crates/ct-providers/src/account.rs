@@ -34,6 +34,19 @@ pub fn listing_margin(chain: Chain) -> u64 {
 pub type KeySource = std::sync::Arc<dyn Fn() -> Option<String> + Send + Sync>;
 
 /// Everything the account-chain tracer needs from a data source.
+/// A source's own word that an address has more than `listed` transfers of a token: the one it
+/// lists after its `listed` newest ones ([`AccountProvider::transfers_past`]).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct TransfersPast {
+    /// The newer transfers the source was told to pass over.
+    pub listed: u32,
+    /// The transaction of the transfer it listed after them, and its block.
+    pub tx_hash: String,
+    pub block_height: u64,
+    /// The source that said so.
+    pub source: String,
+}
+
 #[async_trait]
 pub trait AccountProvider: Send + Sync {
     /// Short name for messages and provenance, e.g. "eth-mainnet.g.alchemy.com".
@@ -114,6 +127,20 @@ pub trait AccountProvider: Send + Sync {
         )))
     }
 
+    /// Whether `address` has more than `n` transfers of `token`, answered by one request: the
+    /// transfer the source lists after its `n` newest ones (ADR-0118). `None`: it lists no more
+    /// than that, or cannot tell so cheaply; the history then has to be read. Never cached:
+    /// one request.
+    async fn transfers_past(
+        &self,
+        address: &Address,
+        token: &Address,
+        n: u32,
+    ) -> Result<Option<TransfersPast>> {
+        let _ = (address, token, n);
+        Ok(None)
+    }
+
     /// Whether `holder` is on the issuer's freeze `list` now, read from the token contract
     /// (ADR-0051), with where it was listed when the chain answers historic calls. Never
     /// cached: a freeze changes. Sources without contract calls answer `Unsupported`.
@@ -172,6 +199,14 @@ impl<P: AccountProvider + ?Sized> AccountProvider for Box<P> {
     }
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {
         (**self).balance_at(address, block).await
+    }
+    async fn transfers_past(
+        &self,
+        address: &Address,
+        token: &Address,
+        n: u32,
+    ) -> Result<Option<TransfersPast>> {
+        (**self).transfers_past(address, token, n).await
     }
     async fn freeze_state(&self, list: &FreezeList, holder: &Address) -> Result<FreezeState> {
         (**self).freeze_state(list, holder).await
@@ -388,6 +423,21 @@ impl AccountProvider for FallbackAccount {
         try_each_account!(self, self.default_order(), |p| p.balance_at(address, block))
     }
 
+    async fn transfers_past(
+        &self,
+        address: &Address,
+        token: &Address,
+        n: u32,
+    ) -> Result<Option<TransfersPast>> {
+        // Only saves reading: a source that fails is passed over, never waited out.
+        for p in &self.providers {
+            if let Ok(Some(past)) = p.transfers_past(address, token, n).await {
+                return Ok(Some(past));
+            }
+        }
+        Ok(None)
+    }
+
     async fn freeze_state(&self, list: &FreezeList, holder: &Address) -> Result<FreezeState> {
         try_each_account!(self, self.default_order(), |p| p.freeze_state(list, holder))
     }
@@ -488,6 +538,16 @@ impl AccountProvider for Stoppable<'_> {
 
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {
         self.guard(self.inner.balance_at(address, block)).await
+    }
+
+    async fn transfers_past(
+        &self,
+        address: &Address,
+        token: &Address,
+        n: u32,
+    ) -> Result<Option<TransfersPast>> {
+        self.guard(self.inner.transfers_past(address, token, n))
+            .await
     }
 
     async fn freeze_state(&self, list: &FreezeList, holder: &Address) -> Result<FreezeState> {

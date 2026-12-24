@@ -2,31 +2,42 @@
 //!
 //! API reference: https://github.com/Blockstream/esplora/blob/master/API.md
 
+use std::sync::Arc;
+
 use async_trait::async_trait;
 use ct_core::{
-    Address, AddressSummary, BlockRef, Chain, OutputSpend, ScriptType, TxInput, TxOutput, UtxoTx,
+    Address, AddressSummary, BlockRef, Chain, MAX_SATS, OutputSpend, ScriptType, TxInput, TxOutput,
+    UtxoTx,
 };
 use serde::Deserialize;
 
 use crate::bitcoin::{AddressStart, BitcoinProvider, normalize_txid, require_bitcoin};
 use crate::error::{ProviderError, Result};
-use crate::http::HttpClient;
+use crate::http::{HttpClient, Transport, get_json};
 
 pub struct Esplora {
     name: String,
     /// Base URL including the API prefix, without trailing slash,
     /// e.g. `https://mempool.space/api`.
     base: String,
-    http: HttpClient,
+    transport: Arc<dyn Transport>,
 }
 
 impl Esplora {
     pub fn new(name: impl Into<String>, base: impl Into<String>, http: HttpClient) -> Self {
+        Self::with_transport(name, base, Arc::new(http))
+    }
+
+    pub fn with_transport(
+        name: impl Into<String>,
+        base: impl Into<String>,
+        transport: Arc<dyn Transport>,
+    ) -> Self {
         let base = base.into().trim_end_matches('/').to_string();
         Esplora {
             name: name.into(),
             base,
-            http,
+            transport,
         }
     }
 
@@ -39,9 +50,8 @@ impl Esplora {
     }
 
     async fn get<T: serde::de::DeserializeOwned>(&self, path: &str) -> Result<T> {
-        self.http
-            .get_json(&self.name, &format!("{}{}", self.base, path))
-            .await
+        let url = format!("{}{}", self.base, path);
+        get_json(self.transport.as_ref(), &self.name, &url).await
     }
 
     fn bad(&self, detail: impl Into<String>) -> ProviderError {
@@ -60,7 +70,7 @@ impl BitcoinProvider for Esplora {
 
     async fn tip_height(&self) -> Result<u64> {
         let url = format!("{}/blocks/tip/height", self.base);
-        let text = self.http.get_text(&self.name, &url).await?;
+        let text = self.transport.get_text(&self.name, &url).await?;
         text.trim()
             .parse()
             .map_err(|_| self.bad(format!("tip height not a number: {text}")))
@@ -381,7 +391,7 @@ impl ETx {
                 script_pubkey: o.scriptpubkey,
             })
             .collect();
-        Ok(UtxoTx {
+        let tx = UtxoTx {
             chain: Chain::Bitcoin,
             txid,
             block: self.status.block(),
@@ -391,7 +401,13 @@ impl ETx {
             outputs,
             fee: self.fee,
             vsize: self.weight.div_ceil(4),
-        })
+        };
+        let coins = tx.inputs.iter().map(|i| i.value);
+        let mut coins = coins.chain(tx.outputs.iter().map(|o| o.value));
+        if let Some(v) = coins.find(|v| *v > MAX_SATS) {
+            return Err(format!("{}: {v} satoshis are more than exist", tx.txid));
+        }
+        Ok(tx)
     }
 }
 
@@ -463,6 +479,21 @@ mod tests {
             .unwrap()
             .into_tx()
             .unwrap()
+    }
+
+    #[test]
+    fn an_output_of_more_bitcoin_than_exist_is_refused() {
+        let with = |sats: u64| {
+            let mut v: serde_json::Value =
+                serde_json::from_str(&fixture("tx_p2pk_block170.json")).unwrap();
+            v["vout"][0]["value"] = sats.into();
+            parse_tx_json(&v.to_string())
+        };
+        assert_eq!(with(MAX_SATS).unwrap().outputs[0].value, MAX_SATS);
+        let why = with(MAX_SATS + 1).unwrap_err();
+        assert!(why.contains("more than exist"), "{why}");
+        // Values that would run over when added up, as a damaged answer may hold them.
+        assert!(with(u64::MAX).is_err());
     }
 
     #[test]

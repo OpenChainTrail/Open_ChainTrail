@@ -23,6 +23,7 @@ mod history_check;
 #[cfg(test)]
 mod ledger;
 mod lists;
+mod long;
 mod missing;
 mod plan;
 mod run;
@@ -96,13 +97,15 @@ pub async fn verify_account_recording_with(
         histories,
         accounts,
         balances,
+        long,
         tip,
         floor,
         ..
     } = &plan;
     let (tip, floor) = (*tip, *floor);
     let checked_histories: &[History] = if answer.is_some() { &[] } else { histories };
-    let total = claims.len() + accounts.len() + checked_histories.len() + balances.len();
+    let total =
+        claims.len() + accounts.len() + checked_histories.len() + balances.len() + long.len();
     let mut run = AccountRun {
         rec,
         progress,
@@ -195,6 +198,7 @@ pub async fn verify_account_recording_with(
     run.check_transactions(claims, &asked, &settled).await;
     run.check_addresses(accounts, &asked).await;
     run.check_balances(balances, &asked).await;
+    run.check_long_histories(long, &asked).await;
     run.check_histories(checked_histories, &asked, lists).await;
     run.second_try(&asked).await;
     run.gaps(!balances.is_empty(), checked_histories.len());

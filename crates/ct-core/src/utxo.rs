@@ -86,17 +86,22 @@ pub struct UtxoTx {
     pub vsize: u32,
 }
 
+/// More satoshis than can ever exist (21 million bitcoin): no output holds more.
+pub const MAX_SATS: u64 = 2_100_000_000_000_000;
+
 impl UtxoTx {
     pub fn is_coinbase(&self) -> bool {
         self.inputs.first().is_some_and(|i| i.is_coinbase)
     }
 
     pub fn total_in(&self) -> u64 {
-        self.inputs.iter().map(|i| i.value).sum()
+        let values = self.inputs.iter().map(|i| i.value);
+        values.fold(0, u64::saturating_add)
     }
 
     pub fn total_out(&self) -> u64 {
-        self.outputs.iter().map(|o| o.value).sum()
+        let values = self.outputs.iter().map(|o| o.value);
+        values.fold(0, u64::saturating_add)
     }
 
     /// Distinct input addresses, in order of first appearance.
