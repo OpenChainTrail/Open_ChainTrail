@@ -722,7 +722,7 @@ fn record(tally: &mut Tally, v: &mut Verifier<'_>, subject: String, outcome: Out
 fn tally_of<'v>(out: &'v mut Verification, fact: &Fact<'_>) -> &'v mut Tally {
     match fact {
         Fact::Tx { .. } | Fact::PageTx { .. } => &mut out.transactions,
-        Fact::Spends { .. } => &mut out.spends,
+        Fact::Spends { .. } | Fact::Shown { .. } => &mut out.spends,
         Fact::Counts { .. } => &mut out.addresses,
         Fact::Page { .. } => &mut out.histories,
     }
@@ -790,6 +790,7 @@ pub async fn verify_recording_with(
             rec.outspends
                 .values()
                 .flatten()
+                .chain(rec.shown_spends.values())
                 .filter_map(|s| s.block.as_ref().map(|b| b.height)),
         )
         .max();
@@ -916,6 +917,10 @@ impl Verifier<'_> {
             }
             Fact::Spends { txid, claimed } => {
                 self.check_outspends(txid, claimed, recorded, tips).await
+            }
+            Fact::Shown { output, claimed } => {
+                let o = self.check_shown(output, claimed, recorded, tips).await;
+                vec![(output.to_string(), o)]
             }
             Fact::Counts { address, summary } => {
                 let o = counts_outcome(self.sources, address, summary).await;
@@ -1064,6 +1069,63 @@ impl Verifier<'_> {
             out.push((subject, outcome));
         }
         out
+    }
+
+    /// Where one output went, as the spending transaction showed it: proved from that
+    /// transaction's own bytes where the trace read it (its block is checked with it), else
+    /// against every source's list of the output's spends.
+    async fn check_shown(
+        &mut self,
+        output: &str,
+        claimed: &OutputSpend,
+        recorded: &BTreeMap<String, UtxoTx>,
+        tips: Tips,
+    ) -> Outcome {
+        let parsed = output
+            .rsplit_once(':')
+            .and_then(|(t, v)| Some((t, v.parse::<u32>().ok()?)));
+        let (Some((txid, vout)), true) = (parsed, claimed.spent) else {
+            return Outcome::Wrong("not the spend of an output".into());
+        };
+        let (spender, vin) = (claimed.spending_txid.as_deref(), claimed.spending_vin);
+        if let (Some(by), Some(vin)) = (spender.and_then(|t| recorded.get(t)), vin) {
+            if by.block != claimed.block {
+                return Outcome::Wrong(format!(
+                    "its spend is in another block than {}, which spent it",
+                    by.txid
+                ));
+            }
+            return match self.raw(&by.txid).await {
+                Ok(raw) => match raw.inputs.get(vin as usize) {
+                    Some(i) if i.prev_txid == txid && i.prev_vout == vout => Outcome::Proved,
+                    _ => Outcome::Wrong(format!("{} input {vin} does not spend {output}", by.txid)),
+                },
+                Err(e) => Outcome::Unchecked(format!("spending transaction: {e}")),
+            };
+        }
+        let mut now: Vec<Spend> = Vec::new();
+        for s in self.sources {
+            let answer = s.outspends(txid).await;
+            self.meter.answered();
+            match answer.map(|all| all.get(vout as usize).cloned()) {
+                Ok(Some(x)) => now.push(x),
+                Ok(None) => {
+                    return Outcome::Unchecked(format!("{} lists no such output", s.name()));
+                }
+                Err(e) => return Outcome::Unchecked(format!("spend status: {e}")),
+            }
+        }
+        let same = |a: &Spend, b: &Spend| {
+            (a.spent, &a.txid, a.vin, a.block_height) == (b.spent, &b.txid, b.vin, b.block_height)
+        };
+        match now.first() {
+            Some(first) if now.iter().all(|n| same(n, first)) => {
+                self.check_spend(txid, vout as usize, claimed, first, recorded, tips)
+                    .await
+            }
+            Some(_) => Outcome::Unchecked("the sources disagree on where it went".into()),
+            None => Outcome::Unchecked("spend status: no source to ask".into()),
+        }
     }
 
     /// A transaction on an address's history page that the trace did not read otherwise: it

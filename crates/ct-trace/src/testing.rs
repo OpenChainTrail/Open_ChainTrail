@@ -329,6 +329,10 @@ pub fn memory_history<'a>(txs: impl Iterator<Item = &'a UtxoTx>, address: &Addre
 pub struct Recording {
     pub txs: std::collections::BTreeMap<String, UtxoTx>,
     pub outspends: std::collections::BTreeMap<String, Vec<OutputSpend>>,
+    /// Outputs whose spend the trace read from the spending transaction itself, on the page of
+    /// their address, keyed `txid:vout` (ADR-0119); not in `outspends`.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub shown_spends: std::collections::BTreeMap<String, OutputSpend>,
     /// Keyed by address string.
     pub summaries: std::collections::BTreeMap<String, AddressSummary>,
     /// First pages of address histories (newest confirmed transactions), keyed by address
@@ -469,6 +473,16 @@ impl BitcoinProvider for Recorder<'_> {
             .insert(txid.to_string(), s.clone());
         Ok(s)
     }
+
+    async fn known_spend(&self, txid: &str, vout: u32) -> Option<OutputSpend> {
+        let s = self.inner.known_spend(txid, vout).await?;
+        self.recording
+            .lock()
+            .unwrap()
+            .shown_spends
+            .insert(format!("{txid}:{vout}"), s.clone());
+        Some(s)
+    }
 }
 
 /// Serves exactly what a [`Recording`] holds; anything else is "not found", and counted
@@ -485,6 +499,11 @@ impl Replay {
             recording,
             misses: Mutex::new(Vec::new()),
         }
+    }
+
+    /// What it serves.
+    pub fn recording(&self) -> &Recording {
+        &self.recording
     }
 
     /// Every request the recording could not answer, in order.
@@ -582,5 +601,10 @@ impl BitcoinProvider for Replay {
             .get(txid)
             .cloned()
             .ok_or_else(|| self.missing(format!("spends of {txid}")))
+    }
+
+    async fn known_spend(&self, txid: &str, vout: u32) -> Option<OutputSpend> {
+        let key = format!("{txid}:{vout}");
+        self.recording.shown_spends.get(&key).cloned()
     }
 }

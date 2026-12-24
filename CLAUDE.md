@@ -265,7 +265,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `ct-service/src/connect.rs` (Ethereum, rollups and Tron: dealings only, joining nobody until a sign is measured,
   `ct-heuristics/src/account/connect.rs`, `connect/accounts.rs`, command `account_connect`; Bitcoin: command `btc_connect`, with progress and Stop; `connect/outward.rs` looks further out
   through wallets nobody asked about, as far as `ConnectLimits` says (the person's "How far to look"), over the strong signs `connect/web.rs` in ct-heuristics keeps, the change of a payment among them by the score card
-  `btc/change_card.rs`, ADR-0119, which no trace uses), `ct-cli/src/connect_cmd.rs`; UI `#/connect`:
+  `btc/change_card.rs`, ADR-0120, which no trace uses), `ct-cli/src/connect_cmd.rs`; UI `#/connect`:
   `views/ConnectView.tsx`, `lib/connect.ts` the words and the drawing's places, `components/ConnectMap.tsx`; a link opened
   elsewhere waits for the button; the demo's answer `fixtures/synthetic-btc_connect.json` is written by
   `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service connect`; `e2e/connect.e2e.mjs`
@@ -275,6 +275,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
 - One result per page: `components/traceRun.ts` (`useTraceRun`) is the one hook behind both trace pages: a result is
   shown only under the request it was made for. The results panel's words are `lib/panelWords.ts` (plain at Standard, the
   trade's at Advanced). A payout chain's ends are counted apart in the answer (`MLead.pastChain`, ADR-0099)
+- A coin's spend from the address page already read (ADR-0119): `BitcoinProvider::known_spend` (kept by `ReadAhead`, only a
+  confirmed spender counts), recorded in `Recording::shown_spends`, proved by `check_shown` in `ct-verify/src/btc/check.rs`
 - Fewer Tron requests and faults kept apart (ADR-0118): `ct-providers/src/trongrid/slots.rs` block heights from block times;
   `AccountProvider::transfers_past` one request that shows a token history too long to read (`known_too_long` in
   `ct-trace/src/account/engine/reads.rs`, kept in `AccountRecording::long_histories`, checked by `ct-verify`'s

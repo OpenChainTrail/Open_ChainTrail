@@ -802,7 +802,7 @@ natural-log unit:
 An output not seen spent gets none of the last four. The output that leads by 46 points or more is the change, where its address was
 never used before and is not a service's (by label, activity or the way it is emptied); an address of more than 200 transactions counts as
 used, and is not read. The points were fitted on payments of April and May 2025 and tested, frozen, on five other periods
-(ADR-0119): 99.81 to 99.88% right on small wallets whose later spending shows the change, an estimated 1.9 to 2.3% wrong at most
+(ADR-0120): 99.81 to 99.88% right on small wallets whose later spending shows the change, an estimated 1.9 to 2.3% wrong at most
 among all payments of wallets of up to 20 addresses, and up to 11% by one estimate at larger ones. A change link never makes a group of more than 200 addresses. Each step of a way has its chance, 0.98 for a change
 link and 0.995 for any other; they multiply, and a group that needs a way under 0.95 is Low: two change links in a row are Medium, three are not.
 **The traces do not use this card**; they keep §3.2.

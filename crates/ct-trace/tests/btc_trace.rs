@@ -1,10 +1,15 @@
 //! Engine tests on small synthetic transaction graphs.
 //! Every test also checks conservation: leads + fees + dust = seed amount.
 
-use ct_core::{Claim, Confidence, EntityCategory, Label};
+use ct_core::{
+    Address, AddressSummary, Claim, Confidence, EntityCategory, Label, OutputSpend, UtxoTx,
+};
 use ct_providers::ahead::ReadAhead;
+use ct_providers::bitcoin::AddressStart;
+use ct_providers::{BitcoinProvider, ProviderError};
 use ct_trace::testing::{
-    MemoryBitcoin, Recorder, Recording, Replay, addr, coinbase, tx, txid, with_funding,
+    MemoryBitcoin, Recorder, Recording, Replay, addr, coinbase, memory_history, tx, txid,
+    with_funding,
 };
 use ct_trace::{
     Direction, FlowRole, LeadKind, MemoryLabels, NoLabels, Seed, StopReason, TraceConfig,
@@ -39,6 +44,71 @@ async fn same_when_read_ahead(
         ));
     }
     assert_eq!(found[0], found[1]);
+
+    // A source whose address pages show the spending transactions (ADR-0119): the same report,
+    // no spend list asked for a coin whose page shows its spend, and the recording replays.
+    let paged = Paged(replay);
+    let ahead = ReadAhead::new(&paged);
+    let recorder = Recorder::new(&ahead);
+    let report = trace_bitcoin(&recorder, labels, seed.clone(), config.clone(), &mut |_| {})
+        .await
+        .unwrap();
+    assert_eq!(serde_json::to_value(&report).unwrap(), found[0].0);
+    let kept = recorder.into_recording();
+    for (coin, spend) in &kept.shown_spends {
+        let (txid, vout) = coin.rsplit_once(':').unwrap();
+        let by = &paged.0.recording().txs[spend.spending_txid.as_ref().unwrap()];
+        let shown = ct_core::OutputSpend::shown_by(by, txid, vout.parse().unwrap());
+        assert_eq!(shown.as_ref(), Some(spend));
+    }
+    let mut whole = serde_json::to_value(&kept).unwrap();
+    let mut plain = found[0].1.clone();
+    for r in [&mut whole, &mut plain] {
+        let r = r.as_object_mut().unwrap();
+        r.remove("shown_spends");
+        r.remove("outspends");
+    }
+    assert_eq!(whole, plain);
+    let again = Replay::new(kept);
+    let report = trace_bitcoin(&again, labels, seed, config, &mut |_| {})
+        .await
+        .unwrap();
+    assert_eq!(serde_json::to_value(&report).unwrap(), found[0].0);
+}
+
+/// A recorded chain whose address pages hold the address's transactions, as Esplora's do.
+struct Paged(Replay);
+
+#[async_trait::async_trait]
+impl BitcoinProvider for Paged {
+    fn name(&self) -> &str {
+        self.0.name()
+    }
+    async fn tip_height(&self) -> Result<u64, ProviderError> {
+        self.0.tip_height().await
+    }
+    async fn address_summary(&self, a: &Address) -> Result<AddressSummary, ProviderError> {
+        self.0.address_summary(a).await
+    }
+    async fn address_start(&self, a: &Address) -> Result<AddressStart, ProviderError> {
+        Ok(AddressStart {
+            summary: Some(self.0.address_summary(a).await?),
+            txs: memory_history(self.0.recording().txs.values(), a),
+        })
+    }
+    async fn address_txs(
+        &self,
+        a: &Address,
+        after: Option<&str>,
+    ) -> Result<Vec<UtxoTx>, ProviderError> {
+        self.0.address_txs(a, after).await
+    }
+    async fn tx(&self, t: &str) -> Result<UtxoTx, ProviderError> {
+        self.0.tx(t).await
+    }
+    async fn outspends(&self, t: &str) -> Result<Vec<OutputSpend>, ProviderError> {
+        self.0.outspends(t).await
+    }
 }
 
 async fn run_with_labels(
@@ -1098,6 +1168,49 @@ async fn hop_limit_and_budget() {
     );
     assert!(r.stats.budget_exhausted);
     assert_eq!(r.stats.txs_examined, 2);
+}
+
+/// Two parts of one payment spent together: once the budget is used up the second still goes
+/// where the first went, whether the trace read the payment's spend list or was shown the
+/// first part's spend by its address's page (`run` traces both ways).
+#[tokio::test]
+async fn a_part_whose_sibling_was_followed_goes_the_same_way_past_the_budget() {
+    let t2 = tx(
+        &txid(2),
+        101,
+        &[(&txid(1), 0, &addr(2), BTC)],
+        &[(&addr(11), 60_000_000), (&addr(12), 40_000_000)],
+    );
+    let t3 = tx(
+        &txid(3),
+        102,
+        &[
+            (&txid(2), 0, &addr(11), 60_000_000),
+            (&txid(2), 1, &addr(12), 40_000_000),
+        ],
+        &[(&addr(13), 50_000_000), (&addr(14), 50_000_000)],
+    );
+    let p = MemoryBitcoin::new([victim_payment(), t2, t3]);
+    let r = run(
+        &p,
+        Seed::Output {
+            txid: txid(1),
+            vout: 0,
+        },
+        TraceConfig {
+            max_txs: 3,
+            ..forward()
+        },
+    )
+    .await;
+    assert!(
+        r.leads
+            .iter()
+            .all(|l| l.address != Some(addr(12)) && l.address != Some(addr(11))),
+        "{:?}",
+        r.leads
+    );
+    assert_eq!(r.leads.iter().map(|l| l.amount).sum::<u64>(), BTC);
 }
 
 #[tokio::test]

@@ -23,6 +23,11 @@ pub(super) enum Fact<'r> {
         txid: &'r str,
         claimed: &'r [OutputSpend],
     },
+    /// Where one output went, read from the spending transaction itself (ADR-0119).
+    Shown {
+        output: &'r str,
+        claimed: &'r OutputSpend,
+    },
     /// An address's activity counts.
     Counts {
         address: &'r str,
@@ -42,7 +47,7 @@ impl Fact<'_> {
     pub(super) fn step(&self) -> CheckStep {
         match self {
             Fact::Tx { .. } => CheckStep::Transactions,
-            Fact::Spends { .. } => CheckStep::Spends,
+            Fact::Spends { .. } | Fact::Shown { .. } => CheckStep::Spends,
             Fact::Counts { .. } => CheckStep::Addresses,
             Fact::PageTx { .. } | Fact::Page { .. } => CheckStep::Histories,
         }
@@ -127,6 +132,18 @@ pub(super) fn facts<'r>(
             .filter(|t| rec.txs.contains_key(*t) && read.raw.insert(t))
             .count() as u64;
         add(Fact::Spends { txid, claimed }, sources + spenders);
+    }
+    for (output, claimed) in &rec.shown_spends {
+        let (txid, _) = output.rsplit_once(':').unwrap_or((output, ""));
+        if !wants_tx(txid) {
+            continue;
+        }
+        let spender = claimed.spending_txid.as_deref().unwrap_or_default();
+        let work = match rec.txs.get(spender) {
+            Some(t) => u64::from(read.raw.insert(&t.txid)),
+            None => sources,
+        };
+        add(Fact::Shown { output, claimed }, work);
     }
     for (address, summary) in rec.summaries.iter().filter(|(a, _)| wants_address(a)) {
         add(Fact::Counts { address, summary }, sources);

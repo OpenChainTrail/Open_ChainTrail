@@ -407,6 +407,7 @@ impl CourtCase {
 
     pub fn recording(&self, pool: &Pool) -> Recording {
         Recording {
+            shown_spends: BTreeMap::new(),
             txs: self
                 .txs
                 .iter()

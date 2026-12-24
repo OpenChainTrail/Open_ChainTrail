@@ -384,7 +384,7 @@ mempool.space and blockstream.info:
 | Block header | `/block/{hash}/header` | Proof: 80 bytes whose hash meets their own target (no easier than difficulty 1) |
 | Block at a height | `/block-height/{height}` | Both sources must name the same block |
 | Where a transaction is now | `/tx/{txid}/status` | Only to explain a failed proof |
-| Spend status | `/tx/{txid}/outspends` | Both must agree; a spend whose spending transaction was read is proved from its input |
+| Spend status | `/tx/{txid}/outspends` | Both must agree; a spend whose spending transaction was read is proved from its input. A trace asks only where the address's page did not show the spend (ADR-0119) |
 | Address counts | `/address/{address}` | Recorded counts may not exceed what both sources report now |
 | Tip | `/blocks/tip/height` | The trace's tip may not be above every source's |
 

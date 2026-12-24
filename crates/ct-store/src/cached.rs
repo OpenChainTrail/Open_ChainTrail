@@ -182,6 +182,41 @@ impl<P: BitcoinProvider> CachedBitcoin<P> {
                 .await;
         }
     }
+
+    /// The confirmed transactions an address's first page gave, kept with the address: the
+    /// next trace learns from them where its coins went, as this one does (ADR-0119).
+    async fn save_start_page(&self, address: &str, txs: &[UtxoTx]) {
+        let mut rows = Vec::with_capacity(txs.len());
+        for (id, tx) in txs.iter().filter_map(cacheable) {
+            let height = tx.block.as_ref().map_or(u64::MAX, |b| b.height);
+            rows.push((id, tx, Finality::of(self.is_deep(height).await)));
+        }
+        let key = address.to_owned();
+        self.save("address_start", move |store| {
+            store.put_address_page(&key, START_PAGE, &rows, Finality::Unknown)
+        })
+        .await;
+    }
+}
+
+/// Where the page [`BitcoinProvider::address_start`] gave is kept among an address's pages
+/// (the others are kept under the transaction they follow, or nothing).
+const START_PAGE: &str = "start";
+
+/// Those transactions of an address's kept first page that may still be served.
+fn start_page(
+    store: &Store,
+    address: &str,
+    ttl: Duration,
+) -> Result<Option<Vec<UtxoTx>>, StoreError> {
+    let Some((page, _)) = store.get_address_page(address, START_PAGE)? else {
+        return Ok(None);
+    };
+    let mut txs = Vec::with_capacity(page.value.len());
+    for id in &page.value {
+        txs.extend(servable_tx(store, id, ttl)?);
+    }
+    Ok(Some(txs))
 }
 
 fn spent_and_confirmed(s: &OutputSpend) -> bool {
@@ -341,20 +376,23 @@ impl<P: BitcoinProvider> BitcoinProvider for CachedBitcoin<P> {
             })
             .await;
         if cached.is_some() {
+            let k = key.clone();
+            let ttl = self.policy.volatile_ttl;
+            let page = self
+                .lookup("address_start", move |store| start_page(store, &k, ttl))
+                .await;
             return Ok(AddressStart {
                 summary: cached,
-                txs: Vec::new(),
+                txs: page.unwrap_or_default(),
             });
         }
         let start = self.inner.address_start(address).await?;
+        self.save_start_page(&key, &start.txs).await;
         if let Some(s) = start.summary.clone() {
             self.save("address_summary", move |store| {
                 store.put_address_summary(&key, &s)
             })
             .await;
-        }
-        for tx in &start.txs {
-            self.save_tx(tx).await;
         }
         Ok(start)
     }

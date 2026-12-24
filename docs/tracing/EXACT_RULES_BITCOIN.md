@@ -108,7 +108,8 @@ Both parts belong to [§2](../TRACING.md#2-endpoints-where-tracing-stops).
   transaction tries again. Backward the shape's verdict is worked out each time a branch is
   taken from the queue, from the same samples.)
 - **Limits limit requests too.** Once the transaction budget is used up, a coin is followed
-  only if where it went is already known: its transaction's spends were already read, and it
+  only if where it went is already known: where an output of its transaction went was already
+  read (ADR-0119), and it
   is unspent (as of the block) or the transaction spending it was already fetched to follow
   funds (one only sampled does not count). Otherwise only labels and earlier checks apply and
   it is "not followed: budget". This holds for a
