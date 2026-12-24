@@ -61,7 +61,7 @@ pub struct Manifest {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub refreshed: Vec<Refreshed>,
     /// Traces run again with the change card on (A.15): their settings and what the card reads
-    /// were added, and every fact was checked live again.
+    /// were added, and every fact that is new was checked live.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub carded: Vec<Carded>,
 }

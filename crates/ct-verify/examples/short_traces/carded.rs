@@ -3,28 +3,39 @@
 //! The seeds stay: each stored trace runs again with `change_card` on. What its recording holds
 //! is used as it is, except its transactions, which are read again because older recordings
 //! lack the kind of each signature: anything else in them that differs stops the run. What the
-//! card asks for is read live. The new recording is then admitted by the set's own rules
-//! (A.5): it replays, and every fact in it is checked live. One that is not admitted leaves
-//! the trace as it was, listed with the reason.
+//! card asks for is read live. The new recording must replay, balance and stay within the
+//! set's budget (A.5), and what is new in it is checked live: the facts the stored recording
+//! did not hold, and the signatures of the transactions it did, from their bytes. What it held
+//! was checked when it was admitted, and is again by every gate run. One that is not admitted
+//! leaves the trace as it was, listed with the reason; a source that did not answer is no
+//! reason, and the trace is asked again on the next run.
 //!
 //! `cargo run --release -p ct-verify --example short_traces -- card bitcoin CACHE.sqlite`,
-//! resumable; one client at half the usual pace.
+//! resumable; one client, slower than usual, blockstream.info slowest (it refuses every request
+//! for minutes after about 1,400).
 
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Mutex;
 use std::time::Duration;
 
 use async_trait::async_trait;
-use ct_core::{Address, AddressSummary, OutputSpend, UtxoTx};
+use ct_core::{Address, AddressSummary, OutputSpend, ScriptType, UtxoTx};
 use ct_providers::esplora::Esplora;
 use ct_providers::{BitcoinProvider, HttpClient, HttpConfig, ProviderError};
 use ct_store::{CachePolicy, CachedBitcoin, Store};
 use ct_trace::testing::{Recorder, Recording};
 use ct_trace::{NoLabels, TraceConfig, trace_bitcoin};
-use ct_verify::btc::EsploraProofs;
+use ct_verify::Severity;
+use ct_verify::btc::{EsploraProofs, ProofSource, raw, signatures, verify_recording};
 
 use super::short::{self, Carded, Trace};
-use super::{Outcome, btc_admission, head_commit, today};
+use super::{
+    BTC_CHECK_SECS, BTC_SECS_PER_REQUEST, btc_pre_admit, btc_requests, head_commit, now_secs, today,
+};
+
+/// The rest after a source did not answer.
+const REST: Duration = Duration::from_secs(300);
 
 /// A stored recording, its transactions read again and what it lacks read live.
 struct More<'a> {
@@ -97,6 +108,103 @@ impl BitcoinProvider for More<'_> {
     }
 }
 
+/// What `new` holds and `old` does not, in two parts: its transactions, each proved from its own
+/// bytes and block, so one source is enough, with the spends they show; and the rest, where
+/// two sources that agree are the check.
+fn added(old: &Recording, new: &Recording) -> (Recording, Recording) {
+    fn lacks<V: Clone>(
+        old: &BTreeMap<String, V>,
+        new: &BTreeMap<String, V>,
+    ) -> BTreeMap<String, V> {
+        let more = new.iter().filter(|(k, _)| !old.contains_key(*k));
+        more.map(|(k, v)| (k.clone(), v.clone())).collect()
+    }
+    let empty = || Recording {
+        tip_height: new.tip_height,
+        start_height: new.start_height,
+        ..Recording::default()
+    };
+    let (mut proved, mut agreed) = (empty(), empty());
+    proved.txs = lacks(&old.txs, &new.txs);
+    for (output, spend) in lacks(&old.shown_spends, &new.shown_spends) {
+        let by = spend.spending_txid.as_ref().and_then(|t| new.txs.get(t));
+        if let Some(by) = by {
+            proved.txs.insert(by.txid.clone(), by.clone());
+            proved.shown_spends.insert(output, spend);
+        } else {
+            agreed.shown_spends.insert(output, spend);
+        }
+    }
+    agreed.outspends = lacks(&old.outspends, &new.outspends);
+    agreed.summaries = lacks(&old.summaries, &new.summaries);
+    agreed.histories = lacks(&old.histories, &new.histories);
+    (proved, agreed)
+}
+
+/// What is not settled about a trace: a wrong fact stops the run, no answer is asked again.
+enum Trouble {
+    Wrong(String),
+    NoAnswer(String),
+}
+
+/// Check live what `new` holds and `old` did not. A signature in a witness is not covered by the
+/// transaction's id, so its bytes come from `b`, not from the source the trace read.
+async fn check_added(
+    old: &Recording,
+    new: &Recording,
+    a: &dyn ProofSource,
+    b: &dyn ProofSource,
+) -> Result<(), Trouble> {
+    for t in new.txs.values().filter(|t| old.txs.contains_key(&t.txid)) {
+        let no_answer = |e: String| Trouble::NoAnswer(format!("{}: {e}", t.txid));
+        let mut bytes = a
+            .raw_tx(&t.txid)
+            .await
+            .map_err(|e| no_answer(e.to_string()))?;
+        let mut parsed = raw::parse(&bytes).map_err(&no_answer)?;
+        if parsed.inputs.iter().any(|i| !i.witness.is_empty()) {
+            bytes = b
+                .raw_tx(&t.txid)
+                .await
+                .map_err(|e| no_answer(e.to_string()))?;
+            parsed = raw::parse(&bytes).map_err(&no_answer)?;
+        }
+        if parsed.txid != t.txid || parsed.inputs.len() != t.inputs.len() {
+            return Err(no_answer("other bytes than its id's".into()));
+        }
+        for (k, (said, input)) in t.inputs.iter().zip(&parsed.inputs).enumerate() {
+            if said.is_coinbase {
+                continue;
+            }
+            let taproot = said.script_type == Some(ScriptType::P2tr);
+            if said.signature.is_none() || said.signed_alone.is_none() {
+                return Err(Trouble::Wrong(format!(
+                    "{}: input {k} says no signature",
+                    t.txid
+                )));
+            }
+            if let Some(d) = signatures::differences(k, said, input, taproot).first() {
+                return Err(Trouble::Wrong(format!("{}: {d}", t.txid)));
+            }
+        }
+    }
+    let (proved, agreed) = added(old, new);
+    for (part, sources) in [(proved, &[a][..]), (agreed, &[a, b][..])] {
+        let v = verify_recording(&part, part.tip_height, sources, now_secs(), &mut |_| {}).await;
+        let of = |s: Severity| {
+            let f = v.findings.iter().find(|f| f.severity == s)?;
+            Some(format!("{}: {}", f.subject, f.detail))
+        };
+        if let Some(e) = of(Severity::Mismatch) {
+            return Err(Trouble::Wrong(e));
+        }
+        if let Some(e) = of(Severity::Unverified) {
+            return Err(Trouble::NoAnswer(e));
+        }
+    }
+    Ok(())
+}
+
 /// `t` again with the card on; `Err` where the run must stop.
 async fn again(t: &Trace, live: &dyn BitcoinProvider) -> Result<Trace, String> {
     let Trace::Bitcoin {
@@ -150,9 +258,9 @@ fn changed(a: &Trace, b: &Trace) -> bool {
 pub async fn run(set: &str, cache: &Path) -> Result<(), String> {
     let mut m = short::load_manifest(set).ok_or(format!("{set}: no manifest"))?;
     let commit = head_commit()?;
-    // Half the usual pace, for reading and checking alike.
     let http = HttpClient::new(HttpConfig {
         min_interval: Duration::from_millis(500),
+        host_intervals: [("blockstream.info".into(), Duration::from_millis(1_500))].into(),
         ..HttpConfig::default()
     })
     .map_err(|e| e.to_string())?;
@@ -174,22 +282,37 @@ pub async fn run(set: &str, cache: &Path) -> Result<(), String> {
         let new = again(&old, &live)
             .await
             .map_err(|err| format!("{}: {err}", e.id))?;
-        let changed = changed(&old, &new);
-        let left = match btc_admission(&a, &b, new, 2.0).await? {
-            Outcome::Admitted(t, secs) => {
-                m.traces[i].sha256 = short::write_trace(&short::trace_path(set, &e.id), &t);
-                m.traces[i].check_secs = (secs * 10.0).round() / 10.0;
-                None
-            }
-            // A source that did not answer says nothing about the trace: asked again on the next run.
-            Outcome::Excluded(reason) if reason.starts_with("unverified") => {
-                println!("{}: not checked, {reason}", e.id);
-                continue;
-            }
-            Outcome::Excluded(reason) => Some(reason),
+        let (Trace::Bitcoin { recording: had, .. }, Trace::Bitcoin { recording: has, .. }) =
+            (&old, &new)
+        else {
+            unreachable!()
         };
+        // The whole check at the usual pace: what it took before, and what is new.
+        let more = btc_requests(has).saturating_sub(btc_requests(had));
+        let secs = e.check_secs + more as f64 * BTC_SECS_PER_REQUEST;
+        let mut left = btc_pre_admit(&new).await?;
+        if left.is_none() && secs > BTC_CHECK_SECS as f64 {
+            left = Some(format!(
+                "about {secs:.0} s to check, over the {BTC_CHECK_SECS} s budget"
+            ));
+        }
+        if left.is_none() {
+            match check_added(had, has, &a, &b).await {
+                Ok(()) => {}
+                Err(Trouble::Wrong(w)) => return Err(format!("{}: wrong fact: {w}", e.id)),
+                Err(Trouble::NoAnswer(w)) => {
+                    println!("{} {}: not checked, {w}", now_secs(), e.id);
+                    tokio::time::sleep(REST).await;
+                    continue;
+                }
+            }
+            m.traces[i].sha256 = short::write_trace(&short::trace_path(set, &e.id), &new);
+            m.traces[i].check_secs = (secs * 10.0).round() / 10.0;
+        }
+        let changed = changed(&old, &new);
         println!(
-            "{}: {}{}",
+            "{} {}: {}, {more} more requests{}",
+            now_secs(),
             e.id,
             if changed { "changed" } else { "same" },
             left.as_ref()

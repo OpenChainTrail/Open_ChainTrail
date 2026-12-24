@@ -9,7 +9,6 @@
 use ct_core::{SignatureKind, TxInput};
 
 use super::raw::RawInput;
-use super::script::{self, Kind};
 
 /// An ECDSA signature: the length of its first number.
 fn ecdsa(item: &[u8]) -> Option<u8> {
@@ -46,7 +45,7 @@ fn pushed(mut s: &[u8]) -> Vec<&[u8]> {
 }
 
 /// The kind of the input's first signature, and whether one covers its own input only.
-fn read(input: &RawInput, spent: &[u8]) -> (SignatureKind, bool) {
+fn read(input: &RawInput, taproot: bool) -> (SignatureKind, bool) {
     let in_script = pushed(&input.script_sig);
     let witness: Vec<&[u8]> = input.witness.iter().map(Vec::as_slice).collect();
     let first = in_script
@@ -60,7 +59,7 @@ fn read(input: &RawInput, spent: &[u8]) -> (SignatureKind, bool) {
     };
     let open = |item: &&[u8]| item.last().is_some_and(|covers| *covers >= 0x80);
     let by_ecdsa = |items: &[&[u8]]| items.iter().any(|i| ecdsa(i).is_some() && open(i));
-    let in_witness = if script::classify(spent) == Kind::P2tr {
+    let in_witness = if taproot {
         // Without the annex and, where a script was run, the script and its control block.
         let mut items = &witness[..];
         if let [rest @ .., [0x50, ..]] = items
@@ -79,9 +78,9 @@ fn read(input: &RawInput, spent: &[u8]) -> (SignatureKind, bool) {
 }
 
 /// Where what the trace says of input `k`'s signatures is not what its bytes hold; nothing for
-/// what an older recording does not say.
-pub(super) fn differences(k: usize, said: &TxInput, input: &RawInput, spent: &[u8]) -> Vec<String> {
-    let (kind, alone) = read(input, spent);
+/// what an older recording does not say. `taproot`: whether the output it spends is one.
+pub fn differences(k: usize, said: &TxInput, input: &RawInput, taproot: bool) -> Vec<String> {
+    let (kind, alone) = read(input, taproot);
     let mut wrong = Vec::new();
     if said.signature.is_some_and(|s| s != kind) {
         wrong.push(format!("input {k}: a first signature of another kind"));
@@ -122,19 +121,11 @@ mod tests {
         [&[item.len() as u8], item].concat()
     }
 
-    /// Output scripts: P2WPKH and P2TR.
-    fn spent(taproot: bool) -> Vec<u8> {
-        match taproot {
-            true => [&[0x51, 0x20][..], &[7; 32]].concat(),
-            false => [&[0x00, 0x14][..], &[7; 20]].concat(),
-        }
-    }
-
     #[test]
     fn signatures_are_read_from_the_script_and_the_witness() {
         use SignatureKind::*;
         let key = vec![0x02; 33];
-        let of = |script, witness, taproot| read(&input(script, witness), &spent(taproot));
+        let of = |script, witness, taproot| read(&input(script, witness), taproot);
         assert_eq!(of(push(&der(32, 1)), vec![], false), (Der, false));
         assert_eq!(of(push(&der(33, 1)), vec![], false), (DerLong, false));
         assert_eq!(of(push(&der(31, 0x81)), vec![], false), (Der, true));
@@ -152,7 +143,7 @@ mod tests {
 
     #[test]
     fn a_taproot_script_control_block_or_annex_is_no_signature() {
-        let of = |witness| read(&input(vec![], witness), &spent(true));
+        let of = |witness| read(&input(vec![], witness), true);
         let schnorr = |covers: u8| [vec![9; 64], vec![covers]].concat();
         let kind = SignatureKind::Other;
         assert_eq!(of(vec![vec![9; 64]]), (kind, false));
@@ -174,7 +165,7 @@ mod tests {
             "is_coinbase": false, "sequence": 0
         }))
         .unwrap();
-        let faults = |said: &TxInput| differences(0, said, &raw, &spent(false)).len();
+        let faults = |said: &TxInput| differences(0, said, &raw, false).len();
         assert_eq!(faults(&said), 0);
         said.signature = Some(SignatureKind::DerLong);
         said.signed_alone = Some(false);

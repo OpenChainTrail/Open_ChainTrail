@@ -483,7 +483,8 @@ impl Verifier<'_> {
                 &mut wrong,
                 &mut unchecked,
             );
-            wrong.extend(signatures::differences(k, i, ri, &po.script));
+            let taproot = script::classify(&po.script) == Kind::P2tr;
+            wrong.extend(signatures::differences(k, i, ri, taproot));
             if let Some(asm) = &i.witness_script {
                 match witness_script(&po.script, &ri.witness).map(script::asm) {
                     Some(Ok(chain)) if chain == *asm => {}

@@ -1056,35 +1056,26 @@ async fn btc_candidate(
         recording,
         report,
     };
-    btc_admission(a, b, trace, 1.0).await
+    btc_admission(a, b, trace).await
 }
 
 /// Admission of a recorded Bitcoin trace (A.5): it replays, and its live check finds nothing
-/// wrong and nothing unverified within the budget. `slower`: how many times slower than the
-/// usual pace the sources are asked, which the budget and the time noted allow for.
+/// wrong and nothing unverified within the budget.
 async fn btc_admission(
     a: &dyn ProofSource,
     b: &dyn ProofSource,
     trace: Trace,
-    slower: f64,
 ) -> Result<Outcome, String> {
-    if let Some(reason) = pre_admit(&trace).await? {
+    if let Some(reason) = btc_pre_admit(&trace).await? {
         return Ok(Outcome::Excluded(reason));
     }
     let Trace::Bitcoin { recording, .. } = &trace else {
         unreachable!()
     };
-    let requests = btc_requests(recording);
-    if requests as f64 * BTC_SECS_PER_REQUEST > BTC_CHECK_SECS as f64 {
-        return Ok(Outcome::Excluded(format!(
-            "about {requests} requests to check: about {:.0} s, over the {BTC_CHECK_SECS} s budget",
-            requests as f64 * BTC_SECS_PER_REQUEST
-        )));
-    }
     let stop = Arc::new(AtomicBool::new(false));
     let sources: [&dyn ProofSource; 2] = [a, b];
     let (v, secs) = timed(
-        (BTC_CHECK_SECS as f64 * slower) as u64,
+        BTC_CHECK_SECS,
         stop.clone(),
         ct_verify::btc::verify_recording_stoppable(
             recording,
@@ -1100,8 +1091,25 @@ async fn btc_admission(
         .map_err(|e| quarantine(&trace, e))?
     {
         Some(reason) => Ok(Outcome::Excluded(reason)),
-        None => Ok(Outcome::Admitted(Box::new(trace), secs / slower)),
+        None => Ok(Outcome::Admitted(Box::new(trace), secs)),
     }
+}
+
+/// [`pre_admit`], and a check estimated within its budget.
+async fn btc_pre_admit(trace: &Trace) -> Result<Option<String>, String> {
+    if let Some(reason) = pre_admit(trace).await? {
+        return Ok(Some(reason));
+    }
+    let Trace::Bitcoin { recording, .. } = trace else {
+        unreachable!()
+    };
+    let requests = btc_requests(recording);
+    let secs = requests as f64 * BTC_SECS_PER_REQUEST;
+    Ok((secs > BTC_CHECK_SECS as f64).then(|| {
+        format!(
+            "about {requests} requests to check: about {secs:.0} s, over the {BTC_CHECK_SECS} s budget"
+        )
+    }))
 }
 
 async fn account_candidate(

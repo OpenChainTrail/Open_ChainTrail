@@ -6,7 +6,7 @@ mod plan;
 pub mod raw;
 pub mod script;
 mod share;
-mod signatures;
+pub mod signatures;
 pub mod source;
 
 pub use check::{
