@@ -1,0 +1,86 @@
+name: SideShift swaps
+
+# Saves SideShift's public list of finished swaps, which reaches back an hour or two only, on the branch
+# data/sideshift-swaps (ADR-0128). `tools/save_sideshift_swaps.py` reads the list once and adds what is new.
+# Only this workflow writes that branch, with one commit a day, so that it stays small.
+#
+# GitHub starts only some of a workflow's scheduled runs (about one in six in December 2026), so many are asked
+# for, and the end of a CI run starts one too: nothing of that run is used. A reading too soon after the last does nothing.
+on:
+  schedule:
+    - cron: "3,13,23,33,43,53 * * * *"
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      rows:
+        description: "Swaps saved elsewhere, to fill a gap: SideShift's own JSON list, gzipped, then base64-encoded"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sideshift-swaps
+  cancel-in-progress: false
+
+jobs:
+  save:
+    name: read the list and keep what is new
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      BRANCH: data/sideshift-swaps
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      # The branch's last two commits: the day's own, which is written again, and the one it stands on.
+      - name: What is saved so far
+        run: |
+          set -euo pipefail
+          saved="$RUNNER_TEMP/saved"
+          old=$(git ls-remote --heads origin "refs/heads/$BRANCH" | cut -f1)
+          if [ -n "$old" ]; then
+            git fetch --quiet --depth=2 origin "$old"
+            git worktree add --quiet --detach "$saved" "$old"
+          else
+            git worktree add --quiet --orphan -b first-swaps "$saved"
+          fi
+          echo "SAVED=$saved" >> "$GITHUB_ENV"
+          echo "OLD=$old" >> "$GITHUB_ENV"
+      - name: Read the list
+        id: read
+        env:
+          ROWS: ${{ inputs.rows }}
+        run: |
+          code=0
+          python3 -B tools/save_sideshift_swaps.py "$SAVED" || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      # Pushed only over the commit read above, so that nothing another run saved can be lost.
+      - name: Keep it
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd "$SAVED"
+          git add --all
+          if [ -n "$OLD" ] && git diff --cached --quiet; then echo "Nothing new."; exit 0; fi
+          if [ -z "$(git ls-files)" ]; then echo "Nothing to keep."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          title="Swaps read on $(date -u +%F)"
+          amend=()
+          if [ -n "$OLD" ] && [ "$(git log -1 --format=%s)" = "$title" ]; then amend=(--amend); fi
+          git commit --quiet "${amend[@]}" -m "$title"
+          gh auth setup-git
+          git push --quiet --force-with-lease="refs/heads/$BRANCH:$OLD" origin "HEAD:refs/heads/$BRANCH"
+          tail -n 1 periods.csv
+      - name: Say when a reading failed
+        if: steps.read.outputs.code != '0'
+        run: exit 1
