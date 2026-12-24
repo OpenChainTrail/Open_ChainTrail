@@ -435,6 +435,8 @@ export interface TraceConfig {
   as_of_height?: number | null;
   /** Peel-chain steps followed outside the transaction budget at most (default 250). */
   max_chain_steps?: number | null;
+  /** Change named with the score card beside the rule on the payment alone (ADR-0122). */
+  change_card?: boolean;
 }
 
 /** One output of the seed transaction included in the trace. */

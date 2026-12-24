@@ -196,6 +196,7 @@ writes this table from the code and fails when a constant has no row here.
 | Change, points: with another sequence habit | -21 | `CARD_OTHER_SEQUENCE` | [ct-heuristics/btc/change_card.rs](../crates/ct-heuristics/src/btc/change_card.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Change, points: with another signature habit | -28 | `CARD_OTHER_SIGNATURES` | [ct-heuristics/btc/change_card.rs](../crates/ct-heuristics/src/btc/change_card.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Change: the lead needed, in points | 46 | `CARD_MIN_LEAD` | [ct-heuristics/btc/change_card.rs](../crates/ct-heuristics/src/btc/change_card.rs) | [§3.5](#35-are-these-wallets-connected) |
+| Change: an address with this many transactions counts as used, at least | 25 | `CHANGE_PAGE` | [ct-trace/btc/change.rs](../crates/ct-trace/src/btc/change.rs) | [§3.2](#32-change-detection) |
 | Change: the largest group a change link makes | 200 | `CONNECT_CHANGE_MAX_GROUP` | [ct-heuristics/btc/connect/web.rs](../crates/ct-heuristics/src/btc/connect/web.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Several steps in a row: chance together, at least | 0.95 | `CONNECT_WAY_MAX_COST` | [ct-heuristics/btc/connect/web.rs](../crates/ct-heuristics/src/btc/connect/web.rs) | [§3.5](#35-are-these-wallets-connected) |
 | **Look-alike addresses** | | | | |
@@ -376,6 +377,28 @@ High if address reuse is among them, or script type with round payment or with o
 change; Medium for script type alone, round payment alone, or round payment with optimal
 change; Low for optimal change alone. Only a guess of Medium or more is used: it names the
 "change" edge (§2, flows) and can make a peel step (§3.4); a Low guess changes nothing.
+
+**The score card beside these signals (ADR-0122).** A trace of the app (`TraceConfig::change_card`; off in recordings made before
+it) also asks the card of [§3.5](#35-are-these-wallets-connected), "The change link", with its points and its lead of 46. It is asked only of a
+confirmed payment with exactly two outputs in all (an OP_RETURN counts as one), to two different addresses, neither an input's, with every
+input's address known, that no several parties built (§3.5) and that is not newly mined; any other transaction keeps the guess above.
+- *What spent an output* is read as the trace reads any spend: in a trace as of a block, a later spend had not happened. An
+  unconfirmed spend counts as none.
+- *Its address is new* when it was paid exactly once in its whole history (that payment is this one). With 25 or more transactions
+  it is not new. Otherwise its first history page decides: not new where another transaction there is in an earlier block, or in the
+  same block and does not spend an output of this payment.
+- Both are read only while the card's answer still depends on them, the address of the output with more points first (of equal
+  ones the last output's). Where something cannot be read the card is silent. None of it uses the transaction or address budget.
+
+| The card | The guess used |
+|---|---|
+| names the output the signals name | that output, at the signals' level, at least Medium |
+| names the other output, or the signals name none | the card's output, Medium |
+| is silent | the signals' output one level lower: High becomes Medium, Medium becomes Low (not used) |
+
+A trace follows every output of an ordinary transaction whatever the guess, so the card moves only which edge is named "change" and
+which steps are peel steps (§3.4): a peel chain whose change is no longer sure uses hops again and can end sooner.
+
 Fresh-address and fiat-round signals were considered and not adopted (ADR-0038: fresh address
 measured on stored transactions with known change added no reliable guess; fiat-round is noise
 at daily price resolution). Weights are initial values to be calibrated. How the guesses the
@@ -805,7 +828,7 @@ used, and is not read. The points were fitted on payments of April and May 2025 
 (ADR-0120): 99.81 to 99.88% right on small wallets whose later spending shows the change, an estimated 1.9 to 2.3% wrong at most
 among all payments of wallets of up to 20 addresses, and up to 11% by one estimate at larger ones. A change link never makes a group of more than 200 addresses. Each step of a way has its chance, 0.98 for a change
 link and 0.995 for any other; they multiply, and a group that needs a way under 0.95 is Low: two change links in a row are Medium, three are not.
-**The traces do not use this card**; they keep §3.2.
+The traces ask the same card, with the limits of [§3.2](#32-change-detection).
 
 "Quiet" is at most 200 transactions in the address's whole history. That one address paid both is **not** a sign and is
 only listed among the things left out. The page lists one entry a transaction (or a shared address) with every wallet it

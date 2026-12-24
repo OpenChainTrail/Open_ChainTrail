@@ -30,7 +30,7 @@ use crate::report::{
 
 mod ahead;
 mod backward;
-mod change;
+pub mod change;
 mod forward;
 
 /// Where a trace starts.
