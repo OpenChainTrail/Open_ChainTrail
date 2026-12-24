@@ -1461,6 +1461,38 @@ Bitcoin) the paying transaction's `OP_RETURN` holds a swap instruction:
 
 The note is not in the trace's record and is not checked by "Verify facts".
 
+### 4.9 A payment into NEAR Intents: the ledger it settles on, and what the other chain shows (a note, never a step)
+
+Bitcoin, Ethereum, the rollups and Tron, forward traces (ADR-0125). As in §4.8 the trace is not changed; the rule for
+Bitcoin payouts that spend other customers' deposits is the engine's own (`label.change_address`, §2). For at most 4
+payments of the trace, largest traced part first:
+
+1. **Which payments.** One to an address whose coin went on into the service's wallet, or at which the trace names the
+   service as the end. On Bitcoin also a coin at rest: at most 14 days old, at a `bc1q` address of 42 characters, and
+   listed by the bridge's contract as held at an address made for a payment (up to 20 coins asked about, in one request).
+2. **The credit.** NEAR's ledger is searched for credits of exactly that amount and coin to the service, from a minute
+   before the payment (Bitcoin: ten minutes, and if nothing is found two hours, since a block may state a time ahead of
+   the clock) to 24 hours after it. The credit whose own record names the payment's transaction, on Bitcoin its output,
+   is the payment's. None: "does not show this payment credited". Two credits of one amount from one transaction, or more
+   credits than are looked through: not known.
+3. **What left for it.** The movements of the account credited are followed from the credit, over the coins it was given
+   for, to the withdrawals. They are this payment's only while the account holds nothing but this payment in each of
+   those coins, up to a thousandth of it. Otherwise "mixed with other money": no payout is named. A part given to another
+   account inside the service for nothing is said, unless it is at most 5% and the rest left, which is a fee.
+4. **The payment on the other chain.**
+   - Bitcoin: the ledger names the transaction, which is read; what it pays the stated address is a fact of Bitcoin.
+   - Ethereum, the rollups, Tron: the payments from the service's published wallet to the stated address, in the stated
+     coin, in the 2 hours after the withdrawal. One fits if it is not above the stated amount and short of it by at most a
+     tenth. The first that fits is taken, as an **inference** ("shows a payment that fits"), and only if the list is whole
+     and no other fitting payment is as large or came within 10 minutes of it. Otherwise it is not known which.
+   - An older Bitcoin bridge has no named transaction: the same search on the address's newest page, within 6 hours, if
+     that page reaches back to the withdrawal.
+5. **Words.** What the ledger states is "NEAR's public ledger says", the inference is never worded as "that payment", and a
+   coin at rest that the service holds is said to be the service's, never as money that could be frozen there.
+6. "Continue on <chain>" and carrying on by itself: as in §4.8, for a payment out that was read or that fits.
+
+The note is not in the trace's record and is not checked by "Verify facts".
+
 ## 5. Allocation in mixed wallets
 
 When traced funds land in a wallet that also holds other money, which outgoing payments
