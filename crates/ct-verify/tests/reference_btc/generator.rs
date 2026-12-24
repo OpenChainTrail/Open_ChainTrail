@@ -1193,6 +1193,7 @@ fn settings(w: &mut World, direction: Direction) -> TraceConfig {
         } else {
             Some(r.range(0, 5) as u32)
         },
+        change_card: false,
     }
 }
 
@@ -2379,6 +2380,7 @@ pub fn d1_case(key_hex: usize) -> Case {
         continued_from: None,
         as_of_height: None,
         max_chain_steps: None,
+        change_card: false,
     };
     Case {
         name: format!("d1-key-{key_hex}-hex"),
@@ -2418,6 +2420,7 @@ pub fn d5_case() -> Case {
         continued_from: None,
         as_of_height: None,
         max_chain_steps: None,
+        change_card: false,
     };
     Case {
         name: "d5-start-paid-on-into-a-start".into(),

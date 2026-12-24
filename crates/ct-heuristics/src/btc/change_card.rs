@@ -3,8 +3,11 @@
 //! never-used address is an answer. The points were fitted on payments of April and May 2025
 //! whose change later spending showed, then frozen and tested on other years (ADR-0119).
 
-use ct_core::{ScriptType, SignatureKind, UtxoTx};
+use ct_core::claim::MEDIUM_SCORE;
+use ct_core::{Confidence, ScriptType, SignatureKind, UtxoTx};
 use serde::{Deserialize, Serialize};
+
+use super::change::ChangeGuess;
 
 /// Points are tenths of a natural-log unit. Same script type as all inputs.
 pub const CARD_SAME_TYPE: i32 = 6;
@@ -77,6 +80,37 @@ pub fn decide(outputs: [Facts; 2]) -> Option<usize> {
     let best = usize::from(lead > 0);
     (lead.abs() >= CARD_MIN_LEAD && outputs[best].new).then_some(best)
 }
+
+/// The traces' change guess with the card beside it (ADR-0121). Where the card names an output
+/// that is the answer, Medium, or High where the rule on the transaction alone said the same
+/// at High. Where it is silent, that rule's answer counts one level less.
+pub fn with_card(alone: Option<ChangeGuess>, card: Option<usize>) -> Option<ChangeGuess> {
+    let Some(n) = card.map(|n| n as u32) else {
+        return alone.map(|g| ChangeGuess {
+            confidence: match g.confidence {
+                Confidence::Certain | Confidence::High => Confidence::Medium,
+                Confidence::Medium | Confidence::Low => Confidence::Low,
+            },
+            ..g
+        });
+    };
+    let mut evidence = vec![CARD_EVIDENCE.to_string()];
+    let agrees = alone.filter(|g| g.output == n);
+    let confidence = agrees
+        .as_ref()
+        .map_or(Confidence::Medium, |g| g.confidence.max(Confidence::Medium));
+    let score = agrees.as_ref().map_or(MEDIUM_SCORE, |g| g.score);
+    evidence.extend(agrees.into_iter().flat_map(|g| g.evidence));
+    Some(ChangeGuess {
+        output: n,
+        score: score.max(MEDIUM_SCORE),
+        confidence,
+        evidence,
+    })
+}
+
+/// What the card's answer rests on, in one line.
+pub const CARD_EVIDENCE: &str = "an address never used before, and the payment's facts and what spent its two outputs point at it by 99 to 1 (score card)";
 
 /// Whether the card reads `tx` at all: confirmed, exactly two outputs, to two different
 /// addresses, neither of them an input's, and every input's address known. The caller leaves

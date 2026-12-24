@@ -47,6 +47,7 @@ fn config(direction: Direction) -> TraceConfig {
         continued_from: None,
         as_of_height: None,
         max_chain_steps: None,
+        change_card: false,
     }
 }
 
