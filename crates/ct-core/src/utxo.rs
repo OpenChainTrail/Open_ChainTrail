@@ -74,6 +74,50 @@ pub struct TxInput {
     /// recorded data).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub signature: Option<SignatureKind>,
+    /// The public keys the spend shows of the address it empties, in hex: the one key of a
+    /// single-key address, or those of a shared-signature script behind a plain P2SH address.
+    /// Empty when it shows none here (taproot, another kind of script, a script kept in
+    /// `witness_script`: [`TxInput::public_keys`] reads both). `None` when not known (a
+    /// coinbase, older cached or recorded data).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keys: Option<Vec<String>>,
+}
+
+impl TxInput {
+    /// The public keys this spend shows (hex, in the script's order): [`TxInput::keys`], or
+    /// those of the shared-signature script in [`TxInput::witness_script`].
+    pub fn public_keys(&self) -> Vec<&str> {
+        match (&self.keys, &self.witness_script) {
+            (Some(keys), _) if !keys.is_empty() => keys.iter().map(String::as_str).collect(),
+            (_, Some(asm)) => multisig_keys(asm).unwrap_or_default(),
+            _ => Vec::new(),
+        }
+    }
+}
+
+/// The keys of a shared-signature script (`m` of the `n` keys must sign), from its assembly:
+/// the script must be that and nothing else. A script with a time lock or a second way to
+/// spend beside it is another kind.
+fn multisig_keys(asm: &str) -> Option<Vec<&str>> {
+    let ops: Vec<&str> = asm.split_ascii_whitespace().collect();
+    let number = |op: &str| {
+        op.strip_prefix("OP_PUSHNUM_")?
+            .parse::<usize>()
+            .ok()
+            .filter(|n| (1..=16).contains(n))
+    };
+    let [m, keys @ .., n, "OP_CHECKMULTISIG"] = ops.as_slice() else {
+        return None;
+    };
+    let keys: Vec<&str> = keys
+        .chunks(2)
+        .map(|c| match c {
+            ["OP_PUSHBYTES_33", key] if key.len() == 66 => Some(*key),
+            ["OP_PUSHBYTES_65", key] if key.len() == 130 => Some(*key),
+            _ => None,
+        })
+        .collect::<Option<_>>()?;
+    (number(n)? == keys.len() && number(m)? <= keys.len()).then_some(keys)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

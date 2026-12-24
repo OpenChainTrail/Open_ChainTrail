@@ -302,6 +302,7 @@ impl World {
                     witness_script: None,
                     signed_alone: None,
                     signature: None,
+                    keys: None,
                 })
                 .collect(),
             outputs: outs
@@ -348,6 +349,7 @@ impl World {
                 witness_script: None,
                 signed_alone: None,
                 signature: None,
+                keys: None,
             });
             t.fee = 0;
         })

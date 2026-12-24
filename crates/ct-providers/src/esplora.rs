@@ -297,7 +297,54 @@ fn is_der(s: &[u8]) -> bool {
     (9..=73).contains(&s.len()) && s[0] == 0x30 && usize::from(s[1]) == s.len() - 3 && s[2] == 0x02
 }
 
+/// A public key in hex, where these bytes are one: 33 bytes, or the older 65.
+fn public_key(bytes: &[u8]) -> Option<String> {
+    matches!((bytes.len(), bytes.first()), (33, Some(2 | 3)) | (65, Some(4)))
+        .then(|| hex::encode(bytes))
+}
+
+/// The keys of a shared-signature script, `m` of whose `n` keys must sign; `None` for any
+/// other script.
+fn shared_keys(script: &[u8]) -> Option<Vec<String>> {
+    const CHECK_MULTISIG: u8 = 0xae;
+    let number = |op: u8| matches!(op, 0x51..=0x60).then(|| usize::from(op - 0x50));
+    let [m, keys @ .., n, CHECK_MULTISIG] = script else {
+        return None;
+    };
+    let mut rest = keys;
+    let mut found = Vec::new();
+    while let Some((&len, after)) = rest.split_first() {
+        let key = after.get(..usize::from(len))?;
+        found.push(public_key(key)?);
+        rest = &after[key.len()..];
+    }
+    (number(*n)? == found.len() && number(*m)? <= found.len()).then_some(found)
+}
+
 impl EVin {
+    /// The public keys the spend shows of the address it empties (`TxInput::keys`): what the
+    /// address's own script asks for lies last among the pieces the spend gives.
+    fn keys(&self) -> Vec<String> {
+        let sig = hex::decode(&self.scriptsig).unwrap_or_default();
+        let given = pushes(&sig).last().copied().unwrap_or_default();
+        let witness = || -> Option<Vec<String>> {
+            let [_signature, key] = self.witness.as_slice() else {
+                return None;
+            };
+            Some(vec![public_key(&hex::decode(key).ok()?)?])
+        };
+        let kind = self.prevout.as_ref().map(|p| p.scriptpubkey_type.as_str());
+        match (kind, given) {
+            (Some("p2pkh"), key) => public_key(key).map(|k| vec![k]),
+            (Some("v0_p2wpkh"), _) => witness(),
+            // A single-key address of the newer kind inside a P2SH one.
+            (Some("p2sh"), [0x00, 0x14, hash @ ..]) if hash.len() == 20 => witness(),
+            (Some("p2sh"), script) => shared_keys(script),
+            _ => None,
+        }
+        .unwrap_or_default()
+    }
+
     /// What kind its first signature is.
     fn signature(&self) -> SignatureKind {
         let script = hex::decode(&self.scriptsig).unwrap_or_default();
@@ -375,10 +422,12 @@ impl ETx {
                         witness_script: None,
                         signed_alone: None,
                         signature: None,
+                        keys: None,
                     });
                 }
                 let signed_alone = Some(i.signed_alone());
                 let signature = Some(i.signature());
+                let keys = Some(i.keys());
                 let prev = i
                     .prevout
                     .ok_or_else(|| format!("input {}:{} has no prevout", i.txid, i.vout))?;
@@ -393,6 +442,7 @@ impl ETx {
                     witness_script: i.inner_witnessscript_asm,
                     signed_alone,
                     signature,
+                    keys,
                 })
             })
             .collect::<std::result::Result<Vec<_>, String>>()?;

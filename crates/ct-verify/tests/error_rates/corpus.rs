@@ -199,6 +199,7 @@ pub fn expand(c: &CTx) -> UtxoTx {
                 witness_script: i.w.clone(),
                 signed_alone: None,
                 signature: None,
+                keys: None,
             })
             .collect(),
         outputs: c
