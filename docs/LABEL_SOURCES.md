@@ -15,7 +15,7 @@ waits for something named), **blocked** (the source could not be read from the b
 reason is given), **needs permission** (not pursued, ADR-0044 point 5), **rejected** (with the reason).
 
 **Read again every week.** `.github/workflows/label-refresh.yml` runs `tools/refresh_labels.py` every
-Monday (ADR-0106): `python3 -B tools/refresh_labels.py --list` prints the sources in it, which of them
+Sunday (ADR-0106): `python3 -B tools/refresh_labels.py --list` prints the sources in it, which of them
 merge by themselves, and the refreshes left out with the reason. A new import tool gets its line in
 `SOURCES` there, or in `LEFT_OUT`. Which names are missing most is in [`MOST_WANTED.md`](MOST_WANTED.md).
 

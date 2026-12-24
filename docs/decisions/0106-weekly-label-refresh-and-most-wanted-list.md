@@ -14,7 +14,7 @@ format would, taken as it comes, take away good labels, or give a name to the wr
 looking.
 
 ## Decision
-1. **Weekly, free, as a pull request.** `.github/workflows/label-refresh.yml` runs every Monday on GitHub's
+1. **Weekly, free, as a pull request.** `.github/workflows/label-refresh.yml` runs every Sunday (every Monday until 2026-12-24) on GitHub's
    free runners. `tools/refresh_labels.py` runs the import tools as they are, one source after another, and
    judges what each did to the packs before keeping any of it. No key is used: no source in it needs one.
 2. **A source that fails never costs a label.** Where a tool fails, times out, writes a file that does not
