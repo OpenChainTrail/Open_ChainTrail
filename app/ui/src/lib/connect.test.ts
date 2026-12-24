@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ConnectView } from "../api/types";
 import demo from "../../fixtures/synthetic-btc_connect.json";
-import { USUAL_REACH, connectMap, furtherOthers, furtherReach, reachTime, readReach, headline, limits, marks, outsiders, pastedAddresses, searchText, setAsideText, signText, signs, underHeadline, waveText, withOthers, withThese } from "./connect";
+import { USUAL_REACH, connectMap, furtherOthers, furtherReach, canBeWrong, reachTime, readReach, headline, limits, marks, outsiders, pastedAddresses, searchText, setAsideText, signText, underHeadline, waveText, withOthers, withThese } from "./connect";
 import { href, parseRoute } from "./route";
 
 // The service's own answer on a made-up chain (crates/ct-service/src/connect/tests.rs writes it).
@@ -34,11 +34,26 @@ describe("wallets compared (ADR-0115)", () => {
   });
 
   it("counts the pairs one shared address links as one sign", () => {
-    const strong = signs(view).filter((s) => s.kind === "emptied_together");
-    expect(strong).toHaveLength(1);
-    expect(strong[0]!.addresses).toHaveLength(3);
-    expect(signText(strong[0]!, m)).toBe("Wallets 1, 2 and 3 were each emptied into the same address within the hour. Different people paying one receiver can look the same.");
-    expect(signs(view)[0]!.kind).toBe("spent_together");
+    const emptied = view.links.filter((s) => s.kind === "emptied_together");
+    expect(emptied).toHaveLength(1);
+    expect(emptied[0]!.wallets).toHaveLength(3);
+    expect(signText(emptied[0]!, m)).toBe("Wallets 1, 2 and 3 were each emptied into the same address within the hour.");
+    const spent = view.links[0]!;
+    expect(signText(spent, m)).toBe("Wallets 1 and A were spent together in one transaction, which takes the keys of both.");
+    expect(signText({ ...spent, wallets: asked, tx_count: 3 }, m)).toBe("Wallets 1, 2, 3, 4 and 5 were spent together in 3 transactions, which takes the keys of all of them.");
+  });
+
+  it("says with the answer how it can be wrong, by the signs it rests on", () => {
+    expect(canBeWrong(view)).toEqual([expect.stringMatching(/^Two people who build one transaction together.*PayJoin/), expect.stringMatching(/^Strangers who each empty a wallet/)]);
+    expect(canBeWrong({ ...view, links: view.links.filter((l) => l.kind === "emptied_together") })).toHaveLength(1);
+    expect(canBeWrong({ ...view, groups: [] })).toEqual([]);
+  });
+
+  it("says how many transactions of one kind two wallets share, as one entry", () => {
+    const of = { txids: ["a", "b"], tx_count: 90, used_by: asked.slice(0, 2) };
+    expect(setAsideText({ why: "trade", ...of }, m)).toMatch(/^Wallets 1 and 2 signed 90 transactions that look like a purchase/);
+    expect(setAsideText({ why: "deposit", ...of, tx_count: 1 }, m)).toMatch(/signed one transaction that looks like the deposit two traders lock up together, as on Bisq/);
+    expect(setAsideText({ why: "coin_join", ...of }, m)).toMatch(/are together in 90 CoinJoins/);
   });
 
   it("tells of the wallets emptied in the same go and adds them", () => {

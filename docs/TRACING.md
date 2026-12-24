@@ -176,9 +176,12 @@ writes this table from the code and fails when a constant has no row here.
 | Possibly at an exchange: busy ends looked at, at most | 3 | `PAYS_INTO_MAX_READS` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
 | **Are these wallets connected?** | | | | |
 | Emptied together: into one address within, at most | 60 minutes | `CONNECT_WINDOW_SECS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
+| Emptied together: the share of all payments into that address, at least | 50% | `CONNECT_WAVE_MIN_SHARE_PCT` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Quiet address in between: transactions ever, at most | 200 | `CONNECT_QUIET_MAX_TXS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Purchase: a coin handed on at its own value, at most | 10,000 sats | `CONNECT_CARRIED_MAX_SATS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
+| Purchase: a larger coin counts too with this many outputs, at least | 3 | `CONNECT_SALE_MIN_OUTPUTS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Purchase: that sign counts from block | 767,430 | `CONNECT_CARRIED_FROM_HEIGHT` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
+| CoinJoin of two: looked for among input addresses, at most | 12 | `CONNECT_ROUND_MAX_ADDRESSES` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Looking further out: addresses in one step, at most | 50 | `CONNECT_OUT_MAX_MEMBERS` | [ct-heuristics/btc/connect/web.rs](../crates/ct-heuristics/src/btc/connect/web.rs) | [§3.5](#35-are-these-wallets-connected) |
 | **Look-alike addresses** | | | | |
 | Characters shared at the end, at least | 4 | `LOOKALIKE_MIN_END` | [ct-heuristics/lookalike.rs](../crates/ct-heuristics/src/lookalike.rs) | [§4.6](#46-look-alike-addresses-address-poisoning) |
@@ -742,24 +745,31 @@ comparison. What was not read is said.
 **Transactions several parties build** say nothing about one owner and are left out of every sign:
 - a CoinJoin ([§3.3](#33-coinjoin-detection)), or a smaller one of its shape: as many equal outputs, each to an address
   of its own, as input addresses, and beside them only each input address's own change (what it put in less the equal
-  amount, less at most the fee; an address with no more than the fee left may have none);
+  amount, less at most the fee; an address with no more than the fee left may have none); or a CoinJoin of two people
+  with several coins each: two equal outputs to separate addresses, exactly two others, and at most 12 input addresses that
+  can be shared out so that each side's coins make one of each, less at most the fee;
 - a purchase, told by an input with a signature that leaves the other inputs open (`SIGHASH_ANYONECANPAY`), as a
   marketplace's listing has for a stranger to complete; by an input address that gets back more than it put in (the seller's price), or, from block 767,430
   (the first inscription), by a coin of at most 10,000 sats from one input address handed on at exactly its own value to
-  another address. The last also drops an owner's own transfer of a collectible: a link lost, never one made up.
+  another address, or a larger one where the transaction has at least 3 outputs with a value, room for the price and
+  change. The last also drops an owner's own transfer of a collectible: a link lost, never one made up;
+- the deposit two traders lock up together, as on Bisq: exactly two input addresses, version 1, lock time 0 and every
+  sequence number final, and the first output that can be spent a P2WSH script, or a P2SH one where an `OP_RETURN` of 32 bytes (the
+  contract's hash, written until 2022) stands beside it, with at most one other such output (a trader's change).
 
 **The signs**, for two addresses among those compared:
 
 | Sign | Exactly | Level |
 |---|---|---|
-| Spent together | both are input addresses of one transaction | High |
-| Emptied together | each sent on, in a transaction of its own whose inputs are all its own and which has one output, to the same quiet address with no label; the last at most 60 minutes after the first of its wave; the amounts of the wave not all equal | Medium |
+| Spent together | both are input addresses of one transaction | Medium; High where a second transaction says it of the same two: spent together again, emptied together or handed back |
+| Emptied together | each sent on, in a transaction of its own whose inputs are all its own and which has one output, to the same quiet address with no label; the last at most 60 minutes after the first of its wave; the amounts of the wave not all equal; and wallets emptied so are at least half of all the payments others ever made to that address | Medium |
 | Handed back in the same block | its whole history read, one address was paid only by the other, each payment in a transaction with that one input address, and sent everything back there in one-output transactions, in the same blocks | Medium |
 | One paid the other | an output of a transaction one of them signs pays the other, which does not sign it | Low |
 | Paid the same address | both paid one quiet address with no label, and were not emptied into it together | Low |
 
 "Quiet" is at most 200 transactions in the address's whole history. That one address paid both is **not** a sign and is
-only listed among the things left out.
+only listed among the things left out. The page lists one entry a transaction (or a shared address) with every wallet it
+links, not one a pair, and says in the answer itself how the signs it rests on can be wrong.
 
 **Groups.** High and Medium signs join addresses; Low ones never do. A group is High when High signs alone join all of
 it, else Medium. Where a member is a service's by its label, its activity or the way it is emptied (§3.3a), the page
@@ -807,6 +817,11 @@ owners. Of the pairs with one owner in the first sets it joined 12 of 66, agains
 Among the other wallets it listed, 479 carry a label of the same owner and 3 of another. Most wallets of one
 owner still show no such way.
 That is the price of these rules: most real links between wallets leave no such sign.
+These counts and sets were read before the rules of 2026-12-24 (deposits of two traders, one shared transaction Medium, the
+half of all payments a wave must make up), which only take signs away or lower them. Why that half: of 691 quiet addresses that
+labels give to scams, ransoms and one forfeiture case, 17 were paid within an hour by wallets emptied into them, 85 pairs
+that would have been joined with nothing known to connect them. At 16 of the 17 those payments were less than a third of all the address got; the
+last, at half, still passes. The limit was chosen on these addresses, so they do not measure its error.
 
 ## 4. Ethereum and Tron (account) heuristics
 

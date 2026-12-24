@@ -321,7 +321,8 @@ export function Home({ onLookup, lookupError = null }: { onLookup?: (query: stri
           <h1>Where did the money go?</h1>
           <p className="lede">
             Paste a Bitcoin, Ethereum or Tron transaction or address. ChainTrail follows the money and shows how sure it
-            is of each step.
+            is of each step. {/* A sentence, not a card: a card pushed the documented cases off the first screen. */}
+            <a href={href({ page: "connect" })}>Several wallets? See if they are connected</a>
           </p>
           {onLookup && (
             // Right above the box, the stop before it by keyboard: under it the list of
@@ -338,17 +339,6 @@ export function Home({ onLookup, lookupError = null }: { onLookup?: (query: stri
         {keys && <Readiness keys={keys} />}
 
         <ScamStart />
-
-        <section style={{ display: "grid", gap: 10 }}>
-          <h2>Have several wallets?</h2>
-          <ExampleCard
-            id={`${cardId}-connect`}
-            title="Are these wallets connected?"
-            text="Paste up to 20 Bitcoin addresses and see what links them, how strong each link is, and which do not fit."
-            to={{ page: "connect" }}
-            action="Compare"
-          />
-        </section>
 
         <RecentSection />
 

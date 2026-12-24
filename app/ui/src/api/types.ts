@@ -1051,10 +1051,10 @@ export interface ConnectGroupView {
   maybe_service: boolean;
 }
 
+/** One sign with every wallet it links: a transaction that spends coins of ten is one sign. */
 export interface ConnectLinkView {
   kind: LinkKind;
-  a: string;
-  b: string;
+  wallets: string[];
   /** The address both used. */
   via: string | null;
   txids: string[];
@@ -1078,8 +1078,10 @@ export type ConnectSetAsideView =
   | { why: "named"; address: string; entity: string; used_by: string[] }
   | { why: "busy"; address: string; tx_count: number; used_by: string[] }
   | { why: "payer"; address: string; used_by: string[] }
-  | { why: "coin_join"; txid: string; used_by: string[] }
-  | { why: "trade"; txid: string; used_by: string[] };
+  /** Transactions they signed together that several parties built: the first of them, and how many. */
+  | { why: "coin_join"; txids: string[]; tx_count: number; used_by: string[] }
+  | { why: "trade"; txids: string[]; tx_count: number; used_by: string[] }
+  | { why: "deposit"; txids: string[]; tx_count: number; used_by: string[] };
 
 // ---- case files (crates/ct-service/src/cases.rs, ADR-0013) ----------------------------
 
