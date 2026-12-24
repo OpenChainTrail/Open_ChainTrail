@@ -13,12 +13,13 @@ type KeyCommand =
   | "settings_set_alchemy_key"
   | "settings_set_infura_key"
   | "settings_set_trongrid_key"
-  | "settings_set_tronscan_key";
+  | "settings_set_tronscan_key"
+  | "settings_set_fastnear_key";
 
 /** Settings kept on this computer: how the app looks and who sees your lookups first, then the keys,
  * each folded to its title and whether one is saved (a link to a key opens it): the Alchemy key every Ethereum trace and lookup reads with,
  * the Infura key "Verify facts" checks Ethereum and rollup facts with (ADR-0023, ADR-0026), and the optional TronGrid
- * and Tronscan keys that make Tron faster (ADR-0020). A key is never shown again once saved.
+ * and Tronscan keys that make Tron faster (ADR-0020) and FastNEAR's for swaps through NEAR Intents (ADR-0125). A key is never shown again once saved.
  * Then the proxy and Forget my data;
  * `section` scrolls to one part (`#/settings/privacy-bitcoin`). */
 export function SettingsView({ section, version = null }: { section?: string; version?: string | null } = {}) {
@@ -39,7 +40,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           </p>
           <p className="small">
             API keys, further down:{" "}
-            {[["alchemy-key", "Alchemy"], ["infura-key", "Infura"], ["trongrid-key", "TronGrid"], ["tronscan-key", "Tronscan"]].map(([id, name], i) => (
+            {[["alchemy-key", "Alchemy"], ["infura-key", "Infura"], ["trongrid-key", "TronGrid"], ["tronscan-key", "Tronscan"], ["fastnear-key", "FastNEAR"]].map(([id, name], i) => (
               <Fragment key={id}>
                 {i > 0 && " · "}
                 <a href={href({ page: "settings", section: id })}>{name}</a>
@@ -220,6 +221,49 @@ export function SettingsView({ section, version = null }: { section?: string; ve
               The key is saved as plain text on this computer, like the others. It is sent only to apilist.tronscanapi.com, in the
               TRON-PRO-API-KEY header of its requests. It is never shown again, and never goes into reports, exports or
               logs.
+            </>
+          }
+        />
+
+        <KeySection
+          open={section === "fastnear-key"}
+          id="fastnear-key"
+          title="FastNEAR key (optional: more swaps through NEAR Intents)"
+          command="settings_set_fastnear_key"
+          set={current?.fastnear_key_set}
+          end={current?.fastnear_key_end}
+          check={current?.fastnear_check}
+          onSaved={setSettings}
+          inputLabel="FastNEAR API key"
+          placeholder="the key from its dashboard"
+          savedText="Lookups of NEAR's ledger send it to FastNEAR, which allows them more requests."
+          missingText="No key saved: it works without one, for a trace or two at a time."
+          intro={
+            <>
+              <p className="small" style={{ maxWidth: "75ch" }}>
+                Where a trace pays into <strong>NEAR Intents</strong>, a service that swaps coins across chains, NEAR's
+                public ledger says what was paid out for it. ChainTrail reads that ledger through FastNEAR. Without a key
+                FastNEAR answers about ten requests and then none for some minutes: enough for a trace or two. With a free
+                key it does not stop there.
+              </p>
+              <ol className="small" style={{ display: "grid", gap: 4, margin: 0, paddingLeft: 20, maxWidth: "75ch" }}>
+                <li>
+                  Sign in at{" "}
+                  <a href="https://dashboard.fastnear.com/" target="_blank" rel="noreferrer noopener">
+                    dashboard.fastnear.com
+                  </a>
+                  .
+                </li>
+                <li>Create an API key. A new account comes with 500,000 free credits that do not expire: do not buy more.</li>
+                <li>Copy the key, paste it below and press Save. It is tried once before it is kept.</li>
+              </ol>
+            </>
+          }
+          privacy={
+            <>
+              The key is saved as plain text on this computer, like the others. It is sent only to FastNEAR
+              (transfers.main.fastnear.com, tx.main.fastnear.com and rpc.mainnet.fastnear.com), in the Authorization header of
+              its requests. It is never shown again, and never goes into reports, exports or logs.
             </>
           }
         />

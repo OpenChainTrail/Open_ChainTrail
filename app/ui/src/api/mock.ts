@@ -115,6 +115,7 @@ let mockAlchemyKey: string | null = null;
 let mockInfuraKey: string | null = null;
 let mockTronGridKey: string | null = null;
 let mockTronscanKey: string | null = null;
+let mockFastNearKey: string | null = null;
 let mockProxy: string | null = null;
 
 function mockSettings() {
@@ -127,6 +128,8 @@ function mockSettings() {
     trongrid_key_end: mockTronGridKey?.slice(-2) ?? null,
     tronscan_key_set: mockTronscanKey !== null,
     tronscan_key_end: mockTronscanKey?.slice(-2) ?? null,
+    fastnear_key_set: mockFastNearKey !== null,
+    fastnear_key_end: mockFastNearKey?.slice(-2) ?? null,
     proxy: mockProxy,
     // The proxy applies when the app starts: this page's run uses none.
     proxy_in_use: null,
@@ -502,6 +505,19 @@ export async function mockCall<K extends keyof Commands>(
       return {
         ...mockSettings(),
         ...(note ? (grid ? { trongrid_check: note } : { tronscan_check: note }) : {}),
+      };
+    }
+    case "settings_set_fastnear_key": {
+      const key = String((req as { key: string }).key).trim();
+      if (key && !/^[0-9A-Za-z._-]{16,200}$/.test(key))
+        throw {
+          kind: "invalid_input",
+          message: "That does not look like a FastNEAR API key (16 to 200 letters, digits, -, _ or .).",
+        };
+      mockFastNearKey = key || null;
+      return {
+        ...mockSettings(),
+        ...(key ? { fastnear_check: "Demo mode: the key was kept in this page only and not tried." } : {}),
       };
     }
     case "settings_set_proxy": {

@@ -768,6 +768,7 @@ try {
     { id: "infura-key", label: "Infura API key", shape: "32 letters a-f", good: "0123456789abcdef0123456789ab5678", end: "78", name: "Infura" },
     { id: "trongrid-key", label: "TronGrid API key", shape: "20 to 64 letters", good: "0b2c4d6e-1a3b-4c5d-8e9f-0a1b2c3dAAAA", end: "AA", name: "TronGrid" },
     { id: "tronscan-key", label: "Tronscan API key", shape: "20 to 64 letters", good: "9f8e7d6c-5b4a-4c3d-8e2f-1a0b9c8dBBBB", end: "BB", name: "Tronscan" },
+    { id: "fastnear-key", label: "FastNEAR API key", shape: "16 to 200 letters", good: "not-a-real-fastnear-key-CC", end: "CC", name: "FastNEAR" },
   ]) {
     const sec = page.locator(`details[aria-labelledby="${k.id}"]`);
     check(!(await sec.getByLabel(k.label).isVisible()), `the ${k.name} key's part is folded to its title`);

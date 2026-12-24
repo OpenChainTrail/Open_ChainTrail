@@ -820,6 +820,10 @@ export interface SettingsView {
   tronscan_key_set: boolean;
   tronscan_key_end: string | null;
   tronscan_check?: string;
+  /** Optional FastNEAR key (ADR-0125): more lookups of NEAR's ledger. */
+  fastnear_key_set: boolean;
+  fastnear_key_end: string | null;
+  fastnear_check?: string;
   /** The proxy saved in Settings, its password hidden (applies when ChainTrail starts). */
   proxy?: string | null;
   /** The proxy this run uses, its password hidden (null: direct connections, unless proxy_unusable). */
@@ -979,6 +983,7 @@ export interface Commands {
   settings_set_infura_key: [{ key: string }, SettingsView];
   settings_set_trongrid_key: [{ key: string }, SettingsView];
   settings_set_tronscan_key: [{ key: string }, SettingsView];
+  settings_set_fastnear_key: [{ key: string }, SettingsView];
   settings_set_proxy: [{ proxy: string }, SettingsView];
   data_forget: [Record<string, never>, ForgetView];
 }

@@ -1,5 +1,5 @@
 //! Where a forward trace paid into NEAR Intents: what the service paid out for that payment,
-//! and on which chain (ADR-0125, TRACING.md §4.8).
+//! and on which chain (ADR-0125, TRACING.md §4.9).
 //!
 //! The same kinds of knowledge as for THORChain, kept apart in the view:
 //! - NEAR's public ledger, on which the service keeps its balances: that it credited this
@@ -48,6 +48,11 @@ const TOGETHER_SECS: u64 = 10 * 60;
 /// The time the ledger's answers for one trace may take, and those of the other chains.
 const LEDGER_TIME: Duration = Duration::from_secs(25);
 const CHAINS_TIME: Duration = Duration::from_secs(40);
+
+/// Why nothing is said when the ledger's index refuses more requests for a while.
+const REFUSED: &str = "FastNEAR, which this app reads NEAR's ledger through, allows only a few \
+                       requests without a key and refuses more for now. Trace again in a while, \
+                       or save a free FastNEAR key in Settings";
 
 /// A payment of a trace into the service.
 #[derive(Debug, Clone, PartialEq)]
@@ -588,6 +593,7 @@ async fn note(
     let not_read = |reason: String| SwapStatus::NotRead { reason };
     let status = match found {
         Err(_) => not_read("NEAR's ledger did not answer in time".into()),
+        Ok(Err(ct_providers::ProviderError::RateLimited(_))) => not_read(REFUSED.into()),
         Ok(Err(e)) => not_read(short_reason(&e)),
         Ok(Ok(IntentsFound::Unclear(why))) => not_read(why.to_string()),
         Ok(Ok(IntentsFound::NotCredited)) => SwapStatus::NoRecord,

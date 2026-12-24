@@ -1,6 +1,7 @@
 //! Where a forward trace paid into a service that swaps coins across chains, what the service
 //! paid out for that payment, and on which chain. Two services keep a public record that says
-//! so: THORChain, below (ADR-0104, TRACING.md §4.8), and NEAR Intents, in [`intents`] (ADR-0125).
+//! so: THORChain, below (ADR-0104, TRACING.md §4.8), and NEAR Intents, in [`intents`] (ADR-0125,
+//! §4.9).
 //!
 //! Three kinds of knowledge, kept apart in the view:
 //! - the network's own record of the payment (one request to a THORChain node): a statement

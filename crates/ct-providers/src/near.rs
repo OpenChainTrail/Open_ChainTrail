@@ -523,6 +523,12 @@ impl NearLedger {
         NearLedger { transport }
     }
 
+    /// One small request, to try a key with.
+    pub async fn answers(&self) -> Result<()> {
+        let query = json!({ "account_id": INTENTS, "limit": 1 });
+        self.transfers(&query, None).await.map(drop)
+    }
+
     async fn post<T: serde::de::DeserializeOwned>(
         &self,
         host: &str,

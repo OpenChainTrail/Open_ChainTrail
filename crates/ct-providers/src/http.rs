@@ -42,6 +42,11 @@ pub struct HttpConfig {
     /// The accuracy gate sets it, so that a host that has stopped answering is asked again
     /// after a rest, not with every remaining lookup's tries (ADR-0035 A.9).
     pub unreachable_rest: Option<Duration>,
+    /// Hosts that answer a client without a key only a few times and then refuse it for minutes,
+    /// each with how long it is left alone after a refusal: that refusal ends the request at
+    /// once, since trying again within seconds only prolongs it. A key set for the host lifts
+    /// this.
+    pub refused_rests: HashMap<String, Duration>,
     /// The proxy every request goes through (`http://`, `https://` or `socks5h://`, the last
     /// for Tor; as [`parse_proxy`] gives it), from Settings; `None` connects directly (the system's
     /// proxy variables still apply). Defaults to the one set with [`set_proxy`].
@@ -254,6 +259,7 @@ impl Default for HttpConfig {
             keys: HostKeys::default(),
             keyed_intervals: HashMap::new(),
             unreachable_rest: None,
+            refused_rests: HashMap::new(),
             proxy: configured_proxy(),
             proxy_error: configured_proxy_error(),
             max_body: MAX_BODY_BYTES,
@@ -368,6 +374,7 @@ struct HostPace {
     extra: Duration,
     floor: Duration,
     resting_until: Option<Instant>,
+    refused_until: Option<Instant>,
 }
 
 impl HostPace {
@@ -377,6 +384,7 @@ impl HostPace {
             extra: Duration::ZERO,
             floor: Duration::ZERO,
             resting_until: None,
+            refused_until: None,
         }
     }
 
@@ -638,13 +646,9 @@ impl HttpClient {
             let key = self.config.keys.get(&host);
             // A resting host is not asked, and takes no slot (checked again after the wait,
             // in case another request put it to rest meanwhile).
-            if let Some(left) = self.rest_left(&host).await {
-                return Err(resting(source_name, &host, left));
-            }
+            self.may_ask(source_name, &host, key.is_some()).await?;
             self.wait_for_slot(&host).await;
-            if let Some(left) = self.rest_left(&host).await {
-                return Err(resting(source_name, &host, left));
-            }
+            self.may_ask(source_name, &host, key.is_some()).await?;
             let mut request = match body {
                 Some(b) => self
                     .inner
@@ -675,7 +679,7 @@ impl HttpClient {
                         // (ADR-0072); its hash is still listed.
                         let sent: Vec<&str> = key
                             .as_ref()
-                            .map(|(_, k)| k.as_str())
+                            .map(|(_, k)| bare(k))
                             .into_iter()
                             .chain(bearer)
                             .collect();
@@ -695,6 +699,12 @@ impl HttpClient {
                     let limited = status == StatusCode::TOO_MANY_REQUESTS;
                     if limited {
                         self.pace(&host, |p, interval| p.refused(interval)).await;
+                        let rest = self.config.refused_rests.get(&host);
+                        if let Some(rest) = rest.filter(|_| key.is_none()) {
+                            let until = Instant::now() + *rest;
+                            self.pace(&host, |p, _| p.refused_until = Some(until)).await;
+                            return Err(ProviderError::RateLimited(source_name.to_string()));
+                        }
                     }
                     let (tries, retries) = if limited {
                         (limited_tries, self.config.max_rate_limit_retries)
@@ -703,7 +713,7 @@ impl HttpClient {
                     };
                     if !(limited || status.is_server_error()) || tries >= retries {
                         let mut body = read_start(resp, ERROR_BODY_BYTES).await;
-                        let sent = key.as_ref().map(|(_, k)| k.as_str()).or(bearer);
+                        let sent = key.as_ref().map(|(_, k)| bare(k)).or(bearer);
                         if let Some(k) = sent.filter(|k| !k.is_empty()) {
                             body = body.replace(k, "<key>");
                             if status == StatusCode::UNAUTHORIZED {
@@ -790,9 +800,21 @@ impl HttpClient {
         f(p, interval);
     }
 
-    async fn rest_left(&self, host: &str) -> Option<Duration> {
+    /// Whether a request may be sent to the host now: not while it rests, nor, without a key,
+    /// while it refuses this client.
+    async fn may_ask(&self, source_name: &str, host: &str, keyed: bool) -> Result<()> {
+        let now = Instant::now();
         let map = self.hosts.lock().await;
-        map.get(host)?.rest_left(Instant::now())
+        let Some(p) = map.get(host) else {
+            return Ok(());
+        };
+        if let Some(left) = p.rest_left(now) {
+            return Err(resting(source_name, host, left));
+        }
+        if !keyed && p.refused_until.is_some_and(|until| until > now) {
+            return Err(ProviderError::RateLimited(source_name.to_string()));
+        }
+        Ok(())
     }
 
     /// The longest rest any host of this client (and its clones) still has, zero when none
@@ -878,6 +900,11 @@ async fn read_start(mut resp: reqwest::Response, max: usize) -> String {
         bytes.extend_from_slice(&part[..part.len().min(max - bytes.len())]);
     }
     String::from_utf8_lossy(&bytes).into_owned()
+}
+
+/// The key in a header's value: what must never be shown or kept.
+fn bare(value: &str) -> &str {
+    value.strip_prefix("Bearer ").unwrap_or(value)
 }
 
 /// Why a request to a resting host was not sent (`HttpConfig::unreachable_rest`).
@@ -1713,6 +1740,40 @@ mod tests {
         let seen = http.get_text("t", &url).await.unwrap();
         h.await.unwrap();
         assert!(!seen.contains("k-123"));
+    }
+
+    /// A host that refuses for minutes (`HttpConfig::refused_rests`): one refusal ends the
+    /// request, nothing more is sent until the rest is over, and a key lifts it. The key's
+    /// refusal never shows it, sent as a bearer or not.
+    #[tokio::test]
+    async fn a_host_that_refuses_for_long_is_left_alone_without_a_key() {
+        let refused = (
+            "429 Too Many Requests",
+            "retry-after: 0\r\n".into(),
+            "no".into(),
+        );
+        let fine = ("200 OK", String::new(), "fine".to_string());
+        let wrong = ("403 Forbidden", String::new(), "not k-123".to_string());
+        let (addr, h) = serve(vec![refused, fine, wrong]).await;
+        let mut config = HttpConfig {
+            min_interval: Duration::ZERO,
+            direct: true,
+            ..HttpConfig::default()
+        };
+        let rest = Duration::from_secs(600);
+        config.refused_rests.insert("127.0.0.1".into(), rest);
+        let keys = config.keys.clone();
+        let http = HttpClient::new(config).unwrap();
+        let url = format!("http://{addr}/x");
+        for _ in 0..3 {
+            let e = http.get_text("t", &url).await.unwrap_err();
+            assert!(matches!(e, ProviderError::RateLimited(_)), "{e}");
+        }
+        keys.set("127.0.0.1", "Authorization", Some("Bearer k-123".into()));
+        assert_eq!(http.get_text("t", &url).await.unwrap(), "fine");
+        let e = http.get_text("t", &url).await.unwrap_err().to_string();
+        assert!(e.contains("<key>") && !e.contains("k-123"), "{e}");
+        assert_eq!(h.await.unwrap().len(), 3);
     }
 
     #[test]

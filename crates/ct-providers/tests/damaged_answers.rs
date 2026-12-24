@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use ct_core::{Address, Asset, Chain};
 use ct_providers::damage::{Damaged, Dice, rounds, survives, words};
@@ -239,6 +240,30 @@ async fn the_reader_of_nears_ledger_survives_damaged_answers() {
         let _ = ledger.record(&payment).await;
     })
     .await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_bridges_list_of_coins_survives_damaged_answers() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/near");
+    let set = Damaged::index(&dir.join("waiting.index.json"));
+    // The three coins the saved question asks about: at rest, the bridge's change, spent.
+    let coins = [
+        "f0ba067b81886d4c27976aa1ca4e95785b5f7a2886bf91c605bfebd32218c1e8@0",
+        "648b1a89ec6521c9e0b3de3e89814ad6b108855872c463ad01d39917fff76eb1@1",
+        "0e81a89ea7e8ad7e1d7deb68d5e2060e978c8f40ea20c6b06d24165f2c52b0f3@0",
+    ]
+    .map(str::to_string);
+    // Damage often spares what is read, so the question asked is the one that was saved.
+    let read = AtomicUsize::new(0);
+    survives(rounds(500), async |seed| {
+        let ledger = NearLedger::with_transport(Arc::new(Damaged::new(set.clone(), seed)));
+        if let Ok(held) = ledger.waiting(&coins).await {
+            assert!(held.iter().all(|c| coins.contains(c)));
+            read.fetch_add(held.len(), Ordering::Relaxed);
+        }
+    })
+    .await;
+    assert!(read.load(Ordering::Relaxed) > 0, "no answer was read");
 }
 
 /// Esplora's saved answers have no index: each is served where such an answer is asked for.

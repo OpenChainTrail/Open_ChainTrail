@@ -254,6 +254,7 @@ impl AppService {
         let alchemy_key = Arc::new(RwLock::new(saved.alchemy_key));
         let host_keys = ct_providers::HostKeys::default();
         ct_providers::set_tron_keys(&host_keys, saved.trongrid_key, saved.tronscan_key);
+        ct_providers::set_near_key(&host_keys, saved.fastnear_key);
         let evidence = evidence::EvidenceStore::default();
         // Finished traces are lookups like the cache's: on disk only where a cache is kept.
         let recent = config

@@ -24,7 +24,7 @@ asks the freeze list's second source (listed below under an address page's freez
   (so a result you did not save is still there when you start the app again), in the app's data folder. On Linux and macOS the
   app makes that folder, and each folder and file it creates in it, readable by your user account
   only; on Windows it sits in your own profile.
-- Your API keys (Alchemy, Infura, TronGrid, Tronscan), in plain text in `settings.json` in the same folder.
+- Your API keys (Alchemy, Infura, TronGrid, Tronscan, FastNEAR), in plain text in `settings.json` in the same folder.
   A key is sent only to its own provider; it is never shown back in the app, written to logs,
   or put in an export or report.
 - Reports and exports you make (PDF, HTML, Excel, CSV, JSON, PNG) are written where you save

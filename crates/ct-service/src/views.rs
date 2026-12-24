@@ -592,6 +592,11 @@ pub struct SettingsView {
     /// After a change: what Tronscan said when the key was tried.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tronscan_check: Option<String>,
+    pub fastnear_key_set: bool,
+    pub fastnear_key_end: Option<String>,
+    /// After a change: what FastNEAR said when the key was tried.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fastnear_check: Option<String>,
     /// The proxy saved in Settings, its password hidden (applies when the app starts).
     #[serde(default)]
     pub proxy: Option<String>,
@@ -643,6 +648,12 @@ pub struct SetAlchemyKeyRequest {
 /// commands).
 #[derive(Debug, Clone, Deserialize)]
 pub struct SetTronKeyRequest {
+    pub key: String,
+}
+
+/// Save (or, empty, remove) the FastNEAR key (ADR-0125).
+#[derive(Debug, Clone, Deserialize)]
+pub struct SetFastNearKeyRequest {
     pub key: String,
 }
 
