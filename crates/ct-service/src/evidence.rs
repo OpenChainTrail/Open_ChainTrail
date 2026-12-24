@@ -106,210 +106,6 @@ impl Evidence {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn evidence_files_keep_large_amounts() {
-        // Address summaries carry u128 amounts (found by a live check: a layout that serde
-        // buffers could not read them back).
-        let a = ct_core::Address::parse(
-            ct_core::Chain::Bitcoin,
-            "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
-        )
-        .unwrap();
-        let mut recording = Recording::default();
-        recording.summaries.insert(
-            a.to_string(),
-            ct_core::AddressSummary {
-                address: a,
-                tx_count: 1,
-                received_outputs: 1,
-                received: u128::from(u64::MAX) * 1_000,
-                spent_outputs: 0,
-                spent: 0,
-                unconfirmed_tx_count: 0,
-                unconfirmed_delta: 0,
-            },
-        );
-        recording.tip_height = Some(978_000);
-        let file = Evidence::Bitcoin { recording }.to_file();
-        let Evidence::Bitcoin { recording } = Evidence::from_file(&file).unwrap() else {
-            panic!("kind changed");
-        };
-        assert_eq!(
-            recording.summaries.values().next().unwrap().received,
-            u128::from(u64::MAX) * 1_000
-        );
-        assert_eq!(recording.tip_height, Some(978_000));
-        assert!(Evidence::from_file(br#"{"format":"other","version":1}"#).is_err());
-        // A newer version's file is refused as such, whatever else it holds.
-        let mut newer: serde_json::Value = serde_json::from_slice(&file).unwrap();
-        newer["version"] = serde_json::json!(EVIDENCE_VERSION + 1);
-        let e = Evidence::from_file(&serde_json::to_vec(&newer).unwrap()).unwrap_err();
-        assert!(e.contains("newer version"), "{e}");
-    }
-
-    /// Only the newest traces' answers are held (ADR-0072); the evidence itself stays.
-    #[test]
-    fn answers_are_held_for_the_newest_traces_only() {
-        let store = EvidenceStore::default();
-        let ids: Vec<String> = (0..crate::answers::ANSWERS_KEEP + 2)
-            .map(|_| {
-                let id = store.put(Evidence::Bitcoin {
-                    recording: Recording::default(),
-                });
-                store.set_answers(&id, crate::answers::HeldAnswers::default());
-                id
-            })
-            .collect();
-        let held: Vec<bool> = ids.iter().map(|id| store.answers(id).is_some()).collect();
-        assert_eq!(held, [false, false, true, true, true, true]);
-        assert!(ids.iter().all(|id| store.get(id).is_some()));
-        assert!(store.answers("e0-0").is_none());
-        // "Forget my data" lets them all go; the facts stay for "Verify facts".
-        store.forget_answers();
-        assert!(
-            ids.iter()
-                .all(|id| store.answers(id).is_none() && store.get(id).is_some())
-        );
-    }
-
-    /// When the store is full, facts without a check go before checked ones, however old.
-    #[test]
-    fn checked_facts_are_not_dropped_before_unchecked_ones() {
-        let store = EvidenceStore::default();
-        let put = || {
-            store.put(Evidence::Bitcoin {
-                recording: Recording::default(),
-            })
-        };
-        let tally = CheckTally {
-            passed: true,
-            confirmed: 1,
-            wrong: 0,
-            unverified: 0,
-            gaps: 0,
-            verified_at: 1,
-            differs: false,
-            quick: false,
-            answer_passed: false,
-            stopped: false,
-        };
-        let checked = put();
-        store.set_check(&checked, tally);
-        assert!(store.has_check(&checked));
-        let second = put();
-        assert!(!store.has_check(&second));
-        let rest: Vec<String> = (0..KEEP).map(|_| put()).collect();
-        // KEEP + 2 were put: the two oldest unchecked went, the checked one stayed.
-        assert!(store.get(&checked).is_some());
-        assert!(store.get(&second).is_none());
-        assert!(store.get(&rest[0]).is_none());
-        assert!(rest[1..].iter().all(|id| store.get(id).is_some()));
-        // All checked: the oldest goes, never the one just put.
-        for id in &rest[1..] {
-            store.set_check(id, tally);
-        }
-        let newest = put();
-        assert!(store.get(&checked).is_none());
-        assert!(store.get(&newest).is_some());
-    }
-
-    /// A stopped check that found nothing wrong says less than one that finished: it never takes
-    /// its place. One that found a wrong fact always does.
-    #[test]
-    fn a_stopped_check_does_not_replace_a_finished_one() {
-        let done = CheckTally {
-            passed: false,
-            confirmed: 5,
-            wrong: 0,
-            unverified: 0,
-            gaps: 0,
-            verified_at: 1,
-            differs: false,
-            quick: true,
-            answer_passed: true,
-            stopped: false,
-        };
-        let stopped = CheckTally {
-            quick: false,
-            answer_passed: false,
-            gaps: 1,
-            stopped: true,
-            ..done
-        };
-        let full = CheckTally {
-            passed: true,
-            quick: false,
-            ..done
-        };
-        assert!(!stopped.replaces(&done));
-        assert!(!stopped.replaces(&full));
-        assert!(!done.replaces(&full));
-        assert!(full.replaces(&done));
-        assert!(done.replaces(&stopped));
-        assert!(stopped.replaces(&stopped));
-        assert!(
-            CheckTally {
-                wrong: 1,
-                ..stopped
-            }
-            .replaces(&full)
-        );
-        // An earlier check that confirmed nothing is no result to keep.
-        assert!(stopped.replaces(&CheckTally {
-            confirmed: 0,
-            ..done
-        }));
-    }
-
-    /// The borrowing writer writes the same bytes as the owned layout, for both kinds, and
-    /// they read back.
-    #[test]
-    fn written_without_a_copy_byte_for_byte() {
-        let a = ct_core::Address::parse(
-            ct_core::Chain::Bitcoin,
-            "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
-        )
-        .unwrap();
-        let mut recording = Recording::default();
-        recording.summaries.insert(
-            a.to_string(),
-            ct_core::AddressSummary {
-                address: a,
-                tx_count: 2,
-                received_outputs: 2,
-                received: 5_000_000_000,
-                spent_outputs: 1,
-                spent: 1,
-                unconfirmed_tx_count: 0,
-                unconfirmed_delta: 0,
-            },
-        );
-        recording.tip_height = Some(1);
-        let btc = Evidence::Bitcoin { recording };
-        assert_eq!(btc.to_file(), btc.to_file_owned());
-        assert!(matches!(
-            Evidence::from_file(&btc.to_file()),
-            Ok(Evidence::Bitcoin { .. })
-        ));
-        let account = Evidence::Account {
-            recording: AccountRecording {
-                chain: Some(ct_core::Chain::Tron),
-                tip_height: Some(7),
-                ..AccountRecording::default()
-            },
-        };
-        assert_eq!(account.to_file(), account.to_file_owned());
-        let Ok(Evidence::Account { recording }) = Evidence::from_file(&account.to_file()) else {
-            panic!("kind changed");
-        };
-        assert_eq!(recording.tip_height, Some(7));
-    }
-}
-
 /// The outcome of a "Verify facts" run, as the case's activity log keeps it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CheckTally {
@@ -572,5 +368,209 @@ impl EvidenceStore {
             .find(|h| h.id == id)
             .map(|h| h.saved.clone())
             .unwrap_or_default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn evidence_files_keep_large_amounts() {
+        // Address summaries carry u128 amounts (found by a live check: a layout that serde
+        // buffers could not read them back).
+        let a = ct_core::Address::parse(
+            ct_core::Chain::Bitcoin,
+            "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+        )
+        .unwrap();
+        let mut recording = Recording::default();
+        recording.summaries.insert(
+            a.to_string(),
+            ct_core::AddressSummary {
+                address: a,
+                tx_count: 1,
+                received_outputs: 1,
+                received: u128::from(u64::MAX) * 1_000,
+                spent_outputs: 0,
+                spent: 0,
+                unconfirmed_tx_count: 0,
+                unconfirmed_delta: 0,
+            },
+        );
+        recording.tip_height = Some(978_000);
+        let file = Evidence::Bitcoin { recording }.to_file();
+        let Evidence::Bitcoin { recording } = Evidence::from_file(&file).unwrap() else {
+            panic!("kind changed");
+        };
+        assert_eq!(
+            recording.summaries.values().next().unwrap().received,
+            u128::from(u64::MAX) * 1_000
+        );
+        assert_eq!(recording.tip_height, Some(978_000));
+        assert!(Evidence::from_file(br#"{"format":"other","version":1}"#).is_err());
+        // A newer version's file is refused as such, whatever else it holds.
+        let mut newer: serde_json::Value = serde_json::from_slice(&file).unwrap();
+        newer["version"] = serde_json::json!(EVIDENCE_VERSION + 1);
+        let e = Evidence::from_file(&serde_json::to_vec(&newer).unwrap()).unwrap_err();
+        assert!(e.contains("newer version"), "{e}");
+    }
+
+    /// Only the newest traces' answers are held (ADR-0072); the evidence itself stays.
+    #[test]
+    fn answers_are_held_for_the_newest_traces_only() {
+        let store = EvidenceStore::default();
+        let ids: Vec<String> = (0..crate::answers::ANSWERS_KEEP + 2)
+            .map(|_| {
+                let id = store.put(Evidence::Bitcoin {
+                    recording: Recording::default(),
+                });
+                store.set_answers(&id, crate::answers::HeldAnswers::default());
+                id
+            })
+            .collect();
+        let held: Vec<bool> = ids.iter().map(|id| store.answers(id).is_some()).collect();
+        assert_eq!(held, [false, false, true, true, true, true]);
+        assert!(ids.iter().all(|id| store.get(id).is_some()));
+        assert!(store.answers("e0-0").is_none());
+        // "Forget my data" lets them all go; the facts stay for "Verify facts".
+        store.forget_answers();
+        assert!(
+            ids.iter()
+                .all(|id| store.answers(id).is_none() && store.get(id).is_some())
+        );
+    }
+
+    /// When the store is full, facts without a check go before checked ones, however old.
+    #[test]
+    fn checked_facts_are_not_dropped_before_unchecked_ones() {
+        let store = EvidenceStore::default();
+        let put = || {
+            store.put(Evidence::Bitcoin {
+                recording: Recording::default(),
+            })
+        };
+        let tally = CheckTally {
+            passed: true,
+            confirmed: 1,
+            wrong: 0,
+            unverified: 0,
+            gaps: 0,
+            verified_at: 1,
+            differs: false,
+            quick: false,
+            answer_passed: false,
+            stopped: false,
+        };
+        let checked = put();
+        store.set_check(&checked, tally);
+        assert!(store.has_check(&checked));
+        let second = put();
+        assert!(!store.has_check(&second));
+        let rest: Vec<String> = (0..KEEP).map(|_| put()).collect();
+        // KEEP + 2 were put: the two oldest unchecked went, the checked one stayed.
+        assert!(store.get(&checked).is_some());
+        assert!(store.get(&second).is_none());
+        assert!(store.get(&rest[0]).is_none());
+        assert!(rest[1..].iter().all(|id| store.get(id).is_some()));
+        // All checked: the oldest goes, never the one just put.
+        for id in &rest[1..] {
+            store.set_check(id, tally);
+        }
+        let newest = put();
+        assert!(store.get(&checked).is_none());
+        assert!(store.get(&newest).is_some());
+    }
+
+    /// A stopped check that found nothing wrong says less than one that finished: it never takes
+    /// its place. One that found a wrong fact always does.
+    #[test]
+    fn a_stopped_check_does_not_replace_a_finished_one() {
+        let done = CheckTally {
+            passed: false,
+            confirmed: 5,
+            wrong: 0,
+            unverified: 0,
+            gaps: 0,
+            verified_at: 1,
+            differs: false,
+            quick: true,
+            answer_passed: true,
+            stopped: false,
+        };
+        let stopped = CheckTally {
+            quick: false,
+            answer_passed: false,
+            gaps: 1,
+            stopped: true,
+            ..done
+        };
+        let full = CheckTally {
+            passed: true,
+            quick: false,
+            ..done
+        };
+        assert!(!stopped.replaces(&done));
+        assert!(!stopped.replaces(&full));
+        assert!(!done.replaces(&full));
+        assert!(full.replaces(&done));
+        assert!(done.replaces(&stopped));
+        assert!(stopped.replaces(&stopped));
+        assert!(
+            CheckTally {
+                wrong: 1,
+                ..stopped
+            }
+            .replaces(&full)
+        );
+        // An earlier check that confirmed nothing is no result to keep.
+        assert!(stopped.replaces(&CheckTally {
+            confirmed: 0,
+            ..done
+        }));
+    }
+
+    /// The borrowing writer writes the same bytes as the owned layout, for both kinds, and
+    /// they read back.
+    #[test]
+    fn written_without_a_copy_byte_for_byte() {
+        let a = ct_core::Address::parse(
+            ct_core::Chain::Bitcoin,
+            "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+        )
+        .unwrap();
+        let mut recording = Recording::default();
+        recording.summaries.insert(
+            a.to_string(),
+            ct_core::AddressSummary {
+                address: a,
+                tx_count: 2,
+                received_outputs: 2,
+                received: 5_000_000_000,
+                spent_outputs: 1,
+                spent: 1,
+                unconfirmed_tx_count: 0,
+                unconfirmed_delta: 0,
+            },
+        );
+        recording.tip_height = Some(1);
+        let btc = Evidence::Bitcoin { recording };
+        assert_eq!(btc.to_file(), btc.to_file_owned());
+        assert!(matches!(
+            Evidence::from_file(&btc.to_file()),
+            Ok(Evidence::Bitcoin { .. })
+        ));
+        let account = Evidence::Account {
+            recording: AccountRecording {
+                chain: Some(ct_core::Chain::Tron),
+                tip_height: Some(7),
+                ..AccountRecording::default()
+            },
+        };
+        assert_eq!(account.to_file(), account.to_file_owned());
+        let Ok(Evidence::Account { recording }) = Evidence::from_file(&account.to_file()) else {
+            panic!("kind changed");
+        };
+        assert_eq!(recording.tip_height, Some(7));
     }
 }
