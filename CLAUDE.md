@@ -145,6 +145,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `docs/MOST_WANTED.md` is written by `ct-verify/examples/most_wanted.rs` (`-- --write`; notes on wallets already looked
   into in `examples/most_wanted/notes.toml`; `wbtc-custody`, the official packs, `l2beat-escrows` and `oss-directory` keep what their source
   dropped, dated, only through this tool: refresh them with `--only ID`, not by the import tool alone; half of each sampled set held out so `named_ends` stays an honest measure)
+- `tools/save_sideshift_swaps.py` + `.github/workflows/sideshift-swaps.yml` – SideShift's public list of swaps saved
+  before it is gone, on the branch `data/sideshift-swaps` that only this job writes, one commit a day, holes in
+  `periods.csv` (ADR-0128; tests `tools/test_save_sideshift_swaps.py` run the workflow's own shell)
 - `data/label-candidates` – packs prepared for review, not built in (README there; a test keeps them valid and
   free of conflicts with built-in labels); a pack moves to `data/labels` only after a person has read it (empty since
   2026-12-18: the owner had every held-back set built in, each with its source and a caution, weak ones Low so they never
