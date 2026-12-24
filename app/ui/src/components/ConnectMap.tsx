@@ -72,7 +72,7 @@ export function ConnectMap({ view }: { view: ConnectView }) {
               {shortId(h.address, 9, 7)}
             </text>
             <text x={HUB + 18} y={h.y + 13} className="cm-note">
-              {h.kind === "emptied_together" ? "Emptied into this" : "Paid this"}
+              {h.kind === "one_key" ? "This key signed for them" : h.kind === "emptied_together" ? "Emptied into this" : "Paid this"}
               {h.others > 0 ? `, with ${formatInt(h.others)} more wallets` : ""}
             </text>
           </g>

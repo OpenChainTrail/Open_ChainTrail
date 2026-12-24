@@ -147,6 +147,9 @@ pub(super) fn weak_evidence(kind: LinkKind, both_ways: bool) -> &'static str {
         (LinkKind::Paid, false) => {
             "one paid the other; a payment by itself says nothing about who owns the receiver"
         }
+        (LinkKind::FirstEther, _) => {
+            "one gave the other its first ether; often that is one owner, but people also open wallets for others"
+        }
         _ => "they paid the same quiet address, which can be anyone they had business with",
     }
 }
@@ -154,6 +157,8 @@ pub(super) fn weak_evidence(kind: LinkKind, both_ways: bool) -> &'static str {
 /// The sign that agrees with wallets emptied together, in words.
 fn second_sign(kind: LinkKind) -> &'static str {
     match kind {
+        LinkKind::OneKey => "one key signed for both",
+        LinkKind::FirstEther => "one gave the other its first ether",
         LinkKind::SpentTogether => "coins of two of them were spent together",
         LinkKind::Change => "one of them took the change of a payment by another",
         LinkKind::EmptiedTogether => {
@@ -209,7 +214,10 @@ fn view(s: Sign<'_>) -> ConnectLinkView {
             "one of the two was used only to take the other's coins and hand them back in the same block"
                 .into(),
         ],
-        LinkKind::Paid | LinkKind::SharedReceiver => {
+        LinkKind::OneKey
+        | LinkKind::FirstEther
+        | LinkKind::Paid
+        | LinkKind::SharedReceiver => {
             vec![weak_evidence(s.kind, s.both_ways).into()]
         }
     };

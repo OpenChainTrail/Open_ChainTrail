@@ -56,8 +56,15 @@ pub async fn run_account(
     if !json {
         writeln!(
             out,
-            "On {} ChainTrail has no tested sign of one owner yet: it lists only who dealt with whom.",
-            v.chain.display_name()
+            "{}",
+            if v.chain == Chain::Tron {
+                "On Tron only one key that signed for two accounts joins them: proof of control, not of one person.".into()
+            } else {
+                format!(
+                    "On {} ChainTrail has no tested sign that proves one owner: it lists only who dealt with whom.",
+                    v.chain.display_name()
+                )
+            }
         )?;
     }
     Ok(out)
@@ -103,6 +110,10 @@ fn print(v: &ConnectView, json: bool) -> Result<String> {
         out,
         "{}",
         match v.answer {
+            ConnectAnswer::All if v.chain == Chain::Tron =>
+                "Keys that signed for several of them join all of them.",
+            ConnectAnswer::Some if v.chain == Chain::Tron =>
+                "Keys that signed for several of them join some of them.",
             ConnectAnswer::All if low =>
                 "Possibly one owner behind all of them (an inference of low confidence).",
             ConnectAnswer::Some if low =>
@@ -150,7 +161,7 @@ fn print(v: &ConnectView, json: bool) -> Result<String> {
             "\n{n} wallets were emptied in one go: the holder is possibly a service, and its customers are different people."
         )?;
     }
-    if !v.groups.is_empty() {
+    if !v.groups.is_empty() && v.chain == Chain::Bitcoin {
         writeln!(out, "\n{CAN_BE_WRONG}")?;
     }
     print_links(&mut out, v)?;

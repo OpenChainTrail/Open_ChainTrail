@@ -120,6 +120,8 @@ pub struct MemoryAccount {
     pub unaddressed: HashMap<Address, Vec<ct_core::UnaddressedNative>>,
     /// Answers [`AccountProvider::transfers_past`], as Tronscan does.
     pub lists_from_an_offset: bool,
+    /// The transactions an address sent, by the key that signed them (Tron).
+    pub signed: HashMap<Address, Vec<ct_core::SignedTx>>,
     pub calls: Mutex<HashMap<&'static str, u32>>,
 }
 
@@ -286,6 +288,11 @@ impl AccountProvider for MemoryAccount {
             first_seen: None,
             last_seen: None,
         })
+    }
+
+    async fn signed_by(&self, address: &Address) -> Result<Vec<ct_core::SignedTx>, ProviderError> {
+        self.fail(address)?;
+        Ok(self.signed.get(address).cloned().unwrap_or_default())
     }
 
     async fn history(

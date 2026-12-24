@@ -24,6 +24,16 @@ pub enum TransferKind {
     Token,
 }
 
+/// A transaction an account sent, and the key that signed it (Tron, ADR-0121): the address of
+/// that key is another than the account's where the account handed signing rights to it.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct SignedTx {
+    pub time: u64,
+    pub tx_hash: String,
+    /// The address the signing key has of its own.
+    pub key: Address,
+}
+
 /// Where a movement sits on the chain: block, transaction position in the block, and the
 /// movement's position in the transaction. Orders an address's history exactly.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
