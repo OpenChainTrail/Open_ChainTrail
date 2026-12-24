@@ -653,15 +653,21 @@ async fn the_demo_trace_of_a_swap_is_what_the_service_gives() {
         pays_into: Vec::new(),
         swaps,
     };
-    let text = serde_json::to_string_pretty(&view).unwrap() + "\n";
+    as_the_demo_keeps_it("synthetic-btc_trace_swap", &view);
+}
+
+/// Writes one of the UI's demo traces with `CT_WRITE_UI_FIXTURES=1`, and holds that the file is
+/// what this code gives.
+pub(super) fn as_the_demo_keeps_it(name: &str, view: &impl serde::Serialize) {
+    let text = serde_json::to_string_pretty(view).unwrap() + "\n";
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../app/ui/fixtures/synthetic-btc_trace_swap.json");
+        .join(format!("../../app/ui/fixtures/{name}.json"));
     if std::env::var_os("CT_WRITE_UI_FIXTURES").is_some() {
         std::fs::write(&path, &text).unwrap();
     }
     let kept = std::fs::read_to_string(&path).unwrap_or_default();
-    assert_eq!(
-        kept, text,
-        "run with CT_WRITE_UI_FIXTURES=1 to write the UI's demo trace again"
+    assert!(
+        kept == text,
+        "{name}: run with CT_WRITE_UI_FIXTURES=1 to write the UI's demo trace again"
     );
 }

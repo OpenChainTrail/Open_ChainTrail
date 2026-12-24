@@ -10,10 +10,10 @@ use ct_core::{Amount, EntityCategory};
 use ct_providers::Transport;
 use ct_trace::account::testing::MemoryAccount;
 use ct_trace::account::{AccountSeed, AccountTraceConfig, trace_account};
-use ct_trace::testing::MemoryBitcoin;
+use ct_trace::testing::{MemoryBitcoin, addr, tx, txid};
 use ct_trace::{Seed, TraceConfig, trace_bitcoin};
 
-use super::super::tests::{account_tx, btc, node};
+use super::super::tests::{account_tx, as_the_demo_keeps_it, btc, node};
 use super::*;
 
 const USDT: &str = "0xdac17f958d2ee523a2206206994597c13d831ec7";
@@ -265,6 +265,60 @@ async fn a_trace_that_stops_at_the_address_made_for_the_payment_asks_about_that_
     assert!(account_payments(&labels, &back).is_empty());
 }
 
+/// The UI's two demo traces into NEAR Intents, on the real payments alone: USDT on Ethereum the
+/// service gathered and paid out on Tron, and a coin on Bitcoin still unspent when it had paid.
+#[tokio::test]
+async fn the_demo_traces_are_what_the_service_gives() {
+    let chain = MemoryAccount::new([account_tx("eth-e82da1bd"), account_tx("eth-7ddde843")]);
+    let seed = AccountSeed {
+        tx_hash: PAID_IN.into(),
+        to: eth(MADE_FOR_IT),
+        token: Some(eth(USDT)),
+        more: Vec::new(),
+    };
+    let labels = labels(INTENTS_TREASURY_EVM);
+    let config = AccountTraceConfig::default();
+    let report = trace_account(&chain, &labels, seed, config, &mut |_| {}).await;
+    let report = report.unwrap();
+    let found = account_payments(&labels, &report);
+    let out = tron([account_tx("tron-99c04b74")]);
+    let swaps = said(Saved("to_tron"), found, &[], out).await;
+    assert!(matches!(outs(&swaps[0])[0].shown, SwapSeen::Paid { .. }));
+    let view = crate::views::AccountTraceView {
+        graph: ct_trace::account::graph::build(&report),
+        report,
+        generated_at: 1_797_450_000,
+        data: None,
+        lookalike: None,
+        busy_start: None,
+        label_notes: None,
+        pays_into: Vec::new(),
+        swaps,
+        start_payers: Vec::new(),
+    };
+    as_the_demo_keeps_it("synthetic-eth_trace_near_intents", &view);
+
+    let (report, txs) = resting().await;
+    let now = 1_798_160_000;
+    let found = bitcoin_payments(&LabelIndex::new(), &report, &txs, now);
+    let out = tron([account_tx("tron-b680116f")]);
+    let swaps = said(Saved("waiting"), found, &[], out).await;
+    assert!(swaps[0].unspent);
+    let view = crate::views::TraceView {
+        start_payers: crate::start_payment::bitcoin_payers(&report, &txs),
+        output_values: crate::start_payment::bitcoin_output_values(&report, &txs),
+        graph: ct_trace::graph::build(&report),
+        report,
+        generated_at: now,
+        data: None,
+        label_notes: None,
+        payout_chains: Vec::new(),
+        pays_into: Vec::new(),
+        swaps,
+    };
+    as_the_demo_keeps_it("synthetic-btc_trace_near_intents", &view);
+}
+
 /// A forward trace from the real coin that lies unspent at the bridge.
 async fn resting() -> (TraceReport, BTreeMap<String, UtxoTx>) {
     let coin = btc("btc-f0ba067b");
@@ -332,7 +386,7 @@ async fn a_payment_out_on_bitcoin_is_the_transaction_the_ledger_names() {
     let notes = said(
         Saved("to_bitcoin"),
         vec![p.clone()],
-        &[real.clone()],
+        std::slice::from_ref(&real),
         vec![],
     )
     .await;
@@ -354,6 +408,69 @@ async fn a_payment_out_on_bitcoin_is_the_transaction_the_ledger_names() {
     let notes = said(Saved("to_bitcoin"), vec![p], &[other], vec![]).await;
     let o = &outs(&notes[0])[0];
     assert!(matches!(o.shown, SwapSeen::Differs { .. }), "{o:?}");
+}
+
+/// What the note finds on Bitcoin for a withdrawal of 100,000 sats an hour ago through the
+/// service's first bridge, whose transaction the ledger does not name. `after`: how many
+/// strangers' payments the address got after the wallet's.
+async fn by_its_first_bridge(after: usize) -> (Option<String>, SwapSeen) {
+    let (wallet, to) = (
+        Address::parse(Chain::Bitcoin, INTENTS_OLD_TREASURY_BTC).unwrap(),
+        addr(9),
+    );
+    let mut txs = vec![tx(
+        &txid(1),
+        100,
+        &[(&txid(900), 0, &wallet, 200_000)],
+        &[(&to, 99_000), (&wallet, 100_000)],
+    )];
+    for i in 0..after {
+        let id = txid(i as u32 + 2);
+        let from = [(txid(901), i as u32, addr(8), 99_500)];
+        let from = from.each_ref().map(|(t, v, a, n)| (t.as_str(), *v, a, *n));
+        txs.push(tx(&id, 101 + i as u64, &from, &[(&to, 99_400)]));
+    }
+    let at = txs[0].block.as_ref().unwrap().time - 60;
+    let o = IntentsOut {
+        tx: "t".into(),
+        at,
+        token: "nep141:btc.omft.near".into(),
+        amount: 100_000,
+        decimals: Some(8),
+        to: IntentsTo::Unread,
+        paid_by: None,
+    };
+    let (thor, near) = (node(), NearLedger::with_transport(Arc::new(Silent)));
+    let bitcoin = MemoryBitcoin::new(txs);
+    let readers = Readers {
+        thor: &thor,
+        near: &near,
+        bitcoin: &bitcoin,
+        accounts: &[],
+    };
+    on_bitcoin(&readers, &o, to.as_str(), &paid_in_usdt().paid).await
+}
+
+#[tokio::test]
+async fn an_unnamed_payment_on_bitcoin_is_the_wallets_own_on_a_page_that_reaches_back() {
+    for after in [0, 23] {
+        let (found, seen) = by_its_first_bridge(after).await;
+        assert_eq!(found, Some(txid(1)), "{after}: {seen:?}");
+        assert!(
+            matches!(&seen, SwapSeen::Paid { amount, matched: Some(m), .. }
+                if amount == "99000" && m.seconds == 60),
+            "{seen:?}"
+        );
+    }
+    // A full page that ends after the withdrawal: what is not on it may be the payment.
+    for after in [24, 25, 40] {
+        let (found, seen) = by_its_first_bridge(after).await;
+        assert_eq!(found, None);
+        assert!(
+            matches!(&seen, SwapSeen::Unclear { reason } if reason.contains("too often")),
+            "{after}: {seen:?}"
+        );
+    }
 }
 
 /// The real payment out with other payments of the same wallet to the same address: amount and
@@ -383,7 +500,7 @@ async fn which_payment_is_meant_is_said_only_when_one_fits() {
     let o = seen_with(&[
         (900_000_000, 30),
         (100_000_000, 60),
-        (717_000_000, 90),
+        (717_000_000, 1_200),
         (719_000_000, 8_000),
     ])
     .await;
@@ -405,8 +522,7 @@ async fn which_payment_is_meant_is_said_only_when_one_fits() {
         "{o:?}"
     );
     // A list that is not whole decides nothing; one that fails is said as not read.
-    let part = choose(Chain::Tron, 100, &[100], false);
-    assert!(matches!(part, Err(SwapSeen::Unclear { .. })));
+    assert!(choose(Chain::Tron, 100, &[(100, 1)], false).is_err());
     let failing = MemoryAccount::new([account_tx("tron-99c04b74")])
         .with_chain(Chain::Tron)
         .with_failing(&Address::parse(Chain::Tron, RECIPIENT).unwrap());
@@ -423,12 +539,19 @@ async fn which_payment_is_meant_is_said_only_when_one_fits() {
 
 #[test]
 fn a_payment_out_is_the_first_that_fits_and_never_above_what_was_withdrawn() {
-    assert_eq!(payout_of(1_000, &[]), Ok(None));
-    assert_eq!(payout_of(1_000, &[1_001, 899]), Ok(None));
-    assert_eq!(payout_of(1_000, &[1_001, 900, 899]), Ok(Some(1)));
-    assert_eq!(payout_of(1_000, &[999, 950]), Ok(Some(0)));
-    assert_eq!(payout_of(1_000, &[999, 999]), Err(()));
-    assert_eq!(payout_of(1_000, &[950, 999]), Err(()));
+    let later = 2 * TOGETHER_SECS;
+    let among = |paid: &[(u128, u64)]| payout_of(1_000, paid);
+    assert_eq!(among(&[]), Ok(None));
+    assert_eq!(among(&[(1_001, 1), (899, 2)]), Ok(None));
+    assert_eq!(among(&[(1_001, 1), (900, 2), (899, 3)]), Ok(Some(1)));
+    assert_eq!(among(&[(999, 10), (950, later)]), Ok(Some(0)));
+    assert_eq!(among(&[(999, 10), (999, later)]), Err(()));
+    assert_eq!(among(&[(950, 10), (999, later)]), Err(()));
+    // An earlier withdrawal of a little more, paid out after this one was made: its payment
+    // comes first and nearest, and this one's right after it.
+    assert_eq!(among(&[(999, 10), (995, 25)]), Err(()));
+    assert_eq!(among(&[(999, 10), (995, 10 + TOGETHER_SECS)]), Err(()));
+    assert_eq!(among(&[(999, 10), (995, 11 + TOGETHER_SECS)]), Ok(Some(0)));
 }
 
 #[tokio::test]

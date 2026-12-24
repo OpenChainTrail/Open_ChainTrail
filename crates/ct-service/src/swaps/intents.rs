@@ -22,6 +22,7 @@ use ct_core::{
     IntentsWay, NEAR_INTENTS, intents_chain, intents_chain_name, intents_coin, intents_payer,
     intents_symbol, intents_tokens,
 };
+use ct_heuristics::btc::deposit::DEPOSIT_PAGE_FULL;
 use ct_providers::{IntentsFound, IntentsPayment, PaymentsAsked, Side};
 use ct_trace::LeadKind;
 use tokio::time::{Instant, timeout_at};
@@ -41,6 +42,9 @@ const PAID_WITHIN_BITCOIN_SECS: u64 = 6 * 3_600;
 /// A payment out is short of the amount withdrawn by what the payment itself cost the service,
 /// at most one part in this many.
 const SHORT_PART: u128 = 10;
+/// Two payments to one address this close together may each belong to the other's withdrawal: a
+/// payment out follows its withdrawal within minutes.
+const TOGETHER_SECS: u64 = 10 * 60;
 /// The time the ledger's answers for one trace may take, and those of the other chains.
 const LEDGER_TIME: Duration = Duration::from_secs(25);
 const CHAINS_TIME: Duration = Duration::from_secs(40);
@@ -275,16 +279,18 @@ async fn held(readers: &Readers<'_>, rest: Vec<Payment>, until: Instant) -> Vec<
     largest(of_its, MAX_SWAP_READS)
 }
 
-/// Which of these payments, the oldest first, pays a withdrawal of `stated`: the first that is
-/// not above it and short of it by at most one part in [`SHORT_PART`]. `Err` when a later one
-/// comes as near or nearer: either could be it.
-fn payout_of(stated: u128, paid: &[u128]) -> Result<Option<usize>, ()> {
+/// Which of these payments (amount, and seconds after the withdrawal; the oldest first) pays a
+/// withdrawal of `stated`: the first that is not above it and short of it by at most one part in
+/// [`SHORT_PART`]. `Err` when another that fits could be it as well: one that comes as near or
+/// nearer, or one paid within [`TOGETHER_SECS`] of the first, which may then be the payment of an
+/// earlier withdrawal to the same address.
+fn payout_of(stated: u128, paid: &[(u128, u64)]) -> Result<Option<usize>, ()> {
     let fits = |a: u128| a <= stated && stated - a <= stated / SHORT_PART;
-    let mut fitting = paid.iter().enumerate().filter(|(_, a)| fits(**a));
-    let Some((first, amount)) = fitting.next() else {
+    let mut fitting = paid.iter().enumerate().filter(|(_, (a, _))| fits(*a));
+    let Some((first, (amount, at))) = fitting.next() else {
         return Ok(None);
     };
-    if fitting.any(|(_, later)| later >= amount) {
+    if fitting.any(|(_, (a, t))| a >= amount || t.saturating_sub(*at) <= TOGETHER_SECS) {
         return Err(());
     }
     Ok(Some(first))
@@ -296,21 +302,25 @@ fn unread(reason: impl Into<String>) -> SwapSeen {
     }
 }
 
-/// The payment found, or what the search for it came to.
-fn choose(chain: Chain, stated: u128, paid: &[u128], whole_list: bool) -> Result<usize, SwapSeen> {
+/// The payment found, or in words what the search for it came to.
+fn choose(
+    chain: Chain,
+    stated: u128,
+    paid: &[(u128, u64)],
+    whole_list: bool,
+) -> Result<usize, String> {
     let name = chain.display_name();
-    let unclear = |reason: String| Err(SwapSeen::Unclear { reason });
     if !whole_list {
-        return unclear(format!(
+        return Err(format!(
             "this address was paid too often after it for all of its payments on {name} to be read"
         ));
     }
     match payout_of(stated, paid) {
         Ok(Some(i)) => Ok(i),
-        Ok(None) => unclear(format!(
+        Ok(None) => Err(format!(
             "{name} shows no payment from the service's wallet to this address that fits, in the hours after it"
         )),
-        Err(()) => unclear(format!(
+        Err(()) => Err(format!(
             "{name} shows more than one payment from the service's wallet to this address that fits"
         )),
     }
@@ -360,10 +370,14 @@ async fn on_account(
         Ok(l) => l,
         Err(e) => return (None, not_read(&e, chain)),
     };
-    let amounts: Vec<u128> = list.payments.iter().map(|p| p.amount.raw).collect();
-    let paid = match choose(chain, o.amount, &amounts, list.complete) {
+    let came: Vec<(u128, u64)> = list
+        .payments
+        .iter()
+        .map(|p| (p.amount.raw, p.time.saturating_sub(o.at)))
+        .collect();
+    let paid = match choose(chain, o.amount, &came, list.complete) {
         Ok(i) => &list.payments[i],
-        Err(open) => return (None, open),
+        Err(reason) => return (None, SwapSeen::Unclear { reason }),
     };
     let tx = match reader.tx(&paid.tx_hash).await {
         Ok(t) => t,
@@ -450,9 +464,14 @@ async fn on_bitcoin(
         Ok(p) => p,
         Err(e) => return (None, not_read(&e, Chain::Bitcoin)),
     };
-    let times = page.iter().filter_map(|t| t.block.as_ref().map(|b| b.time));
-    // The newest page holds the hours after the withdrawal only when it reaches back to it.
-    let reaches = page.is_empty() || times.min().is_some_and(|oldest| oldest <= o.at);
+    let times: Vec<u64> = page
+        .iter()
+        .filter_map(|t| t.block.as_ref().map(|b| b.time))
+        .collect();
+    // The newest page holds the hours after the withdrawal only when it reaches back to it, or
+    // is the address's whole history.
+    let whole_list =
+        times.len() < DEPOSIT_PAGE_FULL || times.iter().min().is_some_and(|t| *t <= o.at);
     let mut from_wallet: Vec<(u64, u128, &UtxoTx)> = page
         .iter()
         .filter(|t| t.input_addresses().iter().any(|a| a.as_str() == payer))
@@ -460,13 +479,11 @@ async fn on_bitcoin(
         .filter(|(time, ..)| (o.at..=o.at.saturating_add(PAID_WITHIN_BITCOIN_SECS)).contains(time))
         .collect();
     from_wallet.sort_by_key(|(time, ..)| *time);
-    let amounts: Vec<u128> = from_wallet.iter().map(|(_, a, _)| *a).collect();
-    match choose(
-        Chain::Bitcoin,
-        o.amount,
-        &amounts,
-        reaches || !amounts.is_empty(),
-    ) {
+    let came: Vec<(u128, u64)> = from_wallet
+        .iter()
+        .map(|(time, a, _)| (*a, time - o.at))
+        .collect();
+    match choose(Chain::Bitcoin, o.amount, &came, whole_list) {
         Ok(i) => {
             let (time, amount, tx) = from_wallet[i];
             let matched = SwapMatch {
@@ -475,7 +492,7 @@ async fn on_bitcoin(
             };
             (Some(tx.txid.clone()), paid(tx, amount, Some(matched)))
         }
-        Err(open) => (None, open),
+        Err(reason) => (None, SwapSeen::Unclear { reason }),
     }
 }
 
@@ -618,5 +635,7 @@ pub(crate) async fn notes(readers: &Readers<'_>, payments: Vec<Payment>) -> Vec<
     out
 }
 
+#[cfg(test)]
+mod measure;
 #[cfg(test)]
 mod tests;

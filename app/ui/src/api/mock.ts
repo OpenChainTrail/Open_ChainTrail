@@ -58,6 +58,10 @@ const REAL_TRACES: Record<string, () => Promise<{ default: unknown }>> = {
     import("../../fixtures/eth_trace_cctp.json"),
   "0xaa0d5d1db6af0742fb8007e7282f67994f1018bd9ab31d1db77e4d5999109b5c|forward|pro_rata": () =>
     import("../../fixtures/arb_trace_cctp.json"),
+  // USDT paid into NEAR Intents, and the note the service gives for it from saved answers: paid
+  // out on Tron (ADR-0125).
+  "0xe82da1bd1b72ad1ff21ad61baa417db2606bf3e28b10059d149d2236adf24875|forward|pro_rata": () =>
+    import("../../fixtures/synthetic-eth_trace_near_intents.json"),
 };
 
 /** Real Tron transactions (ids look like Bitcoin ones: these are answered as Tron). */
@@ -389,6 +393,9 @@ export async function mockCall<K extends keyof Commands>(
         // A real payment into THORChain's vault with a made-up payment before it, and the note
         // the service gives for it from the network's saved record (ADR-0104).
         "66383fee": () => import("../../fixtures/synthetic-btc_trace_swap.json"),
+        // A real payment into NEAR Intents, its coin still unspent when the service had paid out
+        // on Tron, and the note the service gives for it from saved answers (ADR-0125).
+        f0ba067b: () => import("../../fixtures/synthetic-btc_trace_near_intents.json"),
       };
       const load = big[r.txid.slice(0, 8)];
       if (load) return withEvidence((await load()).default);

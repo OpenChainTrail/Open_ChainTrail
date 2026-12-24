@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { SwapOutView, SwapView, TraceView } from "../api/types";
+import type { AccountTraceView, SwapOutView, SwapView, TraceView } from "../api/types";
+import resting from "../../fixtures/synthetic-btc_trace_near_intents.json";
 import swap from "../../fixtures/synthetic-btc_trace_swap.json";
-import { fromBtc } from "./model";
+import near from "../../fixtures/synthetic-eth_trace_near_intents.json";
+import { carryLine, carryOns, carryRunning } from "./carryOn";
+import { fromBtc, toTrace } from "./model";
 import { swapBlocks, traceBlocks } from "./report";
 import { shortReport } from "./reportShort";
 import { href, parseRoute } from "./route";
@@ -116,5 +119,75 @@ describe("a payment into a network that swaps across chains (ADR-0104)", () => {
     const bare = fromBtc({ ...view, swaps: undefined });
     expect(t.leads.map((l) => [l.title, l.amount])).toEqual(bare.leads.map((l) => [l.title, l.amount]));
     expect(text(swapBlocks(bare))).toBe("");
+  });
+});
+
+// The service's own output for two real payments into NEAR Intents (ADR-0125), written by
+// crates/ct-service/src/swaps/intents/tests.rs.
+describe("a payment into NEAR Intents (ADR-0125)", () => {
+  const usdt = near as unknown as AccountTraceView;
+  const paid = usdt.swaps![0]!;
+  const paidOut = (paid.record as { outs: SwapOutView[] }).outs[0]!;
+  const note = (record: Partial<Extract<SwapView["record"], { status: "recorded" }>>, o: Partial<SwapOutView> = {}) =>
+    swapNotes(toTrace({ ...usdt, swaps: [{ ...paid, record: { ...(paid.record as Extract<SwapView["record"], { status: "recorded" }>), outs: [{ ...paidOut, ...o }], ...record } }] }))[0]!;
+  const said = (record: SwapView["record"], more: Partial<SwapView> = {}) => swapNotes(toTrace({ ...usdt, swaps: [{ ...paid, ...more, record }] }))[0]!;
+
+  it("says the ledger's statement, the payment the other chain shows, and that it is inferred", () => {
+    const [n] = swapNotes(toTrace(usdt));
+    expect(n!.short).toBe(
+      "720.18 USDT went into NEAR Intents, a service that swaps coins across chains. NEAR's public ledger says it paid out 719.35 USDT on Tron to TPngVF5X…uEywt3, and Tron shows a payment that fits.",
+    );
+    expect(n!.basis).toBe("NEAR's public ledger");
+    const [o] = n!.outs;
+    expect(o!.text).toBe(
+      "NEAR's public ledger says NEAR Intents paid out 719.35 USDT on Tron to TPngVF5X…uEywt3. Tron shows a payment that fits: 718.87 USDT from the service's wallet TX5XiRXd…kncpke to that address on 2026-12-16, 18 seconds later, 0.482371 USDT less than the record states. The record does not name the transaction: that it is this one is inferred from the wallet, the address, the coin, the amount and the time.",
+    );
+    expect(o!.inferred).toBe(true);
+    expect(o!.next!.route).toMatchObject({ page: "atrace", chain: "tron", params: { to: "TPngVF5XQuUYRgKe2pSwK4mkvWAbuEywt3", token: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t" } });
+    const means = n!.means.join("\n");
+    expect(means).toContain("HrcHv8Exhc6AkDpM67hFNJJFrjt37WmwYKTyiSUne5jz credited the payment");
+    expect(means).toContain("is an inference");
+    expect(means).not.toMatch(/network's|THORChain/);
+  });
+
+  it("never lets an unspent coin stand as money that stayed", () => {
+    const [n] = swapNotes(fromBtc(resting as unknown as TraceView));
+    expect(n!.short).toContain("NEAR's public ledger says it paid out 682.78 USDT on Tron to TTDhEs5E…YvRoxL, and Tron shows a payment that fits. The BTC paid in still lies at that address: the service has not used it yet.");
+    expect(n!.means.join("\n")).toContain("where this coin goes later says nothing about this payment");
+  });
+
+  it("says a payment the ledger names as shown, not as inferred", () => {
+    const n = note({}, { chain: "bitcoin", chain_name: "Bitcoin", symbol: "BTC", recorded: "203367", decimals: 8, shown: { seen: "paid", asset: { symbol: "BTC", decimals: 8, contract: null }, amount: "202473", traced: "202473", time: null, confirmed: true, names_deposit: null } });
+    expect(n.outs[0]!.text).toContain("Bitcoin shows that payment: 0.0020 BTC to that address, 0.00000894 BTC less than the record states.");
+    expect(n.outs[0]!.inferred).toBe(false);
+  });
+
+  it("says what is not known where the ledger or the chain does not settle it", () => {
+    const open = note({}, { tx: null, shown: { seen: "unclear", reason: "Tron shows more than one payment" } });
+    expect(open.outs[0]).toMatchObject({ state: "open", next: null });
+    expect(open.outs[0]!.text).toContain("Which payment there that was is not known: Tron shows more than one payment.");
+    expect(open.short).not.toContain("shows a payment");
+    expect(note({ outs: [], inside: ["d0b3a1f97d986501b08dcd254907e851266b84d594eaaedf520ce5f99327d3b3"] }).short).toContain("moved to another account inside the service (d0b3a1f9…27d3b3), and from there it is not followed");
+    expect(note({ outs: [], pending: true }).short).toContain("NEAR's public ledger says the swap is not finished.");
+    expect(note({}, { recipient: "", chain: null, chain_name: "Zcash", tx: null }).outs[0]!.text).toContain("to an address it writes in a form this app does not know. This app does not read Zcash.");
+    expect(note({}, { decimals: null }).short).toContain("paid out 719348028 smallest units of USDT");
+    expect(said({ status: "mixed", account: "a.near", tx: "t" }).short).toContain("an account that held other money too, so which payment out was for this one is not known");
+    expect(said({ status: "no_record" }).short).toContain("does not show this payment credited");
+    // The bridge serves others too: a coin it holds that the service was never credited with.
+    expect(said({ status: "no_record" }, { unspent: true }).short).toMatch(/lies at an address of the Bitcoin bridge NEAR Intents uses.*does not show it credited to NEAR Intents, so where it went on is not known\.$/);
+  });
+
+  it("carries on by itself and says the link as inferred", () => {
+    const t = toTrace(usdt);
+    const [c] = carryOns(t);
+    expect(c).toMatchObject({ by: "swap", chain: "tron", inferred: true, equiv: t.shareBase });
+    expect(carryRunning(c!)).toBe("Carrying on on Tron: NEAR's public ledger states the payment out, and that chain shows one that fits…");
+    expect(carryLine(t, c!, t)).toContain("100.00% of this went on to Tron through a swap (which payment there is this one's is inferred)");
+  });
+
+  it("prints the same words in a report", () => {
+    const all = text(swapBlocks(toTrace(usdt)));
+    expect(all).toContain("Swapped through NEAR Intents: where its record says the payment went");
+    expect(all).toContain("NEAR's public ledger says NEAR Intents paid out 719.35 USDT on Tron");
   });
 });
