@@ -27,12 +27,20 @@ fn seconds_a_unit(chain: Chain, keyed: bool) -> (f64, f64) {
     }
 }
 
+/// Both hosts of a Bitcoin check serve its first units side by side, about this many (ADR-0122),
+/// in half the time: 487 units took 52 s, 102 before.
+const SHARED_UNITS: u64 = 1_000;
+
 /// How long `work` units take on `chain`, from a quick to a slow run. `keyed`: the optional
 /// keys that raise a chain's limits are set (Tron's two; nothing on the other chains).
 pub(crate) fn band(chain: Chain, keyed: bool, work: u64) -> CheckBand {
     let (low, high) = seconds_a_unit(chain, keyed);
+    let shared = match chain {
+        Chain::Bitcoin => work.min(SHARED_UNITS),
+        _ => 0,
+    };
     CheckBand {
-        low: (work as f64 * low).round() as u64,
+        low: ((work as f64 - shared as f64 / 2.0) * low).round() as u64,
         high: (work as f64 * high).ceil() as u64,
     }
 }
@@ -195,6 +203,8 @@ mod tests {
         let b = band(Chain::Bitcoin, true, 8_421);
         assert!((b.low..=b.high).contains(&(35 * 60)), "{b:?}");
         // The Tron check of ADR-0093: about 830 requests, 464 to 508 s.
+        let b = band(Chain::Bitcoin, true, 487);
+        assert!(b.low <= 52 && b.high >= 102, "{b:?}");
         let b = band(Chain::Tron, true, 830);
         assert!(b.low <= 464 && b.high >= 508, "{b:?}");
         assert_eq!(

@@ -279,6 +279,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   trade's at Advanced). A payout chain's ends are counted apart in the answer (`MLead.pastChain`, ADR-0099)
 - A coin's spend from the address page already read (ADR-0119): `BitcoinProvider::known_spend` (kept by `ReadAhead`, only a
   confirmed spender counts), recorded in `Recording::shown_spends`, proved by `check_shown` in `ct-verify/src/btc/check.rs`
+- A Bitcoin check asks both sources side by side (ADR-0122): `ct-verify/src/btc/share.rs`, fed by the requests `plan.rs` lists; a
+  proof from either, agreement from every one; blockstream.info's share capped (`HELPS_MAX`: it refuses all after about 1,400)
 - Fewer Tron requests and faults kept apart (ADR-0118): `ct-providers/src/trongrid/slots.rs` block heights from block times;
   `AccountProvider::transfers_past` one request that shows a token history too long to read (`known_too_long` in
   `ct-trace/src/account/engine/reads.rs`, kept in `AccountRecording::long_histories`, checked by `ct-verify`'s

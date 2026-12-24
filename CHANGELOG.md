@@ -62,6 +62,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A mistake in the program ends only the action it happened in, with a message, and the app goes on (ADR-0118).
 - A Bitcoin trace names a payment's change more reliably, so it follows a long chain of small payments further before its limit (ADR-0123).
 - A long Bitcoin trace takes about 40% less time, with the same result: what one answer already says is not asked for again (ADR-0119).
+- "Verify facts" on an ordinary Bitcoin trace takes half the time, with the same facts checked (ADR-0122).
 - A trace backward opens with the addresses the money came from, and the Route table says why a step number is missing.
 - A trace that meets a wallet too busy to read is a finished result: it is kept and opens again, its limit said once.
 

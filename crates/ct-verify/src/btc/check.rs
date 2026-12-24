@@ -21,8 +21,9 @@ use super::header::{self, Header};
 use super::plan::{self, Fact, Planned};
 use super::raw::{self, RawTx};
 use super::script::{self, Kind};
+use super::share::{Answer, Ask, Shared};
 use super::signatures;
-use super::source::{ProofSource, Spend};
+use super::source::{Counts, ProofSource, Spend};
 use crate::answer::AnswerFacts;
 use crate::report::{CheckScope, Finding, Progress, Severity, Tally, Verification};
 use crate::second_try::{self, Failures};
@@ -149,6 +150,9 @@ impl Meter<'_> {
     }
 }
 
+/// An answer of another kind than the question asked for: no source can give one.
+const OTHER_KIND: &str = "an answer to another question";
+
 /// The sources' block at a height, or why there is none and whether a source may still name it
 /// later (it refused for the moment, or gave no answer).
 type AtHeight = Result<String, (String, bool)>;
@@ -156,6 +160,8 @@ type AtHeight = Result<String, (String, bool)>;
 struct Verifier<'a> {
     sources: &'a [&'a dyn ProofSource],
     failures: &'a Failures,
+    /// Asks the same sources ahead, side by side.
+    share: Shared<'a>,
     raw: HashMap<String, Arc<RawTx>>,
     headers: HashMap<String, Header>,
     at_height: HashMap<u64, AtHeight>,
@@ -172,28 +178,34 @@ impl Verifier<'_> {
         });
     }
 
-    /// A transaction's bytes, from the first source whose bytes hash to its txid.
-    async fn raw(&mut self, txid: &str) -> Result<Arc<RawTx>, String> {
-        if let Some(t) = self.raw.get(txid) {
-            return Ok(t.clone());
-        }
+    /// One source's own answer.
+    async fn ask(&mut self, at: usize, ask: &Ask) -> ct_providers::Result<Answer> {
+        let answer = self.share.of(at, ask).await;
+        self.meter.answered();
+        self.failures.see(answer)
+    }
+
+    /// A proof, from the first source whose answer `read` finds right: whichever served it
+    /// first, then each of the others.
+    async fn proof<T>(
+        &mut self,
+        ask: Ask,
+        read: impl Fn(&str, Answer) -> Result<T, String>,
+    ) -> Result<T, String> {
+        let (first, answer) = self.share.any(&ask).await;
+        self.meter.answered();
+        let mut answer = Some(self.failures.see(answer));
+        let others = (0..self.sources.len()).filter(|at| *at != first);
         let mut why = Vec::new();
-        for s in self.sources {
-            let answer = s.raw_tx(txid).await;
-            self.meter.answered();
+        for at in std::iter::once(first).chain(others) {
+            let answer = match answer.take() {
+                Some(a) => a,
+                None => self.ask(at, &ask).await,
+            };
             match answer {
-                Ok(bytes) => match raw::parse(&bytes) {
-                    Ok(t) if t.txid == txid => {
-                        let t = Arc::new(t);
-                        self.raw.insert(txid.to_string(), t.clone());
-                        return Ok(t);
-                    }
-                    Ok(t) => why.push(format!(
-                        "{} served a transaction that hashes to {}",
-                        s.name(),
-                        t.txid
-                    )),
-                    Err(e) => why.push(format!("{}: {e}", s.name())),
+                Ok(a) => match read(self.sources[at].name(), a) {
+                    Ok(t) => return Ok(t),
+                    Err(e) => why.push(e),
                 },
                 Err(e) => why.push(e.to_string()),
             }
@@ -201,28 +213,43 @@ impl Verifier<'_> {
         Err(why.join("; "))
     }
 
+    /// A transaction's bytes, from the first source whose bytes hash to its txid.
+    async fn raw(&mut self, txid: &str) -> Result<Arc<RawTx>, String> {
+        if let Some(t) = self.raw.get(txid) {
+            return Ok(t.clone());
+        }
+        let read = |name: &str, a: Answer| match a {
+            Answer::Bytes(b) => match raw::parse(&b) {
+                Ok(t) if t.txid == txid => Ok(Arc::new(t)),
+                Ok(t) => Err(format!(
+                    "{name} served a transaction that hashes to {}",
+                    t.txid
+                )),
+                Err(e) => Err(format!("{name}: {e}")),
+            },
+            _ => Err(format!("{name}: {OTHER_KIND}")),
+        };
+        let t = self.proof(Ask::Raw(txid.into()), read).await?;
+        self.raw.insert(txid.to_string(), t.clone());
+        Ok(t)
+    }
+
     /// A block header that meets its proof-of-work target and hashes to `hash`.
     async fn header(&mut self, hash: &str) -> Result<Header, String> {
         if let Some(h) = self.headers.get(hash) {
             return Ok(h.clone());
         }
-        let mut why = Vec::new();
-        for s in self.sources {
-            let answer = s.block_header(hash).await;
-            self.meter.answered();
-            match answer {
-                Ok(bytes) => match header::parse(&bytes) {
-                    Ok(h) if h.hash == hash => {
-                        self.headers.insert(hash.to_string(), h.clone());
-                        return Ok(h);
-                    }
-                    Ok(h) => why.push(format!("{} served header {}", s.name(), h.hash)),
-                    Err(e) => why.push(format!("{}: {e}", s.name())),
-                },
-                Err(e) => why.push(e.to_string()),
-            }
-        }
-        Err(why.join("; "))
+        let read = |name: &str, a: Answer| match a {
+            Answer::Bytes(b) => match header::parse(&b) {
+                Ok(h) if h.hash == hash => Ok(h),
+                Ok(h) => Err(format!("{name} served header {}", h.hash)),
+                Err(e) => Err(format!("{name}: {e}")),
+            },
+            _ => Err(format!("{name}: {OTHER_KIND}")),
+        };
+        let h = self.proof(Ask::Header(hash.into()), read).await?;
+        self.headers.insert(hash.to_string(), h.clone());
+        Ok(h)
     }
 
     /// The block at `height` that every source names.
@@ -237,11 +264,13 @@ impl Verifier<'_> {
         }
         let mut answers: Vec<(String, String)> = Vec::new();
         let mut result: AtHeight = Ok(String::new());
-        for s in self.sources {
-            let answer = s.block_hash_at(height).await;
-            self.meter.answered();
-            match answer {
-                Ok(h) => answers.push((s.name().to_string(), h)),
+        for (at, s) in self.sources.iter().enumerate() {
+            match self.ask(at, &Ask::BlockAt(height)).await {
+                Ok(Answer::Hash(h)) => answers.push((s.name().to_string(), h)),
+                Ok(_) => {
+                    result = Err((format!("{}: {OTHER_KIND}", s.name()), false));
+                    break;
+                }
                 Err(e) => {
                     result = Err((format!("block at height {height}: {e}"), e.is_transient()));
                     break;
@@ -281,37 +310,26 @@ impl Verifier<'_> {
                 b.hash, hdr.time, b.time
             ));
         }
-        let mut why = Vec::new();
-        let mut proved = false;
-        for s in self.sources {
-            let answer = s.merkle_proof(txid).await;
-            self.meter.answered();
-            match answer {
-                Ok(p) if p.block_height != b.height => why.push(format!(
-                    "{}'s Merkle proof is for height {}",
-                    s.name(),
-                    p.block_height
+        let read = |name: &str, a: Answer| match a {
+            Answer::Merkle(p) if p.block_height != b.height => Err(format!(
+                "{name}'s Merkle proof is for height {}",
+                p.block_height
+            )),
+            Answer::Merkle(p) => match header::merkle_root(txid, &p.merkle, p.pos) {
+                Ok(root) if root == hdr.merkle_root => Ok(()),
+                Ok(_) => Err(format!(
+                    "{name}'s Merkle proof does not lead to the root of block {}",
+                    b.hash
                 )),
-                Ok(p) => match header::merkle_root(txid, &p.merkle, p.pos) {
-                    Ok(root) if root == hdr.merkle_root => {
-                        proved = true;
-                        break;
-                    }
-                    Ok(_) => why.push(format!(
-                        "{}'s Merkle proof does not lead to the root of block {}",
-                        s.name(),
-                        b.hash
-                    )),
-                    Err(e) => why.push(format!("{}: {e}", s.name())),
-                },
-                Err(e) => why.push(e.to_string()),
-            }
-        }
-        if !proved {
+                Err(e) => Err(format!("{name}: {e}")),
+            },
+            _ => Err(format!("{name}: {OTHER_KIND}")),
+        };
+        if let Err(why) = self.proof(Ask::Merkle(txid.into()), read).await {
             // Where the sources place it now: elsewhere on every source is a mismatch.
             let mut places = Vec::new();
             for s in self.sources {
-                if let Ok(at) = s.tx_block(txid).await {
+                if let Ok(at) = self.share.during(s.tx_block(txid)).await {
                     places.push((s.name().to_string(), at));
                 }
             }
@@ -336,7 +354,7 @@ impl Verifier<'_> {
                         .join("; ")
                 ));
             }
-            return Outcome::Unchecked(why.join("; "));
+            return Outcome::Unchecked(why);
         }
         match self.block_at(b.height).await {
             Ok(h) if h == b.hash => Outcome::Proved,
@@ -513,7 +531,7 @@ impl Verifier<'_> {
         // "Agreed" is every source agreeing, so each one is asked.
         let mut answers: Vec<Option<(u64, String)>> = Vec::new();
         for s in self.sources {
-            match s.tx_block(txid).await {
+            match self.share.during(s.tx_block(txid)).await {
                 Ok(at) => answers.push(at),
                 Err(e) => {
                     return Outcome::Unchecked(format!("its status could not be read: {e}"));
@@ -780,8 +798,9 @@ pub async fn verify_recording_with(
 ) -> Verification {
     let failures = Failures::default();
     let watched = second_try::watch(sources, &failures);
+    let asked = sources;
     let sources: Vec<&dyn ProofSource> = watched.iter().map(|s| s as &dyn ProofSource).collect();
-    let facts = plan::facts(rec, answer, sources.len());
+    let (facts, asks) = plan::facts(rec, answer, sources.len());
     let total = facts.iter().filter(|p| p.fact.counts()).count();
     // The highest block the recording read: the trace's tip was at least this.
     let floor = rec
@@ -804,6 +823,7 @@ pub async fn verify_recording_with(
     let mut v = Verifier {
         sources: &sources,
         failures: &failures,
+        share: Shared::new(asked, asks),
         raw: HashMap::new(),
         headers: HashMap::new(),
         at_height: HashMap::new(),
@@ -925,7 +945,12 @@ impl Verifier<'_> {
                 vec![(output.to_string(), o)]
             }
             Fact::Counts { address, summary } => {
-                let o = counts_outcome(self.sources, address, summary).await;
+                let mut now = Vec::new();
+                for (at, s) in self.sources.iter().enumerate() {
+                    let answer = self.ask(at, &Ask::Counts(address.into())).await;
+                    now.push((s.name(), answer));
+                }
+                let o = counts_outcome(now, summary);
                 vec![(address.to_string(), o)]
             }
             // History pages (the deposit-forwarding rule, TRACING.md §3.3a): each transaction
@@ -936,9 +961,9 @@ impl Verifier<'_> {
             }
             Fact::Page { address, page } => {
                 let meter = &mut self.meter;
-                let (o, later) =
-                    page_complete(self.sources, address, page, tips, &mut || meter.page_read())
-                        .await;
+                let mut read = || meter.page_read();
+                let complete = page_complete(self.sources, address, page, tips, &mut read);
+                let (o, later) = self.share.during(complete).await;
                 if let Some(later) = later {
                     self.note(Severity::Note, address, later);
                 }
@@ -1029,10 +1054,8 @@ impl Verifier<'_> {
     ) -> Vec<(String, Outcome)> {
         let mut now: Vec<Vec<Spend>> = Vec::new();
         let mut failed = None;
-        for s in self.sources {
-            let answer = s.outspends(txid).await;
-            self.meter.answered();
-            match answer {
+        for (at, s) in self.sources.iter().enumerate() {
+            match spends(self.ask(at, &Ask::Spends(txid.into())).await) {
                 Ok(x) if x.len() == claimed.len() => now.push(x),
                 Ok(x) => {
                     failed = Some(format!(
@@ -1042,7 +1065,7 @@ impl Verifier<'_> {
                         claimed.len()
                     ))
                 }
-                Err(e) => failed = Some(e.to_string()),
+                Err(e) => failed = Some(e),
             }
         }
         let mut out = Vec::with_capacity(claimed.len());
@@ -1106,9 +1129,8 @@ impl Verifier<'_> {
             };
         }
         let mut now: Vec<Spend> = Vec::new();
-        for s in self.sources {
-            let answer = s.outspends(txid).await;
-            self.meter.answered();
+        for (at, s) in self.sources.iter().enumerate() {
+            let answer = spends(self.ask(at, &Ask::Spends(txid.into())).await);
             match answer.map(|all| all.get(vout as usize).cloned()) {
                 Ok(Some(x)) => now.push(x),
                 Ok(None) => {
@@ -1148,22 +1170,31 @@ impl Verifier<'_> {
     }
 }
 
+/// A source's list of where a transaction's outputs went.
+fn spends(answer: ct_providers::Result<Answer>) -> Result<Vec<Spend>, String> {
+    match answer {
+        Ok(Answer::Spends(s)) => Ok(s),
+        Ok(_) => Err(OTHER_KIND.into()),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
 /// An address's recorded activity counts against every source's now: they only grow, so
 /// counts above every source's are wrong.
-async fn counts_outcome(
-    sources: &[&dyn ProofSource],
-    address: &str,
+fn counts_outcome(
+    answers: Vec<(&str, ct_providers::Result<Answer>)>,
     s: &ct_core::AddressSummary,
 ) -> Outcome {
     let mut now = Vec::new();
     let mut failed = None;
-    for src in sources {
-        match src.address_counts(address).await {
-            Ok(c) => now.push((src.name().to_string(), c)),
+    for (name, answer) in answers {
+        match answer {
+            Ok(Answer::Counts(c)) => now.push((name.to_string(), c)),
+            Ok(_) => failed = Some(format!("{name}: {OTHER_KIND}")),
             Err(e) => failed = Some(e.to_string()),
         }
     }
-    let above = |c: &super::source::Counts| {
+    let above = |c: &Counts| {
         s.tx_count > c.tx_count
             || s.received_outputs > c.funded_txo_count
             || s.spent_outputs > c.spent_txo_count
@@ -1332,6 +1363,7 @@ mod tests {
         Verifier {
             sources,
             failures: Box::leak(Box::default()),
+            share: Shared::new(sources, Vec::new()),
             raw: HashMap::new(),
             headers: HashMap::new(),
             at_height: HashMap::new(),
@@ -2090,7 +2122,7 @@ mod tests {
             rec.histories.insert("A".into(), page);
             let of_page = plan::work(&rec, None, 2) - 5;
             assert_eq!(of_page, 5 * n + 2 * (n / 25 + 1), "{n}");
-            let counted = plan::facts(&rec, None, 2);
+            let (counted, _) = plan::facts(&rec, None, 2);
             assert_eq!(counted.iter().filter(|p| p.fact.counts()).count(), 2);
         }
         let answer = AnswerFacts {
