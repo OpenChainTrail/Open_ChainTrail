@@ -578,6 +578,72 @@ try {
   }));
   check(seed.chain === "ethereum" && seed.top >= 0 && seed.top < 300 && seed.focus, `the withdrawal form opens in view on the trace's chain (${JSON.stringify(seed)})`);
 
+  // ---- "Suggest a name": a public form, only at an end no label names (ADR-0129) ----------------
+  {
+    // `&suggest=1` shows the link as the app does; the demo itself opens no public form.
+    const batch = "#/trace?txid=628fb3f0cac80a37f14d54ffc7ab9e6c4e531cd58f87b8f8cb32b65d8e92f06a&dir=forward&run=1";
+    const forms = "a[href*='/issues/new']";
+    const suggest = await fresh();
+    await suggest.goto(`${BASE}/?mock=1&suggest=1${batch}`);
+    await suggest.locator(".story-answer .story-name-offer").waitFor({ timeout: 30000 });
+    /** What the link hands over: the page it opens, and each thing it fills in. */
+    const handed = async (link) => {
+      const u = new URL(await link.getAttribute("href"));
+      return JSON.stringify([u.origin + u.pathname + u.hash, ...u.searchParams]);
+    };
+    const filled = (address) =>
+      JSON.stringify(["https://github.com/OpenChainTrail/Open_ChainTrail/issues/new", ["template", "suggest-a-name.yml"], ["address", address], ["chain", "Bitcoin"]]);
+    const line = suggest.locator(".story-name-offer .suggest-name");
+    const link = line.locator("a");
+    check((await suggest.locator(`.story-view ${forms}`).count()) === 1 && (await link.textContent())?.trim() === "Suggest a name", "the unnamed answer offers once to suggest a name");
+    const gives = await handed(link);
+    check(gives === filled("bc1qcef69n436uwnfh2t8xnxznryrracnrqdqfmyyg"), `the link fills in the end's address and its chain, and nothing else (${gives})`);
+    check((await link.getAttribute("target")) === "_blank" && /noopener/.test((await link.getAttribute("rel")) ?? ""), "and opens in the browser");
+    const warns = (await line.textContent()) ?? "";
+    check(/a public form on GitHub: anybody can read this address there/.test(warns), `the line says before the press that the form is public (${warns})`);
+    check(await link.evaluate((a) => /anybody can read/.test(document.getElementById(a.getAttribute("aria-describedby"))?.textContent ?? "")), "to a screen reader with the link");
+    // A quiet line after the other offers, reached with the keyboard after them; the main button stays the main button.
+    check((await suggest.locator(".story-name-offer .btn").first().textContent())?.trim() === "Copy what to report" && (await suggest.locator(".story-name-offer .btn.primary").count()) === 1, "what to report stays the main button");
+    await suggest.locator(".story-name-offer a[href*='withdrawal=']").focus();
+    await suggest.keyboard.press("Tab");
+    check(await link.evaluate((a) => a === document.activeElement), "the Tab key goes on to it from the withdrawal link");
+    // Another unnamed end's own card has its own link; an end where the money rests has none.
+    const pick = async (text) => {
+      const o = suggest.locator(".story-route-for option", { hasText: text }).first();
+      await suggest.locator(".story-route-for select").selectOption(await o.getAttribute("value"));
+      await suggest.waitForTimeout(200);
+    };
+    const card = suggest.locator(`.story-end ${forms}`);
+    await pick("bc1q4t…07wv");
+    check((await card.count()) === 1 && (await handed(card)) === filled("bc1q4t57k42t66qwer8r4dmq0yfvtn99trttqj07wv"), "another unnamed end offers it for its own address");
+    await pick("Funds at rest");
+    check((await card.count()) === 0, "an address where the money rests is never asked about: it may be a private person's");
+    // The lead's details say it too, after the ways to look the name up.
+    await openLeads(suggest);
+    await suggest.locator(".side-scroll .lead").first().click();
+    const now = suggest.locator(".details-fold", { hasText: "What you can do now" });
+    await now.locator("summary").first().click();
+    check((await handed(now.locator(forms))) === filled("bc1qcef69n436uwnfh2t8xnxznryrracnrqdqfmyyg"), "the lead's details offer it for the same address");
+    // Not where a label names the end, nor in a documented case, which everybody opens.
+    for (const [what, route, answer] of [
+      ["a trace that ends at a named exchange", "#/trace?txid=409803bb5e124fd028c0482027c7722e84ce55b78204b279d3a44aba5e7c1698&dir=forward&run=1", ".story-headline"],
+      ["a documented case", `#/trace?${ex10}`, ".story-name-offer"],
+    ]) {
+      const p = await fresh();
+      await p.goto(`${BASE}/?mock=1&suggest=1${route}`);
+      await p.locator(answer).waitFor({ timeout: 30000 });
+      await p.locator(".story-end .next-steps").waitFor();
+      check((await p.locator(".suggest-name").count()) === 0 && (await p.locator(forms).count()) === 0, `${what} asks for no name`);
+      await p.close();
+    }
+    // The demo's addresses are recorded or made up: it says what the app offers and opens no form.
+    await suggest.goto(`${BASE}/?mock=1${batch}`);
+    await suggest.reload();
+    await line.waitFor({ timeout: 30000 });
+    check(/Suggest a name \(not in the demo\)$/.test(((await line.textContent()) ?? "").trim()) && (await suggest.locator(forms).count()) === 0, "the demo names the offer and has no link to the public form");
+    await suggest.close();
+  }
+
   // ---- Nothing followed past the address paid, and money stopped at the trace's own limit -------
   const stoppedAt = await fresh();
   await stoppedAt.goto(

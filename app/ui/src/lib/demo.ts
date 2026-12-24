@@ -4,6 +4,11 @@
 /** The page is the demo: every answer is a recorded fixture. */
 export const isDemo = (): boolean => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("mock");
 
+/** Whether a form that posts in public may be opened from here. Not from the demo, whose addresses are
+ * recorded or made up: it names the form and has no link to it (ADR-0129). `&suggest=1` shows the link in the
+ * demo as the app does, for the browser checks. */
+export const opensPublicForm = (): boolean => !isDemo() || new URLSearchParams(window.location.search).has("suggest");
+
 /** In front of a demo report's title, so on its cover, on every page and in its file's title. */
 export const DEMO_TITLE = "DEMO, not a real trace: ";
 

@@ -102,6 +102,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A sanctions label says when the address was listed, and whether each transfer was before or after.
 - At an end without a name, the page offers a free explorer's page and "Name the exchange from your own withdrawal"
   (ADR-0050, ADR-0086).
+- Where a trace ends at a likely service that nothing names, "Suggest a name" opens a public form with the address and
+  its chain filled in. A name is built in only once the project has checked the proof (ADR-0129).
 - The published lists behind the labels are read again every week, so each new version carries current names (ADR-0106).
 - A label you added yourself can be removed again, and labels that say the same are shown as one line.
 
