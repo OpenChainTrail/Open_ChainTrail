@@ -827,11 +827,31 @@ async fn main() {
         address: address.to_string(),
         cursor,
     };
+    // The first page's file holds what the page then asks for too: the facts and the holdings.
+    let whole = async |chain, address: &Address, a: ct_service::views::AccountAddressView| {
+        let place = || ct_service::views::AccountPlaceRequest {
+            chain,
+            address: address.to_string(),
+        };
+        let json = |v: serde_json::Result<serde_json::Value>| v.expect("JSON");
+        let mut whole = json(serde_json::to_value(&a));
+        let facts = s.account_facts(place()).await.expect("facts");
+        let holdings = s.account_holdings(place()).await.expect("holdings");
+        let out = whole.as_object_mut().expect("an object");
+        out.insert("summary".into(), json(serde_json::to_value(&facts)));
+        out.append(
+            json(serde_json::to_value(&holdings))
+                .as_object_mut()
+                .expect("an object"),
+        );
+        whole
+    };
     let a = s
         .account_address(page(Chain::Ethereum, &eth("s"), None))
         .await
         .expect("address");
     let next = a.next.clone();
+    let a = whole(Chain::Ethereum, &eth("s"), a).await;
     write(&out, "eth_address", &a);
     let a = s
         .account_address(page(Chain::Ethereum, &eth("s"), next))
@@ -842,6 +862,7 @@ async fn main() {
         .account_address(page(Chain::Tron, &tron("dt"), None))
         .await
         .expect("address");
+    let a = whole(Chain::Tron, &tron("dt"), a).await;
     write(&out, "tron_address", &a);
 
     // A trace from several starts (ADR-0095), one of which the first one's money reaches.

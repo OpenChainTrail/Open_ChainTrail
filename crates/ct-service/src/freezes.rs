@@ -32,10 +32,18 @@ impl AppService {
         if lists.is_empty() {
             return (None, None);
         }
+        // Each list is read on its own, all at once: a long search for when an address was
+        // listed does not hold up the other list.
+        let read = lists.iter().map(|list| async move {
+            let state = p.freeze_state(list, address).await?;
+            let read_at = now_secs();
+            let second = self.second_freeze_read(list, address, &state).await;
+            Ok::<_, ProviderError>(view(list, &state, read_at, p.name(), second))
+        });
         let mut out = Vec::new();
-        for list in &lists {
-            let state = match p.freeze_state(list, address).await {
-                Ok(s) => s,
+        for (list, one) in lists.iter().zip(futures_util::future::join_all(read).await) {
+            match one {
+                Ok(v) => out.push(v),
                 Err(ProviderError::Unsupported(_)) => return (None, None),
                 Err(e) => {
                     return (
@@ -46,10 +54,7 @@ impl AppService {
                         )),
                     );
                 }
-            };
-            let read_at = now_secs();
-            let second = self.second_freeze_read(list, address, &state).await;
-            out.push(view(list, &state, read_at, p.name(), second));
+            }
         }
         (Some(out), None)
     }

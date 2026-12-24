@@ -1,28 +1,29 @@
 // What the app read at the address a traced payment went to (ADR-0084): one request for each
 // address while the app runs, shared by the Story's freeze line (`components/FreezeRoute.tsx`)
 // and the reports, which print the same reading with its time (`freezeRouteBlocks`). A report
-// never states a balance or a freeze state it did not get from here.
+// never states a balance or a freeze state it did not get from here. Only what the address holds is
+// asked for, not its page (ADR-0124).
 
 import { call } from "../api/client";
-import type { AccountAddressView, AccountChain } from "../api/types";
+import type { AccountChain, AccountHoldingsView } from "../api/types";
 import { type FreezeReading, freezeReading, freezeTarget } from "./freezeRoute";
 import type { Trace } from "./model";
 
 interface Read {
-  promise: Promise<AccountAddressView | null>;
+  promise: Promise<AccountHoldingsView | null>;
   /** The answer and when it came (Unix time); null: the read failed; absent: not in yet. */
-  got?: { view: AccountAddressView; at: number } | null;
+  got?: { view: AccountHoldingsView; at: number } | null;
 }
 
-/** Address pages read, by chain and address. */
+/** Holdings read, by chain and address. */
 const reads = new Map<string, Read>();
 
 /** How long a report waits for a read not in yet. */
 export const FREEZE_WAIT_MS = 8000;
 
-/** Asks for an address page (the app's own call; a test gives its own). */
-export type AskAddress = (chain: AccountChain, address: string) => Promise<AccountAddressView>;
-const askApp: AskAddress = (chain, address) => call("account_address", { chain, address });
+/** Asks what an address holds (the app's own call; a test gives its own). */
+export type AskAddress = (chain: AccountChain, address: string) => Promise<AccountHoldingsView>;
+const askApp: AskAddress = (chain, address) => call("account_holdings", { chain, address });
 
 function read(chain: AccountChain, address: string, ask: AskAddress = askApp): Read {
   const key = `${chain} ${address}`;
@@ -48,8 +49,8 @@ function read(chain: AccountChain, address: string, ask: AskAddress = askApp): R
   return r;
 }
 
-/** The address page of `address`, read once while the app runs (null: it could not be read). */
-export function readAddress(chain: AccountChain, address: string): Promise<AccountAddressView | null> {
+/** What `address` holds, read once while the app runs (null: it could not be read). */
+export function readAddress(chain: AccountChain, address: string): Promise<AccountHoldingsView | null> {
   return read(chain, address).promise;
 }
 

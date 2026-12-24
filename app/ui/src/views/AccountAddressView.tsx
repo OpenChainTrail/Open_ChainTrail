@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { call } from "../api/client";
-import type { AccountChain, AddressTransferView, TokenBalanceView } from "../api/types";
+import type { AccountChain, AddressTransferView, AssetView, TokenBalanceView } from "../api/types";
 import { AccountWho, AssetTag, OtherEvmChains, transferKindHelp, transferKindName } from "../components/account";
 import { SourceLine } from "../components/Advanced";
 import { Amount, ErrorBox, Id, Loading, useLoad } from "../components/bits";
@@ -97,8 +97,91 @@ function TraceLinks({ chain, address, t, own }: { chain: AccountChain; address: 
   );
 }
 
+/** What takes the chain longest to answer, asked for once the payments are on screen (ADR-0124):
+ * the address as a whole, then what it holds. Each shows as it comes and may fail alone. */
+function AddressFacts({ chain, address, native }: { chain: AccountChain; address: string; native: AssetView }) {
+  const { data: facts, error, loading } = useLoad(() => call("account_facts", { chain, address }), [chain, address]);
+  const { data: held, error: heldError, loading: reading } = useLoad(() => call("account_holdings", { chain, address }), [chain, address]);
+  return (
+    // Room kept while it reads, so the payments under it move little when it arrives.
+    <section className="panel" style={reading ? { minHeight: 220, display: "grid", gap: 14, alignContent: "start" } : undefined}>
+      {loading && <Loading what="Reading its balance and how much it has moved…" />}
+      <ErrorBox error={error} />
+      {facts && (
+        <>
+          <dl className="facts">
+            <div className="fact">
+              <dt>Kind</dt>
+              <dd>{facts.is_contract ? "Contract" : "Account (not a contract)"}</dd>
+            </div>
+            {facts.contract_name && (
+              <div className="fact">
+                <dt>Verified contract name</dt>
+                <dd>
+                  <span className="mono">{facts.contract_name}</span>
+                  {facts.contract_name_source && (
+                    <span className="muted small"> (from {facts.contract_name_source})</span>
+                  )}
+                </dd>
+              </div>
+            )}
+            <div className="fact">
+              <dt>{native.symbol} balance</dt>
+              <dd>
+                <Amount units={facts.balance} asset={native} />
+              </dd>
+            </div>
+            <div className="fact">
+              <dt>Transactions</dt>
+              <dd>{formatCount(facts.tx_count, facts.tx_count_at_least)}</dd>
+            </div>
+            <div className="fact">
+              <dt>Token transfers</dt>
+              <dd>
+                {formatCount(
+                  facts.token_transfer_count,
+                  facts.token_transfer_count_at_least,
+                )}
+              </dd>
+            </div>
+            <div className="fact">
+              <dt>Active</dt>
+              <dd className="small">
+                {activeText(facts.first_seen, facts.last_seen)}
+              </dd>
+            </div>
+          </dl>
+          {facts.is_contract && (
+            <details className="fold" style={{ marginTop: 10 }}>
+            <summary>What a contract means for a trace</summary>
+            <p className="small muted">
+              A contract holds code; funds sent to it are pooled by that code, so a trace stops here (or, for a swap,
+              continues in the asset received).
+              {facts.contract_name &&
+                " The verified name is what its source code calls it: a fact about the code, not about who runs it."}
+            </p>
+            </details>
+          )}
+        </>
+      )}
+      {reading && <Loading what="Reading its tokens and the issuers' freeze lists…" />}
+      <ErrorBox error={heldError} />
+      {held && (
+        <>
+          {/* A token its issuer can freeze, still here and not frozen: said first (ADR-0084). */}
+          <FreezeRouteNote chain={chain} view={held} who="This address" />
+          <TokenBalances chain={chain} tokens={held.tokens} error={held.tokens_error} />
+          <FreezeLists freezes={held.freezes} error={held.freezes_error} />
+        </>
+      )}
+    </section>
+  );
+}
+
 export function AccountAddressView({ chain, address, own = false }: { chain: AccountChain; address: string; own?: boolean }) {
   const { data, error, loading } = useLoad(() => call("account_address", { chain, address }), [chain, address]);
+  const named = useLoad(() => call("label_lookup", { chain, address }), [chain, address]).data;
+  const labels = data?.labels ?? named;
   /** Older pages loaded with "Show older". */
   const [older, setOlder] = useState<AddressTransferView[]>([]);
   const [next, setNext] = useState<string | null>(null);
@@ -148,79 +231,24 @@ export function AccountAddressView({ chain, address, own = false }: { chain: Acc
           </h1>
           <OtherEvmChains chain={chain} address={shown} />
         </header>
-        {loading && <Loading what="Loading address…" />}
+        {/* From the label data in the program: there at once, before anything is asked of the chain. */}
+        {labels && (
+          <section className="panel">
+            <div className="panel-head">
+              <h2>Who owns it</h2>
+              <a className="btn subtle" href={href({ page: "labels", address: shown, chain })}>
+                Add a label
+              </a>
+            </div>
+            <LabelList labels={labels} address={shown} />
+            {labels.length > 0 && <Why reasons={reasons(ruleById("label"))} />}
+          </section>
+        )}
+        {loading && <Loading what="Reading its latest payments…" />}
         <ErrorBox error={error} />
         {data && (
           <>
-            <section className="panel">
-              <div className="panel-head">
-                <h2>Who owns it</h2>
-                <a className="btn subtle" href={href({ page: "labels", address: shown, chain })}>
-                  Add a label
-                </a>
-              </div>
-              <LabelList labels={data.labels} address={shown} />
-              {data.labels.length > 0 && <Why reasons={reasons(ruleById("label"))} />}
-            </section>
-            <section className="panel">
-              <dl className="facts">
-                <div className="fact">
-                  <dt>Kind</dt>
-                  <dd>{data.summary.is_contract ? "Contract" : "Account (not a contract)"}</dd>
-                </div>
-                {data.summary.contract_name && (
-                  <div className="fact">
-                    <dt>Verified contract name</dt>
-                    <dd>
-                      <span className="mono">{data.summary.contract_name}</span>
-                      {data.summary.contract_name_source && (
-                        <span className="muted small"> (from {data.summary.contract_name_source})</span>
-                      )}
-                    </dd>
-                  </div>
-                )}
-                <div className="fact">
-                  <dt>{data.native.symbol} balance</dt>
-                  <dd>
-                    <Amount units={data.summary.balance} asset={data.native} />
-                  </dd>
-                </div>
-                <div className="fact">
-                  <dt>Transactions</dt>
-                  <dd>{formatCount(data.summary.tx_count, data.summary.tx_count_at_least)}</dd>
-                </div>
-                <div className="fact">
-                  <dt>Token transfers</dt>
-                  <dd>
-                    {formatCount(
-                      data.summary.token_transfer_count,
-                      data.summary.token_transfer_count_at_least,
-                    )}
-                  </dd>
-                </div>
-                <div className="fact">
-                  <dt>Active</dt>
-                  <dd className="small">
-                    {activeText(data.summary.first_seen, data.summary.last_seen)}
-                  </dd>
-                </div>
-              </dl>
-              {data.summary.is_contract && (
-                <details className="fold" style={{ marginTop: 10 }}>
-                <summary>What a contract means for a trace</summary>
-                <p className="small muted">
-                  A contract holds code; funds sent to it are pooled by that code, so a trace stops here (or, for a swap,
-                  continues in the asset received).
-                  {data.summary.contract_name &&
-                    " The verified name is what its source code calls it: a fact about the code, not about who runs it."}
-                </p>
-                </details>
-              )}
-              {/* A token its issuer can freeze, still here and not frozen: said first (ADR-0084). */}
-              <FreezeRouteNote chain={chain} view={data} who="This address" />
-              <TokenBalances chain={chain} tokens={data.tokens} error={data.tokens_error} />
-              <FreezeLists freezes={data.freezes} error={data.freezes_error} />
-            </section>
+            <AddressFacts chain={chain} address={address} native={data.native} />
             {(data.lookalikes ?? []).map((l) => (
               <LookalikeNotice
                 key={l.address}
