@@ -1,5 +1,6 @@
 //! The deposit-address check (TRACING.md §4.5 rule 15, ADR-0053): everything an address
-//! received forwarded to one busy or labelled wallet, or to a few wallets of one service.
+//! received forwarded to one busy or labelled wallet, or to a few wallets of one service. And
+//! the contracts a service makes for the same use, known by their code (rule 14a, ADR-0127).
 
 use super::*;
 
@@ -239,6 +240,50 @@ impl AccountTracer<'_> {
                 evidence,
             },
         })
+    }
+
+    /// How a trace ends at a contract (what it is paid is pooled), rule 14a (ADR-0127): where
+    /// its code is one a service makes its customers' deposit addresses with, the end is that
+    /// deposit address, named by the label of the wallet such contracts pay. The contract need
+    /// not have paid anyone yet, and its history is not read.
+    pub(super) async fn contract_end(&mut self, s: &AccountSummary) -> Terminate {
+        let Some(code) = deposit_code(self.labels, self.provider.chain(), s) else {
+            return contract_endpoint(s, Vec::new());
+        };
+        let sure = code.confidence >= self.config.stop_confidence;
+        let possibly = code.possibly();
+        let mut evidence = code.evidence;
+        let (title, category) = match code.label {
+            Some(l) if sure => {
+                let end = (
+                    format!("Likely {}: deposit address", label_title(&l)),
+                    l.category,
+                );
+                self.saw_label(l);
+                end
+            }
+            None if sure && self.service_wallet(&code.family.pays).await => {
+                evidence.push(format!("{} is a busy wallet", code.family.pays));
+                (
+                    "Likely service: deposit address".to_string(),
+                    EntityCategory::UnknownService,
+                )
+            }
+            _ => {
+                evidence.extend(possibly);
+                return contract_endpoint(s, evidence);
+            }
+        };
+        evidence.extend(contract_name_evidence(s));
+        Terminate::Endpoint {
+            title,
+            category,
+            claim: Claim::Inference {
+                heuristic: "account.deposit_code".into(),
+                confidence: code.confidence,
+                evidence,
+            },
+        }
     }
 
     /// Rule 15 step 2: a service wallet by its facts (no contract code, busy).

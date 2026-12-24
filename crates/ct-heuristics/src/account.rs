@@ -2,7 +2,7 @@
 
 pub mod connect;
 
-use ct_core::{AccountSummary, Address, Confidence, EntityCategory};
+use ct_core::{AccountSummary, Address, CodeFamily, Confidence, EntityCategory};
 
 use crate::btc::ServiceHint;
 
@@ -80,6 +80,24 @@ pub fn contract_wallet(s: &AccountSummary) -> bool {
                 && s.contract_name
                     .as_deref()
                     .is_some_and(|n| CONTRACT_WALLET_NAMES.contains(&n.trim())))
+}
+
+/// A contract's code is listed as one service's deposit contracts (TRACING.md §4.1a, ADR-0127)
+/// when at least this many contracts that hold it were seen paying.
+pub const DEPOSIT_CODE_MIN_PAYING: u64 = 5;
+/// Of those, at least this share paid wallets of that one service.
+pub const DEPOSIT_CODE_SAME_SERVICE_PERCENT: u64 = 95;
+/// Seen paying for Medium. Below it the name is Low: said as a possibility, never an end's.
+pub const DEPOSIT_CODE_MEDIUM_PAYING: u64 = 20;
+
+/// How sure it is that one more contract with a listed code is the same service's (ADR-0127).
+/// Never High: the count is of the contracts seen paying, not of all that hold the code.
+pub fn deposit_code_confidence(family: &CodeFamily) -> Confidence {
+    if family.paying >= DEPOSIT_CODE_MEDIUM_PAYING {
+        Confidence::Medium
+    } else {
+        Confidence::Low
+    }
 }
 
 /// One movement of an address's history of one asset, as the deposit check sees it.

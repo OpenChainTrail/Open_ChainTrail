@@ -38,7 +38,8 @@ it follows the money through them, because the point is to find where the funds 
 Bitcoin moves in coins, and a transaction spends whole coins and makes new ones. The main judgements:
 
 - **Change.** A payment usually returns change to the sender. The engine picks the change output only
-  when signals agree (for example the same address type, or an amount that is not round). Following
+  when signals agree (for example the same address type, or an amount that is not round), and checks a payment with two
+  outputs against how each was spent later and whether its address was new. Following
   change keeps the trace with the same owner. A peel chain, many payments each returning change, is
   followed as one flow.
 - **Common ownership.** Coins spent together in one transaction usually belong to one owner, except in

@@ -43,7 +43,7 @@ sets were known when this was built, so they are no error rate. Following change
 set that the usual limits do not reach.
 
 ## Not decided here
-- The traces. The study found that where the card is silent, today's Medium answers are right 75% of the time at small wallets and 92% at payments to
+- The traces (decided since: [0123](0123-the-change-card-in-the-traces.md)). The study found that where the card is silent, today's Medium answers are right 75% of the time at small wallets and 92% at payments to
   services. A trace follows Medium by itself, so this would change where traces stop. It needs its own measurement on our change data and the golden and short traces.
 - Money both ways, one payer of both, one receiver of both, signing habits alone and a second sign for "emptied together": the study measured them, and none tells
   one owner from two people who deal with each other.

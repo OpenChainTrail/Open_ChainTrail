@@ -17,7 +17,8 @@
 //! ([`engine_refusal`]).
 //!
 //! `CT_REFERENCE_CASES=<n>` raises the number of synthetic cases (default below); one case
-//! from several starts (ADR-0095, `generator::several_case`) is added for every five of them.
+//! from several starts (ADR-0095, `generator::several_case`) is added for every five of them, and
+//! one with the score card on (§3.2, ADR-0123, `generator::card_case`) for every two.
 
 #![allow(
     clippy::too_many_lines,
@@ -38,7 +39,7 @@ mod rules;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
 
-use ct_core::{Address, AddressSummary, OutputSpend, UtxoTx};
+use ct_core::{Address, AddressSummary, BlockRef, Chain, OutputSpend, TxInput, UtxoTx};
 use ct_providers::ProviderError;
 use ct_trace::testing::Recording;
 use ct_trace::{Direction, LeadKind, Seed, TraceConfig, TraceReport};
@@ -122,6 +123,82 @@ impl Data for RecordingData<'_> {
             .get(a.as_str())
             .cloned()
             .ok_or_else(|| self.miss(format!("address transactions {a}")))
+    }
+
+    fn compared(&self, txid: &str) -> Result<UtxoTx, String> {
+        let Some(h) = self.rec.habits.get(txid) else {
+            return self.tx(txid);
+        };
+        let inputs = h.inputs.iter().map(|(sequence, signature)| TxInput {
+            sequence: *sequence,
+            signature: *signature,
+            ..blank_input()
+        });
+        Ok(UtxoTx {
+            version: h.version,
+            locktime: h.locktime,
+            inputs: inputs.collect(),
+            ..blank(txid, h.block.clone())
+        })
+    }
+
+    fn used(&self, a: &Address, pay: &UtxoTx) -> Result<Vec<UtxoTx>, String> {
+        let Some(rows) = self.rec.uses.get(a.as_str()) else {
+            return self.history(a);
+        };
+        // What spent an output of `pay`, as its spend list says: the rows do not.
+        let spends = self.outspends(&pay.txid)?;
+        let spends_it = |id: &str| {
+            spends
+                .iter()
+                .any(|s| s.spent && s.spending_txid.as_deref() == Some(id))
+        };
+        let row = |(id, height): &(String, u64)| {
+            let block = BlockRef {
+                height: *height,
+                hash: String::new(),
+                time: 0,
+            };
+            let input = TxInput {
+                prev_txid: spends_it(id).then(|| pay.txid.clone()),
+                ..blank_input()
+            };
+            UtxoTx {
+                inputs: vec![input],
+                ..blank(id, Some(block))
+            }
+        };
+        Ok(rows.iter().map(row).collect())
+    }
+}
+
+/// A transaction of which nothing else was recorded.
+fn blank(txid: &str, block: Option<BlockRef>) -> UtxoTx {
+    UtxoTx {
+        chain: Chain::Bitcoin,
+        txid: txid.into(),
+        block,
+        version: 0,
+        locktime: 0,
+        inputs: Vec::new(),
+        outputs: Vec::new(),
+        fee: 0,
+        vsize: 0,
+    }
+}
+
+fn blank_input() -> TxInput {
+    TxInput {
+        prev_txid: None,
+        prev_vout: 0,
+        address: None,
+        value: 0,
+        script_type: None,
+        is_coinbase: false,
+        sequence: 0,
+        witness_script: None,
+        signed_alone: None,
+        signature: None,
     }
 }
 
@@ -628,6 +705,56 @@ const RULES: &[&str] = &[
     "refused: an output named by two starts",
     "refused: a start not confirmed as of the block",
     "refused: a start's transaction unreadable",
+    "card: asked",
+    "card names the signals' output (High)",
+    "card names the signals' output (Medium)",
+    "card names the signals' output (Low)",
+    "card names the other output",
+    "card names, the signals silent",
+    "card leans to the signals' output (High)",
+    "card leans to the signals' output (Medium)",
+    "card leans to the signals' output (Low)",
+    "card leans to an output the signals do not name",
+    "card silent, the signals High",
+    "card silent, the signals Medium",
+    "card silent, the signals Low or none",
+    "card: a peel step no longer one",
+    "card: a peel step made one",
+    "card: not asked, an OP_RETURN beside two outputs",
+    "card: not asked, an OP_RETURN as one of two outputs",
+    "card: not asked, a signature leaving inputs open",
+    "card: not asked, a small coin handed on",
+    "card: not asked, two traders' deposit",
+    "card: a lead of 24",
+    "card: a lead of 25",
+    "card: a lead of 45",
+    "card: a lead of 46",
+    "card: a lead of 46 or more at a used address",
+    "card: address paid exactly once",
+    "card: address with 24 transactions",
+    "card: address with 25 transactions",
+    "card: address with 25 or more transactions",
+    "card: new by its history page",
+    "card: new, spent on from this payment in the same block",
+    "card: used in an earlier block",
+    "card: used in the same block",
+    "card: spent by another version",
+    "card: spent with another lock-time habit",
+    "card: spent with another sequence habit",
+    "card: spent with another signature habit",
+    "card: a lock time 101 below the block",
+    "card: a lock time 102 below the block",
+    "card: an unconfirmed spend counts as none",
+    "card: a spend after the as-of block counts as none",
+    "card: one transaction spent both outputs",
+    "card: silent for a fact that could not be read",
+    "card: spends not readable",
+    "card: no spend record for an output",
+    "card: spent without the spending transaction",
+    "card: spending transaction not readable",
+    "card: an address not readable",
+    "card: an address history not readable",
+    "card: an address the guess does not depend on",
 ];
 
 /// Rules the default run must reach at least [`OFTEN`] times: the boundaries (each counts the
@@ -743,6 +870,7 @@ fn synthetic_graphs_match_the_reference() {
     let (mut compared, mut refused) = (0, 0);
     let mut d5_only = Vec::new();
     let mut refused_by: BTreeMap<String, u32> = BTreeMap::new();
+    let (mut card_on, mut card_asked) = (0, 0);
     for (i, s) in corpus.iter().enumerate() {
         let (ours, c) = reference_on(&s.case, &Muts::NONE);
         let read: Vec<&str> = INTERPRETED
@@ -750,6 +878,8 @@ fn synthetic_graphs_match_the_reference() {
             .copied()
             .filter(|k| c.contains_key(k))
             .collect();
+        card_on += u32::from(s.case.config.change_card);
+        card_asked += u32::from(c.contains_key("card: asked"));
         for (k, v) in c {
             *cov.entry(k).or_default() += v;
         }
@@ -798,7 +928,7 @@ fn synthetic_graphs_match_the_reference() {
         .collect();
     eprintln!(
         "synthetic: {} cases, {compared} compared, {refused} refused by both ({refused_by:?}), \
-         {} differ",
+         {} differ; {card_on} with the score card on, asked in {card_asked} of them",
         corpus.len(),
         failures.len()
     );
@@ -916,6 +1046,26 @@ fn d5_smallest_case() {
         );
     } else {
         assert!(d.is_empty(), "{}", show(&d, 10));
+    }
+}
+
+/// DISAGREEMENTS.md D6 to D8 at their smallest (resolved, TRACING.md §3.2 and §3.5 now say which
+/// reading is meant): no change is named, and the reference and the engine agree.
+#[test]
+fn d6_to_d8_smallest_cases() {
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .build()
+        .unwrap();
+    for n in 0..3 {
+        let case = generator::boundaries::settled_case(n);
+        let engine = rt.block_on(engine_on(&case)).expect("the engine traces it");
+        let ours = reference_on(&case, &Muts::NONE)
+            .0
+            .expect("the reference traces it");
+        let named = |f: &ct_trace::Flow| matches!(f.role, ct_trace::FlowRole::Change { .. });
+        assert!(!ours.flows.iter().any(named), "D{}: a change named", n + 6);
+        let d = compare::differences(&engine, &ours);
+        assert!(d.is_empty(), "D{}: {}", n + 6, show(&d, 10));
     }
 }
 
@@ -1065,9 +1215,14 @@ fn d3_smallest_case() {
 
 /// For one mutation: synthetic cases caught by a difference, synthetic cases only failing,
 /// recordings caught by a difference, recordings only failing.
-fn mutation_counts(m: &Muts, agreeing: &[&Synthetic], recs: &[&Recorded]) -> [u32; 4] {
+/// A mutation of the score card (`card`, §3.2) can change nothing where a trace does not ask it,
+/// so it runs only on the cases that do.
+fn mutation_counts(m: &Muts, card: bool, agreeing: &[&Synthetic], recs: &[&Recorded]) -> [u32; 4] {
     let mut n = [0u32; 4];
-    for s in agreeing {
+    for s in agreeing
+        .iter()
+        .filter(|s| !card || s.case.config.change_card)
+    {
         let e = s.engine.as_ref().unwrap();
         match reference_on(&s.case, m).0 {
             Ok(o) if !compare::differences(e, &o).is_empty() => n[0] += 1,
@@ -1075,7 +1230,7 @@ fn mutation_counts(m: &Muts, agreeing: &[&Synthetic], recs: &[&Recorded]) -> [u3
             Err(_) => n[1] += 1,
         }
     }
-    for r in recs {
+    for r in recs.iter().filter(|r| !card || r.config.change_card) {
         match reference_on_recording(&r.seed, &r.config, &r.recording, m).0 {
             Ok(o) if !compare::differences(&r.report, &o).is_empty() => n[2] += 1,
             Ok(_) => {}
@@ -1117,7 +1272,12 @@ fn every_mutation_is_caught_by_a_difference() {
             .iter()
             .map(|(name, m)| {
                 let (agreeing, recs) = (&agreeing, &recs);
-                scope.spawn(move || (*name, mutation_counts(m, agreeing, recs)))
+                scope.spawn(move || {
+                    (
+                        *name,
+                        mutation_counts(m, name.starts_with("card:"), agreeing, recs),
+                    )
+                })
             })
             .collect();
         handles.into_iter().map(|h| h.join().unwrap()).collect()
@@ -1155,7 +1315,11 @@ fn dump_a_synthetic_case() {
     else {
         return;
     };
-    let case = generator::case(i, SYNTHETIC_SEED);
+    // The index the comparison prints (after the first cases come those from several starts,
+    // then those with the score card on: where they begin depends on `CT_REFERENCE_CASES`).
+    let case = generator::cases(synthetic_count(), SYNTHETIC_SEED)
+        .nth(i)
+        .expect("a case of this run");
     let rt = tokio::runtime::Builder::new_current_thread()
         .build()
         .unwrap();
@@ -1209,6 +1373,15 @@ fn dump_a_synthetic_case() {
                 ""
             }
         );
+        if case.config.change_card && !t.is_coinbase() {
+            eprintln!(
+                "   version {} locktime {} sequences {:x?} signatures {:?}",
+                t.version,
+                t.locktime,
+                t.inputs.iter().map(|i| i.sequence).collect::<Vec<_>>(),
+                t.inputs.iter().map(|i| i.signature).collect::<Vec<_>>(),
+            );
+        }
         if let Some(ws) = t.inputs.first().and_then(|i| i.witness_script.as_ref()) {
             eprintln!(
                 "   witness {ws} locktime {:#x} sequence {:#x}",

@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 pub use ct_core::LabelLookup;
-use ct_core::{Address, Label};
+use ct_core::{Address, Chain, CodeFamily, Label};
 
 /// No labels: endpoints are found by behaviour only.
 pub struct NoLabels;
@@ -19,18 +19,30 @@ impl LabelLookup for NoLabels {
 #[derive(Default)]
 pub struct MemoryLabels {
     labels: HashMap<Address, Label>,
+    codes: HashMap<(Chain, String), CodeFamily>,
 }
 
 impl MemoryLabels {
     pub fn new(labels: impl IntoIterator<Item = Label>) -> Self {
         MemoryLabels {
             labels: labels.into_iter().map(|l| (l.address.clone(), l)).collect(),
+            codes: HashMap::new(),
         }
+    }
+
+    /// The contracts with the code `code_hash` on `chain` are `family` (ADR-0127).
+    pub fn with_code(mut self, chain: Chain, code_hash: &str, family: CodeFamily) -> Self {
+        self.codes.insert((chain, code_hash.to_string()), family);
+        self
     }
 }
 
 impl LabelLookup for MemoryLabels {
     fn lookup(&self, address: &Address) -> Option<Label> {
         self.labels.get(address).cloned()
+    }
+
+    fn by_code(&self, chain: Chain, code_hash: &str) -> Option<CodeFamily> {
+        self.codes.get(&(chain, code_hash.to_string())).cloned()
     }
 }

@@ -141,6 +141,7 @@ pub fn add_user_label(
             },
             groups: Vec::new(),
             sets: Vec::new(),
+            codes: Vec::new(),
         },
         Err(e) => return Err(e.into()),
     };
