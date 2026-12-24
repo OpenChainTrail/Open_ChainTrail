@@ -4,8 +4,9 @@
 // here says more than the lead does. The Story view and the lead details both show it.
 //
 // Also here: the one sentence said when the paid address is a busy collection wallet, whether a
-// lead may offer "Look one step past the sweep", what that short trace found, and, for backward
-// traces, the main sources and the addresses the funds passed through.
+// lead may offer "Look one step past the sweep", what that short trace found, at which ends the
+// person is asked for a name (ADR-0129), and, for backward traces, the main sources and the
+// addresses the funds passed through.
 //
 // Past a service (ADR-0077) every payment is the service's own, made from many customers'
 // pooled funds: a trace taken on through a service, or one step past a deposit address's sweep,
@@ -14,13 +15,16 @@
 
 import type { Chain } from "../api/types";
 import { crossFacts } from "./cross";
+import { isDocumentedCase } from "./documented";
 import { type ExplorerLink, explorerLink } from "./explorer";
 import { formatShare, formatUnits, formatUnitsShort, formatUtc, shortId } from "./format";
+import { suggestNameHref } from "./labelBasis";
 import { CRIME_CATEGORIES, categoryName, historyLimit } from "./meaning";
 import { type MLead, type Trace, assetKey, groupByAsset, isAllocated, isAtStart } from "./model";
 import { type RouteRow, duration, paidFrom, serviceTransfers } from "./routeTable";
 import { wholeAmount } from "./reportPayment";
 import { quoted, shortLabel } from "./names";
+import { DEFAULT_MAX_HISTORY } from "./route";
 
 /** The kinds of end, for the advice. */
 export type EndingKind =
@@ -70,6 +74,8 @@ export interface NextSteps {
   lookPast: boolean;
   /** Where the built-in labels run out (ADR-0086): ways the person can find the name themselves. */
   lookups: Lookup[];
+  /** The public form to suggest this end's name with (ADR-0129), or null where none is asked for. */
+  suggest: string | null;
 }
 
 /** A way to name an end no label names (ADR-0086): a free explorer's page for the address, opened
@@ -120,11 +126,13 @@ export type NameOffer = {
   /** The free explorer whose page may show a name tag, and what to do with a name found there. */
   explorer: { link: ExplorerLink; then: string } | null;
   more: string;
+  /** The public form to suggest the name with, where one is asked for (`suggestName`). */
+  suggest: string | null;
 };
 
 export function nameOffer(t: Trace, l: MLead | undefined, past: PastService = null): NameOffer | null {
   if (!l || past !== null) return null;
-  const found = nextSteps(t, l, past).lookups;
+  const { lookups: found, suggest } = nextSteps(t, l, past);
   const w = found.find((k) => k.kind === "withdrawal");
   if (!w || w.kind !== "withdrawal") return null;
   const x = found.find((k) => k.kind === "explorer");
@@ -145,11 +153,46 @@ export function nameOffer(t: Trace, l: MLead | undefined, past: PastService = nu
           }
         : null,
     more: w.text,
+    suggest,
   };
 }
 
+/** The rules that find a service by how the address itself behaves (TRACING.md §3.3a and §4). */
+const SERVICE_FOUND: ReadonlySet<string> = new Set(["service.busy_address", "service.busy_wallet", "service.deposit_address", "account.deposit_address", "service.tx_shape"]);
 /** Of those, the ones whose address collects from many people. */
 const BUSY = new Set(["service.busy_address", "service.busy_wallet"]);
+
+/** Whether a service is likely at this very address, by the trace's own verdict. */
+function serviceLikely(t: Trace, l: MLead): boolean {
+  if (endingKind(l) === "service_likely") {
+    if (l.claim.kind !== "inference" || !SERVICE_FOUND.has(l.claim.heuristic) || l.claim.confidence === "low") return false;
+    // A history limit set below the usual one calls a quiet wallet busy.
+    const lowered = t.source.kind === "account" && t.source.view.report.config.max_history < DEFAULT_MAX_HISTORY;
+    return !(lowered && l.claim.heuristic === "service.busy_wallet");
+  }
+  // The address paid, too busy to read: the trace calls it no service, since a busy wallet may also be
+  // where whoever was paid collects (ADR-0066). Only at a large service's activity is that reading left out.
+  if (t.source.kind !== "account" || l.kind.kind !== "unexplored" || historyLimit(l.kind.stop) === null) return false;
+  const start = t.source.view.busy_start;
+  return start?.address === l.address && start.claim.kind === "inference" && start.claim.confidence === "high";
+}
+
+/** The public form on GitHub to suggest whose address an end is (ADR-0129), or null where no name is
+ * asked for. It is asked for only where the trace found that a service is likely at the end's own address,
+ * and nothing names it.
+ *
+ * Never anywhere else, since the wallet may be a private person's, and private people are never named: not
+ * where money rests, where the trace reached its limit, at a quiet wallet, or past a service, whose payments go
+ * to its customers. Nor where a name of any confidence is known (a label, a service inferred from the sweep, a
+ * swap network's own record), nor in a documented case, which everybody opens. */
+export function suggestName(t: Trace, l: MLead, past: PastService = null): string | null {
+  if (past !== null || !l.address || isDocumentedCase(t.seed) || !serviceLikely(t, l)) return null;
+  const labelled = [...t.labelsSeen, ...t.startLabels].some((x) => x.address === l.address);
+  const inferred = l.category !== null && l.category !== "unknown_service";
+  const swapped = t.source.view.swaps?.some((s) => s.leads.includes(t.leads.indexOf(l)));
+  return labelled || inferred || swapped ? null : suggestNameHref(t.chain, l.address);
+}
+
 /** Where a trace is past a service (ADR-0077): "sweep", one step past a deposit address's
  * sweep ("Look one step past the sweep"); "service", taken on through a service ("Trace onward
  * through this service", or onward from such a trace). Null: neither. */
@@ -354,7 +397,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
   const beyond = pastServiceSteps(t, l, kind, past, reportIt);
   if (beyond) {
     const give = details(t, l, t.leads.indexOf(l));
-    return { kind, steps: beyond, busyNote: null, give, lookPast: false, lookups: [] };
+    return { kind, steps: beyond, busyNote: null, give, lookPast: false, lookups: [], suggest: null };
   }
   switch (kind) {
     case "exchange_named":
@@ -497,6 +540,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
     give: kind === "origin" || kind === "limit" || kind === "at_start" ? [] : details(t, l, t.leads.indexOf(l)),
     lookPast: look,
     lookups: past ? [] : lookups(t, l, kind),
+    suggest: suggestName(t, l, past),
   };
 }
 
