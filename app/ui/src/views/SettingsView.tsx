@@ -28,9 +28,11 @@ export function SettingsView({ section, version = null }: { section?: string; ve
   const [settings, setSettings] = useState<Settings | null>(null);
   const current = settings ?? loaded.data;
   const labels = useLabelUpdates();
+  // Once more when both are read: their lines above the part move it down.
+  const ready = !loaded.loading && labels.view !== null;
   useEffect(() => {
     if (section) document.getElementById(section)?.scrollIntoView({ block: "start" });
-  }, [section]);
+  }, [section, ready]);
 
   return (
     <div className="page">
