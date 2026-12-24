@@ -7,4 +7,5 @@
 pub mod account;
 pub mod btc;
 pub mod lookalike;
+pub mod payout_match;
 pub mod pays_into;
