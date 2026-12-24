@@ -109,6 +109,8 @@ export interface Shared extends Shown {
   stood: Map<string, Stood>;
   /** The view has just been put back with it: the main route is not brought into view over it. */
   viewBack: boolean;
+  /** The lead the view was last worked out for (`markPath`). */
+  shownFor: string | null | undefined;
   /** The view is still the one the page was left with, put back on opening. */
   asLeft: boolean;
   /** Positions of nodes the investigator dragged or pinned (the kept ones first). */
@@ -144,6 +146,7 @@ export function newShared(now: GraphCanvasProps, shown: Shown): Shared {
     glideFrom: null,
     stood: new Map(),
     viewBack: false,
+    shownFor: undefined,
     asLeft: false,
     pinned: new Map(Object.entries(now.pins ?? {}).map(([id, p]) => [id, { ...p }])),
     openCamera: now.camera ?? null,

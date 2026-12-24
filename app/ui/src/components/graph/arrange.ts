@@ -299,6 +299,16 @@ function placeNearNow(cy: Core, added: cytoscape.NodeCollection, pinned: Readonl
   }
   columns();
 
+  /** Whether a new point is past the main route's end and gets the most of what goes on from its neighbour. */
+  const mainXs = cy.nodes("[main]").map((m) => m.position().x);
+  const goesOn = (n: N, from: N): boolean => {
+    const x = colX.get(n.id())!;
+    const after = x > from.position().x;
+    if (mainXs.some((m) => (after ? m >= x - 1 : m <= x + 1))) return false;
+    const amount = (m: N) => m.edgesWith(from).reduce((k, e) => k + Number(e.data("amount") ?? 0), 0);
+    return others(after ? from.outgoers("node") : from.incomers("node"), from.id()).every((m) => m.id() === n.id() || amount(m) <= amount(n));
+  };
+
   // 3. Rows: the nearest free slot by the node it is attached to.
   const boxes: Box[] = old.map((n) => box(n));
   const done = new Set<string>();
@@ -313,6 +323,13 @@ function placeNearNow(cy: Core, added: cytoscape.NodeCollection, pinned: Readonl
     const y0 = under ? Math.max(anchor?.position().y ?? 0, UNDER_MAIN + n.outerHeight() / 2) : (anchor?.position().y ?? 0);
     const step = Math.max(40, box(n).y2 - box(n).y1 + 16);
     let y = y0;
+    // Past the end of the main route the largest line goes straight on, level with it.
+    if (under && anchor && goesOn(n, anchor) && !boxes.some((b) => overlaps(box(n, { x, y: anchor.position().y }), b))) {
+      n.position({ x, y: anchor.position().y });
+      boxes.push(box(n));
+      done.add(id);
+      continue;
+    }
     for (let k = 0; k < 60; k++) {
       const cand = y0 + (under ? k : (k % 2 === 0 ? 1 : -1) * Math.ceil(k / 2)) * step;
       if (!boxes.some((b) => overlaps(box(n, { x, y: cand }), b))) {

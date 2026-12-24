@@ -61,3 +61,22 @@ several main routes) and the opening of large graphs in ADR-0082.
    window. A longer route still opens on its end, and the line above the graph says so.
 3. `e2e/drawn.e2e.mjs` checks three crowded traces at 1440, 1280 and 1024 px, as opened, with every route and
    ungrouped: the start and the end whole on the canvas, no name under 12 px.
+
+## Addendum (2026-12-24): lines that leave at the address, amounts that stay readable
+An old-against-new comparison found eight places where the build before this decision was better. What changed:
+1. A side line leaves and reaches a point of the main route on the point itself, a little under the main line, runs
+   level beside it and then turns (`app/ui/src/components/graph/ways.ts`). Before, it ran on the main line's own level and seemed
+   to leave or join that line half way, which no transfer does. The same in the reports' graph, and beside any other
+   line that reaches a point on the same side. Two lines that share no point never run along each other.
+2. No line runs through another line's amount: the amount goes over the level piece at one end, or the line turns
+   elsewhere (`lines.ts`). The lines of a comb turn at one place. What the routing decided is kept when the drawing's
+   classes change, so choosing a route no longer turns an amount on its side.
+3. Beside the main route alone, a line for several transfers says how much as well as how many.
+4. A small graph that changes (a group opened, a branch hidden, Undo) is shown whole again.
+5. The largest line of a trace followed on from the main route's end goes straight on, level with it.
+6. "Group small branches" unticked while only the main route is drawn hides the usual smallest flows, as before this
+   decision; "Show smaller flows" brings them.
+7. The two-page report's graph is drawn at the largest of a few sizes that fits, not at the smallest at once. On
+   Colonial Pipeline it is still smaller than it was before this decision: the main route's days and the room under
+   it take height, and a larger picture would cost a step of the route or a third page.
+8. `e2e/lines.e2e.mjs` checks 1 to 6 on six demo traces, three of them also after a change.

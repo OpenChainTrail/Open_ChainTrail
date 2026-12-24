@@ -385,20 +385,34 @@ function drawn(t: Trace, narrow: boolean, dated: boolean): GraphPicture | null {
   }
   const lines: (Omit<GraphLine, "path" | "head"> & { way: [number, number][]; tip: [number, number]; head: number })[] = [];
   const marks = { change: false, swap: false, bridge: false, inferred: false, ring: false, lead: false };
+  const lineWidth = (el: (typeof edges)[number]) => Math.max(0.9, Math.min(7, Number(el.data.width ?? 1.25) * 0.7));
+  /** The main line at its thickest. */
+  const thickest = Math.max(0, ...ways.filter((w) => w.el.data.main === 1).map((w) => lineWidth(w.el)));
   for (const w of ways) {
     const classes = new Set(String(w.el.classes ?? "").split(" "));
-    const width = Math.max(0.9, Math.min(7, Number(w.el.data.width ?? 1.25) * 0.7));
+    const width = lineWidth(w.el);
     const head = 5 + width * 1.2;
     // It arrives from the side it came from; one within a column goes round its right side.
     const arrives = w.from === w.to ? -1 : w.step;
     const start: [number, number] = [x[w.from]! + w.step * (halfOf(w.source) + 3), w.heights[0]!];
     const tip: [number, number] = [x[w.to]! - arrives * (halfOf(w.target) + (made.get(w.target)!.ring ? 6 : 3)), w.heights[w.heights.length - 1]!];
     const base: [number, number] = [tip[0] - arrives * head, tip[1]];
+    // As on the Graph tab, a side line that turns leaves and reaches a point of the main route on the
+    // point itself, under the main line: never as if it joined that line half way.
+    const turns = w.heights.some((_h, k) => k + 1 < w.heights.length && !isLevel(w, k));
+    const under = (id: string) => (turns && main.has(id) && w.el.data.main !== 1 ? Math.min(0.36 * sizes.get(id)!.size, (thickest + width) / 2 + 3) : 0);
+    const y = [...w.heights];
+    y[0]! += under(w.source);
+    y[y.length - 1]! += under(w.target);
+    start[1] = y[0]!;
+    base[1] = tip[1] = y[y.length - 1]!;
+    // (A diamond is narrower there: its line starts on it all the same.)
+    if (y[0] !== w.heights[0]) start[0] -= w.step * (under(w.source) + 3);
     const way: [number, number][] = [start];
     for (let k = 0; k + 1 < w.heights.length; k++) {
       if (isLevel(w, k)) continue;
       const tx = turnX(w, gapAt(w, k));
-      way.push([tx, w.heights[k]!], [tx, w.heights[k + 1]!]);
+      way.push([tx, y[k]!], [tx, y[k + 1]!]);
     }
     way.push(base);
     // The amount over a level piece that is this line's own, the longest: never the one it shares

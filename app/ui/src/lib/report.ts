@@ -82,7 +82,7 @@ export type Block =
   /** `flow`: may go on over a page after four lines (the short report, where nothing else fits). */
   | { kind: "callout"; tone: Tone; text: string; flow?: boolean }
   /** The trace's graph as a picture (`reportGraph.ts`), with what it shows said under it. */
-  | { kind: "graph"; title: string; picture: GraphPicture; caption: string[]; /** Drawn at the smallest size that still reads: the short report, where it then fits. */ small?: boolean }
+  | { kind: "graph"; title: string; picture: GraphPicture; caption: string[]; /** Drawn smaller, up to 1: the smallest size that still reads. The short report, where it then fits. */ small?: number }
   /** A picture made on this computer (the 3D scene, a snip) or supplied by the investigator, as
    * PNG bytes (`png`; JPEG where `format` says so). A snip or supplied picture carries its record
    * (`picture`), which the Excel workbook lists (ADR-0075). */

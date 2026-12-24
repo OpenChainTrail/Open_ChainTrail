@@ -107,6 +107,7 @@ function markPath(g: Shared, cy: Core, path: GraphCanvasProps["path"], focusId: 
   // The opening view, once the graph is laid out and its main route marked.
   if (g.needOpening) {
     if (g.laidOut) openUp(g, cy);
+    g.shownFor = focusId;
     return;
   }
   // Opening where the graph was left: the selected lead's path is not brought into view then
@@ -115,12 +116,16 @@ function markPath(g: Shared, cy: Core, path: GraphCanvasProps["path"], focusId: 
   if (held && !g.openCamera) g.holdView = false;
   const back = g.viewBack;
   g.viewBack = false;
+  // A small graph that was changed, with the same lead chosen, is shown whole again: a branch that
+  // came or moved is never left out of the picture.
+  const changed = isSmall(cy) && g.shownFor === focusId;
+  g.shownFor = focusId;
   if (path && !held && !back) {
     leftOpening(g);
     const show = (animate: boolean) => {
       const eles = cy.elements(".path");
       const focus = focusId ? cy.getElementById(focusId) : null;
-      view(cy, eles.nonempty() ? eles : cy.elements(), focus, animate, isSmall(cy));
+      view(cy, eles.nonempty() && !changed ? eles : cy.elements(), focus, animate, isSmall(cy));
     };
     show(true);
     g.refit = () => show(false);

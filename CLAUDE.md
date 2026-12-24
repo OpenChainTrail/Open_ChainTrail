@@ -219,7 +219,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
 - The graph and the board on any window: `lib/graphFit.ts` holds the spacing (`layoutToFit`, from the graph alone) and
   which captions stand over a graph too small for all (`placeCaptions`); a trace of up to `SMALL_GRAPH_NODES` points
   opens whole; captions are at least 12 px, and no demo trace may print fewer amounts or names than `e2e/drawn.e2e.mjs` says. The main route stands straight
-  across and everything else under it (`lib/mainRows.ts`, ADR-0116); a crowded trace opens on that route alone
+  across and everything else under it (`lib/mainRows.ts`, ADR-0116); side lines meet a point on the point itself
+  and keep off other amounts (`components/graph/ways.ts`, `lines.ts`; `e2e/lines.e2e.mjs`); a crowded trace opens on that route alone
   (`opensOnMainRoute`, `mainOnly` in `lib/graph.ts`) with the rest in counted groups that open one route at a time
   (`lib/bundles.ts`), "Show every route" draws all; a long route is shown whole, start and end in view, down to `MIN_ROUTE_ZOOM`; `overview` in `lib/graph.ts` keeps points and lines a
   least size in a view too small for captions; amber is a caution only, the route `--route`, a choice `--select`
