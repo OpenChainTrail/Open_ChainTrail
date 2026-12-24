@@ -21,13 +21,15 @@ themselves. The secret `LABELS_PR_TOKEN` opens the weekly label pull request; wh
 somebody presses "Approve workflows to run" on that pull request instead (ADR-0106).
 
 ## What runs by itself
-- **Every pull request and every merge:** CI. The macOS tests run after a merge (ADR-0108); an hourly job
-  starts them again when GitHub had no Mac free.
+- **Every pull request and every merge:** CI. The macOS tests and the installers for testing are made after a merge;
+  an hourly job starts the Mac's again when GitHub had no Mac free (ADR-0108, ADR-0126).
 - **Sundays:** the label refresh (ADR-0106). Services' own lists and official acts merge when CI is green; other
   people's lists wait as a pull request for a reader.
 - **Sundays:** the mutation run and the coverage report. Neither blocks anything.
-- **Issues to look for:** the ones labelled `agents` (macOS failed, planted bugs no test noticed) and "Weekly label
-  refresh: what needs a look". They are rewritten, and close by themselves.
+- **Thursdays:** Dependabot's pull requests for newer libraries, and once a month for a newer Rust. Take them in together,
+  on one branch: how is in [ADR-0126](decisions/0126-red-means-something-is-broken.md).
+- **Issues to look for:** the ones labelled `agents` (something failed on the Mac, planted bugs no test noticed) and
+  "Weekly label refresh: what needs a look". They are rewritten, and close by themselves.
 
 GitHub stops scheduled runs after 60 days without a commit: switch them on again in the Actions tab.
 

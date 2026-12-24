@@ -43,8 +43,9 @@ identifies, not accuracy percentages.
 
 Every push to `main` makes installers for testing. They are not releases: their version reads
 `<version>+test.<commit>`, and the installers carry the build number `<version>+<run number>`. Open the newest
-[Test build](../../../actions/workflows/test-build.yml) run and download the installer for your system under
-*Artifacts*. GitHub shows it only to signed-in users, and keeps it for 7 days.
+[Test build](../../../actions/workflows/test-build.yml) run, or
+[Test build (Mac)](../../../actions/workflows/test-build-mac.yml) for a Mac, and download the installer for your system
+under *Artifacts*. GitHub shows it only to signed-in users, and keeps it for 7 days.
 
 ## The free keys
 
