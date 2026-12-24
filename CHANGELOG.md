@@ -72,6 +72,10 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A trace that meets a wallet too busy to read is a finished result: it is kept and opens again, its limit said once.
 
 **Labels**
+- Once a week the installed app fetches new address labels by itself, signed and checked before they are used. The start
+  page says so before the first time, Settings switches it off, and all labels stay built in as before (ADR-0130).
+- The same look says when a newer version of ChainTrail is out; nothing is installed by itself (ADR-0130).
+- "Update the OFAC list now" no longer keeps an older list over a newer one that came with the app (ADR-0130).
 - Marketplaces and bridges are no longer called "Darknet market", nor 1inch's and Etherscan's own addresses a scam: the
   kind of service in every built-in list was read again (ADR-0063).
 - Wanchain's bridge is named as a bridge on every chain the app reads. On Ethereum one research list had wrongly shown it

@@ -15,8 +15,8 @@ const sources = import.meta.glob(
   { query: "?raw", import: "default", eager: true },
 ) as Record<string, string>;
 
-/** Hosts the app never asks: test addresses. */
-const NOT_THE_APP = new Set(["x", "u", "example.org"]);
+/** Hosts the app never asks: test addresses, a test's own server on this computer among them. */
+const NOT_THE_APP = new Set(["x", "u", "example.org", "127.0.0.1"]);
 
 function codeHosts(): string[] {
   const found = new Set<string>();
@@ -51,6 +51,13 @@ describe("who sees your lookups", () => {
       "sanctionslistservice.ofac.treas.gov",
       "wc2h-sls-prod-public-published.s3.us-gov-west-1.amazonaws.com",
     ]);
+  });
+
+  it("says the weekly look for labels starts by itself, and where GitHub sends it on to", () => {
+    const row = rowsFor("labels").find((r) => r.action === "New labels, once a week")!;
+    expect(row.hosts.map((h) => h.host)).toEqual(["github.com", "release-assets.githubusercontent.com"]);
+    expect(row.hosts[0]!.what).toContain("by itself");
+    for (const doc of [privacyMd, readme]) expect(doc).toMatch(/by itself, once a week/i);
   });
 
   it("is the list PRIVACY.md and the README print", () => {

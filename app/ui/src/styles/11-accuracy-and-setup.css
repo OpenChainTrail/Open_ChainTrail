@@ -210,6 +210,18 @@
   gap: 10px;
 }
 /* "Were you scammed? Start here" (ADR-0089): three plain steps, where the id is in a fold. */
+/* What ChainTrail does by itself, said before the first time: a line, not a card or a warning. */
+.label-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.label-line > p,
+.label-line > .error {
+  flex: 1 1 26rem;
+  max-width: 75ch;
+}
 .scam-start {
   display: grid;
   gap: 8px;

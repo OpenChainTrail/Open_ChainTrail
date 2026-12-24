@@ -3,10 +3,13 @@ import { useEffect, useId, useRef, useState } from "react";
 import { call, isMock } from "../api/client";
 import type { AccountTxView, SettingsView } from "../api/types";
 import { KeySetup } from "../components/KeySetup";
+import { LabelLine, useLabelUpdates } from "../components/LabelUpdate";
+import { NewerVersion } from "../components/UpdateCheck";
 import { ScamStart } from "../components/ScamStart";
 import { Search } from "../components/Search";
 import { isEvm } from "../lib/assets";
 import { onKeysChanged } from "../lib/keys";
+import { labelsComeApart } from "../lib/labelUpdate";
 import { type PrivacyArea, privacyAnchor, whoSeesName } from "../lib/privacy";
 import { CHAIN_NAMES } from "../lib/assets";
 import { shortId } from "../lib/format";
@@ -311,7 +314,9 @@ export function Home({ onLookup, lookupError = null }: { onLookup?: (query: stri
   const keys = useKeys();
   const evmLocked = keys !== null && !keys.alchemy_key_set;
   const cardId = useId();
-  const age = ageText(CODE_DATE, new Date());
+  const labels = useLabelUpdates();
+  const newer = labels.view?.newer_version ?? null;
+  const age = ageText(CODE_DATE, new Date(), labelsComeApart(labels.view));
   /** The person ticked "This is my own payment": the looked-up page and its traces say "your". */
   const [own, setOwn] = useState(false);
   return (
@@ -337,6 +342,8 @@ export function Home({ onLookup, lookupError = null }: { onLookup?: (query: stri
         </header>
 
         {keys && <Readiness keys={keys} />}
+
+        <LabelLine labels={labels} />
 
         <ScamStart />
 
@@ -381,7 +388,8 @@ export function Home({ onLookup, lookupError = null }: { onLookup?: (query: stri
           </section>
         )}
 
-        {age && (
+        {newer && <NewerVersion newer={newer} />}
+        {!newer && age && (
           <p className="small update-newer" data-old-copy>
             {age} <a href={href({ page: "settings", section: "version" })}>Check for a newer version</a>
           </p>

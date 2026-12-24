@@ -308,6 +308,12 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   reference are the case's, the own address and what happened the saved trace's (`savedAbout` in `lib/reportAbout.ts`,
   `CaseTraceEntry::about`, `case.json` version 5)
 - The desktop shell opens outside pages in the person's browser and refuses any other navigation (`app/src-tauri/src/links.rs`)
+- The weekly label file (ADR-0130): `tools/publish_labels.py` with `.github/workflows/publish-labels.yml` makes, checks and signs it
+  every day (tests `tools/test_publish_labels.py`; asks `ct-service`'s example `check_label_file`), into the release `labels`;
+  the app looks once a week, `ct-service/src/label_update.rs` (its `PUBLIC_KEYS`; none: nothing is asked), and takes it with
+  `LabelIndex::with_label_file` (`ct-labels/src/update.rs`), a pack this version cannot read staying as built in. A pull request that
+  corrects or removes a wrong label names its pack in `data/label-corrections.toml`. UI `lib/labelUpdate.ts` the words and a trace's label
+  file, `components/LabelUpdate.tsx`; the demo's `&labels=first|failed|newer|version|off|served|none`; `e2e/privacy.e2e.mjs`
 - Privacy in the UI: `lib/privacy.ts` is the one list of hosts per chain and action (Settings' "Who sees your
   lookups", `components/Privacy.tsx`, linked from the start page; a new host in the code needs its line there,
   in PRIVACY.md and in the README: `privacy.test.ts` checks all three); `lib/imported.ts` the imported-trace mark;
@@ -447,7 +453,7 @@ cargo run -p ct-cli -- eth|tron trace <hash> --to ADDR [--token CONTRACT] [--bac
 cargo run -p ct-cli -- eth|tron|arb|op|base verify <recording.json>   # cross-check a --record file (Tron: node API + Tronscan; Ethereum: CT_INFURA_KEY=… for Infura, else public node ~1 week; rollups: Infura only, key required)
 CT_RECORD_FIXTURES=1 CT_ALCHEMY_KEY=… CT_INFURA_KEY=… cargo test -p ct-verify --test <infura_verify|alchemy_verify|rollup_verify> -- --test-threads=1   # record Ethereum verifier fixtures (filed without keys)
 # record an account golden case: … trace … --no-labels --record crates/ct-trace/tests/golden/account/<case>.json
-cargo run -p ct-cli -- labels lookup <addr> [--chain C] | labels packs | labels add <addr> [--chain C] ... | labels remove <addr> [--chain C] --entity NAME | labels update-ofac   # a 0x address: lookup asks every EVM chain without --chain, add needs it (labels are per chain)
+cargo run -p ct-cli -- labels lookup <addr> [--chain C] | labels packs | labels add <addr> [--chain C] ... | labels remove <addr> [--chain C] --entity NAME | labels update | labels update-ofac   # a 0x address: lookup asks every EVM chain without --chain, add needs it (labels are per chain)
 cargo run -p ct-cli -- labels from-withdrawal <chain> <hash> --to ADDR --exchange NAME [--save]   # ADR-0050: who paid the user's own withdrawal, saved as their label of that exchange (Ethereum: the Alchemy key saved in Settings)
 # regenerate built-in OFAC snapshot: labels update-ofac --file SDN.XML --out data/labels/ofac-sdn.toml
 #   then date each address from OFAC's yearly change files (download commands in the tool's first lines; needs pdftotext):

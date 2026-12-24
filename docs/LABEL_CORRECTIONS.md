@@ -25,15 +25,16 @@ may ask the maintainer for a private channel in an issue that holds no details.
    corrections, so a later import does not bring it back (`drop` in `tools/import_graphsense.py`,
    `tools/forfeiture_outcomes.toml` for forfeiture notices, and the equivalent in each importer),
    and listed in `data/labels/SOURCES.md`.
-5. **Ship**: the pull request that corrects a pack also names it in `data/label-corrections.toml`. Installed copies then
-   have the correction within about a week, without waiting the three days other labels wait
+5. **Ship**: the pull request that corrects a pack also names it in `data/label-corrections.toml`, so that it goes
+   into the next label file at once instead of after three days. Installed copies fetch that file once a week
    ([ADR-0130](decisions/0130-weekly-label-file.md)). A copy whose weekly look is switched off, and an address set
-   (a list too long for a pack file), change with the next version. The issue says when it went out.
+   (a list too long for a pack file), get the correction with the next version. The issue says when it went out.
 
 ## Automatic corrections
 
 - Sanctions packs (OFAC, UK, EU) are regenerated from the official lists, so delistings drop out
-  at each refresh; "Update the OFAC list now" in the app does the same for OFAC between releases.
+  at each refresh and reach installed copies with the next label file; "Update the OFAC list now" in
+  the app reads OFAC's own list at once.
 - Forfeiture notices that end without forfeiture (withdrawn, dismissed, property returned) are
   recorded in `tools/forfeiture_outcomes.toml` and taken out at the next import.
 - Exchange lists keep their history (`listed_from`, `listed_to`, ADR-0044): an address an exchange

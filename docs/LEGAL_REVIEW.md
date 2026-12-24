@@ -58,6 +58,7 @@ Research on `main` at 1ce0ec1. This is a risk review, not legal advice. Points m
 
 ### 4. No way to dispute a wrong label, and labels go stale
 - **Status (2026-12-13): fixed.** Wrong-label issue form, `docs/LABEL_CORRECTIONS.md`, a report link under each label, `tools/forfeiture_outcomes.toml`; GraphSense's OFAC copies dropped; old exchange lists read as of their date.
+- **Added 2026-12-24 (ADR-0130):** installed copies fetch new labels once a week, so a correction reaches people within days, not with the next version; a copy with the weekly look switched off still waits for one. A fetched pack shows its name, source and licence on the Labels page as a built-in one does.
 - There is no issue template, contact or correction policy. Labels ship with the app (the packs compiled in, the address sets in a data file installed with it, ADR-0092), so a fix reaches users only with the next release.
 - `forfeiture-notices.toml` never removes an entry, even after an owner wins the property back.
 - The GraphSense copies of official lists (`gs-lazarus-ofac`, `gs-blender-io`, `gs-sinbad-io`, `gs-hydra-market`) won't follow a delisting. The direct OFAC pack does: Tornado Cash is correctly gone.

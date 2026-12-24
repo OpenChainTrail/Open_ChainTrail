@@ -236,6 +236,7 @@ order. It is a record: an item is added when it is finished and not changed afte
       build time, an installer resource of every kind, its digests compiled in and checked at start, memory-mapped
       and searched in place with the same answers; `chaintrail` 271 MB to 31 MB plus the file, a workspace test
       build 6.9 GB to 3.7 GB, the largest test programs 300 MB to 62 MB
+- [x] A label update channel (scheduled regeneration, signed set, fetched by the app): ADR-0106 and ADR-0130, 2026-12-24
 
 ## Phase 3: Desktop app
 - [x] Shared service layer (`ct-service`) and local browser mode (`chaintrail serve`, token-protected)

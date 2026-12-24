@@ -3,14 +3,17 @@ import { call } from "../api/client";
 import type { ForgetView, SettingsView } from "../api/types";
 import { setCurrentCase } from "../lib/cases";
 import { forgetOpenedTraces } from "../lib/openedTraces";
+import { ADDRESS_LABELS } from "../lib/labelUpdate";
 import { clearRecent } from "../lib/recent";
+import { href } from "../lib/route";
 import { AREA_NAMES, type PrivacyArea, privacyAnchor, rowsFor } from "../lib/privacy";
 import { ErrorBox } from "./bits";
 
 const AREAS: PrivacyArea[] = ["bitcoin", "ethereum", "rollups", "tron", "labels", "app"];
 
-/** Who sees your lookups: every host ChainTrail asks, per chain and action (`lib/privacy.ts`). */
-export function WhoSees() {
+/** Who sees your lookups: every host ChainTrail asks, per chain and action (`lib/privacy.ts`).
+ * `weekly`: this copy fetches new address labels by itself (ADR-0130). */
+export function WhoSees({ weekly = false }: { weekly?: boolean }) {
   return (
     <section className="panel" style={{ display: "grid", gap: 12 }} aria-labelledby="who-sees">
       <h2 id="who-sees">Who sees your lookups</h2>
@@ -19,6 +22,12 @@ export function WhoSees() {
         services below. Each one sees the addresses and transactions it is asked about and your internet address (or
         your proxy's, below), and never your cases, notes, findings or labels.
       </p>
+      {weekly && (
+        <p className="small" style={{ maxWidth: "75ch" }}>
+          Once a week ChainTrail also fetches new address labels from GitHub, by itself; nothing about you or your lookups is
+          sent. <a href={href({ page: "settings", section: ADDRESS_LABELS })}>Switch it off under Address labels</a>
+        </p>
+      )}
       <details className="fold">
         <summary>With your own API key, and the lookups that start by themselves</summary>
         <div className="small" style={{ maxWidth: "75ch", display: "grid", gap: 8 }}>
@@ -196,7 +205,8 @@ export function ForgetSection() {
       <p className="small" style={{ maxWidth: "75ch" }}>
         Deletes what ChainTrail keeps on its own: the cache of everything read from the chains, the log file, the
         last finished traces it keeps to show again, the list of recent lookups, and which case you were working in. In a web browser, the pages you
-        opened stay in the browser's own history: clear that there, or use a private window. Your API keys, the proxy, your case files and your own labels are kept.
+        opened stay in the browser's own history: clear that there, or use a private window. Your API keys, the proxy, your case files and your own labels are kept,
+        and so are the address labels fetched from this project, which say nothing about you.
       </p>
       {!asking && (
         <div>
