@@ -226,6 +226,7 @@ export async function mockCall<K extends keyof Commands>(
   req: Commands[K][0],
 ): Promise<unknown> {
   await delay(name === "btc_trace" || name === "account_trace" ? 600 : 120);
+  if ((name === "account_facts" || name === "account_holdings") && new URLSearchParams(window.location.search).has("late")) await delay(1500);
   if (String(name).startsWith("case_")) {
     const { mockCaseCall } = await import("./mockCases");
     return mockCaseCall(name, req);
@@ -266,6 +267,14 @@ export async function mockCall<K extends keyof Commands>(
       if (h === ethTxExchange10.hash) return ethTxExchange10;
       if (h === ethTxWeth.hash) return ethTxWeth;
       return h === ethTxSwap.hash ? ethTxSwap : h === ethTxFailed.hash ? ethTxFailed : ethTxPayment;
+    }
+    // `&late=1` holds these two back, to see the page before they come.
+    // One recorded file for each address holds what the page asks for in three requests.
+    case "account_facts":
+      return ((await mockCall("account_address", req as Commands["account_address"][0])) as unknown as { summary: unknown }).summary;
+    case "account_holdings": {
+      const v = (await mockCall("account_address", req as Commands["account_address"][0])) as unknown as Record<string, unknown>;
+      return Object.fromEntries(["tokens", "tokens_error", "freezes", "freezes_error"].map((k) => [k, v[k] ?? null]));
     }
     case "account_address": {
       const r = req as { chain: string; address: string; cursor?: string | null };
@@ -473,8 +482,13 @@ export async function mockCall<K extends keyof Commands>(
       const kept = (await import("./mockCases")).mockCaseCount();
       return { cache_rows: null, log_cleared: false, cases_kept: kept, cases_folder: null };
     }
-    case "label_lookup":
+    case "label_lookup": {
+      const r = req as { chain?: string; address: string };
+      // On an account chain, the labels the address's own recorded page shows.
+      if (r.chain && r.chain !== "bitcoin")
+        return ((await mockCall("account_address", r as Commands["account_address"][0])) as { labels: unknown }).labels;
       return labelLookup;
+    }
     case "label_packs":
       return labelPacks;
     case "label_add":

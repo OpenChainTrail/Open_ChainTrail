@@ -31,7 +31,7 @@ its record is in git history and ADRs 0017, 0018 and 0022.
 > **Now also the reader (ADR-0023, Phase 2, 2026-12-08):** `ct_providers::Alchemy` reads every
 > Ethereum fact traces use, with the same key, sent as `Authorization: Bearer` (never in a URL).
 > It paces itself at 250 compute units a second (the free plan allows 300): a Transfers API page
-> 120, a node call 20, token balances and metadata 30; node calls go in batches of 10. Histories
+> 120, `eth_getLogs` 60, `eth_call` 26, a node call or token balances 20, a token's name 10 (its table, 2026-12-24); node calls go in batches of 10. Histories
 > come from `alchemy_getAssetTransfers` (1,000 rows a page, page keys live 10 minutes; pages end at
 > block boundaries, cursors are block numbers); native histories add receipts (position, status,
 > fee) and a nonce check that finds failed sent transactions the list leaves out. Token histories

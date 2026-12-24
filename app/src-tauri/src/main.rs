@@ -74,6 +74,22 @@ async fn account_address(
 }
 
 #[tauri::command]
+async fn account_facts(
+    service: State<'_, AppService>,
+    req: AccountPlaceRequest,
+) -> Res<AccountSummaryView> {
+    caught(service.account_facts(req)).await
+}
+
+#[tauri::command]
+async fn account_holdings(
+    service: State<'_, AppService>,
+    req: AccountPlaceRequest,
+) -> Res<AccountHoldingsView> {
+    caught(service.account_holdings(req)).await
+}
+
+#[tauri::command]
 async fn btc_address(service: State<'_, AppService>, req: AddressRequest) -> Res<AddressView> {
     caught(service.btc_address(req)).await
 }
@@ -683,6 +699,8 @@ fn main() {
             btc_trace,
             account_tx,
             account_address,
+            account_facts,
+            account_holdings,
             account_trace,
             btc_trace_recall,
             account_trace_recall,

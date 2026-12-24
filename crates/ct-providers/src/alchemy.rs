@@ -44,6 +44,7 @@ use ct_core::{
     AccountSummary, AccountTx, Address, Amount, Asset, Chain, FeePayment, FreezeList, FreezeState,
     HistoryPage, TokenBalance, Transfer, TransferKind,
 };
+use futures_util::StreamExt;
 use serde_json::{Value, json};
 
 use crate::account::{AccountProvider, KeySource, normalize_tx_hash, require_chain};
@@ -86,12 +87,17 @@ const BATCH: usize = 10;
 const CURSOR_TAG: &str = "al1";
 /// "Too many compute units" answers waited out before giving up.
 const RETRIES: u32 = 5;
+/// Tokens whose name and decimals are read at once (the pace between requests stays).
+const TOKENS_AT_ONCE: usize = 4;
 
-/// Compute units a call costs (Alchemy's table; unknown methods counted high).
+/// Compute units a call costs, as Alchemy's table states them (read 2026-12-24). A node call
+/// or a token's balances cost 20.
 fn cost(method: &str) -> u32 {
     match method {
         "alchemy_getAssetTransfers" => 120,
-        "alchemy_getTokenBalances" | "alchemy_getTokenMetadata" | "eth_call" => 30,
+        "eth_getLogs" => 60,
+        "eth_call" => 26,
+        "alchemy_getTokenMetadata" | "eth_blockNumber" => 10,
         _ => 20,
     }
 }
@@ -622,6 +628,24 @@ impl Alchemy {
         Ok(asset)
     }
 
+    /// Reads the tokens of `contracts` not known yet, [`TOKENS_AT_ONCE`] at a time, so that
+    /// [`Self::asset_of`] then answers from what is known. One that could not be read is
+    /// asked for again there, where the failure is said.
+    pub(crate) async fn learn_assets<'a>(&self, contracts: impl Iterator<Item = &'a Address>) {
+        let unknown: BTreeSet<Address> = {
+            let known = self.tokens.lock().unwrap_or_else(|e| e.into_inner());
+            contracts
+                .filter(|c| !known.contains_key(c))
+                .cloned()
+                .collect()
+        };
+        futures_util::stream::iter(unknown)
+            .for_each_concurrent(TOKENS_AT_ONCE, |c| async move {
+                let _ = self.asset_of(&c).await;
+            })
+            .await;
+    }
+
     /// Token transfers of `rows` (`erc20` rows), numbered by log index; spam without decimals
     /// or beyond 128 bits left out (counted in a warning). `tx_index`: positions by hash, when
     /// known.
@@ -630,6 +654,8 @@ impl Alchemy {
         rows: &[&Row],
         tx_index: &HashMap<String, u32>,
     ) -> Result<Vec<Transfer>> {
+        self.learn_assets(rows.iter().filter_map(|r| r.token.as_ref()))
+            .await;
         let mut out = Vec::with_capacity(rows.len());
         let mut skipped = 0usize;
         for r in rows {

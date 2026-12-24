@@ -740,6 +740,7 @@ dependencies = [
  "ct-store",
  "ct-trace",
  "ct-verify",
+ "futures-util",
  "memchr",
  "serde",
  "serde_json",
