@@ -21,7 +21,7 @@ use ct_heuristics::lookalike::*;
 use ct_heuristics::pays_into::*;
 
 use crate::account::MAX_BALANCE_READS;
-use crate::account::engine::{ACCOUNT_CHECKS_PER_ADDRESS, REPLAYS_PER_ADDRESS};
+use crate::account::engine::{ACCOUNT_CHECKS_PER_ADDRESS, REPLAYS_PER_ADDRESS, SELF_TRANSFER_ROOM};
 use crate::account::report::AccountTraceConfig;
 use crate::btc::*;
 use crate::report::{SMALL_BRANCHES_LISTED, TraceConfig};
@@ -498,6 +498,11 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     n(account_default.max_history.into()),
                     "AccountTraceConfig::max_history",
                     "4",
+                ),
+                row!(
+                    "Transfers past that number a source lists where the history is not read",
+                    SELF_TRANSFER_ROOM,
+                    "4"
                 ),
                 setting(
                     "Smallest branch followed, unless set",

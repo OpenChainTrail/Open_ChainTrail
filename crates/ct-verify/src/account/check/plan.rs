@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
+use ct_providers::TransfersPast;
 use ct_trace::account::testing::AccountRecording;
 
 use crate::answer::AnswerFacts;
@@ -44,8 +45,17 @@ pub(super) fn list_work(h: &History) -> u64 {
 /// The work of an address's facts: its contract check, and its activity counted as far as the
 /// busy-wallet bands need (up to [`BUSY_HIGH`] of each kind), from what it recorded.
 pub(super) fn account_work(a: &ct_core::AccountSummary) -> u64 {
-    let rows = (a.tx_count + a.token_transfer_count).min(2 * BUSY_HIGH);
+    let rows = a
+        .tx_count
+        .saturating_add(a.token_transfer_count)
+        .min(2 * BUSY_HIGH);
     1 + rows / COUNT_ROWS + 2
+}
+
+/// Of a history said to be too long to read: its transfers counted at another source, a page at
+/// a time (ADR-0118).
+pub(super) fn long_work(p: &TransfersPast) -> u64 {
+    u64::from(p.listed) / COUNT_ROWS + 2
 }
 
 /// What a check goes through, known from the recording before the first request.
@@ -59,6 +69,8 @@ pub(super) struct Plan<'r> {
     pub(super) histories: Vec<History>,
     pub(super) accounts: Vec<(&'r String, &'r ct_core::AccountSummary)>,
     pub(super) balances: Vec<(&'r String, &'r String)>,
+    /// Token histories not read because a source said they are too long, by `address|token`.
+    pub(super) long: Vec<(&'r String, &'r TransfersPast)>,
     /// The tip the trace ended at: histories read to their end are listed up to it (what
     /// arrived after the trace read them is said as such, ADR-0088), and activity counts are
     /// checked up to it. Without one (older recordings), `floor`, and the rest is a gap.
@@ -78,6 +90,7 @@ impl<'r> Plan<'r> {
             histories: histories(rec, tip),
             accounts: rec.accounts.iter().collect(),
             balances: rec.balances.iter().collect(),
+            long: rec.long_histories.iter().collect(),
             tip,
             floor,
         };
@@ -86,6 +99,8 @@ impl<'r> Plan<'r> {
             plan.claims.retain(|hash, _| keys.tx(hash));
             plan.accounts.retain(|(address, _)| keys.address(address));
             plan.balances.clear();
+            plan.long
+                .retain(|(key, _)| keys.address(key.split('|').next().unwrap_or(key)));
         }
         plan
     }
@@ -133,6 +148,7 @@ impl<'r> Plan<'r> {
                 .map(|(_, a)| account_work(a))
                 .sum::<u64>()
             + self.balances.len() as u64 * BALANCE_WORK
+            + self.long.iter().map(|(_, p)| long_work(p)).sum::<u64>()
     }
 }
 
@@ -157,6 +173,7 @@ fn highest_block(rec: &AccountRecording) -> u64 {
                 .values()
                 .filter_map(|t| t.block.as_ref().map(|b| b.height)),
         )
+        .chain(rec.long_histories.values().map(|p| p.block_height))
         .max()
         .unwrap_or(0)
 }
@@ -178,4 +195,33 @@ pub(super) fn block_times(rec: &AccountRecording) -> HashMap<u64, u64> {
         }
     }
     m
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A recording can state any count: the work of checking it stays that of the busy bands
+    /// (ADR-0118).
+    #[test]
+    fn a_count_past_a_number_s_top_is_planned_as_a_busy_wallet() {
+        let of = |n: u64| -> u64 {
+            let a = serde_json::from_value(serde_json::json!({
+                "address": {
+                    "chain": "tron",
+                    "value": "TBqMnLpeUFNMtHvxRXfWnmejTUHGVjtQia",
+                },
+                "is_contract": false,
+                "contract_name": null,
+                "tx_count": n,
+                "token_transfer_count": n,
+                "balance": 0,
+                "first_seen": null,
+                "last_seen": null,
+            }));
+            account_work(&a.unwrap())
+        };
+        assert_eq!(of(u64::MAX), of(BUSY_HIGH));
+        assert!(of(1) < of(BUSY_HIGH));
+    }
 }

@@ -62,6 +62,11 @@ pub fn default_min_amount(seed_amount: u128) -> u128 {
 
 /// Address lookups allowed per address history of the budget.
 pub const ACCOUNT_CHECKS_PER_ADDRESS: u32 = 4;
+
+/// Transfers past `AccountTraceConfig::max_history` a source has to list before a token history
+/// is taken as too long without being read (ADR-0118): room for transfers of the address to
+/// itself, which a source lists and a history leaves out.
+pub const SELF_TRANSFER_ROOM: u32 = 100;
 /// Replays of addresses allowed per address of the budget (traced funds can come back to an
 /// address several times; past this, what is left is "not followed: budget").
 pub const REPLAYS_PER_ADDRESS: u32 = 8;

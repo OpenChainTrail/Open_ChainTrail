@@ -41,6 +41,31 @@ impl AccountTracer<'_> {
         Ok(t)
     }
 
+    /// Whether a source says, in one request, that this token history is longer than the trace
+    /// reads (ADR-0118), so that it is not read only to be given up. Asked only where the
+    /// address's own counts allow it, never of a trace as of a block (the counts are of now).
+    /// Anything but a clear yes, a failed request included, means reading the history.
+    async fn known_too_long(&mut self, key: &Key) -> bool {
+        let (address, Some(token)) = key else {
+            return false;
+        };
+        let limit = self.config.max_history;
+        let n = limit.saturating_add(SELF_TRANSFER_ROOM);
+        let Some(Ok(s)) = self.summaries.get(address) else {
+            return false;
+        };
+        let may_be = s.token_transfer_count > u64::from(n) || s.token_transfer_count_at_least;
+        if !may_be || self.config.as_of_height.is_some() {
+            return false;
+        }
+        self.stats.requests += 1;
+        self.tell(Some(Reading::Address {
+            address: address.as_str().to_string(),
+        }));
+        let past = self.provider.transfers_past(address, token, n).await;
+        matches!(past, Ok(Some(p)) if p.listed >= n)
+    }
+
     /// The address's full history of the asset, oldest first. `Err(None)`: longer than the
     /// limit; `Err(Some(e))`: a data error.
     pub(super) async fn history(&mut self, key: &Key) -> Result<History, Option<String>> {
@@ -57,6 +82,9 @@ impl AccountTracer<'_> {
             (None, Some(t)) => t.as_str().to_string(),
             (None, None) => self.native_symbol().to_string(),
         };
+        if self.known_too_long(key).await {
+            return Err(None);
+        }
         let mut page_no = 0u32;
         loop {
             self.stats.requests += 1;

@@ -9,7 +9,7 @@ use ct_core::{
     AccountSummary, AccountTx, Address, Chain, FreezeList, FreezeState, HistoryPage, TokenBalance,
 };
 use ct_providers::account::normalize_tx_hash;
-use ct_providers::{AccountProvider, Result};
+use ct_providers::{AccountProvider, Result, TransfersPast};
 
 use crate::cached::{CachePolicy, CacheStats};
 use crate::error::StoreError;
@@ -348,6 +348,16 @@ impl<P: AccountProvider> AccountProvider for CachedAccount<P> {
     /// Current balances change all the time: never cached.
     async fn token_balances(&self, address: &Address) -> Result<Vec<TokenBalance>> {
         self.inner.token_balances(address).await
+    }
+
+    /// One request, and a history grows: never cached (ADR-0118).
+    async fn transfers_past(
+        &self,
+        address: &Address,
+        token: &Address,
+        n: u32,
+    ) -> Result<Option<TransfersPast>> {
+        self.inner.transfers_past(address, token, n).await
     }
 
     /// A freeze changes: never cached (ADR-0051).

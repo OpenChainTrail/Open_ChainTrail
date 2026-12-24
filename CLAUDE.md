@@ -274,6 +274,12 @@ Rough guide (name the current models in chat; no model IDs in the repository):
 - One result per page: `components/traceRun.ts` (`useTraceRun`) is the one hook behind both trace pages: a result is
   shown only under the request it was made for. The results panel's words are `lib/panelWords.ts` (plain at Standard, the
   trade's at Advanced). A payout chain's ends are counted apart in the answer (`MLead.pastChain`, ADR-0099)
+- Fewer Tron requests and faults kept apart (ADR-0118): `ct-providers/src/trongrid/slots.rs` block heights from block times;
+  `AccountProvider::transfers_past` one request that shows a token history too long to read (`known_too_long` in
+  `ct-trace/src/account/engine/reads.rs`, kept in `AccountRecording::long_histories`, checked by `ct-verify`'s
+  `account/check/long.rs`); `ct-service/src/fault.rs` `caught` round every command of the desktop shell and `serve.rs` (a new
+  command goes through it); `ct-providers/src/damage.rs` damaged answers for the tests (a new reader or checker gets its
+  line in the two `tests/damaged_answers.rs`), searched longer weekly by `.github/workflows/damaged-answers.yml`
 - "Verify facts" says its time (ADR-0093 addendum): the plan counts work in requests (`ct-verify/src/answer.rs`,
   `btc/plan.rs`, `account::work`), `ct-service/src/check_time.rs` turns it into seconds per chain (command `verify_plan`),
   `ct_providers::requests` `RequestLog::waiting` names the source waited for, `second_try.rs` asks once more at the end what
@@ -403,6 +409,7 @@ cargo run -p ct-cli -- btc address <addr>
 cargo run -p ct-cli -- btc trace <txid> [--vout N | --to ADDR] [--backward] [--verify]
 cargo run -p ct-cli -- btc connect <addr> <addr> … [--max-wallets N] [--max-steps N]   # are these wallets connected? 2 to 20 addresses (ADR-0115; eth|tron|arb|op|base connect lists dealings)
 cargo run -p ct-cli -- btc verify <recording.json> [--tip H]   # check a --record file against the chain
+CT_DAMAGE_ROUNDS=20000 [CT_DAMAGE_FROM=N] cargo test -p <ct-providers|ct-verify> --test damaged_answers   # damaged answers over more seeds, offline (ADR-0118; `-p ct-service --lib damaged_case` for case files)
 CT_ALCHEMY_KEY=… CT_INFURA_KEY=… cargo test -p ct-verify -- --ignored --nocapture --test-threads=1 <bitcoin_|ethereum_|tron_>   # accuracy gate for one chain: golden recordings + short-trace and scenario sets checked live (Ethereum needs the keys, and checks the rollups' scenario sets too; `CT_SHORT_PART=k/n` checks every n-th short trace from the k-th: the gate runs Bitcoin in parts, one after another, never two clients of blockstream.info at once)
 cargo test -p ct-verify --test short_traces   # the short-trace set offline: every recording replays to its live report (CI); CT_WRITE_FACT_CHECKS=1 rewrites app/ui/src/lib/factChecks.json after the set changes
 cargo test -p ct-verify --test reference_btc --test reference_account   # stored reports and generated graphs equal the blind references; every mutation caught (CI; larger runs: CT_REFERENCE_CASES=N for Bitcoin, CT_REF_CASES=N for accounts)

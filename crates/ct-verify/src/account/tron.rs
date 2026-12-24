@@ -494,7 +494,8 @@ impl TronNode {
         block_time_ms(self.transport.as_ref(), &self.name, &self.base, num).await
     }
 
-    /// The next page of the `/v1` list `list` of `address` up to block `to_block` (time
+    /// The next page of the `/v1` list `list` (its path, and any filter of its own ending in
+    /// `&`) of `address` up to block `to_block` (time
     /// `t_ms`), newest first, from `at`, which it moves on. Only solidified (irreversible)
     /// data.
     async fn next_page(
@@ -506,9 +507,9 @@ impl TronNode {
     ) -> Result<Vec<Value>> {
         // TronGrid compares the bounds by the second; the next block is 3 s later.
         let mut path = format!(
-            "/v1/accounts/{address}/{list}?only_confirmed=true&order_by=block_timestamp,desc&limit={}&max_timestamp={}",
+            "/v1/accounts/{address}/{list}only_confirmed=true&order_by=block_timestamp,desc&limit={}&max_timestamp={}",
             self.page,
-            t_ms + 999
+            t_ms.saturating_add(999)
         );
         match at {
             Cursor::Start => {}
@@ -525,7 +526,7 @@ impl TronNode {
                 ),
             ));
         }
-        let Value::Array(mut rows) = v["data"].take() else {
+        let Some(Value::Array(mut rows)) = v.get_mut("data").map(Value::take) else {
             return Err(bad(&self.name, format!("{path}: no data")));
         };
         // A short page is the end, fingerprint or not.
@@ -573,18 +574,21 @@ impl TronNode {
             }
             if !matches!(tally.trc20, Cursor::End) {
                 let rows = self
-                    .next_page(address, "transactions/trc20", upto, &mut tally.trc20)
+                    .next_page(address, "transactions/trc20?", upto, &mut tally.trc20)
                     .await?;
                 for r in rows
                     .iter()
                     .filter(|r| r["type"].as_str() == Some("Transfer"))
                 {
                     tally.transfers += 1;
+                    if let Some(token) = with_another(r, address) {
+                        *tally.of_token.entry(token.to_string()).or_default() += 1;
+                    }
                     tally.ids.insert(id(r, "transaction_id")?);
                 }
             } else if kind == Activity::Transactions && !matches!(tally.txs, Cursor::End) {
                 let rows = self
-                    .next_page(address, "transactions", upto, &mut tally.txs)
+                    .next_page(address, "transactions?", upto, &mut tally.txs)
                     .await?;
                 for r in rows.iter().filter(|r| counts_as_transaction(r, address)) {
                     tally.ids.insert(id(r, "txID")?);
@@ -613,8 +617,18 @@ struct ActivityTally {
     ids: HashSet<String>,
     /// TRC-20 `Transfer` rows.
     transfers: usize,
+    /// Of those, each token's with another address ([`with_another`]).
+    of_token: HashMap<String, u64>,
     trc20: Cursor,
     txs: Cursor,
+}
+
+/// The token of a TRC-20 list row, when it is a transfer between `address` and another address.
+fn with_another<'r>(r: &'r Value, address: &str) -> Option<&'r str> {
+    let (from, to) = (r["from"].as_str()?, r["to"].as_str()?);
+    let ours =
+        r["type"].as_str() == Some("Transfer") && from != to && (from == address || to == address);
+    ours.then(|| r["token_info"]["address"].as_str())?
 }
 
 /// Whether a row of TronGrid's transaction list is one of the address's transactions as
@@ -933,6 +947,43 @@ impl FactSource for TronNode {
     /// distinct transactions of the transaction list (less resource delegations made to the
     /// address) and those in which it only receives a TRC-20 token, which that list leaves
     /// out.
+    async fn transfers_at_least(
+        &self,
+        address: &str,
+        token: &str,
+        n: u64,
+        to_block: u64,
+    ) -> Result<bool> {
+        if !self.lists {
+            return Err(ProviderError::Unsupported(format!(
+                "{}: counts of one token's transfers",
+                self.name
+            )));
+        }
+        check_address(address)?;
+        check_address(token)?;
+        // The busy-wallet check may have counted enough of them already.
+        let counted = {
+            let tallies = self.tallies.lock().unwrap();
+            let tally = tallies.get(&(address.to_string(), to_block));
+            tally.and_then(|t| t.of_token.get(token).copied())
+        };
+        if counted.is_some_and(|have| have >= n) {
+            return Ok(true);
+        }
+        let upto = (to_block, self.block_time_ms(to_block).await?);
+        let list = format!("transactions/trc20?contract_address={token}&");
+        let (mut at, mut have) = (Cursor::Start, 0u64);
+        while have < n && !matches!(at, Cursor::End) {
+            let rows = self.next_page(address, &list, upto, &mut at).await?;
+            // Never trust the filter alone.
+            let ours = rows
+                .iter()
+                .filter(|r| with_another(r, address) == Some(token));
+            have += ours.count() as u64;
+        }
+        Ok(have >= n)
+    }
     async fn activity_at_least(
         &self,
         address: &str,
@@ -1099,8 +1150,10 @@ impl Tronscan {
         };
         let to = time(span.to_time, span.to_block).await?;
         Ok((
-            from.saturating_sub(WINDOW_MARGIN_S) * 1000,
-            (to + WINDOW_MARGIN_S) * 1000 + 999,
+            from.saturating_sub(WINDOW_MARGIN_S).saturating_mul(1000),
+            to.saturating_add(WINDOW_MARGIN_S)
+                .saturating_mul(1000)
+                .saturating_add(999),
         ))
     }
 
@@ -1112,7 +1165,7 @@ impl Tronscan {
             l.query, self.page
         );
         let mut v = self.get(&path).await?;
-        let Value::Array(rows) = v[l.rows].take() else {
+        let Some(Value::Array(rows)) = v.get_mut(l.rows).map(Value::take) else {
             return Err(bad(&self.name, format!("{path}: no {}", l.rows)));
         };
         if rows.len() > self.page {
@@ -1983,6 +2036,7 @@ mod tests {
                 "without its time",
             ),
             (r#"{"message":"slow down"}"#, "no data"),
+            (r#""slow down""#, "no data"),
         ] {
             let s = Tronscan::new("fixed", "https://scan.example", Arc::new(Fixed(body)));
             let e = s.list(&list(), 5, 20).await.unwrap_err();

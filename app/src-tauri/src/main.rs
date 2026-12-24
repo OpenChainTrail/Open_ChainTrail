@@ -8,8 +8,9 @@
 mod links;
 mod runs;
 
-use ct_service::progress::{PROGRESS_EVERY, ProgressPump};
 use ct_service::connect::{AccountConnectRequest, ConnectRequest, ConnectView};
+use ct_service::fault::{caught, caught_now};
+use ct_service::progress::{PROGRESS_EVERY, ProgressPump};
 use ct_service::views::*;
 use ct_service::{AppService, ServiceConfig, ServiceError};
 use serde::Deserialize;
@@ -40,14 +41,14 @@ fn progress_events(app: tauri::AppHandle) -> ProgressPump {
 type Res<T> = Result<T, ServiceError>;
 
 #[tauri::command]
-fn status(service: State<'_, AppService>, req: Empty) -> StatusView {
+fn status(service: State<'_, AppService>, req: Empty) -> Res<StatusView> {
     let _ = req;
-    service.status()
+    caught_now(|| Ok(service.status()))
 }
 
 #[tauri::command]
 async fn resolve(service: State<'_, AppService>, req: ResolveRequest) -> Res<ResolveView> {
-    service.resolve(req).await
+    caught(service.resolve(req)).await
 }
 
 /// Reads one transaction and, when asked to save, writes the user's labels (ADR-0050).
@@ -56,12 +57,12 @@ async fn label_from_withdrawal(
     service: State<'_, AppService>,
     req: WithdrawalSeedRequest,
 ) -> Res<WithdrawalSeedView> {
-    service.label_from_withdrawal(req).await
+    caught(service.label_from_withdrawal(req)).await
 }
 
 #[tauri::command]
 async fn account_tx(service: State<'_, AppService>, req: AccountTxRequest) -> Res<AccountTxView> {
-    service.account_tx(req).await
+    caught(service.account_tx(req)).await
 }
 
 #[tauri::command]
@@ -69,12 +70,12 @@ async fn account_address(
     service: State<'_, AppService>,
     req: AccountAddressRequest,
 ) -> Res<AccountAddressView> {
-    service.account_address(req).await
+    caught(service.account_address(req)).await
 }
 
 #[tauri::command]
 async fn btc_address(service: State<'_, AppService>, req: AddressRequest) -> Res<AddressView> {
-    service.btc_address(req).await
+    caught(service.btc_address(req)).await
 }
 
 #[tauri::command]
@@ -88,13 +89,12 @@ async fn btc_connect(
     let registered = runs.start(id.clone());
     let stop = registered.stop_flag();
     let events = progress_events(app);
-    service
-        .btc_connect(
-            req,
-            &mut |p: ct_trace::Progress| events.put(TraceProgress::new(id.clone(), &p)),
-            &stop,
-        )
-        .await
+    caught(service.btc_connect(
+        req,
+        &mut |p: ct_trace::Progress| events.put(TraceProgress::new(id.clone(), &p)),
+        &stop,
+    ))
+    .await
 }
 
 #[tauri::command]
@@ -108,18 +108,17 @@ async fn account_connect(
     let registered = runs.start(id.clone());
     let stop = registered.stop_flag();
     let events = progress_events(app);
-    service
-        .account_connect(
-            req,
-            &mut |p: ct_trace::Progress| events.put(TraceProgress::new(id.clone(), &p)),
-            &stop,
-        )
-        .await
+    caught(service.account_connect(
+        req,
+        &mut |p: ct_trace::Progress| events.put(TraceProgress::new(id.clone(), &p)),
+        &stop,
+    ))
+    .await
 }
 
 #[tauri::command]
 async fn btc_tx(service: State<'_, AppService>, req: TxRequest) -> Res<TxView> {
-    service.btc_tx(req).await
+    caught(service.btc_tx(req)).await
 }
 
 #[tauri::command]
@@ -134,13 +133,12 @@ async fn btc_trace(
     let registered = runs.start(id.clone());
     let stop = registered.stop_flag();
     let events = progress_events(app);
-    service
-        .btc_trace_stoppable(
-            req,
-            &mut |p: ct_trace::Progress| events.put(TraceProgress::new(id.clone(), &p)),
-            &stop,
-        )
-        .await
+    caught(service.btc_trace_stoppable(
+        req,
+        &mut |p: ct_trace::Progress| events.put(TraceProgress::new(id.clone(), &p)),
+        &stop,
+    ))
+    .await
 }
 
 #[tauri::command]
@@ -148,7 +146,7 @@ async fn btc_trace_recall(
     service: State<'_, AppService>,
     req: TraceRequest,
 ) -> Res<Option<TraceView>> {
-    Ok(service.btc_trace_recall(req))
+    caught_now(|| Ok(service.btc_trace_recall(req)))
 }
 
 #[tauri::command]
@@ -156,7 +154,7 @@ async fn account_trace_recall(
     service: State<'_, AppService>,
     req: AccountTraceRequest,
 ) -> Res<Option<AccountTraceView>> {
-    Ok(service.account_trace_recall(req))
+    caught_now(|| Ok(service.account_trace_recall(req)))
 }
 
 #[tauri::command]
@@ -171,13 +169,12 @@ async fn account_trace(
     let registered = runs.start(id.clone());
     let stop = registered.stop_flag();
     let events = progress_events(app);
-    service
-        .account_trace_stoppable(
-            req,
-            &mut |p: ct_trace::Progress| events.put(TraceProgress::new(id.clone(), &p)),
-            &stop,
-        )
-        .await
+    caught(service.account_trace_stoppable(
+        req,
+        &mut |p: ct_trace::Progress| events.put(TraceProgress::new(id.clone(), &p)),
+        &stop,
+    ))
+    .await
 }
 
 /// Check every fact a trace read against independent sources (ADR-0016): progress events
@@ -196,20 +193,22 @@ async fn verify_trace(
     // The kind of fact checked now reaches the page with the latest count, within
     // `PROGRESS_EVERY`: the page says what it waits on.
     let events = progress_events(app);
-    service
-        .verify_trace(
-            req,
-            &mut |p: ct_trace::Progress| events.put(TraceProgress::new(id.clone(), &p)),
-            &stop,
-        )
-        .await
+    caught(service.verify_trace(
+        req,
+        &mut |p: ct_trace::Progress| events.put(TraceProgress::new(id.clone(), &p)),
+        &stop,
+    ))
+    .await
 }
 
 /// The settings, without the keys themselves.
 #[tauri::command]
-fn settings_get(service: State<'_, AppService>, req: Empty) -> ct_service::views::SettingsView {
+fn settings_get(
+    service: State<'_, AppService>,
+    req: Empty,
+) -> Res<ct_service::views::SettingsView> {
     let _ = req;
-    service.settings_get()
+    caught_now(|| Ok(service.settings_get()))
 }
 
 /// Save (after Infura accepts it) or remove the Infura key.
@@ -218,7 +217,7 @@ async fn settings_set_infura_key(
     service: State<'_, AppService>,
     req: ct_service::views::SetInfuraKeyRequest,
 ) -> Res<ct_service::views::SettingsView> {
-    service.settings_set_infura_key(req).await
+    caught(service.settings_set_infura_key(req)).await
 }
 
 #[tauri::command]
@@ -226,7 +225,7 @@ async fn settings_set_alchemy_key(
     service: State<'_, AppService>,
     req: ct_service::views::SetAlchemyKeyRequest,
 ) -> Res<ct_service::views::SettingsView> {
-    service.settings_set_alchemy_key(req).await
+    caught(service.settings_set_alchemy_key(req)).await
 }
 
 #[tauri::command]
@@ -234,7 +233,7 @@ async fn settings_set_trongrid_key(
     service: State<'_, AppService>,
     req: ct_service::views::SetTronKeyRequest,
 ) -> Res<ct_service::views::SettingsView> {
-    service.settings_set_trongrid_key(req).await
+    caught(service.settings_set_trongrid_key(req)).await
 }
 
 #[tauri::command]
@@ -242,7 +241,7 @@ async fn settings_set_tronscan_key(
     service: State<'_, AppService>,
     req: ct_service::views::SetTronKeyRequest,
 ) -> Res<ct_service::views::SettingsView> {
-    service.settings_set_tronscan_key(req).await
+    caught(service.settings_set_tronscan_key(req)).await
 }
 
 /// Save or remove the proxy (applies when the app starts again).
@@ -251,7 +250,7 @@ fn settings_set_proxy(
     service: State<'_, AppService>,
     req: ct_service::views::SetProxyRequest,
 ) -> Res<ct_service::views::SettingsView> {
-    service.settings_set_proxy(req)
+    caught_now(|| service.settings_set_proxy(req))
 }
 
 /// Forget my data: the lookup cache and the log file are emptied; cases are kept.
@@ -269,13 +268,13 @@ fn trace_stop(runs: State<'_, TraceRuns>, req: TraceIdRequest) {
 
 #[tauri::command]
 fn label_lookup(service: State<'_, AppService>, req: LabelLookupRequest) -> Res<Vec<LabelView>> {
-    service.label_lookup(req)
+    caught_now(|| service.label_lookup(req))
 }
 
 #[tauri::command]
-fn label_packs(service: State<'_, AppService>, req: Empty) -> Vec<PackView> {
+fn label_packs(service: State<'_, AppService>, req: Empty) -> Res<Vec<PackView>> {
     let _ = req;
-    service.label_packs()
+    caught_now(|| Ok(service.label_packs()))
 }
 
 /// Runs service work that reads and writes files (and may wait for another window's lock)
@@ -284,7 +283,7 @@ async fn blocking<T: Send + 'static>(
     app: tauri::AppHandle,
     work: impl FnOnce(&AppService) -> Res<T> + Send + 'static,
 ) -> Res<T> {
-    tauri::async_runtime::spawn_blocking(move || work(&app.state::<AppService>()))
+    tauri::async_runtime::spawn_blocking(move || caught_now(|| work(&app.state::<AppService>())))
         .await
         .map_err(|e| ServiceError::internal(format!("the request stopped unexpectedly: {e}")))?
 }
@@ -307,7 +306,7 @@ async fn update_check(
     req: Empty,
 ) -> Res<ct_service::update::UpdateView> {
     let _ = req;
-    service.update_check().await
+    caught(service.update_check()).await
 }
 
 /// The answers as received of a trace of this run, for its evidence bundle (ADR-0072).
@@ -325,13 +324,13 @@ async fn timestamp_digest(
     service: State<'_, AppService>,
     req: ct_service::views::TimestampRequest,
 ) -> Res<ct_service::views::TimestampView> {
-    service.timestamp_digest(req).await
+    caught(service.timestamp_digest(req)).await
 }
 
 #[tauri::command]
 async fn update_ofac(service: State<'_, AppService>, req: Empty) -> Res<OfacUpdateView> {
     let _ = req;
-    service.update_ofac().await
+    caught(service.update_ofac()).await
 }
 
 // Case files (ADR-0013). Run on the blocking pool, so reading and writing a large saved
@@ -387,7 +386,7 @@ async fn verify_recall(
     service: State<'_, AppService>,
     req: ct_service::views::VerifyRequest,
 ) -> Res<Option<ct_service::views::VerificationView>> {
-    Ok(service.verify_recall(req))
+    caught_now(|| Ok(service.verify_recall(req)))
 }
 
 #[tauri::command]
@@ -626,6 +625,7 @@ fn start_log() -> Option<std::path::PathBuf> {
         .with_ansi(false)
         .with_target(false)
         .init();
+    ct_service::fault::log_faults();
     Some(path)
 }
 

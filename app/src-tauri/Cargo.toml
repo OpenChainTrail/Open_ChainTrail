@@ -32,6 +32,8 @@ rfd = { version = "0.17", default-features = false, features = ["common-controls
 
 [profile.release]
 lto = "thin"
+# A sum that runs over stops its request (ADR-0118) instead of giving a wrong amount.
+overflow-checks = true
 codegen-units = 4
 strip = true
 

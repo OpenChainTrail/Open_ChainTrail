@@ -3287,3 +3287,33 @@ async fn a_version_1_burn_is_known_by_its_number() {
         (d.amount, d.recipient.as_str())
     );
 }
+
+/// An answer that is a bare JSON string has no result to take: an error, never a panic
+/// (found by `tests/damaged_answers.rs`, ADR-0118).
+#[tokio::test]
+async fn an_answer_that_is_no_object_is_an_error() {
+    struct Says(&'static str);
+    #[async_trait]
+    impl Transport for Says {
+        async fn get_text(&self, _: &str, _: &str) -> Result<String> {
+            Ok(self.0.into())
+        }
+        async fn post_json_text(&self, _: &str, _: &str, _: &str) -> Result<String> {
+            Ok(self.0.into())
+        }
+        async fn post_json_text_bearer(
+            &self,
+            _: &str,
+            _: &str,
+            _: &str,
+            _: &str,
+        ) -> Result<String> {
+            Ok(self.0.into())
+        }
+    }
+    for says in [r#""busy""#, "7", "[]", "[7]", "null", "{}"] {
+        let key = key_source(Some("made-up-key".into()));
+        let a = Alchemy::with_transport("a", "https://a.example", key, Arc::new(Says(says)));
+        assert!(a.tip_height().await.is_err(), "{says}");
+    }
+}

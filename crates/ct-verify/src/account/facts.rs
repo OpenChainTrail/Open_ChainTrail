@@ -394,6 +394,22 @@ pub trait FactSource: Send + Sync {
             self.name()
         )))
     }
+    /// Whether `address` had at least `n` transfers of `token` with somebody else (none to
+    /// itself) up to block `to_block` (included; ADR-0118). `Unsupported` from a source that
+    /// cannot count them.
+    async fn transfers_at_least(
+        &self,
+        address: &str,
+        token: &str,
+        n: u64,
+        to_block: u64,
+    ) -> Result<bool> {
+        let _ = (address, token, n, to_block);
+        Err(ProviderError::Unsupported(format!(
+            "{}: counts of one token's transfers",
+            self.name()
+        )))
+    }
     /// Whether `address` had at least `n` movements of this kind up to block `to_block`
     /// (included). `Unsupported` from a source that cannot count.
     async fn activity_at_least(
@@ -538,6 +554,9 @@ mod tests {
         assert!(unsupported(s.verified_name("0x1").await.map(|_| ())));
         assert!(unsupported(s.receipt_logs("0x1").await.map(|_| ())));
         assert!(unsupported(s.bridge_delivery("0x1", 0).await.map(|_| ())));
+        assert!(unsupported(
+            s.transfers_at_least("0x1", "0x2", 1, 5).await.map(|_| ())
+        ));
         assert!(unsupported(
             s.activity_at_least("0x1", Activity::Transactions, 1, 5)
                 .await

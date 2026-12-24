@@ -12,7 +12,7 @@ use std::collections::{BTreeSet, HashMap};
 use ct_core::{Address, ArrivalOutcome, BridgeArrival, BridgeDeposit, CctpMint, cctp_chain};
 use serde_json::{Value, json};
 
-use super::{Alchemy, PAGE_ROWS, Row};
+use super::{Alchemy, PAGE_ROWS, Row, take};
 use crate::Result;
 use crate::bridges::cctp;
 use crate::evm::hex_u64;
@@ -122,7 +122,7 @@ impl Alchemy {
         let receipts = self.receipts(&hashes).await?;
         Ok(receipts
             .into_iter()
-            .map(|(h, mut r)| match r["logs"].take() {
+            .map(|(h, mut r)| match take(&mut r, "logs") {
                 Value::Array(l) => (h, l),
                 _ => (h, Vec::new()),
             })

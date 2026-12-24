@@ -58,7 +58,8 @@ with the user's free key (`alchemy.rs`, `alchemy/`), including bridge deposits d
 (`bridges.rs`, `bridges/`) and rollup withdrawals (`withdrawals.rs`). Tron reads TronGrid, with
 Tronscan for some facts (`trongrid.rs`). `http.rs` is the one shared client: per-host pacing, backoff
 on 429 and 5xx, keys only in headers, keys redacted from every error. `ahead.rs` asks for a Bitcoin
-trace's next answers while it waits, at the same pace and with the same result (ADR-0113).
+trace's next answers while it waits, at the same pace and with the same result (ADR-0113). `damage.rs`
+damages saved answers for the tests: no reader may panic on one (ADR-0118).
 
 **`ct-store`** wraps any provider with a SQLite cache (`CachedBitcoin`, `CachedAccount`). Data deep
 enough below the chain tip that it cannot be reorganised away is kept for good (Bitcoin 6 blocks,
@@ -94,6 +95,7 @@ importers); `data/label-candidates` holds packs waiting for a person to read the
 Its commands sit by kind in `btc.rs`, `accounts.rs`, `case_commands.rs` and `label_commands.rs`.
 It also keeps case files (`cases.rs`, `cases/`), what each trace read (`evidence.rs`), "Verify facts"
 (`verify.rs`) and the settings with the users' keys (`settings.rs`, never sent to the UI or logs).
+`fault.rs` keeps a panic to the command it happened in (ADR-0118).
 
 **`ct-verify`** is the independent fact checker (ADR-0015) and the home of the accuracy tests. It
 re-reads every fact a trace used with its own request and parsing code, never the app's cache: Bitcoin

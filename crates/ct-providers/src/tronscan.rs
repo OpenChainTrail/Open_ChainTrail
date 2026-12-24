@@ -20,7 +20,7 @@ use ct_core::{
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
-use crate::account::{AccountProvider, normalize_tx_hash, require_chain};
+use crate::account::{AccountProvider, TransfersPast, normalize_tx_hash, require_chain};
 use crate::error::{ProviderError, Result};
 use crate::http::{HttpClient, Transport, get_json};
 
@@ -323,6 +323,22 @@ struct TsTrc20 {
     kind: Option<String>,
 }
 
+/// `/api/token_trc20/transfers`: the rows of one token.
+#[derive(Debug, Deserialize)]
+struct TsTransfers {
+    #[serde(default)]
+    token_transfers: Vec<TsTransfer>,
+}
+
+#[derive(Debug, Deserialize)]
+struct TsTransfer {
+    transaction_id: String,
+    block: u64,
+    from_address: String,
+    to_address: String,
+    contract_address: String,
+}
+
 /// Tron's contract type numbers for `ParticipateAssetIssueContract` and
 /// `CreateSmartContract`.
 const PARTICIPATE_ASSET_ISSUE: u32 = 9;
@@ -504,6 +520,40 @@ impl AccountProvider for Tronscan {
         )))
     }
 
+    /// Its transfer list, newest first, opened one row after the `n` newest: the counts it
+    /// states for one token always read 10,000, so the row itself is the answer.
+    async fn transfers_past(
+        &self,
+        address: &Address,
+        token: &Address,
+        n: u32,
+    ) -> Result<Option<TransfersPast>> {
+        require_chain(Chain::Tron, address)?;
+        require_chain(Chain::Tron, token)?;
+        if u64::from(n) >= TS_TOTAL_CAP {
+            return Ok(None);
+        }
+        let list: TsTransfers = self
+            .get(&format!(
+                "/api/token_trc20/transfers?relatedAddress={address}&contract_address={token}&limit=1&start={n}"
+            ))
+            .await?;
+        let me = address.as_str();
+        // Only a row that is what was asked for: a transfer of this token to or from it.
+        Ok(list
+            .token_transfers
+            .into_iter()
+            .find(|t| {
+                t.contract_address == token.as_str() && (t.from_address == me || t.to_address == me)
+            })
+            .map(|t| TransfersPast {
+                listed: n,
+                tx_hash: t.transaction_id.to_ascii_lowercase(),
+                block_height: t.block,
+                source: self.name.clone(),
+            }))
+    }
+
     async fn tx(&self, hash: &str) -> Result<AccountTx> {
         let hash = normalize_tx_hash(Chain::Tron, hash)?;
         let t: TsTx = self
@@ -673,6 +723,24 @@ mod tests {
         assert_eq!(tx.fee, 296_310);
         let a = t.account(&tron(ACCOUNT)).await.unwrap();
         assert!(a.tx_count > 800);
+    }
+
+    #[tokio::test]
+    async fn one_row_past_the_newest_says_a_history_is_longer() {
+        let t = api("transfers_past");
+        let (busy, usdt) = (tron("THQKidZhdjyaemxCM4XEGmuAyiTEAmpaUE"), tron(USDT));
+        let past = t.transfers_past(&busy, &usdt, 2_100).await.unwrap();
+        let past = past.expect("a transfer after the 2,100 newest");
+        assert_eq!(
+            (past.listed, past.source.as_str(), past.tx_hash.len()),
+            (2_100, "apilist.tronscanapi.com", 64)
+        );
+        assert!(past.block_height > 80_000_000);
+        // Two transfers in all, though its counts say 10,000 for one token.
+        let quiet = tron("TYXEdKtZKDuEA5D5J1Astjd2myf3XYfPoJ");
+        assert_eq!(t.transfers_past(&quiet, &usdt, 2_100).await.unwrap(), None);
+        // Past what the list reaches: not asked.
+        assert_eq!(t.transfers_past(&busy, &usdt, 10_000).await.unwrap(), None);
     }
 
     #[tokio::test]

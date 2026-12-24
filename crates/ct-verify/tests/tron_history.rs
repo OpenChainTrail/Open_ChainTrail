@@ -192,6 +192,59 @@ fn one_account(tx_count: u64, token_transfer_count: u64) -> AccountRecording {
     rec
 }
 
+/// A recording whose trace did not read `SENDER`'s USDT history: Tronscan listed a transfer
+/// after the `listed` newest.
+fn too_long(listed: u32, source: &str) -> AccountRecording {
+    let mut rec = AccountRecording {
+        chain: Some(Chain::Tron),
+        tip_height: Some(TOP),
+        ..Default::default()
+    };
+    rec.long_histories.insert(
+        format!("{SENDER}|{USDT}"),
+        ct_providers::TransfersPast {
+            listed,
+            tx_hash: TO_DEPOSIT.into(),
+            block_height: TOP,
+            source: source.into(),
+        },
+    );
+    rec
+}
+
+#[tokio::test]
+async fn a_history_said_to_be_too_long_is_counted_at_another_source() {
+    // The sender has 6 USDT transfers up to the block, read here three a page.
+    let a = node(Fixtures::open("tron_hist_long")).with_page_size(3);
+    let s: [&dyn FactSource; 1] = [&a];
+    let scan = "apilist.tronscanapi.com";
+    // "More than 5" (105 listed, 100 of them left for transfers to itself): true.
+    let v = verify_account_recording(&too_long(105, scan), &s, 0, &mut |_| {}).await;
+    assert_eq!(v.addresses.agreed, 1, "{:#?}", v.findings);
+    assert!(v.passed(), "{:#?}", v.gaps);
+    // "More than 6" is not.
+    let v = verify_account_recording(&too_long(106, scan), &s, 0, &mut |_| {}).await;
+    assert_eq!(v.addresses.unverified, 1);
+    let said = &v.findings[0].detail;
+    assert!(
+        said.contains("more than 6 transfers") && said.contains("lists fewer"),
+        "{said}"
+    );
+    // What the busy-wallet check counted already is not asked for again: the lists of
+    // `tron_hist_counts` hold every token, and its set has no list of this one alone.
+    let a = node(Fixtures::open("tron_hist_counts")).with_page_size(5);
+    assert!(
+        a.activity_at_least(SENDER, Activity::TokenTransfers, 6, TOP)
+            .await
+            .unwrap()
+    );
+    assert!(a.transfers_at_least(SENDER, USDT, 5, TOP).await.unwrap());
+    // TronGrid's own word is not checked with TronGrid's lists.
+    let v = verify_account_recording(&too_long(105, "api.trongrid.io"), &s, 0, &mut |_| {}).await;
+    assert_eq!(v.addresses.unverified, 1);
+    assert!(v.findings[0].detail.contains("no other source"));
+}
+
 #[tokio::test]
 async fn a_busy_wallet_band_the_counts_do_not_support_is_not_verified() {
     let t = Fixtures::open("tron_hist_counts");

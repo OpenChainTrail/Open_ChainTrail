@@ -21,6 +21,8 @@ too_many_lines = "warn"
 # profile builds (review 5, engineering F6). Tests and the accuracy gate build without it.
 [profile.release]
 lto = "thin"
+# A sum that runs over stops its request (ADR-0118) instead of giving a wrong amount.
+overflow-checks = true
 strip = true
 
 # The label tests hash every built-in address set (hundreds of MB, ADR-0062): the hash is built

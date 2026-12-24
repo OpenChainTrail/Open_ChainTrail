@@ -12,7 +12,7 @@ use ct_core::{
     AccountSummary, AccountTx, Address, Asset, BlockRef, Chain, FeePayment, HistoryPage, Label,
     LabelLookup, Transfer, TransferKind,
 };
-use ct_providers::{AccountProvider, ProviderError};
+use ct_providers::{AccountProvider, ProviderError, TransfersPast};
 
 /// Deterministic Ethereum address number `n`.
 pub fn eth(n: u16) -> Address {
@@ -118,6 +118,8 @@ pub struct MemoryAccount {
     /// Native movements whose other side is not an address (ADR-0039), by address: on the
     /// first page of its native history.
     pub unaddressed: HashMap<Address, Vec<ct_core::UnaddressedNative>>,
+    /// Answers [`AccountProvider::transfers_past`], as Tronscan does.
+    pub lists_from_an_offset: bool,
     pub calls: Mutex<HashMap<&'static str, u32>>,
 }
 
@@ -411,6 +413,36 @@ impl AccountProvider for MemoryAccount {
         })
     }
 
+    async fn transfers_past(
+        &self,
+        address: &Address,
+        token: &Address,
+        n: u32,
+    ) -> Result<Option<TransfersPast>, ProviderError> {
+        if !self.lists_from_an_offset {
+            return Ok(None);
+        }
+        self.count("transfers_past");
+        self.fail(address)?;
+        let mut rows = self.txs.iter().rev().filter(|t| t.success).flat_map(|t| {
+            t.transfers
+                .iter()
+                .filter(|x| {
+                    (&x.from == address || &x.to == address)
+                        && x.asset.contract.as_ref() == Some(token)
+                })
+                .map(|x| (t.hash.clone(), x.block_height))
+        });
+        Ok(rows
+            .nth(n as usize)
+            .map(|(tx_hash, block_height)| TransfersPast {
+                listed: n,
+                tx_hash,
+                block_height,
+                source: "memory".into(),
+            }))
+    }
+
     async fn tx(&self, hash: &str) -> Result<AccountTx, ProviderError> {
         self.count("tx");
         self.txs
@@ -497,6 +529,11 @@ pub struct AccountRecording {
     /// again from a second source.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub balances: std::collections::BTreeMap<String, String>,
+    /// Token histories a source said in one request are longer than the trace reads, keyed by
+    /// `address|token` (ADR-0118): the trace stopped there without reading them. "Verify
+    /// facts" counts the transfers at a second source.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub long_histories: std::collections::BTreeMap<String, TransfersPast>,
     /// Every address the trace looked up in its label index, keyed by address string, and the
     /// answer (the label, or none), so a replay never consults the live packs (TRACING.md §4.5
     /// rule 19). `None` in recordings made before it was kept: those replay with the labels
@@ -508,6 +545,11 @@ pub struct AccountRecording {
 /// The key of a balance in [`AccountRecording::balances`].
 pub fn balance_key(address: &Address, block: u64) -> String {
     format!("{address}|{block}")
+}
+
+/// The key of a history in [`AccountRecording::long_histories`].
+pub fn long_key(address: &Address, token: &Address) -> String {
+    format!("{address}|{token}")
 }
 
 fn history_key(address: &Address, token: Option<&Address>, cursor: Option<&str>) -> String {
@@ -665,6 +707,23 @@ impl AccountProvider for AccountRecorder<'_> {
         Ok(page)
     }
 
+    async fn transfers_past(
+        &self,
+        address: &Address,
+        token: &Address,
+        n: u32,
+    ) -> Result<Option<TransfersPast>, ProviderError> {
+        let past = self.inner.transfers_past(address, token, n).await?;
+        if let Some(p) = &past {
+            self.recording
+                .lock()
+                .unwrap()
+                .long_histories
+                .insert(long_key(address, token), p.clone());
+        }
+        Ok(past)
+    }
+
     async fn tx(&self, hash: &str) -> Result<AccountTx, ProviderError> {
         Ok(self.tx_sourced(hash).await?.0)
     }
@@ -785,6 +844,21 @@ impl AccountProvider for AccountReplay {
             .get(&history_key(address, token, cursor))
             .cloned()
             .ok_or_else(|| self.missing(format!("history of {address}")))
+    }
+
+    /// Only what was recorded; none is no miss: the trace then read the history.
+    async fn transfers_past(
+        &self,
+        address: &Address,
+        token: &Address,
+        n: u32,
+    ) -> Result<Option<TransfersPast>, ProviderError> {
+        Ok(self
+            .recording
+            .long_histories
+            .get(&long_key(address, token))
+            .filter(|p| p.listed == n)
+            .cloned())
     }
 
     async fn tx(&self, hash: &str) -> Result<AccountTx, ProviderError> {

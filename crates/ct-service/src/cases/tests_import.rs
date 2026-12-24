@@ -134,6 +134,42 @@ fn the_desktop_shell_s_arguments_give_the_file_s_text() {
     }
 }
 
+/// A case file with a few values wrong (ADR-0118) is refused in words or taken, never a panic;
+/// one taken can be opened and exported again. `CT_DAMAGE_ROUNDS` searches longer.
+#[tokio::test]
+async fn damaged_case_files_are_refused_or_taken_never_a_fault() {
+    use ct_providers::damage::{Dice, damaged, rounds, survives};
+    let mut files = Vec::new();
+    for (_, kind, request, view) in fixture_traces() {
+        if view.to_string().len() > 400_000 {
+            continue;
+        }
+        let (_d, s) = store();
+        let c = create(&s, "One trace");
+        add(&s, &c.id, kind, &request, &view);
+        files.push(serde_json::to_string(&s.export(&c.id).unwrap()).unwrap());
+    }
+    assert!(files.len() >= 5);
+    let (_d, s) = store();
+    survives(rounds(300), async |seed| {
+        let mut dice = Dice::new(seed);
+        let text = damaged(dice.pick(&files).unwrap(), &mut dice);
+        let body = json!({ "bundle": text }).to_string();
+        let Ok(req) = serde_json::from_str::<CaseImportRequest>(&body) else {
+            return;
+        };
+        let Ok(case) = ImportText::from_request(req.bundle).and_then(|t| s.import(t)) else {
+            return;
+        };
+        for t in &case.traces {
+            let _ = s.trace(&case.id, &t.id);
+        }
+        let _ = s.export(&case.id);
+        s.delete(&case.id).unwrap();
+    })
+    .await;
+}
+
 #[test]
 fn a_file_that_is_not_a_case_export_says_so_first() {
     let (_d, s) = store();

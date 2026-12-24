@@ -20,11 +20,12 @@ use std::time::Duration;
 use anyhow::{Context, Result};
 use axum::Router;
 use axum::body::Bytes;
-use axum::extract::State;
+use axum::extract::{FromRequest, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use ct_service::cases::MAX_PICTURE_BYTES;
+use ct_service::fault::{caught, caught_now};
 use ct_service::{AppService, ErrorKind, ServiceError};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -39,6 +40,10 @@ const MAX_TOKEN_CHARS: usize = 256;
 /// stops is closed; an idle connection kept open between requests is
 /// closed after it too. A request whose headers have arrived may then run as long as it needs.
 const HEADER_READ_TIMEOUT: Duration = Duration::from_secs(15);
+/// How long a request's body may take to arrive once its headers have: from this computer the
+/// largest (a case file of 256 MiB) takes seconds. A request that announces a body and never
+/// sends it is refused then, instead of holding its connection for good.
+const BODY_READ_TIMEOUT: Duration = Duration::from_secs(120);
 /// Names a running trace so the page can ask for its progress or stop it.
 pub const TRACE_ID_HEADER: &str = "x-chaintrail-trace-id";
 
@@ -146,6 +151,7 @@ impl<'a> Registration<'a> {
 struct AppState {
     service: AppService,
     token: String,
+    body_timeout: Duration,
     traces: Mutex<HashMap<String, Arc<TraceRun>>>,
 }
 
@@ -211,9 +217,20 @@ pub fn choose_token(
 }
 
 pub fn router(service: AppService, token: String, ui_dir: Option<PathBuf>) -> Router {
+    router_within(service, token, ui_dir, BODY_READ_TIMEOUT)
+}
+
+/// [`router`], whose requests' bodies must arrive within `body_timeout`.
+fn router_within(
+    service: AppService,
+    token: String,
+    ui_dir: Option<PathBuf>,
+    body_timeout: Duration,
+) -> Router {
     let state = Arc::new(AppState {
         service,
         token,
+        body_timeout,
         traces: Mutex::new(HashMap::new()),
     });
     // Saving a large trace into a case, or importing a case, sends the whole result, and a
@@ -350,6 +367,7 @@ pub async fn run(
         .await
         .with_context(|| format!("listening on {addr}"))?;
     let has_ui = ui_dir.is_some();
+    ct_service::fault::log_faults();
     let app = router(service, token.clone(), ui_dir);
     if has_ui {
         eprintln!("ChainTrail is running. Open: http://{addr}/#token={token}");
@@ -437,8 +455,10 @@ where
 {
     let (state, body) = (state.clone(), body.clone());
     tokio::task::spawn_blocking(move || {
-        let req = parse::<R>(&body)?;
-        json(work(&state.service, req)?)
+        caught_now(|| {
+            let req = parse::<R>(&body)?;
+            json(work(&state.service, req)?)
+        })
     })
     .await
     .map_err(|e| ServiceError::internal(format!("the request stopped unexpectedly: {e}")))?
@@ -514,34 +534,73 @@ async fn account_connect(
         .and_then(json)
 }
 
-async fn api(
-    State(state): State<Arc<AppState>>,
-    uri: axum::http::Uri,
-    headers: HeaderMap,
-    body: Bytes,
-) -> Response {
+async fn api(State(state): State<Arc<AppState>>, req: axum::extract::Request) -> Response {
     // The last part of the path (the large commands have routes of their own).
-    let command = uri.path().rsplit('/').next().unwrap_or("").to_owned();
+    let path = req.uri().path();
+    let command = path.rsplit('/').next().unwrap_or("").to_owned();
+    let headers = req.headers().clone();
+    let body = match tokio::time::timeout(state.body_timeout, Bytes::from_request(req, &())).await {
+        Ok(Ok(body)) => body,
+        Ok(Err(refused)) => return refused.into_response(),
+        Err(_) => {
+            return (
+                StatusCode::REQUEST_TIMEOUT,
+                "the request did not arrive in full",
+            )
+                .into_response();
+        }
+    };
+    // A fault in the program ends this request with a message, and the server goes on.
+    match caught(run_command(&state, &command, &headers, &body)).await {
+        Ok(v) => axum::Json(v).into_response(),
+        Err(e) => {
+            let status = match e.kind {
+                ErrorKind::InvalidInput => StatusCode::BAD_REQUEST,
+                ErrorKind::NotFound => StatusCode::NOT_FOUND,
+                ErrorKind::Unavailable => StatusCode::SERVICE_UNAVAILABLE,
+                // 499: the client stopped the request (nginx's convention).
+                ErrorKind::Cancelled => {
+                    StatusCode::from_u16(499).unwrap_or(StatusCode::BAD_REQUEST)
+                }
+                ErrorKind::Conflict => StatusCode::CONFLICT,
+                // The app has no key yet for this chain's source (Settings).
+                ErrorKind::KeyRequired => StatusCode::PRECONDITION_REQUIRED,
+                ErrorKind::Internal => StatusCode::INTERNAL_SERVER_ERROR,
+            };
+            (status, axum::Json(e)).into_response()
+        }
+    }
+}
+
+/// The command named, answered by the service.
+async fn run_command(
+    state: &Arc<AppState>,
+    command: &str,
+    headers: &HeaderMap,
+    body: &Bytes,
+) -> Result<Value, ServiceError> {
     let s = &state.service;
-    let result = match command.as_str() {
+    match command {
+        #[cfg(test)]
+        c if c == "test_fault" => panic!("a fault made by a test"),
         "status" => json(s.status()),
-        "resolve" => match parse(&body) {
+        "resolve" => match parse(body) {
             Ok(r) => s.resolve(r).await.and_then(json),
             Err(e) => Err(e),
         },
-        "btc_address" => match parse(&body) {
+        "btc_address" => match parse(body) {
             Ok(r) => s.btc_address(r).await.and_then(json),
             Err(e) => Err(e),
         },
-        "btc_connect" => btc_connect(&state, &headers, &body).await,
-        "account_connect" => account_connect(&state, &headers, &body).await,
-        "btc_tx" => match parse(&body) {
+        "btc_connect" => btc_connect(state, headers, body).await,
+        "account_connect" => account_connect(state, headers, body).await,
+        "btc_tx" => match parse(body) {
             Ok(r) => s.btc_tx(r).await.and_then(json),
             Err(e) => Err(e),
         },
-        "btc_trace" => match parse(&body) {
+        "btc_trace" => match parse(body) {
             Ok(r) => {
-                let run = Registration::new(&state, &headers);
+                let run = Registration::new(state, headers);
                 s.btc_trace_stoppable(r, &mut run.progress(), run.stop())
                     .await
                     .and_then(json)
@@ -549,7 +608,7 @@ async fn api(
             Err(e) => Err(e),
         },
         // Progress of a running trace (null when it is not running).
-        "trace_progress" => match parse::<TraceIdRequest>(&body) {
+        "trace_progress" => match parse::<TraceIdRequest>(body) {
             Ok(r) => {
                 let run = state
                     .traces
@@ -570,7 +629,7 @@ async fn api(
             Err(e) => Err(e),
         },
         // Stop a running trace: it ends early with what it found.
-        "trace_stop" => match parse::<TraceIdRequest>(&body) {
+        "trace_stop" => match parse::<TraceIdRequest>(body) {
             Ok(r) => {
                 let mut t = state.traces.lock().unwrap_or_else(PoisonError::into_inner);
                 // Early stops that no trace picked up are forgotten after a while.
@@ -589,20 +648,20 @@ async fn api(
             }
             Err(e) => Err(e),
         },
-        "btc_trace_recall" => parse(&body).and_then(|r| json(s.btc_trace_recall(r))),
-        "account_trace_recall" => parse(&body).and_then(|r| json(s.account_trace_recall(r))),
-        "verify_recall" => parse(&body).and_then(|r| json(s.verify_recall(r))),
-        "account_tx" => match parse(&body) {
+        "btc_trace_recall" => parse(body).and_then(|r| json(s.btc_trace_recall(r))),
+        "account_trace_recall" => parse(body).and_then(|r| json(s.account_trace_recall(r))),
+        "verify_recall" => parse(body).and_then(|r| json(s.verify_recall(r))),
+        "account_tx" => match parse(body) {
             Ok(r) => s.account_tx(r).await.and_then(json),
             Err(e) => Err(e),
         },
-        "account_address" => match parse(&body) {
+        "account_address" => match parse(body) {
             Ok(r) => s.account_address(r).await.and_then(json),
             Err(e) => Err(e),
         },
-        "account_trace" => match parse(&body) {
+        "account_trace" => match parse(body) {
             Ok(r) => {
-                let run = Registration::new(&state, &headers);
+                let run = Registration::new(state, headers);
                 s.account_trace_stoppable(r, &mut run.progress(), run.stop())
                     .await
                     .and_then(json)
@@ -610,9 +669,9 @@ async fn api(
             Err(e) => Err(e),
         },
         // Check a trace's facts against independent sources; progress and Stop as a trace.
-        "verify_trace" => match parse(&body) {
+        "verify_trace" => match parse(body) {
             Ok(r) => {
-                let run = Registration::new(&state, &headers);
+                let run = Registration::new(state, headers);
                 s.verify_trace(r, &mut run.progress(), run.stop())
                     .await
                     .and_then(json)
@@ -620,98 +679,79 @@ async fn api(
             Err(e) => Err(e),
         },
         "settings_get" => json(s.settings_get()),
-        "settings_set_infura_key" => match parse(&body) {
+        "settings_set_infura_key" => match parse(body) {
             Ok(r) => s.settings_set_infura_key(r).await.and_then(json),
             Err(e) => Err(e),
         },
-        "settings_set_alchemy_key" => match parse(&body) {
+        "settings_set_alchemy_key" => match parse(body) {
             Ok(r) => s.settings_set_alchemy_key(r).await.and_then(json),
             Err(e) => Err(e),
         },
-        "settings_set_trongrid_key" => match parse(&body) {
+        "settings_set_trongrid_key" => match parse(body) {
             Ok(r) => s.settings_set_trongrid_key(r).await.and_then(json),
             Err(e) => Err(e),
         },
-        "settings_set_tronscan_key" => match parse(&body) {
+        "settings_set_tronscan_key" => match parse(body) {
             Ok(r) => s.settings_set_tronscan_key(r).await.and_then(json),
             Err(e) => Err(e),
         },
-        "settings_set_proxy" => match parse(&body) {
+        "settings_set_proxy" => match parse(body) {
             Ok(r) => s.settings_set_proxy(r).and_then(json),
             Err(e) => Err(e),
         },
-        "data_forget" => blocking(&state, &body, |s, _: Value| s.data_forget()).await,
-        "label_lookup" => match parse(&body) {
+        "data_forget" => blocking(state, body, |s, _: Value| s.data_forget()).await,
+        "label_lookup" => match parse(body) {
             Ok(r) => s.label_lookup(r).and_then(json),
             Err(e) => Err(e),
         },
         "label_packs" => json(s.label_packs()),
-        "label_add" => blocking(&state, &body, |s, r| s.label_add(r)).await,
-        "label_remove" => blocking(&state, &body, |s, r| s.label_remove(r)).await,
-        "label_from_withdrawal" => match parse(&body) {
+        "label_add" => blocking(state, body, |s, r| s.label_add(r)).await,
+        "label_remove" => blocking(state, body, |s, r| s.label_remove(r)).await,
+        "label_from_withdrawal" => match parse(body) {
             Ok(r) => s.label_from_withdrawal(r).await.and_then(json),
             Err(e) => Err(e),
         },
         "update_ofac" => s.update_ofac().await.and_then(json),
         "update_check" => s.update_check().await.and_then(json),
         // The evidence bundle's choices (ADR-0072): the answers as received, the timestamp.
-        "trace_answers" => blocking(&state, &body, |s, r| s.trace_answers(r)).await,
-        "timestamp_digest" => match parse(&body) {
+        "trace_answers" => blocking(state, body, |s, r| s.trace_answers(r)).await,
+        "timestamp_digest" => match parse(body) {
             Ok(r) => s.timestamp_digest(r).await.and_then(json),
             Err(e) => Err(e),
         },
         // Case files (ADR-0013).
-        "case_list" => blocking(&state, &body, |s, _: Value| s.case_list()).await,
-        "case_create" => blocking(&state, &body, |s, r| s.case_create(r)).await,
-        "case_get" => blocking(&state, &body, |s, r| s.case_get(r)).await,
-        "case_update" => blocking(&state, &body, |s, r| s.case_update(r)).await,
-        "case_delete" => blocking(&state, &body, |s, r| s.case_delete(r)).await,
-        "case_add_trace" => blocking(&state, &body, |s, r| s.case_add_trace(r)).await,
-        "case_trace" => blocking(&state, &body, |s, r| s.case_trace(r)).await,
-        "trace_evidence" => blocking(&state, &body, |s, r| s.trace_evidence(r)).await,
-        "verify_plan" => blocking(&state, &body, |s, r| s.verify_plan(r)).await,
-        "case_update_trace" => blocking(&state, &body, |s, r| s.case_update_trace(r)).await,
-        "case_workspace" => blocking(&state, &body, |s, r| s.case_workspace(r)).await,
-        "case_set_workspace" => blocking(&state, &body, |s, r| s.case_set_workspace(r)).await,
-        "case_save_finding" => blocking(&state, &body, |s, r| s.case_save_finding(r)).await,
-        "case_remove_finding" => blocking(&state, &body, |s, r| s.case_remove_finding(r)).await,
-        "case_add_bookmark" => blocking(&state, &body, |s, r| s.case_add_bookmark(r)).await,
-        "case_remove_bookmark" => blocking(&state, &body, |s, r| s.case_remove_bookmark(r)).await,
-        "case_picture_add" => blocking(&state, &body, |s, r| s.case_picture_add(r)).await,
-        "case_picture_update" => blocking(&state, &body, |s, r| s.case_picture_update(r)).await,
-        "case_pictures_order" => blocking(&state, &body, |s, r| s.case_pictures_order(r)).await,
-        "case_picture_remove" => blocking(&state, &body, |s, r| s.case_picture_remove(r)).await,
-        "case_picture_image" => blocking(&state, &body, |s, r| s.case_picture_image(r)).await,
-        "case_activity" => blocking(&state, &body, |s, r| s.case_activity(r)).await,
-        "case_search" => blocking(&state, &body, |s, r| s.case_search(r)).await,
-        "case_log" => blocking(&state, &body, |s, r| s.case_log(r)).await,
-        "case_remove_trace" => blocking(&state, &body, |s, r| s.case_remove_trace(r)).await,
-        "case_annotate" => blocking(&state, &body, |s, r| s.case_annotate(r)).await,
-        "case_export" => blocking(&state, &body, |s, r| s.case_export(r)).await,
-        "case_import" => blocking(&state, &body, |s, r| s.case_import(r)).await,
+        "case_list" => blocking(state, body, |s, _: Value| s.case_list()).await,
+        "case_create" => blocking(state, body, |s, r| s.case_create(r)).await,
+        "case_get" => blocking(state, body, |s, r| s.case_get(r)).await,
+        "case_update" => blocking(state, body, |s, r| s.case_update(r)).await,
+        "case_delete" => blocking(state, body, |s, r| s.case_delete(r)).await,
+        "case_add_trace" => blocking(state, body, |s, r| s.case_add_trace(r)).await,
+        "case_trace" => blocking(state, body, |s, r| s.case_trace(r)).await,
+        "trace_evidence" => blocking(state, body, |s, r| s.trace_evidence(r)).await,
+        "verify_plan" => blocking(state, body, |s, r| s.verify_plan(r)).await,
+        "case_update_trace" => blocking(state, body, |s, r| s.case_update_trace(r)).await,
+        "case_workspace" => blocking(state, body, |s, r| s.case_workspace(r)).await,
+        "case_set_workspace" => blocking(state, body, |s, r| s.case_set_workspace(r)).await,
+        "case_save_finding" => blocking(state, body, |s, r| s.case_save_finding(r)).await,
+        "case_remove_finding" => blocking(state, body, |s, r| s.case_remove_finding(r)).await,
+        "case_add_bookmark" => blocking(state, body, |s, r| s.case_add_bookmark(r)).await,
+        "case_remove_bookmark" => blocking(state, body, |s, r| s.case_remove_bookmark(r)).await,
+        "case_picture_add" => blocking(state, body, |s, r| s.case_picture_add(r)).await,
+        "case_picture_update" => blocking(state, body, |s, r| s.case_picture_update(r)).await,
+        "case_pictures_order" => blocking(state, body, |s, r| s.case_pictures_order(r)).await,
+        "case_picture_remove" => blocking(state, body, |s, r| s.case_picture_remove(r)).await,
+        "case_picture_image" => blocking(state, body, |s, r| s.case_picture_image(r)).await,
+        "case_activity" => blocking(state, body, |s, r| s.case_activity(r)).await,
+        "case_search" => blocking(state, body, |s, r| s.case_search(r)).await,
+        "case_log" => blocking(state, body, |s, r| s.case_log(r)).await,
+        "case_remove_trace" => blocking(state, body, |s, r| s.case_remove_trace(r)).await,
+        "case_annotate" => blocking(state, body, |s, r| s.case_annotate(r)).await,
+        "case_export" => blocking(state, body, |s, r| s.case_export(r)).await,
+        "case_import" => blocking(state, body, |s, r| s.case_import(r)).await,
         other => Err(ServiceError::new(
             ErrorKind::NotFound,
             format!("unknown command: {other}"),
         )),
-    };
-    match result {
-        Ok(v) => axum::Json(v).into_response(),
-        Err(e) => {
-            let status = match e.kind {
-                ErrorKind::InvalidInput => StatusCode::BAD_REQUEST,
-                ErrorKind::NotFound => StatusCode::NOT_FOUND,
-                ErrorKind::Unavailable => StatusCode::SERVICE_UNAVAILABLE,
-                // 499: the client stopped the request (nginx's convention).
-                ErrorKind::Cancelled => {
-                    StatusCode::from_u16(499).unwrap_or(StatusCode::BAD_REQUEST)
-                }
-                ErrorKind::Conflict => StatusCode::CONFLICT,
-                // The app has no key yet for this chain's source (Settings).
-                ErrorKind::KeyRequired => StatusCode::PRECONDITION_REQUIRED,
-                ErrorKind::Internal => StatusCode::INTERNAL_SERVER_ERROR,
-            };
-            (status, axum::Json(e)).into_response()
-        }
     }
 }
 
@@ -797,8 +837,9 @@ mod tests {
         assert_eq!(post(&base, "status", Some("wrong"), "").await.0, 401);
     }
 
-    /// A server on an empty profile with a page folder, and a header-read limit.
-    async fn start_with_page(header_timeout: Duration) -> (String, String) {
+    /// A server on an empty profile with a page folder, and a limit on how long a request's
+    /// headers, and then its body, may take.
+    async fn start_with_page(read_timeout: Duration) -> (String, String) {
         let dir = std::env::temp_dir().join(format!(
             "ct-serve-page-{}-{}",
             std::process::id(),
@@ -823,11 +864,11 @@ mod tests {
         let token = new_token().unwrap();
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
-        let app = router(service, token.clone(), Some(page));
+        let app = router_within(service, token.clone(), Some(page), read_timeout);
         tokio::spawn(serve_connections(
             listener,
             app,
-            header_timeout,
+            read_timeout,
             std::future::pending(),
         ));
         (format!("{addr}"), token)
@@ -985,6 +1026,31 @@ mod tests {
             "POST /api/status HTTP/1.1\r\nHost: {addr}\r\n{TOKEN_HEADER}: {token}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
         );
         assert_eq!(status_of(&addr, request).await, 200);
+    }
+
+    /// A request that announces a body and never sends all of it is refused after the limit
+    /// (before: it was waited for without end).
+    #[tokio::test]
+    async fn a_body_that_never_arrives_is_not_waited_for() {
+        let (addr, token) = start_with_page(Duration::from_millis(500)).await;
+        let request = format!(
+            "POST /api/resolve HTTP/1.1\r\nHost: {addr}\r\n{TOKEN_HEADER}: {token}\r\nContent-Length: 100\r\nConnection: close\r\n\r\n{{\"input\":"
+        );
+        let status = tokio::time::timeout(Duration::from_secs(10), status_of(&addr, request)).await;
+        assert_eq!(status.expect("still open after 10 s"), 408);
+    }
+
+    /// A fault in the program ends the request it happened in with a message, and the server
+    /// answers the next one.
+    #[tokio::test]
+    async fn a_fault_is_answered_and_the_server_goes_on() {
+        let (url, token) = start().await;
+        let (status, body) = post(&url, "test_fault", Some(&token), "{}").await;
+        assert_eq!(status, 500);
+        let e: Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(e["kind"], "internal");
+        assert!(e["message"].as_str().unwrap().contains("try again"));
+        assert_eq!(post(&url, "status", Some(&token), "{}").await.0, 200);
     }
 
     #[test]

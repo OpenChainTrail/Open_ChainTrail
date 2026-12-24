@@ -13,6 +13,7 @@ mod check_time;
 pub mod connect;
 pub mod error;
 pub mod evidence;
+pub mod fault;
 mod freezes;
 mod fsutil;
 mod label_commands;

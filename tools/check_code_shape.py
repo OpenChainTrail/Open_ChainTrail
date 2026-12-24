@@ -27,6 +27,8 @@ ALLOWED = {
     "Result",
     # The name of the source an answer came from, so a source never checks itself.
     "TRONGRID_HOST",
+    # What a recording says a source listed (ADR-0118): the claim to check, fields and no parser.
+    "TransfersPast",
     # Signing in to Blockstream's keyed host (the accuracy gate): the same requests, with a token.
     "blockstream::BLOCKSTREAM_ENTERPRISE_BASE",
     "blockstream::BlockstreamKeyed",

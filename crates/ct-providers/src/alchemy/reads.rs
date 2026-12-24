@@ -11,7 +11,7 @@ use ct_core::{
 };
 use serde_json::{Value, json};
 
-use super::{Alchemy, CURSOR_TAG, Cat, Row, sort};
+use super::{Alchemy, CURSOR_TAG, Cat, Row, sort, take};
 use crate::account::normalize_tx_hash;
 use crate::error::{ProviderError, Result};
 use crate::evm::{self, hex_u64, hex_u128};
@@ -605,7 +605,7 @@ impl Alchemy {
                         field("uniqueId")?
                     });
                 }
-                match v["pageKey"].take().as_str() {
+                match take(&mut v, "pageKey").as_str() {
                     Some(k) if !k.is_empty() => q["pageKey"] = json!(k),
                     _ => break,
                 }
@@ -699,7 +699,7 @@ impl Alchemy {
                     "{address} holds more than {MAX_BALANCE_TOKENS} different tokens: its token balances are not listed"
                 )));
             }
-            match v["pageKey"].take().as_str() {
+            match take(&mut v, "pageKey").as_str() {
                 Some(k) if !k.is_empty() => page_key = Some(k.to_string()),
                 _ => break,
             }
