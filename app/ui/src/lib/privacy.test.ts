@@ -60,6 +60,16 @@ describe("who sees your lookups", () => {
     for (const doc of [privacyMd, readme]) expect(doc).toMatch(/by itself, once a week/i);
   });
 
+  it("names both public forms the app links to on the one line for github.com", () => {
+    const lines = PRIVACY_ROWS.flatMap((r) => r.hosts).filter((h) => h.host === "github.com" && h.what.includes("Report this label"));
+    expect(lines).toHaveLength(1);
+    for (const form of ["Report this label as wrong", "Suggest a name"]) {
+      expect(lines[0]!.what).toContain(`“${form}”`);
+      expect(privacyMd).toContain(`"${form}"`);
+    }
+    expect(lines[0]!.what).toContain("the issue is public");
+  });
+
   it("is the list PRIVACY.md and the README print", () => {
     for (const host of allHosts()) {
       expect(privacyMd, `PRIVACY.md names ${host}`).toContain(host);

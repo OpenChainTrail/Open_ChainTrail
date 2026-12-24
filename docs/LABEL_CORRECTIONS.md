@@ -2,7 +2,8 @@
 
 Every built-in label names its source and is an attribution by that source, never a finding by
 ChainTrail. Still, a source can be wrong, out of date or withdrawn, and a wrong label can harm
-someone. This is how a wrong label is reported and handled.
+someone. This is how a wrong label is reported and handled, and how a missing name is
+[suggested](#suggesting-a-name).
 
 ## Reporting
 
@@ -39,3 +40,31 @@ may ask the maintainer for a private channel in an issue that holds no details.
   recorded in `tools/forfeiture_outcomes.toml` and taken out at the next import.
 - Exchange lists keep their history (`listed_from`, `listed_to`, ADR-0044): an address an exchange
   stops listing is shown as listed before, not removed.
+
+## Suggesting a name
+
+A trace can end at a wallet that behaves like a service's and that no label names. Somebody may know
+which company or service it is.
+
+- In the app: press **Suggest a name** at such an end. It opens an issue form on the project's GitHub
+  page with the address and its chain filled in, and nothing else of the trace.
+- Or open an issue with the **Suggest a name** form directly. Where one name helps most is in
+  [MOST_WANTED.md](MOST_WANTED.md).
+
+The issue page is public, and so is every address in it.
+
+**What counts as proof** is what the project can check itself:
+
+- the company's own page that lists the address;
+- an official record or a court document that names it;
+- a test on the ledger, such as your own withdrawal: the transaction shows which address paid you.
+  Everybody can then see your address in it too. Which service paid is still your word, so it is
+  checked against what else the ledger shows, and earns less confidence than a page or a document.
+
+A name tag on an explorer, a post or somebody's word says where to look. It is no proof.
+
+**What happens:** the proof is checked. A name that holds is built in with the next release, with the
+confidence its proof earns and its source named. Either way the issue gets an answer that says why.
+
+**What is never taken:** the name of a private person, and a label that states a crime on somebody's
+word.
