@@ -65,7 +65,8 @@ impl Default for LabelSource {
     }
 }
 
-fn public_key(hex: &str) -> Option<PublicKey> {
+/// A public key from its 64 hex digits.
+pub fn public_key(hex: &str) -> Option<PublicKey> {
     crate::timestamp::digest_bytes(hex).ok()?.try_into().ok()
 }
 
@@ -92,8 +93,7 @@ impl LabelFile {
     /// The label file `file` describes, from its bytes.
     fn read(file: Description, data: &[u8]) -> Result<Self, String> {
         let packs = file.packs(data)?;
-        let (index, passed_over) =
-            LabelIndex::with_label_file(&packs).map_err(short_reason)?;
+        let (index, passed_over) = LabelIndex::with_label_file(&packs).map_err(short_reason)?;
         for p in &passed_over {
             tracing::info!("label file: {} not used: {}", p.file, short_reason(&p.why));
         }
@@ -399,6 +399,44 @@ impl LabelUpdates {
                 }),
         }
     }
+}
+
+/// What a signed label file comes to in this version ([`check_label_file`]).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct CheckedLabelFile {
+    pub labels_of: u64,
+    pub commit: String,
+    pub packs: usize,
+    /// Addresses its packs list.
+    pub labels: usize,
+    /// Packs that differ from this version's own.
+    pub changed: usize,
+    /// Packs of it this version could not use.
+    pub kept_built_in: usize,
+}
+
+/// Reads the label file in `folder` as a look does, with `keys` for this build's own. Nothing is
+/// kept or taken into use: the publishing job asks before it publishes one, with a key made for
+/// that question (`examples/check_label_file.rs`).
+pub async fn check_label_file(
+    folder: &Path,
+    keys: &[PublicKey],
+) -> Result<CheckedLabelFile, String> {
+    let from = Place::Folder(folder);
+    let description = from.read(DESCRIPTION, MAX_DESCRIPTION).await?;
+    let file = file::describe(&description, keys)?
+        .file
+        .ok_or("it is in a format this version does not read")?;
+    let data = from.read(&file.file, file.bytes.min(MAX_FILE)).await?;
+    let read = LabelFile::read(file, &data)?;
+    Ok(CheckedLabelFile {
+        labels_of: read.file.labels_of,
+        commit: read.file.commit,
+        packs: read.file.packs,
+        labels: read.index.listed(),
+        changed: read.changed,
+        kept_built_in: read.kept_built_in,
+    })
 }
 
 /// `label-update` in the app's data folder.

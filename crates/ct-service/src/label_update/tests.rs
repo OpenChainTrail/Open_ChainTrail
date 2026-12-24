@@ -516,6 +516,29 @@ async fn a_label_file_is_taken_from_a_folder() {
     assert!(server.asked().is_empty());
 }
 
+/// A file as the publishing job makes and signs it: `tools/publish_labels.py`, whose tests made this
+/// one (`CT_WRITE_LABEL_FIXTURE=1`) and hold it to what the tool makes today.
+#[tokio::test]
+async fn a_file_of_the_publishing_job_is_read() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/label_file");
+    let key = std::fs::read_to_string(folder.join("key.txt")).unwrap();
+    let key = public_key(key.trim()).unwrap();
+    let read = check_label_file(&folder, &[key]).await.unwrap();
+    assert_eq!(
+        read,
+        CheckedLabelFile {
+            labels_of: 1_798_070_400,
+            commit: "0123456789abcdef0123456789abcdef01234567".into(),
+            packs: 1,
+            labels: 1,
+            changed: 1,
+            kept_built_in: 0,
+        }
+    );
+    let e = check_label_file(&folder, &[[7; 32]]).await.unwrap_err();
+    assert!(e.contains("signature"), "{e}");
+}
+
 /// The keys compiled in are keys, each 64 hex digits, and the address is a folder of this
 /// project's releases page.
 #[test]

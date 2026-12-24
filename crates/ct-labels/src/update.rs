@@ -28,6 +28,9 @@ pub struct PassedOver {
     pub file: String,
     /// The version built into the program is used in its place; `false`: the program has none.
     pub built_in_kept: bool,
+    /// Its address sets are not the ones installed with this version, and nothing else is wrong
+    /// with it: as expected where a set changed between two versions.
+    pub other_sets: bool,
     pub why: String,
 }
 
@@ -44,9 +47,10 @@ impl LabelIndex {
         let mut ids = HashSet::new();
         for p in packs {
             let own = built_in.get(p.file.as_str()).copied();
+            let mut other_sets = false;
             let read = PackFile::parse(&p.text, &p.file).and_then(|pack| {
                 if own != Some(p.text.as_str()) {
-                    same_sets(&pack, &p.file, own)?;
+                    same_sets(&pack, &p.file, own).inspect_err(|_| other_sets = true)?;
                 }
                 Ok(pack)
             });
@@ -83,6 +87,7 @@ impl LabelIndex {
                     passed_over.push(PassedOver {
                         file: p.file.clone(),
                         built_in_kept: own.is_some(),
+                        other_sets,
                         why: e.to_string(),
                     });
                 }
@@ -247,6 +252,7 @@ mod tests {
                 (file, true)
             );
             assert!(!passed[0].why.is_empty());
+            assert_eq!(passed[0].other_sets, file == "okx-deposits.toml");
             assert_eq!(index, whole, "{file}: {}", passed[0].why);
         }
         // One the program has no version of is left out.
