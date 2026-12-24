@@ -94,7 +94,9 @@ impl AppService {
         })
     }
 
-    /// An account-chain address: facts, labels and one page of its activity, newest first.
+    /// An account-chain address: its labels and one page of its activity, newest first. What
+    /// takes longer to read is asked for on its own (ADR-0124): [`Self::account_facts`] and
+    /// [`Self::account_holdings`].
     pub async fn account_address(&self, req: AccountAddressRequest) -> Result<AccountAddressView> {
         let p = self.account_provider(req.chain)?;
         let address = Address::parse(req.chain, req.address.trim())?;
@@ -103,32 +105,7 @@ impl AppService {
             .as_deref()
             .map(str::trim)
             .filter(|c| !c.is_empty());
-        let summary = p.account(&address).await?;
         let page = p.recent(&address, cursor).await?;
-        // Current token balances with the first page (a failure is shown, not fatal).
-        let (tokens, tokens_error) = if cursor.is_none() {
-            match p.token_balances(&address).await {
-                Ok(t) => (
-                    Some(
-                        t.iter()
-                            .map(|b| TokenBalanceView {
-                                asset: AssetView::from(&b.asset),
-                                amount: b.amount,
-                            })
-                            .collect(),
-                    ),
-                    None,
-                ),
-                Err(e) => (None, Some(e.to_string())),
-            }
-        } else {
-            (None, None)
-        };
-        let (freezes, freezes_error) = if cursor.is_none() {
-            self.freeze_views(p, &address).await
-        } else {
-            (None, None)
-        };
         let labels = self.labels();
         let transfers = page
             .transfers
@@ -162,18 +139,6 @@ impl AppService {
             chain: req.chain,
             address: address.to_string(),
             native: AssetView::from(&ct_core::Asset::native(req.chain)),
-            summary: AccountSummaryView {
-                is_contract: summary.is_contract,
-                contract_name: summary.contract_name,
-                contract_name_source: summary.contract_name_source,
-                tx_count: summary.tx_count,
-                token_transfer_count: summary.token_transfer_count,
-                tx_count_at_least: summary.tx_count_at_least,
-                token_transfer_count_at_least: summary.token_transfer_count_at_least,
-                balance: summary.balance,
-                first_seen: summary.first_seen,
-                last_seen: summary.last_seen,
-            },
             labels: labels
                 .all(&address)
                 .into_iter()
@@ -182,6 +147,50 @@ impl AppService {
             transfers,
             lookalikes: lookalike::on_page(&address, &page.transfers),
             next: page.next,
+        })
+    }
+
+    /// What the chain says of an address as a whole: contract or account, native balance, how
+    /// much it has moved and when.
+    pub async fn account_facts(&self, req: AccountPlaceRequest) -> Result<AccountSummaryView> {
+        let p = self.account_provider(req.chain)?;
+        let address = Address::parse(req.chain, req.address.trim())?;
+        let summary = p.account(&address).await?;
+        Ok(AccountSummaryView {
+            is_contract: summary.is_contract,
+            contract_name: summary.contract_name,
+            contract_name_source: summary.contract_name_source,
+            tx_count: summary.tx_count,
+            token_transfer_count: summary.token_transfer_count,
+            tx_count_at_least: summary.tx_count_at_least,
+            token_transfer_count_at_least: summary.token_transfer_count_at_least,
+            balance: summary.balance,
+            first_seen: summary.first_seen,
+            last_seen: summary.last_seen,
+        })
+    }
+
+    /// The tokens an address holds now and whether it is on an issuer's freeze list. Either
+    /// may fail alone: the failure is said, the other shown.
+    pub async fn account_holdings(&self, req: AccountPlaceRequest) -> Result<AccountHoldingsView> {
+        let p = self.account_provider(req.chain)?;
+        let address = Address::parse(req.chain, req.address.trim())?;
+        let (tokens, tokens_error) = match p.token_balances(&address).await {
+            Ok(t) => (
+                Some(
+                    t.iter()
+                        .map(|b| TokenBalanceView {
+                            asset: AssetView::from(&b.asset),
+                            amount: b.amount,
+                        })
+                        .collect(),
+                ),
+                None,
+            ),
+            Err(e) => (None, Some(e.to_string())),
+        };
+        let (freezes, freezes_error) = self.freeze_views(p, &address).await;
+        Ok(AccountHoldingsView {
             tokens,
             tokens_error,
             freezes,

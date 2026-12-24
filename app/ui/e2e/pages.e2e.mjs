@@ -129,6 +129,18 @@ try {
     }),
   );
 
+  // An address's label and payments show while the slower reads of it still run (ADR-0124).
+  const early = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await early.goto(`${BASE}/?mock=1&late=1#/ethereum/address/0x742b115424ccda93d9228ca9aa56ec2442b94ca9`);
+  await early.locator("table.activity:visible").first().waitFor({ timeout: 15000 });
+  check(
+    (await early.getByText("Reading its balance").count()) === 1 && (await early.getByRole("heading", { name: "Who owns it" }).count()) === 1,
+    "an Ethereum address shows its label and payments while its balance and freeze lists are still read",
+  );
+  await early.getByText("Issuer freeze lists now").waitFor({ timeout: 15000 });
+  check((await early.getByText("ETH balance").count()) === 1 && (await early.locator(".page .progress").count()) === 0, "and the rest when it comes");
+  await early.close();
+
   // A big trace opens on the graph in time a person waits for: the largest recorded example, from
   // opening its page to the graph standing still. The limit leaves room for a slow test machine.
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });

@@ -3,7 +3,7 @@
 // Story for the address the traced payment went to, read once while the app runs.
 
 import { useEffect, useState } from "react";
-import type { AccountChain, AccountAddressView } from "../api/types";
+import type { AccountChain, AccountHoldingsView } from "../api/types";
 import { knownToken } from "../lib/assets";
 import { shortId } from "../lib/format";
 import { FREEZE_CAVEAT } from "../lib/freezes";
@@ -14,7 +14,7 @@ import { Term } from "./Term";
 
 /** The lines for one address, from its page's tokens and freeze lists; nothing when it holds no
  * freezable official token. */
-export function FreezeRouteNote({ chain, view, who }: { chain: AccountChain; view: Pick<AccountAddressView, "tokens" | "freezes">; who: string }) {
+export function FreezeRouteNote({ chain, view, who }: { chain: AccountChain; view: Pick<AccountHoldingsView, "tokens" | "freezes">; who: string }) {
   const held = heldNow(chain, view.tokens, view.freezes);
   if (held.length === 0) return null;
   return (
@@ -50,7 +50,7 @@ export function storyFreezeAddress(t: Trace): string | null {
 export function StoryFreezeRoute({ trace: t }: { trace: Trace }) {
   const chain = t.chain === "bitcoin" ? null : t.chain;
   const address = storyFreezeAddress(t);
-  const [view, setView] = useState<AccountAddressView | null>(null);
+  const [view, setView] = useState<AccountHoldingsView | null>(null);
   useEffect(() => {
     let live = true;
     setView(null);

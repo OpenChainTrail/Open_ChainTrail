@@ -937,6 +937,8 @@ export interface Commands {
   account_trace: [AccountTraceRequest, AccountTraceView];
   account_trace_recall: [AccountTraceRequest, AccountTraceView | null];
   account_address: [AccountAddressRequest, AccountAddressView];
+  account_facts: [AccountPlaceRequest, AccountSummaryView];
+  account_holdings: [AccountPlaceRequest, AccountHoldingsView];
   case_list: [Record<string, never>, CaseListView];
   case_create: [{ title: string; notes?: string | null }, CaseFile];
   case_get: [{ id: string }, CaseFile];
@@ -2289,6 +2291,12 @@ export interface AccountAddressRequest {
   cursor?: string | null;
 }
 
+/** An address on an account chain. */
+export interface AccountPlaceRequest {
+  chain: AccountChain;
+  address: string;
+}
+
 export interface AccountSummaryView {
   is_contract: boolean;
   /** Name in the verified source code: a fact about the code, not who runs it. */
@@ -2324,24 +2332,27 @@ export interface AccountAddressView {
   chain: AccountChain;
   address: string;
   native: AssetView;
-  summary: AccountSummaryView;
   labels: LabelView[];
   /** Most recent movements of every asset, newest first. */
   transfers: AddressTransferView[];
   /** Cursor for older movements; null when there are no more. */
   next: string | null;
-  /** Current token balances (first page only). Spam tokens are included: flag look-alikes. */
+  /** Counterparties on this page that begin and end like the address itself or like an earlier
+   * counterparty on the page (ADR-0059). Only this page is compared. */
+  lookalikes?: LookalikeView[];
+}
+
+/** What an address holds now, asked for on its own after the page shows (ADR-0124). */
+export interface AccountHoldingsView {
+  /** Current token balances. Spam tokens are included: flag look-alikes. */
   tokens?: TokenBalanceView[] | null;
   /** Why the token balances could not be listed. */
   tokens_error?: string | null;
-  /** The official tokens' freeze lists, read now (ADR-0051; first page only). Absent or null:
+  /** The official tokens' freeze lists, read now (ADR-0051). Absent or null:
    * the chain keeps none, or they were not read. */
   freezes?: FreezeView[] | null;
   /** Why the freeze lists could not be read. */
   freezes_error?: string | null;
-  /** Counterparties on this page that begin and end like the address itself or like an earlier
-   * counterparty on the page (ADR-0059). Only this page is compared. */
-  lookalikes?: LookalikeView[];
 }
 
 /** One issuer's freeze list in an official token contract, read now (ADR-0051). A fact about the

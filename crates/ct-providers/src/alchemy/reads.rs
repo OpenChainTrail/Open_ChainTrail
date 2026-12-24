@@ -704,6 +704,7 @@ impl Alchemy {
                 _ => break,
             }
         }
+        self.learn_assets(held.iter().map(|(c, _)| c)).await;
         let mut out = Vec::with_capacity(held.len());
         for (contract, amount) in held {
             if let Some(asset) = self.asset_of(&contract).await? {

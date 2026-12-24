@@ -480,3 +480,84 @@ async fn account_address_pages_newest_first() {
         .await;
     assert!(bad.is_err());
 }
+
+/// An account source whose whole-address reads never answer: only a page of payments does.
+struct OnlyPayments(ct_trace::account::testing::MemoryAccount);
+
+#[async_trait::async_trait]
+impl AccountProvider for OnlyPayments {
+    fn name(&self) -> &str {
+        self.0.name()
+    }
+    fn chain(&self) -> Chain {
+        self.0.chain()
+    }
+    async fn tip_height(&self) -> ct_providers::Result<u64> {
+        self.0.tip_height().await
+    }
+    async fn account(&self, _: &Address) -> ct_providers::Result<ct_core::AccountSummary> {
+        std::future::pending().await
+    }
+    async fn history(
+        &self,
+        a: &Address,
+        t: Option<&Address>,
+        c: Option<&str>,
+    ) -> ct_providers::Result<ct_core::HistoryPage> {
+        self.0.history(a, t, c).await
+    }
+    async fn tx(&self, h: &str) -> ct_providers::Result<ct_core::AccountTx> {
+        self.0.tx(h).await
+    }
+    async fn recent(
+        &self,
+        a: &Address,
+        c: Option<&str>,
+    ) -> ct_providers::Result<ct_core::HistoryPage> {
+        self.0.recent(a, c).await
+    }
+    async fn token_balances(
+        &self,
+        _: &Address,
+    ) -> ct_providers::Result<Vec<ct_core::TokenBalance>> {
+        std::future::pending().await
+    }
+    async fn freeze_state(
+        &self,
+        _: &ct_core::FreezeList,
+        _: &Address,
+    ) -> ct_providers::Result<ct_core::FreezeState> {
+        std::future::pending().await
+    }
+}
+
+/// ADR-0124: an address's payments and labels wait for nothing else that is read of it.
+#[tokio::test]
+async fn an_addresss_payments_wait_for_neither_its_facts_nor_its_holdings() {
+    use ct_trace::account::testing::{MemoryAccount, atx, eth, ether};
+    let tx = || atx(1, 100, 0, &eth(1), 21_000, &[(eth(1), eth(2), ether(), 5)]);
+    let page = |s: AppService| async move {
+        s.account_address(AccountAddressRequest {
+            chain: Chain::Ethereum,
+            address: eth(2).to_string(),
+            cursor: None,
+        })
+        .await
+        .unwrap()
+    };
+    let slow = service().with_account_provider(Box::new(OnlyPayments(MemoryAccount::new([tx()]))));
+    let v = tokio::time::timeout(std::time::Duration::from_secs(20), page(slow))
+        .await
+        .expect("the page waited for a slower read");
+    assert_eq!(v.transfers.len(), 1);
+    // What it no longer carries is asked for on its own.
+    let s = service().with_account_provider(Box::new(MemoryAccount::new([tx()])));
+    let place = || AccountPlaceRequest {
+        chain: Chain::Ethereum,
+        address: eth(2).to_string(),
+    };
+    let facts = s.account_facts(place()).await.unwrap();
+    assert!(!facts.is_contract);
+    let held = s.account_holdings(place()).await.unwrap();
+    assert!(held.tokens.is_some() || held.tokens_error.is_some());
+}

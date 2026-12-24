@@ -3317,3 +3317,55 @@ async fn an_answer_that_is_no_object_is_an_error() {
         assert!(a.tip_height().await.is_err(), "{says}");
     }
 }
+
+/// Answers every token's name and decimals after a moment, and notes how many were asked for
+/// at once and how often.
+struct SlowNames {
+    now: std::sync::atomic::AtomicUsize,
+    most: Arc<std::sync::atomic::AtomicUsize>,
+    asked: Arc<std::sync::atomic::AtomicUsize>,
+}
+
+#[async_trait]
+impl Transport for SlowNames {
+    async fn get_text(&self, _: &str, url: &str) -> Result<String> {
+        panic!("nothing is read by GET: {url}")
+    }
+    async fn post_json_text_bearer(&self, _: &str, _: &str, _: &str, _: &str) -> Result<String> {
+        use std::sync::atomic::Ordering::SeqCst;
+        self.asked.fetch_add(1, SeqCst);
+        self.most
+            .fetch_max(self.now.fetch_add(1, SeqCst) + 1, SeqCst);
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        self.now.fetch_sub(1, SeqCst);
+        Ok(r#"{"jsonrpc":"2.0","id":1,"result":{"decimals":6,"symbol":"T"}}"#.into())
+    }
+}
+
+/// ADR-0124: a list of many tokens does not read their names one after another, asks for each
+/// once, and never for more than a few at a time.
+#[tokio::test]
+async fn token_names_are_read_a_few_at_a_time_and_once() {
+    use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+    let (most, asked) = (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)));
+    let p = Alchemy::with_transport(
+        "alchemy",
+        ALCHEMY_URL,
+        Arc::new(|| Some("k".into())),
+        Arc::new(SlowNames {
+            now: AtomicUsize::new(0),
+            most: most.clone(),
+            asked: asked.clone(),
+        }),
+    )
+    .unpaced();
+    let tokens: Vec<Address> = (1..=10).map(|n| eth(&format!("0x{n:040x}"))).collect();
+    let twice = || tokens.iter().chain(&tokens);
+    p.learn_assets(twice()).await;
+    p.learn_assets(twice()).await;
+    for t in &tokens {
+        assert_eq!(p.asset_of(t).await.unwrap().unwrap().decimals, 6);
+    }
+    assert_eq!(asked.load(SeqCst), 10);
+    assert_eq!(most.load(SeqCst), TOKENS_AT_ONCE);
+}

@@ -275,12 +275,13 @@ export function AccountFreezeBlock({ trace: t, node, leads }: { trace: Trace; no
     setFailed(false);
     setCopied(false);
     setFreezes(null);
-    if (address && t.chain !== "bitcoin")
-      call("account_address", { chain: t.chain, address })
-        .then((v) => {
+    if (address && t.chain !== "bitcoin") {
+      const place = { chain: t.chain, address };
+      Promise.all([call("account_holdings", place), native ? call("account_facts", place) : null])
+        .then(([v, facts]) => {
           if (!live) return;
           setFreezes(v.freezes ?? null);
-          if (native) setBalance(BigInt(v.summary.balance));
+          if (facts) setBalance(BigInt(facts.balance));
           else if (v.tokens) {
             // Not listed: the address holds none of it now.
             // Ethereum addresses ignore letter case; Tron's (Base58) do not.
@@ -294,6 +295,7 @@ export function AccountFreezeBlock({ trace: t, node, leads }: { trace: Trace; no
           setCheckedAt(Math.floor(Date.now() / 1000));
         })
         .catch(() => live && setFailed(true));
+    }
     return () => {
       live = false;
     };
