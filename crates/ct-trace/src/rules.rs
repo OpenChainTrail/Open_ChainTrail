@@ -18,8 +18,9 @@ use ct_core::Confidence;
 use ct_core::claim::{HIGH_SCORE, MEDIUM_SCORE};
 use ct_heuristics::account::connect::{CONNECT_GIVER_MAX_PER_DAY, CONNECT_GIVER_MAX_TXS};
 use ct_heuristics::account::{
-    ACCOUNT_SERVICE_HIGH, ACCOUNT_SERVICE_MEDIUM, DEPOSIT_HIGH_SENDERS, DEPOSIT_HIGH_SWEEPS,
-    DEPOSIT_MAX_UNLABELLED_COLLECTORS, SWEEP_LEFTOVER_PER_MILLE,
+    ACCOUNT_SERVICE_HIGH, ACCOUNT_SERVICE_MEDIUM, DEPOSIT_CODE_MEDIUM_PAYING,
+    DEPOSIT_CODE_MIN_PAYING, DEPOSIT_CODE_SAME_SERVICE_PERCENT, DEPOSIT_HIGH_SENDERS,
+    DEPOSIT_HIGH_SWEEPS, DEPOSIT_MAX_UNLABELLED_COLLECTORS, SWEEP_LEFTOVER_PER_MILLE,
 };
 use ct_heuristics::btc::change::{
     NOT_ROUND_MAX_ZEROS, ROUND_MIN_ZEROS, W_ADDRESS_REUSE, W_OPTIMAL_CHANGE, W_ROUND_PAYMENT,
@@ -62,6 +63,7 @@ use ct_heuristics::pays_into::{PAYS_INTO_ELSEWHERE_DIVISOR, PAYS_INTO_MIN_PAYMEN
 use serde::Serialize;
 
 use crate::account::report::AccountTraceConfig;
+use crate::btc::change::CHANGE_PAGE;
 use crate::btc::{
     ADDRESS_CHECKS_PER_TX, CHOSEN_AMOUNT_UNIT, MAX_CHAIN_TXS, MINED_HIGH_COVERAGE_PCT,
     MINED_MIN_SAMPLED, POSTMIX_FROM_COINJOIN_PCT, POSTMIX_MIN_INPUTS, POSTMIX_STANDARD_PCT,
@@ -130,7 +132,7 @@ pub fn rule_for(heuristic: &str) -> Option<&'static Rule> {
 }
 
 /// 1000 → "1,000".
-fn n(v: u64) -> String {
+pub(crate) fn n(v: u64) -> String {
     let s = v.to_string();
     let mut out = String::new();
     for (i, c) in s.chars().enumerate() {
@@ -262,6 +264,13 @@ fn bitcoin_paths() -> Vec<Rule> {
                 format!(
                     "Score {HIGH_SCORE:.2} or more: High; {MEDIUM_SCORE:.2} or more: Medium, followed as the \
                      same owner; lower: Low, not followed as change."
+                ),
+                format!(
+                    "A payment with exactly two outputs is also read by the score card of \"Took the change of its payment\", which \
+                     looks at whether each address is new (paid once; {CHANGE_PAGE} or more transactions: not new) and at how each \
+                     output was spent. Where it leads by {CARD_MIN_LEAD} points its answer counts, Medium, or High where the \
+                     signals above say the same at High. Where it is silent, their answer is Medium at most, and only if the \
+                     card leads by {CARD_LEAN} points for the same output at a new address; otherwise it is Low."
                 ),
                 format!(
                     "In an equal-output CoinJoin with a single equal amount: an input's change is the one \
@@ -652,6 +661,35 @@ fn amounts_and_accounts() -> Vec<Rule> {
             ],
             limits: "That the address behaves like a deposit address, not whose account it is: the service can be \
                      asked who it belongs to."
+                .into(),
+        },
+        Rule {
+            id: "account.deposit_code",
+            name: "Deposit contract",
+            chains: ACCOUNT,
+            section: "4.1a",
+            detects: "A contract whose code is the same, byte for byte, as that of the contracts a service gives its \
+                      customers as deposit addresses. The trace stops there, also when the contract has paid \
+                      nobody yet."
+                .into(),
+            thresholds: vec![
+                format!(
+                    "The code is on ChainTrail's list: at least {DEPOSIT_CODE_MIN_PAYING} contracts with it were seen \
+                     paying, and at least {DEPOSIT_CODE_SAME_SERVICE_PERCENT}% of those paid wallets of one service \
+                     (where no label names it: one wallet). Parts of protocols, and code that several services \
+                     share, are left out. Ethereum only."
+                ),
+                format!(
+                    "Named by the label of the wallet these contracts pay. Medium when {DEPOSIT_CODE_MEDIUM_PAYING} or \
+                     more were seen paying, never High, and never surer than that label. A name below the \
+                     trace's stop level is a possibility in the evidence, not the title."
+                ),
+                "Where no label names that wallet, it is an unidentified service's when the wallet is busy; \
+                 otherwise the trace ends at a contract."
+                    .into(),
+            ],
+            limits: "That the contract is one of that service's deposit addresses, by its code: not whose account it \
+                     is. Anyone can make a contract with the same code, so ask the service to confirm it."
                 .into(),
         },
         Rule {

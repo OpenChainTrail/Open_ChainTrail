@@ -3,6 +3,7 @@
 //! wallets joined to those, until the ways meet or the limit is reached. Only strong signs are
 //! followed, and never through a service's or a busy wallet.
 
+use ct_core::TxHabits;
 use ct_heuristics::btc::change_card::{Facts, decide, facts, readable};
 use ct_heuristics::btc::connect::web::{
     CONNECT_CHANGE_MAX_GROUP, CONNECT_WAY_MAX_COST, Event, Web, between, events,
@@ -174,7 +175,7 @@ impl Search<'_> {
                 };
                 let new = h.whole && !h.txs.iter().any(|t| before(&t));
                 let spender = h.txs.iter().find(|t| spends(t, Some(out.index)));
-                p.facts[n] = Some(facts(tx, n, new, spender));
+                p.facts[n] = Some(facts(tx, n, new, spender.map(TxHabits::from).as_ref()));
                 p.service[n] = h.busy || h.deposit;
                 ours |= new;
             }

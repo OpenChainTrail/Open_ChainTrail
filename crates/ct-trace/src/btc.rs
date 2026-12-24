@@ -9,14 +9,15 @@ use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap, HashSet};
 
 use ct_core::{
-    Address, AddressSummary, Claim, Confidence, EntityCategory, Label, OutputSpend, UtxoTx,
+    Address, AddressSummary, Claim, Confidence, EntityCategory, Label, OutputSpend, TxHabits,
+    UtxoTx,
 };
 use ct_heuristics::btc::coinjoin::is_standard_denomination;
 use ct_heuristics::btc::deposit::{DEPOSIT_MIN_TXS, page_used};
 use ct_heuristics::btc::dormancy::SAMPLE_INPUTS;
 use ct_heuristics::btc::lightning::ChannelClose;
 use ct_heuristics::btc::{
-    DepositForwarding, Dormancy, TxShape, classify, deposit_forwarding, dormancy,
+    ChangeGuess, DepositForwarding, Dormancy, TxShape, classify, deposit_forwarding, dormancy,
     service_from_summary,
 };
 use ct_providers::{BitcoinProvider, ProviderError};
@@ -30,6 +31,7 @@ use crate::report::{
 
 mod ahead;
 mod backward;
+pub mod change;
 mod forward;
 
 /// Where a trace starts.
@@ -654,6 +656,10 @@ struct Tracer<'a> {
     start_coins: HashSet<String>,
     /// What each transaction has passed on so far (cumulative pro-rata shares).
     split: Splits,
+    /// The change found per transaction (`btc/change.rs`).
+    changes: HashMap<String, Option<ChangeGuess>>,
+    /// How transactions were put together that are only compared with a payment (`btc/change.rs`).
+    compared: HashMap<String, TxHabits>,
 }
 
 /// Pro-rata shares kept per transaction (TRACING.md §5): each part is the traced amount that
@@ -981,6 +987,8 @@ impl<'a> Tracer<'a> {
             start_addresses: HashSet::new(),
             start_coins: HashSet::new(),
             split: Splits::default(),
+            changes: HashMap::new(),
+            compared: HashMap::new(),
         }
     }
 

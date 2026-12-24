@@ -102,6 +102,31 @@ pub struct UtxoTx {
     pub vsize: u32,
 }
 
+/// How a transaction was put together, and its block: what two payments are compared by
+/// (TRACING.md §3.5). Apart from the block, all of it is in the transaction's own bytes: what its
+/// inputs held is not.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TxHabits {
+    /// `None` while unconfirmed.
+    pub block: Option<BlockRef>,
+    pub version: u32,
+    pub locktime: u32,
+    /// Of each input in order: its sequence number, and the kind of its first signature
+    /// (`None` where the source did not say).
+    pub inputs: Vec<(u32, Option<SignatureKind>)>,
+}
+
+impl From<&UtxoTx> for TxHabits {
+    fn from(t: &UtxoTx) -> Self {
+        TxHabits {
+            block: t.block.clone(),
+            version: t.version,
+            locktime: t.locktime,
+            inputs: t.inputs.iter().map(|i| (i.sequence, i.signature)).collect(),
+        }
+    }
+}
+
 /// More satoshis than can ever exist (21 million bitcoin): no output holds more.
 pub const MAX_SATS: u64 = 2_100_000_000_000_000;
 

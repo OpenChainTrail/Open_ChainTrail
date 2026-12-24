@@ -152,7 +152,7 @@ async fn a_value_one_satoshi_off_either_way_is_caught() {
 #[tokio::test]
 async fn each_compared_field_changed_alone_is_caught() {
     type Change = fn(&mut ct_core::UtxoTx);
-    let cases: [(&str, &str, Change); 12] = [
+    let cases: [(&str, &str, Change); 14] = [
         (HOP_1, "version 3 (chain: 2)", |t| t.version += 1),
         (HOP_1, "locktime 1 (chain: 0)", |t| t.locktime += 1),
         (HOP_1, "size 209 vB (chain: 208 vB)", |t| t.vsize += 1),
@@ -186,6 +186,14 @@ async fn each_compared_field_changed_alone_is_caught() {
         (SEED, "input 0: no witness script on chain", |t| {
             t.inputs[0].witness_script = Some("OP_TRUE".into())
         }),
+        (SEED, "input 0: a first signature of another kind", |t| {
+            t.inputs[0].signature = Some(ct_core::SignatureKind::Other)
+        }),
+        (
+            HOP_1,
+            "input 0: another answer to what its signature covers",
+            |t| t.inputs[0].signed_alone = Some(true),
+        ),
     ];
     for (subject, said, change) in cases {
         let mut rec = colonial();
@@ -295,6 +303,56 @@ async fn a_spend_shown_by_the_spending_transaction_is_proved_from_its_bytes() {
     s.spending_vin = Some(s.spending_vin.unwrap() + 1);
     let v = verify(&wrong, None).await;
     assert!(mismatch_on(&v, &elsewhere)[0].contains("spent by"));
+}
+
+const COLLECTS: &str = "b0e381d02d966acbcd9224817e3db50b2bc3566e0060db36a6a17ee163152dd7";
+
+/// A transaction the trace only compared with a payment (ADR-0123) is proved from its own bytes
+/// and its block, without the 24 transactions its inputs spend; each wrong fact is caught.
+#[tokio::test]
+async fn a_compared_transaction_is_proved_from_its_own_bytes() {
+    let mut rec = colonial();
+    let whole = ct_verify::btc::work(&rec, None, 2);
+    let t = rec.txs.remove(COLLECTS).unwrap();
+    rec.habits
+        .insert(COLLECTS.into(), ct_core::TxHabits::from(&t));
+    // Two of the 24 are proved anyway: the trace read them. Its bytes prove no spend now.
+    assert_eq!(whole - ct_verify::btc::work(&rec, None, 2), 24 - 3);
+    let f = Fixtures::open("colonial");
+    let own_bytes = Altered {
+        inner: f,
+        change: Box::new(|url: &str, body: String| {
+            let read = |id: &str| url.ends_with(&format!("/tx/{id}/hex"));
+            assert!(!read("93fa77bd"), "{url}");
+            body
+        }),
+    };
+    let own_bytes: Arc<dyn Transport> = Arc::new(own_bytes);
+    let (a, b) = sources(own_bytes.clone(), own_bytes);
+    let v = verify_with(&rec, None, &a, &b).await;
+    assert!(v.passed(), "{:#?}", v.findings);
+    assert_eq!((v.transactions.checked, v.transactions.proved), (6, 6));
+
+    type Change = fn(&mut ct_core::TxHabits);
+    let cases: [(&str, Change); 5] = [
+        ("version 1 (chain: 2)", |h| h.version = 1),
+        ("locktime 0 (chain: 683473)", |h| h.locktime = 0),
+        ("23 inputs (chain: 24)", |h| {
+            h.inputs.pop();
+        }),
+        ("input 3: sequence 7 (chain:", |h| h.inputs[3].0 = 7),
+        ("input 0: a first signature of another kind", |h| {
+            h.inputs[0].1 = Some(ct_core::SignatureKind::Other)
+        }),
+    ];
+    for (said, change) in cases {
+        let mut wrong = rec.clone();
+        change(wrong.habits.get_mut(COLLECTS).unwrap());
+        let v = verify(&wrong, None).await;
+        let found = mismatch_on(&v, COLLECTS).join(" | ");
+        assert!(found.starts_with(said), "{said}: {found}");
+        assert_eq!(v.transactions.mismatched, 1);
+    }
 }
 
 const GENESIS_HEADER: &str = "0100000000000000000000000000000000000000000000000000000000000000000000003ba3edfd7a7b12b27ac72c3e67768f617fc81bc3888a51323a9fb8aa4b1e5e4a29ab5f49ffff001d1dac2b7c";
