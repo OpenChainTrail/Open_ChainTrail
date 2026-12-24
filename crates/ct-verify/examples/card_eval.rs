@@ -17,10 +17,8 @@
 //! one request a second; it resumes after a stop.
 
 #[path = "../tests/error_rates/corpus.rs"]
-#[allow(dead_code)]
 mod corpus;
 #[path = "../tests/short/mod.rs"]
-#[allow(dead_code)]
 mod short;
 
 use std::collections::{BTreeMap, BTreeSet};

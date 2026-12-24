@@ -5,7 +5,6 @@
 //! `cargo run --release -p ct-verify --example card_traces -- CACHE.sqlite OUT_DIR [ID…]`
 
 #[path = "../tests/short/mod.rs"]
-#[allow(dead_code)]
 mod short;
 
 use std::collections::BTreeMap;

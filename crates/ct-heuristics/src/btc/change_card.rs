@@ -205,6 +205,34 @@ pub fn facts(tx: &UtxoTx, n: usize, new: bool, spender: Option<&UtxoTx>) -> Fact
 mod tests {
     use super::*;
 
+    /// TRACING.md §3.2's table of the card beside the signals.
+    #[test]
+    fn the_traces_guess_with_the_card_beside_the_signals() {
+        use Confidence::*;
+        let alone = |output, confidence| {
+            Some(ChangeGuess {
+                output,
+                score: 0.65,
+                confidence,
+                evidence: vec!["a signal".into()],
+            })
+        };
+        let said = |g: Option<ChangeGuess>| g.map(|g| (g.output, g.confidence, g.evidence.len()));
+        for (level, silent, agrees) in [
+            (High, Medium, High),
+            (Medium, Low, Medium),
+            (Low, Low, Medium),
+        ] {
+            let g = alone(1, level);
+            assert_eq!(said(with_card(g.clone(), None)), Some((1, silent, 1)));
+            assert_eq!(said(with_card(g.clone(), Some(1))), Some((1, agrees, 2)));
+            // The card names the other output: its answer, and none of the signals' evidence.
+            assert_eq!(said(with_card(g, Some(0))), Some((0, Medium, 1)));
+        }
+        assert_eq!(said(with_card(None, Some(0))), Some((0, Medium, 1)));
+        assert_eq!(said(with_card(None, None)), None);
+    }
+
     /// 150 made-up payments scored by the study's own script.
     #[test]
     fn it_scores_as_the_tested_script_does() {

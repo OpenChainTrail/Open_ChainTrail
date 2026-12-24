@@ -3167,7 +3167,8 @@ async fn measured_error_rates_are_current() {
         court_account_row(&court_accounts, &account_outcomes, &mut failures),
     );
     let wbtc: WbtcCorpus = read_gz(WBTC).expect("the WBTC corpus");
-    rows.extend(wbtc_rows::wbtc_rows(&wbtc, &mut failures));
+    let card = read_gz("../change_signals/card.json.gz").expect("the change card's facts");
+    rows.extend(wbtc_rows::wbtc_rows(&wbtc, &card, &mut failures));
     let okx_tron: OkxTronCorpus = read_gz(OKX_TRON).expect("the OKX Tron corpus");
     rows.push(okx_tron_rows::okx_tron_row(&okx_tron, &mut failures).await);
     let compared = check_baseline(&rows, &mut failures);
