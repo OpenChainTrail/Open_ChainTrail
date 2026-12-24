@@ -47,7 +47,8 @@ stops at the kinds of place listed in [§2](#2-endpoints-where-tracing-stops).
 - Ethereum and Tron, the general rules: [§4](#4-ethereum-and-tron-account-heuristics); the exact rules that
   reproduce an account trace are in [§4.5](#45-exact-rules-for-reproducing-an-account-trace).
 - Deposit addresses: an address that receives and forwards its balance to one busy wallet
-  ([§4.1](#41-deposit-address-detection)).
+  ([§4.1](#41-deposit-address-detection)); on Ethereum also a contract made with the code of a service's other
+  deposit contracts ([§4.1a](#41a-deposit-contracts-known-by-their-code)).
 - Swaps and bridges: the trace continues in the output token, and bridge deposits and withdrawals are matched to
   the bridge's own records ([§4.3](#43-value-through-defi), [§4.4](#44-bridge-deposits-and-withdrawals)).
 - Look-alike addresses (address poisoning): stated as a fact about shared characters, never as a finding about
@@ -171,6 +172,9 @@ writes this table from the code and fails when a constant has no row here.
 | Deposit address, High: sweeps, at least | 3 | `DEPOSIT_HIGH_SWEEPS` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1](#41-deposit-address-detection) |
 | Deposit address, High: senders, at least | 2 | `DEPOSIT_HIGH_SENDERS` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1](#41-deposit-address-detection) |
 | Deposit address: collecting wallets without a label, at most | 1 | `DEPOSIT_MAX_UNLABELLED_COLLECTORS` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1](#41-deposit-address-detection) |
+| Deposit contract by its code: contracts seen paying, at least | 5 | `DEPOSIT_CODE_MIN_PAYING` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1a](#41a-deposit-contracts-known-by-their-code) |
+| Deposit contract by its code: of those, paying one service, at least | 95% | `DEPOSIT_CODE_SAME_SERVICE_PERCENT` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1a](#41a-deposit-contracts-known-by-their-code) |
+| Deposit contract by its code, Medium: contracts seen paying, at least | 20 | `DEPOSIT_CODE_MEDIUM_PAYING` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1a](#41a-deposit-contracts-known-by-their-code) |
 | Possibly at an exchange: payments to its listed wallets, at least | 3 | `PAYS_INTO_MIN_PAYMENTS` | [ct-heuristics/pays_into.rs](../crates/ct-heuristics/src/pays_into.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
 | Possibly at an exchange: paid to anyone else, at most | one part in 10 | `PAYS_INTO_ELSEWHERE_DIVISOR` | [ct-heuristics/pays_into.rs](../crates/ct-heuristics/src/pays_into.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
 | Possibly at an exchange: share of the traced amount, at least | 5% | `PAYS_INTO_MIN_SHARE_PERCENT` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
@@ -915,7 +919,8 @@ How account traces work is decided in ADR-0012; in short (implemented in
   fees with the other funds and so hold only traced funds when the address pays, but another
   rule would have kept other funds for that payment, so its amount is FIFO's allocation.
 - **Endpoints.** Labels that stop (§2); contracts (funds sent to a contract are pooled:
-  "Sent to a contract", named from labels or the verified contract name), except
+  "Sent to a contract", named from labels or the verified contract name; one whose code a service
+  makes its customers' deposit addresses with is that deposit address, §4.1a), except
   smart-contract wallets, which hold their owners' funds like a plain address and are
   followed through (Safe multisigs: on Ethereum by the hash of their code, identical for
   every proxy a Safe factory creates, `SAFE_PROXY_CODE_HASHES`, ADR-0024; a name alone
@@ -1008,6 +1013,31 @@ wallet. **The fee payer:** when only the address that paid the first native coin
 its label is shown in the evidence as a possibility ("possibly a deposit address of X"), never
 as the lead's name, since a customer's own withdrawal from X pays a new wallet's first fee the
 same way. Measured on OKX's own list of its deposit addresses (ADR-0053).
+
+### 4.1a Deposit contracts known by their code
+Many services give each customer a small contract on Ethereum as their deposit address, and make all of
+them with one code: byte for byte the same, up to millions of times. Such a contract pools nobody's funds.
+What it receives is one customer's, and it pays that on to a wallet of the service.
+
+ChainTrail has a list of such codes (`data/labels/deposit-contracts.toml`, ADR-0127): for each the hash of the
+code, how many contracts hold it, how many of them were seen paying, and the wallet most of them paid. A code
+is on the list when at least 5 contracts with it were seen paying (`DEPOSIT_CODE_MIN_PAYING`) and at least 95% of
+those paid wallets labelled as one service (`DEPOSIT_CODE_SAME_SERVICE_PERCENT`), or, where no label names it, one wallet.
+Contracts a protocol makes for its own use are left out, and so is a code that several services share
+(BitGo's forwarders). The list names nobody.
+
+A trace that reaches a contract with such a code, and no label on the contract itself that stops it, looks up
+the label of the wallet these contracts pay. A service that collects deposits, or a bridge, names the end:
+"Likely X: deposit address", an inference (`account.deposit_code`) that states the counts and the label it rests on. It is at
+most Medium, with 20 or more contracts seen paying (`DEPOSIT_CODE_MEDIUM_PAYING`; fewer are Low), and never surer than that label. Below the
+trace's stop level the name is only a possibility in the evidence of "Sent to a contract". Where no label
+names the wallet, the end is "Likely service: deposit address" when the wallet is busy. The contract need not have
+paid anyone yet, and nothing more is read for it than the hash of its code, which a trace reads of every contract.
+
+What it does not say: whose account it is, or that the service confirms it. Anyone can make a contract with the same
+code. Of 3,743 contracts made in 2026 and seen paying, none of which the list was made from, 3,342 paid the service their code
+names, none paid another labelled service, and 401 paid only wallets no label named (ADR-0127). Ethereum only: the codes
+were not counted on the rollups or on Tron. The exact rule is §4.5 rule 14a.
 
 ### 4.2 Other links
 - Gas funding: the address that paid a fresh wallet's first gas fee.

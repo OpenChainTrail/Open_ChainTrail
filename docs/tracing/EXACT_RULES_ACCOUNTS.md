@@ -345,7 +345,8 @@ its attribution as claim and confidence whatever the mixing; and a deposit addre
 wallet takes the label's title, category and confidence (rule 21). With address checks on, the
 leads of rules 14 and 15 also end keys: "Sent to
 a contract …" (`account.contract`), "Likely service (busy wallet)" by activity counts
-(`service.busy_wallet`) and "Likely service: deposit address" (`account.deposit_address`), all
+(`service.busy_wallet`) and "Likely service: deposit address" (`account.deposit_address`; with labels on
+also `account.deposit_code`, rule 14a), all
 `endpoint`, category unidentified service, inferences whose confidence is their own whatever the
 mixing (they are never made facts, rule 12). A busy history (rule 2) is judged only where the
 checks did not end the key; its lead is "Likely service (busy wallet)" at Medium with the
@@ -494,7 +495,8 @@ label (rule 20, which changes steps 2 and 3 with labels on), in this order:
    comes from no
    stated source (older recordings) and is, with white space around it removed, one of
    `CONTRACT_WALLET_NAMES` (`GnosisSafeProxy`, `SafeProxy`); a name from a stated source is
-   never enough. A smart-contract wallet goes on to step 3 like a plain address.
+   never enough. A smart-contract wallet goes on to step 3 like a plain address. With labels on, a
+   contract that would end here is first looked up by its code (rule 14a).
 3. Busy by its counts, except the seed address forward (backward no address is exempt) and an
    address followed through by its label (rule 20): the
    activity is the larger of the two counts; at least `ACCOUNT_SERVICE_HIGH` (10,000) is High,
@@ -511,6 +513,34 @@ limit included (a hop-limit lead of the key, if any, is emptied into it), with r
 time and mixing point; its claim and confidence are the ones above whatever the mixing. With
 several keys at one address, each key is checked at its own first step with the same facts, so
 all end alike (except where rule 15 or a busy history is per key).
+
+**14a. Deposit contracts known by their code** (§4.1a, ADR-0127; with labels on, Ethereum). For a contract that
+would end by rule 14 step 2, the list of codes is asked for its code hash. No entry, or no code hash among its
+facts: rule 14 step 2 decides. An entry gives the wallet *W* these contracts pay, the number *N* of contracts with
+the code, the number *P* of them seen paying, and the list's name and date:
+1. The **level** is Medium when *P* is at least `DEPOSIT_CODE_MEDIUM_PAYING` (20), else Low.
+2. The evidence, in this order: "its code is the same, byte for byte, as that of *N* contracts on *chain* (list
+   *name*, counted *date*): a service makes its customers' deposit addresses this way"; "*P* of them were seen
+   paying out, most often to *W*" (*N* and *P* with a comma every three digits; without a date, ", counted *date*"
+   is left out).
+3. *W*'s label is looked up. It **names** the contract when its category is an endpoint (§2), it is not a
+   sanctioned individual's, and the category collects deposits (rule 21) or is a bridge. "*W*: " and the
+   label's evidence are then added, and the confidence is the lower of the level and the label's:
+   - at least the trace's stop confidence: the key ends "Likely *title*: deposit address" (*title* the label's),
+     the label's category, an inference (`account.deposit_code`) at that confidence whatever the mixing, its evidence
+     followed by the contract's verified name as in rule 14 step 2, where it has one. *W*'s label is added to the
+     labels seen.
+   - below it: rule 14 step 2's end, its own evidence followed by this one and "possibly a deposit address of
+     *title*: not named, since too few of these contracts were seen paying" (the level is the lower or they are
+     equal), else "…, since the label of the wallet they pay is not sure enough". The label is not seen.
+4. Without a label that names it, and with the level at least the stop confidence, *W* is tested as a service
+   wallet (rule 15 step 2, its facts read): if it is one, the key ends "Likely service: deposit address",
+   category unidentified service, `account.deposit_code` at the level, with "*W* is a busy wallet" and then the
+   verified name after the evidence.
+5. Otherwise rule 14 step 2's end, with the evidence of step 2 here after its own.
+A label on the contract itself that stops comes first (rule 20), and a smart-contract wallet is never looked up.
+This holds in both directions, and at the seed address too. A recording keeps each answer of the list
+(`AccountRecording::codes`); one made before this rule replays without it.
 
 **15. Deposit addresses (forward).** At each forward work step of a key whose address is not the
 seed address, after its history is read (rule 4 step 4) and before it is replayed:
