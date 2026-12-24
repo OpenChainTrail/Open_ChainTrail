@@ -241,15 +241,16 @@ impl AppService {
         // one page each, read beside the trace's facts, never among them.
         let pays_into =
             pays_into::at_busy_bitcoin_ends(&provider, &labels, &report, req.as_of_height).await;
-        // Payments into THORChain and what the network paid out for them (ADR-0104): beside
-        // the report. Not for a trace as of an earlier block, nor one the user stopped.
-        let swaps = match &self.swap_node {
-            Some(node)
+        // Payments into a service that swaps across chains and what it paid out for them
+        // (ADR-0104, ADR-0125): beside the report. Not for a trace as of an earlier block, nor
+        // one the user stopped.
+        let swaps = match &self.swap_records {
+            Some(records)
                 if req.as_of_height.is_none()
                     && !stop.load(std::sync::atomic::Ordering::Relaxed) =>
             {
-                let found = swaps::bitcoin_deposits(&labels, &report, &recording.txs);
-                swaps::notes(&self.swap_readers(node), found).await
+                let readers = self.swap_readers(records);
+                swaps::of_bitcoin(&readers, &labels, &report, &recording.txs, now_secs()).await
             }
             _ => Vec::new(),
         };

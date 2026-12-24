@@ -71,4 +71,7 @@ def text(cut):
 
 here = pathlib.Path(__file__).parent
 for path in sorted(here.glob("*-[0-9][0-9][0-9].json")):
-    path.write_text(text(trim(json.loads(path.read_text()))))
+    saved = json.loads(path.read_text())
+    # A node's answer to a contract's view call has nothing to leave out.
+    if "transfers" in saved or "transactions" in saved:
+        path.write_text(text(trim(saved)))

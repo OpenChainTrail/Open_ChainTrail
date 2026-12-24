@@ -8,6 +8,7 @@ publish.workspace = true
 
 [dependencies]
 async-trait = "0.1.92"
+base64 = "0.23.1"
 ct-core = { version = "0.1.0", path = "../ct-core" }
 hex = "0.4.3"
 futures-util = { version = "0.3.34", default-features = false, features = ["std"] }

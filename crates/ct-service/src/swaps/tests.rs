@@ -33,11 +33,11 @@ fn fixture(name: &str) -> String {
     std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"))
 }
 
-fn btc(name: &str) -> UtxoTx {
+pub(super) fn btc(name: &str) -> UtxoTx {
     parse_tx_json(&fixture(name)).unwrap()
 }
 
-fn account_tx(name: &str) -> AccountTx {
+pub(super) fn account_tx(name: &str) -> AccountTx {
     serde_json::from_str(&fixture(name)).unwrap()
 }
 
@@ -68,8 +68,22 @@ impl Transport for SavedNode {
     }
 }
 
-fn node() -> ThorNode {
+pub(super) fn node() -> ThorNode {
     ThorNode::with_transport(Arc::new(SavedNode))
+}
+
+/// A NEAR ledger no test here may ask.
+struct NoLedger;
+
+#[async_trait]
+impl Transport for NoLedger {
+    async fn get_text(&self, _source: &str, url: &str) -> ct_providers::Result<String> {
+        panic!("a request this note must not make: {url}")
+    }
+}
+
+fn no_ledger() -> NearLedger {
+    NearLedger::with_transport(Arc::new(NoLedger))
 }
 
 /// A pack that labels the addresses as THORChain's, as the built-in pack does.
@@ -138,6 +152,7 @@ fn recorded(v: &SwapView) -> (&str, bool, &[SwapOutView]) {
             memo,
             pending,
             outs,
+            ..
         } => (memo, *pending, outs),
         other => panic!("{other:?}"),
     }
@@ -169,9 +184,10 @@ async fn bitcoin_paid_into_a_labelled_vault_is_followed_to_the_ether_paid_out() 
     let ethereum: Vec<Box<dyn AccountProvider>> =
         vec![Box::new(MemoryAccount::new([account_tx("eth-220e5041")]))];
     let bitcoin = MemoryBitcoin::new([]);
-    let node = node();
+    let (node, near) = (node(), no_ledger());
     let readers = Readers {
-        node: &node,
+        thor: &node,
+        near: &near,
         bitcoin: &bitcoin,
         accounts: &ethereum,
     };
@@ -203,7 +219,9 @@ async fn bitcoin_paid_into_a_labelled_vault_is_followed_to_the_ether_paid_out() 
             time,
             confirmed,
             names_deposit,
+            matched,
         } => {
+            assert!(matched.is_none(), "the record names the transaction");
             assert_eq!(asset.symbol, "ETH");
             assert_eq!(amount, "58936056990000000000");
             // The traced part of the payment in, as the same part of what was paid out.
@@ -238,9 +256,10 @@ async fn a_vault_no_label_names_is_found_by_the_payments_own_memo() {
         MemoryAccount::new([account_tx("tron-1866ba56")]).with_chain(Chain::Tron),
     )];
     let bitcoin = MemoryBitcoin::new([]);
-    let node = node();
+    let (node, near) = (node(), no_ledger());
     let readers = Readers {
-        node: &node,
+        thor: &node,
+        near: &near,
         bitcoin: &bitcoin,
         accounts: &tron,
     };
@@ -279,9 +298,10 @@ async fn a_memo_anyone_can_write_says_nothing_without_the_networks_record() {
     let (report, txs) = traced(&fake, &none).await;
     let found = bitcoin_deposits(&none, &report, &txs);
     assert!(!found.is_empty());
-    let (bitcoin, node) = (MemoryBitcoin::new([]), node());
+    let (bitcoin, node, near) = (MemoryBitcoin::new([]), node(), no_ledger());
     let readers = Readers {
-        node: &node,
+        thor: &node,
+        near: &near,
         bitcoin: &bitcoin,
         accounts: &[],
     };
@@ -311,9 +331,10 @@ async fn a_part_given_back_is_said_as_given_back_and_a_chain_not_read_is_named()
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].tx, BTC_PART_BACK);
     let bitcoin = MemoryBitcoin::new([btc("btc-806aa161")]);
-    let node = node();
+    let (node, near) = (node(), no_ledger());
     let readers = Readers {
-        node: &node,
+        thor: &node,
+        near: &near,
         bitcoin: &bitcoin,
         accounts: &[],
     };
@@ -371,9 +392,10 @@ fn usdc_into_the_router() -> (LabelIndex, Deposit) {
 async fn a_token_paid_into_the_router_is_followed_to_the_bitcoin_paid_out() {
     let (_, d) = usdc_into_the_router();
     let bitcoin = MemoryBitcoin::new([btc("btc-3a2047bf")]);
-    let node = node();
+    let (node, near) = (node(), no_ledger());
     let readers = Readers {
-        node: &node,
+        thor: &node,
+        near: &near,
         bitcoin: &bitcoin,
         accounts: &[],
     };
@@ -405,9 +427,11 @@ async fn a_token_paid_into_the_router_is_followed_to_the_bitcoin_paid_out() {
 #[tokio::test]
 async fn a_record_of_another_amount_or_coin_is_not_this_payments() {
     let (_, d) = usdc_into_the_router();
-    let (bitcoin, node) = (MemoryBitcoin::new([btc("btc-3a2047bf")]), node());
+    let bitcoin = MemoryBitcoin::new([btc("btc-3a2047bf")]);
+    let (node, near) = (node(), no_ledger());
     let readers = Readers {
-        node: &node,
+        thor: &node,
+        near: &near,
         bitcoin: &bitcoin,
         accounts: &[],
     };
@@ -608,9 +632,10 @@ async fn the_demo_trace_of_a_swap_is_what_the_service_gives() {
     let ethereum: Vec<Box<dyn AccountProvider>> =
         vec![Box::new(MemoryAccount::new([account_tx("eth-220e5041")]))];
     let bitcoin = MemoryBitcoin::new([]);
-    let node = node();
+    let (node, near) = (node(), no_ledger());
     let readers = Readers {
-        node: &node,
+        thor: &node,
+        near: &near,
         bitcoin: &bitcoin,
         accounts: &ethereum,
     };

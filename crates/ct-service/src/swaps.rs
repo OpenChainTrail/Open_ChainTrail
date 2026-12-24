@@ -1,5 +1,6 @@
-//! Where a forward trace paid into THORChain: what the network paid out for that payment,
-//! and on which chain (ADR-0104, TRACING.md "Swaps through THORChain").
+//! Where a forward trace paid into a service that swaps coins across chains, what the service
+//! paid out for that payment, and on which chain. Two services keep a public record that says
+//! so: THORChain, below (ADR-0104, TRACING.md §4.8), and NEAR Intents, in [`intents`] (ADR-0125).
 //!
 //! Three kinds of knowledge, kept apart in the view:
 //! - the network's own record of the payment (one request to a THORChain node): a statement
@@ -21,23 +22,33 @@ use ct_core::{
     op_return_text, swap_asset, swap_chain, swap_chain_name,
 };
 use ct_labels::LabelIndex;
-use ct_providers::{AccountProvider, BitcoinProvider, ProviderError, ThorNode};
+use ct_providers::{AccountProvider, BitcoinProvider, NearLedger, ProviderError, ThorNode};
 use ct_trace::account::AccountTraceReport;
 use ct_trace::{Direction, TraceReport};
+use futures_util::future::join;
 
 use crate::error::short_reason;
 use crate::views::{AssetView, SwapOutView, SwapSeen, SwapStatus, SwapView};
 
+mod intents;
+
 /// The name the label data gives the network's vaults and routers.
 const THORCHAIN: &str = "THORChain";
-/// Payments into the network asked about for one trace, at most (the largest first): each is
-/// one request to the node and one to the other chain.
-pub(crate) const MAX_SWAP_READS: usize = 4;
+/// Payments into one service asked about for one trace, at most (the largest first): each is a
+/// request or more to its record and to the other chain.
+const MAX_SWAP_READS: usize = 4;
 
-/// The readers a swap note needs: the network's node, and this app's readers of the chains
-/// it pays out on.
+/// The services' own public records.
+pub(crate) struct Records {
+    pub thor: ThorNode,
+    pub near: NearLedger,
+}
+
+/// The readers a swap note needs: the services' records, and this app's readers of the chains
+/// they pay out on.
 pub(crate) struct Readers<'a> {
-    pub node: &'a ThorNode,
+    pub thor: &'a ThorNode,
+    pub near: &'a NearLedger,
     pub bitcoin: &'a dyn BitcoinProvider,
     pub accounts: &'a [Box<dyn AccountProvider>],
 }
@@ -74,10 +85,39 @@ fn memo_of(tx: &UtxoTx) -> Option<String> {
         .find_map(|o| op_return_text(&o.script_pubkey))
 }
 
+/// The notes of a finished Bitcoin trace, `now` in unix time: both services at once, whose
+/// records are kept by different hosts.
+pub(crate) async fn of_bitcoin(
+    readers: &Readers<'_>,
+    labels: &LabelIndex,
+    report: &TraceReport,
+    txs: &BTreeMap<String, UtxoTx>,
+    now: u64,
+) -> Vec<SwapView> {
+    let thor = notes(readers, bitcoin_deposits(labels, report, txs));
+    let near = intents::bitcoin_payments(labels, report, txs, now);
+    let (mut all, more) = join(thor, intents::notes(readers, near)).await;
+    all.extend(more);
+    all
+}
+
+/// As [`of_bitcoin`] for an account trace.
+pub(crate) async fn of_account(
+    readers: &Readers<'_>,
+    labels: &LabelIndex,
+    report: &AccountTraceReport,
+) -> Vec<SwapView> {
+    let thor = notes(readers, account_deposits(labels, report));
+    let near = intents::account_payments(labels, report);
+    let (mut all, more) = join(thor, intents::notes(readers, near)).await;
+    all.extend(more);
+    all
+}
+
 /// The payments of a forward Bitcoin trace that may be payments into the network: a traced
 /// transfer to an address a lead is at, where the address is labelled as the network's or
 /// the transaction carries a swap memo.
-pub(crate) fn bitcoin_deposits(
+fn bitcoin_deposits(
     labels: &LabelIndex,
     report: &TraceReport,
     txs: &BTreeMap<String, UtxoTx>,
@@ -134,7 +174,7 @@ pub(crate) fn bitcoin_deposits(
 
 /// The payments of a forward Ethereum, Base or Tron trace into an address labelled as the
 /// network's (a router contract or a vault).
-pub(crate) fn account_deposits(labels: &LabelIndex, report: &AccountTraceReport) -> Vec<Deposit> {
+fn account_deposits(labels: &LabelIndex, report: &AccountTraceReport) -> Vec<Deposit> {
     if report.direction != Direction::Forward {
         return Vec::new();
     }
@@ -249,12 +289,7 @@ fn not_read(e: &ProviderError, chain: Chain) -> SwapSeen {
 
 /// What Bitcoin shows for a payment out: the outputs of the paying transaction to the
 /// recipient, and whether its memo names the payment it answers.
-pub(crate) fn seen_on_bitcoin(
-    tx: &UtxoTx,
-    out: &SwapOut,
-    deposit_id: &str,
-    d: &Deposit,
-) -> SwapSeen {
+fn seen_on_bitcoin(tx: &UtxoTx, out: &SwapOut, deposit_id: &str, d: &Deposit) -> SwapSeen {
     let paid: u128 = tx
         .outputs
         .iter()
@@ -284,12 +319,13 @@ pub(crate) fn seen_on_bitcoin(
         time: tx.block.as_ref().map(|b| b.time),
         confirmed: tx.block.is_some(),
         names_deposit: Some(names),
+        matched: None,
     }
 }
 
 /// What an account chain shows for a payment out: the transfers of the paying transaction
 /// to the recipient in the recorded coin.
-pub(crate) fn seen_on_account(tx: &ct_core::AccountTx, out: &SwapOut, d: &Deposit) -> SwapSeen {
+fn seen_on_account(tx: &ct_core::AccountTx, out: &SwapOut, d: &Deposit) -> SwapSeen {
     if !tx.success {
         return SwapSeen::Differs {
             reason: "the transaction the record names failed".into(),
@@ -324,6 +360,7 @@ pub(crate) fn seen_on_account(tx: &ct_core::AccountTx, out: &SwapOut, d: &Deposi
         // The memo of a payment out on these chains is in the router's event, which is not
         // read here: the link to the payment in is the network's record alone.
         names_deposit: None,
+        matched: None,
     }
 }
 
@@ -369,12 +406,13 @@ fn out_tx(out: &SwapOut) -> Option<String> {
     })
 }
 
-fn view(d: &Deposit, status: SwapStatus) -> SwapView {
+fn view(service: &str, d: &Deposit, status: SwapStatus) -> SwapView {
     SwapView {
-        service: THORCHAIN.into(),
+        service: service.into(),
         leads: d.leads.clone(),
         address: d.address.to_string(),
         deposit_tx: d.tx.clone(),
+        unspent: false,
         asset: AssetView::from(&d.asset),
         amount: d.whole.to_string(),
         traced: d.traced.to_string(),
@@ -384,16 +422,17 @@ fn view(d: &Deposit, status: SwapStatus) -> SwapView {
 
 /// The note for one payment, from the network's record of it.
 async fn note(readers: &Readers<'_>, d: &Deposit) -> Option<SwapView> {
-    let record = match readers.node.record(&d.tx).await {
+    let record = match readers.thor.record(&d.tx).await {
         Ok(Some(r)) if is_record_of(&r, d) => r,
         // A record of another payment in the same transaction (its change, another coin):
         // this transfer is not what the network took.
         Ok(Some(_)) | Ok(None) => {
-            return d.labelled.then(|| view(d, SwapStatus::NoRecord));
+            return d.labelled.then(|| view(THORCHAIN, d, SwapStatus::NoRecord));
         }
         Err(e) => {
             return d.labelled.then(|| {
                 view(
+                    THORCHAIN,
                     d,
                     SwapStatus::NotRead {
                         reason: short_reason(&e),
@@ -416,21 +455,26 @@ async fn note(readers: &Readers<'_>, d: &Deposit) -> Option<SwapView> {
             refund: o.refund,
             symbol: symbol.to_string(),
             recorded: o.amount.to_string(),
+            decimals: Some(THOR_DECIMALS),
+            record_tx: None,
             shown: seen(readers, &record, o, d).await,
         });
     }
     Some(view(
+        THORCHAIN,
         d,
         SwapStatus::Recorded {
             memo: record.memo.clone(),
             pending: record.pending,
             outs,
+            inside: Vec::new(),
+            tx: None,
         },
     ))
 }
 
 /// The notes for the payments found, in their order.
-pub(crate) async fn notes(readers: &Readers<'_>, deposits: Vec<Deposit>) -> Vec<SwapView> {
+async fn notes(readers: &Readers<'_>, deposits: Vec<Deposit>) -> Vec<SwapView> {
     let mut out = Vec::new();
     for d in &deposits {
         if let Some(v) = note(readers, d).await {

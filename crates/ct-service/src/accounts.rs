@@ -422,11 +422,11 @@ impl AppService {
         // Whether a busy end no label names paid its own first payments into one exchange's
         // listed wallets (ADR-0100): one page each, read beside the trace's record.
         let pays_into = pays_into::at_busy_ends(provider, &labels, &report, req.as_of_height).await;
-        // Payments into THORChain and what the network paid out for them (ADR-0104).
-        let swaps = match &self.swap_node {
-            Some(node) if req.as_of_height.is_none() => {
-                let found = swaps::account_deposits(&labels, &report);
-                swaps::notes(&self.swap_readers(node), found).await
+        // Payments into a service that swaps across chains and what it paid out for them
+        // (ADR-0104, ADR-0125).
+        let swaps = match &self.swap_records {
+            Some(records) if req.as_of_height.is_none() => {
+                swaps::of_account(&self.swap_readers(records), &labels, &report).await
             }
             _ => Vec::new(),
         };

@@ -1,7 +1,7 @@
 //! NEAR's public ledger, read for one payment into NEAR Intents (ADR-0125), from FastNEAR's
 //! index of it. No key.
 //!
-//! Four short steps, two requests at a time at most:
+//! Four short steps, one request after another:
 //! 1. the coin's credits to the service from the payment's time on, of exactly its amount
 //!    (`/v0/transfers`), and those transactions (`/v0/transactions`): the one whose record
 //!    names the payment by its own id is the payment's;
@@ -10,6 +10,10 @@
 //! 4. for a withdrawal to Bitcoin, the later transaction in which the ledger names the Bitcoin
 //!    transaction that pays it.
 //!
+//! A bitcoin paid in stays unspent at the address made for the payment until the bridge needs it,
+//! hours or days after the service has paid out for it. Whether a coin is one of those is asked of
+//! the bridge's own contract ([`NearLedger::waiting`]), through FastNEAR's public node.
+//!
 //! A record is taken only from the contract whose record it is, and only from a step that
 //! succeeded: anyone can write a text that looks like one into a transaction of their own.
 //! What the other chain shows for a payment out is read from that chain by the caller.
@@ -17,6 +21,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
 use ct_core::{
     Asset, IntentsCredit, IntentsMove, IntentsOut, IntentsRecord, IntentsRun, IntentsTo,
     IntentsWay, follow_intents, hot_address, intents_coin, intents_tokens,
@@ -29,6 +35,7 @@ use crate::http::{HttpClient, Transport};
 
 pub const NEAR_TRANSFERS_HOST: &str = "transfers.main.fastnear.com";
 pub const NEAR_TX_HOST: &str = "tx.main.fastnear.com";
+pub const NEAR_RPC_HOST: &str = "rpc.mainnet.fastnear.com";
 const SOURCE: &str = "NEAR's ledger (FastNEAR)";
 
 /// The service's contract, the owner of its bridge's coins, and the contracts of the bridge
@@ -56,6 +63,8 @@ const ACCOUNT_PAGES: usize = 3;
 const MAX_OUTS: usize = 20;
 /// Transactions asked for in one request, the most the index gives.
 const TX_BATCH: usize = 20;
+/// Coins asked about in one request to the bridge's contract.
+const COINS_ASKED: usize = 20;
 /// How long after a payment its credit is looked for. Measured on 2026-12-24: 65 to 78 seconds
 /// after the block on Ethereum, 5 to 10 on Base and Arbitrum, 1 to 15 minutes on Bitcoin.
 const CREDIT_WITHIN_SECS: u64 = 24 * 3_600;
@@ -118,6 +127,24 @@ struct Row {
     other_account_id: Option<String>,
     start_of_block_balance: Option<String>,
     human_amount: Option<f64>,
+}
+
+/// A node's answer to a contract's view call: what the contract returned, byte by byte.
+#[derive(Deserialize)]
+struct Viewed {
+    result: Option<ViewResult>,
+}
+
+#[derive(Deserialize)]
+struct ViewResult {
+    result: Option<Vec<u8>>,
+}
+
+/// A coin in the bridge's Bitcoin wallet, as its contract keeps it. `path`: what the coin's
+/// address was made from; the contract's own name for a coin that is its change.
+#[derive(Deserialize)]
+struct HeldCoin {
+    path: String,
 }
 
 #[derive(Deserialize)]
@@ -548,6 +575,47 @@ impl NearLedger {
             out.extend(got.transactions);
         }
         Ok(out)
+    }
+
+    /// Which of these Bitcoin coins (`txid@vout`) lie unspent at an address the service's bridge
+    /// made for a payment, by the bridge's own contract. One request, at most [`COINS_ASKED`] coins.
+    pub async fn waiting(&self, coins: &[String]) -> Result<BTreeSet<String>> {
+        let coins = &coins[..coins.len().min(COINS_ASKED)];
+        for c in coins {
+            PaymentId::parse(c)?;
+        }
+        if coins.is_empty() {
+            return Ok(BTreeSet::new());
+        }
+        let question = json!({ "utxo_storage_keys": coins }).to_string();
+        let body = json!({
+            "jsonrpc": "2.0",
+            "id": "1",
+            "method": "query",
+            "params": {
+                "request_type": "call_function",
+                "finality": "final",
+                "account_id": BTC_CONNECTOR,
+                "method_name": "list_utxos",
+                "args_base64": STANDARD.encode(question),
+            },
+        });
+        let answer: Viewed = self.post(NEAR_RPC_HOST, "/", &body).await?;
+        let bytes = answer
+            .result
+            .and_then(|r| r.result)
+            .ok_or_else(|| bad("the bridge's contract did not answer"))?;
+        let held: BTreeMap<String, Option<HeldCoin>> =
+            serde_json::from_slice(&bytes).map_err(|e| bad(e.to_string()))?;
+        if held.keys().any(|k| !coins.contains(k)) {
+            return Err(bad("a coin that was not asked for"));
+        }
+        let paid_in = |c: &Option<HeldCoin>| c.as_ref().is_some_and(|c| c.path != BTC_CONNECTOR);
+        Ok(held
+            .into_iter()
+            .filter(|(_, c)| paid_in(c))
+            .map(|(id, _)| id)
+            .collect())
     }
 
     /// What the ledger states of a payment into NEAR Intents.

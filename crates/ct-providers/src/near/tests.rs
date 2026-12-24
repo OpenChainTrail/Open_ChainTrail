@@ -186,6 +186,9 @@ async fn an_account_that_gathers_other_money_ends_the_trail() {
     assert_eq!((out.amount, out.paid_by), (24_997_752, None));
 }
 
+/// How a test changes an answer.
+type Change = fn(&mut Value);
+
 /// [`ONE_ETHER`] read through answers changed by `alter`.
 async fn altered(
     part: &'static str,
@@ -220,7 +223,7 @@ async fn a_credit_counts_only_as_the_bridge_itself_wrote_it() {
     assert!(matches!(found, IntentsFound::Recorded(_)));
     // Each change is a record a stranger could write in a transaction of their own, or a step
     // that failed or has not run.
-    let forged: [(&str, fn(&mut Value)); 6] = [
+    let forged: [(&str, Change); 6] = [
         ("another owner of the coin passed it on", |v| {
             let (old, new) = (r#""old_owner_id":"omft"#, r#""old_owner_id":"x"#);
             in_logs(v, old, new);
@@ -266,7 +269,7 @@ async fn a_credit_counts_only_as_the_bridge_itself_wrote_it() {
 
 #[tokio::test]
 async fn answers_that_were_not_asked_for_are_refused() {
-    let refused: [(&str, &'static str, fn(&mut Value)); 4] = [
+    let refused: [(&str, &str, Change); 4] = [
         ("another account's rows", NEAR_TRANSFERS_HOST, |v| {
             v["transfers"][0]["account_id"] = json!("someone.near");
         }),
@@ -389,5 +392,62 @@ fn decimals_come_from_the_amount_stated_twice() {
         (5, Some(f64::NAN)),
     ] {
         assert_eq!(decimals(raw, coins), None, "{raw} {coins:?}");
+    }
+}
+
+/// Paid to an address made for a payment, and lying there unspent on 24 December 2026.
+const WAITING: &str = "f0ba067b81886d4c27976aa1ca4e95785b5f7a2886bf91c605bfebd32218c1e8@0";
+/// A coin of the bridge's own change on the same day.
+const CHANGE: &str = "648b1a89ec6521c9e0b3de3e89814ad6b108855872c463ad01d39917fff76eb1@1";
+/// A coin paid in and spent eight days before.
+const SPENT: &str = "0e81a89ea7e8ad7e1d7deb68d5e2060e978c8f40ea20c6b06d24165f2c52b0f3@0";
+
+#[tokio::test]
+async fn the_bridge_says_which_coins_lie_at_a_payments_address() {
+    let ledger = NearLedger::with_transport(Arc::new(Fixtures::new("near", "waiting")));
+    let asked = [WAITING, CHANGE, SPENT].map(str::to_string);
+    let held = ledger.waiting(&asked).await.unwrap();
+    assert_eq!(held, BTreeSet::from([WAITING.to_string()]));
+    let alone = ledger.waiting(&asked[..1]).await.unwrap();
+    assert_eq!(alone, held);
+    // Nothing is asked for no coin, and a text that is no coin is refused before it is sent.
+    assert!(ledger.waiting(&[]).await.unwrap().is_empty());
+    let no_coin = ledger.waiting(&["a coin".to_string()]).await;
+    assert!(matches!(no_coin, Err(ProviderError::InvalidInput(_))));
+}
+
+#[tokio::test]
+async fn a_coin_that_still_waits_was_paid_out_long_ago() {
+    // 0.01399 BTC of the morning of 24 December, unspent on Bitcoin hours later.
+    let p = payment(WAITING, &BTC, 1_399_000, 1_798_126_411);
+    let out = only_out(record("waiting", p).await);
+    assert_eq!(out.to, on("tron", "TTDhEs5EzJQANFj5hixt6KYbnyN2YvRoxL"));
+    assert_eq!((out.amount, out.decimals), (682_784_151, Some(6)));
+}
+
+#[tokio::test]
+async fn an_answer_about_other_coins_is_refused() {
+    let refused: [Change; 3] = [
+        // Another coin than the ones asked about.
+        |v| {
+            let other = br#"{"00@0":{"path":"a"}}"#;
+            v["result"]["result"] = json!(other.to_vec());
+        },
+        // The contract failed: a node says so inside its result.
+        |v| v["result"] = json!({"error": "wasm execution failed"}),
+        |v| v["result"]["result"] = json!([123, 34]),
+    ];
+    for change in refused {
+        let inner = Fixtures::new("near", "waiting");
+        let ledger = NearLedger::with_transport(Arc::new(Altered {
+            inner,
+            part: NEAR_RPC_HOST,
+            alter: change,
+        }));
+        let answer = ledger
+            .waiting(&[WAITING, CHANGE, SPENT].map(str::to_string))
+            .await;
+        let bad = matches!(answer, Err(ProviderError::BadResponse { .. }));
+        assert!(bad, "{answer:?}");
     }
 }

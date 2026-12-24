@@ -1,0 +1,111 @@
+{
+  "chain": "ethereum",
+  "hash": "0xe82da1bd1b72ad1ff21ad61baa417db2606bf3e28b10059d149d2236adf24875",
+  "block": {
+    "height": 26642755,
+    "hash": "0x709468227efc2a16f97af4fe6bff292ecdce3eae131466f45dc3868047004218",
+    "time": 1797422531
+  },
+  "tx_index": 90,
+  "from": {
+    "chain": "ethereum",
+    "value": "0x102e0adbe6a84117cdd4b0b237aa455feea68962"
+  },
+  "to": {
+    "chain": "ethereum",
+    "value": "0x69460570c93f9de5e2edbc3052bf10125f0ca22d"
+  },
+  "success": true,
+  "fee": 157105886800320,
+  "method": "0xb25b1c31",
+  "transfers": [
+    {
+      "tx_hash": "0xe82da1bd1b72ad1ff21ad61baa417db2606bf3e28b10059d149d2236adf24875",
+      "index": 88,
+      "block_height": 26642755,
+      "tx_index": 90,
+      "time": 1797422531,
+      "from": {
+        "chain": "ethereum",
+        "value": "0x102e0adbe6a84117cdd4b0b237aa455feea68962"
+      },
+      "to": {
+        "chain": "ethereum",
+        "value": "0x69460570c93f9de5e2edbc3052bf10125f0ca22d"
+      },
+      "asset": {
+        "chain": "ethereum",
+        "symbol": "USDT",
+        "decimals": 6,
+        "contract": {
+          "chain": "ethereum",
+          "value": "0xdac17f958d2ee523a2206206994597c13d831ec7"
+        }
+      },
+      "amount": {
+        "raw": 725991318,
+        "decimals": 6
+      },
+      "kind": "token"
+    },
+    {
+      "tx_hash": "0xe82da1bd1b72ad1ff21ad61baa417db2606bf3e28b10059d149d2236adf24875",
+      "index": 89,
+      "block_height": 26642755,
+      "tx_index": 90,
+      "time": 1797422531,
+      "from": {
+        "chain": "ethereum",
+        "value": "0x69460570c93f9de5e2edbc3052bf10125f0ca22d"
+      },
+      "to": {
+        "chain": "ethereum",
+        "value": "0x6474195f597dfc71856273f244620becde5e3af3"
+      },
+      "asset": {
+        "chain": "ethereum",
+        "symbol": "USDT",
+        "decimals": 6,
+        "contract": {
+          "chain": "ethereum",
+          "value": "0xdac17f958d2ee523a2206206994597c13d831ec7"
+        }
+      },
+      "amount": {
+        "raw": 5807930,
+        "decimals": 6
+      },
+      "kind": "token"
+    },
+    {
+      "tx_hash": "0xe82da1bd1b72ad1ff21ad61baa417db2606bf3e28b10059d149d2236adf24875",
+      "index": 92,
+      "block_height": 26642755,
+      "tx_index": 90,
+      "time": 1797422531,
+      "from": {
+        "chain": "ethereum",
+        "value": "0x69460570c93f9de5e2edbc3052bf10125f0ca22d"
+      },
+      "to": {
+        "chain": "ethereum",
+        "value": "0x8c7c9118dd197d97e4eb33f783e899330a7f1285"
+      },
+      "asset": {
+        "chain": "ethereum",
+        "symbol": "USDT",
+        "decimals": 6,
+        "contract": {
+          "chain": "ethereum",
+          "value": "0xdac17f958d2ee523a2206206994597c13d831ec7"
+        }
+      },
+      "amount": {
+        "raw": 720183388,
+        "decimals": 6
+      },
+      "kind": "token"
+    }
+  ],
+  "bridge_deposits": []
+}

@@ -66,7 +66,9 @@ pub use http::{
     HostKeys, HttpClient, HttpConfig, Transport, configured_proxy, configured_proxy_error,
     parse_proxy, proxy_for_display, proxy_pending, set_proxy, set_proxy_error, set_proxy_pending,
 };
-pub use near::{IntentsFound, IntentsPayment, NEAR_TRANSFERS_HOST, NEAR_TX_HOST, NearLedger};
+pub use near::{
+    IntentsFound, IntentsPayment, NEAR_RPC_HOST, NEAR_TRANSFERS_HOST, NEAR_TX_HOST, NearLedger,
+};
 pub use network::Network;
 pub use requests::{
     ANSWER_MAX_BYTES, ANSWERS_MAX_BYTES, KeptAnswer, KeptAnswers, RequestList, RequestLog,
@@ -98,14 +100,16 @@ pub const PUBLIC_HOST_INTERVALS: &[(&str, std::time::Duration)] = &[
         "api.4byte.sourcify.dev",
         std::time::Duration::from_millis(250),
     ),
-    // FastNEAR's index of NEAR's ledger (ADR-0125), asked without a key: no limit is published
-    // for that. On 2026-12-24 about 25 requests at four a second were answered before a refusal,
-    // on each of the two hosts; a payment takes two or three of each.
+    // FastNEAR's index of NEAR's ledger and its public node (ADR-0125), asked without a key: no
+    // limit is published for that. On 2026-12-24 the list of transfers answered about 25 requests
+    // at four a second and then refused some; at two a second it refused hardly any. A payment
+    // takes two or three requests of each list.
     (
         near::NEAR_TRANSFERS_HOST,
         std::time::Duration::from_millis(500),
     ),
     (near::NEAR_TX_HOST, std::time::Duration::from_millis(500)),
+    (near::NEAR_RPC_HOST, std::time::Duration::from_millis(500)),
     // Alchemy's free plan: 300 compute units a second. The reader paces itself by compute
     // units (a Transfers API call costs 120, a node call 20); this only spaces requests.
     (
