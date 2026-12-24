@@ -18,8 +18,9 @@ use ct_core::Confidence;
 use ct_core::claim::{HIGH_SCORE, MEDIUM_SCORE};
 use ct_heuristics::account::connect::{CONNECT_GIVER_MAX_PER_DAY, CONNECT_GIVER_MAX_TXS};
 use ct_heuristics::account::{
-    ACCOUNT_SERVICE_HIGH, ACCOUNT_SERVICE_MEDIUM, DEPOSIT_HIGH_SENDERS, DEPOSIT_HIGH_SWEEPS,
-    DEPOSIT_MAX_UNLABELLED_COLLECTORS, SWEEP_LEFTOVER_PER_MILLE,
+    ACCOUNT_SERVICE_HIGH, ACCOUNT_SERVICE_MEDIUM, DEPOSIT_CODE_MEDIUM_PAYING,
+    DEPOSIT_CODE_MIN_PAYING, DEPOSIT_CODE_SAME_SERVICE_PERCENT, DEPOSIT_HIGH_SENDERS,
+    DEPOSIT_HIGH_SWEEPS, DEPOSIT_MAX_UNLABELLED_COLLECTORS, SWEEP_LEFTOVER_PER_MILLE,
 };
 use ct_heuristics::btc::change::{
     NOT_ROUND_MAX_ZEROS, ROUND_MIN_ZEROS, W_ADDRESS_REUSE, W_OPTIMAL_CHANGE, W_ROUND_PAYMENT,
@@ -130,7 +131,7 @@ pub fn rule_for(heuristic: &str) -> Option<&'static Rule> {
 }
 
 /// 1000 → "1,000".
-fn n(v: u64) -> String {
+pub(crate) fn n(v: u64) -> String {
     let s = v.to_string();
     let mut out = String::new();
     for (i, c) in s.chars().enumerate() {
@@ -652,6 +653,35 @@ fn amounts_and_accounts() -> Vec<Rule> {
             ],
             limits: "That the address behaves like a deposit address, not whose account it is: the service can be \
                      asked who it belongs to."
+                .into(),
+        },
+        Rule {
+            id: "account.deposit_code",
+            name: "Deposit contract",
+            chains: ACCOUNT,
+            section: "4.1a",
+            detects: "A contract whose code is the same, byte for byte, as that of the contracts a service gives its \
+                      customers as deposit addresses. The trace stops there, also when the contract has paid \
+                      nobody yet."
+                .into(),
+            thresholds: vec![
+                format!(
+                    "The code is on ChainTrail's list: at least {DEPOSIT_CODE_MIN_PAYING} contracts with it were seen \
+                     paying, and at least {DEPOSIT_CODE_SAME_SERVICE_PERCENT}% of those paid wallets of one service \
+                     (where no label names it: one wallet). Parts of protocols, and code that several services \
+                     share, are left out. Ethereum only."
+                ),
+                format!(
+                    "Named by the label of the wallet these contracts pay. Medium when {DEPOSIT_CODE_MEDIUM_PAYING} or \
+                     more were seen paying, never High, and never surer than that label. A name below the \
+                     trace's stop level is a possibility in the evidence, not the title."
+                ),
+                "Where no label names that wallet, it is an unidentified service's when the wallet is busy; \
+                 otherwise the trace ends at a contract."
+                    .into(),
+            ],
+            limits: "That the contract is one of that service's deposit addresses, by its code: not whose account it \
+                     is. Anyone can make a contract with the same code, so ask the service to confirm it."
                 .into(),
         },
         Rule {

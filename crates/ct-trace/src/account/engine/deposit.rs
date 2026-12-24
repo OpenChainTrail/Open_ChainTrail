@@ -247,75 +247,32 @@ impl AccountTracer<'_> {
     /// deposit address, named by the label of the wallet such contracts pay. The contract need
     /// not have paid anyone yet, and its history is not read.
     pub(super) async fn contract_end(&mut self, s: &AccountSummary) -> Terminate {
-        let chain = self.provider.chain();
-        let Some(family) = s
-            .code_hash
-            .as_deref()
-            .and_then(|h| self.labels.by_code(chain, h))
-        else {
+        let Some(code) = deposit_code(self.labels, self.provider.chain(), s) else {
             return contract_endpoint(s, Vec::new());
         };
-        let level = deposit_code_confidence(&family);
-        let counted = family
-            .as_of
-            .as_deref()
-            .map(|d| format!(", counted {d}"))
-            .unwrap_or_default();
-        let mut evidence = vec![
-            format!(
-                "its code is the same, byte for byte, as that of {} contracts on {} (list {}{counted}): a service makes its customers' deposit addresses this way",
-                family.contracts,
-                chain.display_name(),
-                family.source
-            ),
-            format!(
-                "{} of them were seen paying out, most often to {}",
-                family.paying, family.pays
-            ),
-        ];
-        let label = self.labels.lookup(&family.pays);
-        // Contracts that always pay a pool, a protocol or a mixer are no customers' deposit
-        // addresses; a bridge's are (it gives each customer one to pay into).
-        let named = label.filter(|l| {
-            l.category.is_endpoint()
-                && !sanctioned_individual(l)
-                && (collects_deposits(l.category) || l.category == EntityCategory::Bridge)
-        });
-        let (title, category, confidence) = match named {
-            Some(l) => {
-                evidence.push(format!("{}: {}", l.address, label_evidence(&l)));
-                let confidence = level.min(l.claim.confidence());
-                if confidence < self.config.stop_confidence {
-                    evidence.push(format!(
-                        "possibly a deposit address of {}: not named, since {}",
-                        label_title(&l),
-                        if level <= l.claim.confidence() {
-                            "too few of these contracts were seen paying"
-                        } else {
-                            "the label of the wallet they pay is not sure enough"
-                        }
-                    ));
-                    return contract_endpoint(s, evidence);
-                }
-                let named = (
+        let sure = code.confidence >= self.config.stop_confidence;
+        let possibly = code.possibly();
+        let mut evidence = code.evidence;
+        let (title, category) = match code.label {
+            Some(l) if sure => {
+                let end = (
                     format!("Likely {}: deposit address", label_title(&l)),
                     l.category,
-                    confidence,
                 );
                 self.saw_label(l);
-                named
+                end
             }
-            None if level >= self.config.stop_confidence
-                && self.service_wallet(&family.pays).await =>
-            {
-                evidence.push(format!("{} is a busy wallet", family.pays));
+            None if sure && self.service_wallet(&code.family.pays).await => {
+                evidence.push(format!("{} is a busy wallet", code.family.pays));
                 (
                     "Likely service: deposit address".to_string(),
                     EntityCategory::UnknownService,
-                    level,
                 )
             }
-            None => return contract_endpoint(s, evidence),
+            _ => {
+                evidence.extend(possibly);
+                return contract_endpoint(s, evidence);
+            }
         };
         evidence.extend(contract_name_evidence(s));
         Terminate::Endpoint {
@@ -323,7 +280,7 @@ impl AccountTracer<'_> {
             category,
             claim: Claim::Inference {
                 heuristic: "account.deposit_code".into(),
-                confidence,
+                confidence: code.confidence,
                 evidence,
             },
         }

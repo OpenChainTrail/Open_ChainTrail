@@ -251,6 +251,21 @@
       "chains": [
         "account"
       ],
+      "detects": "A contract whose code is the same, byte for byte, as that of the contracts a service gives its customers as deposit addresses. The trace stops there, also when the contract has paid nobody yet.",
+      "id": "account.deposit_code",
+      "limits": "That the contract is one of that service's deposit addresses, by its code: not whose account it is. Anyone can make a contract with the same code, so ask the service to confirm it.",
+      "name": "Deposit contract",
+      "section": "4.1a",
+      "thresholds": [
+        "The code is on ChainTrail's list: at least 5 contracts with it were seen paying, and at least 95% of those paid wallets of one service (where no label names it: one wallet). Parts of protocols, and code that several services share, are left out. Ethereum only.",
+        "Named by the label of the wallet these contracts pay. Medium when 20 or more were seen paying, never High, and never surer than that label. A name below the trace's stop level is a possibility in the evidence, not the title.",
+        "Where no label names that wallet, it is an unidentified service's when the wallet is busy; otherwise the trace ends at a contract."
+      ]
+    },
+    {
+      "chains": [
+        "account"
+      ],
       "detects": "The address holds contract code: funds sent to it are pooled with other users' funds, so the trace stops there.",
       "id": "account.contract",
       "limits": "Who runs the contract (a verified contract name is a fact about its code, not its operator), or which of its later payments carried the funds.",

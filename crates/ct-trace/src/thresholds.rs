@@ -572,6 +572,22 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "4.1"
                 ),
                 row!(
+                    "Deposit contract by its code: contracts seen paying, at least",
+                    DEPOSIT_CODE_MIN_PAYING,
+                    "4.1a"
+                ),
+                row!(
+                    "Deposit contract by its code: of those, paying one service, at least",
+                    DEPOSIT_CODE_SAME_SERVICE_PERCENT,
+                    |v| format!("{v}%"),
+                    "4.1a"
+                ),
+                row!(
+                    "Deposit contract by its code, Medium: contracts seen paying, at least",
+                    DEPOSIT_CODE_MEDIUM_PAYING,
+                    "4.1a"
+                ),
+                row!(
                     "Possibly at an exchange: payments to its listed wallets, at least",
                     PAYS_INTO_MIN_PAYMENTS,
                     "4.7"

@@ -15,7 +15,7 @@ use ct_core::{
 };
 use ct_heuristics::account::{
     DEPOSIT_HIGH_SENDERS, DEPOSIT_HIGH_SWEEPS, DEPOSIT_MAX_UNLABELLED_COLLECTORS, Move,
-    contract_wallet, deposit_code_confidence, deposit_pattern, service_from_account, sweep_test,
+    contract_wallet, deposit_pattern, service_from_account, sweep_test,
 };
 use ct_providers::{AccountProvider, ProviderError};
 
@@ -23,6 +23,7 @@ use super::allocate::{
     AllocationRule, Bound, Event, allocate, apportion, lower_bounds, mul_div, split,
 };
 use super::bridge;
+use super::deposit_code::deposit_code;
 use super::report::{
     AccountFlow, AccountFlowRole, AccountLead, AccountSeed, AccountSmallBranch,
     AccountStartTransfer, AccountTraceConfig, AccountTraceReport, AccountTraceStats, BridgeExit,
@@ -87,7 +88,7 @@ fn fee_payer_hint(l: &Label) -> String {
     )
 }
 
-fn collects_deposits(c: EntityCategory) -> bool {
+pub(super) fn collects_deposits(c: EntityCategory) -> bool {
     matches!(
         c,
         EntityCategory::Exchange

@@ -129,7 +129,7 @@ async fn a_deposit_contract_is_named_by_the_wallet_its_kind_pays() {
     assert_eq!(confidence, Confidence::Medium);
     let all = evidence.join("\n");
     for part in [
-        "that of 952460 contracts on Ethereum (list deposit-contracts, counted 2026-12-22)",
+        "that of 952,460 contracts on Ethereum (list deposit-contracts, counted 2026-12-22)",
         "465 of them were seen paying out, most often to 0x0000000000000000000000000000000000000032",
         "labelled Bitso by test-pack",
     ] {
