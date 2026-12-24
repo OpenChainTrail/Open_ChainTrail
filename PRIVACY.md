@@ -52,6 +52,8 @@ app (kept in `app/ui/src/lib/privacy.ts`; a test checks that this file names eve
 | Ethereum and rollups | lookups, traces, Verify facts | sourcify.dev, api.4byte.sourcify.dev | names of the contracts met and of the methods called: contract addresses and method selectors, not the wallets you trace |
 | Tron | lookups, traces, Verify facts | api.trongrid.io, apilist.tronscanapi.com (keys optional) | transactions, addresses, histories, block heights |
 | Bitcoin, Ethereum, Base, Tron | only when a forward trace pays into THORChain (a network that swaps coins across chains) | gateway.liquify.com, a public node of that network; then the host listed above for the chain the network paid out on | the id of the payment into the network, to read its own record of what it paid out; then the one paying transaction on the other chain. A Bitcoin trace can so ask the Ethereum or Tron host for one transaction, and the other way round |
+| Bitcoin, Ethereum, rollups, Tron | only when a forward trace pays into NEAR Intents (a service that swaps coins across chains) | transfers.main.fastnear.com and tx.main.fastnear.com, a public index of NEAR's ledger; then the host listed above for the chain the service paid out on | the coin and the time of the payment, the account it was credited to on NEAR, and the ids of the transactions there that moved it on, to read what the service paid out; then the paying transaction on the other chain, or the payments between the service's wallet and the address paid |
+| Bitcoin | only when a forward trace ends at an unspent coin of the last 14 days, at an address of the kind the NEAR Intents bridge makes | rpc.mainnet.fastnear.com, a public node of NEAR | the ids of those coins (at most 20), to ask the bridge whether it holds them: it leaves coins unspent after it has paid out for them |
 | Ethereum, rollups, Tron | address pages and freeze requests | mainnet.infura.io, arbitrum-mainnet.infura.io, optimism-mainnet.infura.io, base-mainnet.infura.io (your key), ethereum-rpc.publicnode.com (no key), tron-rpc.publicnode.com | whether the address is on Tether's or Circle's freeze list, asked again of a second source |
 | Labels | only when you press "Update the OFAC list now" | sanctionslistservice.ofac.treas.gov, which sends the download on to OFAC's store at Amazon Web Services, wc2h-sls-prod-public-published.s3.us-gov-west-1.amazonaws.com | the US sanctions list |
 | Bitcoin, Ethereum, rollups, Tron | only when you open an explorer's link at an end no label names | www.blockchain.com, etherscan.io, arbiscan.io, optimistic.etherscan.io, basescan.org, tronscan.org, in your browser | the address's page (your browser sends the explorer the address; ChainTrail never reads the page) |
@@ -59,8 +61,8 @@ app (kept in `app/ui/src/lib/privacy.ts`; a test checks that this file names eve
 | ChainTrail itself | only when you press "Check for a newer version" in Settings | api.github.com | the number of the latest published version; nothing about you or your lookups is sent |
 | ChainTrail itself | only when you tick "add a timestamp" and save an evidence bundle | a.pool.opentimestamps.org, b.pool.opentimestamps.org | one hash of 32 bytes: the bundle's fingerprint hashed with 16 random bytes, so neither the fingerprint nor anything about the trace is sent |
 
-A forward trace whose money a bridge delivered on another chain, or went through a THORChain swap whose
-payment out that chain shows, carries on there by itself: up to two traces on the other chain start
+A forward trace whose money a bridge delivered on another chain, or went through a THORChain or NEAR
+Intents swap whose payment out that chain shows, carries on there by itself: up to two traces on the other chain start
 when the first one finishes, each listed as running work with a Stop button. They ask the hosts listed
 above for that chain, as the same trace started by hand would.
 

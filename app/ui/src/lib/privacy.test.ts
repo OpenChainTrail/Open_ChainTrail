@@ -23,6 +23,7 @@ function codeHosts(): string[] {
   for (const text of Object.values(sources)) {
     for (const m of text.matchAll(/"https?:\/\/([a-z0-9][a-z0-9.-]*[a-z0-9])/g)) found.add(m[1]!);
     for (const m of text.matchAll(/(?:alchemy|infura)_host: "([a-z0-9.-]+)"/g)) found.add(m[1]!);
+    for (const m of text.matchAll(/_HOST: &str = "([a-z0-9][a-z0-9.-]*[a-z0-9])"/g)) found.add(m[1]!);
   }
   return [...found].filter((h) => !NOT_THE_APP.has(h) && !h.endsWith(".example") && !h.endsWith(".example.org"));
 }

@@ -163,6 +163,7 @@ fn build() -> Vec<Rule> {
     let mut rules = foundations(stop);
     rules.extend(bitcoin_paths());
     rules.extend(services());
+    rules.extend(named_by_the_transaction());
     rules.extend(amounts_and_accounts());
     rules.extend(possible_patterns());
     rules.extend(connections());
@@ -534,6 +535,13 @@ fn services() -> Vec<Rule> {
             )],
             limits: "Which pool, unless a label names it, or which miner's share the traced funds were.".into(),
         },
+    ]
+}
+
+/// Whose a transaction is, told by labels on other addresses in it, and what an unconfirmed
+/// transaction on the way does to a lead.
+fn named_by_the_transaction() -> Vec<Rule> {
+    vec![
         Rule {
             id: "label.same_wallet",
             name: "Named from the same wallet",

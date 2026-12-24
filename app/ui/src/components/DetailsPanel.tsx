@@ -51,6 +51,7 @@ import { ItemNote } from "./CaseNotes";
 import { CrossDetails } from "./CrossDetails";
 import { continueRoute } from "../lib/cross";
 import { CHAIN_NAMES } from "../lib/assets";
+import { heldAfterSwap, heldMeaning } from "../lib/swaps";
 import { FreezeBlock } from "./FreezeBlock";
 import { BEHIND_SERVICE_CAUTION, recordsFrom } from "../lib/nextSteps";
 import { NextStepsBlock, pastService } from "./NextSteps";
@@ -1346,6 +1347,8 @@ function NodeDetails({
         ) : null)}
       {here.some((i) => t.leads[i]?.kind.kind === "at_rest") &&
         past === null &&
+        // A coin a swap service holds and has paid out for: freezing it would stop nothing (ADR-0125).
+        heldAfterSwap(t, here.filter((i) => t.leads[i]?.kind.kind === "at_rest")) === null &&
         (btcView && btcNode ? (
           <FreezeBlock view={btcView} node={btcNode} leads={here.map((i) => btcView.report.leads[i]!).filter(Boolean)} />
         ) : account ? (
@@ -1361,7 +1364,7 @@ function NodeDetails({
             </p>
           )}
           <p className="small muted">
-            <Glossed text={leadMeaning(t, lead)} terms={EXPLANATION_TERMS} />
+            <Glossed text={(leadIndex !== undefined ? heldMeaning(t, leadIndex) : null) ?? leadMeaning(t, lead)} terms={EXPLANATION_TERMS} />
           </p>
           {lead.category && (
             <p className="small">

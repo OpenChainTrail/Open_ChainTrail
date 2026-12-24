@@ -8,7 +8,10 @@ import { fromBtc, toTrace } from "./model";
 import { swapBlocks, traceBlocks } from "./report";
 import { shortReport } from "./reportShort";
 import { href, parseRoute } from "./route";
-import { swapAt, swapNotes, swapRoute } from "./swaps";
+import { nextSteps } from "./nextSteps";
+import { storyAnswer, storyRoute } from "./story";
+import { moneyAnswer } from "./storyMoney";
+import { heldAfterSwap, swapAt, swapNotes, swapRoute } from "./swaps";
 
 // The service's own output for a real payment of bitcoin into THORChain's vault that the network
 // paid out as ether (crates/ct-service/src/swaps/tests.rs writes the file).
@@ -110,7 +113,7 @@ describe("a payment into a network that swaps across chains (ADR-0104)", () => {
     const t = fromBtc(view);
     const [n] = swapNotes(t);
     const full = text(swapBlocks(t));
-    expect(full).toContain("Swapped through THORChain: where its record says the payment went");
+    expect(full).toContain("Swapped through THORChain: where its own record says the payment went");
     expect(full).toContain(n!.short);
     expect(full).toContain(n!.outs[0]!.text);
     expect(text(traceBlocks(view) as ReturnType<typeof swapBlocks>)).toContain(n!.short);
@@ -156,6 +159,25 @@ describe("a payment into NEAR Intents (ADR-0125)", () => {
     expect(n!.means.join("\n")).toContain("where this coin goes later says nothing about this payment");
   });
 
+  it("says in the answer, the advice and the end's meaning that the service holds the coin, not that the money is still there", () => {
+    const rest = resting as unknown as TraceView;
+    const t = fromBtc(rest);
+    expect(storyAnswer(t).short).toBe("100.00% went into NEAR Intents, a swap service, which still holds the coin paid in.");
+    expect(moneyAnswer(t, storyAnswer(t), { past: null, own: false })!.headline).toBe("All of the 0.01399 BTC paid went into NEAR Intents, a swap service, which still holds the coin paid in.");
+    const steps = nextSteps(t, t.leads[0]!).steps.join("\n");
+    expect(steps).toContain("freezing the coin here would not stop it. Follow the payment out with “Continue on Tron”.");
+    expect(steps).toContain("Contact the support or compliance team of NEAR Intents and ask them to look at this payment");
+    expect(steps).not.toContain("a freeze may still be possible");
+    expect(storyRoute(t, 0)!.end.meaning).toContain("says nothing about where the money went");
+    // Where the ledger does not say the coin was credited, it is money at rest like any other.
+    for (const record of [{ status: "no_record" }, { status: "not_read", reason: "it did not answer" }] as SwapView["record"][]) {
+      const other = fromBtc({ ...rest, swaps: [{ ...rest.swaps![0]!, record }] });
+      expect(heldAfterSwap(other, [0])).toBeNull();
+      expect(storyAnswer(other).headline).toContain("is still held where it arrived");
+      expect(nextSteps(other, other.leads[0]!).steps.join("\n")).toContain("a freeze may still be possible");
+    }
+  });
+
   it("says a payment the ledger names as shown, not as inferred", () => {
     const n = note({}, { chain: "bitcoin", chain_name: "Bitcoin", symbol: "BTC", recorded: "203367", decimals: 8, shown: { seen: "paid", asset: { symbol: "BTC", decimals: 8, contract: null }, amount: "202473", traced: "202473", time: null, confirmed: true, names_deposit: null } });
     expect(n.outs[0]!.text).toContain("Bitcoin shows that payment: 0.0020 BTC to that address, 0.00000894 BTC less than the record states.");
@@ -187,7 +209,7 @@ describe("a payment into NEAR Intents (ADR-0125)", () => {
 
   it("prints the same words in a report", () => {
     const all = text(swapBlocks(toTrace(usdt)));
-    expect(all).toContain("Swapped through NEAR Intents: where its record says the payment went");
+    expect(all).toContain("Swapped through NEAR Intents: where NEAR's public ledger says the payment went");
     expect(all).toContain("NEAR's public ledger says NEAR Intents paid out 719.35 USDT on Tron");
   });
 });

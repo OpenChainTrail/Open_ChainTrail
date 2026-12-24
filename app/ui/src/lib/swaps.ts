@@ -246,6 +246,23 @@ export function swapNotes(t: Trace): SwapNote[] {
   });
 }
 
+/** The service that holds the coins at rest of these leads and has credited every one of them, as
+ * the words after "an amount of it …"; null where a coin is anybody else's or no ledger says so.
+ * The coin lies unspent where it was paid, and before it was said as "still held where it
+ * arrived", which reads as money that could still be stopped there (ADR-0125). */
+export function heldAfterSwap(t: Trace, leads: number[]): string | null {
+  const notes = swapNotes(t).filter((n) => n.found.unspent && (n.found.record.status === "recorded" || n.found.record.status === "mixed"));
+  const held = leads.map((i) => swapAt(notes, i)?.found.service);
+  const service = held[0];
+  return service && held.every((s) => s === service) ? `went into ${service}, a swap service, which still holds the coin paid in` : null;
+}
+
+/** What a lead's end means, where it is such a coin; else null (`leadMeaning` says it). */
+export function heldMeaning(t: Trace, leadIndex: number): string | null {
+  const service = heldAfterSwap(t, [leadIndex]) ? swapAt(swapNotes(t), leadIndex)?.found.service : null;
+  return service ? `The coin has not moved since: it is still in this unspent output. It belongs to ${service} now, which spends such coins later for whichever payment it makes, so that it rests here says nothing about where the money went.` : null;
+}
+
 /** The note at a lead's address, if any. */
 export function swapAt(notes: SwapNote[], leadIndex: number): SwapNote | null {
   return notes.find((n) => n.leads.includes(leadIndex)) ?? null;
