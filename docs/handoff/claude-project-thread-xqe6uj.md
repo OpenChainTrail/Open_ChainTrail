@@ -10,7 +10,7 @@ Everything in ADR-0118: slot heights, the one-request busy proof with its check,
 body time limit, the damaged-answer tests with the six faults they found, the weekly workflow.
 
 ## Next step
-Watch CI on the draft pull request. Before merging: delete this note, run `git fetch origin main` and merge it.
+Wait for the go-ahead to merge. Before merging: delete this note, run `git fetch origin main` and merge it.
 
 ## Checks
 See the pull request's description.

@@ -39,8 +39,18 @@ checker's Tronscan and TronGrid lists), a time and a movement count near the lar
 up past it (an output of more bitcoin than exist is now refused), and a case file with such amounts.
 
 ## Measured
-The Tron payment of ADR-0114's table, no keys, no cache, old and new build turn about: see the pull request until five runs
-each are in.
+The Tron payment of ADR-0114's table (USDT, ends at a wallet too busy to read), 2026-12-24, no keys, no cache, five
+runs of each build turn about, the same result in every one:
+
+| | Before (main e770c412) | Now |
+|---|---|---|
+| The trace | 78, 83, 85, 86, 87 seconds, 12 requests | 6, 7, 9, 13, 13 seconds, 2 requests |
+| "Verify facts", every fact | 1,228 and 1,324 seconds (ADR-0114's runs, not made again) | 57, 59, 59, 59, 63 seconds |
+
+Three pages of a busy history on their own: 28 seconds and 18 requests before, 15 and 15 now (one run each). A trace that
+has to read its histories gains only from the block numbers; how much was not measured on a whole trace.
+Overflow checks in a released build: 0.73 seconds against 0.71 for replaying the short-trace set, and about
+0.03 to 0.05 microseconds more on a label lookup of 0.3 to 1.
 
 ## Not done
 - Reading past a busy address (ADR-0114) stays a button.
