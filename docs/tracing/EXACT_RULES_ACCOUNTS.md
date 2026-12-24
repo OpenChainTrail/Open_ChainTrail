@@ -176,7 +176,12 @@ read; a page cursor given twice is a data error. When, after a page, the movemen
 are more than the history limit, the address is **busy** and nothing more is read (so an
 address is busy exactly when it has more movements up to the as-of block than the limit). Each
 history read, busy or failing ones included, counts toward `max-addresses` and the report's
-histories. Order:
+histories. A token history is taken as busy without reading a page where the recording holds
+a source's word for it (`long_histories`, ADR-0118): the trace had no as-of block, the address's
+facts had been read and count more than the limit plus 100 token transfers
+(`SELF_TRANSFER_ROOM`, or say "at least"), and in one request the source listed a transfer
+of the token after that many newest ones. The 100 leave room for transfers to itself. A source
+that lists none, fails or cannot say leaves the rule above as it stands. Order:
 - **Ethereum:** by block, then the transaction's position in the block, then place, then
   transaction hash. Native histories give each transaction's position; token and WETH histories
   give position 0 and number transfers by the block-wide log index, so this is exact chain

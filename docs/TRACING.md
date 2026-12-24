@@ -159,6 +159,7 @@ writes this table from the code and fails when a constant has no row here.
 | Steps from the start, unless set | 8 | `AccountTraceConfig::max_hops` | [ct-trace/account/report.rs](../crates/ct-trace/src/account/report.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
 | Address histories read, unless set | 60 | `AccountTraceConfig::max_addresses` | [ct-trace/account/report.rs](../crates/ct-trace/src/account/report.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
 | Movements read of one address, unless set | 2,000 | `AccountTraceConfig::max_history` | [ct-trace/account/report.rs](../crates/ct-trace/src/account/report.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
+| Transfers past that number a source lists where the history is not read | 100 | `SELF_TRANSFER_ROOM` | [ct-trace/account/engine/mod.rs](../crates/ct-trace/src/account/engine/mod.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
 | Smallest branch followed, unless set | 0.1% of the traced amount | `account::engine::default_min_amount` | [ct-trace/account/engine/mod.rs](../crates/ct-trace/src/account/engine/mod.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
 | Address look-ups per address of the budget | 4 | `ACCOUNT_CHECKS_PER_ADDRESS` | [ct-trace/account/engine/mod.rs](../crates/ct-trace/src/account/engine/mod.rs) | [§4.5](tracing/EXACT_RULES_ACCOUNTS.md) |
 | Replays per address of the budget | 8 | `REPLAYS_PER_ADDRESS` | [ct-trace/account/engine/mod.rs](../crates/ct-trace/src/account/engine/mod.rs) | [§4.5](tracing/EXACT_RULES_ACCOUNTS.md) |
@@ -906,7 +907,9 @@ How account traces work is decided in ADR-0012; in short (implemented in
   9). It is 0 unless a later replay moved traced funds away from a payment already followed.
 - **Limits.** Max hops (transfers from the seed), max addresses (histories read; also 8
   work steps per address, `REPLAYS_PER_ADDRESS`) and the history limit per address (default
-  2,000 movements).
+  2,000 movements). A Tron token history a source shows in one request to be longer (it lists a
+  transfer after the 2,100 newest) is not read: the same stop, minutes sooner, and "Verify facts"
+  counts the transfers at another source (ADR-0118).
 - **Exact rules.** §4.5 states every rule needed to reproduce an account trace's report
   exactly (ADR-0035 A.8), with the allocation rules' arithmetic in §5.1 and the claims in §6.
 

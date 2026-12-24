@@ -236,7 +236,8 @@ Code: `ct_providers::TronGrid`, `ct_providers::Tronscan`; fixtures in
 | Token decimals and symbol | `/v1/trc20/info?contract_list=…` |
 | Account, contract name, current TRC-20 balances (`trc20`) | `/v1/accounts/{a}`, `/wallet/getcontract?value=…&visible=true` |
 | Tronscan fallback | `/api/account?address=…`, `/api/contract?contract=…`, `/api/token_trc20/transfers?relatedAddress=…&limit=1`, `/api/transaction-info?hash=…`, `/api/block?number=…`, `/api/system/status` |
-| TRC-20 block heights (50 a request) | Tronscan `/api/token_trc20/transfers?relatedAddress=…&contract_address=…&start_timestamp=…&end_timestamp=…&limit=50&start=…` |
+| TRC-20 block heights (what Tron's 3-second slots do not give, 50 a request; ADR-0118) | Tronscan `/api/token_trc20/transfers?relatedAddress=…&contract_address=…&start_timestamp=…&end_timestamp=…&limit=50&start=…` |
+| Whether a token history is longer than a trace reads (one request; ADR-0118) | Tronscan `/api/token_trc20/transfers?relatedAddress=…&contract_address=…&limit=1&start=2100` (its `total` is not used: with a token filter it said 10,000 for every address asked) |
 
 Observed:
 - **Limits:** TronGrid sends no rate-limit headers and did not refuse requests at about

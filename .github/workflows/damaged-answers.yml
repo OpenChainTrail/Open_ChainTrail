@@ -1,0 +1,51 @@
+name: Damaged answers, long search
+
+# The tests that feed damaged answers and case files to every reader, checker and trace engine
+# (ADR-0118), run over many more seeds than on a pull request. Weekly and from the Actions tab
+# ("Run workflow"). A failure prints its seeds; run one again with CT_DAMAGE_FROM=<seed>
+# CT_DAMAGE_ROUNDS=1. Offline: no data source is asked.
+on:
+  schedule:
+    - cron: "17 5 * * 6" # Saturdays, 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: damaged-answers
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_PROFILE_TEST_DEBUG: 0
+  # Other seeds every week, the same ones when a run is started again.
+  CT_DAMAGE_FROM: ${{ github.run_number }}000000
+
+jobs:
+  search:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Readers, args: "-p ct-providers --test damaged_answers", rounds: 200000 }
+          - { name: Checkers and traces, args: "-p ct-verify --test damaged_answers", rounds: 100000 }
+          - { name: Case files, args: "-p ct-service --lib damaged_case", rounds: 40000 }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - name: Search
+        env:
+          ARGS: ${{ matrix.args }}
+          CT_DAMAGE_ROUNDS: ${{ matrix.rounds }}
+        run: |
+          # shellcheck disable=SC2086
+          cargo test $ARGS

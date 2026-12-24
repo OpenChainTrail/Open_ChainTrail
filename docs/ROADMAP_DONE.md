@@ -330,6 +330,9 @@ order. It is a record: an item is added when it is finished and not changed afte
       node; on EVM chains one listing transaction found by bisection. Never a label, never in traces
 - [x] Faster Tron token histories: TRC-20 block heights from Tronscan's transfer list (50 a request) instead of one lookup per incoming transfer; lookups only for what Tronscan does not list
 - [x] Rule-independent lower bound for amounts after dust or address-poisoning deposits (`certain` on leads, flows and edges; an amount mixed only with dust is a fact; CLI, UI and CSV say "at least X whatever the rule")
+- [x] A Tron trace that ends at a wallet too busy to read, and its facts check, in a few requests; block numbers from
+      block times; a panic kept to its own command; damaged answers fed to every reader, checker and case import
+      (ADR-0118)
 
 ## Phase 5: Cross-chain and reports
 - (still open, see ROADMAP.md) Bridge matching (deterministic where the protocol allows, probable otherwise)

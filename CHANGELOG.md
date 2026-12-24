@@ -56,6 +56,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
   that keeps it waiting is passed over for the other one, with the same result (ADR-0113).
 - Where the address you paid is too busy to read through, the answer comes first and one button reads on, saying how
   long that takes with and without keys (ADR-0114).
+- A Tron trace that ends at a wallet too busy to read answers in seconds without keys, instead of a minute and a half, and its "Verify facts" in about a minute instead of twenty (ADR-0118).
+- A mistake in the program ends only the action it happened in, with a message, and the app goes on (ADR-0118).
 - A trace backward opens with the addresses the money came from, and the Route table says why a step number is missing.
 - A trace that meets a wallet too busy to read is a finished result: it is kept and opens again, its limit said once.
 
