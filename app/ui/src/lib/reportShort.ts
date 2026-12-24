@@ -256,8 +256,8 @@ export function shortReport(
   /** The answer's box and bars may go over the page, `all`: any box may, where nothing else holds
    * the report to its two pages. */
   flow: boolean | "all" = false,
-  /** The graph at the smallest size that still reads. */
-  small = false,
+  /** The graph smaller, up to 1: the smallest size that still reads. */
+  small = 0,
 ): ReportDoc {
   const t = toTrace(view);
   const title = "Short trace report";

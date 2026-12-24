@@ -132,6 +132,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - The graph shows the main route straight across, with the amount and the day on each step, and everything else under
   it. A crowded trace opens on that route alone; "Show every route" draws all of it (ADR-0116).
 - The graph keeps both the start and the end of the main route in view, also on long traces and with every route drawn.
+- On the graph and in reports, side payments leave and join the main route at the address itself, no line runs through
+  another amount, and the whole of a small graph stays in view after a change or Undo (ADR-0116).
 - Amber only means caution; the chosen route is violet, a selection dark, and a stop at a labelled address rose with a
   tag, in every view and report (ADR-0082).
 - Lines and outlines off the chosen route are dark enough to see (ADR-0082).

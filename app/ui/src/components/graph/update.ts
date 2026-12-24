@@ -7,7 +7,7 @@ import type { Display, Lean } from "../../lib/graph";
 import { supersedeLayouts } from "../layoutWork";
 import { MAX_PLACED, MAX_REMOVED, combsFit, forWorker, glide, layOut, layoutOffThread, placeNear } from "./arrange";
 import { MOVE_MS, measureAgain, moveTo, reducedMotion, wordEdges } from "./draw";
-import { routeAroundNodes } from "./lines";
+import { ROUTED, routeAroundNodes } from "./lines";
 import { leftOpening, openUp, restoreCamera } from "./opening";
 import { STOOD_MOST, type Shared, type Stood, leadOrStart, pointAt } from "./shared";
 import { isSmall, view } from "./view";
@@ -69,7 +69,10 @@ function applyElements(cy: Core, display: Display): boolean {
         const { id: _id, source: _s, target: _t, ...rest } = def.data;
         if (el.isNode() && rest.label !== el.data("label")) reworded.add(id);
         el.data(rest);
+        // How its way and its amount were drawn stays until it is routed again.
+        const routed = ROUTED.filter((c) => el.hasClass(c));
         el.classes(def.classes ?? "");
+        el.addClass(routed.join(" "));
       }
     }
   });

@@ -878,7 +878,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     const days = crossOf(m) ? "" : daysOf(m);
     const main = isMain(m);
     // Beside the main route alone a small line's amount is read by pointing at it.
-    const sideLabel = m.members.length === 1 && bp < NOTED_BP && !crossOf(m) ? "" : labelOf(m, 2);
+    const sideLabel = m.members.length === 1 && bp < NOTED_BP && !crossOf(m) ? "" : labelOf(m, 1);
     const wordsAt = (lean: Lean, dated = false) => {
       const label = main && (mainOnly || dated) ? [labelOf(m, mainOnly || lean > 0 ? 1 : 0), days].filter(Boolean).join("\n") : mainOnly ? sideLabel : labelOf(m, lean);
       const fanTurn = fanTurns[lean]!;
@@ -1313,6 +1313,9 @@ export function graphStyle(p: Palette, still = false, captions = true, zoom = 1)
       style: { "mid-target-arrow-shape": "none", "target-arrow-shape": "circle" },
     },
     { selector: "edge.flat", style: { "text-rotation": "none" } },
+    // Beside a straight main route: the amount over the level piece at one end of the line.
+    { selector: "edge.at-src", style: { label: "", "source-label": "data(label)", "source-text-offset": "data(spotOffset)" as never, "source-text-rotation": "none" } },
+    { selector: "edge.at-tgt", style: { label: "", "target-label": "data(label)", "target-text-offset": "data(spotOffset)" as never, "target-text-rotation": "none" } },
     // Self-transfers loop over the top: arrows arrive from the left, labels sit below.
     { selector: "edge.loop", style: { label: "", "loop-direction": "0deg", "loop-sweep": "-50deg", "text-margin-y": -14 } },
     { selector: "edge.loop.hover, edge.loop:selected", style: { label: "data(label)" } },
@@ -1329,8 +1332,8 @@ export function graphStyle(p: Palette, still = false, captions = true, zoom = 1)
     },
     // Pointed at or chosen, a line says all its words, whatever the room left it (`Lean`).
     { selector: "edge.hover, edge:selected", style: { label: "data(full)", "z-index": 20 } },
-    { selector: "edge.fan-in.hover, edge.fan-in:selected", style: { label: "", "source-label": "data(full)" } },
-    { selector: "edge.fan-out.hover, edge.fan-out:selected", style: { label: "", "target-label": "data(full)" } },
+    { selector: "edge.fan-in.hover, edge.fan-in:selected, edge.at-src.hover, edge.at-src:selected", style: { label: "", "source-label": "data(full)" } },
+    { selector: "edge.fan-out.hover, edge.fan-out:selected, edge.at-tgt.hover, edge.at-tgt:selected", style: { label: "", "target-label": "data(full)" } },
     ...(captions || zoom >= 1 ? [] : overview(zoom)),
     // Dimmed: shapes and lines fade, labels stay readable (at least 4.5:1 against the paper
     // in both themes, checked in graph.test.ts).

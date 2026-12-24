@@ -5,7 +5,7 @@
 // drawn graph has them.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { buildDisplay, displayPath, everyRouteBp, isGroupId, leadPath, leadSpine, nodeForLead } from "../../lib/graph";
+import { buildDisplay, defaultMinShareBp, displayPath, everyRouteBp, isGroupId, leadPath, leadSpine, nodeForLead } from "../../lib/graph";
 import type { Trace } from "../../lib/model";
 import { routeLines } from "../../lib/routeTable";
 import { EMPTY_WORKSPACE, type Workspace, leftOut, routesTo } from "../../lib/workspace";
@@ -60,7 +60,13 @@ export function useGraphSettings(initial: { hideBp: number; simplify: boolean; m
       setSimplify(true);
       setHideBp(on ? 0 : everyRouteBp(bt));
     });
-  return { hideBp, sliderBp, setSliderBp, busy, heavy, simplify, setSimplify, simplifyBox, setSimplifyBox, mainOnly: mainOnly && simplify, showMain };
+  /** Small branches in groups, or each drawn: without the groups the usual smallest flows are left out
+   * where only the main route was drawn (every address of a large trace is a graph nobody can read). */
+  const group = (on: boolean) => {
+    setSimplify(on);
+    if (mainOnly) setHideBp(on ? 0 : defaultMinShareBp(bt));
+  };
+  return { hideBp, sliderBp, setSliderBp, busy, heavy, simplify, setSimplify: group, simplifyBox, setSimplifyBox, mainOnly: mainOnly && simplify, showMain };
 }
 
 export type GraphSettings = ReturnType<typeof useGraphSettings>;

@@ -164,3 +164,16 @@ describe("the graph as a report picture (ADR-0058)", () => {
     },
   );
 });
+
+describe("a side line of the report's graph leaves and reaches the main route at its points (ADR-0116)", () => {
+  it.each(traces)("never on the main line's level: %s", (_, view) => {
+    const p = graphPicture(view)!;
+    const main = p.lines.filter((l) => l.main);
+    if (main.length === 0) return; // two points of a bridge: nothing leaves a route
+    const level = Number(/^M [-\d.]+ ([-\d.]+)/.exec(main[0]!.path)![1]);
+    for (const l of p.lines.filter((x) => !x.main && x.path.includes("Q"))) {
+      const pts = [...l.path.matchAll(/([-\d.]+) ([-\d.]+)/g)].map((m) => Number(m[2]));
+      for (const y of [pts[0]!, pts.at(-1)!]) expect(Math.abs(y - level)).toBeGreaterThan((l.width + Math.max(...main.map((m) => m.width))) / 2);
+    }
+  });
+});

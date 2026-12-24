@@ -547,8 +547,8 @@ class Layout {
         // Too wide to read on an upright page: it waits for a page on its side, which comes
         // where the text next turns the page, so no page is left half empty for it.
         if (this.graphScale(b.picture) < GRAPH_INLINE) this.waiting.push(() => this.graph(b.title, b.picture, b.caption, ordinal, true));
-        else if (this.filled() < OPENS_NEXT && !this.fitsUpright(b.picture, b.caption)) this.opening.push(() => this.graph(b.title, b.picture, b.caption, ordinal, false, b.small === true));
-        else this.graph(b.title, b.picture, b.caption, ordinal, false, b.small === true);
+        else if (this.filled() < OPENS_NEXT && !this.fitsUpright(b.picture, b.caption)) this.opening.push(() => this.graph(b.title, b.picture, b.caption, ordinal, false, b.small));
+        else this.graph(b.title, b.picture, b.caption, ordinal, false, b.small);
         return;
       }
       case "image":
@@ -949,16 +949,17 @@ class Layout {
     return (this.y - MARGIN.bottom - this.graphFixed(p, caption)) / p.height >= GRAPH_INLINE;
   }
 
-  private graph(title: string, p: GraphPicture, caption: string[], ordinal: number, turned: boolean, small = false) {
+  private graph(title: string, p: GraphPicture, caption: string[], ordinal: number, turned: boolean, small = 0) {
     // A figure that waited for its page is drawn while other text is open: it is a part of its own.
     this.tags.apart(() => this.graphApart(title, p, caption, ordinal, turned, small));
   }
 
-  private graphApart(title: string, p: GraphPicture, caption: string[], ordinal: number, turned: boolean, small: boolean) {
+  private graphApart(title: string, p: GraphPicture, caption: string[], ordinal: number, turned: boolean, small: number) {
     const captionH = (w: number) => caption.reduce((a, t) => a + this.type.wrap(t, STYLES.small.face, STYLES.small.size, w).length * lineHeight(STYLES.small) + 3, 0);
     const pad = 10;
     const titleH = lineHeight(STYLES.h2) + 24;
-    let scale = small ? Math.min(GRAPH_INLINE, this.graphScale(p)) : this.graphScale(p);
+    let scale = this.graphScale(p);
+    if (scale > GRAPH_INLINE) scale += small * (GRAPH_INLINE - scale);
     if (turned) {
       this.held = true;
       this.newPage(LANDSCAPE);
