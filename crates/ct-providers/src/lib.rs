@@ -18,6 +18,7 @@ pub mod evm;
 #[cfg(test)]
 mod fixtures;
 pub mod http;
+pub mod near;
 pub mod network;
 pub mod requests;
 pub mod sourcify;
@@ -63,6 +64,7 @@ pub use http::{
     HostKeys, HttpClient, HttpConfig, Transport, configured_proxy, configured_proxy_error,
     parse_proxy, proxy_for_display, proxy_pending, set_proxy, set_proxy_error, set_proxy_pending,
 };
+pub use near::{IntentsFound, IntentsPayment, NEAR_TRANSFERS_HOST, NEAR_TX_HOST, NearLedger};
 pub use network::Network;
 pub use requests::{
     ANSWER_MAX_BYTES, ANSWERS_MAX_BYTES, KeptAnswer, KeptAnswers, RequestList, RequestLog,
