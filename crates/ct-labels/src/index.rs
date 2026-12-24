@@ -82,11 +82,16 @@ impl LabelRecord {
     }
 }
 
+/// [`PackSummary::origin`] of a pack compiled into the program.
+pub const BUILT_IN: &str = "built-in";
+/// [`PackSummary::origin`] of a pack taken from a fetched label file (ADR-0130).
+pub const FROM_LABEL_FILE: &str = "label file";
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct PackSummary {
     pub meta: PackMeta,
     pub labels: usize,
-    /// Where it was loaded from: "built-in" or a file path.
+    /// Where it was loaded from: [`BUILT_IN`], [`FROM_LABEL_FILE`] or a file path.
     pub origin: String,
     /// The pack's file name, never its folder (built-in packs: their file in `data/labels`);
     /// `None` for a pack added without a file ([`LabelIndex::add_pack`]).
@@ -247,7 +252,7 @@ impl LabelIndex {
         let _ = check.join();
         let mut index = Self::new();
         for (name, text, pack) in packs? {
-            index.add_parsed(pack, text, name, "built-in")?;
+            index.add_parsed(pack, text, name, BUILT_IN)?;
         }
         Ok(index)
     }
@@ -270,8 +275,9 @@ impl LabelIndex {
         self.add_parsed(pack, text, name_for_errors, origin)
     }
 
-    /// Adds a pack parsed from `text`, recording the file's digest.
-    fn add_parsed(
+    /// Adds a pack parsed from `text`, recording the file's digest. An error leaves the index
+    /// as it was.
+    pub(crate) fn add_parsed(
         &mut self,
         pack: PackFile,
         text: &str,
@@ -291,7 +297,10 @@ impl LabelIndex {
         digest: String,
         file: Option<String>,
     ) -> Result<usize, LabelError> {
+        // Everything that can fail comes before the pack of the same id is taken out: a pack
+        // that is refused never costs the one it would have replaced.
         let groups = pack.group_addresses()?;
+        let sets = self.read_sets(&pack, origin)?;
         let id = pack.pack.id.clone();
         if self.packs.iter().any(|p| p.meta.id == id) {
             self.packs.retain(|p| p.meta.id != id);
@@ -301,7 +310,6 @@ impl LabelIndex {
             self.by_address.retain(|_, list| !list.is_empty());
             self.sets.retain(|s| s.label.pack_id != id);
         }
-        let sets = self.read_sets(&pack, origin)?;
         let mut count = sets.iter().map(IndexedSet::count).sum::<usize>();
         self.sets.extend(sets);
         for (group, addresses) in groups {
@@ -324,8 +332,9 @@ impl LabelIndex {
         Ok(count)
     }
 
-    /// A pack's address sets, each with its built-in file. Only built-in packs have them: a
-    /// pack of the user's names a file this program does not hold.
+    /// A pack's address sets, each with its built-in file. Only built-in packs have them, and a
+    /// label file's packs that name the same ones (`update.rs`): a pack of the user's names a
+    /// file this program does not hold.
     fn read_sets(&self, pack: &PackFile, origin: &str) -> Result<Vec<IndexedSet>, LabelError> {
         let invalid = |detail: String| LabelError::Invalid {
             pack: pack.pack.id.clone(),
@@ -333,7 +342,7 @@ impl LabelIndex {
         };
         let mut out = Vec::new();
         for set in &pack.sets {
-            if origin != "built-in" {
+            if origin != BUILT_IN && origin != FROM_LABEL_FILE {
                 return Err(invalid(
                     "address sets ([[set]]) are for built-in packs only: list the addresses in a [[group]]".into(),
                 ));
@@ -481,6 +490,11 @@ impl LabelIndex {
     /// built-in packs hold none, a test keeps it so).
     pub fn len(&self) -> usize {
         self.by_address.len() + self.set_addresses()
+    }
+
+    /// Addresses the packs list themselves, each once; those in address sets not counted.
+    pub fn listed(&self) -> usize {
+        self.by_address.len()
     }
 
     /// Addresses held in address sets.
@@ -779,6 +793,15 @@ sha3_256 = ""
         let mut index = LabelIndex::new();
         let e = index.add_pack_text(text, "mine.toml", "/somewhere/mine.toml");
         assert!(e.unwrap_err().to_string().contains("built-in packs only"));
+        // Refused under a built-in pack's id, it leaves that pack as it was.
+        let mut whole = LabelIndex::with_builtin().unwrap();
+        let same_id = text.replace("id = \"mine\"", "id = \"okx-deposits\"");
+        assert!(
+            whole
+                .add_pack_text(&same_id, "mine.toml", "/somewhere/mine.toml")
+                .is_err()
+        );
+        assert_eq!(whole, LabelIndex::with_builtin().unwrap());
         // Built in, the count must be the file's.
         let e = index.add_pack_text(text, "mine.toml", "built-in");
         assert!(e.unwrap_err().to_string().contains("records"));

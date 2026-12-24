@@ -72,7 +72,11 @@ impl Basis {
     }
 }
 
+/// A field this version does not know refuses the whole pack (here and in the types below): a
+/// misspelled `caution` would be dropped without a word, and a pack of a newer version could be
+/// read as something it does not say (ADR-0130 point 10).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PackFile {
     pub pack: PackMeta,
     #[serde(default, rename = "group", skip_serializing_if = "Vec::is_empty")]
@@ -83,6 +87,7 @@ pub struct PackFile {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PackMeta {
     /// Short stable identifier; a pack loaded later with the same id replaces this one.
     pub id: String,
@@ -119,6 +124,7 @@ pub struct PackMeta {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Group {
     pub entity: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -186,6 +192,7 @@ pub struct Group {
 /// million records of 8 bytes. Such a set lists a few of its addresses in full in `sample`,
 /// so that a test can find them (its records cannot be turned back into addresses).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AddressSet {
     pub entity: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -235,6 +242,13 @@ impl AddressSet {
     /// 32-byte program and 20 for the rest.
     pub fn record(&self) -> usize {
         self.key_bytes.unwrap_or_else(|| self.full_record())
+    }
+
+    /// Whether `other` names the same addresses: the same file with the same contents, read the
+    /// same way. What the two say about them (entity, note, dates) may differ.
+    pub fn same_addresses(&self, other: &AddressSet) -> bool {
+        let key = |s: &AddressSet| (s.chain, s.form, s.count, s.key_bytes);
+        self.file == other.file && self.sha3_256 == other.sha3_256 && key(self) == key(other)
     }
 
     /// Bytes of a whole address of the set's form.
@@ -665,6 +679,33 @@ tron = ["TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"]
         assert!(PackFile::parse(&backwards, "x").is_err());
         let bad_basis = text.replace("entity_published", "hearsay");
         assert!(PackFile::parse(&bad_basis, "x").is_err());
+    }
+
+    /// A field this version does not know refuses the pack: dropped in silence, a misspelled
+    /// warning would be missing and a newer version's pack could be read as another thing.
+    #[test]
+    fn a_field_this_version_does_not_know_refuses_the_pack() {
+        for (from, to) in [
+            (
+                "licence = \"CC0\"\n",
+                "licence = \"CC0\"\ncautoin = \"An allegation.\"\n",
+            ),
+            (
+                "entity = \"Example Mixer\"\n",
+                "entity = \"Example Mixer\"\nwithdrawn = true\n",
+            ),
+            ("[pack]\n", "later = 1\n[pack]\n"),
+        ] {
+            let text = SAMPLE.replacen(from, to, 1);
+            assert_ne!(text, SAMPLE, "{to}");
+            let e = PackFile::parse(&text, "mine.toml").unwrap_err().to_string();
+            assert!(e.contains("unknown field"), "{to}: {e}");
+        }
+        let set = format!(
+            "{SAMPLE}\n[[set]]\nentity = \"X\"\nchain = \"tron\"\nfile = \"x.bin\"\ncount = 1\nsha3_256 = \"\"\n"
+        );
+        assert!(PackFile::parse(&set, "mine.toml").is_ok());
+        assert!(PackFile::parse(&format!("{set}prefix = 4\n"), "mine.toml").is_err());
     }
 
     #[test]
