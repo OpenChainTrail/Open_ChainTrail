@@ -34,6 +34,9 @@ they have. To stop label files at once, switch off the workflow "Publish labels"
 - **Every day:** "Publish labels" puts the labels of three days ago, if they changed, into the release `labels`, where
   installed copies look once a week (ADR-0130). Never delete that release: the program would find no new labels.
 - **Sundays:** the mutation run and the coverage report. Neither blocks anything.
+- **Every ten minutes, or as often as GitHub starts it:** SideShift's public list of swaps is saved on the branch
+  `data/sideshift-swaps` (ADR-0128). Nobody else writes that branch, and it must not be deleted: what it holds cannot
+  be had again.
 - **Thursdays:** Dependabot's pull requests for newer libraries, and once a month for a newer Rust. Take them in together,
   on one branch: how is in [ADR-0126](decisions/0126-red-means-something-is-broken.md).
 - **Issues to look for:** the ones labelled `agents` (something failed on the Mac, planted bugs no test noticed) and

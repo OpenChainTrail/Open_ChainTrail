@@ -1,10 +1,12 @@
 //! The Ethereum, rollup and Tron commands: an address, a transaction, a trace and one finished
 //! before, with the answers a trace's report can carry.
 
-use ct_core::{Address, Chain};
+use ct_core::{AccountSummary, Address, Chain};
+use ct_labels::LabelIndex;
 use ct_providers::AccountProvider;
 use ct_providers::account::normalize_tx_hash;
 use ct_trace::Progress;
+use ct_trace::account::deposit_code;
 
 use crate::error::{Result, ServiceError};
 use crate::label_commands::label_view;
@@ -15,6 +17,27 @@ use crate::{
     answers, busy_start, evidence, label_notes, lookalike, pays_into, recent, remake,
     start_payment, swaps, verify,
 };
+
+/// What a contract's code says of whose deposit address it is (ADR-0127).
+fn deposit_code_view(
+    labels: &LabelIndex,
+    chain: Chain,
+    summary: &AccountSummary,
+) -> Option<DepositCodeView> {
+    let d = deposit_code(labels, chain, summary)?;
+    Some(DepositCodeView {
+        // The record behind the label, which carries its basis and caution.
+        label: d
+            .label
+            .and_then(|l| labels.all(&l.address).into_iter().next())
+            .map(|r| label_view(&r)),
+        confidence: d.confidence,
+        pays: d.family.pays.to_string(),
+        contracts: d.family.contracts,
+        paying: d.family.paying,
+        as_of: d.family.as_of,
+    })
+}
 
 impl AppService {
     /// Adds (or replaces) the source for an account chain (Ethereum, Tron).
@@ -157,6 +180,7 @@ impl AppService {
         let address = Address::parse(req.chain, req.address.trim())?;
         let summary = p.account(&address).await?;
         Ok(AccountSummaryView {
+            deposit_code: deposit_code_view(&self.labels(), req.chain, &summary),
             is_contract: summary.is_contract,
             contract_name: summary.contract_name,
             contract_name_source: summary.contract_name_source,

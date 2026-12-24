@@ -15,6 +15,8 @@
 //! to pick another seed. Keys are read from the environment only and removed from anything
 //! written or printed.
 
+#[path = "short_traces/carded.rs"]
+mod carded;
 #[path = "short_traces/scenarios.rs"]
 mod scenarios;
 #[path = "../tests/short/mod.rs"]
@@ -212,6 +214,17 @@ async fn main() {
         }
         return;
     }
+    if args.first().map(String::as_str) == Some("card") {
+        let (Some(set), Some(cache)) = (args.get(1), args.get(2)) else {
+            eprintln!("usage: short_traces card <bitcoin|bitcoin-scenarios> <cache.sqlite>");
+            std::process::exit(2);
+        };
+        if let Err(e) = carded::run(set, cache.as_ref()).await {
+            eprintln!("stopped: {e}");
+            std::process::exit(1);
+        }
+        return;
+    }
     let (Some(chain), Some(count)) = (args.first(), args.get(1).and_then(|c| c.parse().ok()))
     else {
         eprintln!(
@@ -261,14 +274,7 @@ async fn refresh(set: &str, why: &str) -> Result<(), String> {
     let Some(mut m) = short::load_manifest(set) else {
         return Err(format!("{set}: no manifest"));
     };
-    let commit = std::process::Command::new("git")
-        .args(["rev-parse", "--short=12", "HEAD"])
-        .output()
-        .ok()
-        .and_then(|o| String::from_utf8(o.stdout).ok())
-        .map(|s| s.trim().to_string())
-        .filter(|c| !c.is_empty())
-        .ok_or("no commit to name")?;
+    let commit = head_commit()?;
     let mut changed = Vec::new();
     for i in 0..m.traces.len() {
         let e = m.traces[i].clone();
@@ -301,6 +307,18 @@ async fn refresh(set: &str, why: &str) -> Result<(), String> {
     short::save_manifest(&m);
     println!("{set}: {} reports replaced", changed.len());
     Ok(())
+}
+
+/// The commit whose engine is running.
+fn head_commit() -> Result<String, String> {
+    std::process::Command::new("git")
+        .args(["rev-parse", "--short=12", "HEAD"])
+        .output()
+        .ok()
+        .and_then(|o| String::from_utf8(o.stdout).ok())
+        .map(|s| s.trim().to_string())
+        .filter(|c| !c.is_empty())
+        .ok_or("no commit to name".to_string())
 }
 
 /// Today's date (UTC), as YYYY-MM-DD.
@@ -1021,6 +1039,7 @@ async fn btc_candidate(
         check_addresses: true,
         as_of_height: Some(height + BTC_WINDOW),
         max_chain_steps: Some(BTC_CHAIN_STEPS),
+        change_card: true,
         ..Default::default()
     };
     let rec = Recorder::new(live);
@@ -1037,19 +1056,22 @@ async fn btc_candidate(
         recording,
         report,
     };
-    if let Some(reason) = pre_admit(&trace).await? {
+    btc_admission(a, b, trace).await
+}
+
+/// Admission of a recorded Bitcoin trace (A.5): it replays, and its live check finds nothing
+/// wrong and nothing unverified within the budget.
+async fn btc_admission(
+    a: &dyn ProofSource,
+    b: &dyn ProofSource,
+    trace: Trace,
+) -> Result<Outcome, String> {
+    if let Some(reason) = btc_pre_admit(&trace).await? {
         return Ok(Outcome::Excluded(reason));
     }
     let Trace::Bitcoin { recording, .. } = &trace else {
         unreachable!()
     };
-    let requests = btc_requests(recording);
-    if requests as f64 * BTC_SECS_PER_REQUEST > BTC_CHECK_SECS as f64 {
-        return Ok(Outcome::Excluded(format!(
-            "about {requests} requests to check: about {:.0} s, over the {BTC_CHECK_SECS} s budget",
-            requests as f64 * BTC_SECS_PER_REQUEST
-        )));
-    }
     let stop = Arc::new(AtomicBool::new(false));
     let sources: [&dyn ProofSource; 2] = [a, b];
     let (v, secs) = timed(
@@ -1071,6 +1093,23 @@ async fn btc_candidate(
         Some(reason) => Ok(Outcome::Excluded(reason)),
         None => Ok(Outcome::Admitted(Box::new(trace), secs)),
     }
+}
+
+/// [`pre_admit`], and a check estimated within its budget.
+async fn btc_pre_admit(trace: &Trace) -> Result<Option<String>, String> {
+    if let Some(reason) = pre_admit(trace).await? {
+        return Ok(Some(reason));
+    }
+    let Trace::Bitcoin { recording, .. } = trace else {
+        unreachable!()
+    };
+    let requests = btc_requests(recording);
+    let secs = requests as f64 * BTC_SECS_PER_REQUEST;
+    Ok((secs > BTC_CHECK_SECS as f64).then(|| {
+        format!(
+            "about {requests} requests to check: about {secs:.0} s, over the {BTC_CHECK_SECS} s budget"
+        )
+    }))
 }
 
 async fn account_candidate(
@@ -1156,16 +1195,9 @@ async fn account_candidate(
     }
 }
 
-/// About how many paced requests a Bitcoin check makes: each transaction, its proof and
-/// block, the previous transaction of each of its inputs (for their values), each spend
-/// list and address count on both hosts.
-fn btc_requests(rec: &ct_trace::testing::Recording) -> usize {
-    let prev: std::collections::HashSet<&str> = rec
-        .txs
-        .values()
-        .flat_map(|t| t.inputs.iter().filter_map(|i| i.prev_txid.as_deref()))
-        .collect();
-    rec.txs.len() * 4 + prev.len() + (rec.outspends.len() + rec.summaries.len()) * 2
+/// How many paced requests a Bitcoin check makes against its two sources, as it plans them.
+fn btc_requests(rec: &ct_trace::testing::Recording) -> u64 {
+    ct_verify::btc::work(rec, None, 2)
 }
 
 /// The distinct transactions an account check reads: the trace's own and every row of every

@@ -3,10 +3,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { call } from "../api/client";
-import type { AccountChain, AddressTransferView, AssetView, TokenBalanceView } from "../api/types";
+import type { AccountChain, AccountSummaryView, AddressTransferView, AssetView, TokenBalanceView } from "../api/types";
 import { AccountWho, AssetTag, OtherEvmChains, transferKindHelp, transferKindName } from "../components/account";
 import { SourceLine } from "../components/Advanced";
 import { Amount, ErrorBox, Id, Loading, useLoad } from "../components/bits";
+import { DepositCodeNote } from "../components/DepositCode";
 import { FreezeLists } from "../components/FreezeLists";
 import { FreezeRouteNote } from "../components/FreezeRoute";
 import { LookalikeNotice } from "../components/Lookalike";
@@ -98,9 +99,21 @@ function TraceLinks({ chain, address, t, own }: { chain: AccountChain; address: 
 }
 
 /** What takes the chain longest to answer, asked for once the payments are on screen (ADR-0124):
- * the address as a whole, then what it holds. Each shows as it comes and may fail alone. */
-function AddressFacts({ chain, address, native }: { chain: AccountChain; address: string; native: AssetView }) {
+ * the address as a whole, then what it holds. Each shows as it comes and may fail alone.
+ * `onFacts`: the first of them, for what the page says above it. */
+function AddressFacts({
+  chain,
+  address,
+  native,
+  onFacts,
+}: {
+  chain: AccountChain;
+  address: string;
+  native: AssetView;
+  onFacts: (facts: AccountSummaryView | null) => void;
+}) {
   const { data: facts, error, loading } = useLoad(() => call("account_facts", { chain, address }), [chain, address]);
+  useEffect(() => onFacts(facts), [facts, onFacts]);
   const { data: held, error: heldError, loading: reading } = useLoad(() => call("account_holdings", { chain, address }), [chain, address]);
   return (
     // Room kept while it reads, so the payments under it move little when it arrives.
@@ -155,8 +168,9 @@ function AddressFacts({ chain, address, native }: { chain: AccountChain; address
             <details className="fold" style={{ marginTop: 10 }}>
             <summary>What a contract means for a trace</summary>
             <p className="small muted">
-              A contract holds code; funds sent to it are pooled by that code, so a trace stops here (or, for a swap,
-              continues in the asset received).
+              {facts.deposit_code
+                ? "A contract holds code. This one is made like a service's deposit contracts, so a trace stops here as at that service."
+                : "A contract holds code; funds sent to it are pooled by that code, so a trace stops here (or, for a swap, continues in the asset received)."}
               {facts.contract_name &&
                 " The verified name is what its source code calls it: a fact about the code, not about who runs it."}
             </p>
@@ -189,6 +203,9 @@ export function AccountAddressView({ chain, address, own = false }: { chain: Acc
   const [loadingMore, setLoadingMore] = useState(false);
   /** Payments ticked to trace together (ADR-0095), by `accountKey`. */
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
+  /** The address as a whole, once it has come: its code can say whose it likely is (ADR-0127). */
+  const [facts, setFacts] = useState<AccountSummaryView | null>(null);
+  const byCode = facts?.deposit_code ?? null;
   useEffect(() => {
     setOlder([]);
     setMoreError(null);
@@ -240,7 +257,9 @@ export function AccountAddressView({ chain, address, own = false }: { chain: Acc
                 Add a label
               </a>
             </div>
-            <LabelList labels={labels} address={shown} />
+            {/* "No labels: unknown" does not stand beside what its code says. */}
+            {(labels.length > 0 || !byCode) && <LabelList labels={labels} address={shown} />}
+            {byCode && <DepositCodeNote chain={chain} found={byCode} />}
             {labels.length > 0 && <Why reasons={reasons(ruleById("label"))} />}
           </section>
         )}
@@ -248,7 +267,7 @@ export function AccountAddressView({ chain, address, own = false }: { chain: Acc
         <ErrorBox error={error} />
         {data && (
           <>
-            <AddressFacts chain={chain} address={address} native={data.native} />
+            <AddressFacts chain={chain} address={address} native={data.native} onFacts={setFacts} />
             {(data.lookalikes ?? []).map((l) => (
               <LookalikeNotice
                 key={l.address}

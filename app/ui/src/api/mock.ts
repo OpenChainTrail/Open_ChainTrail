@@ -10,7 +10,7 @@
 // more starts (ADR-0095) gets the synthetic trace from several starts
 // (fixtures/synthetic-eth_trace_several*.json).
 
-import type { Commands, FreezeView, LabelUpdateView, Verification } from "./types";
+import type { Commands, DepositCodeView, FreezeView, LabelUpdateView, Verification } from "./types";
 import status from "../../fixtures/status.json";
 import resolveAddress from "../../fixtures/resolve_address.json";
 import address from "../../fixtures/btc_address.json";
@@ -58,6 +58,34 @@ const REAL_TRACES: Record<string, () => Promise<{ default: unknown }>> = {
     import("../../fixtures/eth_trace_cctp.json"),
   "0xaa0d5d1db6af0742fb8007e7282f67994f1018bd9ab31d1db77e4d5999109b5c|forward|pro_rata": () =>
     import("../../fixtures/arb_trace_cctp.json"),
+  // Made-up payments into a contract that has a listed code (ADR-0127), as the service answers.
+  "0x1d6e90b34fa7c258e0b9437d6a1cf825940be37d5f8a62c1047e9bd35a8f60c2|forward|pro_rata": () =>
+    import("../../fixtures/synthetic-eth_trace_deposit_code.json"),
+};
+
+/** That contract's page: what the service says of its code. */
+const DEPOSIT_CONTRACT = "0x2e70b9c4583fd16a7b0498ecf2d35a61c80fe41d";
+const DEPOSIT_CODE: DepositCodeView = {
+  label: {
+    entity: "Example Exchange",
+    category: "exchange",
+    category_name: "exchange",
+    confidence: "high",
+    pack: "synthetic-demo",
+    source: "https://example.org",
+    as_of: "2026-12-22",
+    note: null,
+    basis: null,
+    role: null,
+    listed_from: null,
+    listed_to: null,
+    caution: null,
+  },
+  confidence: "medium",
+  pays: "0xd8074ae3b16c95f20ea94d7c63b05182f9c6e73a",
+  contracts: 52400,
+  paying: 465,
+  as_of: "2026-12-22",
 };
 
 /** Real Tron transactions (ids look like Bitcoin ones: these are answered as Tron). */
@@ -293,8 +321,11 @@ export async function mockCall<K extends keyof Commands>(
     }
     // `&late=1` holds these two back, to see the page before they come.
     // One recorded file for each address holds what the page asks for in three requests.
-    case "account_facts":
-      return ((await mockCall("account_address", req as Commands["account_address"][0])) as unknown as { summary: unknown }).summary;
+    case "account_facts": {
+      const { summary } = (await mockCall("account_address", req as Commands["account_address"][0])) as unknown as { summary: object };
+      const { address } = req as { address: string };
+      return address.toLowerCase() === DEPOSIT_CONTRACT ? { ...summary, is_contract: true, deposit_code: DEPOSIT_CODE } : summary;
+    }
     case "account_holdings": {
       const v = (await mockCall("account_address", req as Commands["account_address"][0])) as unknown as Record<string, unknown>;
       return Object.fromEntries(["tokens", "tokens_error", "freezes", "freezes_error"].map((k) => [k, v[k] ?? null]));

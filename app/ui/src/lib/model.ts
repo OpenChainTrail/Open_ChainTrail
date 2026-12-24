@@ -418,7 +418,7 @@ export function leadMeaning(t: Pick<Trace, "chain" | "direction">, l: MLead, pla
   const across = t.direction === "forward" && l.category !== "bridge" ? sentAcross(l) : null;
   if (across)
     return `The funds were paid to a contract, which sent ${across === "all" ? "them" : "a part of them"} on to another chain through a bridge in the same transaction: the bridge's record names who receives there, and that chain shows the delivery.${across === "part" ? " What it did with the rest is not followed." : ""}`;
-  return leadKindExplanation(l.kind, l.category, t.direction, t.chain, l.title);
+  return leadKindExplanation(l.kind, l.category, t.direction, t.chain, l.title, l.claim);
 }
 
 // ---- several starts (ADR-0095) ----------------------------------------------------------------

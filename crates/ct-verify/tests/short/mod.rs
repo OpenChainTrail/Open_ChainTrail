@@ -60,6 +60,23 @@ pub struct Manifest {
     /// the fixed engine's. Each says which fix and why.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub refreshed: Vec<Refreshed>,
+    /// Traces run again with the change card on (A.15): their settings and what the card reads
+    /// were added, and every fact that is new was checked live.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub carded: Vec<Carded>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Carded {
+    pub id: String,
+    pub commit: String,
+    pub date: String,
+    /// Whether the trace's report is another one than without the card, in its ends, its marks
+    /// or what it says for them.
+    pub changed: bool,
+    /// Why it stays as it was, without the card, where the new recording was not admitted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

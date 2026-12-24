@@ -91,6 +91,7 @@ pub async fn btc_trace(
         min_amount,
         check_addresses: !args.no_address_checks,
         as_of_height: args.as_of,
+        change_card: true,
         ..Default::default()
     };
 

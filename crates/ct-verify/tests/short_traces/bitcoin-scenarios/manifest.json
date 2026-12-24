@@ -12,7 +12,7 @@
       "direction": "forward",
       "block": 574045,
       "as_of": 578365,
-      "sha256": "de4825b85b83c7ca929296112d255e42e859a4cc0715014764996656a52a8d94",
+      "sha256": "956065d93e55ec1eba790ab37e1f18529e8b0f82f4c3cbf6148a3bd3f7d9d4ee",
       "check_secs": 14.3
     },
     {
@@ -21,7 +21,7 @@
       "direction": "forward",
       "block": 891378,
       "as_of": 895698,
-      "sha256": "3523c3d6c220be4176c881a4162e1e2a43a1d3eede5826559cb06ed134954170",
+      "sha256": "b26e8788cadf2c27f53c726cc9806a213bf61c79bec543ee2d2159c67ce82ae0",
       "check_secs": 13.8
     },
     {
@@ -30,7 +30,7 @@
       "direction": "forward",
       "block": 593826,
       "as_of": 598146,
-      "sha256": "787e3977090340b2d35e70fef0ef3163e11a44dd8f0fc77121fc61c46365d044",
+      "sha256": "426eabb81b979ea12c971baacca586609bec5c92a6f48d7cd6070672d82a3f5a",
       "check_secs": 26.4
     },
     {
@@ -39,7 +39,7 @@
       "direction": "forward",
       "block": 641401,
       "as_of": 645721,
-      "sha256": "0522fd30294fbb95f589b0b72b276be7ba053c585bd6054697e63a2a88049d4f",
+      "sha256": "8a79d0e92dfb36f9c57467db2301eb431243955a76240ad1ee31f06446ff94c7",
       "check_secs": 13.6
     },
     {
@@ -48,7 +48,7 @@
       "direction": "forward",
       "block": 597336,
       "as_of": 601656,
-      "sha256": "b89b866667fcfe6ce001855113d95330f9fe943915a88ba7ef0031e092e5b22d",
+      "sha256": "8052af8ea2b3395763b6eed9b3fa9861efea1e373279ff73666560371282a5b1",
       "check_secs": 91.2
     },
     {
@@ -57,8 +57,8 @@
       "direction": "forward",
       "block": 531417,
       "as_of": 535737,
-      "sha256": "de768a1b1235a34d1d53bbed8c0cf0bc444c79c8479fb0b2db3f6a58ae7f4860",
-      "check_secs": 34.6
+      "sha256": "990b6b363997ab00c9c50b14b369a5a8eb6df1b3b7197a2a7273a631ac81f44d",
+      "check_secs": 44.2
     },
     {
       "id": "007-service-spend-forward",
@@ -66,8 +66,8 @@
       "direction": "forward",
       "block": 534241,
       "as_of": 538561,
-      "sha256": "595e1bdf26a091131f1a1c68cfc91e5f2fc97a62c71834eacf038cfbff7e1603",
-      "check_secs": 95.2
+      "sha256": "419cd3e667f9d427c7875580bef87af1136bde106df153cab94fe21fb49cc57b",
+      "check_secs": 97.8
     },
     {
       "id": "008-consolidation-equal-forward",
@@ -75,7 +75,7 @@
       "direction": "forward",
       "block": 500392,
       "as_of": 504712,
-      "sha256": "6a2ef49c77d8b93ff18d42da83b311c1d5572deccb57a0ab284c583c040e1f00",
+      "sha256": "a32d69b8e8d73f4a36be1977da746942a189e6a8bd79f36ccae195c17ca2974a",
       "check_secs": 228.4
     },
     {
@@ -84,8 +84,8 @@
       "direction": "backward",
       "block": 600662,
       "as_of": 604982,
-      "sha256": "8e82aed913b2f26a60a591dd1c9c66bebdb48e8ddd39f1f890271d67c020ff17",
-      "check_secs": 4.3
+      "sha256": "48b902ff8299bcd26988ee27eb601d993a3e3b5b69bdb8e8444f93372076b1c8",
+      "check_secs": 7.2
     },
     {
       "id": "010-lightning-close-backward",
@@ -93,8 +93,8 @@
       "direction": "backward",
       "block": 970686,
       "as_of": 975006,
-      "sha256": "64bd380c07d358f2a13dabef4a6dd28b2dcc7f36d266c935e8438a993fb2c33b",
-      "check_secs": 3.8
+      "sha256": "ab1d9e934dae105a7120f1a56b0f2edf07a02062034f380374c5759de3c17f73",
+      "check_secs": 8.0
     },
     {
       "id": "011-lightning-close-forward",
@@ -102,7 +102,7 @@
       "direction": "forward",
       "block": 900007,
       "as_of": 904327,
-      "sha256": "a486abb5953e0b1183e17c2768862d0d84357bad2746ae5a9e3f3028b115ad74",
+      "sha256": "f21c32a61f380ffdea6e7924db3686c64c6d5e794e112f14f9ca6894d994d62b",
       "check_secs": 3.5
     }
   ],
@@ -245,6 +245,74 @@
       "commit": "5a7fbaadbce2",
       "date": "2026-12-13",
       "why": "5a7fbaa: Bitcoin leads state a rule-independent lower bound (certain, ADR-0046)"
+    }
+  ],
+  "carded": [
+    {
+      "id": "001-whirlpool-tx0-forward",
+      "commit": "ed4cc9bf6bca",
+      "date": "2026-12-24",
+      "changed": false
+    },
+    {
+      "id": "002-joinmarket-forward",
+      "commit": "ed4cc9bf6bca",
+      "date": "2026-12-24",
+      "changed": false
+    },
+    {
+      "id": "003-wasabi1-forward",
+      "commit": "ed4cc9bf6bca",
+      "date": "2026-12-24",
+      "changed": false
+    },
+    {
+      "id": "004-chip-split-forward",
+      "commit": "ed4cc9bf6bca",
+      "date": "2026-12-24",
+      "changed": false
+    },
+    {
+      "id": "005-postmix-merge-forward",
+      "commit": "ed4cc9bf6bca",
+      "date": "2026-12-24",
+      "changed": false
+    },
+    {
+      "id": "006-regather-forward",
+      "commit": "ed4cc9bf6bca",
+      "date": "2026-12-24",
+      "changed": true
+    },
+    {
+      "id": "007-service-spend-forward",
+      "commit": "ed4cc9bf6bca",
+      "date": "2026-12-24",
+      "changed": false
+    },
+    {
+      "id": "008-consolidation-equal-forward",
+      "commit": "ed4cc9bf6bca",
+      "date": "2026-12-24",
+      "changed": false
+    },
+    {
+      "id": "009-coinbase-backward",
+      "commit": "ed4cc9bf6bca",
+      "date": "2026-12-24",
+      "changed": false
+    },
+    {
+      "id": "010-lightning-close-backward",
+      "commit": "ed4cc9bf6bca",
+      "date": "2026-12-24",
+      "changed": false
+    },
+    {
+      "id": "011-lightning-close-forward",
+      "commit": "ed4cc9bf6bca",
+      "date": "2026-12-24",
+      "changed": false
     }
   ]
 }
