@@ -32,8 +32,8 @@ use ct_heuristics::btc::coinjoin::{
     WHIRLPOOL_POOLS,
 };
 use ct_heuristics::btc::connect::{
-    CONNECT_CARRIED_MAX_SATS, CONNECT_QUIET_MAX_TXS, CONNECT_SALE_MIN_OUTPUTS,
-    CONNECT_WAVE_MIN_SHARE_PCT, CONNECT_WINDOW_SECS,
+    CONNECT_CARRIED_MAX_SATS, CONNECT_MANY_EMPTIED, CONNECT_QUIET_MAX_TXS,
+    CONNECT_SALE_MIN_OUTPUTS, CONNECT_WAVE_MIN_SHARE_PCT, CONNECT_WINDOW_SECS,
 };
 use ct_heuristics::btc::deposit::{
     DEPOSIT_CO_SPENT_PERCENT, DEPOSIT_MAX_COINS_PER_SPEND, DEPOSIT_MIN_RECEIPTS,
@@ -868,10 +868,15 @@ fn connections() -> Vec<Rule> {
                  same two: they were also spent together, one paid the other, one handed its coins back to the other, \
                  or they were emptied together into a second address."
                     .into(),
+                format!(
+                    "Where {CONNECT_MANY_EMPTIED} wallets or more were emptied in one go, the page says that the one holder is \
+                     possibly a service."
+                ),
                 same_page.into(),
             ],
             limits: "That it was one person: several people who agreed to pay one receiver in the same hour look the \
-                     same. Who the receiver is, the ledger does not say."
+                     same, and so do the customers of a service that empties their wallets, or the victims of a thief \
+                     who does. Who the receiver is, the ledger does not say."
                 .into(),
         },
         Rule {

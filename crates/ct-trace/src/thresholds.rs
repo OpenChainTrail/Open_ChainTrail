@@ -607,6 +607,11 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "3.5"
                 ),
                 row!(
+                    "Emptied together: possibly a service's, from this many wallets in one go",
+                    CONNECT_MANY_EMPTIED,
+                    "3.5"
+                ),
+                row!(
                     "Quiet address in between: transactions ever, at most",
                     CONNECT_QUIET_MAX_TXS,
                     "3.5"

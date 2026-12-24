@@ -233,6 +233,11 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: app/src-tauri
+      # Cargo rebuilds a crate of ours when a source file is newer than its built copy. The browser checks above
+      # take twenty minutes, so another run can save the cache after this one's checkout, and its older
+      # copies would pass for current.
+      - name: Our sources are newer than any restored build
+        run: git ls-files -z crates data app/src-tauri | xargs -0 touch --
       - name: Desktop shell lint and build
         run: cargo clippy --locked --manifest-path app/src-tauri/Cargo.toml --all-targets -- -D warnings
       - name: Desktop shell unit tests (trace registry, suggested file names)

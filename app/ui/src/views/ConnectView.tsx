@@ -354,6 +354,7 @@ function Result({ view, onCompare, onFurther }: { view: Compared; onCompare: (ad
   const wrong = canBeWrong(groupKinds(view));
   const swept = view.groups.flatMap((g) => (g.swept_into ? [g.swept_into] : []));
   const service = view.groups.some((g) => g.maybe_service);
+  const among = Math.max(0, ...view.groups.map((g) => g.emptied_among ?? 0));
   const left = limits(view, m);
   return (
     <>
@@ -375,7 +376,7 @@ function Result({ view, onCompare, onFurther }: { view: Compared; onCompare: (ad
             <strong>How this can be wrong.</strong> {wrong.join(" ")}
           </p>
         )}
-        {(service || swept.length > 0) && (
+        {(service || swept.length > 0 || among > 0) && (
           <p className="callout">
             {service && "At least one of them looks like a service's wallet, such as an exchange's. "}
             {swept.map((s) => (
@@ -384,7 +385,8 @@ function Result({ view, onCompare, onFurther }: { view: Compared; onCompare: (ad
                 {plural(s.tx_count, "transaction")}), as a service gathers what its customers deposited.{" "}
               </span>
             ))}
-            Then the one holder can be that service, and the people behind the wallets can be different customers.
+            {among > 0 && `${formatInt(among)} wallets were emptied in one go, more than most people keep. `}
+            Then the one holder can be a service, and the people behind the wallets can be different customers.
           </p>
         )}
         <ConnectMap view={view} />
@@ -472,7 +474,7 @@ function Others({ view, others: o, marks: m, onCompare }: { view: Compared; othe
   return (
     <details className="fold">
       <summary>
-        {walletsText(o.of, m)}: {plural(o.count, "other wallet")}, {low ? "possibly" : "probably"} of the same owner{" "}
+        {walletsText(o.of, m)}: {plural(o.count, "other wallet")}, {low ? "possibly" : "probably"} of the same holder, who can be a service{" "}
         <Basis claim={o.claim} /> {o.claim.kind !== "fact" && <Meter confidence={o.claim.confidence} />}
       </summary>
       <p className="callout">

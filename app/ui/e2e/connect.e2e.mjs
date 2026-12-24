@@ -89,7 +89,7 @@ try {
   check(/Inferred, medium confidence/.test(await text(".connect-result .sr-only, .connect .sr-only")), "a screen reader hears that the answer is inferred, with its confidence");
   check(/also read \d+ wallets you did not paste/.test(await text(".connect-further")), "it says how far it looked");
   await page.locator(".connect-further summary").first().click();
-  check(/Wallet 5: 1 other wallet, probably of the same owner.*Medium.*How this can be wrong/.test(await text(".connect-further")) && (await page.locator(".connect-further .connect-others li").count()) === 1, "a wallet joined to none of them shows its own other wallet");
+  check(/Wallet 5: 1 other wallet, probably of the same holder, who can be a service.*Medium.*How this can be wrong/.test(await text(".connect-further")) && (await page.locator(".connect-further .connect-others li").count()) === 1, "a wallet joined to none of them shows its own other wallet");
   await page.locator(".connect-signs .why summary").first().click();
   check(/purchase is left out/.test(await text(".connect-signs .why")), "“Why am I seeing this?” opens the rule");
   if (process.env.CT_E2E_SHOTS) await page.screenshot({ path: join(process.env.CT_E2E_SHOTS, "connect.png") });

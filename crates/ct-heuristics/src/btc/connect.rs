@@ -31,6 +31,9 @@ pub const CONNECT_QUIET_MAX_TXS: u64 = 200;
 /// of them within an hour by chance: that was so at 17 of 691 quiet scam and ransom addresses,
 /// and at 16 of those it was less than a third of the payments.
 pub const CONNECT_WAVE_MIN_SHARE_PCT: usize = 50;
+/// From this many wallets emptied in one go, the one hand is possibly a service's (or a thief's)
+/// that empties many people's wallets. Chosen, not measured: few people keep so many.
+pub const CONNECT_MANY_EMPTIED: usize = 20;
 /// A coin of at most this many sats that passes at exactly its own value to another address is
 /// read as a collectible (an inscription) changing hands.
 pub const CONNECT_CARRIED_MAX_SATS: u64 = 10_000;

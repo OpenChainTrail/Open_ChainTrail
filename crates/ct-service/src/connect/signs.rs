@@ -30,6 +30,8 @@ struct Sign<'a> {
     both_ways: bool,
     /// As sure as the least sure pair of it.
     level: Confidence,
+    /// For wallets emptied together: what else was found to say it of two of them.
+    agrees: BTreeSet<LinkKind>,
 }
 
 /// `links` as signs, strongest first, then those that link most.
@@ -71,6 +73,7 @@ pub(super) fn signs(
             } else {
                 LinkKind::SpentTogether.confidence()
             },
+            agrees: BTreeSet::new(),
         });
     }
 
@@ -88,6 +91,7 @@ pub(super) fn signs(
             txids: l.txids.iter().map(|t| (at(t), t.as_str())).collect(),
             both_ways: l.both_ways,
             level: l.confidence(),
+            agrees: BTreeSet::new(),
         });
     }
     for ((kind, via), pairs) in through {
@@ -113,10 +117,17 @@ pub(super) fn signs(
             out.push(Sign {
                 kind,
                 via: Some(via.clone()),
-                wallets,
                 txids,
                 both_ways: false,
                 level,
+                agrees: links
+                    .iter()
+                    .filter(|l| l.kind != LinkKind::SharedReceiver && l.via.as_ref() != Some(via))
+                    .filter(|l| pairs.iter().any(|p| (&p.a, &p.b) == (&l.a, &l.b)))
+                    .filter(|l| wallets.contains(&l.a))
+                    .map(|l| l.kind)
+                    .collect(),
+                wallets,
             });
         }
     }
@@ -137,6 +148,19 @@ pub(super) fn weak_evidence(kind: LinkKind, both_ways: bool) -> &'static str {
             "one paid the other; a payment by itself says nothing about who owns the receiver"
         }
         _ => "they paid the same quiet address, which can be anyone they had business with",
+    }
+}
+
+/// The sign that agrees with wallets emptied together, in words.
+fn second_sign(kind: LinkKind) -> &'static str {
+    match kind {
+        LinkKind::SpentTogether => "coins of two of them were spent together",
+        LinkKind::EmptiedTogether => {
+            "they were emptied together a second time, into another address"
+        }
+        LinkKind::PassThrough => "one handed the other's coins straight back",
+        LinkKind::Paid => "one of them paid another",
+        LinkKind::SharedReceiver => "they paid the same address",
     }
 }
 
@@ -163,8 +187,8 @@ fn view(s: Sign<'_>) -> ConnectLinkView {
                 "that address is quiet (at most {CONNECT_QUIET_MAX_TXS} transactions ever) and no label names it"
             ),
             if s.level > Confidence::Low {
-                "a second sign says the same of them: a payment from one to the other, coins spent together or handed back, or emptied together a second time"
-                    .into()
+                let found: Vec<&str> = s.agrees.iter().map(|k| second_sign(*k)).collect();
+                format!("a second sign says the same: {}", found.join("; "))
             } else {
                 "nothing else agrees: different people paying one receiver in the same hour look the same, as two victims of one thief do"
                     .into()

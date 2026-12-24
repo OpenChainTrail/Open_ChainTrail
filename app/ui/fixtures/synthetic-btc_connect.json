@@ -115,7 +115,8 @@
         ]
       },
       "maybe_service": false,
-      "swept_into": null
+      "swept_into": null,
+      "emptied_among": null
     }
   ],
   "links": [
@@ -214,7 +215,7 @@
         "evidence": [
           "each sent on everything it spent, with nothing kept back, to one address within 60 minutes",
           "that address is quiet (at most 200 transactions ever) and no label names it",
-          "a second sign says the same of them: a payment from one to the other, coins spent together or handed back, or emptied together a second time"
+          "a second sign says the same: one of them paid another"
         ]
       }
     },

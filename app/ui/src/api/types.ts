@@ -1065,6 +1065,8 @@ export interface ConnectGroupView {
   maybe_service: boolean;
   /** The busy address their coins were sent on to whole when spent together, as a service gathers deposits. */
   swept_into: ConnectSweptView | null;
+  /** How many wallets were emptied in the largest go that joins members, where those are many. */
+  emptied_among: number | null;
 }
 
 export interface ConnectSweptView {

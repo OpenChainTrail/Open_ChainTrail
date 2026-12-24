@@ -71,10 +71,10 @@ describe("wallets compared (ADR-0115)", () => {
   it("says with the answer how it can be wrong, by the signs it rests on", () => {
     expect(canBeWrong(groupKinds(view))).toEqual([
       expect.stringMatching(/^Two people who build one transaction together.*PayJoin or a Lightning channel/),
-      expect.stringMatching(/customers of a service that signs for them.*stole the keys of several people/),
       expect.stringMatching(/each empty a wallet/),
+      expect.stringMatching(/customers of a service that holds their coins.*stole the keys of several people/),
     ]);
-    expect(canBeWrong(["emptied_together"])).toHaveLength(1);
+    expect(canBeWrong(["emptied_together"])).toHaveLength(2);
     expect(groupKinds({ ...view, groups: [] })).toEqual([]);
   });
 
@@ -145,6 +145,12 @@ describe("wallets compared (ADR-0115)", () => {
     expect(headline({ ...view, groups })).toBe("4 of the 5 wallets probably have one holder, possibly a service such as an exchange.");
     const two = { ...view, groups: [...groups, view.groups[0]!] };
     expect(headline(two)).toMatch(/each group probably with one holder\.$/);
+  });
+
+  it("names a service as a possible holder where many wallets were emptied in one go", () => {
+    const groups = view.groups.map((g) => ({ ...g, emptied_among: 87 }));
+    expect(headline({ ...view, groups })).toBe("4 of the 5 wallets probably have one holder, possibly a service such as an exchange.");
+    expect(canBeWrong(["emptied_together"]).join(" ")).toMatch(/customers of a service.*stole the keys/);
   });
 
   it("says possibly where a group is of low confidence", () => {
