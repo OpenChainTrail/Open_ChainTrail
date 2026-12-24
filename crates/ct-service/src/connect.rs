@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use ct_core::{Address, Chain, Claim, Confidence, LabelLookup, UtxoTx};
 use ct_heuristics::btc::connect::{
-    self, CONNECT_QUIET_MAX_TXS, CONNECT_WINDOW_SECS, JointKind, Known, Link, LinkKind, Met,
+    self, CONNECT_QUIET_MAX_TXS, JointKind, Known, Link, LinkKind, Met,
 };
 use ct_heuristics::btc::{deposit_forwarding, service_from_summary};
 use ct_labels::LabelIndex;
@@ -26,6 +26,7 @@ use crate::label_commands::label_view;
 use crate::views::LabelView;
 
 mod outward;
+mod signs;
 pub use outward::{
     ConnectLimits, ConnectOthersView, ConnectSearchEnd, ConnectSearchView, MAX_STEPS, MAX_WALLETS,
 };
@@ -88,7 +89,7 @@ pub struct ConnectView {
     /// The addresses asked about, in the order given, then the quiet ones read between them.
     pub addresses: Vec<ConnectAddressView>,
     pub groups: Vec<ConnectGroupView>,
-    /// Every link between them and the others of their groups, strongest first.
+    /// Every sign that links them and the others of their groups, strongest first.
     pub links: Vec<ConnectLinkView>,
     /// Addresses emptied into one place in one go, others than those asked about among them.
     pub waves: Vec<ConnectWaveView>,
@@ -146,11 +147,12 @@ pub struct ConnectGroupView {
     pub maybe_service: bool,
 }
 
+/// One sign, with every wallet it links: one transaction that spends coins of ten wallets is
+/// one sign, not one for each pair.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ConnectLinkView {
     pub kind: LinkKind,
-    pub a: String,
-    pub b: String,
+    pub wallets: Vec<String>,
     /// The address both used.
     pub via: Option<String>,
     /// The first transactions it rests on, oldest first.
@@ -196,10 +198,24 @@ pub enum ConnectSetAsideView {
         address: String,
         used_by: Vec<String>,
     },
-    /// They signed one transaction, which is a `CoinJoin`.
-    CoinJoin { txid: String, used_by: Vec<String> },
-    /// They signed one transaction, which is a purchase between two parties.
-    Trade { txid: String, used_by: Vec<String> },
+    /// They signed transactions together that are `CoinJoin`s: the first of them, and how many.
+    CoinJoin {
+        txids: Vec<String>,
+        tx_count: u32,
+        used_by: Vec<String>,
+    },
+    /// The same, for purchases between two parties.
+    Trade {
+        txids: Vec<String>,
+        tx_count: u32,
+        used_by: Vec<String>,
+    },
+    /// The same, for the deposits two traders lock up together.
+    Deposit {
+        txids: Vec<String>,
+        tx_count: u32,
+        used_by: Vec<String>,
+    },
 }
 
 /// One address's activity and its newest transactions.
@@ -279,18 +295,45 @@ async fn read_all(
     Ok(out)
 }
 
-fn parse(addresses: &[String]) -> Result<Vec<Address>> {
-    let mut out: Vec<Address> = Vec::new();
-    for text in addresses.iter().map(|a| a.trim()).filter(|a| !a.is_empty()) {
-        let address = Address::parse(Chain::Bitcoin, text).map_err(|_| {
-            ServiceError::invalid(format!(
-                "\"{}\" is not a Bitcoin address. Only Bitcoin addresses can be compared for now.",
-                text.chars().take(100).collect::<String>()
-            ))
-        })?;
-        if !out.contains(&address) {
-            out.push(address);
+/// What is wrong with the texts that are no Bitcoin address: all of them named, up to five.
+fn not_addresses(wrong: &[&str]) -> String {
+    let named: Vec<String> = wrong
+        .iter()
+        .take(5)
+        .map(|t| format!("\"{}\"", t.chars().take(100).collect::<String>()))
+        .collect();
+    let more = match wrong.len() - named.len() {
+        0 => String::new(),
+        n => format!(" and {n} more"),
+    };
+    // Written as a Bitcoin address is, but its check fails.
+    let typed = |t: &&str| {
+        let t = t.to_ascii_lowercase();
+        (26..=62).contains(&t.len())
+            && (t.starts_with("bc1") || t.starts_with('1') || t.starts_with('3'))
+    };
+    format!(
+        "Not a Bitcoin address: {}{more}. {}",
+        named.join(", "),
+        if wrong.iter().all(typed) {
+            "It looks like one, but a character is wrong or missing: copy it again."
+        } else {
+            "Only Bitcoin addresses can be compared for now."
         }
+    )
+}
+
+fn parse(addresses: &[String]) -> Result<Vec<Address>> {
+    let (mut out, mut wrong): (Vec<Address>, Vec<&str>) = (Vec::new(), Vec::new());
+    for text in addresses.iter().map(|a| a.trim()).filter(|a| !a.is_empty()) {
+        match Address::parse(Chain::Bitcoin, text) {
+            Ok(address) if !out.contains(&address) => out.push(address),
+            Ok(_) => {}
+            Err(_) => wrong.push(text),
+        }
+    }
+    if !wrong.is_empty() {
+        return Err(ServiceError::invalid(not_addresses(&wrong)));
     }
     if out.len() < 2 {
         return Err(ServiceError::invalid(
@@ -327,82 +370,49 @@ fn names(addresses: impl IntoIterator<Item = impl ToString>) -> Vec<String> {
     addresses.into_iter().map(|a| a.to_string()).collect()
 }
 
-fn minutes(secs: u64) -> String {
-    format!("{} minutes", secs / 60)
-}
-
-fn link_view(l: Link) -> ConnectLinkView {
-    let evidence = match l.kind {
-        LinkKind::SpentTogether => vec![
-            "coins of both addresses were spent in one transaction, which takes both keys".into(),
-            "each signed for the whole transaction, and it has neither a CoinJoin's nor a purchase's shape"
-                .into(),
-            "two people can still build one together so that it looks like this, as in a PayJoin"
-                .into(),
-        ],
-        LinkKind::EmptiedTogether => vec![
-            format!(
-                "each sent on everything it spent, with nothing kept back, to one address within {}",
-                minutes(CONNECT_WINDOW_SECS)
-            ),
-            format!(
-                "that address is quiet (at most {CONNECT_QUIET_MAX_TXS} transactions ever) and no label names it"
-            ),
-            "different people paying one receiver in the same hour could look the same".into(),
-        ],
-        LinkKind::PassThrough => vec![
-            "one of the two was used only to take the other's coins and hand them back in the same block"
-                .into(),
-        ],
-        LinkKind::Paid if l.both_ways => vec![
-            "money went both ways between them; people who know each other pay each other too"
-                .into(),
-        ],
-        LinkKind::Paid => vec![
-            "one paid the other; a payment by itself says nothing about who owns the receiver"
-                .into(),
-        ],
-        LinkKind::SharedReceiver => vec![
-            "both paid the same quiet address, which can be anyone both had business with".into(),
-        ],
-    };
-    ConnectLinkView {
-        kind: l.kind,
-        a: l.a.to_string(),
-        b: l.b.to_string(),
-        via: l.via.map(|v| v.to_string()),
-        tx_count: l.txids.len() as u32,
-        txids: l.txids.into_iter().take(MAX_TXIDS).collect(),
-        time: l.time,
-        both_ways: l.both_ways,
-        claim: Claim::Inference {
-            heuristic: l.kind.heuristic().into(),
-            confidence: l.kind.confidence(),
-            evidence,
-        },
-    }
-}
-
-/// Transactions two or more of the addresses signed that several parties built.
+/// Transactions two or more of the addresses signed that several parties built, those of the
+/// same addresses together.
 fn joint_transactions(
     asked: &[Address],
     txs: &BTreeMap<&str, &UtxoTx>,
 ) -> Vec<ConnectSetAsideView> {
-    txs.iter()
-        .filter_map(|(id, tx)| {
-            let used_by: Vec<&Address> = tx
-                .input_addresses()
-                .into_iter()
-                .filter(|a| asked.contains(a))
-                .collect();
-            if used_by.len() < 2 {
-                return None;
+    type Shape<'a> = (JointKind, Vec<&'a Address>);
+    let mut found: BTreeMap<Shape<'_>, Vec<(u64, &str)>> = BTreeMap::new();
+    for (id, tx) in txs {
+        let mut used_by = tx.input_addresses();
+        used_by.retain(|a| asked.contains(a));
+        if used_by.len() < 2 {
+            continue;
+        }
+        if let Some(kind) = connect::joint(tx) {
+            used_by.sort();
+            let time = tx.block.as_ref().map_or(0, |b| b.time);
+            found.entry((kind, used_by)).or_default().push((time, id));
+        }
+    }
+    found
+        .into_iter()
+        .map(|((kind, used_by), mut txs)| {
+            txs.sort_unstable();
+            let (tx_count, used_by) = (txs.len() as u32, names(used_by));
+            let txids = names(txs.into_iter().take(MAX_TXIDS).map(|t| t.1));
+            match kind {
+                JointKind::CoinJoin => ConnectSetAsideView::CoinJoin {
+                    txids,
+                    tx_count,
+                    used_by,
+                },
+                JointKind::Trade => ConnectSetAsideView::Trade {
+                    txids,
+                    tx_count,
+                    used_by,
+                },
+                JointKind::Deposit => ConnectSetAsideView::Deposit {
+                    txids,
+                    tx_count,
+                    used_by,
+                },
             }
-            let (txid, used_by) = ((*id).to_string(), names(used_by));
-            Some(match connect::joint(tx)? {
-                JointKind::CoinJoin => ConnectSetAsideView::CoinJoin { txid, used_by },
-                JointKind::Trade => ConnectSetAsideView::Trade { txid, used_by },
-            })
         })
         .collect()
 }
@@ -503,7 +513,7 @@ fn answer(
     let ours = names(asked);
     let weak = links
         .iter()
-        .any(|l| ours.contains(&l.a) && ours.contains(&l.b));
+        .any(|l| l.wallets.iter().filter(|w| ours.contains(w)).count() > 1);
     if weak {
         ConnectAnswer::Weak
     } else {
@@ -647,11 +657,12 @@ pub async fn compare(
                 .cloned(),
         )
         .collect();
-    let links: Vec<ConnectLinkView> = links
-        .into_iter()
-        .filter(|l| told.contains(&l.a) && told.contains(&l.b))
-        .map(link_view)
-        .collect();
+    let links = signs::signs(
+        links
+            .into_iter()
+            .filter(|l| told.contains(&l.a) && told.contains(&l.b)),
+        &known.txs,
+    );
     Ok(ConnectView {
         answer: answer(&asked, &groups, &links),
         waves: wave_views(&asked, &known),
@@ -688,13 +699,24 @@ fn group_claim(
     let used: Vec<&Link> = links
         .iter()
         .filter(|l| {
-            l.kind.confidence() >= Confidence::Medium && set.contains(&l.a) && set.contains(&l.b)
+            l.confidence() >= Confidence::Medium && set.contains(&l.a) && set.contains(&l.b)
         })
         .collect();
     let count = |k: LinkKind| used.iter().filter(|l| l.kind == k).count();
     let mut evidence = Vec::new();
+    let shared: BTreeSet<&String> = used
+        .iter()
+        .filter(|l| l.kind == LinkKind::SpentTogether)
+        .flat_map(|l| &l.txids)
+        .collect();
+    match shared.len() {
+        0 => {}
+        1 => evidence.push("coins of several of them spent together in 1 transaction".into()),
+        n => evidence.push(format!(
+            "coins of several of them spent together in {n} transactions"
+        )),
+    }
     for (kind, words) in [
-        (LinkKind::SpentTogether, "spent together"),
         (
             LinkKind::EmptiedTogether,
             "emptied into one address within the hour",
@@ -726,8 +748,8 @@ fn group_claim(
     evidence.push("who the owner is, the chain does not say".into());
     let weakest = used
         .iter()
+        .filter(|l| l.confidence() == level)
         .map(|l| l.kind)
-        .filter(|k| k.confidence() == level)
         .min()
         .or_else(|| used.iter().map(|l| l.kind).max())
         .unwrap_or(LinkKind::EmptiedTogether);

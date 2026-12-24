@@ -32,7 +32,8 @@ use ct_heuristics::btc::coinjoin::{
     WHIRLPOOL_POOLS,
 };
 use ct_heuristics::btc::connect::{
-    CONNECT_CARRIED_MAX_SATS, CONNECT_QUIET_MAX_TXS, CONNECT_WINDOW_SECS,
+    CONNECT_CARRIED_MAX_SATS, CONNECT_QUIET_MAX_TXS, CONNECT_SALE_MIN_OUTPUTS,
+    CONNECT_WAVE_MIN_SHARE_PCT, CONNECT_WINDOW_SECS,
 };
 use ct_heuristics::btc::deposit::{
     DEPOSIT_CO_SPENT_PERCENT, DEPOSIT_MAX_COINS_PER_SPEND, DEPOSIT_MIN_RECEIPTS,
@@ -812,20 +813,26 @@ fn connections() -> Vec<Rule> {
             name: "Spent together",
             chains: BITCOIN,
             section: "3.5",
-            detects: "Coins of both addresses were spent in one transaction. Whoever signed it held the keys of \
-                      both, so one hand is behind them."
+            detects: "Coins of both addresses were spent in one transaction, which takes the keys of both. Most \
+                      often that is one owner."
                 .into(),
             thresholds: vec![
-                "One transaction is enough. It is High, and joins the two into one group.".into(),
+                "One transaction is enough to join the two into one group, and is Medium. It is High where a second \
+                 transaction says the same of the two: spent together again, emptied together, or handed back."
+                    .into(),
                 "A CoinJoin is left out: there several people sign one transaction on purpose. So is a small one of its \
-                 shape: as many equal outputs as input addresses, and beside them each one's own change."
+                 shape: as many equal outputs as input addresses, and beside them each one's own change; or two equal outputs and two others that two people's coins explain."
                     .into(),
                 format!(
                     "A purchase is left out: there the buyer and the seller sign one transaction. It is told by an \
                      input signed for its own part only, as a marketplace's listing is, by an input address that gets back more than it put in, or by a coin of at most {} sats handed on at \
-                     exactly its own value to another address, as a collectible is.",
+                     exactly its own value to another address, as a collectible is (a larger one too, where at least {CONNECT_SALE_MIN_OUTPUTS} outputs leave room for a price).",
                     n(CONNECT_CARRIED_MAX_SATS)
                 ),
+                "The deposit two traders lock up together, as on Bisq, is left out: two input addresses, version 1, no \
+                 lock time, final sequence numbers, and the first output a script (the older script form only with a \
+                 32-byte note beside it), with at most one other output."
+                    .into(),
                 same_page.into(),
             ],
             limits: "Who the hand is. A service signs for all its customers, so two addresses at one exchange can \
@@ -850,6 +857,10 @@ fn connections() -> Vec<Rule> {
                 format!(
                     "The address they went to has at most {CONNECT_QUIET_MAX_TXS} transactions in its whole history and no \
                      label names it: a busy one is a service that many people pay."
+                ),
+                format!(
+                    "Wallets emptied so make up at least {CONNECT_WAVE_MIN_SHARE_PCT}% of all the payments others ever made to \
+                     that address: at one that strangers pay now and then, two meet within an hour by chance."
                 ),
                 "It is Medium, and joins them into one group.".into(),
                 same_page.into(),

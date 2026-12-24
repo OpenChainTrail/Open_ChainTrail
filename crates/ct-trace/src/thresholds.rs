@@ -596,6 +596,12 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "3.5"
                 ),
                 row!(
+                    "Emptied together: the share of all payments into that address, at least",
+                    CONNECT_WAVE_MIN_SHARE_PCT,
+                    |v| format!("{v}%"),
+                    "3.5"
+                ),
+                row!(
                     "Quiet address in between: transactions ever, at most",
                     CONNECT_QUIET_MAX_TXS,
                     "3.5"
@@ -607,8 +613,18 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "3.5"
                 ),
                 row!(
+                    "Purchase: a larger coin counts too with this many outputs, at least",
+                    CONNECT_SALE_MIN_OUTPUTS,
+                    "3.5"
+                ),
+                row!(
                     "Purchase: that sign counts from block",
                     CONNECT_CARRIED_FROM_HEIGHT,
+                    "3.5"
+                ),
+                row!(
+                    "CoinJoin of two: looked for among input addresses, at most",
+                    CONNECT_ROUND_MAX_ADDRESSES,
                     "3.5"
                 ),
                 row!(

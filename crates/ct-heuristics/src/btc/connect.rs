@@ -7,12 +7,14 @@
 //! together, or emptied into one quiet address within the hour, almost always had one owner;
 //! a payment from one to the other, or money from the same payer, said little.
 //!
-//! Three things look like links and are not: a `CoinJoin`, a purchase of a collectible (buyer
-//! and seller sign one transaction), and a busy wallet everybody uses.
+//! What looks like a link and is not: a `CoinJoin`, a purchase of a collectible (buyer and
+//! seller sign one transaction), the deposit two traders make together, and a busy wallet
+//! everybody uses. Two people can still build one transaction in a shape no rule knows, so one
+//! shared transaction alone is Medium.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use ct_core::{Address, Confidence, UtxoTx};
+use ct_core::{Address, Confidence, ScriptType, UtxoTx};
 use serde::{Deserialize, Serialize};
 
 use super::coinjoin::detect_coinjoin;
@@ -24,12 +26,24 @@ pub const CONNECT_WINDOW_SECS: u64 = 3600;
 /// An address in between says something only when it is quiet: at most this many transactions
 /// in its whole history (a busy one is a service many people pay).
 pub const CONNECT_QUIET_MAX_TXS: u64 = 200;
+/// Wallets emptied into an address together count only where such waves are at least this share
+/// (%) of all the payments others ever made to it. An address strangers pay now and then sees two
+/// of them within an hour by chance: that was so at 17 of 691 quiet scam and ransom addresses,
+/// and at 16 of those it was less than a third of the payments.
+pub const CONNECT_WAVE_MIN_SHARE_PCT: usize = 50;
 /// A coin of at most this many sats that passes at exactly its own value to another address is
 /// read as a collectible (an inscription) changing hands.
 pub const CONNECT_CARRIED_MAX_SATS: u64 = 10_000;
 /// From this block on (14 December 2022, the first inscription): before it a small coin passing
 /// at its own value was a small payment, a quarter of all shared spends in 2014.
 pub const CONNECT_CARRIED_FROM_HEIGHT: u64 = 767_430;
+
+/// A larger coin passed on at its own value reads as sold where the transaction has at least
+/// this many outputs: the coin, its price and change or a marketplace's fee.
+pub const CONNECT_SALE_MIN_OUTPUTS: usize = 3;
+/// A `CoinJoin` of two is looked for among at most this many input addresses (every way to share
+/// them out is tried).
+pub const CONNECT_ROUND_MAX_ADDRESSES: usize = 12;
 
 /// What links two addresses, strongest first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -49,11 +63,12 @@ pub enum LinkKind {
 }
 
 impl LinkKind {
-    /// The level of "one owner" the sign alone supports.
+    /// The level of "one owner" the sign alone supports, seen once ([`Link::confidence`]).
     pub fn confidence(self) -> Confidence {
         match self {
-            LinkKind::SpentTogether => Confidence::High,
-            LinkKind::EmptiedTogether | LinkKind::PassThrough => Confidence::Medium,
+            LinkKind::SpentTogether | LinkKind::EmptiedTogether | LinkKind::PassThrough => {
+                Confidence::Medium
+            }
             LinkKind::Paid | LinkKind::SharedReceiver => Confidence::Low,
         }
     }
@@ -84,6 +99,20 @@ pub struct Link {
     pub time: u64,
     /// For [`LinkKind::Paid`]: money went both ways.
     pub both_ways: bool,
+    /// For [`LinkKind::SpentTogether`]: another transaction says the same of the two, by this
+    /// sign or by another strong one.
+    pub again: bool,
+}
+
+impl Link {
+    /// The level of "one owner" it supports: High only where it was seen again.
+    pub fn confidence(&self) -> Confidence {
+        if self.again {
+            Confidence::High
+        } else {
+            self.kind.confidence()
+        }
+    }
 }
 
 /// Why a transaction several addresses signed is no sign of one owner.
@@ -93,6 +122,8 @@ pub enum JointKind {
     CoinJoin,
     /// Buyer and seller in one transaction.
     Trade,
+    /// The deposit two traders lock up together, as on Bisq.
+    Deposit,
 }
 
 /// Whether several parties built `tx` together, so that its inputs say nothing about one owner.
@@ -102,7 +133,8 @@ pub enum JointKind {
 /// seller's price); or a small coin passes at exactly its own value from one input address to
 /// another address (the collectible) while another address's coins pay. The last also covers
 /// an owner sending a collectible with the fee from another of their addresses: that link is
-/// lost, which is the safe side.
+/// lost, which is the safe side. A larger coin passed on so counts where there are at least
+/// [`CONNECT_SALE_MIN_OUTPUTS`] outputs, room for a price and change.
 pub fn joint(tx: &UtxoTx) -> Option<JointKind> {
     if detect_coinjoin(tx).is_some() {
         return Some(JointKind::CoinJoin);
@@ -119,7 +151,10 @@ pub fn joint(tx: &UtxoTx) -> Option<JointKind> {
     if tx.inputs.iter().any(|i| i.signed_alone == Some(true)) {
         return Some(JointKind::Trade);
     }
-    if small_coinjoin(tx, &put) {
+    if two_traders_deposit(tx, &put) {
+        return Some(JointKind::Deposit);
+    }
+    if small_coinjoin(tx, &put) || round_of_two(tx, &put) {
         return Some(JointKind::CoinJoin);
     }
     let mut got: BTreeMap<&Address, u64> = BTreeMap::new();
@@ -131,12 +166,13 @@ pub fn joint(tx: &UtxoTx) -> Option<JointKind> {
     if put.iter().any(|(a, v)| got.get(a).is_some_and(|g| g > v)) {
         return Some(JointKind::Trade);
     }
+    let sale = tx.outputs.iter().filter(|o| o.value > 0).count() >= CONNECT_SALE_MIN_OUTPUTS;
     let carried =
         tx.block
             .as_ref()
             .is_none_or(|b| b.height >= CONNECT_CARRIED_FROM_HEIGHT)
             && tx.inputs.iter().any(|i| {
-                i.value <= CONNECT_CARRIED_MAX_SATS
+                (sale || i.value <= CONNECT_CARRIED_MAX_SATS)
                     && i.address.is_some()
                     && tx.outputs.iter().any(|o| {
                         o.value == i.value && o.address.is_some() && o.address != i.address
@@ -187,6 +223,63 @@ fn small_coinjoin(tx: &UtxoTx, put: &BTreeMap<&Address, u64>) -> bool {
             .iter()
             .zip(&change)
             .all(|(r, c)| c <= r && r - c <= tx.fee)
+}
+
+/// The deposit that opens a trade on Bisq: coins of two addresses, one of each trader, locked
+/// into one script, first among the outputs. Bisq's software writes it in version 1 with no lock
+/// time and final sequence numbers, which few wallets do. Until 2022 a hash of the contract
+/// stood behind it (32 bytes in an `OP_RETURN`), without which the older script form (P2SH) is no
+/// sign: exchanges' addresses have it too. One trader's change may follow. Whoever moves their
+/// own coins of two addresses into such a script the same way is left out with them, which is
+/// the safe side.
+fn two_traders_deposit(tx: &UtxoTx, put: &BTreeMap<&Address, u64>) -> bool {
+    let signed_so = tx.version == 1
+        && tx.locktime == 0
+        && tx
+            .inputs
+            .iter()
+            .all(|i| i.sequence == u32::MAX && i.address.is_some());
+    let contract = tx
+        .outputs
+        .iter()
+        .any(|o| o.script_pubkey.len() == 68 && o.script_pubkey.starts_with("6a20"));
+    let mut paid = tx.outputs.iter().filter(|o| o.script_type.is_spendable());
+    let locked = paid.next().is_some_and(|o| match o.script_type {
+        ScriptType::P2wsh => true,
+        ScriptType::P2sh => contract,
+        _ => false,
+    });
+    put.len() == 2 && signed_so && locked && paid.count() <= 1
+}
+
+/// A `CoinJoin` of two people who each bring coins of several addresses: two equal outputs to
+/// separate addresses, two others, and a way to share out the input addresses so that each
+/// side's coins make one of each, up to the fee.
+fn round_of_two(tx: &UtxoTx, put: &BTreeMap<&Address, u64>) -> bool {
+    if put.len() > CONNECT_ROUND_MAX_ADDRESSES || tx.inputs.iter().any(|i| i.address.is_none()) {
+        return false;
+    }
+    let mut outs: Vec<_> = tx.outputs.iter().filter(|o| o.value > 0).collect();
+    outs.sort_by_key(|o| o.value);
+    let (equal, one, two) = match outs[..] {
+        [a, b, c, d] if a.value == b.value && a.address != b.address => (a.value, c.value, d.value),
+        [a, b, c, d] if b.value == c.value && b.address != c.address => (b.value, a.value, d.value),
+        [a, b, c, d] if c.value == d.value && c.address != d.address => (c.value, a.value, b.value),
+        _ => return false,
+    };
+    let put: Vec<u64> = put.values().copied().collect();
+    let total: u64 = put.iter().sum();
+    let makes = |sum: u64, change: u64| {
+        sum.checked_sub(equal + change)
+            .is_some_and(|left| left <= tx.fee)
+    };
+    (1..(1_u32 << put.len()) - 1).any(|side| {
+        let sum: u64 = (0..put.len())
+            .filter(|n| side >> n & 1 == 1)
+            .map(|n| put[n])
+            .sum();
+        makes(sum, one) && makes(total - sum, two)
+    })
 }
 
 /// How another address met `address` in a transaction.
@@ -269,11 +362,20 @@ pub struct Wave {
 }
 
 /// The waves into `to` among `txs`, in time order, each of two or more addresses whose amounts
-/// differ (one amount for all reads as a price paid, not as wallets emptied).
+/// differ (one amount for all reads as a price paid, not as wallets emptied). None where they
+/// are a small part of what others paid into `to` ([`CONNECT_WAVE_MIN_SHARE_PCT`]); `txs` holds
+/// its whole history.
 pub fn waves<'a>(to: &Address, txs: impl IntoIterator<Item = &'a UtxoTx>) -> Vec<Wave> {
-    let mut all: Vec<Emptied> = txs
+    let paid: Vec<&UtxoTx> = txs
         .into_iter()
-        .filter_map(emptied)
+        .filter(|t| {
+            t.outputs.iter().any(|o| o.address.as_ref() == Some(to))
+                && t.inputs.iter().all(|i| i.address.as_ref() != Some(to))
+        })
+        .collect();
+    let mut all: Vec<Emptied> = paid
+        .iter()
+        .filter_map(|t| emptied(t))
         .filter(|e| e.to == *to)
         .collect();
     all.sort_by(|a, b| (a.time, &a.txid).cmp(&(b.time, &b.txid)));
@@ -285,7 +387,8 @@ pub fn waves<'a>(to: &Address, txs: impl IntoIterator<Item = &'a UtxoTx>) -> Vec
             _ => out.push(vec![e]),
         }
     }
-    out.into_iter()
+    let out: Vec<Wave> = out
+        .into_iter()
         .filter_map(|mut w| {
             let mut seen = BTreeSet::new();
             w.retain(|e| seen.insert(e.from.clone()));
@@ -295,7 +398,13 @@ pub fn waves<'a>(to: &Address, txs: impl IntoIterator<Item = &'a UtxoTx>) -> Vec
                 from: w,
             })
         })
-        .collect()
+        .collect();
+    let together: usize = out.iter().map(|w| w.from.len()).sum();
+    if together * 100 >= paid.len() * CONNECT_WAVE_MIN_SHARE_PCT {
+        out
+    } else {
+        Vec::new()
+    }
 }
 
 /// What is known of the addresses compared.
@@ -452,7 +561,8 @@ pub fn links(known: &Known<'_>) -> Vec<Link> {
         let list: Vec<(&&Address, &(u64, &str))> = payers.iter().collect();
         for (n, (x, t)) in list.iter().enumerate() {
             for (y, u) in &list[n + 1..] {
-                if !together.contains(&((**x).clone(), (**y).clone())) {
+                // Paid in one transaction by both: that is their being spent together.
+                if t.1 != u.1 && !together.contains(&((**x).clone(), (**y).clone())) {
                     add(
                         &mut out,
                         (x, y),
@@ -481,8 +591,21 @@ pub fn links(known: &Known<'_>) -> Vec<Link> {
             time: f.txs.first().map_or(0, |t| t.0),
             txids: f.txs.into_iter().map(|t| t.1.to_string()).collect(),
             both_ways: f.both_ways,
+            again: false,
         })
         .collect();
+    // One shared transaction can be two people's; a second transaction that says the same is
+    // what makes it High. (An address is emptied, or hands coins back, by itself: such a
+    // transaction is never the shared one.)
+    let otherwise: BTreeSet<(Address, Address)> = links
+        .iter()
+        .filter(|l| matches!(l.kind, LinkKind::EmptiedTogether | LinkKind::PassThrough))
+        .map(|l| (l.a.clone(), l.b.clone()))
+        .collect();
+    for l in &mut links {
+        l.again = l.kind == LinkKind::SpentTogether
+            && (l.txids.len() > 1 || otherwise.contains(&(l.a.clone(), l.b.clone())));
+    }
     links.sort_by(|x, y| (x.kind, &x.a, &x.b, &x.via).cmp(&(y.kind, &y.a, &y.b, &y.via)));
     links
 }
@@ -498,7 +621,7 @@ pub fn groups(
             .iter()
             .map(|a| BTreeSet::from([a.clone()]))
             .collect();
-        for l in links.iter().filter(|l| l.kind.confidence() >= least) {
+        for l in links.iter().filter(|l| l.confidence() >= least) {
             let at = |sets: &[BTreeSet<Address>], a| sets.iter().position(|s| s.contains(a));
             if let (Some(i), Some(j)) = (at(&sets, &l.a), at(&sets, &l.b))
                 && i != j

@@ -11,6 +11,14 @@ use ct_service::connect::{
     ConnectAnswer, ConnectLimits, ConnectRequest, ConnectSearchEnd, ConnectSetAsideView, compare,
 };
 
+/// Of `count` transactions, those not listed.
+fn more(count: u32, listed: &[String]) -> String {
+    match count as usize - listed.len() {
+        0 => String::new(),
+        n => format!(" and {n} more"),
+    }
+}
+
 pub async fn run(
     provider: &dyn BitcoinProvider,
     labels: &LabelIndex,
@@ -77,17 +85,17 @@ pub async fn run(
         let kind = serde_json::to_value(l.kind)?;
         writeln!(
             out,
-            "  {} ({}): {} and {}{}, {}, tx {}",
+            "  {} ({}): {}{}, {}, tx {}{}",
             kind.as_str().unwrap_or_default().replace('_', " "),
             l.claim.confidence(),
-            l.a,
-            l.b,
+            l.wallets.join(" and "),
             l.via
                 .as_ref()
                 .map(|a| format!(" via {a}"))
                 .unwrap_or_default(),
             format_utc(l.time),
-            l.txids.join(", ")
+            l.txids.join(", "),
+            more(l.tx_count, &l.txids)
         )?;
     }
     for w in &v.waves {
@@ -160,10 +168,30 @@ pub async fn run(
             ConnectSetAsideView::Payer { address, used_by } => {
                 writeln!(out, "  {address}: paid {} of them", used_by.len())?
             }
-            ConnectSetAsideView::CoinJoin { txid, .. } => writeln!(out, "  {txid}: a CoinJoin")?,
-            ConnectSetAsideView::Trade { txid, .. } => {
-                writeln!(out, "  {txid}: a purchase between two parties")?
-            }
+            ConnectSetAsideView::CoinJoin {
+                txids, tx_count, ..
+            } => writeln!(
+                out,
+                "  {}{}: a CoinJoin",
+                txids.join(", "),
+                more(*tx_count, txids)
+            )?,
+            ConnectSetAsideView::Trade {
+                txids, tx_count, ..
+            } => writeln!(
+                out,
+                "  {}{}: a purchase between two parties",
+                txids.join(", "),
+                more(*tx_count, txids)
+            )?,
+            ConnectSetAsideView::Deposit {
+                txids, tx_count, ..
+            } => writeln!(
+                out,
+                "  {}{}: a deposit two traders lock up together",
+                txids.join(", "),
+                more(*tx_count, txids)
+            )?,
         }
     }
     for a in v.addresses.iter().filter(|a| !a.whole) {

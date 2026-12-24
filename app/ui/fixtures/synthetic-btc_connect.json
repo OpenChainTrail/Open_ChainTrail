@@ -96,10 +96,10 @@
       ],
       "claim": {
         "kind": "inference",
-        "heuristic": "connect.emptied_together",
+        "heuristic": "connect.spent_together",
         "confidence": "medium",
         "evidence": [
-          "3 pairs: spent together",
+          "coins of several of them spent together in 3 transactions",
           "3 pairs: emptied into one address within the hour",
           "joined through 2 wallets nobody asked about, found further out",
           "who the owner is, the chain does not say"
@@ -111,8 +111,10 @@
   "links": [
     {
       "kind": "spent_together",
-      "a": "121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn",
-      "b": "12ZEw5Hcv1hTb6YUQJ69y1V7uhcoDz92PH",
+      "wallets": [
+        "121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn",
+        "12ZEw5Hcv1hTb6YUQJ69y1V7uhcoDz92PH"
+      ],
       "via": null,
       "txids": [
         "0000000000000000000000000000000000000000000000000000000000000005"
@@ -123,40 +125,20 @@
       "claim": {
         "kind": "inference",
         "heuristic": "connect.spent_together",
-        "confidence": "high",
+        "confidence": "medium",
         "evidence": [
-          "coins of both addresses were spent in one transaction, which takes both keys",
-          "each signed for the whole transaction, and it has neither a CoinJoin's nor a purchase's shape",
-          "two people can still build one together so that it looks like this, as in a PayJoin"
+          "coins of all of them were spent in one transaction, which takes the keys of each",
+          "it is not shaped like a CoinJoin, a purchase or the deposit of two traders",
+          "only one transaction says it of them all, and two people can build one together that looks like this, as in a PayJoin"
         ]
       }
     },
     {
       "kind": "spent_together",
-      "a": "12HKJEmPkf72RfgZoUimuwzGvdrx883DF1",
-      "b": "12eYp28My8ZbyaASbuDHKMz4uPY5bBbqBu",
-      "via": null,
-      "txids": [
-        "0000000000000000000000000000000000000000000000000000000000000007"
+      "wallets": [
+        "12ZEw5Hcv1hTb6YUQJ69y1V7uhcoDz92PH",
+        "12eYp28My8ZbyaASbuDHKMz4uPY5bBbqBu"
       ],
-      "tx_count": 1,
-      "time": 1725192000,
-      "both_ways": false,
-      "claim": {
-        "kind": "inference",
-        "heuristic": "connect.spent_together",
-        "confidence": "high",
-        "evidence": [
-          "coins of both addresses were spent in one transaction, which takes both keys",
-          "each signed for the whole transaction, and it has neither a CoinJoin's nor a purchase's shape",
-          "two people can still build one together so that it looks like this, as in a PayJoin"
-        ]
-      }
-    },
-    {
-      "kind": "spent_together",
-      "a": "12ZEw5Hcv1hTb6YUQJ69y1V7uhcoDz92PH",
-      "b": "12eYp28My8ZbyaASbuDHKMz4uPY5bBbqBu",
       "via": null,
       "txids": [
         "0000000000000000000000000000000000000000000000000000000000000006"
@@ -167,70 +149,52 @@
       "claim": {
         "kind": "inference",
         "heuristic": "connect.spent_together",
-        "confidence": "high",
+        "confidence": "medium",
         "evidence": [
-          "coins of both addresses were spent in one transaction, which takes both keys",
-          "each signed for the whole transaction, and it has neither a CoinJoin's nor a purchase's shape",
-          "two people can still build one together so that it looks like this, as in a PayJoin"
+          "coins of all of them were spent in one transaction, which takes the keys of each",
+          "it is not shaped like a CoinJoin, a purchase or the deposit of two traders",
+          "only one transaction says it of them all, and two people can build one together that looks like this, as in a PayJoin"
         ]
       }
     },
     {
-      "kind": "emptied_together",
-      "a": "121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn",
-      "b": "126hYM5ueRNjeiSdQGUXDEzNwG2PSfR98J",
-      "via": "13kFMNDGcYwLdHc51AgoXbySqeZTvnAvi8",
-      "txids": [
-        "000000000000000000000000000000000000000000000000000000000000000a",
-        "000000000000000000000000000000000000000000000000000000000000000b"
+      "kind": "spent_together",
+      "wallets": [
+        "12HKJEmPkf72RfgZoUimuwzGvdrx883DF1",
+        "12eYp28My8ZbyaASbuDHKMz4uPY5bBbqBu"
       ],
-      "tx_count": 2,
-      "time": 1725240000,
+      "via": null,
+      "txids": [
+        "0000000000000000000000000000000000000000000000000000000000000007"
+      ],
+      "tx_count": 1,
+      "time": 1725192000,
       "both_ways": false,
       "claim": {
         "kind": "inference",
-        "heuristic": "connect.emptied_together",
+        "heuristic": "connect.spent_together",
         "confidence": "medium",
         "evidence": [
-          "each sent on everything it spent, with nothing kept back, to one address within 60 minutes",
-          "that address is quiet (at most 200 transactions ever) and no label names it",
-          "different people paying one receiver in the same hour could look the same"
+          "coins of all of them were spent in one transaction, which takes the keys of each",
+          "it is not shaped like a CoinJoin, a purchase or the deposit of two traders",
+          "only one transaction says it of them all, and two people can build one together that looks like this, as in a PayJoin"
         ]
       }
     },
     {
       "kind": "emptied_together",
-      "a": "121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn",
-      "b": "12C1RHvehYEt3C4bbsbeZbVKvwwfnH9J6n",
+      "wallets": [
+        "121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn",
+        "126hYM5ueRNjeiSdQGUXDEzNwG2PSfR98J",
+        "12C1RHvehYEt3C4bbsbeZbVKvwwfnH9J6n"
+      ],
       "via": "13kFMNDGcYwLdHc51AgoXbySqeZTvnAvi8",
       "txids": [
         "000000000000000000000000000000000000000000000000000000000000000a",
-        "000000000000000000000000000000000000000000000000000000000000000c"
-      ],
-      "tx_count": 2,
-      "time": 1725240000,
-      "both_ways": false,
-      "claim": {
-        "kind": "inference",
-        "heuristic": "connect.emptied_together",
-        "confidence": "medium",
-        "evidence": [
-          "each sent on everything it spent, with nothing kept back, to one address within 60 minutes",
-          "that address is quiet (at most 200 transactions ever) and no label names it",
-          "different people paying one receiver in the same hour could look the same"
-        ]
-      }
-    },
-    {
-      "kind": "emptied_together",
-      "a": "126hYM5ueRNjeiSdQGUXDEzNwG2PSfR98J",
-      "b": "12C1RHvehYEt3C4bbsbeZbVKvwwfnH9J6n",
-      "via": "13kFMNDGcYwLdHc51AgoXbySqeZTvnAvi8",
-      "txids": [
         "000000000000000000000000000000000000000000000000000000000000000b",
         "000000000000000000000000000000000000000000000000000000000000000c"
       ],
-      "tx_count": 2,
+      "tx_count": 3,
       "time": 1725240000,
       "both_ways": false,
       "claim": {
@@ -246,8 +210,10 @@
     },
     {
       "kind": "paid",
-      "a": "12HKJEmPkf72RfgZoUimuwzGvdrx883DF1",
-      "b": "12NdBBc8omyAp9JY15quGJVDvKnEXWMPqv",
+      "wallets": [
+        "12HKJEmPkf72RfgZoUimuwzGvdrx883DF1",
+        "12NdBBc8omyAp9JY15quGJVDvKnEXWMPqv"
+      ],
       "via": null,
       "txids": [
         "0000000000000000000000000000000000000000000000000000000000000004"

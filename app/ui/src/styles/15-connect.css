@@ -145,3 +145,8 @@
 .connect-result.stale {
   opacity: 0.55;
 }
+
+/* Takes the focus when the answer comes, so a screen reader and Tab go on from it. */
+.connect-result:focus {
+  outline: none;
+}

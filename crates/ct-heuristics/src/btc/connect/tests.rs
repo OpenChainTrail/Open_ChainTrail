@@ -76,7 +76,7 @@ fn kinds(k: &Known<'_>) -> Vec<LinkKind> {
 }
 
 #[test]
-fn spent_together_is_one_owner_and_high() {
+fn spent_together_is_one_owner_and_high_only_when_seen_again() {
     let txs = [tx(
         "t",
         0,
@@ -90,8 +90,25 @@ fn spent_together_is_one_owner_and_high() {
         (l[0].kind, l[0].txids.as_slice()),
         (LinkKind::SpentTogether, &["t".to_string()][..])
     );
+    // Once: two people can build one together in a shape no rule knows.
     let g = groups(&k.addresses, &l);
-    assert_eq!(g, vec![(k.addresses.clone(), Confidence::High)]);
+    assert_eq!(g, vec![(k.addresses.clone(), Confidence::Medium)]);
+
+    // Twice, or once and another strong sign of the same two.
+    let once = txs[0].clone();
+    let level = |txs: &[UtxoTx], quiet: &[usize]| {
+        let k = known(txs, &[1, 2], quiet, &[]);
+        groups(&k.addresses, &links(&k))[0].1
+    };
+    let twice = tx("u", 9, &[(1, 5_000), (2, 7_000)], &[(3, 11_000)]);
+    assert_eq!(level(&[once.clone(), twice], &[]), Confidence::High);
+    let emptied = [
+        once,
+        tx("a", 100, &[(1, 10_200)], &[(5, 10_000)]),
+        tx("b", 101, &[(2, 7_200)], &[(5, 7_000)]),
+    ];
+    assert_eq!(level(&emptied, &[5]), Confidence::High);
+    assert_eq!(level(&emptied, &[]), Confidence::Medium);
 }
 
 #[test]
@@ -138,6 +155,13 @@ fn a_carried_coin_is_small_and_goes_to_another_address() {
         Some(JointKind::Trade)
     );
     assert_eq!(at_value(CONNECT_CARRIED_MAX_SATS + 1, 4), None);
+    // A larger one is sold only where a price and change stand beside it.
+    let larger = |outs: &[(usize, u64)]| joint(&tx("t", 0, &[(1, 900_000), (2, 60_000)], outs));
+    assert_eq!(larger(&[(4, 60_000), (3, 899_000)]), None);
+    assert_eq!(
+        larger(&[(4, 60_000), (5, 500_000), (3, 399_000)]),
+        Some(JointKind::Trade)
+    );
     assert_eq!(
         at_value(546, 2),
         None,
@@ -192,7 +216,7 @@ fn a_coinjoin_of_two_joins_nobody() {
     // an ordinary payment.
     assert_eq!(of(&[(3, 100_000), (5, 100_000), (6, 1_029_800)]), None);
     assert_eq!(
-        of(&[(3, 100_000), (4, 560_000), (5, 100_000), (6, 469_800)]),
+        of(&[(3, 100_000), (4, 561_000), (5, 100_000), (6, 468_800)]),
         None
     );
     assert_eq!(
@@ -209,6 +233,61 @@ fn a_coinjoin_of_two_joins_nobody() {
         )),
         Some(JointKind::CoinJoin)
     );
+}
+
+/// Real deposits that open a trade on Bisq: one of 2020 with the contract's hash (P2WSH), one of
+/// 2020 in the older script form (P2SH), and one of 2025 without the hash.
+#[test]
+fn the_deposit_of_two_traders_joins_nobody() {
+    for name in [
+        "bisq_deposit_2020_p2wsh",
+        "bisq_deposit_2020_p2sh",
+        "bisq_deposit_2025",
+    ] {
+        let real = fixtures::tx(name);
+        assert_eq!(joint(&real), Some(JointKind::Deposit), "{name}");
+        // An ordinary wallet's lock time or sequence: its owner's own move.
+        let mut other = real.clone();
+        other.locktime = 800_000;
+        assert_eq!(joint(&other), None, "{name}");
+        let mut other = real.clone();
+        other.inputs[0].sequence = u32::MAX - 2;
+        assert_eq!(joint(&other), None, "{name}");
+        let mut other = real;
+        other.version = 2;
+        assert_eq!(joint(&other), None, "{name}");
+    }
+    // The older form without the hash is any payment to such an address.
+    let mut plain = fixtures::tx("bisq_deposit_2020_p2sh");
+    plain.outputs.retain(|o| o.script_type.is_spendable());
+    assert_eq!(joint(&plain), None);
+    // One trader's change may follow, no more.
+    let mut more = fixtures::tx("bisq_deposit_2025");
+    let change = TxOutput {
+        script_type: ScriptType::P2wpkh,
+        ..more.outputs[0].clone()
+    };
+    more.outputs.push(change.clone());
+    assert_eq!(joint(&more), Some(JointKind::Deposit));
+    more.outputs.push(change);
+    assert_eq!(joint(&more), None);
+}
+
+/// Two people who bring coins of several addresses each.
+#[test]
+fn a_coinjoin_of_two_with_several_coins_each_joins_nobody() {
+    let of = |outs: &[(usize, u64)]| {
+        let ins = [(1, 70_000), (2, 80_000), (7, 300_000)];
+        joint(&tx("t", 0, &ins, outs))
+    };
+    // 150,000 and 300,000 in: 100,000 to each, 49,900 and 199,900 back.
+    let round = [(3, 100_000), (4, 49_900), (5, 100_000), (6, 199_900)];
+    assert_eq!(of(&round), Some(JointKind::CoinJoin));
+    // Change that no sharing out of the coins explains, or both equal ones to one address.
+    let no = [(3, 100_000), (4, 69_900), (5, 100_000), (6, 179_900)];
+    assert_eq!(of(&no), None);
+    let one = [(3, 100_000), (4, 49_900), (3, 100_000), (6, 199_900)];
+    assert_eq!(of(&one), None);
 }
 
 #[test]
@@ -258,6 +337,31 @@ fn a_wave_names_everyone_in_it_once() {
         w[0].from.iter().map(|e| e.from.clone()).collect::<Vec<_>>(),
         [at(1), at(2), at(4)]
     );
+}
+
+/// Two strangers can pay one receiver in the same hour by chance: where most of what it was paid
+/// came one by one, a pair says nothing.
+#[test]
+fn a_pair_among_many_single_payers_is_no_wave() {
+    let of = |singles: usize| {
+        let mut txs = vec![
+            tx("a", 0, &[(1, 10_200)], &[(3, 10_000)]),
+            tx("b", 5, &[(2, 7_200)], &[(3, 7_000)]),
+            // Its own payments with change back do not count as others'.
+            tx("own", 7, &[(3, 9_000)], &[(4, 1_000), (3, 7_900)]),
+        ];
+        txs.extend((0..singles).map(|n| {
+            let at = 1_000 + 100 * n as u64;
+            tx(
+                &format!("s{n}"),
+                at,
+                &[(4, 9_000)],
+                &[(3, 5_000), (4, 3_800)],
+            )
+        }));
+        waves(&at(3), &txs).len()
+    };
+    assert_eq!((of(0), of(2), of(3)), (1, 1, 0));
 }
 
 #[test]

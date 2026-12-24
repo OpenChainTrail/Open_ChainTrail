@@ -200,8 +200,111 @@ async fn a_labelled_or_busy_member_warns_of_a_service() {
     );
     let v = ask(&chain(vec![both]), &labels(&a), &[&a, &b]).await;
     assert_eq!(v.answer, ConnectAnswer::All);
-    assert_eq!(v.groups[0].claim.confidence(), Confidence::High);
+    assert_eq!(v.groups[0].claim.confidence(), Confidence::Medium);
     assert!(v.groups[0].maybe_service);
+}
+
+/// `from` spent together `n` times, a day apart.
+fn times(n: u32, from: &[&Address]) -> Vec<UtxoTx> {
+    let coin = |t: u32, k: usize| txid(1_000 + 100 * t + k as u32);
+    (1..=n)
+        .map(|t| {
+            let ids: Vec<String> = (0..from.len()).map(|k| coin(t, k)).collect();
+            let ins: Vec<_> = from
+                .iter()
+                .enumerate()
+                .map(|(k, a)| (ids[k].as_str(), 0, *a, 50_000 + k as u64 * 1_111))
+                .collect();
+            let to = addr(100 + t as u8);
+            tx(&txid(t), 100 + u64::from(t) * 144, &ins, &[(&to, 90_000)])
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn one_transaction_is_one_sign_and_only_a_second_makes_it_high() {
+    let of: Vec<Address> = (1..=5).map(addr).collect();
+    let all: Vec<&Address> = of.iter().collect();
+    let v = ask(&chain(times(1, &all)), &LabelIndex::new(), &all).await;
+    assert_eq!(v.answer, ConnectAnswer::All);
+    assert_eq!(v.groups[0].claim.confidence(), Confidence::Medium);
+    assert_eq!(v.links.len(), 1, "ten pairs, one transaction");
+    assert_eq!((v.links[0].wallets.len(), v.links[0].tx_count), (5, 1));
+
+    let v = ask(&chain(times(3, &all)), &LabelIndex::new(), &all).await;
+    assert_eq!(v.groups[0].claim.confidence(), Confidence::High);
+    assert_eq!((v.links.len(), v.links[0].tx_count), (1, 3));
+    assert_eq!(v.links[0].claim.confidence(), Confidence::High);
+
+    // Two of them twice, the others once: the group is as sure as the others.
+    let mut txs = times(2, &all[..2]);
+    txs.push(tx(
+        &txid(9),
+        900,
+        &[
+            (&txid(901), 0, &of[0], 50_000),
+            (&txid(902), 0, &of[1], 61_000),
+            (&txid(903), 0, &of[2], 72_000),
+        ],
+        &[(&addr(200), 180_000)],
+    ));
+    let v = ask(&chain(txs), &LabelIndex::new(), &all[..3]).await;
+    assert_eq!(v.groups[0].claim.confidence(), Confidence::Medium);
+    let signs: Vec<_> = v
+        .links
+        .iter()
+        .map(|l| (l.wallets.len(), l.tx_count, l.claim.confidence()))
+        .collect();
+    assert_eq!(
+        signs,
+        [(2, 2, Confidence::High), (3, 1, Confidence::Medium)]
+    );
+}
+
+#[tokio::test]
+async fn sales_between_the_same_two_are_one_entry() {
+    let (seller, buyer) = (addr(1), addr(2));
+    let sale = |n: u32| {
+        tx(
+            &txid(n),
+            100 + u64::from(n),
+            &[
+                (&txid(1_000 + n), 0, &seller, 546),
+                (&txid(2_000 + n), 0, &buyer, 90_000),
+            ],
+            &[(&buyer, 546), (&seller, 80_000), (&buyer, 9_000)],
+        )
+    };
+    let provider = chain((1..=12).map(sale).collect());
+    let v = ask(&provider, &LabelIndex::new(), &[&seller, &buyer]).await;
+    assert!(matches!(
+        &v.set_aside[..],
+        [ConnectSetAsideView::Trade { txids, tx_count: 12, .. }]
+            if txids.len() == MAX_TXIDS && txids[0] == txid(1)
+    ));
+}
+
+#[test]
+fn every_wrong_address_is_named_and_a_slip_is_told_from_another_chain() {
+    let said = |list: &[&str]| {
+        let list: Vec<String> = list.iter().map(ToString::to_string).collect();
+        parse(&list).unwrap_err().message
+    };
+    let slip = [
+        "bc1qhca6ef4ylkrc8lucarqtravqamgk0s307ak25h",
+        "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNb",
+    ];
+    let m = said(&slip);
+    assert!(
+        slip.iter().all(|a| m.contains(a)) && m.contains("copy it again"),
+        "{m}"
+    );
+    let m = said(&["0x00000000219ab540356cBB839Cbe05303d7705Fa", slip[0]]);
+    assert!(m.contains("Only Bitcoin addresses"), "{m}");
+    // One address in capitals and in small letters is one address.
+    let good = "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq";
+    let m = said(&[good, &good.to_uppercase()]);
+    assert!(m.contains("two different"), "{m}");
 }
 
 #[tokio::test]

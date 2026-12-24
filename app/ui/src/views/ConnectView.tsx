@@ -5,7 +5,7 @@
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { isMock, startTrace } from "../api/client";
-import type { ConnectOthersView, ConnectView as Compared, ConnectWaveView, TraceProgress } from "../api/types";
+import type { ConnectLinkView, ConnectOthersView, ConnectView as Compared, ConnectWaveView, TraceProgress } from "../api/types";
 import { Basis, ErrorBox, Id, LabelInline, Meter } from "../components/bits";
 import { ConnectMap } from "../components/ConnectMap";
 import { Why } from "../components/Why";
@@ -13,9 +13,9 @@ import {
   MAX_COMPARED,
   type Reach,
   SIGN_NAMES,
-  type Sign,
   USUAL_REACH,
   activityText,
+  canBeWrong,
   compareProgressText,
   furtherOthers,
   furtherReach,
@@ -30,7 +30,6 @@ import {
   readReach,
   setAsideText,
   signText,
-  signs,
   underHeadline,
   walletsText,
   withThese,
@@ -74,6 +73,9 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
   const form = useRef<HTMLFormElement>(null);
   const [again, setAgain] = useState(0);
   const stop = useRef<(() => void) | null>(null);
+  /** Compare was pressed here: the answer takes the focus when it comes. */
+  const asked = useRef(false);
+  const answer = useRef<HTMLDivElement>(null);
   const pressed = useRef(0);
 
   useEffect(() => setText(pasted.split(",").join("\n")), [pasted]);
@@ -166,11 +168,21 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
   const typed = readReach(reach.wallets, reach.steps);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if ("message" in typed) return setReachError(typed);
+    if ("message" in typed) {
+      setError(null);
+      return setReachError(typed);
+    }
     setReachError(null);
+    asked.current = true;
     if (found.length >= 2 && found.length <= MAX_COMPARED) compare(found, typed);
   };
   const shown = view && view.key === key && run ? view.view : null;
+  useEffect(() => {
+    if (!shown || running || !asked.current) return;
+    asked.current = false;
+    // Only where the person has not moved on to something else meanwhile.
+    if (document.activeElement === document.body || form.current?.contains(document.activeElement)) answer.current?.focus();
+  }, [shown, running]);
   const stale = shown !== null && !running && found.join(",") !== pasted;
   const waiting = pasted !== "" && !shown && !running && !error;
 
@@ -190,7 +202,10 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
               className="mono"
               rows={Math.min(8, Math.max(4, found.length + 1))}
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => {
+                setText(e.target.value);
+                setError(null);
+              }}
               placeholder="One on each line, or separated by commas"
               spellCheck={false}
               autoComplete="off"
@@ -281,7 +296,7 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
           </p>
         )}
         {shown && (
-          <div className={stale ? "connect-result stale" : "connect-result"}>
+          <div className={stale ? "connect-result stale" : "connect-result"} ref={answer} tabIndex={-1}>
             <Result view={shown} onCompare={compare} onFurther={(r) => compare(addresses, r)} />
           </div>
         )}
@@ -293,9 +308,9 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
 function Result({ view, onCompare, onFurther }: { view: Compared; onCompare: (addresses: string[]) => void; onFurther: (r: Reach) => void }) {
   const further = view.search && furtherReach(view.search);
   const m = marks(view);
-  const all = signs(view);
-  const strong = all.filter(isStrong);
-  const weak = all.filter((s) => !isStrong(s));
+  const strong = view.links.filter(isStrong);
+  const weak = view.links.filter((s) => !isStrong(s));
+  const wrong = canBeWrong(view);
   const service = view.groups.some((g) => g.maybe_service);
   const left = limits(view, m);
   return (
@@ -313,6 +328,11 @@ function Result({ view, onCompare, onFurther }: { view: Compared; onCompare: (ad
           </p>
         )}
         <p>{underHeadline(view)}</p>
+        {wrong.length > 0 && (
+          <p className="callout">
+            <strong>How this can be wrong.</strong> {wrong.join(" ")}
+          </p>
+        )}
         {service && (
           <p className="callout">
             At least one of them looks like a service's wallet, such as an exchange's. Then the one holder can be that
@@ -372,11 +392,11 @@ function Result({ view, onCompare, onFurther }: { view: Compared; onCompare: (ad
               <summary>{plural(view.set_aside.length, "thing")} they share, looked at and left out</summary>
               <ul className="connect-signs">
                 {view.set_aside.map((s) => (
-                  <li key={`${s.why}-${"txid" in s ? s.txid : s.address}`}>
+                  <li key={`${s.why}-${"txids" in s ? s.txids[0] : s.address}`}>
                     <p>{setAsideText(s, m)}</p>
                     <p className="small">
-                      {"txid" in s ? (
-                        <Id value={s.txid} short href={href({ page: "tx", txid: s.txid })} />
+                      {"txids" in s ? (
+                        <TxList txids={s.txids} count={s.tx_count} />
                       ) : (
                         <Id value={s.address} short href={href({ page: "address", address: s.address })} />
                       )}
@@ -463,11 +483,25 @@ function Others({ view, others: o, marks: m, onCompare }: { view: Compared; othe
   );
 }
 
-function SignList({ signs: list, marks: m }: { signs: Sign[]; marks: Map<string, string> }) {
+/** The first four of `count` transactions. */
+function TxList({ txids, count }: { txids: string[]; count: number }) {
+  return (
+    <>
+      {txids.slice(0, 4).map((t) => (
+        <span key={t}>
+          <Id value={t} short href={href({ page: "tx", txid: t })} copy={false} />{" "}
+        </span>
+      ))}
+      {count > 4 && `and ${formatInt(count - 4)} more`}
+    </>
+  );
+}
+
+function SignList({ signs: list, marks: m }: { signs: ConnectLinkView[]; marks: Map<string, string> }) {
   return (
     <ul className="connect-signs">
       {list.map((s) => (
-        <li key={`${s.kind}-${s.via ?? s.addresses.join()}`}>
+        <li key={`${s.kind}-${s.via ?? ""}-${s.wallets.join()}`}>
           <h3>
             {SIGN_NAMES[s.kind]} {s.claim.kind !== "fact" && <Meter confidence={s.claim.confidence} term />}
           </h3>
@@ -478,13 +512,7 @@ function SignList({ signs: list, marks: m }: { signs: Sign[]; marks: Map<string,
                 The address: <Id value={s.via} short href={href({ page: "address", address: s.via })} />{" "}
               </>
             )}
-            First on {formatUtc(s.time)}, {plural(s.txs, "transaction")}:{" "}
-            {s.txids.slice(0, 4).map((t) => (
-              <span key={t}>
-                <Id value={t} short href={href({ page: "tx", txid: t })} copy={false} />{" "}
-              </span>
-            ))}
-            {s.txs > 4 && `and ${formatInt(s.txs - 4)} more`}
+            First on {formatUtc(s.time)}, {plural(s.tx_count, "transaction")}: <TxList txids={s.txids} count={s.tx_count} />
           </p>
           <Why reasons={reasons(claimRule(s.claim)).map((r) => ({ ...r, signals: s.claim.kind === "inference" ? s.claim.evidence : [] }))} />
         </li>

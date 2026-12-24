@@ -23,7 +23,7 @@ and the owner's own addresses were joined in 5 of the 12 groups that had some.
 ## Decision
 1. **A page and a command compare 2 to 20 Bitcoin addresses.** The exact rules are TRACING.md §3.5, the code
    `ct_heuristics::btc::connect`. It changes no trace.
-2. **Three signs join wallets into a group:** spent together (High), emptied together (Medium), handed back in the same
+2. **Three signs join wallets into a group:** spent together (High; since the addendum on two traders Medium when seen once), emptied together (Medium), handed back in the same
    block (Medium). A group is as sure as the weakest sign it needs.
 3. **Two signs are listed and join nobody:** one paid the other, and both paid the same quiet address (Low).
 4. **One payer of both is no sign at all.** It was as common between strangers as between addresses of one owner. It is
@@ -65,6 +65,31 @@ collectibles.
 - The page says beside the sign, not behind a click, that two people can build one transaction together. A PayJoin cannot be told
   from one owner's payment by anything on the chain.
 - Where a member looks like a service's, the headline says the holder is likely a service.
+
+## Addendum (2026-12-24): two traders were joined, and one shared transaction is Medium
+A second reader compared 16 sets with an answer known from the ledger. The sales, CoinJoins, swept deposits and searches further
+out were right. Six of six Bisq trades and the PayJoin the Bitcoin Wiki documents were called one owner, High.
+- **Bisq.** Both traders' coins go into one 2-of-2 script. The trades reported (2020 and 2021) carry the contract's hash
+  beside it. Bisq stopped writing that hash in 2022, and its trades went on, so a rule on the hash would miss every newer one. What both
+  have in common is how Bisq builds the transaction: version 1, no lock time, final sequence numbers. Of 33 such
+  transactions drawn from five days of 2022 to 2026, 31 were trades (a 2-of-2 later paid out to two, or its fallback). On 14 whole days
+  read, the older form was the only one that puts a 32-byte note behind a script beside two input addresses.
+- **One shared transaction is Medium.** A PayJoin cannot be told from one owner's payment, and there may be other such shapes. High
+  now needs a second transaction that says the same of the two addresses.
+- **Strangers in the same hour.** Nobody had tried it, so it was measured on the payments into 691 quiet addresses that the
+  label packs give to scams, ransoms and one forfeiture case, whose payers are mostly different people: at 17 of them 36 waves
+  would have joined 85 pairs. At 16 of the 17 the payments of the waves were less than a third of all that others made to the
+  address; at the last they were half (10 of 20, eight of them in one block). So wallets emptied together count only where they
+  are at least half of all the payments others made to the address. That last address still passes, and whether one hand is
+  behind its payments is not known. The limit was chosen on these same addresses, so this is no independent error rate. Two
+  strangers who empty into an address few others ever paid would still be joined, at Medium.
+- **Also left out:** a CoinJoin of two people with several coins each, and the sale of a coin above 10,000 sats signed for the whole
+  transaction. Neither had been reported.
+- **The answer says how it can be wrong**, in the card itself, and one transaction is one entry, however many wallets it links.
+- **The start page** opens it from a line in its introduction; its card had pushed the documented cases off the first screen.
+- **The sets with known owners** were read again with the new rules, no labels, up to 300 wallets and 10 steps:
+  47 sets (35 of two owners, 12 of strangers), 11 groups, none joining two owners, 19 of 208 pairs with one owner. On the 23 of
+  them also read with the old rules at the same limits, one true group of two was lost to the limit on waves and two went from High to Medium.
 
 ## Not done
 - Ethereum and Tron: their signs are others (a shared first payer, a shared deposit address) and need their own measurement.

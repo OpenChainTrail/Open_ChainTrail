@@ -3,7 +3,7 @@
 // in a group come from the service. The wallets asked about are numbered as they were pasted,
 // the ones found between them have letters, so a sentence can name them without long addresses.
 
-import type { Claim, ConnectAddressView, ConnectOthersView, ConnectSearchView, ConnectSetAsideView, ConnectView, ConnectWaveView, LinkKind, TraceProgress } from "../api/types";
+import type { ConnectAddressView, ConnectLinkView, ConnectOthersView, ConnectSearchView, ConnectSetAsideView, ConnectView, ConnectWaveView, LinkKind, TraceProgress } from "../api/types";
 import type { FieldError } from "./formError";
 import { formatInt, formatUtc, formatUtcTime, plural } from "./format";
 
@@ -63,7 +63,7 @@ function letter(n: number): string {
  * names (the others were read and say nothing). */
 export function marks(v: Pick<ConnectView, "addresses" | "groups" | "links">): Map<string, string> {
   const out = new Map<string, string>();
-  const named = new Set([...v.groups.flatMap((g) => g.between), ...v.links.flatMap((l) => [l.a, l.b])]);
+  const named = new Set([...v.groups.flatMap((g) => g.between), ...v.links.flatMap((l) => l.wallets)]);
   let asked = 0;
   let between = 0;
   for (const a of v.addresses) if (a.asked || named.has(a.address)) out.set(a.address, a.asked ? String(++asked) : letter(between++));
@@ -126,40 +126,20 @@ export function outsiders(v: ConnectView): string[] {
   return v.addresses.filter((a) => a.asked && !inGroup.has(a.address)).map((a) => a.address);
 }
 
-/** One sign: the pairs a shared address links are one sign, not one for each pair. */
-export interface Sign {
-  kind: LinkKind;
-  via: string | null;
-  addresses: string[];
-  txids: string[];
-  /** Transactions it rests on (more than are listed, when there are many). */
-  txs: number;
-  time: number;
-  bothWays: boolean;
-  claim: Claim;
-}
-
-/** The links as signs, strongest first, then those that join most. */
-export function signs(v: ConnectView): Sign[] {
-  const out = new Map<string, Sign>();
-  for (const l of v.links) {
-    const key = l.via ? `${l.kind}|${l.via}` : `${l.kind}|${l.a}|${l.b}`;
-    const s = out.get(key);
-    if (!s) {
-      out.set(key, { kind: l.kind, via: l.via, addresses: [l.a, l.b], txids: [...l.txids], txs: l.tx_count, time: l.time, bothWays: l.both_ways, claim: l.claim });
-      continue;
-    }
-    s.addresses = [...new Set([...s.addresses, l.a, l.b])];
-    s.txids = [...new Set([...s.txids, ...l.txids])];
-    s.txs = Math.max(s.txids.length, l.tx_count);
-    s.time = Math.min(s.time, l.time);
-  }
-  const rank: LinkKind[] = ["spent_together", "emptied_together", "pass_through", "paid", "shared_receiver"];
-  return [...out.values()].sort((x, y) => rank.indexOf(x.kind) - rank.indexOf(y.kind) || y.addresses.length - x.addresses.length);
+/** How the answer can be wrong, for the card that gives it: one sentence for each kind of sign
+ * the groups rest on. */
+export function canBeWrong(v: ConnectView): string[] {
+  const grouped = new Set(v.groups.flatMap((g) => [...g.members, ...g.between]));
+  const used = new Set(v.links.filter((l) => isStrong(l) && l.wallets.every((a) => grouped.has(a))).map((l) => l.kind));
+  const out: string[] = [];
+  if (used.has("spent_together")) out.push("Two people who build one transaction together, as in some trades and in a PayJoin, look the same as one owner.");
+  if (used.has("emptied_together")) out.push("Strangers who each empty a wallet to pay one receiver within the hour look like one owner.");
+  if (used.has("pass_through")) out.push("A service that hands a customer's coins straight back looks the same as the customer.");
+  return out;
 }
 
 /** Whether a sign joins wallets into a group (Medium or more). */
-export function isStrong(s: Pick<Sign, "claim">): boolean {
+export function isStrong(s: Pick<ConnectLinkView, "claim">): boolean {
   return s.claim.kind === "fact" || s.claim.confidence !== "low";
 }
 
@@ -172,17 +152,17 @@ export const SIGN_NAMES: Record<LinkKind, string> = {
 };
 
 /** What happened, in one sentence; the shared address stands beside it. */
-export function signText(s: Sign, m: Map<string, string>): string {
-  const who = walletsText(s.addresses, m);
+export function signText(s: ConnectLinkView, m: Map<string, string>): string {
+  const who = walletsText(s.wallets, m);
   switch (s.kind) {
     case "spent_together":
-      return `${who} were spent in one transaction, which takes the keys of both. Two people who build one together can look the same.`;
+      return `${who} were spent together in ${s.tx_count === 1 ? "one transaction" : plural(s.tx_count, "transaction")}, which takes the ${s.wallets.length === 2 ? "keys of both" : "keys of all of them"}.`;
     case "emptied_together":
-      return `${who} were each emptied into the same address within the hour. Different people paying one receiver can look the same.`;
+      return `${who} were each emptied into the same address within the hour.`;
     case "pass_through":
       return `One of ${who.replace("Wallets", "wallets")} only took the other's coins and handed them back in the same block.`;
     case "paid":
-      return s.bothWays ? `${who} paid each other.` : `One of ${who.replace("Wallets", "wallets")} paid the other.`;
+      return s.both_ways ? `${who} paid each other.` : `One of ${who.replace("Wallets", "wallets")} paid the other.`;
     case "shared_receiver":
       return `${who} paid the same quiet address.`;
   }
@@ -203,6 +183,10 @@ export function waveText(w: ConnectWaveView): string {
   return `${formatInt(w.count)} wallets were emptied into one address ${when}.`;
 }
 
+function count(s: { tx_count: number }, what: string): string {
+  return s.tx_count === 1 ? `one ${what}` : plural(s.tx_count, what);
+}
+
 /** Why something they share was not counted. */
 export function setAsideText(s: ConnectSetAsideView, m: Map<string, string>): string {
   const who = walletsText(s.used_by, m);
@@ -214,9 +198,11 @@ export function setAsideText(s: ConnectSetAsideView, m: Map<string, string>): st
     case "payer":
       return `${who} were paid by the same address. Anyone can pay several people, so it links nobody.`;
     case "coin_join":
-      return `${who} are in one CoinJoin, a transaction strangers build together.`;
+      return `${who} are together in ${count(s, "CoinJoin")}: strangers build such a transaction together.`;
     case "trade":
-      return `${who} signed one transaction that looks like a purchase: a buyer and a seller sign it together, so it links nobody.`;
+      return `${who} signed ${count(s, "transaction")} that ${s.tx_count === 1 ? "looks" : "look"} like a purchase: a buyer and a seller sign it together, so it links nobody.`;
+    case "deposit":
+      return `${who} signed ${count(s, "transaction")} that ${s.tx_count === 1 ? "looks" : "look"} like the deposit two traders lock up together, as on Bisq, so it links nobody.`;
   }
 }
 
@@ -327,7 +313,6 @@ export function connectMap(v: ConnectView): ConnectMap {
   const m = marks(v);
   const groupOf = new Map<string, number>();
   v.groups.forEach((g, i) => [...g.members, ...g.between].forEach((a) => groupOf.set(a, i)));
-  const all = signs(v);
   const shown = v.addresses.filter((a) => m.has(a.address));
   const ordered = [...shown].sort((x, y) => (groupOf.get(x.address) ?? 99) - (groupOf.get(y.address) ?? 99) || Number(y.asked) - Number(x.asked));
   let y = ROW_H / 2;
@@ -341,12 +326,12 @@ export function connectMap(v: ConnectView): ConnectMap {
     return row;
   });
   const at = new Map(rows.map((r) => [r.address, r.y]));
-  const hubs = all
-    .filter((s) => s.via !== null && (isStrong(s) || !s.addresses.every((a) => groupOf.has(a) && groupOf.get(a) === groupOf.get(s.addresses[0]!))))
+  const hubs = v.links
+    .filter((s) => s.via !== null && (isStrong(s) || !s.wallets.every((a) => groupOf.has(a) && groupOf.get(a) === groupOf.get(s.wallets[0]!))))
     .map((s): MapHub => {
       const wave = v.waves.filter((w) => w.to === s.via).sort((p, q) => q.count - p.count)[0];
-      const mid = s.addresses.reduce((t, a) => t + (at.get(a) ?? 0), 0) / s.addresses.length;
-      return { address: s.via!, mark: m.get(s.via!) ?? null, kind: s.kind, from: s.addresses, strong: isStrong(s), others: wave && isStrong(s) ? wave.others.filter((a) => !at.has(a)).length : 0, y: mid };
+      const mid = s.wallets.reduce((t, a) => t + (at.get(a) ?? 0), 0) / s.wallets.length;
+      return { address: s.via!, mark: m.get(s.via!) ?? null, kind: s.kind, from: s.wallets, strong: isStrong(s), others: wave && isStrong(s) ? wave.others.filter((a) => !at.has(a)).length : 0, y: mid };
     })
     .sort((p, q) => p.y - q.y);
   // Hubs keep a row's distance from each other, moved down where they would touch.
@@ -355,14 +340,18 @@ export function connectMap(v: ConnectView): ConnectMap {
   });
   const joined = new Set<string>();
   const arcs: MapArc[] = [];
-  for (const s of all.filter((x) => x.via === null)) {
-    const [a, b] = [...s.addresses].sort((p, q) => at.get(p)! - at.get(q)!) as [string, string];
+  // A sign of several wallets is drawn from each to the next, down the column.
+  for (const s of v.links.filter((x) => x.via === null)) {
+    const wallets = [...s.wallets].sort((p, q) => at.get(p)! - at.get(q)!);
     const strong = isStrong(s);
-    const pair = `${a}|${b}`;
-    const together = groupOf.has(a) && groupOf.get(a) === groupOf.get(b);
-    if (!strong && (joined.has(pair) || together)) continue;
-    joined.add(pair);
-    arcs.push({ kind: s.kind, a, b, strong, lane: Math.min(6, Math.max(1, Math.round((at.get(b)! - at.get(a)!) / ROW_H))) });
+    for (const [n, b] of wallets.slice(1).entries()) {
+      const a = wallets[n]!;
+      const pair = `${a}|${b}`;
+      const together = groupOf.has(a) && groupOf.get(a) === groupOf.get(b);
+      if (joined.has(pair) || (!strong && together)) continue;
+      joined.add(pair);
+      arcs.push({ kind: s.kind, a, b, strong, lane: Math.min(6, Math.max(1, Math.round((at.get(b)! - at.get(a)!) / ROW_H))) });
+    }
   }
   const bottom = Math.max(y - ROW_H / 2, ...hubs.map((h) => h.y + ROW_H / 2), ROW_H);
   return { rows, hubs, arcs, height: bottom };

@@ -48,7 +48,11 @@ try {
   const compare = page.getByRole("button", { name: "Compare", exact: true });
 
   await page.goto(`${BASE}/?mock=1&delay=1500#/`);
-  await page.getByRole("link", { name: "Are these wallets connected?" }).click();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const first = await page.locator(".examples > *").first().boundingBox();
+  check(first !== null && first.y + first.height <= 900, "the start page's first documented case is on the first screen at 1440 x 900");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.getByRole("link", { name: "Several wallets? See if they are connected" }).click();
   await page.waitForFunction(() => document.querySelector(".connect-form textarea")?.value.includes("\n"));
   check((await page.locator(".connect-answer").count()) === 0, "nothing is compared before the button is pressed");
   await page.locator(".connect-form textarea").fill("121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn");
@@ -77,6 +81,8 @@ try {
   await page.locator(".connect-answer").waitFor();
   check((await text(".connect-answer h2")) === "4 of the 5 wallets probably have one owner.", "the answer comes first, as probable");
   check(/not a fact/.test(await text(".connect-answer")) && /Medium/.test(await text(".connect-level")), "it says it is a conclusion, with its confidence");
+  check(/How this can be wrong\. Two people who build one transaction together/.test(await text(".connect-answer .callout")), "the answer itself says how it can be wrong");
+  if (process.env.CT_E2E_SHOTS) await page.locator(".connect-answer").screenshot({ path: join(process.env.CT_E2E_SHOTS, "connect-answer.png") });
   check((await page.locator(".connect-map .cm-wallet").count()) === 7 && (await page.locator(".connect-map .cm-hub").count()) === 1, "the drawing has every wallet, the two between them and the address they were emptied into");
   check(/also read \d+ wallets you did not paste/.test(await text(".connect-further")), "it says how far it looked");
   await page.locator(".connect-further summary").first().click();
