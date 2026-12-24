@@ -272,7 +272,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   never one owner, the key recovered in `ct-providers/src/trongrid/signer.rs`; a first ether on Ethereum is listed only, ADR-0121:
   `ct-heuristics/src/account/connect.rs`, `connect/accounts.rs`, command `account_connect`; Bitcoin: command `btc_connect`, with progress and Stop; `connect/outward.rs` looks further out
   through wallets nobody asked about, as far as `ConnectLimits` says (the person's "How far to look"), over the strong signs `connect/web.rs` in ct-heuristics keeps, the change of a payment among them by the score card
-  `btc/change_card.rs`, ADR-0120, which no trace uses), `ct-cli/src/connect_cmd.rs`; UI `#/connect`:
+  `btc/change_card.rs`, ADR-0120; traces ask it too, ADR-0123: `with_card`, read by `ct-trace/src/btc/change.rs`, on by `TraceConfig::change_card`, what it only compares kept and
+  checked as `Recording::habits` and `uses`, measured by `ct-verify/examples/card_eval.rs` on `tests/change_signals/card.json.gz` and before/after by `examples/card_traces.rs`), `ct-cli/src/connect_cmd.rs`; UI `#/connect`:
   `views/ConnectView.tsx`, `lib/connect.ts` the words and the drawing's places, `components/ConnectMap.tsx`; a link opened
   elsewhere waits for the button; the demo's answer `fixtures/synthetic-btc_connect.json` is written by
   `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service connect`; `e2e/connect.e2e.mjs`
@@ -428,6 +429,7 @@ CT_ALCHEMY_KEY=… CT_INFURA_KEY=… cargo test -p ct-verify -- --ignored --noca
 cargo test -p ct-verify --test short_traces   # the short-trace set offline: every recording replays to its live report (CI); CT_WRITE_FACT_CHECKS=1 rewrites app/ui/src/lib/factChecks.json after the set changes
 cargo test -p ct-verify --test reference_btc --test reference_account   # stored reports and generated graphs equal the blind references; every mutation caught (CI; larger runs: CT_REFERENCE_CASES=N for Bitcoin, CT_REF_CASES=N for accounts)
 cargo run -p ct-verify --example short_traces -- refresh <set> "<commit>: <why>"   # after an engine fix changes reports: replay offline, store the new reports, recordings kept, listed in the manifest (ADR-0035 A.13)
+cargo run --release -p ct-verify --example short_traces -- card <bitcoin|bitcoin-scenarios> <cache.sqlite>   # done once, 2026-12-24: those sets run again with the change card on, its reads added live, every new fact checked (A.15)
 cargo run -p ct-verify --example change_eval [read]   # Bitcoin change detection on stored transactions with known change, offline (ADR-0038); `read` refetches the fresh-address corpus tests/change_signals/ live from mempool.space, slowly
 CT_ALCHEMY_KEY=… [CT_TRONGRID_KEY=… CT_TRONSCAN_KEY=…] cargo run -p ct-verify --example deposit_eval -- <sample.jsonl> <results.jsonl> [cache.sqlite]   # rule 15 (account deposit addresses) alone on addresses whose holder is known, labels on and off, through the app's readers and a cache (ADR-0053; the sample lists stay out of the repository)
 cargo test -p ct-verify --test named_service   # ADR-0100's measurement offline: the Tron note's counts and the two Bitcoin rules that were not built

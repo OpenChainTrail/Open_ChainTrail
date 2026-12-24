@@ -63,6 +63,7 @@ use ct_heuristics::pays_into::{PAYS_INTO_ELSEWHERE_DIVISOR, PAYS_INTO_MIN_PAYMEN
 use serde::Serialize;
 
 use crate::account::report::AccountTraceConfig;
+use crate::btc::change::CHANGE_PAGE;
 use crate::btc::{
     ADDRESS_CHECKS_PER_TX, CHOSEN_AMOUNT_UNIT, MAX_CHAIN_TXS, MINED_HIGH_COVERAGE_PCT,
     MINED_MIN_SAMPLED, POSTMIX_FROM_COINJOIN_PCT, POSTMIX_MIN_INPUTS, POSTMIX_STANDARD_PCT,
@@ -263,6 +264,13 @@ fn bitcoin_paths() -> Vec<Rule> {
                 format!(
                     "Score {HIGH_SCORE:.2} or more: High; {MEDIUM_SCORE:.2} or more: Medium, followed as the \
                      same owner; lower: Low, not followed as change."
+                ),
+                format!(
+                    "A payment with exactly two outputs is also read by the score card of \"Took the change of its payment\", which \
+                     looks at whether each address is new (paid once; {CHANGE_PAGE} or more transactions: not new) and at how each \
+                     output was spent. Where it leads by {CARD_MIN_LEAD} points its answer counts, Medium, or High where the \
+                     signals above say the same at High. Where it is silent, their answer is Medium at most, and only if the \
+                     card leads by {CARD_LEAN} points for the same output at a new address; otherwise it is Low."
                 ),
                 format!(
                     "In an equal-output CoinJoin with a single equal amount: an input's change is the one \

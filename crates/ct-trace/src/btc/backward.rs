@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use ct_core::{Claim, Confidence, EntityCategory, TxInput, UtxoTx};
 use ct_heuristics::btc::coinjoin::{ChangePair, change_pairs};
 use ct_heuristics::btc::lightning::channel_close;
-use ct_heuristics::btc::{CoinJoinInfo, TxShape, detect_change, is_peel_step};
+use ct_heuristics::btc::{CoinJoinInfo, TxShape, is_peel_step};
 
 use super::{
     MINED_HIGH_COVERAGE_PCT, NamedService, Queue, Receiver, Source, Tracer, allocation_note,
@@ -632,7 +632,7 @@ impl Tracer<'_> {
         // A peel-chain step whose traced outputs are all its change: going back through it
         // stays on the chain, so the step uses neither a hop nor the transaction budget (as
         // forward: a peel chain is one flow, however long).
-        let change = detect_change(tx);
+        let change = self.change_of(tx).await;
         let along_chain = is_peel_step(tx, change.as_ref())
             && change
                 .as_ref()

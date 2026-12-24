@@ -27,6 +27,7 @@ use ct_heuristics::pays_into::*;
 use crate::account::MAX_BALANCE_READS;
 use crate::account::engine::{ACCOUNT_CHECKS_PER_ADDRESS, REPLAYS_PER_ADDRESS, SELF_TRANSFER_ROOM};
 use crate::account::report::AccountTraceConfig;
+use crate::btc::change::CHANGE_PAGE;
 use crate::btc::*;
 use crate::report::{SMALL_BRANCHES_LISTED, TraceConfig};
 use crate::rules::*;
@@ -733,6 +734,16 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "3.5"
                 ),
                 row!("Change: the lead needed, in points", CARD_MIN_LEAD, "3.5"),
+                row!(
+                    "Change: in a trace, the lead that keeps a guess of the signals, in points",
+                    CARD_LEAN,
+                    "3.2"
+                ),
+                row!(
+                    "Change: an address with this many transactions counts as used, at least",
+                    CHANGE_PAGE,
+                    "3.2"
+                ),
                 row!(
                     "Change: the largest group a change link makes",
                     CONNECT_CHANGE_MAX_GROUP,
