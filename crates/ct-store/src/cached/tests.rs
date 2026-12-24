@@ -630,6 +630,7 @@ async fn rows_saved_without_witness_scripts_are_fetched_again() {
         sequence: u32::MAX,
         witness_script: Some("5221".into()),
         signed_alone: None,
+        signature: Some(ct_core::SignatureKind::Other),
     });
     let mut old = new.clone();
     old.inputs[0].witness_script = None;
@@ -656,6 +657,7 @@ async fn a_cached_page_with_a_row_without_witness_scripts_is_fetched_again() {
         sequence: u32::MAX,
         witness_script: Some("5221".into()),
         signed_alone: None,
+        signature: Some(ct_core::SignatureKind::Other),
     });
     let mut old = new.clone();
     old.inputs[0].witness_script = None;
@@ -687,6 +689,7 @@ async fn rows_saved_without_what_the_signatures_cover_are_fetched_again_where_se
         sequence: u32::MAX,
         witness_script: None,
         signed_alone: None,
+        signature: Some(ct_core::SignatureKind::Other),
     };
     let other = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa";
     new.inputs = vec![input(addr())];
@@ -707,6 +710,12 @@ async fn rows_saved_without_what_the_signatures_cover_are_fetched_again_where_se
     c.store.put_tx(&txid(1), &one, Finality::Final).unwrap();
     assert_eq!(c.tx(&txid(1)).await.unwrap(), one);
     assert_eq!(count(&c.inner.calls.tx), 1);
+    // From before the kind of a signature was kept: read again.
+    let mut old = new.clone();
+    old.inputs[0].signature = None;
+    c.store.put_tx(&txid(1), &old, Finality::Final).unwrap();
+    assert_eq!(c.tx(&txid(1)).await.unwrap(), new);
+    assert_eq!(count(&c.inner.calls.tx), 2);
 }
 
 /// Near the tip: block 800,000 with the tip at 800,002 (three confirmations).

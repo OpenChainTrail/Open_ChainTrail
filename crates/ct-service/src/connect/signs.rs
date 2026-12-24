@@ -155,6 +155,7 @@ pub(super) fn weak_evidence(kind: LinkKind, both_ways: bool) -> &'static str {
 fn second_sign(kind: LinkKind) -> &'static str {
     match kind {
         LinkKind::SpentTogether => "coins of two of them were spent together",
+        LinkKind::Change => "one of them took the change of a payment by another",
         LinkKind::EmptiedTogether => {
             "they were emptied together a second time, into another address"
         }
@@ -177,6 +178,16 @@ fn view(s: Sign<'_>) -> ConnectLinkView {
                 "only one transaction says it of them all, and two people can build one together that looks like this, as in a PayJoin"
                     .into()
             },
+        ],
+        LinkKind::Change => vec![
+            "the payment has two outputs, and one leads the other as its change by at least 99 to 1 on ten facts: \
+             the kind and age of the address, how round and how large the amount is, its place, and whether \
+             the coin was spent again the way the payer's software spends"
+                .into(),
+            "its address was never used before the payment".into(),
+            "tested on payments of five periods between 2019 and 2026: about 1 to 2 answers in 100 may be wrong at small wallets and more at large ones, as when a \
+             payment went to two other people"
+                .into(),
         ],
         LinkKind::EmptiedTogether => vec![
             format!(
@@ -202,10 +213,15 @@ fn view(s: Sign<'_>) -> ConnectLinkView {
             vec![weak_evidence(s.kind, s.both_ways).into()]
         }
     };
+    let (via, change) = match s.kind {
+        LinkKind::Change => (None, s.via),
+        _ => (s.via, None),
+    };
     ConnectLinkView {
         kind: s.kind,
+        change: change.map(|v| v.to_string()),
         wallets: names(s.wallets),
-        via: s.via.map(|v| v.to_string()),
+        via: via.map(|v| v.to_string()),
         time: s.txids.first().map_or(0, |t| t.0),
         tx_count: s.txids.len() as u32,
         txids: names(s.txids.into_iter().take(MAX_TXIDS).map(|t| t.1)),

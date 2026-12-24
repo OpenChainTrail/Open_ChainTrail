@@ -38,5 +38,6 @@ pub use transfer::{
     TokenBalance, Transfer, TransferKind, UnaddressedNative, UnlistedNative,
 };
 pub use utxo::{
-    AddressSummary, BlockRef, MAX_SATS, OutputSpend, ScriptType, TxInput, TxOutput, UtxoTx,
+    AddressSummary, BlockRef, MAX_SATS, OutputSpend, ScriptType, SignatureKind, TxInput, TxOutput,
+    UtxoTx,
 };

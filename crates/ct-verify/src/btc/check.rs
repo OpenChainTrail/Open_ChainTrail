@@ -2148,6 +2148,7 @@ mod tests {
                 sequence: u32::MAX,
                 witness_script: None,
                 signed_alone: None,
+                signature: None,
             }],
             outputs: vec![ct_core::TxOutput {
                 index: 0,

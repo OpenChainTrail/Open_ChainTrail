@@ -28,6 +28,18 @@ impl ScriptType {
     }
 }
 
+/// The first signature of an input, as a habit of the wallet that made it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SignatureKind {
+    /// The older kind (DER), its first number in 32 bytes or less.
+    Der,
+    /// The same with a 33-byte first number: many wallets sign again until it is shorter.
+    DerLong,
+    /// Another kind (Schnorr), or none found.
+    Other,
+}
+
 /// Where and when a transaction was confirmed.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct BlockRef {
@@ -58,6 +70,10 @@ pub struct TxInput {
     /// cached or recorded data).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub signed_alone: Option<bool>,
+    /// What kind its first signature is. `None` when not known (a coinbase, older cached or
+    /// recorded data).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signature: Option<SignatureKind>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -130,7 +146,7 @@ pub struct OutputSpend {
 
 impl OutputSpend {
     /// The spend of output `txid:vout` that `by`, a confirmed transaction with it among its
-    /// inputs, shows by itself; `None` when it shows none (ADR-0119).
+    /// inputs, shows by itself; `None` when it shows none (ADR-0120).
     pub fn shown_by(by: &UtxoTx, txid: &str, vout: u32) -> Option<OutputSpend> {
         let block = by.block.clone()?;
         let vin = by
