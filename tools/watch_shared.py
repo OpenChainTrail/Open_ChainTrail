@@ -87,7 +87,8 @@ def quoted(text, most=300):
     """Words of others as data: one line without any character that could end the quotation or hide in it, and no
     more of them than a reader needs."""
     plain = "".join(c if c.isprintable() and c != "`" else " " for c in text)
-    plain = " ".join(plain.split()) or "(nothing)"
+    # GitHub's machines take `##[…]` for a command wherever it stands in a line of a job's output.
+    plain = " ".join(plain.replace("##[", "## [").split()) or "(nothing)"
     return f"`{plain[:most]}{' …' if len(plain) > most else ''}`"
 
 

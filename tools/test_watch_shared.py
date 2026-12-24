@@ -124,6 +124,8 @@ class Words(unittest.TestCase):
         self.assertEqual(shared.quoted("a `b`\r\n::error::c\u202ed\u200b"), "`a b ::error::c d`")
         self.assertEqual(shared.quoted("x" * 301), f"`{'x' * 300} …`")
         self.assertEqual(shared.quoted("x" * 300), f"`{'x' * 300}`")
+        # The old form of a command, which counts in the middle of a line too.
+        self.assertEqual(shared.quoted("a ##[error]b"), "`a ## [error]b`")
 
     def test_what_differs_is_named_by_its_place(self):
         before = {"a": {"b": [1, {"c": "x"}]}, "gone": 5, "same": [2]}
