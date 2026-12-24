@@ -49,7 +49,7 @@ jobs:
       mac: ${{ steps.gate.outputs.mac }}
       accuracy: ${{ steps.gate.outputs.accuracy }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # ADR-0015 point 4 asks for more than the golden cases: zero wrong facts over a large set
@@ -114,7 +114,7 @@ jobs:
       tag: ${{ steps.draft.outputs.tag }}
       skip: ${{ steps.draft.outputs.skip }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Find or make the draft release of this version
@@ -213,7 +213,7 @@ jobs:
           - { name: macOS Intel, os: macos-latest, target: x86_64-apple-darwin, artifact: macOS-x64, arch: x64 }
           - { name: Linux, os: ubuntu-22.04, target: "", artifact: Linux }
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Where the build lands
