@@ -879,11 +879,13 @@ export function packAppendix(traces: { id: string; view: AnyTrace }[], single: b
         continue;
       }
       // The same text can be one trace's built-in pack and come with another's label file: a row each.
+      // Without one there is no column to tell two rows apart by.
       const from = d ? packFrom(p, d.labels) : "";
       if (p.origin === "label file") fetched = true;
-      const row = rows.get(`${key} ${from}`) ?? { id: p.id, digest: p.digest, from, traces: [] };
+      const rowKey = p.origin === "label file" ? `${key} ${from}` : key;
+      const row = rows.get(rowKey) ?? { id: p.id, digest: p.digest, from, traces: [] };
       if (!row.traces.includes(x.id)) row.traces.push(x.id);
-      rows.set(`${key} ${from}`, row);
+      rows.set(rowKey, row);
     }
   }
   for (const r of rows.values()) others.delete(`${r.id} ${r.digest}`);
