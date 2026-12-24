@@ -1,5 +1,5 @@
 //! Every stored Bitcoin trace (short traces, scenarios, golden cases) with the traces' change
-//! rule as it is and with the change card (ADR-0121), on the same facts: each request is
+//! rule as it is and with the change card (ADR-0122), on the same facts: each request is
 //! answered from the trace's recording, and what only the card needs is read live into a cache.
 //!
 //! `cargo run --release -p ct-verify --example card_traces -- CACHE.sqlite OUT_DIR [ID…]`

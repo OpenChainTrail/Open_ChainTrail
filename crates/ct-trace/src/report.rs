@@ -49,7 +49,7 @@ pub struct TraceConfig {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_chain_steps: Option<u32>,
     /// Name a payment's change by the score card where it can be read (TRACING.md §3.2,
-    /// ADR-0121), which reads the two addresses paid and what spent the outputs.
+    /// ADR-0122), which reads the two addresses paid and what spent the outputs.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub change_card: bool,
 }

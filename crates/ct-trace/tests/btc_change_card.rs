@@ -1,4 +1,4 @@
-//! The change card in a Bitcoin trace (TRACING.md §3.2, ADR-0121): what it adds, what its
+//! The change card in a Bitcoin trace (TRACING.md §3.2, ADR-0122): what it adds, what its
 //! silence takes away, and that a trace without it is as before.
 
 use ct_core::{Confidence, UtxoTx};

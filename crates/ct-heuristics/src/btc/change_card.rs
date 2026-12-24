@@ -1,7 +1,7 @@
 //! Which of a payment's two outputs is its change, by a score card (`docs/TRACING.md` §3.5,
 //! "The change link"): facts about each output add or take points, and only a clear lead of a
 //! never-used address is an answer. The points were fitted on payments of April and May 2025
-//! whose change later spending showed, then frozen and tested on other years (ADR-0119).
+//! whose change later spending showed, then frozen and tested on other years (ADR-0120).
 
 use ct_core::claim::MEDIUM_SCORE;
 use ct_core::{Confidence, ScriptType, SignatureKind, UtxoTx};
@@ -81,7 +81,7 @@ pub fn decide(outputs: [Facts; 2]) -> Option<usize> {
     (lead.abs() >= CARD_MIN_LEAD && outputs[best].new).then_some(best)
 }
 
-/// The traces' change guess with the card beside it (ADR-0121). Where the card names an output
+/// The traces' change guess with the card beside it (ADR-0122). Where the card names an output
 /// that is the answer, Medium, or High where the rule on the transaction alone said the same
 /// at High. Where it is silent, that rule's answer counts one level less.
 pub fn with_card(alone: Option<ChangeGuess>, card: Option<usize>) -> Option<ChangeGuess> {

@@ -146,7 +146,7 @@ pub struct OutputSpend {
 
 impl OutputSpend {
     /// The spend of output `txid:vout` that `by`, a confirmed transaction with it among its
-    /// inputs, shows by itself; `None` when it shows none (ADR-0119).
+    /// inputs, shows by itself; `None` when it shows none (ADR-0120).
     pub fn shown_by(by: &UtxoTx, txid: &str, vout: u32) -> Option<OutputSpend> {
         let block = by.block.clone()?;
         let vin = by

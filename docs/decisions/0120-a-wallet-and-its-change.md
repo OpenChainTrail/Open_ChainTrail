@@ -1,4 +1,4 @@
-# 0119: On the page that compares wallets, a payer is linked to the address that took its change
+# 0120: On the page that compares wallets, a payer is linked to the address that took its change
 
 **Status:** Accepted (2026-12-24) for "Are these wallets connected?" ([0115](0115-are-these-wallets-connected.md)). The traces keep
 their own change rule ([0038](0038-change-detection-signals.md)); whether they take this one is open (below).
