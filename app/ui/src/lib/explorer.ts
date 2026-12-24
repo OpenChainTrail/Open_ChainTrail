@@ -30,10 +30,16 @@ const SHAPE: Partial<Record<Chain, RegExp>> = {
   tron: /^T[1-9A-HJ-NP-Za-km-z]{33}$/,
 };
 
+/** Whether the text has the shape of an address of that chain: a link out of the app is built only from an
+ * address's own characters. */
+export function isAddressOf(chain: Chain, address: string): boolean {
+  return SHAPE[chain]?.test(address) ?? false;
+}
+
 /** The explorer page of `address` on `chain`, or null where no explorer with name tags fits
- * or the text is not an address of that chain (a link is built only from an address's own characters). */
+ * or the text is not an address of that chain. */
 export function explorerLink(chain: Chain, address: string): ExplorerLink | null {
   const e = EXPLORERS[chain];
-  if (!e || !SHAPE[chain]?.test(address)) return null;
+  if (!e || !isAddressOf(chain, address)) return null;
   return { name: e.name, url: e.page + address };
 }

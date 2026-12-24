@@ -103,7 +103,7 @@ unless you set a proxy in Settings. A service you use with your own key can tie 
   sends on to wc2h-sls-prod-public-published.s3.us-gov-west-1.amazonaws.com (the OFAC list);
   a.pool.opentimestamps.org and b.pool.opentimestamps.org (a timestamp: one hash).
 - **Links that open in your browser:** www.blockchain.com, etherscan.io, arbiscan.io, optimistic.etherscan.io,
-  basescan.org, tronscan.org, github.com.
+  basescan.org, tronscan.org, github.com (a wrong label or a name you suggest: a public page).
 
 ## Disclaimer
 
