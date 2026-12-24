@@ -123,6 +123,7 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-5-cross-chain-and-report
       decided here")
 - [ ] Relay's own record of a deposit: its interface refuses requests without an API key (ADR-0104): the owner's
       decision
+- [ ] A payment through SideShift followed by its exact amounts in the saved public list (ADR-0128)
 
 ## Accuracy control (ADR-0015)
 Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#accuracy-control-adr-0015).

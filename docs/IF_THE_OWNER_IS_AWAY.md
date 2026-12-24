@@ -26,6 +26,9 @@ somebody presses "Approve workflows to run" on that pull request instead (ADR-01
 - **Sundays:** the label refresh (ADR-0106). Services' own lists and official acts merge when CI is green; other
   people's lists wait as a pull request for a reader.
 - **Sundays:** the mutation run and the coverage report. Neither blocks anything.
+- **Every ten minutes, or as often as GitHub starts it:** SideShift's public list of swaps is saved on the branch
+  `data/sideshift-swaps` (ADR-0128). Nobody else writes that branch, and it must not be deleted: what it holds cannot
+  be had again.
 - **Issues to look for:** the ones labelled `agents` (macOS failed, planted bugs no test noticed) and "Weekly label
   refresh: what needs a look". They are rewritten, and close by themselves.
 
