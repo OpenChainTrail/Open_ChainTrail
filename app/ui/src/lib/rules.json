@@ -375,7 +375,8 @@
     },
     {
       "chains": [
-        "bitcoin"
+        "bitcoin",
+        "account"
       ],
       "detects": "Money went from one address to the other, or both ways.",
       "id": "connect.paid",
@@ -390,7 +391,8 @@
     },
     {
       "chains": [
-        "bitcoin"
+        "bitcoin",
+        "account"
       ],
       "detects": "Both addresses paid one and the same quiet address.",
       "id": "connect.shared_receiver",

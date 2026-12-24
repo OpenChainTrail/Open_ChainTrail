@@ -127,6 +127,19 @@ pub(super) fn signs(
     out.into_iter().map(view).collect()
 }
 
+/// Why a payment, or an address several paid, joins nobody.
+pub(super) fn weak_evidence(kind: LinkKind, both_ways: bool) -> &'static str {
+    match (kind, both_ways) {
+        (LinkKind::Paid, true) => {
+            "money went both ways between them; people who know each other pay each other too"
+        }
+        (LinkKind::Paid, false) => {
+            "one paid the other; a payment by itself says nothing about who owns the receiver"
+        }
+        _ => "they paid the same quiet address, which can be anyone they had business with",
+    }
+}
+
 fn view(s: Sign<'_>) -> ConnectLinkView {
     let evidence = match s.kind {
         LinkKind::SpentTogether => vec![
@@ -161,17 +174,9 @@ fn view(s: Sign<'_>) -> ConnectLinkView {
             "one of the two was used only to take the other's coins and hand them back in the same block"
                 .into(),
         ],
-        LinkKind::Paid if s.both_ways => vec![
-            "money went both ways between them; people who know each other pay each other too"
-                .into(),
-        ],
-        LinkKind::Paid => vec![
-            "one paid the other; a payment by itself says nothing about who owns the receiver"
-                .into(),
-        ],
-        LinkKind::SharedReceiver => vec![
-            "they paid the same quiet address, which can be anyone they had business with".into(),
-        ],
+        LinkKind::Paid | LinkKind::SharedReceiver => {
+            vec![weak_evidence(s.kind, s.both_ways).into()]
+        }
     };
     ConnectLinkView {
         kind: s.kind,

@@ -920,6 +920,7 @@ export interface Commands {
   resolve: [{ query: string }, ResolveView];
   btc_address: [{ address: string; pages?: number; after?: string }, AddressView];
   btc_connect: [ConnectRequest, ConnectView];
+  account_connect: [AccountConnectRequest, ConnectView];
   btc_tx: [{ txid: string }, TxView];
   btc_trace: [TraceRequest, TraceView];
   btc_trace_recall: [TraceRequest, TraceView | null];
@@ -985,6 +986,12 @@ export interface ConnectRequest {
   max_steps?: number | null;
 }
 
+/** The same on an account chain, where only dealings are listed so far. */
+export interface AccountConnectRequest {
+  chain: AccountChain;
+  addresses: string[];
+}
+
 /** `all`: one group holds all of them; `some`; `weak`: only weak links; `none_found`. */
 export type ConnectAnswer = "all" | "some" | "weak" | "none_found";
 
@@ -992,6 +999,7 @@ export type ConnectAnswer = "all" | "some" | "weak" | "none_found";
 export type LinkKind = "spent_together" | "emptied_together" | "pass_through" | "paid" | "shared_receiver";
 
 export interface ConnectView {
+  chain: Chain;
   answer: ConnectAnswer;
   /** Those asked about, in the order given, then the quiet ones read between them. */
   addresses: ConnectAddressView[];
@@ -1039,7 +1047,9 @@ export interface ConnectAddressView {
   asked: boolean;
   labels: LabelView[];
   tx_count: number;
-  /** Transactions read, the newest. */
+  /** The source counted only that far. */
+  at_least: boolean;
+  /** Transactions read, the newest (on an account chain: movements). */
   read: number;
   whole: boolean;
   busy: boolean;
@@ -1088,6 +1098,7 @@ export interface ConnectWaveView {
 export type ConnectSetAsideView =
   | { why: "named"; address: string; entity: string; used_by: string[] }
   | { why: "busy"; address: string; tx_count: number; used_by: string[] }
+  | { why: "contract"; address: string; used_by: string[] }
   | { why: "payer"; address: string; used_by: string[] }
   /** Transactions they signed together that several parties built: the first of them, and how many. */
   | { why: "coin_join"; txids: string[]; tx_count: number; used_by: string[] }

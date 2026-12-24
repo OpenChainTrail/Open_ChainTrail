@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ConnectView } from "../api/types";
 import demo from "../../fixtures/synthetic-btc_connect.json";
-import { USUAL_REACH, connectMap, furtherOthers, furtherReach, canBeWrong, reachTime, readReach, headline, limits, marks, outsiders, pastedAddresses, searchText, setAsideText, signText, underHeadline, waveText, spokenAnswer, groupKinds, withThese } from "./connect";
+import dealings from "../../fixtures/synthetic-eth_connect.json";
+import { pastedChain, USUAL_REACH, connectMap, furtherOthers, furtherReach, canBeWrong, reachTime, readReach, headline, limits, marks, outsiders, pastedAddresses, searchText, setAsideText, signText, underHeadline, waveText, spokenAnswer, groupKinds, withThese } from "./connect";
 import { href, parseRoute } from "./route";
 
 // The service's own answer on a made-up chain (crates/ct-service/src/connect/tests.rs writes it).
@@ -15,6 +16,26 @@ describe("wallets compared (ADR-0115)", () => {
     const low = "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4";
     expect(pastedAddresses(`${low} ${low.toUpperCase()}`)).toEqual([low]);
     expect(pastedAddresses("nothing here")).toEqual([]);
+  });
+
+  it("knows the chain addresses are written for, and says where there are several", () => {
+    const evm = "0x00000000219ab540356cBB839Cbe05303d7705Fa";
+    const tron = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
+    expect(pastedAddresses(`${evm}\n${evm.toLowerCase()}`)).toHaveLength(1);
+    expect(pastedChain(asked)).toBe("bitcoin");
+    expect(pastedChain([tron, tron])).toBe("tron");
+    expect(pastedChain([evm], "base")).toBe("base");
+    expect(pastedChain([evm, tron])).toBeNull();
+  });
+
+  it("joins nobody on Ethereum, and says why", () => {
+    const v = dealings as unknown as ConnectView;
+    expect(headline(v)).toBe("Only weak links: nothing here shows one owner.");
+    expect(underHeadline(v)).toMatch(/On Ethereum ChainTrail has no tested sign of one owner yet/);
+    expect(underHeadline({ ...v, answer: "none_found" })).toMatch(/does not mean they are unconnected\. On Ethereum/);
+    expect(limits(v).join()).toMatch(/USDT and USDC/);
+    expect(connectMap(v).arcs.every((a) => !a.strong)).toBe(true);
+    expect(setAsideText({ why: "contract", address: "0x1", used_by: [v.addresses[0]!.address] }, marks(v))).toMatch(/same contract/);
   });
 
   it("numbers those asked about as they were pasted", () => {
@@ -147,6 +168,8 @@ describe("wallets compared (ADR-0115)", () => {
     expect(parseRoute(href(r))).toEqual(r);
     const far = { ...r, wallets: 500, steps: 10 };
     expect(parseRoute(href(far))).toEqual(far);
+    const tron = { ...r, chain: "tron" as const };
+    expect(parseRoute(href(tron))).toEqual(tron);
     expect(parseRoute("#/connect")).toEqual({ page: "connect" });
     expect(parseRoute(`#/connect?a=${asked[0]}`)).toEqual({ page: "connect", addresses: [asked[0]] });
   });

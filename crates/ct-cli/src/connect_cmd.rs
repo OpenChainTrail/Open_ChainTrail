@@ -3,12 +3,13 @@
 use std::fmt::Write as _;
 
 use anyhow::Result;
-use ct_core::Confidence;
 use ct_core::time::format_utc;
+use ct_core::{Chain, Confidence};
 use ct_labels::LabelIndex;
-use ct_providers::BitcoinProvider;
+use ct_providers::{AccountProvider, BitcoinProvider};
 use ct_service::connect::{
-    ConnectAnswer, ConnectRequest, ConnectSearchEnd, ConnectSetAsideView, compare,
+    AccountConnectRequest, ConnectAnswer, ConnectRequest, ConnectSearchEnd, ConnectSetAsideView,
+    ConnectView, compare, compare_accounts,
 };
 
 /// Said once wherever wallets are given one owner.
@@ -39,9 +40,33 @@ pub async fn run(
         &std::sync::atomic::AtomicBool::new(false),
     )
     .await?;
+    print(&v, json)
+}
+
+/// The same on an account chain, where only dealings are listed.
+pub async fn run_account(
+    provider: &dyn AccountProvider,
+    labels: &LabelIndex,
+    req: &AccountConnectRequest,
+    json: bool,
+) -> Result<String> {
+    let stop = std::sync::atomic::AtomicBool::new(false);
+    let v = compare_accounts(provider, labels, req, &mut |_| {}, &stop).await?;
+    let mut out = print(&v, json)?;
+    if !json {
+        writeln!(
+            out,
+            "On {} ChainTrail has no tested sign of one owner yet: it lists only who dealt with whom.",
+            v.chain.display_name()
+        )?;
+    }
+    Ok(out)
+}
+
+fn print(v: &ConnectView, json: bool) -> Result<String> {
     let mut out = String::new();
     if json {
-        writeln!(out, "{}", serde_json::to_string_pretty(&v)?)?;
+        writeln!(out, "{}", serde_json::to_string_pretty(v)?)?;
         return Ok(out);
     }
     let low = v
@@ -185,6 +210,9 @@ pub async fn run(
                 "  {address}: busy ({tx_count} transactions), used by {}",
                 used_by.len()
             )?,
+            ConnectSetAsideView::Contract { address, used_by } => {
+                writeln!(out, "  {address}: a contract, used by {}", used_by.len())?
+            }
             ConnectSetAsideView::Payer { address, used_by } => {
                 writeln!(out, "  {address}: paid {} of them", used_by.len())?
             }
@@ -215,6 +243,14 @@ pub async fn run(
         }
     }
     for a in v.addresses.iter().filter(|a| !a.whole) {
+        if v.chain != Chain::Bitcoin {
+            writeln!(
+                out,
+                "Only the newest {} movements of {} were read.",
+                a.read, a.address
+            )?;
+            continue;
+        }
         writeln!(
             out,
             "Only the newest {} of {} transactions of {} were read.",

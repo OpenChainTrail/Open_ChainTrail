@@ -317,7 +317,7 @@ async fn sales_between_the_same_two_are_one_entry() {
 fn every_wrong_address_is_named_and_a_slip_is_told_from_another_chain() {
     let said = |list: &[&str]| {
         let list: Vec<String> = list.iter().map(ToString::to_string).collect();
-        parse(&list).unwrap_err().message
+        parse(Chain::Bitcoin, &list).unwrap_err().message
     };
     let slip = [
         "bc1qhca6ef4ylkrc8lucarqtravqamgk0s307ak25h",
@@ -329,7 +329,10 @@ fn every_wrong_address_is_named_and_a_slip_is_told_from_another_chain() {
         "{m}"
     );
     let m = said(&["0x00000000219ab540356cBB839Cbe05303d7705Fa", slip[0]]);
-    assert!(m.contains("Only Bitcoin addresses"), "{m}");
+    assert!(
+        m.contains("Not a Bitcoin address") && m.contains("one chain at a time"),
+        "{m}"
+    );
     // One address in capitals and in small letters is one address.
     let good = "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq";
     let m = said(&[good, &good.to_uppercase()]);

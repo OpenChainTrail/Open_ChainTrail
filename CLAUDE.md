@@ -262,7 +262,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   (leave one out, no pack on both sides); `named_ends` counts `label.same_wallet` ends as named
 - "Are these wallets connected?" (ADR-0115, TRACING.md §3.5): the rules `ct-heuristics/src/btc/connect.rs` (`joint` says which
   shared spends are a CoinJoin or a purchase and count for nothing; `links`, `waves`, `groups`), the reading and the answer
-  `ct-service/src/connect.rs` (command `btc_connect`, with progress and Stop; `connect/outward.rs` looks further out
+  `ct-service/src/connect.rs` (Ethereum, rollups and Tron: dealings only, joining nobody until a sign is measured,
+  `ct-heuristics/src/account/connect.rs`, `connect/accounts.rs`, command `account_connect`; Bitcoin: command `btc_connect`, with progress and Stop; `connect/outward.rs` looks further out
   through wallets nobody asked about, as far as `ConnectLimits` says (the person's "How far to look"), over the strong signs `connect/web.rs` in ct-heuristics keeps), `ct-cli/src/connect_cmd.rs`; UI `#/connect`:
   `views/ConnectView.tsx`, `lib/connect.ts` the words and the drawing's places, `components/ConnectMap.tsx`; a link opened
   elsewhere waits for the button; the demo's answer `fixtures/synthetic-btc_connect.json` is written by
@@ -400,7 +401,7 @@ cargo test --workspace -- --ignored    # live API tests (needs network)
 CT_RECORD_FIXTURES=1 cargo test -p ct-providers <test>   # record a new test's missing API fixtures once
 cargo run -p ct-cli -- btc address <addr>
 cargo run -p ct-cli -- btc trace <txid> [--vout N | --to ADDR] [--backward] [--verify]
-cargo run -p ct-cli -- btc connect <addr> <addr> … [--max-wallets N] [--max-steps N]   # are these wallets connected? 2 to 20 addresses (ADR-0115)
+cargo run -p ct-cli -- btc connect <addr> <addr> … [--max-wallets N] [--max-steps N]   # are these wallets connected? 2 to 20 addresses (ADR-0115; eth|tron|arb|op|base connect lists dealings)
 cargo run -p ct-cli -- btc verify <recording.json> [--tip H]   # check a --record file against the chain
 CT_ALCHEMY_KEY=… CT_INFURA_KEY=… cargo test -p ct-verify -- --ignored --nocapture --test-threads=1 <bitcoin_|ethereum_|tron_>   # accuracy gate for one chain: golden recordings + short-trace and scenario sets checked live (Ethereum needs the keys, and checks the rollups' scenario sets too; `CT_SHORT_PART=k/n` checks every n-th short trace from the k-th: the gate runs Bitcoin in parts, one after another, never two clients of blockstream.info at once)
 cargo test -p ct-verify --test short_traces   # the short-trace set offline: every recording replays to its live report (CI); CT_WRITE_FACT_CHECKS=1 rewrites app/ui/src/lib/factChecks.json after the set changes
