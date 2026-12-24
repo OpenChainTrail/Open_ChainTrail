@@ -1,0 +1,103 @@
+{
+  "chain": "ethereum",
+  "answer": "weak",
+  "addresses": [
+    {
+      "address": "0x00000000c3910c8d016b07d1be885a459c90b372",
+      "asked": true,
+      "labels": [],
+      "tx_count": 4,
+      "at_least": false,
+      "read": 4,
+      "whole": true,
+      "busy": false,
+      "deposit": false
+    },
+    {
+      "address": "0x000000008722191a02d60fa37d10b48b392166e5",
+      "asked": true,
+      "labels": [],
+      "tx_count": 3,
+      "at_least": false,
+      "read": 3,
+      "whole": true,
+      "busy": false,
+      "deposit": false
+    },
+    {
+      "address": "0x000000000e44323405ac1f46fa2169167242cdcb",
+      "asked": true,
+      "labels": [],
+      "tx_count": 1,
+      "at_least": false,
+      "read": 1,
+      "whole": true,
+      "busy": false,
+      "deposit": false
+    }
+  ],
+  "groups": [],
+  "links": [
+    {
+      "kind": "paid",
+      "wallets": [
+        "0x000000008722191a02d60fa37d10b48b392166e5",
+        "0x00000000c3910c8d016b07d1be885a459c90b372"
+      ],
+      "via": null,
+      "txids": [
+        "0x0000000000000000000000000000000000000000000000000000000000000001",
+        "0x0000000000000000000000000000000000000000000000000000000000000002"
+      ],
+      "tx_count": 2,
+      "time": 1700000012,
+      "both_ways": true,
+      "claim": {
+        "kind": "inference",
+        "heuristic": "connect.paid",
+        "confidence": "low",
+        "evidence": [
+          "money went both ways between them; people who know each other pay each other too"
+        ]
+      }
+    },
+    {
+      "kind": "shared_receiver",
+      "wallets": [
+        "0x000000000e44323405ac1f46fa2169167242cdcb",
+        "0x00000000c3910c8d016b07d1be885a459c90b372"
+      ],
+      "via": "0x00000000910c8d016b07d1be885a459c90b372c3",
+      "txids": [
+        "0x0000000000000000000000000000000000000000000000000000000000000003",
+        "0x0000000000000000000000000000000000000000000000000000000000000004"
+      ],
+      "tx_count": 2,
+      "time": 1700000036,
+      "both_ways": false,
+      "claim": {
+        "kind": "inference",
+        "heuristic": "connect.shared_receiver",
+        "confidence": "low",
+        "evidence": [
+          "they paid the same quiet address, which can be anyone they had business with"
+        ]
+      }
+    }
+  ],
+  "waves": [],
+  "set_aside": [
+    {
+      "why": "busy",
+      "address": "0x00000000e44323405ac1f46fa2169167242cdcb0",
+      "tx_count": 48212,
+      "used_by": [
+        "0x000000008722191a02d60fa37d10b48b392166e5",
+        "0x00000000c3910c8d016b07d1be885a459c90b372"
+      ]
+    }
+  ],
+  "not_looked_at": 0,
+  "search": null,
+  "source": "made-up"
+}

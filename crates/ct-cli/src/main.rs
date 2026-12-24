@@ -254,6 +254,11 @@ enum AccountCommand {
         #[arg(long)]
         cursor: Option<String>,
     },
+    /// Whether 2 to 20 addresses dealt with each other or with the same address.
+    Connect {
+        #[arg(required = true, num_args = 2..=20)]
+        addresses: Vec<String>,
+    },
     /// Transaction status, fee and every value movement in it (native, internal, token).
     Tx { hash: String },
     /// Follow funds from a transfer and list where they ended up (or came from).
@@ -549,6 +554,11 @@ async fn run_account(o: &Opts, chain: ct_core::Chain, cmd: AccountCommand) -> Re
             let labels = labels_cmd::load_index(o.labels.as_deref())?;
             account_lookup::account_address(p, &labels, chain, &address, cursor.as_deref(), o.json)
                 .await?
+        }
+        AccountCommand::Connect { addresses } => {
+            let labels = labels_cmd::load_index(o.labels.as_deref())?;
+            let req = ct_service::connect::AccountConnectRequest { chain, addresses };
+            connect_cmd::run_account(p, &labels, &req, o.json).await?
         }
         AccountCommand::Tx { hash } => {
             let labels = labels_cmd::load_index(o.labels.as_deref())?;

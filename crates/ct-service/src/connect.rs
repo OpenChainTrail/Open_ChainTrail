@@ -25,8 +25,10 @@ use crate::error::{ErrorKind, Result, ServiceError};
 use crate::label_commands::label_view;
 use crate::views::LabelView;
 
+mod accounts;
 mod outward;
 mod signs;
+pub use accounts::{AccountConnectRequest, compare_accounts};
 pub use outward::{
     ConnectLimits, ConnectOthersView, ConnectSearchEnd, ConnectSearchView, MAX_STEPS, MAX_WALLETS,
 };
@@ -87,6 +89,7 @@ impl ConnectRequest {
 /// What a comparison found.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ConnectView {
+    pub chain: Chain,
     pub answer: ConnectAnswer,
     /// The addresses asked about, in the order given, then the quiet ones read between them.
     pub addresses: Vec<ConnectAddressView>,
@@ -126,7 +129,9 @@ pub struct ConnectAddressView {
     pub asked: bool,
     pub labels: Vec<LabelView>,
     pub tx_count: u64,
-    /// Transactions read, the newest.
+    /// The source counted only that far: there are at least so many.
+    pub at_least: bool,
+    /// Transactions read, the newest (on an account chain: movements).
     pub read: u32,
     /// Its whole confirmed history was read.
     pub whole: bool,
@@ -201,6 +206,11 @@ pub enum ConnectSetAsideView {
     Busy {
         address: String,
         tx_count: u64,
+        used_by: Vec<String>,
+    },
+    /// The shared address is a contract, which many people use.
+    Contract {
+        address: String,
         used_by: Vec<String>,
     },
     /// The same address paid them, and nothing else joins it to them.
@@ -305,8 +315,8 @@ async fn read_all(
     Ok(out)
 }
 
-/// What is wrong with the texts that are no Bitcoin address: all of them named, up to five.
-fn not_addresses(wrong: &[&str]) -> String {
+/// What is wrong with the texts that are no address of `chain`: all of them named, up to five.
+fn not_addresses(chain: Chain, wrong: &[&str]) -> String {
     let named: Vec<String> = wrong
         .iter()
         .take(5)
@@ -316,34 +326,45 @@ fn not_addresses(wrong: &[&str]) -> String {
         0 => String::new(),
         n => format!(" and {n} more"),
     };
-    // Written as a Bitcoin address is, but its check fails.
+    // Written as one is, but its check fails.
     let typed = |t: &&str| {
         let t = t.to_ascii_lowercase();
+        match chain {
+            Chain::Bitcoin => {}
+            Chain::Tron => return t.len() == 34 && t.starts_with('t'),
+            _ => return t.starts_with("0x") && (40..=44).contains(&t.len()),
+        }
         (26..=62).contains(&t.len())
             && (t.starts_with("bc1") || t.starts_with('1') || t.starts_with('3'))
     };
     format!(
-        "Not a Bitcoin address: {}{more}. {}",
+        "Not {} {} address: {}{more}. {}",
+        if chain.display_name().starts_with(['E', 'A', 'O']) {
+            "an"
+        } else {
+            "a"
+        },
+        chain.display_name(),
         named.join(", "),
         if wrong.iter().all(typed) {
             "It looks like one, but a character is wrong or missing: copy it again."
         } else {
-            "Only Bitcoin addresses can be compared for now."
+            "Compare addresses of one chain at a time."
         }
     )
 }
 
-fn parse(addresses: &[String]) -> Result<Vec<Address>> {
+fn parse(chain: Chain, addresses: &[String]) -> Result<Vec<Address>> {
     let (mut out, mut wrong): (Vec<Address>, Vec<&str>) = (Vec::new(), Vec::new());
     for text in addresses.iter().map(|a| a.trim()).filter(|a| !a.is_empty()) {
-        match Address::parse(Chain::Bitcoin, text) {
+        match Address::parse(chain, text) {
             Ok(address) if !out.contains(&address) => out.push(address),
             Ok(_) => {}
             Err(_) => wrong.push(text),
         }
     }
     if !wrong.is_empty() {
-        return Err(ServiceError::invalid(not_addresses(&wrong)));
+        return Err(ServiceError::invalid(not_addresses(chain, &wrong)));
     }
     if out.len() < 2 {
         return Err(ServiceError::invalid(
@@ -578,7 +599,7 @@ pub async fn compare(
         progress,
         done: 0,
     };
-    let asked = parse(addresses)?;
+    let asked = parse(Chain::Bitcoin, addresses)?;
     let mut histories = read_all(provider, &asked, &mut run).await?;
     let shared = shared(&asked, &histories);
     let mut found = between(provider, labels, &shared, &mut run).await?;
@@ -671,6 +692,7 @@ pub async fn compare(
         &known.txs,
     );
     Ok(ConnectView {
+        chain: Chain::Bitcoin,
         answer: answer(&asked, &groups, &links),
         waves: wave_views(&asked, &known),
         groups,
@@ -686,6 +708,7 @@ pub async fn compare(
                 asked: asked.contains(a),
                 labels: labels.all(a).iter().map(|r| label_view(r)).collect(),
                 tx_count: h.tx_count,
+                at_least: false,
                 read: h.txs.len() as u32,
                 whole: h.whole,
                 busy: h.busy,

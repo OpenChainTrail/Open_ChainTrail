@@ -796,7 +796,15 @@ signs lead to, also where they lead to none of the others, with the confidence (
 be wrong. Of wallets emptied in the same go only the number is said: nobody asked about them, and they can be strangers. Stop, or a source that no longer answers, ends the search and
 keeps what the wallets did themselves.
 
-**Measured** on 52 whole days of the chain from 2013 to 2026, on pairs of addresses that labels of other
+**On Ethereum, its rollups and Tron** only dealings are listed (`ct_heuristics::account::connect`,
+`ct_service::connect::accounts`): one paid the other, and both paid the same quiet address, each Low. No sign that joins
+wallets has been measured there, so nobody is joined, nothing further out is looked for, and the answer says so. Of each
+address the newest movements are read (4 pages of the source). Counted are transfers of more than nothing in the chain's coin and in
+the tokens listed as known (USDT, USDC, by contract): a made-up token can name a payer who never paid, and a transfer of
+nothing can be sent in anyone's name. An address several of them dealt with is set aside where a label names it, where it is a
+contract (a contract wallet is not), or where it has more than 200 transactions or token transfers.
+
+**Measured** on 52 whole days of the Bitcoin chain from 2013 to 2026, on pairs of addresses that labels of other
 sources name (labels this project derived are left out): how many pairs had one owner and how many two.
 
 | Sign | One owner | Two owners |

@@ -896,7 +896,7 @@ fn connections() -> Vec<Rule> {
         Rule {
             id: "connect.paid",
             name: "One paid the other",
-            chains: BITCOIN,
+            chains: BOTH,
             section: "3.5",
             detects: "Money went from one address to the other, or both ways.".into(),
             thresholds: vec![
@@ -909,7 +909,7 @@ fn connections() -> Vec<Rule> {
         Rule {
             id: "connect.shared_receiver",
             name: "Both paid the same address",
-            chains: BITCOIN,
+            chains: BOTH,
             section: "3.5",
             detects: "Both addresses paid one and the same quiet address.".into(),
             thresholds: vec![

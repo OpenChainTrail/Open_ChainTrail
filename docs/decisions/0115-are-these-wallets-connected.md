@@ -111,8 +111,15 @@ like one owner (a PayJoin, a Lightning channel both sides pay into). The page al
   10 steps nothing changed: 11 groups, none joining two owners, 19 of 208 pairs. Those sets hold no victims and no customers, so they show
   neither the gain nor the loss.
 
+## Addendum (2026-12-24): Ethereum, its rollups and Tron, dealings only
+The page and `eth|tron|arb|op|base connect` take addresses of these chains too: they list who paid whom and which quiet address
+several of them paid, and join nobody. An account is one key, so there is no shared spend, and the signs others use (a shared
+first payer, a shared deposit address) are not measured here yet. A sign joins wallets there only once it has its own
+measurement, on wallets of strangers as well as of one owner. Only the chain's coin and USDT and USDC by contract are counted: a
+made-up token can name a payer who never paid.
+
 ## Not done
-- Ethereum and Tron: their signs are others (a shared first payer, a shared deposit address) and need their own measurement.
+- Ethereum and Tron: a measured sign that joins wallets.
 - The traces' own uses of shared spending do not leave out purchases yet; both are on the ROADMAP.
 - No measured error rate: the pairs above are mostly exchanges' wallets, which are not the wallets people ask about.
 

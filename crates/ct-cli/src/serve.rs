@@ -486,6 +486,34 @@ async fn guard(
     next.run(req).await
 }
 
+/// Wallets compared (ADR-0115), with progress and Stop as a trace has.
+async fn btc_connect(
+    state: &Arc<AppState>,
+    headers: &HeaderMap,
+    body: &Bytes,
+) -> Result<Value, ServiceError> {
+    let run = Registration::new(state, headers);
+    let service = &state.service;
+    service
+        .btc_connect(parse(body)?, &mut run.progress(), run.stop())
+        .await
+        .and_then(json)
+}
+
+/// Wallets compared (ADR-0115), with progress and Stop as a trace has.
+async fn account_connect(
+    state: &Arc<AppState>,
+    headers: &HeaderMap,
+    body: &Bytes,
+) -> Result<Value, ServiceError> {
+    let run = Registration::new(state, headers);
+    let service = &state.service;
+    service
+        .account_connect(parse(body)?, &mut run.progress(), run.stop())
+        .await
+        .and_then(json)
+}
+
 async fn api(
     State(state): State<Arc<AppState>>,
     uri: axum::http::Uri,
@@ -505,15 +533,8 @@ async fn api(
             Ok(r) => s.btc_address(r).await.and_then(json),
             Err(e) => Err(e),
         },
-        "btc_connect" => match parse(&body) {
-            Ok(r) => {
-                let run = Registration::new(&state, &headers);
-                s.btc_connect(r, &mut run.progress(), run.stop())
-                    .await
-                    .and_then(json)
-            }
-            Err(e) => Err(e),
-        },
+        "btc_connect" => btc_connect(&state, &headers, &body).await,
+        "account_connect" => account_connect(&state, &headers, &body).await,
         "btc_tx" => match parse(&body) {
             Ok(r) => s.btc_tx(r).await.and_then(json),
             Err(e) => Err(e),

@@ -350,6 +350,8 @@ export async function mockCall<K extends keyof Commands>(
       return (req as { after?: string }).after ? { ...address, transactions: [], more: false } : address;
     case "btc_connect":
       return (await import("../../fixtures/synthetic-btc_connect.json")).default;
+    case "account_connect":
+      return (await import("../../fixtures/synthetic-eth_connect.json")).default;
     case "btc_tx": {
       const txid = (req as { txid: string }).txid.trim().toLowerCase();
       // A Tron id asked on Bitcoin is not there (ADR-0089: the trace page offers the other chains).

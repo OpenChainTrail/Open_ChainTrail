@@ -3,8 +3,9 @@
 // in a group come from the service. The wallets asked about are numbered as they were pasted,
 // the ones found between them have letters, so a sentence can name them without long addresses.
 
-import type { ConnectAddressView, ConnectLinkView, ConnectOthersView, ConnectSearchView, ConnectSetAsideView, ConnectView, ConnectWaveView, LinkKind, TraceProgress } from "../api/types";
+import type { AccountChain, Chain, ConnectAddressView, ConnectLinkView, ConnectOthersView, ConnectSearchView, ConnectSetAsideView, ConnectView, ConnectWaveView, LinkKind, TraceProgress } from "../api/types";
 import type { FieldError } from "./formError";
+import { CHAIN_NAMES } from "./assets";
 import { formatInt, formatUtc, formatUtcTime, plural } from "./format";
 
 /** The most addresses compared at once (`ct_service::connect::MAX_ADDRESSES`). */
@@ -53,7 +54,14 @@ export function furtherReach(s: ConnectSearchView): Reach | null {
  * bc1 address in capitals, as some QR codes give it, is the same address. */
 export function pastedAddresses(text: string): string[] {
   const found = text.split(/[^0-9A-Za-z]+/).filter((x) => x.length >= 26);
-  return [...new Set(found.map((x) => (/^BC1[0-9A-Z]+$/.test(x) ? x.toLowerCase() : x)))];
+  return [...new Set(found.map((x) => (/^(BC1[0-9A-Z]+|0x[0-9a-fA-F]+)$/.test(x) ? x.toLowerCase() : x)))];
+}
+
+/** The chain pasted addresses are written for; `null` where they are of several. An 0x address
+ * is the same on Ethereum and its rollups, so `evm` says which of them is meant. */
+export function pastedChain(addresses: string[], evm: AccountChain = "ethereum"): Chain | null {
+  const of = new Set(addresses.map((a): Chain => (a.startsWith("0x") ? evm : /^T.{33}$/.test(a) ? "tron" : "bitcoin")));
+  return of.size > 1 ? null : ([...of][0] ?? "bitcoin");
 }
 
 /** A to Z, then A2, B2. */
@@ -111,6 +119,11 @@ export function headline(v: ConnectView): string {
   }
 }
 
+/** Where no sign that joins wallets is known yet: the page can only list dealings. */
+function unproven(v: ConnectView): string {
+  return v.chain === "bitcoin" ? "" : ` On ${CHAIN_NAMES[v.chain]} ChainTrail has no tested sign of one owner yet, so it lists only who dealt with whom.`;
+}
+
 /** What stands under the headline: what the answer does not say. */
 export function underHeadline(v: ConnectView): string {
   switch (v.answer) {
@@ -121,8 +134,9 @@ export function underHeadline(v: ConnectView): string {
       return `This is ChainTrail's own conclusion from public payments, not a fact. Who the owner is, the chain does not say.${rest}`;
     }
     case "weak":
-      return "They dealt with each other, or with the same address. Different people do that too, and so do two victims of one thief.";
+      return `They dealt with each other, or with the same address. Different people do that too, and so do two victims of one thief.${unproven(v)}`;
     case "none_found":
+      if (v.chain !== "bitcoin") return `That does not mean they are unconnected.${unproven(v)}`;
       return "That does not mean they are unconnected: one person can keep wallets apart so that no payment shows it.";
   }
 }
@@ -210,6 +224,8 @@ export function setAsideText(s: ConnectSetAsideView, m: Map<string, string>): st
       return `${who} dealt with an address labelled ${s.entity}. Many people do, so it links nobody.`;
     case "busy":
       return `${who} dealt with a busy address (${formatInt(s.tx_count)} transactions). Many people do, so it links nobody.`;
+    case "contract":
+      return `${who} used the same contract. Many people do, so it links nobody.`;
     case "payer":
       return `${who} were paid by the same address. Anyone can pay several people, so it links nobody.`;
     case "coin_join":
@@ -226,16 +242,17 @@ export function limits(v: ConnectView, m = marks(v)): string[] {
   const out: string[] = [];
   const cut = v.addresses.filter((a) => a.asked && !a.whole);
   for (const a of cut)
-    out.push(`Wallet ${m.get(a.address)}: only the newest ${formatInt(a.read)} of ${plural(a.tx_count, "transaction")} were read, so an older link can be missing.`);
+    out.push(`Wallet ${m.get(a.address)}: only the newest ${v.chain === "bitcoin" ? `${formatInt(a.read)} of ${plural(a.tx_count, "transaction")}` : plural(a.read, "movement")} were read, so an older link can be missing.`);
   if (v.not_looked_at > 0)
     out.push(`${plural(v.not_looked_at, "more address", "more addresses")} that several of them used ${v.not_looked_at === 1 ? "was" : "were"} not looked at.`);
-  out.push("Coins paid to a bare public key, as in Bitcoin's first years, are not filed under an address, so such payments are not seen.");
+  if (v.chain !== "bitcoin") out.push("Counted are payments in the chain's own coin and in USDT and USDC from their issuers' own contracts. Other tokens can name a payer who never paid.");
+  else out.push("Coins paid to a bare public key, as in Bitcoin's first years, are not filed under an address, so such payments are not seen.");
   return out;
 }
 
 /** What an address's own activity says, beside it. */
 export function activityText(a: ConnectAddressView): string {
-  const n = plural(a.tx_count, "transaction");
+  const n = `${a.at_least ? "at least " : ""}${plural(a.tx_count, "transaction")}`;
   if (a.busy) return `${n}, as busy as a service's wallet`;
   if (a.deposit) return `${n}, emptied as an exchange empties a customer's address`;
   return n;

@@ -180,7 +180,7 @@ export type Route =
   /** How accurate the app is (ADR-0040); `row`: the measured row to show (its id). */
   | { page: "accuracy"; row?: string }
   /** "Are these wallets connected?" (ADR-0115); `run`: compare at once, if asked for here. */
-  | { page: "connect"; addresses?: string[]; run?: boolean; wallets?: number; steps?: number }
+  | { page: "connect"; addresses?: string[]; run?: boolean; wallets?: number; steps?: number; chain?: AccountChain }
   | { page: "cases" }
   | { page: "case"; id: string }
   /** A trace saved in a case, shown as it was saved. */
@@ -257,6 +257,7 @@ export function parseRoute(hash: string): Route {
         addresses,
         ...(wallets !== undefined ? { wallets } : {}),
         ...(steps !== undefined ? { steps } : {}),
+        ...(isAccountChain(q.get("chain")) ? { chain: q.get("chain") as AccountChain } : {}),
         ...(q.get("run") === "1" ? { run: true } : {}),
       };
     }
@@ -380,7 +381,7 @@ export function href(route: Route): string {
       return route.row ? `#/accuracy/${encodeURIComponent(route.row)}` : "#/accuracy";
     case "connect":
       return route.addresses?.length
-        ? `#/connect?a=${route.addresses.map(encodeURIComponent).join(",")}${route.wallets !== undefined ? `&wallets=${route.wallets}` : ""}${route.steps !== undefined ? `&steps=${route.steps}` : ""}${route.run ? "&run=1" : ""}`
+        ? `#/connect?a=${route.addresses.map(encodeURIComponent).join(",")}${route.wallets !== undefined ? `&wallets=${route.wallets}` : ""}${route.steps !== undefined ? `&steps=${route.steps}` : ""}${route.chain ? `&chain=${route.chain}` : ""}${route.run ? "&run=1" : ""}`
         : "#/connect";
     case "cases":
       return "#/cases";
