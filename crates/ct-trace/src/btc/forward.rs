@@ -169,7 +169,7 @@ impl Tracer<'_> {
             return;
         }
         work.followed.insert(coin_key);
-        if self.cut_by_budget(&coin) || self.ends_at_its_address(&coin).await {
+        if self.cut_by_budget(&coin).await || self.ends_at_its_address(&coin).await {
             return;
         }
         let Some(spending_txid) = self.spending_txid(&coin).await else {
@@ -322,23 +322,27 @@ impl Tracer<'_> {
     /// known; labels and earlier checks still apply. A coin at the hop limit is not
     /// followed either way: it is reported as that, not as budget. True when the coin ended
     /// here.
-    fn cut_by_budget(&mut self, coin: &Coin) -> bool {
+    async fn cut_by_budget(&mut self, coin: &Coin) -> bool {
         if self.budget_used() < self.config.max_txs
             || coin.depth >= self.config.max_hops
             || (coin.on_chain && self.stats.chain_txs < self.chain_cap())
         {
             return false;
         }
-        let known = self
-            .spends
-            .get(&coin.txid)
-            .and_then(|s| s.get(coin.vout as usize))
-            .is_some_and(|s| {
-                !s.spent
-                    || s.spending_txid
-                        .as_ref()
-                        .is_some_and(|t| self.txs.contains_key(t))
-            });
+        // Where one output of its transaction went was read before the budget was used up, so
+        // where this one went is asked too: the answer to the first may have been the whole
+        // list or that one spend alone, and the trace must not end elsewhere for it.
+        let known = self.spends_read.contains(&coin.txid)
+            && match self.outspend(&coin.txid, coin.vout).await {
+                Ok(s) => {
+                    !s.spent
+                        || s.spending_txid
+                            .as_ref()
+                            .is_some_and(|t| self.txs.contains_key(t))
+                }
+                // Followed as usual, which says what could not be read.
+                Err(_) => true,
+            };
         if known {
             return false;
         }

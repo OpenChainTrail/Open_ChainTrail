@@ -600,6 +600,9 @@ struct Tracer<'a> {
     config: TraceConfig,
     txs: HashMap<String, UtxoTx>,
     spends: HashMap<String, Vec<OutputSpend>>,
+    /// The transactions of which the spend of an output was read, from the list or shown by
+    /// an address's page (ADR-0119): the budget rule goes by these.
+    spends_read: HashSet<String>,
     summaries: HashMap<Address, Option<AddressSummary>>,
     /// The deposit-forwarding rule's answer per address whose history page was read, with
     /// that page's spends (to name the service they paid).
@@ -953,6 +956,7 @@ impl<'a> Tracer<'a> {
             config,
             txs: HashMap::new(),
             spends: HashMap::new(),
+            spends_read: HashSet::new(),
             summaries: HashMap::new(),
             deposits: HashMap::new(),
             failed_checks: HashMap::new(),
@@ -1120,22 +1124,27 @@ impl<'a> Tracer<'a> {
     }
 
     async fn outspend(&mut self, txid: &str, vout: u32) -> Result<OutputSpend, ProviderError> {
+        let as_of = self.config.as_of_height;
+        // As of a block: a spend in a later block (or not yet confirmed) had not happened.
+        let by_then = |s: OutputSpend| match as_of {
+            Some(h) if s.spent && s.block.as_ref().is_none_or(|b| b.height > h) => OutputSpend {
+                spent: false,
+                spending_txid: None,
+                spending_vin: None,
+                block: None,
+            },
+            _ => s,
+        };
         if !self.spends.contains_key(txid) {
-            let mut s = self.provider.outspends(txid).await?;
-            // As of a block: a spend in a later block (or not yet confirmed) had not happened.
-            if let Some(h) = self.config.as_of_height {
-                for spend in &mut s {
-                    if spend.spent && spend.block.as_ref().is_none_or(|b| b.height > h) {
-                        *spend = OutputSpend {
-                            spent: false,
-                            spending_txid: None,
-                            spending_vin: None,
-                            block: None,
-                        };
-                    }
-                }
+            // The address's page, read just before, often holds the spending transaction.
+            if let Some(s) = self.provider.known_spend(txid, vout).await {
+                self.spends_read.insert(txid.to_string());
+                return Ok(by_then(s));
             }
+            let s = self.provider.outspends(txid).await?;
+            let s: Vec<OutputSpend> = s.into_iter().map(by_then).collect();
             self.spends.insert(txid.to_string(), s);
+            self.spends_read.insert(txid.to_string());
         }
         self.spends[txid]
             .get(vout as usize)

@@ -128,6 +128,24 @@ pub struct OutputSpend {
     pub block: Option<BlockRef>,
 }
 
+impl OutputSpend {
+    /// The spend of output `txid:vout` that `by`, a confirmed transaction with it among its
+    /// inputs, shows by itself; `None` when it shows none (ADR-0119).
+    pub fn shown_by(by: &UtxoTx, txid: &str, vout: u32) -> Option<OutputSpend> {
+        let block = by.block.clone()?;
+        let vin = by
+            .inputs
+            .iter()
+            .position(|i| i.prev_vout == vout && i.prev_txid.as_deref() == Some(txid))?;
+        Some(OutputSpend {
+            spent: true,
+            spending_txid: Some(by.txid.clone()),
+            spending_vin: Some(u32::try_from(vin).ok()?),
+            block: Some(block),
+        })
+    }
+}
+
 /// Aggregate statistics for an address (confirmed chain only unless noted).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AddressSummary {
