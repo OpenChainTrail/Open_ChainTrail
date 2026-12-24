@@ -39,6 +39,10 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - About 103,000 more Bitcoin deposit addresses of Binance, KuCoin, Coinbase, Crypto.com and six other exchanges carry
   the exchange's name, marked as our match: each was emptied together with addresses already labelled as that
   exchange's (ADR-0112).
+- Money paid into a deposit contract on Ethereum ends at the company, as "Likely" Bitso, Coinbase, Kraken, VALR or one of
+  13 others, and no longer at "a contract (not identified)": services make their customers' deposit contracts with one
+  code, so the code tells whose they are. Six more companies are said as a possibility. The contract's own page says it
+  too, with what was counted (ADR-0127).
 - USDC sent to another chain through Circle's bridge (CCTP), also by way of another app's contract, is followed between
   Ethereum, Arbitrum One, OP Mainnet and Base, and the trace carries on there by itself (ADR-0117).
 - A payment into THORChain, a network that swaps coins across chains, is followed to the other chain: what the

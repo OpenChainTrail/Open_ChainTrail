@@ -13,8 +13,9 @@ wallet no label named.
 
 The pack holds no name: a contract is named by the label of the wallet its kind pays, so a new label for a wallet
 names all of its contracts, and one withdrawn takes the name away. The names in the pack's comments are the study's,
-for a reader. Left out: contracts of protocols (PROTOCOLS), which are no customer's deposit address, and a code that
-several companies use, which the study's rule refuses by itself (BitGo's shared forwarder).
+for a reader. Left out: contracts of protocols (PROTOCOLS), which are no customer's deposit address. A code that
+several companies use (SHARED, BitGo's forwarders) can name none of them: the study's rule refuses it, and so does
+this tool.
 
 No request is made. Standard library only.
 """
@@ -38,6 +39,21 @@ PROTOCOL_WALLETS = {
     "0x9008d19f58aabd9ed0d60971565aa8510560ab41": "CoW Protocol",
     "0x8d6ce71ab8c98299c1956247ca9aaec080dd2df3": "Beefy",
 }
+# BitGo's forwarders, which its many customers share: the code says BitGo's software, never whose. Each is a small
+# contract that hands every call on to one of these (BitGoJS, modules/abstract-eth and modules/statics).
+SHARED_TARGETS = (
+    "059ffafdc6ef594230de44f824e2bd0a51ca5ded",
+    "5397d0869aba0d55e96d5716d383f6e1d8695ed7",
+    "d5fe1c1f216b775dfd30638fa7164d41321ef79b",
+)
+
+
+def forwarder_code(target):
+    """The keccak-256 of the code of a minimal proxy (EIP-1167) that hands its calls on to `target`."""
+    return "0x" + la.keccak256(bytes.fromhex(f"363d3d373d3d3d363d73{target}5af43d82803e903d91602b57fd5bf3")).hex()
+
+
+SHARED = {forwarder_code(t) for t in SHARED_TARGETS}
 
 
 def address(text, where):
@@ -71,6 +87,8 @@ def rows(files):
     for data in files:
         for f in data:
             r = row(f)
+            if r["keccak256"] in SHARED:
+                raise ValueError(f"{r['keccak256']}: BitGo's forwarder, which many companies share")
             if r["name"] in PROTOCOLS or r["pays"] in PROTOCOL_WALLETS:
                 left += 1
             elif r["keccak256"] in out:
