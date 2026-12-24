@@ -122,9 +122,8 @@ fn the_manifests_account_for_every_candidate() {
             );
         }
         // The change card (A.15): every Bitcoin trace runs with it, or says why it does not.
-        // Until the sets are run again with it, none does.
-        if m.carded.is_empty() {
-            continue;
+        for c in &m.carded {
+            assert!(ids.contains(c.id.as_str()), "{chain}: no trace {}", c.id);
         }
         for e in m.traces.iter().filter(|_| chain.starts_with("bitcoin")) {
             let Trace::Bitcoin { config, .. } = short::read_trace(chain, e).unwrap() else {

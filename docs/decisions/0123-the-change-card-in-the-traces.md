@@ -19,7 +19,8 @@ paid as if they were the sender. A guess that is given up can end a peel chain s
 3. **Where it names none**, a guess of the signals is used only if the card leans to it: 25 points ahead at a new address. It is then Medium at
    most. Any other guess becomes Low, which no trace uses.
 4. **It reads only what the answer hangs on**: what spent the two outputs, then whether an address was used before. A fact
-   that cannot be read never makes a firmer answer. "Verify facts" proves these reads like the others.
+   that cannot be read never makes a firmer answer. "Verify facts" checks what the card used and no more: of a transaction it
+   only compares, its own bytes and its block; of an address's page, which transactions it lists and in which blocks.
 5. **On in the app and the command line; off in what was recorded before** (`TraceConfig::change_card`), so a saved trace, a case or the
    short-trace set gives the result it gave.
 
@@ -91,10 +92,13 @@ output: it leaves the guess open. Mostly both sides use the same kind of wallet 
 change's address had been used before. In the Colonial trace 19 such guesses look like one regular chain, so they were probably right. The points
 were not changed for it: that would fit the rule to one example.
 
-**Cost:** 756 more reads over the 166 traces, about a third more. More than a fifth of them went to a single trace. A check of one such trace live
-passed with every fact confirmed.
+**Cost:** 756 more reads over the 166 traces, about a third more. More than a fifth of them went to a single trace. "Verify facts" asks
+8.6% more: 22,080 requests for the 161 stored traces, where it was 20,331, and at most 101 more for one of them. At first the compared transactions and pages were kept whole, so a check also proved what each of their
+inputs had held, which the card never looks at: over the first 43 traces 2.4 times the requests, in one of them 1,674 instead of 38 (now 84).
 
-**The accuracy gate** tests the rule now: the stored Bitcoin traces run with the card on ([0035](0035-short-traces-and-error-rates.md) A.15), and the
+**The accuracy gate** tests the rule now: its 150 short traces and 11 scenarios run with the card on, none left out
+([0035](0035-short-traces-and-error-rates.md) A.15). Each new fact was checked live and none was wrong. In 7 the money goes further, as above;
+in 28 only marks and their reasons changed; 126 are the same. The
 blind reference has a card of its own, written from TRACING.md alone. It agrees with the engine on all 5,440 generated graphs, 1,600 of
 them with the card on, and catches every one of its 59 planted mistakes. It found three gaps in the text (`DISAGREEMENTS.md` D6 to D8), now filled.
 "Verify facts" reads the two facts about signatures the card uses from each transaction's own bytes; until now nothing checked them.

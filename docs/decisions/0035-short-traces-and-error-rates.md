@@ -222,12 +222,17 @@ under Consequences.
       facts the old recording did not hold, as "Verify facts" checks them, and the signatures of the
       transactions it did, from their bytes. A wrong fact stops the run; a source that does not answer
       leaves the trace for the next run.
-    - **Changed while it ran:** the first five traces were checked whole. During the sixth blockstream.info
+    - **Changed while it ran, twice.** The first five traces were checked whole. During the sixth blockstream.info
       refused every request, and a whole check of both sets asks about 25,000. The facts the old recordings hold
       were checked when they were admitted and by every gate run since, and the next gate run checks all of
-      them again, the new ones included.
+      them again, the new ones included. After 43 traces the run was stopped and begun again from the old
+      recordings: two of them had grown past the budget, because a check also proved what every input of the
+      transactions the card only compares had held (0123, point 4). None of the 43 held a wrong fact, and no
+      trace was judged by its result.
     - **Nothing is swapped.** A trace that is not admitted stays in the set as it was, without the card. The
       manifest's `carded` lists every trace, with that reason where there is one, and CI checks it.
+    - **Result:** all 161 traces are in, and 35 reports changed. A whole check of both sets takes about 86
+      minutes by its requests, where it took 79.
 
 **Implementation** (2026-12-10). The first set, in `crates/ct-verify/tests/short_traces/` (3.75 MB):
 - **Bitcoin:** 150 admitted of 159 considered: 8 over the per-trace budget (3 took more than
