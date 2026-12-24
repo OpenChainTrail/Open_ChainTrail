@@ -640,7 +640,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     id: "label-pack",
     term: "Label pack",
     group: "labels",
-    short: "A file of labels from one source. The built-in packs and their sources are listed on the Labels page; you can add labels of your own.",
+    short: "A file of labels from one source. The packs in use and their sources are listed on the Labels page; you can add labels of your own.",
     long: ["A trace records exactly which label data it was made with."],
     see: ["label", "data-record"],
     words: ["label pack", "packs"],

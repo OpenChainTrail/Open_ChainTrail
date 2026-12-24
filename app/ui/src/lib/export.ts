@@ -32,6 +32,7 @@ import {
   traceHops,
 } from "./model";
 import { labelCaution, labelStatement } from "./labelBasis";
+import { type FetchedPacks, fetchedPacks, fetchedPacksNote } from "./labelUpdate";
 
 /** An exact amount in words: all 8 decimals for BTC (as before), every significant one else. */
 function exact(t: Trace, amount: bigint, a: MAsset = t.seedAsset): string {
@@ -155,8 +156,9 @@ export interface Provenance {
   app: string;
   app_version: string | null;
   data_source: string | null;
-  /** `digest`: SHA3-256 of the label data the trace used (from its record). */
-  label_data: { packs: number; labelled_addresses: number; digest?: string } | null;
+  /** `digest`: SHA3-256 of the label data the trace used (from its record); `label_file`: the fetched
+   * file some of its packs came with (ADR-0130). */
+  label_data: { packs: number; labelled_addresses: number; digest?: string; label_file?: FetchedPacks } | null;
   /** When the trace itself ran (an export can be made later, from a saved trace). */
   traced_at: string | null;
   /** The chain tip when the trace finished: nothing it read is in a later block. */
@@ -228,6 +230,7 @@ export function provenance(view: AnyTrace, s: StatusView | null, generated = new
   // back to what the app uses now.
   const d = t.source.view.data;
   const at = t.source.view.generated_at;
+  const fetched = d ? fetchedPacks(d.labels) : null;
   return {
     ...(demo ? { demo: DEMO_FILE } : {}),
     generated_at: formatUtc(generated.getTime() / 1000),
@@ -238,7 +241,7 @@ export function provenance(view: AnyTrace, s: StatusView | null, generated = new
       (t.chain === "bitcoin" ? s?.provider : s?.account_sources?.find((x) => x.chain === t.chain)?.name) ??
       null,
     label_data: d
-      ? { packs: d.labels.packs.length, labelled_addresses: d.labels.labelled_addresses, digest: d.labels.digest }
+      ? { packs: d.labels.packs.length, labelled_addresses: d.labels.labelled_addresses, digest: d.labels.digest, ...(fetched ? { label_file: fetched } : {}) }
       : s
         ? { packs: s.packs, labelled_addresses: s.labelled_addresses }
         : null,
@@ -458,11 +461,12 @@ const META_COLUMNS = [
 ];
 
 function metaCells(meta: Provenance, status: string): string[] {
+  const fetched = meta.label_data?.label_file;
   return [
     meta.generated_at,
     meta.traced_at ?? "",
     meta.app_version ?? "",
-    `${meta.data_source ?? "unknown source"}${meta.label_data ? `; labels: ${meta.label_data.packs} packs, ${meta.label_data.labelled_addresses} addresses` : ""}`,
+    `${meta.data_source ?? "unknown source"}${meta.label_data ? `; labels: ${meta.label_data.packs} packs, ${meta.label_data.labelled_addresses} addresses${fetched ? `, ${fetchedPacksNote(fetched)}` : ""}` : ""}`,
     meta.chain_tip !== null ? String(meta.chain_tip) : "",
     meta.label_data?.digest ?? "",
     meta.settings,
@@ -504,7 +508,7 @@ export function exportPng(view: AnyTrace, dataUrl: string, drawnNote: string): P
     const account = t.chain !== "bitcoin";
     const lines = [
       `ChainTrail trace${account ? ` (${t.chain})` : ""}: ${t.direction} from ${t.seed}`,
-      `Traced amount ${exact(t, t.seedAmount)}. ${meta.traced_at ? `Traced ${meta.traced_at}` : `Generated ${meta.generated_at}`}${meta.app_version ? ` with ChainTrail ${meta.app_version}` : ""}${meta.data_source ? ` from ${meta.data_source}` : ""}${meta.chain_tip !== null ? `, chain tip block ${meta.chain_tip}` : ""}${meta.label_data?.digest ? `, label data SHA3 ${meta.label_data.digest.slice(0, 16)}…` : ""}. Settings: ${meta.settings}.`,
+      `Traced amount ${exact(t, t.seedAmount)}. ${meta.traced_at ? `Traced ${meta.traced_at}` : `Generated ${meta.generated_at}`}${meta.app_version ? ` with ChainTrail ${meta.app_version}` : ""}${meta.data_source ? ` from ${meta.data_source}` : ""}${meta.chain_tip !== null ? `, chain tip block ${meta.chain_tip}` : ""}${meta.label_data?.digest ? `, label data SHA3 ${meta.label_data.digest.slice(0, 16)}…${meta.label_data.label_file ? ` (${fetchedPacksNote(meta.label_data.label_file, true)})` : ""}` : ""}. Settings: ${meta.settings}.`,
       ...partialNotes(t),
       ...limitNotes(t),
       drawnNote,
