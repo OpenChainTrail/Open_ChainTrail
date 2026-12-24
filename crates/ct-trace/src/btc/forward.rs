@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet};
 use ct_core::{Address, Claim, Confidence, EntityCategory, TxOutput, UtxoTx};
 use ct_heuristics::btc::coinjoin::{ChangePair, Tx0Info, change_pairs};
 use ct_heuristics::btc::lightning::channel_close;
-use ct_heuristics::btc::{CoinJoinInfo, TxShape, detect_change, is_peel_step};
+use ct_heuristics::btc::{CoinJoinInfo, TxShape, is_peel_step};
 
 use super::{
     Coin, Queue, Tracer, allocation_note, block_time, inconsistent, label_evidence, label_title,
@@ -224,7 +224,8 @@ impl Tracer<'_> {
             self.service_endpoint(&step, &shape, conf);
             return;
         }
-        self.allocate_to_outputs(&step, &shape, dormant_note, work);
+        self.allocate_to_outputs(&step, &shape, dormant_note, work)
+            .await;
     }
 
     /// A traced part reaches a coin: it waits to be followed, unless the coin is itself a
@@ -729,9 +730,9 @@ impl Tracer<'_> {
 
     /// Ordinary transaction: allocate pro-rata to outputs. If any input is not traced funds,
     /// the outputs' traced amounts are pro-rata shares from here on.
-    fn allocate_to_outputs(
+    async fn allocate_to_outputs(
         &mut self,
-        step: &Step,
+        step: &Step<'_>,
         shape: &TxShape,
         dormant_note: Option<String>,
         work: &mut ForwardWork,
@@ -743,7 +744,7 @@ impl Tracer<'_> {
         // from here on amounts are allocations, like after mixing.
         let channel = channel_close(stx);
         let mixed_at = self.mixing_at(step, channel.is_some());
-        let change = detect_change(stx);
+        let change = self.change_of(stx).await;
         let peel = is_peel_step(stx, change.as_ref());
         if peel {
             self.stats.peel_steps += 1;

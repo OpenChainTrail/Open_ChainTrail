@@ -1,0 +1,248 @@
+{
+  "report": {
+    "chain": "ethereum",
+    "direction": "forward",
+    "seed": "0x1d6e90b34fa7c258e0b9437d6a1cf825940be37d5f8a62c1047e9bd35a8f60c2 → 0x93ae47d10c6b28f5e0d7431a5fb8c2960e14d7a3 (USDT)",
+    "seed_asset": {
+      "chain": "ethereum",
+      "symbol": "USDT",
+      "decimals": 6,
+      "contract": {
+        "chain": "ethereum",
+        "value": "0xdac17f958d2ee523a2206206994597c13d831ec7"
+      }
+    },
+    "seed_amount": "2500000000",
+    "seed_tx": "0x1d6e90b34fa7c258e0b9437d6a1cf825940be37d5f8a62c1047e9bd35a8f60c2",
+    "seed_from": {
+      "chain": "ethereum",
+      "value": "0x5c1f0b6a9e27d4438bb21f7c90ad63e4f7105d2b"
+    },
+    "seed_to": {
+      "chain": "ethereum",
+      "value": "0x93ae47d10c6b28f5e0d7431a5fb8c2960e14d7a3"
+    },
+    "seed_time": 1797340811,
+    "seed_transfer_amount": "2500000000",
+    "min_amount": "2500000",
+    "config": {
+      "direction": "forward",
+      "max_hops": 8,
+      "max_addresses": 60,
+      "max_history": 2000,
+      "min_amount": null,
+      "rule": "pro_rata",
+      "check_addresses": true,
+      "stop_confidence": "medium",
+      "seed_share": null,
+      "mixed_in": null,
+      "continued_from": null
+    },
+    "allocation": "pro-rata",
+    "leads": [
+      {
+        "kind": {
+          "kind": "endpoint"
+        },
+        "title": "Likely Example Exchange (exchange): deposit address",
+        "category": "exchange",
+        "address": {
+          "chain": "ethereum",
+          "value": "0x2e70b9c4583fd16a7b0498ecf2d35a61c80fe41d"
+        },
+        "via": {
+          "chain": "ethereum",
+          "value": "0x93ae47d10c6b28f5e0d7431a5fb8c2960e14d7a3"
+        },
+        "tx_hash": "0xa94f03c7b1e6582d7f90ce341ba8d6250f7ce1498b3d06a5e2c17f49d80b365e",
+        "asset": {
+          "chain": "ethereum",
+          "symbol": "USDT",
+          "decimals": 6,
+          "contract": {
+            "chain": "ethereum",
+            "value": "0xdac17f958d2ee523a2206206994597c13d831ec7"
+          }
+        },
+        "amount": "2500000000",
+        "seed_equivalent": "2500000000",
+        "certain": "2500000000",
+        "first_time": 1797341495,
+        "hops": 1,
+        "confidence": "medium",
+        "claim": {
+          "kind": "inference",
+          "heuristic": "account.deposit_code",
+          "confidence": "medium",
+          "evidence": [
+            "its code is the same, byte for byte, as that of 52,400 contracts on Ethereum (list synthetic-codes, counted 2026-12-22): a service makes its customers' deposit addresses this way",
+            "465 of them were seen paying out, most often to 0xd8074ae3b16c95f20ea94d7c63b05182f9c6e73a",
+            "0xd8074ae3b16c95f20ea94d7c63b05182f9c6e73a: labelled Example Exchange by synthetic-demo (as of 2026-12-22): https://example.org"
+          ]
+        },
+        "path": [
+          "0x1d6e90b34fa7c258e0b9437d6a1cf825940be37d5f8a62c1047e9bd35a8f60c2",
+          "0xa94f03c7b1e6582d7f90ce341ba8d6250f7ce1498b3d06a5e2c17f49d80b365e"
+        ],
+        "mixed_in": null
+      }
+    ],
+    "flows": [
+      {
+        "tx_hash": "0xa94f03c7b1e6582d7f90ce341ba8d6250f7ce1498b3d06a5e2c17f49d80b365e",
+        "hop": 1,
+        "time": 1797341495,
+        "from": {
+          "chain": "ethereum",
+          "value": "0x93ae47d10c6b28f5e0d7431a5fb8c2960e14d7a3"
+        },
+        "to": {
+          "chain": "ethereum",
+          "value": "0x2e70b9c4583fd16a7b0498ecf2d35a61c80fe41d"
+        },
+        "asset": {
+          "chain": "ethereum",
+          "symbol": "USDT",
+          "decimals": 6,
+          "contract": {
+            "chain": "ethereum",
+            "value": "0xdac17f958d2ee523a2206206994597c13d831ec7"
+          }
+        },
+        "amount": "2500000000",
+        "transfer_amount": "2500000000",
+        "seed_equivalent": "2500000000",
+        "certain": "2500000000",
+        "role": {
+          "role": "payment"
+        },
+        "note": null,
+        "mixed_in": null,
+        "swap": null
+      }
+    ],
+    "labels_seen": [
+      {
+        "address": {
+          "chain": "ethereum",
+          "value": "0xd8074ae3b16c95f20ea94d7c63b05182f9c6e73a"
+        },
+        "entity": "Example Exchange",
+        "category": "exchange",
+        "claim": {
+          "kind": "attribution",
+          "source": "synthetic-demo",
+          "confidence": "high",
+          "as_of": "2026-12-22",
+          "url": "https://example.org"
+        }
+      }
+    ],
+    "stats": {
+      "histories": 1,
+      "requests": 3,
+      "addresses_checked": 2,
+      "fees": "0",
+      "below_threshold": "0",
+      "shortfalls": 0,
+      "over_allocated": "0",
+      "budget_exhausted": false,
+      "swaps": 0,
+      "unlisted_placed": 0
+    },
+    "small_branches": []
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "0x93ae47d10c6b28f5e0d7431a5fb8c2960e14d7a3",
+        "address": "0x93ae47d10c6b28f5e0d7431a5fb8c2960e14d7a3",
+        "label": "0x93ae47…14d7a3",
+        "seed": true,
+        "hop": 0,
+        "entity": null,
+        "category": null,
+        "confidence": null,
+        "lead": null,
+        "equiv_in": "0",
+        "equiv_out": "2500000000"
+      },
+      {
+        "id": "0x2e70b9c4583fd16a7b0498ecf2d35a61c80fe41d",
+        "address": "0x2e70b9c4583fd16a7b0498ecf2d35a61c80fe41d",
+        "label": "Likely Example Exchange (exchange)",
+        "seed": false,
+        "hop": 1,
+        "entity": "Likely Example Exchange (exchange): deposit address",
+        "category": "exchange",
+        "confidence": "medium",
+        "lead": {
+          "index": 0,
+          "kind": {
+            "kind": "endpoint"
+          },
+          "title": "Likely Example Exchange (exchange): deposit address",
+          "confidence": "medium",
+          "seed_equivalent": "2500000000",
+          "others": []
+        },
+        "equiv_in": "2500000000",
+        "equiv_out": "0"
+      }
+    ],
+    "edges": [
+      {
+        "id": "0xa94f03c7b1e6582d7f90ce341ba8d6250f7ce1498b3d06a5e2c17f49d80b365e|0x93ae47d10c6b28f5e0d7431a5fb8c2960e14d7a3|0x2e70b9c4583fd16a7b0498ecf2d35a61c80fe41d|0xdac17f958d2ee523a2206206994597c13d831ec7|payment",
+        "source": "0x93ae47d10c6b28f5e0d7431a5fb8c2960e14d7a3",
+        "target": "0x2e70b9c4583fd16a7b0498ecf2d35a61c80fe41d",
+        "tx_hash": "0xa94f03c7b1e6582d7f90ce341ba8d6250f7ce1498b3d06a5e2c17f49d80b365e",
+        "hop": 1,
+        "time": 1797341495,
+        "asset": {
+          "chain": "ethereum",
+          "symbol": "USDT",
+          "decimals": 6,
+          "contract": {
+            "chain": "ethereum",
+            "value": "0xdac17f958d2ee523a2206206994597c13d831ec7"
+          }
+        },
+        "amount": "2500000000",
+        "seed_equivalent": "2500000000",
+        "certain": "2500000000",
+        "role": {
+          "role": "payment"
+        },
+        "note": null,
+        "mixed_in": null,
+        "swap": null
+      }
+    ]
+  },
+  "generated_at": 1797950000,
+  "data": null,
+  "label_notes": {
+    "start": [],
+    "listings": [],
+    "labels": [
+      {
+        "address": "0xd8074ae3b16c95f20ea94d7c63b05182f9c6e73a",
+        "label": {
+          "entity": "Example Exchange",
+          "category": "exchange",
+          "category_name": "exchange",
+          "confidence": "high",
+          "pack": "synthetic-demo",
+          "source": "https://example.org",
+          "as_of": "2026-12-22",
+          "note": null,
+          "basis": null,
+          "role": null,
+          "listed_from": null,
+          "listed_to": null,
+          "caution": null
+        }
+      }
+    ]
+  }
+}

@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::address::Address;
+use crate::chain::Chain;
 use crate::claim::Claim;
 
 /// What kind of service or actor an address belongs to. Determines whether tracing stops
@@ -102,11 +103,35 @@ pub struct Label {
     pub note: Option<String>,
 }
 
+/// Contracts that all hold one code and pay one wallet (ADR-0127), as the ledger showed them.
+/// A service that gives each customer a small contract as their deposit address makes them all
+/// alike, so one more contract with the code is one more of its deposit addresses. It names
+/// nobody: the name is the label of the wallet the contracts pay.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CodeFamily {
+    /// The wallet most of them paid.
+    pub pays: Address,
+    /// Contracts with this code when they were counted.
+    pub contracts: u64,
+    /// How many of them were seen paying anyone.
+    pub paying: u64,
+    /// The pack that lists the code, and its date.
+    pub source: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub as_of: Option<String>,
+}
+
 /// Something that can say who an address belongs to. Implemented by the label index
 /// (`ct-labels`) and by test doubles.
 pub trait LabelLookup: Send + Sync {
     /// The single best label for `address`, if any.
     fn lookup(&self, address: &Address) -> Option<Label>;
+
+    /// What is known of the contracts on `chain` whose code has this keccak-256 hash
+    /// (`AccountSummary::code_hash`), if anything (ADR-0127).
+    fn by_code(&self, _chain: Chain, _code_hash: &str) -> Option<CodeFamily> {
+        None
+    }
 
     /// [`LabelLookup::lookup`] to plan ahead, not for a result: an index that records what a
     /// trace was told leaves this out.

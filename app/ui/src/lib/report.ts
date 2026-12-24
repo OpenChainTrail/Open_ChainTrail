@@ -23,6 +23,7 @@ import { bridgeExitText, cap } from "./bridge";
 import type { Annotation, CaseAbout, CaseFile, CasePicture, CaseTraceView, PictureFormat, Verification } from "../api/types";
 import { OWN_GUIDE, OWN_HEADING, SUPPLIED_GUIDE, SUPPLIED_HEADING, inOrder, pictureCaption, pictureTitle, placeInTrace } from "./snips";
 import { DEMO_TEXT, DEMO_TITLE, isDemo } from "./demo";
+import { depositCodeList } from "./depositCode";
 import { aboutBlocks, traceAboutBlocks } from "./reportAbout";
 import { CHAIN_NAMES } from "./assets";
 import { ALWAYS_IN_REPORT, REPORT_SECTIONS, type ReportSection, routeLeads } from "./reportSections";
@@ -837,7 +838,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
     out.push({
       kind: "text",
       style: "small",
-      text: `Made with ${formatInt(d.labels.packs.length)} label pack${d.labels.packs.length === 1 ? "" : "s"}; ${used === 0 ? "none labels an address this trace shows" : `the appendix lists the ${used === 1 ? "one" : formatInt(used)} that label${used === 1 ? "s" : ""} an address this trace shows, with the start of ${used === 1 ? "its" : "each one's"} SHA3-256 digest`}. Every pack's full digest is in the trace's JSON export and its evidence bundle; the label data digest in the record above is over every pack's id and digest.`,
+      text: `Made with ${formatInt(d.labels.packs.length)} label pack${d.labels.packs.length === 1 ? "" : "s"}; ${used === 0 ? "none names an address this trace shows" : `the appendix lists the ${used === 1 ? "one" : formatInt(used)} that name${used === 1 ? "s" : ""} an address this trace shows, with the start of ${used === 1 ? "its" : "each one's"} SHA3-256 digest`}. Every pack's full digest is in the trace's JSON export and its evidence bundle; the label data digest in the record above is over every pack's id and digest.`,
     });
   }
   return out;
@@ -846,12 +847,17 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
 /** Characters of a pack's digest printed in the appendix. */
 export const PACK_DIGEST_CHARS = 16;
 
-/** The label packs whose labels a trace shows: of the packs it was made with, the only ones
- * that bear on what it says (ADR-0089). */
+/** The label packs that name an address a trace shows: of the packs it was made with, the only
+ * ones that bear on what it says (ADR-0089). The list a contract was known by (its code,
+ * ADR-0127) labels no address itself, but the end's name rests on it. */
 export function usedPacks(view: AnyTrace): Set<string> {
   const t = toTrace(view);
   const out = new Set<string>();
   for (const l of traceLabels(t)) if (l.claim.kind === "attribution") out.add(l.claim.source);
+  for (const l of t.leads) {
+    const list = depositCodeList(l.claim);
+    if (list) out.add(list);
+  }
   for (const r of t.labelRecords ?? []) out.add(r.label.pack);
   return out;
 }
@@ -887,13 +893,13 @@ export function packAppendix(traces: { id: string; view: AnyTrace }[], single: b
   const rest =
     others.size === 0
       ? ""
-      : ` The other ${formatInt(others.size)} pack${others.size === 1 ? "" : "s"} ${made} made with label${others.size === 1 ? "s" : ""} no address ${single ? "it" : "they"} show${single ? "s" : ""}.`;
+      : ` The other ${formatInt(others.size)} pack${others.size === 1 ? "" : "s"} ${made} made with name${others.size === 1 ? "s" : ""} no address ${single ? "it" : "they"} show${single ? "s" : ""}.`;
   const lead =
     sorted.length === 0
       ? others.size === 1
-        ? `The one label pack ${made} made with labels no address ${shows}.`
-        : `None of the ${formatInt(others.size)} label packs ${made} made with labels an address ${shows}.`
-      : `${sorted.length === 1 ? "The label pack" : `The ${formatInt(sorted.length)} label packs`} whose labels ${shows}: each pack's id and the first ${PACK_DIGEST_CHARS} characters of its file's SHA3-256.${rest}`;
+        ? `The one label pack ${made} made with names no address ${shows}.`
+        : `None of the ${formatInt(others.size)} label packs ${made} made with names an address ${shows}.`
+      : `${sorted.length === 1 ? "The label pack that names" : `The ${formatInt(sorted.length)} label packs that name`} an address ${shows}: each pack's id and the first ${PACK_DIGEST_CHARS} characters of its file's SHA3-256.${rest}`;
   return [
     { kind: "heading", level: 1, text: "Appendix: label pack digests" },
     {

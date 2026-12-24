@@ -6,6 +6,8 @@
 //! installed beside it (ADR-0092); users can add their own packs in a folder. Every label becomes an `Attribution` claim with its source, never a fact.
 
 mod builtin;
+#[cfg(test)]
+mod codes_tests;
 mod compact;
 mod error;
 mod index;
@@ -18,7 +20,7 @@ mod sets_file;
 pub use builtin::{builtin_packs, builtin_sets};
 pub use error::LabelError;
 pub use index::{LabelIndex, LabelRecord, PackSummary, sha3_hex};
-pub use pack::{AddressSet, Basis, Group, PackFile, PackMeta, SET_RECORD};
+pub use pack::{AddressSet, Basis, CodeRow, Group, PackFile, PackMeta, SET_RECORD};
 pub use sets_file::{set_sets_folder, sets_file_name, sets_file_path, sets_file_sha256};
 
 /// Pack id used for labels the user adds themselves.
