@@ -1,5 +1,5 @@
 //! How the change card (`ct_heuristics::btc::change_card`) does beside the traces' own change
-//! rule (TRACING.md §3.2) on the app's own change data (ADR-0122).
+//! rule (TRACING.md §3.2) on the app's own change data (ADR-0123).
 //!
 //! The payments are those the card can read (exactly two outputs, to two addresses, neither an
 //! input's), of two kinds:

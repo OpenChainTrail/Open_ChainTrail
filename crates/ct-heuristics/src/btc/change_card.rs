@@ -88,7 +88,7 @@ fn leader(outputs: [Facts; 2], lead: i32) -> Option<usize> {
     (ahead.abs() >= lead && outputs[best].new).then_some(best)
 }
 
-/// The traces' change guess with the card beside it (ADR-0122); `card` is `None` where a fact
+/// The traces' change guess with the card beside it (ADR-0123); `card` is `None` where a fact
 /// could not be read. An output the card names is the answer: Medium, or High where the rule on
 /// the transaction alone says the same at High. Where the card is silent, that rule's answer is
 /// used only if the card leans to it (Medium); otherwise it is Low, which no trace uses.

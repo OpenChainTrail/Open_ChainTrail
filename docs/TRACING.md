@@ -381,7 +381,7 @@ change; Medium for script type alone, round payment alone, or round payment with
 change; Low for optimal change alone. Only a guess of Medium or more is used: it names the
 "change" edge (§2, flows) and can make a peel step (§3.4); a Low guess changes nothing.
 
-**The score card beside these signals (ADR-0122).** A trace of the app (`TraceConfig::change_card`; off in recordings made before
+**The score card beside these signals (ADR-0123).** A trace of the app (`TraceConfig::change_card`; off in recordings made before
 it) also asks the card of [§3.5](#35-are-these-wallets-connected), "The change link", with its points and its lead of 46. It is asked only of a
 confirmed payment with exactly two outputs in all (an OP_RETURN counts as one), to two different addresses, neither an input's, with every
 input's address known, that no several parties built (§3.5) and that is not newly mined; any other transaction keeps the guess above.

@@ -1,5 +1,5 @@
 //! Which output of a payment is its change (TRACING.md §3.2): the rule on the transaction
-//! alone and, where the trace asks for it, the score card beside it (ADR-0122).
+//! alone and, where the trace asks for it, the score card beside it (ADR-0123).
 //!
 //! The card reads as little as decides it: where the outputs went first, then whether an
 //! address paid was used before, and that only while the answer still depends on it.

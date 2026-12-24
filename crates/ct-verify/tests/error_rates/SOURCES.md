@@ -378,7 +378,7 @@ the contract states no names and none is added.
 
 What the change card reads beside each of them (what spent its two outputs, whether their addresses were
 used before) is in `../change_signals/card.json.gz`, read from mempool.space alone on 2026-12-24 by
-`examples/card_eval.rs` (ADR-0122); the ids of the spending transactions are kept to check it again.
+`examples/card_eval.rs` (ADR-0123); the ids of the spending transactions are kept to check it again.
 
 ## 7. OKX's deposit addresses on Tron (`okx-tron.json.gz`)
 

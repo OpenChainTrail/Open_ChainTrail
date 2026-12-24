@@ -18,7 +18,7 @@
 //!
 //! `CT_REFERENCE_CASES=<n>` raises the number of synthetic cases (default below); one case
 //! from several starts (ADR-0095, `generator::several_case`) is added for every five of them, and
-//! one with the score card on (§3.2, ADR-0122, `generator::card_case`) for every two.
+//! one with the score card on (§3.2, ADR-0123, `generator::card_case`) for every two.
 
 #![allow(
     clippy::too_many_lines,

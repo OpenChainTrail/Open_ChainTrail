@@ -1,4 +1,4 @@
-//! The Bitcoin sets with the change card on (ADR-0035 A.15, ADR-0122).
+//! The Bitcoin sets with the change card on (ADR-0035 A.15, ADR-0123).
 //!
 //! The seeds stay: each stored trace runs again with `change_card` on. What its recording holds
 //! is used as it is, except its transactions, which are read again because older recordings

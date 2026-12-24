@@ -1,4 +1,4 @@
-# The change card in the Bitcoin traces (ADR-0122)
+# The change card in the Bitcoin traces (ADR-0123)
 
 - **Branch:** `claude/project-thread-lvm5jc`
 - **State:** ready for review; not to be merged before the owner has seen the before and after examples

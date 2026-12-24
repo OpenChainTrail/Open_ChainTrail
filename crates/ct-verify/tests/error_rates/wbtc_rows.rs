@@ -15,7 +15,7 @@ use ct_heuristics::btc::connect::joint;
 use super::corpus::{WbtcCorpus, WbtcRequest, expand, wbtc_txid};
 use super::{Row, date, plural, short};
 
-/// What the score card reads for each payment it can judge (ADR-0122), by transaction id: read
+/// What the score card reads for each payment it can judge (ADR-0123), by transaction id: read
 /// from mempool.space by `examples/card_eval.rs`, which measures the same payments.
 pub type CardFacts = BTreeMap<String, CardCase>;
 

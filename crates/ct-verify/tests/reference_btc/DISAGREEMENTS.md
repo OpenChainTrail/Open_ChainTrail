@@ -141,7 +141,7 @@ several starts" (209), "start addresses of the first of several starts only" (14
 cases). D5 was then adjudicated (ENGINE BUG, fixed): with it closed, the default run has none that
 differ.
 
-The score card (§3.2, ADR-0122), first round: `generator::card_case` adds one case with the card on for
+The score card (§3.2, ADR-0123), first round: `generator::card_case` adds one case with the card on for
 every two others. Default run 5,440 graphs, 1,600 of them with the card on and 911 where it is asked:
 every difference is D6 (6 cases), D7 (13) or D8 (5), all OPEN; with `CT_REFERENCE_CASES=12800` (21,760
 graphs, 6,400 with the card on) the same three, 21, 59 and 19 cases. All three were gaps in the text (below):
@@ -565,7 +565,7 @@ and each is reached at least once; "agrees" means no compared case differs on it
 31. **`seed` as text** (§2 "The report": "*N* starts: "): *N* is the number of starts given
     (not of seed outputs or transactions). Agrees.
 
-The score card (§3.2, ADR-0122), written blind from §3.2 and §3.5:
+The score card (§3.2, ADR-0123), written blind from §3.2 and §3.5:
 
 32. **An address is new** (§3.2: "when it was paid exactly once in its whole history (that payment is
     this one). With 25 or more transactions it is not new. Otherwise its first history page

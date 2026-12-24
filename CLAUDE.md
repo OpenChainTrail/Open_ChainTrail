@@ -266,7 +266,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   never one owner, the key recovered in `ct-providers/src/trongrid/signer.rs`; a first ether on Ethereum is listed only, ADR-0121:
   `ct-heuristics/src/account/connect.rs`, `connect/accounts.rs`, command `account_connect`; Bitcoin: command `btc_connect`, with progress and Stop; `connect/outward.rs` looks further out
   through wallets nobody asked about, as far as `ConnectLimits` says (the person's "How far to look"), over the strong signs `connect/web.rs` in ct-heuristics keeps, the change of a payment among them by the score card
-  `btc/change_card.rs`, ADR-0120; traces ask it too, ADR-0122: `with_card`, read by `ct-trace/src/btc/change.rs`, on by `TraceConfig::change_card`, measured by
+  `btc/change_card.rs`, ADR-0120; traces ask it too, ADR-0123: `with_card`, read by `ct-trace/src/btc/change.rs`, on by `TraceConfig::change_card`, measured by
   `ct-verify/examples/card_eval.rs` on `tests/change_signals/card.json.gz` and before/after by `examples/card_traces.rs`), `ct-cli/src/connect_cmd.rs`; UI `#/connect`:
   `views/ConnectView.tsx`, `lib/connect.ts` the words and the drawing's places, `components/ConnectMap.tsx`; a link opened
   elsewhere waits for the button; the demo's answer `fixtures/synthetic-btc_connect.json` is written by

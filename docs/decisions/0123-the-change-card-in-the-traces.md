@@ -1,4 +1,4 @@
-# 0122: Bitcoin traces ask the change card too
+# 0123: Bitcoin traces ask the change card too
 
 **Status:** Accepted once its pull request is merged; the owner sees the examples below first (2026-12-24)
 

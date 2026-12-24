@@ -1849,7 +1849,7 @@ fn deposit(w: &mut World, turn: usize) -> Case {
     fixed(w, "deposit", Seed::Tx { txid: seed }, cfg)
 }
 
-// ---- §3.2 the score card (ADR-0122) ----
+// ---- §3.2 the score card (ADR-0123) ----
 
 /// A transaction from outside the traced graph paying `value` to `a` at block `h`.
 pub(super) fn pay_to(w: &mut World, a: &Address, value: u64, h: u64) -> Coin {

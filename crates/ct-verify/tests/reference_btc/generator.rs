@@ -2845,7 +2845,7 @@ pub fn several_case(i: usize, base: u64) -> Case {
     case
 }
 
-// ---- the score card (§3.2, ADR-0122) ----
+// ---- the score card (§3.2, ADR-0123) ----
 
 /// A lock time by how it stands to the transaction's block.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
