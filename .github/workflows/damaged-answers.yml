@@ -36,12 +36,10 @@ jobs:
           - { name: Checkers and traces, args: "-p ct-verify --test damaged_answers", rounds: 100000 }
           - { name: Case files, args: "-p ct-service --lib damaged_case", rounds: 40000 }
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
-        with:
-          toolchain: stable
+      - uses: ./.github/actions/rust
       - name: Search
         env:
           ARGS: ${{ matrix.args }}

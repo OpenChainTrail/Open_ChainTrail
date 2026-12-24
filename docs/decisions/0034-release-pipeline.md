@@ -42,6 +42,7 @@ ADR-0001 rules out unless a free route exists.
    commit, written into the release notes by the workflow. Releases stay marked pre-release.
    The notes also name the Rust toolchain (`rustc -V`, `cargo -V`) each installer was built with:
    the toolchain is "stable" on the build day, not pinned (added 2026-12-18, audit REL-7/DEP-7).
+   Since 2026-12-24 it is the version `rust-toolchain.toml` names (ADR-0126).
 5. **Intel Macs**: a separate Intel installer, built on the Apple Silicon runner for
    `x86_64-apple-darwin` (Tauri's own pattern; GitHub's Intel runners are being retired). Test
    builds make it too and check that the binary is Intel code (`lipo -archs`).

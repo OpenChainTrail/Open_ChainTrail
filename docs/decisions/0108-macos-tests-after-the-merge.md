@@ -46,3 +46,7 @@ nothing broken: about one run in three. A red that usually means nothing is not 
    `main` of this workflow on the exact commit, and for the job in it by name.
 
 `tools/test_watch_mac_check.py` holds the names in the workflow files together.
+
+## Addendum (2026-12-24): the Mac's test installers
+They ran red for the same reason, in one run with the Windows and Linux ones. They are a workflow of their own
+too now, and the watcher looks after both (ADR-0126).

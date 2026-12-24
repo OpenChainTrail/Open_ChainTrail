@@ -1,0 +1,25 @@
+name: Test build (Mac)
+
+# The Mac's installers for testing, by the steps of test-build.yml, on every push to main and from the
+# Actions tab for any branch. Apart from the others (ADR-0126), because GitHub often has no Mac free
+# and ends the run red without doing anything. tools/watch_mac_check.py starts it again then, on
+# the newest commit of main, and opens an issue when a build really fails.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Macs are scarce: one build at a time, and only the newest commit waits for the next.
+concurrency:
+  group: test-build-mac-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  mac:
+    name: Mac
+    uses: ./.github/workflows/test-build.yml
+    with:
+      mac: true
