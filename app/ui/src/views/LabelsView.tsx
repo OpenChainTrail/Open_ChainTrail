@@ -309,7 +309,7 @@ export function LabelsView({
                   <div key={p.id} className="pack">
                     <strong>{p.title}</strong>
                     <span className="muted small" style={{ textAlign: "right" }}>
-                      {formatInt(p.labels)} labels
+                      {p.labels === 0 && p.codes ? `${formatInt(p.codes)} contract codes` : `${formatInt(p.labels)} labels`}
                     </span>
                     <span className="small muted">
                       {p.as_of ? `As of ${p.as_of}. ` : ""}

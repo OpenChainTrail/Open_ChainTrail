@@ -28,7 +28,7 @@ pub use bridge::{
 };
 pub use chain::Chain;
 pub use claim::{Claim, Confidence};
-pub use entity::{EntityCategory, Label, LabelLookup};
+pub use entity::{CodeFamily, EntityCategory, Label, LabelLookup};
 pub use swap::{
     MemoAnswer, SwapLeg, SwapOut, SwapRecord, THOR_DECIMALS, is_swap_memo, memo_answer,
     op_return_text, swap_asset, swap_chain, swap_chain_name, swap_tx_id,
@@ -38,6 +38,6 @@ pub use transfer::{
     SignedTx, TokenBalance, Transfer, TransferKind, UnaddressedNative, UnlistedNative,
 };
 pub use utxo::{
-    AddressSummary, BlockRef, MAX_SATS, OutputSpend, ScriptType, SignatureKind, TxInput, TxOutput,
-    UtxoTx,
+    AddressSummary, BlockRef, MAX_SATS, OutputSpend, ScriptType, SignatureKind, TxHabits, TxInput,
+    TxOutput, UtxoTx,
 };

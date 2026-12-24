@@ -126,6 +126,8 @@ export interface PackView {
   licence: string;
   as_of: string | null;
   labels: number;
+  /** Contract codes the pack lists (ADR-0127), each naming every contract that holds it. */
+  codes?: number;
   origin: string;
   category: EntityCategory;
   confidence: Confidence;
@@ -435,6 +437,8 @@ export interface TraceConfig {
   as_of_height?: number | null;
   /** Peel-chain steps followed outside the transaction budget at most (default 250). */
   max_chain_steps?: number | null;
+  /** Change named with the score card beside the rule on the payment alone (ADR-0123). */
+  change_card?: boolean;
 }
 
 /** One output of the seed transaction included in the trace. */
@@ -2310,6 +2314,24 @@ export interface AccountSummaryView {
   balance: Units;
   first_seen: number | null;
   last_seen: number | null;
+  /** A contract made with the code of a service's deposit contracts (ADR-0127). */
+  deposit_code?: DepositCodeView | null;
+}
+
+/** Whose deposit address a contract likely is, by its code (ADR-0127): an inference from what
+ * contracts with the same code were counted doing. */
+export interface DepositCodeView {
+  /** The label of the wallet these contracts pay, which names the service; null: none does. */
+  label: LabelView | null;
+  /** How sure the name is: the lower of what was counted and that label. */
+  confidence: Confidence;
+  /** The wallet most of them paid. */
+  pays: string;
+  /** Contracts with this code when they were counted, and how many were seen paying. */
+  contracts: number;
+  paying: number;
+  /** The day they were counted. */
+  as_of: string | null;
 }
 
 /** One movement of the address, as its activity list shows it. */

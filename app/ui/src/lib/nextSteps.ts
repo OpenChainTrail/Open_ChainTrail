@@ -15,6 +15,7 @@
 
 import type { Chain } from "../api/types";
 import { crossFacts } from "./cross";
+import { byItsCode } from "./depositCode";
 import { isDocumentedCase } from "./documented";
 import { type ExplorerLink, explorerLink } from "./explorer";
 import { formatShare, formatUnits, formatUnitsShort, formatUtc, shortId } from "./format";
@@ -23,13 +24,14 @@ import { CRIME_CATEGORIES, categoryName, historyLimit } from "./meaning";
 import { type MLead, type Trace, assetKey, groupByAsset, isAllocated, isAtStart } from "./model";
 import { type RouteRow, duration, paidFrom, serviceTransfers } from "./routeTable";
 import { wholeAmount } from "./reportPayment";
-import { quoted, shortLabel } from "./names";
+import { nameInTitle, quoted, shortLabel } from "./names";
 import { DEFAULT_MAX_HISTORY } from "./route";
 
 /** The kinds of end, for the advice. */
 export type EndingKind =
   | "exchange_named"
-  /** Not labelled itself, but found to pay into (or be swept with) a labelled exchange. */
+  /** Not labelled itself, but tied to a labelled exchange (or other service that has customers):
+   * it pays into it, is swept with it, or is a contract made like its deposit contracts. */
   | "exchange_likely"
   | "service_named"
   /** Funds sent to a contract, which pools them. */
@@ -104,7 +106,7 @@ export function lookups(t: Trace, l: MLead, kind: EndingKind): Lookup[] {
       text: `${link.name} may show a name tag for this address that the built-in labels do not have. A tag there is ${link.name}'s own, a lead and not proof; opening the link tells ${link.name} this address.`,
     });
   if (t.direction === "forward") {
-    const who = kind === "exchange_likely" ? (/^Likely (.+?) \(/.exec(l.title)?.[1] ?? null) : null;
+    const who = kind === "exchange_likely" ? nameInTitle(l.title) : null;
     out.push({
       kind: "withdrawal",
       chain: t.chain,
@@ -136,14 +138,14 @@ export function nameOffer(t: Trace, l: MLead | undefined, past: PastService = nu
   const w = found.find((k) => k.kind === "withdrawal");
   if (!w || w.kind !== "withdrawal") return null;
   const x = found.find((k) => k.kind === "explorer");
-  const who = endingKind(l) === "exchange_likely" ? (/^Likely (.+?) \(/.exec(l.title)?.[1] ?? null) : null;
+  const who = endingKind(l) === "exchange_likely" ? nameInTitle(l.title) : null;
   // A label the trace did not stop on (a court's, a low one) is on the address all the same: said here,
   // since "no label" beside a labelled address reads as a contradiction.
   const other = t.labelsSeen.find((s) => s.address === l.address && s.entity);
   const said = other ? ` The address carries another label: ${quoted(shortLabel(other.entity))} (${categoryName(other.category).toLowerCase()}; a label, not proof).` : "";
   return {
     chain: w.chain,
-    line: `${who ? `No label names this address: ${who} is inferred from how it moved the money.` : other ? "No label says which service this is." : "No label names this end."}${said}`,
+    line: `${who ? `No label names this address: ${who} is inferred from ${byItsCode(l.claim) ? "its contract code" : "how it moved the money"}.` : other ? "No label says which service this is." : "No label names this end."}${said}`,
     who,
     explorer:
       x?.kind === "explorer"
@@ -237,8 +239,8 @@ export function endingKind(l: MLead): EndingKind {
       if (l.category === "sanctioned" || (l.category && CRIME_CATEGORIES.has(l.category))) return "flagged";
       if (l.claim.kind === "attribution") return l.category === "exchange" ? "exchange_named" : "service_named";
       if (heuristic(l) === "account.contract") return "contract";
-      if (l.category === "exchange") return "exchange_likely";
-      return "service_likely";
+      // "Likely Zero Hash (wallet service): deposit address" has its name as an exchange's has.
+      return l.category && l.category !== "unknown_service" ? "exchange_likely" : "service_likely";
   }
 }
 
@@ -306,7 +308,7 @@ function pastServiceSteps(t: Trace, l: MLead, kind: EndingKind, past: PastServic
   // Only where it took nearly all of it (`lookPastResult`): one of several places paid is no holder.
   const holder = past === "sweep" && l.claim.kind === "attribution" ? lookPastResult(t).reached && lookPastResult(t).leads.includes(t.leads.indexOf(l)) : true;
   if (past === "sweep" && holder && l.hops <= 1 && (kind === "exchange_named" || kind === "exchange_likely")) {
-    const who = kind === "exchange_likely" ? (/^Likely (.+?) \(/.exec(name)?.[1] ?? "the exchange") : name;
+    const who = kind === "exchange_likely" ? (nameInTitle(name) ?? "the exchange") : name;
     const deposit = startAddress(t);
     return [
       `The deposit address${deposit ? ` ${deposit}` : ""} was swept${gapWords(t)} into this address, ${labelled ? "labelled" : "found to be"} ${who}: ${who} likely runs that deposit address. Contact ${who}'s compliance team and ask whose account the payment into it was credited to.`,
@@ -415,14 +417,15 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
       }
       break;
     case "exchange_likely": {
-      const who = /^Likely (.+?) \(/.exec(name)?.[1] ?? "the exchange";
+      const who = nameInTitle(name) ?? (l.category === "exchange" ? "the exchange" : "the service");
       const conf = l.claim.kind === "inference" ? ` (inferred, ${l.claim.confidence} confidence)` : "";
+      const tie = byItsCode(l.claim) ? "its contract code" : "how it moved the funds";
       steps.push(
         forward
-          ? `The address is not labelled itself, but how it moved the funds ties it to an address labelled ${who}${conf}: it is likely ${who}'s deposit address. Contact ${who}'s compliance team and ask them to look at this deposit.`
-          : `The funds likely came from ${who}${conf}: the address is tied to one labelled ${who} by how it moved funds. Its records may show who sent them.`,
+          ? `The address is not labelled itself, but ${tie} ties it to an address labelled ${who}${conf}: it is likely ${who}'s deposit address. Contact ${who}'s compliance team and ask them to look at this deposit.`
+          : `The funds likely came from ${who}${conf}: the address is tied to one labelled ${who} by ${byItsCode(l.claim) ? "its contract code" : "how it moved funds"}. Its records may show who sent them.`,
         reportIt,
-        "This is a lead, not proof: the exchange can confirm whether the address is theirs.",
+        `This is a lead, not proof: ${l.category === "exchange" ? "the exchange" : who} can confirm whether the address is theirs.`,
       );
       break;
     }
@@ -476,6 +479,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
         reportIt + " Give the bridge's name too.",
       );
       if (l.claim.kind === "attribution") steps.push(`“${name}” is a label (${l.claim.source}): a lead, not proof.`);
+      if (l.claim.kind === "inference" && byItsCode(l.claim)) steps.push(`The name is inferred from its contract code (${l.claim.confidence} confidence): a lead, not proof.`);
       break;
     }
     case "flagged":
