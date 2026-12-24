@@ -299,8 +299,11 @@ fn is_der(s: &[u8]) -> bool {
 
 /// A public key in hex, where these bytes are one: 33 bytes, or the older 65.
 fn public_key(bytes: &[u8]) -> Option<String> {
-    matches!((bytes.len(), bytes.first()), (33, Some(2 | 3)) | (65, Some(4)))
-        .then(|| hex::encode(bytes))
+    matches!(
+        (bytes.len(), bytes.first()),
+        (33, Some(2 | 3)) | (65, Some(4))
+    )
+    .then(|| hex::encode(bytes))
 }
 
 /// The keys of a shared-signature script, `m` of whose `n` keys must sign; `None` for any

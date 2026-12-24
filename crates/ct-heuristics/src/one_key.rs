@@ -1,4 +1,4 @@
-//! One key, many addresses (TRACING.md §3.6, ADR-0130). A single-key address is made from its
+//! One key, many addresses (TRACING.md §3.6, ADR-0133). A single-key address is made from its
 //! public key alone, by a fixed recipe: five forms on Bitcoin, one address on Ethereum and its
 //! rollups, one on Tron. A payment out of a Bitcoin address shows the key, so it also shows
 //! those other addresses, and whoever holds the one can spend from them all.
@@ -79,7 +79,10 @@ impl Key {
             bitcoin(BitcoinAddressKind::P2sh, &hash160(&wrapped)),
             bitcoin(BitcoinAddressKind::P2wpkh, &hash),
         ];
-        all.extend(self.taproot().map(|x| bitcoin(BitcoinAddressKind::P2tr, &x)));
+        all.extend(
+            self.taproot()
+                .map(|x| bitcoin(BitcoinAddressKind::P2tr, &x)),
+        );
         all
     }
 
@@ -170,7 +173,11 @@ fn near_nought() -> &'static HashSet<[u8; 8]> {
                 *p = at;
                 at += AffinePoint::GENERATOR;
             }
-            all.extend(ProjectivePoint::batch_normalize(&points).iter().map(start_of));
+            all.extend(
+                ProjectivePoint::batch_normalize(&points)
+                    .iter()
+                    .map(start_of),
+            );
         }
         all
     })
@@ -305,7 +312,14 @@ mod tests {
 
     #[test]
     fn what_is_no_key_gives_none() {
-        for bad in ["", "02", "zz", "00", &"02".repeat(33), &"04".repeat(65)] {
+        for bad in [
+            "",
+            "02",
+            "zz",
+            "00",
+            &format!("02{}", "ff".repeat(32)),
+            &"04".repeat(65),
+        ] {
             assert_eq!(Key::parse(bad), None, "{bad}");
         }
     }

@@ -1,5 +1,5 @@
 //! The public keys an input shows of the address it empties, read from the raw transaction and
-//! proved against the address where the transaction's id does not cover them (ADR-0129): the id
+//! proved against the address where the transaction's id does not cover them (ADR-0132): the id
 //! leaves the witness out, so a key or a script that lies there counts only when it hashes to
 //! what the spent output names.
 
@@ -11,7 +11,7 @@ use super::script::{self, Kind};
 
 /// HASH160 as Bitcoin makes it: RIPEMD-160 of SHA-256.
 fn hash160(bytes: &[u8]) -> [u8; 20] {
-    Ripemd160::digest(Sha256::digest(bytes)).into()
+    <Ripemd160 as ripemd::Digest>::digest(Sha256::digest(bytes)).into()
 }
 
 /// The last piece of data a script pushes; empty when it pushes none or breaks off.

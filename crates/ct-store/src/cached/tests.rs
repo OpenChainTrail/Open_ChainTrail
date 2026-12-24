@@ -631,6 +631,7 @@ async fn rows_saved_without_witness_scripts_are_fetched_again() {
         witness_script: Some("5221".into()),
         signed_alone: None,
         signature: Some(ct_core::SignatureKind::Other),
+        keys: Some(Vec::new()),
     });
     let mut old = new.clone();
     old.inputs[0].witness_script = None;
@@ -658,6 +659,7 @@ async fn a_cached_page_with_a_row_without_witness_scripts_is_fetched_again() {
         witness_script: Some("5221".into()),
         signed_alone: None,
         signature: Some(ct_core::SignatureKind::Other),
+        keys: Some(Vec::new()),
     });
     let mut old = new.clone();
     old.inputs[0].witness_script = None;
@@ -690,6 +692,7 @@ async fn rows_saved_without_what_the_signatures_cover_are_fetched_again_where_se
         witness_script: None,
         signed_alone: None,
         signature: Some(ct_core::SignatureKind::Other),
+        keys: Some(Vec::new()),
     };
     let other = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa";
     new.inputs = vec![input(addr())];
