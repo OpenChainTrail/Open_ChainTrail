@@ -202,4 +202,50 @@ mod tests {
         said.signed_alone = Some(true);
         assert_eq!(faults(&said), 2);
     }
+
+    #[test]
+    fn each_wrong_habit_is_said_alone() {
+        let raw = RawTx {
+            txid: "00".repeat(32),
+            version: 2,
+            inputs: vec![
+                input(push(&der(33, 1)), vec![]),
+                input(vec![], vec![der(32, 1), vec![0x02; 33]]),
+            ],
+            outputs: vec![],
+            locktime: 700_000,
+            weight: 0,
+        };
+        let right = TxHabits {
+            block: None,
+            version: 2,
+            locktime: 700_000,
+            inputs: vec![
+                (0, Some(SignatureKind::DerLong)),
+                (0, Some(SignatureKind::Der)),
+            ],
+        };
+        assert_eq!(other_habits(&right, &raw), Vec::<String>::new());
+        // What an older recording does not say is not wrong.
+        let mut said = right.clone();
+        said.inputs[1].1 = None;
+        assert_eq!(other_habits(&said, &raw), Vec::<String>::new());
+        type Change = fn(&mut TxHabits);
+        let cases: [(&str, Change); 5] = [
+            ("version 1 (chain: 2)", |h| h.version = 1),
+            ("locktime 0 (chain: 700000)", |h| h.locktime = 0),
+            ("1 inputs (chain: 2)", |h| {
+                h.inputs.pop();
+            }),
+            ("input 1: sequence 5 (chain: 0)", |h| h.inputs[1].0 = 5),
+            ("input 0: a first signature of another kind", |h| {
+                h.inputs[0].1 = Some(SignatureKind::Der)
+            }),
+        ];
+        for (what, change) in cases {
+            let mut said = right.clone();
+            change(&mut said);
+            assert_eq!(other_habits(&said, &raw), [what]);
+        }
+    }
 }

@@ -74,6 +74,47 @@ async fn trace(p: &MemoryBitcoin, change_card: bool) -> TraceReport {
     r
 }
 
+/// What the card only compares, or looks an address up for, is recorded as that: "Verify facts"
+/// then proves what the trace used and no more.
+#[tokio::test]
+async fn the_recording_keeps_what_the_card_read_and_no_more() {
+    let p = MemoryBitcoin::new(payment(123_456_789, false, true)).with_summary(&addr(4), 3, 1);
+    let rec = Recorder::new(&p);
+    let config = TraceConfig {
+        change_card: true,
+        max_hops: 1,
+        ..TraceConfig::default()
+    };
+    let seed = Seed::Output {
+        txid: txid(1),
+        vout: 0,
+    };
+    let r = trace_bitcoin(&rec, &NoLabels, seed.clone(), config.clone(), &mut |_| {})
+        .await
+        .unwrap();
+    assert_eq!(change(&r), Some((addr(4).to_string(), Confidence::Medium)));
+    let rec = rec.into_recording();
+    // The trace follows the change and reads what spent it whole; what spent the other output
+    // lies past its last hop and was compared only.
+    let read: Vec<_> = rec.txs.keys().cloned().collect();
+    assert_eq!(read, [txid(1), txid(2), txid(4)]);
+    let compared: Vec<_> = rec.habits.keys().cloned().collect();
+    assert_eq!(compared, [txid(3)]);
+    assert_eq!(rec.habits[&txid(3)].locktime, 119);
+    let used = vec![(txid(4), 130), (txid(2), 110)];
+    assert_eq!(rec.uses[addr(4).as_str()], used);
+    assert!(rec.histories.is_empty());
+    // A replay reads the same from it, through a file too.
+    let kept = serde_json::to_string(&rec).unwrap();
+    let again = Replay::new(serde_json::from_str(&kept).unwrap());
+    let same = trace_bitcoin(&again, &NoLabels, seed, config, &mut |_| {})
+        .await
+        .unwrap();
+    assert!(again.misses().is_empty(), "{:?}", again.misses());
+    let of = |r: &TraceReport| serde_json::to_value(r).unwrap();
+    assert_eq!(of(&same), of(&r));
+}
+
 /// The address said to have taken the change of the payment, and how sure.
 fn change(r: &TraceReport) -> Option<(String, Confidence)> {
     r.flows.iter().find_map(|f| match &f.role {

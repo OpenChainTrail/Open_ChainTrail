@@ -14,6 +14,11 @@ use crate::answer::{AnswerFacts, AnswerKeys};
 /// Transactions an Esplora history page lists.
 pub(super) const PAGE_ROWS: u64 = 25;
 
+/// Requests that read a history of `rows` down to its end: its pages, and one that is empty.
+fn list_requests(rows: usize) -> u64 {
+    (rows as u64).div_ceil(PAGE_ROWS) + 1
+}
+
 /// One thing to check.
 #[derive(Clone, Copy)]
 pub(super) enum Fact<'r> {
@@ -195,12 +200,12 @@ pub(super) fn facts<'r>(
             for tx in page.iter().filter(|t| !rec.txs.contains_key(&t.txid)) {
                 add(Fact::PageTx { address, tx }, read.tx(tx));
             }
-            let pages = page.len() as u64 / PAGE_ROWS + 1;
-            add(Fact::Page { address, page }, sources * pages);
+            let work = sources * list_requests(page.len());
+            add(Fact::Page { address, page }, work);
         }
         for (address, uses) in &rec.uses {
-            let pages = uses.len() as u64 / PAGE_ROWS + 1;
-            add(Fact::Uses { address, uses }, sources * pages);
+            let work = sources * list_requests(uses.len());
+            add(Fact::Uses { address, uses }, work);
         }
     }
     (out, read.asks)

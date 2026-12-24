@@ -1272,8 +1272,8 @@ fn counts_outcome(
 /// address may have grown since the trace).
 pub const MAX_HISTORY_PAGES: usize = 40;
 
-/// Whether every source lists exactly the recorded page's transactions between its oldest
-/// and newest blocks (at its oldest block, at least those: a page can end inside a block),
+/// Whether every source lists exactly the recorded page's transactions, each in the same block,
+/// between its oldest and newest (at its oldest block, at least those: a page can end inside one),
 /// and, when the trace's tip is known, none newer up to it (the page was the newest). `whole`:
 /// the page is the address's whole history, so none older either. `page_read` is told after each
 /// page of a source's list.
@@ -1308,12 +1308,17 @@ async fn page_outcome(
         recorded.iter().map(|r| r.1).min(),
         recorded.iter().map(|r| r.1).max(),
     ) else {
-        return Outcome::Agreed; // no confirmed transaction: nothing the rule could use
+        return if whole {
+            // The trace asks when an address was used only where a confirmed payment paid it.
+            Outcome::Wrong("no transaction read at an address the trace saw paid".into())
+        } else {
+            Outcome::Agreed // no confirmed transaction: nothing the rule could use
+        };
     };
-    let inner = |v: &[(&str, u64)]| -> std::collections::BTreeSet<String> {
+    let inner = |v: &[(&str, u64)]| -> std::collections::BTreeSet<(String, u64)> {
         v.iter()
             .filter(|(_, h)| *h > lo && *h <= hi)
-            .map(|(t, _)| t.to_string())
+            .map(|(t, h)| (t.to_string(), *h))
             .collect()
     };
     let want = inner(recorded);
@@ -1399,8 +1404,8 @@ async fn page_outcome(
             ));
         }
         if have != want || !want_lo.is_subset(&have_lo) {
-            let missing: Vec<&String> = have.difference(&want).collect();
-            let extra: Vec<&String> = want.difference(&have).collect();
+            let missing: Vec<_> = have.difference(&want).collect();
+            let extra: Vec<_> = want.difference(&have).collect();
             return Outcome::Wrong(format!(
                 "{} lists other transactions in blocks {lo}–{hi}: not on the page {missing:?}, \
                  not in its history {extra:?}",
@@ -1596,6 +1601,34 @@ mod tests {
         assert!(matches!(whole(ALL).await, Outcome::Agreed));
         assert!(matches!(whole(&ALL[..6]).await, Outcome::Wrong(_)));
         assert!(matches!(whole(&ALL[..5]).await, Outcome::Wrong(_)));
+    }
+
+    /// When an address was used, as the change card read it: every row against the source's
+    /// list, and with fewer rows than a page holds, nothing older either.
+    #[tokio::test]
+    async fn when_an_address_was_used_is_checked_against_the_lists() {
+        let rows = |v: &[(&str, u64)]| -> Vec<(String, u64)> {
+            v.iter().map(|(t, h)| (t.to_string(), *h)).collect()
+        };
+        let source = History(rows(&[("n", 30), ("a", 20), ("c", 15)]));
+        let said = async |v: &[(&str, u64)]| {
+            let mut rec = Recording::default();
+            rec.uses.insert("A".into(), rows(v));
+            let v = verify(&rec, None, &[&source]).await;
+            assert_eq!(v.histories.checked, 1);
+            (v.histories.agreed, v.histories.mismatched)
+        };
+        assert_eq!(said(&[("n", 30), ("a", 20), ("c", 15)]).await, (1, 0));
+        let wrong: [&[(&str, u64)]; 5] = [
+            &[("n", 30), ("c", 15)],
+            &[("n", 30), ("a", 20)],
+            &[("n", 30), ("a", 21), ("c", 15)],
+            &[("n", 30), ("a", 20), ("x", 16), ("c", 15)],
+            &[],
+        ];
+        for v in wrong {
+            assert_eq!(said(v).await, (0, 1), "{v:?}");
+        }
     }
 
     /// A source with fixed answers on a transaction's block, an output's spend and the tip
@@ -2198,7 +2231,8 @@ mod tests {
                 .collect();
             rec.histories.insert("A".into(), page);
             let of_page = plan::work(&rec, None, 2) - 5;
-            assert_eq!(of_page, 5 * n + 2 * (n / 25 + 1), "{n}");
+            // Each source's list is read to its end: an empty page.
+            assert_eq!(of_page, 5 * n + 2 * (n.div_ceil(25) + 1), "{n}");
             let (counted, _) = plan::facts(&rec, None, 2);
             assert_eq!(counted.iter().filter(|p| p.fact.counts()).count(), 2);
         }
@@ -2212,7 +2246,47 @@ mod tests {
         page.truncate(1);
         page[0].txid = "a".into();
         rec.histories.insert("A".into(), page);
+        assert_eq!(plan::work(&rec, None, 2), 5 + 4);
+    }
+
+    /// What the change card only compares or looks an address up for costs no proof of what it
+    /// did not read (ADR-0123).
+    #[test]
+    fn a_compared_transaction_weighs_its_own_proof_and_an_address_its_list() {
+        let block = |height: u64| BlockRef {
+            height,
+            hash: format!("h{height}"),
+            time: 0,
+        };
+        let mut rec = Recording::default();
+        let habits = |block| TxHabits {
+            block,
+            version: 2,
+            locktime: 0,
+            inputs: vec![(0, None); 200],
+        };
+        // Its bytes, proof and header, and each source's block there: not its 200 inputs.
+        rec.habits.insert("a".into(), habits(Some(block(7))));
+        assert_eq!(plan::work(&rec, None, 2), 5);
+        // Another in that block; one in none is asked of each source.
+        rec.habits.insert("b".into(), habits(Some(block(7))));
         assert_eq!(plan::work(&rec, None, 2), 5 + 2);
+        rec.habits.insert("c".into(), habits(None));
+        assert_eq!(plan::work(&rec, None, 2), 5 + 2 + 3);
+        rec.habits.clear();
+        rec.uses.insert("A".into(), vec![("a".into(), 7); 3]);
+        assert_eq!(plan::work(&rec, None, 2), 4);
+        // They are facts like any other, but a check of the answer lists no history.
+        let (counted, _) = plan::facts(&rec, None, 2);
+        assert_eq!(counted.iter().filter(|p| p.fact.counts()).count(), 1);
+        let answer = AnswerFacts {
+            txs: ["b".to_string()].into(),
+            addresses: ["A".to_string()].into(),
+        };
+        assert_eq!(plan::work(&rec, Some(&answer), 2), 0);
+        rec.habits.insert("a".into(), habits(Some(block(7))));
+        rec.habits.insert("b".into(), habits(Some(block(7))));
+        assert_eq!(plan::work(&rec, Some(&answer), 2), 5);
     }
 
     #[tokio::test]
