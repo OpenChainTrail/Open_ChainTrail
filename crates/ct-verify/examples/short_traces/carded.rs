@@ -187,7 +187,7 @@ async fn check_added(
         let no_answer = |e: String| Trouble::NoAnswer(format!("{}: {e}", t.txid));
         let bytes = a.raw_tx(&t.txid).await;
         let bytes = bytes.map_err(|e| no_answer(e.to_string()))?;
-        let parsed = raw::parse(&bytes).map_err(&no_answer)?;
+        let parsed = raw::parse(&bytes).map_err(no_answer)?;
         if parsed.txid != t.txid || parsed.inputs.len() != t.inputs.len() {
             return Err(no_answer("other bytes than its id's".into()));
         }
