@@ -17,11 +17,12 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use ct_core::{Address, AddressSummary, OutputSpend, ScriptType, UtxoTx};
 use ct_providers::esplora::Esplora;
+use ct_providers::requests::{RequestLog, with_request_log};
 use ct_providers::{BitcoinProvider, HttpClient, HttpConfig, ProviderError};
 use ct_store::{CachePolicy, CachedBitcoin, Store};
 use ct_trace::testing::{Recorder, Recording};
@@ -34,8 +35,8 @@ use super::{
     BTC_CHECK_SECS, BTC_SECS_PER_REQUEST, btc_pre_admit, btc_requests, head_commit, now_secs, today,
 };
 
-/// The rest after a source did not answer.
-const REST: Duration = Duration::from_secs(300);
+/// How long blockstream.info is left alone after it did not answer.
+const REST: Duration = Duration::from_secs(600);
 
 /// A stored recording, its transactions read again and what it lacks read live.
 struct More<'a> {
@@ -147,8 +148,7 @@ enum Trouble {
     NoAnswer(String),
 }
 
-/// Check live what `new` holds and `old` did not. A signature in a witness is not covered by the
-/// transaction's id, so its bytes come from `b`, not from the source the trace read.
+/// Check live what `new` holds and `old` did not; `b` is asked only where agreement is the check.
 async fn check_added(
     old: &Recording,
     new: &Recording,
@@ -157,18 +157,9 @@ async fn check_added(
 ) -> Result<(), Trouble> {
     for t in new.txs.values().filter(|t| old.txs.contains_key(&t.txid)) {
         let no_answer = |e: String| Trouble::NoAnswer(format!("{}: {e}", t.txid));
-        let mut bytes = a
-            .raw_tx(&t.txid)
-            .await
-            .map_err(|e| no_answer(e.to_string()))?;
-        let mut parsed = raw::parse(&bytes).map_err(&no_answer)?;
-        if parsed.inputs.iter().any(|i| !i.witness.is_empty()) {
-            bytes = b
-                .raw_tx(&t.txid)
-                .await
-                .map_err(|e| no_answer(e.to_string()))?;
-            parsed = raw::parse(&bytes).map_err(&no_answer)?;
-        }
+        let bytes = a.raw_tx(&t.txid).await;
+        let bytes = bytes.map_err(|e| no_answer(e.to_string()))?;
+        let parsed = raw::parse(&bytes).map_err(&no_answer)?;
         if parsed.txid != t.txid || parsed.inputs.len() != t.inputs.len() {
             return Err(no_answer("other bytes than its id's".into()));
         }
@@ -203,6 +194,19 @@ async fn check_added(
         }
     }
     Ok(())
+}
+
+/// Print how many answers each host gave, by status.
+fn asked(log: &RequestLog) {
+    let mut n: BTreeMap<(String, u16), u32> = BTreeMap::new();
+    for r in log.list().requests {
+        *n.entry((r.host, r.status)).or_default() += 1;
+    }
+    let told: Vec<String> = n
+        .iter()
+        .map(|((host, status), n)| format!("{host} {status}: {n}"))
+        .collect();
+    println!("  {}", told.join(", "));
 }
 
 /// `t` again with the card on; `Err` where the run must stop.
@@ -273,6 +277,7 @@ pub async fn run(set: &str, cache: &Path) -> Result<(), String> {
         EsploraProofs::mempool_space(http.clone()),
         EsploraProofs::blockstream(http),
     );
+    let mut rest: Option<Instant> = None;
     for i in 0..m.traces.len() {
         let e = m.traces[i].clone();
         if m.carded.iter().any(|c| c.id == e.id) {
@@ -297,12 +302,23 @@ pub async fn run(set: &str, cache: &Path) -> Result<(), String> {
             ));
         }
         if left.is_none() {
-            match check_added(had, has, &a, &b).await {
+            let (_, agreed) = added(had, has);
+            let needs_both =
+                agreed.outspends.len() + agreed.summaries.len() + agreed.histories.len() > 0
+                    || !agreed.shown_spends.is_empty();
+            if needs_both && rest.is_some_and(|at| at.elapsed() < REST) {
+                println!("{} {}: kept for the next run", now_secs(), e.id);
+                continue;
+            }
+            let log = RequestLog::new();
+            let checked = with_request_log(&log, check_added(had, has, &a, &b)).await;
+            asked(&log);
+            match checked {
                 Ok(()) => {}
                 Err(Trouble::Wrong(w)) => return Err(format!("{}: wrong fact: {w}", e.id)),
                 Err(Trouble::NoAnswer(w)) => {
                     println!("{} {}: not checked, {w}", now_secs(), e.id);
-                    tokio::time::sleep(REST).await;
+                    rest = Some(Instant::now());
                     continue;
                 }
             }

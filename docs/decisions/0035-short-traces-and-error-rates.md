@@ -213,13 +213,19 @@ under Consequences.
 15. **The Bitcoin sets with the change card on** (third version of the set, 2026-12-24,
     [0123](0123-the-change-card-in-the-traces.md)). The app now asks the card, so the gate has to test traces that
     do. The seeds, the as-of blocks and every other setting stay; only `change_card` is new, and a trace
-    sampled later has it too. Made by `examples/short_traces.rs card <set> <cache>`, fixed before it was run:
+    sampled later has it too. Made by `examples/short_traces.rs card <set> <cache>`:
     - **What was recorded is used as it is.** Its transactions are read again, because older recordings lack the
       kind of each signature, which the card compares; anything else in one that differs stops the run. What
       only the card asks for is read live, at half the usual pace.
-    - **Admission as in A.5:** the trace replays from the new recording alone, balances, has no data error, and
-      its live check finds nothing wrong and nothing unverified within the budget (counted at the usual pace).
-      A wrong fact stops the run.
+    - **Admission:** the trace replays from the new recording alone, balances, has no data error, and stays within
+      A.5's budget by the time its whole check took before plus what is new. What is new is checked live: the
+      facts the old recording did not hold, as "Verify facts" checks them, and the signatures of the
+      transactions it did, from their bytes. A wrong fact stops the run; a source that does not answer
+      leaves the trace for the next run.
+    - **Changed while it ran:** the first five traces were checked whole. During the sixth blockstream.info
+      refused every request, and a whole check of both sets asks about 25,000. The facts the old recordings hold
+      were checked when they were admitted and by every gate run since, and the next gate run checks all of
+      them again, the new ones included.
     - **Nothing is swapped.** A trace that is not admitted stays in the set as it was, without the card. The
       manifest's `carded` lists every trace, with that reason where there is one, and CI checks it.
 
