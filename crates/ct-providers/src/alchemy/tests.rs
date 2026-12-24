@@ -3528,6 +3528,19 @@ impl Transport for Timed {
                 }
             }
             "alchemy_getTokenMetadata" => json!({"decimals": 6, "symbol": "USDT"}),
+            "eth_call" => {
+                // A pool whose price is the block it is asked at, in ether's (18 decimals
+                // against 6) and in bitcoin's (8 against 6).
+                assert_eq!(req["params"][0]["data"], "0x3850c7bd");
+                let apart = match req["params"][0]["to"].as_str().unwrap() {
+                    "0x11b815efb8f581194ae79006d24e0d814b7697f6" => 1e12,
+                    "0x56534741cd8b152df6d48adf7ac51f75169a83b2" => 1e2,
+                    a => panic!("{a}"),
+                };
+                let price = f64::from(u32::try_from(n(&req["params"][1])).unwrap());
+                let root = ((price / apart).sqrt() * 2f64.powi(96)) as u128;
+                json!(format!("0x{root:064x}{}", "0".repeat(64 * 6)))
+            }
             m => panic!("{m}"),
         };
         Ok(json!({"jsonrpc": "2.0", "id": 1, "result": result}).to_string())
@@ -3588,6 +3601,23 @@ async fn the_blocks_of_a_time_are_found_whatever_the_pace_of_the_chain() {
         let blocks = *t.blocks.lock().unwrap();
         assert!(blocks <= 40, "{from}: {blocks} blocks read");
     }
+}
+
+#[tokio::test]
+async fn prices_are_those_of_the_block_of_the_time() {
+    let steady: fn(u64) -> u64 = |b| 1_700_000_000 + b * 12;
+    let tip = 200_000;
+    for block in [50_000, 123_457, tip] {
+        let (al, _) = timed(steady, 0..0, tip);
+        // Within the block's twelve seconds; and what is still to come is worth what it is now.
+        let prices = al.prices_at(steady(block) + 11).await.unwrap();
+        let read = [prices.own, prices.bitcoin.unwrap()].map(|p| p.round() as u64);
+        assert_eq!(read, [block, block]);
+    }
+    let (base, _) = timed(steady, 0..0, tip);
+    let base = base.network(crate::network::BASE);
+    let e = base.prices_at(steady(1)).await.unwrap_err();
+    assert!(matches!(e, ProviderError::Unsupported(_)), "{e}");
 }
 
 #[tokio::test]

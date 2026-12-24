@@ -13,6 +13,7 @@ use ct_core::{
 
 use crate::between::{Payments, PaymentsAsked};
 use crate::error::{ProviderError, Result};
+use crate::prices::Prices;
 
 /// Blocks a history page's read height is set back by (ADR-0088): about a minute on each
 /// chain, for a source's index that trails the chain it lists. A page is claimed complete only
@@ -164,6 +165,13 @@ pub trait AccountProvider: Send + Sync {
         )))
     }
 
+    /// What the chain's own coin was worth at `time` (unix seconds), and bitcoin where the chain
+    /// trades it ([`crate::prices`]). Never cached. Sources without it answer `Unsupported`.
+    async fn prices_at(&self, time: u64) -> Result<Prices> {
+        let _ = time;
+        Err(crate::prices::unsupported(self.name()))
+    }
+
     /// Whether `holder` is on the issuer's freeze `list` now, read from the token contract
     /// (ADR-0051), with where it was listed when the chain answers historic calls. Never
     /// cached: a freeze changes. Sources without contract calls answer `Unsupported`.
@@ -237,6 +245,10 @@ impl<P: AccountProvider + ?Sized> AccountProvider for Box<P> {
     }
     async fn payments_between(&self, asked: &PaymentsAsked) -> Result<Payments> {
         (**self).payments_between(asked).await
+    }
+
+    async fn prices_at(&self, time: u64) -> Result<Prices> {
+        (**self).prices_at(time).await
     }
     async fn freeze_state(&self, list: &FreezeList, holder: &Address) -> Result<FreezeState> {
         (**self).freeze_state(list, holder).await
@@ -476,6 +488,10 @@ impl AccountProvider for FallbackAccount {
         try_each_account!(self, self.default_order(), |p| p.payments_between(asked))
     }
 
+    async fn prices_at(&self, time: u64) -> Result<Prices> {
+        try_each_account!(self, self.default_order(), |p| p.prices_at(time))
+    }
+
     async fn freeze_state(&self, list: &FreezeList, holder: &Address) -> Result<FreezeState> {
         try_each_account!(self, self.default_order(), |p| p.freeze_state(list, holder))
     }
@@ -594,6 +610,10 @@ impl AccountProvider for Stoppable<'_> {
 
     async fn payments_between(&self, asked: &PaymentsAsked) -> Result<Payments> {
         self.guard(self.inner.payments_between(asked)).await
+    }
+
+    async fn prices_at(&self, time: u64) -> Result<Prices> {
+        self.guard(self.inner.prices_at(time)).await
     }
 
     async fn freeze_state(&self, list: &FreezeList, holder: &Address) -> Result<FreezeState> {
@@ -812,10 +832,17 @@ mod tests {
                 complete: true,
             })
         }
+        async fn prices_at(&self, time: u64) -> Result<Prices> {
+            if !self.0 {
+                return Shared(fake("none", Ok(1))).prices_at(time).await;
+            }
+            let bitcoin = None;
+            Ok(Prices { own: 0.27, bitcoin })
+        }
     }
 
     #[tokio::test]
-    async fn every_wrapper_passes_on_payments_between_two_times() {
+    async fn every_wrapper_passes_on_payments_between_two_times_and_prices() {
         let asked = PaymentsAsked {
             address: Address::parse(Chain::Tron, "TXFBqBbqJommqZf7BV8NNYzePh97UmJodJ").unwrap(),
             side: crate::Side::In,
@@ -827,11 +854,14 @@ mod tests {
         // A source without such a list says so; the next one that has it is asked.
         let e = Lister(false).payments_between(&asked).await.unwrap_err();
         assert!(matches!(e, ProviderError::Unsupported(_)), "{e}");
+        let e = Lister(false).prices_at(1).await.unwrap_err();
+        assert!(matches!(e, ProviderError::Unsupported(_)), "{e}");
         let f = FallbackAccount::new(vec![Box::new(Lister(false)), Box::new(Lister(true))]);
         assert!(f.payments_between(&asked).await.unwrap().complete);
         let stop = AtomicBool::new(false);
         let s = Stoppable::new(&f, &stop);
         assert!(s.payments_between(&asked).await.unwrap().complete);
+        assert_eq!(s.prices_at(1).await.unwrap().own, 0.27);
         stop.store(true, Ordering::SeqCst);
         assert!(s.payments_between(&asked).await.is_err());
     }

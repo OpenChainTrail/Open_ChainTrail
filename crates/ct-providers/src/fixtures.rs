@@ -56,6 +56,10 @@ impl Fixtures {
         url.to_string()
     }
 
+    pub(crate) fn path(&self, file: &str) -> PathBuf {
+        self.dir.join(file)
+    }
+
     /// Number of requests made so far whose URL contains `part`.
     pub(crate) fn requested(&self, part: &str) -> usize {
         self.requests
@@ -185,6 +189,16 @@ impl<F: Fn(&mut serde_json::Value) + Send + Sync> Transport for Altered<F> {
 impl Transport for Fixtures {
     async fn get_text(&self, source_name: &str, url: &str) -> Result<String> {
         self.answer(source_name, url, None).await
+    }
+
+    /// Saved by hand (cut to a few transactions): never recorded.
+    async fn get_bytes(&self, _: &str, url: &str) -> Result<Vec<u8>> {
+        self.requests.lock().unwrap().push(url.to_string());
+        let index = self.index.lock().unwrap();
+        let name = index
+            .get(url)
+            .unwrap_or_else(|| panic!("no saved bytes for {url}"));
+        Ok(std::fs::read(self.dir.join(name)).unwrap())
     }
 
     async fn post_json_text_bearer(

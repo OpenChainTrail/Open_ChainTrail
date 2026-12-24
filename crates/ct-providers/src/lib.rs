@@ -20,6 +20,7 @@ pub mod evm;
 mod fixtures;
 pub mod http;
 pub mod network;
+pub mod prices;
 pub mod requests;
 pub mod sourcify;
 pub mod thornode;
@@ -31,10 +32,11 @@ pub mod withdrawals;
 pub use account::{AccountProvider, FallbackAccount, KeySource, TransfersPast};
 pub use alchemy::{ALCHEMY_HOST, ALCHEMY_URL, Alchemy, KEY_REQUIRED};
 pub use between::{Payment, Payments, PaymentsAsked, Side};
-pub use bitcoin::{BitcoinProvider, FallbackBitcoin};
+pub use bitcoin::{BitcoinProvider, FallbackBitcoin, TxsBetween};
 pub use bridges::cctp::usdc as usdc_burned_by_cctp;
 pub use error::{ProviderError, Result};
 pub use esplora::Esplora;
+pub use prices::Prices;
 /// `text` with every address-like or hash-like word (25 or more letters and digits in a row,
 /// `0x` prefixes included) replaced by `…`, for log lines: the log must not become a record of
 /// which addresses and transactions were looked up.

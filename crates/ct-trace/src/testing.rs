@@ -8,7 +8,7 @@ use async_trait::async_trait;
 use ct_core::{
     Address, AddressSummary, BlockRef, Chain, OutputSpend, ScriptType, TxInput, TxOutput, UtxoTx,
 };
-use ct_providers::{BitcoinProvider, ProviderError};
+use ct_providers::{BitcoinProvider, ProviderError, TxsBetween};
 
 /// Deterministic fake address number `n`.
 pub fn addr(n: u8) -> Address {
@@ -256,6 +256,29 @@ impl BitcoinProvider for MemoryBitcoin {
         Ok(all.into_iter().skip(from).take(MEMORY_PAGE).collect())
     }
 
+    async fn address_txs_between(
+        &self,
+        address: &Address,
+        from: u64,
+        to: u64,
+    ) -> Result<TxsBetween, ProviderError> {
+        self.count("address_txs_between");
+        if self.failing_histories.contains(address) {
+            return Err(ProviderError::RateLimited("memory".into()));
+        }
+        let asked = |t: &UtxoTx| {
+            t.block
+                .as_ref()
+                .is_some_and(|b| (from..=to).contains(&b.time))
+        };
+        let mut txs = memory_history(self.txs.values(), address);
+        txs.retain(asked);
+        Ok(TxsBetween {
+            txs,
+            complete: true,
+        })
+    }
+
     async fn tx(&self, txid: &str) -> Result<UtxoTx, ProviderError> {
         self.count("tx");
         self.txs
@@ -436,6 +459,16 @@ impl BitcoinProvider for Recorder<'_> {
             .summaries
             .insert(address.as_str().to_string(), s.clone());
         Ok(s)
+    }
+
+    /// Not part of a trace: passed on, never recorded.
+    async fn address_txs_between(
+        &self,
+        address: &Address,
+        from: u64,
+        to: u64,
+    ) -> Result<TxsBetween, ProviderError> {
+        self.inner.address_txs_between(address, from, to).await
     }
 
     async fn address_txs(

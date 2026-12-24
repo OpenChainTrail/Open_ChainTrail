@@ -11,9 +11,12 @@ use ct_core::{
 };
 use serde::Deserialize;
 
-use crate::bitcoin::{AddressStart, BitcoinProvider, normalize_txid, require_bitcoin};
+use crate::bitcoin::{AddressStart, BitcoinProvider, TxsBetween, normalize_txid, require_bitcoin};
 use crate::error::{ProviderError, Result};
 use crate::http::{HttpClient, Transport, get_json};
+
+mod between;
+mod raw_block;
 
 pub struct Esplora {
     name: String,
@@ -110,6 +113,15 @@ impl BitcoinProvider for Esplora {
         raw.into_iter()
             .map(|t| t.into_tx().map_err(|e| self.bad(e)))
             .collect()
+    }
+
+    async fn address_txs_between(
+        &self,
+        address: &Address,
+        from: u64,
+        to: u64,
+    ) -> Result<TxsBetween> {
+        self.read_between(address, from, to).await
     }
 
     async fn tx(&self, txid: &str) -> Result<UtxoTx> {

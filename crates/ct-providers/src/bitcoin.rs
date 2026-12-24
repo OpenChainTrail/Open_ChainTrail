@@ -17,6 +17,16 @@ pub struct AddressStart {
 }
 
 /// Everything the Bitcoin tracer needs from a data source.
+/// An address's transactions between two times ([`BitcoinProvider::address_txs_between`]).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct TxsBetween {
+    /// Newest first.
+    pub txs: Vec<UtxoTx>,
+    /// Whether all of that time was read: `false` when it held more than is read for one
+    /// question (the oldest are then missing).
+    pub complete: bool,
+}
+
 #[async_trait]
 pub trait BitcoinProvider: Send + Sync {
     /// Short name for messages and provenance, e.g. "mempool.space".
@@ -48,6 +58,22 @@ pub trait BitcoinProvider: Send + Sync {
     /// there are no more.
     async fn address_txs(&self, address: &Address, after_txid: Option<&str>)
     -> Result<Vec<UtxoTx>>;
+
+    /// An address's confirmed transactions between two times (unix seconds, both included),
+    /// newest first, without its history after them ([`crate::between`] is the same on the
+    /// other chains). Never cached: a source without it answers `Unsupported`.
+    async fn address_txs_between(
+        &self,
+        address: &Address,
+        from: u64,
+        to: u64,
+    ) -> Result<TxsBetween> {
+        let _ = (from, to);
+        Err(ProviderError::Unsupported(format!(
+            "{} does not list the transactions of {address} between two times",
+            self.name()
+        )))
+    }
 
     async fn tx(&self, txid: &str) -> Result<UtxoTx>;
 
@@ -233,6 +259,32 @@ impl BitcoinProvider for FallbackBitcoin {
         self.ask(|p| p.address_txs(address, after_txid)).await
     }
 
+    /// One source after the other: this takes a source many requests, so none is asked as well
+    /// only because the first needs longer than [`PATIENCE`].
+    async fn address_txs_between(
+        &self,
+        address: &Address,
+        from: u64,
+        to: u64,
+    ) -> Result<TxsBetween> {
+        let mut last = None;
+        for i in self.order() {
+            match self.providers[i]
+                .address_txs_between(address, from, to)
+                .await
+            {
+                Err(e) if e.should_fall_back() => {
+                    if !matches!(e, ProviderError::Unsupported(_)) {
+                        self.failed(i);
+                    }
+                    last = Some(e);
+                }
+                answer => return answer,
+            }
+        }
+        Err(last.expect("providers is non-empty"))
+    }
+
     async fn tx(&self, txid: &str) -> Result<UtxoTx> {
         self.ask(|p| p.tx(txid)).await
     }
@@ -308,6 +360,16 @@ impl BitcoinProvider for Stoppable<'_> {
         after_txid: Option<&str>,
     ) -> Result<Vec<UtxoTx>> {
         self.guard(self.inner.address_txs(address, after_txid))
+            .await
+    }
+
+    async fn address_txs_between(
+        &self,
+        address: &Address,
+        from: u64,
+        to: u64,
+    ) -> Result<TxsBetween> {
+        self.guard(self.inner.address_txs_between(address, from, to))
             .await
     }
 

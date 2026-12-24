@@ -83,6 +83,7 @@ async fn ask(p: &dyn AccountProvider, chain: Chain, set: &Set, dice: &mut Dice) 
                 to: from.max(to),
             };
             let _ = p.payments_between(&asked).await;
+            let _ = p.prices_at(asked.to).await;
         }
         _ => {
             // On through the pages, as a trace reads them.

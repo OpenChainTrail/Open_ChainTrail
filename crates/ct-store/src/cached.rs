@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use async_trait::async_trait;
 use ct_core::{Address, AddressSummary, OutputSpend, UtxoTx};
 use ct_providers::bitcoin::{AddressStart, normalize_txid};
-use ct_providers::{BitcoinProvider, Result};
+use ct_providers::{BitcoinProvider, Result, TxsBetween};
 
 use crate::error::StoreError;
 use crate::store::{Cached, Finality, Store};
@@ -395,6 +395,15 @@ impl<P: BitcoinProvider> BitcoinProvider for CachedBitcoin<P> {
             .await;
         }
         Ok(start)
+    }
+
+    async fn address_txs_between(
+        &self,
+        address: &Address,
+        from: u64,
+        to: u64,
+    ) -> Result<TxsBetween> {
+        self.inner.address_txs_between(address, from, to).await
     }
 
     async fn address_txs(
