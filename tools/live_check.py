@@ -23,7 +23,7 @@ import sys
 import time
 import zipfile
 
-from watch_mac_check import gh, keep_issue
+from watch_shared import gh, gh_bytes, keep_issue, quoted, unlike
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SETS = os.path.join(ROOT, "crates", "ct-verify", "tests", "short_traces")
@@ -57,8 +57,6 @@ NOT_COMPARED = {"config.max_chain_steps", "stats.requests", "stats.addresses_che
 # This check runs without labels, since they change every week, but the withdrawals were stored with them. An end
 # that a label named is compared without what the label wrote.
 OF_A_LABEL = ("title", "category", "claim", "confidence", "bridge_exits")
-# The program leaves empty fields out, and a stored file can be older than a field: both mean the same.
-EMPTY = (None, False, 0, "0", "", [], {})
 
 FINE, NO_ANSWER, CHANGED, SKIPPED = "fine", "no answer", "changed", "skipped"
 # How the program says that a source failed it (ct_providers::error), and which of those are an outage, a limit or
@@ -106,30 +104,13 @@ def command(program, chain, trace):
 
 
 def differences(before, now):
-    """Each place where the live report is not the stored one, in words; none when they are the same."""
+    """Where the live report is not the stored one; empty when they say the same."""
     skip = NOT_COMPARED | {
         f"leads[{i}].{field}"
         for i, lead in enumerate(before["leads"]) if lead["claim"]["kind"] == "attribution"
         for field in OF_A_LABEL
     }
-    found = []
-
-    def compare(a, b, at):
-        if at in skip:
-            return
-        if isinstance(a, dict) and isinstance(b, dict):
-            for key in sorted(a.keys() | b.keys()):
-                compare(a.get(key), b.get(key), f"{at}.{key}" if at else key)
-        elif isinstance(a, list) and isinstance(b, list):
-            if len(a) != len(b):
-                found.append(f"{at}: {len(a)} stored, {len(b)} now")
-            for i, (x, y) in enumerate(zip(a, b)):
-                compare(x, y, f"{at}[{i}]")
-        elif a != b and not (a in EMPTY and b in EMPTY):
-            found.append(f"{at}: {json.dumps(a)} stored, {json.dumps(b)} now")
-
-    compare({**before, "labels_seen": []}, now, "")
-    return found
+    return list(unlike({**before, "labels_seen": []}, now, skip=skip))
 
 
 def unread(report):
@@ -237,13 +218,6 @@ def trace_all(program, folder, chains=None, pause=PAUSE):
     return result
 
 
-def quoted(text):
-    """A source's words as data: one line without any character that could end the quotation or hide in it."""
-    plain = "".join(c if c.isprintable() and c != "`" else " " for c in text)
-    plain = " ".join(plain.split())
-    return f"`{plain[:300]}{' …' if len(plain) > 300 else ''}`"
-
-
 def table(result):
     lines = ["| Chain | Outcome | Seconds | Why |", "|---|---|---|---|"]
     for chain, one in result.items():
@@ -254,10 +228,7 @@ def table(result):
 
 def of_artifact(repo, number):
     """The result.json that an earlier run left behind."""
-    done = subprocess.run(["gh", "api", f"repos/{repo}/actions/artifacts/{number}/zip"], capture_output=True)
-    if done.returncode != 0:
-        raise SystemExit(f"::error::artifact {number}: {done.stderr.decode(errors='replace').strip()}")
-    with zipfile.ZipFile(io.BytesIO(done.stdout)) as packed:
+    with zipfile.ZipFile(io.BytesIO(gh_bytes(f"repos/{repo}/actions/artifacts/{number}/zip"))) as packed:
         return json.loads(packed.read("result.json"))
 
 

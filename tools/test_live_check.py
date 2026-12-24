@@ -388,15 +388,14 @@ class EarlierDays(unittest.TestCase):
             self.assertIn(f"/{live.WORKFLOW}/runs?branch=main&status=success", path)
             return {"workflow_runs": [{"id": i, "created_at": f"{day}T03:37:00Z"} for i, (day, _) in enumerate(runs)]}
 
-        def left(command, capture_output):
-            self.assertTrue(capture_output)
+        def left(path):
             packed = io.BytesIO()
-            number = int(command[2].split("/")[-2])
+            number = int(path.split("/")[-2])
             with zipfile.ZipFile(packed, "w") as file:
                 file.writestr("result.json", json.dumps(runs[number][1]))
-            return mock.Mock(returncode=0, stdout=packed.getvalue())
+            return packed.getvalue()
 
-        with mock.patch.object(live, "gh", gh), mock.patch.object(live.subprocess, "run", left):
+        with mock.patch.object(live, "gh", gh), mock.patch.object(live, "gh_bytes", left):
             return live.days_before("o/r", "2026-12-25", chains)
 
     def result(self, day, **chains):
@@ -424,11 +423,6 @@ class EarlierDays(unittest.TestCase):
         # Not the day of the run: one that waits for the accuracy gate can ask the sources a day later.
         found = self.before(["btc"], ("2026-12-22", self.result("2026-12-21", btc=live.NO_ANSWER)[1]))
         self.assertEqual(found, {})
-
-    def test_a_refused_download_is_said(self):
-        with mock.patch.object(live.subprocess, "run", return_value=mock.Mock(returncode=1, stderr=b"gone")):
-            with self.assertRaisesRegex(SystemExit, "::error::artifact 7: gone"):
-                live.of_artifact("o/r", 7)
 
 
 class Notice(unittest.TestCase):
