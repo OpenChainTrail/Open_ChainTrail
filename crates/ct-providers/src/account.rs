@@ -165,6 +165,11 @@ pub trait AccountProvider: Send + Sync {
         )))
     }
 
+    /// Whether whoever asks told it to stop ([`Stoppable`]).
+    fn stopped(&self) -> bool {
+        false
+    }
+
     /// What the chain's own coin was worth at `time` (unix seconds), and bitcoin where the chain
     /// trades it ([`crate::prices`]). Never cached. Sources without it answer `Unsupported`.
     async fn prices_at(&self, time: u64) -> Result<Prices> {
@@ -250,6 +255,11 @@ impl<P: AccountProvider + ?Sized> AccountProvider for Box<P> {
     async fn prices_at(&self, time: u64) -> Result<Prices> {
         (**self).prices_at(time).await
     }
+
+    fn stopped(&self) -> bool {
+        (**self).stopped()
+    }
+
     async fn freeze_state(&self, list: &FreezeList, holder: &Address) -> Result<FreezeState> {
         (**self).freeze_state(list, holder).await
     }
@@ -616,6 +626,10 @@ impl AccountProvider for Stoppable<'_> {
         self.guard(self.inner.prices_at(time)).await
     }
 
+    fn stopped(&self) -> bool {
+        Stoppable::stopped(self)
+    }
+
     async fn freeze_state(&self, list: &FreezeList, holder: &Address) -> Result<FreezeState> {
         self.guard(self.inner.freeze_state(list, holder)).await
     }
@@ -862,7 +876,10 @@ mod tests {
         let s = Stoppable::new(&f, &stop);
         assert!(s.payments_between(&asked).await.unwrap().complete);
         assert_eq!(s.prices_at(1).await.unwrap().own, 0.27);
+        let asker: &dyn AccountProvider = &s;
+        assert!(!asker.stopped() && !f.stopped());
         stop.store(true, Ordering::SeqCst);
+        assert!(asker.stopped());
         assert!(s.payments_between(&asked).await.is_err());
     }
 

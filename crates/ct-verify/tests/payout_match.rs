@@ -1,4 +1,4 @@
-//! What "possibly paid out on another chain" (TRACING.md §4.9, ADR-0127) was measured on,
+//! What "possibly paid out on another chain" (TRACING.md §4.9, ADR-0134) was measured on,
 //! recomputed offline: every payment into FixedFloat and SideShift on Bitcoin, Ethereum and
 //! Tron from 10 to 12 December 2026, and every payment the two made in those days. The rule
 //! was fixed before the matches of these days were made (`FROZEN` in the study's own notes).
@@ -90,6 +90,7 @@ fn the_studys_cases_get_the_chances_its_reference_gives() {
         let market = Market {
             price: per_coin(&c.price, Some, None),
             often: per_coin(&c.often, |n| n, 0.0),
+            until: PAYOUT_MATCH_AROUND,
         };
         let payouts: Vec<Payout> = c
             .payouts
@@ -183,6 +184,7 @@ fn run(days: &Days, prices: &Prices, shift: f64) -> Measured {
         let market = Market {
             price: prices.at(d.2),
             often: days.service.often(),
+            until: PAYOUT_MATCH_AROUND,
         };
         let named = payout_match(days.service, &paid, &payouts, &market);
         // What the app reads first, the minutes after the deposit, never hides an answer.

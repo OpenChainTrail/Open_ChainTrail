@@ -241,6 +241,15 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   by itself on the other chain (delivered bridge deposits too): `lib/carryOn.ts`, `components/CarryOn.tsx`, in the
   demo only with `&carry=1`; the demo trace `fixtures/synthetic-btc_trace_swap.json` is written by
   `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service swaps`; `e2e/swaps.e2e.mjs`
+- A payment into FixedFloat or SideShift (ADR-0134, TRACING.md §4.9): the rule `ct-heuristics/src/payout_match.rs` (its
+  rates and the services' paying wallets are constants there, never labels), measured by `ct-verify/tests/payout_match.rs`
+  on `tests/payout_match/`; read after a forward trace by `ct-service/src/payout_match.rs` (`payout_matches` in both trace
+  views) with `AccountProvider::payments_between` / `prices_at` and `BitcoinProvider::address_txs_between`
+  (`between.rs`, `prices.rs`, `esplora/between.rs`, `esplora/raw_block.rs`); UI `lib/payoutMatch.ts`,
+  `components/PayoutMatch.tsx`, `payoutMatchBlocks` in `lib/report.ts`; "possibly" with its chance, never followed by
+  itself: "Follow it" starts a trace marked `via=payout` (`matched` in `lib/route.ts`), which says so first; the demo trace
+  `fixtures/synthetic-eth_trace_payout_match.json` is written by `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service
+  payout_match`; `e2e/payout.e2e.mjs`. Test data holds no customer's address or transaction id
 - USDC moved by Circle's CCTP (ADR-0117): `ct-providers/src/bridges/cctp.rs` (burn and mint records, contracts per chain)
   and `alchemy/cctp.rs` (the mint found on the other chain, repeated burns); `ct-trace/src/account/passed_on.rs` a burn by
   the contract a lead ends at, read after the trace and reapplied by `remake.rs`; checked by `ct-verify`'s

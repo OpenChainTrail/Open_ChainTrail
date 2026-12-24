@@ -11,7 +11,8 @@ use crate::requests::{check_as_of, normalize_trail};
 use crate::views::*;
 use crate::{AppService, app_build, app_version, now_secs};
 use crate::{
-    evidence, label_notes, payout_chain, pays_into, recent, remake, start_payment, swaps, verify,
+    evidence, label_notes, payout_chain, payout_match, pays_into, recent, remake, start_payment,
+    swaps, verify,
 };
 
 impl AppService {
@@ -253,6 +254,19 @@ impl AppService {
             }
             _ => Vec::new(),
         };
+        // Payments into FixedFloat or SideShift and what was possibly paid out for them
+        // (ADR-0134): beside the report too, and not as of an earlier block.
+        let payout_matches = if req.as_of_height.is_none() {
+            let found = payout_match::bitcoin_deposits(&labels, &report, &recording.txs);
+            let stopped = || stop.load(std::sync::atomic::Ordering::Relaxed);
+            let readers = payout_match::Readers {
+                bitcoin: &provider,
+                ..self.payout_readers(&stopped)
+            };
+            payout_match::notes(&readers, &labels, found, now_secs()).await
+        } else {
+            Vec::new()
+        };
         // Who sent a forward trace's payment: the addresses its start transactions spent from.
         let paid_by: Vec<ct_core::Address> = if report.direction == ct_trace::Direction::Forward {
             let mut seeds: Vec<&str> = report
@@ -300,6 +314,7 @@ impl AppService {
             payout_chains,
             pays_into,
             swaps,
+            payout_matches,
             start_payers,
             output_values,
         })

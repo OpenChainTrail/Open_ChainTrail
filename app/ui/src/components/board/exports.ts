@@ -21,7 +21,7 @@ import { traceKey } from "../../lib/snips";
 import { sceneInReports, setSceneInReports } from "../../lib/scenePref";
 import { type CaseCtx, caseChanged } from "../CaseNotes";
 import type { GraphControls } from "../GraphCanvas";
-import { pastService } from "../NextSteps";
+import { pastService, startsAtMatch } from "../NextSteps";
 
 export function useExports(o: {
   trace: Trace;
@@ -107,6 +107,7 @@ export function useExports(o: {
     ...report,
     own: o.own,
     past: report?.past ?? pastService(),
+    matched: report?.matched ?? startsAtMatch(),
     look: lookForReport(trace.source.view),
     caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
     annotations: caseCtx?.file.annotations ?? [],
@@ -192,6 +193,7 @@ export function useExports(o: {
             {
               ...report,
               past: report?.past ?? pastService(),
+              matched: report?.matched ?? startsAtMatch(),
     look: lookForReport(trace.source.view),
               caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
               annotations: caseCtx?.file.annotations ?? [],

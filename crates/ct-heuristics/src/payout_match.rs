@@ -1,5 +1,5 @@
 //! A payment into a swap service, and which of the service's own payments was made for it
-//! (`docs/TRACING.md` §4.9, ADR-0127).
+//! (`docs/TRACING.md` §4.9, ADR-0134).
 //!
 //! FixedFloat and SideShift take one coin and pay out another, often on another chain. No
 //! ledger holds a record that joins the two payments. Arithmetic does, most of the time: such
@@ -181,7 +181,7 @@ impl SwapService {
 
     /// The address the service pays its customers on `chain` from, where it is known.
     /// FixedFloat's on Bitcoin and SideShift's on Tron were found by this rule; SideShift's
-    /// own list of recent swaps then named the latter (ADR-0127).
+    /// own list of recent swaps then named the latter (ADR-0134).
     pub fn pays_from(self, chain: Chain) -> Option<&'static str> {
         match (self, chain) {
             (SwapService::FixedFloat, Chain::Ethereum) => {
@@ -197,6 +197,18 @@ impl SwapService {
             (SwapService::SideShift, Chain::Tron) => Some("TBEkD71bkL7fNz2HuCeisRbtvwwT2JWaMr"),
             _ => None,
         }
+    }
+
+    /// The service a label's entity names. Label sources write the two names their own way.
+    pub fn named(entity: &str) -> Option<SwapService> {
+        let letters: String = entity
+            .chars()
+            .filter(char::is_ascii_alphanumeric)
+            .map(|c| c.to_ascii_lowercase())
+            .collect();
+        SwapService::ALL
+            .into_iter()
+            .find(|s| letters.starts_with(&s.name().to_ascii_lowercase()))
     }
 
     /// The service that pays its customers from `address`.
@@ -297,6 +309,10 @@ pub struct Market {
     pub price: PerCoin<Option<f64>>,
     /// [`SwapService::often`].
     pub often: PerCoin<f64>,
+    /// Seconds after the deposit up to which payouts were read: [`PAYOUT_MATCH_AROUND`], or
+    /// less where that is still to come. Never less than the longest wait
+    /// ([`PAYOUT_MATCH_AFTER_BITCOIN`]).
+    pub until: f64,
 }
 
 /// How one payout compares with the deposit.
@@ -351,7 +367,7 @@ fn scores(s: SwapService, paid: &PaidIn, payouts: &[Payout], market: &Market) ->
             return None;
         }
         let minutes =
-            (2.0 * PAYOUT_MATCH_AROUND - p.coin.looked_for() - PAYOUT_MATCH_BEFORE) / 60.0;
+            (PAYOUT_MATCH_AROUND + market.until - p.coin.looked_for() - PAYOUT_MATCH_BEFORE) / 60.0;
         let by_chance = (p.coin.at(&others) + COUNT_AT_LEAST) / minutes / (2.0 * about(c.dollars));
         let fit = s.at_rate(c.part, c.dollars) * at_minute(p.after / 60.0, p.coin);
         Some(likely(p.coin) * fit / by_chance).filter(|s| *s > SCORE_AT_LEAST)
@@ -385,6 +401,38 @@ pub fn payout_match(
         .into_iter()
         .enumerate()
         .find(|(_, chance)| *chance >= PAYOUT_MATCH_CHANCE)
+}
+
+/// What a named payout is measured by, for the words beside it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Fit {
+    /// Its worth, the network's fee added, as a part of the deposit's.
+    pub part: f64,
+    /// How many other payouts in its coin were about the deposit's size.
+    pub alike: usize,
+}
+
+/// How payout `i` fits the deposit.
+pub fn fit(
+    s: SwapService,
+    paid: &PaidIn,
+    payouts: &[Payout],
+    i: usize,
+    market: &Market,
+) -> Option<Fit> {
+    let its = compared(s, paid, &payouts[i], market)?;
+    let others = payouts.iter().enumerate();
+    let alike = others.filter(|(n, p)| {
+        let near = |c: Compared| (c.part - MIDDLE).abs() < about(c.dollars);
+        *n != i
+            && p.coin == payouts[i].coin
+            && p.after.abs() <= PAYOUT_MATCH_AROUND
+            && compared(s, paid, p, market).is_some_and(near)
+    });
+    Some(Fit {
+        part: its.part,
+        alike: alike.count(),
+    })
 }
 
 /// From the payouts in the minutes after the deposit alone: the coins whose payouts further
@@ -431,6 +479,7 @@ mod tests {
                 Some(0.27),
             ],
             often: SwapService::FixedFloat.often(),
+            until: PAYOUT_MATCH_AROUND,
         }
     }
 
@@ -532,6 +581,27 @@ mod tests {
     }
 
     #[test]
+    fn hours_still_to_come_make_no_payout_likelier() {
+        // One of the same size an hour before, in half the time: it says more.
+        let payouts = [
+            out(SwapCoin::UsdtTron, 4_299.87, 95.0),
+            out(SwapCoin::UsdtTron, 4_290.0, -3_000.0),
+        ];
+        let chance = |until: f64| {
+            let known = Market { until, ..market() };
+            chances(SwapService::FixedFloat, &TETHER_IN, &payouts, &known)[0]
+        };
+        assert!(chance(PAYOUT_MATCH_AFTER_BITCOIN) < chance(PAYOUT_MATCH_AROUND));
+        let s = SwapService::FixedFloat;
+        let its = fit(s, &TETHER_IN, &payouts, 0, &market()).unwrap();
+        assert!((its.part - 0.995).abs() < 1e-5, "{}", its.part);
+        assert_eq!(its.alike, 1);
+        let mut unread = market();
+        unread.price[SwapCoin::UsdtTron as usize] = None;
+        assert_eq!(fit(s, &TETHER_IN, &payouts, 0, &unread), None);
+    }
+
+    #[test]
     fn small_deposits_and_unknown_worth_name_nothing() {
         let payouts = [out(SwapCoin::UsdtTron, 99.0 * 0.995 - 0.29, 95.0)];
         for dollars in [99.0, 0.0, f64::NAN] {
@@ -576,6 +646,16 @@ mod tests {
             }
         }
         assert_eq!(SwapService::SideShift.pays_from(Chain::Bitcoin), None);
+        for (entity, service) in [
+            ("FixedFloat", Some(SwapService::FixedFloat)),
+            ("fixed float: hot wallet", Some(SwapService::FixedFloat)),
+            ("sideshift.ai", Some(SwapService::SideShift)),
+            ("Sideshift", Some(SwapService::SideShift)),
+            ("Shift", None),
+            ("", None),
+        ] {
+            assert_eq!(SwapService::named(entity), service, "{entity}");
+        }
         for c in SwapCoin::ALL {
             let token = c.contract().map(|a| Address::parse(c.chain(), a).unwrap());
             assert_eq!(SwapCoin::of(c.chain(), token.as_ref()), Some(c));

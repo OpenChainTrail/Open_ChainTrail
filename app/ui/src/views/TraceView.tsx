@@ -70,6 +70,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
         asOf: f.asOf,
         look: f.look,
         through: f.through,
+        matched: f.matched,
         own: f.own,
         run: true,
       };
@@ -137,7 +138,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
         ...f,
         ...(reset ? { ...DEFAULT_LIMITS, linkLimits: false } : {}),
         [k]: v,
-        ...(seedChanged ? { share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined, through: undefined } : {}),
+        ...(seedChanged ? { share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined, through: undefined, matched: undefined } : {}),
         ...(limit ? { linkLimits: false } : {}),
       };
     });

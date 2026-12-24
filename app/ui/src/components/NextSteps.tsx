@@ -5,6 +5,8 @@
 
 import { paysIntoAt, paysIntoNotes } from "../lib/paysInto";
 import { swapAt, swapNotes } from "../lib/swaps";
+import { payoutMatchAt, payoutMatchNotes } from "../lib/payoutMatch";
+import { FollowPayout } from "./PayoutMatch";
 import { useState } from "react";
 import type { MLead, MNode, Trace } from "../lib/model";
 import { useLookShown } from "./AutoLook";
@@ -74,6 +76,7 @@ export function NextStepsBlock({
   const lookMade = useLookShown(trace);
   const look = lookShown || lookMade ? null : lookPastRoute(trace, node, lead);
   const swap = swapAt(swapNotes(trace), trace.leads.indexOf(lead));
+  const payout = payoutMatchAt(payoutMatchNotes(trace), trace.leads.indexOf(lead));
   return (
     <section className="next-steps" aria-label="What you can do now">
       <h3>What you can do now</h3>
@@ -92,6 +95,12 @@ export function NextStepsBlock({
                 </a>
               ),
           )}
+        </p>
+      )}
+      {/* ADR-0134: the service's payment out possibly made for this money, followed only when asked. */}
+      {payout && (
+        <p className="small swap-line">
+          {payout.short} <FollowPayout note={payout} />
         </p>
       )}
       <ol>
@@ -186,6 +195,14 @@ export function pastService(): PastService {
   if (typeof window === "undefined") return null;
   const r = parseRoute(window.location.hash);
   return r.page === "trace" || r.page === "atrace" ? pastServiceOf(r.params) : null;
+}
+
+/** Whether the page shows a trace "Follow it" started at a payment out only possibly made for the
+ * money traced before (ADR-0134), from its address. */
+export function startsAtMatch(): boolean {
+  if (typeof window === "undefined") return false;
+  const r = parseRoute(window.location.hash);
+  return (r.page === "trace" || r.page === "atrace") && r.params?.matched === true;
 }
 
 /** True when the page shows a trace one step past a sweep. */

@@ -112,6 +112,9 @@ export interface TraceParams {
   /** Traced on through a service ("Trace onward through this service", or onward from a trace
    * that was): every payment from here is the service's own, from pooled funds (ADR-0077). */
   through?: boolean;
+  /** Starts at a payment out a swap service only possibly made for the money traced before
+   * ("Follow it", ADR-0134): said first on the page and in the reports. */
+  matched?: boolean;
   /** Start the trace immediately. */
   run?: boolean;
   /** The person said this is their own payment (display only). */
@@ -150,6 +153,8 @@ export interface AccountTraceParams {
   look?: boolean;
   /** As in `TraceParams`. */
   through?: boolean;
+  /** As in `TraceParams`. */
+  matched?: boolean;
   run?: boolean;
   /** The person said this is their own payment (display only). */
   own?: boolean;
@@ -241,6 +246,7 @@ export function parseRoute(hash: string): Route {
         asOf: num("asof"),
         look: q.get("look") === "sweep" ? true : undefined,
         through: q.get("via") === "service" ? true : undefined,
+        matched: q.get("via") === "payout" ? true : undefined,
         own: q.get("own") === "1" ? true : undefined,
         // More starts the link does not give whole: the form opens, nothing runs.
         run: q.get("run") === "1" && (more !== undefined || !q.get("more")),
@@ -315,6 +321,7 @@ export function parseRoute(hash: string): Route {
           asOf: num("asof"),
           look: q.get("look") === "sweep" ? true : undefined,
           through: q.get("via") === "service" ? true : undefined,
+          matched: q.get("via") === "payout" ? true : undefined,
           own: q.get("own") === "1" ? true : undefined,
           run: q.get("run") === "1" && (more !== undefined || !q.get("more")),
         },
@@ -409,6 +416,7 @@ export function href(route: Route): string {
       if (p.asOf !== undefined) q.set("asof", String(p.asOf));
       if (p.look) q.set("look", "sweep");
       if (p.through) q.set("via", "service");
+      else if (p.matched) q.set("via", "payout");
       if (p.own) q.set("own", "1");
       if (p.run) q.set("run", "1");
       return `#/trace?${q.toString()}`;
@@ -436,6 +444,7 @@ export function href(route: Route): string {
       if (p.asOf !== undefined) q.set("asof", String(p.asOf));
       if (p.look) q.set("look", "sweep");
       if (p.through) q.set("via", "service");
+      else if (p.matched) q.set("via", "payout");
       if (p.own) q.set("own", "1");
       if (p.run) q.set("run", "1");
       return `#/trace?${q.toString()}`;

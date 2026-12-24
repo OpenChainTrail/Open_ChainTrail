@@ -14,6 +14,9 @@ use ct_providers::{
 
 type Set = BTreeMap<String, String>;
 
+/// 2026-12-23 18:40 UTC, the evening `between.index.json` holds.
+const EVENING: u64 = 1_798_051_200;
+
 /// Every saved set of a source.
 fn sets(source: &str) -> Vec<Set> {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -214,7 +217,15 @@ fn esplora() -> (Set, String, String) {
 async fn bitcoin_readers_survive_damaged_answers() {
     let (set, base, address) = esplora();
     let a = Address::parse(Chain::Bitcoin, &address).unwrap();
+    // One evening of a busy wallet: its blocks by their time, one raw block, its pages.
+    let evening = sets("esplora").remove(0);
+    let wallet = "bc1qns9f7yfx3ry9lj6yz7c9er0vwa0ye2eklpzqfw";
+    let wallet = Address::parse(Chain::Bitcoin, wallet).unwrap();
     survives(rounds(2_000), async |seed| {
+        let t = Arc::new(Damaged::new(evening.clone(), seed));
+        let p = Esplora::with_transport("mempool.space", "https://mempool.space/api", t);
+        let from = EVENING - seed % 3 * 600;
+        let _ = p.address_txs_between(&wallet, from, EVENING + 3_600).await;
         let t = Arc::new(Damaged::new(set.clone(), seed));
         let p = Esplora::with_transport("mempool.space", &base, t);
         let id = format!("{:064x}", seed % 4);

@@ -176,8 +176,13 @@ impl Damaged {
 
     /// The answers a file of this crate's test sets (`<set>.index.json`) names.
     pub fn index(path: &Path) -> BTreeMap<String, String> {
+        // A raw answer (`.bin`) is kept as text too, one character a byte.
         let read = |p: &Path| {
-            std::fs::read_to_string(p).unwrap_or_else(|e| panic!("{}: {e}", p.display()))
+            let raw = std::fs::read(p).unwrap_or_else(|e| panic!("{}: {e}", p.display()));
+            if p.extension().is_some_and(|e| e == "bin") {
+                return raw.iter().map(|b| char::from(*b)).collect();
+            }
+            String::from_utf8(raw).unwrap_or_else(|e| panic!("{}: {e}", p.display()))
         };
         let index: BTreeMap<String, String> =
             serde_json::from_str(&read(path)).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
@@ -215,6 +220,11 @@ impl Damaged {
 impl Transport for Damaged {
     async fn get_text(&self, _: &str, url: &str) -> Result<String> {
         self.answer(url)
+    }
+
+    async fn get_bytes(&self, _: &str, url: &str) -> Result<Vec<u8>> {
+        let text = self.answer(url)?;
+        Ok(text.chars().map(|c| c as u32 as u8).collect())
     }
 
     async fn post_json_text(&self, _: &str, url: &str, body: &str) -> Result<String> {

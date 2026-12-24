@@ -71,7 +71,7 @@ impl Esplora {
     async fn blocks(&self, height: Option<u64>) -> Result<Vec<Block>> {
         let path = height.map_or("/blocks".into(), |h| format!("/blocks/{h}"));
         let list: Vec<Block> = self.get(&path).await?;
-        if list.is_empty() || !list.is_sorted_by(|a, b| a.height == b.height + 1) {
+        if list.is_empty() || !list.is_sorted_by(|a, b| b.height.checked_add(1) == Some(a.height)) {
             return Err(self.bad("a list of blocks that do not follow each other"));
         }
         Ok(list)
@@ -85,7 +85,8 @@ impl Esplora {
         for _ in 0..LISTS {
             let (top, low) = (&list[0], &list[list.len() - 1]);
             let height = if top.timestamp <= time {
-                top.height + (time - top.timestamp) / BLOCK + ROOM
+                top.height
+                    .saturating_add((time - top.timestamp) / BLOCK + ROOM)
             } else if low.timestamp > time && low.height > 0 {
                 (low.height - 1).saturating_sub((low.timestamp - time) / BLOCK) + ROOM
             } else {

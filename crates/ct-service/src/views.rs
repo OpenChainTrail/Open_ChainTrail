@@ -274,6 +274,10 @@ pub struct TraceView {
     /// (ADR-0104): beside the report. Empty: none found, or not looked for.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub swaps: Vec<SwapView>,
+    /// Payments of a forward trace into FixedFloat or SideShift, and the payment out possibly
+    /// made for each (ADR-0134): beside the report. Empty: none found, or not looked for.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub payout_matches: Vec<PayoutMatchView>,
     /// Who paid the transactions the trace starts at ([`StartPayersView`]), one entry a
     /// transaction. Empty: a trace made before this was kept.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -917,6 +921,9 @@ pub struct AccountTraceView {
     /// As [`TraceView::swaps`].
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub swaps: Vec<SwapView>,
+    /// As [`TraceView::payout_matches`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub payout_matches: Vec<PayoutMatchView>,
     /// As [`TraceView::start_payers`], only for a start several addresses paid: otherwise the
     /// report's own sender is the one.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -1000,6 +1007,56 @@ pub enum SwapSeen {
     NotRead { reason: String },
     /// The transaction is there and does not show what the record says.
     Differs { reason: String },
+}
+
+/// A payment of a forward trace into a swap service that joins no two payments on any ledger
+/// (FixedFloat, SideShift), and which of its payments out was possibly made for it (ADR-0134).
+/// Said beside the trace: it changes no lead, no amount and no end.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PayoutMatchView {
+    /// The service's name.
+    pub service: String,
+    /// The leads the payment into the service ends at.
+    pub leads: Vec<u32>,
+    /// The address the service gave its customer, the payment into it and its time (Unix
+    /// seconds).
+    pub address: String,
+    pub deposit_tx: String,
+    pub time: u64,
+    /// What was paid in: the whole payment and the traced part of it, base units of `asset`.
+    pub asset: AssetView,
+    pub amount: String,
+    pub traced: String,
+    pub found: PayoutFound,
+}
+
+/// What the service's payments out say about a payment into it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum PayoutFound {
+    /// One stands out. That it was made is a fact of its chain; that it was made for this
+    /// payment is `claim`, an inference. `traced`: the part that stands for the traced part of
+    /// the payment in. `after`: seconds after the payment in (a few below 0 where the clocks of
+    /// two chains disagree). `percent`: the chance, rounded down.
+    Named {
+        chain: Chain,
+        tx: String,
+        recipient: String,
+        asset: AssetView,
+        amount: String,
+        traced: String,
+        time: u64,
+        after: i64,
+        percent: u8,
+        claim: Box<ct_core::Claim>,
+    },
+    /// None fits well enough to be named, or the payment was too small to look.
+    Nothing,
+    /// Made too short a time ago: the service may still pay. `from`: when to look (Unix
+    /// seconds).
+    TooSoon { from: u64 },
+    /// None was named, and a chain it may have been paid on could not be read.
+    NotRead { reason: String },
 }
 
 /// A busy wallet a forward trace ended at whose first payments out went to wallets one

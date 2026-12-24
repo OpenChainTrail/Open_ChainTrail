@@ -175,6 +175,14 @@ writes this table from the code and fails when a constant has no row here.
 | Possibly at an exchange: paid to anyone else, at most | one part in 10 | `PAYS_INTO_ELSEWHERE_DIVISOR` | [ct-heuristics/pays_into.rs](../crates/ct-heuristics/src/pays_into.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
 | Possibly at an exchange: share of the traced amount, at least | 5% | `PAYS_INTO_MIN_SHARE_PERCENT` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
 | Possibly at an exchange: busy ends looked at, at most | 3 | `PAYS_INTO_MAX_READS` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
+| Swap service's payout: named at a chance of, at least | 95% | `PAYOUT_MATCH_CHANCE` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.9](#49-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
+| Swap service's payout: deposit worth, at least | $100 | `PAYOUT_MATCH_MIN_DOLLARS` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.9](#49-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
+| Swap service's payout: before the deposit, at most | 60 seconds | `PAYOUT_MATCH_BEFORE` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.9](#49-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
+| Swap service's payout: after the deposit, within | 20 minutes | `PAYOUT_MATCH_AFTER` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.9](#49-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
+| Swap service's payout: after the deposit, within, in bitcoin | 60 minutes | `PAYOUT_MATCH_AFTER_BITCOIN` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.9](#49-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
+| Swap service's payout: payments of its size counted, before and after | 6 hours | `PAYOUT_MATCH_AROUND` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.9](#49-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
+| Swap service's payout: looked for from | 65 minutes after the deposit | `PAYOUT_MATCH_WAIT_SECS` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.9](#49-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
+| Swap service's payout: deposits looked at, at most | 3 | `PAYOUT_MATCH_MAX_READS` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.9](#49-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
 | **Are these wallets connected?** | | | | |
 | Emptied together: into one address within, at most | 60 minutes | `CONNECT_WINDOW_SECS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Emptied together: the share of all payments into that address, at least | 50% | `CONNECT_WAVE_MIN_SHARE_PCT` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
@@ -1390,6 +1398,66 @@ Bitcoin) the paying transaction's `OP_RETURN` holds a swap instruction:
    check; a trace started this way starts none by itself.
 
 The note is not in the trace's record and is not checked by "Verify facts".
+
+### 4.9 A payment into FixedFloat or SideShift: the payment out possibly made for it (a note, never a step)
+
+Bitcoin, Ethereum and Tron, forward traces (ADR-0134). These two services take one coin and pay out another,
+often on another chain, and no ledger joins the two payments. The trace ends at the service as before. After
+it, for at most `PAYOUT_MATCH_MAX_READS` (3) payments of the trace into the service, largest traced part first,
+the service's own payments out are read and one is named where arithmetic singles it out. What is said is an
+inference (`service.payout_match`, never above Medium), always "possibly" and with its chance; no lead, amount
+or end changes, and the trace goes on there only when the person asks for it.
+
+**The payment into the service** is the trace's start or a transfer it followed, in one of six coins (USDT on
+Tron and Ethereum, USDC, ether, bitcoin, TRX), to an address *A* that then paid the same coin on to a wallet of
+the service (seen in what the trace read), or that a label names as a deposit address of it. A wallet of the
+service is the one it pays its customers from (`SwapService::pays_from`, a constant and not a label) or one a
+label names. Its time is the block's; its amount the whole transfer's, not the traced part's.
+
+**What is read**, by this app's readers of the three chains, at a time and never a history: the prices of the
+deposit's minute from the ledgers themselves (ether and bitcoin from two Uniswap V3 pools against USDT, TRX from
+SunSwap's; a dollar token is 1 dollar), then the service's payments out from `PAYOUT_MATCH_BEFORE` (60 seconds)
+before the deposit to `PAYOUT_MATCH_AFTER` (20 minutes) after it, in bitcoin `PAYOUT_MATCH_AFTER_BITCOIN` (60
+minutes); and only for the coins whose count can still decide something (`coins_to_count`) those of
+`PAYOUT_MATCH_AROUND` (6 hours) before and after. Nothing is said before `PAYOUT_MATCH_WAIT_SECS` (65 minutes)
+have passed, for a deposit worth less than `PAYOUT_MATCH_MIN_DOLLARS` (100), or from before the service's rates
+are known (FixedFloat 1 August 2025, SideShift 1 January 2026).
+
+**The chance** (`ct_heuristics::payout_match`). For each payment out in the time looked at, not in the deposit's
+own coin, *r* is its worth with the network's fee added, as a part of the deposit's. Its score is
+
+  score = likely(coin) × fit(*r*) × time(minutes) ÷ by chance
+
+- *likely(coin)*: 0.6 times the coin's part of the service's payments out in six days of December 2026.
+- *fit(r)*: 97% normal curves around the service's rates, 3% even between 0.96 and 1.01; 0 outside 0.90 to 1.08.
+  FixedFloat: 85% around 0.9945 (0.0011 wide) and 15% around 0.9893 (0.0014), between two dollar tokens 0.9950
+  and 0.9900 (0.00018); SideShift 0.9785 (0.0022), between dollar tokens 0.9808 (0.0006).
+- *time*: how many of the service's payments come in that minute after a deposit; in bitcoin a wait of 14
+  minutes on average.
+- *by chance*: how many payments per minute and per unit of *r* the service makes in that coin within 0.02 of
+  *r* = 0.9925 (0.004 between dollar tokens) at the other times read, plus 0.3 in all.
+
+The chance of one is its score ÷ (0.4 + *likely* of every coin not read + the sum of all scores). The payment is
+named where that is `PAYOUT_MATCH_CHANCE` (95%) or more, and the chance is shown rounded down, never above 99%.
+A payment to one of the service's own addresses is never named.
+
+**Measured** (ADR-0134; `crates/ct-verify/tests/payout_match.rs` recomputes it offline from
+`tests/payout_match/`). The rule and its numbers were fixed before these days (10 to 12 December 2026) were
+read. "Wrong by chance, at most" is how often one is named for the same deposits moved to other
+times of the day, when the true payment cannot be there. The last three columns are the deposits whose sender was
+also paid by the service at that same address, so that the right one is known:
+
+| Service | Deposits of $100 or more | Named | Wrong by chance, at most | Known: right | Known: wrong | Known: not named |
+|---|---|---|---|---|---|---|
+| FixedFloat, at 95% | 7,260 | 2,728 | 3.4% | 172 | 2 | 86 |
+| FixedFloat, at 99% | 7,260 | 1,728 | 1.3% | 119 | 0 | 141 |
+| SideShift, at 95% | 314 | 63 | 1.4% | 5 | 0 | 4 |
+| SideShift, at 99% | 314 | 55 | 0.4% | 4 | 0 | 5 |
+
+What the table does not show: people who swap back to their own address are not all customers, and the rates may
+change. Where they do, payments stop fitting and fewer are named; the rule does not follow by itself. The rows
+are not among the measured error rates below. The note is not in the trace's record and is not checked by
+"Verify facts"; a trace started at the payment out is checked like any other.
 
 ## 5. Allocation in mixed wallets
 

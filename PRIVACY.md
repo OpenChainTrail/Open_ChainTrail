@@ -52,6 +52,7 @@ app (kept in `app/ui/src/lib/privacy.ts`; a test checks that this file names eve
 | Ethereum and rollups | lookups, traces, Verify facts | sourcify.dev, api.4byte.sourcify.dev | names of the contracts met and of the methods called: contract addresses and method selectors, not the wallets you trace |
 | Tron | lookups, traces, Verify facts | api.trongrid.io, apilist.tronscanapi.com (keys optional) | transactions, addresses, histories, block heights |
 | Bitcoin, Ethereum, Base, Tron | only when a forward trace pays into THORChain (a network that swaps coins across chains) | gateway.liquify.com, a public node of that network; then the host listed above for the chain the network paid out on | the id of the payment into the network, to read its own record of what it paid out; then the one paying transaction on the other chain. A Bitcoin trace can so ask the Ethereum or Tron host for one transaction, and the other way round |
+| Bitcoin, Ethereum, Tron | only when a forward trace pays into FixedFloat or SideShift (services that swap one coin for another) | the hosts listed above for Bitcoin, Ethereum and Tron, all three | what the service itself paid out in the hours around the payment into it, and what the coins were worth then: the service's wallets and those times are asked for, never your transaction or address. A Bitcoin trace so asks the Ethereum and Tron hosts, and the other way round |
 | Ethereum, rollups, Tron | address pages and freeze requests | mainnet.infura.io, arbitrum-mainnet.infura.io, optimism-mainnet.infura.io, base-mainnet.infura.io (your key), ethereum-rpc.publicnode.com (no key), tron-rpc.publicnode.com | whether the address is on Tether's or Circle's freeze list, asked again of a second source |
 | Labels | only when you press "Update the OFAC list now" | sanctionslistservice.ofac.treas.gov, which sends the download on to OFAC's store at Amazon Web Services, wc2h-sls-prod-public-published.s3.us-gov-west-1.amazonaws.com | the US sanctions list |
 | Bitcoin, Ethereum, rollups, Tron | only when you open an explorer's link at an end no label names | www.blockchain.com, etherscan.io, arbiscan.io, optimistic.etherscan.io, basescan.org, tronscan.org, in your browser | the address's page (your browser sends the explorer the address; ChainTrail never reads the page) |
@@ -62,7 +63,8 @@ app (kept in `app/ui/src/lib/privacy.ts`; a test checks that this file names eve
 A forward trace whose money a bridge delivered on another chain, or went through a THORChain swap whose
 payment out that chain shows, carries on there by itself: up to two traces on the other chain start
 when the first one finishes, each listed as running work with a Stop button. They ask the hosts listed
-above for that chain, as the same trace started by hand would.
+above for that chain, as the same trace started by hand would. A payment out of FixedFloat or SideShift
+that was only possibly made for the money is followed when you press "Follow it", never by itself.
 
 An Ethereum, rollup or Tron trace also asks its chain's host above for the recent activity of the
 address that made the payment the trace starts at (the look-alike address check): that address is

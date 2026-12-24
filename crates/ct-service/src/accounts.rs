@@ -12,7 +12,7 @@ use crate::requests::{check_as_of, normalize_account_trail};
 use crate::views::*;
 use crate::{AppService, app_build, app_version, now_secs, off_the_async_workers};
 use crate::{
-    answers, busy_start, evidence, label_notes, lookalike, pays_into, recent, remake,
+    answers, busy_start, evidence, label_notes, lookalike, payout_match, pays_into, recent, remake,
     start_payment, swaps, verify,
 };
 
@@ -433,6 +433,17 @@ impl AppService {
         let generated_at = now_secs();
         let tip_height = tip.tip_height().await.ok();
         let mut recording = recorder.into_recording();
+        // Payments into FixedFloat or SideShift and what was possibly paid out for them
+        // (ADR-0134): beside the report, not as of an earlier block.
+        let payout_matches = if req.as_of_height.is_none() {
+            let read = recording.history.values().flat_map(|p| &p.transfers);
+            let found = payout_match::account_deposits(&labels, &report, read);
+            let stopped = || provider.stopped();
+            let readers = self.payout_readers(&stopped);
+            payout_match::notes(&readers, &labels, found, now_secs()).await
+        } else {
+            Vec::new()
+        };
         // What the trace read about its start address says whether that address is itself a
         // busy wallet (ADR-0066); the trace followed it either way.
         let busy_start =
@@ -473,6 +484,7 @@ impl AppService {
             label_notes,
             pays_into,
             swaps,
+            payout_matches,
             start_payers,
         })
     }

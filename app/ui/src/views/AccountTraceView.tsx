@@ -142,6 +142,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         asOf: f.asOf,
         look: f.look,
         through: f.through,
+        matched: f.matched,
         own: f.own,
         run: true,
       };
@@ -220,7 +221,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         ...(reset ? { ...DEFAULT_LIMITS, linkLimits: false } : {}),
         [k]: v,
         // The other payments of a continuation lose their shares with it: every start is whole again.
-        ...(seedChanged ? { share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined, through: undefined } : {}),
+        ...(seedChanged ? { share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined, through: undefined, matched: undefined } : {}),
         ...(seedChanged && f.more ? { more: f.more.map((m) => ({ hash: m.hash, to: m.to })) } : {}),
         ...(limit ? { linkLimits: false } : {}),
       };
@@ -310,7 +311,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
                 const t = picks.find((x) => pickKey(x.to, x.asset.contract) === e.target.value);
                 if (!t) return;
                 setFormError("");
-                setForm((f) => ({ ...f, to: t.to, token: t.asset.contract ?? "", share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined, through: undefined }));
+                setForm((f) => ({ ...f, to: t.to, token: t.asset.contract ?? "", share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined, through: undefined, matched: undefined }));
               }}
             >
               <option value="" disabled>
