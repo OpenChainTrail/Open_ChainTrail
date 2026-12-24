@@ -1,7 +1,8 @@
 //! Which key signed a Tron transaction (ADR-0121). A Tron account can hand its signing rights to
 //! another key, so the key is read from the signature itself: it is recovered from the signature
 //! over the transaction's id, and the id is made again from the signed bytes first. Which right was
-//! used, and what for, is read from those bytes too: the account lists leave the right out.
+//! used, and what for, is read from those bytes too: the account lists leave the right out, of
+//! the bytes as well, so it is put back and the id says whether that is what was signed.
 
 use ct_core::{Address, SignedTx};
 use k256::ecdsa::{RecoveryId, Signature, VerifyingKey};
@@ -56,11 +57,11 @@ pub(super) fn signed_by(account: &Address, row: serde_json::Value) -> Option<Sig
         return None;
     };
     let owner = Address::tron_from_hex(&contract.parameter.value.owner_address).ok()?;
-    let raw = hex::decode(&row.raw_data_hex).ok()?;
-    let id = Sha256::digest(&raw);
-    if owner != *account || hex::encode(id) != row.tx_id.to_ascii_lowercase() {
+    if owner != *account {
         return None;
     }
+    let id = hex::decode(&row.tx_id).ok()?;
+    let raw = as_signed(hex::decode(&row.raw_data_hex).ok()?, &id)?;
     let (kind, right) = used(&raw)?;
     if right != OWNER && !FUNDS.contains(&kind) {
         return None;
@@ -74,6 +75,49 @@ pub(super) fn signed_by(account: &Address, row: serde_json::Value) -> Option<Sig
 
 /// The owner's right: what a contract that names none was signed with.
 const OWNER: u64 = 0;
+
+/// The rights an account can hand out: a witness's (1) and up to eight others (2 to 9).
+const HANDED_OUT: std::ops::RangeInclusive<u8> = 1..=9;
+
+/// The bytes that were signed: `raw`, or `raw` with the right the list left out, whichever has
+/// this transaction's id. None where neither has.
+fn as_signed(raw: Vec<u8>, id: &[u8]) -> Option<Vec<u8>> {
+    let has_id = |bytes: &[u8]| Sha256::digest(bytes)[..] == *id;
+    if has_id(&raw) {
+        return Some(raw);
+    }
+    HANDED_OUT
+        .filter_map(|right| with_right(&raw, right))
+        .find(|bytes| has_id(bytes))
+}
+
+/// `raw` with `right` named at the end of its contract, where the chain's format writes it.
+fn with_right(raw: &[u8], right: u8) -> Option<Vec<u8>> {
+    fn number(out: &mut Vec<u8>, mut n: u64) {
+        while n >= 0x80 {
+            out.push(n as u8 | 0x80);
+            n >>= 7;
+        }
+        out.push(n as u8);
+    }
+    let mut out = Vec::with_capacity(raw.len() + 4);
+    for (tag, value) in fields(raw)? {
+        match value {
+            Field::Number(n) => {
+                number(&mut out, tag << 3);
+                number(&mut out, n);
+            }
+            Field::Bytes(bytes) => {
+                let named: &[u8] = if tag == 11 { &[5 << 3, right] } else { &[] };
+                number(&mut out, tag << 3 | 2);
+                number(&mut out, (bytes.len() + named.len()) as u64);
+                out.extend_from_slice(bytes);
+                out.extend_from_slice(named);
+            }
+        }
+    }
+    Some(out)
+}
 
 /// The kind of the one contract in a transaction's signed bytes and the right it was signed with
 /// (fields 1 and 5 of field 11).
@@ -198,6 +242,50 @@ mod tests {
         assert_eq!(with(&|r| r["signature"] = json!([sig, sig])), None);
         assert_eq!(with(&|r| r["raw_data_hex"] = json!("00")), None);
         assert_eq!(with(&|r| r["signature"] = json!(["00"])), None);
+    }
+
+    #[test]
+    fn a_right_the_list_left_out_is_put_back() {
+        use k256::ecdsa::SigningKey;
+        let (owner, row) = rows().swap_remove(0);
+        let raw = hex::decode(row["raw_data_hex"].as_str().unwrap()).unwrap();
+        let key = SigningKey::from_slice(&[7; 32]).unwrap();
+        // The row as the list gives it: the id and signature of the bytes with the right, the
+        // bytes without it.
+        let listed = |signed: &[u8]| {
+            let id = Sha256::digest(signed);
+            let (rs, v) = key.sign_prehash_recoverable(&id);
+            let mut r = row.clone();
+            r["txID"] = json!(hex::encode(id));
+            r["signature"] = json!([format!("{}{:02x}", hex::encode(rs.to_bytes()), v.to_byte())]);
+            signed_by(&owner, r)
+        };
+        let own = listed(&raw).unwrap().key;
+        assert_ne!(own, owner);
+        for right in [1, 2, 3, 9] {
+            let signed = with_right(&raw, right).unwrap();
+            assert_eq!(signed.len(), raw.len() + 2);
+            assert_eq!(used(&signed), Some((1, u64::from(right))));
+            assert_eq!(listed(&signed).unwrap().key, own);
+        }
+        // Bytes that differ in anything else are not this transaction's.
+        assert_eq!(listed(&with_right(&raw, 10).unwrap()), None);
+    }
+
+    #[test]
+    fn a_signature_in_its_other_form_is_the_same_key() {
+        // Either s or its negative signs, and the chain takes both.
+        let (owner, row) = rows().swap_remove(0);
+        let sig = hex::decode(row["signature"][0].as_str().unwrap()).unwrap();
+        let rs = Signature::from_slice(&sig[..64]).unwrap();
+        let other = Signature::from_scalars(rs.r(), -*rs.s()).unwrap();
+        let mut r = row.clone();
+        r["signature"] = json!([format!(
+            "{}{:02x}",
+            hex::encode(other.to_bytes()),
+            (sig[64] % 27) ^ 1
+        )]);
+        assert_eq!(signed_by(&owner, r), signed_by(&owner, row));
     }
 
     #[test]

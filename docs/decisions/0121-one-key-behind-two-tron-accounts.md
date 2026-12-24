@@ -11,7 +11,8 @@ one worth listing, and none that may join wallets.
 1. **Tron: one key that signed for two accounts joins them** (`connect.one_key`). An account can hand its signing rights to another key, so
    the key is recovered from the signature over the transaction's id, and the id is made again from the signed bytes first (`ct_providers`, `trongrid/signer.rs`).
 2. **What counts.** Only a transaction with exactly one signature that pays, calls a contract, or was signed with the owner's right. A right used only
-   to lend energy or bandwidth is what a rental service is given. The right is read from the signed bytes: the account lists leave it out.
+   to lend energy or bandwidth is what a rental service is given. The right is read from the signed bytes, put back there where the
+   account lists leave it out and kept only when the transaction's id then fits.
 3. **The words are control, never one owner.** "One key signed for both wallets." A service holds the keys of many customers, and a thief can take an owner's
    rights; the page says so beside the answer. The level is High, for control at the time of those transactions.
 4. **What it reads.** The newest 200 transactions each account sent, one request each. The page says that older ones were not checked.
@@ -22,8 +23,9 @@ one worth listing, and none that may join wallets.
 
 ## Checked
 On real transactions of the recorded histories the recovered key is the sender's own for every one.
-Live, two accounts that share a key by their settings were compared: neither had moved funds with that key in its newest 200 transactions, so the page said no link was found, as the rule
-asks. A slow keyless search for a pair that did move funds with one key found none, so the sign has been seen joining two accounts in tests only, not yet on a live pair.
+Live, two pairs taken from a sample of blocks, not from this program, are joined: one key had signed payments for both accounts of each, once with the owner's right and once with a right
+handed out. The second pair first came back as "no link found": TronGrid's lists leave the right out of the signed bytes too, so their id did not fit and the row was dropped. The right is
+now put back and the id says whether those are the bytes that were signed; nothing is taken on trust.
 
 ## Not decided here
 - The same moments: that two wallets acted within minutes of each other on many days is exact arithmetic and shows a connection, not one owner. The study gives its rule; the page
