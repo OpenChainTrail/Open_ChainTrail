@@ -46,8 +46,7 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-1-bitcoin-tracing-cli).
 - [ ] A measured row for payout chains (chains whose owner a court record or the service states), before any
       rule stops at one or folds the ends behind it
 - [ ] A measured row for OKX's Ethereum deposit addresses, as there is one for Tron (ADR-0096; needs the keys; about 300 addresses for 35 decided)
-- [ ] Before a release: a new version of the Bitcoin short-trace set with the change card on, and the card in the blind
-      reference, written from TRACING.md alone (ADR-0123); the transaction page's change mark by the card as well
+- [ ] The transaction page's change mark by the change card as well (ADR-0123)
 - [ ] Change detection at ordinary wallets: still not measured (published test seeds' wallets hold too few
       payments with change, ADR-0096); needs wallets whose own descriptor is published and used
 - [ ] "Are these wallets connected?" (ADR-0115), next: a lookup in groups made from the whole ledger before the

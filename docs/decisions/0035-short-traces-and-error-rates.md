@@ -210,6 +210,19 @@ under Consequences.
     - **Out of scope:** arrivals (rule 25, read after the trace and checked on the other chain), as
       §4.5 says.
 
+15. **The Bitcoin sets with the change card on** (third version of the set, 2026-12-24,
+    [0123](0123-the-change-card-in-the-traces.md)). The app now asks the card, so the gate has to test traces that
+    do. The seeds, the as-of blocks and every other setting stay; only `change_card` is new, and a trace
+    sampled later has it too. Made by `examples/short_traces.rs card <set> <cache>`, fixed before it was run:
+    - **What was recorded is used as it is.** Its transactions are read again, because older recordings lack the
+      kind of each signature, which the card compares; anything else in one that differs stops the run. What
+      only the card asks for is read live, at half the usual pace.
+    - **Admission as in A.5:** the trace replays from the new recording alone, balances, has no data error, and
+      its live check finds nothing wrong and nothing unverified within the budget (counted at the usual pace).
+      A wrong fact stops the run.
+    - **Nothing is swapped.** A trace that is not admitted stays in the set as it was, without the card. The
+      manifest's `carded` lists every trace, with that reason where there is one, and CI checks it.
+
 **Implementation** (2026-12-10). The first set, in `crates/ct-verify/tests/short_traces/` (3.75 MB):
 - **Bitcoin:** 150 admitted of 159 considered: 8 over the per-trace budget (3 took more than
   240 s, 5 needed more requests than it allows), 1 left unverified by a blockstream.info rate

@@ -68,12 +68,38 @@ this way are right, and 19 of the 73 given up were wrong.
 
 Whether each new step is right is not known here; the measurement above says how often such answers are.
 
+**Traces at the app's own limits** (`--example card_traces -- <cache> <folder> --full`: 8 steps, 100 transactions, no as-of block, read live on
+2026-12-24): 59 traces, 42 of them the same and 17 different. Nine of the 59 were picked because the card had changed them above or because
+they are the longest, so they flatter the rule. **Of the other 50, four go further, four have parts that stop earlier**, and one moves 0.1% of the money.
+
+| Trace | Share that goes further | Share that stops earlier | Ends found |
+|---|---|---|---|
+| Picked: `bitcoin/053` forward | 26.8% | 0 | 73.1% to 97.9% |
+| `bitcoin/043` forward | 93.7% | 0 | 5.5% to 25.4% |
+| `bitcoin/037`, `054`, `116` backward | 100% | 0 | none, both times |
+| `bitcoin/026`, `081` forward | 0.7%, 6.1% | 0 | about the same |
+| `colonial-pipeline-2021` | 9.6% | 2.5% | 82.2%, both times |
+| `bitcoin/096` backward | | | the same |
+| Not picked: `bitcoin/020`, `069` backward | 100% | 0 | none, both times |
+| `bitcoin/042`, `006` backward | 39.5%, 5.7% | 0 | the same; 84.2% to 84.9% |
+| `bitcoin-scenarios/010` backward | 0 | 100%: 13 transactions back, not 15 | none, both times |
+| `bitcoin/021`, `027` backward | 0, 0.1% | 3.5%, 3.9% | 79.9% to 79.7%; 31.7% to 31.2% |
+| `bitcoin/028` forward | 0 | 6.2% | 81.6%, both times |
+
+So longer traces are not the reason for this rule; fewer wrong marks are. In the 56 payments of these traces that lost their mark, the card never names the other
+output: it leaves the guess open. Mostly both sides use the same kind of wallet at new addresses (a lead of 14 or less without that), or the
+change's address had been used before. In the Colonial trace 19 such guesses look like one regular chain, so they were probably right. The points
+were not changed for it: that would fit the rule to one example.
+
 **Cost:** 756 more reads over the 166 traces, about a third more. More than a fifth of them went to a single trace. A check of one such trace live
 passed with every fact confirmed.
 
-## Not covered, and needed before a release
-- **The short-trace set still tests the old rule**: its traces are replayed with the card off. The accuracy gate therefore does not test what the app now
-  does. The set needs a new version with the card on, and the blind reference (ADR-0035) its own card, written from TRACING.md alone.
-- Traces at the app's own limits (8 steps) were not compared: that means reading hundreds of new pages live.
+**The accuracy gate** tests the rule now: the stored Bitcoin traces run with the card on ([0035](0035-short-traces-and-error-rates.md) A.15), and the
+blind reference has a card of its own, written from TRACING.md alone. It agrees with the engine on all 5,440 generated graphs, 1,600 of
+them with the card on, and catches every one of its 59 planted mistakes. It found three gaps in the text (`DISAGREEMENTS.md` D6 to D8), now filled.
+"Verify facts" reads the two facts about signatures the card uses from each transaction's own bytes; until now nothing checked them.
+
+## Not covered
 - The transaction page and `btc tx` still show the signals' guess alone, so a page can mark change where a trace no longer does.
 - Whether an address is new can only be told as of today. An address used often since then counts as used, and the card is silent.
+- A signature in a witness is not covered by the transaction id, so its kind is what the source of the bytes says.
