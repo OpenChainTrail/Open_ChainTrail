@@ -56,6 +56,15 @@ export function stepInferred(r: RouteRow): boolean {
 export const ANSWER_GUIDE =
   "Shares of the traced amount. A label is a third party's lead, not proof of ownership; each lead's basis is in the tables below.";
 
+/** Under this share (in thousandths) an outcome is a trifle beside the others. */
+const TRIFLE = 10;
+
+/** The blocks of a PDF with a trifling outcome said on one line: a second line of its words pushed that
+ * row over the page alone. */
+export function trifleRows(blocks: Block[]): Block[] {
+  return blocks.map((b) => (b.kind === "bars" ? { ...b, rows: b.rows.map((r) => (r.permille < TRIFLE ? { ...r, label: r.label.replace(" (an exchange or similar)", "") } : r)) } : b));
+}
+
 /** The answer first: the Story's headline sentence and a bar for each outcome. `reportFirst`: at a busy
  * address paid, its box opens with what to report. */
 export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } | null = { level: 2, text: "The answer" }, guide: boolean | string = true, own = false, past: PastService = null, reportFirst = true): Block[] {

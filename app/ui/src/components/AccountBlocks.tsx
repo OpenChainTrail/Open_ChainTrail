@@ -135,7 +135,7 @@ export function AccountRequestBlock({ trace: t, node, lead }: { trace: Trace; no
       {unknownOwner && !contract && suggested && <p className="callout small">{suggested}</p>}
       {unknownOwner && !contract && !suggested && (
         <p className="callout small">
-          Owner unknown: this service was detected by its behaviour, not named. Identify who runs it (labels, its other
+          Owner unknown: this wallet was found by its behaviour, not named. Identify who runs it (labels, its other
           activity, a commercial source) before sending a request.
         </p>
       )}

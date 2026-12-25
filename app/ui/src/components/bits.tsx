@@ -118,11 +118,12 @@ export function categoryColor(c: EntityCategory | null | undefined): string {
   return key ? `var(--n-${key})` : "var(--n-address)";
 }
 
-export function CategoryTag({ category }: { category: EntityCategory }) {
+/** `words`: what an end is called where its category alone says too much (`leadCategory`). */
+export function CategoryTag({ category, words }: { category: EntityCategory; words?: string }) {
   return (
     <span className="tag">
       <span className="swatch" style={{ background: categoryColor(category) }} />
-      {categoryName(category)}
+      {words ?? categoryName(category)}
     </span>
   );
 }
