@@ -10,8 +10,8 @@ use ct_heuristics::btc::lightning::channel_close;
 use ct_heuristics::btc::{CoinJoinInfo, TxShape, is_peel_step};
 
 use super::{
-    Coin, Endpoint, Queue, Tracer, allocation_note, block_time, inconsistent, label_evidence,
-    label_title, named_end, sanctioned_individual, stop_reason,
+    Coin, Endpoint, NamedService, Queue, Tracer, allocation_note, block_time, inconsistent,
+    label_evidence, label_title, named_end, sanctioned_individual, stop_reason,
 };
 use crate::report::{Flow, FlowRole, LeadKind, Progress, SmallBranch, StopReason};
 
@@ -215,6 +215,15 @@ impl Tracer<'_> {
         let shape = self.shape_of(&step.tx);
         if let TxShape::CoinJoin(info) = &shape {
             self.enter_coinjoin(&step, info, &shape, work);
+            return;
+        }
+        // A coin the service itself spent in one of its payouts: also at the start, where the
+        // person paid the service's deposit address (nothing else reads the same way). A coin at
+        // the change address is no deposit: only a trace started there holds one here.
+        if let Some(service) = self.change_to_service(&step.tx)
+            && coin.address.as_ref() != Some(&service.label.address)
+        {
+            self.spent_by_service(&step, service);
             return;
         }
         // Not for the seed coin: the user chose to trace from there (a scammer's address
@@ -625,20 +634,84 @@ impl Tracer<'_> {
         (change, matched)
     }
 
-    /// The coin was spent by a service's wallet (a deposit swept, or a payout): an endpoint,
-    /// named by a label on the wallet's addresses where there is one.
-    fn service_endpoint(&mut self, step: &Step, shape: &TxShape, conf: Confidence) {
-        let coin = step.coin;
-        // The deposit address itself may be listed (a sanctioned person's or a
-        // perpetrator's account at the service): the lead says whose it is.
-        let holder = coin
-            .address
+    /// The deposit address itself may be listed (a sanctioned person's or a perpetrator's
+    /// account at the service): the lead says whose it is.
+    fn deposit_holder(&self, coin: &Coin) -> Option<Label> {
+        coin.address
             .as_ref()
             .and_then(|a| self.label_of(a))
             .filter(|l| {
                 (!l.category.is_endpoint() || sanctioned_individual(l))
                     && l.claim.confidence() >= self.config.stop_confidence
-            });
+            })
+    }
+
+    fn holder_evidence(&mut self, label: Label) -> String {
+        let evidence = format!(
+            "the deposit address {} is listed as {}: {}",
+            label.address,
+            label_title(&label),
+            label_evidence(&label)
+        );
+        self.saw_label(label);
+        evidence
+    }
+
+    /// The coin was spent by the service itself, known by where that transaction returned its
+    /// change ([`Tracer::change_to_service`]): the money ended at the service, at the address
+    /// that held the coin.
+    fn spent_by_service(&mut self, step: &Step, service: NamedService) {
+        let coin = step.coin;
+        let holder = self.deposit_holder(coin);
+        let pays = step.tx.outputs.iter().any(|o| {
+            o.script_type.is_spendable() && o.address.as_ref() != Some(&service.label.address)
+        });
+        let title = format!(
+            "Likely {}: deposit{} {}",
+            label_title(&service.label),
+            holder
+                .as_ref()
+                .map(|l| format!(" of {}", label_title(l)))
+                .unwrap_or_default(),
+            if pays {
+                "spent in one of its own payouts"
+            } else {
+                "gathered into its own wallet"
+            }
+        );
+        let mut evidence = service.evidence;
+        if pays {
+            evidence.push(
+                "what a payout pays belongs to the customer it pays, not to whoever made the \
+                 deposit, so the trace does not follow it"
+                    .into(),
+            );
+        }
+        evidence.extend(holder.map(|l| self.holder_evidence(l)));
+        self.add_lead(
+            LeadKind::Endpoint,
+            title,
+            Some(service.label.category),
+            coin.address.clone(),
+            Some(step.tx.txid.clone()),
+            None,
+            coin.amount,
+            step.time,
+            step.hop,
+            Claim::Inference {
+                heuristic: "label.change_address".into(),
+                confidence: service.confidence,
+                evidence,
+            },
+            &step.path,
+        );
+    }
+
+    /// The coin was spent by a service's wallet (a deposit swept, or a payout): an endpoint,
+    /// named by a label on the wallet's addresses where there is one.
+    fn service_endpoint(&mut self, step: &Step, shape: &TxShape, conf: Confidence) {
+        let coin = step.coin;
+        let holder = self.deposit_holder(coin);
         let what = match shape {
             TxShape::Consolidation {
                 distinct_inputs, ..
@@ -652,16 +725,7 @@ impl Tracer<'_> {
             ),
             _ => format!("wallet paid out in a {}", shape.describe()),
         };
-        let holder_evidence = holder.map(|l| {
-            let e = format!(
-                "the deposit address {} is listed as {}: {}",
-                l.address,
-                label_title(&l),
-                label_evidence(&l)
-            );
-            self.saw_label(l);
-            e
-        });
+        let holder_evidence = holder.map(|l| self.holder_evidence(l));
         let consolidation = matches!(shape, TxShape::Consolidation { .. });
         let by_payback = self.paid_back_end(&step.tx.txid, conf);
         let named = match by_payback {

@@ -1,0 +1,5 @@
+{"transfers":[
+{"block_timestamp":"1738481947628655990","transaction_id":"AHWd4auGvZPy5gB3ANYG4QSqEYvHEwMQ4gQrg4WBctNR","account_id":"intents.near","asset_id":"nep141:eth.omft.near","amount":"15000000000000000","other_account_id":"omft.near","start_of_block_balance":"20473634302648866713","human_amount":0.015},
+{"block_timestamp":"1738529375744660191","transaction_id":"2uJnZpYuBir9mJ9Du4xuB1vpfTdFckFhMhRwi4fYLEPZ","account_id":"intents.near","asset_id":"nep141:eth.omft.near","amount":"136000000000000000","other_account_id":"omft.near","start_of_block_balance":"20488634302648866713","human_amount":0.136},
+{"block_timestamp":"1738538456578356494","transaction_id":"2rszbQBKZ5Ewj9ApiN46VhAVNqtyf5wWb8B1ohm1NG4i","account_id":"intents.near","asset_id":"nep141:eth.omft.near","amount":"1000000000000000000","other_account_id":"omft.near","start_of_block_balance":"20644634302648866713","human_amount":1.0}
+],"resume_token":null}

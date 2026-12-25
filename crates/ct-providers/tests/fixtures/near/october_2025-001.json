@@ -1,0 +1,13 @@
+{"transactions":[
+{"transaction":{"hash":"4VXwTbefTffCq5sXJPA9o2y5dQRqvA8bgsYM9sto8W2e"},"receipts":[
+{"receipt":{"receiver_id":"omft.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessReceiptId":""}}}},
+{"receipt":{"receiver_id":"eth.omft.near"},"execution_outcome":{"outcome":{"logs":["The account is already registered, refunding the deposit","EVENT_JSON:{\"standard\":\"nep141\",\"version\":\"1.0.0\",\"event\":\"ft_mint\",\"data\":[{\"owner_id\":\"omft.near\",\"amount\":\"13283217609873194\"}]}"],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"bridge-mng.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"eth.omft.near"},"execution_outcome":{"outcome":{"logs":["EVENT_JSON:{\"standard\":\"nep141\",\"version\":\"1.0.0\",\"event\":\"ft_transfer\",\"data\":[{\"old_owner_id\":\"omft.near\",\"new_owner_id\":\"intents.near\",\"amount\":\"13283217609873194\",\"memo\":\"BRIDGED_FROM:{\\\"networkType\\\":\\\"eth\\\",\\\"chainId\\\":\\\"1\\\",\\\"txHash\\\":\\\"0x3fabe8392b50acdcb0c8ea27a1d30f5bb6c324e9b1c0e8d5b96f7e67e0920af4\\\"}\"}]}"],"status":{"SuccessReceiptId":""}}}},
+{"receipt":{"receiver_id":"omft.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"intents.near"},"execution_outcome":{"outcome":{"logs":["EVENT_JSON:{\"standard\":\"nep245\",\"version\":\"1.0.0\",\"event\":\"mt_mint\",\"data\":[{\"owner_id\":\"6d85b5010db7b1b8ce09d8960a4ef44524cf458872b919807c8d7ec6ccb6d009\",\"token_ids\":[\"nep141:eth.omft.near\"],\"amounts\":[\"13283217609873194\"],\"memo\":\"deposit\"}]}"],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"bridge-mng.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"eth.omft.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"bridge-mng.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}}
+]}
+]}

@@ -1,0 +1,16 @@
+{"transactions":[
+{"transaction":{"hash":"CfWiS5H29Eu5kWGjvLqfTBTfCrAr2HfPm3PofGZHupXj"},"receipts":[
+{"receipt":{"receiver_id":"omft.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessReceiptId":""}}}},
+{"receipt":{"receiver_id":"bridge-mng.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"eth-0xdac17f958d2ee523a2206206994597c13d831ec7.omft.near"},"execution_outcome":{"outcome":{"logs":["The account is already registered, refunding the deposit","EVENT_JSON:{\"standard\":\"nep141\",\"version\":\"1.0.0\",\"event\":\"ft_mint\",\"data\":[{\"owner_id\":\"omft.near\",\"amount\":\"9000000\"}]}"],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"bridge-mng.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"eth-0xdac17f958d2ee523a2206206994597c13d831ec7.omft.near"},"execution_outcome":{"outcome":{"logs":["EVENT_JSON:{\"standard\":\"nep141\",\"version\":\"1.0.0\",\"event\":\"ft_transfer\",\"data\":[{\"old_owner_id\":\"omft.near\",\"new_owner_id\":\"intents.near\",\"amount\":\"9000000\",\"memo\":\"BRIDGED_FROM:{\\\"networkType\\\":\\\"eth\\\",\\\"chainId\\\":\\\"1\\\",\\\"txHash\\\":\\\"0x2af9dd6ddc4cc89979a5bcfdf146cd063a30ad4206e0f11b23b41db63a23843d\\\"}\"}]}"],"status":{"SuccessReceiptId":""}}}},
+{"receipt":{"receiver_id":"omft.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"bridge-mng.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"bridge-mng.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"intents.near"},"execution_outcome":{"outcome":{"logs":["EVENT_JSON:{\"standard\":\"nep245\",\"version\":\"1.0.0\",\"event\":\"mt_mint\",\"data\":[{\"owner_id\":\"050e3dfccdcd8bf72157a2fddc07b7bbd611fb14551e435f1b3dd844cdb1f98e\",\"token_ids\":[\"nep141:eth-0xdac17f958d2ee523a2206206994597c13d831ec7.omft.near\"],\"amounts\":[\"9000000\"],\"memo\":\"deposit\"}]}"],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"bridge-mng.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"eth-0xdac17f958d2ee523a2206206994597c13d831ec7.omft.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"bridge-mng.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}}
+]}
+]}

@@ -251,6 +251,13 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   by itself on the other chain (delivered bridge deposits too): `lib/carryOn.ts`, `components/CarryOn.tsx`, in the
   demo only with `&carry=1`; the demo trace `fixtures/synthetic-btc_trace_swap.json` is written by
   `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service swaps`; `e2e/swaps.e2e.mjs`
+- A payment into NEAR Intents (ADR-0125): `ct-core/src/intents.rs` (the record's types, `follow_intents`),
+  `ct-providers/src/near.rs` (NEAR's public ledger through FastNEAR: about 10 requests a host without a key, then minutes
+  of refusal, so one refusal ends the lookup; optional free key in Settings, `CT_FASTNEAR_KEY`; never the service's own
+  1Click lookup, whose terms forbid it), the note `ct-service/src/swaps/intents.rs` (its live measurement
+  `intents/measure.rs`), UI in the same `lib/swaps.ts` and `components/Swaps.tsx`; the engine's rule
+  `label.change_address` (`change_to_service` in `ct-trace/src/btc.rs`, tests `tests/btc_change_address.rs`) works from
+  a label whose note says "change address"
 - USDC moved by Circle's CCTP (ADR-0117): `ct-providers/src/bridges/cctp.rs` (burn and mint records, contracts per chain)
   and `alchemy/cctp.rs` (the mint found on the other chain, repeated burns); `ct-trace/src/account/passed_on.rs` a burn by
   the contract a lead ends at, read after the trace and reapplied by `remake.rs`; checked by `ct-verify`'s

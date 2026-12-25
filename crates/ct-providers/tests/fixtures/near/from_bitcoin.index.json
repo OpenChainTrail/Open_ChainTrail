@@ -1,0 +1,6 @@
+{
+  "POST https://transfers.main.fastnear.com/v0/transfers {\"account_id\":\"f5c01211c7cbc4038defb47e87efd606f002ea95af9e58c2fab9bce13ca6b2dc\",\"from_timestamp_ms\":1797418836000,\"limit\":100}": "from_bitcoin-002.json",
+  "POST https://transfers.main.fastnear.com/v0/transfers {\"account_id\":\"intents.near\",\"asset_id\":\"nep141:nbtc.bridge.near\",\"direction\":\"receiver\",\"from_timestamp_ms\":1797420974000,\"limit\":100,\"min_amount\":\"20000\",\"to_timestamp_ms\":1797507974000}": "from_bitcoin-000.json",
+  "POST https://tx.main.fastnear.com/v0/transactions {\"tx_hashes\":[\"2iDudEYSuEktAi1VDwCPZ27DXarHDkcf5fehdQuLsnjh\",\"6y9JSQeNmBhNKutzARjr1jYKiYr23Q16CMgJ6dQdwY9A\",\"8DfSG1c9N23a5M3GF8rASLmsmwmGywmt7yCs5V295qXj\"]}": "from_bitcoin-001.json",
+  "POST https://tx.main.fastnear.com/v0/transactions {\"tx_hashes\":[\"7X8CbAJgdod8opnuDK8y57STr7tZcJpmxHYL5T6h45NZ\"]}": "from_bitcoin-003.json"
+}
