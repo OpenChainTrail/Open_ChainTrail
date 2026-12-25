@@ -1,4 +1,4 @@
-//! The payments an address made or received between two times (ADR-0125, ADR-0127): what a
+//! The payments an address made or received between two times (ADR-0125, ADR-0134): what a
 //! service that moves money across chains paid out while a payment into it was waiting, or
 //! what reached an address in the minutes after.
 //!

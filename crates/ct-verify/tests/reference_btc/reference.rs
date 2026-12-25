@@ -2516,6 +2516,7 @@ impl St<'_> {
             Kind::Shape(sh) => {
                 if self.fwd_service(&c, &at, &tx, sh, exempt)
                     || self.fwd_own_wallet(&c, &at, &tx, exempt)
+                    || self.fwd_spent_with(&c, &at, &tx, exempt)
                 {
                     return;
                 }
@@ -2529,11 +2530,34 @@ impl St<'_> {
                 self.fwd_ordinary(c, &at, &tx, kind);
             }
             Kind::Mined | Kind::Ordinary => {
-                if !self.fwd_own_wallet(&c, &at, &tx, exempt) {
+                if !self.fwd_own_wallet(&c, &at, &tx, exempt)
+                    && !self.fwd_spent_with(&c, &at, &tx, exempt)
+                {
                     self.fwd_ordinary(c, &at, &tx, kind);
                 }
             }
         }
+    }
+
+    /// §3.3b, no payment back: the coin was spent with a labelled address. `true`: it ended here.
+    fn fwd_spent_with(&mut self, c: &Coin, at: &At, tx: &UtxoTx, exempt: bool) -> bool {
+        let Some(own) = at.address.as_ref().filter(|_| !exempt) else {
+            return false;
+        };
+        let (labels, stop, m) = (self.labels, self.stop, self.m);
+        let starts = |a: &Address| self.start_addrs.contains(a);
+        let Some((label, level)) = label_rules::spent_with(tx, own, starts, labels, stop, m) else {
+            return false;
+        };
+        if (rules::built_by_several(tx, m).is_some() && !m.spent_several)
+            || (rules::gets_back_more(tx) && !m.spent_price)
+        {
+            self.hit("spent with a labelled address, by several parties");
+            return false;
+        }
+        self.hit("lead spent with a labelled address");
+        self.own_lead(c, at, tx, level, Some(label));
+        true
     }
 
     /// Step 10, §3.3b: the coin was spent by a busy wallet. `true`: it ended here.
@@ -2565,6 +2589,20 @@ impl St<'_> {
         if label.is_some() {
             self.hit("lead own wallet named (forward)");
         }
+        self.own_lead(c, at, tx, level, label);
+        true
+    }
+
+    /// The lead of §3.3b, forward.
+    fn own_lead(
+        &mut self,
+        c: &Coin,
+        at: &At,
+        tx: &UtxoTx,
+        level: Confidence,
+        label: Option<Label>,
+    ) {
+        let s = tx.txid.clone();
         let (title, category, claim) = self.own_end(level, label);
         let mut path = c.route.path.clone();
         path.push(s.clone());
@@ -2583,7 +2621,6 @@ impl St<'_> {
             path,
             claim,
         });
-        true
     }
 
     /// Step 9.

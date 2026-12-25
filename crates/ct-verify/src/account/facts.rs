@@ -410,6 +410,16 @@ pub trait FactSource: Send + Sync {
             self.name()
         )))
     }
+    /// The account whose own key signed transaction `hash` (ADR-0133): on Tron the one the
+    /// signature is made with, whoever sent the transaction. `None`: no such transaction, or
+    /// nobody signed it. `Unsupported` from a source that does not show it.
+    async fn signer(&self, hash: &str) -> Result<Option<String>> {
+        let _ = hash;
+        Err(ProviderError::Unsupported(format!(
+            "{}: signatures",
+            self.name()
+        )))
+    }
     /// Whether `address` had at least `n` movements of this kind up to block `to_block`
     /// (included). `Unsupported` from a source that cannot count.
     async fn activity_at_least(

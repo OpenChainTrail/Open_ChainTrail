@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "ChainTrail (read from the ledgers; the services' names are Arkham Intelligence's, read from its public pages by a person)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it (facts, attributed to it; ADR-0135, ADR-0137)"
 as_of = "2026-12-24"
-description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 32 addresses of 14 services."
+description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 26 addresses of 14 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -19,9 +19,18 @@ category = "payment_processor"
 role = "wallet that collects customers' deposits"
 note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with more than 100 such addresses)."
 tron = [
-    "TAzYepBHaC2TnhQHq97CDPcoSurXsKuD8v",
     "TDppqiBfL8u6VYWYDKa56UbdZ1QQFyKKgs",
     "TNXEcNrUXXXi6522BVEXWuAHPtrEqrZB4Y",
+]
+
+[[group]]
+entity = "AlphaPo"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+confidence = "low"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with more than 100 such addresses). Low: no address emptied into it paid a labelled wallet."
+tron = [
+    "TAzYepBHaC2TnhQHq97CDPcoSurXsKuD8v",
 ]
 
 [[group]]
@@ -152,7 +161,8 @@ tron = [
 entity = "Mixin"
 category = "wallet_service"
 role = "wallet that collects customers' deposits"
-note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with 20 or more such addresses)."
+confidence = "low"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with 20 or more such addresses). Low: only the lender ties it to the service, and no address emptied into it paid a labelled wallet."
 tron = [
     "TEHPNZxWMv2W5pzci2wUeSxzt43PKJXAK1",
 ]
@@ -200,44 +210,6 @@ role = "wallet"
 note = "An open list of card companies' receiving wallets names it (paymentRecipients of RedotPay in helpers/crypto-card.ts), with the earlier ones 0x43d1508417335a314483faa40eb590cc0503987c, 0x84c0e85a8aeb537c5b12cc5d9cd168bfe3390673, 0x3ba1be1619e9c93c861a6eb252974274f75b72aa and three on Tron: TBrB7UjJJwHCYCL78cXTYWsSgWtjyBkAEn, TPAe3S3X2dZ32zgXcG3ZzjZMK9h4dq3uKP, TUijte4BmpKj95GvSZCeVxHNVZovxVmRwe. Our own sign, independent of the list: the wallets take over from each other (0x84c0e85a 2024-01 to 2025-12, 0x3ba1be16 2026-01 to 2026-07, 0x9d7d8b56 from 2026-08) and all three pay the same next wallets in round sums (0x8f0d024e780b7e2fd633a4d6d43631a96e8cb059 on 28 of 33 days; also 0x14645a3edc1d49ceab84dfec13ad4276dd91d250, 0x847ad027f6ac66837175d6b37dfeda59c7a02b63, 0x716902bf8f4290104876948b65f11c5e50f2d6b2)."
 ethereum = [
     "0x9d7d8b567ee10bcb4f9db438245e1d0668175d72",
-]
-
-[[group]]
-entity = "Wallet in Telegram"
-category = "wallet_service"
-role = "wallet that collects customers' deposits"
-note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with 20 or more such addresses)."
-tron = [
-    "TRxsfzwhedmzUdRSVN3ceYxZoqb3wqEoZE",
-]
-
-[[group]]
-entity = "Wallet in Telegram"
-category = "wallet_service"
-role = "wallet that collects customers' deposits"
-note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with more than 100 such addresses)."
-tron = [
-    "TEN4KrL95t6cSWZwb71gaiXj5ZbadJuT3o",
-]
-
-[[group]]
-entity = "Wallet in Telegram"
-category = "wallet_service"
-role = "wallet that lends energy to the service's deposit addresses"
-note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with 20 or more such addresses)."
-tron = [
-    "TC85bGQQxrEBs5prnXgKZaX7RYUvjsDjRu",
-    "TWDHrpobN654Joh3MFvzoVz7jpsmRFzQoG",
-]
-
-[[group]]
-entity = "Wallet in Telegram"
-category = "wallet_service"
-role = "wallet that lends energy to the service's deposit addresses"
-note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
-tron = [
-    "TGg9R225VWHCnp4MgwpJyd5tdWems3ATE3",
-    "TUJ5iF8K38z2d9vtyLUscME3tH8hd9ebJa",
 ]
 
 [[group]]

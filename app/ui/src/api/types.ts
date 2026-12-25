@@ -243,6 +243,8 @@ export interface AddressView {
   labels: LabelView[];
   /** The name its keys give it (ADR-0132), read from a payment out of it among `transactions`. */
   by_key?: KeyNameView | null;
+  /** The other addresses its key runs, once a payment out of it shows the key (ADR-0133). */
+  same_key?: SameKeyView[];
   transactions: TxBrief[];
   more: boolean;
 }
@@ -255,6 +257,12 @@ export interface KeyNameView {
   /** The rule that gave it. */
   rule: string;
   evidence: string[];
+}
+
+/** Another address of the same private key (ADR-0133). */
+export interface SameKeyView {
+  chain: Chain;
+  address: string;
 }
 
 // ---- transaction ----------------------------------------------------------------------
@@ -562,6 +570,9 @@ export interface TraceView {
   /** Payments of a forward trace into THORChain and what the network paid out for each
    * (views.rs `SwapView`, ADR-0104): beside the report. Missing: none. */
   swaps?: SwapView[];
+  /** Payments of a forward trace into FixedFloat or SideShift, and the payment out possibly made
+   * for each (views.rs `PayoutMatchView`, ADR-0134): beside the report. Missing: none. */
+  payout_matches?: PayoutMatchView[];
   /** Who paid the transactions the trace starts at, one entry a transaction. Missing: a trace
    * made before this was kept. */
   start_payers?: StartPayersView[];
@@ -2267,6 +2278,8 @@ export interface AccountTraceView {
   pays_into?: PaysIntoView[];
   /** As `TraceView.swaps`. */
   swaps?: SwapView[];
+  /** As `TraceView.payout_matches`. */
+  payout_matches?: PayoutMatchView[];
   /** As `TraceView.start_payers`, only for a start several addresses paid: otherwise the
    * report's own sender is the one. */
   start_payers?: StartPayersView[];
@@ -2354,6 +2367,49 @@ export type SwapSeen =
   /** The chain was read, and no one payment there could be told to be this one. */
   | { seen: "unclear"; reason: string }
   | { seen: "differs"; reason: string };
+
+/** A payment of a forward trace into a swap service that joins no two payments on any ledger
+ * (FixedFloat, SideShift), and which of its payments out was possibly made for it (ADR-0134). It
+ * changes no lead, no amount and no end. */
+export interface PayoutMatchView {
+  service: string;
+  /** Indexes into the report's leads: those the payment into the service ends at. */
+  leads: number[];
+  /** The address the service gave its customer, the payment into it and its time (Unix seconds). */
+  address: string;
+  deposit_tx: string;
+  time: number;
+  /** What was paid in: the whole payment and the traced part of it, base units of `asset`. */
+  asset: AssetView;
+  amount: string;
+  traced: string;
+  found: PayoutFound;
+}
+
+export type PayoutFound =
+  /** One stands out. That it was made is a fact of its chain; that it was made for this payment is
+   * `claim`, an inference. `traced`: the part that stands for the traced part of the payment in.
+   * `after`: seconds after the payment in (a few below 0 where two chains' clocks disagree).
+   * `percent`: the chance, rounded down. */
+  | {
+      status: "named";
+      chain: Chain;
+      tx: string;
+      recipient: string;
+      asset: AssetView;
+      amount: string;
+      traced: string;
+      time: number;
+      after: number;
+      percent: number;
+      claim: Claim;
+    }
+  /** None fits well enough to be named, or the payment was too small to look. */
+  | { status: "nothing" }
+  /** Made too short a time ago: the service may still pay. `from`: when to look. */
+  | { status: "too_soon"; from: number }
+  /** None was named, and a chain it may have been paid on could not be read. */
+  | { status: "not_read"; reason: string };
 
 /** A busy wallet a forward trace ended at whose first payments out went to wallets one exchange
  * lists as its own (TRACING.md §4.7). The payments and counts are facts; `claim` is the reading
@@ -2449,6 +2505,10 @@ export interface AccountSummaryView {
   last_seen: number | null;
   /** A contract made with the code of a service's deposit contracts (ADR-0127). */
   deposit_code?: DepositCodeView | null;
+  /** The name a label on another chain's address of the same key gives it (ADR-0133). */
+  by_key?: KeyNameView | null;
+  /** The address the same key has on Tron or Ethereum; empty for a contract. */
+  same_key?: SameKeyView[];
 }
 
 /** Whose deposit address a contract likely is, by its code (ADR-0127): an inference from what

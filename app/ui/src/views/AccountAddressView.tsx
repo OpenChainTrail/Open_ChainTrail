@@ -10,6 +10,7 @@ import { Amount, ErrorBox, Id, Loading, useLoad } from "../components/bits";
 import { DepositCodeNote } from "../components/DepositCode";
 import { FreezeLists } from "../components/FreezeLists";
 import { FreezeRouteNote } from "../components/FreezeRoute";
+import { KeyNameNote, SameKeyNote } from "../components/KeyName";
 import { LookalikeNotice } from "../components/Lookalike";
 import { Why } from "../components/Why";
 import { CHAIN_NAMES, tokenStatus } from "../lib/assets";
@@ -206,6 +207,7 @@ export function AccountAddressView({ chain, address, own = false }: { chain: Acc
   /** The address as a whole, once it has come: its code can say whose it likely is (ADR-0127). */
   const [facts, setFacts] = useState<AccountSummaryView | null>(null);
   const byCode = facts?.deposit_code ?? null;
+  const byKey = facts?.by_key ?? null;
   useEffect(() => {
     setOlder([]);
     setMoreError(null);
@@ -257,10 +259,12 @@ export function AccountAddressView({ chain, address, own = false }: { chain: Acc
                 Add a label
               </a>
             </div>
-            {/* "No labels: unknown" does not stand beside what its code says. */}
-            {(labels.length > 0 || !byCode) && <LabelList labels={labels} address={shown} />}
+            {/* "No labels: unknown" does not stand beside what its code or its key says. */}
+            {(labels.length > 0 || !(byCode || byKey)) && <LabelList labels={labels} address={shown} />}
             {byCode && <DepositCodeNote chain={chain} found={byCode} />}
+            {byKey && <KeyNameNote found={byKey} />}
             {labels.length > 0 && <Why reasons={reasons(ruleById("label"))} />}
+            <SameKeyNote chain={chain} found={facts?.same_key} />
           </section>
         )}
         {loading && <Loading what="Reading its latest payments…" />}

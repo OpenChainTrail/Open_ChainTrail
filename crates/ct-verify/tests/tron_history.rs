@@ -333,3 +333,12 @@ async fn transfers_in_blocks_without_results_executed() {
     assert!(amounts.contains(&93_000_000), "{amounts:?}");
     assert!(amounts.contains(&92_900_000), "{amounts:?}");
 }
+
+/// Whose key signed a transaction (ADR-0133), worked out from the signature: here the key of
+/// Gate's wallet, whose Ethereum address has the same digits (0x0d07…92fe).
+#[tokio::test]
+async fn a_signature_gives_the_account_of_its_key() {
+    const TX: &str = "00b43c3a766b35c2e72fd5c695b46fb8de3f6b271b090cb61ba6ca5b585cb9ec";
+    let by = node(Fixtures::open("tron_early")).signer(TX).await.unwrap();
+    assert_eq!(by.as_deref(), Some("TBA6CypYJizwA9XdC7Ubgc5F1bxrQ7SqPt"));
+}

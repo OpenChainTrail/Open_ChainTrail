@@ -80,6 +80,8 @@ order. It is a record: an item is added when it is finished and not changed afte
 - [x] ShapeShift on Bitcoin (ADR-0111, 2026-12-23): `shapeshift-deposits-2019`,
       `tools/import_shapeshift_deposits.py`, 6,306 deposit addresses of 2019 and 2020 from a research data set,
       Medium, third party; ledger sample 120 of 120
+- [x] The same-wallet rule widened to every shared spend with a listed address (ADR-0140): forward on Bitcoin, in
+      payments of no service's shape that ADR-0139 does not stop
 - [x] A payment into an address that a named service sweeps ends at that service (ADR-0105): forward, the start
       address's own sweep is a service stop when three or more of the other swept addresses carry one service's
       label. Held-out labels: the same service at 130 of 131 addresses on unrelated sources (the other is the same
@@ -89,6 +91,10 @@ order. It is a record: an item is added when it is finished and not changed afte
 - [x] "Possibly an address at" on Bitcoin (ADR-0100, addendum of 2026-12-22): a busy end whose latest payments out
       go to wallets one exchange publishes; 849 addresses read, 70 named as their source says, none otherwise; of
       the 11 unnamed busy ends of the listed half one gains the note (Binance)
+- [x] Carry account labels between Ethereum and Tron where one key holds both addresses and has signed on the
+      target chain (30 of 30 labelled on both chains agree, ADR-0105)
+- [x] An exchange's wallet on Ethereum named on the rollups where the same key holds it: the same step for every
+      other pack's labels of accounts (ADR-0103)
 
 ## Phase 2: Labels
 - [x] Label pack format (TOML) with source, publisher, licence, date and confidence; packs validated in tests
@@ -429,6 +435,10 @@ order. It is a record: an item is added when it is finished and not changed afte
       `ct-providers/src/thornode.rs`), "Continue on Bitcoin / Ethereum / Base / Tron" with the traced part as its
       share; a trace that has just finished carries on by itself on the other chain for a delivered bridge deposit
       or a shown swap payment, at most two, each a followed trace of its own (`lib/carryOn.ts`)
+- [x] A payment into FixedFloat or SideShift and the payment out possibly made for it (ADR-0134): named by worth and
+      time where its chance is 95% or more, measured on three days of both services
+      (`ct-heuristics/src/payout_match.rs`, `ct-service/src/payout_match.rs`), said beside the trace as "possibly"
+      and followed only by "Follow it" (`lib/payoutMatch.ts`, `components/PayoutMatch.tsx`)
 - [x] A payment into NEAR Intents followed to the other chain (ADR-0125): the payment in, the swap and the address
       paid from NEAR's public ledger (`ct-providers/src/near.rs`, `ct-core/src/intents.rs`), the payment itself from
       the chain it is on; a Bitcoin trace ends where the service spends the coin in another customer's payout

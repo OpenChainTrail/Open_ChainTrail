@@ -3089,6 +3089,15 @@ async fn copies_from_a_replaced_block_are_settled_from_the_chain() {
     moved.push(other);
     let e = al.settle(moved, &me, &mut receipts).await.unwrap_err();
     assert!(e.to_string().contains("does not hold it"), "{e}");
+    // The transaction's own row listed again in a block that does not hold it: where it went is
+    // listed, so the copy goes, whatever its order.
+    let mut twice = rows.clone();
+    let mut again = rows[0].clone();
+    (again.block, again.time) = (b + 1, BLOCK_TIME + 12);
+    twice.insert(0, again);
+    let settled = al.settle(twice, &me, &mut HashMap::new()).await.unwrap();
+    assert_eq!(settled.len(), rows.len());
+    assert!(settled.iter().all(|r| r.block == b && r.time == BLOCK_TIME));
 
     // A WETH page from the block lists the transfer once, at the block's time.
     let page = al.weth_page(&me, &eth(WETH), Some(b)).await.unwrap();
@@ -3371,6 +3380,22 @@ async fn token_names_are_read_a_few_at_a_time_and_once() {
     assert_eq!(most.load(SeqCst), TOKENS_AT_ONCE);
 }
 
+/// The newest transaction an account signed itself (ADR-0133): one of Gate's customers' deposit
+/// addresses, whose key's address on Tron is on the built-in list.
+#[tokio::test]
+async fn an_accounts_newest_own_transaction() {
+    let al = api("own_signature");
+    let a = eth("0x314d428d9b854b0837b3c041a08c0d9032e25707");
+    let signed = al.own_signature(&a).await.unwrap().expect("it has paid");
+    assert_eq!(
+        signed,
+        "0x99f20fdf3d230ddbd1d608af3cb3fa45dc161d12530026baeda007ee9de85c2f"
+    );
+    // Nobody has ever signed with a key of this one.
+    let quiet = eth("0x0000000000000000000000000000000000001234");
+    assert_eq!(al.own_signature(&quiet).await.unwrap(), None);
+}
+
 // --- Payments between two times --------------------------------------------------------------
 
 /// The wallet FixedFloat pays its customers on Ethereum from, about a hundred times an hour.
@@ -3528,6 +3553,19 @@ impl Transport for Timed {
                 }
             }
             "alchemy_getTokenMetadata" => json!({"decimals": 6, "symbol": "USDT"}),
+            "eth_call" => {
+                // A pool whose price is the block it is asked at, in ether's (18 decimals
+                // against 6) and in bitcoin's (8 against 6).
+                assert_eq!(req["params"][0]["data"], "0x3850c7bd");
+                let apart = match req["params"][0]["to"].as_str().unwrap() {
+                    "0x11b815efb8f581194ae79006d24e0d814b7697f6" => 1e12,
+                    "0x56534741cd8b152df6d48adf7ac51f75169a83b2" => 1e2,
+                    a => panic!("{a}"),
+                };
+                let price = f64::from(u32::try_from(n(&req["params"][1])).unwrap());
+                let root = ((price / apart).sqrt() * 2f64.powi(96)) as u128;
+                json!(format!("0x{root:064x}{}", "0".repeat(64 * 6)))
+            }
             m => panic!("{m}"),
         };
         Ok(json!({"jsonrpc": "2.0", "id": 1, "result": result}).to_string())
@@ -3588,6 +3626,33 @@ async fn the_blocks_of_a_time_are_found_whatever_the_pace_of_the_chain() {
         let blocks = *t.blocks.lock().unwrap();
         assert!(blocks <= 40, "{from}: {blocks} blocks read");
     }
+}
+
+/// The two pools' real answers at the last block before 2026-12-23 12:00 UTC (26692950), the
+/// prices compared with those worked out from the saved words by a separate script.
+#[tokio::test]
+async fn prices_from_the_pools_saved_answers() {
+    let prices = api("prices").prices_at(1_798_027_200).await.unwrap();
+    assert!((prices.own - 1519.823).abs() < 0.01, "{}", prices.own);
+    let bitcoin = prices.bitcoin.unwrap();
+    assert!((bitcoin - 47_244.6).abs() < 0.5, "{bitcoin}");
+}
+
+#[tokio::test]
+async fn prices_are_those_of_the_block_of_the_time() {
+    let steady: fn(u64) -> u64 = |b| 1_700_000_000 + b * 12;
+    let tip = 200_000;
+    for block in [50_000, 123_457, tip] {
+        let (al, _) = timed(steady, 0..0, tip);
+        // Within the block's twelve seconds; and what is still to come is worth what it is now.
+        let prices = al.prices_at(steady(block) + 11).await.unwrap();
+        let read = [prices.own, prices.bitcoin.unwrap()].map(|p| p.round() as u64);
+        assert_eq!(read, [block, block]);
+    }
+    let (base, _) = timed(steady, 0..0, tip);
+    let base = base.network(crate::network::BASE);
+    let e = base.prices_at(steady(1)).await.unwrap_err();
+    assert!(matches!(e, ProviderError::Unsupported(_)), "{e}");
 }
 
 #[tokio::test]

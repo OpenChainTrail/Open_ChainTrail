@@ -132,6 +132,7 @@ writes this table from the code and fails when a constant has no row here.
 | Batch payout, Medium: output addresses, at least | 50 | `BATCH_SERVICE_OUTPUTS` | [ct-heuristics/btc/shape.rs](../crates/ct-heuristics/src/btc/shape.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Batch payout, High: output addresses, at least | 100 | `BATCH_HIGH_OUTPUTS` | [ct-heuristics/btc/shape.rs](../crates/ct-heuristics/src/btc/shape.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Start address in a named service's sweep: other swept addresses with its label, at least | 3 | `START_WALLET_LABELLED_MIN` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
+| Named from an address spent with it: outputs of one value, fewer than | 5 | `SAME_WALLET_EQUAL_OUTPUTS` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
 | Inputs of a transaction sampled, the largest | 5 | `SAMPLE_INPUTS` | [ct-heuristics/btc/dormancy.rs](../crates/ct-heuristics/src/btc/dormancy.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Old coins: unspent for more than | 90 days | `DORMANT_AFTER_DAYS` | [ct-heuristics/btc/dormancy.rs](../crates/ct-heuristics/src/btc/dormancy.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Merged mixed coins: inputs, at least | 5 | `POSTMIX_MIN_INPUTS` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
@@ -183,6 +184,14 @@ writes this table from the code and fails when a constant has no row here.
 | Possibly at an exchange: paid to anyone else, at most | one part in 10 | `PAYS_INTO_ELSEWHERE_DIVISOR` | [ct-heuristics/pays_into.rs](../crates/ct-heuristics/src/pays_into.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
 | Possibly at an exchange: share of the traced amount, at least | 5% | `PAYS_INTO_MIN_SHARE_PERCENT` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
 | Possibly at an exchange: busy ends looked at, at most | 3 | `PAYS_INTO_MAX_READS` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
+| Swap service's payout: named at a chance of, at least | 95% | `PAYOUT_MATCH_CHANCE` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.10](#410-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
+| Swap service's payout: deposit worth, at least | $100 | `PAYOUT_MATCH_MIN_DOLLARS` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.10](#410-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
+| Swap service's payout: before the deposit, at most | 60 seconds | `PAYOUT_MATCH_BEFORE` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.10](#410-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
+| Swap service's payout: after the deposit, within | 20 minutes | `PAYOUT_MATCH_AFTER` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.10](#410-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
+| Swap service's payout: after the deposit, within, in bitcoin | 60 minutes | `PAYOUT_MATCH_AFTER_BITCOIN` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.10](#410-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
+| Swap service's payout: payments of its size counted, before and after | 6 hours | `PAYOUT_MATCH_AROUND` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.10](#410-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
+| Swap service's payout: looked for from | 65 minutes after the deposit | `PAYOUT_MATCH_WAIT_SECS` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.10](#410-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
+| Swap service's payout: deposits looked at, at most | 3 | `PAYOUT_MATCH_MAX_READS` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.10](#410-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
 | **Are these wallets connected?** | | | | |
 | Emptied together: into one address within, at most | 60 minutes | `CONNECT_WINDOW_SECS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Emptied together: the share of all payments into that address, at least | 50% | `CONNECT_WAVE_MIN_SHARE_PCT` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
@@ -363,6 +372,9 @@ labels name ends there, as "Likely" that service (ADR-0105). The order of work, 
   is itself at the change address (a trace somebody started there); where such labels name two
   services in one transaction; or, unless a coin of the change address was spent too, where at
   least half of the input addresses carry a perpetrator's or a sanctioned individual's label.
+- An address spent together with a labelled address in a payment that is **not** a service's by shape is
+  in that service's wallet (forward, ADR-0140): the trace ends there, Medium at most, also where the payment
+  pays nothing back to an address it spends from. When, exactly, is in [§3.3b](#33b-the-wallet-that-spent-the-coin).
 - A CoinJoin is named when a labelled mixer address (e.g. a coordinator fee address)
   appears in it.
 - When several labels exist for an address, the strongest wins; at equal confidence a
@@ -781,6 +793,19 @@ payments, not sales. The signs of several parties leave out 3 more, all right. T
 have left out 155 of the 286: a wallet that gathers coins often gets more back at one address than that
 address put in.
 
+**With a label, going forward, no payment back is needed** (ADR-0140). Where neither the service shapes nor the
+rule above end a coin that is not exempt (the exact rules, "Forward: one coin"), and its transaction is no CoinJoin and no Whirlpool
+Tx0, one input address other than the coin's own with a label the trace stops at is enough: the coin's whole
+amount ends at its address, "Likely ‹service›: spent from the same wallet" (`label.same_wallet`), named by the
+most certain of those labels (of equally certain ones the last in input order), at most Medium. Not where one of these holds:
+- a start address of the trace is among the inputs;
+- an input address, the coin's own included, has a label at the stop level or above that is followed through (a perpetrator's,
+  an individual's, sanctioned or not, one named in a forfeiture case), or a mixer's, a mining pool's or a sanctions list's: their labelled addresses can be other people's;
+- the labels the trace stops at on the other addresses name two services;
+- any sign of §3.5 shows that several parties built the transaction, here with the one left out above;
+- five or more of its outputs, whatever they are, have one value;
+- the level is below the stop level.
+
 **What it cannot tell.** Whose account the coin was in, and whether the wallet is a service: a busy
 address no label names can be a trader's. Two people can also build a transaction that shows none of the signs: a
 PayJoin, whose receiver adds a coin, a trading pool that signs for everything, or a sale of a larger item
@@ -890,6 +915,7 @@ comparison. What was not read is said.
 
 | Sign | Exactly | Level |
 |---|---|---|
+| One key runs them | a payment out of one shows its single key, and that key makes the other's address too ([§3.7](#37-named-by-the-same-key-on-another-chain)); a key everybody knows shows nothing | High |
 | Spent together | both are input addresses of one transaction | Medium; High where a second transaction says it of the same two: spent together again, emptied together or handed back |
 | Took the change of its payment | the score card below names an output of a payment one of them signs, at the other's address, as its change | Medium |
 | Emptied together | each sent on, in a transaction of its own whose inputs are all its own and which has one output, to the same quiet address with no label; the last at most 60 minutes after the first of its wave; the amounts of the wave not all equal; and wallets emptied so are at least half of all the payments others ever made to that address | Low; Medium where a second sign says it of the same two: spent together, one paid the other, handed back, or emptied together into a second address |
@@ -1032,6 +1058,32 @@ say the name too, from the payments on the page.
 
 **What it cannot tell**: whose account at the service it is, or whether the address is a customer's or the service's own.
 A service can also run wallets for another company, whose addresses would then carry its key.
+
+### 3.7 Named by the same key on another chain
+One private key makes one address on Ethereum and its rollups (the same text), one on Tron and five on Bitcoin, all by fixed
+recipes. Whoever can pay out of one can pay out of all of them, so a label on one names the others (`label.same_key`, ADR-0133;
+`ct_heuristics::one_key`, `ct_trace::same_key`). That the addresses share a key is arithmetic; the name is only as good as the label it comes from.
+
+**Exact rule**, for an address with no label of its own, or only a Low one of a service:
+1. **a key runs it, and the same one.** On Bitcoin a payment out of the address shows a single key, and that key makes this very
+   address: P2PKH from the key's shorter or longer form, P2WPKH, P2WPKH in P2SH, or taproot without a script (BIP 86). On an account chain
+   the addresses compared have the same 20 bytes, and the newest transaction the account sent is signed with its own key (on Tron the key is
+   recovered from the signature; on Ethereum and its rollups the sender's key always signs). A contract has no key, and without such a transaction there is no name;
+2. **another of the key's addresses has a label of a service** (not a sanctioned person's). A label of a crime or of a private person names nothing here. The
+   surest label counts; of two as sure, Ethereum's before Tron's, then the rollups', then Bitcoin's;
+3. **the key is a secret.** One of the first 1,048,576 private keys, or one made from a famous phrase, is
+   everybody's: it names nothing. Of an account, whose public key is not at hand, a shorter list of such keys is asked.
+
+**How sure.** As the label it comes from. A label on **Tron** counts for Medium at most: a Tron account can be handed to
+another key, and whether that one was is not looked at.
+
+**In a trace** the name counts wherever a label does. On Bitcoin nothing extra is read; on an account chain one request is made,
+and only where the same digits carry a service's label on another chain. At the stop level the trace ends there: "Likely ‹service› (‹category›)". The address
+pages say the name, and list the key's other addresses whether or not one is labelled. "Verify facts" reads again who signed the
+transaction that shows the account's key: on Tron it recovers the key itself, on the others Infura states the sender.
+
+**What it cannot tell**: whether the label it comes from is right, who else has a copy of the key, or
+what the service uses the address for. Many services use another key on each chain, and then this rule says nothing.
 
 ## 4. Ethereum and Tron (account) heuristics
 
@@ -1592,6 +1644,67 @@ payments of the trace, largest traced part first:
 6. "Continue on <chain>" and carrying on by itself: as in §4.8, for a payment out that was read or that fits.
 
 The note is not in the trace's record and is not checked by "Verify facts".
+
+### 4.10 A payment into FixedFloat or SideShift: the payment out possibly made for it (a note, never a step)
+
+Bitcoin, Ethereum and Tron, forward traces (ADR-0134). These two services take one coin and pay out another,
+often on another chain, and no ledger joins the two payments. The trace ends at the service as before. After
+it, for at most `PAYOUT_MATCH_MAX_READS` (3) payments of the trace into the service, largest traced part first,
+the service's own payments out are read and one is named where arithmetic singles it out. What is said is an
+inference (`service.payout_match`, never above Medium), always "possibly" and with its chance; no lead, amount
+or end changes, and the trace goes on there only when the person asks for it.
+
+**The payment into the service** is the trace's start or a transfer it followed, in one of six coins (USDT on
+Tron and Ethereum, USDC, ether, bitcoin, TRX), to an address *A* that then paid the same coin on to a wallet of
+the service (seen in what the trace read), or that a label names as a deposit address of it, or whose
+contract has the code of the service's deposit contracts (`account.deposit_code`, §4.1a; the note then says "likely
+went into", because that end is itself an inference). A wallet of the service is the one it pays its customers from (`SwapService::pays_from`, a constant and not a label) or one a
+label names. Its time is the block's; its amount the whole transfer's, not the traced part's.
+
+**What is read**, by this app's readers of the three chains, at a time and never a history: the prices of the
+deposit's minute from the ledgers themselves (ether and bitcoin from two Uniswap V3 pools against USDT, TRX from
+SunSwap's; a dollar token is 1 dollar), then the service's payments out from `PAYOUT_MATCH_BEFORE` (60 seconds)
+before the deposit to `PAYOUT_MATCH_AFTER` (20 minutes) after it, in bitcoin `PAYOUT_MATCH_AFTER_BITCOIN` (60
+minutes); and only for the coins whose count can still decide something (`coins_to_count`) those of
+`PAYOUT_MATCH_AROUND` (6 hours) before and after. Nothing is said before `PAYOUT_MATCH_WAIT_SECS` (65 minutes)
+have passed, for a deposit worth less than `PAYOUT_MATCH_MIN_DOLLARS` (100), or from before the service's rates
+are known (FixedFloat 1 August 2025, SideShift 1 January 2026).
+
+**The chance** (`ct_heuristics::payout_match`). For each payment out in the time looked at, not in the deposit's
+own coin, *r* is its worth with the network's fee added, as a part of the deposit's. Its score is
+
+  score = likely(coin) × fit(*r*) × time(minutes) ÷ by chance
+
+- *likely(coin)*: 0.6 times the coin's part of the service's payments out in six days of December 2026.
+- *fit(r)*: 97% normal curves around the service's rates, 3% even between 0.96 and 1.01; 0 outside 0.90 to 1.08.
+  FixedFloat: 85% around 0.9945 (0.0011 wide) and 15% around 0.9893 (0.0014), between two dollar tokens 0.9950
+  and 0.9900 (0.00018); SideShift 0.9785 (0.0022), between dollar tokens 0.9808 (0.0006).
+- *time*: how many of the service's payments come in that minute after a deposit; in bitcoin a wait of 14
+  minutes on average.
+- *by chance*: how many payments per minute and per unit of *r* the service makes in that coin within 0.02 of
+  *r* = 0.9925 (0.004 between dollar tokens) at the other times read, plus 0.3 in all.
+
+The chance of one is its score ÷ (0.4 + *likely* of every coin not read + the sum of all scores). The payment is
+named where that is `PAYOUT_MATCH_CHANCE` (95%) or more, and the chance is shown rounded down, never above 99%.
+A payment to one of the service's own addresses is never named.
+
+**Measured** (ADR-0134; `crates/ct-verify/tests/payout_match.rs` recomputes it offline from
+`tests/payout_match/`). The rule and its numbers were fixed before these days (10 to 12 December 2026) were
+read. "Wrong by chance, at most" is how often one is named for the same deposits moved to other
+times of the day, when the true payment cannot be there. The last three columns are the deposits whose sender was
+also paid by the service at that same address, so that the right one is known:
+
+| Service | Deposits of $100 or more | Named | Wrong by chance, at most | Known: right | Known: wrong | Known: not named |
+|---|---|---|---|---|---|---|
+| FixedFloat, at 95% | 7,260 | 2,728 | 3.4% | 172 | 2 | 86 |
+| FixedFloat, at 99% | 7,260 | 1,728 | 1.3% | 119 | 0 | 141 |
+| SideShift, at 95% | 314 | 63 | 1.4% | 5 | 0 | 4 |
+| SideShift, at 99% | 314 | 55 | 0.4% | 4 | 0 | 5 |
+
+What the table does not show: people who swap back to their own address are not all customers, and the rates may
+change. Where they do, payments stop fitting and fewer are named; the rule does not follow by itself. The rows
+are not among the measured error rates below. The note is not in the trace's record and is not checked by
+"Verify facts"; a trace started at the payment out is checked like any other.
 
 ## 5. Allocation in mixed wallets
 

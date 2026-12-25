@@ -235,6 +235,8 @@ export function leadKindExplanation(
       }
       if (claim?.kind === "inference" && claim.heuristic === "label.company_key")
         return `The funds ${back ? "came from" : "reached"} an address whose script holds a key that a service puts into all its shared-signature addresses. The service can be asked whose account it belongs to.`;
+      if (claim?.kind === "inference" && claim.heuristic === "label.same_key")
+        return `The funds ${back ? "came from" : "reached"} an address without a label of its own. The private key that runs it also runs an address labelled as a service's on another chain, so whoever holds the one holds the other.`;
       if (category === "bridge")
         return back
           ? "The funds came out of a bridge or a swap network, which pays out from pooled funds on this chain what was paid in on another. It usually has no customer accounts to ask about: where the money came from is on the other chain."
@@ -288,6 +290,7 @@ const HEURISTIC_NAMES: Record<string, string> = {
   "label.same_wallet": "a label on the same wallet",
   "label.change_address": "where the transaction returned its change (an address labelled as the service's own)",
   "service.same_wallet": "a busy address of the same wallet",
+  "label.same_key": "the private key it shares with a labelled address",
   "label.company_key": "a key in its script (one a service puts into all its shared-signature addresses)",
 };
 

@@ -434,7 +434,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     term: "Common-input ownership",
     group: "bitcoin",
     short: "The assumption that inputs spent together in one transaction belong to one wallet. It is not applied to CoinJoins, where it would merge unrelated people.",
-    long: ["The app uses it to name a service from a label on another address of the same wallet, and to end a trace where a coin was spent by a wallet that is already a service's or a busy one."],
+    long: ["The app uses it to name a service, or an address in its wallet, from a label on another address of the same wallet, and to end a trace where a coin was spent by a wallet that is already a service's or a busy one."],
     rules: ["label.same_wallet", "service.same_wallet"],
     see: ["coinjoin", "label"],
     words: ["same wallet"],
@@ -451,6 +451,19 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     rules: ["label.company_key"],
     see: ["label", "inference"],
     words: ["shared-signature address", "shared-signature addresses"],
+  },
+  {
+    id: "same-key",
+    term: "Same key, several chains",
+    group: "basis",
+    short: "One private key runs an address on Ethereum and its rollups, one on Tron and several on Bitcoin. Whoever can pay out of one can pay out of the others.",
+    long: [
+      "So a label on one of these addresses also names the others. The app says it as inferred, with the address and the label the name comes from.",
+      "It shows who controls the address, not that the label is right. A contract has no key, so nothing of this holds for one.",
+    ],
+    rules: ["label.same_key"],
+    see: ["label", "inference"],
+    words: ["same key"],
   },
   {
     id: "connected-wallets",
@@ -528,6 +541,18 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     rules: ["service.pays_into"],
     see: ["deposit-address", "busy", "inference", "unidentified-service"],
     words: ["possibly an address at"],
+  },
+  {
+    id: "payout-match",
+    term: "Possibly paid out as",
+    group: "trace",
+    short: "The payment a swap service made that fits what went into it by amount and time.",
+    long: [
+      "FixedFloat and SideShift take one coin and pay out another, often on another chain, and no ledger joins the two payments. Where one payment out fits far better than chance allows, it is named with how likely it is. It can still be another customer's: only the service's records can confirm it.",
+    ],
+    rules: ["service.payout_match"],
+    see: ["swap", "inference", "unidentified-service"],
+    words: ["possibly paid out"],
   },
   {
     id: "contract",

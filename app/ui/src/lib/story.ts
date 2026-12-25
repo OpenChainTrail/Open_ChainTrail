@@ -12,16 +12,16 @@ import type { Claim, Confidence, EntityCategory, LabelView } from "../api/types"
 import { knownToken } from "./assets";
 import { formatShare, formatUnitsShort, formatUtcDate, shortId } from "./format";
 import { CONFIDENCE_NAMES, CRIME_CATEGORIES, categoryName, describeClaim, historyLimit } from "./meaning";
-import { type MAsset, type MLead, type Trace, RULE_NAMES, assetKey, isAllocated, isAtStart, mostlyCertain, leadKind, leadMeaning, leadName, leadShare, severalStarts } from "./model";
+import { type MAsset, type MLead, type Trace, RULE_NAMES, assetKey, foundBySpend, isAllocated, isAtStart, mostlyCertain, leadKind, leadMeaning, leadName, leadShare, severalStarts } from "./model";
 import { formatInt, plural } from "./format";
 import { type StartsAnswer, startsAnswer } from "./starts";
 import { behaviourWords, isBusyOnly, isPlainContract } from "./leadNames";
 import { labelName, nameInTitle, quoted, shortLabel } from "./names";
-import { documentSays } from "./documented";
+import { documentSays, sameDocumentNote } from "./documented";
 import { heldAfterSwap, heldMeaning } from "./swaps";
 import { type OnTheWay, onTheWay } from "./onTheWay";
 import { backwardSummary } from "./nextSteps";
-import { type RouteEnd, type RouteRow, LONG_GAP, days, duration, routeTable } from "./routeTable";
+import { type RouteEnd, type RouteRow, LONG_GAP, days, duration, type RouteTable, routeTable } from "./routeTable";
 
 export { duration };
 
@@ -632,6 +632,14 @@ export function wayLabel(way: OnTheWay): string {
   return `Reached an address labelled ${labelName(way.entity)}, then went on`;
 }
 
+/** Where the label the answer opens with is read from the case's own document (`sameDocumentNote`): the
+ * address on the way where one opens it, else the first end's. */
+export function answerDocumentNote(t: Trace, a: StoryAnswer): string | null {
+  if (a.way) return sameDocumentNote(t, { claim: a.way.claim, address: a.way.address, stopLabel: null });
+  const first = a.outcomes[0]?.leads[0];
+  return sameDocumentNote(t, first === undefined ? undefined : t.leads[first]);
+}
+
 /** The ends whose route goes through that address, the largest first: the first is the one its bar tells. */
 export function wayLeads(t: Trace, way: OnTheWay): number[] {
   return t.leads
@@ -1159,6 +1167,43 @@ export function routeLengthText(shortest: number, main: number, unit: "hop" | "s
   if (shortest === 0 && main === 0) return "at the start";
   if (main <= shortest) return plural(shortest, unit);
   return `shortest route ${plural(shortest, unit)}, main route ${main}`;
+}
+
+/** How many steps it took to a lead, beside the Route tab's numbered rows at the Standard level: the
+ * trace's own count, and each reason a row can bear a higher number than it (the payment traced has a row
+ * of its own, a side route is longer, the last row is on another chain). `shown`: the count said. */
+export function rowsLengthText(t: Trace, lead: MLead, table: RouteTable): { text: string; shown: number; apart: string } {
+  const own = table.rows.filter((r) => !r.cross);
+  const last = Math.max(0, ...own.map((r) => r.step));
+  const reach = mainRouteHops(table.rows);
+  const payment = own.find((r) => r.hop === 0)?.step ?? 0;
+  const across = table.rows.find((r) => r.cross)?.step ?? 0;
+  const spend = foundBySpend(t, lead) !== null;
+  const apart: string[] = [];
+  let shown = Math.max(lead.hops, reach);
+  // A start another start paid: a row leads to it, though it is a start itself.
+  let text = lead.hops === 0 && reach > 0 ? plural(reach, "step") : routeLengthText(lead.hops, reach, "step");
+  if (table.skipped.length > 0) {
+    // Moves within one wallet have no row: the rows are what is counted.
+    shown = last;
+    text = plural(last, "step");
+  } else if (payment > 0 && (lead.hops <= reach || spend)) {
+    apart.push(t.starts.length > 1 ? `the payments traced, row ${payment}, are not counted` : `the payment traced, row ${payment}, is not counted`);
+    if (last > reach + 1) apart.push(`a side route goes on to row ${last}`);
+  } else if (payment === 0 && last > shown) apart.push(`a side route goes on to row ${last}`);
+  if (across > 0) apart.push(`row ${across} is on the other chain`);
+  return { text, shown, apart: apart.join("; ") };
+}
+
+/** Why more numbered steps stand above an end than the limit the trace stopped at, or null where they do
+ * not: beside "the trace stops after 3 steps", four steps read as a mistake. */
+export function limitCountText(t: Trace, l: MLead, told: number): string | null {
+  const max = t.config.maxHops;
+  if (l.kind.kind !== "unexplored" || l.kind.stop.reason !== "hop_limit" || told <= max) return null;
+  const said = `${plural(told, "step")} are told here`;
+  if (l.hops > max) return `${said}: steps where only change moved on do not count toward the limit of ${max}.`;
+  if (told === max + 1) return `${said}: the payment traced does not count toward the limit of ${max}.`;
+  return `${said} for the trace's ${max}: payments side by side count as one step, and the payment traced as none.`;
 }
 
 /** The hop the main route to a lead ends at (the Route table's last hop on that way). */

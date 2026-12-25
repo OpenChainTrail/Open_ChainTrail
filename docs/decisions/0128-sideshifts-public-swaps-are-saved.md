@@ -47,7 +47,7 @@ with a decision record of its own. A match by amount and time stays "possibly", 
 ## Not chosen
 - **Holding one machine all day,** asking and waiting in between: no hole, but a machine kept busy with sleeping.
 - **A waiting time on a GitHub environment,** which would start each run exactly on time without a machine: needs a
-  setting only the owner can make. It is the next step if the stretches in `periods.csv` turn out short.
+  setting only the owner can make. It is the next step if the stretches in `periods.csv` turn out short. (Taken the next day, see the addendum.)
 - **Only the coins ChainTrail reads** (about half of the rows): what is not saved today cannot be had later.
 
 ## Consequences
@@ -56,3 +56,19 @@ with a decision record of its own. A match by amount and time stays "possibly", 
 - GitHub stops scheduled runs after 60 days without a commit on the repository; `docs/IF_THE_OWNER_IS_AWAY.md` says
   where to switch them on again.
 - If SideShift ends the list or refuses the job, the runs fail and what is saved stays.
+
+## Addendum, 2026-12-25: each run starts the next one
+The first day had one hole, 2 hours 28 minutes long (2026-12-24, 21:17 to 23:44 UTC): nobody pushed anything, so no CI run ended, and GitHub
+left out every scheduled start. In the next 14 hours 45 minutes nothing was missed, but of its 47 readings nearly all came from CI runs: once
+work on the program slows down, the holes come back.
+
+So the waiting time on a GitHub environment, "not chosen" above, is used after all. A second job in the workflow waits in the environment
+`sideshift-timer` and then starts the workflow again. No machine runs while it waits, and it costs nothing. The owner sets the environment up once:
+name `sideshift-timer`, wait timer 30 minutes, for the branch `main` only.
+
+- **Only behind a real waiting time.** Without one the runs would start one another without end. Each run asks GitHub for the environment and starts
+  nothing where it is missing, has less than 10 minutes, or cannot be read. Until the owner has made it, the job works as before.
+- **One run waits at a time.** A run that finds another one waiting adds none. If the chain breaks, the next start by the schedule or a CI run
+  begins it again.
+- **After a failed reading too,** because the next one may still close the hole. SideShift still gets at most one request in five minutes.
+- The second job may start workflows (`actions: write`) and nothing else; `tools/locks.json` says so.

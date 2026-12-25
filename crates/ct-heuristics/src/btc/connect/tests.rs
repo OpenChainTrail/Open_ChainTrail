@@ -527,3 +527,33 @@ fn a_way_leads_through_wallets_nobody_asked_about_but_never_through_a_closed_one
     assert!(reach.contains_key(&at(3)) && !reach.contains_key(&at(1)));
     assert_eq!(between(&reach, &at(1)), None);
 }
+
+/// Two forms of one key's address are one holder's, whichever of them shows the key and
+/// whatever else is in the transaction (ADR-0133).
+#[test]
+fn two_forms_of_one_key_are_joined_by_the_key_alone() {
+    const KEY: &str = "02d714a52f5e70b65f8f5a7d787f0f733c8c47ff3b4676393fa49c724e79dca694";
+    let linked = |key: &str| {
+        let forms = one_key::Key::parse(key).unwrap().bitcoin();
+        let mut spend = tx("t", 0, &[(1, 50_000)], &[(3, 49_000)]);
+        spend.inputs[0].address = Some(forms[0].clone());
+        spend.inputs[0].keys = Some(ct_core::ShownKeys::one(key.into()));
+        let txs = [spend];
+        let mut k = known(&txs, &[1], &[], &[]);
+        k.addresses.extend([forms[0].clone(), forms[3].clone()]);
+        let l = links(&k);
+        let g = groups(&k.addresses, &l);
+        (l, g)
+    };
+    let (l, g) = linked(KEY);
+    assert_eq!(l.len(), 1);
+    assert_eq!(
+        (l[0].kind, l[0].confidence()),
+        (LinkKind::OneKey, Confidence::High)
+    );
+    assert_eq!(l[0].txids, ["t"]);
+    assert_eq!((g.len(), g[0].0.len(), g[0].1), (1, 2, Confidence::High));
+    // The private key 1 is everybody's.
+    let (l, _) = linked("0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798");
+    assert!(l.is_empty());
+}

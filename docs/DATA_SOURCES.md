@@ -572,8 +572,16 @@ and 4-byte selectors are sent, never a key.
 
 ## Prices
 
-Not implemented: the app requests no price and shows no fiat value. These are the sources looked
-at for a possible later feature.
+The app shows no fiat value. It reads what ether, bitcoin and TRX were worth at one minute only to compare a
+payment into FixedFloat or SideShift with what the service paid out (ADR-0134), and from the ledgers themselves,
+no price service asked (`ct-providers/src/prices.rs`):
+- **Ether and bitcoin:** `slot0()` of Uniswap V3's WETH/USDT and WBTC/USDT pools (0.05%) at the block of that
+  minute, by an `eth_call` to Alchemy.
+- **TRX:** the price in the last trade before it in SunSwap V3's WTRX/USDT pool, one event from TronGrid.
+- **USDT and USDC** count as one dollar. The pools against USDT are used because those against USDC read about
+  0.06% lower. Each was within 0.05% of the market's minute price where compared (December 2026).
+
+For a possible later feature that shows fiat values, these sources were looked at.
 
 - **BTC:** mempool.space `/api/v1/historical-price` (USD, CAD and others), full history.
 - **ETH and ERC-20:** no free historical source chosen yet.

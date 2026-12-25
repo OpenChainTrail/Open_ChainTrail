@@ -63,8 +63,13 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - Money paid into a Bitcoin address that several keys share ends at the company whose key is always among them, as
   "Likely" BitMEX for example, one step earlier than before and before it is mixed with other people's. The address's
   own page says it too, with what the name rests on (ADR-0132).
+- A company's wallet known on one chain is named on the others too, where one key is seen to run both: a trace on Tron can end
+  at "Likely" Gate because the same key's address on Ethereum is Gate's. An address page lists the key's other addresses (ADR-0133).
 - USDC sent to another chain through Circle's bridge (CCTP), also by way of another app's contract, is followed between
   Ethereum, Arbitrum One, OP Mainnet and Base, and the trace carries on there by itself (ADR-0117).
+- Where money goes into FixedFloat or SideShift, which swap one coin for another, the payment out that fits it by
+  amount and time is named as "possibly" the one made for it, with how likely that is; "Follow it" traces on from
+  there, nothing does by itself (ADR-0134).
 - A payment into THORChain, a network that swaps coins across chains, is followed to the other chain: what the
   network's record says it paid out, and a next trace there that starts by itself (ADR-0104).
 - A payment into NEAR Intents, a service that swaps coins across chains, is followed to the other chain the same way,
@@ -120,6 +125,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
   Bitcoin ledger by addresses spent together; each label says what its name rests on (ADR-0135).
 - About 958 wallets of some 99 services are named one by one on Bitcoin, Ethereum, Tron and the rollups: hot wallets,
   collecting wallets, one wallet per coin of Kraken, Upbit and Bithumb, and addresses services publish themselves (ADR-0135).
+- A Bitcoin trace also ends at a named service where the money's address was spent together with one of its labelled
+  addresses, in a payment that does not look built by several people (ADR-0140).
 - About 1.1 million Tron deposit addresses of 38 services are named by who pays their fees, and some 1,800 wallets of 80 services by
   how they work, each rule tested on days not used to make it (ADR-0137).
 - ShapeShift is named on Bitcoin for the first time: 6,306 of its deposit addresses of 2019 and 2020, from a

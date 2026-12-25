@@ -385,8 +385,8 @@ account number is stored.
 | `named-wallets.toml` | 738 addresses (69 Bitcoin, 657 Ethereum, 11 Tron, 1 Base) of 61 services that ChainTrail matched to the service one at a time on 2026-12-23 and 2026-12-24, each group with the test it passed in its note: the wallet a confirmed theft emptied, the wallet that pays the sales a service publishes, a wallet that collects the deposit addresses of a labelled one, one hot wallet per coin beside the tagged wallets of Kraken, Upbit and Bithumb. The project's match (`derived`), Medium, Low where one sign carries it (ADR-0135 point 8) | built in 2026-12-24 (labels go in on their own once they pass the checks: the owner's decision of that day) |
 | `named-wallets-reported.toml` | 92 addresses (25 Bitcoin, 37 Ethereum, 30 Tron) of 45 services whose name, or the name of the deposit addresses emptied into them, Arkham Intelligence's public pages give; read by a person, one page at a time, and each tested on the ledger (the note says what was read). A third party's name (`third_party`, `named_by`), Medium, Low where the test showed nothing (ADR-0135 points 3 and 8) | built in 2026-12-24 by the owner's decision of that day |
 | `service-published-wallets.toml` | 187 addresses (3 Bitcoin, 86 Ethereum, 7 Tron, 33 Arbitrum One, 28 OP Mainnet, 30 Base) that 43 bridge, swap, lending and payment services print in their own documentation or interface (Orbiter Finance's maker addresses, NEAR Intents' treasury addresses, USDT0's deployments, Allbridge Core, Butter Network, Rango, Unit, Bitrefill and others; the page is named with each group, read 2026-12-23 and 2026-12-24). The services' own statements, High (ADR-0135 point 8, ADR-0137 point 3) | built in 2026-12-24 |
-| `matched-company-wallets.toml` | 1,785 addresses (1,590 Ethereum, 195 Tron) of 75 services, matched by how they work: who lends their deposit addresses energy or pays their fees, whose payment program's settings they carry, whose treasury fills them, or two signs each for bridges, routers and trading firms; the test is in each group's note. The project's match (`derived`), Medium, Low where one sign carries it (ADR-0137) | built in 2026-12-25 (labels go in on their own once they pass the checks: the owner's decision of 2026-12-24) |
-| `matched-company-wallets-reported.toml` | 32 addresses (3 Ethereum, 29 Tron) of 14 services by the same tests, where the service's name is Arkham Intelligence's (`third_party`, `named_by`; ADR-0137 point 4) | built in 2026-12-25 |
+| `matched-company-wallets.toml` | 1,763 addresses (1,574 Ethereum, 189 Tron) of 74 services, matched by how they work: who lends their deposit addresses energy or pays their fees, whose payment program's settings they carry, whose treasury fills them, or two signs each for bridges, routers and trading firms; the test is in each group's note. The project's match (`derived`), Medium, Low where one sign carries it (ADR-0137) | built in 2026-12-25 (labels go in on their own once they pass the checks: the owner's decision of 2026-12-24) |
+| `matched-company-wallets-reported.toml` | 26 addresses (3 Ethereum, 23 Tron) of 14 services by the same tests, where the service's name is Arkham Intelligence's (`third_party`, `named_by`; ADR-0137 point 4) | built in 2026-12-25 |
 | `river-reserves.toml` | 21 Bitcoin addresses River lists on its reserves page as holding its customers' bitcoin (read once on 2026-12-19). The exchange's own statement, high. The site's terms restrict copying | built in 2026-12-19 by the owner's decision (ADR-0063) |
 | `twentyone-treasury.toml` | 14 Bitcoin addresses Twenty One Capital discloses as its own treasury (read once on 2026-12-19). The company's own statement, high. The site's terms restrict republication | built in 2026-12-19 by the owner's decision (ADR-0063) |
 | `bitwise-ethw-ens.toml` | 5 Ethereum addresses the names `1.ethw.bitwise.eth` to `5.ethw.bitwise.eth` resolve to in the ENS registry (read by contract calls on 2026-12-19). Low: that Bitwise owns `bitwise.eth` is not confirmed by Bitwise | built in 2026-12-19 by the owner's decision (ADR-0063) |
@@ -950,10 +950,12 @@ addresses are, and the addresses are in `data/labels/sets` as sorted fixed-width
 | `swept-together-deposits` | bitcoin (p2sh) | 16319 | 2026-12-23 | https://mempool.space/tx/004255ab9be51a0df7d4e376d9b817e377734a19f5c89c06a0165818a884a63a |
 | `swept-together-deposits` | bitcoin (p2wpkh) | 485 | 2026-12-23 | https://mempool.space/tx/004255ab9be51a0df7d4e376d9b817e377734a19f5c89c06a0165818a884a63a |
 | `swept-together-deposits` | bitcoin (p2sh) | 255 | 2026-12-23 | https://mempool.space/tx/0aae51aa9a0fc780bcd375e1340ee2e10a377c4d0148437875a3e543ed10015f |
-| `tron-deposit-addresses-reported` | tron | 21390 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
+| `tron-deposit-addresses-reported` | tron | 21333 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
+| `tron-deposit-addresses-reported` | tron | 57 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
 | `tron-deposit-addresses-reported` | tron | 2010 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
-| `tron-deposit-addresses-reported` | tron | 2449 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
-| `tron-deposit-addresses-reported` | tron | 566 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
+| `tron-deposit-addresses-reported` | tron | 2385 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
+| `tron-deposit-addresses-reported` | tron | 64 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
+| `tron-deposit-addresses-reported` | tron | 224 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
 | `tron-deposit-addresses` | tron | 4706 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
 | `tron-deposit-addresses` | tron | 577097 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
 | `tron-deposit-addresses` | tron | 24357 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
@@ -964,9 +966,10 @@ addresses are, and the addresses are in `data/labels/sets` as sorted fixed-width
 | `tron-deposit-addresses` | tron | 14980 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
 | `tron-deposit-addresses` | tron | 1330 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
 | `tron-deposit-addresses` | tron | 261 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
-| `tron-deposit-addresses` | tron | 7292 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
+| `tron-deposit-addresses` | tron | 7070 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
 | `tron-deposit-addresses` | tron | 3929 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
-| `tron-deposit-addresses` | tron | 30547 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
+| `tron-deposit-addresses` | tron | 30546 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
+| `tron-deposit-addresses` | tron | 1 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
 | `tron-deposit-addresses` | tron | 2841 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
 | `tron-deposit-addresses` | tron | 41301 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
 | `tron-deposit-addresses` | tron | 2560 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
@@ -981,11 +984,12 @@ addresses are, and the addresses are in `data/labels/sets` as sorted fixed-width
 | `tron-deposit-addresses` | tron | 962 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
 | `tron-deposit-addresses` | tron | 71 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
 | `tron-deposit-addresses` | tron | 16252 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
-| `tron-deposit-addresses` | tron | 192 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
-| `tron-deposit-addresses` | tron | 410 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
+| `tron-deposit-addresses` | tron | 31 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
+| `tron-deposit-addresses` | tron | 161 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
+| `tron-deposit-addresses` | tron | 399 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
 | `tron-deposit-addresses` | tron | 398 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
 | `tron-deposit-addresses` | tron | 1808 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
-| `tron-deposit-addresses` | tron | 300 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
+| `tron-deposit-addresses` | tron | 297 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
 | `tron-deposit-addresses` | tron | 183 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
 | `tron-deposit-addresses` | tron | 828 | 2026-12-23 | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md |
 | `walletexplorer-published-groups` | bitcoin (p2sh) | 47 | 2026-12-21 | https://www.walletexplorer.com/wallet/002159fb2e8c00ef/addresses |
@@ -1399,7 +1403,7 @@ Ethereum by its code, on the open copy of the ledger at https://registry.opendat
 It labels no address: a contract is named by the label of the wallet that contracts with its code pay, at
 that label's level and at most Medium. The project's own match, with a caution. Ledger facts, no licence needed.
 
-As of 2026-12-22: 38 codes of 23 companies, held by 5723816 contracts, and 116 codes
+As of 2026-12-22: 39 codes of 23 companies, held by 5725011 contracts, and 116 codes
 whose wallet had no label. Left out: 16 codes of protocols' own contracts.
 <!-- END generated by tools/import_deposit_contracts.py -->
 
@@ -1646,7 +1650,7 @@ each regrouping.
 
 Generated by `tools/import_tron_deposits.py` (ADR-0137) from the export of the Tron study of 2026-12-23: an address is listed where
 every wallet that lent it energy or paid its fee serves one service only (address sets in `sets/`, first
-8 bytes of each address). Medium. Not part of the weekly refresh: the list is made again with each study.
+8 bytes of each address). Medium, Low where the row says so. Not part of the weekly refresh: the list is made again with each study.
 
 | Pack | Service | Addresses | What the name rests on |
 |---|---|---:|---|
@@ -1660,9 +1664,10 @@ every wallet that lent it energy or paid its fee serves one service only (addres
 | `tron-deposit-addresses` | Cobo | 14,980 | The wallets that lend this address energy or pay its fees serve Cobo only; the name is the one the built-in packs give Cobo's Tron wallets (tronscan-tags). Cobo serves other businesses: the address may be one a business gave its own customer through Cobo. |
 | `tron-deposit-addresses` | Coinone | 1,330 | The wallets that lend this address energy or pay its fees serve Coinone only; the name is the one the built-in packs give Coinone's Tron wallets (tronscan-tags). |
 | `tron-deposit-addresses` | Cropty Wallet | 261 | The wallets that lend this address energy or pay its fees serve Cropty Wallet only; the name is the one the built-in packs give Cropty Wallet's Tron wallets (tronscan-tags). |
-| `tron-deposit-addresses` | Cryptomus | 7,292 | The wallets that lend this address energy or pay its fees serve Cryptomus only; the name is the one the built-in packs give Cryptomus's Tron wallets (tronscan-tags). Cryptomus serves other businesses: the address may be one a business gave its own customer through Cryptomus. |
+| `tron-deposit-addresses` | Cryptomus | 7,070 | The wallets that lend this address energy or pay its fees serve Cryptomus only; the name is the one the built-in packs give Cryptomus's Tron wallets (tronscan-tags). Cryptomus serves other businesses: the address may be one a business gave its own customer through Cryptomus. |
 | `tron-deposit-addresses` | FixedFloat | 3,929 | The wallets that lend this address energy or pay its fees serve FixedFloat only; the name is the one the built-in packs give FixedFloat's Tron wallets (tronscan-tags). |
-| `tron-deposit-addresses` | Gate | 30,547 | The wallets that lend this address energy or pay its fees serve Gate only; the name is the one the built-in packs give Gate's Tron wallets (defillama-cex-wallets, tronscan-tags). |
+| `tron-deposit-addresses` | Gate | 30,546 | The wallets that lend this address energy or pay its fees serve Gate only; the name is the one the built-in packs give Gate's Tron wallets (defillama-cex-wallets, tronscan-tags). |
+| `tron-deposit-addresses` | Gate | 1 | The wallets that lend this address energy or pay its fees serve Gate only; the name is the one the built-in packs give Gate's Tron wallets (defillama-cex-wallets, tronscan-tags). Low: the wallets this rests on were named by a lender of energy alone, and a second look found nothing else that ties them to the service. |
 | `tron-deposit-addresses` | Heleket | 2,841 | The wallets that lend this address energy or pay its fees serve Heleket only; the name is the one the built-in packs give Heleket's Tron wallets (tronscan-tags). Heleket serves other businesses: the address may be one a business gave its own customer through Heleket. |
 | `tron-deposit-addresses` | Huobi (HTX) | 41,301 | The wallets that lend this address energy or pay its fees serve Huobi (HTX) only; the name is the one the built-in packs give Huobi (HTX)'s Tron wallets (ex-htx, gs-huobi-reserves, defillama-cex-wallets). |
 | `tron-deposit-addresses` | Indodax | 2,560 | The wallets that lend this address energy or pay its fees serve Indodax only; the name is the one the built-in packs give Indodax's Tron wallets (defillama-cex-wallets). |
@@ -1677,18 +1682,21 @@ every wallet that lent it energy or paid its fee serves one service only (addres
 | `tron-deposit-addresses` | Poloniex | 962 | The wallets that lend this address energy or pay its fees serve Poloniex only; the name is the one the built-in packs give Poloniex's Tron wallets (defillama-cex-wallets, named-wallets). |
 | `tron-deposit-addresses` | Swapster | 71 | The wallets that lend this address energy or pay its fees serve Swapster only; the name is the one the built-in packs give Swapster's Tron wallets (tronscan-tags). |
 | `tron-deposit-addresses` | Upbit | 16,252 | The wallets that lend this address energy or pay its fees serve Upbit only; the name is the one the built-in packs give Upbit's Tron wallets (tronscan-tags). |
-| `tron-deposit-addresses` | WazirX | 192 | The wallets that lend this address energy or pay its fees serve WazirX only; the name is the one the built-in packs give WazirX's Tron wallets (tronscan-tags). |
-| `tron-deposit-addresses` | WEEX | 410 | The wallets that lend this address energy or pay its fees serve WEEX only; the name is the one the built-in packs give WEEX's Tron wallets (defillama-cex-wallets). |
+| `tron-deposit-addresses` | WazirX | 31 | The wallets that lend this address energy or pay its fees serve WazirX only; the name is the one the built-in packs give WazirX's Tron wallets (tronscan-tags). |
+| `tron-deposit-addresses` | WazirX | 161 | The wallets that lend this address energy or pay its fees serve WazirX only; the name is the one the built-in packs give WazirX's Tron wallets (tronscan-tags). Low: the wallets this rests on were named by a lender of energy alone, and a second look found nothing else that ties them to the service. |
+| `tron-deposit-addresses` | WEEX | 399 | The wallets that lend this address energy or pay its fees serve WEEX only; the name is the one the built-in packs give WEEX's Tron wallets (defillama-cex-wallets). |
 | `tron-deposit-addresses` | Well Wallet | 398 | The wallets that lend this address energy or pay its fees serve Well Wallet only; the name is the one the built-in packs give Well Wallet's Tron wallets (tronscan-tags). |
 | `tron-deposit-addresses` | WestWallet | 1,808 | The wallets that lend this address energy or pay its fees serve WestWallet only; the name is the one the built-in packs give WestWallet's Tron wallets (tronscan-tags). |
-| `tron-deposit-addresses` | WhiteBIT | 300 | The wallets that lend this address energy or pay its fees serve WhiteBIT only; the name is the one the built-in packs give WhiteBIT's Tron wallets (tronscan-tags). |
+| `tron-deposit-addresses` | WhiteBIT | 297 | The wallets that lend this address energy or pay its fees serve WhiteBIT only; the name is the one the built-in packs give WhiteBIT's Tron wallets (tronscan-tags). |
 | `tron-deposit-addresses` | XeggeX | 183 | The wallets that lend this address energy or pay its fees serve XeggeX only; the name is the one the built-in packs give XeggeX's Tron wallets (tronscan-tags). |
 | `tron-deposit-addresses` | XT.com | 828 | The wallets that lend this address energy or pay its fees serve XT.com only; the name is the one the built-in packs give XT.com's Tron wallets (named-wallets). |
-| `tron-deposit-addresses-reported` | AlphaPo | 21,390 | The wallets that lend this address energy or pay its fees serve one service only, which Arkham Intelligence's public pages name AlphaPo (pack named-wallets-reported). AlphaPo serves other businesses: the address may be one a business gave its own customer through AlphaPo. |
+| `tron-deposit-addresses-reported` | AlphaPo | 21,333 | The wallets that lend this address energy or pay its fees serve one service only, which Arkham Intelligence's public pages name AlphaPo (pack named-wallets-reported). AlphaPo serves other businesses: the address may be one a business gave its own customer through AlphaPo. |
+| `tron-deposit-addresses-reported` | AlphaPo | 57 | The wallets that lend this address energy or pay its fees serve one service only, which Arkham Intelligence's public pages name AlphaPo (pack named-wallets-reported). AlphaPo serves other businesses: the address may be one a business gave its own customer through AlphaPo. Low: the wallets this rests on were named by a lender of energy alone, and a second look found nothing else that ties them to the service. |
 | `tron-deposit-addresses-reported` | Lucky.fun | 2,010 | The wallets that lend this address energy or pay its fees serve one service only, which Arkham Intelligence's public pages name Lucky.fun (pack named-wallets-reported). |
-| `tron-deposit-addresses-reported` | Mixin | 2,449 | The wallets that lend this address energy or pay its fees serve one service only, which Arkham Intelligence's public pages name Mixin (pack named-wallets-reported). |
-| `tron-deposit-addresses-reported` | Wallet in Telegram | 566 | The wallets that lend this address energy or pay its fees serve one service only, which Arkham Intelligence's public pages name Wallet in Telegram (pack named-wallets-reported). |
+| `tron-deposit-addresses-reported` | Mixin | 2,385 | The wallets that lend this address energy or pay its fees serve one service only, which Arkham Intelligence's public pages name Mixin (pack named-wallets-reported). |
+| `tron-deposit-addresses-reported` | Mixin | 64 | The wallets that lend this address energy or pay its fees serve one service only, which Arkham Intelligence's public pages name Mixin (pack named-wallets-reported). Low: the wallets this rests on were named by a lender of energy alone, and a second look found nothing else that ties them to the service. |
+| `tron-deposit-addresses-reported` | Wallet in Telegram | 224 | The wallets that lend this address energy or pay its fees serve one service only, which Arkham Intelligence's public pages name Wallet in Telegram (pack named-wallets-reported). |
 
-`tron-deposit-addresses`: 1,058,459 addresses of 34 services; of the addresses another pack already labels, 76,020 carry the same name and 2 another's.
-`tron-deposit-addresses-reported`: 26,415 addresses of 4 services; of the addresses another pack already labels, 0 carry the same name and 1 another's.
+`tron-deposit-addresses`: 1,058,223 addresses of 34 services; of the addresses another pack already labels, 76,020 carry the same name and 2 another's.
+`tron-deposit-addresses-reported`: 26,073 addresses of 4 services; of the addresses another pack already labels, 0 carry the same name and 1 another's.
 <!-- END generated by tools/import_tron_deposits.py -->

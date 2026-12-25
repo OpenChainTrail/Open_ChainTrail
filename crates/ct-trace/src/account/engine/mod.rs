@@ -35,6 +35,7 @@ use crate::labels::LabelLookup;
 use crate::report::{
     Direction, HISTORY_LIMIT_END, LabelSeen, LeadKind, Progress, Reading, StopReason,
 };
+use crate::same_key::{account_twin, by_same_key};
 
 mod backward;
 mod deposit;
@@ -151,6 +152,8 @@ pub struct AccountTracer<'a> {
     seed_into: (Option<Address>, Vec<(Address, IntoBridge)>),
     keys: Keys,
     summaries: HashMap<Address, Result<AccountSummary, String>>,
+    /// What each address asked about is named by its key, where it is (ADR-0133).
+    same_key: HashMap<Address, Option<Label>>,
     /// Facts read only to place unlisted ether (TRACING.md §4.5 rule 13 e): kept apart from
     /// `summaries`, so they never decide an address check (with checks off, or past the
     /// check budget, an address has no facts for the checks whatever placing read).
@@ -229,6 +232,7 @@ pub async fn trace_account(
         config,
         keys: Keys::default(),
         summaries: HashMap::new(),
+        same_key: HashMap::new(),
         placement_facts: HashMap::new(),
         txs: HashMap::new(),
         leads: Vec::new(),
@@ -571,6 +575,7 @@ pub async fn deposit_probe(
         config,
         keys: Keys::default(),
         summaries: HashMap::new(),
+        same_key: HashMap::new(),
         placement_facts: HashMap::new(),
         txs: HashMap::new(),
         leads: Vec::new(),

@@ -1,10 +1,10 @@
 //! The Bitcoin commands: an address, a transaction, a trace and one finished before.
 
-use ct_core::{Address, Chain, Claim, ScriptType, UtxoTx};
+use ct_core::{Address, Chain, Claim, Label, ScriptType};
 use ct_heuristics::btc::{TxShape, classify, detect_change, is_peel_step};
 use ct_labels::LabelIndex;
 use ct_providers::bitcoin::normalize_txid;
-use ct_trace::btc::key_label_in;
+use ct_trace::btc::{key_label_in, key_twins_in};
 use ct_trace::{Progress, TraceConfig};
 
 use crate::error::Result;
@@ -13,12 +13,16 @@ use crate::requests::{check_as_of, normalize_trail};
 use crate::views::*;
 use crate::{AppService, app_build, app_version, now_secs};
 use crate::{
-    evidence, label_notes, payout_chain, pays_into, recent, remake, start_payment, swaps, verify,
+    evidence, label_notes, payout_chain, payout_match, pays_into, recent, remake, start_payment,
+    swaps, verify,
 };
 
-/// What the address's keys say of it, unless one of its own labels says as much.
-fn key_name_view(labels: &LabelIndex, address: &Address, txs: &[UtxoTx]) -> Option<KeyNameView> {
-    let l = key_label_in(labels, address, txs)?;
+/// What the address's keys say of it (`l`), unless one of its own labels says as much.
+pub(crate) fn key_name_view(
+    labels: &LabelIndex,
+    address: &Address,
+    l: Label,
+) -> Option<KeyNameView> {
     let confidence = l.claim.confidence();
     let known = labels
         .all(address)
@@ -39,6 +43,19 @@ fn key_name_view(labels: &LabelIndex, address: &Address, txs: &[UtxoTx]) -> Opti
         rule: heuristic,
         evidence,
     })
+}
+
+/// The other addresses of one key, as the address pages list them. The rollups' are left out:
+/// their address is the same text as Ethereum's.
+pub(crate) fn same_key_views(twins: Vec<Address>) -> Vec<SameKeyView> {
+    twins
+        .into_iter()
+        .filter(|a| !Chain::ROLLUPS.contains(&a.chain()))
+        .map(|a| SameKeyView {
+            chain: a.chain(),
+            address: a.to_string(),
+        })
+        .collect()
 }
 
 impl AppService {
@@ -105,7 +122,9 @@ impl AppService {
                 .into_iter()
                 .map(|r| label_view(&r))
                 .collect(),
-            by_key: key_name_view(&labels, &address, &txs),
+            by_key: key_label_in(&**labels, &address, &txs)
+                .and_then(|l| key_name_view(&labels, &address, l)),
+            same_key: same_key_views(key_twins_in(&address, &txs)),
             summary,
             transactions,
         })
@@ -283,6 +302,19 @@ impl AppService {
             }
             _ => Vec::new(),
         };
+        // Payments into FixedFloat or SideShift and what was possibly paid out for them
+        // (ADR-0134): beside the report too, and not as of an earlier block.
+        let payout_matches = if req.as_of_height.is_none() {
+            let found = payout_match::bitcoin_deposits(&labels, &report, &recording.txs);
+            let stopped = || stop.load(std::sync::atomic::Ordering::Relaxed);
+            let readers = payout_match::Readers {
+                bitcoin: &provider,
+                ..self.payout_readers(&stopped)
+            };
+            payout_match::notes(&readers, &labels, found, now_secs()).await
+        } else {
+            Vec::new()
+        };
         // Who sent a forward trace's payment: the addresses its start transactions spent from.
         let paid_by: Vec<ct_core::Address> = if report.direction == ct_trace::Direction::Forward {
             let mut seeds: Vec<&str> = report
@@ -330,6 +362,7 @@ impl AppService {
             payout_chains,
             pays_into,
             swaps,
+            payout_matches,
             start_payers,
             output_values,
         })

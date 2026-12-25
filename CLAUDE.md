@@ -251,6 +251,15 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   by itself on the other chain (delivered bridge deposits too): `lib/carryOn.ts`, `components/CarryOn.tsx`, in the
   demo only with `&carry=1`; the demo trace `fixtures/synthetic-btc_trace_swap.json` is written by
   `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service swaps`; `e2e/swaps.e2e.mjs`
+- A payment into FixedFloat or SideShift (ADR-0134, TRACING.md §4.10): the rule `ct-heuristics/src/payout_match.rs` (its
+  rates and the services' paying wallets are constants there, never labels), measured by `ct-verify/tests/payout_match.rs`
+  on `tests/payout_match/`; read after a forward trace by `ct-service/src/payout_match.rs` (`payout_matches` in both trace
+  views) with `AccountProvider::payments_between` / `prices_at` and `BitcoinProvider::address_txs_between`
+  (`between.rs`, `prices.rs`, `esplora/between.rs`, `esplora/raw_block.rs`); UI `lib/payoutMatch.ts`,
+  `components/PayoutMatch.tsx`, `payoutMatchBlocks` in `lib/report.ts`; "possibly" with its chance, never followed by
+  itself: "Follow it" starts a trace marked `via=payout` (`matched` in `lib/route.ts`), which says so first; the demo trace
+  `fixtures/synthetic-eth_trace_payout_match.json` is written by `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service
+  payout_match`; `e2e/payout.e2e.mjs`. Test data holds no customer's address or transaction id
 - A payment into NEAR Intents (ADR-0125): `ct-core/src/intents.rs` (the record's types, `follow_intents`),
   `ct-providers/src/near.rs` (NEAR's public ledger through FastNEAR: about 10 requests a host without a key, then minutes
   of refusal, so one refusal ends the lookup; optional free key in Settings, `CT_FASTNEAR_KEY`; never the service's own
@@ -297,6 +306,10 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   the address's own label), the keys' rows recorded in `Recording::keys`; checked by `ct-verify/src/btc/keys.rs`; UI
   `lib/keyName.ts`, `components/KeyName.tsx`; the demo's `fixtures/synthetic-btc_{trace,address}_company_key.json` are
   written by `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service company_key`; `e2e/names.e2e.mjs`
+- One key on several chains (ADR-0133, TRACING.md §3.7, `label.same_key`): the recipes `ct-heuristics/src/one_key.rs`, the name
+  `ct-trace/src/same_key.rs` (`account_twins`, `bitcoin_twins`, `AccountTwin::proved`; the labels asked by `LabelLookup::of_twin`, never `lookup`), the proof on
+  account chains `AccountProvider::own_signature`, kept as `twins` and `own_keys`, checked by `ct-verify`'s `account/check/signed.rs`; "connected?" `LinkKind::OneKey`; UI
+  `lib/keyName.ts`, `components/KeyName.tsx`; the demo's `fixtures/synthetic-tron_{facts,trace}_same_key.json` are written like the company key's
 - Reading ahead on Bitcoin (ADR-0113): `ct-providers/src/ahead.rs` (`ReadAhead`, wrapped round the provider under any recorder), hints from
   `ct-trace/src/btc/ahead.rs`; no result may depend on it (every `btc_trace` test runs both ways); the second source is asked after `PATIENCE` (`bitcoin.rs`). An address paid that is
   past the history limit stops the trace; reading on is a button that says its wait (`readOn` in `lib/goOn.ts`, ADR-0114). `lib/namedBy.ts` says what a grouping's name rests on
@@ -524,7 +537,7 @@ cargo run -p ct-cli -- labels from-withdrawal <chain> <hash> --to ADDR --exchang
 # then, with no request, the addresses emptied together with those labelled addresses (ADR-0112; a few minutes):
 #   python3 -B tools/import_swept_together.py data/labels --from DIR && python3 -B tools/test_import_swept_together.py
 # the codes of deposit contracts on Ethereum (no request; the two files are the linking study's count, ADR-0127):
-#   python3 -B tools/import_deposit_contracts.py families.json families-unnamed.json data/labels --as-of 2026-12-22 && python3 -B tools/test_import_deposit_contracts.py
+#   python3 -B tools/import_deposit_contracts.py families.json families-unnamed.json tools/fixtures/deposit_contracts/seen-since.json data/labels --as-of 2026-12-22 && python3 -B tools/test_import_deposit_contracts.py
 # the keys companies put into shared-signature Bitcoin addresses (no request; the file is the linking study's count, ADR-0132):
 #   python3 -B tools/import_company_keys.py company-keys.json data/labels --as-of 2026-12-24 && python3 -B tools/test_import_company_keys.py
 # write the whole-ledger packs again from the study's export (no request; ADR-0135): python3 -B tools/import_ledger_wallets.py EXPORT data/labels && python3 -B tools/test_import_ledger_wallets.py

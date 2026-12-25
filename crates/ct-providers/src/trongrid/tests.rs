@@ -822,3 +822,29 @@ async fn who_holds_the_owners_right_is_read_from_the_account() {
     // The holder of the first is a key that was never used as an account.
     assert_eq!(t.owner_right(&holder).await.unwrap(), None);
 }
+
+/// The price of TRX is the last trade's before the time (2026-12-23 12:50 UTC), and none where
+/// the last one is long past.
+#[tokio::test]
+async fn the_price_of_trx_is_the_last_trades() {
+    let f = Arc::new(Fixtures::new("trongrid", "prices"));
+    let t = TronGrid::with_transport("t", "https://api.trongrid.io", f);
+    let prices = t.prices_at(1_798_030_200).await.unwrap();
+    assert!((prices.own - 0.283452).abs() < 1e-6, "{}", prices.own);
+    assert_eq!(prices.bitcoin, None);
+    let stale = r#"{"data":[{"block_timestamp":1000000,"result":{"sqrtPriceX96":"1"}}]}"#;
+    let old = TronGrid::with_transport("t", "https://t", Arc::new(Says(stale)));
+    assert!(old.prices_at(2_000).await.is_ok());
+    assert!(old.prices_at(9_000).await.is_err());
+    let none = TronGrid::with_transport("t", "https://t", Arc::new(Says(r#"{"data":[]}"#)));
+    assert!(none.prices_at(2_000).await.is_err());
+}
+
+struct Says(&'static str);
+
+#[async_trait]
+impl Transport for Says {
+    async fn get_text(&self, _: &str, _: &str) -> Result<String> {
+        Ok(self.0.to_string())
+    }
+}

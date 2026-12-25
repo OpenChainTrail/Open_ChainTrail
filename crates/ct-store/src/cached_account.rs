@@ -10,7 +10,7 @@ use ct_core::{
     SignedTx, TokenBalance,
 };
 use ct_providers::account::normalize_tx_hash;
-use ct_providers::{AccountProvider, Payments, PaymentsAsked, Result, TransfersPast};
+use ct_providers::{AccountProvider, Payments, PaymentsAsked, Prices, Result, TransfersPast};
 
 use crate::cached::{CachePolicy, CacheStats};
 use crate::error::StoreError;
@@ -366,12 +366,15 @@ impl<P: AccountProvider> AccountProvider for CachedAccount<P> {
         self.inner.payments_between(asked).await
     }
 
+    async fn prices_at(&self, time: u64) -> Result<Prices> {
+        self.inner.prices_at(time).await
+    }
+
     /// A freeze changes: never cached (ADR-0051).
     async fn freeze_state(&self, list: &FreezeList, holder: &Address) -> Result<FreezeState> {
         self.inner.freeze_state(list, holder).await
     }
 
-    /// Kept forever once the block is at least the safe depth deep; never cached otherwise.
     /// Never cached: asked once, by the page that compares wallets.
     async fn signed_by(&self, address: &Address) -> Result<Vec<SignedTx>> {
         self.inner.signed_by(address).await
@@ -382,6 +385,12 @@ impl<P: AccountProvider> AccountProvider for CachedAccount<P> {
         self.inner.owner_right(address).await
     }
 
+    /// Never cached: asked only where the same key has a name on another chain.
+    async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
+        self.inner.own_signature(address).await
+    }
+
+    /// Kept forever once the block is at least the safe depth deep; never cached otherwise.
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {
         let (chain, key) = (self.source_key(), address.as_str().to_owned());
         let (c, k) = (chain.clone(), key.clone());

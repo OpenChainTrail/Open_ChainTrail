@@ -60,6 +60,7 @@ app (kept in `app/ui/src/lib/privacy.ts`; a test checks that this file names eve
 | Ethereum and rollups | lookups, traces, Verify facts | sourcify.dev, api.4byte.sourcify.dev | names of the contracts met and of the methods called: contract addresses and method selectors, not the wallets you trace |
 | Tron | lookups, traces, Verify facts | api.trongrid.io, apilist.tronscanapi.com (keys optional) | transactions, addresses, histories, block heights |
 | Bitcoin, Ethereum, Base, Tron | only when a forward trace pays into THORChain (a network that swaps coins across chains) | gateway.liquify.com, a public node of that network; then the host listed above for the chain the network paid out on | the id of the payment into the network, to read its own record of what it paid out; then the one paying transaction on the other chain. A Bitcoin trace can so ask the Ethereum or Tron host for one transaction, and the other way round |
+| Bitcoin, Ethereum, Tron | only when a forward trace pays into FixedFloat or SideShift (services that swap one coin for another) | the hosts listed above for Bitcoin, Ethereum and Tron, all three | what the service itself paid out in the hours around the payment into it, and what the coins were worth then: the service's wallets and those times are asked for, never your transaction or address. A Bitcoin trace so asks the Ethereum and Tron hosts, and the other way round |
 | Bitcoin, Ethereum, rollups, Tron | only when a forward trace pays into NEAR Intents (a service that swaps coins across chains) | transfers.main.fastnear.com and tx.main.fastnear.com, a public index of NEAR's ledger (with your FastNEAR key if you saved one); then the host listed above for the chain the service paid out on | the coin and the time of the payment, the account it was credited to on NEAR, and the ids of the transactions there that moved it on, to read what the service paid out; then the paying transaction on the other chain, or the payments between the service's wallet and the address paid |
 | Bitcoin | only when a forward trace ends at an unspent coin of the last 14 days, at an address of the kind the NEAR Intents bridge makes | rpc.mainnet.fastnear.com, a public node of NEAR | the ids of those coins (at most 20), to ask the bridge whether it holds them: it leaves coins unspent after it has paid out for them |
 | Ethereum, rollups, Tron | address pages and freeze requests | mainnet.infura.io, arbitrum-mainnet.infura.io, optimism-mainnet.infura.io, base-mainnet.infura.io (your key), ethereum-rpc.publicnode.com (no key), tron-rpc.publicnode.com | whether the address is on Tether's or Circle's freeze list, asked again of a second source |
@@ -73,7 +74,8 @@ app (kept in `app/ui/src/lib/privacy.ts`; a test checks that this file names eve
 A forward trace whose money a bridge delivered on another chain, or went through a THORChain or NEAR
 Intents swap whose payment out that chain shows, carries on there by itself: up to two traces on the other chain start
 when the first one finishes, each listed as running work with a Stop button. They ask the hosts listed
-above for that chain, as the same trace started by hand would.
+above for that chain, as the same trace started by hand would. A payment out of FixedFloat or SideShift
+that was only possibly made for the money is followed when you press "Follow it", never by itself.
 
 An Ethereum, rollup or Tron trace also asks its chain's host above for the recent activity of the
 address that made the payment the trace starts at (the look-alike address check): that address is

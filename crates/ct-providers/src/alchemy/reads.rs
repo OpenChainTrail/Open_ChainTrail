@@ -489,6 +489,30 @@ impl Alchemy {
         }
     }
 
+    /// The newest listed transaction whose sender is `address` (zero-value ones too): the
+    /// sender of a transaction is the account whose key signed it.
+    pub(super) async fn read_last_sent(&self, address: &Address) -> Result<Option<String>> {
+        self.need_key()?;
+        let q = json!({"category": ["external"], "excludeZeroValue": false, "fromBlock": "0x0",
+                       "toBlock": "latest", "order": "desc", "maxCount": "0x1",
+                       "withMetadata": true, "fromAddress": address.as_str()});
+        let v = self.call("alchemy_getAssetTransfers", json!([q])).await?;
+        let list = v["transfers"]
+            .as_array()
+            .ok_or_else(|| self.bad(format!("alchemy_getAssetTransfers: {v}")))?;
+        let Some(row) = list.first() else {
+            return Ok(None);
+        };
+        let row = self.row(row)?;
+        if row.from != *address {
+            return Err(self.bad(format!(
+                "alchemy_getAssetTransfers: a row from {}, asked for {address}",
+                row.from
+            )));
+        }
+        Ok(Some(row.hash))
+    }
+
     /// Facts about an address: contract code (and its hash), ether balance, the name in a
     /// contract's verified source (Sourcify), activity counted from the nonce and the Transfers API (exact below 1,000;
     /// "at least 1,000" or "at least 10,000" above, the busy-wallet bands), first and last

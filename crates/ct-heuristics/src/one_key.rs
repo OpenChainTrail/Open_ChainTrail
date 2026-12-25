@@ -1,4 +1,4 @@
-//! One key, many addresses (TRACING.md §3.6, ADR-0132). A single-key address is made from its
+//! One key, many addresses (TRACING.md §3.7, ADR-0133). A single-key address is made from its
 //! public key alone, by a fixed recipe: five forms on Bitcoin, one address on Ethereum and its
 //! rollups, one on Tron. A payment out of a Bitcoin address shows the key, so it also shows
 //! those other addresses, and whoever holds the one can spend from them all.
@@ -140,6 +140,30 @@ impl Key {
         }
         false
     }
+}
+
+/// Whether the account `address` is run by a private key everybody knows: one of the first
+/// numbers or a famous phrase ([`PHRASES`]). Less than [`Key::is_no_secret`] tells, which needs
+/// the public key: an account's address alone does not give it.
+pub fn is_known_account(address: &Address) -> bool {
+    static KNOWN: OnceLock<HashSet<String>> = OnceLock::new();
+    let known = KNOWN.get_or_init(|| {
+        let famous = PHRASES
+            .iter()
+            .map(|p| ProjectivePoint::GENERATOR * scalar(&Sha256::digest(p.as_bytes()).into()));
+        let mut points: Vec<ProjectivePoint> = famous.collect();
+        let mut at = ProjectivePoint::GENERATOR;
+        for _ in 0..NEAR {
+            points.push(at);
+            at += AffinePoint::GENERATOR;
+        }
+        points
+            .iter()
+            .filter_map(|p| Key::parse(&hex::encode(p.to_affine().to_sec1_point(true).as_bytes())))
+            .map(|k| hex::encode(k.account()))
+            .collect()
+    });
+    address.account_hex().is_some_and(|h| known.contains(&h))
 }
 
 /// Private keys up to this number are tried by everybody (the "bitcoin puzzle" and many a
@@ -308,6 +332,23 @@ mod tests {
             assert_eq!(Key::parse(&hex::encode(&key.long)), Some(key.clone()));
             assert!(!key.is_no_secret());
         }
+    }
+
+    /// The accounts of the numbers and phrases everybody tries, by their address alone.
+    #[test]
+    fn an_account_everybody_can_guess_is_known_by_its_address() {
+        let account = |secret: Scalar| Key::parse(&public(secret)).expect("a key").ethereum();
+        for n in [1, 2, NEAR] {
+            assert!(is_known_account(&account(Scalar::from(n))), "{n}");
+        }
+        let secret: [u8; 32] = Sha256::digest(b"password").into();
+        let key = Key::parse(&public(scalar(&secret))).expect("a key");
+        assert!(is_known_account(&key.ethereum()) && is_known_account(&key.tron()));
+        assert!(!is_known_account(&account(Scalar::from(NEAR + 1))));
+        assert!(
+            !is_known_account(&key.bitcoin()[0]),
+            "Bitcoin shows its key"
+        );
     }
 
     #[test]

@@ -194,7 +194,8 @@ class Workflow(Folder):
     def setUp(self):
         super().setUp()
         with open(WORKFLOW, encoding="utf-8") as file:
-            self.job = yaml.safe_load(file)["jobs"]["save"]
+            self.jobs = yaml.safe_load(file)["jobs"]
+        self.job = self.jobs["save"]
         self.top = os.path.dirname(self.folder)
         tools = os.path.join(self.top, "bin")
         os.makedirs(tools)
@@ -284,11 +285,42 @@ class Workflow(Folder):
         self.assertEqual((done.returncode, done.stdout.strip()), (0, "Nothing to keep."), done.stderr)
         self.assertEqual(self.git(self.top, "ls-remote", "--heads", "origin.git").count("\n"), 0)
 
-    def test_it_runs_the_tool_and_only_one_step_holds_the_token(self):
+    def test_it_runs_the_tool_without_a_token(self):
         steps = {step.get("name"): step for step in self.job["steps"]}
         self.assertIn('tools/save_sideshift_swaps.py "$SAVED"', steps["Read the list"]["run"])
-        self.assertEqual([name for name, step in steps.items() if "GITHUB_TOKEN" in str(step)], ["Keep it"])
+        self.assertEqual([name for name, step in steps.items() if "GITHUB_TOKEN" in str(step)],
+                         ["Keep it", "Does this run start the next one?"])
         self.assertIs(self.job["steps"][0]["with"]["persist-credentials"], False)
+
+    def starts_the_next(self, environment, waiting):
+        """What the step says when `gh` answers this for the environment (None: there is none) and the waiting runs."""
+        answer = f"echo '{environment}' | jq -r \"$4\"" if environment is not None else "echo '{}'; exit 1"
+        with open(os.path.join(self.top, "bin", "gh"), "w", encoding="utf-8") as file:
+            file.write(f'#!/bin/sh\ncase "$2" in\n*/environments/sideshift-timer) {answer};;\n'
+                       f'*status=waiting) echo {waiting};;\n*) exit 9;;\nesac\n')
+        said = os.path.join(self.top, "said")
+        open(said, "w", encoding="utf-8").close()
+        done = self.step("Does this run start the next one?", self.top, GITHUB_REPOSITORY="a/b", GITHUB_OUTPUT=said)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        with open(said, encoding="utf-8") as file:
+            return file.read().strip() == "next=yes"
+
+    def test_the_next_run_is_started_only_after_a_waiting_time_and_once(self):
+        timer = '{"protection_rules": [{"type": "branch_policy"}, {"type": "wait_timer", "wait_timer": %d}]}'
+        self.assertTrue(self.starts_the_next(timer % 30, 0))
+        self.assertFalse(self.starts_the_next(timer % 30, 1))
+        # Without a waiting time the runs would start one another without end.
+        for none in (timer % 1, '{"protection_rules": []}', "{}", None):
+            self.assertFalse(self.starts_the_next(none, 0), none)
+
+    def test_the_job_that_starts_the_next_run_waits_and_can_do_nothing_else(self):
+        job = self.jobs["next"]
+        self.assertEqual(job["environment"], {"name": "sideshift-timer", "deployment": False})
+        self.assertIn("needs.save.outputs.next == 'yes'", job["if"])
+        self.assertEqual(job["permissions"], {"actions": "write"})
+        # A run that waits must not hold up another run's reading.
+        self.assertNotIn("concurrency", job)
+        self.assertIn("concurrency", self.job)
 
 
 if __name__ == "__main__":

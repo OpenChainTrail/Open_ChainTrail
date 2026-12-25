@@ -13,7 +13,7 @@ use ct_core::{
     UtxoTx,
 };
 use ct_heuristics::btc::coinjoin::is_standard_denomination;
-use ct_heuristics::btc::connect::joint_but_for_price;
+use ct_heuristics::btc::connect::{joint, joint_but_for_price};
 use ct_heuristics::btc::deposit::{DEPOSIT_MIN_TXS, page_used};
 use ct_heuristics::btc::dormancy::SAMPLE_INPUTS;
 use ct_heuristics::btc::lightning::ChannelClose;
@@ -36,7 +36,7 @@ pub mod change;
 mod forward;
 mod keys;
 
-pub use keys::{key_label, key_label_in};
+pub use keys::{key_label, key_label_in, key_twins_in};
 
 /// Where a trace starts.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -768,6 +768,11 @@ struct NamedService {
 /// One or two could be another party's inputs in a transaction two parties build together;
 /// three of one labelled service's are that service's wallet.
 pub const START_WALLET_LABELLED_MIN: usize = 3;
+
+/// Forward, an address takes a service's name from a labelled address spent with it only when
+/// fewer than this many outputs of that payment are of one value (ADR-0140): equal outputs are
+/// what people mixing their coins make, and no shape rule finds every such payment.
+pub const SAME_WALLET_EQUAL_OUTPUTS: usize = 5;
 
 /// Branches cut by the budget reported one per coin; past this, one per transaction.
 pub const MAX_BUDGET_LEADS: u32 = 200;
@@ -1908,6 +1913,47 @@ impl<'a> Tracer<'a> {
             }
         }
         best.filter(|_| others >= START_WALLET_LABELLED_MIN)
+    }
+
+    /// The label naming the service whose wallet holds `addr`, from the other addresses spent
+    /// with it in `tx`, paid back to or not (TRACING.md §3.3b, ADR-0140). `None` where a start
+    /// address is spent ([`Tracer::start_wallet_named`] decides there), where a label is one
+    /// followed through or can stand on other people's addresses, where labels name two
+    /// services, and where several parties may have built the payment.
+    fn wallet_named(&self, tx: &UtxoTx, shape: &TxShape, addr: &Address) -> Option<Label> {
+        let mut best: Option<Label> = None;
+        for a in tx.input_addresses() {
+            if self.start_addresses.contains(a) {
+                return None;
+            }
+            let label = self.label_of(a);
+            let Some(l) = label.filter(|l| l.claim.confidence() >= self.config.stop_confidence)
+            else {
+                continue;
+            };
+            let others = matches!(
+                l.category,
+                EntityCategory::Mixer | EntityCategory::MiningPool | EntityCategory::Sanctioned
+            );
+            if others || !self.stops_at(&l) {
+                return None;
+            }
+            match &best {
+                _ if a == addr => {}
+                Some(b) if !b.entity.eq_ignore_ascii_case(&l.entity) => return None,
+                Some(b) if b.claim.confidence() > l.claim.confidence() => {}
+                _ => best = Some(l),
+            }
+        }
+        let best = best.filter(|_| Confidence::Medium >= self.config.stop_confidence)?;
+        let mut values: HashMap<u64, usize> = HashMap::new();
+        for o in &tx.outputs {
+            *values.entry(o.value).or_default() += 1;
+        }
+        let several = values.values().any(|n| *n >= SAME_WALLET_EQUAL_OUTPUTS)
+            || matches!(shape, TxShape::WhirlpoolTx0(_))
+            || joint(tx).is_some();
+        (!several).then_some(best)
     }
 
     /// The service that made `tx`, known by where the transaction's change went (ADR-0125): an

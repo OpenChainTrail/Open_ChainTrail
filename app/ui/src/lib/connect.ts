@@ -200,7 +200,7 @@ export function groupKinds(v: ConnectView): LinkKind[] {
 export function canBeWrong(kinds: LinkKind[]): string[] {
   const used = new Set(kinds);
   const out: string[] = [];
-  if (used.has("one_key")) out.push("A service that holds its customers' keys signs for all of them, and a thief who took the rights to several accounts does too.");
+  if (used.has("one_key")) out.push("One key shows control, not a person: a service signs with its customers' keys, and a thief may hold those of others.");
   if (used.has("spent_together"))
     out.push("Two people who build one transaction together look the same as one owner, as in some trades, a PayJoin or a Lightning channel both pay into.");
   if (used.has("change")) out.push("Which part of a payment was its change is told by its pattern: a payment to two other people can look the same.");
@@ -217,7 +217,7 @@ export function isStrong(s: Pick<ConnectLinkView, "claim">): boolean {
 }
 
 export const SIGN_NAMES: Record<LinkKind, string> = {
-  one_key: "One key signed for them",
+  one_key: "One key runs them",
   first_ether: "Gave the other its first ether",
   spent_together: "Spent together",
   change: "Took the change of its payment",
@@ -235,6 +235,7 @@ export function signText(s: ConnectLinkView, m: Map<string, string>): string {
   const who = walletsText(s.wallets, m);
   switch (s.kind) {
     case "one_key":
+      if (!s.via) return `One private key runs ${who.replace("Wallets", "wallets")}: they are two forms of one address.`;
       return `One key signed transactions of ${who.replace("Wallets", "wallets")}. The address below is the key's own.`;
     case "first_ether":
       return `One of ${who.replace("Wallets", "wallets")} gave the other its first ether. Often that is one owner, but people also open wallets for others.`;

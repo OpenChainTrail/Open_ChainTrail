@@ -264,6 +264,57 @@ pub fn two_services(tx: &UtxoTx, labels: &Labels, stop: Confidence, m: &Muts) ->
     one_name(named, m) > 1
 }
 
+/// §3.3b, "With a label, going forward, no payment back is needed": the label that names the
+/// wallet of the coin at `own`, and the level. The transaction is no CoinJoin and no Tx0.
+pub fn spent_with(
+    tx: &UtxoTx,
+    own: &Address,
+    start: impl Fn(&Address) -> bool,
+    labels: &Labels,
+    stop: Confidence,
+    m: &Muts,
+) -> Option<(Label, Confidence)> {
+    use EntityCategory::*;
+    let ins = input_addresses(tx);
+    if !m.spent_start && ins.iter().any(|a| start(a)) {
+        return None;
+    }
+    let at_level = |a: &Address| labels.get(a).filter(|l| l.claim.confidence() >= stop);
+    let refused = |a: &Address, l: &Label| {
+        let followed = through(l, m) && !(m.spent_own_through && a == own);
+        followed
+            || (!m.spent_other_peoples && matches!(l.category, Mixer | MiningPool | Sanctioned))
+    };
+    if ins
+        .iter()
+        .any(|a| at_level(a).is_some_and(|l| refused(a, l)))
+    {
+        return None;
+    }
+    let named: Vec<&Label> = ins
+        .iter()
+        .filter(|a| **a != own)
+        .filter_map(|a| at_level(a))
+        .filter(|l| stops(l, stop, m))
+        .collect();
+    if one_name(named.iter().copied(), m) > 1 && !m.spent_two_names {
+        return None;
+    }
+    let most = if m.spent_six_equal { 5 } else { 4 };
+    let alike = |v: u64| tx.outputs.iter().filter(|o| o.value == v).count();
+    if tx.outputs.iter().any(|o| alike(o.value) > most) {
+        return None;
+    }
+    // The last of the most certain ones.
+    let best = named.into_iter().max_by_key(|l| l.claim.confidence())?;
+    let level = if m.spent_high {
+        best.claim.confidence()
+    } else {
+        best.claim.confidence().min(Confidence::Medium)
+    };
+    (level >= stop).then(|| (best.clone(), level))
+}
+
 /// §2: "A CoinJoin is named when a labelled mixer address appears in it".
 pub fn mixer<'a>(tx: &UtxoTx, labels: &'a Labels, stop: Confidence, m: &Muts) -> Option<&'a Label> {
     let ins = tx.inputs.iter().map(|i| &i.address);
