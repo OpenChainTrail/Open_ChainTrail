@@ -191,7 +191,7 @@ jobs:
           echo "id=$id" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
-  # What is new, changed and gone since the version before, read from the code of both (ADR-0132): the
+  # What is new, changed and gone since the version before, read from the code of both (ADR-0136): the
   # owner reads it before publishing. It runs a library of the interface's, so it gets no token that can write.
   whats-new:
     name: list of what is new, changed and gone

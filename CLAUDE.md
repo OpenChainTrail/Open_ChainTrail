@@ -29,7 +29,7 @@ next session can continue without re-deriving context.
   new commit; `tools/check_versions.py` lists the files; the first release is 0.1.0), merge, run `accuracy-gate.yml` on the commit to be released (Actions
   tab, keys as repository secrets; Ethereum and Tron in parallel jobs, Bitcoin in parts one after another, ~6 h),
   then `release.yml` on that same commit, which refuses a commit without CI and the gate
-- `app/ui/scripts/whats-new.mjs` – what is new, changed and gone between two versions, read from their code (ADR-0132): on
+- `app/ui/scripts/whats-new.mjs` – what is new, changed and gone between two versions, read from their code (ADR-0136): on
   every release draft; `node app/ui/scripts/whats-new.mjs . <other checkout>`; a list that moves to another file moves there too
 - `docs/decisions/0035-short-traces-and-error-rates.md` – the short-trace set (sampled seeds, admission, the
   reference implementation) and the measured error rates; their rules are fixed: change them only with a new

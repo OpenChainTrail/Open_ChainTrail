@@ -1,7 +1,7 @@
 // What is new, changed and gone between two versions of ChainTrail, read from the code of both and not from
 // what somebody wrote about it. The owner reads it before a version goes out: a button that quietly
 // disappeared, a host asked for the first time or a changed threshold stands here also when the changelog
-// says nothing of it. The Release workflow puts it on the draft (ADR-0034, ADR-0132).
+// says nothing of it. The Release workflow puts it on the draft (ADR-0034, ADR-0136).
 //
 //   node scripts/whats-new.mjs <folder of the new version> [<folder of the old one>] [--title TEXT]
 //
