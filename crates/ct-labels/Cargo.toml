@@ -14,14 +14,14 @@ ct-core = { version = "0.1.0", path = "../ct-core" }
 memmap2 = "0.9.12"
 quick-xml = "0.41.0"
 serde = { version = "1.0.229", features = ["derive"] }
-sha2 = "0.10.9"
+sha2 = "0.11.3"
 sha3 = "0.12.0"
 thiserror = "2.0.21"
 toml = "1.2.3"
 
 [build-dependencies]
 # Digests of the address-set file's parts (build.rs, ADR-0092).
-sha2 = "0.10.9"
+sha2 = "0.11.3"
 # Reads the packs' [[set]] entries for each set's record width (build.rs).
 toml = "1.2.3"
 
