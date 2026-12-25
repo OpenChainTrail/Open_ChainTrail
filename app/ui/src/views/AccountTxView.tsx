@@ -9,7 +9,7 @@ import { SourceLine } from "../components/Advanced";
 import { Amount, CopyButton, ErrorBox, Loading, useLoad } from "../components/bits";
 import { CHAIN_NAMES, sameAsset } from "../lib/assets";
 import { describeMethod, formatAmount, formatInt, formatUnitsShort, formatUtc, shortId } from "../lib/format";
-import { calledText, standardMethod } from "../lib/methods";
+import { calledText, movedByCall, standardMethod } from "../lib/methods";
 import { href, ownRoute } from "../lib/route";
 import { useAdvanced } from "../lib/level";
 import { type TxStart, startRoute, togetherPlan, txStarts } from "../lib/txStarts";
@@ -245,7 +245,7 @@ export function AccountTxView({ chain, hash, own = false }: { chain: AccountChai
                     ) : tx.method && standardMethod(tx.method) ? (
                       // No source name (Tron has none): the token standard's own method ids.
                       <span>
-                        {standardMethod(tx.method)}
+                        {movedByCall(tx) ? standardMethod(tx.method)!.replace("probably ", "") : standardMethod(tx.method)}
                         {advanced && <span className="muted small mono"> ({tx.method})</span>}
                       </span>
                     ) : tx.method && !advanced ? (

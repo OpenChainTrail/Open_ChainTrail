@@ -101,7 +101,7 @@ export function lineName(name: string, max: number): string {
   if (name.length <= max) return name;
   const m = NAMED_ID.exec(name);
   if (m) {
-    let words = m[1]!.replace(/ \([^()]*\)$/, "");
+    let words = m[1]!.replace(/ \([^()]*\)$|, owner unknown$/, "");
     const id = m[2]!;
     if (words.length + 1 + id.length <= max) return `${words} ${id}`;
     while (words.includes(" ")) {

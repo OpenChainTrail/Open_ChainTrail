@@ -170,8 +170,8 @@ export function CanvasTools({
           Main route only
         </label>
       )}
-      <label title="Hide flows smaller than this share of the traced amount">
-        Hide flows under {(sliderBp / 100).toFixed(sliderBp % 100 ? 1 : 0)}%
+      <label title="Leave payments smaller than this share of the traced amount out of the drawing; the results still count them">
+        Hide payments under {(sliderBp / 100).toFixed(sliderBp % 100 ? 1 : 0)}%
         <input
           type="range"
           min={0}

@@ -50,7 +50,7 @@ import { NATIVE } from "./assets";
 import { type CrossFacts, type CrossStatus, bridgedAmount, crossFacts, crossLabel, sentAcross } from "./cross";
 import { formatShare, formatUnitsShort, shortId } from "./format";
 import { leadKindExplanation, leadKindName, leadTitle } from "./meaning";
-import { labelledStopKind, labelledStopTitle, plainStopTitle, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
+import { labelledStopKind, labelledStopTitle, plainStopTitle, busyTitle, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
 import { quoted } from "./names";
 import { categoryName } from "./meaning";
 import { href } from "./route";
@@ -377,9 +377,11 @@ function nameLeads(
       return plain ? { ...l, plain } : l;
     }
     const byBehaviour = l.kind.kind === "endpoint" && l.claim.kind === "inference" && (l.category === null || l.category === "unknown_service");
+    const busy = busyTitle(l);
+    if (busy && !label) return { ...l, title: `${busy}, owner unknown` };
     if (byBehaviour && label) {
       const record = label.claim.kind === "attribution" ? (records.find((r) => r.address === label.address && r.label.pack === (label.claim as { source: string }).source)?.label ?? null) : null;
-      return { ...l, possibly: label, possiblySays: possiblyWords(label, record), title: possiblyTitle(l.title, label, record) };
+      return { ...l, possibly: label, possiblySays: possiblyWords(label, record), title: possiblyTitle(busy ?? l.title, label, record) };
     }
     return l;
   });
@@ -1360,6 +1362,25 @@ export function isCertain(l: { amount?: bigint; certain?: bigint | null }): bool
  * (null: none, or all of it). */
 export function certainPart(l: { amount: bigint; certain?: bigint | null }): bigint | null {
   return l.certain != null && l.certain > 0n && l.certain < l.amount ? l.certain : null;
+}
+
+/** A trace whose ends are this much certain (in ten thousandths) says so before it speaks of shares. */
+const MOSTLY_CERTAIN = 9_900n;
+
+/** The share of what the ends got that is traced funds whatever the rule, where that is nearly all
+ * of it and the rest is not: "99.99%" (before: one dust payment on the way made a trace of
+ * certain money read as an estimate). Null: all of it, too little of it, or an upper bound. */
+export function mostlyCertain(t: Trace): string | null {
+  if (t.rule === "poison" && t.chain !== "bitcoin") return null;
+  let certain = 0n;
+  let ends = 0n;
+  for (const l of t.leads) {
+    if (isAtStart(l)) continue;
+    ends += l.equiv;
+    if (!isAllocated(t, l)) certain += l.equiv;
+    else if (l.amount > 0n && certainPart(l) !== null) certain += (l.equiv * certainPart(l)!) / l.amount;
+  }
+  return certain < ends && certain * 10_000n >= ends * MOSTLY_CERTAIN ? formatShare(certain, ends) : null;
 }
 
 /** The amount text of a node, compact (graph labels): its own asset, or "X → Y" for a swap. */

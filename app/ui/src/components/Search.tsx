@@ -259,7 +259,7 @@ export function Search({
         </p>
       )}
       {!!error && <ErrorBox error={error} id={errorId} />}
-      <p className="muted small search-hero-hint">Words also find what you wrote in your cases on this computer ({isMac ? "⌘K" : "Ctrl+K"} from any page).</p>
+      <p className="muted small search-hero-hint">You can also type a word to find it in your own saved cases and notes ({isMac ? "⌘K" : "Ctrl+K"} from any page).</p>
     </div>
   );
 }

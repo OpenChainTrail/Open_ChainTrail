@@ -11,6 +11,7 @@ import { factsOfResult, formAsTraced, runningText, stillToRead, waitNote } from 
 import { TraceBoard } from "../components/TraceBoard";
 import { ChainSwitch } from "../components/account";
 import { toTrace } from "../lib/model";
+import { addressPage } from "../lib/addressTyped";
 import { invalidProps, showFieldError } from "../lib/formError";
 import { extractId, formatBtc, formatElapsed, formatWait, formatInt, formatUnitsShort, shortSeed } from "../lib/format";
 import {
@@ -332,6 +333,12 @@ export function TraceView({ params }: { params: TraceParams | null }) {
         {formError && (
           <p className="form-error" role="alert" id={errorId}>
             {formError}
+            {errorField === "txid" && addressPage(form.txid) && (
+              <>
+                {" "}
+                <a href={addressPage(form.txid)!}>Look up this address</a>
+              </>
+            )}
           </p>
         )}
         {changeWarning}

@@ -309,7 +309,7 @@ function RecentSection() {
 
 /** The start page. Its big box is the page's one search (the top bar has none here): the
  * look-up's error is said under it, not at the top of the page. */
-export function Home({ onLookup, lookupError = null }: { onLookup?: (query: string, own: boolean) => void; lookupError?: unknown }) {
+export function Home({ onLookup, lookupError = null, unknownLink = false }: { unknownLink?: boolean; onLookup?: (query: string, own: boolean) => void; lookupError?: unknown }) {
   const demos = useAccountDemos();
   const keys = useKeys();
   const evmLocked = keys !== null && !keys.alchemy_key_set;
@@ -323,6 +323,11 @@ export function Home({ onLookup, lookupError = null }: { onLookup?: (query: stri
     <div className="page">
       <div className="home">
         <header style={{ display: "grid", gap: 14 }}>
+          {unknownLink && (
+            <p className="muted" role="status">
+              That link does not lead to a page of ChainTrail, so this is the start page. Paste the address or transaction below.
+            </p>
+          )}
           <h1>Where did the money go?</h1>
           <p className="lede">
             Paste a Bitcoin, Ethereum or Tron transaction or address. ChainTrail follows the money and shows how sure it

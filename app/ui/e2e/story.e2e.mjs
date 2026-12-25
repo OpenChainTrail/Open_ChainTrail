@@ -237,10 +237,13 @@ try {
   check(!(await page.locator(".river-help ul").isVisible()), "how to read the river is folded away");
   await page.locator(".river-help summary").click();
   check(/decoration/.test(await page.locator(".river-help").innerText()), "the fold says the lights state nothing");
-  check((await page.locator(".river .flow-bits").count()) === 1, "bits ride the river's bands");
+  // Moving lights state nothing the bands do not: they wait to be asked for.
+  check((await page.locator(".river .flow-bits").count()) === 0, "the river opens still");
   // The River can show its main routes only; a small trace opens on all its points.
   check((await page.getByRole("button", { name: "Main routes only" }).getAttribute("aria-pressed")) === "false", "a small trace's River opens on every point, with Main routes only to press");
   const stop = page.locator(".river-tools button", { hasText: /motion/ });
+  await stop.click();
+  check((await page.locator(".river .flow-bits").count()) === 1 && /Stop motion/.test(await stop.innerText()), "asked for, bits ride the river's bands");
   await stop.click();
   // The button's name says what it does next (no aria-pressed: a pressed "Start motion" contradicts itself).
   check((await stop.getAttribute("aria-pressed")) === null && /Start motion/.test(await stop.innerText()) && /\bpressed\b/.test((await stop.getAttribute("class")) ?? ""), "the motion can be stopped");
@@ -647,7 +650,7 @@ try {
   // ---- Nothing followed past the address paid, and money stopped at the trace's own limit -------
   const stoppedAt = await fresh();
   await stoppedAt.goto(
-    `${BASE}/?mock=1&busy=stopped#/trace?chain=ethereum&hash=0xd4fb772dab980fe6d6d59e2f414e7b499cddd8616e6edb272316fc8e57a73635&to=0x57efff6c3ef1891662c04adfd0fb92aeda736456&token=0xdac17f958d2ee523a2206206994597c13d831ec7&dir=forward&own=1&run=1`,
+    `${BASE}/?mock=1&debug=1&busy=stopped#/trace?chain=ethereum&hash=0xd4fb772dab980fe6d6d59e2f414e7b499cddd8616e6edb272316fc8e57a73635&to=0x57efff6c3ef1891662c04adfd0fb92aeda736456&token=0xdac17f958d2ee523a2206206994597c13d831ec7&dir=forward&own=1&run=1`,
   );
   await stoppedAt.locator(".story-headline").waitFor({ timeout: 30000 });
   const said = await stoppedAt.locator(".story-answer").innerText();
@@ -656,6 +659,37 @@ try {
   const readAll = stoppedAt.locator(".story-further .btn");
   check((await readAll.count()) === 1 && /^Read all of its movements and go on/.test(await readAll.innerText()), "one button reads on");
   check(/up to 3,000 movements instead of 2,000/.test(await stoppedAt.locator(".story-further").innerText()), "and says how much more it reads");
+  // One point alone is no picture of a payment: who paid stands beside it, and cannot be chosen.
+  await stoppedAt.getByRole("tab", { name: "Graph" }).click();
+  await stoppedAt.waitForTimeout(1500);
+  const payer = await stoppedAt.evaluate(() => {
+    const cy = window.__chaintrailCy;
+    const [p, s] = [cy.nodes(".payer"), cy.nodes(".seed")];
+    return { n: p.length, label: String(p.data("label")), left: p.position("x") < s.position("x"), level: Math.abs(p.position("y") - s.position("y")), at: p.renderedPosition() };
+  });
+  check(payer.n === 1 && /^Paid by\n0x/.test(payer.label) && payer.left && payer.level < 1, `the graph draws who paid beside the one point (${payer.label.replace("\n", " ")})`);
+  const boxOf = (page) => page.evaluate(() => { const r = window.__chaintrailCy.container().getBoundingClientRect(); return { x: r.x, y: r.y }; });
+  const board = await boxOf(stoppedAt);
+  const listBefore = await stoppedAt.locator(".side").innerText();
+  await stoppedAt.mouse.click(board.x + payer.at.x, board.y + payer.at.y);
+  await stoppedAt.waitForTimeout(400);
+  check((await stoppedAt.locator(".side").innerText()) === listBefore, "and the payer, outside the traced graph, cannot be chosen");
+  const same = (listBefore.match(/more movements/g) ?? []).length + (listBefore.match(/same settings/g) ?? []).length;
+  check(same <= 1, `the list beside it says once that the wallet has too many movements (${same})`);
+  // A point chosen on the lit route leaves that route lit (before: its colour went, so one click changed the picture twice).
+  const lit = await fresh();
+  await lit.goto(`${BASE}/?mock=1&debug=1#/trace?txid=fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264&vout=1&dir=forward&hops=3&run=1`);
+  await lit.locator(".story-headline").waitFor({ timeout: 30000 });
+  await lit.getByRole("tab", { name: "Graph" }).click();
+  await lit.waitForTimeout(1500);
+  const route = () => lit.evaluate(() => window.__chaintrailCy.edges(".path").map((e) => e.id()).join());
+  const litBefore = await route();
+  const [base, on] = [await boxOf(lit), await lit.evaluate(() => window.__chaintrailCy.nodes(".path").not(".seed").not(".lead").first().renderedPosition())];
+  await lit.mouse.click(base.x + on.x, base.y + on.y);
+  await lit.waitForTimeout(500);
+  const chosen = await lit.evaluate(() => window.__chaintrailCy.nodes(":selected").length);
+  check(chosen === 1 && litBefore !== "" && (await route()) === litBefore, "a point chosen on the lit route leaves the route lit");
+  await lit.close();
   const limited = await fresh();
   await limited.goto(`${BASE}/?mock=1#/trace?txid=fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264&vout=0&dir=forward&hops=3&run=1`);
   await limited.locator(".story-further").waitFor({ timeout: 30000 });
@@ -818,6 +852,15 @@ try {
     check((await p.locator(".story-more .auto-look-read a", { hasText: "Open the short trace" }).count()) === 1, "the short trace itself opens from “More about this answer”");
     const head = (await p.locator(".story-headline").textContent()) ?? "";
     check(!/Looked one step/.test(head) && /no label names them/.test(head), "the trace's own answer is unchanged");
+    // Saved into a case, the look is still there (before: gone, with the button offering it again).
+    await p.getByRole("button", { name: "Save to case…" }).click();
+    await p.getByRole("button", { name: "Save", exact: true }).click();
+    await p.getByRole("link", { name: "Open the saved trace" }).click();
+    await p.waitForSelector(".saved-record", { timeout: 15000 });
+    await p.getByRole("tab", { name: "Story" }).click();
+    const again = ((await p.locator(".story-view .auto-look").first().textContent({ timeout: 10000 }).catch(() => "")) ?? "").trim();
+    check(again !== "" && again.includes(said.trim().slice(8, 60)), `the saved trace still says what the look found (${again.slice(0, 100)})`);
+    check((await p.locator(".story-actions a", { hasText: "Look one step past the sweep" }).count()) === 0, "and does not offer the same look again");
     await p.close();
     // Where the answer's end is named, or is a busy wallet, nothing starts.
     const q = await fresh();

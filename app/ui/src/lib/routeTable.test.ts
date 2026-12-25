@@ -21,6 +21,7 @@ import tronHamas from "../../fixtures/tron_trace_hamas.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { buildDisplay, leadPath, nodeForLead } from "./graph";
 import { type Trace, assetKey, fromAccount, fromBtc, isAllocated } from "./model";
+import { shortReport } from "./reportShort";
 import { LONG_GAP, days, paidFrom, routeLines, routeTable, rowWhat, serviceTransfers, skippedText } from "./routeTable";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
@@ -308,6 +309,16 @@ describe("service transfers", () => {
 });
 
 describe("the address a service's wallet was paid from", () => {
+  it("is explained in the short report only where one is printed", () => {
+    const when = new Date(0);
+    const about = (v: unknown) => JSON.stringify(shortReport(v as never, {}, when).blocks);
+    expect(about(btcAllOutputs)).toContain("“Paid from” is the address");
+    // Every service here was paid by the start address itself: no such line, so no word about it.
+    const direct = tronForward as unknown as AccountTraceView;
+    const t = fromAccount(direct);
+    expect(t.leads.every((_, i) => paidFrom(t, i) === null)).toBe(true);
+    expect(about(direct)).not.toContain("Paid from");
+  });
   it("is the address one step before the end, with the on-chain transfer into it", () => {
     // A deposit gathered with others into a wallet found to be an exchange's: the request needs
     // the address the payment went to, one step before, and the exact amount that reached it.

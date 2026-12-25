@@ -577,91 +577,155 @@ addresses are, and the addresses are in `data/labels/sets` as sorted fixed-width
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 6197 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 4940 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 8 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 6020 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 699 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 2333 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 17 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 321 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 585 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 2671 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2wsh) | 104 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 9521 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 4338 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 2251 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wsh) | 4584 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 2348 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 200 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2wpkh) | 9 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 3019 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 2534 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 7695 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 31 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 2029 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2wpkh) | 236 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 175 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 4796 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 1 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 16930 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 11258 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
-| `ledger-wallets-reported` | bitcoin (p2pkh) | 15217 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 70771 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 11774 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 819 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 6435 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 906 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
-| `ledger-wallets-reported` | bitcoin (p2sh) | 6196 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
-| `ledger-wallets-reported` | bitcoin (p2wsh) | 36500 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 12192 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2wsh) | 36608 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 482 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 10176 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 5696 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 370 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 3320 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 3616 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 101 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 8669 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 1 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 1 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 2739 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 1110 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 6876 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 1976 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 2081 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 10818 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 6121 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wsh) | 35 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 8956 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 2288 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 4577 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2wpkh) | 360 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 8471 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 1914 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 319 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
-| `ledger-wallets-reported` | bitcoin (p2sh) | 2124 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 7983 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2wpkh) | 577 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 42 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 1125 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 2 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 2471 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 12354 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2tr) | 922 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 1688 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 662 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2wpkh) | 188 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 791 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 115062 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 10473 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 548 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 877 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 2283 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2wpkh) | 17 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 21851 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
-| `ledger-wallets-reported` | bitcoin (p2pkh) | 2 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
-| `ledger-wallets-reported` | bitcoin (p2sh) | 4534 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 30 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 8772 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 3349 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 436 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 1814 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2wpkh) | 251 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 47 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 2509 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 683 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 576 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 2459 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 223 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 190 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 2804 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 265 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 9573 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 3628 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2wpkh) | 314 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 7787 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 716 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 17 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 194 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 69 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 5 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 677 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2wpkh) | 1864 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 13988 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 399 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 5166 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2wpkh) | 24 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 35900 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 14880 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 20501 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 20390 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 2343 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 3906 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 377 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 10536 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 92004 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 2267 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 349 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 1100 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 10436 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 3084 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wsh) | 10261 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 9682 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 11169 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 2345 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 267 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 9038 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 966 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 509 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
-| `ledger-wallets-reported` | bitcoin (p2sh) | 960 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 2386 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 21755 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 68518 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2wpkh) | 5656 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 1 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 1 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 34729 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 4064 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 2338 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 905 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 23 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 119 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 82 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 136 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 3044 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 7811 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 58 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 441 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
-| `ledger-wallets-reported` | bitcoin (p2pkh) | 968 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
-| `ledger-wallets-reported` | bitcoin (p2wpkh) | 9199 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 5256 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2wpkh) | 10026 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2tr) | 1 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 844 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 9 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
@@ -670,17 +734,29 @@ addresses are, and the addresses are in `data/labels/sets` as sorted fixed-width
 | `ledger-wallets-reported` | bitcoin (p2sh) | 4574 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 35706 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wsh) | 277 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 2082 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 4701 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2wpkh) | 1 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 2975 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 2993 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 1013 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 29726 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 3470 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 2389 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 3854 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 6277 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 2562 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wsh) | 9444 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
-| `ledger-wallets-reported` | bitcoin (p2pkh) | 58 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
-| `ledger-wallets-reported` | bitcoin (p2sh) | 84158 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 3160 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 89888 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 2 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 11502 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 2 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
-| `ledger-wallets-reported` | bitcoin (p2pkh) | 439 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
-| `ledger-wallets-reported` | bitcoin (p2sh) | 11 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 3933 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 70 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wsh) | 1097 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 19848 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 8971 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 2721 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wsh) | 486 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 1257 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
@@ -688,20 +764,34 @@ addresses are, and the addresses are in `data/labels/sets` as sorted fixed-width
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 9310 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 8903 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 621 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2wpkh) | 2543 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2tr) | 52 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 8383 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wsh) | 4195 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 3782 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 87 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 11604 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 327 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 2 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 11880 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 15209 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
-| `ledger-wallets-reported` | bitcoin (p2sh) | 2001 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 6046 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 6906 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 5928 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 602 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 2 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 2 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 248 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 42 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 5052 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2wpkh) | 8 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 3041 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 123 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2pkh) | 14564 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 930 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 17241 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 1229 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets-reported` | bitcoin (p2sh) | 5395 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 9594 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets` | bitcoin (p2pkh) | 6589 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets` | bitcoin (p2sh) | 1162 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
@@ -793,8 +883,7 @@ addresses are, and the addresses are in `data/labels/sets` as sorted fixed-width
 | `ledger-wallets` | bitcoin (p2wpkh) | 798 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets` | bitcoin (p2pkh) | 40 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets` | bitcoin (p2sh) | 37 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
-| `ledger-wallets` | bitcoin (p2pkh) | 13582 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
-| `ledger-wallets` | bitcoin (p2pkh) | 2776 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
+| `ledger-wallets` | bitcoin (p2pkh) | 16358 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets` | bitcoin (p2sh) | 3305 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets` | bitcoin (p2wpkh) | 6 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
 | `ledger-wallets` | bitcoin (p2wpkh) | 482 | 2026-12-22 | https://registry.opendata.aws/aws-public-blockchain/ |
@@ -1366,18 +1455,18 @@ each regrouping.
 | `ledger-wallets` | ChangeNOW | medium | 4,114 | 495,213 | a public review with a payment and two reported thefts followed on the ledger lead to it; Arkham Intelligence's public page agrees |
 | `ledger-wallets` | Coinbase | medium | 253,220 | 41,208,277 | more addresses of the wallets the built-in packs already name Coinbase: the whole-ledger grouping joins them to the labelled ones |
 | `ledger-wallets` | CoinDCX | medium | 136 | 40,116 | a DefiLlama wallet inside |
-| `ledger-wallets` | CoinEx | medium | 7,732 | 150,670 | all four Bitcoin addresses emptied in the theft CoinEx reported are in it; 11,616 of its 28,527 collecting payments go into CoinEx's wallet, the rest into a second wallet of the same make; the one ZB.com row of the Codatta sample inside is a stray; 1,000 collecting addresses fed by the same deposit group as CoinEx's 1,002 |
-| `ledger-wallets` | CoinExchange.io | low | 37,149 | 463,962 | one payment of April 2018 that a forum study lists as from CoinExchange.io (https://bitcointalk.org/index.php?topic=5046331) |
+| `ledger-wallets` | CoinEx | medium | 7,732 | 150,670 | all four Bitcoin addresses emptied in the theft CoinEx reported are in it; 11,616 of its 28,527 collecting payments go into CoinEx's wallet, the rest into a second wallet of the same make; the one ZB.com row of the Codatta sample inside is a stray; Arkham Intelligence's public page gives the same name; 1,000 collecting addresses fed by the same deposit group as CoinEx's 1,002 |
+| `ledger-wallets` | CoinExchange.io | medium | 37,149 | 463,962 | one payment of April 2018 that a forum study lists as from CoinExchange.io (https://bitcointalk.org/index.php?topic=5046331); Arkham Intelligence's public page gives the same name |
 | `ledger-wallets` | CoinPayments.net | medium | 88,638 | 4,962,729 | 193 addresses inside carry the name in the built-in packs, and Arkham Intelligence's public page agrees. A payment processor: an address here is one it gave to a merchant's customer |
 | `ledger-wallets` | Crypto.com | medium | 44,131 | 1,294,481 | more addresses of the wallets the built-in packs already name Crypto.com: the whole-ledger grouping joins them to the labelled ones |
 | `ledger-wallets` | Cryptopay.me | medium | 416 | 1,217,396 | WalletExplorer.com names one of the two groups; the other gathers into the same seven addresses, its own accounts at two exchanges among them |
 | `ledger-wallets` | Deribit | medium | 1,838 | 20,246 | holds a wallet Deribit publishes |
 | `ledger-wallets` | DMM Bitcoin | medium | 231 | 28,995 | empties into the wallet that the thief's look-alike address imitated and fills the wallet that paid the thief 4,502.9 BTC on 2024-05-31, the sum DMM reported; closed March 2025 |
-| `ledger-wallets` | EXMO | medium | 729 | 174,989 | its deposits are gathered into the wallet that was robbed of its coins on 2020-12-21 by the address EXMO published that day (https://forklog.com/en/exmo-exchange-hacked/); a customer's deposit address in EXMO's own thread is inside (https://bitcointalk.org/index.php?topic=1084193); the wallet that paid the thief's address EXMO published on 2020-12-21 (https://forklog.com/en/exmo-exchange-hacked/) |
+| `ledger-wallets` | EXMO | medium | 729 | 174,989 | its deposits are gathered into the wallet that was robbed of its coins on 2020-12-21 by the address EXMO published that day (https://forklog.com/en/exmo-exchange-hacked/); a customer's deposit address in EXMO's own thread is inside (https://bitcointalk.org/index.php?topic=1084193); Arkham Intelligence's public page gives the same name; the wallet that paid the thief's address EXMO published on 2020-12-21 (https://forklog.com/en/exmo-exchange-hacked/) |
 | `ledger-wallets` | Fastex | medium | 90 | 802 | a DefiLlama wallet inside |
 | `ledger-wallets` | FixedFloat | medium | 41 | 43,125 | holds the wallet that paid about 1,000 swaps fitting FixedFloat's own fee rule on three unseen days |
 | `ledger-wallets` | Flipster | medium | 74 | 537 | a DefiLlama wallet inside |
-| `ledger-wallets` | Foxbit | medium | 2,630 | 155,391 | two customers' withdrawals of 2017 were paid by its address 1FoxBitjXcBeZUS4eDzPZ7b124q3N7QJK7 (https://bitcointalk.org/index.php?topic=4090718, https://bitcointalk.org/index.php?topic=2611938); it also takes gathering payments from a group of 3,064 addresses labelled Foxbit |
+| `ledger-wallets` | Foxbit | medium | 2,630 | 155,391 | two customers' withdrawals of 2017 were paid by its address 1FoxBitjXcBeZUS4eDzPZ7b124q3N7QJK7 (https://bitcointalk.org/index.php?topic=4090718, https://bitcointalk.org/index.php?topic=2611938); it also takes gathering payments from a group of 3,064 addresses labelled Foxbit; Arkham Intelligence's public page gives the same name |
 | `ledger-wallets` | FTX | medium | 27,153 | 401,174 | five addresses of the Codatta sample, no other name; Arkham Intelligence's public page gives the same name; closed November 2022 |
 | `ledger-wallets` | Gate | medium | 4,983 | 422,105 | wallets DefiLlama lists for Gate and a researcher's public notes name are inside; Arkham Intelligence's public page agrees |
 | `ledger-wallets` | Gemini | medium | 47,199 | 426,550 | a DefiLlama wallet and 100 addresses spent with published ones inside; a DefiLlama wallet inside |
@@ -1389,8 +1478,7 @@ each regrouping.
 | `ledger-wallets` | Korbit | medium | 3 | 1,114 | a DefiLlama wallet inside |
 | `ledger-wallets` | KuCoin | medium | 26,482 | 1,968,796 | more addresses of the wallets the built-in packs already name KuCoin: the whole-ledger grouping joins them to the labelled ones |
 | `ledger-wallets` | Liquid (Quoine) | medium | 77 | 59,125 | its wallets paid the thief's address that Liquid itself published on 2021-08-19; closed; the robbed wallet of Liquid was emptied into it on 2022-07-01 and 194 collecting payments of Liquid's deposit addresses go there; closed; 194 of its 195 collecting payments go into Liquid's later wallet; closed; 115 of its 207 collecting payments go into Liquid's later wallet and the rest into the two wallets that one fills; closed; trades coins both ways with Liquid's later wallet (128 collecting payments in); closed |
-| `ledger-wallets` | Livecoin | low | 13,582 | 150,241 | three payments of December 2017 that a forum study lists as from Livecoin (https://bitcointalk.org/index.php?topic=5046331) |
-| `ledger-wallets` | Livecoin | medium | 6,087 | 84,463 | it paid 106 BTC to the address that the press named as the withdrawal from Livecoin's hot wallet on 2020-12-24 (https://forklog.com/en/?p=33956), and 55 of 62 payments a forum study lists as from Livecoin (https://bitcointalk.org/index.php?topic=5046331); closed January 2021 |
+| `ledger-wallets` | Livecoin | medium | 19,669 | 234,704 | three payments of December 2017 that a forum study lists as from Livecoin (https://bitcointalk.org/index.php?topic=5046331); Arkham Intelligence's public page gives the same name; it paid 106 BTC to the address that the press named as the withdrawal from Livecoin's hot wallet on 2020-12-24 (https://forklog.com/en/?p=33956), and 55 of 62 payments a forum study lists as from Livecoin (https://bitcointalk.org/index.php?topic=5046331); closed January 2021 |
 | `ledger-wallets` | Mercado Bitcoin | medium | 482 | 3,253 | its wallet paid 104.43 BTC to the thief's address that Mercado Bitcoin published on 2026-11-02 (https://bitcointalk.org/index.php?topic=5598662); the same theft emptied addresses of its older, labelled wallet |
 | `ledger-wallets` | MEXC | low | 2 | 1,850 | one address of a US court file |
 | `ledger-wallets` | MEXC | medium | 6,830 | 428,081 | more addresses of the wallets the built-in packs already name MEXC: the whole-ledger grouping joins them to the labelled ones |
@@ -1423,79 +1511,134 @@ each regrouping.
 | `ledger-wallets` | Zaif | medium | 11,211 | 156,545 | 113 addresses labelled Zaif inside; it paid the thief 5,966 BTC on 2018-09-14, the sum Zaif reported stolen; closed |
 | `ledger-wallets` | Zoomex | medium | 24 | 2,428 | a DefiLlama wallet inside |
 | `ledger-wallets-reported` | 1xBet | medium | 11,145 | 406,290 | Arkham Intelligence's public page gives the name for its main wallet |
+| `ledger-wallets-reported` | Abra | medium | 6,719 | 373,831 | Arkham Intelligence's public page gives the name for an address inside |
+| `ledger-wallets-reported` | Airtm | medium | 2,333 | 131,138 | Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | ALFAcoins | medium | 923 | 387,007 | Arkham Intelligence's public page gives the name for its main wallet. A payment processor: an address here is one it gave to a merchant's customer |
+| `ledger-wallets-reported` | America CardRoom | medium | 2,775 | 152,790 | Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | BC.Game | medium | 9,521 | 152,617 | Arkham Intelligence's public page gives the name for its main wallet |
+| `ledger-wallets-reported` | Belqi.net | medium | 4,338 | 126,178 | Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | BetOnline.ag | medium | 6,835 | 1,574,171 | Arkham Intelligence's public page gives the name for its main wallet |
+| `ledger-wallets-reported` | Binance | medium | 2,557 | 146,830 | Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | Binance US | medium | 3,019 | 414,689 | Arkham Intelligence's public page gives the name for its main wallet; six groups share one collecting wallet |
+| `ledger-wallets-reported` | Bitcoin Exchange Thailand (BX.in.th) | medium | 2,534 | 142,628 | Arkham Intelligence's public page gives the name for an address inside |
+| `ledger-wallets-reported` | BitConnect | low | 7,695 | 431,222 | Arkham Intelligence's public page gives the name for an address inside; a scheme that collapsed in January 2018 |
+| `ledger-wallets-reported` | Bitkub | medium | 2,296 | 129,108 | Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | BitMart | medium | 4,971 | 251,515 | Arkham Intelligence's public page gives the name for its main wallet; some of its sweeps reach a wallet the built-in packs already name BitMart |
 | `ledger-wallets-reported` | Bitpanda | medium | 28,189 | 250,507 | Arkham Intelligence's public page gives the name for its main wallet; a customer's public post with a payment of 2024 agrees |
-| `ledger-wallets-reported` | BitPay.com | medium | 15,217 | 314,793 | Arkham Intelligence's public page gives the name for its main wallet. A payment processor: an address here is one it gave to a merchant's customer |
+| `ledger-wallets-reported` | BitPay.com | medium | 70,771 | 3,408,425 | Arkham Intelligence's public page gives the name for its main wallet. A payment processor: an address here is one it gave to a merchant's customer; Arkham Intelligence's public page gives the name for an address inside. A payment processor: an address here is one it gave to a merchant's customer |
 | `ledger-wallets-reported` | BlackSprut | low | 12,593 | 840,780 | Arkham Intelligence's public page gives the name for one group's main wallet; the second gathers into its addresses |
 | `ledger-wallets-reported` | Blockchain.com | medium | 6,435 | 1,091,915 | Arkham Intelligence's public page gives the name for its hot wallet |
 | `ledger-wallets-reported` | BlockFi | medium | 906 | 361,827 | Arkham Intelligence's public page gives the name for its main wallet; closed 2022 |
-| `ledger-wallets-reported` | Bovada | medium | 42,696 | 3,075,993 | Arkham Intelligence's public page gives the name for 52 funding addresses, all in these two groups |
+| `ledger-wallets-reported` | Bovada | medium | 48,800 | 3,411,419 | Arkham Intelligence's public page gives the name for 52 funding addresses, all in these two groups; Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | briansclub.cc | low | 482 | 651,667 | Arkham Intelligence's public page gives the name for its main wallet; a shop for stolen card data |
 | `ledger-wallets-reported` | btcbank.com.ua | medium | 15,872 | 148,826 | Arkham Intelligence's public page gives the name for its main wallet |
 | `ledger-wallets-reported` | Buda | medium | 370 | 142,132 | Arkham Intelligence's public page gives the name for its main wallet |
+| `ledger-wallets-reported` | Bustabit | medium | 3,320 | 187,520 | Arkham Intelligence's public page gives the name for an address inside |
+| `ledger-wallets-reported` | C-CEX | medium | 3,717 | 204,948 | Arkham Intelligence's public page gives the name for an address inside, which it spells Ccex |
 | `ledger-wallets-reported` | C2Bit | low | 8,671 | 294,973 | Arkham Intelligence's public page gives the name for its main wallet |
+| `ledger-wallets-reported` | CC Clinique | low | 2,739 | 147,869 | Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | ChangeHero | medium | 7,986 | 365,664 | Arkham Intelligence's public page gives the name for its hot wallet |
+| `ledger-wallets-reported` | Changelly | medium | 4,057 | 227,326 | Arkham Intelligence's public page gives the name for an address inside |
+| `ledger-wallets-reported` | ChangeNOW | medium | 10,818 | 602,168 | Arkham Intelligence's public page gives the name for an address inside; its hot wallet |
 | `ledger-wallets-reported` | Chivo Wallet | medium | 6,156 | 234,326 | Arkham Intelligence's public page gives the name for its main wallet |
+| `ledger-wallets-reported` | Circle | medium | 8,956 | 490,277 | Arkham Intelligence's public page gives the name for an address inside; active since 2014 |
+| `ledger-wallets-reported` | CoinApult.com | medium | 2,288 | 127,301 | Arkham Intelligence's public page gives the name for an address inside |
+| `ledger-wallets-reported` | Coinbox | low | 4,937 | 271,323 | Arkham Intelligence's public page gives the name for an address inside, which it calls a scam |
 | `ledger-wallets-reported` | Coincheck | medium | 8,471 | 320,441 | Arkham Intelligence's public page gives the name for its main wallet |
 | `ledger-wallets-reported` | CoinCola | medium | 1,914 | 1,192,705 | Arkham Intelligence's public page gives the name for its main wallet |
-| `ledger-wallets-reported` | CoinGate | medium | 2,443 | 1,672,747 | Arkham Intelligence's public page gives the name for its main wallet. A payment processor: an address here is one it gave to a merchant's customer |
+| `ledger-wallets-reported` | CoinGate | medium | 8,879 | 2,032,292 | Arkham Intelligence's public page gives the name for its main wallet. A payment processor: an address here is one it gave to a merchant's customer; Arkham Intelligence's public page gives the name for an address inside. A payment processor: an address here is one it gave to a merchant's customer |
 | `ledger-wallets-reported` | Coinify | medium | 1,169 | 327,124 | Arkham Intelligence's public page gives the name for its main wallet. A payment processor: an address here is one it gave to a merchant's customer |
 | `ledger-wallets-reported` | Coinmate | medium | 15,747 | 498,309 | Arkham Intelligence's public page gives the name for its main wallet; a customer's public post with a payment of 2017 agrees. The wallet may also hold addresses of the payment service BitcoinPay (now Confirmo), which the same company ran |
+| `ledger-wallets-reported` | Coinone | medium | 2,538 | 138,303 | Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | Coins.co.th | medium | 115,853 | 2,809,800 | Arkham Intelligence's public page gives the name for its main wallet |
 | `ledger-wallets-reported` | CoinsPaid | medium | 11,021 | 3,369,270 | Arkham Intelligence's public page gives the name for its hot wallet and 159 addresses, all in the first group; 534 of the second group's 546 sweeps go into it. A payment processor: an address here is one it gave to a merchant's customer |
+| `ledger-wallets-reported` | CryptoBridge | medium | 3,177 | 176,580 | Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | Cryptomus | medium | 21,851 | 1,547,021 | Arkham Intelligence's public page gives the name for its main wallet. A payment processor: an address here is one it gave to a merchant's customer |
-| `ledger-wallets-reported` | Cryptonator.com | medium | 4,536 | 488,145 | Arkham Intelligence's public page gives the name for its main wallet |
+| `ledger-wallets-reported` | Cryptonator.com | medium | 8,802 | 727,513 | Arkham Intelligence's public page gives the name for its main wallet; Arkham Intelligence's public page gives the name for an address inside |
+| `ledger-wallets-reported` | CryptoSlots | medium | 3,349 | 189,879 | Arkham Intelligence's public page gives the name for an address inside |
+| `ledger-wallets-reported` | Deribit | medium | 2,501 | 137,757 | Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | Deriv.com | medium | 3,239 | 326,209 | Arkham Intelligence's public page gives the name for its main wallet; a broker |
+| `ledger-wallets-reported` | DSX Exchange | medium | 3,035 | 170,243 | Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | Enot.io | medium | 413 | 315,814 | Arkham Intelligence's public page gives the name for its main wallet. A payment processor: an address here is one it gave to a merchant's customer |
+| `ledger-wallets-reported` | Eobot | medium | 3,069 | 168,164 | Arkham Intelligence's public page gives the name for an address inside |
+| `ledger-wallets-reported` | Finiko | low | 9,573 | 523,124 | Arkham Intelligence's public page gives the name for an address inside, which it calls a Ponzi scheme |
+| `ledger-wallets-reported` | Flugsvamp 3.0 | low | 3,942 | 220,054 | Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | FortuneJack.com | medium | 7,787 | 178,030 | Arkham Intelligence's public page gives the name for its main wallet |
 | `ledger-wallets-reported` | Freewallet | medium | 716 | 163,016 | Arkham Intelligence's public page gives the name for its main wallet |
 | `ledger-wallets-reported` | FX Choice | medium | 280 | 218,335 | Arkham Intelligence's public page gives the name for its main wallet; a broker |
+| `ledger-wallets-reported` | Gamdom | medium | 2,546 | 140,030 | Arkham Intelligence's public page gives the name for an address inside |
+| `ledger-wallets-reported` | Gate | medium | 14,387 | 809,648 | Arkham Intelligence's public page gives the name for an address inside; its hot wallet |
+| `ledger-wallets-reported` | GoArbit | low | 5,190 | 288,648 | Arkham Intelligence's public page gives the name for an address inside |
+| `ledger-wallets-reported` | GoCoin | medium | 50,780 | 2,816,414 | Arkham Intelligence's public page gives the name for an address inside. A payment processor: an address here is one it gave to a merchant's customer |
 | `ledger-wallets-reported` | GoUrl | medium | 20,501 | 313,874 | Arkham Intelligence's public page gives the name for its main wallet. A payment processor: an address here is one it gave to a merchant's customer |
+| `ledger-wallets-reported` | HashOcean | low | 20,390 | 1,118,431 | Arkham Intelligence's public page gives the name for an address inside, which it calls a scam |
+| `ledger-wallets-reported` | HextraCoin | low | 2,343 | 131,014 | Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | HugosWay | medium | 3,906 | 1,931,054 | Arkham Intelligence's public page gives the name for its main wallet; a broker |
 | `ledger-wallets-reported` | Huobi Korea | medium | 377 | 10,196 | Arkham Intelligence's public page gives the name for its main wallet; it pays the wallets of Upbit and Bithumb far more than other services do; active January 2019 to February 2023 |
-| `ledger-wallets-reported` | Hydra Market | low | 92,004 | 6,028,713 | Arkham Intelligence's public page gives the name for its main wallet; the market was seized in April 2022 |
+| `ledger-wallets-reported` | Hydra Market | low | 102,540 | 6,610,225 | Arkham Intelligence's public page gives the name for its main wallet; the market was seized in April 2022; Arkham Intelligence's public page gives the name for an address inside; the market was seized in April 2022 |
+| `ledger-wallets-reported` | I-obmen | medium | 2,267 | 123,265 | Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | Independent Reserve | medium | 1,449 | 105,792 | Arkham Intelligence's public page gives the name for its main wallet |
+| `ledger-wallets-reported` | InvestmentDouble | medium | 10,436 | 576,023 | Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | Island Casino | medium | 13,345 | 1,260,616 | Arkham Intelligence's public page gives the name for its main wallet; one family of casinos with Red Stag: the wallet may serve sister casinos too |
 | `ledger-wallets-reported` | Koinim | medium | 9,682 | 180,878 | Arkham Intelligence's public page gives the name for its main wallet |
 | `ledger-wallets-reported` | Korbit | medium | 11,169 | 182,542 | Arkham Intelligence's public page gives the name for its main wallet; 13% of its sweeps go to wallets the built-in packs name Korbit |
 | `ledger-wallets-reported` | KOT4X | medium | 2,612 | 1,517,957 | Arkham Intelligence's public page gives the name for its main wallet; a broker. Its deposits fit the totals of an order of the US securities regulator, which says the broker's payment providers held the coins and served other brokers too |
+| `ledger-wallets-reported` | Kraken | medium | 9,038 | 496,199 | Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | Kraken Market (darknet market) | low | 1,475 | 371,625 | Arkham Intelligence's public page gives the name for its main wallet; of its 1,443 sweeps 23% go to Bitzlato and 14% to Hydra Market. Not the exchange Kraken |
-| `ledger-wallets-reported` | LocalBitcoins | medium | 960 | 1,070,894 | Arkham Intelligence's public page gives the name for its main wallet; closed 2023 |
+| `ledger-wallets-reported` | Liqui | medium | 2,386 | 133,386 | Arkham Intelligence's public page gives the name for an address inside |
+| `ledger-wallets-reported` | LocalBitcoins | medium | 95,929 | 6,324,920 | Arkham Intelligence's public page gives the name for its main wallet; closed 2023; Arkham Intelligence's public page gives the name for an address inside; closed 2023; Hydra Market's and the Russian Anonymous Marketplace's wallets are among its largest payers |
 | `ledger-wallets-reported` | Mega Darknet Market | low | 34,731 | 3,872,389 | Arkham Intelligence's public page gives the name for its main wallet; the dates and the flow to Bitzlato fit |
+| `ledger-wallets-reported` | Mirror Trading International | low | 4,064 | 222,852 | Arkham Intelligence's public page gives the name for an address inside, which it calls a Ponzi scheme |
+| `ledger-wallets-reported` | MorphToken | medium | 2,338 | 131,995 | Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | MyBookie | medium | 905 | 427,425 | Arkham Intelligence's public page gives the name for its wallet; 12 groups empty 90% or more of their sweeps into it; closed 2022-10-04 |
 | `ledger-wallets-reported` | n.exchange | medium | 23 | 162,424 | Arkham Intelligence's public page gives the name for its main wallet |
 | `ledger-wallets-reported` | NDAX | medium | 201 | 35,494 | Arkham Intelligence's public page gives the name for its main wallet; its reserve trades match its wallets on Ethereum |
 | `ledger-wallets-reported` | Newton | medium | 136 | 43,477 | Arkham Intelligence's public page gives the name for its hot wallet; 220 of the 223 addresses that feed that wallet are in the group |
+| `ledger-wallets-reported` | Nitro Betting | medium | 3,044 | 170,486 | Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | NitrogenSports.eu | medium | 7,869 | 355,293 | Arkham Intelligence's public page gives the name for its main wallet |
 | `ledger-wallets-reported` | NoOnes | medium | 441 | 219,204 | Arkham Intelligence's public page gives the name for its main wallet; Paxful's wallets pay it (same founder) |
-| `ledger-wallets-reported` | OMG!OMG! Market | low | 10,168 | 247,072 | Arkham Intelligence's public page gives the name for its main wallet |
+| `ledger-wallets-reported` | OMG!OMG! Market | low | 15,283 | 533,786 | Arkham Intelligence's public page gives the name for its main wallet; Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | OpenNode | medium | 859 | 570,959 | Arkham Intelligence's public page gives the name for its main wallet. A payment processor: an address here is one it gave to a merchant's customer |
 | `ledger-wallets-reported` | Paribu | medium | 4,595 | 252,399 | Arkham Intelligence's public page gives the name for its main wallet |
 | `ledger-wallets-reported` | Paxful | medium | 35,983 | 2,232,528 | Arkham Intelligence's public page gives the name for its main wallet |
+| `ledger-wallets-reported` | Payeer | medium | 6,784 | 364,304 | Arkham Intelligence's public page gives the name for an address inside. A payment processor: an address here is one it gave to a merchant's customer |
+| `ledger-wallets-reported` | PetrolPay | medium | 2,975 | 164,668 | Arkham Intelligence's public page gives the name for an address inside |
+| `ledger-wallets-reported` | Phemex | medium | 2,993 | 153,594 | Arkham Intelligence's public page gives the name for an address inside |
+| `ledger-wallets-reported` | Pinpays | low | 30,739 | 1,709,850 | Arkham Intelligence's public page gives the name for an address inside |
+| `ledger-wallets-reported` | PlusToken | low | 3,470 | 187,185 | Arkham Intelligence's public page gives the name for an address inside |
+| `ledger-wallets-reported` | PrimeDice.com | medium | 2,389 | 132,541 | Arkham Intelligence's public page gives the name for an address inside |
+| `ledger-wallets-reported` | QuadrigaCX | medium | 3,854 | 208,858 | Arkham Intelligence's public page gives the name for an address inside; closed 2019 |
+| `ledger-wallets-reported` | QubitTech | low | 6,277 | 349,247 | Arkham Intelligence's public page gives the name for an address inside, which it calls a Ponzi scheme |
 | `ledger-wallets-reported` | Red Stag | medium | 12,006 | 958,713 | Arkham Intelligence's public page gives the name for its main wallet; one family of casinos with Island Casino: the wallet may serve sister casinos too |
-| `ledger-wallets-reported` | Remitano | medium | 84,218 | 1,366,053 | Arkham Intelligence's public page gives the name for its main wallet |
+| `ledger-wallets-reported` | Remitano | medium | 93,050 | 1,849,482 | Arkham Intelligence's public page gives the name for its main wallet; Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | Rollbit | medium | 11,504 | 130,156 | Arkham Intelligence's public page gives the name for its main wallet |
-| `ledger-wallets-reported` | Roobet | medium | 1,547 | 1,893,276 | Arkham Intelligence's public page gives the name for the wallets that pay into it; 20,266 of the largest group's 20,324 sweeps go into the same two wallets, and two more groups empty 99.9% into them |
+| `ledger-wallets-reported` | Roobet | medium | 5,100 | 2,091,907 | Arkham Intelligence's public page gives the name for the wallets that pay into it; 20,266 of the largest group's 20,324 sweeps go into the same two wallets, and two more groups empty 99.9% into them; Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | Roqqu | medium | 19,848 | 184,217 | Arkham Intelligence's public page gives the name for its main wallet; 186 addresses that fund that wallet are in the group |
-| `ledger-wallets-reported` | Shakepay | low | 3,207 | 1,538,339 | Arkham Intelligence's public page gives the name for three wallets that fund the group's main wallet, all inside the group; our own test neither confirmed nor refuted the name |
+| `ledger-wallets-reported` | Russian Anonymous Marketplace | low | 8,971 | 494,797 | Arkham Intelligence's public page gives the name for an address inside |
+| `ledger-wallets-reported` | Shakepay | medium | 3,207 | 1,538,339 | Arkham Intelligence's public page gives the name for three wallets that fund the group's main wallet, all inside the group; and of 82 services' wallets compared, the ones that pay it are most like those that pay Canada's other exchanges (likeness 0.86, the next 0.75; the same is true of 2 of the 81 others, and of only 2 of the 4 known Canadian exchanges) |
 | `ledger-wallets-reported` | Sportsbet.io | medium | 1,257 | 507,594 | Arkham Intelligence's public page gives the name for its main wallet |
 | `ledger-wallets-reported` | Stake.com | medium | 15,764 | 274,893 | Arkham Intelligence's public page gives the name for one group's main wallet; all six groups empty into the same wallets |
 | `ledger-wallets-reported` | Stocks.Exchange (STEX) | medium | 18,834 | 148,220 | Arkham Intelligence's public page gives the name for its main wallet |
+| `ledger-wallets-reported` | Strike | medium | 2,595 | 128,529 | Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | SuperSlots | medium | 12,578 | 252,164 | Arkham Intelligence's public page gives the name for its main wallet |
+| `ledger-wallets-reported` | The PayPal Cent | low | 3,782 | 206,621 | Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | Totalcoin | medium | 12,018 | 156,284 | Arkham Intelligence's public page gives the name for its main wallet |
 | `ledger-wallets-reported` | TradeOgre | medium | 27,091 | 217,550 | Arkham Intelligence's public page gives the name for its main wallet |
-| `ledger-wallets-reported` | Upbit | medium | 2,001 | 309,328 | Arkham Intelligence's public page gives the name for its deposit addresses; 2,767 of its sweeps go to the cold wallet reported as Upbit's |
+| `ledger-wallets-reported` | UniCCShop | low | 6,046 | 334,933 | Arkham Intelligence's public page gives the name for an address inside |
+| `ledger-wallets-reported` | Upbit | medium | 6,906 | 585,420 | Arkham Intelligence's public page gives the name for its deposit addresses; 2,767 of its sweeps go to the cold wallet reported as Upbit's; Arkham Intelligence's public page gives the name for an address inside |
+| `ledger-wallets-reported` | Uphold | medium | 5,928 | 328,844 | Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | Wagon Bet | medium | 604 | 175,021 | Arkham Intelligence's public page gives the name for its main wallet |
 | `ledger-wallets-reported` | Wealthsimple | medium | 250 | 77,064 | Arkham Intelligence's public page gives the name for one group's main wallet; the second gathers into the same six addresses |
+| `ledger-wallets-reported` | WhiteBIT | medium | 5,102 | 278,573 | Arkham Intelligence's public page gives the name for an address inside |
+| `ledger-wallets-reported` | xCoin.io | medium | 3,164 | 175,739 | Arkham Intelligence's public page gives the name for an address inside |
+| `ledger-wallets-reported` | YoBit | medium | 15,494 | 861,917 | Arkham Intelligence's public page gives the name for an address inside |
+| `ledger-wallets-reported` | Yolo.com (Coingaming) | medium | 17,241 | 955,569 | Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | ZB.com | medium | 1,229 | 173,046 | Arkham Intelligence's public page gives the name for its main wallet |
+| `ledger-wallets-reported` | ZebPay | medium | 5,395 | 298,743 | Arkham Intelligence's public page gives the name for an address inside |
 | `ledger-wallets-reported` | Zonda | medium | 9,594 | 272,683 | Arkham Intelligence's public page gives the name for its main wallet; BitBay until 2021 |
 
 `ledger-wallets`: 1,188,745 addresses of 82 services; of the listed addresses another pack already labels, 22 carry the same name and 0 another's.
-`ledger-wallets-reported`: 864,368 addresses of 71 services; of the listed addresses another pack already labels, 11 carry the same name and 0 another's.
+`ledger-wallets-reported`: 1,430,309 addresses of 126 services; of the listed addresses another pack already labels, 11 carry the same name and 0 another's.
 <!-- END generated by tools/import_ledger_wallets.py -->
 
 <!-- BEGIN generated by tools/import_tron_deposits.py; edit the tool, not this section -->

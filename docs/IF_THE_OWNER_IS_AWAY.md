@@ -5,9 +5,9 @@ with rights on the repository who has to keep it going meanwhile. How to work on
 [CONTRIBUTING.md](../CONTRIBUTING.md); the AI agents' rules are in [AGENTS.md](../AGENTS.md).
 
 ## What it needs
-Secrets, under Settings → Secrets and variables → Actions. Only the accuracy gate and the daily live check read them. Each is a free key;
-if one stops working, make an account at the service and save a new key under the same name. Never write a
-key anywhere else.
+Secrets, under Settings → Environments → `keys`, which only runs on `main` may read (ADR-0131). Only the accuracy gate and
+the daily live check use them. Each is a free key; if one stops working, make an account at the service and save a new key
+under the same name. Never write a key anywhere else: one saved under Secrets and variables → Actions can be read from any branch.
 
 | Secret | What for | Without it |
 |---|---|---|
@@ -17,7 +17,7 @@ key anywhere else.
 | `CT_BLOCKSTREAM_CLIENT_ID`, `CT_BLOCKSTREAM_CLIENT_SECRET` | Bitcoin's second source, through an account | The public address is asked, which is meant for light use |
 
 GitHub makes `GITHUB_TOKEN` itself. The variable `LABELS_AUTO_MERGE`, set to `off`, stops labels from merging by
-themselves. The secret `LABELS_PR_TOKEN` opens the weekly label pull request; when it has run out (a year at most),
+themselves. The secret `LABELS_PR_TOKEN`, in the same place, opens the weekly label pull request; when it has run out (a year at most),
 somebody presses "Approve workflows to run" on that pull request instead (ADR-0106).
 
 The password that signs the weekly label file is kept apart, under Settings → Environments → `labels`, as
@@ -35,7 +35,9 @@ they have. To stop label files at once, switch off the workflow "Publish labels"
   installed copies look once a week (ADR-0130). Never delete that release: the program would find no new labels.
 - **Every day:** one small stored payment per chain is traced live, to see when a source changes its answers. **Twice a day:**
   the job watch looks whether every scheduled job ran and whether the locks on the repository are as `tools/locks.json` lists
-  them (ADR-0131). What it can't see, look at now and then: who has access, the secrets, two-step sign-in.
+  them (ADR-0131). What it can't see, look at now and then: who has
+  access, the secrets, two-step sign-in, that outsiders' runs need approval, and who may pass a rule by (on 2026-12-25: nobody
+  on `main`, only the owner on versions).
 - **On Claude's schedule:** the rounds in [UPKEEP.md](UPKEEP.md). Answers to posts go out through the workflow "Reply".
 - **Sundays:** the mutation run and the coverage report. Neither blocks anything.
 - **Every ten minutes, or as often as GitHub starts it:** SideShift's public list of swaps is saved on the branch
@@ -58,7 +60,10 @@ The full rules are [ADR-0034](decisions/0034-release-pipeline.md). All from the 
 4. Run "Release installers" on it. It refuses a commit without all three, then makes a draft.
 5. Read `WHATS-NEW.md` on the draft: what is new, changed and gone, listed by a program from the code (ADR-0136).
    Something gone that nobody meant to remove is a reason to stop.
-6. Try an installer from the draft, then publish it by hand.
+6. Try an installer from the draft, then publish it by hand, signed in as the repository's owner. Publishing makes the
+   version's tag, and the rule "Versions" lets only the owner make, move or delete a tag `v…`: the workflows and the AIs'
+   account `chaintrail-bot` can prepare a version and not put it out. If GitHub refuses the tag, look at that rule's
+   bypass list: it must hold the owner.
 
 A commit made after the gate needs the gate again, even one that changes only a document.
 

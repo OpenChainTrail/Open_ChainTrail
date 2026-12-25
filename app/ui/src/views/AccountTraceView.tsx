@@ -35,6 +35,7 @@ import { type HistorySeen, historyLeft, historySeen, readingNow } from "../lib/p
 import { type AccountField, DEFAULT_LIMITS, type FormState, customLimits, filledRows, fromParams, toAccountRequest } from "../lib/accountForm";
 import { MoreAccountPayments } from "../components/MorePayments";
 import { useTraceRun } from "../components/traceRun";
+import { addressPage } from "../lib/addressTyped";
 import { invalidProps, showFieldError } from "../lib/formError";
 import { RULE_HELP, RULE_NAMES, toTrace, traceTokens } from "../lib/model";
 import {
@@ -477,7 +478,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
               <span>
                 Check address activity
                 <br />
-                <span className="muted small">Detects contracts, busy service wallets and deposit addresses.</span>
+                <span className="muted small">Detects contracts, busy wallets and deposit addresses.</span>
               </span>
             </label>
             <label className="check">
@@ -488,7 +489,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
               <summary>About the history limit</summary>
               <p className="small muted" style={{ margin: 0 }}>
                 Following an address reads its whole history of the asset. An address with more movements than the history
-                limit is treated as a likely service (busy wallet) and not followed.
+                limit is treated as a busy wallet, owner unknown, and not followed.
               </p>
             </details>
           </div>
@@ -496,6 +497,12 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         {formError && (
           <p className="form-error" role="alert" id={errorId}>
             {formError}
+            {errorField === "hash" && addressPage(form.hash, chain) && (
+              <>
+                {" "}
+                <a href={addressPage(form.hash, chain)!}>Look up this address</a>
+              </>
+            )}
           </p>
         )}
       </form>

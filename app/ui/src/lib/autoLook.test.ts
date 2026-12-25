@@ -16,7 +16,7 @@ const follow = vi.hoisted(() => ({
 }));
 vi.mock("./follow", () => ({ recallFollow: follow.recall, startFollow: follow.start }));
 
-import { autoLookLead, autoLookLine, beginLook, lookLine, lookOf } from "./autoLook";
+import { autoLookLead, autoLookLine, beginLook, lookFound, lookLine, lookOf, restoreLook } from "./autoLook";
 
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
 /** The made-up forward trace with its largest end unnamed: a deposit address found by behaviour
@@ -167,5 +167,20 @@ describe("starting the look", () => {
     beginLook(c, route);
     await settle();
     expect(lookOf(c)?.state).toBe("failed");
+  });
+
+  it("is kept with a saved trace: the line is there again and a report still prints it", () => {
+    const kept = { reached: false, line: "Looked one step further: nothing named.", text: "Swept into 0xabc.", address: "0xabc" };
+    const saved = {};
+    restoreLook(saved, JSON.parse(JSON.stringify(kept)));
+    expect(lookLine(lookOf(saved))).toEqual(expect.objectContaining({ line: kept.line, reached: false }));
+    expect(lookFound(saved)).toEqual(kept);
+    // A file without one, or with something else in its place, shows nothing.
+    for (const other of [undefined, null, {}, { line: 5 }, "x"]) {
+      const of = {};
+      restoreLook(of, other);
+      expect(lookOf(of)).toBeNull();
+      expect(lookFound(of)).toBeNull();
+    }
   });
 });

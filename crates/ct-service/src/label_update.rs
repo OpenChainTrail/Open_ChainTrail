@@ -31,8 +31,8 @@ const RELEASE_FILES: &str =
     "https://github.com/OpenChainTrail/Open_ChainTrail/releases/download/labels/";
 
 /// The keys a label file may be signed with, as the publishing job prints them (64 hex digits).
-/// None yet: such a build asks for nothing (ADR-0130 point 5).
-const PUBLIC_KEYS: &[&str] = &[];
+/// A build with an empty list asks for nothing (ADR-0130 point 5).
+const PUBLIC_KEYS: &[&str] = &["60bf44b0a062906c7463a996f86caeb9b74322abb1b69dd6c156ad153d55df8a"];
 
 /// A label file with fewer than one label for this many of the built-in ones is not used.
 const FEWEST: usize = 2;

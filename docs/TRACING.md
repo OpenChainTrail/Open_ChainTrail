@@ -38,6 +38,8 @@ stops at the kinds of place listed in [§2](#2-endpoints-where-tracing-stops).
 - Bitcoin, CoinJoin detection: the shapes of Whirlpool-style, WabiSabi and other rounds ([§3.3](#33-coinjoin-detection)).
 - Bitcoin, service detection by behaviour: consolidation and hot-wallet spending patterns
   ([§3.3a](#33a-service-detection-by-behaviour)).
+- Bitcoin, the wallet that spent the coin: a coin spent together with a service's or a busy wallet's own address
+  ends there, not at whoever that wallet paid ([§3.3b](#33b-the-wallet-that-spent-the-coin)).
 - Bitcoin, peel chains: a repeated small payment and large change, followed along the change
   ([§3.4](#34-peel-chains)).
 - Bitcoin, possibly a service's payout chain: a run of quick single-coin payments at one fee rate, said as a
@@ -714,6 +716,36 @@ by its shape alone, at the shape's own level.
 Small fan-outs are not treated as services because launderers also spread funds over a few
 dozen mule addresses. Addresses that only receive (donation addresses, dust targets) are
 not treated as services.
+
+### 3.3b The wallet that spent the coin
+A trace that reaches an address nobody names looks at how the coin there was spent. Addresses
+spent together belong to one wallet (§3.1). So where the coin is spent together with a wallet the
+trace would stop at, it was that wallet's before the payment was made: whoever the payment goes to
+is that wallet's payee, and an exchange paid by it is the wrong place to ask (ADR-0139). The trace
+ends there, at the address that held the coin: "Likely ‹service›: spent from the same wallet"
+(`label.same_wallet`) or, where only its activity shows it, "Likely service: spent from the same
+wallet as a busy address" (`service.same_wallet`).
+
+**Exactly.** The transaction is no CoinJoin and no Whirlpool Tx0, its shape does not stop it
+(§3.3a), it is not at the start (§2), and its inputs have at least two distinct addresses. The
+addresses it *pays back to* are the input addresses that an output pays too, in output order, each
+once. They are looked at in turn, each by its label and else by its activity alone (the busy-address
+rule of §3.3a, not the deposit-forwarding rule), and the first that would stop the trace decides. An
+activity not read before in the trace is an address check and counts as one, and past the
+address-check budget it is counted as skipped and the next address is looked at. The level is the
+label's or the activity's, at most Medium; below the stop level nothing stops. With labels, nothing
+stops where labels the trace stops at name two services among the inputs, or where a perpetrator's
+labelled addresses are at least half of them (their own wallet: followed).
+
+**Why it must pay back.** Two parties can build a transaction together, and then one input is not
+the other's. An address that is spent from and paid in the same transaction is the wallet's own
+change. On stored transactions whose addresses unrelated lists name, the address paid back to
+named the right holder of another input every time (361 of 361, 142 of 142 without the packs this
+project made from shared spends); an address with one label that is not paid back to did not (at least
+20 of 397 wrong), so it stops nothing.
+
+**What it cannot tell.** Whose account the coin was in, and whether the wallet is a service: a busy
+address no label names can be a trader's. Counted by activity to date, as every busy address.
 
 ### 3.4 Peel chains
 Repeated pattern: large input → one small output + one large change → repeat.

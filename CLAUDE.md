@@ -27,7 +27,7 @@ next session can continue without re-deriving context.
   coverage report, never a gate)
 - `docs/decisions/0034-release-pipeline.md` – how to release: bump the version in every manifest (a release is a
   new commit; `tools/check_versions.py` lists the files; the first release is 0.1.0), merge, run `accuracy-gate.yml` on the commit to be released (Actions
-  tab, keys as repository secrets; Ethereum and Tron in parallel jobs, Bitcoin in parts one after another, ~6 h),
+  tab, keys as secrets of the environment `keys`; Ethereum and Tron in parallel jobs, Bitcoin in parts one after another, ~6 h),
   then `release.yml` on that same commit, which refuses a commit without CI and the gate
 - `app/ui/scripts/whats-new.mjs` – what is new, changed and gone between two versions, read from their code (ADR-0136): on
   every release draft; `node app/ui/scripts/whats-new.mjs . <other checkout>`; a list that moves to another file moves there too
@@ -214,13 +214,17 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   in `lib/reportAbout.ts`); a proxy set or changed since start stops every request until the next start
   (`ct_providers::set_proxy_pending`, `SettingsView.proxy_pending`); a message names a file, never its whole path
   (`short_path`, `file_name` in `ct-service/src/error.rs`)
+- The wallet that spent the coin (ADR-0139, TRACING.md §3.3b): `label.same_wallet` and `service.same_wallet` in
+  `ct-trace/src/btc.rs`, a payment that also pays back to a labelled or busy address it spends from; measured by
+  `ct-verify/examples/same_wallet_eval.rs`. An end known only by its activity is "Busy wallet, owner unknown", never a
+  service (ADR-0138): `isBusyOnly` in `lib/leadNames.ts`, the group `busy` in `lib/story.ts`, `shown_title` in `ct-cli`
 - One name for one end (ADR-0080 addendum): `lib/leadNames.ts` (`leadName`, `leadKind`, `leadMeaning`, `changeAlsoEnd`),
   applied by `nameLeads` in `lib/model.ts`, so lists, the Route heading, "Route to", details, the spoken summary and
   reports say a not-followed lead at a labelled address as the Story does ("Stopped at a labelled address…", never an
   end, never counted as an exchange; a Low name on a busy wallet said with its caveat); `routeChoices`,
   `routeLengthText`, `finishedSummary` in `lib/story.ts`; `documentSays` in `lib/documented.ts`, a documented case's
   court claims in the Story, as the document's; `lib/autoLook.ts` + `components/AutoLook.tsx`, the look one step past a
-  sweep made by itself after a trace that just finished (ADR-0077 addendum; the demo's `&sweep=1`); backward
+  sweep made by itself after a trace that just finished (ADR-0077 addendum; the demo's `&sweep=1`, kept with a saved trace as `view_state.look`); backward
   "Trace further back anyway" past a service, `BEHIND_SERVICE_TEXT` in `lib/nextSteps.ts`; the freeze route first in a
   forward Story of a freezable token, its place kept, `storyFreezeAddress` in `components/FreezeRoute.tsx`, the busy
   start folded into a sentence, `busyClause` in `lib/busyStart.ts` (ADR-0084 and ADR-0066 addenda)
@@ -559,6 +563,8 @@ Linux GUI testing: `xvfb-run` + `import -window root` screenshots; Playwright is
 - Wording (owner, 2026-12-21): the program is not tied to any public body. A report is one "to hand over", a theft is
   "reported", an issuer or exchange acts "on an official request"; never name who receives it, in the app, the docs,
   code names or commits.
+- The owner is "the owner" everywhere (owner, 2026-12-24): never their name, initial or address, in files, commits, branch
+  names or texts on GitHub; a pull request leaves out any "Requested by" line.
 - Rust 2024 edition, the one version `rust-toolchain.toml` names on every machine (ADR-0126). Errors via `thiserror` in libraries, `anyhow` in the CLI.
 - Amounts: raw base units `u128` + decimals. Never floats for amounts.
 - New API parsing → save a real response as a fixture and test against it.

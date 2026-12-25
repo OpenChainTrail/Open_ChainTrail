@@ -40,9 +40,8 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-1-bitcoin-tracing-cli).
 - [ ] Carry account labels between Ethereum and Tron where one key holds both addresses and has signed on the
       target chain (30 of 30 labelled on both chains agree, ADR-0105)
 - [ ] Calibrate heuristic weights against labelled data (ADR-0035 B.6: a separate decision, judged on held-out
-      cases). First lead: exchange accounts 27 of 37 not stopped (19 spent with no service shape, 5 in sweeps
-      of 20–49 addresses, 2 in batch payouts to 20–49, 1 sweep followed by the dormancy rule); the stops among
-      the other documented transfers rest on the service-spend clause alone
+      cases). First lead: exchange accounts 7 of 37 not stopped at (27 before the deposit rule, ADR-0045;
+      [ERROR_RATES.md](tracing/ERROR_RATES.md))
 - [ ] A measured row for payout chains (chains whose owner a court record or the service states), before any
       rule stops at one or folds the ends behind it
 - [ ] A measured row for OKX's Ethereum deposit addresses, as there is one for Tron (ADR-0096; needs the keys; about 300 addresses for 35 decided)

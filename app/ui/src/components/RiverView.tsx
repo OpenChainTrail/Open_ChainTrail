@@ -95,7 +95,8 @@ function useMeasure(): (share: string, name: string) => number {
 
 export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: number | null; onChooseLead: (i: number) => void }) {
   const [box, width] = useWidth(900);
-  const [still, setStill] = useMotion();
+  // The dots on the bands state nothing the bands do not: still until motion is asked for.
+  const [still, setStill] = useMotion(true);
   // A large trace opens on its main routes; the button shows every point.
   const [mainOnly, setMainOnly] = useState(() => opensOnMainRoutes(trace));
   const only = useMemo(() => (mainOnly ? mainRouteNodes(trace) : null), [trace, mainOnly]);

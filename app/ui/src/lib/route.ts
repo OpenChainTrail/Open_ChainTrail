@@ -169,7 +169,8 @@ export function isAccountChain(c: string | null | undefined): c is AccountChain 
 const RULES: readonly AllocationRule[] = ["pro_rata", "fifo", "lifo", "libr", "poison"];
 
 export type Route =
-  | { page: "home" }
+  /** `unknown`: the link opened names no page of the app; the start page says so. */
+  | { page: "home"; unknown?: true }
   | { page: "address"; address: string; own?: boolean }
   | { page: "tx"; txid: string; own?: boolean }
   | { page: "trace"; params: TraceParams | null }
@@ -214,7 +215,7 @@ export function parseRoute(hash: string): Route {
     const chain = parts[0];
     if (parts[1] === "tx" && parts[2]) return { page: "atx", chain, hash: parts[2], ...(q.get("own") === "1" ? { own: true } : {}) };
     if (parts[1] === "address" && parts[2]) return { page: "aaddress", chain, address: parts[2], ...(q.get("own") === "1" ? { own: true } : {}) };
-    return { page: "home" };
+    return { page: "home", unknown: true };
   }
   if (parts[0] === "trace" && isAccountChain(q.get("chain"))) {
     const chain = q.get("chain") as AccountChain;
@@ -328,7 +329,7 @@ export function parseRoute(hash: string): Route {
       };
     }
     default:
-      return { page: "home" };
+      return parts.length === 0 || parts[0] === "home" ? { page: "home" } : { page: "home", unknown: true };
   }
 }
 

@@ -10,13 +10,10 @@ use ct_heuristics::btc::lightning::channel_close;
 use ct_heuristics::btc::{CoinJoinInfo, TxShape, is_peel_step};
 
 use super::{
-    Coin, Queue, Tracer, allocation_note, block_time, inconsistent, label_evidence, label_title,
-    named_end, sanctioned_individual, stop_reason,
+    Coin, Endpoint, Queue, Tracer, allocation_note, block_time, inconsistent, label_evidence,
+    label_title, named_end, sanctioned_individual, stop_reason,
 };
 use crate::report::{Flow, FlowRole, LeadKind, Progress, SmallBranch, StopReason};
-
-/// An endpoint as the label and address checks give it: title, category and claim.
-type Endpoint = (String, EntityCategory, Claim);
 
 /// The forward trace's work: coins waiting to be followed, the shortest route seen to each,
 /// coins held at the hop limit and coins already followed.
@@ -659,8 +656,14 @@ impl Tracer<'_> {
             e
         });
         let consolidation = matches!(shape, TxShape::Consolidation { .. });
-        let (title, category, mut claim) = match self.name_service(&step.tx, consolidation) {
-            Some(n) => {
+        let by_payback = self.paid_back_end(&step.tx.txid, conf);
+        let named = match by_payback {
+            Some(_) => None,
+            None => self.name_service(&step.tx, consolidation),
+        };
+        let (title, category, mut claim) = match (by_payback, named) {
+            (Some(end), _) => end,
+            (None, Some(n)) => {
                 let mut evidence = vec![shape.describe()];
                 evidence.extend(n.evidence);
                 (
@@ -674,7 +677,7 @@ impl Tracer<'_> {
                     },
                 )
             }
-            None => (
+            (None, None) => (
                 format!("Likely service: {what}"),
                 EntityCategory::UnknownService,
                 Claim::Inference {

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import btcTrace from "../../fixtures/btc_trace_payout_chain.json";
-import type { TraceView } from "../api/types";
-import { fromBtc } from "./model";
+import btcColonial from "../../fixtures/btc_trace_colonial.json";
+import ethExchange from "../../fixtures/eth_trace_exchange10.json";
+import type { AccountTraceView, TraceView } from "../api/types";
+import { fromAccount, fromBtc, mostlyCertain } from "./model";
 import { barCount, kindWords, ruleWords, sameplaceWords, shareTag, stepsText } from "./panelWords";
-import { placeCount, storyAnswer } from "./story";
+import { placeCount, sharesNote, storyAnswer } from "./story";
 
 const t = fromBtc(btcTrace as unknown as TraceView);
 
@@ -18,6 +20,14 @@ describe("the panel's words", () => {
     expect(shareTag(t, false)).toBe("estimated share");
     expect(shareTag(t, true)).toBe("proportional share");
     expect(ruleWords(t, false)).toEqual({ term: "Mixed money", rule: "amounts are estimated shares" });
+    // No "Mixed money" over money that met no other money, and the certain part first where that is
+    // nearly all of it (Colonial).
+    expect(ruleWords(fromAccount(ethExchange as unknown as AccountTraceView), false)).toBeNull();
+    expect(ruleWords(fromAccount(ethExchange as unknown as AccountTraceView), true)).toEqual({ term: "Allocation", rule: "Pro-rata (default)" });
+    const colonial = fromBtc(btcColonial as unknown as TraceView);
+    expect(mostlyCertain(colonial)).toBe(">99.99%");
+    expect(sharesNote(colonial)).toMatch(/^>99\.99% of what the ends got is certain/);
+    expect(mostlyCertain(t)).toBeNull();
     expect(sameplaceWords(t, 40, false)).toBe("40 coins");
   });
 

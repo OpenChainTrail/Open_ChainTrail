@@ -3,6 +3,22 @@
  "since": "2026-12-24",
  "repository": {"archived": false, "default_branch": "main", "homepage": null, "visibility": "public"},
  "rules": {
+  "30472241": {
+   "bypass_actors": [],
+   "changed": "2026-12-25T02:49:17.344Z",
+   "conditions": {
+    "ref_name": {"exclude": [], "include": ["refs/tags/v*"]}
+   },
+   "enforcement": "active",
+   "name": "Versions",
+   "rules": {
+    "creation": true,
+    "deletion": true,
+    "non_fast_forward": true,
+    "update": true
+   },
+   "target": "tag"
+  },
   "30072852": {
    "bypass_actors": [],
    "changed": "2026-12-20T22:30:46.787Z",
