@@ -76,6 +76,19 @@ describe("the short report (ADR-0061)", () => {
     expect(under(shortReport(unread, {}, when).blocks, "Who to ask for records")).toContain("reached no exchange or other service");
   });
 
+  it("names SideShift under who to ask, as the Story does, where its own list says what came out (ADR-0143)", async () => {
+    const listed = (await import("../../fixtures/synthetic-eth_trace_payout_listed.json")).default as unknown as AnyTrace;
+    const under = (blocks: Block[], title: string) => {
+      const at = blocks.findIndex((b) => b.kind === "heading" && b.text === title);
+      const next = blocks.findIndex((b, i) => i > at && b.kind === "heading");
+      return blocks.slice(at, next).flatMap(words).join("\n");
+    };
+    for (const s of [...SHORT_FITS.map((fit) => under(shortReport(listed, {}, when, fit).blocks, "Who to ask for records")), under(traceReport(listed, {}, when).blocks, "For a records request")]) {
+      expect(s).toContain("SideShift");
+      expect(s).not.toContain("reached no exchange or other service");
+    }
+  });
+
   it("keeps the last payment of the main route, however few steps have room", async () => {
     const eth = (await import("../../fixtures/synthetic-eth_trace_forward.json")).default as unknown as AnyTrace;
     const steps = (n: number) => {
