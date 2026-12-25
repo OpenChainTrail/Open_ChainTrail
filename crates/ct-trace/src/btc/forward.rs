@@ -4,7 +4,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use ct_core::{Address, Claim, Confidence, EntityCategory, TxOutput, UtxoTx};
+use ct_core::{Address, Claim, Confidence, EntityCategory, Label, TxOutput, UtxoTx};
 use ct_heuristics::btc::coinjoin::{ChangePair, Tx0Info, change_pairs};
 use ct_heuristics::btc::lightning::channel_close;
 use ct_heuristics::btc::{CoinJoinInfo, TxShape, is_peel_step};
@@ -229,6 +229,13 @@ impl Tracer<'_> {
         };
         if let Some(conf) = service {
             self.service_endpoint(&step, &shape, conf);
+            return;
+        }
+        if !self.exempt(&coin)
+            && let Some(addr) = &coin.address
+            && let Some(l) = self.wallet_named(&step.tx, addr)
+        {
+            self.wallet_endpoint(&step, &l);
             return;
         }
         self.allocate_to_outputs(&step, &shape, dormant_note, work)
@@ -704,6 +711,37 @@ impl Tracer<'_> {
             LeadKind::Endpoint,
             title,
             Some(category),
+            coin.address.clone(),
+            Some(step.tx.txid.clone()),
+            None,
+            coin.amount,
+            step.time,
+            step.hop,
+            claim,
+            &step.path,
+        );
+    }
+
+    /// The coin's address was spent together with a labelled address of one service, in a
+    /// payment of no service's shape: the address is in that service's wallet (ADR-0140).
+    fn wallet_endpoint(&mut self, step: &Step, label: &Label) {
+        let coin = step.coin;
+        let claim = Claim::Inference {
+            heuristic: "label.same_wallet".into(),
+            confidence: label.claim.confidence().min(Confidence::Medium),
+            evidence: vec![
+                format!(
+                    "{} was spent together with the traced funds in this transaction",
+                    label.address
+                ),
+                label_evidence(label),
+                "inputs spent together (outside CoinJoins) belong to one wallet".into(),
+            ],
+        };
+        self.add_lead(
+            LeadKind::Endpoint,
+            format!("Likely {}: spent from the same wallet", label_title(label)),
+            Some(label.category),
             coin.address.clone(),
             Some(step.tx.txid.clone()),
             None,

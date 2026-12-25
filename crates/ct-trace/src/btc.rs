@@ -13,7 +13,7 @@ use ct_core::{
     UtxoTx,
 };
 use ct_heuristics::btc::coinjoin::is_standard_denomination;
-use ct_heuristics::btc::connect::joint_but_for_price;
+use ct_heuristics::btc::connect::{joint, joint_but_for_price};
 use ct_heuristics::btc::deposit::{DEPOSIT_MIN_TXS, page_used};
 use ct_heuristics::btc::dormancy::SAMPLE_INPUTS;
 use ct_heuristics::btc::lightning::ChannelClose;
@@ -765,6 +765,11 @@ struct NamedService {
 /// One or two could be another party's inputs in a transaction two parties build together;
 /// three of one labelled service's are that service's wallet.
 pub const START_WALLET_LABELLED_MIN: usize = 3;
+
+/// Forward, an address takes a service's name from a labelled address spent with it only when
+/// fewer than this many outputs of that payment are of one value (ADR-0140): equal outputs are
+/// what people mixing their coins make, and no shape rule finds every such payment.
+pub const SAME_WALLET_EQUAL_OUTPUTS: usize = 5;
 
 /// Branches cut by the budget reported one per coin; past this, one per transaction.
 pub const MAX_BUDGET_LEADS: u32 = 200;
@@ -1886,6 +1891,46 @@ impl<'a> Tracer<'a> {
             }
         }
         best.filter(|_| others >= START_WALLET_LABELLED_MIN)
+    }
+
+    /// The service whose wallet holds `addr`, from the labels of the other addresses spent with
+    /// it in `tx`, whatever the payment's shape (ADR-0140). `None` where several parties may
+    /// have built the payment, where labels name two services or a perpetrator's address is
+    /// spent too, for a mixer or a mining pool, whose labelled addresses can be other
+    /// people's, for a sanctions list's name, which can be an account at another company, and where a start address is spent ([`Tracer::start_wallet_named`] decides).
+    fn wallet_named(&self, tx: &UtxoTx, addr: &Address) -> Option<Label> {
+        let mut best: Option<Label> = None;
+        for a in tx.input_addresses() {
+            if self.start_addresses.contains(a) {
+                return None;
+            }
+            let label = self.label_of(a).filter(|_| a != addr);
+            let Some(l) = label.filter(|l| l.claim.confidence() >= self.config.stop_confidence)
+            else {
+                continue;
+            };
+            if !self.stops_at(&l) {
+                return None;
+            }
+            match &best {
+                Some(b) if !b.entity.eq_ignore_ascii_case(&l.entity) => return None,
+                Some(b) if b.claim.confidence() >= l.claim.confidence() => {}
+                _ => best = Some(l),
+            }
+        }
+        let best = best.filter(|l| {
+            !l.entity.is_empty()
+                && !matches!(
+                    l.category,
+                    EntityCategory::Mixer | EntityCategory::MiningPool | EntityCategory::Sanctioned
+                )
+        })?;
+        let mut values: HashMap<u64, usize> = HashMap::new();
+        for o in &tx.outputs {
+            *values.entry(o.value).or_default() += 1;
+        }
+        let mixing = values.values().any(|n| *n >= SAME_WALLET_EQUAL_OUTPUTS);
+        (!mixing && joint(tx).is_none()).then_some(best)
     }
 
     /// Name the wallet behind a service-shaped transaction from labels on its inputs (all

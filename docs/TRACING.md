@@ -132,6 +132,7 @@ writes this table from the code and fails when a constant has no row here.
 | Batch payout, Medium: output addresses, at least | 50 | `BATCH_SERVICE_OUTPUTS` | [ct-heuristics/btc/shape.rs](../crates/ct-heuristics/src/btc/shape.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Batch payout, High: output addresses, at least | 100 | `BATCH_HIGH_OUTPUTS` | [ct-heuristics/btc/shape.rs](../crates/ct-heuristics/src/btc/shape.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Start address in a named service's sweep: other swept addresses with its label, at least | 3 | `START_WALLET_LABELLED_MIN` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
+| Named from an address spent with it: outputs of one value, fewer than | 5 | `SAME_WALLET_EQUAL_OUTPUTS` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
 | Inputs of a transaction sampled, the largest | 5 | `SAMPLE_INPUTS` | [ct-heuristics/btc/dormancy.rs](../crates/ct-heuristics/src/btc/dormancy.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Old coins: unspent for more than | 90 days | `DORMANT_AFTER_DAYS` | [ct-heuristics/btc/dormancy.rs](../crates/ct-heuristics/src/btc/dormancy.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Merged mixed coins: inputs, at least | 5 | `POSTMIX_MIN_INPUTS` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
@@ -343,6 +344,12 @@ labels name ends there, as "Likely" that service (ADR-0105). The order of work, 
   an input address, is at an address with a label the trace stops at, and all name one service
   (the least certain of them, capped at Medium). One named payee among several names nobody. The lead's confidence is the lower of the shape's and
   the label's, and its evidence includes the label's source link.
+- An address spent together with a labelled address in a payment of **no** service's shape is
+  in that service's wallet (forward, ADR-0140): the trace ends there, Medium at most, also where the payment pays nothing back to an
+  address it spends from ([§3.3b](#33b-the-wallet-that-spent-the-coin)). Not
+  where the other addresses' labels name two services or a perpetrator, where several parties may have built the
+  payment (§3.5, or five or more outputs of one value), for a mixer's or a mining pool's label,
+  or where an address the trace starts from is spent too.
 - A CoinJoin is named when a labelled mixer address (e.g. a coordinator fee address)
   appears in it.
 - When several labels exist for an address, the strongest wins; at equal confidence a
@@ -756,6 +763,10 @@ without the packs that rest on shared spends (copies of one list count as one). 
 payments, not sales. The signs of several parties leave out 3 more, all right. The sign not asked would
 have left out 155 of the 286: a wallet that gathers coins often gets more back at one address than that
 address put in.
+
+**With a label, going forward, no payment back is needed** (ADR-0140): where the rule above stops nothing,
+another input address with one service's label is enough, under narrower conditions (§2, "Labels during a trace"): every sign of
+several parties counts, the price included, and so do five or more outputs of one value.
 
 **What it cannot tell.** Whose account the coin was in, and whether the wallet is a service: a busy
 address no label names can be a trader's. Two people can also build a transaction that shows none of the signs: a
