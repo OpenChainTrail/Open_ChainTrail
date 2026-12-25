@@ -18,7 +18,10 @@
 //!   of the address the receipt records must be listed;
 //! - a copy of an internal transfer is an error: what the calls moved in the block that stayed
 //!   is in no receipt, so it is not known;
-//! - a row of a transaction the block does not hold is an error: where it went is not listed.
+//! - a transaction's own row in a block that does not hold it is dropped where the same
+//!   transaction's own row in a block that does is listed too (seen 2026-12-25: held by a
+//!   replaced block 26,692,002, then by 26,692,046); any other row of a transaction the block
+//!   does not hold is an error: where it went is not listed.
 //!
 //! A copy that contradicts nothing (a lone row without logs) is not found here; "Verify facts"
 //! finds its time (ADR-0015).
@@ -70,6 +73,13 @@ impl Alchemy {
                 .collect::<Result<_>>()?;
             blocks.insert(*b, (time, txs));
         }
+        // Transactions whose own row is listed in the block that holds them.
+        let at_home: BTreeSet<String> = rows
+            .iter()
+            .filter(|r| r.cat == Cat::External)
+            .filter(|r| blocks.get(&r.block).is_some_and(|b| b.1.contains(&r.hash)))
+            .map(|r| r.hash.clone())
+            .collect();
         let copy = |r: &Row| blocks.get(&r.block).is_some_and(|(t, _)| *t != r.time);
         let need: BTreeSet<String> = rows
             .iter()
@@ -88,6 +98,9 @@ impl Alchemy {
                 continue;
             };
             if !txs.contains(&r.hash) {
+                if r.cat == Cat::External && at_home.contains(&r.hash) {
+                    continue;
+                }
                 return Err(self.unavailable(format!(
                     "Alchemy lists transaction {} in block {}, which does not hold it: the row is from a block the network replaced, and where the transaction went is not listed",
                     r.hash, r.block

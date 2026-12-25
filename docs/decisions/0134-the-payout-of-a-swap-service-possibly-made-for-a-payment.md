@@ -66,6 +66,21 @@ December 2026 and all it paid out in the twelve hours around, with every custome
 transaction id replaced by a made-up one: this repository is public, and whose payments they were is nobody's
 business.
 
+**On real payments, live (25 December 2026).** Not used to make or measure the rule. The program before and after,
+on the same deposits:
+
+| | SideShift, 53 swaps | FixedFloat, 40 deposits |
+|---|---|---|
+| Which | every swap of $95 or more paid in on Ethereum or Tron in SideShift's own public list (ADR-0128) from 24 December 12:00 to 25 December 03:00 UTC whose deposit was found on the chain | drawn from its deposits of 23 and 24 December: 18 on Ethereum, 12 on Tron, 10 on Bitcoin |
+| Before | the trace ends at the service, or (24) at "a contract, not identified" | the trace ends at the service |
+| After: a payment out named | 11 | 17 |
+| Named, and what the list says was paid | 11 of 11, to the last digit | no list to compare with |
+| Paid out where the rule can see it, and not named | 4 of 15 | not known |
+| Paid out on another chain or in another coin | 38, none given a wrong name | not known |
+
+No trace's amounts changed, and no end but those 24, which ADR-0127's list now names. Two of the FixedFloat deposits
+could not be read at first: Alchemy lists one of the service's payments in a replaced block too (ADR-0029, amended).
+
 ## Considered and not taken
 - **Say the best fit whatever its chance.** Most deposits would then get an answer and many a wrong one.
 - **High confidence at 99%.** It is still arithmetic about two unrelated records, and rests on rates the service
@@ -86,6 +101,8 @@ business.
 
 ## Consequences
 - A trace that reaches one of the two services takes longer, by up to three readings of the service's wallets;
-  it can be stopped meanwhile, and the trace is then kept without the note.
+  it can be stopped meanwhile, and the trace is then kept without the note. With the trace itself already in the
+  cache the 93 traces above took 8 seconds (SideShift) and 12 seconds (FixedFloat) at the median, note included,
+  and 43 at most.
 - A Bitcoin trace can ask the Ethereum and Tron hosts, and the other way round: PRIVACY.md, the README and
   Settings say so.

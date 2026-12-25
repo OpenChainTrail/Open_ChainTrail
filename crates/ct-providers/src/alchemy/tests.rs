@@ -3089,6 +3089,15 @@ async fn copies_from_a_replaced_block_are_settled_from_the_chain() {
     moved.push(other);
     let e = al.settle(moved, &me, &mut receipts).await.unwrap_err();
     assert!(e.to_string().contains("does not hold it"), "{e}");
+    // The transaction's own row listed again in a block that does not hold it: where it went is
+    // listed, so the copy goes, whatever its order.
+    let mut twice = rows.clone();
+    let mut again = rows[0].clone();
+    (again.block, again.time) = (b + 1, BLOCK_TIME + 12);
+    twice.insert(0, again);
+    let settled = al.settle(twice, &me, &mut HashMap::new()).await.unwrap();
+    assert_eq!(settled.len(), rows.len());
+    assert!(settled.iter().all(|r| r.block == b && r.time == BLOCK_TIME));
 
     // A WETH page from the block lists the transfer once, at the block's time.
     let page = al.weth_page(&me, &eth(WETH), Some(b)).await.unwrap();
