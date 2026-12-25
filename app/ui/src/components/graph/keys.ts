@@ -28,13 +28,14 @@ function neighbour(g: Shared, cy: Core, key: string): cytoscape.NodeSingular | u
     return best ? (end === "source" ? best.source() : best.target()) : undefined;
   };
   if (key === "ArrowRight") return byAmount(n.outgoers("edge"), "target");
-  if (key === "ArrowLeft") return byAmount(n.incomers("edge"), "source");
+  // Not to the payer beside a one-point trace: it is no point of the trace.
+  if (key === "ArrowLeft") return byAmount(n.incomers("edge").not(".payer"), "source");
   const up = key === "ArrowUp";
   let gap = Infinity;
   let next: cytoscape.NodeSingular | undefined;
   cy.nodes().forEach((m) => {
     const q = m.position();
-    if (m.id() === n.id() || Math.abs(q.x - p.x) >= 80 || (up ? q.y >= p.y : q.y <= p.y)) return;
+    if (m.id() === n.id() || m.hasClass("payer") || Math.abs(q.x - p.x) >= 80 || (up ? q.y >= p.y : q.y <= p.y)) return;
     if (Math.abs(q.y - p.y) < gap) {
       gap = Math.abs(q.y - p.y);
       next = m;

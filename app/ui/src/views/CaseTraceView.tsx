@@ -15,6 +15,7 @@ import { keptViewState } from "../components/SaveToCase";
 import { parseBoardView } from "../lib/boardView";
 import { CHAIN_NAMES } from "../lib/assets";
 import { rerunRoute, shortDigest } from "../lib/cases";
+import { restoreLook } from "../lib/autoLook";
 import { formatInt, formatUtc } from "../lib/format";
 import { toTrace } from "../lib/model";
 import { parseCamera } from "../lib/camera";
@@ -174,6 +175,8 @@ function SavedTrace({ saved, workspace, lead }: { saved: Saved; workspace: CaseW
     // Once, when the saved trace opens (the view is keyed by it).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // An imported file's own words about a look are not shown as this program's.
+  if (importedMark(saved.entry) === undefined) restoreLook(saved.view, (saved.view_state as { look?: unknown } | null)?.look);
   const own = (saved.view_state as { own?: unknown } | null)?.own === true;
   const [entry, setEntry] = useState(saved.entry);
   const [kept, setKept] = useState("");
@@ -185,7 +188,7 @@ function SavedTrace({ saved, workspace, lead }: { saved: Saved; workspace: CaseW
   const keepView = async () => {
     setKept("Saving…");
     try {
-      caseChanged(await call("case_update_trace", { id: saved.case_id, trace: entry.id, view_state: keptViewState(own) }));
+      caseChanged(await call("case_update_trace", { id: saved.case_id, trace: entry.id, view_state: keptViewState(own, saved.view) }));
       setKept("This view is kept with the trace.");
     } catch (e) {
       setKept(`Not saved: ${e instanceof Error ? e.message : String(e)}`);

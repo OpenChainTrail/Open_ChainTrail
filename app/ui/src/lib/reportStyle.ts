@@ -57,6 +57,7 @@ export type BarTone = OutcomeGroup | "rest" | "label";
 export const BAR_COLOURS: Record<BarTone, string> = {
   exchange: NODE_COLOURS.exchange,
   service: NODE_COLOURS.service,
+  busy: NODE_COLOURS.service,
   contract: NODE_COLOURS.service,
   mixer: NODE_COLOURS.mixer,
   flagged: NODE_COLOURS.sanctioned,

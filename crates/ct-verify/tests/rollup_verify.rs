@@ -363,6 +363,16 @@ async fn withdrawals_and_their_finalization_agree_with_infura() {
             "{chain:?}: {:#?}",
             v.findings
         );
+        // Another amount than the withdrawal's own record: wrong.
+        let mut changed = rec.clone();
+        changed.arrivals[0].amount += 1;
+        let v = check(&changed, &sources).await;
+        assert_eq!(
+            v.count(Severity::Mismatch),
+            1,
+            "{chain:?}: {:#?}",
+            v.findings
+        );
         let mut changed = rec.clone();
         let w = changed.arrivals[0].withdrawal.as_mut().unwrap();
         w.id = format!("{}0", &w.id[..w.id.len() - 1]);
@@ -402,9 +412,10 @@ async fn usdc_minted_by_cctp_agrees_with_infura() {
     assert_eq!(v.transactions.agreed, 2, "{:#?} {:?}", v.findings, v.gaps);
     assert!(v.passed(), "{:#?} {:?}", v.findings, v.gaps);
 
-    // Another message, fee, event or recipient than the mint's record states: wrong.
+    // Another amount, message, fee, event or recipient than the mint's record states: wrong.
     type Change = fn(&mut ct_core::BridgeArrival);
-    let changes: [Change; 4] = [
+    let changes: [Change; 5] = [
+        |a| a.amount += 1,
         |a| a.cctp.as_mut().unwrap().nonce = format!("0x{}", "0".repeat(64)),
         |a| a.cctp.as_mut().unwrap().fee += 1,
         |a| a.event_index = a.event_index.map(|i| i + 1),

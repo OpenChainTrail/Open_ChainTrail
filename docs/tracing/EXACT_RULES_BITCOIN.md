@@ -284,6 +284,13 @@ decides:
     tracing proceeds") and keeps no verdict, so the next part reaching the transaction
     computes it again; at the start the verdict is kept, the transaction is counted once in
     `start_input_checks_failed` and its edges' note says what could not be checked.
+    Away from the start, a transaction that is no service by this (a High or Medium Whirlpool
+    Tx0 left out) is one all the same where the rule of the wallet that spent the coin holds
+    ([§3.3b](../TRACING.md#33b-the-wallet-that-spent-the-coin)): the whole coin is then the lead
+    "Likely service: spent from the same wallet as a busy address" (`service.same_wallet`) at
+    the coin's address, with this transaction, at hop + 1. It is part of the one verdict. An
+    address it needs that cannot be read: "not followed: data error" at the coin, and no verdict
+    is kept.
 11. *Ordinary.* The coin's amount is shared over the outputs (§5). Each output whose part is
     more than 0 is queued as a coin: its address, hop + 1, the path, the transaction's mixing
     (§6); counted hops + 1, except the change of a peel step (§3.4), which adds none and is on
@@ -317,6 +324,13 @@ applies decides:
    cannot be read makes each traced output "not followed" (budget or data error, by the first
    failure), except at the start transaction as a consolidation or service spend, which is
    followed (step 8), counted in `start_input_checks_failed`, with a note on its edges.
+   Where the shape does not stop it, the rule of the wallet that spent the coin is asked
+   ([§3.3b](../TRACING.md#33b-the-wallet-that-spent-the-coin)), except in a Tx0, for a
+   consolidation or service spend that is the start transaction, whatever its level, and
+   where an input has a start address: where it holds, the branch is one lead at the transaction
+   ("Likely service: spent from the same wallet as a busy address", `service.same_wallet`), drawn
+   as a service's payout is. An address it needs that cannot be read makes each traced output
+   "not followed: data error".
 8. *Ordinary.* The traced outputs, in the order they joined the branch, are shared over the
    inputs (§5); an input's share is the sum of what they raise it by; the fee total follows
    the transaction's rounding loss. Then for each input in input order whose share is more than

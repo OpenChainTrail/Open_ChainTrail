@@ -77,7 +77,10 @@ describe("account-chain links carry the chain", () => {
     expect(href({ page: "atx", chain: "tron", hash: "cd".repeat(32) })).toBe(`#/tron/tx/${"cd".repeat(32)}`);
     expect(parseRoute(`#/tx/${T}`)).toEqual({ page: "tx", txid: T });
     expect(parseRoute(`#/trace?txid=${T}&dir=forward`).page).toBe("trace");
-    expect(parseRoute("#/solana/tx/abc").page).toBe("home");
+    // The start page says that such a link leads nowhere; the start page's own link says nothing.
+    expect(parseRoute("#/solana/tx/abc")).toEqual({ page: "home", unknown: true });
+    expect(parseRoute("#/tron/nothing/abc")).toEqual({ page: "home", unknown: true });
+    for (const own of ["", "#", "#/", "#/home"]) expect(parseRoute(own)).toEqual({ page: "home" });
   });
 
   it("round-trip account traces with asset, rule, limits and continuation", () => {

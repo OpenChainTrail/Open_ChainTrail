@@ -214,13 +214,17 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   in `lib/reportAbout.ts`); a proxy set or changed since start stops every request until the next start
   (`ct_providers::set_proxy_pending`, `SettingsView.proxy_pending`); a message names a file, never its whole path
   (`short_path`, `file_name` in `ct-service/src/error.rs`)
+- The wallet that spent the coin (ADR-0139, TRACING.md §3.3b): `label.same_wallet` and `service.same_wallet` in
+  `ct-trace/src/btc.rs`, a payment that also pays back to a labelled or busy address it spends from; measured by
+  `ct-verify/examples/same_wallet_eval.rs`. An end known only by its activity is "Busy wallet, owner unknown", never a
+  service (ADR-0138): `isBusyOnly` in `lib/leadNames.ts`, the group `busy` in `lib/story.ts`, `shown_title` in `ct-cli`
 - One name for one end (ADR-0080 addendum): `lib/leadNames.ts` (`leadName`, `leadKind`, `leadMeaning`, `changeAlsoEnd`),
   applied by `nameLeads` in `lib/model.ts`, so lists, the Route heading, "Route to", details, the spoken summary and
   reports say a not-followed lead at a labelled address as the Story does ("Stopped at a labelled address…", never an
   end, never counted as an exchange; a Low name on a busy wallet said with its caveat); `routeChoices`,
   `routeLengthText`, `finishedSummary` in `lib/story.ts`; `documentSays` in `lib/documented.ts`, a documented case's
   court claims in the Story, as the document's; `lib/autoLook.ts` + `components/AutoLook.tsx`, the look one step past a
-  sweep made by itself after a trace that just finished (ADR-0077 addendum; the demo's `&sweep=1`); backward
+  sweep made by itself after a trace that just finished (ADR-0077 addendum; the demo's `&sweep=1`, kept with a saved trace as `view_state.look`); backward
   "Trace further back anyway" past a service, `BEHIND_SERVICE_TEXT` in `lib/nextSteps.ts`; the freeze route first in a
   forward Story of a freezable token, its place kept, `storyFreezeAddress` in `components/FreezeRoute.tsx`, the busy
   start folded into a sentence, `busyClause` in `lib/busyStart.ts` (ADR-0084 and ADR-0066 addenda)

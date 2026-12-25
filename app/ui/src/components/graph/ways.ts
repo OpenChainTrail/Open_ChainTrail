@@ -46,8 +46,6 @@ export function halfAt(n: NodeSingular, under: number): number {
       return w * Math.sqrt(1 - k * k);
     case "diamond":
       return w * (1 - k);
-    case "triangle":
-      return (w * (1 + Math.sign(under) * k)) / 2;
     case "hexagon":
       return w * (1 - k / 2);
     case "concave-hexagon":

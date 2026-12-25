@@ -13,7 +13,7 @@ import { freezeReadingFor } from "../../lib/freezeRead";
 import type { Display } from "../../lib/graph";
 import type { Trace } from "../../lib/model";
 import type { PictureSource } from "../../lib/pictureSource";
-import { lookForReport } from "../../lib/autoLook";
+import { lookFound } from "../../lib/autoLook";
 import { aboutPayment, aboutStart, aboutTrimmed, carriedOver, carryAbout, savedAbout, savedAboutStart, rememberPerson, savedCopies, sessionAbout, setSessionAbout } from "../../lib/reportAbout";
 import type { FollowedPart, TraceContext } from "../../lib/report";
 import { boardPictures } from "../../lib/reportPictures";
@@ -107,7 +107,7 @@ export function useExports(o: {
     ...report,
     own: o.own,
     past: report?.past ?? pastService(),
-    look: lookForReport(trace.source.view),
+    look: lookFound(trace.source.view),
     caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
     annotations: caseCtx?.file.annotations ?? [],
     verification: checked ?? undefined,
@@ -192,7 +192,7 @@ export function useExports(o: {
             {
               ...report,
               past: report?.past ?? pastService(),
-    look: lookForReport(trace.source.view),
+    look: lookFound(trace.source.view),
               caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
               annotations: caseCtx?.file.annotations ?? [],
               about,

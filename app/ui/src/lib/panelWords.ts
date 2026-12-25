@@ -4,7 +4,7 @@
 
 import { formatInt, plural } from "./format";
 import { hopsText } from "./meaning";
-import { type MLead, type Trace, RULE_NAMES, allocationTag, leadKind } from "./model";
+import { type MLead, type Trace, RULE_NAMES, allocationTag, isAllocated, leadKind, mostlyCertain } from "./model";
 import { placesOf } from "./story";
 
 /** A lead's kind: "Where it ended" for an endpoint. */
@@ -26,9 +26,13 @@ export function shareTag(t: Trace, advanced: boolean): string {
   return !advanced && (t.chain === "bitcoin" || t.rule === "pro_rata") ? "estimated share" : allocationTag(t);
 }
 
-/** How the shares are worked out, where the panel names the rule. */
-export function ruleWords(t: Trace, advanced: boolean): { term: string; rule: string } {
+/** How the shares are worked out, where the panel names the rule. Null at the Standard level where no
+ * amount of the trace is a share: "Mixed money" over money that met no other money is false. */
+export function ruleWords(t: Trace, advanced: boolean): { term: string; rule: string } | null {
   if (advanced) return { term: "Allocation", rule: `${RULE_NAMES[t.rule]}${t.rule === "pro_rata" ? " (default)" : ""}` };
+  if (!t.leads.some((l) => isAllocated(t, l))) return null;
+  const certain = mostlyCertain(t);
+  if (certain) return { term: "Mixed money", rule: `${certain} is certain, the rest are estimated shares` };
   return { term: "Mixed money", rule: t.rule === "pro_rata" ? "amounts are estimated shares" : `amounts are shares by the ${RULE_NAMES[t.rule]} rule` };
 }
 

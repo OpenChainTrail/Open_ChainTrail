@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AccountTxView, TransferView } from "../api/types";
-import { calledText, standardMethod } from "./methods";
+import { calledText, movedByCall, standardMethod } from "./methods";
 
 const USDT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
 const transfer = (contract: string, symbol: string): TransferView =>
@@ -22,6 +22,10 @@ describe("a called contract and its method without source names", () => {
     );
     // No transfer of that token beside it: only what the method's id says.
     expect(calledText("tron", tx(USDT, []), null, false)).toContain("What it did: it probably sent tokens");
+    // The overview above it says the same: certain only where the called token recorded a transfer.
+    expect(movedByCall(tx(USDT, [transfer(USDT, "USDT")]))).toBe(true);
+    expect(movedByCall(tx(USDT, []))).toBe(false);
+    expect(movedByCall(tx(USDT, [transfer(fake, "USDT")]))).toBe(false);
     expect(calledText("tron", tx(fake, [], "0x12345678"), null, false)).toBe("What it did: a function; the value moved is in the transfers below.");
     expect(calledText("tron", tx(fake, [], "0x12345678"), null, true)).toBe("What it did: 0x12345678; the value moved is in the transfers below.");
   });

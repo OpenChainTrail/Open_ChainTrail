@@ -27,10 +27,10 @@ The gate checks facts, never inferences. It reads the facts a trace used (transa
 records, history pages) live from the chain and from a second source, and lists a fact it cannot check as a stated
 gap.
 
-- **In 0.4** it checked the golden cases and the short traces sampled from the chain (150 on Bitcoin, 40 on
+- **Without labels** it checks the golden cases and the short traces sampled from the chain (150 on Bitcoin, 40 on
   Ethereum, 40 on Tron) plus 11 chosen Bitcoin scenarios ([ADR-0035](decisions/0035-short-traces-and-error-rates.md)).
-  All of these run without labels, so 0.4's gate covered no label rule, no bridge, no swap and none of the rollups.
-- **From 0.5** it also checks chosen account scenarios, run with labels on (ADR-0035 A.14): 23 on Ethereum (swaps, a
+  These cover no label rule, no bridge, no swap and none of the rollups.
+- **With labels on** it checks chosen account scenarios (ADR-0035 A.14): 23 on Ethereum (swaps, a
   WETH wrap, deposits into 11 bridges, exchange and busy-wallet ends), 4 on OP Mainnet, 2 on Base, 1 on Arbitrum One
   and 2 on Tron. It checks the facts those traces read, not whether a label is right: a label is a source's
   statement, shown with that source.

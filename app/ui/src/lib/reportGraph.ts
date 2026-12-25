@@ -110,12 +110,6 @@ export function shapePath(key: NodeStyleKey, size: number): string {
       ]);
     case "octagon":
       return regular(8, r, Math.PI / 8);
-    case "triangle":
-      return polygon([
-        [0, -r],
-        [r, r * 0.86],
-        [-r, r * 0.86],
-      ]);
     case "hexagon":
       return regular(6, r);
     case "concave-hexagon":

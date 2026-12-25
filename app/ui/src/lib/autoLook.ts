@@ -37,9 +37,20 @@ export function autoLookLine(result: Trace): { reached: boolean; line: string; t
   return { reached: false, line: "Looked one step further: the wallet it was swept into is not labelled either.", text: r.text };
 }
 
+/** What a finished look found, as kept with a saved trace and printed in a report made from it. */
+export interface KeptLook {
+  reached: boolean;
+  line: string;
+  text: string;
+  /** The wallet the deposit was swept into, where the sweep went to one place. */
+  address: string | null;
+}
+
 export type Look =
   | { state: "running"; stop: () => void }
   | { state: "done"; view: FollowView }
+  /** Made before the trace was saved: what it found, kept with the saved trace. */
+  | { state: "kept"; found: KeptLook }
   | { state: "stopped" }
   | { state: "failed" };
 
@@ -104,17 +115,26 @@ export function beginLook(of: object, route: FollowRoute, start = true): void {
   });
 }
 
-/** A finished look as the reports print it: what it found, and the wallet the deposit was swept
- * into where the sweep went to one place. */
-export function lookForReport(of: object): { text: string; address: string | null } | null {
+/** What a trace's look found, once it is finished: for the reports, and to keep with a saved trace. */
+export function lookFound(of: object): KeptLook | null {
   const l = lookOf(of);
+  if (l?.state === "kept") return l.found;
   if (l?.state !== "done") return null;
   const result = toTrace(l.view);
   const paid = new Set(result.flows.filter((f) => f.hop <= 1).map((f) => f.to));
-  return { text: autoLookLine(result).text, address: paid.size === 1 ? [...paid][0]! : null };
+  return { ...autoLookLine(result), address: paid.size === 1 ? [...paid][0]! : null };
+}
+
+/** Shows a saved trace's look again as it was kept (before: the saved trace offered the same look
+ * again, and a report made from it left out the wallet the money was swept into). Nothing is read. */
+export function restoreLook(of: object, kept: unknown): void {
+  const k = kept as Partial<KeptLook> | null | undefined;
+  if (looks.has(of) || typeof k?.line !== "string" || typeof k.text !== "string") return;
+  // Before anything shows it, while the saved trace is first drawn: nobody to tell.
+  looks.set(of, { state: "kept", found: { reached: k.reached === true, line: k.line, text: k.text, address: typeof k.address === "string" ? k.address : null } });
 }
 
 /** A finished look as the line under the headline. */
 export function lookLine(l: Look | null): ReturnType<typeof autoLookLine> | null {
-  return l?.state === "done" ? autoLookLine(toTrace(l.view)) : null;
+  return l?.state === "kept" ? l.found : l?.state === "done" ? autoLookLine(toTrace(l.view)) : null;
 }

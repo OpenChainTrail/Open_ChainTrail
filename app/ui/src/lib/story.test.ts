@@ -83,7 +83,7 @@ describe("story: the short answer", () => {
     // 88% at services no label names, under 1% at exchanges: the services are the answer.
     const a = storyAnswer(btc(btcAllOutputs));
     expect(a.outcomes[0]!.group).toBe("service");
-    expect(a.short).toMatch(/^88\.47% reached addresses that behave like a service/);
+    expect(a.short).toMatch(/^75\.85% reached addresses that behave like a service/);
     expect(a.headline).not.toContain("exchanges");
     // Exchanges that hold a real share, but not the largest, are the second point.
     const t = account(ethForward);

@@ -12,10 +12,10 @@ import type { Claim, Confidence, EntityCategory, LabelView } from "../api/types"
 import { knownToken } from "./assets";
 import { formatShare, formatUnitsShort, formatUtcDate, shortId } from "./format";
 import { CONFIDENCE_NAMES, CRIME_CATEGORIES, categoryName, describeClaim, historyLimit } from "./meaning";
-import { type MAsset, type MLead, type Trace, RULE_NAMES, assetKey, isAllocated, isAtStart, leadKind, leadMeaning, leadName, leadShare, severalStarts } from "./model";
+import { type MAsset, type MLead, type Trace, RULE_NAMES, assetKey, isAllocated, isAtStart, mostlyCertain, leadKind, leadMeaning, leadName, leadShare, severalStarts } from "./model";
 import { formatInt, plural } from "./format";
 import { type StartsAnswer, startsAnswer } from "./starts";
-import { behaviourWords, isPlainContract } from "./leadNames";
+import { behaviourWords, isBusyOnly, isPlainContract } from "./leadNames";
 import { labelName, nameInTitle, quoted, shortLabel } from "./names";
 import { documentSays } from "./documented";
 import { backwardSummary } from "./nextSteps";
@@ -30,7 +30,7 @@ export const QUICK_STEP = 3600;
 export const REST_SAID = 86_400;
 
 /** What an end of the trace is, for the short answer. */
-export type OutcomeGroup = "exchange" | "service" | "contract" | "mixer" | "flagged" | "held" | "open" | "origin" | "past_chain";
+export type OutcomeGroup = "exchange" | "service" | "contract" | "mixer" | "flagged" | "held" | "open" | "origin" | "past_chain" | "busy";
 
 export interface Outcome {
   group: OutcomeGroup;
@@ -162,14 +162,14 @@ export function outcomeGroup(l: MLead): OutcomeGroup {
       if (l.category === "exchange") return "exchange";
       if (l.category === "mixer") return "mixer";
       if (l.category === "sanctioned" || (l.category && CRIME_CATEGORIES.has(l.category))) return "flagged";
-      return isPlainContract(l) ? "contract" : "service";
+      return isPlainContract(l) ? "contract" : isBusyOnly(l) ? "busy" : "service";
   }
 }
 
 /** Whether who runs an end of this group could be asked for records: a contract's operator too,
  * where one is known (its code's verified name). */
 export function canBeAsked(g: OutcomeGroup): boolean {
-  return g === "exchange" || g === "service" || g === "contract";
+  return g === "exchange" || g === "service" || g === "busy" || g === "contract";
 }
 
 function groupLabel(g: OutcomeGroup, forward: boolean): string {
@@ -181,6 +181,8 @@ function groupLabel(g: OutcomeGroup, forward: boolean): string {
       // label names may well be an exchange ("other than exchanges" over a share no label named
       // reads as "not an exchange, so nobody can help").
       return forward ? "Reached services other than exchanges (named by a label or identified)" : "Came from services other than exchanges (named by a label or identified)";
+    case "busy":
+      return forward ? "Reached busy wallets, owner unknown" : "Came from busy wallets, owner unknown";
     case "contract":
       return forward ? "Paid into a contract" : "Came out of a contract";
     case "mixer":
@@ -246,6 +248,9 @@ export function allAcross(t: Trace, leads: number[]): "all" | "part" | null {
   return each.includes("part") ? "part" : "all";
 }
 
+/** What a wallet's activity alone can mean (ADR-0138). */
+const BUSY_READING = "perhaps a service's, such as an exchange's, but only how busy they are says so";
+
 /** `one`: the one exchange or service the ends are at, where they are at one. */
 function groupText(g: OutcomeGroup, share: string, forward: boolean, one: string | null = null, across: "all" | "part" | null = null): string {
   switch (g) {
@@ -259,6 +264,8 @@ function groupText(g: OutcomeGroup, share: string, forward: boolean, one: string
       return forward
         ? `${share} reached services other than exchanges, each named by a label or identified by the trace.`
         : `${share} came from services other than exchanges, each named by a label or identified by the trace.`;
+    case "busy":
+      return `${share} ${forward ? "reached" : "came from"} busy wallets, owner unknown: ${BUSY_READING}.`;
     case "contract":
       if (forward && across) return `${share} was paid into a contract, which sent ${across === "all" ? "it" : "a part of it"} on to another chain in the same transaction.`;
       return forward
@@ -348,6 +355,9 @@ export function heldText(t: Trace, share: string): string {
 export function sharesNote(t: Trace): string | null {
   if (!t.leads.some((l) => isAllocated(t, l))) return null;
   const who = t.direction === "forward" ? "On the way, these funds were mixed with other money" : "On the way back, these funds were mixed with other money";
+  const certain = mostlyCertain(t);
+  if (certain)
+    return `${certain} of what the ends got is certain: these funds, whatever the way of counting. On the way${t.direction === "forward" ? "" : " back"} a little other money was mixed in, so the small rest is a proportional share.`;
   if (t.chain !== "bitcoin" && t.rule === "poison")
     return `${who}. From there on, each amount is the most that can be these funds (an upper bound), not an exact amount.`;
   if (t.chain === "bitcoin" || t.rule === "pro_rata")
