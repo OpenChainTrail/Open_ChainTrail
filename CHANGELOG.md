@@ -119,6 +119,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
   Bitcoin ledger by addresses spent together; each label says what its name rests on (ADR-0135).
 - About 958 wallets of some 99 services are named one by one on Bitcoin, Ethereum, Tron and the rollups: hot wallets,
   collecting wallets, one wallet per coin of Kraken, Upbit and Bithumb, and addresses services publish themselves (ADR-0135).
+- A Bitcoin trace also ends at a named service where the money's address was spent together with one of its labelled
+  addresses, in a payment that does not look built by several people (ADR-0140).
 - About 1.1 million Tron deposit addresses of 38 services are named by who pays their fees, and some 1,800 wallets of 80 services by
   how they work, each rule tested on days not used to make it (ADR-0137).
 - ShapeShift is named on Bitcoin for the first time: 6,306 of its deposit addresses of 2019 and 2020, from a

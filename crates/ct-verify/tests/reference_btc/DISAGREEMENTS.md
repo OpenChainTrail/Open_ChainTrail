@@ -758,10 +758,16 @@ labels is as described above.
 **Counts.** Default run, 6,240 synthetic graphs, 1,040 of them with labels: 5,771 compared, 469 refused by both.
 Before D9 to D13 were settled 70 differed, all of them only by those entries (D9 9, D10 30, D11 7, D12 14, D13 3, D10
 and D12 together 7), and in a run of 19,500 graphs 223 of 17,989; D13 was found by the larger run. Since then none
-differs. All 150 mutations, 27 of them of label rules, are caught by a difference.
+differs. All 158 mutations, 35 of them of label rules, are caught by a difference.
 
 The default run stops a mutation's cases at its third difference (about one minute instead of five); a run with
 `CT_REFERENCE_CASES` counts them all.
 
 Not covered: names by the keys a spend shows (§3.6; the generated inputs show none), and several labels on one address
 (each side is given one).
+
+## Spent with a labelled address, nothing paid back (§3.3b, ADR-0140, 2026-12-25)
+
+**Not blind:** the same session wrote the text, the engine's part and this one. `label_rules::spent_with` and
+`fwd_spent_with`, with cases in `label_cases.rs` that turn one condition each (`AWAY`) and eight mutations
+("label: spent with …"), all caught.
