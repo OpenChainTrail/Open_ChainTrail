@@ -432,9 +432,12 @@ export async function mockCall<K extends keyof Commands>(
     case "btc_trace_recall":
     case "account_trace_recall":
       return null;
-    case "btc_address":
+    case "btc_address": {
+      const byKey = (await import("../../fixtures/synthetic-btc_address_company_key.json")).default;
+      if ((req as { address: string }).address === byKey.address) return byKey;
       // The recorded address has four transactions: nothing is older than the last.
       return (req as { after?: string }).after ? { ...address, transactions: [], more: false } : address;
+    }
     case "btc_connect":
       return (await import("../../fixtures/synthetic-btc_connect.json")).default;
     case "account_connect":
@@ -467,6 +470,8 @@ export async function mockCall<K extends keyof Commands>(
         // A real payment into THORChain's vault with a made-up payment before it, and the note
         // the service gives for it from the network's saved record (ADR-0104).
         "66383fee": () => import("../../fixtures/synthetic-btc_trace_swap.json"),
+        // Made-up payments into an address that holds an exchange's key (ADR-0132).
+        "5d0c7ea9": () => import("../../fixtures/synthetic-btc_trace_company_key.json"),
       };
       const load = big[r.txid.slice(0, 8)];
       if (load) return withEvidence((await load()).default);

@@ -1,0 +1,51 @@
+{
+  "address": "bc1qgft2l634zgkdvre20yxhyr8mm5emzzjm8jfmh3h48quadr82tpas4kx5kw",
+  "chain": "bitcoin",
+  "summary": {
+    "address": {
+      "chain": "bitcoin",
+      "value": "bc1qgft2l634zgkdvre20yxhyr8mm5emzzjm8jfmh3h48quadr82tpas4kx5kw"
+    },
+    "tx_count": 2,
+    "received_outputs": 1,
+    "received": 41996000,
+    "spent_outputs": 1,
+    "spent": 41996000,
+    "unconfirmed_tx_count": 0,
+    "unconfirmed_delta": 0
+  },
+  "balance": 0,
+  "labels": [],
+  "by_key": {
+    "entity": "Example Exchange",
+    "category": "exchange",
+    "confidence": "medium",
+    "rule": "label.company_key",
+    "evidence": [
+      "the payment out of it in transaction b1830f5e6c29d7a4508e6bf2d1937ac04f5e82bd960c17a3e8d5402f9b7c61ea shows its script (2 of 2 keys must sign): one of its keys is the same in all of 4,210 addresses seen with it (list synthetic-keys, counted 2026-12-24), and the 4,185 of those that had a name already were all one company's",
+      "nobody can pay out of it unless the company signs too",
+      "the name is that of 1DuTrKVfaguPe9SdDPKsUqNhF3XnDmQaYV: labelled Example Exchange by synthetic-demo (as of 2026-12-24): https://example.org"
+    ]
+  },
+  "transactions": [
+    {
+      "txid": "b1830f5e6c29d7a4508e6bf2d1937ac04f5e82bd960c17a3e8d5402f9b7c61ea",
+      "height": 929406,
+      "time": 1797340811,
+      "net": -41996000,
+      "fee": 2500,
+      "inputs": 1,
+      "outputs": 1
+    },
+    {
+      "txid": "7a94e1c0d35b628f9ae07c41b6d2503f8e19ca7b40d6f25839ce1b07a2f4d865",
+      "height": 929402,
+      "time": 1797338411,
+      "net": 41996000,
+      "fee": 4000,
+      "inputs": 1,
+      "outputs": 1
+    }
+  ],
+  "more": false
+}

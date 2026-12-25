@@ -24,6 +24,7 @@ import type { Annotation, CaseAbout, CaseFile, CasePicture, CaseTraceView, Pictu
 import { OWN_GUIDE, OWN_HEADING, SUPPLIED_GUIDE, SUPPLIED_HEADING, inOrder, pictureCaption, pictureTitle, placeInTrace } from "./snips";
 import { DEMO_TEXT, DEMO_TITLE, isDemo } from "./demo";
 import { depositCodeList } from "./depositCode";
+import { keyPacks } from "./keyName";
 import { aboutBlocks, traceAboutBlocks } from "./reportAbout";
 import { CHAIN_NAMES } from "./assets";
 import { ALWAYS_IN_REPORT, REPORT_SECTIONS, type ReportSection, routeLeads } from "./reportSections";
@@ -852,7 +853,8 @@ export const PACK_DIGEST_CHARS = 16;
 
 /** The label packs that name an address a trace shows: of the packs it was made with, the only
  * ones that bear on what it says (ADR-0089). The list a contract was known by (its code,
- * ADR-0127) labels no address itself, but the end's name rests on it. */
+ * ADR-0127), or an address (a key in its script, ADR-0132), labels no address itself, but the
+ * end's name rests on it. */
 export function usedPacks(view: AnyTrace): Set<string> {
   const t = toTrace(view);
   const out = new Set<string>();
@@ -860,6 +862,7 @@ export function usedPacks(view: AnyTrace): Set<string> {
   for (const l of t.leads) {
     const list = depositCodeList(l.claim);
     if (list) out.add(list);
+    for (const p of keyPacks(l.claim)) out.add(p);
   }
   for (const r of t.labelRecords ?? []) out.add(r.label.pack);
   return out;

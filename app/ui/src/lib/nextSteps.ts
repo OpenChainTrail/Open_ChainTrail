@@ -20,6 +20,7 @@ import { isDocumentedCase } from "./documented";
 import { type ExplorerLink, explorerLink } from "./explorer";
 import { formatShare, formatUnits, formatUnitsShort, formatUtc, shortId } from "./format";
 import { suggestNameHref } from "./labelBasis";
+import { byItsKey } from "./keyName";
 import { CRIME_CATEGORIES, categoryName, historyLimit } from "./meaning";
 import { type MLead, type Trace, assetKey, groupByAsset, isAllocated, isAtStart } from "./model";
 import { type RouteRow, duration, paidFrom, serviceTransfers } from "./routeTable";
@@ -145,7 +146,7 @@ export function nameOffer(t: Trace, l: MLead | undefined, past: PastService = nu
   const said = other ? ` The address carries another label: ${quoted(shortLabel(other.entity))} (${categoryName(other.category).toLowerCase()}; a label, not proof).` : "";
   return {
     chain: w.chain,
-    line: `${who ? `No label names this address: ${who} is inferred from ${byItsCode(l.claim) ? "its contract code" : "how it moved the money"}.` : other ? "No label says which service this is." : "No label names this end."}${said}`,
+    line: `${who ? `No label names this address: ${who} is inferred from ${tieOf(l, "how it moved the money")}.` : other ? "No label says which service this is." : "No label names this end."}${said}`,
     who,
     explorer:
       x?.kind === "explorer"
@@ -157,6 +158,12 @@ export function nameOffer(t: Trace, l: MLead | undefined, past: PastService = nu
     more: w.text,
     suggest,
   };
+}
+
+/** What ties an unlabelled address to the service it is named after; `moved`: said where that is
+ * its payments. */
+function tieOf(l: MLead, moved: string): string {
+  return byItsCode(l.claim) ? "its contract code" : byItsKey(l.claim) ? "a key in its script" : moved;
 }
 
 /** The rules that find a service by how the address itself behaves (TRACING.md §3.3a and §4). */
@@ -419,11 +426,12 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
     case "exchange_likely": {
       const who = nameInTitle(name) ?? (l.category === "exchange" ? "the exchange" : "the service");
       const conf = l.claim.kind === "inference" ? ` (inferred, ${l.claim.confidence} confidence)` : "";
-      const tie = byItsCode(l.claim) ? "its contract code" : "how it moved the funds";
+      const tie = tieOf(l, "how it moved the funds");
+      const itIs = byItsKey(l.claim) ? `likely one of ${who}'s addresses` : `likely ${who}'s deposit address`;
       steps.push(
         forward
-          ? `The address is not labelled itself, but ${tie} ties it to an address labelled ${who}${conf}: it is likely ${who}'s deposit address. Contact ${who}'s compliance team and ask them to look at this deposit.`
-          : `The funds likely came from ${who}${conf}: the address is tied to one labelled ${who} by ${byItsCode(l.claim) ? "its contract code" : "how it moved funds"}. Its records may show who sent them.`,
+          ? `The address is not labelled itself, but ${tie} ties it to an address labelled ${who}${conf}: it is ${itIs}. Contact ${who}'s compliance team and ask them to look at this deposit.`
+          : `The funds likely came from ${who}${conf}: the address is tied to one labelled ${who} by ${tieOf(l, "how it moved funds")}. Its records may show who sent them.`,
         reportIt,
         `This is a lead, not proof: ${l.category === "exchange" ? "the exchange" : who} can confirm whether the address is theirs.`,
       );

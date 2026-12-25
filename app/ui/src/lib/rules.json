@@ -177,6 +177,21 @@
       "chains": [
         "bitcoin"
       ],
+      "detects": "A shared-signature address, one that needs several keys to pay out, whose script holds the key a service puts into all the addresses of this kind it gives out. The script is shown by the first payment out of the address.",
+      "id": "label.company_key",
+      "limits": "That the service holds one of the address's keys: not whose account it is, nor whether the address is a customer's or the service's own. Ask the service to confirm it.",
+      "name": "Named by a company's key",
+      "section": "3.6",
+      "thresholds": [
+        "The key is on ChainTrail's list: every address seen with it that had a name already was one service's. The address has as many keys as the service's others, as many must sign, and every listed key is among them; the script shown gives this very address.",
+        "Named by the label of the wallet the list points at. Medium where nobody can pay out of the address without the service's signature; Low where the other keys are enough, since anybody can put a public key into an address of their own. Never surer than that label.",
+        "The address's own label comes first, unless it is a Low one of a service and this name is surer."
+      ]
+    },
+    {
+      "chains": [
+        "bitcoin"
+      ],
       "detects": "A service found by its transaction's shape, named from a label on another address of the same wallet.",
       "id": "label.same_wallet",
       "limits": "That the named service owns the wallet: inputs spent together usually, not always, share a wallet, and a label is its source's claim.",
