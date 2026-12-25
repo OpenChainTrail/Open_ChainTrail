@@ -19,8 +19,8 @@ import re
 import sys
 import time
 
-from watch_locks import BOT, GITHUB, ROOT, WORKFLOWS, files_of, read_list, rights_of
-from watch_shared import find_issue, gh, gh_or_none, keep_issue, quoted
+from watch_locks import GITHUB, ROOT, WORKFLOWS, files_of, read_list, rights_of
+from watch_shared import AI, BOT, find_issue, gh, gh_or_none, keep_issue, quoted
 
 ITSELF = "job-watch.yml"
 # The schedules are read from the workflows, so a new one is watched without a line here. `start`: it may be started
@@ -248,10 +248,10 @@ def look_at_log(repo, today):
     it, and what others write, is no business of the watch."""
     logs = [issue for issue in gh(f"repos/{repo}/issues?state=open&labels={LOG_LABEL}&per_page=100")
             if issue["title"] == LOG and "pull_request" not in issue]
-    ours = [issue for issue in logs if issue["user"]["login"] in (repo.split("/")[0], BOT)]
+    ours = [issue for issue in logs if issue["user"]["login"] in (repo.split("/")[0], AI, BOT)]
     if logs and not ours:
         return "not read", None, (f"**The open issue \"{LOG}\" is not read:** {quoted(logs[0]['user']['login'])} "
-                                  "opened it, and the watch reads only one by the owner or by the workflows.")
+                                  "opened it, and the watch reads only one by the owner, the AIs' account or the workflows.")
     body = "\n".join(issue["body"] or "" for issue in ours)
     if "next-run-due" not in body:
         return "no mark yet", None, None

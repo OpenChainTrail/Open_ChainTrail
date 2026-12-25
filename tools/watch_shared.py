@@ -9,6 +9,8 @@ import subprocess
 import time
 
 LABEL = "agents"
+# The accounts that write for the project by a program: GitHub's own, and the one the AIs work from.
+BOT, AI = "github-actions[bot]", "chaintrail-bot"
 # Seconds before a question that GitHub could not answer just now is asked again.
 AGAIN = [5, 30]
 # Nothing and an empty value mean the same: one side can be older than a field.

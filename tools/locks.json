@@ -36,6 +36,7 @@
   "mutants.yml": {"secrets": [], "starts": ["schedule", "workflow_dispatch"], "write": ["issues"]},
   "publish-labels.yml": {"secrets": ["LABELS_SIGNING_KEY", "LABELS_SIGNING_KEY_NEXT"], "starts": ["schedule", "workflow_dispatch"], "write": ["contents"]},
   "release.yml": {"secrets": [], "starts": ["push", "workflow_dispatch"], "write": ["attestations", "contents", "id-token"]},
+  "reply.yml": {"secrets": [], "starts": ["workflow_dispatch"], "write": ["issues"]},
   "sideshift-swaps.yml": {"secrets": [], "starts": ["schedule", "workflow_dispatch", "workflow_run"], "write": ["contents"]},
   "test-build-mac.yml": {"secrets": [], "starts": ["push", "workflow_dispatch"], "write": []},
   "test-build.yml": {"secrets": [], "starts": ["push", "workflow_call", "workflow_dispatch"], "write": []}

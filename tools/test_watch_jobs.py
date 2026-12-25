@@ -516,7 +516,7 @@ class ClaudesRuns(WithGitHub):
         self.assertIn("runs: not read.", self.watch())
         said = self.open_issue(jobs.TITLE)
         self.assertIn('- **The open issue "Upkeep log" is not read:** `stranger s` opened it, and the watch reads only '
-                      "one by the owner or by the workflows.\n", said)
+                      "one by the owner, the AIs' account or the workflows.\n", said)
         # Beside ours it changes nothing.
         self.github.issue(jobs.LOG, "<!-- next-run-due: 2026-12-01 -->", by=OWNER, labels=[jobs.LOG_LABEL])
         self.assertIn("runs: silent since 2026-12-01.", self.watch())

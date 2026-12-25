@@ -21,7 +21,7 @@ import subprocess
 import sys
 import tempfile
 
-from watch_shared import every, gh, gh_bytes, gh_or_none, quoted, unlike
+from watch_shared import BOT, every, gh, gh_bytes, gh_or_none, quoted, unlike
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 LIST = os.path.join(ROOT, "tools", "locks.json")
@@ -37,7 +37,6 @@ LATELY = 3
 MOST_RUNS = 1000
 MOST_DETAILS = 8
 
-BOT = "github-actions[bot]"
 VERSION = re.compile(r"v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)")
 SUMS = "SHA256SUMS"
 SUM_LINE = re.compile(r"([0-9a-f]{64}) [ *](.+)")
