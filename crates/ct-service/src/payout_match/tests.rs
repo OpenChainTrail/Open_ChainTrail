@@ -14,6 +14,7 @@ use ct_trace::{NoLabels, Seed, TraceConfig, trace_bitcoin};
 use serde::Deserialize;
 
 use super::*;
+use crate::views::ListedPaid;
 
 /// 0.96 ether paid in at 12:47:59, and the 1,436.55 USDT SideShift paid out on Tron.
 const ETHER_IN: &str = "0x22562bfa644a259de9060763a78817b0ea33460c5618374845ba30d5c20e8784";
@@ -159,6 +160,7 @@ async fn note(
     let readers = Readers {
         bitcoin: &MemoryBitcoin::new([]),
         accounts,
+        saved: None,
         stopped: &|| false,
     };
     notes(&readers, &LabelIndex::new(), deposits, now).await
@@ -314,6 +316,7 @@ async fn a_stopped_trace_reads_no_further() {
     let readers = Readers {
         bitcoin: &MemoryBitcoin::new([]),
         accounts: &accounts,
+        saved: None,
         stopped: &|| asked.fetch_add(1, Ordering::SeqCst) > 0,
     };
     assert!(
@@ -433,7 +436,7 @@ async fn bitcoin_in_and_bitcoin_out() {
         time: 1_700_000_000 + block * 600,
         address: Address::parse(Chain::Ethereum, &format!("0x{:040x}", 5)).unwrap(),
         asset: Asset::native(Chain::Ethereum),
-        coin: SwapCoin::Ether,
+        coin: Some(SwapCoin::Ether),
         whole: 2_000_000_000_000_000_000,
         traced: 2_000_000_000_000_000_000,
         leads: vec![0],
@@ -452,6 +455,7 @@ async fn bitcoin_in_and_bitcoin_out() {
     let readers = Readers {
         bitcoin: &chain,
         accounts: &accounts,
+        saved: None,
         stopped: &|| false,
     };
     let said = notes(&readers, &none, vec![ether_in], LATER).await;
@@ -475,19 +479,240 @@ async fn bitcoin_in_and_bitcoin_out() {
     }
 }
 
-/// The UI's demo trace into SideShift (`app/ui/fixtures/synthetic-eth_trace_payout_match.json`):
-/// the first payment of the saved day, and the note this module gives for it.
-/// `CT_WRITE_UI_FIXTURES=1` writes the file; otherwise it must be what this code gives, so the
+/// SideShift's saved list with these rows of 2026-12-23, held without a hole from noon to `to`.
+struct List {
+    rows: Vec<String>,
+    to: &'static str,
+}
+
+#[async_trait::async_trait]
+impl ct_providers::Transport for List {
+    async fn get_text(&self, _: &str, url: &str) -> Result<String, ProviderError> {
+        if url.ends_with("/periods.csv") {
+            return Ok(format!(
+                "from,to,readings\n2026-12-23T12:00:00Z,2026-12-23T{}Z,9\n",
+                self.to
+            ));
+        }
+        assert!(url.ends_with("/2026/2026-12-23.csv"), "{url}");
+        let head = "createdAt,depositCoin,depositNetwork,depositAmount,settleCoin,settleNetwork,settleAmount";
+        Ok(format!("{head}\n{}\n", self.rows.join("\n")))
+    }
+}
+
+fn saved(rows: &[&str], to: &'static str) -> SavedSwaps {
+    let rows = rows
+        .iter()
+        .map(|r| format!("2026-12-23T{r}"))
+        .collect::<Vec<_>>();
+    SavedSwaps::with_transport(std::sync::Arc::new(List { rows, to })).since(0)
+}
+
+/// The note for the payment `hash` where the list is saved so.
+async fn with_list(hash: &str, list: &SavedSwaps, now: u64) -> PayoutFound {
+    let found = found_from(hash, &LabelIndex::new()).await;
+    let accounts = chains(found[0].time);
+    let readers = Readers {
+        bitcoin: &MemoryBitcoin::new([]),
+        accounts: &accounts,
+        saved: Some(list),
+        stopped: &|| false,
+    };
+    let mut notes = notes(&readers, &LabelIndex::new(), found, now).await;
+    assert_eq!(notes.len(), 1);
+    notes.remove(0).found
+}
+
+/// The first payment in the list's words, with what the list says was paid out for it.
+const ETHER_ROW: &str = "12:47:10.5Z,ETH,ethereum,0.9624533531543069,";
+
+#[tokio::test]
+async fn a_swap_of_exactly_the_amount_in_the_services_list_names_the_payment_out() {
+    let row = format!("{ETHER_ROW}USDT,tron,1436.546048");
+    let list = saved(
+        &[&row, "12:47:10Z,ETH,ethereum,0.96,USDT,tron,9"],
+        "20:00:00",
+    );
+    let PayoutFound::Listed {
+        coin,
+        network,
+        amount,
+        created,
+        paid,
+        claim,
+    } = with_list(ETHER_IN, &list, LATER).await
+    else {
+        panic!("not listed")
+    };
+    assert_eq!(
+        (coin.as_str(), network.as_str(), amount.as_str()),
+        ("USDT", "tron", "1436.546048")
+    );
+    assert_eq!(created, 1_798_030_030);
+    let ListedPaid::Found {
+        chain,
+        tx,
+        amount,
+        traced,
+        after,
+        ..
+    } = paid
+    else {
+        panic!("{paid:?}")
+    };
+    assert_eq!((chain, tx.as_str()), (Chain::Tron, ETHER_OUT));
+    assert_eq!((amount.as_str(), after), ("1436546048", 82));
+    assert_eq!(traced, amount);
+    let Claim::Inference {
+        heuristic,
+        confidence,
+        evidence,
+    } = claim.as_ref()
+    else {
+        panic!("never a fact")
+    };
+    assert_eq!(heuristic, "service.payout_listed");
+    assert_eq!(*confidence, ct_core::Confidence::Medium);
+    assert!(evidence.iter().any(|e| e.contains("names no address")));
+}
+
+#[tokio::test]
+async fn a_payment_out_the_app_cannot_see_is_said_with_the_lists_words() {
+    for (out, want) in [
+        ("SOL,solana,12.5", "not looked for"),
+        ("BTC,bitcoin,0.02", "not looked for"),
+        ("ETH,base,1.5", "not read"),
+        ("USDT,ethereum,1.5", "none"),
+    ] {
+        let list = saved(&[&format!("{ETHER_ROW}{out}")], "20:00:00");
+        // The arithmetic names a payment in USDT on Tron here: the service's own list goes first.
+        let PayoutFound::Listed { coin, paid, .. } = with_list(ETHER_IN, &list, LATER).await else {
+            panic!("{out}")
+        };
+        assert!(out.starts_with(&coin));
+        let got = match paid {
+            ListedPaid::NotLookedFor => "not looked for",
+            ListedPaid::NotRead { reason } if reason.contains("Base") => "not read",
+            ListedPaid::Unclear { payments: 0, .. } => "none",
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(got, want, "{out}");
+    }
+}
+
+#[tokio::test]
+async fn where_the_list_cannot_tell_the_arithmetic_is_asked() {
+    let row = format!("{ETHER_ROW}USDT,tron,1436.546048");
+    let twice = format!("{ETHER_ROW}SOL,solana,12.5");
+    // Two swaps of that amount, or a list with a hole at that time.
+    for list in [
+        saved(&[&row, &twice], "20:00:00"),
+        saved(&[&row], "13:00:00"),
+        saved(&[], "20:00:00"),
+    ] {
+        let found = with_list(ETHER_IN, &list, LATER).await;
+        assert!(matches!(found, PayoutFound::Named { .. }), "{found:?}");
+    }
+    // The list gives the payment out the arithmetic would name another payment in.
+    let other = "12:48:00Z,TRX,tron,5000,USDT,tron,1436.546048";
+    let found = with_list(ETHER_IN, &saved(&[other], "20:00:00"), LATER).await;
+    assert!(matches!(found, PayoutFound::Nothing), "{found:?}");
+}
+
+#[tokio::test]
+async fn a_list_that_is_still_being_saved_is_worth_another_look() {
+    // Twice the payment's worth, so that no payment out fits by arithmetic.
+    let mut found = found_from(ETHER_IN, &LabelIndex::new()).await;
+    found[0].whole *= 2;
+    let accounts = chains(found[0].time);
+    let list = saved(&[], "13:30:00");
+    let readers = Readers {
+        bitcoin: &MemoryBitcoin::new([]),
+        accounts: &accounts,
+        saved: Some(&list),
+        stopped: &|| false,
+    };
+    let none = LabelIndex::new();
+    let now = found[0].time + PAYOUT_MATCH_WAIT_SECS;
+    let said = notes(&readers, &none, found.clone(), now).await;
+    assert!(
+        matches!(said[0].found, PayoutFound::TooSoon { from } if from > now),
+        "{said:?}"
+    );
+    // A day later the saving has stopped: nothing to wait for.
+    let said = notes(&readers, &none, found, LATER).await;
+    assert!(matches!(said[0].found, PayoutFound::Nothing), "{said:?}");
+}
+
+/// Ether on Base paid into the service's address there: only the list knows that coin.
+#[tokio::test]
+async fn a_payment_into_the_service_on_a_rollup_is_looked_up_too() {
+    let wallet = SwapService::SideShift.pays_from(Chain::Base).unwrap();
+    let deposit = Deposit {
+        service: SwapService::SideShift,
+        tx: format!("0x{:064x}", 7),
+        time: 1_798_030_079,
+        address: Address::parse(Chain::Base, wallet).unwrap(),
+        asset: Asset::native(Chain::Base),
+        coin: None,
+        whole: 250_000_000_000_000_000,
+        traced: 125_000_000_000_000_000,
+        leads: vec![0],
+        by_code: false,
+    };
+    let accounts = chains(deposit.time);
+    let none = LabelIndex::new();
+    for (row, listed) in [
+        ("12:47:10Z,ETH,base,0.25,USDT,tron,1436.546048", true),
+        ("12:47:10Z,ETH,ethereum,0.25,USDT,tron,1436.546048", false),
+    ] {
+        let list = saved(&[row], "20:00:00");
+        let readers = Readers {
+            bitcoin: &MemoryBitcoin::new([]),
+            accounts: &accounts,
+            saved: Some(&list),
+            stopped: &|| false,
+        };
+        let said = notes(&readers, &none, vec![deposit.clone()], LATER).await;
+        // Without a row there is nothing to say: the arithmetic does not know this coin.
+        assert_eq!(said.len(), usize::from(listed));
+        if let Some(PayoutFound::Listed {
+            paid: ListedPaid::Found { traced, .. },
+            ..
+        }) = said.first().map(|s| &s.found)
+        {
+            assert_eq!(traced, "718273024");
+        } else {
+            assert!(!listed, "{said:?}");
+        }
+    }
+}
+
+/// The UI's demo traces into SideShift: the first payment of the saved day, whose payment out is
+/// named by arithmetic, and the last, with a made-up row of the service's list for it.
+/// `CT_WRITE_UI_FIXTURES=1` writes the files; otherwise they must be what this code gives, so the
 /// screen is tested on the service's own output.
 #[tokio::test]
-async fn the_demo_trace_into_sideshift_is_what_the_service_gives() {
-    let paid_in = paid(day().r#in.iter().find(|r| r.0 == ETHER_IN).unwrap());
+async fn the_demo_traces_into_sideshift_are_what_the_service_gives() {
+    demo(ETHER_IN, None, "synthetic-eth_trace_payout_match.json").await;
+    let row = "13:09:40Z,ETH,ethereum,0.17388254,USDT,ethereum,260";
+    let list = saved(&[row], "20:00:00");
+    demo(
+        SMALL_IN,
+        Some(&list),
+        "synthetic-eth_trace_payout_listed.json",
+    )
+    .await;
+}
+
+async fn demo(hash: &str, list: Option<&SavedSwaps>, file: &str) {
+    let paid_in = paid(day().r#in.iter().find(|r| r.0 == hash).unwrap());
     let accounts = chains(paid_in.transfers[0].time);
     let wallet = SwapService::SideShift.pays_from(Chain::Ethereum).unwrap();
     let labels = labels("SideShift", "hot wallet", wallet);
     let recorder = ct_trace::account::testing::AccountRecorder::new(accounts[0].as_ref());
     let seed = AccountSeed {
-        tx_hash: ETHER_IN.into(),
+        tx_hash: hash.into(),
         to: paid_in.transfers[0].to.clone(),
         token: None,
         more: Vec::new(),
@@ -501,6 +726,7 @@ async fn the_demo_trace_into_sideshift_is_what_the_service_gives() {
     let readers = Readers {
         bitcoin: &MemoryBitcoin::new([]),
         accounts: &accounts,
+        saved: list,
         stopped: &|| false,
     };
     let payout_matches = notes(&readers, &labels, found, LATER).await;
@@ -520,7 +746,8 @@ async fn the_demo_trace_into_sideshift_is_what_the_service_gives() {
     };
     let text = serde_json::to_string_pretty(&view).unwrap() + "\n";
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../app/ui/fixtures/synthetic-eth_trace_payout_match.json");
+        .join("../../app/ui/fixtures")
+        .join(file);
     if std::env::var_os("CT_WRITE_UI_FIXTURES").is_some() {
         std::fs::write(&path, &text).unwrap();
     }

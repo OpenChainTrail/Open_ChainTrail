@@ -23,7 +23,9 @@ use ct_core::{
     op_return_text, swap_asset, swap_chain, swap_chain_name,
 };
 use ct_labels::LabelIndex;
-use ct_providers::{AccountProvider, BitcoinProvider, NearLedger, ProviderError, ThorNode};
+use ct_providers::{
+    AccountProvider, BitcoinProvider, NearLedger, ProviderError, SavedSwaps, ThorNode,
+};
 use ct_trace::account::AccountTraceReport;
 use ct_trace::{Direction, TraceReport};
 use futures_util::future::join;
@@ -43,6 +45,8 @@ const MAX_SWAP_READS: usize = 4;
 pub(crate) struct Records {
     pub thor: ThorNode,
     pub near: NearLedger,
+    /// SideShift's list, for `payout_match` (ADR-0143).
+    pub saved: SavedSwaps,
 }
 
 /// The readers a swap note needs: the services' records, and this app's readers of the chains

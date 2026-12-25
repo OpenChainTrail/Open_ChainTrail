@@ -230,6 +230,7 @@ impl AppService {
         service.swap_records = Some(Arc::new(swaps::Records {
             thor: ct_providers::ThorNode::new(http.clone()),
             near: ct_providers::NearLedger::new(http.clone()),
+            saved: ct_providers::SavedSwaps::new(http.clone()),
         }));
         // Arrivals are read live, not from the cache: a deposit not there yet may be later.
         let readers = [Chain::Ethereum]
@@ -339,6 +340,7 @@ impl AppService {
         payout_match::Readers {
             bitcoin: self.provider.as_ref(),
             accounts: &self.accounts,
+            saved: self.swap_records.as_ref().map(|r| &r.saved),
             stopped,
         }
     }

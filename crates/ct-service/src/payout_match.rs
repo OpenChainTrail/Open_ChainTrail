@@ -11,17 +11,23 @@
 //! on only where the person asks for it. What is read here is not among the facts the result
 //! rests on, so it is not kept in the trace's record; "Verify facts" checks the payment out
 //! when the trace that starts from it is checked.
+//!
+//! Before the arithmetic, a payment into SideShift is looked up in the service's own public list
+//! of swaps by its exact amount (`listed.rs`, ADR-0143).
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use ct_core::{Address, Asset, Chain, Claim, UtxoTx};
+use ct_core::{Address, Asset, Chain, Claim, SavedSwapList, UtxoTx};
+use ct_heuristics::listed_swap::{is_listed, made_for_another};
 use ct_heuristics::payout_match::{
     Market, PAYOUT_MATCH_AFTER_BITCOIN, PAYOUT_MATCH_AROUND, PAYOUT_MATCH_BEFORE,
     PAYOUT_MATCH_CONFIDENCE, PAYOUT_MATCH_HEURISTIC, PAYOUT_MATCH_MIN_DOLLARS, PaidIn, Payout,
     PerCoin, SwapCoin, SwapService, coins_to_count, fit, payout_match,
 };
 use ct_labels::LabelIndex;
-use ct_providers::{AccountProvider, BitcoinProvider, PaymentsAsked, ProviderError, Side};
+use ct_providers::{
+    AccountProvider, BitcoinProvider, PaymentsAsked, ProviderError, SavedSwaps, Side,
+};
 use ct_trace::account::testing::AccountRecording;
 use ct_trace::account::{AccountTraceReport, deposit_code};
 use ct_trace::rules::{PAYOUT_MATCH_MAX_READS, PAYOUT_MATCH_WAIT_SECS};
@@ -29,6 +35,8 @@ use ct_trace::{Direction, TraceReport};
 
 use crate::error::short_reason;
 use crate::views::{AssetView, PayoutFound, PayoutMatchView};
+
+mod listed;
 
 /// The chains the two services' wallets are known on.
 const CHAINS: [Chain; 3] = [Chain::Ethereum, Chain::Tron, Chain::Bitcoin];
@@ -39,6 +47,8 @@ const TRAILS: u64 = 120;
 pub(crate) struct Readers<'a> {
     pub bitcoin: &'a dyn BitcoinProvider,
     pub accounts: &'a [Box<dyn AccountProvider>],
+    /// SideShift's public list as saved (ADR-0143); `None`: not asked.
+    pub saved: Option<&'a SavedSwaps>,
     pub stopped: &'a (dyn Fn() -> bool + Sync),
 }
 
@@ -51,7 +61,8 @@ pub(crate) struct Deposit {
     /// The address the service gave its customer.
     pub address: Address,
     pub asset: Asset,
-    pub coin: SwapCoin,
+    /// The coin the arithmetic knows it as; `None`: one only the service's list has.
+    pub coin: Option<SwapCoin>,
     /// The whole payment and the traced part of it, base units of `asset`.
     pub whole: u128,
     pub traced: u128,
@@ -95,9 +106,12 @@ struct Carried<'a> {
 
 /// Adds the payment to `found`, or its traced part to the one there already.
 fn add(found: &mut Vec<Deposit>, p: &Carried<'_>, service: SwapService, asset: &Asset) {
-    let Some(coin) = SwapCoin::of(asset.chain, asset.contract.as_ref()) else {
+    let coin = SwapCoin::of(asset.chain, asset.contract.as_ref());
+    let listed =
+        service == SwapService::SideShift && is_listed(asset.chain, asset.contract.as_ref());
+    if coin.is_none() && !listed {
         return;
-    };
+    }
     let Some(time) = p.time.filter(|t| *t >= service.known_since()) else {
         return;
     };
@@ -146,7 +160,7 @@ pub(crate) fn account_deposits(
     report: &AccountTraceReport,
     read: &AccountRecording,
 ) -> Vec<Deposit> {
-    if report.direction != Direction::Forward || !CHAINS.contains(&report.chain) {
+    if report.direction != Direction::Forward {
         return Vec::new();
     }
     let mut asked: BTreeMap<&str, Option<Is>> = BTreeMap::new();
@@ -538,38 +552,38 @@ fn not_read(price: &mut PerCoin<Option<f64>>, coins: &[SwapCoin]) {
     }
 }
 
-/// The note for one deposit. `None`: the person stopped the trace.
-async fn found(
+/// What the service's payments of that time say by arithmetic. `None`: the person stopped the
+/// trace, or the deposit is in a coin the arithmetic does not know.
+async fn by_amount(
     readers: &Readers<'_>,
     labels: &LabelIndex,
     d: &Deposit,
+    list: Option<&SavedSwapList>,
     now: u64,
 ) -> Option<PayoutFound> {
     let from = d.time.saturating_add(PAYOUT_MATCH_WAIT_SECS);
     if now < from {
         return Some(PayoutFound::TooSoon { from });
     }
+    let coin = d.coin?;
     let mut read = Read {
         readers,
         deposit: d,
         unread: BTreeMap::new(),
     };
     let mut price = read.prices().await;
-    let worth = price[d.coin as usize].map(|p| p * whole_coins(d.whole, d.asset.decimals));
+    let worth = price[coin as usize].map(|p| p * whole_coins(d.whole, d.asset.decimals));
     let Some(dollars) = worth else {
         return Some(nothing(read.unread));
     };
     if dollars < PAYOUT_MATCH_MIN_DOLLARS {
         return Some(PayoutFound::Nothing);
     }
-    let paid = PaidIn {
-        coin: d.coin,
-        dollars,
-    };
+    let paid = PaidIn { coin, dollars };
     // A swap from a coin into itself is none; a coin without a price cannot be compared.
     let compared = |price: &PerCoin<Option<f64>>, chain: Chain| -> Vec<SwapCoin> {
         let mut coins = on(chain, &SwapCoin::ALL);
-        coins.retain(|c| *c != d.coin && price[*c as usize].is_some());
+        coins.retain(|c| *c != coin && price[*c as usize].is_some());
         coins
     };
     let before = d.time.saturating_sub(PAYOUT_MATCH_BEFORE as u64);
@@ -617,7 +631,12 @@ async fn found(
     let payouts = payouts(&all);
     let named = payout_match(d.service, &paid, &payouts, &market)
         // The service moving its own coins is no customer's payout.
-        .filter(|(i, _)| known(labels, &all[*i].to).is_none());
+        .filter(|(i, _)| known(labels, &all[*i].to).is_none())
+        // The service's own list gives that payment out another payment in.
+        .filter(|(i, _)| {
+            let deposit = (&d.asset, d.whole, d.time);
+            !list.is_some_and(|l| made_for_another(l, deposit, (&all[*i].asset, all[*i].raw)))
+        });
     let Some((i, chance)) = named else {
         return Some(nothing(read.unread));
     };
@@ -721,8 +740,17 @@ pub(crate) async fn notes(
 ) -> Vec<PayoutMatchView> {
     let mut out = Vec::new();
     for d in deposits {
-        let Some(found) = found(readers, labels, &d, now).await else {
+        let list = listed::held(readers, &d, now).await;
+        let found = match listed::found(readers, list.as_ref(), &d, now).await {
+            Some(found) => Some(found),
+            None => by_amount(readers, labels, &d, list.as_ref(), now).await,
+        };
+        if (readers.stopped)() {
             break;
+        }
+        // Too soon while the list may still get the swap; a coin only the list has, else.
+        let Some(found) = listed::or_later(found, list.as_ref(), &d, now) else {
+            continue;
         };
         out.push(PayoutMatchView {
             service: d.service.name().into(),

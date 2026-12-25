@@ -192,6 +192,11 @@ writes this table from the code and fails when a constant has no row here.
 | Swap service's payout: payments of its size counted, before and after | 6 hours | `PAYOUT_MATCH_AROUND` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.10](#410-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
 | Swap service's payout: looked for from | 65 minutes after the deposit | `PAYOUT_MATCH_WAIT_SECS` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.10](#410-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
 | Swap service's payout: deposits looked at, at most | 3 | `PAYOUT_MATCH_MAX_READS` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.10](#410-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
+| SideShift's list: swap ordered before the payment, at most | 2 hours | `PAYOUT_LISTED_BEFORE` | [ct-heuristics/listed_swap.rs](../crates/ct-heuristics/src/listed_swap.rs) | [§4.11](#411-a-payment-into-sideshift-in-the-services-own-list-of-swaps-a-note-never-a-step) |
+| SideShift's list: swap ordered after the payment, at most | 15 minutes | `PAYOUT_LISTED_AFTER` | [ct-heuristics/listed_swap.rs](../crates/ct-heuristics/src/listed_swap.rs) | [§4.11](#411-a-payment-into-sideshift-in-the-services-own-list-of-swaps-a-note-never-a-step) |
+| SideShift's list: held without a hole after the payment, for | 60 minutes | `PAYOUT_LISTED_DONE` | [ct-heuristics/listed_swap.rs](../crates/ct-heuristics/src/listed_swap.rs) | [§4.11](#411-a-payment-into-sideshift-in-the-services-own-list-of-swaps-a-note-never-a-step) |
+| SideShift's list: payment out looked for, within | 2 hours | `PAYOUT_LISTED_PAID_WITHIN` | [ct-heuristics/listed_swap.rs](../crates/ct-heuristics/src/listed_swap.rs) | [§4.11](#411-a-payment-into-sideshift-in-the-services-own-list-of-swaps-a-note-never-a-step) |
+| SideShift's list: payment out before the payment in, at most | 60 seconds | `PAYOUT_LISTED_CLOCKS` | [ct-heuristics/listed_swap.rs](../crates/ct-heuristics/src/listed_swap.rs) | [§4.11](#411-a-payment-into-sideshift-in-the-services-own-list-of-swaps-a-note-never-a-step) |
 | **Are these wallets connected?** | | | | |
 | Emptied together: into one address within, at most | 60 minutes | `CONNECT_WINDOW_SECS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Emptied together: the share of all payments into that address, at least | 50% | `CONNECT_WAVE_MIN_SHARE_PCT` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
@@ -1675,6 +1680,30 @@ What the table does not show: people who swap back to their own address are not 
 change. Where they do, payments stop fitting and fewer are named; the rule does not follow by itself. The rows
 are not among the measured error rates below. The note is not in the trace's record and is not checked by
 "Verify facts"; a trace started at the payment out is checked like any other.
+
+### 4.11 A payment into SideShift in the service's own list of swaps (a note, never a step)
+
+Bitcoin, Ethereum, its three rollups and Tron, forward traces (ADR-0143). SideShift publishes every swap it finishes with
+both exact amounts and the time it was ordered, without an address or a transaction, for an hour or two. This project has
+saved that list several times an hour since 2026-12-24 (ADR-0128). For a payment into SideShift (found as in §4.10; here
+also in DAI on Ethereum and in ether and USDC on Arbitrum One, OP Mainnet and Base) the list is asked before the arithmetic
+of §4.10:
+
+1. **Only where nothing is missing.** The list must have been held without a hole from the payment's block to
+   `PAYOUT_LISTED_DONE` (60 minutes) after it. Where it is not, §4.10 goes on as if there were no list; where it is
+   still being saved and nothing is named, the note says when to look again.
+2. **One swap of exactly the amount.** Of the swaps ordered from `PAYOUT_LISTED_BEFORE` (2 hours) before the block to
+   `PAYOUT_LISTED_AFTER` (15 minutes) after it, those with the same coin on the same chain and the same amount to the last
+   digit. Exactly one is taken. With two or more, or none, §4.10 goes on.
+3. **What came out** is what that row says: coin, network and amount. Where SideShift's wallet on that chain is known
+   (Ethereum, the rollups, Tron), its payments of that coin are read from `PAYOUT_LISTED_CLOCKS` (60 seconds) before the
+   deposit to `PAYOUT_LISTED_PAID_WITHIN` (2 hours) after it or after the order, and the payment is named where exactly one
+   has exactly the listed amount. Otherwise the note says how many there were, or that it was not looked for.
+4. **The list also corrects §4.10.** A payment out that arithmetic singles out is not named where the list gives it another
+   payment in.
+
+The row is SideShift's statement and the payment out a fact of its chain; that they belong to this payment is an inference
+(`service.payout_listed`, Medium, "possibly"), never a lead, an amount or an end, and followed only when the person asks.
 
 ## 5. Allocation in mixed wallets
 

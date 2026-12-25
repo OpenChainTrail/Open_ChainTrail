@@ -2386,12 +2386,36 @@ export type PayoutFound =
       percent: number;
       claim: Claim;
     }
+  /** The service's own public list of swaps has one of exactly this amount at that time
+   * (ADR-0143): `coin`, `network` and `amount` (whole coins) are what it says was paid out, in its
+   * words. That the row is this payment's is `claim`, an inference. `created`: when it was ordered. */
+  | { status: "listed"; coin: string; network: string; amount: string; created: number; paid: ListedPaid; claim: Claim }
   /** None fits well enough to be named, or the payment was too small to look. */
   | { status: "nothing" }
   /** Made too short a time ago: the service may still pay. `from`: when to look. */
   | { status: "too_soon"; from: number }
   /** None was named, and a chain it may have been paid on could not be read. */
   | { status: "not_read"; reason: string };
+
+/** The payment out that a row of the service's list speaks of. */
+export type ListedPaid =
+  /** The one payment of exactly that amount from the service's wallet: a fact of its chain. */
+  | {
+      seen: "found";
+      chain: Chain;
+      tx: string;
+      recipient: string;
+      asset: AssetView;
+      amount: string;
+      traced: string;
+      time: number;
+      after: number;
+    }
+  /** This many payments of exactly that amount (0: none). */
+  | { seen: "unclear"; chain: Chain; payments: number }
+  /** A chain or coin this app does not read, or one the service pays from no wallet known here. */
+  | { seen: "not_looked_for" }
+  | { seen: "not_read"; reason: string };
 
 /** A busy wallet a forward trace ended at whose first payments out went to wallets one exchange
  * lists as its own (TRACING.md §4.7). The payments and counts are facts; `claim` is the reading

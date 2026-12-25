@@ -396,7 +396,7 @@
       "id": "service.payout_match",
       "limits": "No ledger joins the two payments: only the service's records can confirm it. The rates and wallets are those of December 2026; if the service changes them, fewer payments are named. Payments out in other coins or on other chains are not looked at, and where none is named, none was ruled out. What was read is not among the facts \"Verify facts\" checks.",
       "name": "Possibly the payment a swap service made for it",
-      "section": "4.9",
+      "section": "4.10",
       "thresholds": [
         "The service pays out a fixed share of what came in, less a network fee. Each of its payments out is compared by what it is worth, at the prices of the minute the deposit was made, and by how long after the deposit it was made.",
         "A payment went into the service when the address paid sent it on to one of the service's wallets, or a label names it, or, on Ethereum, its contract has the code of the service's deposit contracts: then even that is only likely, and the note says so.",
@@ -404,6 +404,24 @@
         "Against it counts every payment of about that size the service made in the 6 hours before and after: the more there are, the likelier one fits by chance. A chain that could not be read counts against it too.",
         "One is named only where its chance is 95% or more, for deposits worth $100 or more, and only once 65 minutes have passed since the deposit. For most deposits none is.",
         "That the payment was made for this deposit is an inference and at most Medium: shown as \"possibly\" with its chance, it changes no amount and no end, and the trace goes on there only when you ask for it."
+      ]
+    },
+    {
+      "chains": [
+        "bitcoin",
+        "account"
+      ],
+      "detects": "The trace paid into SideShift, which publishes its finished swaps with the exact amounts that went in and came out. One of them has exactly this payment's amount at that time.",
+      "id": "service.payout_listed",
+      "limits": "The list is SideShift's statement, not a record of a ledger, and only SideShift can confirm whose swap it was. A swap ordered long before it was paid is not found. What was read is not among the facts \"Verify facts\" checks.",
+      "name": "Possibly the swap in the service's own list",
+      "section": "4.11",
+      "thresholds": [
+        "SideShift's list names no address and no transaction, and reaches back an hour or two. ChainTrail's project has saved it several times an hour since 24 December 2026.",
+        "The amount must be the same to the last digit, in the same coin on the same chain, and the swap ordered at most 2 hours before the payment's block or 15 minutes after it. Where two swaps fit, none is taken.",
+        "The list is used only where nothing is missing from it from the payment up to 60 minutes after.",
+        "The payment out is named where SideShift's known wallet made exactly one payment of the listed amount in the 2 hours after, on Ethereum, Arbitrum, OP Mainnet, Base or Tron. On other chains, and in bitcoin, only what the list says is shown.",
+        "That this swap is this payment's is an inference and at most Medium: shown as \"possibly\", it changes no amount and no end, and the trace goes on there only when you ask for it."
       ]
     },
     {

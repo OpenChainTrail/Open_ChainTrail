@@ -1223,12 +1223,49 @@ pub enum PayoutFound {
         percent: u8,
         claim: Box<ct_core::Claim>,
     },
+    /// The service's own public list of swaps has one of exactly this amount at that time
+    /// (ADR-0143). What the list says is the service's statement; that the row is this
+    /// payment's is `claim`, an inference. `coin`, `network` and `amount` (whole coins) are what
+    /// was paid out, in the list's words; `created`: when the swap was ordered.
+    Listed {
+        coin: String,
+        network: String,
+        amount: String,
+        created: u64,
+        paid: ListedPaid,
+        claim: Box<ct_core::Claim>,
+    },
     /// None fits well enough to be named, or the payment was too small to look.
     Nothing,
     /// Made too short a time ago: the service may still pay. `from`: when to look (Unix
     /// seconds).
     TooSoon { from: u64 },
     /// None was named, and a chain it may have been paid on could not be read.
+    NotRead { reason: String },
+}
+
+/// The payment out that a row of the service's list speaks of.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "seen", rename_all = "snake_case")]
+pub enum ListedPaid {
+    /// The one payment of exactly the listed amount from the service's wallet in the hours
+    /// after, a fact of its chain. The fields are those of [`PayoutFound::Named`].
+    Found {
+        chain: Chain,
+        tx: String,
+        recipient: String,
+        asset: AssetView,
+        amount: String,
+        traced: String,
+        time: u64,
+        after: i64,
+    },
+    /// This many payments of exactly that amount (0: none).
+    Unclear { chain: Chain, payments: u32 },
+    /// Not looked for: a chain or coin this app does not read, or one the service pays from no
+    /// wallet known here.
+    NotLookedFor,
+    /// The chain could not be read.
     NotRead { reason: String },
 }
 

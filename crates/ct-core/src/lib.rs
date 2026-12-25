@@ -12,6 +12,7 @@ pub mod claim;
 pub mod entity;
 pub mod intents;
 pub mod swap;
+pub mod swap_list;
 pub mod text;
 pub mod time;
 pub mod transfer;
@@ -40,6 +41,7 @@ pub use swap::{
     MemoAnswer, SwapLeg, SwapOut, SwapRecord, THOR_DECIMALS, is_swap_memo, memo_answer,
     op_return_text, swap_asset, swap_chain, swap_chain_name, swap_tx_id,
 };
+pub use swap_list::{ListedCoin, ListedSwap, SavedSwapList};
 pub use transfer::{
     AccountSummary, AccountTx, ChainPosition, FeePayment, HistoryPage, MethodBasis, MethodName,
     SignedTx, TokenBalance, Transfer, TransferKind, UnaddressedNative, UnlistedNative,

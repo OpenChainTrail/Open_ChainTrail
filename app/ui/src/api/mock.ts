@@ -62,6 +62,9 @@ const REAL_TRACES: Record<string, () => Promise<{ default: unknown }>> = {
   // amounts and times, made-up addresses and ids.
   "0x22562bfa644a259de9060763a78817b0ea33460c5618374845ba30d5c20e8784|forward|pro_rata": () =>
     import("../../fixtures/synthetic-eth_trace_payout_match.json"),
+  // Another one, with a made-up row of SideShift's own list for it (ADR-0143).
+  "0x84cd7e30f2c1b0d452aeb8075d814baa6c813447461715b37ffba0eee423ac40|forward|pro_rata": () =>
+    import("../../fixtures/synthetic-eth_trace_payout_listed.json"),
   // USDT paid into NEAR Intents, and the note the service gives for it from saved answers: paid
   // out on Tron (ADR-0125).
   "0xe82da1bd1b72ad1ff21ad61baa417db2606bf3e28b10059d149d2236adf24875|forward|pro_rata": () =>
