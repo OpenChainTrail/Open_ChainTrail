@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "ChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
 as_of = "2026-12-24"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 299,472 of 299,510 by who pays the fees. 1,763 addresses of 74 services."
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 299,472 of 299,510 by who pays the fees. 1,766 addresses of 76 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -634,6 +634,14 @@ ethereum = [
     "0xe321e39a371a31910cca22940982c9d7aef10ccc",
     "0xe90701b7ca8061dae77db3b383679f8f178e9de8",
     "0xfea5fdd09f057ed68dc1c9ae70c09f881bf69cf3",
+]
+
+[[group]]
+entity = "BingX"
+role = "hot wallet"
+note = "Pays customers this service's labelled wallets also pay, with payment settings hardly any other wallet uses (141 of 141 right on days not used to make the rule). Seen in two periods; it also pays BingX's labelled wallets about 20 million dollars."
+ethereum = [
+    "0x4e58c1183b91df3708fb5861ff3531dc128e6e11",
 ]
 
 [[group]]
@@ -1437,6 +1445,14 @@ role = "wallet that lends energy to the service's deposit addresses"
 note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
 tron = [
     "TQAhydsqzd2u6pNYVBHgLEswMxuAEsqbmq",
+]
+
+[[group]]
+entity = "CoinSpot"
+role = "hot wallet"
+note = "Pays customers this service's labelled wallets also pay, with payment settings hardly any other wallet uses (141 of 141 right on days not used to make the rule). Seen in six periods from June 2025 to December 2026; 93% of its money came from CoinSpot's labelled wallets."
+ethereum = [
+    "0xf26f397fef9f338b7502c6fc42aa18ebd1af756d",
 ]
 
 [[group]]
@@ -2764,6 +2780,15 @@ role = "on-chain executor"
 note = "Made by the address our lists hold as Symbiosis's deployer. Verified code OnchainExecutor, whose partner OnchainGateway is named in Symbiosis's own software kit."
 ethereum = [
     "0x7c84fc7b4eebdfe96339fd89ef5eea24cecf20b9",
+]
+
+[[group]]
+entity = "Tothemoon"
+role = "hot wallet"
+confidence = "low"
+note = "Pays customers this service's labelled wallets also pay, with payment settings hardly any other wallet uses (141 of 141 right on days not used to make the rule). Seen in one period only; it also pays Tothemoon's labelled wallet about 431,000 dollars."
+ethereum = [
+    "0x0cbaa0b01a770fc1347b10a380fcdf9943fd50a6",
 ]
 
 [[group]]
