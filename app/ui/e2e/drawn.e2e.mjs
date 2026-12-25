@@ -135,7 +135,7 @@ try {
   {
     const page = await open(SDNY, "standard", 1440, "Graph");
     const marks = await page.locator(".follow-mark").evaluateAll((els) => els.map((e) => [e.dataset.id, e.classList.contains("busy"), e.title]));
-    const ends = await page.evaluate(() => window.__chaintrailCy.nodes().filter((n) => String(n.data("label")).startsWith("Likely service")).map((n) => n.id()));
+    const ends = await page.evaluate(() => window.__chaintrailCy.nodes().filter((n) => String(n.data("label")).startsWith("Busy wallet")).map((n) => n.id()));
     check(ends.length > 3 && ends.every((id) => marks.some(([m]) => m === id)), `every end of one kind carries a mark (${ends.length} ends, ${marks.length} marks)`);
     check(marks.some(([, busy]) => busy) && marks.every(([, busy, title]) => busy === /too busy to follow/i.test(title)), "one that cannot be followed says why on its mark");
     const at = await pointAt(page, "TAeJim");

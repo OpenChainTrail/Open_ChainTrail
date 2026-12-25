@@ -720,6 +720,12 @@ async fn run_command(
             Err(e) => Err(e),
         },
         "update_ofac" => s.update_ofac().await.and_then(json),
+        // New labels between versions (ADR-0130): from here only when asked, never by itself.
+        "label_update_status" => {
+            blocking(state, body, |s, _: Value| Ok(s.label_update_status())).await
+        }
+        "label_update_now" => s.label_update_now().await.and_then(json),
+        "settings_label_updates" => blocking(state, body, |s, r| s.settings_label_updates(r)).await,
         "update_check" => s.update_check().await.and_then(json),
         // The evidence bundle's choices (ADR-0072): the answers as received, the timestamp.
         "trace_answers" => blocking(state, body, |s, r| s.trace_answers(r)).await,

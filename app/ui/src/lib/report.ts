@@ -70,6 +70,7 @@ import { CONFIDENCE_NAMES as FINDING_CONFIDENCE, recordLine } from "./memory";
 import { SIMPLE_REPORT_TITLE, writtenSimply } from "./findingForm";
 import { type Rule, claimRule, edgeReasons, leadReasons, ruleById, rulesVersionNote, sectionText } from "./rules";
 import { SEVERITY_NAMES, VERIFICATION_GUIDE, notRemadeText, tallies, verdict, whenAndWhere } from "./verification";
+import { PACK_FILES, fetchedPacksText, packFrom } from "./labelUpdate";
 
 export type TextStyle = "normal" | "bold" | "small" | "warn";
 
@@ -566,6 +567,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   out.push({ kind: "heading", level: 2, text: "Record: what this trace was made with" });
   const d = t.source.view.data;
   const at = t.source.view.generated_at;
+  const fetched = d ? fetchedPacksText(d.labels) : null;
   if (!d) {
     out.push({
       kind: "text",
@@ -599,6 +601,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
           value: `${formatInt(d.labels.packs.length)} packs, ${formatInt(d.labels.labelled_addresses)} labelled addresses${d.labels.packs.length > 0 && has("packs") ? ` (each is named in the appendix at the end)` : ""}`,
         },
         { label: "Label data SHA3-256", value: d.labels.digest, mono: true },
+        ...(fetched ? [{ label: "Label file", value: fetched }] : []),
       ],
     });
   }
@@ -869,9 +872,11 @@ export function usedPacks(view: AnyTrace): Set<string> {
  * was a paragraph of ids and digests after each trace). One row a pack and digest; in a case
  * report, the traces made with it. Only the packs whose labels a trace shows have a row
  * (ADR-0089: over a hundred rows printed pages that bore on nothing); the others are counted,
- * and every one is in the trace's export and under the label data digest. */
+ * and every one is in the trace's export and under the label data digest. Where a pack came with a
+ * fetched label file (ADR-0130), a column says which file each is from. */
 export function packAppendix(traces: { id: string; view: AnyTrace }[], single: boolean): Block[] {
-  const rows = new Map<string, { id: string; digest: string; traces: string[] }>();
+  const rows = new Map<string, { id: string; digest: string; from: string; traces: string[] }>();
+  let fetched = false;
   const others = new Set<string>();
   for (const x of traces) {
     const d = toTrace(x.view).source.view.data;
@@ -882,14 +887,19 @@ export function packAppendix(traces: { id: string; view: AnyTrace }[], single: b
         others.add(key);
         continue;
       }
-      const row = rows.get(key) ?? { id: p.id, digest: p.digest, traces: [] };
+      // The same text can be one trace's built-in pack and come with another's label file: a row each.
+      // Without one there is no column to tell two rows apart by.
+      const from = d ? packFrom(p, d.labels) : "";
+      if (p.origin === "label file") fetched = true;
+      const rowKey = p.origin === "label file" ? `${key} ${from}` : key;
+      const row = rows.get(rowKey) ?? { id: p.id, digest: p.digest, from, traces: [] };
       if (!row.traces.includes(x.id)) row.traces.push(x.id);
-      rows.set(key, row);
+      rows.set(rowKey, row);
     }
   }
-  for (const key of rows.keys()) others.delete(key);
+  for (const r of rows.values()) others.delete(`${r.id} ${r.digest}`);
   if (rows.size === 0 && others.size === 0) return [];
-  const sorted = [...rows.values()].sort((a, b) => a.id.localeCompare(b.id) || a.digest.localeCompare(b.digest));
+  const sorted = [...rows.values()].sort((a, b) => a.id.localeCompare(b.id) || a.digest.localeCompare(b.digest) || a.from.localeCompare(b.from));
   const all = traces.length;
   const made = single ? "the trace was" : "the traces were";
   const shows = single ? "the trace shows" : "a trace shows";
@@ -908,11 +918,18 @@ export function packAppendix(traces: { id: string; view: AnyTrace }[], single: b
     {
       kind: "text",
       style: "small",
-      text: `${lead} ${single ? "Every pack's full digest is in the trace's JSON export and its evidence bundle" : "Every pack's full digest is in the case file and each trace's export"}; the label data digest in each trace's record is over every pack's id and digest. Only the labels that matched, listed with each trace, bear on it.`,
+      text: `${lead} ${single ? "Every pack's full digest is in the trace's JSON export and its evidence bundle" : "Every pack's full digest is in the case file and each trace's export"}; the label data digest in each trace's record is over every pack's id and digest. Only the labels that matched, listed with each trace, bear on it.${fetched ? ` A pack from a label file was fetched after ChainTrail was built: its text is the file of its name in ${PACK_FILES} at the commit given.` : ""}`,
     },
     ...(sorted.length === 0 ? [] : [{
       kind: "table",
-      columns: single
+      columns: fetched
+        ? [
+            { title: "Label pack", width: single ? 0.32 : 0.28, mono: true },
+            { title: "SHA3-256 (start)", width: single ? 0.26 : 0.24, mono: true },
+            { title: "From", width: single ? 0.42 : 0.32 },
+            ...(single ? [] : [{ title: "Traces", width: 0.16 }]),
+          ]
+        : single
         ? [
             { title: "Label pack", width: 0.55, mono: true },
             { title: "SHA3-256 (start)", width: 0.45, mono: true },
@@ -925,6 +942,7 @@ export function packAppendix(traces: { id: string; view: AnyTrace }[], single: b
       rows: sorted.map((r) => [
         r.id,
         r.digest.slice(0, PACK_DIGEST_CHARS),
+        ...(fetched ? [r.from] : []),
         ...(single ? [] : [r.traces.length === all ? "all" : r.traces.join(", ")]),
       ]),
     } satisfies Block]),

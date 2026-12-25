@@ -27,6 +27,7 @@ import { type RouteRow, duration, paidFrom, serviceTransfers } from "./routeTabl
 import { wholeAmount } from "./reportPayment";
 import { nameInTitle, quoted, shortLabel } from "./names";
 import { DEFAULT_MAX_HISTORY } from "./route";
+import { isBusyOnly } from "./leadNames";
 
 /** The kinds of end, for the advice. */
 export type EndingKind =
@@ -104,7 +105,7 @@ export function lookups(t: Trace, l: MLead, kind: EndingKind): Lookup[] {
     out.push({
       kind: "explorer",
       link,
-      text: `${link.name} may show a name tag for this address that the built-in labels do not have. A tag there is ${link.name}'s own, a lead and not proof; opening the link tells ${link.name} this address.`,
+      text: `${link.name} may show a name tag for this address that ChainTrail's labels do not have. A tag there is ${link.name}'s own, a lead and not proof; opening the link tells ${link.name} this address.`,
     });
   if (t.direction === "forward") {
     const who = kind === "exchange_likely" ? nameInTitle(l.title) : null;
@@ -256,8 +257,8 @@ export function busyWalletNote(l: MLead, forward = true): string | null {
   const h = heuristic(l);
   if (l.kind.kind !== "endpoint" || !h || !BUSY.has(h)) return null;
   return forward
-    ? "The address paid looks like a busy collection wallet: it receives from very many people, so which customer these funds belong to is only in the service's own records."
-    : "The address the funds came from looks like a busy service wallet: it pays very many people, so whose account sent them is only in the service's own records.";
+    ? "The address paid is a busy wallet. If a service runs it, such as an exchange, only the service's own records say which customer these funds belong to."
+    : "The address the funds came from is a busy wallet. If a service runs it, such as an exchange, only the service's own records say whose account sent them.";
 }
 
 /** The step that says so; left out once the look has been made (`components/NextSteps.tsx`). */
@@ -402,7 +403,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
   const name = l.title;
   const steps: string[] = [];
   // Not every trace is about a theft (a sanction, a ransom, a seizure): said for the reader whose it is.
-  const reportIt = "If these funds were stolen or taken in a scam, report the theft and include a report of this trace (the Export menu above the trace, then PDF) with the details below.";
+  const reportIt = "If these funds were stolen or taken in a scam, report the theft and include a report of this trace (“Report to hand over (PDF)” above the trace) with the details below.";
   const beyond = pastServiceSteps(t, l, kind, past, reportIt);
   if (beyond) {
     const give = details(t, l, t.leads.indexOf(l));
@@ -452,17 +453,21 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
         "The name is a label, a lead and not proof.",
       );
       break;
-    case "service_likely":
+    case "service_likely": {
+      const what = isBusyOnly(l)
+        ? "a busy wallet, and nothing shows whose it is. A service may run it, such as an exchange."
+        : "what looks like a service (an exchange or similar), but no label names it.";
       steps.push(
         forward
-          ? "The funds reached what looks like a service (an exchange or similar), but no label names it."
-          : "The funds came from what looks like a service (an exchange or similar), but no label names it.",
+          ? `The funds reached ${what}`
+          : `The funds came from ${what}`,
         reportIt,
         "It may still be possible to find out which service this is: commercial analytics firms hold names that free sources do not, and the service's own records say whose account was credited.",
       );
       if (!past && offersLookPast(t, l))
         steps.push(LOOK_STEP);
       break;
+    }
     case "mixer":
       steps.push(
         forward
@@ -523,8 +528,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
     case "stopped":
       if (l.kind.kind === "unexplored" && historyLimit(l.kind.stop))
         steps.push(
-          "This address has more movements than the trace reads, so the funds were not followed through it. Tracing again with the same settings gives the same result.",
-          "It is as busy as a service's wallet: if money was stolen, include this address and the payment into it when you report it. If it is a service's, only its own records say whose account was credited.",
+          "This address is as busy as a service's wallet: if money was stolen, include this address and the payment into it when you report it. If it is a service's, only its own records say whose account was credited.",
         );
       else steps.push("The trail could not be followed past here. Include this point when you hand over the report: others may have more sources.");
       break;

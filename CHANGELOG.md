@@ -13,6 +13,12 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
+- A Bitcoin trace ends at the first service's wallet the money was already in, instead of naming whoever that wallet paid; a sale
+  between two people is not taken for one wallet (ADR-0139).
+- A payment that gathers many addresses is no longer named after one of several receivers (ADR-0139).
+- A wallet known only by how busy it is reads "Busy wallet, owner unknown" and is no longer counted as a service (ADR-0138).
+- A report's answer stays whole on page one where it has room, and the demo compares Tron wallets as Tron wallets.
+- "Mixed money" is said only where money was mixed, and nearly certain amounts are called certain first (ADR-0138).
 - One trace can start from several payments and count the money once (ADR-0095).
 - A Bitcoin transaction with likely change asks which address you paid, so your payment is traced and not the
   change (ADR-0081).
@@ -75,11 +81,15 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A trace that meets a wallet too busy to read is a finished result: it is kept and opens again, its limit said once.
 
 **Labels**
+- Once a week the installed app fetches new address labels by itself, signed and checked before they are used. The start
+  page says so before the first time, Settings switches it off, and all labels stay built in as before (ADR-0130).
+- The same look says when a newer version of ChainTrail is out; nothing is installed by itself (ADR-0130).
+- "Update the OFAC list now" no longer keeps an older list over a newer one that came with the app (ADR-0130).
 - Marketplaces and bridges are no longer called "Darknet market", nor 1inch's and Etherscan's own addresses a scam: the
   kind of service in every built-in list was read again (ADR-0063).
 - Wanchain's bridge is named as a bridge on every chain the app reads. On Ethereum one research list had wrongly shown it
   as a theft address (ADR-0044).
-- About 42.9 million labelled addresses are built in, among them every wallet WalletExplorer.com names, OKX's customer
+- About 46.7 million labelled addresses are built in, among them every wallet WalletExplorer.com names, OKX's customer
   deposit addresses and BitMEX's 2022 reserve file (ADR-0062, ADR-0063).
 - Many more exchange wallets are named on Tron, Ethereum and the rollups, from the public tags of Tronscan and
   Etherscan (ADR-0101, ADR-0103).
@@ -93,6 +103,12 @@ The first release will be 0.1.0. These are the changes for it since the build of
   never as its end (ADR-0063).
 - About 2,600 more wallets of 73 exchanges are named, 1,050 of them on Ethereum and 250 on Tron, from the lists
   DefiLlama keeps of each exchange's wallets (ADR-0110).
+- About 2.6 million more Bitcoin addresses of some 197 exchanges, casinos, payment and swap services are named, from a grouping of the whole
+  Bitcoin ledger by addresses spent together; each label says what its name rests on (ADR-0135).
+- About 958 wallets of some 99 services are named one by one on Bitcoin, Ethereum, Tron and the rollups: hot wallets,
+  collecting wallets, one wallet per coin of Kraken, Upbit and Bithumb, and addresses services publish themselves (ADR-0135).
+- About 1.1 million Tron deposit addresses of 38 services are named by who pays their fees, and some 1,800 wallets of 80 services by
+  how they work, each rule tested on days not used to make it (ADR-0137).
 - ShapeShift is named on Bitcoin for the first time: 6,306 of its deposit addresses of 2019 and 2020, from a
   research paper's data set (ADR-0111).
 - Wallets named in exchanges' own theft notices, in Kraken's court filing and in HTX's and Bybit's earlier lists are
@@ -108,6 +124,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A label you added yourself can be removed again, and labels that say the same are shown as one line.
 
 **Reports**
+- A saved trace, and every report made from it, keeps what the look one step past the deposit address found (ADR-0077).
+- A new case nobody named gets a name of its own, numbered where the day's is taken, and a result the case already holds is said before it is saved again.
 - The graph in PDF and HTML reports looks as in the app: the main route straight across, the rest under it (ADR-0116).
 - A report counts a route in transfers and keeps "step" for the trace's own count, and a demo's JSON and CSV say so inside (ADR-0061,
   ADR-0068).
@@ -146,6 +164,11 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - PDF reports are tagged for a screen reader: headings, lists, tables and pictures are read in order (ADR-0014).
 
 **Views**
+- A trace that got no further than the address paid draws who paid it, so the graph shows the payment and not one lone point.
+- An address a label ties to a crime is drawn with a flag, no longer as a danger sign: a label is a lead, not proof.
+- Choosing a point on the lit route leaves the route lit, and hiding what follows a point no longer covers an amount beside it.
+- The River opens still; its lights move when asked.
+- An address typed as a transaction id has its page one click away, and a link that leads nowhere says so.
 - The graph shows the main route straight across, with the amount and the day on each step, and everything else under
   it. A crowded trace opens on that route alone; "Show every route" draws all of it (ADR-0116).
 - The graph keeps both the start and the end of the main route in view, also on long traces and with every route drawn.

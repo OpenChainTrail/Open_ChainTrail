@@ -3,10 +3,13 @@ import { useEffect, useId, useRef, useState } from "react";
 import { call, isMock } from "../api/client";
 import type { AccountTxView, SettingsView } from "../api/types";
 import { KeySetup } from "../components/KeySetup";
+import { LabelLine, useLabelUpdates } from "../components/LabelUpdate";
+import { NewerVersion } from "../components/UpdateCheck";
 import { ScamStart } from "../components/ScamStart";
 import { Search } from "../components/Search";
 import { isEvm } from "../lib/assets";
 import { onKeysChanged } from "../lib/keys";
+import { labelsComeApart } from "../lib/labelUpdate";
 import { type PrivacyArea, privacyAnchor, whoSeesName } from "../lib/privacy";
 import { CHAIN_NAMES } from "../lib/assets";
 import { shortId } from "../lib/format";
@@ -306,18 +309,25 @@ function RecentSection() {
 
 /** The start page. Its big box is the page's one search (the top bar has none here): the
  * look-up's error is said under it, not at the top of the page. */
-export function Home({ onLookup, lookupError = null }: { onLookup?: (query: string, own: boolean) => void; lookupError?: unknown }) {
+export function Home({ onLookup, lookupError = null, unknownLink = false }: { unknownLink?: boolean; onLookup?: (query: string, own: boolean) => void; lookupError?: unknown }) {
   const demos = useAccountDemos();
   const keys = useKeys();
   const evmLocked = keys !== null && !keys.alchemy_key_set;
   const cardId = useId();
-  const age = ageText(CODE_DATE, new Date());
+  const labels = useLabelUpdates();
+  const newer = labels.view?.newer_version ?? null;
+  const age = ageText(CODE_DATE, new Date(), labelsComeApart(labels.view));
   /** The person ticked "This is my own payment": the looked-up page and its traces say "your". */
   const [own, setOwn] = useState(false);
   return (
     <div className="page">
       <div className="home">
         <header style={{ display: "grid", gap: 14 }}>
+          {unknownLink && (
+            <p className="muted" role="status">
+              That link does not lead to a page of ChainTrail, so this is the start page. Paste the address or transaction below.
+            </p>
+          )}
           <h1>Where did the money go?</h1>
           <p className="lede">
             Paste a Bitcoin, Ethereum or Tron transaction or address. ChainTrail follows the money and shows how sure it
@@ -337,6 +347,8 @@ export function Home({ onLookup, lookupError = null }: { onLookup?: (query: stri
         </header>
 
         {keys && <Readiness keys={keys} />}
+
+        <LabelLine labels={labels} />
 
         <ScamStart />
 
@@ -381,7 +393,8 @@ export function Home({ onLookup, lookupError = null }: { onLookup?: (query: stri
           </section>
         )}
 
-        {age && (
+        {newer && <NewerVersion newer={newer} />}
+        {!newer && age && (
           <p className="small update-newer" data-old-copy>
             {age} <a href={href({ page: "settings", section: "version" })}>Check for a newer version</a>
           </p>

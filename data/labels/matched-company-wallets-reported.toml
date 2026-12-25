@@ -1,0 +1,250 @@
+# Written by study_packs.py of the linking study on 2026-12-24 and kept by hand since (ADR-0137).
+[pack]
+id = "matched-company-wallets-reported"
+title = "Services' wallets matched by how they work, under a third party's name"
+source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md"
+publisher = "ChainTrail (read from the ledgers; the services' names are Arkham Intelligence's, read from its public pages by a person)"
+licence = "Ledger facts and the name of a service, as a third party's public page states it (facts, attributed to it; ADR-0135, ADR-0137)"
+as_of = "2026-12-24"
+description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 32 addresses of 14 services."
+category = "exchange"
+confidence = "medium"
+basis = "third_party"
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for wallets this address works with; the service has not confirmed it. That the address is the same service's is ChainTrail's own match, by the test in the note."
+named_by = "Arkham Intelligence"
+
+[[group]]
+entity = "AlphaPo"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with more than 100 such addresses)."
+tron = [
+    "TAzYepBHaC2TnhQHq97CDPcoSurXsKuD8v",
+    "TDppqiBfL8u6VYWYDKa56UbdZ1QQFyKKgs",
+    "TNXEcNrUXXXi6522BVEXWuAHPtrEqrZB4Y",
+]
+
+[[group]]
+entity = "AlphaPo"
+category = "payment_processor"
+role = "wallet that lends energy to the service's deposit addresses"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TH1xytqF5fcrZcgBmtun7swHBeLHg7TyNj",
+]
+
+[[group]]
+entity = "Binance US"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the fees of deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TVRmYBBbqUvkw5FrhrARRMNgLUpgZmTUQA",
+]
+
+[[group]]
+entity = "Bitso"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the fees of deposit addresses that are all emptied into this service's wallets (seen with 20 or more such addresses)."
+tron = [
+    "TFpvyKsQtweKoMgY8Fii83Cq9QUCd3d7sS",
+]
+
+[[group]]
+entity = "Bitso"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the fees of deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TGfxzAZEPpQ7Sb5MimhrcLkiUvBWFrQnEa",
+    "THdHaMMGkZZGj7VfzM42HR3C8AT8x443fc",
+    "TY6uRiNYDp2psaCV4qfze64SwVM7ZbPmAE",
+]
+
+[[group]]
+entity = "ChangeHero"
+category = "swap_service"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with 20 or more such addresses)."
+tron = [
+    "THLei8t1qSvfwFsMZUeyY5jTFGAiv8mMzg",
+]
+
+[[group]]
+entity = "ChangeHero"
+category = "swap_service"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the fees of deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TT1FKfsqL97E1N25MFmWwbqt49LLT2KFc4",
+]
+
+[[group]]
+entity = "CloudBet.com"
+category = "gambling"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, in 5 separate periods."
+ethereum = [
+    "0x155f16487000c813e72c90a3b62c0dc418106570",
+]
+
+[[group]]
+entity = "CoinEx"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the fees of deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TJmUWpUD2zctAKgziQucAR3uED3UtAxTD1",
+]
+
+[[group]]
+entity = "Dicey"
+category = "gambling"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, in 3 separate periods."
+ethereum = [
+    "0xc38fd216ef70c5c9b6eeeac6e76c98aea957a390",
+]
+
+[[group]]
+entity = "Duel.com"
+category = "gambling"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the fees of deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TAuhtG3nPDg3boUbsu2cWWzkd15Uc2wyXb",
+]
+
+[[group]]
+entity = "Lucky.fun"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with 20 or more such addresses)."
+tron = [
+    "TEx2G7tzURt32475WhzJ5sTz5f6unMBCoc",
+]
+
+[[group]]
+entity = "Lucky.fun"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with more than 100 such addresses)."
+tron = [
+    "TZ4nrzvp21GVgCnVPwt6fVa2WFyKAE5Qbs",
+]
+
+[[group]]
+entity = "Lucky.fun"
+category = "gambling"
+role = "wallet that lends energy to the service's deposit addresses"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TTx9qEvW6pApXeaCzCqACMg1mETuFErxE9",
+]
+
+[[group]]
+entity = "Mixin"
+category = "wallet_service"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, in 2 separate periods."
+tron = [
+    "TCQZ5n9u5Pey54FPvg7qFVhpv6GdZNokEZ",
+]
+
+[[group]]
+entity = "Mixin"
+category = "wallet_service"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with 20 or more such addresses)."
+tron = [
+    "TEHPNZxWMv2W5pzci2wUeSxzt43PKJXAK1",
+]
+
+[[group]]
+entity = "Mixin"
+category = "wallet_service"
+role = "wallet that lends energy to the service's deposit addresses"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TCzfcPajhz9K1SQFDqA98LW2ArsaMyg2XD",
+]
+
+[[group]]
+entity = "Mixin"
+category = "wallet_service"
+role = "wallet that lends energy to the service's deposit addresses"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses); half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, seen in one period only."
+tron = [
+    "TBEbSQuJwpnRSaaD5v4DCSCggbJoRNzi9B",
+]
+
+[[group]]
+entity = "Rainbet"
+category = "gambling"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the fees of deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TMCyAqX3j2Qxzd1VkCdeW91s1s523PaavS",
+]
+
+[[group]]
+entity = "Razed"
+category = "gambling"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, in 2 separate periods."
+tron = [
+    "THSceTSxWHaQMtJMmXaDw1dm4BD88xPSnq",
+]
+
+[[group]]
+entity = "RedotPay"
+category = "payment_processor"
+role = "wallet"
+note = "An open list of card companies' receiving wallets names it (paymentRecipients of RedotPay in helpers/crypto-card.ts), with the earlier ones 0x43d1508417335a314483faa40eb590cc0503987c, 0x84c0e85a8aeb537c5b12cc5d9cd168bfe3390673, 0x3ba1be1619e9c93c861a6eb252974274f75b72aa and three on Tron: TBrB7UjJJwHCYCL78cXTYWsSgWtjyBkAEn, TPAe3S3X2dZ32zgXcG3ZzjZMK9h4dq3uKP, TUijte4BmpKj95GvSZCeVxHNVZovxVmRwe. Our own sign, independent of the list: the wallets take over from each other (0x84c0e85a 2024-01 to 2025-12, 0x3ba1be16 2026-01 to 2026-07, 0x9d7d8b56 from 2026-08) and all three pay the same next wallets in round sums (0x8f0d024e780b7e2fd633a4d6d43631a96e8cb059 on 28 of 33 days; also 0x14645a3edc1d49ceab84dfec13ad4276dd91d250, 0x847ad027f6ac66837175d6b37dfeda59c7a02b63, 0x716902bf8f4290104876948b65f11c5e50f2d6b2)."
+ethereum = [
+    "0x9d7d8b567ee10bcb4f9db438245e1d0668175d72",
+]
+
+[[group]]
+entity = "Wallet in Telegram"
+category = "wallet_service"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with 20 or more such addresses)."
+tron = [
+    "TRxsfzwhedmzUdRSVN3ceYxZoqb3wqEoZE",
+]
+
+[[group]]
+entity = "Wallet in Telegram"
+category = "wallet_service"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with more than 100 such addresses)."
+tron = [
+    "TEN4KrL95t6cSWZwb71gaiXj5ZbadJuT3o",
+]
+
+[[group]]
+entity = "Wallet in Telegram"
+category = "wallet_service"
+role = "wallet that lends energy to the service's deposit addresses"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with 20 or more such addresses)."
+tron = [
+    "TC85bGQQxrEBs5prnXgKZaX7RYUvjsDjRu",
+    "TWDHrpobN654Joh3MFvzoVz7jpsmRFzQoG",
+]
+
+[[group]]
+entity = "Wallet in Telegram"
+category = "wallet_service"
+role = "wallet that lends energy to the service's deposit addresses"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TGg9R225VWHCnp4MgwpJyd5tdWems3ATE3",
+    "TUJ5iF8K38z2d9vtyLUscME3tH8hd9ebJa",
+]
+
+[[group]]
+entity = "Wallet in Telegram"
+category = "wallet_service"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the fees of deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TVgCxF5LfNJMdnsXc25ArBbPQ4zBvatVpC",
+]

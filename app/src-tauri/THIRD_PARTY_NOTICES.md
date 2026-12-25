@@ -111,12 +111,18 @@ The app includes the address label packs of data/labels. Each label names its so
 | kucoin-rollup-wallets-2022 | https://www.kucoin.com/blog/transparency-and-trust-a-detailed-list-of-kucoin-s-wallets | Published by the exchange so that anyone can verify its holdings; only the addresses and the exchange's own description of them are taken (facts) |
 | l2beat-escrows | https://github.com/l2beat/l2beat/tree/883586fdf0bb8fdd10c5a25bdf7284c0317ad603/packages/config/src/projects | MIT |
 | ledger-clear-signing | https://github.com/LedgerHQ/clear-signing-erc7730-registry/tree/97e600571eaee44b0cd06ef11ca483967e34143e/registry | CC0-1.0 |
+| ledger-wallets-reported | https://registry.opendata.aws/aws-public-blockchain/ | Ledger facts and the name of a service, as a third party's public page states it for one or a few addresses (facts, attributed to it; opened one at a time by a person, nothing read by a program; ADR-0135) |
+| ledger-wallets | https://registry.opendata.aws/aws-public-blockchain/ | Ledger facts; each name rests on what its note says: an address the service publishes, an official list, a built-in label or a dated public event (ADR-0135) |
 | linea-bridge | https://github.com/Consensys/doc.linea/blob/8a667de3a4c61bc1fcb23fbf9472a2b0dcb7e20f/docs/network/build/contracts.mdx | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from Consensys/doc.linea (Apache-2.0) |
+| matched-company-wallets-reported | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md | Ledger facts and the name of a service, as a third party's public page states it (facts, attributed to it; ADR-0135, ADR-0137) |
+| matched-company-wallets | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md | Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137) |
 | mayachain | https://docs.mayaprotocol.com/ | Stated by the network so that anyone can pay into it; only the addresses and what the network calls them are taken (facts) |
 | mayan | https://github.com/mayan-finance/swap-sdk/blob/175c518afd3d03a5e0d34ca50acdcdebd2d3471d/src/addresses.ts | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from mayan-finance/swap-sdk (MIT) |
 | meson | https://docs.meson.fi/ | Stated by the service so that anyone can pay into it; only the addresses and what the service calls them are taken (facts) |
 | mining-pools-chain | https://github.com/bitcoin-data/mining-pools/tree/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools | MIT (pool tags, bitcoin-data/mining-pools); the payouts are read from the ledger |
 | mining-pools | https://github.com/bitcoin-data/mining-pools/tree/84fd1d974ab3a7800e4a45880096b736d1766791/pools | MIT |
+| named-wallets-reported | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0135-services-wallets-named-from-the-whole-ledger.md | Ledger facts and the name of a service, as a third party's public page states it for an address (facts, attributed to it; opened one at a time by a person, nothing fetched by a program; ADR-0135) |
+| named-wallets | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0135-services-wallets-named-from-the-whole-ledger.md | Ledger facts; each name rests on what its note says: a theft the service confirmed, a document, the service's own published sales or coin list, or labels the built-in packs hold (ADR-0135) |
 | ofac-sdn | https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML | Public domain (work of the U.S. federal government) |
 | okx-deposits | https://www.okx.com/proof-of-reserves/download | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
 | op-stack-bridges | https://github.com/ethereum-optimism/superchain-registry/blob/f03068f75ce200dd39c6f77639015cc6fc413d34/superchain/extra/addresses/addresses.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from ethereum-optimism/superchain-registry (MIT) |
@@ -130,6 +136,7 @@ The app includes the address label packs of data/labels. Each label names its so
 | ronin-bridge | https://github.com/axieinfinity/ronin-bridge-contracts/blob/b037428593c5d79808e7e34a808704a64d8b18a9/deployments/ethereum/MainchainGatewayV3Proxy.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from axieinfinity/ronin-bridge-contracts (MIT (package.json)) |
 | samourai-coinjoin-users | https://github.com/nopara73/WasabiVsSamourai/blob/master/WasabiVsSamourai/SamouraiCoinJoins.txt | MIT (GraphSense TagPacks); facts attributed to the original source |
 | scroll-bridge | https://github.com/scroll-tech/scroll-documentation/blob/762fb923680aaea700ced619a88483a7005c4f9b/src/content/docs/en/developers/scroll-contracts.mdx | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from scroll-tech/scroll-documentation (MIT) |
+| service-published-wallets | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0135-services-wallets-named-from-the-whole-ledger.md | Published by each service for its users; only the addresses and the service's own description of them are taken (facts) |
 | sextortion-spam | https://github.com/MatteoRomiti/Sextortion_Spam_Bitcoin | MIT (GraphSense TagPacks); facts attributed to the original source |
 | shapeshift-dao-treasury | https://github.com/shapeshift/web/blob/2ce8f18dce5098bfaa081ebae25decd9710b416f/packages/utils/src/treasury.ts | MIT (shapeshift/web); only the addresses and what the file calls them are taken |
 | shapeshift-deposits-2019 | https://github.com/blocksecteam/bitcoinmixing | The repository states no licence; published with the paper for research. Only addresses are taken. Built in under ADR-0111; kept by the owner's decision of 2026-12-23 |
@@ -143,6 +150,8 @@ The app includes the address label packs of data/labels. Each label names its so
 | tether-usdt-issuer | https://etherscan.io/address/0xdac17f958d2ee523a2206206994597c13d831ec7#readContract | Ledger data (public): owner() of the USDT token contracts |
 | thorchain | https://docs.thorchain.org/ | Stated by the network so that anyone can pay into it; only the addresses and what the network calls them are taken (facts) |
 | tornado-cash-pools | https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from tornadocash/tornado-cli (ISC (package.json)) |
+| tron-deposit-addresses-reported | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md | Ledger facts and the name of a service, as a third party's public page states it for the wallets that pay the fees (facts, attributed to it; opened one at a time by a person) |
+| tron-deposit-addresses | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md | Ledger facts; the names are those the built-in packs hold for the wallets that pay the fees |
 | tronscan-tags | https://tronscan.org | Addresses and the name tag only, as Tronscan's public interface shows them (facts, attributed to Tronscan), whose terms of service restrict reuse of its content; built in by the owner's decision (ADR-0063, ADR-0101) |
 | twentyone-treasury | https://twentyonecapital.com/reserves | Published by the company so that anyone can verify its holdings; only the addresses and the company's own description of them are taken (facts). The site's terms restrict republication; read once by hand and built in by the owner's decision of 2026-12-18 (ADR-0063) |
 | uk-sanctions | https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml | Open Government Licence v3.0 (contains public sector information licensed under it) |
@@ -227,7 +236,6 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: const-oid | 0.10.3 | Apache-2.0 OR MIT | https://crates.io/crates/const-oid/0.10.3 | [e8541ea93f02](#t-e8541ea93f02), [ea753cf1e3ec](#t-ea753cf1e3ec) |
 | Rust crate: cookie | 0.18.3 | MIT OR Apache-2.0 | https://crates.io/crates/cookie/0.18.3 | [c859d211879e](#t-c859d211879e), [47c8d25246e6](#t-47c8d25246e6) |
 | Rust crate: core-foundation | 0.10.1 | MIT OR Apache-2.0 | https://crates.io/crates/core-foundation/0.10.1 | [954f335b8baf](#t-954f335b8baf), [3bfacc197ff2](#t-3bfacc197ff2) |
-| Rust crate: core-foundation | 0.9.4 | MIT OR Apache-2.0 | https://crates.io/crates/core-foundation/0.9.4 | [954f335b8baf](#t-954f335b8baf), [3bfacc197ff2](#t-3bfacc197ff2) |
 | Rust crate: core-foundation-sys | 0.8.7 | MIT OR Apache-2.0 | https://crates.io/crates/core-foundation-sys/0.8.7 | [954f335b8baf](#t-954f335b8baf), [3bfacc197ff2](#t-3bfacc197ff2) |
 | Rust crate: core-graphics | 0.25.0 | MIT OR Apache-2.0 | https://crates.io/crates/core-graphics/0.25.0 | [537db9073524](#t-537db9073524), [954f335b8baf](#t-954f335b8baf), [3bfacc197ff2](#t-3bfacc197ff2) |
 | Rust crate: core-graphics-types | 0.2.0 | MIT OR Apache-2.0 | https://crates.io/crates/core-graphics-types/0.2.0 | [954f335b8baf](#t-954f335b8baf), [3bfacc197ff2](#t-3bfacc197ff2) |
@@ -309,7 +317,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: generic-array | 0.14.7 | MIT | https://crates.io/crates/generic-array/0.14.7 | [ad4fcfaf8d5b](#t-ad4fcfaf8d5b) |
 | Rust crate: getrandom | 0.2.17 | MIT OR Apache-2.0 | https://crates.io/crates/getrandom/0.2.17 | [e7330bf53074](#t-e7330bf53074), [478d530cbce7](#t-478d530cbce7) |
 | Rust crate: getrandom | 0.3.4 | MIT OR Apache-2.0 | https://crates.io/crates/getrandom/0.3.4 | [e7330bf53074](#t-e7330bf53074), [73af2019a565](#t-73af2019a565) |
-| Rust crate: getrandom | 0.4.3 | MIT OR Apache-2.0 | https://crates.io/crates/getrandom/0.4.3 | [e7330bf53074](#t-e7330bf53074), [94b1870d380c](#t-94b1870d380c) |
+| Rust crate: getrandom | 0.4.4 | MIT OR Apache-2.0 | https://crates.io/crates/getrandom/0.4.4 | [e7330bf53074](#t-e7330bf53074), [94b1870d380c](#t-94b1870d380c) |
 | Rust crate: gio | 0.18.4 | MIT | https://crates.io/crates/gio/0.18.4 | [410f62c80f1b](#t-410f62c80f1b), [21a2121221d2](#t-21a2121221d2) |
 | Rust crate: gio-sys | 0.18.1 | MIT | https://crates.io/crates/gio-sys/0.18.1 | [21a2121221d2](#t-21a2121221d2) |
 | Rust crate: glib | 0.18.5 | MIT | https://crates.io/crates/glib/0.18.5 | [410f62c80f1b](#t-410f62c80f1b), [21a2121221d2](#t-21a2121221d2) |
@@ -336,9 +344,9 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: http-body-util | 0.1.5 | MIT | https://crates.io/crates/http-body-util/0.1.5 | [57f841bc9767](#t-57f841bc9767) |
 | Rust crate: httparse | 1.10.1 | MIT OR Apache-2.0 | https://crates.io/crates/httparse/1.10.1 | [954f335b8baf](#t-954f335b8baf), [8502803cebb3](#t-8502803cebb3) |
 | Rust crate: hybrid-array | 0.4.15 | MIT OR Apache-2.0 | https://crates.io/crates/hybrid-array/0.4.15 | [e8541ea93f02](#t-e8541ea93f02), [a1aa15c3898d](#t-a1aa15c3898d) |
-| Rust crate: hyper | 1.13.0 | MIT | https://crates.io/crates/hyper/1.13.0 | [05f344491a7d](#t-05f344491a7d) |
+| Rust crate: hyper | 1.13.1 | MIT | https://crates.io/crates/hyper/1.13.1 | [05f344491a7d](#t-05f344491a7d) |
 | Rust crate: hyper-rustls | 0.27.10 | Apache-2.0 OR ISC OR MIT | https://crates.io/crates/hyper-rustls/0.27.10 | [954f335b8baf](#t-954f335b8baf), [af6da3f3f6b4](#t-af6da3f3f6b4), [a3320aa8d192](#t-a3320aa8d192) |
-| Rust crate: hyper-util | 0.1.21 | MIT | https://crates.io/crates/hyper-util/0.1.21 | [e7d622e4783e](#t-e7d622e4783e) |
+| Rust crate: hyper-util | 0.1.22 | MIT | https://crates.io/crates/hyper-util/0.1.22 | [e7d622e4783e](#t-e7d622e4783e) |
 | Rust crate: iana-time-zone | 0.1.65 | MIT OR Apache-2.0 | https://crates.io/crates/iana-time-zone/0.1.65 | [793420c92f3c](#t-793420c92f3c), [3444712f3370](#t-3444712f3370) |
 | Rust crate: iana-time-zone-haiku | 0.1.2 | MIT OR Apache-2.0 | https://crates.io/crates/iana-time-zone-haiku/0.1.2 | [793420c92f3c](#t-793420c92f3c), [3444712f3370](#t-3444712f3370) |
 | Rust crate: ico | 0.6.0 | MIT | https://crates.io/crates/ico/0.6.0 | [95573f040b56](#t-95573f040b56) |
@@ -397,7 +405,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: lru-slab | 0.1.3 | MIT OR Apache-2.0 OR Zlib | https://crates.io/crates/lru-slab/0.1.3 | [283ea6cc2997](#t-283ea6cc2997), [c9cf4d18fd9d](#t-c9cf4d18fd9d), [cebce11166dc](#t-cebce11166dc) |
 | Rust crate: markup5ever | 0.39.0 | MIT OR Apache-2.0 | https://crates.io/crates/markup5ever/0.39.0 | [954f335b8baf](#t-954f335b8baf), [35af0fd88338](#t-35af0fd88338) |
 | Rust crate: markup5ever | 0.40.0 | MIT OR Apache-2.0 | https://crates.io/crates/markup5ever/0.40.0 | [954f335b8baf](#t-954f335b8baf), [35af0fd88338](#t-35af0fd88338) |
-| Rust crate: memchr | 2.8.3 | Unlicense OR MIT | https://crates.io/crates/memchr/2.8.3 | [65314a6c9668](#t-65314a6c9668), [154c1af2b38e](#t-154c1af2b38e), [ca2abdf69588](#t-ca2abdf69588) |
+| Rust crate: memchr | 2.8.4 | Unlicense OR MIT | https://crates.io/crates/memchr/2.8.4 | [65314a6c9668](#t-65314a6c9668), [154c1af2b38e](#t-154c1af2b38e), [ca2abdf69588](#t-ca2abdf69588) |
 | Rust crate: memmap2 | 0.9.12 | MIT OR Apache-2.0 | https://crates.io/crates/memmap2/0.9.12 | [b733dbc79d3d](#t-b733dbc79d3d), [c18ee669bac9](#t-c18ee669bac9) |
 | Rust crate: memoffset | 0.9.1 | MIT | https://crates.io/crates/memoffset/0.9.1 | [3234ac558162](#t-3234ac558162) |
 | Rust crate: mime | 0.3.18 | MIT OR Apache-2.0 | https://crates.io/crates/mime/0.3.18 | [954f335b8baf](#t-954f335b8baf), [a302dc760d97](#t-a302dc760d97) |
@@ -473,7 +481,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: quinn-udp | 0.5.16 | MIT OR Apache-2.0 | https://crates.io/crates/quinn-udp/0.5.16 | [283ea6cc2997](#t-283ea6cc2997), [05fa1ba3228a](#t-05fa1ba3228a) |
 | Rust crate: quote | 1.0.47 | MIT OR Apache-2.0 | https://crates.io/crates/quote/1.0.47 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | Rust crate: r-efi | 5.3.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | https://crates.io/crates/r-efi/5.3.0 | none in the package: used under Apache-2.0, copyright its authors; standard text [1bc86297d032](#t-1bc86297d032) |
-| Rust crate: r-efi | 6.0.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | https://crates.io/crates/r-efi/6.0.0 | none in the package: used under Apache-2.0, copyright its authors; standard text [1bc86297d032](#t-1bc86297d032) |
+| Rust crate: r-efi | 7.2.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | https://crates.io/crates/r-efi/7.2.0 | none in the package: used under Apache-2.0, copyright its authors; standard text [1bc86297d032](#t-1bc86297d032) |
 | Rust crate: rand | 0.10.4 | MIT OR Apache-2.0 | https://crates.io/crates/rand/0.10.4 | [2411d70acb18](#t-2411d70acb18), [fee4d7ce394c](#t-fee4d7ce394c), [cc367a7134c2](#t-cc367a7134c2) |
 | Rust crate: rand_core | 0.10.1 | MIT OR Apache-2.0 | https://crates.io/crates/rand_core/0.10.1 | [c9027c55c930](#t-c9027c55c930), [179c83ef07a5](#t-179c83ef07a5), [704f0e5f1c84](#t-704f0e5f1c84) |
 | Rust crate: rand_pcg | 0.10.3 | MIT OR Apache-2.0 | https://crates.io/crates/rand_pcg/0.10.3 | [2411d70acb18](#t-2411d70acb18), [179c83ef07a5](#t-179c83ef07a5), [c3df7fccc8e5](#t-c3df7fccc8e5) |
@@ -494,7 +502,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: rusqlite | 0.44.0 | MIT | https://crates.io/crates/rusqlite/0.44.0 | [6061b8ea5b16](#t-6061b8ea5b16) |
 | Rust crate: rustc-hash | 2.1.3 | Apache-2.0 OR MIT | https://crates.io/crates/rustc-hash/2.1.3 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | Rust crate: rustc_version | 0.4.1 | MIT OR Apache-2.0 | https://crates.io/crates/rustc_version/0.4.1 | [954f335b8baf](#t-954f335b8baf), [8d1f81ea4e87](#t-8d1f81ea4e87) |
-| Rust crate: rustls | 0.23.46 | Apache-2.0 OR ISC OR MIT | https://crates.io/crates/rustls/0.23.46 | [954f335b8baf](#t-954f335b8baf), [af6da3f3f6b4](#t-af6da3f3f6b4), [a3320aa8d192](#t-a3320aa8d192) |
+| Rust crate: rustls | 0.23.49 | Apache-2.0 OR ISC OR MIT | https://crates.io/crates/rustls/0.23.49 | [954f335b8baf](#t-954f335b8baf), [af6da3f3f6b4](#t-af6da3f3f6b4), [a3320aa8d192](#t-a3320aa8d192) |
 | Rust crate: rustls-native-certs | 0.8.5 | Apache-2.0 OR ISC OR MIT | https://crates.io/crates/rustls-native-certs/0.8.5 | [29fbc81a3f88](#t-29fbc81a3f88), [954f335b8baf](#t-954f335b8baf), [af6da3f3f6b4](#t-af6da3f3f6b4), [a3320aa8d192](#t-a3320aa8d192) |
 | Rust crate: rustls-pki-types | 1.16.0 | MIT OR Apache-2.0 | https://crates.io/crates/rustls-pki-types/1.16.0 | [430e912c26ce](#t-430e912c26ce), [c5e7f780f961](#t-c5e7f780f961) |
 | Rust crate: rustls-platform-verifier | 0.7.1 | MIT OR Apache-2.0 | https://crates.io/crates/rustls-platform-verifier/0.7.1 | [283ea6cc2997](#t-283ea6cc2997), [6205904d5539](#t-6205904d5539) |
@@ -561,7 +569,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: syn | 3.0.10 | MIT OR Apache-2.0 | https://crates.io/crates/syn/3.0.10 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | Rust crate: sync_wrapper | 1.0.2 | Apache-2.0 | https://crates.io/crates/sync_wrapper/1.0.2 | [4bf96504d6e8](#t-4bf96504d6e8) |
 | Rust crate: synstructure | 0.14.0 | MIT | https://crates.io/crates/synstructure/0.14.0 | [3a036676ec8c](#t-3a036676ec8c) |
-| Rust crate: system-configuration | 0.7.0 | MIT OR Apache-2.0 | https://crates.io/crates/system-configuration/0.7.0 | [954f335b8baf](#t-954f335b8baf), [eefdbe714980](#t-eefdbe714980) |
+| Rust crate: system-configuration | 0.8.0 | MIT OR Apache-2.0 | https://crates.io/crates/system-configuration/0.8.0 | [954f335b8baf](#t-954f335b8baf), [eefdbe714980](#t-eefdbe714980) |
 | Rust crate: system-configuration-sys | 0.6.0 | MIT OR Apache-2.0 | https://crates.io/crates/system-configuration-sys/0.6.0 | [954f335b8baf](#t-954f335b8baf), [eefdbe714980](#t-eefdbe714980) |
 | Rust crate: system-deps | 6.2.2 | MIT OR Apache-2.0 | https://crates.io/crates/system-deps/6.2.2 | [954f335b8baf](#t-954f335b8baf), [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | Rust crate: tao | 0.37.3 | Apache-2.0 | https://crates.io/crates/tao/0.37.3 | [6dc0e068dcf3](#t-6dc0e068dcf3), [28694f36acab](#t-28694f36acab) |
@@ -589,7 +597,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: time-macros | 0.2.32 | MIT OR Apache-2.0 | https://crates.io/crates/time-macros/0.2.32 | [4bf96504d6e8](#t-4bf96504d6e8), [7fdbca77dec6](#t-7fdbca77dec6) |
 | Rust crate: tinystr | 0.8.5 | Unicode-3.0 | https://crates.io/crates/tinystr/0.8.5 | [cde87abe221f](#t-cde87abe221f) |
 | Rust crate: tinyvec | 1.13.3 | Zlib OR Apache-2.0 OR MIT | https://crates.io/crates/tinyvec/1.13.3 | [283ea6cc2997](#t-283ea6cc2997), [bccaa8b6c09f](#t-bccaa8b6c09f), [943f36fd309f](#t-943f36fd309f) |
-| Rust crate: tokio | 1.54.1 | MIT | https://crates.io/crates/tokio/1.54.1 | [3e1bef82aa0d](#t-3e1bef82aa0d) |
+| Rust crate: tokio | 1.55.0 | MIT | https://crates.io/crates/tokio/1.55.0 | [3e1bef82aa0d](#t-3e1bef82aa0d) |
 | Rust crate: tokio-macros | 2.7.2 | MIT | https://crates.io/crates/tokio-macros/2.7.2 | [c0fdcda1a4ff](#t-c0fdcda1a4ff) |
 | Rust crate: tokio-rustls | 0.26.6 | MIT OR Apache-2.0 | https://crates.io/crates/tokio-rustls/0.26.6 | [acddfb05f07a](#t-acddfb05f07a), [1b0258c48739](#t-1b0258c48739) |
 | Rust crate: tokio-util | 0.7.20 | MIT | https://crates.io/crates/tokio-util/0.7.20 | [3e1bef82aa0d](#t-3e1bef82aa0d) |
@@ -606,10 +614,10 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: tower-http | 0.6.11 | MIT | https://crates.io/crates/tower-http/0.6.11 | [edd4b164997f](#t-edd4b164997f) |
 | Rust crate: tower-layer | 0.3.3 | MIT | https://crates.io/crates/tower-layer/0.3.3 | [da6b30502bad](#t-da6b30502bad) |
 | Rust crate: tower-service | 0.3.3 | MIT | https://crates.io/crates/tower-service/0.3.3 | [da6b30502bad](#t-da6b30502bad) |
-| Rust crate: tracing | 0.1.44 | MIT | https://crates.io/crates/tracing/0.1.44 | [c1e08ee9a728](#t-c1e08ee9a728) |
-| Rust crate: tracing-attributes | 0.1.31 | MIT | https://crates.io/crates/tracing-attributes/0.1.31 | [c1e08ee9a728](#t-c1e08ee9a728) |
+| Rust crate: tracing | 0.1.45 | MIT | https://crates.io/crates/tracing/0.1.45 | [c1e08ee9a728](#t-c1e08ee9a728) |
+| Rust crate: tracing-attributes | 0.1.32 | MIT | https://crates.io/crates/tracing-attributes/0.1.32 | [c1e08ee9a728](#t-c1e08ee9a728) |
 | Rust crate: tracing-core | 0.1.36 | MIT | https://crates.io/crates/tracing-core/0.1.36 | [c1e08ee9a728](#t-c1e08ee9a728) |
-| Rust crate: tracing-subscriber | 0.3.23 | MIT | https://crates.io/crates/tracing-subscriber/0.3.23 | [c1e08ee9a728](#t-c1e08ee9a728) |
+| Rust crate: tracing-subscriber | 0.3.24 | MIT | https://crates.io/crates/tracing-subscriber/0.3.24 | [c1e08ee9a728](#t-c1e08ee9a728) |
 | Rust crate: tray-icon | 0.25.1 | MIT OR Apache-2.0 | https://crates.io/crates/tray-icon/0.25.1 | [954f335b8baf](#t-954f335b8baf), [859a90323b68](#t-859a90323b68), [6c1e5d0ccf5e](#t-6c1e5d0ccf5e) |
 | Rust crate: try-lock | 0.2.5 | MIT | https://crates.io/crates/try-lock/0.2.5 | [381f992f70f7](#t-381f992f70f7) |
 | Rust crate: typeid | 1.0.3 | MIT OR Apache-2.0 | https://crates.io/crates/typeid/1.0.3 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
@@ -658,6 +666,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: windows-future | 0.3.2 | MIT OR Apache-2.0 | https://crates.io/crates/windows-future/0.3.2 | [783829b43aac](#t-783829b43aac), [ff82c90f8494](#t-ff82c90f8494) |
 | Rust crate: windows-implement | 0.60.2 | MIT OR Apache-2.0 | https://crates.io/crates/windows-implement/0.60.2 | [783829b43aac](#t-783829b43aac), [ff82c90f8494](#t-ff82c90f8494) |
 | Rust crate: windows-interface | 0.59.3 | MIT OR Apache-2.0 | https://crates.io/crates/windows-interface/0.59.3 | [783829b43aac](#t-783829b43aac), [ff82c90f8494](#t-ff82c90f8494) |
+| Rust crate: windows-link | 0.101.0 | MIT OR Apache-2.0 | https://crates.io/crates/windows-link/0.101.0 | [783829b43aac](#t-783829b43aac), [ff82c90f8494](#t-ff82c90f8494) |
 | Rust crate: windows-link | 0.2.1 | MIT OR Apache-2.0 | https://crates.io/crates/windows-link/0.2.1 | [783829b43aac](#t-783829b43aac), [ff82c90f8494](#t-ff82c90f8494) |
 | Rust crate: windows-numerics | 0.3.1 | MIT OR Apache-2.0 | https://crates.io/crates/windows-numerics/0.3.1 | [783829b43aac](#t-783829b43aac), [ff82c90f8494](#t-ff82c90f8494) |
 | Rust crate: windows-registry | 0.6.1 | MIT OR Apache-2.0 | https://crates.io/crates/windows-registry/0.6.1 | [783829b43aac](#t-783829b43aac), [ff82c90f8494](#t-ff82c90f8494) |
@@ -706,19 +715,19 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: zmij | 1.0.23 | MIT | https://crates.io/crates/zmij/1.0.23 | [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | npm package: @dagrejs/dagre | 3.1.3 | MIT | https://www.npmjs.com/package/@dagrejs/dagre/v/3.1.3 | [25add1a0136a](#t-25add1a0136a) |
 | npm package: @dagrejs/graphlib | 4.0.6 | MIT | https://www.npmjs.com/package/@dagrejs/graphlib/v/4.0.6 | [25add1a0136a](#t-25add1a0136a) |
-| npm package: @fontsource/atkinson-hyperlegible-mono | 5.3.0 | OFL-1.1 | https://www.npmjs.com/package/@fontsource/atkinson-hyperlegible-mono/v/5.3.0 | [6bbb08ef25df](#t-6bbb08ef25df) |
-| npm package: @fontsource/atkinson-hyperlegible-next | 5.3.0 | OFL-1.1 | https://www.npmjs.com/package/@fontsource/atkinson-hyperlegible-next/v/5.3.0 | [be90cb181079](#t-be90cb181079) |
+| npm package: @fontsource/atkinson-hyperlegible-mono | 5.3.1 | OFL-1.1 | https://www.npmjs.com/package/@fontsource/atkinson-hyperlegible-mono/v/5.3.1 | [6bbb08ef25df](#t-6bbb08ef25df) |
+| npm package: @fontsource/atkinson-hyperlegible-next | 5.3.1 | OFL-1.1 | https://www.npmjs.com/package/@fontsource/atkinson-hyperlegible-next/v/5.3.1 | [be90cb181079](#t-be90cb181079) |
 | npm package: @pdf-lib/fontkit | 1.1.1 | MIT | https://www.npmjs.com/package/@pdf-lib/fontkit/v/1.1.1 | none in the package: used under MIT, copyright its authors; standard text [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | npm package: @pdf-lib/standard-fonts | 1.0.0 | MIT | https://www.npmjs.com/package/@pdf-lib/standard-fonts/v/1.0.0 | [425f37cebf9e](#t-425f37cebf9e) |
 | npm package: @pdf-lib/upng | 1.0.1 | MIT | https://www.npmjs.com/package/@pdf-lib/upng/v/1.0.1 | [ba8b485276d2](#t-ba8b485276d2) |
 | npm package: @tauri-apps/api | 2.12.5 | Apache-2.0 OR MIT | https://www.npmjs.com/package/@tauri-apps/api/v/2.12.5 | [4bf96504d6e8](#t-4bf96504d6e8), [89ff9689dcf9](#t-89ff9689dcf9) |
-| npm package: cytoscape | 3.35.0 | MIT | https://www.npmjs.com/package/cytoscape/v/3.35.0 | [eb319c6e6f23](#t-eb319c6e6f23), [d4317f690ad0](#t-d4317f690ad0) |
+| npm package: cytoscape | 3.35.1 | MIT | https://www.npmjs.com/package/cytoscape/v/3.35.1 | [eb319c6e6f23](#t-eb319c6e6f23), [d4317f690ad0](#t-d4317f690ad0) |
 | npm package: pako | 1.0.11 | (MIT AND Zlib) | https://www.npmjs.com/package/pako/v/1.0.11 | [9bce71206bb1](#t-9bce71206bb1) |
 | npm package: pdf-lib | 1.17.1 | MIT | https://www.npmjs.com/package/pdf-lib/v/1.17.1 | [d27c33d1aef0](#t-d27c33d1aef0) |
 | npm package: react | 19.3.1 | MIT | https://www.npmjs.com/package/react/v/19.3.1 | [cf9b17822d1f](#t-cf9b17822d1f) |
 | npm package: react-dom | 19.3.1 | MIT | https://www.npmjs.com/package/react-dom/v/19.3.1 | [cf9b17822d1f](#t-cf9b17822d1f) |
 | npm package: scheduler | 0.28.0 | MIT | https://www.npmjs.com/package/scheduler/v/0.28.0 | [cf9b17822d1f](#t-cf9b17822d1f) |
-| npm package: three | 0.187.0 | MIT | https://www.npmjs.com/package/three/v/0.187.0 | [e981c93a41a4](#t-e981c93a41a4) |
+| npm package: three | 0.188.0 | MIT | https://www.npmjs.com/package/three/v/0.188.0 | [e981c93a41a4](#t-e981c93a41a4) |
 | npm package: tslib | 1.14.1 | 0BSD | https://www.npmjs.com/package/tslib/v/1.14.1 | [0e8d2550baea](#t-0e8d2550baea) |
 
 ## Licence texts
@@ -755,7 +764,7 @@ THE SOFTWARE.
 <a id="t-6bbb08ef25df"></a>
 ### LICENSE (6bbb08ef25df)
 
-Used by: @fontsource/atkinson-hyperlegible-mono 5.3.0
+Used by: @fontsource/atkinson-hyperlegible-mono 5.3.1
 
 ```text
 Copyright 2020-2024 The Atkinson Hyperlegible Mono Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next-mono) AtkinsonHyperlegibleMono-Italic[wght].ttf: Copyright 2020-2024 The Atkinson Hyperlegible Mono Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next-mono)
@@ -856,7 +865,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <a id="t-be90cb181079"></a>
 ### LICENSE (be90cb181079)
 
-Used by: @fontsource/atkinson-hyperlegible-next 5.3.0
+Used by: @fontsource/atkinson-hyperlegible-next 5.3.1
 
 ```text
 Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next) AtkinsonHyperlegibleNext-Italic[wght].ttf: Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next)
@@ -1035,7 +1044,7 @@ OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 <a id="t-1bc86297d032"></a>
 ### LICENSE-APACHE (1bc86297d032)
 
-Used by: adler2 2.0.1, cargo-platform 0.1.9, proc-macro-crate 1.3.1, proc-macro-crate 2.0.2, proc-macro-crate 3.5.0, dispatch2 0.3.1 (standard text), jni 0.22.4 (standard text), jni-macros 0.22.4 (standard text), jni-sys-macros 0.4.1 (standard text), libappindicator-sys 0.9.0 (standard text), ndk 0.9.0 (standard text), ndk-context 0.1.1 (standard text), ndk-sys 0.6.0+11769913 (standard text), objc2-app-kit 0.3.2 (standard text), objc2-cloud-kit 0.3.2 (standard text), objc2-core-data 0.3.2 (standard text), objc2-core-foundation 0.3.2 (standard text), objc2-core-graphics 0.3.2 (standard text), objc2-core-image 0.3.2 (standard text), objc2-core-location 0.3.2 (standard text), objc2-core-text 0.3.2 (standard text), objc2-exception-helper 0.1.1 (standard text), objc2-io-surface 0.3.2 (standard text), objc2-quartz-core 0.3.2 (standard text), objc2-ui-kit 0.3.2 (standard text), objc2-user-notifications 0.3.2 (standard text), objc2-web-kit 0.3.2 (standard text), r-efi 5.3.0 (standard text), r-efi 6.0.0 (standard text), rustls-platform-verifier-android 0.2.0 (standard text), tauri-plugin 2.7.4 (standard text), winapi-i686-pc-windows-gnu 0.4.0 (standard text), winapi-x86_64-pc-windows-gnu 0.4.0 (standard text)
+Used by: adler2 2.0.1, cargo-platform 0.1.9, proc-macro-crate 1.3.1, proc-macro-crate 2.0.2, proc-macro-crate 3.5.0, dispatch2 0.3.1 (standard text), jni 0.22.4 (standard text), jni-macros 0.22.4 (standard text), jni-sys-macros 0.4.1 (standard text), libappindicator-sys 0.9.0 (standard text), ndk 0.9.0 (standard text), ndk-context 0.1.1 (standard text), ndk-sys 0.6.0+11769913 (standard text), objc2-app-kit 0.3.2 (standard text), objc2-cloud-kit 0.3.2 (standard text), objc2-core-data 0.3.2 (standard text), objc2-core-foundation 0.3.2 (standard text), objc2-core-graphics 0.3.2 (standard text), objc2-core-image 0.3.2 (standard text), objc2-core-location 0.3.2 (standard text), objc2-core-text 0.3.2 (standard text), objc2-exception-helper 0.1.1 (standard text), objc2-io-surface 0.3.2 (standard text), objc2-quartz-core 0.3.2 (standard text), objc2-ui-kit 0.3.2 (standard text), objc2-user-notifications 0.3.2 (standard text), objc2-web-kit 0.3.2 (standard text), r-efi 5.3.0 (standard text), r-efi 7.2.0 (standard text), rustls-platform-verifier-android 0.2.0 (standard text), tauri-plugin 2.7.4 (standard text), winapi-i686-pc-windows-gnu 0.4.0 (standard text), winapi-x86_64-pc-windows-gnu 0.4.0 (standard text)
 
 ```text
 Apache License
@@ -1275,7 +1284,7 @@ DEALINGS IN THE SOFTWARE.
 <a id="t-65314a6c9668"></a>
 ### COPYING (65314a6c9668)
 
-Used by: aho-corasick 1.1.5, byteorder 1.5.0, jiff 0.2.46, jiff 1.0.3, jiff-core 0.1.8, jiff-core 1.0.2, jiff-static 0.2.46, jiff-static 1.0.3, jiff-tzdb 0.1.10, jiff-tzdb 1.0.0, jiff-tzdb-platform 0.1.3, jiff-tzdb-platform 1.0.0, memchr 2.8.3, same-file 1.0.6, walkdir 2.5.1, winapi-util 0.1.11
+Used by: aho-corasick 1.1.5, byteorder 1.5.0, jiff 0.2.46, jiff 1.0.3, jiff-core 0.1.8, jiff-core 1.0.2, jiff-static 0.2.46, jiff-static 1.0.3, jiff-tzdb 0.1.10, jiff-tzdb 1.0.0, jiff-tzdb-platform 0.1.3, jiff-tzdb-platform 1.0.0, memchr 2.8.4, same-file 1.0.6, walkdir 2.5.1, winapi-util 0.1.11
 
 ```text
 This project is dual-licensed under the Unlicense and MIT licenses.
@@ -1286,7 +1295,7 @@ You may use this code under the terms of either license.
 <a id="t-154c1af2b38e"></a>
 ### LICENSE-MIT (154c1af2b38e)
 
-Used by: aho-corasick 1.1.5, byteorder 1.5.0, jiff 0.2.46, jiff 1.0.3, jiff-core 0.1.8, jiff-core 1.0.2, jiff-static 0.2.46, jiff-static 1.0.3, jiff-tzdb 0.1.10, jiff-tzdb 1.0.0, jiff-tzdb-platform 0.1.3, jiff-tzdb-platform 1.0.0, memchr 2.8.3, walkdir 2.5.1
+Used by: aho-corasick 1.1.5, byteorder 1.5.0, jiff 0.2.46, jiff 1.0.3, jiff-core 0.1.8, jiff-core 1.0.2, jiff-static 0.2.46, jiff-static 1.0.3, jiff-tzdb 0.1.10, jiff-tzdb 1.0.0, jiff-tzdb-platform 0.1.3, jiff-tzdb-platform 1.0.0, memchr 2.8.4, walkdir 2.5.1
 
 ```text
 The MIT License (MIT)
@@ -1315,7 +1324,7 @@ THE SOFTWARE.
 <a id="t-ca2abdf69588"></a>
 ### UNLICENSE (ca2abdf69588)
 
-Used by: aho-corasick 1.1.5, byteorder 1.5.0, jiff 0.2.46, jiff 1.0.3, jiff-core 0.1.8, jiff-core 1.0.2, jiff-static 0.2.46, jiff-static 1.0.3, jiff-tzdb 0.1.10, jiff-tzdb 1.0.0, jiff-tzdb-platform 0.1.3, jiff-tzdb-platform 1.0.0, memchr 2.8.3, same-file 1.0.6, walkdir 2.5.1, winapi-util 0.1.11
+Used by: aho-corasick 1.1.5, byteorder 1.5.0, jiff 0.2.46, jiff 1.0.3, jiff-core 0.1.8, jiff-core 1.0.2, jiff-static 0.2.46, jiff-static 1.0.3, jiff-tzdb 0.1.10, jiff-tzdb 1.0.0, jiff-tzdb-platform 0.1.3, jiff-tzdb-platform 1.0.0, memchr 2.8.4, same-file 1.0.6, walkdir 2.5.1, winapi-util 0.1.11
 
 ```text
 This is free and unencumbered software released into the public domain.
@@ -1600,7 +1609,7 @@ END OF TERMS AND CONDITIONS
 <a id="t-954f335b8baf"></a>
 ### LICENSE-APACHE (954f335b8baf)
 
-Used by: async-compression 0.4.54, atomic-waker 1.1.2, autocfg 1.5.2, base64 0.21.7, base64 0.23.1, bitflags 1.3.2, bitflags 2.13.2, bs58 0.5.1, bumpalo 3.20.4, camino 1.2.6, cc 1.11.3, cfg-if 1.0.5, cmake 0.1.58, compression-codecs 0.4.49, compression-core 0.4.34, core-foundation 0.10.1, core-foundation 0.9.4, core-foundation-sys 0.8.7, core-graphics 0.25.0, core-graphics-types 0.2.0, core_detect 1.0.0, crossbeam-channel 0.5.17, crossbeam-utils 0.8.23, displaydoc 0.2.7, equivalent 1.0.3, fastrand 2.5.0, ff 0.14.0, find-msvc-tools 0.1.15, flate2 1.1.11, fnv 1.0.7, form_urlencoded 1.2.3, glob 0.3.4, group 0.14.0, hashbrown 0.12.3, hashbrown 0.17.2, heck 0.4.1, heck 0.5.0, html5ever 0.39.0, html5ever 0.40.1, httparse 1.10.1, hyper-rustls 0.27.10, idna 1.1.0, idna_adapter 1.2.2, indexmap 1.9.3, indexmap 2.14.2, jni 0.21.1, jobserver 0.1.35, js-sys 0.3.107, keyboard-types 0.8.3, lazy_static 1.5.1, libappindicator 0.9.0, lock_api 0.4.14, log 0.4.35, markup5ever 0.39.0, markup5ever 0.40.0, mime 0.3.18, muda 0.20.0, num-traits 0.2.19, once_cell 1.21.4, openssl-probe 0.2.2, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, pkg-config 0.3.34, png 0.18.1, regex 1.13.2, regex-automata 0.4.19, regex-syntax 0.8.12, rustc_version 0.4.1, rustls 0.23.46, rustls-native-certs 0.8.5, scopeguard 1.2.0, security-framework 3.7.0, security-framework-sys 2.17.0, serde_with 3.25.0, serde_with_macros 3.25.0, servo_arc 0.4.3, servo_arc 0.5.0, simd_cesu8 1.2.0, smallvec 1.16.6, socket2 0.6.5, stable_deref_trait 1.2.1, string_cache 0.11.0, string_cache 0.9.0, string_cache_codegen 0.11.2, string_cache_codegen 0.6.1, syn 1.0.109, system-configuration 0.7.0, system-configuration-sys 0.6.0, system-deps 6.2.2, tao-macros 0.1.4, tendril 0.5.1, thread_local 1.1.10, toml_datetime 0.6.3, tray-icon 0.25.1, unicode-segmentation 1.13.3, url 2.5.9, uuid 1.29.3, vcpkg 0.2.15, version_check 0.9.5, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wasm-bindgen 0.2.130, wasm-bindgen-futures 0.4.80, wasm-bindgen-macro 0.2.130, wasm-bindgen-macro-support 0.2.130, wasm-bindgen-shared 0.2.130, web-sys 0.3.107, web_atoms 0.2.6, web_atoms 0.3.0, window-vibrancy 0.8.1, wit-bindgen 0.57.1, wry 0.57.4
+Used by: async-compression 0.4.54, atomic-waker 1.1.2, autocfg 1.5.2, base64 0.21.7, base64 0.23.1, bitflags 1.3.2, bitflags 2.13.2, bs58 0.5.1, bumpalo 3.20.4, camino 1.2.6, cc 1.11.3, cfg-if 1.0.5, cmake 0.1.58, compression-codecs 0.4.49, compression-core 0.4.34, core-foundation 0.10.1, core-foundation-sys 0.8.7, core-graphics 0.25.0, core-graphics-types 0.2.0, core_detect 1.0.0, crossbeam-channel 0.5.17, crossbeam-utils 0.8.23, displaydoc 0.2.7, equivalent 1.0.3, fastrand 2.5.0, ff 0.14.0, find-msvc-tools 0.1.15, flate2 1.1.11, fnv 1.0.7, form_urlencoded 1.2.3, glob 0.3.4, group 0.14.0, hashbrown 0.12.3, hashbrown 0.17.2, heck 0.4.1, heck 0.5.0, html5ever 0.39.0, html5ever 0.40.1, httparse 1.10.1, hyper-rustls 0.27.10, idna 1.1.0, idna_adapter 1.2.2, indexmap 1.9.3, indexmap 2.14.2, jni 0.21.1, jobserver 0.1.35, js-sys 0.3.107, keyboard-types 0.8.3, lazy_static 1.5.1, libappindicator 0.9.0, lock_api 0.4.14, log 0.4.35, markup5ever 0.39.0, markup5ever 0.40.0, mime 0.3.18, muda 0.20.0, num-traits 0.2.19, once_cell 1.21.4, openssl-probe 0.2.2, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, pkg-config 0.3.34, png 0.18.1, regex 1.13.2, regex-automata 0.4.19, regex-syntax 0.8.12, rustc_version 0.4.1, rustls 0.23.49, rustls-native-certs 0.8.5, scopeguard 1.2.0, security-framework 3.7.0, security-framework-sys 2.17.0, serde_with 3.25.0, serde_with_macros 3.25.0, servo_arc 0.4.3, servo_arc 0.5.0, simd_cesu8 1.2.0, smallvec 1.16.6, socket2 0.6.5, stable_deref_trait 1.2.1, string_cache 0.11.0, string_cache 0.9.0, string_cache_codegen 0.11.2, string_cache_codegen 0.6.1, syn 1.0.109, system-configuration 0.8.0, system-configuration-sys 0.6.0, system-deps 6.2.2, tao-macros 0.1.4, tendril 0.5.1, thread_local 1.1.10, toml_datetime 0.6.3, tray-icon 0.25.1, unicode-segmentation 1.13.3, url 2.5.9, uuid 1.29.3, vcpkg 0.2.15, version_check 0.9.5, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wasm-bindgen 0.2.130, wasm-bindgen-futures 0.4.80, wasm-bindgen-macro 0.2.130, wasm-bindgen-macro-support 0.2.130, wasm-bindgen-shared 0.2.130, web-sys 0.3.107, web_atoms 0.2.6, web_atoms 0.3.0, window-vibrancy 0.8.1, wit-bindgen 0.57.1, wry 0.57.4
 
 ```text
 Apache License
@@ -4986,7 +4995,7 @@ DEALINGS IN THE SOFTWARE.
 <a id="t-3bfacc197ff2"></a>
 ### LICENSE-MIT (3bfacc197ff2)
 
-Used by: core-foundation 0.10.1, core-foundation 0.9.4, core-foundation-sys 0.8.7, core-graphics 0.25.0, core-graphics-types 0.2.0, string_cache 0.11.0, string_cache 0.9.0, string_cache_codegen 0.11.2, string_cache_codegen 0.6.1
+Used by: core-foundation 0.10.1, core-foundation-sys 0.8.7, core-graphics 0.25.0, core-graphics-types 0.2.0, string_cache 0.11.0, string_cache 0.9.0, string_cache_codegen 0.11.2, string_cache_codegen 0.6.1
 
 ```text
 Copyright (c) 2012-2013 Mozilla Foundation
@@ -6531,7 +6540,7 @@ DEALINGS IN THE SOFTWARE.
 <a id="t-eb319c6e6f23"></a>
 ### LICENSE (eb319c6e6f23)
 
-Used by: cytoscape 3.35.0
+Used by: cytoscape 3.35.1
 
 ```text
 Copyright (c) 2016-2026, The Cytoscape Consortium.
@@ -6558,7 +6567,7 @@ SOFTWARE.
 <a id="t-d4317f690ad0"></a>
 ### license-update.mjs (d4317f690ad0)
 
-Used by: cytoscape 3.35.0
+Used by: cytoscape 3.35.1
 
 ```text
 import fs from 'fs';
@@ -9250,7 +9259,7 @@ SOFTWARE.
 <a id="t-e7330bf53074"></a>
 ### LICENSE-APACHE (e7330bf53074)
 
-Used by: getrandom 0.2.17, getrandom 0.3.4, getrandom 0.4.3
+Used by: getrandom 0.2.17, getrandom 0.3.4, getrandom 0.4.4
 
 ```text
 Apache License
@@ -9527,7 +9536,7 @@ DEALINGS IN THE SOFTWARE.
 <a id="t-94b1870d380c"></a>
 ### LICENSE-MIT (94b1870d380c)
 
-Used by: getrandom 0.4.3
+Used by: getrandom 0.4.4
 
 ```text
 Copyright (c) 2018-2026 The rust-random Project Developers
@@ -10079,7 +10088,7 @@ THE SOFTWARE.
 <a id="t-05f344491a7d"></a>
 ### LICENSE (05f344491a7d)
 
-Used by: hyper 1.13.0
+Used by: hyper 1.13.1
 
 ```text
 Copyright (c) 2014-2026 Sean McArthur
@@ -10106,7 +10115,7 @@ THE SOFTWARE.
 <a id="t-af6da3f3f6b4"></a>
 ### LICENSE-ISC (af6da3f3f6b4)
 
-Used by: hyper-rustls 0.27.10, rustls 0.23.46, rustls-native-certs 0.8.5
+Used by: hyper-rustls 0.27.10, rustls 0.23.49, rustls-native-certs 0.8.5
 
 ```text
 ISC License (ISC)
@@ -10129,7 +10138,7 @@ THIS SOFTWARE.
 <a id="t-a3320aa8d192"></a>
 ### LICENSE-MIT (a3320aa8d192)
 
-Used by: hyper-rustls 0.27.10, rustls 0.23.46, rustls-native-certs 0.8.5
+Used by: hyper-rustls 0.27.10, rustls 0.23.49, rustls-native-certs 0.8.5
 
 ```text
 Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
@@ -10162,7 +10171,7 @@ DEALINGS IN THE SOFTWARE.
 <a id="t-e7d622e4783e"></a>
 ### LICENSE (e7d622e4783e)
 
-Used by: hyper-util 0.1.21
+Used by: hyper-util 0.1.22
 
 ```text
 Copyright (c) 2023-2025 Sean McArthur
@@ -16281,7 +16290,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <a id="t-eefdbe714980"></a>
 ### LICENSE-MIT (eefdbe714980)
 
-Used by: system-configuration 0.7.0, system-configuration-sys 0.6.0
+Used by: system-configuration 0.8.0, system-configuration-sys 0.6.0
 
 ```text
 Copyright (c) 2024 Mullvad VPN AB
@@ -16748,7 +16757,7 @@ DEALINGS IN THE SOFTWARE.
 <a id="t-e981c93a41a4"></a>
 ### LICENSE (e981c93a41a4)
 
-Used by: three 0.187.0
+Used by: three 0.188.0
 
 ```text
 The MIT License
@@ -16804,7 +16813,7 @@ SOFTWARE.
 <a id="t-3e1bef82aa0d"></a>
 ### LICENSE (3e1bef82aa0d)
 
-Used by: tokio 1.54.1, tokio-util 0.7.20
+Used by: tokio 1.55.0, tokio-util 0.7.20
 
 ```text
 MIT License
@@ -17171,7 +17180,7 @@ DEALINGS IN THE SOFTWARE.
 <a id="t-c1e08ee9a728"></a>
 ### LICENSE (c1e08ee9a728)
 
-Used by: tracing 0.1.44, tracing-attributes 0.1.31, tracing-core 0.1.36, tracing-subscriber 0.3.23
+Used by: tracing 0.1.45, tracing-attributes 0.1.32, tracing-core 0.1.36, tracing-subscriber 0.3.24
 
 ```text
 Copyright (c) 2019 Tokio Contributors
@@ -18337,7 +18346,7 @@ Creator: Person: Daniel Thompson-Yvetot
 <a id="t-783829b43aac"></a>
 ### license-apache-2.0 (783829b43aac)
 
-Used by: windows 0.62.2, windows-collections 0.3.2, windows-core 0.62.2, windows-future 0.3.2, windows-implement 0.60.2, windows-interface 0.59.3, windows-link 0.2.1, windows-numerics 0.3.1, windows-registry 0.6.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.45.0, windows-sys 0.52.0, windows-sys 0.61.2, windows-targets 0.42.2, windows-targets 0.52.6, windows-threading 0.2.1, windows-version 0.1.7, windows_aarch64_gnullvm 0.42.2, windows_aarch64_gnullvm 0.52.6, windows_aarch64_msvc 0.42.2, windows_aarch64_msvc 0.52.6, windows_i686_gnu 0.42.2, windows_i686_gnu 0.52.6, windows_i686_gnullvm 0.52.6, windows_i686_msvc 0.42.2, windows_i686_msvc 0.52.6, windows_x86_64_gnu 0.42.2, windows_x86_64_gnu 0.52.6, windows_x86_64_gnullvm 0.42.2, windows_x86_64_gnullvm 0.52.6, windows_x86_64_msvc 0.42.2, windows_x86_64_msvc 0.52.6
+Used by: windows 0.62.2, windows-collections 0.3.2, windows-core 0.62.2, windows-future 0.3.2, windows-implement 0.60.2, windows-interface 0.59.3, windows-link 0.101.0, windows-link 0.2.1, windows-numerics 0.3.1, windows-registry 0.6.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.45.0, windows-sys 0.52.0, windows-sys 0.61.2, windows-targets 0.42.2, windows-targets 0.52.6, windows-threading 0.2.1, windows-version 0.1.7, windows_aarch64_gnullvm 0.42.2, windows_aarch64_gnullvm 0.52.6, windows_aarch64_msvc 0.42.2, windows_aarch64_msvc 0.52.6, windows_i686_gnu 0.42.2, windows_i686_gnu 0.52.6, windows_i686_gnullvm 0.52.6, windows_i686_msvc 0.42.2, windows_i686_msvc 0.52.6, windows_x86_64_gnu 0.42.2, windows_x86_64_gnu 0.52.6, windows_x86_64_gnullvm 0.42.2, windows_x86_64_gnullvm 0.52.6, windows_x86_64_msvc 0.42.2, windows_x86_64_msvc 0.52.6
 
 ```text
 Apache License
@@ -18546,7 +18555,7 @@ Apache License
 <a id="t-ff82c90f8494"></a>
 ### license-mit (ff82c90f8494)
 
-Used by: windows 0.62.2, windows-collections 0.3.2, windows-core 0.62.2, windows-future 0.3.2, windows-implement 0.60.2, windows-interface 0.59.3, windows-link 0.2.1, windows-numerics 0.3.1, windows-registry 0.6.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.45.0, windows-sys 0.52.0, windows-sys 0.61.2, windows-targets 0.42.2, windows-targets 0.52.6, windows-threading 0.2.1, windows-version 0.1.7, windows_aarch64_gnullvm 0.42.2, windows_aarch64_gnullvm 0.52.6, windows_aarch64_msvc 0.42.2, windows_aarch64_msvc 0.52.6, windows_i686_gnu 0.42.2, windows_i686_gnu 0.52.6, windows_i686_gnullvm 0.52.6, windows_i686_msvc 0.42.2, windows_i686_msvc 0.52.6, windows_x86_64_gnu 0.42.2, windows_x86_64_gnu 0.52.6, windows_x86_64_gnullvm 0.42.2, windows_x86_64_gnullvm 0.52.6, windows_x86_64_msvc 0.42.2, windows_x86_64_msvc 0.52.6
+Used by: windows 0.62.2, windows-collections 0.3.2, windows-core 0.62.2, windows-future 0.3.2, windows-implement 0.60.2, windows-interface 0.59.3, windows-link 0.101.0, windows-link 0.2.1, windows-numerics 0.3.1, windows-registry 0.6.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.45.0, windows-sys 0.52.0, windows-sys 0.61.2, windows-targets 0.42.2, windows-targets 0.52.6, windows-threading 0.2.1, windows-version 0.1.7, windows_aarch64_gnullvm 0.42.2, windows_aarch64_gnullvm 0.52.6, windows_aarch64_msvc 0.42.2, windows_aarch64_msvc 0.52.6, windows_i686_gnu 0.42.2, windows_i686_gnu 0.52.6, windows_i686_gnullvm 0.52.6, windows_i686_msvc 0.42.2, windows_i686_msvc 0.52.6, windows_x86_64_gnu 0.42.2, windows_x86_64_gnu 0.52.6, windows_x86_64_gnullvm 0.42.2, windows_x86_64_gnullvm 0.52.6, windows_x86_64_msvc 0.42.2, windows_x86_64_msvc 0.52.6
 
 ```text
 MIT License

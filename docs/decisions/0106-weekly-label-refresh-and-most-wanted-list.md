@@ -83,7 +83,7 @@ to run" on it, and checks a workflow starts itself do not count for the rule on 
 checks of the first `labels/weekly-review` pull request ran, passed, and it could be merged.
 
 So the refresh no longer starts checks of its own. It opens the `labels/weekly` pull request with a key the
-owner keeps in the repository's secrets, `LABELS_PR_TOKEN`: a fine-grained token for this repository that may
+owner keeps in the environment `keys` (ADR-0131), `LABELS_PR_TOKEN`: a fine-grained token for this repository that may
 write pull requests and nothing else, so it can change no code. The checks then start by themselves, and `.github/workflows/label-merge.yml` merges `labels/weekly` when the checks have passed.
 It takes only the refresh's own signed commit, checks out nothing, and asks for an ordinary merge, so the
 rule on `main` decides. Checks that failed are started once more, never twice.
@@ -93,3 +93,9 @@ says so in its issue, and a person presses the button. `labels/weekly-review` is
 it needs the owner's approval, and GitHub lets nobody approve a pull request of their own.
 Every run tries the key without making anything, and the job's issue says when GitHub refuses it or it ends
 within 30 days.
+
+## Addendum, 2026-12-24: what is merged reaches installed copies
+A refresh used to reach people with the next version only. Now a daily job publishes the packs of `main`, three days after
+their checks passed, as a signed file that installed copies fetch once a week ([ADR-0130](0130-weekly-label-file.md)). Nothing
+changes in what merges by itself and what waits for a reader; the three days are the time in which a wrong label merged on
+Sunday can still be taken back before anybody has it.

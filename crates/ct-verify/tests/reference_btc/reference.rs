@@ -5,7 +5,7 @@
 //! It calls no engine function: only the seed, settings and report types are shared, so the
 //! comparison with the engine's report is a check of the engine against the document.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use ct_core::{Address, AddressSummary, Claim, Confidence, EntityCategory, OutputSpend, UtxoTx};
 use ct_trace::{
@@ -94,6 +94,9 @@ const SMALL_LISTED: usize = 200;
 const BUDGET_PARTS_LISTED: u32 = 200;
 /// §3.3a dormancy.
 const DORMANT_AFTER_DAYS: u64 = 90;
+
+/// §3.3b: the title of its lead, no label naming the wallet.
+const OWN_WALLET: &str = "Likely service: spent from the same wallet as a busy address";
 
 /// §2 "How tracing proceeds": the default minimum.
 pub fn default_min(traced: u64, m: &Muts) -> u64 {
@@ -306,6 +309,8 @@ struct St<'a> {
     /// The guess used per transaction, where the card was asked (§3.2).
     guesses: HashMap<String, rules::Guess>,
     checks: HashMap<Address, Check>,
+    /// Activities read (§3.3b reads one without the rest of an address check).
+    activities: HashMap<Address, Result<AddressSummary, String>>,
     addresses_checked: u32,
     checks_failed: u32,
     checks_skipped: u32,
@@ -322,6 +327,8 @@ struct St<'a> {
     cj_in: HashMap<(String, usize), (u64, u64)>,
     /// Forward verdicts (true: a service stop).
     verdicts: HashMap<String, bool>,
+    /// Forward verdicts of §3.3b.
+    own_verdicts: HashMap<String, Option<Confidence>>,
     clean_through: HashSet<String>,
     passed1: HashSet<String>,
     sample_failed_at: HashSet<String>,
@@ -374,6 +381,7 @@ pub fn trace(
         spends: HashMap::new(),
         guesses: HashMap::new(),
         checks: HashMap::new(),
+        activities: HashMap::new(),
         addresses_checked: 0,
         checks_failed: 0,
         checks_skipped: 0,
@@ -386,6 +394,7 @@ pub fn trace(
         loss: HashMap::new(),
         cj_in: HashMap::new(),
         verdicts: HashMap::new(),
+        own_verdicts: HashMap::new(),
         clean_through: HashSet::new(),
         passed1: HashSet::new(),
         sample_failed_at: HashSet::new(),
@@ -825,14 +834,10 @@ impl St<'_> {
             self.hit("address check reused");
             return self.endpoint_at_stop(c);
         }
-        let budget = (3 * self.max_txs).max(50);
-        if self.addresses_checked >= budget {
-            self.checks_skipped += 1;
-            self.hit("address check skipped (budget)");
+        let Some(read) = self.activity(a) else {
             return Check::Plain;
-        }
-        self.addresses_checked += 1;
-        let c = match self.data.summary(a) {
+        };
+        let c = match read {
             Ok(s) => match rules::busy(&s) {
                 Some(level) => {
                     self.hit(if level == Confidence::High {
@@ -844,14 +849,99 @@ impl St<'_> {
                 }
                 None => self.deposit_check(a, &s),
             },
-            Err(e) => {
-                self.checks_failed += 1;
-                self.hit("address check failed");
-                Check::Failed(format!("address check failed: {e}"))
-            }
+            Err(e) => Check::Failed(format!("address check failed: {e}")),
         };
         self.checks.insert(a.clone(), c.clone());
         self.endpoint_at_stop(c)
+    }
+
+    /// An address's activity, read once; `None` past the address-check budget.
+    fn activity(&mut self, a: &Address) -> Option<Result<AddressSummary, String>> {
+        if let Some(r) = self.activities.get(a) {
+            return Some(r.clone());
+        }
+        let budget = (3 * self.max_txs).max(50);
+        if self.addresses_checked >= budget {
+            self.checks_skipped += 1;
+            self.hit("address check skipped (budget)");
+            return None;
+        }
+        self.addresses_checked += 1;
+        let r = self.data.summary(a);
+        if r.is_err() {
+            self.checks_failed += 1;
+            self.hit("address check failed");
+        }
+        self.activities.insert(a.clone(), r.clone());
+        Some(r)
+    }
+
+    /// §3.3b "The wallet that spent the coin": the level at which it stops, `None` where it
+    /// does not; `Err` where an address it needs could not be read.
+    fn own_wallet(&mut self, tx: &UtxoTx) -> Result<Option<Confidence>, String> {
+        let spent: BTreeSet<&Address> = tx
+            .inputs
+            .iter()
+            .filter_map(|i| i.address.as_ref())
+            .collect();
+        if spent.len() < 2 || !self.checks_on {
+            return Ok(None);
+        }
+        // "no sign of §3.5 shows that several parties built it, but for ... gets back more".
+        let several = rules::built_by_several(tx, self.m);
+        let returns = tx
+            .outputs
+            .iter()
+            .any(|o| o.address.as_ref().is_some_and(|a| spent.contains(a)));
+        if let Some(why) = several.filter(|_| returns) {
+            self.hit(why);
+        }
+        if several.is_some() && !self.m.own_several {
+            return Ok(None);
+        }
+        let paid: Vec<&Address> = tx
+            .outputs
+            .iter()
+            .filter_map(|o| o.address.as_ref())
+            .collect();
+        let mut look: Vec<&Address> = Vec::new();
+        for a in &paid {
+            if spent.contains(a) && !look.contains(a) {
+                look.push(a);
+            }
+        }
+        if self.m.own_any_input {
+            look.extend(spent.iter().filter(|a| !paid.contains(a)));
+        }
+        for a in look {
+            let level = match self.activity(a) {
+                None => continue,
+                Some(Err(e)) => {
+                    let e = format!("address check failed: {e}");
+                    self.checks.insert(a.clone(), Check::Failed(e.clone()));
+                    self.hit("own wallet: an address could not be read");
+                    return Err(e);
+                }
+                Some(Ok(s)) => rules::busy(&s),
+            };
+            let Some(level) = level else {
+                self.hit("own wallet: paid back to a quiet address");
+                continue;
+            };
+            // Known from here on, as from any check.
+            self.checks.insert(a.clone(), Check::Busy(level));
+            let level = if self.m.own_high {
+                level
+            } else {
+                level.min(Confidence::Medium)
+            };
+            if level >= self.stop {
+                self.hit("own wallet: paid back to a busy address");
+                return Ok(Some(level));
+            }
+            self.hit("own wallet: below the stop level");
+        }
+        Ok(None)
     }
 
     /// §3.3a deposit forwarding, where the busy-address rule did not stop: "forward only, …
@@ -2213,7 +2303,9 @@ impl St<'_> {
         match kind {
             Kind::CoinJoin(cj) => self.fwd_coinjoin(c, &at, &tx, cj),
             Kind::Shape(sh) => {
-                if self.fwd_service(&c, &at, &tx, sh, exempt) {
+                if self.fwd_service(&c, &at, &tx, sh, exempt)
+                    || self.fwd_own_wallet(&c, &at, &tx, exempt)
+                {
                     return;
                 }
                 self.fwd_ordinary(c, &at, &tx, kind);
@@ -2225,8 +2317,58 @@ impl St<'_> {
                 }
                 self.fwd_ordinary(c, &at, &tx, kind);
             }
-            Kind::Mined | Kind::Ordinary => self.fwd_ordinary(c, &at, &tx, kind),
+            Kind::Mined | Kind::Ordinary => {
+                if !self.fwd_own_wallet(&c, &at, &tx, exempt) {
+                    self.fwd_ordinary(c, &at, &tx, kind);
+                }
+            }
         }
+    }
+
+    /// Step 10, §3.3b: the coin was spent by a busy wallet. `true`: it ended here.
+    fn fwd_own_wallet(&mut self, c: &Coin, at: &At, tx: &UtxoTx, exempt: bool) -> bool {
+        let s = tx.txid.clone();
+        let level = match self.own_verdicts.get(&s) {
+            Some(&v) => v,
+            None => {
+                let mut ins = tx.inputs.iter().filter_map(|i| i.address.as_ref());
+                let v = if exempt || ins.any(|a| self.start_addrs.contains(a)) {
+                    None
+                } else {
+                    match self.own_wallet(tx) {
+                        Ok(v) => v,
+                        Err(e) => {
+                            self.unexplored(at, c.amount, StopReason::Error(e));
+                            return true;
+                        }
+                    }
+                };
+                self.own_verdicts.insert(s.clone(), v);
+                v
+            }
+        };
+        let Some(level) = level else {
+            return false;
+        };
+        self.hit("lead own wallet (forward)");
+        let mut path = c.route.path.clone();
+        path.push(s.clone());
+        self.lead(Part {
+            kind: LeadKind::Endpoint,
+            title: OWN_WALLET.into(),
+            category: Some(EntityCategory::UnknownService),
+            address: at.address.clone(),
+            via: at.address.clone(),
+            txid: s,
+            vout: None,
+            mixed: c.mixed.clone(),
+            amount: c.amount,
+            certain: Self::part_certain(at, c.amount),
+            time: tx.block.as_ref().map(|b| b.time),
+            path,
+            claim: inference("service.same_wallet", level),
+        });
+        true
     }
 
     /// Step 9.
@@ -3112,7 +3254,9 @@ impl St<'_> {
             // 6. CoinJoin.
             Kind::CoinJoin(cj) => self.bwd_coinjoin(b, &tx, cj),
             Kind::Shape(sh) => {
-                if !self.bwd_service(&b, &tx, sh) {
+                let start_spend = b.route.hops() == 0 && matches!(sh, Shape::Consolidation { .. });
+                if !self.bwd_service(&b, &tx, sh) && (start_spend || !self.bwd_own_wallet(&b, &tx))
+                {
                     self.bwd_ordinary(b, &tx, kind);
                 }
             }
@@ -3124,8 +3268,88 @@ impl St<'_> {
                 });
                 self.bwd_ordinary(b, &tx, kind);
             }
-            Kind::Ordinary => self.bwd_ordinary(b, &tx, kind),
+            Kind::Ordinary => {
+                if !self.bwd_own_wallet(&b, &tx) {
+                    self.bwd_ordinary(b, &tx, kind);
+                }
+            }
         }
+    }
+
+    /// Backward step 7, §3.3b. `true`: the branch ended here.
+    fn bwd_own_wallet(&mut self, b: &Branch, tx: &UtxoTx) -> bool {
+        let mut ins = tx.inputs.iter().filter_map(|i| i.address.as_ref());
+        if ins.any(|a| self.start_addrs.contains(a)) {
+            return false;
+        }
+        let level = match self.own_wallet(tx) {
+            Ok(None) => return false,
+            Ok(Some(v)) => v,
+            Err(e) => {
+                for o in &b.outs {
+                    let at = self.out_at(b, o, None);
+                    self.unexplored(&at, o.amount, StopReason::Error(e.clone()));
+                }
+                return true;
+            }
+        };
+        self.hit("lead own wallet (backward)");
+        self.bwd_whole(
+            b,
+            tx,
+            (
+                OWN_WALLET.into(),
+                EntityCategory::UnknownService,
+                inference("service.same_wallet", level),
+            ),
+        );
+        true
+    }
+
+    /// The branch came out of a transaction as a whole: an edge to each traced output, and
+    /// one lead at the transaction.
+    fn bwd_whole(
+        &mut self,
+        b: &Branch,
+        tx: &UtxoTx,
+        (title, category, claim): (String, EntityCategory, Claim),
+    ) {
+        let s = tx.txid.clone();
+        for o in &b.outs {
+            if let Some(v) = o.vout {
+                self.flow(
+                    &s,
+                    b.route.hops(),
+                    (None, s.clone()),
+                    (o.address.clone(), format!("{s}:{v}")),
+                    b.mixed.clone(),
+                    o.amount,
+                    FlowRole::Source,
+                    false,
+                    Some(NOTE_ANY),
+                );
+            }
+        }
+        let outs: Vec<&Out> = b.outs.iter().collect();
+        self.lead(Part {
+            kind: LeadKind::Endpoint,
+            title,
+            category: Some(category),
+            address: None,
+            via: Self::largest_address(&outs),
+            txid: s,
+            vout: None,
+            mixed: b.mixed.clone(),
+            amount: b.outs.iter().map(|o| o.amount).sum(),
+            certain: if b.mixed.is_none() {
+                b.outs.iter().map(|o| o.amount).sum()
+            } else {
+                0
+            },
+            time: tx.block.as_ref().map(|t| t.time),
+            path: b.route.path.clone(),
+            claim,
+        });
     }
 
     /// An input's address as its share is passed back (§2 backward step 8). `true`: the share
@@ -3363,27 +3587,11 @@ impl St<'_> {
         } else if at_start {
             self.hit("batch payout at the start stops");
         }
-        let s = tx.txid.clone();
         let mining = match sh {
             Shape::Batch { .. } => self.mining_payout(tx),
             _ => None,
         };
-        for o in &b.outs {
-            if let Some(v) = o.vout {
-                self.flow(
-                    &s,
-                    b.route.hops(),
-                    (None, s.clone()),
-                    (o.address.clone(), format!("{s}:{v}")),
-                    b.mixed.clone(),
-                    o.amount,
-                    FlowRole::Source,
-                    false,
-                    Some(NOTE_ANY),
-                );
-            }
-        }
-        let (title, category, claim) = match mining {
+        let end = match mining {
             Some(level) => (
                 "Likely mining pool payout: newly mined coins".to_string(),
                 EntityCategory::MiningPool,
@@ -3404,26 +3612,7 @@ impl St<'_> {
                 )
             }
         };
-        let outs: Vec<&Out> = b.outs.iter().collect();
-        self.lead(Part {
-            kind: LeadKind::Endpoint,
-            title,
-            category: Some(category),
-            address: None,
-            via: Self::largest_address(&outs),
-            txid: s,
-            vout: None,
-            mixed: b.mixed.clone(),
-            amount: b.outs.iter().map(|o| o.amount).sum(),
-            certain: if b.mixed.is_none() {
-                b.outs.iter().map(|o| o.amount).sum()
-            } else {
-                0
-            },
-            time: tx.block.as_ref().map(|t| t.time),
-            path: b.route.path.clone(),
-            claim,
-        });
+        self.bwd_whole(b, tx, end);
         true
     }
 

@@ -601,3 +601,14 @@ Adjudication: ENGINE BUG, with a DOC GAP. The lead is at the seed output, one mo
 reader of a report expects `via` to mean the same at every such lead. The engine stamped the address of
 the coin being spent because the part is never queued; it now stamps the seed output's address. §2 "A
 part that reaches a seed output" now reads "its `via` that same address, as for every lead at a coin".
+
+## The wallet that spent the coin (§3.3b, ADR-0139, 2026-12-25)
+
+**Not blind:** the same session wrote the rule's text, the engine's part and this one. Their agreement shows that the
+text is exact and that both follow it, not that the rule is right: that rests on the held-out measurement in ADR-0139.
+A reader from outside who writes it from TRACING.md alone would be worth more.
+
+An outside reader has since read §3.3b alone and compared it with every stored trace: no certain disagreement, six open
+points in the text (now settled there: backward too, "at the start", which labels count, a failed read) and one fault in the rule
+itself, sales (ADR-0139, addendum). The signs of several parties are written here a second time, whole, in
+`rules::built_by_several`, from §3.5. Mutations "in a transaction several parties built" and "a larger payment back as a sale".

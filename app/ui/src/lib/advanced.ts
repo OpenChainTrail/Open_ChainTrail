@@ -6,6 +6,7 @@ import type { AccountTraceView, Chain, StatusView, TraceView } from "../api/type
 import { CHAIN_NAMES } from "./assets";
 import { formatInt, formatUtc } from "./format";
 import type { Trace } from "./model";
+import { fetchedPacksText } from "./labelUpdate";
 
 /** A lead as the report has it (`report.leads[index]` of the JSON export). */
 export function rawLead(t: Trace, index: number): unknown {
@@ -58,6 +59,8 @@ export function dataRecordRows(view: TraceView | AccountTraceView): RecordRow[] 
     { label: "Label data digest", value: d.labels.digest, mono: true },
     { label: "Label data", value: `${formatInt(d.labels.packs.length)} packs, ${formatInt(d.labels.labelled_addresses)} labelled addresses` },
   );
+  const fetched = fetchedPacksText(d.labels);
+  if (fetched) rows.push({ label: "Label file", value: fetched });
   if (d.evidence) rows.push({ label: "Facts read, kept as", value: d.evidence, mono: true });
   return rows;
 }

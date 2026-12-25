@@ -200,7 +200,7 @@ export function RequestBlock({ view, node, lead }: { view: TraceView; node: Grap
       {unknownOwner && suggested && <p className="callout small">{suggested}</p>}
       {unknownOwner && !suggested && (
         <p className="callout small">
-          Owner unknown: this service was detected by its behaviour, not named. Identify who runs it (labels, its other
+          Owner unknown: this wallet was found by its behaviour, not named. Identify who runs it (labels, its other
           activity, a commercial source) before sending a request.
         </p>
       )}

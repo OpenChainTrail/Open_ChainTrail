@@ -1,0 +1,10 @@
+# Packs in which a label was found wrong (docs/LABEL_CORRECTIONS.md). The file of labels that installed
+# copies fetch once a week (ADR-0130) holds the packs as they were three days earlier. A pack named here
+# is taken as it is now, so a wrong label is gone with the next day's file. Name the pack in the pull
+# request that corrects it, also where the whole pack is taken out: without a line here, a pack that is
+# gone stops the publishing.
+#
+# [[correction]]
+# pack = "ex-example"   # its id: the file in data/labels without .toml
+# on = "2026-12-27"     # the day, so that a pack can be corrected a second time
+# why = "Two addresses were a customer's own, not the exchange's (issue 12)."

@@ -509,50 +509,71 @@ mod tests {
         assert!(v.is_ok_and(|v| first(&v).is_none()));
     }
 
-    /// The demo's answer (`app/ui/fixtures/synthetic-eth_connect.json`), made by this code on a
+    /// The demo's answers (`app/ui/fixtures/synthetic-{eth,tron}_connect.json`), made by this code on a
     /// made-up chain: three wallets that paid each other and one shop.
     #[tokio::test]
-    async fn the_demo_answer_is_this_codes() {
-        let at = |n: u16| {
-            let hex = format!(
-                "{:040x}",
-                0x9e37_79b9_7f4a_7c15_u128.pow(2).rotate_left(n.into())
+    async fn the_demo_answers_are_this_codes() {
+        for (chain, name) in [(Chain::Ethereum, "eth"), (Chain::Tron, "tron")] {
+            let at = |n: u16| {
+                let hex = format!(
+                    "{:040x}",
+                    0x9e37_79b9_7f4a_7c15_u128.pow(2).rotate_left(n.into())
+                );
+                match chain {
+                    Chain::Tron => Address::tron_from_hex(&format!("41{hex}")).unwrap(),
+                    _ => Address::parse(chain, &format!("0x{hex}")).unwrap(),
+                }
+            };
+            let coin = Asset::native(chain);
+            // 0.05 ether, 50 TRX.
+            let paid = 50
+                * 10_u128.pow(u32::from(coin.decimals) - 3)
+                * if chain == Chain::Tron { 1_000 } else { 1 };
+            let pay = |n: u32, from: u16, to: u16| {
+                let moves = [(at(from), at(to), coin.clone(), paid)];
+                let mut tx = atx(n, n.into(), 0, &at(from), 1, &moves);
+                if chain == Chain::Tron {
+                    tx.chain = chain;
+                    tx.hash = format!("{n:064x}");
+                    for t in &mut tx.transfers {
+                        t.tx_hash.clone_from(&tx.hash);
+                    }
+                }
+                tx
+            };
+            let txs = [
+                pay(1, 1, 2),
+                pay(2, 2, 1),
+                pay(3, 1, 9),
+                pay(4, 3, 9),
+                pay(5, 1, 7),
+                pay(6, 2, 7),
+            ];
+            let p = MemoryAccount::new(txs)
+                .with_chain(chain)
+                .with_activity(&at(7), 48_210, 0);
+            let req = AccountConnectRequest {
+                chain,
+                addresses: (1..=3).map(|n| at(n).to_string()).collect(),
+            };
+            let stop = AtomicBool::new(false);
+            let mut v = compare_accounts(&p, &LabelIndex::new(), &req, &mut |_| {}, &stop)
+                .await
+                .unwrap();
+            v.source = "made-up".into();
+            assert_eq!(v.answer, ConnectAnswer::Weak, "{name}");
+            let text = serde_json::to_string_pretty(&v).unwrap() + "\n";
+            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
+                "../../app/ui/fixtures/synthetic-{name}_connect.json"
+            ));
+            if std::env::var_os("CT_WRITE_UI_FIXTURES").is_some() {
+                std::fs::write(&path, &text).unwrap();
+            }
+            assert!(
+                std::fs::read_to_string(&path).unwrap().replace('\r', "") == text,
+                "the demo's answer is not what the code gives: run with CT_WRITE_UI_FIXTURES=1"
             );
-            Address::parse(Chain::Ethereum, &format!("0x{hex}")).unwrap()
-        };
-        let pay = |n: u32, from: u16, to: u16| {
-            let moves = [(at(from), at(to), ether(), 50_000_000_000_000_000)];
-            atx(n, n.into(), 0, &at(from), 1, &moves)
-        };
-        let txs = [
-            pay(1, 1, 2),
-            pay(2, 2, 1),
-            pay(3, 1, 9),
-            pay(4, 3, 9),
-            pay(5, 1, 7),
-            pay(6, 2, 7),
-        ];
-        let p = MemoryAccount::new(txs).with_activity(&at(7), 48_210, 0);
-        let req = AccountConnectRequest {
-            chain: Chain::Ethereum,
-            addresses: (1..=3).map(|n| at(n).to_string()).collect(),
-        };
-        let stop = AtomicBool::new(false);
-        let mut v = compare_accounts(&p, &LabelIndex::new(), &req, &mut |_| {}, &stop)
-            .await
-            .unwrap();
-        v.source = "made-up".into();
-        assert_eq!(v.answer, ConnectAnswer::Weak);
-        let text = serde_json::to_string_pretty(&v).unwrap() + "\n";
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../app/ui/fixtures/synthetic-eth_connect.json");
-        if std::env::var_os("CT_WRITE_UI_FIXTURES").is_some() {
-            std::fs::write(&path, &text).unwrap();
         }
-        assert!(
-            std::fs::read_to_string(&path).unwrap().replace('\r', "") == text,
-            "the demo's answer is not what the code gives: run with CT_WRITE_UI_FIXTURES=1"
-        );
     }
 
     #[tokio::test]

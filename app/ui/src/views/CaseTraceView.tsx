@@ -15,11 +15,13 @@ import { keptViewState } from "../components/SaveToCase";
 import { parseBoardView } from "../lib/boardView";
 import { CHAIN_NAMES } from "../lib/assets";
 import { rerunRoute, shortDigest } from "../lib/cases";
+import { restoreLook } from "../lib/autoLook";
 import { formatInt, formatUtc } from "../lib/format";
 import { toTrace } from "../lib/model";
 import { parseCamera } from "../lib/camera";
 import { addRecent } from "../lib/recent";
 import { href } from "../lib/route";
+import { fetchedPacks, fetchedPacksNote } from "../lib/labelUpdate";
 
 /** A saved screen state, if it has the shape the board keeps. */
 function asViewState(v: unknown): ViewState | null {
@@ -50,6 +52,7 @@ export function foundWhen(view: TraceView | AccountTraceView): string {
 export function recordText(view: TraceView | AccountTraceView): string {
   const d: TraceData | null | undefined = view.data;
   const when = view.generated_at ? `on ${formatUtc(view.generated_at)}` : "at a time that was not recorded";
+  const fetched = d ? fetchedPacks(d.labels) : null;
   if (!d) return `Found ${when}, by a version of ChainTrail that did not yet record the chain height and label data`;
   return [
     `Found ${when} with ChainTrail ${d.app_version}, from ${d.source}${d.cached ? " (through the local cache)" : ""}`,
@@ -61,7 +64,7 @@ export function recordText(view: TraceView | AccountTraceView): string {
     d.tip_height !== null
       ? `the ${CHAIN_NAMES[d.chain]} chain tip was block ${formatInt(d.tip_height)} when it finished, so nothing later is in it`
       : "the chain tip was not known when it finished",
-    `label data ${shortDigest(d.labels.digest)} (${formatInt(d.labels.packs.length)} packs, ${formatInt(d.labels.labelled_addresses)} labelled addresses)`,
+    `label data ${shortDigest(d.labels.digest)} (${formatInt(d.labels.packs.length)} packs, ${formatInt(d.labels.labelled_addresses)} labelled addresses${fetched ? `; ${fetchedPacksNote(fetched, true)}` : ""})`,
   ].join("; ");
 }
 
@@ -172,6 +175,8 @@ function SavedTrace({ saved, workspace, lead }: { saved: Saved; workspace: CaseW
     // Once, when the saved trace opens (the view is keyed by it).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // An imported file's own words about a look are not shown as this program's.
+  if (importedMark(saved.entry) === undefined) restoreLook(saved.view, (saved.view_state as { look?: unknown } | null)?.look);
   const own = (saved.view_state as { own?: unknown } | null)?.own === true;
   const [entry, setEntry] = useState(saved.entry);
   const [kept, setKept] = useState("");
@@ -183,7 +188,7 @@ function SavedTrace({ saved, workspace, lead }: { saved: Saved; workspace: CaseW
   const keepView = async () => {
     setKept("Saving…");
     try {
-      caseChanged(await call("case_update_trace", { id: saved.case_id, trace: entry.id, view_state: keptViewState(own) }));
+      caseChanged(await call("case_update_trace", { id: saved.case_id, trace: entry.id, view_state: keptViewState(own, saved.view) }));
       setKept("This view is kept with the trace.");
     } catch (e) {
       setKept(`Not saved: ${e instanceof Error ? e.message : String(e)}`);

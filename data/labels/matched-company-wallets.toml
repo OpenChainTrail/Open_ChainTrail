@@ -1,0 +1,3088 @@
+# Written by study_packs.py of the linking study on 2026-12-24 and kept by hand since (ADR-0137).
+[pack]
+id = "matched-company-wallets"
+title = "Services' wallets matched by how they work"
+source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md"
+publisher = "ChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
+licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
+as_of = "2026-12-24"
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 299,472 of 299,510 by who pays the fees. 1,785 addresses of 75 services."
+category = "exchange"
+confidence = "medium"
+basis = "derived"
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it."
+
+[[group]]
+entity = "0x"
+category = "bridge"
+role = "bridge settler"
+note = "Verified code MainnetBridgeSettler, one of the 0x Settler family. 0x's Settler pays it 855 times in six days."
+ethereum = [
+    "0x4510e7beb511b4bb163c79741d8272cd870ea693",
+]
+
+[[group]]
+entity = "1Inch"
+category = "dex"
+role = "SimpleSettlement of Fusion"
+note = "Verified code SimpleSettlement, the name of the settlement contract in 1inch's own repository. Its owner is a Safe made by 1inch's deployer."
+ethereum = [
+    "0x399740157391a9f1bf4e9921a8834f9bc8f2678e",
+]
+
+[[group]]
+entity = "1Inch"
+category = "dex"
+role = "collector of left-over sums"
+note = "Growthepie lists it as 1inch's Leftover Exchanger. Made by 1inch's known deployer 0x11799622f4d98a24514011e8527b969f7488ef47."
+ethereum = [
+    "0x33b41fe18d3a39046ad672f8a0c8c415454f629c",
+]
+
+[[group]]
+entity = "1Inch"
+category = "dex"
+role = "swap executor"
+note = "It hands money back to 1inch's router 6,271 times in six days ($55.7 million). 1inch's contract for left-over sums (0x33b41fe18d3a39046ad672f8a0c8c415454f629c, made by 1inch's deployer) works with it 247 times."
+ethereum = [
+    "0x111117da07cd15dd3d6e0919d3503fec3242ca11",
+]
+
+[[group]]
+entity = "Across"
+category = "bridge"
+role = "executor"
+note = "It receives all 581 payments of Across's gateway. It pays Across's main contract 7,762 times in six days ($50 million)."
+ethereum = [
+    "0x9e64d18073cd8ec20e2680124d0551ba1629fa20",
+]
+
+[[group]]
+entity = "Aeroswap"
+category = "swap_service"
+role = "wallet"
+note = "An open list names it \"Aeroswap 2\" (Dune spellbook, cex_evms_addresses.sql). Money test: it pays the same share out on Tron (0.976)."
+ethereum = [
+    "0xfb19ffd1ff9316b7f5bba076ef4b78e4bbedf4e1",
+]
+
+[[group]]
+entity = "AlphaPo"
+category = "payment_processor"
+role = "customer deposit address"
+note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses."
+ethereum = [
+    "0x04689a92f0be006c4283c84f9d58dfea08e06f60",
+    "0x048371927546fcba236ec43cdcabf84d5e403908",
+    "0x08fc2d0dd465e1d825dcf78f51c4d33d60f1c127",
+    "0x0ca516c8d1cf77fc34ddcac289fa38ecd3371f8e",
+    "0x11b9309042568fe201beb42b6e6b6ef263ed464c",
+    "0x16d9e89916e65ac9a7ee2814d8f83da0365380df",
+    "0x21000ceb50ec7c60f61154e0028721651ecaf5b5",
+    "0x2122d3574c895b59103aefc86d0590a960b01d44",
+    "0x28401e42d4d7d3384e6580817491af5c9ffa8ec6",
+    "0x28ab41123f7037b737ca1e89a07031999fa5691e",
+    "0x2ceb7f9b5c5a5754e805960fd708a3007f1a409e",
+    "0x2e7854eb5700f2d043dc42f0d84ea1514f771cfe",
+    "0x359e1e88654acd98697aabf8bac87c1fa41a09bd",
+    "0x3628ec8fc78faebce57c682cd557d9b66e58bb71",
+    "0x3a03c609bc9dbc58964cddcf018e478e414a245f",
+    "0x3df1a801ea22ed6495b1fa16a24c6df56e682223",
+    "0x3f5aa649582e1a9fbe63fd93389c43009c4a58e1",
+    "0x3fdddacc01d015b5450911e6dc8ec369f4ab2293",
+    "0x44dad0b1b0298f9dcd267870df850eb764b62ddb",
+    "0x45398821528dc2187e93f1803c0b13a08c6ad5a3",
+    "0x45c0ed43e780f3da04f39c2ead7c22faf3d9ed44",
+    "0x4be073a27cfcb341e57ab8ba9904a21a6b1d0892",
+    "0x4cd50772abd805f7df084cf2536fdb93f479ddd2",
+    "0x5264ba80ea6d452fd6ff5f7b6bf59ba33280a11b",
+    "0x571665854dfa08986dfa72b210dc43dbb7050c42",
+    "0x5c4eb5e7af67b27133b56e0bbb0d5426fa4b62e2",
+    "0x5c75405a09ef739deb3e52920962413d2e3480c0",
+    "0x626c34f6ec13bbba629240d79e6d79ecf40a5d4f",
+    "0x636019e5676bc83619244bd2a1049f265c898f58",
+    "0x68de675cdbaedb988cee6ebf4fe93488e9c87a74",
+    "0x6a18b44a1172706624387377615d2b0091ba4186",
+    "0x6a7e6d834b1df432ae9749a27e770ebb69f42ca6",
+    "0x6aa8c43e15b0b8b2dc0faf2930cc9b06a25b79c1",
+    "0x6ca458e89bfb5c5b0626df60bcf9a534fb459e19",
+    "0x6e0bd0f87b999abb72699c2f2e1056dabc48f217",
+    "0x77f11173300a3b00c2a78f15a49cbacc3e927cc1",
+    "0x7acf225bf3bd2ee8b4f8eea274432cfe30ed1751",
+    "0x7f41afa39a0371941ed104d64bc99f985775b668",
+    "0x808457bdf6578fa4cb152a2f7651d29b878b2e7f",
+    "0x85717d89606ddb9f7dffd8edef43e5577ce7e89d",
+    "0x8be855052d557ac8785ece89f3884201eb833bce",
+    "0x8ddc167beca39cf08af0f378a2889e10a7675392",
+    "0x90dca8b758140ab1e1c7cd13f358110735174489",
+    "0x930c74c688b512f1130bc349bc6795b9c2d24e48",
+    "0x999674e14597ad734c6f2c21b6c68e1837ab0014",
+    "0x9d7111f558bda202ba01be1621d1c0e21d2c66aa",
+    "0x9e07f558575f7734d43659fed7532095a0b4d278",
+    "0x9e94bb2eb32ecd7808b8e4668d3b3fde1d9a93a2",
+    "0xa0d320b3b8fdd69775ba5bf00020ceca31b59ab3",
+    "0xa87913f2b6d719d8d8e8a97e932e6fb768ea6b94",
+    "0xb29739afa20ff4638b58084a8966e1fc7cab6a63",
+    "0xb4708ec0e102c0ac5ea1560441b295656e66fab0",
+    "0xb57acc8e984e20c42377ded5e4ffd17cb3084419",
+    "0xb5c37fb4275c5d1588b18596ee32a72ad8be7a74",
+    "0xc0981f309b97bba3d8575e4a2301c263815a895a",
+    "0xc1203db38ea9beb7c587d5c6dab0e9c82c421aae",
+    "0xc22939c27249e4a6cafffaeb79a53221592e5fc6",
+    "0xd5af50bb4747fbb19310311e57b25b55ed13b0d8",
+    "0xe281f0d0f68ce8b5b3266a39910b0eaac987ce6f",
+    "0xe44aab740e6d50d5a9a851ff7c6184e14aba5d61",
+    "0xe9f161e30136b6ad32909904792133da2209cb6e",
+    "0xeb45c51c2a9aef13d2e2e20900b7cbac35442839",
+    "0xeb961f920385ab3b5697c2651fe309d3964cce3a",
+    "0xec5ea7efd28ee9c9ad2f30694966735041de22b0",
+    "0xfcde7790bb23cf3150f7aba2815e966f44a5b79d",
+    "0xfe163e40dc66ab65c26aa803c0e80695b4bd91a9",
+]
+
+[[group]]
+entity = "AlphaPo"
+category = "payment_processor"
+confidence = "low"
+role = "hot wallet of the group of AlphaPo and CoinsPaid"
+note = "Its paying side uses a setting seen at five wallets only (a gas limit of 24,150 for plain ether, tip 2, cap twice the base fee): AlphaPo 8,049 times, 0xd37ac934.. 2,499, 0x1d6d074c.. 431, 0xa2050435.. 213, one other 5. Its deposit side too: of 55,955 payments with the emptying setting tip 2.0 and cap equal to the base fee, 78% go to AlphaPo, 11% to 0xd37ac934.., 5% to 0x1d6d074c.. ."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0xd37ac934502619cee14908cef22138f4b98e06b4",
+]
+
+[[group]]
+entity = "AlphaPo"
+category = "payment_processor"
+role = "hot wallet of the group of AlphaPo and CoinsPaid"
+note = "Money: two quiet stores, 0x9f7aabf6377af0ad9d47505d7d0c28cacdf82ff9 and 0x0e0da2535f5c6fe052c470369d83fb53eaaa3d9f, move money both ways between this wallet and CoinsPaid's labelled wallets. Its paying side uses a setting seen at five wallets only (a gas limit of 24,150 for plain ether, tip 2, cap twice the base fee): AlphaPo 8,049 times, 0xd37ac934.. 2,499, 0x1d6d074c.. 431, 0xa2050435.. 213, one other 5."
+ethereum = [
+    "0x1d6d074c711ec1a4d79456eaf7822c8e6c1801e5",
+]
+
+[[group]]
+entity = "AlphaPo"
+category = "payment_processor"
+role = "hot wallet of the group of AlphaPo and CoinsPaid"
+note = "Uses the setting that only this group uses (ether with a gas limit of 24,150: 213 times). Its largest store 0xfb4f94f6857d93df8694024cd8d5efde8f4e8002 is also filled by 0x8b4ec26384bf34b9a81d412a40913dcb107038b8, which pays CoinsPaid's store 0x0e0da2535f5c6fe052c470369d83fb53eaaa3d9f."
+ethereum = [
+    "0xa2050435e59f41300b7787808e976255faa198e5",
+]
+
+[[group]]
+entity = "Binance"
+role = "customer deposit address"
+note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses."
+ethereum = [
+    "0x0031dd6c12ec913242539877aa99d874374fc2eb",
+    "0x00995331928e5e6358c69eb2a1928484990c04c5",
+    "0x037e00eeedd584dec35fdc5037d6ab2574531be3",
+    "0x050445d157ab24fbdbc67899caefa956fba45e1b",
+    "0x05f68f55ee43fd9f79110de0280b5321272adb81",
+    "0x06a17c02d8244c2e74692083ecbca42c04c90b84",
+    "0x06f5afe475144210ca865cd510f882b265720233",
+    "0x070812a4548dd25fc53ca4fafe824b06e7957f10",
+    "0x0797de4a0ddbb9105fa630e82e6f7c3f4fd6f089",
+    "0x07ed69b8c8c6287dafc7a3e5400186823c8b7a82",
+    "0x08a3428b3fe4c07315220b9d35d5f2db6502649e",
+    "0x09356857aaaf9868edbcec5b3cd5cee937a49e92",
+    "0x094f699e8e3a0c6d8225910e6baf60060144a07b",
+    "0x09f1191c26f8e39d6a69bba889c917f2776b5827",
+    "0x09f2e14f98f5bf6458049852f160d6d1ba532c5e",
+    "0x0a4211069eba640313bb8c97281c890e41a5731d",
+    "0x0a5cb3ec57697cb6c52e7c61d8ba1c71abe636f0",
+    "0x0a757907189157e29adf6e2827d309323fb65d76",
+    "0x0abddd39ebe34f7c52140f7f0acf8e75bffd966d",
+    "0x0af746c1d74c2d9caed53f18796b64ad54e7c681",
+    "0x0b2fdf416cf2951499de9a1adac65c8e9907c8c2",
+    "0x0bac895e93afb0b6d89bc76643af3f06329c4c93",
+    "0x0bc697bd2b8e4203a6dc603dfff215e8c9e6d510",
+    "0x0c22694750f24f0a7a234f2cafe7b208f9445f59",
+    "0x0c4b3db1543192d51eee5e42745b3518941bed85",
+    "0x0d74eef64d8db29b8dc45ede0cafc12db6a6c73d",
+    "0x0e204cb0c724e2443428030c84d0e5a505d5dc0b",
+    "0x0e5ca65de6c232bffee91cccf7fd1393dbd11f9c",
+    "0x0eb415fba54c052ffb2c07f5f790b68fc6d5c7f2",
+    "0x0fbab3fc7e9d4bc5dde8fad5bfa3310915e6c154",
+    "0x108457ce5188dde25ae9c1192d5a0c07ca3aaa13",
+    "0x109535419664ed32a78124158e0f2819c18267b1",
+    "0x11eb0b59a1cbd139a47f73a7c0cb9d7526a8d51a",
+    "0x1386c71bd808230549b8d80122e85e54150f6d5f",
+    "0x15034ceef8a3a29e4baec9ac8db66fa000afbdfd",
+    "0x1591e7e6dba8ee35aed9bdfa90522fc7fe563795",
+    "0x1602d184c2bf30cdcc0d557b35d37b057c483d7a",
+    "0x166318eeec1cc11b93debdaa3e2b8b15de1eb17d",
+    "0x16c19675db9065edbe9a5d4797ff2808912ea7cd",
+    "0x16d215d81870bb74f957675268ed19ff3c364c10",
+    "0x1707d5a24f05319dedf94811bf103e4229864617",
+    "0x170978d4d4f9f7e6e79e88cf560c5cdf17d9af03",
+    "0x1778177a3669d5c56f16c23dc8c2997c5b2bc9ae",
+    "0x187de865049676ac5f78e51aca04c74e7403f94d",
+    "0x18a31b117cb1bac61fac63d8a323b42f8c954be5",
+    "0x18ff8c8c44fb7954750c4235e9213faca57a7bca",
+    "0x19871219b0b299b29ff627684a63a96afcfe19dd",
+    "0x19d7041a74f7086e6fae1ad90b7426ee051f2bd5",
+    "0x1b4bc8ba1f2b6f475461b6cc895b9ba33fe6ce8c",
+    "0x1dc0521c6c49737e687c45dc60796f20aac74238",
+    "0x1e36e882832ef406d7ec232197673c385bdc9a1d",
+    "0x1fb44ce02b717f0157d37c4327bf1a346f5a07bf",
+    "0x20becffe4fd25a6edcc877a26fdff9d518960da0",
+    "0x217c0ab52e7886d83ff4314f25270d079a6bf910",
+    "0x21c18cf936cd4af96f131e53244225f8dbb58a48",
+    "0x21c455374fe7a1792f4a550bf4f0b5d589e021c2",
+    "0x21d482f750ada4f5115b40b6b67631e927f1041f",
+    "0x21d4ec732ef988b2ee1b745190b6077d82e3d2a1",
+    "0x2201688a1d3bdf2c71219f2109d7b9f42820cae9",
+    "0x22540c30e62ba866ab72f518fb2b00a408653a29",
+    "0x231a263f887a09704f39db9b1507d334c21000e1",
+    "0x23e6216d9f6038d06bbe029df5f63d194ca089fb",
+    "0x242f0224d7eb9be92205a965df55e4b7b6f4dbf2",
+    "0x2456ae15fdef2f2e4cfaf9bcc50a8f37a43ae4fa",
+    "0x253c150b408bd4563f792d269a6bbd4d741e490c",
+    "0x25d8d7aed8c274fb56a143a1af6cecc6522fab58",
+    "0x26bae52ffb2c0e1cfc9d824435f036b69d9db4f1",
+    "0x2767b11afc19c8b2407a381843126d80c4de374a",
+    "0x277437ad26518e087b4d652ff48a576eed76ca8a",
+    "0x288f05b88ff213087099b86429c7f933057d02dc",
+    "0x28a92ab84c671c15374768f594aea8c77ed36f03",
+    "0x29fed42e1b0168315ef2a142e202714d8ad3ffc1",
+    "0x2a54b4edb35e020533540c1bf35344f6c356595a",
+    "0x2a883c6f88142a09d0c854dddc61f0abe5352a9f",
+    "0x2be87df452c9b30c9f958eed340f051b475e4133",
+    "0x2c480d38e4d423d2cb6304069dc40839efc76b18",
+    "0x2c7f16c57e6b81c78e255a4f82d8336857f4e155",
+    "0x2f08f77346f4ee454fd109fee126b6792ffe2dd7",
+    "0x2f2e656fea289f75bbc327b7b820ab0c85e6e73c",
+    "0x301e68481547844be9e751e20875e05cdac55dcb",
+    "0x306e002a2808ab2c4929b5608cc9eef51167c18b",
+    "0x3077059f3ef0aed3e948bd2b9c1d535737d825d6",
+    "0x30ddeebfc5483aab2c2c6a7212af554bc15c6ada",
+    "0x32917dafcf6b7241f3c3121c00b08d890ded6a12",
+    "0x32a9d680a64339775dc18feaaac4a4b8205b4201",
+    "0x33eb9612723961b62d409fc756cf763008de4a39",
+    "0x3437d0b5ae0401b5290a9c02efc220ab9daf6b94",
+    "0x34d9eb3a2122edaf5c7cb99b346ec8a81094b224",
+    "0x352ae2e36bb8ebfbe633f5d366ad418fe1f9bda1",
+    "0x36415d87ba8e51d3414b56a6a5b4dc698bbe863e",
+    "0x378d616bbc441e68fdb5395b16b1ae7a8e16fb00",
+    "0x37ab0f19056b4abf3ba33b29fab2b9e71c028016",
+    "0x37c5741a63d997257576c0236e7ce1dbba327034",
+    "0x38c60671f8f8c89bbd2835f55254d227dc00a2a3",
+    "0x3b4037c87061dc37f95f6236036f184af338dd12",
+    "0x3b8d25f130b1a05b59f8ad882047b86da4c45408",
+    "0x3bb4742379a8e967d0eb655244db87286f3bfe62",
+    "0x3be89427f45b550469a9d3439c006616d6fc0ade",
+    "0x3c2f45e95928b2d0673bd4f1b257e479ae7cf415",
+    "0x3cd15acde3a9c508c394b499bfd3b1f4e68b6e59",
+    "0x3d6a466a1dcf976edb3be0d3455e21bcc91bec5a",
+    "0x3d87ed7ceed8e6dafd49d0530f076a7c3dd9f934",
+    "0x3ddee8d06499a2f0681cd62333455191d636573e",
+    "0x3ee08fb83e912b9bc7658ca3d07fa9b7599d0d9b",
+    "0x3f3e72cd57ea22b4e38234a731a4aab9739a1ada",
+    "0x402a4e90d153e64188fa0f2a0e3f62cebb8f204f",
+    "0x40645f1a3e99ff033b953e9ade6743e016e7b559",
+    "0x42f2781340d9b4f84bc5a6d3daea105cce778738",
+    "0x432d949438d5038082adc131fd4032a6815fb6c8",
+    "0x43f5525f291f80dbad1ce2c23f24673146829bed",
+    "0x45888a34e33d2f4c820c26a3b85f285062ab76be",
+    "0x4661508fe9efda09bc5ba5b830423b6204bfb5c3",
+    "0x467b715a23d009cc7bc13e2b82c2f510469ac9e7",
+    "0x472bef432850f9dd9983eb0277cac1bd81fda3df",
+    "0x472e0df301542cfd9b91611d1435f477e6e07f40",
+    "0x479f46ec65dea21496916cf4a602f8527d090f5d",
+    "0x47e420fd614e1136483a1b0937728d7eecd74731",
+    "0x487cd0009cb57285124192c74bf1d962f3c23e05",
+    "0x48c55d8d1e178d5c577985d84440e497aad0cc2e",
+    "0x4bed6d5aee64d21243affd9de37aa4eefb38c003",
+    "0x4d2b6516fde156311815baa1bba93a7ffe4beca0",
+    "0x4d39f6933db850de61fbefa4ea4ebe3fb2ec87ba",
+    "0x4e21e907c10e54732f3dd9ffcae244b91ba6942a",
+    "0x4f36ff33e51534236ef5caa9750db050d4c0b71b",
+    "0x500f3fb9eeb375d16d38c1edbea642a079a89cb2",
+    "0x5020fed06b2716579b85f6c634f3715ba633e3d5",
+    "0x509a9d8a5fbe3ca42affbb222acf4c92dc9d816f",
+    "0x50d2f745aa16e141d2dac0c42f5c95970dd3bce9",
+    "0x51415fbed9aa69616cc112743031d3c38c0ce179",
+    "0x51aa68f9c5efe263fddcd28459e18d974258758a",
+    "0x52bfc3b9c76d9aadcced9bfc179b732860582d04",
+    "0x540570dfc8902c6d70bbabf65b789b1c3ee1845b",
+    "0x55025db066531dc22848abfe5d9cd9e5e107c2a5",
+    "0x569d74b114256ffdc323cd1e639730de637e3f0d",
+    "0x5744bae4b88790f63a12c4c64a7592682187a40d",
+    "0x5912b6f5140c2e592d687eea8553f2d82d2822cb",
+    "0x5934cee6c2e38c426063c715138bd4dad5a00297",
+    "0x5a0d85684716bcf1eb6f996b6b35d90f72595baa",
+    "0x5a9bb59b105f7a7b0c1a5f5b2569d3ec86a0e774",
+    "0x5ab72a8ab82f5e4c992c135257a0ed172fbafd00",
+    "0x5c8b31cc91b84cb554826ada05c9bda77f9e186c",
+    "0x5e1cb1ab698ea33211d0871e3969e90e5d81e5a8",
+    "0x5e3870469b767becb88a4cdc58e5cf22fa4e6f40",
+    "0x5f6668bb7ac33cde29401d5ee769f4c6ee0670fe",
+    "0x5f9b62cd4520874c7d1e482f364b7b9bf1d93b52",
+    "0x6019c8167a60c8104bbd188b4abf4b18108ff1dc",
+    "0x61385da34781557d7847f038643c3cce4d0fa670",
+    "0x61e640c194a78ce347131b7e314538e13717dde8",
+    "0x6216cf4e58350a4451648e2c4cd04e91002ac71d",
+    "0x63b92209fd63f145e9d5fe98dd841e9de115e09a",
+    "0x641288f21353a9e1205f05a1831413d82428b289",
+    "0x658641bd1e62468430a7c2f98013aa9d4bb4a33c",
+    "0x65da6725d8be6090b07af197969ca64720a79853",
+    "0x660b5f4af502dcff5295146015459543b4f8259e",
+    "0x67e5ac30c564f60eed3051f053798f93b842d4a5",
+    "0x68354706c3234020bdbb7249308f4064a1a39725",
+    "0x694a49e639457ef4bed5c3a0866231ba1f8e6c16",
+    "0x6996dd449de32f1b4b79e62fa24126cfa4b0b951",
+    "0x6a103ed0f96ead9647d5d1d1a1d6e551b01b8074",
+    "0x6b2ed3da91801a44d67d6069c3c17a869af7539b",
+    "0x6b6afbd28b393c011123ba11f25631bca047c7c6",
+    "0x6baee84a301df1ff71ed851012b6200f12da0a2f",
+    "0x6c76a039a9b1b578ad8a5fb3f72ff5d215efcd43",
+    "0x6d13872c7ef4d5b58da7fd222d40254791199352",
+    "0x6e5dc302e2a3bc60949a47b1a7c9253a3c97df3a",
+    "0x6ef4d3483dea975688e2d5f87cf01defafe9f765",
+    "0x702237cab218d6eb4234d0caf57b8ac9ce55bb5f",
+    "0x70ec92d1fa13e499b5a6c0f904a35a5cad553e46",
+    "0x712a17991c9db086084982eef1e58bf8f9f679fd",
+    "0x715539e26343e6eead65ff4fc3b86022686491b3",
+    "0x71bd5aa7aae1c5ba35edcc9c0a3382e654fffb99",
+    "0x73ce7b5f0c42c5f08aee056a0df1d6dfe5c62520",
+    "0x73df7ad267e508c433f90a458927ddd895ec974f",
+    "0x749e1a35c618bcf6a62f7b3f360242e4c2cb28bf",
+    "0x775746194bf8c6d6f034d415c678ff79025860c6",
+    "0x77ab7d3d34b80f033f494f95683264690fdcd5b9",
+    "0x77fef6f7bf318ea1d6ad6342965abc49db0175af",
+    "0x789aa691a18091fd90156f5fbc8a11cfb7e35b61",
+    "0x794fd718afc287def79f554195e4f7ac36546e89",
+    "0x7974b663212d5c2f8a28e3943275fcd98ab45af0",
+    "0x799e8ba6014f39574300f1956f9be0476ebda9b8",
+    "0x79b1662249dd926a77c6d3956e45dd829f30b0ed",
+    "0x7aab118a9f20071cc68e956f66167907a0a30784",
+    "0x7c11419bdca50e5685f3678ac8dca6f9416094b5",
+    "0x7c13feba170347d81e962a926206d2fdad41dcc2",
+    "0x7c1f1b5139b53f48e05fcb8fcf3d0cb0c49e1559",
+    "0x7c59aae3e1e742befb6a10db21340360bcafe194",
+    "0x7ca1345b8b7882ae7be58148d22b5b74a811eb8e",
+    "0x7cdeb3aacdf476189031e4ac4059da95bfc3c335",
+    "0x7e818044c977f1edd19d9e6cf8ac4178aa74c48e",
+    "0x7f9cc8fdd98cb150e3028c1e98f48ecc845e4cb0",
+    "0x7fe9c0808f430c9e82489f7878325354ba8e8b65",
+    "0x7ff423f83622434edc4eb3ea8212394a115e4c76",
+    "0x8093c7a5d6c8535a194e93b86229bdba1ecaa305",
+    "0x80ce6fe4bb2176bc5dbfcd276c7a6e02c2986349",
+    "0x8118e86b1b061ca2ca76a820c8a845337af7a259",
+    "0x8218e49ea44db6098bbaa68c534858b668f553aa",
+    "0x828e2ca10d0176a638f309656440acc4ac19559b",
+    "0x838743824d121cf480c5a69628bb35dded44660e",
+    "0x838cbfd5999732546c5c0fbe4816ef2eb8e770cb",
+    "0x83b0b079434a3cbfbca7ae6eff0dc1f0c88b4fb0",
+    "0x83f017f2d999c04a9ea3618ecbc99b4cc848705e",
+    "0x84ef0f121f16475de3d5124e78379eeb85c5db7f",
+    "0x8543f195c6cf7384a1e45fb339e9b2d5b5633466",
+    "0x85b09c564603d7773a1c37aecc6a937943a98501",
+    "0x863fccf981d74c7eb95b6d9cd5b010e6baad385c",
+    "0x86e43b3e8c6892d888c777b95521f929a1af226f",
+    "0x871928c299fd19497bb4a4efa2e32827b8753de6",
+    "0x872379463ca0c0833b0cc3d7cacca1bb4e6d1c31",
+    "0x87256f84c637d50a54a1cd7eb59a7f2a0c4b5ddc",
+    "0x87ae90be0717260b9bbd32800738d5bdb12954ac",
+    "0x87cb39fb91bda856930acebc923427a564caf321",
+    "0x882bc188efa23aee2a39f527189054d69722661f",
+    "0x8853c155ee20d979ed4c01454ac19e73d7394873",
+    "0x88ddbbb05968a0c7311f5f5912d4492aac2e11fa",
+    "0x893ee5a10aec49aae0ae6e5a78ff79e2069f82e8",
+    "0x8975201748d48e083f7f2872c01fe5e9f29e2841",
+    "0x8a823576692bfb8dac41ace94b6c1ec85f20ec11",
+    "0x8aa94afb19243e04babec5d4029f043139a01aa3",
+    "0x8aef422de952e6d6baa07cdd6098d0a26655a17e",
+    "0x8b1e1e21e305bc317901bae8df39397c3f29c9ec",
+    "0x8b742bf8c0c02d182ccba095e8f3453d9799c66b",
+    "0x8ba677d8273c6c5aed29b55ba9c4673099b9b298",
+    "0x8bb5ec4382fe84a001c452eeac7df1c2bba7502e",
+    "0x8c278ffbc7a13de7311225fe6c0bb85e584f180f",
+    "0x8c4a5a74e7489ec5cdfdecb1c4343e53205e4a79",
+    "0x8de29ac2766d78becc71daea89e17135e4df0ca4",
+    "0x8e33e7325d28f94cbc01e1d0e7ea048f969d0627",
+    "0x8f7bbb84dfcad89e6daf00e7624766070eac861f",
+    "0x8ff1742b649b1c55470819142ea99d9c4f017790",
+    "0x90120fb95dc98eaf2dc6fe4d9057060e9f01eff2",
+    "0x90a35ff6293e36d9c604c01db0518482994f2ad5",
+    "0x9258b4202c3756c0c43d136d5b9ca52685c4522a",
+    "0x92808bf41b4237818e650de1e9e57a238a1f6f1a",
+    "0x92820b32edf15eec7a8705fc215af88dd0d5f852",
+    "0x929af2dfa523a384dafcb16d0f4a8bcce04593f8",
+    "0x9382c3e6d52a4b3c054dd91555557452839cb080",
+    "0x949a2d573013266774cf4051740ea3c9de49f6c0",
+    "0x95995d45e2f21fcbb3857c4705e04bbd0248cfce",
+    "0x95d62bf6ce68efba01c637f75bfe2a730eadefa0",
+    "0x95d9ee23e8e307bdf40b504edcec559b0fb3622d",
+    "0x95e303445842be04d80c4912bf956bfd2ef8c9e4",
+    "0x9622e0d6c348f498ac2f10a331de6448fc0b2c4b",
+    "0x966e87cac91aa048ac70942bd3263a26960dd693",
+    "0x96a23d721f62e80fab25834e80825b27d0b3d36f",
+    "0x98ae401691d0dc598a7b079b4b00a7ed7673af67",
+    "0x9970ff60d7924d4cbaa161c6334fcab9fd859050",
+    "0x9b8327afa42ebe576b21de17cc2475c60bd239cf",
+    "0x9bd1390c6cf55afcf6460455afb82b1d5206c626",
+    "0x9be9ccc865285e8aa863dc1fbec3a61e7ed4e77a",
+    "0x9c2c0e52c31226c11a10ce2503fb8dd049071191",
+    "0x9d664cf50b8697e5eeeb7343cbf107a80547c8ac",
+    "0x9e0d030a1ffcefce5f6d903c83f62fc4c0c8ac37",
+    "0x9efa7d0c7a5b1a376305f9a026305dbc0a4da7d5",
+    "0x9f1675eb089cf2e9d4279a23a480b4e20f777fad",
+    "0x9f3012bec87fad6c0bc8a2025c81e4093f413d18",
+    "0x9f4e5bc9f391de5c824bd0d065fa716663c91ba3",
+    "0x9f6444a0b7185cbebfc77293c93d629ed43f20c1",
+    "0xa0068d717ff7b2e61c2aaaa6ef8e098064a02255",
+    "0xa00ac3addd62518a468ff38fccafe556a8087f69",
+    "0xa03602c15c7f03884dd72e63d19f9093411fc6e7",
+    "0xa180ebdfe87fd4e745922f27877c4942d7cea33c",
+    "0xa24ee68e6d2be9fb890639825ba6f65c50ea55e0",
+    "0xa4134c2ffc0669578d40f9e3b1bb53e35437d1cd",
+    "0xa45c857adb11cd71967b8f017a0fdfa5c700f9d7",
+    "0xa61d6244373e47024fae68ce2bb0b78192e33a21",
+    "0xa63da4066bcadb12c96e3892eca822c894af9ac2",
+    "0xa6a37a91dbcbf706215b9efa5a933791fcb116f1",
+    "0xa8754e8fb0e997baaea612a5d32d45aba3b51be9",
+    "0xa87d8ff6079135efd3065b131a398d3c8881d6c8",
+    "0xa88bf06ace000af658302c1ff9be78be9eb4be32",
+    "0xa8ae64726e6d2450d91975f0fd1253e46a7b972b",
+    "0xa978465177a52e85e338718d5112a7a235f7cb18",
+    "0xa99681a2181141aa2925ef575d3daa115a912a78",
+    "0xaa408286749ccbff212e98590736160018a6af04",
+    "0xac69da1a57be340b31a57a7ee0817506c9a364c4",
+    "0xacf66734fcb4faef5308c7d5f78616d004d248f6",
+    "0xad305a1295ef0c63d4762924313cde409304fbfa",
+    "0xad46eb0be2bca576f2ab4e0e938aff16a5b64135",
+    "0xad94b954e130eb631acd6f18e5202535cacb3655",
+    "0xaeca07b12ade6183b3c13f9021b82b191945a7a3",
+    "0xaef5374e7649aae600c533152848236cd769fcfc",
+    "0xb0149b8fa6a74af88e24a37ba679f74e52ec52b8",
+    "0xb05787f0134ae1f8a0da97fd77b3979b3c93f9fb",
+    "0xb0e0f086bd548a14032308889b1ed8ff87fcdc40",
+    "0xb116723ab14c069bf792285f693f8077552321f2",
+    "0xb14cb23f77911c76b7344e087015293a2a430b95",
+    "0xb276e73e5100d0bb334803257e6bd8c49d4406df",
+    "0xb56c1e61073bad392b6aceada4ffe2a5b6adc771",
+    "0xb59132837f86f5155ff65bbc9011400609136910",
+    "0xb65b53f7f9952ec43c78fd60c8e136eb8aedff1e",
+    "0xb688ade2f306a428136db5af51a00f4014589dcb",
+    "0xb6d489f842a73002d927c337af2165b262039f2d",
+    "0xb7040158b2191b9a26b5e9391566f5be809e506c",
+    "0xb74e1f807cf0e5eaac09453e06b17cab82e499d9",
+    "0xb7c6b5b35620833e1dcebac2d722d9e25f3c3474",
+    "0xb93c41300a8791c70018f6b17f5dd49966267361",
+    "0xbbce3ebcb612fc22846d214926adedcc8059a406",
+    "0xbc029cef3be4edbdf11c3679a1b094b6a77f6da7",
+    "0xbc30a7b2923ede05891e718c2754c7cb8f8e16a6",
+    "0xbc84ee48439b8728bfde0691e3073de8a6d6edb3",
+    "0xbd5babe9c3a1df499b6f34dd46a512d64e37ac6c",
+    "0xbdc452df23ab97958f06f272f7f364aada323f76",
+    "0xbde4cbccaace2684a337f3946a5d89ae96877d83",
+    "0xbec42ab925301f169b4813e3c2e155bd56660564",
+    "0xbf80b88e71ca4981f77c2b77332861dc87efaa9d",
+    "0xbfe8b6070ecad88625a1b4cedd7fe74d6b512c50",
+    "0xc00097519a6952d5004f3c7a2435db4347a823dd",
+    "0xc2a655c20b3b6b5d27921094122cfa5e94eb15be",
+    "0xc649f89e4fd48ef5b4fb19f0bd74d4a9ab4ace6a",
+    "0xc723dc0f9967dba89e57d3cf1b1dec61447c982a",
+    "0xc78d1b707875d12420799b187c4a1500ba121861",
+    "0xc828b8f5a237c0ec73b834fb61b89bba4640feaa",
+    "0xc86969cf014f317d6ad92706f1907f46889646c5",
+    "0xc9f65a95ac808f779e675dfb0291d9b013a74b88",
+    "0xca7f9d08539b03d01ca1903af01ff4757a8cfa28",
+    "0xcbfe0a1224fc56ff30a190e9f5db496427b4f3ba",
+    "0xcc993330ba9eb945e2bd85670de015894ad129bf",
+    "0xcd17ed700d129c5ce121c6063d5affb99ce701b9",
+    "0xcd6827a71f6dbbf4f6de8454a37207a6cf3257b8",
+    "0xce7b1da4276f439e979c7552c4cf0ae0e2ce6f21",
+    "0xced3ec91c2daa9ba3395219a065b38c55d10bfaa",
+    "0xcf5a9ee9c09019a284fcdfc28a2b8ca2767e32b4",
+    "0xcfbc2f15ad243a1c49af1a15b5d19ad3eb430e7b",
+    "0xcfbf3a03091b8b5abab728e6f67903c406dd43cc",
+    "0xcfe5a48567a0db4d56b081f7aa58584a3ede2e42",
+    "0xd0a1d2e1a77045ad39f2fbf93c166eb241370914",
+    "0xd0cde60e47b1019c6c2ce00dfec0a8f9d926cc6a",
+    "0xd29c4fd5a8954849dffabb346ccc51774416e849",
+    "0xd35e47f084fcf0ac935b89498479b89259ff5ecc",
+    "0xd3fa4b894374e76524762316c1e65541ecb901fc",
+    "0xd412e7460c2e07d703e2d51ffd0c576e7e964b3b",
+    "0xd5415d494deb0c6145509532b5225956d30c85c6",
+    "0xd59347a21e3736df3c77ade2eef2e887bafd6c9a",
+    "0xd60d35bdb6cd0d62e1112a95ca8f87b2f2bd8389",
+    "0xd62e2cecd85bca2d1f39f81d7f3c8f194762467a",
+    "0xd637ccfba978c32b6de1b8c1cf2a236e4ac86012",
+    "0xd6fff18820d76c04282a3e18cf22e7c0008f9941",
+    "0xd70f6e1de370f81a4f5da39300ba4f064ca35380",
+    "0xd91df91b1f6e652caca83074d99fb51ee3aad529",
+    "0xd9df09b252db30f7881ff5cad96b7efabf6fe745",
+    "0xda298b6946d94e03d44fc5c2b906dd5bb8c66913",
+    "0xda5c04571f13003040d02e393fdf6c5e84c613dc",
+    "0xda5fccc2fc4ca256db3638fc389336e7e04715b7",
+    "0xdb31731ee765cf1b8b315074bd9c3c0f6b643d93",
+    "0xdc694ff520cf603170912bc6a35d519e0da3d2c3",
+    "0xdc8698bf33a7ba977da8878258767a1f0ca5b140",
+    "0xdce3a7393d1aefd9d2ca2f132732cc163d61c134",
+    "0xdd7f462d4c2b678b02e61964dfcd64b541663879",
+    "0xde078eea0f805b04eef6492479b4fcfe8a9e0763",
+    "0xde7cfb1aef0d39d274637f40ce0cf14a8ee5bafb",
+    "0xe002ee2b7a4e01fa7993987b48a6a472eda6cb28",
+    "0xe114acd55fa307f88e970d5cfcafbdb46e501882",
+    "0xe1186e5946a5e656f4a8eef219216dae73ef6641",
+    "0xe1277f20dd9131ba4afb7cccc174b3234cb7ec7a",
+    "0xe13115eeabac46ec0930a7f5d14f1e51bd3f7fa1",
+    "0xe13b7cbe9a1f39d60c3fbeec38b41f0380a08cb0",
+    "0xe1ac271bb1043333a056a18a003765a6e6ef3590",
+    "0xe1f0d1127a51ea5ae2adcee526645d0cd1e2b100",
+    "0xe287fb3b464a782c9e9741a205c6ca0c8221b1e4",
+    "0xe2da6128860007df138c35ffb4961e5c7617a0d7",
+    "0xe37073fbb9be57bff3c755bdee84f4e3f81d4aea",
+    "0xe41b92ca9da6a8c43fbea010d409516d5f98efb2",
+    "0xe74c56b6e859fee89520566b8d668ae492c4ea24",
+    "0xe7a898a61722c4afce4cce08996338dcbb61429d",
+    "0xe8f54f998f62d381e57e66765be7a3e61e445e1b",
+    "0xe909ba60cdd2e6003922cb448a13399ddd56d6b7",
+    "0xea37771ffc762706c199680078c329059d3b4a4d",
+    "0xea76c63b7e44333e11f80d20f1248d89eafb0b2c",
+    "0xea94a54815adceb285bc2fcdb33f7909af7e8446",
+    "0xeb6a20957e1ef66e09ad9de2a7235c4ed866e0a5",
+    "0xebf4a6bdd329ec5a6a0c6f369f43887247ae86ab",
+    "0xec5046188c0ed2739c12008ed4577f0794f9a81e",
+    "0xeed86d70502175a07ed6afe24b54a91f545ebb23",
+    "0xef1862c9cab2daf55bfdc680fe9e71bd8b6cc5f9",
+    "0xf047299c3836e033dde7687574e816f25f611be4",
+    "0xf0ec4499f6b856dc4237a90dbc0ed786bb5aa71c",
+    "0xf16c86d6df402e597388392e6d7c85ffad7d27d7",
+    "0xf1bb093a67327656783f0850ea708c49ea6d1a1f",
+    "0xf1f4749d68b1c2a135bbe4f9fb222e215916e0d7",
+    "0xf27e6b48403894fccb4927165dc9d2b499684a0a",
+    "0xf293c36f5a540c36977fde299569926514cdd2d1",
+    "0xf30c5ac67f4313f6aec16001e46dfab3ace4261f",
+    "0xf519fc4fc408a26bebf275c338801b83c69f2683",
+    "0xf6a0068c141edf50d1ee357d256965f357d8dbbc",
+    "0xf73a1a3ee76cd1bfc56a48b19994348ae6bfc450",
+    "0xf7752161d657a289b642c706e63b9a526f169386",
+    "0xf7aa5fa57f4059bc38f3d6a5fd6b2ddf5e23769c",
+    "0xf85ba79e008ee25cbbcc2ecf4767125dfe0598db",
+    "0xf8ea8d055cd22aa0e189e20ed48bae6f93210bc5",
+    "0xf9811a23866aa4da8481299d8aefa9932149a6cf",
+    "0xfa2fe15ed5cb7ea00b774504d244edf6231eb4c3",
+    "0xfa382a8559afa0786cc1a6e38c2c0a8f784d4a5c",
+    "0xfbc4da43e600038e3dbf1caa27855bed3813b8f8",
+    "0xfc1ad6f30c7a9d6b452e3d4df2f290c7aa506fe3",
+    "0xfc64cddaae45afff7080157ebceda7d6901dcc5d",
+    "0xfd0aa1ac770625e8ec5bc2fb967840fe496ce6f2",
+    "0xfd65e6fa03a0f4c81f025319aec1505ddff60214",
+    "0xfe5c754abd5d3f3a3efcf4e06d593b22e0979aac",
+    "0xfe7f74415e7483d33b88052ea4ea2e32c5570b2d",
+    "0xff0fccdf925fbb868f8fb2d055388f7129f14111",
+    "0xff287f4a133544f1ab5dd27b50da37b23af3d312",
+]
+
+[[group]]
+entity = "Binance"
+role = "hot wallet"
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
+ethereum = [
+    "0xf42599c3a58661e06dc8c3b5ad6bd9509385a306",
+]
+
+[[group]]
+entity = "Binance"
+category = "dex"
+role = "swap router of Binance Wallet"
+note = "Revoke.cash's open list names it Binance: DEX Router, and DefiLlama reads Binance Wallet's trades from it."
+ethereum = [
+    "0xb300000b72deaeb607a12d5f54773d1c19c7028d",
+]
+
+[[group]]
+entity = "Binance"
+role = "wallet that lends energy to the service's deposit addresses"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TH46mnDEM78hFBh26np3hDLjFy7WxFKSVV",
+]
+
+[[group]]
+entity = "Binance"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the fees of deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TYD4pB7wGi1p8zK67rBTV3KdfEb9nvNDXh",
+]
+
+[[group]]
+entity = "BingX"
+role = "customer deposit address"
+note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses."
+ethereum = [
+    "0x0186f74b30043e6241c5777e183d47c1e6605ad9",
+    "0x05496dc8a4b5863783085b63b5fe1b28ec66af00",
+    "0x0dca8ba319d5c0b80ff9720097dfe929c08cce61",
+    "0x243c2cf3a69b8b2d760bafcc94bec3e4705bae97",
+    "0x24e22a667a11f7fcb21a7d1a861c5e9418488cdc",
+    "0x30fc48bc6b1d7c158c4a824a0b83d0192195e2b7",
+    "0x344aa4b8f0dcf7ca37bf0cfbcebe08dfefda82df",
+    "0x38063bd0bd11742be36977c830158d6f3c223ea8",
+    "0x45e6f78834bfb71facdc96da764a2d749c2640a5",
+    "0x5d38af4805bd097806032862f15dab79a3214bcc",
+    "0x7e174b794e37bf0bb5eb353015e43d606a41d04e",
+    "0x7eca7d7b2f9c45eb428bdaf480d96af6b5874d87",
+    "0x8fb16d70c4c5648e57fa232dc88c6c3bd3b407a5",
+    "0x927c8fdb3159a36a0ee80114b16bbe463f8b5d8d",
+    "0x945a1de3a8c235aef321e07adf40735d2c641aab",
+    "0x962334c3479ac0dd3d4d34a96c3b6c715cf4cd8b",
+    "0xa9cde12944325402fc4ea10cde11bc1d0e55bd6e",
+    "0xadcf0b69314e6d5dbd8b23058351059a88e6cf5e",
+    "0xbe58b9ab8916ebe9c6cfaabd81dab216e83b0462",
+    "0xc30a437a94ec6c98be0abbd2ff2f6b29a7abe1d9",
+    "0xc6cf97d03d279625a093b17fb5a7540bb16f0c04",
+    "0xd46caab4d9d658f0786d68ae243039bb854436b5",
+    "0xd6b49c35d157e8cd5024b8732712ab3710966495",
+    "0xe321e39a371a31910cca22940982c9d7aef10ccc",
+    "0xe90701b7ca8061dae77db3b383679f8f178e9de8",
+    "0xfea5fdd09f057ed68dc1c9ae70c09f881bf69cf3",
+]
+
+[[group]]
+entity = "Bitfinex"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the fees of deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TV445TTDr8hrf7kcDtHzVPBNarTVVucqy8",
+]
+
+[[group]]
+entity = "Bitget"
+role = "customer deposit address"
+note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses."
+ethereum = [
+    "0xe7da96b38086d500fd2dc6a5f5b17114187c4ceb",
+]
+
+[[group]]
+entity = "Bitget"
+role = "wallet that collects customers' deposits"
+note = "Its deposit addresses are emptied with the settings (fee limit and life time) only this service's own payment program uses."
+tron = [
+    "TGGHXwH5MakCyQyWGtf7FdDsFsiSKjVaQt",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "customer deposit address"
+note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses."
+ethereum = [
+    "0x0b2cf7be0ee20d21217ddd0ae68dd0d9060cbc88",
+    "0x5d7da86a9a81c032b6abfae9382e115d9824bf11",
+    "0x8cfefecaa20da6f838c3a1e496b5fba6fa941ead",
+    "0x9a909cdd9fbe16e61e82c6aeaef500e4ff4c8f92",
+    "0xac6bed007122818654447cec7ec7db966eddffa3",
+    "0xc256d049288a96e5d89ce398939c1f1dad1c158c",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, in 2 separate periods."
+tron = [
+    "TJkFxLX8QS63WiH5cD8LXQRgRp9TFpA1jg",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, in 5 separate periods."
+ethereum = [
+    "0xb028b84783a0381d51dcf0e8ef04b5e502958618",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with more than 100 such addresses)."
+tron = [
+    "TRVcYEBh7QaU9V7qoLk1iqzejNuYBpPx6n",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "wallet that lends energy to the service's deposit addresses"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TUkJCsRrrbnbwBTXjzqRGXT6mXDtPb9fdV",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the fees of deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TP2YSkJ5cM4PL9g1qajkpVXXPcFMoqANWj",
+]
+
+[[group]]
+entity = "BitoPro"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, in 5 separate periods."
+ethereum = [
+    "0x85ff35c389afad21a07adea76b977ddbecfec3e3",
+]
+
+[[group]]
+entity = "BitPay"
+category = "payment_processor"
+role = "invoice contract"
+note = "Verified code Invoice. Its owner 0x891ad309b9bab30cee3ef001ac73178812b6de08 pays two addresses only, 0x036ab8ee93a36b229926e0993bba7452b00820f1 (at Coinbase) and 0xe817a731bfcc144acad1b7d56de85a6f704d4892 (at Kraken); the only other payer of both is BitPay's labelled wallet 0x2730ef3c0c180e7f7bcfca249c757421b208e333."
+ethereum = [
+    "0x5217493257fcbf209580342e6929e20d2ac914f1",
+]
+
+[[group]]
+entity = "Bitso"
+role = "customer deposit address"
+note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses."
+ethereum = [
+    "0x4d5d4a17440e5ddf785db04a461a422f016cdf9e",
+    "0x5751e033750ce9e32ea6b36cc9a17d61c60c51b6",
+    "0x821d8547515dcd513e2f5ebb0ea684a003b85a58",
+    "0xe6b253537ab011987241c3879e39c4f5a9b7a4de",
+    "0xf1184a074d5f45e2c1df18c8b779e92ae6177868",
+]
+
+[[group]]
+entity = "Bitstamp"
+confidence = "low"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, seen in one period only."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+tron = [
+    "TBZevfC45fXiCsdLSEG3kGbof1p1RnoAhx",
+    "TZJJq8hBoducroqFuuF4fAhuFSwJ6LXpoh",
+]
+
+[[group]]
+entity = "Bitvavo"
+role = "customer deposit address"
+note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses."
+ethereum = [
+    "0xdc2692379ef39a8a115ccdf56080645d35d1eb20",
+]
+
+[[group]]
+entity = "BloFin"
+role = "customer deposit address"
+note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses."
+ethereum = [
+    "0x75b0c1652d36f6f5084f23ced6faf959677bb548",
+]
+
+[[group]]
+entity = "BloFin"
+role = "wallet that lends energy to the service's deposit addresses"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TJmkE3RbzTFXhQhasHe24f9qEahQwJX6Pj",
+]
+
+[[group]]
+entity = "BloFin"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the fees of deposit addresses that are all emptied into this service's wallets (seen with 20 or more such addresses)."
+tron = [
+    "TKwp8sMd9LpjqvuUWqCntqFY23oAqT6a89",
+]
+
+[[group]]
+entity = "Bybit"
+role = "customer deposit address"
+note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses."
+ethereum = [
+    "0x02e701c691a47fff9ced9e0ca8c16122cd7ef4c0",
+    "0x0330f830147da0ffbcc74c9a9fe32ce3d27d873f",
+    "0x03dfa146768d933524ce0b74cc2e7e491d4fd49d",
+    "0x04af9a2d511f70437c3869f3fc13985b5d43f8ea",
+    "0x050217ecb7052d6a01308a840871228a9650dbaa",
+    "0x06b6c81370a388701fc136b01b9fb5c55ccb26b6",
+    "0x07346b3f022f0b7b6b1f4560c2900f2ba430b634",
+    "0x07872dc36fddfb51e76ee173b3d8746ea9e75719",
+    "0x094d1a2ac9ddbb0088dada9d68ddf311ef90f642",
+    "0x09671d2a9a43bf70cd282318f75c9c9f122a0440",
+    "0x0b60c1ee6d01c3d5704eeae6c12552c7a63beead",
+    "0x0b8df740b73372953fb2ea47969606d0ce45d98d",
+    "0x0b9d0bc55daae6034449dfdde6010140bc1c588e",
+    "0x0bd8511b1f231cad2e48cca85e257d49fe4da735",
+    "0x0edae87c15fcbfde1f1900360830a4a4f3c438fa",
+    "0x0f115d8478b7ad2bd3ed13f46a373277b86bae7a",
+    "0x0fc81db485243af9930487e4eb0c02c9c4a4bb34",
+    "0x101cee8ea35f1a5ce6fd241920ff58ee5c03a575",
+    "0x107378489811f9ee568887260eb951edd0a5b492",
+    "0x110538c4553a670cefedbe362301dc5a22c68342",
+    "0x11ca7c86212474c4e472e673b6097414940dcb66",
+    "0x11d5270c4489d985b1a98396b200f587b9b0c373",
+    "0x11f8149419ffdf48b67388dd5024dec89b1bdc7d",
+    "0x122c51c2c26ec635bf6f5d4926f5c66bf515d3b2",
+    "0x135b59729e3ac729bf49d742058f7dfba9a13125",
+    "0x1680c16c239fb5650922eb05e09fbf4026ba1e04",
+    "0x1892a57b865670dad819ae15b781d222b37e772f",
+    "0x199c76710e4306715f64746a0fec235e009ce77d",
+    "0x1c3efc3368efb9cc727ec31dbca4f931d00b4f5c",
+    "0x1cf3bb42260c4aac8c476618bc249c1afc130f62",
+    "0x1d24b1027b2603a951af89bc7ff6515159372aa8",
+    "0x1d9734a6c766db714dc029e14f7335740f7a8aed",
+    "0x1e2829d670a4de32267d393e28c5cc7ade5ac300",
+    "0x1fac1f5253449b93c8568b58c2967a90351964f7",
+    "0x2086475e5c7acc9fc8b82be1fabfda8d8bc51657",
+    "0x2133afb90be4868a49717cd29eb802bf7b55fd4e",
+    "0x222bb942a93de0e5ea5505d1009eb8ea1d432bc8",
+    "0x227557806364069e9f93fafbca87460efdacc502",
+    "0x22870cc21f4ebf343d4b1f5337fc7bb8775d8822",
+    "0x22b2be9eae23d2eaa6b42d70b8249b88ecfd9fd6",
+    "0x23c5624cfc8d3ee48d6245bd3779ccfc254c3689",
+    "0x2507472a7622c2970eaa36d0a90de037837d6582",
+    "0x251a25a6b18d5560e16dc86038cac1be205830b5",
+    "0x252ae823eebe88a852ff592fdc506200fa908303",
+    "0x26b3663abc1e2e478ef60055713b1d5811be085e",
+    "0x27eb67c6d548789da06f539a5c0f6088a24c5a51",
+    "0x2864ad41e03279999057e5a0c229b4f3f194e5cb",
+    "0x289e849508ba24fa7e5ba12c1a841e61e30668a3",
+    "0x291206b8f655227c82b4b3c176e94adb7d51b13a",
+    "0x2afcafc76e83d6aa8fce3646ad8dc45f596da4fa",
+    "0x2cfc57b5de11d9519fce659a8bcf38f3849b1d12",
+    "0x2d19ec5c5f34ab85ab04e6de3cc19b4383936383",
+    "0x2e69a204bc1b6de86bf3436cc4b22f76ff1bcc38",
+    "0x2f14e6ea431857d4f7b9ea787f627ebbf56c6851",
+    "0x2f341081134d62f24d4f3a7ca36632d44a208c88",
+    "0x2ffd367fe208a5199a63c56789cfe069df6f0262",
+    "0x30c6fab4647e5d330adeb746376fca16d63051ed",
+    "0x31d76b8b4e32c2d43858ea3eac509faeb8ed02f5",
+    "0x345cb961f058c717388da0bfe6c1f1b0b1aa6e50",
+    "0x3476fd61e42de9f4510c2b3f43ba8ac954189dcf",
+    "0x34da563aab1d30b003d9ca1e2934c6cb35e024a1",
+    "0x34ee77cbf3202a20d624c30e60e2fe0cb668b411",
+    "0x38eca0d22ca6905d941f13f25d9b88a5cf06bea1",
+    "0x395d5cb794b8194c7ac5275857d13085a8cab0dc",
+    "0x39bd9d879e39b6d734f0b320eceba7c44e578f3d",
+    "0x3a1605b3d0cc401f25db0067bc62d88d2341621c",
+    "0x3b0df221b9642a9cf05837b24ddb752c1f7ef8b3",
+    "0x3bb31c9810e319ffdf4774b851391c17ab0ec447",
+    "0x3bb6326dbf96943365a6551e904082a6eff9c94c",
+    "0x3bca006412872c70916d3cb24c883628cdda1dd1",
+    "0x3cb057caba1d92dbad541e2684d11b7b79b6f447",
+    "0x3d3483bd4f7d4abf20b7e0b7147d983edb0d8d33",
+    "0x3d94651d5a69ffe00830206620a11f2d48ee5304",
+    "0x3e1e9529efd476ebafcd7b2e612418665915899c",
+    "0x3ee7b477c74744a3710b5d55d5612bbee12ff0ee",
+    "0x3fba72e8e511a23d8ecbd9f372d47cfbf3914c23",
+    "0x3ff03b700ef259df0e776d680287340969590f80",
+    "0x40963374a354981f46b7bc13b55247a290f4d276",
+    "0x41c5a1dd99e5e003fad37779c0fa24015261df68",
+    "0x41cd808f783d198b0c82ee31b5e89ee63b2bf983",
+    "0x424c6a164e4906c57e8f6b3cbbf6e5ea75083332",
+    "0x43e21e2282f86b0480a075d04baaf31416c4d485",
+    "0x43f9d613c8e06a5653f8f5d4b1e9d5a698c36ba2",
+    "0x442799a10b62d52632d38dc658200209601c6f3d",
+    "0x44bd506cb7e6dd270d3bcf60fdf25935305c400f",
+    "0x4631ea08d1cb35fd57ff671ab83670e292c82711",
+    "0x46d2c99b84e4014fdaff962804b4d6041ce24247",
+    "0x474be7802100501baf4a28065f3c6154816018f8",
+    "0x499a99ad233e964a663019ae98a2b88606c0e500",
+    "0x4a15deef03179bc5196041939fd093d6885d0b71",
+    "0x4a33402edd529bca7272822db27aa21572204c06",
+    "0x4b03b082f476607e65418b0a5227e6074ed31916",
+    "0x4f1f39239bfd7f2a35cbc385ee17432f17c8d034",
+    "0x4fd6615334850cc1318349a58899f85a61c1e526",
+    "0x514bda5bd0baa115d0e440b17d2c1ebb6dd6c9e8",
+    "0x521a117627efb782c96aa8730fcf80f7eaab4c80",
+    "0x53b056bf7c1564d86c199b615315494b4d15993b",
+    "0x547461b484b7a553680b2307834bd6fd734614d5",
+    "0x5529060ef45d7e4abf19705573b12746700dddd3",
+    "0x55fecad373d6872cff869688e907432d0ec85253",
+    "0x57483d84305357f22e293a55bb7ddc2798352d40",
+    "0x5b4b90f87fbdb5917a4f8b181ae501f0f84f34fa",
+    "0x5bb11eb5a309c2b45204340be11473b5bbc4d622",
+    "0x5cbd15d48ac85035f57736dffd3f279f923d267d",
+    "0x5cc3c0c1c40fd0a1bb2568cba23bfeeeab09dda8",
+    "0x5cea74f8ca48c3239731ea9b2de59a6938b0277a",
+    "0x5d133a3740d9bc1564a435782c9d868b22fb746d",
+    "0x5d293d52b32eaee151121fa58dc4363ed0101d14",
+    "0x5e0e3c02f6b5d459e3efa9eab1c70b0cdb5a6981",
+    "0x625e5d72edb2a435a7294cd394ba0a86aef4a852",
+    "0x62cf5844ae2da19a16222b1ccbf1c2994eab3bc3",
+    "0x640ffbe7c3e7556e0581e59c6010b51b5bb0887f",
+    "0x65498e85a4d57b7560f9de9f41191e8c5689ba66",
+    "0x660b30fdefa55ff4bc8b754465a5f51995e0e092",
+    "0x6611e531b9831455598813ce3a1c2ef8030c0662",
+    "0x6676c0abe8921addb21a1195f1fbd8b8a53cd3ce",
+    "0x66a1b7780d74815b43c4817048a314223130fc8c",
+    "0x66e91288f3b6a2589361bc804e39efebfcf212f5",
+    "0x68e523302f22abb537b1c8b5674d0f624ef3cfa2",
+    "0x69a73104fc09d2e97fd13c67437d44b0403f6884",
+    "0x6aa27ed958d12590c2da90c5ef953bd757dbd53a",
+    "0x6ba9dfeec1abe38bb408a4b2e8706b3430a4b9d8",
+    "0x6bc70781000d9a1042b55717ba826840f4d4f5b5",
+    "0x6c0e733c5c36d3ca692403ab338a7afac8fde4d9",
+    "0x6d7cdc5605d0fbb83b56205eac4c89148f2ec7e2",
+    "0x6e2cf2fa42e0874e2b811085b684b6f9bc53e6b0",
+    "0x6f52bb5e6fb18bcf16e2d2bbef6862b389b6745a",
+    "0x70b398d12407229ea8fd70c66997356cbf0b5ceb",
+    "0x714cd34d1ef9edda6a20cf13e0b99227d0b25b88",
+    "0x718662d870b271091b4829ca8a8a29550f585bf2",
+    "0x71f34c5fca750eea0ad06da8e8b2e6d08f57d407",
+    "0x724de092c357dc3b43d40339621f7b44733168d2",
+    "0x72f9631bd597714a7fb5a4df0d652573deff35cb",
+    "0x732617a3b31c39714622d4cd0575aa29b20809f6",
+    "0x744b0f07e439c93b12a2c832bada531a908dec9e",
+    "0x748df3204784264042cdc6f3341d037cb40e57c9",
+    "0x74f2cf06730c21f05f0c39157eb344ed3dc7e8e5",
+    "0x769ae303ee87e387277aafcfcab69bcc76b6d673",
+    "0x76c891c3264f7a0d3daacbecd80da1479243617b",
+    "0x76e4a8e2de4e06be182763327d92cd2dde374b15",
+    "0x76ec0a5954cf566f2b75cfc67a4ee5caf9c966ed",
+    "0x786d7422f27ab4c82b9d4e8ed8560b26b343118f",
+    "0x7a5de44583b031c30e996bbf60547ba7f7ece42d",
+    "0x7ab6ae15cb6e8bdf8146d0da03b94a4663323d16",
+    "0x7b4533892297f3e46603b1fc6e384e5a19dafbd9",
+    "0x7b47bf2a9a620c92a701c985d1981a73e63457d9",
+    "0x7bc5ca17f1347ac2b02eb6a620e8d5873b6c4846",
+    "0x7c1534251013d534fc6fb63a915f22d72e7ed329",
+    "0x7c1c091f8999eb921c45914ec48bd2d2fd7846ab",
+    "0x7cb37e5843bf7bc36c090adab715b39bc534bc22",
+    "0x7ccd714672bc6ab593e3dfb185cd2e25aa07461d",
+    "0x7d2fe98405643c2bbcc0cd3207ecbae55bcf8aba",
+    "0x7e433051aba7eb4bc8912212d033c4615fffb70c",
+    "0x7efc6e76cfad029e4bd0027f6d8cf1d09ce55c01",
+    "0x7fa5dac65af3fb7ead16f02d8095fc103a91739b",
+    "0x814a62e5e72419fb14137b7b4db26995d6a07434",
+    "0x81a24475d8fdcc137ef3d08438ff6dd2fe203c68",
+    "0x81cfc3469bd2ceedf7e713c5b5aaa897adf5bd3c",
+    "0x830b30c5d8f7d0b4808f28c23bccdefe60a5c554",
+    "0x8379b34e658e0d33aed468e360f988f1078457d4",
+    "0x83a1a5842563efc4cd6203457b71fa61ea504395",
+    "0x848aa41ded43529915b5736b93f47c4ae98c18c8",
+    "0x851435fc6e06b9006f011ef82abc5fe703dc0cc6",
+    "0x85db1e23ccdc0706511b2b0b1ad1a36cecf82cb8",
+    "0x861a8c3a1be129bcdadfd44c8cfd89f9904eda12",
+    "0x8698500917b4beb25a3f647365729bb4e10e35a4",
+    "0x8aa8ee868be75589b827477eab6f606ace1f7a1e",
+    "0x8abe13a8343997faf2269ad2ce96929b43beb443",
+    "0x8b1160332eaa454c4ddb5ddfc535060b42a3d934",
+    "0x8c2722884b492f97a40eb6c4a579e9eaa8c9f149",
+    "0x8c6d6b221f1c1f986d81a55469eafe9b4ff3d23b",
+    "0x8c80a47ed0ca3e41df78db2c29e8c89f2f04dee2",
+    "0x8ca18471b33bddb41954941e7ee66e55c85e379d",
+    "0x8cde0e36b0992b3be2ad0531f1077d3f657f9530",
+    "0x8cfed66e74c209c7cab883c9bd2f334edb5ff387",
+    "0x8dac1dba1e50e24fa0c5776af3d0376dfce39950",
+    "0x8e1abf539700dd21f891e3fee42a0a10fca04c92",
+    "0x8f21be4bcf72843345fe4d878781deddc7edde7c",
+    "0x8f6b79a885995907a6055e0aeef44e3784394294",
+    "0x8f9450297d15bce5a6c951348b8973b9858df3d7",
+    "0x9065da20b6c054152d1672187820df536f1bb0e9",
+    "0x9147ad781e5fda662c4ee55678e21ad2d8955351",
+    "0x9197f6addeef2ca2fe82c04931fecf3e2cdd3b76",
+    "0x91a1875935a047857b2ddb1e1ff283373dcc59a9",
+    "0x91c68c4b63bb852cd4357b8940dbe3edcab757c2",
+    "0x91ce256e13c52dedc978499823c7ef720dd0be0f",
+    "0x9221b02bbd0d3bb47f6a24adad61fd8fb74ae0dc",
+    "0x924ec2de1cc16e233b309fcc26d271ce2d177672",
+    "0x92fb6587450794df34c41c4f62b5a629dc36f8fb",
+    "0x93519a11dcca218b53a4fd57f80c695f7a76acca",
+    "0x9372d338516105b08625f489733f99bac129a34c",
+    "0x9390021c7ef8a20e966ee5aa53f87df8b286a386",
+    "0x93afd13d445f3e9d9f27657cf35e6ae16f8dfeb3",
+    "0x93da253b93bc52c07c0aa517b0a622a2d36f0e14",
+    "0x943c3aff26f795c670b82b6559f03a407cc1b591",
+    "0x9448c026f6646c249b8178d9d6745521b9a49b7f",
+    "0x9638ea21e2672443cb011fd9f1924e384d8626ab",
+    "0x96b400fc66d8ac4a12f26af60af79df45cc92021",
+    "0x96da1bb8372cd772489eff48162cc7704608f569",
+    "0x989e4830881c4b971a4c86ac039fa9be1b4dc73c",
+    "0x991b767357e9e728b5bdbdb089d16e2ffe919789",
+    "0x99d9588edcb64cae3f8f5bca576954834d68eac5",
+    "0x9a39d18369ffae3533c118c7522fb9a5949aa829",
+    "0x9af024c266fcd293e9501052f4fc720cd695e8f1",
+    "0x9b3e31f8713ca805020b2349f1c77859d86ee30d",
+    "0x9b4ce9717b8eb3517b7fb9fda31fce89cdd98990",
+    "0x9c24114c322e257d6951c8ac9285eea74108a581",
+    "0x9fddb882147522757ef8e5e0f0c0b2f2868f5713",
+    "0x9feb80e73b5864a6375ee995a88cdfc5b8b8c425",
+    "0xa0542b098ccb778b7827fad8a9425cf4cd600ffb",
+    "0xa05e52316e2667f8b5099a7851885eeea3571173",
+    "0xa062a4aa62ff4744776f62830e3409f2b50bfcf7",
+    "0xa09adf34376f9510502fed2ac25c2948908f72d5",
+    "0xa09e2da4720fba2431e5738208006343f9671b76",
+    "0xa0d98d8f02174b405d29a4d5bea15eac9336ada8",
+    "0xa14b77a11622e682fedb463e39e89d3e9bed88ba",
+    "0xa18ddeca7246d2bf690f603d1e933b74cc828939",
+    "0xa29c5e7570aaedd86c4b93133ffe257900ac5ed2",
+    "0xa3da8843b68a93adadcd192848341227b44a0293",
+    "0xa3f78b51a6af79bf4503d7920fbe642d6087a9f6",
+    "0xa4071a6cdce63aed372b9977553ad2ed585a97c1",
+    "0xa454746b6c15f65dbf96f9b61f1f9208503955c4",
+    "0xa47add193c23da312981643078e1dd019cb31738",
+    "0xa4a378c99f9b07ed65d3ac8878a17231840267d6",
+    "0xa4d19dd32b36045e88d88d795e217e8c7af8f0e4",
+    "0xa611809a37bdbaa17583e49689997c70efa57e73",
+    "0xa6281ce2d70525ca6e274d41dced6397a4940b89",
+    "0xa6438a0782a1017cfd7800d0f9759908065cb0ff",
+    "0xa67ad045d476e1fe54c88493eaab161f9e164e67",
+    "0xa86abb8c1aa1defc568428c4016b0daf99c38656",
+    "0xa872982cbdac19ba9fdfdec291619b5e922e3234",
+    "0xa89efa152f5652a72bbb58e74fdf1f1e07442899",
+    "0xaa29880e69b950f5ed06c4e10f97c48762fce952",
+    "0xab24a70c9db242cefec3d1a55e075bacf4435887",
+    "0xabe33aaa692de79daf49fb1fde4fd74dff5e86cd",
+    "0xac652a1fc2a0e4cc76380047c1e425e0eedcb434",
+    "0xac75113769ab0cc8207e01234dbe1fa05331e085",
+    "0xad0053db031f108acd83cfae13d000eddfe09442",
+    "0xad6753aa5ab283cf078cb843fb6e8d3b4502af6d",
+    "0xada52420a2917e957bba0304ae08ebcfac25fc19",
+    "0xadc1ac92de8dea75c1167ed827bd0405c8c5237b",
+    "0xae8845470bf7ebb0bf782eb3070633934f70c8d9",
+    "0xae8ca8417c4e9ac2dd0daed246b9cc3b5a8e8175",
+    "0xaecc0a547fd5a627de26ad545ad06bd3969d96cc",
+    "0xaf489ae94d94b7ed9824ef87750a4f1df2bb3c84",
+    "0xb0e7b334f0ab6bd0bd633d28a1203727dccc396d",
+    "0xb1687641692c07575965cd454d17f13778ebdeba",
+    "0xb298546c4a5018c5a44e1a6be5314dc697ba9fc2",
+    "0xb3c642802634571d314778a09c0e72da2d1e9556",
+    "0xb458146751e63dff247416af01211c98bb82ccb8",
+    "0xb4eea46fc171cb12dce8aa1eb9c21d95cf9f747e",
+    "0xb5c5a9a1b345a6bbd9642e9f3989656c6dfe079d",
+    "0xb616e54653c452001103ba57d74c9a90148cf1b1",
+    "0xb681f3bf4044762028a45786251fa3689362e584",
+    "0xb6c82591fc9a0155623a0e4180c3bcd34337409a",
+    "0xb8f0877a6e6cb5321eabd2f04a4ba07c5fbcbd73",
+    "0xb94c0d8268aea871f4bbc06a9c4c9517bb24c321",
+    "0xba6f472cd027551cbb7f95a72059941910f9813d",
+    "0xbaaf8141528ea8d6dbe65d29828ce2aaa35e88a2",
+    "0xbbae911c01d1bcab3b6ed7bca6516e312b765542",
+    "0xbc1a8098bff46bcab86bc22d875729935fabf83a",
+    "0xbda70e601b4b382f495e9fb1e11fb8a2c8c69244",
+    "0xbffd55747a63a805019aac72d7a740907ea7d721",
+    "0xc1923cfc3343fcf2b52f2aad72165b1368477a09",
+    "0xc40d0fae42e5678465be6e0aea9db1a497e38bee",
+    "0xc43a3c86070ba11fd22f80e7334b86b50eaed071",
+    "0xcac8ade87b857b768589754b03509f60a4a69bf9",
+    "0xcb2e67af0913a2e89fc6613afa25ed834cdea21f",
+    "0xcc70a08280c297b9ec1e1352643e8a6505674c7a",
+    "0xccbf9414b32b6c1d7e64539e1367380fe8315d86",
+    "0xccc3c6054d2f34f905692ac50cc44aece014bdfd",
+    "0xce2941503c68374df0564f5b35f845b98fabbe26",
+    "0xce38a7549ad5a68a6ab042849ee7d2a5341423c4",
+    "0xcfc24970ba9cbc1df18bddb6fd539cb0112fdc1c",
+    "0xd05b4ce6994e009d3c469a520399c3d594394505",
+    "0xd07da72ab6729edc7bf34feedb0232928e3148fc",
+    "0xd0df7d6c7e917cf69e632a95b7f8a351e24e1e30",
+    "0xd15397fab0d25cfbf6471929add4805847806da3",
+    "0xd1879940ba9a8f90c229abf46ff9f69a9be5a1d5",
+    "0xd2e0da52aa6b56980da5ff95ef04fc5a804db853",
+    "0xd3bd222aadb4bd3c3e1a9a8dfe5ef7a458bc106d",
+    "0xd3c9f2b14d5ff72a246f7ccb22bc0a6c65a5e45a",
+    "0xd559e90b041ac7b45dfbbe1f85c57d813ba6774d",
+    "0xd5fedac115df88376f7ba6c7a9361fe32d827ee4",
+    "0xd7266b7ae59ab827d9529f37c14978c080871499",
+    "0xd7cc377f78b6d981e1412b11ae95e74fb07ffb6c",
+    "0xd84044083da5eda7431ef4d2eb3be201ade7faf1",
+    "0xd944dba1347bc0df8dee15502b368384b623839c",
+    "0xd98f12978fe101e4a614c2dfa052758ecda47eba",
+    "0xd9bb5559a2f20fce7799e427050dedee2ed58de4",
+    "0xdad61984817ef3b7b57ca996ef61f13baf4d751f",
+    "0xdc1a6bfb2516171e4647a107515d5d1a332ef6c9",
+    "0xdc281e3750e9f59637a4006e6bcd1524eb84763f",
+    "0xdcf44408e64f3e4b76189f50264ff2a100150f17",
+    "0xddf3c0fa7f10dd342d332deea11e50991d5a6e41",
+    "0xde0e4baa56149d7d0fb0cc94e2c82a0fc3387d6c",
+    "0xdf5ff00cabee5f8e4872e68ca0d77981dbe55421",
+    "0xe1334452dbc5d7194d1a0764b9cfeaea3385deb4",
+    "0xe1639740a5cfe7c2cde9041af11c6c36e44ebd51",
+    "0xe1ec00d17726636f18ecfd4a899ff7f07d65375d",
+    "0xe2c244c6b6f455dd4348dc132c13477cbe940502",
+    "0xe3b2cf8a38862a385321c42611c3195b4fed8699",
+    "0xe6510f6e4293e31b07166eb4315a21d01b820652",
+    "0xe692a4896e1d78d3ed526fd6ad0a5325da0d93c8",
+    "0xe769d22d9e11d46761df84065babafa3a9ed50f9",
+    "0xe8ac55b86e1a61dd4b23d4f069360aef8d686afc",
+    "0xe97863b12ba7bb2a7b874f2c7390826c0308927b",
+    "0xe9b170218555af117b2cdea7a8513bad116f2309",
+    "0xeafdc6cc1da3e61c2b3845674b69ed79d2faa421",
+    "0xeb15af1f1abeeb1689a9874a9874b72c532c02c5",
+    "0xeb552a4e0a51d677808483ed15b9881622bb2b41",
+    "0xeb61e99629b891a3cb4bbfa655efbd714de7f855",
+    "0xef42a4eb921396a8d4e72a169d24533cb39c4a72",
+    "0xeff08945b64ac0987dc474d9c608663777f5a9ab",
+    "0xf038ba1a8c0aba2f30dc57621a25bdd29d9533ad",
+    "0xf10a351ab40f6fdc06c5c5fae3858dfba0aaad9b",
+    "0xf1d061ef7d95ce62b435c284a44793471bd9d9c9",
+    "0xf28bd498b2112237a9085128778812e4923b2922",
+    "0xf385896d0bee7e4732bbb59a6471c01f30a9dc46",
+    "0xf4d08315d80cdf5edfcdb17039671163c8d2d223",
+    "0xf54f2ef8d7bb40d70e83b1b73328d22ff2599210",
+    "0xf57f4f66026fbf71cec8799f4fdecc1b9cf2bac9",
+    "0xf65d92178627f7f96f675fbfafd6c64cc0ec261a",
+    "0xf675d0ddbb96cb823673b1683910e9cce290c268",
+    "0xf68d53ed01af95a9df7ad7af06aed9a50b78694a",
+    "0xf74e1d5ac56cd138a6f24b9fc1d66b8315f3798a",
+    "0xf7779c2040a9120428532666ebb5af3a28f763db",
+    "0xf86b28eb1242d45e4824be9c456702a3505db40f",
+    "0xfa19123ddeab26a2f7713287d547403d80cc1e24",
+    "0xfbecb0eba3e2a96e2fe185aa437e3fb8b51967ef",
+    "0xfd314c898c549a8b0b60e7932617da2f7e02b48d",
+    "0xfe50f06cc794202c7eb330c19b011b821ce06bfe",
+    "0xff2fa088e50dd09ef9daebeb2b4253e03f1002bc",
+]
+
+[[group]]
+entity = "Bybit"
+role = "customer deposit address"
+note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses; All 288 payments of ten days go to Bybit's wallets. Bybit sends it its fuel (47 times), as an exchange does for the addresses it empties."
+ethereum = [
+    "0x154012f216ea3695aec06353ebd9af300ebabaee",
+]
+
+[[group]]
+entity = "Bybit"
+role = "customer deposit address"
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
+ethereum = [
+    "0xbf162ffb022122d85392c75da805f9b1d75d87f4",
+]
+
+[[group]]
+entity = "Bybit"
+role = "hot wallet"
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
+ethereum = [
+    "0x1a9c84d4e2ccb96b260415bd4afa893609bca46a",
+    "0x584f44d4fdcaf2326b9b1d03ed3097de619c1d35",
+    "0x80b7ef87ad636b9aee5850709106a877125f299b",
+    "0x8bbafc8834800eb5e0572e6f41000f4ac60e09f7",
+    "0xf37f7d2ba92d635e78340ab4785597ef4bb9a9f9",
+    "0xfc74ef61d00d7e1d41f9c7780ae83f011c1b5062",
+]
+
+[[group]]
+entity = "Bybit"
+role = "wallet that collects customers' deposits"
+note = "Its deposit addresses are emptied with the settings (fee limit and life time) only this service's own payment program uses."
+tron = [
+    "TCu7dBZ9LeXBCYpJY8Cij9oZV3CvFAjbQf",
+    "TEZffnNNb56kPWpWBh3EEhCefMpbjSJPuU",
+    "TGVbtxzWDiSBofgRkhk9RQzB1xSJEqj3CN",
+    "TKhLHYBvMqgFu9onEytA1oCynQKPTYZYd3",
+    "TNfbzsAgXunzWDC9HSMn7NkvAj4NWLiwoR",
+    "TPFGWHECP7WW9kVgpiq8Msf5xkwVULfndV",
+]
+
+[[group]]
+entity = "Bybit"
+role = "wallet that collects customers' deposits"
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
+ethereum = [
+    "0x1d8cdd9eed7e50ced0961b0eb184c3fa6854bb1d",
+    "0xe1b2fd7fc19f80e6651a7ebc131642b19ac25aeb",
+    "0xe57eab76256312bcf4e742efac762e6b14359a0c",
+]
+
+[[group]]
+entity = "Bybit"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with more than 100 such addresses); its deposit addresses are emptied with the settings (fee limit and life time) only this service's own payment program uses."
+tron = [
+    "TPz6Ji2GV4SEDG2dJ4momJuA4Ye637CT1h",
+    "TZBAacgmAa84RPwa1aSWL6eMc7B9GmBDrK",
+]
+
+[[group]]
+entity = "Bybit"
+role = "wallet that lends energy to the service's deposit addresses"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TJarPj5fLGXgQA8YpCP4uzVjeWekiv3YYW",
+]
+
+[[group]]
+entity = "Bybit"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the fees of deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TAQ3S3o1LnHGo8yKob57zYfv64yz6L5UfY",
+]
+
+[[group]]
+entity = "Bybit"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the fees of deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses); half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, in 2 separate periods."
+tron = [
+    "TJCAicYzvDFVfR52FYCGoQPWjtqqHupXcf",
+]
+
+[[group]]
+entity = "CCE.Cash"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, in 2 separate periods."
+tron = [
+    "THQqEfL9P7KxqF9Tq5PCLTSpddDm4v6qCo",
+]
+
+[[group]]
+entity = "ChangeNOW"
+category = "swap_service"
+role = "customer deposit address"
+note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses."
+ethereum = [
+    "0x168c6351b879cfb19a875baf2bc676bfc7ccd5b7",
+    "0x3a82aee6a41fb84feb72199bfd2aafcb4fa7882d",
+]
+
+[[group]]
+entity = "ChangeNOW"
+category = "swap_service"
+role = "hot wallet"
+note = "It shares one-time deposit addresses with the service's labelled token wallet, pays with the same fee settings, and paid 4,082 times in three days of December 2026."
+ethereum = [
+    "0x3f3ee0a9cac2d01db44001eca3e8382fbe40207b",
+]
+
+[[group]]
+entity = "Cobo"
+category = "wallet_service"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with more than 100 such addresses)."
+tron = [
+    "TAENFGbFzmEq6GykN3gScA5V38Q3A1bCd3",
+    "TB73gtW1hsTxxA9XUYKLSJKTSHw6Jk53eH",
+    "TWDchZBmYvTQBeXD4w8rRUowDv5ka8kiFU",
+]
+
+[[group]]
+entity = "Cobo"
+category = "wallet_service"
+role = "wallet that lends energy to the service's deposit addresses"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TG3gX6XzZUXV7sSBaqqAdiMawAzWyGsU3i",
+]
+
+[[group]]
+entity = "Coinbase"
+role = "customer deposit address"
+note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses."
+ethereum = [
+    "0x04aeb46421305e825f05270d04f5095cc0ea276a",
+    "0x056c1eb7c23feaefa4ce9187aca960529868fd92",
+    "0x0ab7d5723b9fefd5678d6ed54594fb6026353e5c",
+    "0x0f39f90d7f8e20569a712b2fbc01e12cc2c0a2dd",
+    "0x107ac3e265ee75b546b4671b27afda19ec284f99",
+    "0x203167f0974111d6c42330bcf77a3857f088f0dd",
+    "0x206ca1a94c5fa672d8c39129a73d9ba4c8ccc8d3",
+    "0x2082626a41b39b51fe625d8f058c095dfb018611",
+    "0x211587762aac60cba02f1cdf446ba7667207ea8e",
+    "0x215dedfaa78cc7557b3a6dc689317444de39e1f8",
+    "0x240543929693333da0946cbf2597c099e4daa7cf",
+    "0x251d01e1d8693f9aa6068df8ad88832a38ee84e6",
+    "0x27f8bd70c87d116592e16ae7b375c51ce80ae07e",
+    "0x2a083e613faa956e0238ca0ac95cf5d081b74c45",
+    "0x2d42c301d2afffa06e5dc873d6e1ae9d3f166b96",
+    "0x2f139193a0421d1871df378d70ec32e4ebeb4b49",
+    "0x308cbae2bc58dc82205f618bd4705e2af484035c",
+    "0x30b684fd77671e0a123525a92fb3bae50060da39",
+    "0x321686f5ddf1c26252d080e8a7dddbc8039dbc72",
+    "0x336597667ff6b650276d312d3e8f2bcebfbde86c",
+    "0x3523b4a3f837679167f7c7371a955fd68eab40c5",
+    "0x35a5c1d29d285793f505f0cf61d2b9fd011783d5",
+    "0x38dbac150cd40a91d6cbfc594b5910365c634630",
+    "0x39553b670ff97c252360d69ddaee44be63664595",
+    "0x3b17a28d92c30a24e01b084b694b450166f36618",
+    "0x3e50a17fbf2131020b1d7bed59a555432a720b01",
+    "0x40e4ea0443a7b71bc8b281665790b09cdd7e95ea",
+    "0x40ef045e27307e70762898f3b85c03619f1c3378",
+    "0x4675c7e5baafbffbca748158becba61ef3b0a263",
+    "0x4fab93815b1c47a82bb5a279928133fc206149cc",
+    "0x50eff829c2864f16b33c6561c2b160e85afbd7cf",
+    "0x545ea0796266054e8d33b812b8ada050f0ea01b9",
+    "0x5a4e2a367eab966b5e4a943a0008426a7b0ed153",
+    "0x5ab07e161f2bf61973bfdf2ce5f195c3d1637aec",
+    "0x5c0f17caff81261f354ffaea29092f1110d7e9ee",
+    "0x6180553086ccc3210db00a5a50f74ed8cb2b4b7f",
+    "0x65bcfe0d53f5b9dee046f12b5f384c8fd78873ed",
+    "0x672eb08997050d3366dc57c6f7150f063f7982a7",
+    "0x676468b82826239d93721c9a86f618d119cf3352",
+    "0x67e28cb080ffd6df87b0665db0fa129f6ee39d29",
+    "0x685b7c9a85b8f1e1a168892fb2dd35399bfdcb99",
+    "0x69e2a15e852457c7a3f2224b275276f42b14325e",
+    "0x6c08ae675365b46506cf7b59ccc448782188efcb",
+    "0x6d6dc1d0a264dfa4ef4040bef75e99b77affe5a7",
+    "0x711ef20ffd2aa64c48d2ca840ab9e3f353a4bdf2",
+    "0x71a8d9803d1e79031e46e23e7bf77eee1944d682",
+    "0x71b256132174b7249cb24476f5efe7e820a0ac3a",
+    "0x742a9562f4f436564a85837a6c9bf63babfcb37b",
+    "0x74f2e9986901a44929d8c4ca929a6589acb20c4f",
+    "0x7525342b0d9364aa9205ab7af7c016644abcd9f6",
+    "0x7762dc0bc900dc7f6ae1103a7a8c0d28b30a2d68",
+    "0x77c720f32f89bf6b46047a44d4de27c391d6759b",
+    "0x7bbb4288e050fb47dbccdec67e64e340a831b2d5",
+    "0x7c1fba6b40bd19fe382af5a5b7da67e1abf934fa",
+    "0x7cb9fcd6e4e892679201c53404badcb065f02b76",
+    "0x80574e9cbff0a8edeb433e7e443d984dd863f1b5",
+    "0x8179e65a7fbd8280b44a3c8077f8175ab40636ff",
+    "0x831f17767328b894ba1bf1679bb267dc8fa43c87",
+    "0x858da792325c305b656165afb60e4cd3f60eb1c7",
+    "0x86a477caf3ff7433cee6b11665886bc5b2d1a0d5",
+    "0x8a467a69910c1625bb055aed6c11f1968b9445a2",
+    "0x8bcd3e1fc1f444751df23c494a329798faf418c8",
+    "0x8c5247c02edb3558602388a121da7c28990be392",
+    "0x8d730175abb434bf078b9de260e03c230c4d9588",
+    "0x8e7bca5c333eb842810d0d6188aeff55442ca4cb",
+    "0x969823e6ada482a0c908bf6ba1005e84726b3ae3",
+    "0x976d1f292cfe5fb3489278da3ffbf7193ebad2fd",
+    "0x97bcaa99cb2af0affc8a024d286611bb88dcf51a",
+    "0x9b3c77b226a5a68322c5d37ae88e3f20a26d7fae",
+    "0x9d83670c045aead7f7e5ca04bfc187f2c594e15e",
+    "0x9f4ea6f2968e8c7f3eee8d1e88456509fc6de2dc",
+    "0x9f5a15dcfc8c77e61050ce4185ded62286229de1",
+    "0xa04384af3ed1ddfeb597959fc2526df8f08306c9",
+    "0xa1de0039abd658b1277270fd42796a1ceaff4449",
+    "0xa48675c21dfaab0bbb29ffbbdf99b65af96ee75d",
+    "0xa6aa5de5cfdcbf649c6e88b63ff15e101c46486a",
+    "0xa955589d951b64d949532e18c8008593a67bd883",
+    "0xab1aeb2b8469798b10dedde16426035230127090",
+    "0xb073e4995f9ceab80b4132f2ba3a8792e4434e3d",
+    "0xb078ce66ea46961fb267fd7d2f8009a1a167b02b",
+    "0xb2d52b8b6186c033b10e984ab60184448b3c2fda",
+    "0xb4bd952437b20d2d39b6a2ee066117593491034e",
+    "0xb6498f4de2f67cd9e71211901ba634cae19d3500",
+    "0xb967741de5a386cc4a8f56185a08ce389c475210",
+    "0xc1ddb9f18a294d478e0cabafa520236061cf1088",
+    "0xc389c8763c6e24a3834c6fd307f7a894ffebfde6",
+    "0xc66f228f55d2ad288fe1f690a2488af3912d76ae",
+    "0xc6ff6262939eb8033256890f7db5dbeb02601ed4",
+    "0xc8e9022676417e0f3d8fb82df30e0d733d02ec04",
+    "0xc8fc41b458f193ef493d61da66cbf4c56f46385d",
+    "0xca3ac4f946b997db24515a7ae7779f2e587d5a26",
+    "0xcacc8ef6f816b6d0268f158f341be64476318317",
+    "0xcdc93d09c9fbcc24ecb3e582e59b3ea37aa9960c",
+    "0xcde49f66622b9bcb7597c6e4270cb783802c27e5",
+    "0xcdef501ddfb3f1919842d0c276e8b22b280b61fa",
+    "0xcfccdd452bc0d62298e254c47db38f21a37976cf",
+    "0xd09b5be61dd76bad4ec559879f36cdf44df10fdc",
+    "0xd1cca72171e54ca47dd3c06309d6faef46e2904e",
+    "0xd1d1bd4e969f07acb9698d8c3bf60bfc7379a617",
+    "0xd2d5c094c69b6e2c3ebbc1747231fdb252bade68",
+    "0xd5283cabd64fd553f58da2cc64ec9ab5224c14a1",
+    "0xd752d6e39963233cea215d3b9219839798c396de",
+    "0xd767a59e042474e442a36ee4a15feb0a79707bd2",
+    "0xd902140b9b86bfb1488fd771fc4a2abf288c4d52",
+    "0xde2daf2796506b5315031b6b8aba336353bbfe9b",
+    "0xde6f91a972866033b3e4959dab159850f5d0f0c5",
+    "0xe8b7cd96b0fddb371085be2ad38c377e5e224dc6",
+    "0xeb4ea193199a619f98e4b1d0e2313beebad8e40b",
+    "0xebbfaee193ef74401f124788d1680ee9bc27705b",
+    "0xedc7001e99a37c3d23b5f7974f837387e09f9c93",
+    "0xee7bfd0db29dadfef462768a842358ddbf00b075",
+    "0xf32760b0b1ca13744acf502380255cf510b6a4e5",
+    "0xf3abf715ad06708e4381d1a3e7dec17f1a5af00b",
+    "0xf51c0bb58904ecb871d0edb106a9b8f65577beee",
+    "0xf5264515babc202e13fef0820f90ffc609732592",
+    "0xfcbfdc16ab0b1687d36d9eb9b5f9ce550d8599c8",
+    "0xfd45c583cf1908d04d4ce95f8e5c7174e05f7c6d",
+]
+
+[[group]]
+entity = "Coinbase"
+role = "customer deposit address"
+note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses; All 1,630 payments on 32 monthly days ($280 million) go to Coinbase's wallet 0xa9d1e08c..; none goes elsewhere. Second sign: its payments carry the setting (tip 0.2, cap 0.8 gwei over the base) that 23,377 addresses used 43,023 times in six December days, and 43,007 of those payments go to Coinbase's wallet. So Coinbase itself empties this address and holds its key."
+ethereum = [
+    "0x0510b1a8b756836e0563358737d445aa8589cfe7",
+]
+
+[[group]]
+entity = "Coinbase"
+role = "customer deposit address"
+note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses; All 1,638 payments ($50 million) go to the same Coinbase wallet. Its payments carry the setting (tip 0.2, cap 0.8 gwei over the base) that 23,377 addresses used 43,023 times in six December days; 43,007 of them go to Coinbase's wallet. So Coinbase itself empties this address and holds its key."
+ethereum = [
+    "0xf9307ad6cf0406a241d79e661d07044445194a7a",
+]
+
+[[group]]
+entity = "Coinbase"
+role = "customer deposit address"
+note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses; All 970 payments ($40 million) go to Coinbase's wallet 0xa9d1e08c7793af67e9d92fe308d5697fb81d3e43. Its payments carry the setting (tip 0.2, cap 0.8 gwei over the base) that 23,377 addresses used 43,023 times in six December days; 43,007 of them go to Coinbase's wallet. So Coinbase itself empties this address and holds its key."
+ethereum = [
+    "0xe1573e4ef81ea3d135759765eb6362b9c3920256",
+]
+
+[[group]]
+entity = "Coinbase"
+role = "hot wallet"
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
+ethereum = [
+    "0x7c876bdaa5c038e19f633714f622f6def949b102",
+]
+
+[[group]]
+entity = "CoinEx"
+confidence = "low"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, seen in one period only."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x973b3f250c852c7f1b1c683479e7c7a4e2a66614",
+]
+
+[[group]]
+entity = "Coinone"
+role = "wallet that lends energy to the service's deposit addresses"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TQAhydsqzd2u6pNYVBHgLEswMxuAEsqbmq",
+]
+
+[[group]]
+entity = "Coinsquare"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, in 4 separate periods."
+ethereum = [
+    "0xc7f8df7b32cb89bb4ea5673f04695b87ed11f9b9",
+]
+
+[[group]]
+entity = "CoinW"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, in 3 separate periods."
+ethereum = [
+    "0xaa8b7ab3461586f91b9e82c16a2ab5da9c482019",
+]
+
+[[group]]
+entity = "CoinW"
+role = "hot wallet"
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
+ethereum = [
+    "0x171cd3c62d11c30e9a6a02c879497ad506eee80f",
+    "0x471c1df19607a69d8049a00a537f17e1423a513f",
+    "0x698f7ec34eba5e5438cd5ac95fc88e0b97f282be",
+    "0x969d227e6909333ed598c9735e8a362e2f88260a",
+    "0x9bdec7fee0a44d9dccb0807aed932227a0fba110",
+]
+
+[[group]]
+entity = "CoinW"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with 20 or more such addresses)."
+tron = [
+    "TDXwKrpHggP4KfbjHVkgcKGBr6ep9N95Av",
+    "TFATrKXVt7fLjVNzH3nLK5UfkgFGrWJzun",
+    "TQ7qMT7uwKr8dnp7ffsugxqBjYAjP8QxbR",
+]
+
+[[group]]
+entity = "CoinW"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with more than 100 such addresses)."
+tron = [
+    "TQxx9U2uwaNy6p2RN3JpZWTar85bQzp1hj",
+]
+
+[[group]]
+entity = "CoinW"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the fees of deposit addresses that are all emptied into this service's wallets (seen with 20 or more such addresses)."
+tron = [
+    "TXaER9PCe2QPAD13dwiG1J2ft5wniPEUTb",
+]
+
+[[group]]
+entity = "CoinW"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the fees of deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TK5sy2PZwG6r73j1Kd1KDpC9KY5WTomXh4",
+]
+
+[[group]]
+entity = "Crypto.com"
+confidence = "low"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, seen in one period only."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x9277abcae0e406ec0e20f244d554dd2199299ab8",
+]
+
+[[group]]
+entity = "Cryptomus"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with 20 or more such addresses)."
+tron = [
+    "TEdZET9bzctBrtrqSXBWz6k4QYvPoryF82",
+    "TRzx9MYU5C8PoQsNBULF7ybtyP1mLEj9Rk",
+    "TTjtpEEYcgZWNroXwuNH38EAWHMAubB2H4",
+]
+
+[[group]]
+entity = "Cryptomus"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with more than 100 such addresses)."
+tron = [
+    "TA8asyDGxeKidsgzQVcC2DEYdkLhvbqLj2",
+    "TKXiFrx5dLG5ZxLkaExdqBniB1d9ux1atA",
+    "TMXsdgheScZMjJELGeD9ADoaYgiBHafv2Q",
+    "TNoB7urvWQfyYdXD71WDL74ZknsR3vTrUE",
+    "TQeQd9L4UxfN2txNDkYFXHG6q5dAa5QdPP",
+    "TVDjTP3LxJtZvCBfb6ebyYiLnyPXKHnqYR",
+    "TXmnxq5xQ8RYcjjfy39DSRAa7v34Er4DS1",
+    "TYz3tjpPeZi4dkTJBerYmNC9saFuTYfB3C",
+]
+
+[[group]]
+entity = "Curve"
+category = "dex"
+role = "pool Strategic USD Reserves (USDC/USDT)"
+note = "Its own name is \"Curve.fi Strategic USD Reserves\". Verified code CurveStableSwapNG. No page of Curve with the address was found."
+ethereum = [
+    "0x4f493b7de8aac7d55f71853688b1f7c8f0243c85",
+]
+
+[[group]]
+entity = "deBridge"
+category = "bridge"
+role = "intent manager"
+note = "Its own name is DeBridgeIntentManager; verified code. It pays deBridge's labelled contracts."
+ethereum = [
+    "0xddddddddeb2e68ee19832e356fcb5537124a9708",
+]
+
+[[group]]
+entity = "Decent"
+category = "bridge"
+role = "cross-chain transfer contract UTB"
+note = "Verified code UTB.sol (Decent's Universal Transaction Bridge). An open list names it Decent (growthepie)."
+ethereum = [
+    "0x1b6257cae4192e62b629efca21771be3d759183d",
+]
+
+[[group]]
+entity = "Decent"
+category = "bridge"
+role = "cross-chain transfer contract, newer"
+note = "Its owner is 0x690f4e2f19717a06e1c146b2dce68c2d23e36f4c, who also made and owns another wallet of the study. It pays only another wallet of the study."
+ethereum = [
+    "0xa6f6e791c0152fb983162a216bfa9229e30896c6",
+]
+
+[[group]]
+entity = "Eco"
+category = "bridge"
+role = "Routes, executor"
+note = "Made by the same deployer, 80 blocks before Eco's listed contract. Verified code Executor."
+ethereum = [
+    "0x8b5d51af4c4542f241c4e54cfd903ceed145f082",
+]
+
+[[group]]
+entity = "FalconX"
+category = "unknown_service"
+role = "wallet"
+note = "Two open lists name it: Dune's exchange list (FalconX 1) and an open copy of Etherscan's tags. The app has no FalconX label. It behaves like a dealer: 87 payers, 87 payees, large sums to payment companies."
+ethereum = [
+    "0x1157a2076b9bb22a85cc2c162f20fab3898f4101",
+]
+
+[[group]]
+entity = "Flashnet"
+category = "bridge"
+role = "Orchestra, deposit sweeper"
+note = "Growthepie lists it as Flashnet's. Verified code Sweeper; Flashnet's documents name the same onward routes (Relay, Circle's CCTP) that it pays."
+ethereum = [
+    "0x8d04cc7e86e687854eb41d9d43512b655b93184b",
+]
+
+[[group]]
+entity = "Frax"
+category = "token_issuer"
+role = "USDC store behind frxUSD"
+note = "The verified code behind it is FrxUSDCustodianUsdc."
+ethereum = [
+    "0x4f95c5ba0c7c69fb2f9340e190ccee890b3bd87c",
+]
+
+[[group]]
+entity = "Gate"
+role = "customer deposit address"
+note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses."
+ethereum = [
+    "0x005e48539b5ca263bd11e89391b8001b92d07d42",
+    "0x4002d151329a38ed52fe1b25ebb48d43c116ac1a",
+    "0x41b363bf5af45b7d7d5206ff874551cf2b41e30a",
+    "0x4c1cd4c15fed753c81c74fdec02163cb62647e2f",
+    "0x4ea679b5921327382fe023c6fccccb8e6bbaccbf",
+    "0xb0ede5d29614c55943ba02dea943e9c0a038da4c",
+    "0xb7c18290a85ded7e97d85cb39ec8312e8f8e0a94",
+    "0xb828877935eba49abbda1ee2edb7efcfc93a787b",
+    "0xc3990c5a6623525d5f2a01dc69f0c494c6d7da56",
+    "0xcf72351a45d4a560f5e78ba3e1d00dd24602edae",
+    "0xd0f5d06144f100c1485a688872390acf7126dc91",
+    "0xdb0fbe6698afc20dc93c1cf10cee564fa69085ad",
+]
+
+[[group]]
+entity = "Gate"
+role = "wallet that collects customers' deposits"
+note = "Its deposit addresses are emptied with the settings (fee limit and life time) only this service's own payment program uses."
+tron = [
+    "TCS4aefVcziy39hho2mkyQvycowvkqfZKv",
+    "TYCBsKvJSrLoj6pudJCLFNFYdBcntNP1gU",
+]
+
+[[group]]
+entity = "GMO Coin"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, in 2 separate periods."
+ethereum = [
+    "0x17b66efe8b2ba8366e1047cbe72225f4d117a5ff",
+    "0x2c84525ab48b260c484ee642eb5889be6a6080eb",
+    "0xda77e84698f74d208efdf40282fb1c56a7a5bf6d",
+]
+
+[[group]]
+entity = "GMO Coin"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, in 4 separate periods."
+ethereum = [
+    "0x9fedf67538d0e0b9093efef2124eca8bb6932722",
+]
+
+[[group]]
+entity = "GMO Coin"
+confidence = "low"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, seen in one period only."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x2f47666923a9d04bd282397ff94b0021c032153e",
+]
+
+[[group]]
+entity = "Goliath"
+category = "unknown_service"
+role = "a trading firm's own pool"
+note = "Titan Builder's documents list it as the router of the maker Goliath. Verified code GoliathAMM."
+ethereum = [
+    "0x4367985a63063fc970b009c6e599e9225181f551",
+]
+
+[[group]]
+entity = "Heleket"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with 20 or more such addresses)."
+tron = [
+    "TAiBbZH55k2mbWyeBGoe4jRKonXmPAfejw",
+    "TBVxVcmrTixpbJAS3pdUv13SfnP4GhXGGZ",
+    "TBheFZfXSPiuUr7wkKQfSmHDczfK2FVWYu",
+    "TC5gdisu5MFXvXSq7jRqQXb3Pv6DmFJmyu",
+    "TE5BJzuVZdCWDqyDapercdMzDsG1RGcLCc",
+    "TJCpJwsQdBeYeros358HvVMzAuEQBpq9iY",
+    "TK4LqW72DT229MW6N1h6rTtC6DTjsdAEM8",
+    "TKBzZxwKuQnqx1ixZmcLua1WdVoSzHZ8kW",
+    "TKXC9pmCnB1UEdVNqdBej9eVDNqxyZkW6Z",
+    "TRz6CYYq4qTsn1RktoFas79GjX9GxaSkpD",
+    "TS3DE4iaQXjM1xdaTpDc9u3Hkfzo11o1UC",
+    "TSLnXYpavBgLRmbqxQ6VehwxzXPHNxZcfH",
+    "TTjirgoxzqo2NuMK5PwurARguRqSNhiTuu",
+    "TTwBbxdVCxkKZEQQF7qyC2Aps4CrXwpXcs",
+    "TUB3MZh27bCDvz4ewQwgXuPzU2vvmjJerj",
+    "TVK2CA3yXQC82f1Zc7Sj8nhjdcz5ixy6Cd",
+    "TVr4qoBAY6wFjpJ4scGuGfFh4TkPnA8aRP",
+    "TW4VoJaA6Piu5q8eD7eShdUCdfPMWE34LX",
+    "TXmHy6BmbLBRr7KDCHrLPrvW9VCvpSfbJE",
+    "TYNTQJc1hRnWVgyyuqq2iYDS2KUGfCzjZ7",
+    "TYXLVJcxoNPTCA2ZAFgmHNnkTLXLHA2QBJ",
+    "TYfqJmzkb42wVxTRp7tQysgb7kXEAvVsZM",
+    "TZ2yDNqnh3AgWJnd41m5MaXVF5rA9gpTu5",
+]
+
+[[group]]
+entity = "Heleket"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with more than 100 such addresses)."
+tron = [
+    "TCgZ525NBdjanmRtUykcmZHdhMG2irFjyz",
+    "THurvwX5ZhKiWM11hBeE4D9jnTV5B7NxBz",
+    "TMV3qyvfeD4QYygRESu9tcHzDkWxeeh7nn",
+    "TRWjMReg7HvX1s2dnn9r2iS9JwZbXTTD9o",
+]
+
+[[group]]
+entity = "HiBT"
+confidence = "low"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, seen in one period only."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0xfcb94fc1c17d99363c44fd3268abb5fa86a1ba93",
+]
+
+[[group]]
+entity = "HitBTC"
+role = "collecting wallet"
+note = "It pays HitBTC's main wallet 0x80787af194c33b74a811f5e5c549316269d7ee1a (1,206 times, and another labelled HitBTC wallet 184 times) and HitBTC's paying wallet 0xa3222357a0eccf60c73606170be6c99adecb59b3 (450 times). Nothing of size goes anywhere else. 16,053 payers."
+ethereum = [
+    "0x187fe1a8b76c60b85c00a2819152ff00ff642386",
+]
+
+[[group]]
+entity = "HitBTC"
+role = "collecting wallet"
+note = "It pays HitBTC's main wallet 0x80787af194c33b74a811f5e5c549316269d7ee1a (134 times) and HitBTC's paying wallet 0xa3222357a0eccf60c73606170be6c99adecb59b3 (108 times). Nothing of size goes anywhere else. 1,459 payers."
+ethereum = [
+    "0xf7e98e419c387815a00c7ae1ccb348925023e2ab",
+]
+
+[[group]]
+entity = "HitBTC"
+role = "collecting wallet"
+note = "It pays HitBTC's main wallet 0x80787af194c33b74a811f5e5c549316269d7ee1a (237 times) and HitBTC's paying wallet 0xa3222357a0eccf60c73606170be6c99adecb59b3 (643 times). Nothing of size goes anywhere else. It is filled from Gate, OKX, Binance and KuCoin: HitBTC's money coming back from other exchanges."
+ethereum = [
+    "0xaea86ac3a1639d8e3734861d3ffbe75a27124f5b",
+]
+
+[[group]]
+entity = "HitBTC"
+role = "collecting wallet"
+note = "It pays HitBTC's main wallet 0x80787af194c33b74a811f5e5c549316269d7ee1a (613 times, and another labelled HitBTC wallet 107 times) and HitBTC's paying wallet 0xa3222357a0eccf60c73606170be6c99adecb59b3 (150 times). Nothing of size goes anywhere else. 4,118 payers."
+ethereum = [
+    "0x9bf81cc31d0f1fa7ade83058509a4db154a182a2",
+]
+
+[[group]]
+entity = "HitBTC"
+role = "collecting wallet"
+note = "It pays HitBTC's main wallet 0x80787af194c33b74a811f5e5c549316269d7ee1a (631 times, and another labelled HitBTC wallet 66 times) and HitBTC's paying wallet 0xa3222357a0eccf60c73606170be6c99adecb59b3 (208 times). Nothing of size goes anywhere else. 3,850 payers."
+ethereum = [
+    "0x4b5f834ede79c52bd33d952c719a0b641a0310ea",
+]
+
+[[group]]
+entity = "HitBTC"
+role = "collecting wallet"
+note = "It pays straight into HitBTC's main wallet 0x80787af194c33b74a811f5e5c549316269d7ee1a (162 times on 10 days). Its other payee is HitBTC's paying wallet 0xa3222357a0eccf60c73606170be6c99adecb59b3 (142 times)."
+ethereum = [
+    "0x7e8e348f33c332ee6527f0f43f3b569cb0279aa5",
+]
+
+[[group]]
+entity = "HitBTC"
+role = "collecting wallet"
+note = "It pays straight into HitBTC's main wallet 0x80787af194c33b74a811f5e5c549316269d7ee1a (168 times on 10 days). Its other payee, 0xa3222357a0eccf60c73606170be6c99adecb59b3 (305 times), is HitBTC's paying wallet: HitBTC's main wallet fills it on 35 of 35 days (2,990 times) and it pays 38,631 different wallets. Everything else it sends are tiny payments to look-alike addresses."
+ethereum = [
+    "0x7005b45de07e1b70dcd38ee3a708cfd88a6c7f8e",
+]
+
+[[group]]
+entity = "HitBTC"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, in 5 separate periods."
+ethereum = [
+    "0x963737c550e70ffe4d59464542a28604edb2ef9a",
+]
+
+[[group]]
+entity = "HitBTC"
+role = "paying wallet"
+note = "HitBTC's labelled main wallet fills it 2,990 times, on each of the 35 days it is seen (August 2024 to December 2026), and pays almost nobody else. It pays 38,631 different wallets (59,397 payments); six collecting wallets pay both it and HitBTC's main wallet."
+ethereum = [
+    "0xa3222357a0eccf60c73606170be6c99adecb59b3",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "hot wallet used for a few hours"
+note = "A wallet that paid customers for a few hours on the day given, filled by labelled wallets of this service."
+listed_from = "2026-06-10"
+listed_to = "2026-06-10"
+ethereum = [
+    "0x1f9e4ac9ff72bcfe89dab0a90fce14721d1ab4e6",
+    "0x57aff44180b997a7cab14a89cb43aac4757d4a57",
+    "0x5c03e0dcf254a7c0eeb875ca61b9e406f302d6bb",
+    "0x677a025f52ee765671b09db961c1b2b547fd68ae",
+    "0x7c6d118859bbe11eec86801fceb42368f0ea61fd",
+    "0x7ce8f8cbd269cd631df1204df69c607ac3cea516",
+    "0xa75f10cbdb5fc90578ff15b6817899fd7e8009d7",
+    "0xa8bbbb88a5397b4089360c338c6fa582d372f51f",
+    "0xcfd08d2e452c209ee2bfac4550af489d4ce7f272",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "hot wallet used for a few hours"
+note = "A wallet that paid customers for a few hours on the day given, filled by labelled wallets of this service."
+listed_from = "2026-10-14"
+listed_to = "2026-10-14"
+ethereum = [
+    "0x0940324e52d9c6bf95435b131415818d19370a88",
+    "0x16de489bc3d417ebb20b5f60398dc8cf3bbaec6f",
+    "0x22504b3d76845af45a87a5b1cf35c7bd30335ce3",
+    "0x38483685757c292a9b9e04520d32cf226acd3204",
+    "0x444e4aa9bbc30cd0e64146077464c08ff5121660",
+    "0x49217165c36dab6fcbc3d553241a8f1fea0a11dc",
+    "0x4e66e25659b0d84548b4b8128445420e77556286",
+    "0x4f50186f2c44de952be9a2129a94877a95da7125",
+    "0x612d3160cdcda298311de30173d20e0f6daf5123",
+    "0x74769669f360559b26610f38156c635c03764503",
+    "0x7d76a79a772c34cc2fe83ab8b1e0ff7394086e89",
+    "0x9252e1822e1102acb748ce04ba56bb11676d7d93",
+    "0x98428cae26be649a8e60b6c6b1768b24850f6f68",
+    "0x98d50ef848308fe11cf4311a3baf8fed409ea8e2",
+    "0xa6fa246a16f48cc7a18c4f3f1025bfc2fc3e3c54",
+    "0xb19245c802eb37ff57f6c493accb1702e08ecea1",
+    "0xb68935a7f8dfabd0c6ebe6ecdaa3e25443c734ff",
+    "0xc9a018d0866600228561316947b668d72794f515",
+    "0xc9cb98380e54cf8ccb3754dc7a917e4d861a6ecd",
+    "0xce86b25a15b7bef62be5b116962ac4822f065378",
+    "0xd650dae2786d9c12aa8111e454c79d77feace04d",
+    "0xe528d5a3f86a7fac70d1c7693019e823771b55d8",
+    "0xf04217d950227822f8a57d5efce490a2013ad0f8",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "hot wallet used for a few hours"
+note = "A wallet that paid customers for a few hours on the day given, filled by labelled wallets of this service."
+listed_from = "2026-12-10"
+listed_to = "2026-12-10"
+ethereum = [
+    "0x064ecb1838d8bcd88947bcb498c2cde267dce099",
+    "0x0bbd4215e4fc6c5c65bf0b2e5eefc067683366ec",
+    "0x2882e2eeb8cef2deeb950a9d1e394bec70b2c49b",
+    "0x342208e2c68f900c63af4190467f91b595d28728",
+    "0x39108d520baa5bd3653a56379d34d014708f1527",
+    "0x3a3536d7ef0ad71f96c4b07d97bf99ab7043392f",
+    "0x402685131707eae4b46c1522ba0ef5d06aa80efc",
+    "0x41bffdffb3489f476177d855468236c861763786",
+    "0x46109bac8ff713d36e24be70f836ee67f5c85d1e",
+    "0x4ec8e634ed5056fe87a658c989135347b566141f",
+    "0x604b6d5364bc4761252e2a25ba37de30f280b0c3",
+    "0x76ad5b97d14534b71c9e4a491667c4cc5eed42ce",
+    "0x795d59406bcd76e22ad6696da6f6cda508c6c819",
+    "0xaa9a44963ea9df15f9d8c6a120378cda0238ee72",
+    "0xadaddb0e9dbce169d08e57c79f8f3aac65a779b0",
+    "0xc291c5fe2d7ec2451a8f18ab1ad029fb60ac62a3",
+    "0xe410484075548c22d12153b716993055a6679df5",
+    "0xedab19f1e6b0993b466c59a55758ffe3c70b4578",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "hot wallet used for a few hours"
+note = "A wallet that paid customers for a few hours on the day given, filled by labelled wallets of this service."
+listed_from = "2026-12-17"
+listed_to = "2026-12-17"
+ethereum = [
+    "0x0e2dcc6e9254b9e841630fdd9059d30d10e8534a",
+    "0x0ea9f933c7b03be6eec5b1f8553025d4e66d5396",
+    "0x1909c9a914cef1ed6ebd27240080a52a2ee63a9e",
+    "0x256425d367881f991be27ec78a3fa8e1a7a5aca8",
+    "0x30ffdbc2b25c78a6905bdae0cf31d60b9cfa3242",
+    "0x33a672e5facbbee4df8fc6fea1a49bc6c4d7d2a8",
+    "0x4b0274704e431ffb12b716ede1363c35a7b58a79",
+    "0x4b0a8a41c51aaeb68e0f02cb2eba273e3478695c",
+    "0x5669e60f3336d4f8eacf042bbf176bbad9746b33",
+    "0x5d51856164c60e13d6ae9028a10aa115b1b12c00",
+    "0x6036b110806ae5c26d2ac1bc04d7deaf2caa6fa7",
+    "0x65ac7034d0516eac77b9430ec0bfaf9580332940",
+    "0x6ce82ac592ecd3181acadf18f1fa2ef2454d8ddc",
+    "0x6eddb0b029dd25840444fe63714860e44dedeacc",
+    "0x6ee67cdb77e322232a1e2a5d6abe353ada987910",
+    "0x6ffe0ccfccff6a36343b67a9cc0077159a2b57db",
+    "0x70e960967e01f08d165662f818e2ad3983bccdbf",
+    "0x7e305f61bae13b6cfa91178870b70dc74f0c39aa",
+    "0x7ebf744f055647668b3740cccbd1442891294981",
+    "0x82ad3e581e40cba72c159ceb6668ab01767c78b4",
+    "0x9259466053c5297cee6ab567b19ea26f7cf4aeab",
+    "0x92b9713802eaa45183935b288e2340cd761c42e6",
+    "0x98128c8f4bb4c4385002a1c8ec768c9f452d5606",
+    "0xa234671b15513cc42ac3ecc19f4fbe226cfbc1c7",
+    "0xa74398a3e0abdf7a5a9c729fc087bde72ada62f4",
+    "0xb119c4c07b40e043c9c92f694ab9d24d053a003e",
+    "0xb408c287c3f43c0670efb4750a9aaa96e591585c",
+    "0xb69c58052d91dd9b9c590b1ae26bd598aa86b73a",
+    "0xb8e89076c8a776d5f0a4317721e95cd16a393f5e",
+    "0xc0b08bdb250398ab6a834afc83d6647181f59ea7",
+    "0xc11378005f7adb8d9116705fb5b17f5a8a2b2c78",
+    "0xc70282bbd46b20c86c8f6ba8babf90eca2945c71",
+    "0xc83b9be3c6b61fd8fa27c3e5022f28850c3a2115",
+    "0xcae0599526f1a008226aa735e373381326c6cbad",
+    "0xce39dfb618afa17ca271b6c29f2600944967d235",
+    "0xd624c25a940b1b32a23346ac452027973854f78a",
+    "0xf3460c458e79ae8fa21eb928068896ca91e8bd9b",
+    "0xf84cfeb4d2401c6cfcd40215528c82b3781df162",
+    "0xf99c64b589e7ff46a2aecddbb174c255b7a49429",
+    "0xf9aedb86384b284ef672252810cd195eeb667df3",
+    "0xfb32cfba7c4019496998b169e68acef7324ff429",
+    "0xfe6bdd4fd6dca74ec57c6cb5a94bc7e34a637f40",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with more than 100 such addresses)."
+tron = [
+    "TA6zYHt4Jho5j8prX3gyKCJhZL7yP6QjB4",
+    "TAU3qSft5HS4YnY8FAPVPXqZXAhY3tEvR3",
+    "TAy7hFiG25RAfQC7CseMoHNu4XKxcJtirx",
+    "TBFG4ca7bXiFde3W9VgEK4myq7ziBJDA8C",
+    "TBi4Ayv2TNXUWe8dVyK2d4fmiiuWrKbc1n",
+    "TBx6FaznSqmjJFBvN8qNz1VwcHgo66LV2J",
+    "TCMsbiFdiNk61ZEEwbfJ1H6dVL8MmQJgSQ",
+    "TCT6xDmo31w1HZiSQU1Jm85MYifUnkj1KC",
+    "TCbWQQgz2LfW72rQdSa7fEmZufEE7Nihwi",
+    "TCfrTQYagnbaL8XaWA7RjKsWEDbL5zLVkw",
+    "TDCUa4YZQQEfiuyEg62nLsFZuzf39rtG7v",
+    "TDDtLMgYwGMNJPZ3oiAZFt3AvYCNBD4Gsu",
+    "TDeovtTKquS3kidjM1gda11aNayNzNm5w3",
+    "TE2bXsoHssRhGdG2hczRUdmYaVbCgdNfio",
+    "TESSX2gbG7fzyuZ5ANwmD9SGk3d4BjnQCD",
+    "TEZ8Z2zGshfECwM9gjHEeyf5kw9xzrontc",
+    "TFp5RX6SRoKSFsWxQdLZT3tjDKXT2wKJ4K",
+    "TGhmv6xgn8B8HfhoSEYYVFcVLQ1Dtordat",
+    "THB4juj3tFb6QRedR6RSjjKA4uYxyLVN9A",
+    "THvfS232RBjzaVBRQt8GsP9KHYCQAKGrXA",
+    "TLfpN9eNtskCvmJ3PaqkjzT2YwgoXs3ZRB",
+    "TMLKx8iem7V9pi8SX8qMhKcSZm7EpQCDAX",
+    "TNatYNTCB1ZBJqx5VjWkjEgK8QbzriHtL5",
+    "TQifPieTSWBkWmFLMYJ2PuKBkVa7iZPGAc",
+    "TRCsM6qrvbcngj5mBU9s7Wdwvg8tQRUZQD",
+    "TRMWqG4EHZWJ9tFYJ8V82M9orpXChBiCv9",
+    "TRrbizss2Wpofbf7kTmseXQt7p6J6M636A",
+    "TSrT5bhmgQR3vvmyhra5JJNdaX6hKPkhkx",
+    "TTBw2rmuESVd1cS6NKQMKCvh7rESu55ixW",
+    "TU7aZ7QF8X1BL34pavYn2cnWiGk3BsvnvP",
+    "TVCez4Hu48ChD371V4vWTqksviCUWK8QH1",
+    "TVUKbw6Gyn7c5fLNXXTz5gXm2v8VAZJEvN",
+    "TVceiYe9rdwjteVz3wWEEVYZ1YjPXwa1YE",
+    "TWCKsypFi3VV9qv3RLVMJ9EC8MCto5ULQy",
+    "TWJcRjKnvUepGmjsvX9SvDNCHHGubYnkk5",
+    "TWM2d4kKAQekHwcPrjd2cmqyPR3EikZnMa",
+    "TXKTPGzxXhWJpG1CNMpCwNUzW9BQnLy7Zg",
+    "TXvDvsGnV4FGkKar6uZVLMi2coYTJFteuo",
+    "TY9z78z64GqfSNTRRbRZxuBrpox21w3sMM",
+    "TYFzbWRYNxpdGAvPpHP2sEiAi4WMU4Nxg9",
+    "TZ3n2i5KsS2QvTWj6GBhjbJVDY9UNx4oqB",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that lends energy to the service's deposit addresses"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TDtdciX5J8EGSatq9WiTCgWNiFYAJihGgV",
+]
+
+[[group]]
+entity = "Indodax"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, in 3 separate periods."
+ethereum = [
+    "0x342bd0b04b7165e42e3a17762a70ca54b727f2c4",
+]
+
+[[group]]
+entity = "Indodax"
+role = "wallet that lends energy to the service's deposit addresses"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TN1mYD2faKBB56Tc9WxkEkeC7X7ZZoUj5v",
+]
+
+[[group]]
+entity = "Kaliber"
+category = "dex"
+role = "a trading firm's router"
+note = "Titan Builder's documents list it as the router of the maker Kaliber. All its trades (1,092) go through 0xf639cf21.., which DefiLlama's adapter reads for the same maker."
+ethereum = [
+    "0xb8d4e06e3038b07b4376ba3020eabce69f673463",
+]
+
+[[group]]
+entity = "Kipseli"
+category = "unknown_service"
+role = "a trading firm's stock"
+note = "61% of its money comes from 0x054f0377e07d2f460151f935dffc4d880017e63a, which an open project names as Kipseli's contract (dexs/kipseli/index.ts). Titan Builder's documents list Kipseli as a maker. It is a shared wallet (Safe, 2 of 3 signers) that pays traders directly."
+ethereum = [
+    "0xbeeb9eee061925cc6d2122f05a4e6536f0feb000",
+]
+
+[[group]]
+entity = "Kipseli"
+category = "dex"
+role = "a trading firm's wrapper"
+note = "Titan Builder's documents list it. Verified code KipseliPropAMMWrapper."
+ethereum = [
+    "0x71e790dd841c8a9061487cb3e78c288e75ce0b3d",
+]
+
+[[group]]
+entity = "Kipseli"
+category = "unknown_service"
+role = "stock of a trading firm"
+note = "Its maker and owner 0x97f7d4093e5bdd0776e2ca90c90124c5e16ca569 is a signer of the Safe that owns the Kipseli wrapper. It trades with Kipseli's other stock; Binance pays it 326 times in ten days."
+ethereum = [
+    "0xbee3211ab312a8d065c4fef0247448e17a8da000",
+]
+
+[[group]]
+entity = "Kraken"
+role = "customer deposit address"
+note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses."
+ethereum = [
+    "0x083507f02aff9056a7c277f8d59223d7aff14b79",
+    "0x0b0e3c93663c5e2b763952ff8c8c938f955b95a5",
+    "0x17841a51c22fc9e885ee29fa99f5e9aed19f05f8",
+    "0x1af1bc0df5e678f46634b22cbe627cac5f98d0fd",
+    "0x1dc07382c40c90625fd41c87d3eca2c54630ab92",
+    "0x226d01e621fa56086e356d8dd9ad4dcd494020bc",
+    "0x25bb0c2d0a06431909681b41ca76519a1d24dc8d",
+    "0x2862360c26fe74182f8c712dcab7a899ed010f54",
+    "0x3285bc2f09c3d3920314304527ff2d9bcb20d800",
+    "0x3cb16a661f72cd06fbd4f98a915b46c4eba0daec",
+    "0x3d3f20583c80582b5db10724b8513e7fbc28b718",
+    "0x4bfed9c0aca542095d6c661fbb6eddd31e15d1ef",
+    "0x4d92b8210f3ecbdc4aab4135a0ebbe5d64fb17a5",
+    "0x660c9f566d564c29ba6a7e0d5b201b641baad72f",
+    "0x7bc13e20a67d95fb38ecb555986e60819c50b6d2",
+    "0x7ec9fa76bb6c55091a5257b33f3de005f7f15cec",
+    "0x84b38bc60f3bd82640ecefa320dab2be62e2da15",
+    "0x8e2d74e4cbea2c5bcd6718de20f6d81507f0b7d2",
+    "0x92ce37f58fbc4bd704a01661dc81f9e88b01419c",
+    "0x982510b2f8444bdb7008d68160d8a598d3f91780",
+    "0xabdd8d7f61ab2d8acd7c71828be2d16963f67b1f",
+    "0xbb4435dd0e0211bcb977b60c2434e2b56a5e930d",
+    "0xc90785f0ec3e4813934a9e6eddfb416cbd1e1afd",
+    "0xd73113b56c0f2de7681ba0cb09d5cd1a14376b3e",
+    "0xe3b32675d1f09d3c5ac978154a03a90038cbc716",
+]
+
+[[group]]
+entity = "Kraken"
+role = "customer deposit address"
+note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses; All 2,540 payments go to Kraken's main wallets. It empties with the setting tip 2.0, cap 2.027 times the base fee; 7,404 other wallets do the same into the same Kraken wallet."
+ethereum = [
+    "0x0c8aa5263afde3c43a0fe88aed2b10ade922e666",
+]
+
+[[group]]
+entity = "Kraken"
+role = "customer deposit address"
+note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses; All 3,096 payments go to Kraken's main wallets, 74% to one and 26% to others. Only the exchange itself normally pays into its main wallets; a customer gets an address of their own. It empties with the setting tip 2.0, cap 2.027 times the base fee, which 7,766 wallets use and 7,404 of them towards the same Kraken wallet."
+ethereum = [
+    "0x6b35d08789cf8ed21a9ba5ff7b8438ec4f071206",
+]
+
+[[group]]
+entity = "Kraken"
+role = "hot wallet"
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
+ethereum = [
+    "0x082597099797a14e843921d356ef98f6ad83128b",
+    "0x3643c6ea1b752da80ede14bd9b55715049ce00fd",
+    "0x37557ff84c65a621630bab7d0786d39cc8af0004",
+    "0x4309fe6bcccda0627d1b2377f9e0f1d5175af70c",
+    "0x5060720e59dd975b16318a2f664eee645515b54c",
+    "0xd129cc01ab0a6f7fd22ff84d853e99a3d061d5dd",
+    "0xd82c5660cac4169de051d7df34323f99c21176a7",
+]
+
+[[group]]
+entity = "Kraken"
+role = "wallet that lends energy to the service's deposit addresses"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TDfaxYr8TJkdqzsch6574caKgUYxGij86H",
+]
+
+[[group]]
+entity = "KuCoin"
+role = "customer deposit address"
+note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses."
+ethereum = [
+    "0x2b060b00de4b4a5ce631faa0eaf946041bedf95e",
+    "0xe27eaaf9910471881f7dcbdb328553aa5854e533",
+]
+
+[[group]]
+entity = "KuCoin"
+role = "hot wallet"
+note = "It pays with the settings (fee limit and life time) only this service's own payment program uses."
+tron = [
+    "TR1mRtEEVuNnHZuzUGbV4NnaWf7JEf6jPs",
+]
+
+[[group]]
+entity = "KuCoin"
+role = "wallet that collects customers' deposits"
+note = "Its deposit addresses are emptied with the settings (fee limit and life time) only this service's own payment program uses."
+tron = [
+    "TSjYrKSiQM8G4HtFoH8cKZ2YfqVBoKkVQu",
+]
+
+[[group]]
+entity = "Maverick"
+category = "dex"
+role = "pool"
+note = "Its factory is 0x0a7e848aca42d879ef06507fca0e7b33a0a63c1e, named maverickV2Factory in 0x's repository and in DefiLlama's. It trades like a pool."
+ethereum = [
+    "0xdf9c440111a17eafbecf5db37dd04c948e878878",
+]
+
+[[group]]
+entity = "MetaMask Bridge"
+category = "bridge"
+role = "wallet"
+note = "An open project reads it from MetaMask's own bridge service as the spender for Ethereum (fees/metamask.ts). It pays only bridges: LI.FI, Socket, Relay, Across, Mayan, SWFT, Rango."
+ethereum = [
+    "0x9a47f3289794e9bbc6a3c571f6d96ad4e7baed16",
+]
+
+[[group]]
+entity = "MetaMask Swaps"
+category = "dex"
+role = "wallet"
+note = "MetaMask's swap contract 0x881d40237659c251811cec9c364ef91dc08d300c answers spender() = this address. Verified code Spender."
+ethereum = [
+    "0x74de5d4fcbf63e00296fd95d33236b9794016631",
+]
+
+[[group]]
+entity = "Metric"
+category = "dex"
+role = "pool"
+note = "Verified code MetricOmmPool. Same code and same traders as the Metric pools that Metric's documents list; the Metric router trades with it."
+ethereum = [
+    "0x15a7de913d61a6f4f3a805eb5ffab2763b5aa62e",
+    "0x2639728c2d03f382ef864ce8af77a70a41956c6c",
+    "0x4569f53b00f3250bda1328240e8e713afbd1f787",
+    "0x8a6f55e8dab9cc15f6e1b9b1c33b4b999784e60e",
+]
+
+[[group]]
+entity = "Metric"
+category = "dex"
+role = "router"
+note = "Titan Builder's documents list it as Metric's router (a partner's statement). It is the largest trader with the Metric pools (132 trades, $8.9 million with one pool)."
+ethereum = [
+    "0x99ab7c1c5eab47801f7937075998527a550fba8a",
+]
+
+[[group]]
+entity = "MEXC"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with more than 100 such addresses)."
+tron = [
+    "TYZ6LFgR9Tbbw2wZGHJ2xZwzpgd32gaTC4",
+]
+
+[[group]]
+entity = "MEXC"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the fees of deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TMGTpecrbuyNJiVUy65Gxo69gKPut5Z2ZK",
+]
+
+[[group]]
+entity = "NDAX"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, in 5 separate periods."
+ethereum = [
+    "0x24aee57bee69d076fedec0f6396dcc011d2daeb4",
+]
+
+[[group]]
+entity = "NEAR Intents"
+category = "swap_service"
+role = "customer deposit address"
+note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses."
+ethereum = [
+    "0x0ab2e9187f4c7df173eba1ea63a28513c1e336a8",
+    "0x2255abcbf04bcc0475d2a729aa8268082ee59aaa",
+    "0xbf3be5f0a731cd45cd4846695e2bec152748f465",
+]
+
+[[group]]
+entity = "Nest"
+category = "defi"
+role = "FalconX CLO fund share"
+note = "Its own name is Nest FalconX CLO. Growthepie lists it under Plume, the maker of Nest."
+ethereum = [
+    "0x4738386d69cf5a7ac088da2887fc0df02795c5e7",
+]
+
+[[group]]
+entity = "Nest"
+category = "defi"
+role = "vault entrance"
+note = "Verified code NestVaultPredicateProxy. Same maker 0xc28e1cdfb582953fef53f76c64426c2ac79c716e as the Nest share above, and it pays that contract."
+ethereum = [
+    "0xfc0c4222b3a0c9b060c0b959dec62442036b9035",
+]
+
+[[group]]
+entity = "Netcoins"
+confidence = "low"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, seen in one period only."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0xd404b3b330c339a966384425769da9ed0fb07c63",
+]
+
+[[group]]
+entity = "Nexo"
+category = "wallet_service"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, in 2 separate periods."
+ethereum = [
+    "0xb731821cd97188809e6dad3aa82b52a5d54a52a8",
+]
+
+[[group]]
+entity = "Nexo"
+category = "wallet_service"
+role = "hot wallet"
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
+ethereum = [
+    "0x525d37696eb0b64049fb68f41c7bebbbbda92fc9",
+    "0x982e9d9023d6d4cf85b381b1a321e0dc17dd4c95",
+]
+
+[[group]]
+entity = "OKX"
+role = "customer deposit address"
+note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses."
+ethereum = [
+    "0x01d8d473efa6c32825f6381a04d789168007dc79",
+    "0x036e2222073a98ed223f9c94b571bfc215e58e5a",
+    "0x084d08303e67b9637917dad9030919b6349a1244",
+    "0x0a85d463f15d2d2ac7481ef9a2aab60dcce07039",
+    "0x0b70081ff359640fa7085758117d0792c4f11c25",
+    "0x0d51a2fbb9975cdadb9fd8c4af5f08ea0be550a4",
+    "0x0e5bcccc08eba0161046fc98d7c14e850990affe",
+    "0x0f29777d179c57becb1f8abf703ce893daa17fc6",
+    "0x10bd6bbbad1102ce9a835c9418c69e828f16bb9e",
+    "0x11c59667c6b55ab4af809af8bcbe067b1d3ccaf5",
+    "0x13a3c1721cca83514d0361b176534a7ce385e7e7",
+    "0x13fc9b35dc915b16d33dee4daf493f0d48dbef62",
+    "0x147fb50a7b03108c31e39cc8a4280f55fc5abace",
+    "0x15c083ba6ba0c2857e13b553015b5332a4bae172",
+    "0x15ea6ccb7962bf4b36887b8e75e286fd0bd6c0d0",
+    "0x17023751a7f7cfcf32a4614b376ed6219e3a097f",
+    "0x1727301ba708bed871393a9462869502b8c23a5e",
+    "0x17442327b7a5b9d6c6dcaedc5366f3d82e396d55",
+    "0x18486dceb095d2853965900cb0205133e5bd5348",
+    "0x1acc51b58f8d4d6fbe75d1ec5c5934d5f9632317",
+    "0x1b85f64af210ad41e42e05f5df65b354e886b085",
+    "0x1beec8316e89d296b46e97cf1adc61c3f14ef009",
+    "0x1c3e527a0066a87c2700e987b07cd1347ddda76c",
+    "0x1fbfe4ecb312364e6b6ea320910bc544325e867b",
+    "0x203459b9e44e1ad9ea6dd724bf580cdd742bcbd4",
+    "0x205a3165253058392d85f85cd308e3f8b747e237",
+    "0x217370556f774d1bf97f9e95fff96140e9a17f85",
+    "0x2208accbfffe8d8c67a9a477f5a043b12a6b6b41",
+    "0x232188ca4c21466f6b7348436e276eaa2c11bade",
+    "0x245ed1e9f205e1e488f960766ff6bec0b0662efb",
+    "0x2524353c9cdc57377909b902e7e3729aa6b10121",
+    "0x2809f8ad4ea040842722cb306a9bdc2688e1ae05",
+    "0x2f11ad8df6cc59052e1a7d7f8392423ec9ec49da",
+    "0x30c907ab1d0863b017aaea42fdb328c9ce54ff94",
+    "0x30db83de6e4f07d977c3b220b187e961b3d08b3f",
+    "0x30f8d03edb48e0aa9886949f07cc1f06d331beff",
+    "0x316c43535a0fd1676117854e64d793f753314206",
+    "0x3180be3cd78b7638434d8cb97f139b2977dc8193",
+    "0x324c91049d3b6bec76d7ce7a6d6c99984c1e2b39",
+    "0x33ab8b21b43a1db9f4b5c3707d65e762bfad45c4",
+    "0x33fe938a87f1f95825c4855fbe82dd274c525529",
+    "0x3405f2faf647c382d95b01d3e9c69054ec249bb1",
+    "0x34871f9d65d5bc0d2d959078259a30895dd6b70a",
+    "0x353a789fc2760e8f313489e96285b82f459aa034",
+    "0x355b51aacda62056b766fd4fa74c5fdec74d861b",
+    "0x371a15098db55e918b7ec5afcf55231d95f687a8",
+    "0x3933407905b683f5d6c8339399fafd8fea324868",
+    "0x39a359a7a5e17b3908ca57b74e53838f4e5cc2e1",
+    "0x3a1e77092f7d6c278cc761be84b96207bc15ec0f",
+    "0x3bd7b31055c2cfab4366e794d19242ec61f9d0a9",
+    "0x3be41f5a761baebdca0813cd45d4bd10a1af3024",
+    "0x3f41ea66a734db98720512df6bd12dbc87c81d30",
+    "0x3fb358ae863bde3832a049fe81391a6ae6f59b81",
+    "0x42ad5380832b02c12b56be9b05d37d69ed3d5965",
+    "0x482b46406027617fa1c5e8ba0b81965cfa07d168",
+    "0x4a1722ab78b6b77ca63f81cc67eac4f83879b6c7",
+    "0x4c4f2680e119a8790ad76cdaf57d582482d88fd9",
+    "0x4dc975a645178499ab03b42a21691958de5880c9",
+    "0x4e416e2911fd0acf0a5e791d64eb184f63d1b69f",
+    "0x4ee69b637cfee6a50d9c8d6fc6477f1b6b456a72",
+    "0x4ee8bc22460f56f3659c09536ad1fbd7eb34b86b",
+    "0x4f05e4058834af3bd5ab65391c1adddfc7b3536c",
+    "0x504fba251ae80798b4ac18664d32ed07b7fc7c04",
+    "0x50b0daa525c866afeefdaf85b681aa21d4c2e45e",
+    "0x51ef8afede8e106a4d5ecf431de8ef3f3dff2688",
+    "0x53e4c5a39eca1ceb702bfedc5289e7752bfa2eda",
+    "0x5407b2d57c176fc8bfaaacd76144a6443a75249e",
+    "0x5600e84070bb30223709d8de61028e5d5ed27bda",
+    "0x571e07a08ab658a94ad613b0daf782d7c91b05ad",
+    "0x59be8283debdf9c433305e5eb9a864b34e29abb8",
+    "0x5bbd3cf29e4b67a21daf4c449a9bb759a7bb5318",
+    "0x60221258b99c27468ce799a0f4714363018886fe",
+    "0x619f14b64eec9658d3c3291551f3b8eb555934b2",
+    "0x6256fdb6f70447c8ac57395b1d1a39c2d8b48e4a",
+    "0x639f6a56de8bd60821a95a3e0138f8f457ef05a4",
+    "0x63a3259bb4cc816d79218664d5e91c4073528ff8",
+    "0x66d6531e6f9ce4d03228a7d5ea901d8c5737c518",
+    "0x678bd15124cf452e61dfa9650d089a1ec296ae83",
+    "0x689081f0cc32be31eee55d66bf8f6609c0724982",
+    "0x68ae5fc3117252b0813fc4e61c0176cc68d15096",
+    "0x68bed129f15be0b022aa86ca3e8ce7cee20c24f3",
+    "0x68d1220918cb24642fa3f16a90a9ec000c3d3ed3",
+    "0x6a0bf8f3947893302a33602a12737303edbe98cb",
+    "0x6c6fa5beb3853402d01568be11144b1d72b66c64",
+    "0x6cd53d90c4be06ae565e67b6920d8671b8af3aec",
+    "0x6e5a3fc12f705a1198a52a8b8a9fc31ae4aab534",
+    "0x6ec21932f86ea22c820bde35d16f3122dfc12858",
+    "0x6fdad3147bf55de1e1fa91addc281fac01f5e554",
+    "0x706444a1efcd372bba1e31faf4d5271e6c3a644c",
+    "0x70e874e4fe41c15446167fc2d8e69a9ad9335da9",
+    "0x71ac3d1c1e7bfab0e2de718d22e91436d58379b0",
+    "0x7228f869f115eeca0b430dfc040efa16505a2ded",
+    "0x72a599edbe74845d917716faafd146baff4d22a1",
+    "0x72d159d96f4c6cc8f3cf8f28e9bac001c8e62ab1",
+    "0x73b096949ef94964e4c2d97d41362eee05929f43",
+    "0x747fab628af57a63ce6eae64f39f4910da8dc3d4",
+    "0x78ac13625d365cf044bf4bbe08e3ae9dc9070d83",
+    "0x78b5f6ae47743b8fca23bd531aadfb3fd9402392",
+    "0x79f78bfabedd28fed2c72e3cb0b43b2670a154e0",
+    "0x7bdb0b99b140e2f2fd8c714fbfd856f61521d1a5",
+    "0x7d09180b2af5e5b87f87fda498846df1a7b638f3",
+    "0x7d2ec38d88483903c986af37e3977f2518b56e90",
+    "0x7e59cfa1daae8948e0f5ebdd9cbe3a3be04c3376",
+    "0x7e9624a728be28b9666a2ec0bc2d925f67af5595",
+    "0x7efb49382d9a353c2ac7b1b725d0ad29423e7476",
+    "0x7f02d78dd5901500f1132deea16a64d84e8aab7d",
+    "0x7f776e16ff2132a3890b11c6df0792cd0b26d85b",
+    "0x8134ca5619b8360dd453fb50238cd2837ff1e22e",
+    "0x8195937ad0fd312225551de471d22fd6306c5ca8",
+    "0x82f79c76ba9a57c05e65ea9ffb5dd94bb98500e5",
+    "0x834f68ad64e24f787c0f6a2f021825a9477474dd",
+    "0x83d11c1b5c5ac19a165beb53b027695c2872f231",
+    "0x879170c3a8186a2ad72940962e75135e7da8df9d",
+    "0x88b2cb33a3072b0612e640837f6a6acc66b220ff",
+    "0x8ac371a13b1a8c9a53e1684cfc2a11ed48d72b96",
+    "0x8c4be0f0b3f5f795a9fe8571f7985a2d07ec91ff",
+    "0x8c7f60ed092856010b752bdf311a99c3228233a3",
+    "0x8d15d5925187992f6b07e88f89b884ad681c530b",
+    "0x8d700b3bfa13441569c348e44b2209f78aa64b17",
+    "0x8fa1fede3cb457cf7685d1184cf2ceba1760a6b2",
+    "0x9306965a37ad939787f6f900ebec3593f4e6c7b6",
+    "0x95beec567423ace3be352f6bede6a253100ab397",
+    "0x961c01e753daee7c120f7ba608a4c80eae706f62",
+    "0x9a48ad6cec736aaf0641bfe2f6c7d5c3d87a6de1",
+    "0x9b619e9ee105abf0a6f74a38456ef45a6ddf24c2",
+    "0x9ca40015fdd9211140ce2e41ccc49ccffa9d03e7",
+    "0x9ee4c75ad0758dec1a1dbd4da1592ed2be8d3e39",
+    "0x9fc23005c508bf085f1bcd66314f527436fa08cb",
+    "0xa741872339b271dc8a02ecdbd3e6d075516b8024",
+    "0xa7591393cc023f307f415fe1857b48b16ed1d23a",
+    "0xa923b827f59f690b4a70a0a2f1f7cd53ddc3bbe8",
+    "0xadcb3ab403bd38d4594c5514f08cb49368cc3373",
+    "0xae746ebbc5355ce0d6c7e5bd815111df312dc03b",
+    "0xaf660547acb5375ff82f0522bbb05b14c26100d3",
+    "0xaf6f37477165a2e65d5c315c0ab8f69cb2ce54d7",
+    "0xb13fdcb0a8795d9125e5eca49a03c506ed0ce185",
+    "0xb244895f32c7e8f76da7137490b5c3c77cb93de0",
+    "0xb39d656bad01e02382b91572e7caa923a3c81d8e",
+    "0xb76ae81b0981e882811c92219ce3f00ab74c03e9",
+    "0xb97280226bf7dbd16fc21a724458f109e8ad80f5",
+    "0xbac55340c663e50289a0393487fcbe0d0565d89f",
+    "0xbb225cf0e8fc717797d40a8fd31c0ebbbf86f15c",
+    "0xbc1a871d4a326df478b662e75caab425c6f19f1e",
+    "0xc124f36b2e97bdefdf64f22e04df95474613fb64",
+    "0xc1c600c1c5c59dc9f982e02f6402dda13ea1ccbf",
+    "0xc2d416861ad1511ecd0ab14bcf2422077b11697a",
+    "0xc3dc0fa698c7c4b8d4bf7b6810117879c275dfac",
+    "0xc5c38a76e82f946ca0bfbe5a0a3c5fe77d4980cb",
+    "0xc616f2207302e3c5a78c377f2deeac4f476cac5d",
+    "0xc64d793021a193cf3dff37333e72e3c0cd044029",
+    "0xc6c4366336217e5856504746ac3fc533b082527c",
+    "0xc7368d3c358af90c76d3742c603b655a8038e875",
+    "0xc74e8eb6cd1040ed45d13713307bd56fb5eeba22",
+    "0xc78436920dafac3c85d7c252b23f248eb3c56d3a",
+    "0xc7ae4a1d14a0b56e9aaab601b1ad69791e83d7d7",
+    "0xcc47498f26f3e92eda0c0238858079f610e811a9",
+    "0xce3dcea19946baffe56022658ef6d57553c7ba15",
+    "0xcf707fc90d722b9a02e5725f6b5bfe275726cfc7",
+    "0xd04977cfc6ee37020c817d8345321d1c2495d767",
+    "0xd0ba339d2a72829d2fb4f417445742ddbffb7dca",
+    "0xd3fb65b99c2a915f8f88882f0b48b366baff1b95",
+    "0xd43f1ffcadbc9ada1fc4d6f675d612c21305dab9",
+    "0xd44163bc8e6c2130344e869512c7f15cd5ec35c3",
+    "0xd48993c240181fdbd749d34a19d7684bab8541c4",
+    "0xd4ad5c5526d7f4d34d7574c7002f01405837588e",
+    "0xd61ff3e67054ec170772bbca6d88864e215e607a",
+    "0xd691fe16d98fa6a0a0ac7a81eab307ec57f78613",
+    "0xd99e60aed9f16c9b2b9b7edcd7f5b9918bbd264e",
+    "0xda719d56390f453385258957a19d883508bfe388",
+    "0xe01d69f74937608a312f2b5ddf356e7abad9cdad",
+    "0xe0b5308efd394612d991b53c5abc16f023730275",
+    "0xe1055c90917166ff7046f3ec83c5897cfb1ab919",
+    "0xe1d24c10f5fac3a50b1d5af2ac12ec43325faf63",
+    "0xe1f82825d64ef833567e3ecc06783b2137c8d7a3",
+    "0xe2f36bd4ca608f50b997b2b21250192ad04cf847",
+    "0xe3921d5b4b81c645541e7913c1b31688f05e3223",
+    "0xe49db73abafed657f711a7a348b3f53c0f4b95e1",
+    "0xe4ec1938a0c4bec9961600d5c6b5073655d94304",
+    "0xe51838a005458f8ff3f1a7350c794c9c80645a21",
+    "0xe62cac0c863c4df113b6b29404db0fd259bc436b",
+    "0xe6d63c41ae062844ab13290d60ea793b4c8078c2",
+    "0xe7f7db31218f66ef6be5c27e2061effe6b74f1f1",
+    "0xe86675427061a792dec1cfd66a51ff45c8e45d85",
+    "0xea67668ad434a17b583604d73d3493dccdd0bd6a",
+    "0xec2ba4d1423305ae3918a393d9a2b862c4823499",
+    "0xeed61168901bffd426d356a2b2aed3f9bb5ad545",
+    "0xf32ffd46baca2ceaaa6ed4b0d505468f97aede3d",
+    "0xf4fb84490087785a4af49a3a24be76a2dfc441da",
+    "0xf882d7b541b4f7a6f5dad4b1a0536a46bd028aa9",
+    "0xf995ebdd26fbb9e44437ba6f42c51c09d0a4e5b0",
+    "0xfdb43c58cf82f7fada2f3e0cd2d08ac948d493e9",
+    "0xfde84a774b0b0c83e0f8e8798805d7a0f607a1b6",
+    "0xfe32ff28325e3c717c2009ce53231687c3a9f948",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "low"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, seen in one period only."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x5d47603902a8cadbf3337abbc6df8f67a251d821",
+]
+tron = [
+    "TBb5H1rjfovb5U82QQANi4fNo2ZnSEh12V",
+]
+
+[[group]]
+entity = "OKX"
+category = "dex"
+role = "intent swap settlement"
+note = "Growthepie lists it as OKX's intent settlement. Verified code Settlement, its own version text."
+ethereum = [
+    "0xc75d2ce9d0a2c67b606a7b325c16e8a1b7c15a4a",
+]
+
+[[group]]
+entity = "OKX"
+category = "dex"
+role = "swap adapter, EkuboV3Adapter"
+note = "It takes money from and gives it back to OKX's swap router 0x8feab81d36e7576107d5de0758c1b839be31b4f6, which OKX's documents name. Verified code EkuboV3Adapter."
+ethereum = [
+    "0x7f608464a43cb144d42c8cb9779a22debcf00aa9",
+]
+
+[[group]]
+entity = "OKX"
+category = "dex"
+role = "swap adapter, NativePmmAntiToxicAdapterV6"
+note = "It takes money from and gives it back to OKX's swap router 0x8feab81d36e7576107d5de0758c1b839be31b4f6, which OKX's documents name. Verified code NativePmmAntiToxicAdapterV6."
+ethereum = [
+    "0x47501b19d6db513308d126a3460382cdc61ab3a7",
+]
+
+[[group]]
+entity = "OKX"
+category = "dex"
+role = "swap adapter, UniversalUniswapV3Adaptor"
+note = "It takes money from and gives it back to OKX's swap router 0x8feab81d36e7576107d5de0758c1b839be31b4f6, which OKX's documents name. Verified code UniversalUniswapV3Adaptor."
+ethereum = [
+    "0x6747bcaf9bd5a5f0758cbe08903490e45ddfacb5",
+]
+
+[[group]]
+entity = "OKX"
+category = "dex"
+role = "swap adapter, UniversalUniswapV4Adapter"
+note = "It takes money from and gives it back to OKX's swap router 0x8feab81d36e7576107d5de0758c1b839be31b4f6, which OKX's documents name. Verified code UniversalUniswapV4Adapter."
+ethereum = [
+    "0xcaf0beadeaefc66fef60ac6526ab566d58c8647a",
+]
+
+[[group]]
+entity = "OKX"
+role = "wallet that collects customers' deposits"
+note = "Its deposit addresses are emptied with the settings (fee limit and life time) only this service's own payment program uses."
+tron = [
+    "TPeriwPSLiPguepyKJr7Jky97Raj91eo53",
+    "TSRBKm1oKVgvnHvHoaoP79L7jV6251poMm",
+]
+
+[[group]]
+entity = "OKX"
+role = "wallet that collects customers' deposits"
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
+ethereum = [
+    "0xd4c7a1b18af484a2fbd2e164365c81e861467e9d",
+]
+
+[[group]]
+entity = "Paribu"
+role = "wallet that lends energy to the service's deposit addresses"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TPY3D1MzRiRR2GvnemqhMN9kEXa8VJvv7H",
+]
+
+[[group]]
+entity = "Paxos"
+category = "wallet_service"
+role = "customer deposit address"
+note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses."
+ethereum = [
+    "0x0cb66879c1b10d6c20a8a9a7ed42df2fdcdd4586",
+    "0x1730a5c7b91e4e1e9fee1e36fd64c75723d027fa",
+    "0x1928ce8c7761609fdb038e5523ef8ca87d4bc2b0",
+    "0x1fbef767729f8a55cfbaf44dda714a720184dcd0",
+    "0x242f4d83710e058445b44feafb44e5e9ee40cf8b",
+    "0x26309466c6dbd4cbc460c2dd69797875be6d84fa",
+    "0x29374f06baeb6a3cb21493dcfe5fe4ec1b889c41",
+    "0x2a76a2e21fc4719abdaedb00d60723a6d1d5f7ef",
+    "0x2c44ec4f6f91dffa66d0ff7ee326a64ddfedc8d6",
+    "0x341e24111409a472605880f1de7b20c4fa3995a4",
+    "0x3f2a96bfc09bb5b76c7ee724a19192ecb9abec50",
+    "0x4283344381c51e67b0563004cb6d073cf8659177",
+    "0x51f97cd55bb6c3a4dd52e3ef92fb482e896e1cbe",
+    "0x53d57e73ee73f7fe1f80d77d8c6813554323e5ca",
+    "0x631205e6eb61f657f14b08e1cc14dc5621ccbe7f",
+    "0x64b8300da4b65b23bd9dc437af380db2796ffb80",
+    "0x682a61a03e4e4edf23deddd2e948d76e7a47b47f",
+    "0x687908d702aca718870afe010b9edd93ee593bd9",
+    "0x79e519aabe15ac899782d40f7193a54a69ac9de6",
+    "0x7b1cf54e60b8852f24cae005c4d0801fdb68aa33",
+    "0x8657fd3bc620f4975780f1030e4f6c138d41eddb",
+    "0x8aedeea06d01de1a65c14d03bc6fe256d00040e0",
+    "0x986c9f7f6730e0840bd96f1cd786a6e0db047a30",
+    "0x9a6881aaf54d4cdf7ff54db375daf37da8bfa0fc",
+    "0xad09526b2ac636e899e60582f4bba5c758725702",
+    "0xb2fe79c68590a4606c0b2dc88828f88d4dfb232c",
+    "0xba703efd8d1877ab7bf07bc34ee626abb5d475a1",
+    "0xca1e2ee8642c5861ead7998be717dfc2e793f490",
+    "0xe38d3b8ca7eb426d6a66134307be2d3ff06985d7",
+    "0xef6986d6170e682cf54027486e335361f6d3f0e7",
+    "0xf2df459e59f89dbe94e882f8c1808381cccff594",
+    "0xf770f3f87443e9ee68f460813d4b237c20984127",
+    "0xfd1b2051353e15fcb1ccc6593612ffa6697721d6",
+    "0xff3ae58c05e92b21fda4c6e3a6c013c8270c42b9",
+]
+
+[[group]]
+entity = "Phemex"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the fees of deposit addresses that are all emptied into this service's wallets (seen with 20 or more such addresses)."
+tron = [
+    "TU7RoE6oHMN3F316QHqUBBuEiQcZyUuV6s",
+]
+
+[[group]]
+entity = "Pionex"
+role = "wallet that lends energy to the service's deposit addresses"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TXZXsKCQJcR7KH1TbWbLqqavia6oqgCj59",
+]
+
+[[group]]
+entity = "Pionex"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the fees of deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TW4SnL4pQh7E3khRRUCGWMpP1pAYLPfyiY",
+]
+
+[[group]]
+entity = "Poloniex"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with 20 or more such addresses)."
+tron = [
+    "TEbhNVuuMhax4eevqAGYSTPSzfNLsuQCYD",
+]
+
+[[group]]
+entity = "Poloniex"
+role = "wallet that lends energy to the service's deposit addresses"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TNQKXEB7ExvxGXoE2gue2w42q2bscTGwGH",
+]
+
+[[group]]
+entity = "Relay"
+category = "bridge"
+role = "customer deposit address"
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
+ethereum = [
+    "0x9c4d96ec42aa6794a0b4becdb624f9f8bceff5fe",
+    "0xcb1c274dff9c866575b57c97c21abef861f123e4",
+]
+
+[[group]]
+entity = "Relay"
+category = "bridge"
+role = "hot wallet"
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
+ethereum = [
+    "0x0425837359c1ed456307220d0194895463dbb3d6",
+    "0x2dd3b7228c32ba1e3f68d41685a09e7b890d8cd7",
+    "0x39fe1a92a50d50980870cfb51fe566a9312e2f02",
+    "0x5a5bfd23bbb252f12a8072eab5ea1bb913bfcd59",
+    "0x7eb5ff7aa913b6ab5082df4adf95de6900457b1d",
+    "0xa07e8e2a8042c0d7b32b93509c0903d87f1d341d",
+    "0xdc104e6ec6ab6018307c8fa356d3015a681a3129",
+]
+
+[[group]]
+entity = "Remitano"
+role = "wallet"
+note = "A quiet store, 0x8b742bf8c0c02d182ccba095e8f3453d9799c66b, takes half of this wallet's money and half of its own income from Remitano's labelled wallets. A second store, 0x12e5179df245e1a3cdd41c024a4174b3b395155d, gets 73% of its money from Remitano and feeds this wallet."
+ethereum = [
+    "0x8989e326d68d17660ff54543f4a88130a6f1bfe6",
+]
+
+[[group]]
+entity = "Robinhood"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, in 4 separate periods."
+ethereum = [
+    "0x1887fa9edadeab7562b01cc3f4fa246ace2c3cdd",
+]
+
+[[group]]
+entity = "Robinhood"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, in 5 separate periods."
+ethereum = [
+    "0x9c87e5efc511e27739abc88ad2bd8db304de3e27",
+]
+
+[[group]]
+entity = "Robinhood"
+confidence = "low"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, seen in one period only."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0xf133a091b1c20f6c047fab0f099db16d463d8681",
+]
+
+[[group]]
+entity = "Stake.com"
+category = "gambling"
+role = "customer deposit address"
+note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses."
+ethereum = [
+    "0x0184c078e55a8937faa6c02f96e129aa46e32021",
+    "0x033f6fc8638b56a6eba3dcd66e9b39e5ad905e1d",
+    "0x05be22152199f701c486dfb9860ef829ea7793b7",
+    "0x07de724b1c47df4e9e4b704d851963bb4f33ea26",
+    "0x0d0fe5168c8ea3fd12d4096e69bcfa1254a6a8da",
+    "0x101637f26d677054d9bf7fd817af2267c18ded3e",
+    "0x1329744eeec90a256d225d65abb0b990e9b5dba9",
+    "0x134c6e36a0eb220fa2c2469ca5bc89091c1e5778",
+    "0x138cf5b3cd750886472bd0489c41ccdafaa4bb2a",
+    "0x168d571e13acf48f09cd8a931b9949cbfcb48219",
+    "0x2fba5394ea38bf43ed9fe7647a5a3d2bd453017b",
+    "0x30255d77590d1593e0af5a5501d88291387b05de",
+    "0x3200783069c1dba5c369ca7bd60f42e89ad0b08f",
+    "0x3885174ca08cae6d816edc0ad5731dac1e115382",
+    "0x3a5a002a568fb17d3b29ef2ca2106d0257e16e1f",
+    "0x3af96327839c382b8ec0dece8c71c36866ef8af0",
+    "0x3c5518cec44666541fe7ed3ee09506957eed460a",
+    "0x3d9be1b9f48bf2be89ebf10752dbd1db968d89f8",
+    "0x3f53f6e340a25d273dda7ac0d25cb1024f998d49",
+    "0x3fda9744735140bef380d217ea9329732ddf88d8",
+    "0x46638686d7b11ae419137e16fff18ce2cd28b7ed",
+    "0x47bff6e198d20245ae846726100e1be1d247b74b",
+    "0x4a0bb282eaa3b384d2cf0c18ac8b6c0a3def2d89",
+    "0x53df99c357e22b8c870092058195b3c4b2c18665",
+    "0x55561091af058c2e64a6b5962d8ece1b735970d0",
+    "0x5cfaaee7a9f25a209625dab13493eb603d647665",
+    "0x67d98e490bb7d1b77d4f1badbfa9f328b40a945d",
+    "0x6e6ca40514cbbddcc3d7b894f4b346319867bf7e",
+    "0x6ffb848e7b30cac7f06fb61eb5cf347f76ec6c0c",
+    "0x72674474bfb71698db612beeb2a087e3bcaf7fff",
+    "0x72d9009f1a98e6736ebfa08e5b7b16a6d9e2a2ea",
+    "0x74623cc891795ec9a2c0fdfdea71d67b7459ab9a",
+    "0x78b401dc03cfcf256d7176e6710fbaed894429ae",
+    "0x7aa940a819c6b673ed7b21fa9c720a29504a438e",
+    "0x7add110d0974b36130b375b0e0bdacb92154217b",
+    "0x7e2509e299c20b808738cc5f1271fe53154ff51e",
+    "0x7ff96001271e66019f40da31e800f51b6a781915",
+    "0x81d7af1ae496233f089deacc383d1da752e3d540",
+    "0x83cb22d9a0563b25afd76ca529bee9177f819d01",
+    "0x853fd82f4b3ef7dd4be273aa49bcdd4d3e1cc48a",
+    "0x88e8a93f5e18d2da6285fc764fcd593c07a2471b",
+    "0x8ab0c3aaf02d5f634e82226b29e64bdfc5f5b49e",
+    "0x90ff745b1c0ce9b4b9e4cb7dfc54d5857ae2e440",
+    "0x988b7c1f1f88c01c32cc8dfc7d6545d5f90ad29d",
+    "0xa3a0f145919edf7313afe6d6182365e4b1f6d53c",
+    "0xa3c307827dc17eead7746eff5f50d8cd9199e8bc",
+    "0xad32766a71d881a7cb578ed4dcd3edabe1384d57",
+    "0xb06b12d62e1bca1234c92982fd552afa3a0c14bc",
+    "0xb5a15208fbd5ec038350b377ed1e6a84e54b5e80",
+    "0xbbd5db9cb5e1526a87194949f0fda9d4e632402e",
+    "0xbe7eb7191e868fbd814fd415fb0773efdaf188c4",
+    "0xbe8adc2c916cc5ae658c03c57361b93cb1a0bab5",
+    "0xc591ffcac69a4d68e486bdedcf20fca4f9e12e3b",
+    "0xcdb6f443988213551f5895360983645b29fbe3e3",
+    "0xdb8f42276d8fdfa144c0ef5c9b4a8a7cebdfdb2b",
+    "0xddbd97af6cf6581ec817a4b03fb298117c98d462",
+    "0xde9169d82a36c47ecdfe0fb7185b661facb4ddb9",
+    "0xe1c67d3905cfe238969801d6545d3565b2d22dda",
+    "0xe94816c4c88148d5f4cf42390c8252a23bd6b2ca",
+    "0xeb106ba8588312db787f641b744bf11047ac9c12",
+    "0xedd762f2525d503ab23f05d86fc605c58bfb3c2c",
+    "0xf09e01e6d246b32ad68478af02703a3104060296",
+    "0xf1bd3e9a62f7c6f9b6a1d59458862605e10c294d",
+    "0xf3da58c270ca710a6a36b364b30cab09bb5fea84",
+    "0xf43a8ab925543b26221048646aa190f24108bb22",
+    "0xfe4ddea6b204044e635251a1fc6b687c87ad8ed4",
+]
+
+[[group]]
+entity = "Stelaxis"
+category = "dex"
+role = "a trading firm's router"
+note = "Titan Builder's documents list it. DefiLlama reads Stelaxis's trades from it; its stock is 0xb5378cf59f35e6e8bf5679ec6c22d1c5ff912433 (treasury() says so)."
+ethereum = [
+    "0x77047af6cd8f7f84d96a020a2833d24916b75fde",
+]
+
+[[group]]
+entity = "Symbiosis"
+category = "bridge"
+role = "on-chain executor"
+note = "Made by the address our lists hold as Symbiosis's deployer. Verified code OnchainExecutor, whose partner OnchainGateway is named in Symbiosis's own software kit."
+ethereum = [
+    "0x7c84fc7b4eebdfe96339fd89ef5eea24cecf20b9",
+]
+
+[[group]]
+entity = "Upbit"
+role = "customer deposit address"
+note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses."
+ethereum = [
+    "0x0f25e635a9dc92629802e3119319eed173cadae8",
+    "0x100163e73b7f2e7cb8d01d4cf4e9065a1eaa7e15",
+    "0x14d7cee42d4643f0c767a1d504d9ca24c890f86c",
+    "0x29b9096fea0fe267eef92f09bbd9b26c7b8b95c6",
+    "0x2ffc2b2398130bd4febaa48696771c1ceca2833e",
+    "0x4d35fb44344690dc9687d5595148c19109d01f7d",
+    "0x5abd9166f69144764867ba958c224993111c53fa",
+    "0x61fc58e62b9e24ad622f6873a374201d4445e216",
+    "0x665ca2ae3ce8d7748d894e8742cd7014085e7ad4",
+    "0x72f76dd42474116eb1478fe6ff5e1f9461e165e8",
+    "0x77e98d762ad8d79750f8dbe5dc8c3bf719a6c66b",
+    "0x7f2abae7c68e283249be58c905d1265c5860a6d1",
+    "0x8214ff46e9d8a31419954c72c71e8da1cebb8d81",
+    "0x93a0cc68b47de2c231703bd2dfe48c25ecbe3551",
+    "0x943a6f3c03504aeb2aa19300d2b81a0d0731657b",
+    "0x9928a8e275f12ae949c87544ca27065507e4b56b",
+    "0xa1b035536efcb820e4d2d3ef5580939b28b8589f",
+    "0xa52c3fd95cede84509e10f9dd5aedaa9e2d638ef",
+    "0xae4ff893b5330107473f87b0d8766db371ee4591",
+    "0xb48d65c2178369532107df9cee0e9ebf1e0000db",
+    "0xc282d5d1b91901492ffd0d04b64d9d2fcde16aa0",
+    "0xcaf92481d3f0e3b32c90cde5aa1bf3d731753003",
+    "0xd6943a19330a0c38cdf443d717515875331dd6c0",
+    "0xd76329ac8c58a85eeca8e884053148bd4f607b6e",
+    "0xda8a2994768dc5c712b01b27fe42dd83997cffa6",
+    "0xe3a1d983a311f4f79b26106c5f7c2c83d671ea5c",
+    "0xe5c41688257c7b5b68249eac3495db514e835c51",
+    "0xfa399026a500b72781bffc02ee0c2111a46eac41",
+    "0xfba38e34dc5cfbcbd42d5a4c95adebea33582262",
+    "0xff28f22a305dde8718f9c5d60111d0d727d0bdcb",
+]
+
+[[group]]
+entity = "Upbit"
+role = "customer deposit address"
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
+ethereum = [
+    "0xc424ac631af59167d2ffa384aef3fbf4a494d604",
+    "0xdc3339007f5f83f257b53d4b906ade37051e9f0a",
+]
+
+[[group]]
+entity = "Upbit"
+confidence = "low"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, seen in one period only."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+tron = [
+    "TBxki7rq3PdRmKYBoj5epr2TZhnJjzRM5Y",
+]
+
+[[group]]
+entity = "Upbit"
+role = "hot wallet"
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
+ethereum = [
+    "0x07171d933cc9cf71753a1bdce236ccfd8d469430",
+    "0x08e0261212d660c95037fce8e53dec7cb1e97088",
+    "0x0e0ff38791123c967258bb1af8c5ab3f75c1bb97",
+    "0x0f69ba1c26b31a30af681121571d25f8877d6f19",
+    "0x12f26ad0329205f5e4047887c7c9103cde5c787e",
+    "0x15cb7ad51513cd5f9b39f85a0fb20afb612423f5",
+    "0x22db9fbcb8071e9d26d030ad1b551cfb6e44e8eb",
+    "0x266094f330c150797dfc8a27fa71fd481097ed70",
+    "0x28336f23bf20f5ed6735407465639e0a4e97d593",
+    "0x29b38ad668faadbec5f70649a00ea907c4476f5b",
+    "0x2a50831b45316c7d61668552ab41b874c31cf108",
+    "0x30d8f4508b27d730ef26cee36f33b06a5549317d",
+    "0x32fa3844764e44dc1ed28290170a2ed36d5c04e6",
+    "0x358bee9198e48e9be0eac8da955a3bdbf59110eb",
+    "0x364cabbe42169b5c879a46bb563c3d17a95d2bc6",
+    "0x3c3c5959bead1d7a68b9c555e0735a4a37d9af12",
+    "0x3ce0d3d5c53be436effac3ce8424275d05814e49",
+    "0x3ecd2434d7894cdeac2a2eb54ae5484d406c4c82",
+    "0x46948afe248039d589e8c5cb5242fb872ddd0e6b",
+    "0x4785a8c4022e99161d608fbb6230ea901c9b2328",
+    "0x49a5833b407f24d858b823ee87783dd3e7904731",
+    "0x4a3126eda4f6c693548f1afcb1be1d61ffa48ee4",
+    "0x50d792864b04cf806b61c1479be4660bc5cfee0f",
+    "0x540151797f065f5fb9afe174975f3aea8ae64562",
+    "0x590786099aa22daf23fd20d30915a9ef9bb93b75",
+    "0x59d33f720e17b8f9acd3287ff4403d0c0555ff30",
+    "0x661b127899448e1fadcc2f8e4e62c6f3b5f964b4",
+    "0x6bdb99371386816f34b12a51b88cd5621e37a411",
+    "0x6eb650b1216bacb7d70b84975be3534b3926c22a",
+    "0x72aa798642df9866923d864c87b7a8d52b4e5d79",
+    "0x78e2716838a2e3e45c78e08d40a4eb4cc069016f",
+    "0x7f67d0bc7837c79ecac77fb5e8fb90036d635646",
+    "0x85cf651b3ce8e67e6fb40a85179943e11ca4a885",
+    "0x8deee4112f5ee78e8f2bceccdb2e69a22d6fe4a7",
+    "0x903384ef96a878193b6c85546133b318fcdb9ec2",
+    "0x982dde419583ac8f28a67a2ee79c4fd03ed8635a",
+    "0x989445032f3b9484e92dc0b65371907f8e54611a",
+    "0x9fba3c34bced4a67296bb49e6d0c004a97528115",
+    "0xa2682cc3bcaa4ba337c18b86f71f6d218a43e917",
+    "0xa45465100f2b480dae4f476f44173b1d34555fd2",
+    "0xa618d33154fd42013f845b2a118cd5585e4edbc4",
+    "0xaac3b0dbcabd8986e05276e4248ff7d5447af6b8",
+    "0xbbdda4c8a260782e7f65533c621a55ff3d2b3745",
+    "0xc02e3e222ecddeadd9f0abd4f76620a51dcde869",
+    "0xc7a89c2d51a18dd5691e885a98f4051577d1866a",
+    "0xc970eb89bea2c714c630ba82ce5dc2489cfd238e",
+    "0xdbe77a8f37b6c96e62136fe3af80306fd679add6",
+    "0xe445a5c830c7b080c716919cc42a546c755e6ee0",
+    "0xe5f3063323b6fbd6cafaf3293c392c5374f8c61c",
+    "0xf797ea7b5104e1adfe163f9163d405cea889821e",
+    "0xfa254271e57fdf79fb637e7bc2c7d43659a43ab7",
+    "0xfc5ac41fdf2b5283e3ca42b73894a593a97f9bf1",
+    "0xfe4b3eebf44aa2d8a56d1480ff31e44e405a9f46",
+]
+
+[[group]]
+entity = "Upbit"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with 20 or more such addresses)."
+tron = [
+    "TATu34PFUE2vpnnNTt1HH8jc8DJX2ceA9G",
+    "TBEZczH6BeiGU41ApgtHq8oVQ2ryEcWTrR",
+    "TJq8utxe31bEcGE7zZ37UrsHfU9J9sFrtQ",
+    "TLW916jGft6mLZ8ATSfnNMfRxBbQkqqcT6",
+    "TMyHWfq8XdxFjQV6huqvgXNioLgxEgK13Q",
+    "TPspK9k6EnhccYZBkYWDYEwbqRhERUjiox",
+]
+
+[[group]]
+entity = "Upbit"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with more than 100 such addresses)."
+tron = [
+    "TA7QedgJuTtSkJfMDFcpnUXd3fkyHGQyZd",
+    "TAXsttYwxaj825HHaqPgpUogeb9ugaLhmv",
+    "TBkeDcexBphUUSU6y4DnZsY4MpdeKJnTJN",
+    "TBtdbFGZ877B8njBFzUGyqrzoTUCaAS6KV",
+    "TCiUhRf7QTpZsut4yWZWxWUMHfULy5UqMn",
+    "TDWxzmGaDVDCX3jb52XhAabPpJmP9nt1UB",
+    "TEbDmHpvvWJJxjfPwRm7xGoahK4RZMjvKY",
+    "TEdkLc9pLoczFiMz7N8KXwsL8ETERDg9cA",
+    "TF6V5gZwc5dt28BLPSz2iMcXHSik1kHVUE",
+    "TFA3aNgK3hXX5gVaaKvkGLdBLaG383Hxzq",
+    "TG7dQDCq7QFKvLQHy1gqcZNoMTjpu4CRSm",
+    "TGALLWwPfcddfM3oExHS9ZCEsqD7nhhNqg",
+    "TGbzVHLNTgPnBA6Dd9SWB1p33KuHnkDvmx",
+    "TGokCZMpFg41NGxP2k8mf35sb1hthjofMy",
+    "TKSKe1RaYkHWSAJcpabvYSt1prA6i8F17w",
+    "TKmeR7EqnjHLvwGJDMaKrqPui8eR5EQFG2",
+    "TKzjgap1y7MmSYnRgn9witmbR2MSg3VXz4",
+    "TLA3FbvRATj2hv6cUgRHfiQqSWqFnSHLD1",
+    "TLbZRP5UgkYnW5cbtAVSvZE2Vn8QVMcTjB",
+    "TLsYkz4vkTqL2bGvNAhaf4NU9H4eSPvwqc",
+    "TLtYRzcTNGAtqEpwMsTePrp2S1N4kYybzm",
+    "TM6qSmDhPLVT2ijEEfF6oQxjhUd932fqRp",
+    "TMne1WcTHmxho4xD7h8aLZVhSDxZh816gS",
+    "TNS4UmRwn6mmc7bKDt2LYXj2capAYkTvFr",
+    "TRgRbzktaJS8cdtN8c17nFxC6a6Dz3t7Xz",
+    "TSWuiR55Ueo1aTMmpjAXDp537AvgZi4ase",
+    "TSmjbCPTMB5261jEGExfMLL3oRyixQExQE",
+    "TTa3UUemoXQH5SVN3Xibt5HnyKEuo7vkWz",
+    "TTk6TAhuuDGEapb7TGEN4eXMEsci9nmTB8",
+    "TTxQynxVgPBT57hhmFkzyjomaPXoduhLL6",
+    "TU9SuQe2AxhPmEHTP2DkeejxTEaEAajnwe",
+    "TVVbiRWzktzZKJgsUHANPeBn6ntJ1WanCz",
+    "TVgXg14BRCQdCz1KKToaSdjZA8EWJhkUss",
+    "TVreyZvJWKmcpJGioTzJ81T1JMSXMZ3pV9",
+    "TVtV1KaNWPxPknNV41aY2ums4w9VAANR8H",
+    "TVx5xgCRj7wFPnDLizec9pRe1yHVCY2ZMJ",
+    "TWFcvp58qdg5rodW33AKM8FZCYCz2j2zpJ",
+    "TWp3LVRnDCou3jcWaMW6ZbexYex44vU5kz",
+    "TWvpiio4WQaw4dGRnGYXAwkzmKrgfwWz2n",
+    "TXykQoDh69y6ASaw1W2CZwJZmk2tQd96Jd",
+]
+
+[[group]]
+entity = "Upbit"
+role = "wallet that lends energy to the service's deposit addresses"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TFMezZTjyYUFCTsydiUK4baY12UxZzfwsC",
+]
+
+[[group]]
+entity = "Upbit"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the fees of deposit addresses that are all emptied into this service's wallets (seen with 20 or more such addresses)."
+tron = [
+    "TELXkmEp4GKSydvkY6MVsj9NFsZyQSjjzJ",
+    "TKu6NoyarasVG9VeADwqJjHGJXRtosHrch",
+]
+
+[[group]]
+entity = "WazirX"
+role = "hot wallet"
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, in 3 separate periods."
+ethereum = [
+    "0xa78b912ac6e21e6fa8fa4e17f105a50a01234b40",
+]
+
+[[group]]
+entity = "WazirX"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with more than 100 such addresses)."
+tron = [
+    "TGY79JnyQju14GkuFsfsGZi3MHrzincTSB",
+]
+
+[[group]]
+entity = "WazirX"
+role = "wallet that lends energy to the service's deposit addresses"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TAviysJgApDQUteUryi6nNkQWuZZo3HRMx",
+]
+
+[[group]]
+entity = "WEEX"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with 20 or more such addresses)."
+tron = [
+    "TATSSgT436F8wroNsGo1G91azV2RY9vSo4",
+    "TGGfCniM5ADAdZ7PjzxPrJrjJyYoUjyVJB",
+]
+
+[[group]]
+entity = "WEEX"
+role = "wallet that lends energy to the service's deposit addresses"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TKTuXCannxQWsuH1tDNGdmHo7U3p7hUGsT",
+    "TLvg8p7dE6txHh3MBZW6zhfEHVeo99kor5",
+]
+
+[[group]]
+entity = "WhiteBIT"
+role = "hot wallet"
+note = "It shares WhiteBIT's rare settings (cap exactly 10 times the base fee; gas 21,000 for ether and 170,000 for tokens) with eight wallets, three of them WhiteBIT's own. All of them took the ether setting into use on the same days (20-22 December 2026). It shares one KuCoin deposit address with 0xf72141f443e34ab3f2ba17f361aeebdbcf254f6d (two payers only): these two are one owner."
+ethereum = [
+    "0x59238c30e17a5e4dd2f921159d3a7f209efa30b9",
+]
+
+[[group]]
+entity = "WhiteBIT"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with 20 or more such addresses)."
+tron = [
+    "TX9854YjxmWTqPYvtRxHe3JR8wgMTdUwj7",
+]
+
+[[group]]
+entity = "WhiteBIT"
+role = "wallet that lends energy to the service's deposit addresses"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with 20 or more such addresses)."
+tron = [
+    "THKNDTugo4ggXGS6TZ2cEmq18oMasrk5RL",
+]
+
+[[group]]
+entity = "WhiteBIT"
+role = "wallet that lends energy to the service's deposit addresses"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TGjfsZJ8qvLKB69PGixGYqAHcvAQ9kjhAZ",
+    "TL67ShMzVQkeQKq3PTVpEmDeaN2F2vahUa",
+]
+
+[[group]]
+entity = "Wintermute"
+category = "unknown_service"
+role = "market making contract"
+note = "An open list names it Wintermute MM (growthepie). Trades money back and forth with another wallet of the study."
+ethereum = [
+    "0x225a38bc71102999dd13478bfabd7c4d53f2dc17",
+]
+
+[[group]]
+entity = "Wintermute"
+category = "unknown_service"
+role = "trading contract"
+note = "An open list names it Wintermute_1 (growthepie). another wallet of the study, also listed as Wintermute, passes $149 million to it and gets $273 million back."
+ethereum = [
+    "0x51c72848c68a965f66fa7a88855f9f7784502a7f",
+]
+
+[[group]]
+entity = "XeggeX"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the fees of deposit addresses that are all emptied into this service's wallets (seen with 20 or more such addresses)."
+tron = [
+    "TMDLmzo7VSzCBkCLCsnM7PMpotKochsLkN",
+]
+
+[[group]]
+entity = "XT.com"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with more than 100 such addresses)."
+tron = [
+    "TVEDndrT8H5uQzjvnTLUS6P3WZeuEXYaeY",
+]
+
+[[group]]
+entity = "XT.com"
+role = "wallet that lends energy to the service's deposit addresses"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+tron = [
+    "TYevfS3BsQXj3LhpEs7wtju9JNVKnwmjU6",
+]

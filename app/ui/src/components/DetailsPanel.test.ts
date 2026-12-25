@@ -162,7 +162,7 @@ describe("no trace on where the history limit stops it at once (ADR-0088 part C)
   it("offers none at a busy wallet whose counts are past the limit, saying most likely", () => {
     const t = toTrace(exchange10 as unknown as AccountTraceView);
     const lead = t.leads[0]!;
-    expect(lead.title).toBe("Likely service (busy wallet)");
+    expect(lead.title).toBe("Busy wallet, owner unknown");
     expect(nextTrace(t, nodeForLead(t, 0)!, lead)).toBeNull();
     expect(tooBusyToFollow(t, lead)).toMatch(/^Most likely too busy to follow: the source counts at least 10,000 token transfers at this address/);
     // A deposit address there is no busy wallet: the trace on through it stays.
@@ -179,7 +179,7 @@ describe("no trace on where the history limit stops it at once (ADR-0088 part C)
 describe("further back from a backward trace that stopped at a service (ADR-0077)", () => {
   it("offers “Trace further back anyway” at a likely service, with the pooled-funds warning, marked", () => {
     const t = toTrace(tronSdny as unknown as AccountTraceView);
-    const ends = t.leads.map((l, i) => ({ l, i })).filter((x) => x.l.kind.kind === "endpoint" && /busy wallet/.test(x.l.title));
+    const ends = t.leads.map((l, i) => ({ l, i })).filter((x) => x.l.kind.kind === "endpoint" && /^Busy wallet/.test(x.l.title));
     expect(ends.length).toBe(5);
     // One of the five has more token transfers than the trace's history limit reads: there the
     // page says so and offers the form with the limit to raise, marked the same way.

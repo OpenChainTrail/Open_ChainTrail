@@ -155,6 +155,14 @@ pub enum JointKind {
 /// lost, which is the safe side. A larger coin passed on so counts where there are at least
 /// [`CONNECT_SALE_MIN_OUTPUTS`] outputs, room for a price and change.
 pub fn joint(tx: &UtxoTx) -> Option<JointKind> {
+    joint_but_for_price(tx).or_else(|| paid_more(tx).then_some(JointKind::Trade))
+}
+
+/// [`joint`] without its weakest sign, an input address that gets back more than it put in. A
+/// wallet that gathers coins of several addresses and keeps the change at one of them looks the
+/// same, so where a payment back is itself what is asked about (TRACING.md §3.3b) that sign
+/// cannot tell a sale from the wallet's own change.
+pub fn joint_but_for_price(tx: &UtxoTx) -> Option<JointKind> {
     if detect_coinjoin(tx).is_some() {
         return Some(JointKind::CoinJoin);
     }
@@ -176,15 +184,6 @@ pub fn joint(tx: &UtxoTx) -> Option<JointKind> {
     if small_coinjoin(tx, &put) || round_of_two(tx, &put) {
         return Some(JointKind::CoinJoin);
     }
-    let mut got: BTreeMap<&Address, u64> = BTreeMap::new();
-    for o in &tx.outputs {
-        if let Some(a) = &o.address {
-            *got.entry(a).or_default() += o.value;
-        }
-    }
-    if put.iter().any(|(a, v)| got.get(a).is_some_and(|g| g > v)) {
-        return Some(JointKind::Trade);
-    }
     let sale = tx.outputs.iter().filter(|o| o.value > 0).count() >= CONNECT_SALE_MIN_OUTPUTS;
     let carried =
         tx.block
@@ -198,6 +197,23 @@ pub fn joint(tx: &UtxoTx) -> Option<JointKind> {
                     })
             });
     carried.then_some(JointKind::Trade)
+}
+
+/// Whether an input address, one of several, gets back more than it put in.
+fn paid_more(tx: &UtxoTx) -> bool {
+    let mut put: BTreeMap<&Address, u64> = BTreeMap::new();
+    for i in &tx.inputs {
+        if let Some(a) = &i.address {
+            *put.entry(a).or_default() += i.value;
+        }
+    }
+    let mut got: BTreeMap<&Address, u64> = BTreeMap::new();
+    for o in &tx.outputs {
+        if let Some(a) = &o.address {
+            *got.entry(a).or_default() += o.value;
+        }
+    }
+    put.len() > 1 && put.iter().any(|(a, v)| got.get(a).is_some_and(|g| g > v))
 }
 
 /// A `CoinJoin` of a few, too small for [`detect_coinjoin`]: as many equal outputs as input

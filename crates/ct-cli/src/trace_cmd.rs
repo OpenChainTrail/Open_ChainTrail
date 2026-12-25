@@ -188,13 +188,26 @@ impl Traced {
 /// Unfinished branches listed individually; the rest are summarised.
 const SHOW_OPEN: usize = 5;
 
+/// A lead's title as shown: a wallet known only by its activity is said as that, never as a
+/// service (ADR-0138).
+pub fn shown_title<'a>(title: &'a str, claim: &Claim) -> &'a str {
+    match claim {
+        Claim::Inference { heuristic, .. } => match heuristic.as_str() {
+            "service.busy_address" | "service.busy_wallet" => "Busy wallet, owner unknown",
+            "service.same_wallet" => "Spent from a busy wallet, owner unknown",
+            _ => title,
+        },
+        _ => title,
+    }
+}
+
 fn render_lead(out: &mut String, n: usize, l: &Lead, seed_amount: u64) -> Result<()> {
     writeln!(
         out,
         "{n:>3}. {:>18} {:>8}  {}",
         btc(l.amount),
         share(l.amount.into(), seed_amount.into()),
-        l.title
+        shown_title(&l.title, &l.claim)
     )?;
     let kind = match &l.kind {
         LeadKind::Endpoint => "endpoint",

@@ -564,12 +564,7 @@ impl HttpClient {
         accept: &str,
         max: usize,
     ) -> Result<Vec<u8>> {
-        self.proxy_usable(source_name)?;
-        let unavailable = |e: reqwest::Error| ProviderError::Unavailable {
-            source_name: source_name.to_string(),
-            detail: with_causes(&e),
-        };
-        let mut resp = self
+        let request = self
             .inner
             .post(url)
             .header(reqwest::header::ACCEPT, accept)
@@ -577,10 +572,31 @@ impl HttpClient {
                 reqwest::header::CONTENT_TYPE,
                 "application/x-www-form-urlencoded",
             )
-            .body(body)
-            .send()
+            .body(body);
+        self.bytes_of(source_name, url, request, max).await
+    }
+
+    /// GET a file once and read its bytes, at most `max` of them: the label file (ADR-0130). No
+    /// retry and no pacing: whoever asked asks again hours later.
+    pub async fn get_bytes(&self, source_name: &str, url: &str, max: usize) -> Result<Vec<u8>> {
+        self.bytes_of(source_name, url, self.inner.get(url), max)
             .await
-            .map_err(unavailable)?;
+    }
+
+    /// Sends `request` once and reads the answer's bytes, at most `max` of them.
+    async fn bytes_of(
+        &self,
+        source_name: &str,
+        url: &str,
+        request: reqwest::RequestBuilder,
+        max: usize,
+    ) -> Result<Vec<u8>> {
+        self.proxy_usable(source_name)?;
+        let unavailable = |e: reqwest::Error| ProviderError::Unavailable {
+            source_name: source_name.to_string(),
+            detail: with_causes(&e),
+        };
+        let mut resp = request.send().await.map_err(unavailable)?;
         let status = resp.status();
         if !status.is_success() {
             let text = read_start(resp, ERROR_BODY_BYTES).await;
@@ -1390,6 +1406,32 @@ mod tests {
             s.write_all(resp.as_bytes()).await.unwrap();
         });
         (format!("http://{addr}/x"), h)
+    }
+
+    /// The label file's download (ADR-0130): asked for once, whatever comes; one of the largest
+    /// size allowed is read whole, one byte more is an error, and so is a page that is not there.
+    #[tokio::test]
+    async fn a_file_is_asked_for_once_and_read_up_to_its_limit() {
+        for (status, body, max, want) in [
+            ("200 OK", "labels", 6, Some("labels")),
+            ("200 OK", "labels!", 6, None),
+            ("404 Not Found", "none", 6, None),
+            ("503 Service Unavailable", "busy", 6, None),
+        ] {
+            // The second answer is there for a second request, which must not come.
+            let answers = vec![(status, String::new(), body.to_string()); 2];
+            let (addr, server) = serve(answers).await;
+            let http = HttpClient::new(quick()).unwrap();
+            let got = http.get_bytes("t", &format!("http://{addr}/x"), max).await;
+            assert_eq!(
+                got.ok().as_deref(),
+                want.map(str::as_bytes),
+                "{status} {body}"
+            );
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            assert!(!server.is_finished(), "{status}: asked twice");
+            server.abort();
+        }
     }
 
     /// A timestamp calendar's request: the bytes sent as they are, the answer's bytes back,

@@ -88,8 +88,8 @@ jobs:
           tests=()
           if [ "${{ matrix.part.tests }}" = verify ]; then
             tests=(--cargo-test-arg=--lib)
-            for t in account_compare account_logic account_verify alchemy_verify btc_verify \
-                     eth_verify freeze_verify infura_verify rollup_verify short_traces \
+            for t in account_compare account_lists account_logic account_verify alchemy_verify btc_verify \
+                     company_keys eth_verify freeze_verify infura_verify rollup_verify short_traces \
                      tron_history tron_trc10 replay_time; do
               tests+=("--cargo-test-arg=--test=$t")
             done

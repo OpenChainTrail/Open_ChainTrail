@@ -7,7 +7,7 @@ import fanin from "../../fixtures/btc_trace_fanin.json";
 import chain from "../../fixtures/btc_trace_chain.json";
 import alloutputs from "../../fixtures/btc_trace_alloutputs.json";
 import sdny from "../../fixtures/tron_trace_sdny.json";
-import { type DisplayOptions, amountQuery, arrowScale, arrowWidth, buildDisplay, defaultMinShareBp, displayPath, findNodes, labelWidth, leanEdge, leadPath, leadSpine, nodeForLead, routeToNode } from "./graph";
+import { type DisplayOptions, NODE_SHAPES, amountQuery, arrowScale, arrowWidth, buildDisplay, defaultMinShareBp, displayPath, findNodes, labelWidth, leanEdge, leadPath, leadSpine, nodeForLead, routeToNode } from "./graph";
 import { leadsCsv } from "./export";
 import { formatUnits } from "./format";
 import { toTrace as toTraceForTest } from "./model";
@@ -279,7 +279,7 @@ describe("the workspace on the drawn graph (ADR-0073)", () => {
     expect(drawn.has(start.id)).toBe(true);
     expect(d.leftOut).toBe(outIds.size);
     const el = d.elements.find((e) => e.data.id === middle.id)!;
-    expect(String(el.data.label)).toMatch(/hidden by you$/);
+    expect(String(el.data.label)).toMatch(/\n\+ hidden by you$/);
     expect(el.classes).toContain("cut");
     // No line leaves the hidden branch's point.
     for (const e of d.elements.filter((e) => e.group === "edges")) expect(fwd ? e.data.source : e.data.target).not.toBe(middle.id);
@@ -320,10 +320,10 @@ describe("a point's caption", () => {
     const { default: sdny } = await import("../../fixtures/tron_trace_sdny.json");
     const d = buildDisplay(sdny as never, { minShareBp: 0, simplify: true, expanded: new Set(), keep: new Set(), keepEdges: new Set() });
     const names = d.elements.filter((x) => x.group === "nodes").map((x) => String(x.data?.short).split("\n")[0]!);
-    const services = names.filter((n) => n.startsWith("Likely service"));
+    const services = names.filter((n) => n.startsWith("Busy wallet"));
     expect(services.length).toBeGreaterThan(1);
     expect(new Set(services).size).toBe(services.length);
-    for (const n of services) expect(n).toMatch(/^Likely service T\w+…\w+$/);
+    for (const n of services) expect(n).toMatch(/^Busy wallet T\w+…\w+$/);
   });
 
   it("writes the address under points that share a name, and under a start no label names", async () => {
@@ -354,4 +354,39 @@ describe("the end a trace stopped at, at a labelled address", () => {
     expect(String(marked[0]!.data.label)).toMatch(/Subject\s+Address/);
     expect(t.leads.filter((l) => l.stopLabel)).toHaveLength(1);
   });
+});
+
+describe("who paid, beside a trace that got no further than the address paid", () => {
+  const alone = () => {
+    const t = toTraceForTest(forward as unknown as TraceView);
+    const seed = t.graph.nodes.find((n) => n.seed)!;
+    return { ...t, graph: { ...t.graph, nodes: [seed], edges: [] } };
+  };
+  const paid = (v: ReturnType<typeof alone>, payer = true) => buildDisplay(v, { minShareBp: 0, simplify: true, expanded: new Set(), keep: new Set(), keepEdges: new Set(), payer }).elements;
+
+  it("is drawn with the payment into the start, outside the traced graph", () => {
+    const t = alone();
+    const one = { ...t, starts: [{ ...t.starts[0]!, payers: { tx: "a", count: 1, addresses: ["bc1qpayer000000000000000000000000wxyz"], unnamed_inputs: 0, newly_mined: false } }] };
+    const els = paid(one);
+    expect(els.map((e) => e.group)).toEqual(["nodes", "nodes", "edges"]);
+    expect(String(els[1]!.data.label)).toMatch(/^Paid by\nbc1q…wxyz$/);
+    expect(els[2]!.data).toMatchObject({ source: els[1]!.data.id, target: els[0]!.data.id });
+    // Bitcoin does not say which of several addresses paid: counted, never one of them.
+    const many = { ...one, starts: [{ ...one.starts[0]!, payers: { ...one.starts[0]!.payers, count: 3 } }] };
+    expect(String(paid(many)[1]!.data.label)).toBe("Paid by\n3 addresses");
+  });
+
+  it("is drawn on the board only, and never beside a trace that followed something", () => {
+    expect(paid(alone(), false)).toHaveLength(1);
+    const whole = toTraceForTest(forward as unknown as TraceView);
+    expect(paid(whole as ReturnType<typeof alone>).some((e) => String(e.classes).includes("payer"))).toBe(false);
+    // Nor where nobody is known to have paid.
+    const t = alone();
+    expect(paid({ ...t, starts: [{ ...t.starts[0]!, from: null, payers: null }] })).toHaveLength(1);
+  });
+});
+
+it("a crime label is no danger sign: no triangle and no exclamation mark", () => {
+  expect(NODE_SHAPES.crime).not.toBe("triangle");
+  expect(Object.values(NODE_SHAPES)).not.toContain("triangle");
 });

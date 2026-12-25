@@ -74,8 +74,11 @@ const PANEL_TOGETHER = 240;
 const LINES_TOGETHER = 2;
 /** The lines a paragraph of `n` lines starts with on one page: all of a short one. */
 const linesAtStart = (n: number): number => (n <= LINES_TOGETHER + 1 ? n : LINES_TOGETHER);
+/** From this share (in thousandths) on, one outcome fills the strip above the bars. */
+const STRIP_WHOLE = 990;
+
 /** A row of the answer's bars on one line: its colour mark, its words, its bar, its share, then its names. */
-const BARS = { shareW: 46, swatch: 12, labelW: 226, barW: 84, gap: 8 };
+const BARS = { shareW: 46, swatch: 12, labelW: 226, barW: 84, gap: 8, below: 4 };
 /** Where a row's names start, from where its bar does. */
 const NAMES_X = BARS.barW + BARS.gap + BARS.shareW;
 /** Words under a heading up to this tall (four small lines) lead in to what comes after them. */
@@ -431,13 +434,13 @@ class Layout {
       case "callout":
       case "note":
         // An answer whose bars may go over the page: its sentence, and the largest of them here.
-        if (b.kind === "callout" && b.flow && blocks[at + 1]?.kind === "bars") return this.textHeight(b.text, STYLES.callout, this.width - 20) + 26 + this.startHeight(blocks, at + 1);
+        if (b.kind === "callout" && b.flow && blocks[at + 1]?.kind === "bars") return this.textHeight(b.text, STYLES.callout, this.width - 20) + 23 + this.startHeight(blocks, at + 1);
         if (b.kind === "callout" && b.flow) return Math.min(this.textHeight(b.text, STYLES.callout, this.width - 20), lineHeight(STYLES.callout) * 4) + 16;
-        return Math.min(this.textHeight(b.text, STYLES.callout, this.width - 20), PANEL_TOGETHER) + 16 + (blocks[at + 1]?.kind === "bars" ? 10 + this.startHeight(blocks, at + 1) : 0);
+        return Math.min(this.textHeight(b.text, STYLES.callout, this.width - 20), PANEL_TOGETHER) + 16 + (blocks[at + 1]?.kind === "bars" ? 7 + this.startHeight(blocks, at + 1) : 0);
       case "bars": {
         const { strip, rows } = this.barsHeights(b.rows);
         const all = strip + rows.reduce((a, h) => a + h, 0);
-        return !b.flow && all <= BARS_TOGETHER ? all + this.keyHeight(blocks[at + 1]) : strip + (rows[0] ?? 0);
+        return !b.flow && all <= BARS_TOGETHER ? all + this.underBars(blocks[at + 1]) : strip + (rows[0] ?? 0);
       }
       default:
         return 44;
@@ -467,7 +470,9 @@ class Layout {
         // Keep a heading with the start of what follows it, and with a whole route that fits on a page.
         // A heading, a few words and then a table: the heading goes where the table starts, never
         // alone with its words at the foot of the page before (`startHeight`).
-        this.ensure(Math.min(lineHeight(style) * 2 + this.startHeight(blocks, at + 1), (this.ph - MARGIN.top - MARGIN.bottom) / 2));
+        // Over an answer and its bars, measured as drawn: they took a new page with room left for them.
+        const answer = b.level === 2 && next?.kind === "callout" && then?.kind === "bars";
+        this.ensure(Math.min((answer ? this.textHeight(b.text, style) + 8 : lineHeight(style) * 2) + this.startHeight(blocks, at + 1), (this.ph - MARGIN.top - MARGIN.bottom) / 2));
         if (next?.kind === "route") this.together(lineHeight(style) * 2 + 10 + this.routeHeight(next.title, next.steps, next.notes) + this.keyHeight(then));
         this.headingPages[this.ordinal++] = this.pages.length;
         // The cover's or the title's line is the first heading; a part's comes under it.
@@ -533,8 +538,8 @@ class Layout {
         this.y -= 7;
         return;
       case "bars":
-        this.tags.block("Div", () => this.bars(b.rows, b.flow === true, this.keyHeight(next)));
-        this.y -= 4;
+        this.tags.block("Div", () => this.bars(b.rows, b.flow === true, this.underBars(next)));
+        this.y -= BARS.below;
         return;
       case "route":
         // A route is kept on one page, with the key under it when that follows.
@@ -711,7 +716,7 @@ class Layout {
     const all = strip + heights.reduce((a, h) => a + h, 0);
     if (all <= BARS_TOGETHER && !flow) this.ensure(all + key);
     else if (strip > 0) this.ensure(strip + heights[0]!);
-    if (rows.length > 1 && sum > 0) {
+    if (strip > 0) {
       const h = 12;
       let x = MARGIN.left;
       this.rect(MARGIN.left, this.y - h, this.width, h, BAR_TRACK);
@@ -765,7 +770,9 @@ class Layout {
     const { swatch, labelW } = BARS;
     const sum = rows.reduce((a, r) => a + Math.max(0, r.permille), 0);
     return {
-      strip: rows.length > 1 && sum > 0 ? 19 : 0,
+      // Beside one outcome that is nearly all of it the strip is one plain bar: it says nothing
+      // its row does not, and pushed the last row over the page.
+      strip: rows.length > 1 && sum > 0 && rows.every((r) => r.permille < STRIP_WHOLE) ? 19 : 0,
       rows: rows.map((r) => {
         const names = this.barNames(r.detail);
         return Math.max(this.textHeight(r.label, STYLES.bold, labelW - swatch), names.down + names.lines.length * lineHeight(STYLES.small)) + 5;
@@ -781,6 +788,12 @@ class Layout {
   /** The height of a route's key when it is the block that follows (small text), else 0. */
   private keyHeight(b: Block | undefined): number {
     return b?.kind === "text" && b.style === "small" ? this.textHeight(b.text, STYLES.small) + 6 : 0;
+  }
+
+  /** What the words under the answer's bars take, with the space above them, as drawn: with more
+   * than that, a last row went over the page alone where it had room. */
+  private underBars(b: Block | undefined): number {
+    return b?.kind === "text" && b.style === "small" ? BARS.below + this.textHeight(b.text, STYLES.small) : 0;
   }
 
   private textHeight(text: string, style: Style, width = this.width): number {

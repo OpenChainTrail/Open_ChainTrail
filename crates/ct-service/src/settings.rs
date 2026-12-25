@@ -1,7 +1,8 @@
 //! The user's settings, kept on this computer (`settings.json` in the app's data folder): the
 //! Alchemy key Ethereum is read with and the Infura key its facts are verified with
 //! (ADR-0023), and the optional TronGrid and Tronscan keys that raise their limits
-//! (ADR-0020). A key is never sent to the UI or written to a log; on Linux and macOS the file is readable by its owner only.
+//! (ADR-0020). A key is never sent to the UI or written to a log; on Linux and macOS the file is
+//! readable by its owner only. Beside them the switch of the weekly label update (ADR-0130).
 
 use std::path::{Path, PathBuf};
 
@@ -27,6 +28,9 @@ pub struct Settings {
     /// Tor); applies when the app starts. It may hold a password, so it is shown without it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proxy: Option<String>,
+    /// Look for new labels once a week without being asked (ADR-0130); on unless switched off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label_updates: Option<bool>,
 }
 
 /// Says which keys are set, never the keys themselves, so a `{:?}` cannot print one.
@@ -39,6 +43,7 @@ impl std::fmt::Debug for Settings {
             .field("trongrid_key", &set(&self.trongrid_key))
             .field("tronscan_key", &set(&self.tronscan_key))
             .field("proxy", &set(&self.proxy))
+            .field("label_updates", &self.label_updates)
             .finish()
     }
 }
@@ -49,12 +54,13 @@ pub struct SettingsStore {
 
 /// Top-level names of `settings.json` this version keeps. Any other name is a key of a
 /// source the app no longer uses (ADR-0023) and is dropped from the file.
-const KNOWN: [&str; 5] = [
+const KNOWN: [&str; 6] = [
     "alchemy_key",
     "infura_key",
     "trongrid_key",
     "tronscan_key",
     "proxy",
+    "label_updates",
 ];
 
 /// One writer of the settings at a time in this process (two keys saved without waiting);
@@ -95,7 +101,7 @@ impl SettingsStore {
         let raw: serde_json::Value = serde_json::from_slice(&bytes)
             .map_err(|e| unusable(format!("not JSON at line {}", e.line())))?;
         let s: Settings = serde_json::from_value(raw.clone())
-            .map_err(|_| unusable("a setting in it is not text".into()))?;
+            .map_err(|_| unusable("a setting in it is not what this version writes".into()))?;
         // A key of a source the app no longer uses (ADR-0023) is not kept: the file is
         // written again without it.
         if raw

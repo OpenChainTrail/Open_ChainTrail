@@ -578,10 +578,13 @@ fn named_by_others() -> Vec<Rule> {
                 .into(),
             thresholds: vec![
                 "The label is on an input of the same transaction (inputs spent together usually belong to one \
-                 wallet) or, for a consolidation, on the address that received the swept funds (then at most \
-                 Medium)."
+                 wallet) or, for a consolidation, on every address that received the swept funds, all one \
+                 service's (then at most Medium)."
                     .into(),
                 "Confidence: the lower of the shape's and the label's.".into(),
+                "Without such a shape: an ordinary payment spent from several addresses ends the trace when it \
+                 pays back to one of them and that one carries the service's label (at most Medium)."
+                    .into(),
                 format!(
                     "A trace forward from an address ends at that address's own sweep or payout only when at \
                      least {} of the other addresses spent with it carry one service's label and no label \
@@ -591,6 +594,33 @@ fn named_by_others() -> Vec<Rule> {
             ],
             limits: "That the named service owns the wallet: inputs spent together usually, not always, share \
                      a wallet, and a label is its source's claim."
+                .into(),
+        },
+        Rule {
+            id: "service.same_wallet",
+            name: "Spent from a busy wallet",
+            chains: BITCOIN,
+            section: "3.3b",
+            detects: "The traced coin was spent together with coins of a busy address, in a payment that also \
+                      pays back to that address: the coin was that busy wallet's already, and whoever it pays \
+                      is that wallet's payee."
+                .into(),
+            thresholds: vec![
+                "The payment is no CoinJoin, spends coins of at least two addresses, and one of its outputs \
+                 goes back to one of them."
+                    .into(),
+                format!(
+                    "That address has at least {} transactions and {} spent outputs. Medium, however busy it is.",
+                    n(SERVICE_MEDIUM_TXS),
+                    n(SERVICE_MEDIUM_SPENDS)
+                ),
+                "Not at the start's own wallet, not where labels on the addresses spent name two services, and \
+                 not where a sign shows that several people built the payment, as a buyer and a seller do."
+                    .into(),
+            ],
+            limits: "Who runs the wallet. Many payments fit a service's shared wallet and also one busy \
+                     person's or company's. A payment that two people built without any of those signs (a \
+                     PayJoin, some sales) looks the same."
                 .into(),
         },
         Rule {

@@ -1,0 +1,667 @@
+# Written by named_packs.py of the whole-ledger study on 2026-12-24 and kept by hand since (ADR-0135 point 8).
+# Each group's note says what the name rests on; docs/LABEL_SOURCES.md has the register.
+[pack]
+id = "named-wallets-reported"
+title = "Services' wallets a third party's public pages name, tested one by one"
+source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0135-services-wallets-named-from-the-whole-ledger.md"
+publisher = "ChainTrail (the names are Arkham Intelligence's, read from its public pages by a person; the tests are read from the ledgers)"
+licence = "Ledger facts and the name of a service, as a third party's public page states it for an address (facts, attributed to it; opened one at a time by a person, nothing fetched by a program; ADR-0135)"
+as_of = "2026-12-25"
+description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what ChainTrail read on the ledger beside the name. Where ChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 92 addresses of 45 services."
+category = "exchange"
+confidence = "medium"
+basis = "third_party"
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What ChainTrail read on the ledger beside the name is in the note."
+named_by = "Arkham Intelligence"
+
+[[group]]
+entity = "001k.bot"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address as the hot wallet of 001K Bot; 21,913 deposit addresses are emptied into it on the ledger."
+ethereum = [
+    "0x3274ae9f94ec2dab27c9d2f8764bbf1e3d988284",
+]
+
+[[group]]
+entity = "AlphaPo"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "Deposit addresses that Arkham Intelligence's public page names as AlphaPo's are emptied into these wallets, which pay one another; nearly every payment comes from a different address."
+tron = [
+    "TAJH8Y1aqqgfoAAezYeSQFxouuS1SS6PEU",
+    "TMptWX8VHtfCnD8fACnphf24fgUWGD1nzW",
+    "TYsQqVyppXjpB9HxFLp9PY3GwLkAHDgH7R",
+]
+
+[[group]]
+entity = "AlphaPo"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "The one deposit address that Arkham Intelligence's public page names as AlphaPo's is emptied into it; it pays an address the built-in packs name AlphaPo."
+ethereum = [
+    "0xd47a1bdc6872ad2fd16e50149baa9924c653e624",
+]
+
+[[group]]
+entity = "BC.Game"
+category = "gambling"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+note = "2 of the 12 Ethereum deposit addresses of BC.Game that run on Tron with the same key pay it."
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What ChainTrail read on the ledger beside the name is in the note. Low: one sign only, so this name never ends a trace."
+tron = [
+    "TC2HpoDr6T4eiBmmYbSTm2NkJ7JTNjNUxT",
+    "TNLqH5t3PnWZRqqEzQ7cNUqgFqGn1fsLsw",
+]
+
+[[group]]
+entity = "BC.Game"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "4 of the 12 Ethereum deposit addresses of BC.Game that run on Tron with the same key pay it."
+tron = [
+    "TTUM1sLKN5735BdrdsJqLPnYaKESeWQGkB",
+    "TV7ZrZUKkxTSqPmdvWDJPYYurzth16gyEq",
+]
+
+[[group]]
+entity = "BC.Game"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "5 of the 12 Ethereum deposit addresses of BC.Game that run on Tron with the same key pay it."
+tron = [
+    "TT1j2adMBb6bF2K8C2LX1QkkmSXHjiaAfw",
+]
+
+[[group]]
+entity = "BC.Game"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "Collects the same deposit addresses as two wallets that the keys of the Bitcoin wallet Arkham Intelligence's public page names as BC.Game's pay on Ethereum (one key runs an address on both chains)."
+ethereum = [
+    "0x120a5b1fd4782cd8639e3814781a5d30382e65db",
+    "0x74a02e3e7aa2eb3cc464a786cea8e5caec8e3ebf",
+    "0xf09214d414312980446c5a6133b9c3db5918b7c5",
+    "0xf13e8e82458f966cddc3ed09e14ebf260c0ea6b7",
+    "0xf22959e85098cbec14259faca735ee55393171d7",
+]
+
+[[group]]
+entity = "BC.Game"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "Collects the same deposit addresses as two wallets that the keys of the Bitcoin wallet Arkham Intelligence's public page names as BC.Game's pay on Ethereum (one key runs an address on both chains); the keys of the Bitcoin wallet Arkham Intelligence's public page names as BC.Game's pay into it on Ethereum (one key runs an address on both chains), and no other name's keys do."
+ethereum = [
+    "0xb9afbddac010786cfd9b89115e1fb895e5bc164e",
+    "0xc199feb7ce2b17fa84162ee705ebb35a2f19407d",
+]
+
+[[group]]
+entity = "BC.Game"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "The keys of the Bitcoin wallet Arkham Intelligence's public page names as BC.Game's pay into it on Ethereum (one key runs an address on both chains), and no other name's keys do."
+ethereum = [
+    "0x41fc802e01bcf85d91e5708b42d41c2eaf01f375",
+    "0x5472356f1de00bca5d729cfb6419c44b8d4488ab",
+    "0xb1e66855fd67f6e85f0f0fa38cd6fbabdf00923c",
+]
+
+[[group]]
+entity = "BetFury"
+category = "gambling"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+note = "The one deposit address that Arkham Intelligence's public page names as BetFury's is emptied into it; one deposit address is little to go by."
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What ChainTrail read on the ledger beside the name is in the note. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x52a258ed593c793251a89bfd36cae158ee9fc4f8",
+]
+
+[[group]]
+entity = "Binance US"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names it as Binance US's; six groups of deposit addresses are collected into it, and it pays tens of thousands of different addresses; collects from the wallet Arkham Intelligence's public page names as Binance US's: 11,301 collecting payments, 100% of all it receives that way, and it paid 38,512 different addresses; it never spends together with another address."
+bitcoin = [
+    "bc1qw8wrek2m7nlqldll66ajnwr9mh64syvkt67zlu",
+]
+
+[[group]]
+entity = "Binance US"
+role = "wallet that collects customers' deposits"
+note = "A deposit address that Arkham Intelligence's public page names as Binance US's is emptied into it; 50 different payers among 74 payments."
+tron = [
+    "TPRZtpGEA4cN7gEEMhECb92iTGg9KcneH5",
+]
+
+[[group]]
+entity = "Bitget Wallet"
+category = "wallet_service"
+role = "wallet"
+note = "Arkham Intelligence's public page names this address as Bitget Wallet's (BitKeep until 2023) and gives no kind of wallet; on the ledger 94,751 addresses are emptied into it and one more wallet it works with."
+ethereum = [
+    "0x11235534a66a33c366b84933d5202c841539d1c9",
+]
+
+[[group]]
+entity = "Bitso"
+role = "wallet that collects customers' deposits"
+note = "A deposit address that Arkham Intelligence's public page names as Bitso's is emptied into it; 143 different addresses paid it in 14 hours."
+tron = [
+    "TJy2LR9FFrP7ZQw99CRfHeiFCG2RZUasGF",
+]
+
+[[group]]
+entity = "BVNK"
+category = "payment_processor"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address as the service's own; 132,168 deposit addresses are emptied into it on the ledger. A payment processor: the business behind a payment is its customer."
+ethereum = [
+    "0x82b3e30d22ac5a9002e9f30f15429e9617f06ee6",
+]
+
+[[group]]
+entity = "BVNK"
+category = "payment_processor"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address as the service's own; 5,017 deposit addresses are emptied into it on the ledger. A payment processor: the business behind a payment is its customer."
+tron = [
+    "TAZ6b1ihx6k6sw5zSgXRyq9FaWy9PHGg3a",
+]
+
+[[group]]
+entity = "ChangeHero"
+category = "swap_service"
+role = "wallet that collects customers' deposits"
+note = "Arkham Intelligence's public page names it as ChangeHero's hot wallet; four deposit addresses it names the same way are emptied into it."
+tron = [
+    "TKfz7Pu3jtxWrfHzVeozQjXsb3RfuUHGE2",
+]
+
+[[group]]
+entity = "ChangeNOW"
+category = "swap_service"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address as the service's own; 493,393 deposit addresses are emptied into it on the ledger."
+ethereum = [
+    "0xdd3d72c53ff982ff59853da71158bf1538b3ceee",
+]
+
+[[group]]
+entity = "ChangeNOW"
+category = "swap_service"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address as the service's own; 31,389 deposit addresses are emptied into it on the ledger. ChainTrail's own study gave it the same name before the page was read."
+tron = [
+    "TSBHPFbPUUntP8d3mZ4KzdCNJnFJDsDGCq",
+]
+
+[[group]]
+entity = "CloudBet.com"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "2 of the 2 deposit addresses that Arkham Intelligence's public page names as Cloudbet's are emptied into it."
+ethereum = [
+    "0x6567e3ee8a2ddeb321d13ca1b420f69d21c18727",
+]
+
+[[group]]
+entity = "Coincheck"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names it as Coincheck's."
+bitcoin = [
+    "3LCGsSmfr24demGvriN4e3ft8wEcDuHFqh",
+]
+
+[[group]]
+entity = "CoinDCX"
+role = "address that collects customers' deposits"
+note = "Arkham Intelligence's public page calls this address a CoinDCX deposit; on the ledger 31,597 addresses are emptied into it, so it collects deposits."
+ethereum = [
+    "0xc3db24bddc04fe766c6ea3a0d14557e02690765a",
+]
+
+[[group]]
+entity = "CoinGate"
+category = "payment_processor"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names it as CoinGate's."
+bitcoin = [
+    "3CCV3GjNvQip5ewsHhzYc136WhaeCzHigj",
+]
+
+[[group]]
+entity = "Cryptomus"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "Two of two deposit addresses that Arkham Intelligence's public page names as Cryptomus's are emptied into it; 200 different payers among its newest 200 payments."
+tron = [
+    "TDEA1UnGUPETFiYs2uoZqjPjphJEaEGqTr",
+]
+
+[[group]]
+entity = "Cwallet"
+category = "wallet_service"
+role = "wallet that collects customers' deposits"
+note = "A deposit address that Arkham Intelligence's public page names as Cwallet's is emptied into it; 120 of 120 and 168 of 200 payments came from different addresses."
+tron = [
+    "TMfCQLnCDQXhKB35MyJNxe2cHLdtjVqSeU",
+    "TNviBTAmdtQC95oGA4YcWjmnVM19FLPQ4F",
+]
+
+[[group]]
+entity = "Cwallet"
+category = "wallet_service"
+role = "wallet that collects customers' deposits"
+note = "Five of five deposit addresses of its group that run on Tron with the same key are emptied into the Tron wallet Arkham Intelligence's public page names as Cwallet's."
+ethereum = [
+    "0x3e1812d80f0f5eec5dadb1267a6c62653bdcf724",
+]
+
+[[group]]
+entity = "Cwallet"
+category = "wallet_service"
+role = "wallet that collects customers' deposits"
+note = "The one deposit address that Arkham Intelligence's public page names as Cwallet's is emptied into it; five of five deposit addresses of its group that run on Tron with the same key are emptied into Cwallet's Tron wallet; five of five deposit addresses of its group that run on Tron with the same key are emptied into the Tron wallet Arkham Intelligence's public page names as Cwallet's."
+ethereum = [
+    "0x935d2e470284fb536227a76a723f96a94efae6a9",
+]
+
+[[group]]
+entity = "Dicey"
+category = "gambling"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+note = "The one deposit address that Arkham Intelligence's public page names as Dicey's is emptied into it; one deposit address is little to go by."
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What ChainTrail read on the ledger beside the name is in the note. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0xc97d453fc87b5e4c82f755aa460da5f984b5d9d4",
+]
+
+[[group]]
+entity = "Duel.com"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "A deposit address that Arkham Intelligence's public page names as Duel.com's is emptied into it; 74 different payers among its newest 190 payments."
+tron = [
+    "TDWxBugxYrTWDUnrKEyNNQ1FNxXraN4SFk",
+]
+
+[[group]]
+entity = "Duel.com"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "Three or four of the four deposit addresses that Arkham Intelligence's public page names as Duel.com's are emptied into each."
+ethereum = [
+    "0x146aef1da3830a2a9a51ed7fb127e96a1250afaf",
+    "0x5a79bdb2bebdde7c79a79393e2afc0772351a038",
+    "0x7b09fc3bdd9a1eb0059f0c9d391f5d684e0f9918",
+]
+
+[[group]]
+entity = "Gamdom"
+category = "gambling"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address as the service's own; 34,525 deposit addresses are emptied into it on the ledger."
+ethereum = [
+    "0x0067cc2416f792cf0ec5629f5506324ac508f859",
+]
+
+[[group]]
+entity = "HiFiSwap"
+category = "bridge"
+role = "bridge wallet"
+note = "Arkham Intelligence's public page names this address as the bridge of HiFiSwap; on the ledger 93,409 addresses are emptied into it and one more wallet it works with."
+ethereum = [
+    "0x1481e58411608b2d628ef305b92b01cf4f83db70",
+]
+
+[[group]]
+entity = "HitBTC"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address as the service's own; 9,077 deposit addresses are emptied into it on the ledger. The wallets that pay into it are named HitBTC deposits there too."
+tron = [
+    "TJbZXZR9Hru126DiYevDiwVeP1sGoigvU9",
+]
+
+[[group]]
+entity = "Independent Reserve"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address as the service's hot wallet."
+ethereum = [
+    "0x051acf8d69a18d6a6e4dd063b39501e69704ac50",
+]
+
+[[group]]
+entity = "Lucky.fun"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "A deposit address that Arkham Intelligence's public page names as Lucky.fun's is emptied into it; 167 different payers among its newest 200 payments."
+tron = [
+    "TYEmxX4cAYmXVDD9zjngVyFbXfwm5RiStw",
+]
+
+[[group]]
+entity = "Mixin"
+category = "wallet_service"
+role = "wallet that collects customers' deposits"
+note = "A deposit address that Arkham Intelligence's public page names as Mixin's is emptied into both; nearly every payment comes from a different address."
+tron = [
+    "TAT51WDhqSgozpH5pypBkEhe9kYXBAF8XJ",
+    "TJWvSKqL1HnAsMVse796DpoJZnYuEj3uf7",
+]
+
+[[group]]
+entity = "Moon Roll"
+category = "gambling"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address as the service's own; 91,235 deposit addresses are emptied into it on the ledger."
+ethereum = [
+    "0x3dbec89b559a6616b8f12f5a948fefd8aea18a01",
+]
+
+[[group]]
+entity = "MyBookie"
+category = "gambling"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names it as MyBookie's; twelve groups of deposit addresses send 90% or more of their collecting payments into it; not used since 2022-10-04."
+bitcoin = [
+    "bc1q00aqxn3psmq26769huxfexdwtwhuj8uv4mg2ev",
+]
+
+[[group]]
+entity = "NDAX"
+role = "hot, reserve or trading wallet"
+note = "Arkham Intelligence's public page names four addresses as NDAX's hot wallet, two reserve wallets and a trading wallet; the reserve wallets' payments keep time with the wallets on Ethereum that a court decision's dates and sums show to be NDAX's."
+bitcoin = [
+    "bc1q9djq5xc9td8u8k7jju9y3pfh8xvylclxu8vq7a",
+    "bc1qeu63fttcuax5u8pvvml4vnsuy8vjc0pl4hx33q",
+    "bc1qh2pjsvvp6swk72mv9tvdzrrr8x5tszyyafdwuh",
+]
+
+[[group]]
+entity = "NDAX"
+role = "hot, reserve or trading wallet"
+note = "Arkham Intelligence's public page names four addresses as NDAX's hot wallet, two reserve wallets and a trading wallet; the reserve wallets' payments keep time with the wallets on Ethereum that a court decision's dates and sums show to be NDAX's; collects from the wallet Arkham Intelligence's public page names as NDAX's: 1,823 collecting payments, 100% of all it receives that way, and it paid 9,918 different addresses; it never spends together with another address."
+bitcoin = [
+    "bc1qmak6ejwefzj28jwej7kru88nzw6czk9geyalwy",
+]
+
+[[group]]
+entity = "Newton"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names it as Newton's hot wallet; 220 of the 223 addresses that feed it are in one wallet; collects from the wallet Arkham Intelligence's public page names as Newton's: 612 collecting payments, 100% of all it receives that way, and it paid 1,255 different addresses; it never spends together with another address."
+bitcoin = [
+    "bc1qfaujrn5n4gzvckjskg0extflumk3wxq0jjsq28",
+]
+
+[[group]]
+entity = "Newton"
+role = "hot wallet"
+note = "Collects from the wallet Arkham Intelligence's public page names as Newton's: 112 collecting payments, 98% of all it receives that way, and it paid 2,228 different addresses; it never spends together with another address."
+bitcoin = [
+    "bc1q4zwzqyczzwlnr4gnaw5asszjqanv88ulprvprq",
+]
+
+[[group]]
+entity = "Newton"
+role = "hot wallet"
+note = "Collects from the wallet Arkham Intelligence's public page names as Newton's: 179 collecting payments, 100% of all it receives that way, and it paid 182 different addresses; it never spends together with another address."
+bitcoin = [
+    "bc1q4dpm2m7ghsj4mvlwymdkrphmzv9feut5xpu6s6",
+]
+
+[[group]]
+entity = "Newton"
+role = "hot wallet"
+note = "Collects from the wallet Arkham Intelligence's public page names as Newton's: 247 collecting payments, 100% of all it receives that way, and it paid 6,834 different addresses; it never spends together with another address."
+bitcoin = [
+    "bc1qg9lgqyukp2rup5x4frrz7hhw7988k5q26luakm",
+]
+
+[[group]]
+entity = "Newton"
+role = "hot wallet"
+note = "Collects from the wallet Arkham Intelligence's public page names as Newton's: 337 collecting payments, 100% of all it receives that way, and it paid 6,888 different addresses; it never spends together with another address."
+bitcoin = [
+    "bc1q6652hnp0e5psmlhsa5rz9vlwyxwy5lv0zp3ls9",
+]
+
+[[group]]
+entity = "Newton"
+role = "hot wallet"
+note = "Collects from the wallet Arkham Intelligence's public page names as Newton's: 795 collecting payments, 100% of all it receives that way, and it paid 10,353 different addresses; it never spends together with another address."
+bitcoin = [
+    "bc1qt5m8xeclsja4lkfvl2nvmrt6z9vg60sd8w2kc6",
+]
+
+[[group]]
+entity = "NoOnes"
+role = "hot wallet"
+note = "Collects from the wallet Arkham Intelligence's public page names as NoOnes's: 14,244 collecting payments, 100% of all it receives that way, and it paid 9,514 different addresses; it never spends together with another address."
+bitcoin = [
+    "bc1q0s6rca52mjumq8fjuz4j6ka5h9jhq57esyd40r",
+]
+
+[[group]]
+entity = "OKX"
+role = "wallet that collects customers' deposits"
+note = "Arkham Intelligence's public page names this address as one of OKX's proof of reserves; 55,202 deposit addresses are emptied into it on the ledger."
+ethereum = [
+    "0xc2f4c9e3c94cbd3693f48454bbe5ca99ffd564aa",
+]
+
+[[group]]
+entity = "Paribu"
+role = "wallet that collects customers' deposits"
+note = "Two of two deposit addresses that Arkham Intelligence's public page names as Paribu's are emptied into it; 198 different payers among 198 payments."
+tron = [
+    "TUCwJxRJfV2zHz7TDgqsAAgRAs1guU94Ta",
+]
+
+[[group]]
+entity = "Paxos"
+category = "wallet_service"
+role = "hot or reserve wallet"
+note = "Arkham Intelligence's public page names two of these as Paxos's; the wallet they are in fills the reserve among them, and 55% of that reserve's payments since July 2026 came within 15 minutes of a payment by Paxos's reserve on Ethereum (14% expected by chance)."
+bitcoin = [
+    "bc1qdvxrwlggdj29mv87chg5dm84fv8v662rkw5z93",
+    "bc1qle99f93vzvr2sn28al7vnwrgews6clw5f2a8zl",
+    "bc1qlm0xlahpysq2v9yh5rhcc430xjz3xknqqnyvaf",
+    "bc1qlp9rf60qtgj275sc87um9z8pgtukyfg6wusmdk",
+]
+
+[[group]]
+entity = "Rainbet"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "7 of the 7 deposit addresses that Arkham Intelligence's public page names as Rainbet's are emptied into it."
+ethereum = [
+    "0x307576dd4f73f91bb8c4a2edb762938e8e067d31",
+]
+
+[[group]]
+entity = "Rainbet"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "Two deposit addresses that Arkham Intelligence's public page names as Rainbet's are emptied into it; 109 different payers among its newest 196 payments."
+tron = [
+    "TKBuRdEFxHGb9RWoUtZXYS7dGJC7sqGd6T",
+]
+
+[[group]]
+entity = "Rapira"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address as the service's own; 36,376 deposit addresses are emptied into it on the ledger. The page marks the service as sanctioned by the EU and the UK."
+ethereum = [
+    "0x6b7dc81758483ecf91a14ba263831bfe6989716e",
+]
+
+[[group]]
+entity = "Razed"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "A deposit address that Arkham Intelligence's public page names as Razed's is emptied into it; 126 different payers among its newest 176 payments."
+tron = [
+    "TQpdDDCCaAUzXM7epY7GBsieVeBk3RNXtq",
+]
+
+[[group]]
+entity = "RedotPay"
+category = "payment_processor"
+role = "payout wallet"
+note = "25 of its payments are a sum sent in minutes before, less a fixed fee, at the Tron wallet that collects six deposit addresses Arkham Intelligence's public page names as RedotPay's (none expected by chance)."
+tron = [
+    "TMV8gL5ZwphpAvjtWWdvLHsiM4pNa54ENz",
+]
+
+[[group]]
+entity = "RedotPay"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "Six of six deposit addresses that Arkham Intelligence's public page names as RedotPay's are emptied into it; 198 different payers among its newest 200 payments."
+tron = [
+    "TUijte4BmpKj95GvSZCeVxHNVZovxVmRwe",
+]
+
+[[group]]
+entity = "Roobet"
+category = "gambling"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names it as Roobet's; 20,266 of the 20,324 collecting payments of the wallet grouped under that name go into its two main addresses; collects from the wallet Arkham Intelligence's public page names as Roobet's: 14,823 collecting payments, 100% of all it receives that way, and it paid 11,431 different addresses; it never spends together with another address."
+bitcoin = [
+    "bc1qt9nvg8mwuqmjlruc8z9m4kns2hd3gk2ylsdryp",
+]
+
+[[group]]
+entity = "Roobet"
+category = "gambling"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names it as Roobet's; 20,266 of the 20,324 collecting payments of the wallet grouped under that name go into its two main addresses; collects from the wallet Arkham Intelligence's public page names as Roobet's: 5,215 collecting payments, 100% of all it receives that way, and it paid 8,496 different addresses; it never spends together with another address."
+bitcoin = [
+    "bc1q72hv664j3ktsa68w5drxtsvp8yacw4xxt7rvxm",
+]
+
+[[group]]
+entity = "Roobet"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "4 of the 4 deposit addresses that Arkham Intelligence's public page names as Roobet's are emptied into it."
+ethereum = [
+    "0xa26148ae51fa8e787df319c04137602cc018b521",
+]
+
+[[group]]
+entity = "Roobet"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "Received more than 1,000 payments from the wallet that the deposit addresses Arkham Intelligence's public page names as Roobet's are emptied into."
+ethereum = [
+    "0xc94ebb328ac25b95db0e0aa968371885fa516215",
+]
+
+[[group]]
+entity = "Roqqu"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names it as Roqqu's; 186 of the addresses that fund it are in one wallet."
+bitcoin = [
+    "bc1qaad67kkffvnuqe0q3vsldcncc5e5zpg2vjhe9m",
+]
+
+[[group]]
+entity = "Shakepay"
+confidence = "low"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names three addresses that fund it as Shakepay's; our own test of it showed nothing either way."
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What ChainTrail read on the ledger beside the name is in the note. Low: one sign only, so this name never ends a trace."
+bitcoin = [
+    "3GVTZpqjdk9rXmXfuc8dN9BGDP7vhEQ3Jz",
+]
+
+[[group]]
+entity = "Shuffle.com"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "5 of the 5 deposit addresses that Arkham Intelligence's public page names as Shuffle.com's are emptied into it."
+ethereum = [
+    "0xdfaa75323fb721e5f29d43859390f62cc4b600b8",
+]
+
+[[group]]
+entity = "Stake.com"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "20 of the 21 deposit addresses that Arkham Intelligence's public page names as Stake.com's are emptied into it."
+ethereum = [
+    "0x6872b6630a3afcd3117191a8403c2002e13df7de",
+]
+
+[[group]]
+entity = "Stake.com"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "A deposit address that Arkham Intelligence's public page names as Stake.com's is emptied into it; 140 different payers among its newest 200 payments."
+tron = [
+    "TZ8Ksz21Hk1tQuztCKCUJBRXStCav9uyjM",
+]
+
+[[group]]
+entity = "Thrill.com"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "11 of 11 deposit addresses of its group that run on Tron with the same key are emptied into the Tron wallet Arkham Intelligence's public page names as Thrill.com's."
+ethereum = [
+    "0x6928f3e126dbac9923d52300fdef714b280b305c",
+]
+
+[[group]]
+entity = "Thrill.com"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "A deposit address that Arkham Intelligence's public page names as Thrill.com's is emptied into it; 70 different payers among its newest 191 payments."
+tron = [
+    "TKZF1eAFZTrXk1cSzzYHYGxMkbimqQ1L82",
+]
+
+[[group]]
+entity = "Wallet in Telegram"
+category = "wallet_service"
+role = "payout wallet"
+note = "49 of its payments are a sum sent in minutes before, less a fixed fee, at the Tron wallet that collects the deposit address Arkham Intelligence's public page names as Wallet in Telegram's (none expected by chance)."
+tron = [
+    "TQguVRm3tDmZG7AeZ47Mk6qi6GTF1ZDqkZ",
+]
+
+[[group]]
+entity = "Wallet in Telegram"
+category = "wallet_service"
+role = "wallet that collects customers' deposits"
+note = "A deposit address that Arkham Intelligence's public page names as Wallet in Telegram's is emptied into it; 200 different payers among its newest 200 payments."
+tron = [
+    "TV3txq6WdbGaf3e6DAUWXcBGwdCEK3oLuS",
+]
+
+[[group]]
+entity = "Wealthsimple"
+role = "hot wallet"
+note = "Collects from the wallet Arkham Intelligence's public page names as Wealthsimple's: 142 collecting payments, 99% of all it receives that way, and it paid 4,305 different addresses; it never spends together with another address."
+bitcoin = [
+    "bc1qdux37a0pzr44lrhc8vm44uellvplgyh7g73epq",
+]
+
+[[group]]
+entity = "Wealthsimple"
+role = "hot wallet"
+note = "Collects from the wallet Arkham Intelligence's public page names as Wealthsimple's: 259 collecting payments, 100% of all it receives that way, and it paid 10,734 different addresses; it never spends together with another address."
+bitcoin = [
+    "bc1qf83rx33njjd6rd370jv0ywn3z97w32ezxtx34m",
+]
+
+[[group]]
+entity = "Winna"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "3 of the 3 deposit addresses that Arkham Intelligence's public page names as Winna's are emptied into it."
+ethereum = [
+    "0x33029cd500d4c9c3b2ac26d6e65167b24b827446",
+]

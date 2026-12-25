@@ -25,6 +25,12 @@ const PLAIN_METHODS: Record<string, string> = {
   "0x095ea7b3": "it probably let another address spend tokens",
 };
 
+/** Whether the token contract the transaction called recorded a transfer in it: then the chain itself
+ * shows what the call did, and "probably" would doubt it. */
+export function movedByCall(tx: Pick<AccountTxView, "to" | "transfers">): boolean {
+  return tx.to !== null && tx.transfers.some((t) => t.asset.contract?.toLowerCase() === tx.to!.toLowerCase());
+}
+
 /** The "The contract it used" card's line: which contract this is where that is known, and the method. A
  * token's symbol is only what its contract calls itself; an issuer's own deployment is known by
  * its address (`KNOWN_TOKENS`). */

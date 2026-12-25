@@ -49,7 +49,7 @@ mod imported_text;
 pub(crate) mod integrity;
 pub(crate) mod kept_check;
 mod memory;
-mod pictures;
+pub(crate) mod pictures;
 mod search;
 pub use activity::*;
 pub use memory::*;

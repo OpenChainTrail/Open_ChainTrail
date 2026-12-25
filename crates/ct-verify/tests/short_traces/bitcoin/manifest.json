@@ -408,7 +408,7 @@
       "direction": "forward",
       "block": 506989,
       "as_of": 511309,
-      "sha256": "bf143d7984d488e011ee988ee56748114bc58b3d4b7ae79a9e03695969873a9c",
+      "sha256": "e2ac6a2a0f02bc7cdf783590eb1438434f3d0ae93ef39e6d659e7459f2e40fb3",
       "check_secs": 92.3
     },
     {
@@ -1065,7 +1065,7 @@
       "direction": "forward",
       "block": 473316,
       "as_of": 477636,
-      "sha256": "a97f58687aa62be7a29d329da0b0c1bcb7147f73c238bbe61e6a5eb7156682f5",
+      "sha256": "d4cc86cdaddbdda62b8f492814d7b41395cd10769846f8c6e2f550b64bed8e0f",
       "check_secs": 32.9
     },
     {
@@ -1335,7 +1335,7 @@
       "direction": "backward",
       "block": 856799,
       "as_of": 861119,
-      "sha256": "11d9874a66a5dafdd0f135864c1810c17e3fb12ce1135b334ba9dea1fc740c9a",
+      "sha256": "0d22e6de3c7446f43448e0e24bc786fadc18ffa4996fa65e99d6ebf2b3739024",
       "check_secs": 6.8
     },
     {
@@ -3264,6 +3264,42 @@
       "commit": "5a7fbaadbce2",
       "date": "2026-12-13",
       "why": "5a7fbaa: Bitcoin leads state a rule-independent lower bound (certain, ADR-0046)"
+    },
+    {
+      "id": "045-consolidation-forward",
+      "commit": "2866e466f706",
+      "date": "2026-12-25",
+      "why": "ADR-0139: a coin spent by a wallet a trace stops at ends there"
+    },
+    {
+      "id": "118-consolidation-forward",
+      "commit": "2866e466f706",
+      "date": "2026-12-25",
+      "why": "ADR-0139: a coin spent by a wallet a trace stops at ends there"
+    },
+    {
+      "id": "148-equal-backward",
+      "commit": "2866e466f706",
+      "date": "2026-12-25",
+      "why": "ADR-0139: a coin spent by a wallet a trace stops at ends there"
+    },
+    {
+      "id": "045-consolidation-forward",
+      "commit": "5c2b216d59c4",
+      "date": "2026-12-25",
+      "why": "5c2b216d: several parties' transactions stop nothing by the spending wallet; the evidence says usually"
+    },
+    {
+      "id": "118-consolidation-forward",
+      "commit": "5c2b216d59c4",
+      "date": "2026-12-25",
+      "why": "5c2b216d: several parties' transactions stop nothing by the spending wallet; the evidence says usually"
+    },
+    {
+      "id": "148-equal-backward",
+      "commit": "5c2b216d59c4",
+      "date": "2026-12-25",
+      "why": "5c2b216d: several parties' transactions stop nothing by the spending wallet; the evidence says usually"
     }
   ],
   "carded": [

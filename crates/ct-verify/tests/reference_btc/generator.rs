@@ -1663,6 +1663,139 @@ pub fn case(i: usize, base: u64) -> Case {
         Some(T::WabiSabi),
     ];
     match kind {
+        // The wallet that spent the coin (§3.3b): a coin spent with an address the payment
+        // goes back to, busy or not; sometimes with one that is not paid back to, or in a sale,
+        // a small CoinJoin or two traders' deposit.
+        0 | 3 | 16 if w.rng.chance(75) => {
+            // Most of them as several parties build a transaction (§3.5), or nearly so.
+            let several = if w.rng.chance(60) {
+                w.rng.pick(&[1, 1, 2, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 6])
+            } else {
+                0
+            };
+            let h0 = match several {
+                // The first inscription's block, on both sides of it.
+                2 | 3 => w.rng.range(767_426, 767_440),
+                _ => w.rng.range(1_000, 40_000),
+            };
+            let v = match several {
+                3 => w.rng.range(9_998, 10_003),
+                _ => w.rng.range(1_000_000, 900_000_000),
+            };
+            let own = w.rng.range(1_000_000, 900_000_000);
+            let start = w.fresh(v + 50_000, h0 - 1);
+            let (held, hot, payee) = (w.addr(), w.addr(), w.addr());
+            let (first, souts) = w.make(&[start], vec![out(&held, v)], Some(h0), |_| {});
+            let mut coins = vec![souts[0].clone()];
+            let funding = w.fresh(own + 50_000, h0 - 1);
+            let (_, hots) = w.make(&[funding], vec![out(&hot, own)], Some(h0), |_| {});
+            coins.push(hots[0].clone());
+            let back = !w.rng.chance(25);
+            let change = if back { hot.clone() } else { w.addr() };
+            let pay = w.rng.range(10_000, v + own - 20_000);
+            let rest = v + own - pay - 10_000;
+            let mut outs = if w.rng.chance(50) {
+                vec![out(&payee, pay), out(&change, rest)]
+            } else {
+                vec![out(&change, rest), out(&payee, pay)]
+            };
+            let small = v.min(own) / 2;
+            match several {
+                // The coin handed on at its own value: with two outputs, or with three.
+                2 | 3 => {
+                    outs = vec![out(&payee, v), out(&change, own / 2)];
+                    if w.rng.chance(50) {
+                        let price = w.addr();
+                        outs.push(out(&price, own / 3));
+                    }
+                }
+                // Two equal outputs and each side's change.
+                4 => {
+                    let (one, two) = (w.addr(), w.addr());
+                    outs = vec![
+                        out(&payee, small),
+                        out(&one, small),
+                        out(&two, v - small - 500),
+                        out(&change, own - small - 500),
+                    ];
+                }
+                // The same with a second coin on the traced side.
+                5 => {
+                    let more = w.source(300_000, h0 - 1, Src::Funded);
+                    coins.push(more);
+                    let (one, two) = (w.addr(), w.addr());
+                    outs = vec![
+                        out(&payee, small),
+                        out(&one, small),
+                        out(&two, v + 300_000 - small - 500),
+                        out(&change, own - small - 500),
+                    ];
+                }
+                6 => {
+                    outs.sort_by_key(|o| o.address.as_ref() != Some(&payee));
+                    outs[0].script = ScriptType::P2wsh;
+                }
+                _ => {}
+            }
+            let near = w.rng.chance(25);
+            let (paid, pouts) = w.make(&coins, outs, Some(h0 + 1), |t| match several {
+                1 => t.inputs[0].signed_alone = Some(!near),
+                6 => {
+                    t.version = if near { 2 } else { 1 };
+                    t.locktime = 0;
+                    for i in &mut t.inputs {
+                        i.sequence = u32::MAX;
+                    }
+                }
+                _ => {}
+            });
+            let paid_to = u32::from(pouts[0].address.as_ref() != Some(&payee));
+            for o in pouts {
+                if w.rng.chance(50) {
+                    w.payment(vec![o], Some(h0 + 2));
+                }
+            }
+            if w.rng.chance(18) {
+                w.fail.push(hot);
+            } else if w.rng.chance(85) {
+                let counts = w
+                    .rng
+                    .pick(&[(5_000u64, 600u64), (20_000, 2_000), (20_000, 2_000)]);
+                w.busy.push((hot, counts));
+            }
+            let forward = w.rng.chance(60);
+            let dir = if forward {
+                Direction::Forward
+            } else {
+                Direction::Backward
+            };
+            let mut config = settings(&mut w, dir);
+            config.max_hops = config.max_hops.max(3);
+            config.max_txs = config.max_txs.max(20);
+            if w.rng.chance(30) {
+                config.stop_confidence = Confidence::High;
+            }
+            // Forward from the payment before it (`held` is then a start address), or from
+            // the coin that paid it.
+            let seed = if forward {
+                let again = w.rng.chance(20);
+                if again {
+                    Seed::Output {
+                        txid: first,
+                        vout: 0,
+                    }
+                } else {
+                    Seed::Tx { txid: first }
+                }
+            } else {
+                // From the payment it made: the wallet is not a start address then.
+                Seed::Output {
+                    vout: paid_to,
+                    txid: paid,
+                }
+            };
+            into_case(&mut w, format!("own-wallet-{dir:?}"), seed, config)
+        }
         // Forward from one output, a payment or a whole transaction.
         0..=4 => {
             let focus = w.rng.pick(&focus_f);

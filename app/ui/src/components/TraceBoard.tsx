@@ -332,7 +332,7 @@ function Board({
     setPicked(true);
     setFromList(false);
     setSelection({ type: "edge", id: edge });
-    // A line the graph is hiding (a flow under the "Hide flows under" share): draw this lead's
+    // A line the graph is hiding (a flow under the "Hide payments under" share): draw this lead's
     // routes in full, so the line is there on going back to the graph.
     if (!display.edgeOf.has(edge)) drawing.setWholeRoute(selectedLead);
   };
@@ -614,7 +614,7 @@ function Board({
         {view === "graph" && display.elements.length === 0 && (
           <div className="canvas-empty" role="status">
             <p>
-              Nothing to draw at this setting: every flow is smaller than the “Hide flows under” share. Move the slider left to
+              Nothing to draw at this setting: every flow is smaller than the “Hide payments under” share. Move the slider left to
               show them.
             </p>
           </div>

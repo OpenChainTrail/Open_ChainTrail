@@ -218,7 +218,7 @@ export function App() {
   let page;
   switch (route.page) {
     case "home":
-      page = <Home onLookup={(q, own) => void lookup(q, "home", own)} lookupError={searchError?.from === "home" ? searchError.error : null} />;
+      page = <Home unknownLink={route.unknown === true} onLookup={(q, own) => void lookup(q, "home", own)} lookupError={searchError?.from === "home" ? searchError.error : null} />;
       break;
     case "address":
       page = <AddressView key={route.address} address={route.address} own={route.own === true} />;

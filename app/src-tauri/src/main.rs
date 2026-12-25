@@ -316,6 +316,32 @@ async fn label_remove(app: tauri::AppHandle, req: RemoveLabelRequest) -> Res<Vec
     blocking(app, move |s| s.label_remove(req)).await
 }
 
+/// New labels between versions (ADR-0130): what is in use and when the app looks next.
+#[tauri::command]
+async fn label_update_status(app: tauri::AppHandle, req: Empty) -> Res<LabelUpdateView> {
+    let _ = req;
+    blocking(app, |s| Ok(s.label_update_status())).await
+}
+
+/// "Look for new labels now".
+#[tauri::command]
+async fn label_update_now(
+    service: State<'_, AppService>,
+    req: Empty,
+) -> Res<LabelUpdateView> {
+    let _ = req;
+    caught(service.label_update_now()).await
+}
+
+/// The switch of the weekly look.
+#[tauri::command]
+async fn settings_label_updates(
+    app: tauri::AppHandle,
+    req: SetLabelUpdatesRequest,
+) -> Res<LabelUpdateView> {
+    blocking(app, move |s| s.settings_label_updates(req)).await
+}
+
 #[tauri::command]
 async fn update_check(
     service: State<'_, AppService>,
@@ -659,6 +685,7 @@ fn main() {
     }
     let service = match AppService::new(ServiceConfig {
         log_file: log.clone(),
+        looks_by_itself: true,
         ..ServiceConfig::default()
     }) {
         Ok(s) => s,
@@ -684,6 +711,11 @@ fn main() {
                     tauri::webview::NewWindowResponse::Deny
                 })
                 .build()?;
+            // The weekly look for new labels (ADR-0130), for as long as the app is open.
+            let handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                handle.state::<AppService>().keep_labels_new().await;
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -718,6 +750,9 @@ fn main() {
             label_remove,
             label_from_withdrawal,
             update_ofac,
+            label_update_status,
+            label_update_now,
+            settings_label_updates,
             update_check,
             trace_answers,
             timestamp_digest,

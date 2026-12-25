@@ -32,6 +32,10 @@ describe("how old this version is", () => {
     expect(ageText("2026-10-01", day(OLD_AFTER_DAYS - 1))).toBeNull();
     expect(ageText("2026-10-01", day(OLD_AFTER_DAYS))).toMatch(/^This version is from 2026-10-01, 60 days ago\./);
   });
+  it("promises newer labels only where they come with a newer version", () => {
+    expect(ageText("2026-10-01", day(90))).toContain("fixes and newer address labels: check");
+    expect(ageText("2026-10-01", day(90), true)).toContain("may have fixes: check");
+  });
   it("is not said where the day is not known", () => {
     expect(ageText("", day(400))).toBeNull();
     expect(ageText("yesterday", day(400))).toBeNull();
