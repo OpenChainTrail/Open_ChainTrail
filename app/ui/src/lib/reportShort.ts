@@ -23,6 +23,8 @@ import {
   payoutChainBlocks,
   paysIntoBlocks,
   swapBlocks,
+  matchedStartBlocks,
+  payoutMatchBlocks,
   factsFigure,
   nameNotChecked,
   finishReport,
@@ -309,6 +311,7 @@ export function shortReport(
   for (const n of partialNotes(t)) blocks.push({ kind: "text", text: n, style: "warn" });
   for (const n of otherLimitNotes(t)) blocks.push({ kind: "text", text: n });
   blocks.push(...pastServiceBlocks(t, ctx.past ?? null));
+  blocks.push(...matchedStartBlocks(ctx.matched));
   blocks.push(...lookBlocks(ctx.look));
   blocks.push(...statBlocks(t, factsFigure(ctx), !amountAbove(t)));
   // The urgent part, on page one: a token that can still be frozen (ADR-0084).
@@ -326,6 +329,8 @@ export function shortReport(
   if (!ctx.past) blocks.push(...paysIntoBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
   // ADR-0104, ADR-0125: a payment into a swap service, in its one sentence.
   blocks.push(...swapBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
+  // ADR-0134: the payment out possibly made for a payment into a swap service, in its one sentence and its ids.
+  if (!ctx.past) blocks.push(...payoutMatchBlocks(t).filter((b) => b.kind !== "text" || b.style === "warn"));
   // Sanctions labels' listing dates, as in the full report.
   blocks.push(...listingBlocks(t));
   // The traces followed on from it are in the full report only (ADR-0074): said, never left out unsaid.

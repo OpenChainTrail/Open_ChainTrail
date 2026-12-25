@@ -22,7 +22,7 @@ use ct_core::{Address, AddressSummary, OutputSpend, UtxoTx};
 use futures_util::stream::{FuturesUnordered, StreamExt};
 use tokio::sync::Mutex;
 
-use crate::bitcoin::{AddressStart, BitcoinProvider, Held};
+use crate::bitcoin::{AddressStart, BitcoinProvider, Held, TxsBetween};
 use crate::error::{ProviderError, Result};
 
 /// Questions under way at once. With the client's quarter of a second between two requests to
@@ -381,6 +381,15 @@ impl BitcoinProvider for ReadAhead<'_> {
             Some(_) => self.inner.address_txs(address, after_txid).await,
             None => answer!(self, Question::Newest(address.clone()), Newest),
         }
+    }
+
+    async fn address_txs_between(
+        &self,
+        address: &Address,
+        from: u64,
+        to: u64,
+    ) -> Result<TxsBetween> {
+        self.inner.address_txs_between(address, from, to).await
     }
 
     async fn tx(&self, txid: &str) -> Result<UtxoTx> {

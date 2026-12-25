@@ -43,6 +43,8 @@ export interface FormState {
   look?: boolean;
   /** Traced on through a service (route `through`, ADR-0077). */
   through?: boolean;
+  /** Starts at a payment out possibly made for the money traced before (route `matched`, ADR-0134). */
+  matched?: boolean;
   /** Limits came with a link: a new transaction starts from the defaults again. */
   linkLimits?: boolean;
   /** This is the person's own payment (display only). */
@@ -76,6 +78,7 @@ export function fromParams(p: AccountTraceParams | null): FormState {
     asOf: p?.asOf,
     look: p?.look,
     through: p?.through,
+    matched: p?.matched,
     own: p?.own,
     linkLimits:
       p !== null &&

@@ -530,6 +530,18 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     words: ["possibly an address at"],
   },
   {
+    id: "payout-match",
+    term: "Possibly paid out as",
+    group: "trace",
+    short: "The payment a swap service made that fits what went into it by amount and time.",
+    long: [
+      "FixedFloat and SideShift take one coin and pay out another, often on another chain, and no ledger joins the two payments. Where one payment out fits far better than chance allows, it is named with how likely it is. It can still be another customer's: only the service's records can confirm it.",
+    ],
+    rules: ["service.payout_match"],
+    see: ["swap", "inference", "unidentified-service"],
+    words: ["possibly paid out"],
+  },
+  {
     id: "contract",
     term: "Contract",
     group: "account",

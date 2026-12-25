@@ -22,6 +22,7 @@ use ct_heuristics::btc::payout_chain::*;
 use ct_heuristics::btc::service::*;
 use ct_heuristics::btc::shape::*;
 use ct_heuristics::lookalike::*;
+use ct_heuristics::payout_match::*;
 use ct_heuristics::pays_into::*;
 
 use crate::account::MAX_BALANCE_READS;
@@ -614,6 +615,53 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "Possibly at an exchange: busy ends looked at, at most",
                     PAYS_INTO_MAX_READS,
                     "4.7"
+                ),
+                row!(
+                    "Swap service's payout: named at a chance of, at least",
+                    PAYOUT_MATCH_CHANCE,
+                    |v| format!("{:.0}%", v * 100.0),
+                    "4.10"
+                ),
+                row!(
+                    "Swap service's payout: deposit worth, at least",
+                    PAYOUT_MATCH_MIN_DOLLARS,
+                    |v| format!("${v:.0}"),
+                    "4.10"
+                ),
+                row!(
+                    "Swap service's payout: before the deposit, at most",
+                    PAYOUT_MATCH_BEFORE,
+                    |v| format!("{v:.0} seconds"),
+                    "4.10"
+                ),
+                row!(
+                    "Swap service's payout: after the deposit, within",
+                    PAYOUT_MATCH_AFTER,
+                    |v| format!("{:.0} minutes", v / 60.0),
+                    "4.10"
+                ),
+                row!(
+                    "Swap service's payout: after the deposit, within, in bitcoin",
+                    PAYOUT_MATCH_AFTER_BITCOIN,
+                    |v| format!("{:.0} minutes", v / 60.0),
+                    "4.10"
+                ),
+                row!(
+                    "Swap service's payout: payments of its size counted, before and after",
+                    PAYOUT_MATCH_AROUND,
+                    |v| format!("{:.0} hours", v / 3_600.0),
+                    "4.10"
+                ),
+                row!(
+                    "Swap service's payout: looked for from",
+                    PAYOUT_MATCH_WAIT_SECS,
+                    |v| format!("{} minutes after the deposit", v / 60),
+                    "4.10"
+                ),
+                row!(
+                    "Swap service's payout: deposits looked at, at most",
+                    PAYOUT_MATCH_MAX_READS,
+                    "4.10"
                 ),
             ],
         ),

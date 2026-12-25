@@ -58,6 +58,10 @@ const REAL_TRACES: Record<string, () => Promise<{ default: unknown }>> = {
     import("../../fixtures/eth_trace_cctp.json"),
   "0xaa0d5d1db6af0742fb8007e7282f67994f1018bd9ab31d1db77e4d5999109b5c|forward|pro_rata": () =>
     import("../../fixtures/arb_trace_cctp.json"),
+  // Ether paid into SideShift and the payment out on Tron possibly made for it (ADR-0134): real
+  // amounts and times, made-up addresses and ids.
+  "0x22562bfa644a259de9060763a78817b0ea33460c5618374845ba30d5c20e8784|forward|pro_rata": () =>
+    import("../../fixtures/synthetic-eth_trace_payout_match.json"),
   // USDT paid into NEAR Intents, and the note the service gives for it from saved answers: paid
   // out on Tron (ADR-0125).
   "0xe82da1bd1b72ad1ff21ad61baa417db2606bf3e28b10059d149d2236adf24875|forward|pro_rata": () =>

@@ -1,4 +1,4 @@
-import { type MouseEvent, Suspense, lazy, useEffect, useId, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useId, useRef, useState } from "react";
 import { call, isMock } from "./api/client";
 import type { StatusView } from "./api/types";
 import { StatusContext } from "./components/Advanced";
@@ -24,16 +24,17 @@ import { CaseTraceView } from "./views/CaseTraceView";
 import { CasesView } from "./views/CasesView";
 import { CaseView } from "./views/CaseView";
 import { GlossaryView } from "./views/GlossaryView";
-import { AccuracyView } from "./views/AccuracyView";
 import { Home } from "./views/Home";
-import { LabelsView } from "./views/LabelsView";
 import { TraceView } from "./views/TraceView";
 import { TxView } from "./views/TxView";
 
-// A page of its own few open: read when it is, so that every other page starts sooner.
-const ConnectView = lazy(() => import("./views/ConnectView").then((m) => ({ default: m.ConnectView })));
-
+// Pages of their own that few open: read apart from the app's own code, so that it starts sooner,
+// and fetched while the window has nothing to do.
+const Accuracy = laterPage(() => import("./views/AccuracyView").then((m) => m.AccuracyView));
+const Labels = laterPage(() => import("./views/LabelsView").then((m) => m.LabelsView));
+const Connect = laterPage(() => import("./views/ConnectView").then((m) => m.ConnectView));
 const Settings = laterPage<{ section?: string; version: string | null }>(() => import("./views/SettingsView").then((m) => m.SettingsView));
+const LATER = [Labels, Settings, Accuracy, Connect];
 
 function Logo() {
   return (
@@ -163,7 +164,7 @@ export function App() {
     call("status", {}).then(setStatus, () => setStatus(null));
   }, []);
 
-  useEffect(() => whenIdle(Settings.fetch), []);
+  useEffect(() => whenIdle(() => LATER.forEach((x) => x.fetch())), []);
 
   useEffect(() => setSearchError(null), [route]);
   // The window's title names the page.
@@ -246,7 +247,7 @@ export function App() {
       break;
     case "labels":
       page = (
-        <LabelsView
+        <Labels.Page
           key={`${route.chain ?? ""}:${route.address ?? ""}:${route.withdrawal ?? ""}`}
           address={route.address}
           chain={route.chain}
@@ -261,14 +262,10 @@ export function App() {
       page = <GlossaryView key={route.term ?? ""} term={route.term} />;
       break;
     case "accuracy":
-      page = <AccuracyView key={route.row ?? ""} row={route.row} />;
+      page = <Accuracy.Page key={route.row ?? ""} row={route.row} />;
       break;
     case "connect":
-      page = (
-        <Suspense fallback={<p role="status">Opening…</p>}>
-          <ConnectView addresses={route.addresses ?? []} run={route.run === true} wallets={route.wallets} steps={route.steps} chain={route.chain} />
-        </Suspense>
-      );
+      page = <Connect.Page addresses={route.addresses ?? []} run={route.run === true} wallets={route.wallets} steps={route.steps} chain={route.chain} />;
       break;
     case "cases":
       page = <CasesView />;

@@ -64,6 +64,9 @@ The first release will be 0.1.0. These are the changes for it since the build of
   own page says it too, with what the name rests on (ADR-0132).
 - USDC sent to another chain through Circle's bridge (CCTP), also by way of another app's contract, is followed between
   Ethereum, Arbitrum One, OP Mainnet and Base, and the trace carries on there by itself (ADR-0117).
+- Where money goes into FixedFloat or SideShift, which swap one coin for another, the payment out that fits it by
+  amount and time is named as "possibly" the one made for it, with how likely that is; "Follow it" traces on from
+  there, nothing does by itself (ADR-0134).
 - A payment into THORChain, a network that swaps coins across chains, is followed to the other chain: what the
   network's record says it paid out, and a next trace there that starts by itself (ADR-0104).
 - A payment into NEAR Intents, a service that swaps coins across chains, is followed to the other chain the same way,

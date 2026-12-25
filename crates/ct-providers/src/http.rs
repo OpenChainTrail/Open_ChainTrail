@@ -276,6 +276,12 @@ pub trait Transport: Send + Sync {
     /// GET `url` and return the body. `source_name` names the data source in errors.
     async fn get_text(&self, source_name: &str, url: &str) -> Result<String>;
 
+    /// GET `url` and return the body as received: an answer that is no text (a raw block).
+    async fn get_bytes(&self, source_name: &str, url: &str) -> Result<Vec<u8>> {
+        let _ = url;
+        Err(ProviderError::Unsupported(format!("{source_name}: bytes")))
+    }
+
     /// POST a JSON `body` to `url` (JSON-RPC) and return the response body.
     async fn post_json_text(&self, source_name: &str, url: &str, body: &str) -> Result<String> {
         let _ = (url, body);
@@ -318,6 +324,10 @@ pub fn decode_json<T: DeserializeOwned>(source_name: &str, url: &str, body: &str
 impl Transport for HttpClient {
     async fn get_text(&self, source_name: &str, url: &str) -> Result<String> {
         HttpClient::get_text(self, source_name, url).await
+    }
+
+    async fn get_bytes(&self, source_name: &str, url: &str) -> Result<Vec<u8>> {
+        self.send_bytes(source_name, url, None, None).await
     }
 
     async fn post_json_text(&self, source_name: &str, url: &str, body: &str) -> Result<String> {
@@ -516,6 +526,16 @@ impl HttpClient {
         self.send(source_name, url, None, Some(token)).await
     }
 
+    /// The same for an answer that is no text.
+    pub async fn get_bytes_bearer(
+        &self,
+        source_name: &str,
+        url: &str,
+        token: &str,
+    ) -> Result<Vec<u8>> {
+        self.send_bytes(source_name, url, None, Some(token)).await
+    }
+
     /// POST an `application/x-www-form-urlencoded` form once (an OAuth token request, which is
     /// rare). The values are never part of an error: only the status is reported.
     pub async fn post_form_text(
@@ -558,7 +578,8 @@ impl HttpClient {
             .and_then(|u| u.host_str().map(str::to_string))
             .unwrap_or_default();
         // A token request's answer holds a token: never kept as received (ADR-0072).
-        read_body(resp, self.config.max_body, source_name, &host, true, None).await
+        let answer = read_body(resp, self.config.max_body, source_name, &host, true, None).await?;
+        Ok(as_text(&answer))
     }
 
     /// POST `body` once as bytes and read the answer's bytes, at most `max` of them: a
@@ -632,6 +653,17 @@ impl HttpClient {
         body: Option<&str>,
         bearer: Option<&str>,
     ) -> Result<String> {
+        let answer = self.send_bytes(source_name, url, body, bearer).await?;
+        Ok(as_text(&answer))
+    }
+
+    async fn send_bytes(
+        &self,
+        source_name: &str,
+        url: &str,
+        body: Option<&str>,
+        bearer: Option<&str>,
+    ) -> Result<Vec<u8>> {
         // Boxed: its future is large, and it is held inside every caller's.
         crate::requests::unless_stopped(Box::pin(self.send_tries(source_name, url, body, bearer)))
             .await
@@ -643,7 +675,7 @@ impl HttpClient {
         url: &str,
         body: Option<&str>,
         bearer: Option<&str>,
-    ) -> Result<String> {
+    ) -> Result<Vec<u8>> {
         self.proxy_usable(source_name)?;
         let host = reqwest::Url::parse(url)
             .ok()
@@ -880,9 +912,15 @@ impl HttpClient {
 /// a stated suspension is in its first line).
 const ERROR_BODY_BYTES: usize = 64 * 1024;
 
-/// A response's body as text, read piece by piece and refused past `max` bytes (decoded), so
-/// that an endless or inflated answer cannot fill the memory. UTF-8, a byte order mark
-/// dropped (every source here answers JSON or UTF-8 XML).
+/// An answer as text: UTF-8, a byte order mark dropped (every source here answers JSON or UTF-8
+/// XML).
+fn as_text(answer: &[u8]) -> String {
+    let text = String::from_utf8_lossy(answer);
+    text.strip_prefix('\u{feff}').unwrap_or(&text).to_string()
+}
+
+/// A response's body, read piece by piece and refused past `max` bytes (decoded), so that an
+/// endless or inflated answer cannot fill the memory.
 /// Reads an answer's body whole and notes the request in the work's request log (ADR-0060):
 /// with the body's hash when it was read whole, without one when reading failed.
 async fn read_body(
@@ -892,7 +930,7 @@ async fn read_body(
     host: &str,
     post: bool,
     secrets: crate::requests::Secrets<'_>,
-) -> Result<String> {
+) -> Result<Vec<u8>> {
     let status = resp.status().as_u16();
     let mut bytes: Vec<u8> = Vec::new();
     loop {
@@ -918,8 +956,7 @@ async fn read_body(
         }
     }
     crate::requests::note_answer(host, post, status, Some(&bytes), secrets);
-    let text = String::from_utf8_lossy(&bytes);
-    Ok(text.strip_prefix('\u{feff}').unwrap_or(&text).to_string())
+    Ok(bytes)
 }
 
 /// The start of an error answer's body, at most about `max` bytes of it (what could be read:

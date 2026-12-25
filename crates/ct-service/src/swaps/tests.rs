@@ -652,6 +652,7 @@ async fn the_demo_trace_of_a_swap_is_what_the_service_gives() {
         payout_chains: Vec::new(),
         pays_into: Vec::new(),
         swaps,
+        payout_matches: Vec::new(),
     };
     as_the_demo_keeps_it("synthetic-btc_trace_swap", &view);
 }

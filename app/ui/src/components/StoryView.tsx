@@ -16,8 +16,10 @@ import { PayoutChainNotice } from "./PayoutChain";
 import { payoutChainNotes } from "../lib/payoutChain";
 import { PaysIntoNotice } from "./PaysInto";
 import { SwapNotice } from "./Swaps";
+import { MatchedStartBox, PayoutMatchNotice } from "./PayoutMatch";
 import { CarryOnLines } from "./CarryOn";
 import { swapNotes } from "../lib/swaps";
+import { payoutMatchNotes } from "../lib/payoutMatch";
 import { paysIntoNotes } from "../lib/paysInto";
 import { SavedTraceContext } from "./CaseMemory";
 import { ListingNotice, StartLabelLine } from "./LabelNotes";
@@ -49,6 +51,7 @@ import {
   ThroughServiceBox,
   lookPastRoute,
   pastService,
+  startsAtMatch,
   CopyDetails,
   CopyText,
 } from "./NextSteps";
@@ -237,6 +240,7 @@ export function StoryView({
   // ADR-0100: a busy end that is possibly an address at a named exchange; said under the answer.
   const paysInto = useMemo(() => paysIntoNotes(t), [t]);
   const swaps = useMemo(() => swapNotes(t), [t]);
+  const payouts = useMemo(() => payoutMatchNotes(t), [t]);
   const grouped = useMemo(() => (pastService() === null ? groupedNamesNote(t) : null), [t]);
   // ADR-0077: a trace past a service says first that its ends are the service's own payments.
   const past = pastService();
@@ -312,7 +316,7 @@ export function StoryView({
 
   return (
     <div className="story-view">
-      {past === "sweep" ? <LookPastBox trace={t} /> : past === "service" ? <ThroughServiceBox backward={!forward} /> : null}
+      {past === "sweep" ? <LookPastBox trace={t} /> : past === "service" ? <ThroughServiceBox backward={!forward} /> : startsAtMatch() ? <MatchedStartBox /> : null}
       {/* A token its issuer can freeze, perhaps still at the address paid (ADR-0084): what to do today
           comes first, its place kept while the address is read. */}
       {freezeFirst && (
@@ -374,6 +378,8 @@ export function StoryView({
         {past === null && paysInto.map((n) => <PaysIntoNotice key={n.found.address} chain={t.chain} note={n} />)}
         {/* ADR-0104, ADR-0125: a payment into a swap service, its record and what the other chain shows. */}
         {past === null && swaps.map((n) => <SwapNotice key={n.found.deposit_tx} note={n} />)}
+        {/* ADR-0134: the payment out possibly made for a payment into FixedFloat or SideShift. */}
+        {past === null && payouts.map((n) => <PayoutMatchNotice key={`${n.found.deposit_tx}:${n.found.address}`} note={n} />)}
         {past === null && <CarryOnLines trace={t} />}
         {((line && !atStart) || shares || sayOwn) && (
           <div className="story-lede">
