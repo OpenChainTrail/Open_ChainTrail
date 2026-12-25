@@ -3035,7 +3035,7 @@ impl St<'_> {
 
     /// Who a service by shape is named after, and at which level.
     fn service(&mut self, tx: &UtxoTx, sweep: bool, level: Confidence) -> Service {
-        let payees = sweep && (self.dir == Direction::Forward || !self.m.open_payees_forward);
+        let payees = sweep && (self.dir == Direction::Forward || self.m.label_payees_backward);
         let name = label_rules::shape_name(tx, payees, self.labels, self.stop, self.m);
         for (flip, key) in [
             (0, "service by shape: equally certain names"),
@@ -3043,8 +3043,8 @@ impl St<'_> {
         ] {
             let mut m = *self.m;
             match flip {
-                0 => m.open_tie_last ^= true,
-                _ => m.open_nameless ^= true,
+                0 => m.label_tie_first ^= true,
+                _ => m.label_nameless_none ^= true,
             }
             let other = label_rules::shape_name(tx, payees, self.labels, self.stop, &m);
             if other.map(|(l, _)| label_rules::title(&l))
@@ -3973,14 +3973,15 @@ impl St<'_> {
         true
     }
 
-    /// §3.3: "the lead is \"Likely mining pool payout: newly mined coins\"" (DISAGREEMENTS.md D13).
+    /// §3.3: "Likely mining pool payout: newly mined coins", named by a label on an input
+    /// (DISAGREEMENTS.md D13).
     fn mining_title(&mut self, tx: &UtxoTx, level: Confidence) -> String {
         let named = self.service(tx, false, level).name;
         if named.is_some() {
             self.hit("mining pool payout from a labelled address");
         }
         let whose = named
-            .filter(|_| self.m.open_mining_name)
+            .filter(|_| !self.m.label_mining_plain)
             .map(|(l, _)| format!(" ({})", label_rules::title(&l)))
             .unwrap_or_default();
         format!("Likely mining pool payout{whose}: newly mined coins")

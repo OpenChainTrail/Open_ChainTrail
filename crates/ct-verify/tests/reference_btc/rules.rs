@@ -18,28 +18,11 @@ macro_rules! mutations {
         #[derive(Debug, Clone, Copy, Default)]
         pub struct Muts {
             $( $(#[doc = $doc])* pub $field: bool, )*
-            /// No mutation but the other reading of an OPEN entry of DISAGREEMENTS.md (D9): a
-            /// label without a name counts as a name of its own, the same for all such labels.
-            pub open_nameless: bool,
-            /// The same (D10): of equally certain names, the last in input order.
-            pub open_tie_last: bool,
-            /// The same (D11): backward, a sweep is not named by who received it.
-            pub open_payees_forward: bool,
-            /// The same (D12): every label that is followed through counts as a perpetrator's
-            /// wherever whose sweep or deposit it is matters.
-            pub open_followed: bool,
-            /// The same (D13): a mining pool payout's title says the label on its inputs.
-            pub open_mining_name: bool,
         }
 
         impl Muts {
             pub const NONE: Muts = Muts {
                 $( $field: false, )*
-                open_nameless: false,
-                open_tie_last: false,
-                open_payees_forward: false,
-                open_followed: false,
-                open_mining_name: false,
             };
             pub const ALL: &'static [(&'static str, Muts)] = &[
                 $( ($name, Muts { $field: true, ..Muts::NONE }), )*
@@ -331,6 +314,17 @@ mutations! {
     own_label_half => "label: the wallet that spent the coin, a perpetrator's own wallet",
     /// §2: a sweep is a perpetrator's own above half of its input addresses, not at half.
     label_half_gt => "label: a perpetrator's own sweep above half only",
+    /// The next five are the readings first taken of DISAGREEMENTS.md D9 to D13. D9: a label
+    /// without a name names nothing (it counts as a name of its own, one for all such labels).
+    label_nameless_none => "label: one without a name not counted among names",
+    /// D10: of equally certain names the first in input order (the last is taken).
+    label_tie_first => "label: the first of equally certain names",
+    /// D11: a sweep named by who received it backward too (forward only).
+    label_payees_backward => "label: a sweep named by its receivers backward too",
+    /// D12: an individual's or a forfeiture case's address not counted as such an address.
+    label_forfeit_apart => "label: forfeiture and individuals not counted as a wallet's own",
+    /// D13: a mining pool payout's title without the label on its inputs.
+    label_mining_plain => "label: a mining pool payout not named",
     /// §2: a sanctions list's label names a sweep like any other.
     label_sanction_first => "label: a sweep named by a sanctions label before another",
     /// §2: one named payee among several names the sweep.

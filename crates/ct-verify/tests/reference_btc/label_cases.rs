@@ -704,10 +704,10 @@ fn start_sweep(w: &mut World, turn: usize) -> Case {
     labelled(w, &format!("start-sweep-{k}"), seed, cfg, &put)
 }
 
-// ---- the open entries of DISAGREEMENTS.md, D9 to D13 ----
+// ---- the smallest cases of DISAGREEMENTS.md D9 to D13 ----
 
-/// One small case for each way an OPEN entry shows, with the entry.
-pub fn open_cases() -> Vec<(&'static str, Case)> {
+/// One small case for each way an entry shows, with the entry.
+pub fn entry_cases() -> Vec<(&'static str, Case)> {
     // The fewest input addresses a sweep has where the trace stops at Low.
     let small = Sweep {
         n: 20,

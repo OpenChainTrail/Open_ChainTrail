@@ -417,7 +417,11 @@ differs.
 
 ## D9. A label without a name
 
-OPEN. §2 "Labels during a trace": a sweep without a labelled input is named by "the addresses that received
+RESOLVED (DOC GAP; the engine kept). Counting a nameless label as a name of its own is the careful side: beside
+another name nothing is named, and alone the lead says the category only, never a name. §2 now says so. The old
+reading is the mutation `label_nameless_none`.
+
+As found: §2 "Labels during a trace": a sweep without a labelled input is named by "the addresses that received
 the swept funds: every output that can be spent, but for those to an input address, is at an address with a
 label the trace stops at, and all name one service". §3.3b: "nothing stops where labels the trace stops at name
 two services among the inputs". Neither says what a label with an empty name (an exchange, no more known) names.
@@ -430,13 +434,16 @@ Reading taken: it names no service. Smallest cases (`label_cases::open_cases`, t
   traced back from the payment. The engine follows (two services); the reference stops ("Likely exchange: spent from
   the same wallet").
 
-The reference with one change, the empty name as a name of its own, gives the engine's report in every case that
+The reference with one change, the empty name as a name of its own, gave the engine's report in every case that
 differs. A label without a name that is the only one among the inputs of §3.3b names the lead by its category on
 both sides.
 
 ## D10. Which of several equally certain labels
 
-OPEN. §2: "any labelled input of the transaction (common-input ownership; the most certain one, ...)" and, of a
+RESOLVED (DOC GAP; the engine kept). The label decides only which source a "Likely" lead prints, with its link; which
+of two equal ones is a matter of order. §2 now says the last. The old reading is the mutation `label_tie_first`.
+
+As found: §2: "any labelled input of the transaction (common-input ownership; the most certain one, ...)" and, of a
 perpetrator's own sweep, "it is followed, and the edge says which label decided it". Of equally certain labels
 neither says which.
 
@@ -450,7 +457,11 @@ The reference with one change, the last of equally certain ones, gives the engin
 
 ## D11. A sweep named by who received it, traced backward
 
-OPEN. §2, the sentence of D9 ("or, for consolidations without one, the addresses that received the swept funds"),
+RESOLVED (DOC GAP; the engine kept). Backward, who received a sweep is where the traced money came to, not whose
+wallet swept; the plain title claims less. §2 now says forward only. The old reading is the mutation
+`label_payees_backward`.
+
+As found: §2, the sentence of D9 ("or, for consolidations without one, the addresses that received the swept funds"),
 gives no direction. §3.3a says of another rule beside it: "This raising is forward only".
 
 Reading taken: both directions. Smallest case: 20 addresses swept (stop level Low) to one address labelled "Alpha",
@@ -462,7 +473,11 @@ The reference with one change, receivers asked only forward, gives the engine's 
 
 ## D12. Whose own sweep it is: addresses named in a forfeiture case, and individuals
 
-OPEN. §2: "A consolidation or payout whose **input addresses are at least half such addresses** (a perpetrator label or
+RESOLVED (DOC GAP; the engine kept). The sentence before it in §2 names all the kinds that are followed through, and a
+wallet followed through at one address cannot end the trace when it spends several together. §2, §3.3a and §3.3b now
+name every kind. The old reading is the mutation `label_forfeit_apart`.
+
+As found: §2: "A consolidation or payout whose **input addresses are at least half such addresses** (a perpetrator label or
 a sanctioned individual, at the stop level or above) is that wallet's own transaction ...: it is followed". §3.3a
 "Listed holders of deposits": "A perpetrator's or a sanctioned person's labelled address". §2 names the perpetrators:
 "labels of category ransomware, hack, scam, terrorist financing", and beside them, apart, individuals and addresses
@@ -485,7 +500,10 @@ sides.
 
 ## D13. A mining pool payout from a labelled address
 
-OPEN. §3.3 "Mining pool payouts": "the lead is "Likely mining pool payout: newly mined coins" with the blocks as
+RESOLVED (DOC GAP; the engine kept). A label on the pool's own input is evidence of which pool it is, and the reader
+is shown it with "Likely". §3.3 now says so. The old reading is the mutation `label_mining_plain`.
+
+As found: §3.3 "Mining pool payouts": "the lead is "Likely mining pool payout: newly mined coins" with the blocks as
 evidence, not an unnamed service"; the leads' table of the exact rules gives the same title. Neither speaks of a label
 on an input of the payout.
 
@@ -737,12 +755,10 @@ its claim.
 written from TRACING.md and `docs/tracing/` alone by a reader who did not open the engine or its tests. §3.3b without
 labels is as described above.
 
-**Counts.** Default run, 6,240 synthetic graphs, 1,040 of them with labels: 5,771 compared, 469 refused by both, 5,701 without
-a difference and 70 differing only as an OPEN entry (D9 9, D10 30, D11 7, D12 14, D13 3, D10 and D12 together 7).
-`CT_REFERENCE_CASES=10000`, 19,500 graphs, 2,500 with labels: 17,989 compared, 1,511 refused by both, 223 differing only so (D9 29,
-D10 93, D11 28, D12 37, D13 12, D10 and D12 23, D10 and D13 1), none otherwise. A case passes as such only where the
-reference with the other reading of those entries (`LABEL_READINGS`) gives the engine's report in full; an entry that is settled
-leaves that list. D13 was found by the larger run. All 145 mutations, 22 of them of label rules, are caught by a difference.
+**Counts.** Default run, 6,240 synthetic graphs, 1,040 of them with labels: 5,771 compared, 469 refused by both.
+Before D9 to D13 were settled 70 differed, all of them only by those entries (D9 9, D10 30, D11 7, D12 14, D13 3, D10
+and D12 together 7), and in a run of 19,500 graphs 223 of 17,989; D13 was found by the larger run. Since then none
+differs. All 150 mutations, 27 of them of label rules, are caught by a difference.
 
 The default run stops a mutation's cases at its third difference (about one minute instead of five); a run with
 `CT_REFERENCE_CASES` counts them all.

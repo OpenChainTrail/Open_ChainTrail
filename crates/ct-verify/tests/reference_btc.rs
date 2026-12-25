@@ -910,44 +910,6 @@ const INTERPRETED: &[&str] = &[
     "refused: no output to the address",
 ];
 
-/// An entry of DISAGREEMENTS.md and what makes the reference read it the other way.
-type Reading = (&'static str, fn(&mut Muts));
-
-/// The OPEN entries of DISAGREEMENTS.md that a case with labels may differ by, and nothing else:
-/// the case must agree in full once the reference takes the other reading of these entries, and it
-/// must hold what the entry is about. An entry that is settled leaves this list.
-const LABEL_READINGS: &[Reading] = &[
-    ("D9", |m| m.open_nameless = true),
-    ("D10", |m| m.open_tie_last = true),
-    ("D11", |m| m.open_payees_forward = true),
-    ("D12", |m| m.open_followed = true),
-    ("D13", |m| m.open_mining_name = true),
-];
-
-/// Which OPEN entries explain a case's differences whole: the fewest that do.
-fn open_readings(case: &generator::Case, engine: &TraceReport) -> Option<String> {
-    if case.labels.is_empty() {
-        return None;
-    }
-    let n = LABEL_READINGS.len();
-    let mut sets: Vec<usize> = (1..1usize << n).collect();
-    sets.sort_by_key(|k| k.count_ones());
-    sets.into_iter().find_map(|set| {
-        let mut m = Muts::NONE;
-        let mut names = Vec::new();
-        for (k, (name, take)) in LABEL_READINGS.iter().enumerate() {
-            if set & (1 << k) != 0 {
-                take(&mut m);
-                names.push(*name);
-            }
-        }
-        let ours = reference_on(case, &m).0.ok()?;
-        compare::differences(engine, &ours)
-            .is_empty()
-            .then(|| names.join(" and "))
-    })
-}
-
 /// DISAGREEMENTS.md D5 is resolved (the engine fixed): a case differing in the `via` of a lead
 /// at a start of the trace fails like any other. `true` counted such cases apart while it was open.
 const D5_OPEN: bool = false;
@@ -978,7 +940,6 @@ fn synthetic_graphs_match_the_reference() {
     let mut failures = Vec::new();
     let (mut compared, mut refused) = (0, 0);
     let mut d5_only = Vec::new();
-    let mut open: BTreeMap<String, Vec<usize>> = BTreeMap::new();
     let mut refused_by: BTreeMap<String, u32> = BTreeMap::new();
     let (mut card_on, mut card_asked) = (0, 0);
     for (i, s) in corpus.iter().enumerate() {
@@ -1003,11 +964,7 @@ fn synthetic_graphs_match_the_reference() {
                 } else {
                     d
                 };
-                if !d.is_empty()
-                    && let Some(which) = open_readings(&s.case, e)
-                {
-                    open.entry(which).or_default().push(i);
-                } else if !d.is_empty() {
+                if !d.is_empty() {
                     failures.push(format!(
                         "case {i} ({}): {} differences; readings used: {read:?}\n{}",
                         s.case.name,
@@ -1048,13 +1005,6 @@ fn synthetic_graphs_match_the_reference() {
     );
     for (k, v) in &cov {
         eprintln!("  {v:>7}  {k}");
-    }
-    for (which, at) in &open {
-        eprintln!(
-            "differing only as {which} (OPEN, DISAGREEMENTS.md): {} cases, the first {:?}",
-            at.len(),
-            &at[..at.len().min(6)]
-        );
     }
     if !d5_only.is_empty() {
         eprintln!(
@@ -1191,23 +1141,60 @@ fn d6_to_d8_smallest_cases() {
     }
 }
 
-/// DISAGREEMENTS.md D9 to D13 at their smallest (OPEN): each case differs, and agrees in full once
-/// the reference takes the other reading of its entry alone.
+/// DISAGREEMENTS.md D9 to D13 (resolved) at their smallest: engine and reference agree, and the
+/// reading first taken of the entry differs.
 #[test]
 fn d9_to_d13_smallest_cases() {
+    let first: [(&str, Muts); 5] = [
+        (
+            "D9",
+            Muts {
+                label_nameless_none: true,
+                ..Muts::NONE
+            },
+        ),
+        (
+            "D10",
+            Muts {
+                label_tie_first: true,
+                ..Muts::NONE
+            },
+        ),
+        (
+            "D11",
+            Muts {
+                label_payees_backward: true,
+                ..Muts::NONE
+            },
+        ),
+        (
+            "D12",
+            Muts {
+                label_forfeit_apart: true,
+                ..Muts::NONE
+            },
+        ),
+        (
+            "D13",
+            Muts {
+                label_mining_plain: true,
+                ..Muts::NONE
+            },
+        ),
+    ];
     let rt = tokio::runtime::Builder::new_current_thread()
         .build()
         .unwrap();
-    for (entry, case) in generator::label_cases::open_cases() {
+    for (entry, case) in generator::label_cases::entry_cases() {
         let engine = rt.block_on(engine_on(&case)).expect("the engine traces it");
-        let ours = reference_on(&case, &Muts::NONE)
-            .0
-            .expect("the reference traces it");
-        let d = compare::differences(&engine, &ours);
-        eprintln!("{entry} ({}):\n{}", case.name, show(&d, 10));
-        let which = open_readings(&case, &engine);
-        assert!(!d.is_empty(), "{entry} ({}): settled?", case.name);
-        assert_eq!(which.as_deref(), Some(entry), "{}", case.name);
+        let differences = |m: &Muts| {
+            let ours = reference_on(&case, m).0.expect("the reference traces it");
+            compare::differences(&engine, &ours)
+        };
+        let d = differences(&Muts::NONE);
+        assert!(d.is_empty(), "{entry} ({}): {}", case.name, show(&d, 10));
+        let (_, old) = first.iter().find(|(e, _)| *e == entry).expect("listed");
+        assert!(!differences(old).is_empty(), "{entry} ({})", case.name);
     }
 }
 

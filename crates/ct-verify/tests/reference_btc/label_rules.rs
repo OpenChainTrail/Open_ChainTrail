@@ -81,9 +81,9 @@ pub fn through(l: &Label, m: &Muts) -> bool {
     !endpoint(l, m)
 }
 
-/// "a perpetrator label or a sanctioned individual, at the stop level or above".
+/// "every kind that is followed through, at the stop level or above" (DISAGREEMENTS.md D12).
 pub fn holder(l: &Label, stop: Confidence, m: &Muts) -> bool {
-    (perpetrator(l.category) || person(l) || (m.open_followed && through(l, m)))
+    (perpetrator(l.category) || person(l) || (!m.label_forfeit_apart && through(l, m)))
         && l.claim.confidence() >= stop
 }
 
@@ -102,9 +102,10 @@ fn one_name<'a>(labels: impl Iterator<Item = &'a Label>, m: &Muts) -> usize {
     names.len()
 }
 
-/// Whether a label names a service: one without a name names none (DISAGREEMENTS.md D9).
+/// Whether a label names a service: one without a name counts as a name of its own
+/// (DISAGREEMENTS.md D9).
 fn named(l: &Label, m: &Muts) -> bool {
-    m.open_nameless || !l.entity.trim().is_empty()
+    !m.label_nameless_none || !l.entity.trim().is_empty()
 }
 
 /// The distinct input addresses, in input order.
@@ -133,7 +134,7 @@ pub fn holders_own(tx: &UtxoTx, labels: &Labels, stop: Confidence, m: &Muts) -> 
 }
 
 /// Of a perpetrator's or a sanctioned person's labels on the inputs, the one that is listed for
-/// having decided it: the most certain, of equally certain ones the first in input order.
+/// having decided it: the most certain, of equally certain ones the last in input order.
 pub fn deciding_holder(tx: &UtxoTx, labels: &Labels, stop: Confidence, m: &Muts) -> Option<Label> {
     let rank = |l: &Label| l.claim.confidence();
     let mut best: Option<&Label> = None;
@@ -141,7 +142,7 @@ pub fn deciding_holder(tx: &UtxoTx, labels: &Labels, stop: Confidence, m: &Muts)
         let Some(l) = labels.get(a).filter(|l| holder(l, stop, m)) else {
             continue;
         };
-        if best.is_none_or(|b| rank(l) > rank(b) || (m.open_tie_last && rank(l) == rank(b))) {
+        if best.is_none_or(|b| rank(l) > rank(b) || (!m.label_tie_first && rank(l) == rank(b))) {
             best = Some(l);
         }
     }
@@ -185,7 +186,7 @@ pub fn shape_name(
         (!listed, l.claim.confidence())
     };
     for l in stopping(tx, labels, stop, m) {
-        if best.is_none_or(|b| rank(l) > rank(b) || (m.open_tie_last && rank(l) == rank(b))) {
+        if best.is_none_or(|b| rank(l) > rank(b) || (!m.label_tie_first && rank(l) == rank(b))) {
             best = Some(l);
         }
     }
