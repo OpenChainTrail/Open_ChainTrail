@@ -13,7 +13,9 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
-- A Bitcoin trace ends at the first service's wallet the money was already in, instead of naming whoever that wallet paid (ADR-0139).
+- A Bitcoin trace ends at the first service's wallet the money was already in, instead of naming whoever that wallet paid; a sale
+  between two people is not taken for one wallet (ADR-0139).
+- A payment that gathers many addresses is no longer named after one of several receivers (ADR-0139).
 - A wallet known only by how busy it is reads "Busy wallet, owner unknown" and is no longer counted as a service (ADR-0138).
 - "Mixed money" is said only where money was mixed, and nearly certain amounts are called certain first (ADR-0138).
 - One trace can start from several payments and count the money once (ADR-0095).

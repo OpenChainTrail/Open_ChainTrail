@@ -18,7 +18,8 @@
 //! transactions: a line per address, `{"address", "txs": [{"txid", "ins": [[address, sats]],
 //! "outs": [[address, sats]]}]}`. One input address is hidden and named by another one the same
 //! transaction pays back to; beside it, the same count for one or two labelled addresses that
-//! are not paid back, which the rule does not use.
+//! are not paid back, which the rule does not use. The paid-back cases are given apart by the
+//! signs that several people built the transaction (ADR-0115): what each would cost the rule.
 //!
 //! `cargo run --release -p ct-verify --example same_wallet_eval [-- --spends FILE] [--pages FILE]`
 
@@ -26,6 +27,7 @@
 mod short;
 
 use ct_core::{Address, Chain, Confidence};
+use ct_heuristics::btc::connect::{joint, joint_but_for_price};
 use ct_heuristics::btc::detect_coinjoin;
 use ct_labels::{Basis, LabelIndex, LabelRecord};
 use ct_trace::btc::START_WALLET_LABELLED_MIN;
@@ -145,6 +147,30 @@ fn main() {
 struct Spend {
     ins: BTreeSet<String>,
     back: BTreeSet<String>,
+    /// Why several people may have built it, and by which sign of ADR-0115.
+    joint: &'static str,
+}
+
+/// The signs of several parties a page's rows can show. The pages keep no signatures, so an
+/// input signed for its own part only is not seen here.
+fn joint_sign(txid: &str, h: u64, ins: &[(String, u64)], outs: &[(String, u64)]) -> &'static str {
+    let read = |rows: &[(String, u64)]| -> Vec<(Address, u64)> {
+        let parsed = rows
+            .iter()
+            .filter_map(|(a, v)| Some((Address::parse(Chain::Bitcoin, a).ok()?, *v)));
+        parsed.collect()
+    };
+    let (ins, outs) = (read(ins), read(outs));
+    let ins: Vec<_> = ins.iter().map(|(a, v)| ("", 0, a, *v)).collect();
+    let outs: Vec<_> = outs.iter().map(|(a, v)| (a, *v)).collect();
+    let tx = ct_trace::testing::tx(txid, h, &ins, &outs);
+    if joint_but_for_price(&tx).is_some() {
+        "several parties by another sign"
+    } else if joint(&tx).is_some() {
+        "an input address paid more than it put in"
+    } else {
+        "no sign of several parties"
+    }
 }
 
 fn read_pages(path: &str) -> BTreeMap<String, Spend> {
@@ -165,17 +191,32 @@ fn read_pages(path: &str) -> BTreeMap<String, Spend> {
             if most >= 3 && most * 3 >= outs.len() {
                 continue; // a CoinJoin, by ADR-0102's test
             }
+            let txid = t["txid"].as_str().unwrap_or_default().to_string();
+            let joint = joint_sign(&txid, t["h"].as_u64().unwrap_or(0), &ins, &outs);
             let ins: BTreeSet<String> = ins.into_iter().map(|(a, _)| a).collect();
             if ins.len() < 2 {
                 continue;
             }
             let outs: BTreeSet<String> = outs.into_iter().map(|(a, _)| a).collect();
             let back = ins.intersection(&outs).cloned().collect();
-            let txid = t["txid"].as_str().unwrap_or_default().to_string();
-            spends.insert(txid, Spend { ins, back });
+            spends.insert(txid, Spend { ins, back, joint });
         }
     }
     spends
+}
+
+/// The list a pack rests on: two copies of one list are one source.
+fn source(pack: &str) -> &str {
+    if pack.contains("walletexplorer") {
+        "walletexplorer"
+    } else {
+        pack
+    }
+}
+
+/// A pack that rests on shared spends, whoever made it: it cannot confirm a shared spend.
+fn from_shared_spends(r: &LabelRecord) -> bool {
+    r.basis == Some(Basis::Derived) || r.pack_id.starts_with("ledger-wallets")
 }
 
 /// The second rule: whose is an address spent together with one the transaction pays back to?
@@ -195,11 +236,12 @@ fn paid_back(labels: &LabelIndex, path: &str) {
                 let records = labels.all(&address);
                 let kept = records
                     .iter()
-                    .filter(|r| stops(r) && !(no_derived && r.basis == Some(Basis::Derived)));
-                kept.map(|r| (name(&r.entity), r.pack_id.clone())).collect()
+                    .filter(|r| stops(r) && !(no_derived && from_shared_spends(r)));
+                kept.map(|r| (name(&r.entity), source(&r.pack_id).to_string()))
+                    .collect()
             });
         }
-        let mut groups: BTreeMap<&str, Tally> = BTreeMap::new();
+        let mut groups: BTreeMap<String, Tally> = BTreeMap::new();
         for (txid, s) in &spends {
             for hidden in &s.ins {
                 let own = &cache[hidden];
@@ -213,10 +255,10 @@ fn paid_back(labels: &LabelIndex, path: &str) {
                 let (all, back) = (others(&s.ins), others(&s.back));
                 let group = match (back.is_empty(), all.len()) {
                     (_, 0) => continue,
-                    (false, _) => "paid back to a labelled address",
-                    (true, 1) => "one labelled, not paid back",
-                    (true, 2) => "two labelled, not paid back",
-                    (true, _) => "three or more labelled, not paid back",
+                    (false, _) => format!("paid back to a labelled address, {}", s.joint),
+                    (true, 1) => "one labelled, not paid back".into(),
+                    (true, 2) => "two labelled, not paid back".into(),
+                    (true, _) => "three or more labelled, not paid back".into(),
                 };
                 let named: BTreeSet<&String> =
                     all.iter().flat_map(|l| l.iter().map(|(e, _)| e)).collect();
