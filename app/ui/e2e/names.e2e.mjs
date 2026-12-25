@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Browser checks of the names ChainTrail reads out of a contract's code (ADR-0127), in mock mode
+// Browser checks of the names ChainTrail reads out of a contract's code (ADR-0127) and out of the
+// keys a Bitcoin address shows (ADR-0132, the last part), in mock mode
 // (no network), on the demo trace the service's own test writes
 // (fixtures/synthetic-eth_trace_deposit_code.json: made-up payments into a contract that has a
 // listed code): the Story names the service as inferred, says what ties the contract to it and
@@ -17,6 +18,8 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const PAID = "0x1d6e90b34fa7c258e0b9437d6a1cf825940be37d5f8a62c1047e9bd35a8f60c2";
 const WALLET = "0x93ae47d10c6b28f5e0d7431a5fb8c2960e14d7a3";
 const CONTRACT = "0x2e70b9c4583fd16a7b0498ecf2d35a61c80fe41d";
+const KEY_PAID = "5d0c7ea91f42b83607ce1d95ab30f8674e2b9cd3510f7a68e4b2c91d076fa385";
+const KEY_ADDRESS = "bc1qgft2l634zgkdvre20yxhyr8mm5emzzjm8jfmh3h48quadr82tpas4kx5kw";
 const USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7";
 
 async function waitForServer() {
@@ -80,6 +83,25 @@ try {
   check(/52,400 contracts on Ethereum had exactly this code/.test(more) && /465 of them were seen paying out/.test(more), "the fold says what was counted");
   check(/Anyone can make a contract with the same code, so this is a lead, not proof/.test(more), "and what the code does not show");
   await shot(page, "code-address.png");
+
+  // ---- A Bitcoin address that holds an exchange's key (ADR-0132) ------------------------------------
+  await page.goto("about:blank");
+  await page.goto(`${BASE}/?mock=1&debug=1#/trace?chain=bitcoin&txid=${KEY_PAID}&vout=0&dir=forward&run=1`);
+  await page.locator(".story-headline").waitFor({ timeout: 30000 });
+  check(/reached an address likely one of “Example Exchange”, an exchange \(inferred\)/.test(await text(".story-headline")), "a Bitcoin trace names the exchange whose key the address holds, as likely and inferred");
+  check(/a key in its script ties it to an address labelled Example Exchange \(inferred, medium confidence\)/.test(await text(".story-layer")), "what you can do now says a key in its script ties it to the exchange");
+  await shot(page, "key-story.png");
+  await page.goto("about:blank");
+  await page.goto(`${BASE}/?mock=1&debug=1#/address/${KEY_ADDRESS}`);
+  const key = page.locator("section.key-name");
+  await key.waitFor({ timeout: 15000 });
+  const keySaid = await text("section.key-name");
+  check(/Likely an address of Example Exchange/.test(keySaid) && /Medium/.test(keySaid) && (await key.locator(".basis.inference").count()) === 1, "the address's page says whose it likely is, as inferred, with its level");
+  check((await page.getByText("No labels for this address").count()) === 0, "and does not say beside it that no label is known");
+  await key.locator("details.fold > summary").first().click();
+  check(/the same in all of 4,210 addresses seen with it/.test(await text("section.key-name details.fold")) && /a lead, not proof/.test(await text("section.key-name details.fold")), "the fold says what the name rests on, and that it is a lead");
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "nothing runs off the page's side");
+  await shot(page, "key-address.png");
 
   check(errors.length === 0, `no errors in the page${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
   await browser.close();

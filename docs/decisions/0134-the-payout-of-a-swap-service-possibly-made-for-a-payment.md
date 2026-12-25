@@ -33,7 +33,8 @@ The danger is plain: naming the wrong payment points at an uninvolved person.
    starts at a payment only possibly made for this money.
 4. **What counts as a payment into the service.** The trace's start or a transfer it followed, to an address
    that then paid the same coin on to a wallet of the service (in what the trace read) or that a label calls a
-   deposit address of it. At most three per trace.
+   deposit address of it, or, on Ethereum, whose contract has the code of the service's deposit contracts
+   (ADR-0127), which is "likely" and said so. At most three per trace.
 5. **What is read, and from whom.** The service's own payments between two times, never a history: Ethereum from
    Alchemy, Tron from TronGrid, Bitcoin from the two public sources (blocks found by their time). First the
    minutes after the deposit; the twelve hours around only for the coins that can still decide something. Prices

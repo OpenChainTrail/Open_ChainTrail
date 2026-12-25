@@ -44,6 +44,8 @@ stops at the kinds of place listed in [§2](#2-endpoints-where-tracing-stops).
   possibility beside the result and never a stop ([§3.4a](#34a-possibly-a-services-payout-chain-a-note-never-a-stop)).
 - Bitcoin, are these wallets connected: which signs join a handful of addresses into one group, and which only look
   like a link ([§3.5](#35-are-these-wallets-connected)).
+- Bitcoin, named by a company's key: a shared-signature address whose script holds the key a company puts into all
+  the addresses of this kind it gives out ([§3.6](#36-named-by-a-companys-key)).
 - Ethereum and Tron, the general rules: [§4](#4-ethereum-and-tron-account-heuristics); the exact rules that
   reproduce an account trace are in [§4.5](#45-exact-rules-for-reproducing-an-account-trace).
 - Deposit addresses: an address that receives and forwards its balance to one busy wallet
@@ -926,6 +928,35 @@ that would have been joined with nothing known to connect them. At 16 of the 17 
 last, at half, still passes. The limit was chosen on these addresses, so they do not measure its error. Since a further addendum of that day the
 sign joins nobody alone, whatever that share.
 
+### 3.6 Named by a company's key
+Some services give each customer a shared-signature address, one that needs several keys to pay out, and put a key of their
+own into every one of them. The first payment out of such an address shows its script, and with it all its keys. If the
+service's key is among them, the address is one more of the service's (`label.company_key`, ADR-0132).
+
+**The list.** A label pack's `[[key]]` rows (`company-keys.toml`, counted by the linking study on days of 2022 to 2026): the keys
+that all of a service's addresses share, how many keys an address has and how many must sign, the wallet whose label names
+them, how many such addresses were seen, and how many of those had a name already. A key is listed only where all those names were one service's.
+The list itself names nobody: without a label on that wallet a key says nothing.
+
+**Exact rule** (`ct_heuristics::btc::company_key`, `ct_trace::key_label`), for an input whose keys are shown:
+1. its script asks for the listed number of signatures out of the listed number of keys, and **every** key of the row is among
+   them, compared by x coordinate (a key's shorter and longer form are one key);
+2. the script made again from the keys shown gives this address, as P2SH, P2WSH or P2WSH in P2SH. A
+   transaction's id does not cover the witness, so what a source shows there counts only when the address itself proves it;
+3. the wallet the row names has a label of a service (not a sanctioned person's).
+
+**How sure.** Medium where the other keys are too few to sign without the service: whoever pays out of the address, the
+service signed. **Low** where they are enough: the service's key is public, and anybody can put it into an address of their own to look like the
+service. Never surer than the label on the wallet the row names, and never High.
+
+**In a trace** the name counts wherever a label does, once the trace has read a payment out of the address; nothing extra
+is read. An address's own label comes first, unless it is a Low one of a service and the key's name is surer. At Medium the trace ends there: "Likely ‹service› (‹category›)". At
+Low it goes on, as at any Low label. An address that has paid nobody yet shows no key and stays unnamed. The Bitcoin address page and the command line
+say the name too, from the payments on the page.
+
+**What it cannot tell**: whose account at the service it is, or whether the address is a customer's or the service's own.
+A service can also run wallets for another company, whose addresses would then carry its key.
+
 ## 4. Ethereum and Tron (account) heuristics
 
 Arbitrum One, OP Mainnet and Base (ADR-0026) are traced like Ethereum, with the limit in §8
@@ -1465,8 +1496,9 @@ or end changes, and the trace goes on there only when the person asks for it.
 
 **The payment into the service** is the trace's start or a transfer it followed, in one of six coins (USDT on
 Tron and Ethereum, USDC, ether, bitcoin, TRX), to an address *A* that then paid the same coin on to a wallet of
-the service (seen in what the trace read), or that a label names as a deposit address of it. A wallet of the
-service is the one it pays its customers from (`SwapService::pays_from`, a constant and not a label) or one a
+the service (seen in what the trace read), or that a label names as a deposit address of it, or whose
+contract has the code of the service's deposit contracts (`account.deposit_code`, §4.1a; the note then says "likely
+went into", because that end is itself an inference). A wallet of the service is the one it pays its customers from (`SwapService::pays_from`, a constant and not a label) or one a
 label names. Its time is the block's; its amount the whole transfer's, not the traced part's.
 
 **What is read**, by this app's readers of the three chains, at a time and never a history: the prices of the

@@ -78,7 +78,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
       "Labels come from published lists (the OFAC sanctions list, open tag collections, protocols' own contract lists) and from labels you add yourself. Each has a source, a category and a confidence.",
       "A label can be out of date or wrong, and an address can change hands. Check the source before relying on it.",
     ],
-    rules: ["label", "label.same_wallet"],
+    rules: ["label", "label.same_wallet", "label.company_key"],
     see: ["label-pack", "category", "stop-level", "passed-through"],
     words: ["label", "labels"],
   },
@@ -438,6 +438,19 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     rules: ["label.same_wallet"],
     see: ["coinjoin", "label"],
     words: ["same wallet"],
+  },
+  {
+    id: "shared-signature",
+    term: "Shared-signature address",
+    group: "bitcoin",
+    short: "An address that needs the signatures of several keys to pay out (multisig). Its first payment out shows all of its keys.",
+    long: [
+      "Some services give each customer such an address and put a key of their own into every one. An address with that key is then likely one of the service's, which the app says as inferred.",
+      "A key is public once shown, so anybody can put it into an address of their own. Where the other keys are enough to pay out without the service's, the name is only a possibility.",
+    ],
+    rules: ["label.company_key"],
+    see: ["label", "inference"],
+    words: ["shared-signature address", "shared-signature addresses"],
   },
   {
     id: "connected-wallets",

@@ -445,6 +445,7 @@ mod tests {
                 witness_script: None,
                 signed_alone: None,
                 signature: None,
+                keys: None,
             }],
             outputs: vec![TxOutput {
                 index: 0,

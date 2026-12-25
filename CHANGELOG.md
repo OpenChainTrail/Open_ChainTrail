@@ -43,6 +43,9 @@ The first release will be 0.1.0. These are the changes for it since the build of
   13 others, and no longer at "a contract (not identified)": services make their customers' deposit contracts with one
   code, so the code tells whose they are. Six more companies are said as a possibility. The contract's own page says it
   too, with what was counted (ADR-0127).
+- Money paid into a Bitcoin address that several keys share ends at the company whose key is always among them, as
+  "Likely" BitMEX for example, one step earlier than before and before it is mixed with other people's. The address's
+  own page says it too, with what the name rests on (ADR-0132).
 - USDC sent to another chain through Circle's bridge (CCTP), also by way of another app's contract, is followed between
   Ethereum, Arbitrum One, OP Mainnet and Base, and the trace carries on there by itself (ADR-0117).
 - Where money goes into FixedFloat or SideShift, which swap one coin for another, the payment out that fits it by

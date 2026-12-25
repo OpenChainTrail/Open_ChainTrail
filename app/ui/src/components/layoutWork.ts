@@ -1,6 +1,7 @@
 // The layout worker's work, apart from the worker (so it can be tested), and the numbering
 // that tells a worker's answer from one made for an older graph.
 
+// Held at 3.1.3: 3.1.5 stands two side routes of the demo's USDT trace the other way up, which prints 13 amounts at 1280 px, not the 14 e2e/drawn.e2e.mjs asks for.
 import { Graph, layout } from "@dagrejs/dagre";
 
 export interface LayoutRequest {

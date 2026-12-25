@@ -5,7 +5,7 @@
 
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use ct_core::{AccountTx, Amount, BlockRef, TransferKind};
+use ct_core::{AccountTx, Amount, BlockRef, Transfer, TransferKind};
 use ct_providers::Prices;
 use ct_trace::account::testing::MemoryAccount;
 use ct_trace::account::{AccountSeed, AccountTraceConfig, trace_account};

@@ -177,6 +177,21 @@
       "chains": [
         "bitcoin"
       ],
+      "detects": "A shared-signature address, one that needs several keys to pay out, whose script holds the key a service puts into all the addresses of this kind it gives out. The script is shown by the first payment out of the address.",
+      "id": "label.company_key",
+      "limits": "That the service holds one of the address's keys: not whose account it is, nor whether the address is a customer's or the service's own. Ask the service to confirm it.",
+      "name": "Named by a company's key",
+      "section": "3.6",
+      "thresholds": [
+        "The key is on ChainTrail's list: every address seen with it that had a name already was one service's. The address has as many keys as the service's others, as many must sign, and every listed key is among them; the script shown gives this very address.",
+        "Named by the label of the wallet the list points at. Medium where nobody can pay out of the address without the service's signature; Low where the other keys are enough, since anybody can put a public key into an address of their own. Never surer than that label.",
+        "The address's own label comes first, unless it is a Low one of a service and this name is surer."
+      ]
+    },
+    {
+      "chains": [
+        "bitcoin"
+      ],
       "detects": "A service found by its transaction's shape, named from a label on another address of the same wallet.",
       "id": "label.same_wallet",
       "limits": "That the named service owns the wallet: inputs spent together usually, not always, share a wallet, and a label is its source's claim.",
@@ -352,6 +367,7 @@
       "section": "4.9",
       "thresholds": [
         "The service pays out a fixed share of what came in, less a network fee. Each of its payments out is compared by what it is worth, at the prices of the minute the deposit was made, and by how long after the deposit it was made.",
+        "A payment went into the service when the address paid sent it on to one of the service's wallets, or a label names it, or, on Ethereum, its contract has the code of the service's deposit contracts: then even that is only likely, and the note says so.",
         "Looked at are its payments on Bitcoin, Ethereum and Tron in ether, bitcoin, TRX, USDT and USDC, up to 20 minutes after the deposit, 60 for bitcoin.",
         "Against it counts every payment of about that size the service made in the 6 hours before and after: the more there are, the likelier one fits by chance. A chain that could not be read counts against it too.",
         "One is named only where its chance is 95% or more, for deposits worth $100 or more, and only once 65 minutes have passed since the deposit. For most deposits none is.",

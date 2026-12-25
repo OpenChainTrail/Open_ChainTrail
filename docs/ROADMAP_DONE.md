@@ -65,6 +65,8 @@ order. It is a record: an item is added when it is finished and not changed afte
 - [x] Name an Ethereum deposit contract by its code (ADR-0127, 2026-12-24): `deposit-contracts`,
       `tools/import_deposit_contracts.py`, 38 codes that stand for 5.7 million contracts of 23 companies and 116 whose
       wallet has no label yet; of 3,743 new contracts seen paying in 2026 none paid another labelled company
+- [x] Name a shared-signature Bitcoin address by a company's key (ADR-0132, 2026-12-24): `company-keys`,
+      `tools/import_company_keys.py`, 9 keys of 6 companies; 16,418 of 16,418 addresses that had a name already agree
 - [x] The wallets DefiLlama lists for each exchange (ADR-0110, 2026-12-23): `defillama-cex-wallets`,
       `tools/import_defillama_cex.py`, 2,559 addresses of 73 exchanges (1,054 Ethereum, 247 Tron), Medium, third
       party; 929 of 933 addresses another pack also gives to an exchange name the same one; in the weekly refresh
