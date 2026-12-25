@@ -209,7 +209,9 @@ PACKS = [
          caution="A 2019 research dataset attributes this address to ransomware payments; not a "
          "finding about who controls the address.",
          drop={"17gH1u6VJwhVD9cWR59jfeinLMzag2GZ43": "a mixer's payout wallet by its own "
-               "payments, not an address victims pay (checked 2026-12-25)"}),
+               "payments, not an address victims pay (checked 2026-12-25)",
+               "1ACKcumkx4M3aQisMMLq32EubPkUNiUfTC": "a service gathering its customers' "
+               "payments, hundreds of addresses at a time, not an address victims pay (checked 2026-12-25)"}),
     # Hacks and thefts.
     dict(file="binance_hack.yaml", id="gs-binance-hack-2019", entity="Binance hack (2019) attacker",
          basis="third_party", confidence="medium",
