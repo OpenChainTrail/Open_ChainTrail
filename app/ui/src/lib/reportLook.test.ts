@@ -7,7 +7,7 @@ import { formatShare } from "./format";
 import { toTrace } from "./model";
 import { type Block, factsFigure, traceReport, withContents } from "./report";
 import { BAR_COLOURS, rgbOf } from "./reportStyle";
-import { storyAnswer } from "./story";
+import { storyAnswer, wayLabel } from "./story";
 import { outcomeTone } from "./reportParts";
 
 const when = new Date(1_764_100_000_000);
@@ -38,9 +38,9 @@ describe("how a trace report opens (ADR-0058)", () => {
     const top = [...a.outcomes].sort((x, y) => (y.equiv > x.equiv ? 1 : -1))[0]!;
     // The traced amount is the payment's own, said right above: no figure repeats it.
     expect(JSON.stringify(blocks[2])).toContain(exactAmount(t, t.seedAmount));
-    expect(stats.items.map((x) => x.label)).toEqual([top.label, "Followed", "Facts"]);
-    expect(stats.items[0]!.value).toBe(formatShare(top.equiv, a.total));
-    expect(stats.items[0]!.accent).toBe(BAR_COLOURS[outcomeTone(top)]);
+    expect(stats.items.map((x) => x.label)).toEqual([a.way ? wayLabel(a.way) : top.label, "Followed", "Facts"]);
+    expect(stats.items[0]!.value).toBe(formatShare((a.way ?? top).equiv, a.total));
+    if (!a.way) expect(stats.items[0]!.accent).toBe(BAR_COLOURS[outcomeTone(top)]);
     expect(stats.items[1]!.value).toBe(`${t.flows.length} transfers`);
     expect(stats.items[2]!.value).toBe("Not checked");
     // A bar's colour is its outcome's; what was not followed has its own.

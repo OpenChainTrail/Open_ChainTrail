@@ -698,7 +698,6 @@ fn row(t: &UtxoTx) -> Option<(&str, u64)> {
     Some((&t.txid, t.block.as_ref()?.height))
 }
 
-/// Whether the script type and address the trace used are those of the script.
 /// The script an input's witness runs: a P2WSH (or P2SH-wrapped) spend's last item; a taproot
 /// script-path spend's tapscript, the item before the control block (BIP 341: an annex, a
 /// last item starting 0x50 when there are two or more, comes off first). A taproot key-path

@@ -8,7 +8,8 @@
 import * as THREE from "three";
 import { formatAmount } from "../../lib/format";
 import { traceMark } from "../../lib/join";
-import { clipName } from "../../lib/names";
+import { namedByWeak } from "../../lib/model";
+import { drawnName } from "../../lib/names";
 import type { SceneGraph } from "../../lib/scene3d";
 import { MARK_WORDS } from "../../lib/workspace";
 import type { Shared } from "./shared";
@@ -23,7 +24,7 @@ export const NAME_H = 21;
 function pointName(g: SceneGraph, k: number): string {
   const n = g.points[k]!.node;
   if (n.seed) return "Start";
-  const own = clipName(g.names.get(n.id) ?? n.label);
+  const own = drawnName(g.names.get(n.id) ?? n.label, namedByWeak(g.weak, n));
   // A point of a trace the person followed on (ADR-0074) carries that trace's number.
   return n.followed !== undefined ? `${traceMark(n.followed)} ${own}` : own;
 }

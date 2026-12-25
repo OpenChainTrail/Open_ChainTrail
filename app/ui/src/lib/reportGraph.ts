@@ -9,9 +9,9 @@ import { formatInt } from "./format";
 import { type AnyTrace, type EdgeWords, NODE_SHAPES, buildDisplay, defaultMinShareBp, leadSpine, opensOnMainRoute } from "./graph";
 import { SMALL_GRAPH_NODES } from "./graphFit";
 import { rowsByColumn } from "./mainRows";
-import { NODE_STYLES, type NodeStyleKey } from "./meaning";
+import { drawnGlyph, glyphPath } from "./glyphs";
+import { type DrawnStyle, NODE_STYLES, type NodeStyleKey } from "./meaning";
 import { type Trace, toTrace } from "./model";
-import { weakLabelled } from "./routeTable";
 import { LABELLED, NODE_COLOURS } from "./reportStyle";
 import { answerLead } from "./story";
 
@@ -33,7 +33,7 @@ export interface GraphPoint {
   colour: string;
   /** The shape's outline as an SVG path around (0, 0). */
   shape: string;
-  /** Lines drawn in white inside it (`flagPath`); null: none. */
+  /** Lines drawn in white inside it (`signOf`); null: none. */
   sign: string | null;
   /** Name, short id and amount, as on the graph; drawn centred under the shape. */
   lines: string[];
@@ -99,12 +99,11 @@ function roundRect(w: number, h: number, r: number): string {
   return `M ${f(-x + r)} ${f(-y)} L ${f(x - r)} ${f(-y)} Q ${f(x)} ${f(-y)} ${f(x)} ${f(-y + r)} L ${f(x)} ${f(y - r)} Q ${f(x)} ${f(y)} ${f(x - r)} ${f(y)} L ${f(-x + r)} ${f(y)} Q ${f(-x)} ${f(y)} ${f(-x)} ${f(y - r)} L ${f(-x)} ${f(-y + r)} Q ${f(-x)} ${f(-y)} ${f(-x + r)} ${f(-y)} Z`;
 }
 
-/** The flag inside a point with a crime label, as on screen (`GLYPHS.crime`): in a grey print its
- * colour does not tell it from any other address. Lines without a fill, around (0, 0). */
-export function flagPath(size: number): string {
-  const k = size / 30;
-  const at = (x: number, y: number) => `${f(x * k)} ${f(y * k)}`;
-  return `M ${at(-5, -8)} L ${at(-5, 9)} M ${at(-5, -7)} L ${at(6, -7)} L ${at(3, -3)} L ${at(6, 1)} L ${at(-5, 1)}`;
+/** The picture inside a point, as on screen (lib/glyphs.ts): in a grey print a colour does not tell
+ * one kind from another. Lines without a fill, around (0, 0); null where a kind has none. */
+function signOf(kind: DrawnStyle, size: number): string | null {
+  const d = drawnGlyph(kind);
+  return d ? glyphPath(d, size * 0.66) : null;
 }
 
 /** A kind's shape (the graph's, `NODE_SHAPES`) as an SVG path centred on (0, 0), `size` across. */
@@ -205,15 +204,6 @@ function bent(p: [number, number][]): string {
   return `${d} L ${f(end[0])} ${f(end[1])}`;
 }
 
-/** A point's lines with "(Low)" after the name of a low-confidence label: the line before the
- * point's short address. */
-function marked(lines: string[], address: string | undefined): string[] {
-  if (!address) return lines;
-  const at = lines.findIndex((l) => l.startsWith(address.slice(0, 4)) && l.endsWith(address.slice(-4)));
-  const name = at < 0 ? 0 : at - 1;
-  return lines.map((l, i) => (i === name ? `${l} (Low)` : l));
-}
-
 /** Room beside the captions of a column, and a closer one for the short report, where a graph that
  * would be too wide to read upright may still fit (`narrow`). */
 const COLUMN_ROOM = 14;
@@ -253,10 +243,6 @@ function drawn(t: Trace, narrow: boolean, dated: boolean): GraphPicture | null {
   const edges = display.elements.filter((e) => e.group === "edges" && e.data.source !== e.data.target);
   if (nodes.length < 2 || edges.length === 0) return null;
 
-  // Points named by a label of low confidence: said in the picture as in every list (ADR-0083).
-  const weak = weakLabelled(t);
-  const low = new Map(t.graph.nodes.flatMap((n): [string, string][] => (n.entity && n.address && weak.has(n.address) ? [[n.id, n.address]] : [])));
-
   const made = new Map<string, Omit<GraphPoint, "x" | "y"> & { below: number }>();
   const sizes = new Map<string, { width: number; size: number }>();
   const chains = new Set<string>();
@@ -268,7 +254,7 @@ function drawn(t: Trace, narrow: boolean, dated: boolean): GraphPicture | null {
     const labelled = classes.has("stop-labelled");
     const size = chain ? 30 : Math.max(22, Math.round(Number(el.data.size ?? 30) * 0.8));
     const wide = chain || classes.has("group") || key === "transaction" || key === "remote";
-    const lines = marked(String(el.data.label ?? "").split("\n"), low.get(String(el.data.id)))
+    const lines = String(el.data.label ?? "").split("\n")
       .flatMap((l) => wrap(l, wide ? WIDE_LABEL_CHARS : LABEL_CHARS));
     const below = 5 + lines.length * LINE;
     const width = Math.max(size, ...lines.map((l) => l.length * CHAR)) + 6;
@@ -278,7 +264,7 @@ function drawn(t: Trace, narrow: boolean, dated: boolean): GraphPicture | null {
       key,
       colour: labelled ? LABELLED : NODE_COLOURS[key],
       shape: chain ? roundRect(size * 1.5, size * 0.55, size * 0.27) : shapePath(key, size),
-      sign: key === "crime" && !chain && !labelled ? flagPath(size) : null,
+      sign: chain ? null : signOf(labelled ? "labelled" : key, size),
       lines,
       lead: classes.has("lead"),
       outline: classes.has("inference")
@@ -470,8 +456,8 @@ function drawn(t: Trace, narrow: boolean, dated: boolean): GraphPicture | null {
     points,
     lines: drawnLines,
     kinds: [
-      ...(Object.keys(NODE_STYLES) as NodeStyleKey[]).filter((k) => seen.has(k)).map((key) => ({ key, colour: NODE_COLOURS[key], name: NODE_STYLES[key].name, shape: shapePath(key, 10), sign: key === "crime" ? flagPath(10) : null })),
-      ...(labelledEnd ? [{ key: "unexplored" as const, colour: LABELLED, name: "Not followed, at a labelled address", shape: shapePath("unexplored", 10), sign: null }] : []),
+      ...(Object.keys(NODE_STYLES) as NodeStyleKey[]).filter((k) => seen.has(k)).map((key) => ({ key, colour: NODE_COLOURS[key], name: NODE_STYLES[key].name, shape: shapePath(key, 10), sign: signOf(key, 10) })),
+      ...(labelledEnd ? [{ key: "unexplored" as const, colour: LABELLED, name: "Not followed, at a labelled address", shape: shapePath("unexplored", 10), sign: signOf("labelled", 10) }] : []),
     ],
     marks,
     mainOnly,

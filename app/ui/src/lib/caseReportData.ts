@@ -13,6 +13,7 @@ import { ACTIVITY_EVENT } from "./memory";
 import type { ReportPicture, ScenePicture } from "./report";
 import type { ReportSection } from "./reportSections";
 import { REPORT_SECTIONS } from "./reportSections";
+import type { FreezeReading } from "./freezeRoute";
 import { caseSource } from "./pictureSource";
 import { loadReportPictures } from "./reportPictures";
 
@@ -26,6 +27,8 @@ export interface CaseReportData {
   appVersion: string | null;
   /** The same with its build, as the report's cover prints it. */
   app?: string;
+  /** What the address each traced payment went to held, by trace (`caseFreezes`); absent: not asked for. */
+  freezes?: ReadonlyMap<string, FreezeReading | "not_read">;
   /** The case's pictures, read and checked against their fingerprints (ADR-0075). */
   pictures?: ReportPicture[];
 }

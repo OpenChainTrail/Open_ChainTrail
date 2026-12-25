@@ -1,6 +1,6 @@
 # 0133: One key names its addresses on every chain
 
-**Status:** Proposed (2026-12-25). It changes what people see, so it waits for the owner's word.
+**Status:** Accepted (2026-12-25).
 
 ## Context
 One private key makes one address on Ethereum and its rollups, one on Tron and several on Bitcoin, by fixed recipes. Whoever can pay out of one can pay

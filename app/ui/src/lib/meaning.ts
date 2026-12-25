@@ -237,6 +237,10 @@ export function leadKindExplanation(
         return `The funds ${back ? "came from" : "reached"} an address whose script holds a key that a service puts into all its shared-signature addresses. The service can be asked whose account it belongs to.`;
       if (claim?.kind === "inference" && claim.heuristic === "label.same_key")
         return `The funds ${back ? "came from" : "reached"} an address without a label of its own. The private key that runs it also runs an address labelled as a service's on another chain, so whoever holds the one holds the other.`;
+      if (category === "bridge")
+        return back
+          ? "The funds came out of a bridge or a swap network, which pays out from pooled funds on this chain what was paid in on another. It usually has no customer accounts to ask about: where the money came from is on the other chain."
+          : "The funds went into a bridge or a swap network, which pools what it is paid here and pays out on another chain. It usually has no customer accounts to ask about: where the money went is on the other chain.";
       return back
         ? "The trace stopped here because the funds came from a known or detected service. A service such as an exchange keeps account records and can be asked who sent this withdrawal."
         : "The trace stopped here because the funds reached a known or detected service. A service such as an exchange keeps account records and can be asked who controls this deposit.";

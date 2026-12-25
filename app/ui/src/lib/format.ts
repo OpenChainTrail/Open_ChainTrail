@@ -305,10 +305,10 @@ export function formatWait(seconds: number): string {
 export function csvCell(v: string | number | bigint | null | undefined): string {
   if (v === null || v === undefined) return "";
   let s = String(v);
-  // Text starting like a formula (=, +, -, @, also after spaces) would run in a spreadsheet: label data comes
+  // Text starting like a formula (=, +, -, @, their full-width forms, also after spaces) would run in a spreadsheet: label data comes
   // from third parties, so it is made plain text.
   // A plain decimal number ("-0.000123") cannot run, so it stays a number.
-  if (typeof v === "string" && /^[\s\u00a0]*[=+\-@]|^[\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = `'${s}`;
+  if (typeof v === "string" && /^[\s\u00a0]*[=+\-@＝＋－＠]|^[\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = `'${s}`;
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 

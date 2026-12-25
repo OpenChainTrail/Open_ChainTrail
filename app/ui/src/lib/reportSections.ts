@@ -26,7 +26,7 @@ export const REPORT_SECTIONS: { id: ReportSection; name: string; what: string }[
     name: "Limits of this report",
     what: "What the check before the report pointed out: incomplete traces, facts not verified or wrong, findings without records",
   },
-  { id: "notes", name: "Case notes", what: "Your notes on the case" },
+  { id: "notes", name: "Case notes", what: "Your notes on the case, word for word (left out unless ticked: whoever gets the report reads them)" },
   { id: "findings", name: "Findings", what: "Your findings, each with the records it rests on" },
   {
     id: "request",
@@ -41,7 +41,7 @@ export const REPORT_SECTIONS: { id: ReportSection; name: string; what: string }[
     what: "Each lead in full: how it is known, its evidence and the transactions on its path (the longest part)",
   },
   { id: "labels", name: "Labelled addresses the trace met", what: "The labelled addresses each trace met, with the source, basis and caution of each label" },
-  { id: "item_notes", name: "Notes on traces, addresses and transactions", what: "Your notes on each saved trace and on addresses and transactions" },
+  { id: "item_notes", name: "Notes on traces, addresses and transactions", what: "Your notes on each saved trace and on addresses and transactions, word for word (left out unless ticked)" },
   {
     id: "method",
     name: "Method",
@@ -56,6 +56,9 @@ export const REPORT_SECTIONS: { id: ReportSection; name: string; what: string }[
 ];
 
 export const ALL_SECTIONS: ReadonlySet<ReportSection> = new Set(REPORT_SECTIONS.map((s) => s.id));
+
+/** Left out until the person ticks them: notes written for themselves went into a report unasked. */
+export const OWN_NOTES: ReadonlySet<ReportSection> = new Set<ReportSection>(["notes", "item_notes"]);
 
 /** What no choice leaves out. */
 export const ALWAYS_IN_REPORT =

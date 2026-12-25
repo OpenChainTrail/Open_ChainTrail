@@ -34,7 +34,7 @@ pub fn case(mode: usize, turn: usize, w: &mut World) -> Case {
 
 const DAY: u64 = 86_400;
 
-fn config(direction: Direction) -> TraceConfig {
+pub(super) fn config(direction: Direction) -> TraceConfig {
     TraceConfig {
         direction,
         max_hops: 4,
@@ -61,7 +61,7 @@ fn config_varied(w: &mut World, direction: Direction) -> TraceConfig {
 }
 
 /// A case with exactly these settings (no activity, as-of or continuation drawn).
-fn fixed(w: &mut World, name: &str, seed: Seed, config: TraceConfig) -> Case {
+pub(super) fn fixed(w: &mut World, name: &str, seed: Seed, config: TraceConfig) -> Case {
     let mut case = Case {
         name: format!("boundary-{name}-{}", w.used.join(",")),
         seed,
@@ -70,6 +70,7 @@ fn fixed(w: &mut World, name: &str, seed: Seed, config: TraceConfig) -> Case {
         summaries: HashMap::new(),
         failing: Vec::new(),
         replay: None,
+        labels: BTreeMap::new(),
     };
     for (a, counts) in std::mem::take(&mut w.busy) {
         case.summaries.insert(a, counts);
@@ -111,7 +112,7 @@ fn coin_at(w: &mut World, a: &Address, value: u64, h: u64, mined: bool) -> Coin 
 
 /// The seed S of a forward trace and the coin X it pays (at a fresh address): S spends a coin
 /// at another address, so from the whole S the coin X is not exempt.
-fn fed(w: &mut World, value: u64, h: u64) -> (String, Coin) {
+pub(super) fn fed(w: &mut World, value: u64, h: u64) -> (String, Coin) {
     let cb = w.source(value + 4_000, h.saturating_sub(2).max(2), Src::Coinbase);
     let a = w.addr();
     let (s, c) = w.make(
@@ -125,7 +126,7 @@ fn fed(w: &mut World, value: u64, h: u64) -> (String, Coin) {
 
 /// A transaction D spending `c` alone, one output: the seed of a backward trace that reaches
 /// `c`'s transaction at hop 1.
-fn spend_alone(w: &mut World, c: &Coin, h: u64) -> String {
+pub(super) fn spend_alone(w: &mut World, c: &Coin, h: u64) -> String {
     let a = w.addr();
     let v = c.value - c.value / 100;
     w.make(std::slice::from_ref(c), vec![out(&a, v)], Some(h), |_| {})
@@ -1766,7 +1767,7 @@ pub fn d3_case(u1_confirmed: bool) -> Case {
 /// addresses to one wallet), with one boundary deciding per variant: a sweep at exactly 14
 /// days, exactly 3 receipts, a full page whose oldest block holds a spend with change back,
 /// exactly 80% of the spends co-spent; and a history that cannot be read.
-fn deposit(w: &mut World, turn: usize) -> Case {
+pub(super) fn deposit(w: &mut World, turn: usize) -> Case {
     w.used.push("deposit");
     let variant = turn % 5;
     let d = w.addr();

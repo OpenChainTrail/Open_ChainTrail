@@ -268,3 +268,36 @@ describe("saying of the trace on the page that it is one's own payment", () => {
     expect(ownHref("#/")).toBeNull();
   });
 });
+
+describe("a link inside the app", () => {
+  it("stays inside it whatever text it carries: no page's link can name a script or another site", () => {
+    const bad = "javascript:alert(1)//\"><img src=x onerror=alert(1)>#/&run=1";
+    const account = { chain: "ethereum" as const, hash: bad, to: bad, token: bad, direction: "forward" as const, min: bad, share: bad, mixed: bad, from: bad };
+    const bitcoin = { txid: bad, to: bad, direction: "forward" as const, minBtc: bad, mixed: bad, from: bad };
+    const routes: Parameters<typeof href>[0][] = [
+      { page: "home" },
+      { page: "address", address: bad },
+      { page: "tx", txid: bad },
+      { page: "trace", params: null },
+      { page: "trace", params: bitcoin },
+      { page: "atx", chain: "tron", hash: bad },
+      { page: "aaddress", chain: "tron", address: bad },
+      { page: "atrace", chain: "ethereum", params: null },
+      { page: "atrace", chain: "ethereum", params: account },
+      { page: "labels", address: bad },
+      { page: "settings", section: bad },
+      { page: "glossary", term: bad },
+      { page: "accuracy", row: bad },
+      { page: "connect", addresses: [bad, bad], run: true },
+      { page: "cases" },
+      { page: "case", id: bad },
+      { page: "ctrace", id: bad, trace: bad },
+    ];
+    for (const r of routes) {
+      const link = href(r);
+      expect(link).toMatch(/^#\//);
+      expect(link).not.toMatch(/[<>"\s]/);
+      expect(new URL(link, "https://app.invalid/").origin).toBe("https://app.invalid");
+    }
+  });
+});

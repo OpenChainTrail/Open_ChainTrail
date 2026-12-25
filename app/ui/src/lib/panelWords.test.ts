@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import btcTrace from "../../fixtures/btc_trace_payout_chain.json";
-import btcColonial from "../../fixtures/btc_trace_colonial.json";
-import ethExchange from "../../fixtures/eth_trace_exchange10.json";
+import btcColonial from "../../fixtures/earlier/btc_trace_colonial.json";
+import ethExchange from "../../fixtures/earlier/eth_trace_exchange10.json";
 import type { AccountTraceView, TraceView } from "../api/types";
 import { fromAccount, fromBtc, mostlyCertain } from "./model";
 import { barCount, kindWords, ruleWords, sameplaceWords, shareTag, sharesLine, stepsText } from "./panelWords";
