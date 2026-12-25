@@ -1317,6 +1317,22 @@ export function labelRecord(t: Trace, address: string | null | undefined, claim:
   return (t.labelRecords ?? []).find((l) => l.address === address && l.label.pack === claim.source)?.label ?? null;
 }
 
+/** The addresses the trace has a low-confidence label for, with that label's names (ADR-0083). */
+export type WeakNames = ReadonlyMap<string, ReadonlySet<string>>;
+
+export function weakLabelled(t: Trace): WeakNames {
+  const out = new Map<string, Set<string>>();
+  for (const l of traceLabels(t))
+    if (l.claim.kind === "attribution" && l.claim.confidence === "low") out.set(l.address, (out.get(l.address) ?? new Set<string>()).add(l.entity));
+  return out;
+}
+
+/** Whether the name a point is shown under is such a label's. An end the trace named itself keeps the
+ * confidence of that name, whatever another label at its address says. */
+export function namedByWeak(weak: WeakNames, n: Pick<MNode, "address" | "entity">): boolean {
+  return n.address !== null && n.entity !== null && weak.get(n.address)?.has(n.entity) === true;
+}
+
 /** Every label the trace shows, once each: the labels it passed or stopped at as its record
  * lists them, the labels of its ends (a Bitcoin record lists only those it passed), and the
  * start's (ADR-0083). */

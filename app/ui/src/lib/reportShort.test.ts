@@ -146,7 +146,7 @@ describe("the short report (ADR-0061)", () => {
   });
 
   it("says in plain words when the facts were not checked, and what to do", () => {
-    const b = shortFactsBlock({});
+    const b = shortFactsBlock(toTrace(sdny as unknown as AccountTraceView), {});
     if (b.kind !== "callout") throw new Error("no callout");
     expect(b.tone).toBe("caution");
     expect(b.text).toContain("Not checked");
@@ -179,13 +179,13 @@ describe("the route a short report pictures", () => {
     const t = toTrace(silkroad as unknown as TraceView);
     expect(routeTitle(t, shortRouteLead(t)!)).toMatch(/3\.60% of the traced amount by this way; 68\.31% .* in all\)$/);
   });
-  it("names the largest service in full even with no room for the table", () => {
+  it("names the largest service in full even with no room for the wide table", () => {
     for (const [name, v] of traces) {
       const t = toTrace(v);
       if (!t.leads.some((l) => ["exchange", "service"].includes(outcomeGroup(l)))) continue;
       const words = JSON.stringify(shortRequestBlocks(t, 0));
-      expect(words, name).toContain("first transaction ");
-      expect(words, name).toMatch(/address [0-9a-zA-Z]{26,}/);
+      expect(words, name).toContain('"kind":"table"');
+      expect(words, name).toMatch(/"[0-9a-zA-Z]{26,}\\n[0-9a-fx]{64,}\\n\d{4}-/);
     }
   });
 });

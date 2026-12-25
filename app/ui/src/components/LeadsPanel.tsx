@@ -350,10 +350,12 @@ export function outcomeColour(t: Trace, o: Outcome): string {
       return categoryColor("mixer");
     case "origin":
       return t.chain === "bitcoin" ? "var(--n-mining)" : "var(--n-origin)";
+    // A contract and a busy wallet are two outcomes: each has its own colour.
+    case "contract":
+      return categoryColor("defi");
     case "flagged":
     case "service":
-    case "busy":
-    case "contract": {
+    case "busy": {
       const cats = new Set(o.leads.map((i) => t.leads[i]!.category ?? "unknown_service"));
       return cats.size === 1 ? categoryColor([...cats][0]!) : categoryColor(o.group === "flagged" ? "scam" : "unknown_service");
     }

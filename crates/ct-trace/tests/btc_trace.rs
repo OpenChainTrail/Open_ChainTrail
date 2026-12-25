@@ -3809,7 +3809,9 @@ async fn a_shared_spend_that_two_services_labels_name_is_named_after_neither() {
         r.leads
     );
     assert!(
-        r.leads.iter().all(|l| heuristic_of(l) != "label.same_wallet"),
+        r.leads
+            .iter()
+            .all(|l| heuristic_of(l) != "label.same_wallet"),
         "{:#?}",
         r.leads
     );

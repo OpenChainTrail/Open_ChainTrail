@@ -108,7 +108,7 @@ function lines() {
 }
 const said = (xs) => xs.map((x) => String(x).replace(/\n/g, " ")).join("; ") || "none";
 
-const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], { cwd: root, stdio: "ignore" });
+const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], { cwd: root, stdio: "ignore" });
 try {
   for (let i = 0; i < 60; i++) {
     if (await fetch(BASE).then((r) => r.ok).catch(() => false)) break;

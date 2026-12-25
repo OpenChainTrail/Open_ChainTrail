@@ -17,7 +17,7 @@ import { categoryName } from "./meaning";
 import type { Trace } from "./model";
 import { labelName, quoted, shortLabel } from "./names";
 import type { PastService } from "./nextSteps";
-import { type Outcome, type StoryAnswer, allAcross, oneExchange, oneService, unnamedService } from "./story";
+import { type Outcome, type StoryAnswer, allAcross, mostlyOneExchange, oneExchange, oneService, unnamedService } from "./story";
 
 export interface MoneyAnswer {
   /** The largest end in the person's money: "About 1,685 of your 2,000 USDT reached …". */
@@ -80,6 +80,9 @@ interface Point {
   brief: string;
 }
 
+const EXCHANGES = "reached addresses labelled or detected as exchanges";
+const EXCHANGES_BRIEF = "reached exchanges (labelled or detected)";
+
 const sum = (t: Trace, leads: number[]) => leads.reduce((s, i) => s + t.leads[i]!.equiv, 0n);
 
 /** A bar as the parts the money answer says: services some named and some not in their parts
@@ -102,10 +105,16 @@ function points(t: Trace, o: Outcome, labelled: Map<string, string>): Point[] {
   switch (o.group) {
     case "exchange": {
       const one = oneExchange(t, o.leads);
+      const most = mostlyOneExchange(t, o.leads);
+      if (most)
+        return [
+          { equiv: sum(t, most.leads), phrase: `reached ${most.one}`, brief: `reached ${most.one}` },
+          { equiv: sum(t, most.others), phrase: "reached other exchanges (labelled or detected)", brief: "reached other exchanges (labelled or detected)" },
+        ];
       return [
         one
           ? { equiv: o.equiv, phrase: `reached ${one}`, brief: `reached ${one}` }
-          : { equiv: o.equiv, phrase: "reached addresses labelled or detected as exchanges", brief: "reached exchanges (labelled or detected)" },
+          : { equiv: o.equiv, phrase: EXCHANGES, brief: EXCHANGES_BRIEF },
       ];
     }
     case "contract": {
@@ -208,13 +217,19 @@ export function moneyAnswer(t: Trace, answer: StoryAnswer, o: { past: PastServic
   // part (ADR-0064: the largest group first, never a smaller one); else the bar as one.
   const second = answer.outcomes[1]?.equiv ?? 0n;
   if (parts.length > 1 && parts[0]!.equiv < second)
-    parts = [
+    parts = first.group === "exchange" ? [{ equiv: first.equiv, phrase: EXCHANGES, brief: EXCHANGES_BRIEF }] : [
       {
         equiv: first.equiv,
         phrase: "reached services: some no label names (an exchange or similar), some a label names or the trace identified",
         brief: "reached services, some named and some not",
       },
     ];
+  // The labelled address most of it went through opens the answer (ADR-0141); every end follows as itself.
+  const way = answer.way;
+  if (way) {
+    const phrase = `reached an address labelled ${labelName(way.entity)}, then went on`;
+    parts = [{ equiv: way.equiv, phrase, brief: phrase }, ...parts];
+  }
   const [head, ...rest] = parts;
   const others = [...rest, ...answer.outcomes.slice(1).flatMap((x) => points(t, x, labelled))]
     .filter((p) => p.equiv > 0n)

@@ -130,12 +130,13 @@ export function RouteView({
   // Built once per trace and lead, not at every render (a selection or a hover).
   const table = useMemo(() => (leadIndex !== null ? routeTable(t, leadIndex) : null), [t, leadIndex]);
   const lead = leadIndex !== null ? t.leads[leadIndex] : undefined;
+  const forward = t.direction === "forward";
   const map = onChooseLead ? <TransitMap trace={t} lead={leadIndex} onChooseLead={onChooseLead} /> : null;
   if (!table || !lead) {
     return (
       <section className="route-view" aria-labelledby={heading}>
         {map}
-        <h3 id={heading}>Route to a lead</h3>
+        <h3 id={heading}>{forward ? "Route to a lead" : "Route from a lead"}</h3>
         <p className="muted">
           {t.leads.length === 0
             ? "This trace has no leads."
@@ -145,7 +146,6 @@ export function RouteView({
     );
   }
   const account = t.chain !== "bitcoin";
-  const forward = t.direction === "forward";
   const transfers = table.rows.filter((r) => !r.cross).length;
   // A service found by the transaction that moved funds on from it: its last hop is not a row.
   const spend = foundBySpend(t, lead);
@@ -159,11 +159,13 @@ export function RouteView({
   // One chain unless a cross-chain link is on the route: then each row says its chain.
   const crossing = table.rows.some((r) => r.cross);
   const columns = crossing ? 8 : 7;
+  // The rows' own count at Standard; the trace's, moves within one wallet included, at Advanced.
+  const steps = Math.max(0, ...table.rows.map((r) => r.step));
   return (
     <section className="route-view" aria-labelledby={heading}>
       {map}
       <div className="route-head">
-        <h3 id={heading}>Route to: {leadName(lead, advanced)}</h3>
+        <h3 id={heading}>{forward ? "Route to" : "Route from"}: {leadName(lead, advanced)}</h3>
         <p className="small">
           <Amount units={lead.amount} asset={lead.asset} /> <span className="muted">{formatShare(lead.equiv, t.shareBase)}</span>
           {/* Beside its own share, so the map's larger one for the point does not read as a contradiction. */}
@@ -179,7 +181,7 @@ export function RouteView({
             <>
               {" "}
               after{" "}
-              <Term id="hop">{routeLengthText(lead.hops, mainRouteHops(table.rows), unit)}</Term>
+              <Term id="hop">{!advanced && table.skipped.length > 0 ? `${steps} ${steps === 1 ? "step" : "steps"}` : routeLengthText(lead.hops, mainRouteHops(table.rows), unit)}</Term>
                 {hopsBeyond(lead.hops, t.config.maxHops)}
               {spend && (
                 <>
@@ -194,10 +196,10 @@ export function RouteView({
           )}
           . {transfers === 1 ? "1 transfer" : `${transfers} transfers`} on the way
           {table.span !== null && table.span > 0 ? `, over ${days(table.span)}` : ""}.
-          {table.skipped.length > 0 && (
+          {advanced && table.skipped.length > 0 && (
             <span className="muted">
               {" "}
-              {skippedText(table.skipped, unit)}
+              {skippedText(table.skipped)}
             </span>
           )}
           {start && (
@@ -312,11 +314,11 @@ export function RouteView({
                       <button
                         type="button"
                         className="linklike route-pick"
-                        aria-label={`${advanced ? "Hop" : "Step"} ${r.hop}: ${what}. Show its details`}
+                        aria-label={`${advanced ? "Hop" : "Step"} ${advanced ? r.hop : r.step}: ${what}. Show its details`}
                         aria-pressed={on}
                         onClick={() => onSelect(r.edge)}
                       >
-                        {r.hop}
+                        {advanced ? r.hop : r.step}
                       </button>
                     </td>
                     <td className="num">

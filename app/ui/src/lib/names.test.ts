@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AccountTraceView } from "../api/types";
-import ethExchange from "../../fixtures/eth_trace_exchange10.json";
+import ethExchange from "../../fixtures/earlier/eth_trace_exchange10.json";
 import { fromAccount } from "./model";
 import { LINE_MAX, distinctNames, isShortened, shortAddressPieces, shortLabel, traceNames } from "./names";
 
@@ -72,9 +72,11 @@ describe("names for lines", () => {
 describe("a name cut to its display length", () => {
   it("is cut before the short address that tells it from another point, never through it", async () => {
     const { clipName } = await import("./names");
-    expect(clipName("Likely service (busy wallet) TR59yF…2D2S")).toBe("Likely service (bus… TR59yF…2D2S");
+    expect(clipName("Likely service (busy wallet) TR59yF…2D2S")).toBe("Likely service TR59yF…2D2S");
     expect(clipName("Likely service (busy wallet) TR59yF…2D2S").length).toBeLessThanOrEqual(32);
     expect(clipName("Addresses on the affidavit's tracing chart, no role stated")).toBe("Addresses on the affidavit's tr…");
+    // The kind in brackets goes before a letter of the name.
+    expect(clipName("Likely Example Exchange (exchange)")).toBe("Likely Example Exchange");
     expect(clipName("Binance bc1qxu…wg45")).toBe("Binance bc1qxu…wg45");
   });
 });

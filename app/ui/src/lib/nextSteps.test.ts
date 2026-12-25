@@ -6,7 +6,7 @@ import btcAll from "../../fixtures/btc_trace_alloutputs.json";
 import btcChain from "../../fixtures/btc_trace_chain.json";
 import btcLarge from "../../fixtures/btc_trace_large.json";
 import ethBridge from "../../fixtures/eth_trace_bridge.json";
-import ethExchange from "../../fixtures/eth_trace_exchange10.json";
+import ethExchange from "../../fixtures/earlier/eth_trace_exchange10.json";
 import ethBackward from "../../fixtures/synthetic-eth_trace_backward.json";
 import ethForward from "../../fixtures/synthetic-eth_trace_forward.json";
 import tronForward from "../../fixtures/synthetic-tron_trace_forward.json";

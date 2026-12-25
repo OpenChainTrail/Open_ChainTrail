@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { AccountTraceView, TraceView } from "../api/types";
 import btcBackward from "../../fixtures/btc_trace_backward.json";
-import btcColonial from "../../fixtures/btc_trace_colonial.json";
+import btcColonial from "../../fixtures/earlier/btc_trace_colonial.json";
 import ethForward from "../../fixtures/synthetic-eth_trace_forward.json";
 import ethForwardPoison from "../../fixtures/synthetic-eth_trace_forward_poison.json";
 import tronForward from "../../fixtures/synthetic-tron_trace_forward.json";

@@ -261,6 +261,10 @@ fn a_coinjoin_of_two_joins_nobody() {
     let of = |outs: &[(usize, u64)]| joint(&tx("t", 0, &[(1, 670_000), (2, 560_000)], outs));
     let round = [(3, 100_000), (4, 569_900), (5, 100_000), (6, 459_900)];
     assert_eq!(of(&round), Some(JointKind::CoinJoin));
+    // The whole fee (200) may come off one of them, and not one satoshi more.
+    let one_pays = |change| of(&[(3, 100_000), (4, change), (5, 100_000), (6, 460_000)]);
+    assert_eq!(one_pays(569_800), Some(JointKind::CoinJoin));
+    assert_eq!(one_pays(569_799), None);
     // One change output for both, change no input explains, or both equal ones to one address:
     // an ordinary payment.
     assert_eq!(of(&[(3, 100_000), (5, 100_000), (6, 1_029_800)]), None);
