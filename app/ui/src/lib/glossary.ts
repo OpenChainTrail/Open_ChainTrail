@@ -471,7 +471,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     group: "bitcoin",
     short: "Addresses that one person or service probably holds, told from what they did together on the chain. It is ChainTrail's own conclusion, never a fact, and it names nobody.",
     long: [
-      "The page “Are these wallets connected?” compares addresses you paste. Addresses spent together, or handed back to each other in one block, are joined into a group, and so is a wallet with the address that took the change of its payment. On Tron, accounts are joined where one key signed for them, which is proof of control and not of one person. A payment between two wallets, the first ether of a wallet, wallets emptied into one address in one go, or an address both paid, is a weak sign and joins nobody alone.",
+      "The page “Are these wallets connected?” compares addresses you paste. Addresses spent together, or handed back to each other in one block, are joined into a group, and so is a wallet with the address that took the change of its payment. On Tron, accounts are joined where one key signed for them, which is proof of control and not of one person; where one account has full control over another, the page states it as a fact. A payment between two wallets, the first ether of a wallet, wallets emptied into one address in one go, or an address both paid, is a weak sign and joins nobody alone.",
       "No link found does not mean the wallets are unconnected: one person can keep wallets apart so that no payment shows it.",
     ],
     rules: ["connect.one_key", "connect.spent_together", "connect.change", "connect.emptied_together", "connect.pass_through", "connect.first_ether", "connect.paid", "connect.shared_receiver"],

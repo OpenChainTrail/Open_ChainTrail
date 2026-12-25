@@ -70,6 +70,24 @@ pub async fn run_account(
     Ok(out)
 }
 
+/// Which of them has full control over which (Tron, ADR-0142): a fact that joins nobody.
+fn print_controls(out: &mut String, v: &ConnectView) -> Result<()> {
+    for c in &v.controls {
+        writeln!(
+            out,
+            "\n{} has full control over {}: its key alone can move everything there and change who may.{}",
+            c.holder,
+            c.over,
+            if c.own_key {
+                " The account's own key can too."
+            } else {
+                " The account's own key alone no longer has that right."
+            }
+        )?;
+    }
+    Ok(())
+}
+
 fn print_links(out: &mut String, v: &ConnectView) -> Result<()> {
     writeln!(out, "\nLinks")?;
     for l in &v.links {
@@ -121,6 +139,8 @@ fn print(v: &ConnectView, json: bool) -> Result<String> {
             ConnectAnswer::All => "Probably one owner behind all of them (an inference).",
             ConnectAnswer::Some =>
                 "Some of them probably have one owner (an inference); the rest are not joined to them.",
+            _ if !v.controls.is_empty() =>
+                "One of them has full control over another: a fact, read from the account. That does not show one owner.",
             ConnectAnswer::Weak =>
                 "Only weak links: they dealt with each other or with the same address, which does not show one owner.",
             ConnectAnswer::NoneFound =>
@@ -164,6 +184,7 @@ fn print(v: &ConnectView, json: bool) -> Result<String> {
     if !v.groups.is_empty() && v.chain == Chain::Bitcoin {
         writeln!(out, "\n{CAN_BE_WRONG}")?;
     }
+    print_controls(&mut out, v)?;
     print_links(&mut out, v)?;
     for w in &v.waves {
         writeln!(

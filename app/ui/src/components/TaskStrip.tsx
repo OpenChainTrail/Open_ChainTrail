@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { formatElapsed, formatInt } from "../lib/format";
 import { verifyProgressText } from "../lib/verification";
-import { compareProgressText } from "../lib/connect";
+import { compareProgressText } from "../lib/connectProgress";
 import { traceTaskText } from "../lib/progress";
 import { KIND_NAMES, type TaskView, runningCount, stateText, tasks } from "../lib/tasks";
 import { neighbourControl } from "../lib/focus";

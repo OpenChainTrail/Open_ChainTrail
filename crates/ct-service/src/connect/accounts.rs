@@ -2,7 +2,7 @@
 //! of them paid. Only one key that signed for two accounts joins them, on Tron (ADR-0121); on
 //! Ethereum the first ether is listed. There is no search further out; the answer says so.
 
-use ct_core::{AccountSummary, Transfer};
+use ct_core::{AccountSummary, OwnerRight, Transfer};
 use ct_heuristics::account::connect::{
     Dealings, Signer, busy_giver, dealings, first_ether, one_key,
 };
@@ -88,6 +88,22 @@ fn payments(met: &Dealings) -> Vec<ConnectLinkView> {
         out.push(weak(LinkKind::Paid, &pair, None, &all, back.is_some()));
     }
     out
+}
+
+/// Which of the others asked about has full control over `account`.
+fn controlled<'a>(
+    account: &'a Address,
+    right: &'a OwnerRight,
+    asked: &'a [Address],
+) -> impl Iterator<Item = ConnectControlView> + 'a {
+    asked
+        .iter()
+        .filter(move |a| *a != account && right.alone(a))
+        .map(move |holder| ConnectControlView {
+            holder: holder.to_string(),
+            over: account.to_string(),
+            own_key: right.alone(account),
+        })
 }
 
 /// The accounts each key signed for, as signs. The transactions listed are the newest of each
@@ -283,11 +299,14 @@ pub async fn compare_accounts(
     );
     let (shared, set_aside, not_looked_at) = between(provider, labels, &met, &mut run).await?;
     let mut signed = BTreeMap::new();
-    let mut links = Vec::new();
+    let (mut links, mut controls) = (Vec::new(), Vec::new());
     match req.chain {
         Chain::Tron => {
             for a in &asked {
                 signed.insert(a.clone(), provider.signed_by(a).await?);
+                if let Some(right) = provider.owner_right(a).await? {
+                    controls.extend(controlled(a, &right, &asked));
+                }
             }
         }
         // Measured on Ethereum itself only.
@@ -308,6 +327,7 @@ pub async fn compare_accounts(
         chain: req.chain,
         answer: answer(&asked, &groups, &links),
         groups,
+        controls,
         links,
         waves: Vec::new(),
         set_aside,
@@ -456,6 +476,37 @@ mod tests {
         );
     }
 
+    #[tokio::test]
+    async fn full_control_is_stated_and_joins_nobody() {
+        let tron = |n: u8| Address::tron_from_hex(&format!("41{n:040x}")).unwrap();
+        let mut p = MemoryAccount::new([]).with_chain(Chain::Tron);
+        let mut hold = |of: u8, threshold, keys: &[(u8, u64)]| {
+            let keys = keys.iter().map(|(k, w)| (tron(*k), *w)).collect();
+            p.owners.insert(tron(of), OwnerRight { threshold, keys });
+        };
+        hold(1, 3, &[(1, 1), (2, 3)]); // handed over whole
+        hold(2, 1, &[(2, 1)]);
+        hold(3, 1, &[(3, 1), (2, 1)]); // either can
+        hold(4, 2, &[(4, 1), (2, 1)]); // only both together
+        hold(5, 1, &[(9, 1)]); // a key nobody asked about
+        let req = AccountConnectRequest {
+            chain: Chain::Tron,
+            addresses: (1..=5).map(|n| tron(n).to_string()).collect(),
+        };
+        let stop = AtomicBool::new(false);
+        let v = compare_accounts(&p, &LabelIndex::new(), &req, &mut |_| {}, &stop)
+            .await
+            .unwrap();
+        let of = |over: u8, own_key| ConnectControlView {
+            holder: tron(2).to_string(),
+            over: tron(over).to_string(),
+            own_key,
+        };
+        assert_eq!(v.controls, [of(1, false), of(3, true)]);
+        assert_eq!(v.answer, ConnectAnswer::NoneFound);
+        assert!(v.groups.is_empty() && v.links.is_empty());
+    }
+
     #[test]
     fn keys_that_meet_at_one_account_make_one_group() {
         let signer = |key: u16, of: &[u16]| -> Signer {
@@ -510,7 +561,7 @@ mod tests {
     }
 
     /// The demo's answers (`app/ui/fixtures/synthetic-{eth,tron}_connect.json`), made by this code on a
-    /// made-up chain: three wallets that paid each other and one shop.
+    /// made-up chain: three wallets that paid each other and one shop; on Tron one holds another.
     #[tokio::test]
     async fn the_demo_answers_are_this_codes() {
         for (chain, name) in [(Chain::Ethereum, "eth"), (Chain::Tron, "tron")] {
@@ -549,9 +600,15 @@ mod tests {
                 pay(5, 1, 7),
                 pay(6, 2, 7),
             ];
-            let p = MemoryAccount::new(txs)
+            let mut p = MemoryAccount::new(txs)
                 .with_chain(chain)
                 .with_activity(&at(7), 48_210, 0);
+            // The third account handed its owner's right to the first one's key.
+            let right = OwnerRight {
+                threshold: 1,
+                keys: vec![(at(1), 1)],
+            };
+            p.owners.insert(at(3), right);
             let req = AccountConnectRequest {
                 chain,
                 addresses: (1..=3).map(|n| at(n).to_string()).collect(),

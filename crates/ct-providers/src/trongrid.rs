@@ -41,7 +41,8 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use ct_core::{
     AccountSummary, AccountTx, Address, Amount, Asset, BlockRef, Chain, FeePayment, FreezeList,
-    FreezeState, HistoryPage, SignedTx, TokenBalance, Transfer, TransferKind, UnaddressedNative,
+    FreezeState, HistoryPage, OwnerRight, SignedTx, TokenBalance, Transfer, TransferKind,
+    UnaddressedNative,
 };
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -1382,6 +1383,20 @@ struct V1Account {
     /// TRC-20 balances: one `{contract: amount}` object per token.
     #[serde(default)]
     trc20: Vec<HashMap<String, String>>,
+    #[serde(default)]
+    owner_permission: Option<OwnerPermission>,
+}
+
+#[derive(Debug, Deserialize)]
+struct OwnerPermission {
+    threshold: u64,
+    keys: Vec<WeightedKey>,
+}
+
+#[derive(Debug, Deserialize)]
+struct WeightedKey {
+    address: String,
+    weight: u64,
 }
 
 #[derive(Debug, Deserialize)]
@@ -1764,6 +1779,29 @@ impl AccountProvider for TronGrid {
             .into_iter()
             .filter_map(|row| signer::signed_by(address, row))
             .collect())
+    }
+
+    async fn owner_right(&self, address: &Address) -> Result<Option<OwnerRight>> {
+        require_chain(Chain::Tron, address)?;
+        let url = format!("/v1/accounts/{address}");
+        let accounts: V1Accounts = self.get(&url).await?;
+        let Some(right) = accounts
+            .data
+            .into_iter()
+            .next()
+            .and_then(|a| a.owner_permission)
+        else {
+            return Ok(None);
+        };
+        let keys = right.keys.into_iter().map(|k| {
+            let key = Address::parse(Chain::Tron, &k.address)
+                .map_err(|e| self.bad(format!("{url}: a key of the owner's right: {e}")))?;
+            Ok((key, k.weight))
+        });
+        Ok(Some(OwnerRight {
+            threshold: right.threshold,
+            keys: keys.collect::<Result<_>>()?,
+        }))
     }
 
     async fn recent(&self, address: &Address, cursor: Option<&str>) -> Result<HistoryPage> {
