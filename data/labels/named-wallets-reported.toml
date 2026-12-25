@@ -7,7 +7,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "ChainTrail (the names are Arkham Intelligence's, read from its public pages by a person; the tests are read from the ledgers)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it for an address (facts, attributed to it; opened one at a time by a person, nothing fetched by a program; ADR-0135)"
 as_of = "2026-12-25"
-description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what ChainTrail read on the ledger beside the name. Where ChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 92 addresses of 45 services."
+description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what ChainTrail read on the ledger beside the name. Where ChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 97 addresses of 46 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -664,4 +664,46 @@ role = "wallet that collects customers' deposits"
 note = "3 of the 3 deposit addresses that Arkham Intelligence's public page names as Winna's are emptied into it."
 ethereum = [
     "0x33029cd500d4c9c3b2ac26d6e65167b24b827446",
+]
+
+[[group]]
+entity = "Coincheck"
+role = "payout wallet"
+note = "On 4 days read between 2017-06-21 and 2018-01-24, nine in ten payments into it came from addresses the built-in packs name so, and the change of those payments went on to this wallet too; it is spent alone or with the same company only. Read again on 2026-12-25: 128 of the 130 newest payments into it, 7,525 BTC, come from such addresses, none from another company's."
+bitcoin = [
+    "18g7ZUaxZZKgno5Jcw1pTpWjgnpiHm5vF4",
+]
+
+[[group]]
+entity = "Coincheck"
+role = "payout wallet"
+note = "On 3 days read between 2018-04-11 and 2018-07-18, nine in ten payments into it came from addresses the built-in packs name so, and the change of those payments went on to this wallet too; it is spent alone or with the same company only. Read again on 2026-12-25: 69 of the 79 newest payments into it, 1,136 of 1,165 BTC, come from such addresses, none from another company's."
+bitcoin = [
+    "1E1cRscSSvmg68rKTLQKKjmKJwR6rbFguu",
+]
+
+[[group]]
+entity = "Binance US"
+role = "payout wallet"
+note = "On 8 days read between 2020-04-15 and 2021-06-16, nine in ten payments into it came from addresses the built-in packs name so, and the change of those payments went on to this wallet too; it is spent alone or with the same company only. Read again on 2026-12-25: 73 of the 75 newest payments into it, 621 of 623 BTC, come from such addresses, none from another company's."
+bitcoin = [
+    "1BCEtYsVj9vYEBCWMCNVAPEJoPwVuQwit",
+]
+
+[[group]]
+entity = "Roobet"
+category = "gambling"
+role = "payout wallet"
+note = "On 7 days read between 2023-06-14 and 2024-06-11, nine in ten payments into it came from addresses the built-in packs name so, and the change of those payments went on to this wallet too; it is spent alone or with the same company only. Read again on 2026-12-25: 5 of the 9 newest payments into it come from such addresses, none from another company's."
+bitcoin = [
+    "bc1qg83pyg47edqd4jdu6vyjjcq3dahv68hpnwzpmvj53y44sv9vc75qdf2vpp",
+]
+
+[[group]]
+entity = "Coins.co.th"
+role = "payout wallet"
+confidence = "low"
+note = "On 5 days read between 2025-07-16 and 2026-09-15, nine in ten payments into it came from addresses the built-in packs name so, and the change of those payments went on to this wallet too; it is spent alone or with the same company only. Read again on 2026-12-25: Low: in its newest month 85 of 89 BTC came through one wallet without a name."
+bitcoin = [
+    "192g16qRKEEpZVrKHMqUqFD8bM8NH2SXFV",
 ]
