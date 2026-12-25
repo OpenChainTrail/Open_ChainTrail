@@ -33,7 +33,7 @@ Each label keeps a link to its original source.
 | `gs-tornado-cash` | 38 | https://home.treasury.gov/policy-issues/financial-sanctions/recent-actions/20220808 | authority_data | MIT (GraphSense) |
 | `gs-interpol-services` | 10 | https://www.interpol.int | authority_data | MIT (GraphSense) |
 | `gs-ransomwhere` | 7457 | https://ransomwhe.re/ | forensic | CC BY 4.0: Ransomwhere dataset by Jack Cable, https://zenodo.org/records/6512123 (via GraphSense TagPacks; filtered to supported chains and converted) |
-| `gs-ransomware-2019` | 7177 | https://zenodo.org/record/1238041#.XLQwopMzZR4 | forensic | CC BY 4.0: Paquet-Clouston, Haslhofer and Dupont, Ransomware Payments in the Bitcoin Ecosystem, https://zenodo.org/record/1238041 (via GraphSense TagPacks; filtered to supported chains and converted) |
+| `gs-ransomware-2019` | 7176 | https://zenodo.org/record/1238041#.XLQwopMzZR4 | forensic | CC BY 4.0: Paquet-Clouston, Haslhofer and Dupont, Ransomware Payments in the Bitcoin Ecosystem, https://zenodo.org/record/1238041 (via GraphSense TagPacks; filtered to supported chains and converted) |
 | `gs-binance-hack-2019` | 44 | https://www.coindesk.com/hackers-steal-40-7-million-in-bitcoin-from-crypto-exchange-binance | service_data | MIT (GraphSense) |
 | `gs-lazarus-fbi` | 6 | https://www.fbi.gov/news/press-releases/fbi-identifies-cryptocurrency-funds-stolen-by-dprk | authority_data | MIT (GraphSense) |
 | `gs-ronin-exploit` | 6 | https://roninblockchain.substack.com/p/community-alert-ronin-validators | service_data | MIT (GraphSense) |
@@ -77,6 +77,7 @@ Found by checking the labelled addresses on Ethereum (2026-11-28), and those of 
 - `gs-kucoin-reserves`: `0xa3f45e619ce3aae2fa5f8244439a66b203b78bcc` dropped: listed for USDT/USDC without the network; never used on Ethereum (checked 2026-11-28).
 - `gs-kucoin-reserves`: `0xebb8ea128bbdff9a1780a4902a9380022371d466` dropped: listed for USDT/USDC without the network; never used on Ethereum (checked 2026-11-28).
 - `gs-ransomware-2019`: `17gH1u6VJwhVD9cWR59jfeinLMzag2GZ43` dropped: a mixer's payout wallet by its own payments, not an address victims pay (checked 2026-12-25).
+- `gs-ransomware-2019`: `1ACKcumkx4M3aQisMMLq32EubPkUNiUfTC` dropped: a service gathering its customers' payments, hundreds of addresses at a time, not an address victims pay (checked 2026-12-25).
 - `gs-defi-fraud-thesis`: `0x11111254369792b2ca5d084ab5eea397ca8fa48b` dropped: 1inch's exchange contract (v2), not a fraud.
 - `gs-defi-fraud-thesis`: `0x11111112542d85b3ef69ae05771c2dccff4faa26` dropped: 1inch's aggregation router (v3), not a fraud.
 - `gs-defi-fraud-thesis`: `0x111111111117dc0aa78b770fa6a738034120c302` dropped: the 1INCH token's contract, not a fraud.
