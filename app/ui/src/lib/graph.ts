@@ -1017,7 +1017,7 @@ function payerElements(t: Trace): ElementDefinition[] {
   const width = edgeWidth(start.traced, start.traced);
   const drawn = { label: words, labelDy: -Math.round(6 + 1.6 * width + (labelHeight(words) - labelHeight("")) / 2) };
   return [
-    { group: "nodes", data: { id: PAYER_ID, label, short: label, said: label.replace("\n", " "), size, named: 0, isLead: 0, main: -1 }, classes: "address payer" },
+    { group: "nodes", data: { id: PAYER_ID, label, short: label, said: label.replaceAll("\n", " "), size, named: 0, isLead: 0, main: -1 }, classes: "address payer" },
     {
       group: "edges",
       data: { id: `${PAYER_ID}-line`, source: PAYER_ID, target: at.id, ...drawn, full: words, fuller: drawn, leaner: LEAN.slice(1).map(() => drawn), width, arrowScale: arrowScale(width), weight: 100, amount: Number(start.traced), count: 1, main: 1 },

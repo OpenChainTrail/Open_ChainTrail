@@ -7,6 +7,7 @@ import { useId, useState } from "react";
 import { call } from "../api/client";
 import type { LabelUpdateView, NewerVersionView, UpdateView } from "../api/types";
 import { labelsComeApart, newerVersionText, versionLookText } from "../lib/labelUpdate";
+import { externalHref } from "../lib/route";
 import { CODE_DATE, ageText, updateText } from "../lib/updateCheck";
 import { ErrorBox } from "./bits";
 
@@ -15,7 +16,7 @@ export function NewerVersion({ newer }: { newer: NewerVersionView }) {
   return (
     <p className="small update-newer" data-newer-version>
       {newerVersionText(newer)}{" "}
-      <a href={newer.page} target="_blank" rel="noreferrer">
+      <a href={externalHref(newer.page)} target="_blank" rel="noreferrer">
         Open the releases page
       </a>
     </p>
@@ -65,7 +66,7 @@ export function UpdateSection({ version, labels }: { version: string | null; lab
         <p className={`small${found.newer ? " update-newer" : ""}`} role="status">
           {updateText(found)}{" "}
           {(found.newer || found.latest === null) && (
-            <a href={found.page} target="_blank" rel="noreferrer">
+            <a href={externalHref(found.page)} target="_blank" rel="noreferrer">
               Open the releases page
             </a>
           )}

@@ -34,6 +34,7 @@ JOBS = {
     "mac-check.yml": {"start": "looks, and starts again only what found no Mac free"},
     "mutants.yml": {"start": "an hour of free machines; it changes nothing but its own issue"},
     "publish-labels.yml": {"start": "publishes only what changed, and after the same checks as every day"},
+    "security-scan.yml": {"start": "reads the code; it changes nothing but its own list of findings"},
     # GitHub gives it only some of its ten-minute starts, so a missed one says nothing. The list it saves holds only
     # the newest swaps, so what counts is how old the last good run is.
     "sideshift-swaps.yml": {"hours": 6},

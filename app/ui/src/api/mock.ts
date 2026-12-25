@@ -514,7 +514,8 @@ export async function mockCall<K extends keyof Commands>(
         // Made-up payments into an address that holds an exchange's key (ADR-0132).
         "5d0c7ea9": () => import("../../fixtures/synthetic-btc_trace_company_key.json"),
       };
-      const load = big[r.txid.slice(0, 8)];
+      const at = r.txid.slice(0, 8);
+      const load = Object.hasOwn(big, at) ? big[at] : undefined;
       if (load) return withEvidence((await load()).default);
       return withEvidence(r.direction === "backward" ? traceBackward : traceForward);
     }
