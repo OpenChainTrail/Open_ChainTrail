@@ -337,6 +337,11 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     BITCOIN_STEPS
                 ),
                 row!(
+                    "Named from an address spent with it: outputs of one value, fewer than",
+                    SAME_WALLET_EQUAL_OUTPUTS,
+                    BITCOIN_STEPS
+                ),
+                row!(
                     "Inputs of a transaction sampled, the largest",
                     SAMPLE_INPUTS,
                     "3.3a"

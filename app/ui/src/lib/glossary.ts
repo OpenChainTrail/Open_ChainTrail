@@ -434,7 +434,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     term: "Common-input ownership",
     group: "bitcoin",
     short: "The assumption that inputs spent together in one transaction belong to one wallet. It is not applied to CoinJoins, where it would merge unrelated people.",
-    long: ["The app uses it to name a service from a label on another address of the same wallet, and to end a trace where a coin was spent by a wallet that is already a service's or a busy one."],
+    long: ["The app uses it to name a service, or an address in its wallet, from a label on another address of the same wallet, and to end a trace where a coin was spent by a wallet that is already a service's or a busy one."],
     rules: ["label.same_wallet", "service.same_wallet"],
     see: ["coinjoin", "label"],
     words: ["same wallet"],

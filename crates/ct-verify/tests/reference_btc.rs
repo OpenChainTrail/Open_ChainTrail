@@ -867,6 +867,8 @@ const OFTEN_RULES: &[&str] = &[
     "label of a start address listed",
     "lead own wallet named (forward)",
     "lead own wallet named (backward)",
+    "lead spent with a labelled address",
+    "spent with a labelled address, by several parties",
     "own wallet: named by a label",
     "own wallet: one name in two letter cases",
     "own wallet: two services named",

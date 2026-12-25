@@ -80,6 +80,8 @@ order. It is a record: an item is added when it is finished and not changed afte
 - [x] ShapeShift on Bitcoin (ADR-0111, 2026-12-23): `shapeshift-deposits-2019`,
       `tools/import_shapeshift_deposits.py`, 6,306 deposit addresses of 2019 and 2020 from a research data set,
       Medium, third party; ledger sample 120 of 120
+- [x] The same-wallet rule widened to every shared spend with a listed address (ADR-0140): forward on Bitcoin, in
+      payments of no service's shape that ADR-0139 does not stop
 - [x] A payment into an address that a named service sweeps ends at that service (ADR-0105): forward, the start
       address's own sweep is a service stop when three or more of the other swept addresses carry one service's
       label. Held-out labels: the same service at 130 of 131 addresses on unrelated sources (the other is the same

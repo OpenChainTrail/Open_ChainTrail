@@ -389,7 +389,8 @@ BTC without trailing zeros (0.001, 0.01, 0.05, 0.5).
   by shape `service.tx_shape`; a mining pool payout `service.mining_payout`; funds at rest in
   an unconfirmed coin, or a fact made an inference by an unconfirmed route, `unconfirmed`; a
   fact made an inference by mixing `allocation.pro_rata` (§6). (With labels, a label's own
-  claim, `label.same_wallet` for a service named from a label, `label.change_address` for one known by the
+  claim, `label.same_wallet` for a service named from a label or an address in a named service's wallet (ADR-0140:
+  with labels, between forward steps 10 and 11, §3.3b), `label.change_address` for one known by the
   labelled address its transaction returned its change to, or `label.company_key` or `label.same_key` for an
   address named by its keys.) The level is a rule (the
   table, §6); the evidence texts are explanations.
