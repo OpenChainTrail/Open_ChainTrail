@@ -17,7 +17,6 @@ import {
   activityText,
   canBeWrong,
   chainNote,
-  compareProgressText,
   furtherOthers,
   furtherReach,
   groupKinds,
@@ -35,10 +34,14 @@ import {
   signText,
   spokenAnswer,
   underHeadline,
+  CONTROL_LIMIT,
+  controlMeaning,
+  controlText,
   walletsText,
   withThese,
   waveText,
 } from "../lib/connect";
+import { compareProgressText } from "../lib/connectProgress";
 import { CHAIN_NAMES, isEvm } from "../lib/assets";
 import { type FieldError, invalidProps, showFieldError } from "../lib/formError";
 import { formatInt, formatUtc, plural } from "../lib/format";
@@ -417,6 +420,23 @@ function Result({ view, onCompare, onFurther }: { view: Compared; onCompare: (ad
         </section>
       )}
 
+      {view.controls.length > 0 && (
+        <section className="panel">
+          <h2>Full control</h2>
+          <ul className="connect-signs">
+            {view.controls.map((c) => (
+              <li key={`${c.holder}-${c.over}`}>
+                <h3>
+                  {controlText([c], m)} <Basis claim={{ kind: "fact" }} term />
+                </h3>
+                <p>{controlMeaning(c, m)}</p>
+              </li>
+            ))}
+          </ul>
+          {view.groups.length > 0 && <p>{CONTROL_LIMIT}</p>}
+        </section>
+      )}
+
       {strong.length > 0 && (
         <section className="panel">
           <h2>What joins them</h2>
@@ -553,7 +573,14 @@ function Wallets({ view, marks: m }: { view: Compared; marks: Map<string, string
   const out = new Set(outsiders(view));
   const group = new Map(view.groups.flatMap((g, i) => [...g.members, ...g.between].map((a) => [a, i + 1] as const)));
   const rows = view.addresses.filter((a) => a.asked || group.has(a.address));
-  const place = (a: string) =>
+  const place = (a: string) => {
+    const says = [
+      ...view.controls.filter((c) => c.holder === a).map((c) => `Full control over wallet ${m.get(c.over)}`),
+      ...view.controls.filter((c) => c.over === a).map((c) => `Under wallet ${m.get(c.holder)}'s full control`),
+    ];
+    return (out.has(a) && says.length > 0 ? says : [joins(a), ...says]).join(". ");
+  };
+  const joins = (a: string) =>
     out.has(a) ? "Not joined to the others" : view.groups.length > 1 ? `Group ${group.get(a)}` : "In the group";
   return (
     <table className="ledger stack">

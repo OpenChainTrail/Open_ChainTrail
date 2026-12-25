@@ -37,6 +37,13 @@
     }
   ],
   "groups": [],
+  "controls": [
+    {
+      "holder": "T9yD14RTBBhRVN1V265RveT9jRDQUNu1TC",
+      "over": "T9yD14NvgLZv8Xq3qHVECaD94b3HtoetYw",
+      "own_key": false
+    }
+  ],
   "links": [
     {
       "kind": "paid",

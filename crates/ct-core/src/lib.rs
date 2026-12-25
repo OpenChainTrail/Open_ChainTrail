@@ -42,7 +42,7 @@ pub use swap::{
 };
 pub use transfer::{
     AccountSummary, AccountTx, ChainPosition, FeePayment, HistoryPage, MethodBasis, MethodName,
-    SignedTx, TokenBalance, Transfer, TransferKind, UnaddressedNative, UnlistedNative,
+    OwnerRight, SignedTx, TokenBalance, Transfer, TransferKind, UnaddressedNative, UnlistedNative,
 };
 pub use utxo::{
     AddressSummary, BlockRef, MAX_SATS, OutputSpend, ScriptType, ShownKeys, SignatureKind,

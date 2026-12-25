@@ -34,6 +34,26 @@ pub struct SignedTx {
     pub key: Address,
 }
 
+/// Who holds the owner's right over a Tron account: the right that moves everything and changes
+/// who may (ADR-0142). A signature counts by the weight of its key, and the right takes `threshold`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OwnerRight {
+    pub threshold: u64,
+    /// The address of each key, with its weight.
+    pub keys: Vec<(Address, u64)>,
+}
+
+impl OwnerRight {
+    /// Whether `key` needs nobody else.
+    pub fn alone(&self, key: &Address) -> bool {
+        self.threshold > 0
+            && self
+                .keys
+                .iter()
+                .any(|(k, weight)| k == key && *weight >= self.threshold)
+    }
+}
+
 /// Where a movement sits on the chain: block, transaction position in the block, and the
 /// movement's position in the transaction. Orders an address's history exactly.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]

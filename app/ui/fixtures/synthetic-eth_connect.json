@@ -37,6 +37,7 @@
     }
   ],
   "groups": [],
+  "controls": [],
   "links": [
     {
       "kind": "first_ether",

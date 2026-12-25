@@ -94,6 +94,9 @@ pub struct ConnectView {
     /// The addresses asked about, in the order given, then the quiet ones read between them.
     pub addresses: Vec<ConnectAddressView>,
     pub groups: Vec<ConnectGroupView>,
+    /// Which of them has full control over which (Tron): a fact that joins nobody, so `answer`
+    /// does not count it.
+    pub controls: Vec<ConnectControlView>,
     /// Every sign that links them and the others of their groups, strongest first.
     pub links: Vec<ConnectLinkView>,
     /// Addresses emptied into one place in one go, some of those asked about among them.
@@ -106,6 +109,16 @@ pub struct ConnectView {
     pub search: Option<ConnectSearchView>,
     /// The data source.
     pub source: String,
+}
+
+/// The key of `holder` alone has the owner's right over `over`: it can move all of it and change
+/// who may. Read from the account as it was then (ADR-0142).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ConnectControlView {
+    pub holder: String,
+    pub over: String,
+    /// The account's own key can still do so alone too.
+    pub own_key: bool,
 }
 
 /// The answer in one word; the groups and links say the rest.
@@ -710,6 +723,7 @@ pub async fn compare(
         answer: answer(&asked, &groups, &links),
         waves: wave_views(&asked, &known),
         groups,
+        controls: Vec::new(),
         links,
         set_aside: found.set_aside,
         not_looked_at: found.not_looked_at,

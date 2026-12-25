@@ -1120,6 +1120,8 @@ export interface ConnectView {
   /** Those asked about, in the order given, then the quiet ones read between them. */
   addresses: ConnectAddressView[];
   groups: ConnectGroupView[];
+  /** Which of them has full control over which (Tron): a fact that joins nobody, so `answer` does not count it. */
+  controls: ConnectControlView[];
   links: ConnectLinkView[];
   waves: ConnectWaveView[];
   /** What looks like a link and was not counted. */
@@ -1128,6 +1130,14 @@ export interface ConnectView {
   /** The search further out, where what the wallets did themselves did not join them all. */
   search: ConnectSearchView | null;
   source: string;
+}
+
+/** The key of `holder` alone has the owner's right over `over`: it can move all of it and change who may. */
+export interface ConnectControlView {
+  holder: string;
+  over: string;
+  /** The account's own key can still do so alone too. */
+  own_key: boolean;
 }
 
 /** `joined`: all were joined; `limit`: as many wallets read as were allowed; `step_limit`: every wallet

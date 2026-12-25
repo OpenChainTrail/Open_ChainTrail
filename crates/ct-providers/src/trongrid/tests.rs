@@ -799,6 +799,30 @@ async fn more_payments_than_are_read_are_never_said_to_be_all() {
     assert_eq!(list.payments.len(), 42);
 }
 
+/// Real accounts (read 2026-12-25): one whose owner's right takes 3, which another key has alone and
+/// its own has not; one with five signers of whom three are needed; one that never changed its rights.
+#[tokio::test]
+async fn who_holds_the_owners_right_is_read_from_the_account() {
+    let (t, _) = api("owner_right");
+    let right = async |a: &str| t.owner_right(&tron(a)).await.unwrap().unwrap();
+    let (over, holder) = (
+        tron("TGxRByXGFTomgdmgQQcvu2SC8kjrcEu7Gn"),
+        tron("TAADWx8eJPZoqzhDwi3tCRqfp8vRrXBH7P"),
+    );
+    let r = right(over.as_str()).await;
+    assert_eq!(r.threshold, 3);
+    assert_eq!(r.keys, [(over.clone(), 1), (holder.clone(), 3)]);
+    assert!(r.alone(&holder) && !r.alone(&over));
+    let shared = right("TUzbViguhmwsTYLg9yqKYnfhRv65PjwKi3").await;
+    assert_eq!((shared.threshold, shared.keys.len()), (3, 5));
+    assert!(shared.keys.iter().all(|(k, _)| !shared.alone(k)));
+    let me = tron("TL192dbA29m2pyaug7m7gHCurzGbzFnLEx");
+    let own = right(me.as_str()).await;
+    assert!(own.alone(&me) && own.keys.len() == 1);
+    // The holder of the first is a key that was never used as an account.
+    assert_eq!(t.owner_right(&holder).await.unwrap(), None);
+}
+
 /// The price of TRX is the last trade's before the time (2026-12-23 12:50 UTC), and none where
 /// the last one is long past.
 #[tokio::test]

@@ -7,8 +7,8 @@
 
 use async_trait::async_trait;
 use ct_core::{
-    AccountSummary, AccountTx, Address, Chain, FreezeList, FreezeState, HistoryPage, SignedTx,
-    TokenBalance,
+    AccountSummary, AccountTx, Address, Chain, FreezeList, FreezeState, HistoryPage, OwnerRight,
+    SignedTx, TokenBalance,
 };
 
 use crate::between::{Payments, PaymentsAsked};
@@ -131,6 +131,15 @@ pub trait AccountProvider: Send + Sync {
         )))
     }
 
+    /// Who holds the owner's right over the address now (Tron, ADR-0142). None: the source says
+    /// nothing of it, as for an address not in use yet. Other sources answer `Unsupported`.
+    async fn owner_right(&self, address: &Address) -> Result<Option<OwnerRight>> {
+        Err(ProviderError::Unsupported(format!(
+            "{} does not say who holds the rights over {address}",
+            self.name()
+        )))
+    }
+
     /// The newest transaction the account signed with its own key, where the source shows one:
     /// it proves that a key runs the account, and which. `None` where another key signed the
     /// newest one (a Tron account whose rights were handed out). Ethereum and its rollups know
@@ -246,6 +255,11 @@ impl<P: AccountProvider + ?Sized> AccountProvider for Box<P> {
     async fn signed_by(&self, address: &Address) -> Result<Vec<SignedTx>> {
         (**self).signed_by(address).await
     }
+
+    async fn owner_right(&self, address: &Address) -> Result<Option<OwnerRight>> {
+        (**self).owner_right(address).await
+    }
+
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
         (**self).own_signature(address).await
     }
@@ -487,6 +501,10 @@ impl AccountProvider for FallbackAccount {
         try_each_account!(self, self.default_order(), |p| p.signed_by(address))
     }
 
+    async fn owner_right(&self, address: &Address) -> Result<Option<OwnerRight>> {
+        try_each_account!(self, self.default_order(), |p| p.owner_right(address))
+    }
+
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
         try_each_account!(self, self.default_order(), |p| p.own_signature(address))
     }
@@ -618,6 +636,10 @@ impl AccountProvider for Stoppable<'_> {
 
     async fn signed_by(&self, address: &Address) -> Result<Vec<SignedTx>> {
         self.guard(self.inner.signed_by(address)).await
+    }
+
+    async fn owner_right(&self, address: &Address) -> Result<Option<OwnerRight>> {
+        self.guard(self.inner.owner_right(address)).await
     }
 
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
