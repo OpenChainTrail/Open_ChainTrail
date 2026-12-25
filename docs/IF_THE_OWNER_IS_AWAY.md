@@ -52,7 +52,9 @@ The full rules are [ADR-0034](decisions/0034-release-pipeline.md). All from the 
 3. Run "Accuracy gate" on it: about six hours, at most twice a day (free quotas). A part that ran out of time may
    be run again. **A part that found a wrong fact may not:** find the bug, and start over with a new commit.
 4. Run "Release installers" on it. It refuses a commit without all three, then makes a draft.
-5. Try an installer from the draft, then publish it by hand.
+5. Read `WHATS-NEW.md` on the draft: what is new, changed and gone, listed by a program from the code (ADR-0136).
+   Something gone that nobody meant to remove is a reason to stop.
+6. Try an installer from the draft, then publish it by hand.
 
 A commit made after the gate needs the gate again, even one that changes only a document.
 
