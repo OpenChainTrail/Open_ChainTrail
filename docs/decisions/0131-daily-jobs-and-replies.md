@@ -30,6 +30,8 @@ run that reads what strangers write must not be able to do much harm if a post t
    wanted change is a line in the list, in the same pull request. Anything else is said to the owner, whom GitHub mails.
 6. **GitHub and Claude watch each other.** Claude's rounds write into one issue, "Upkeep log", when the next one is due.
    Three days past that, the owner is told.
+   **Every job that reads a key names an environment**, `keys` or `labels`, which the owner limits to `main`. A key kept
+   for the whole repository can be read by a run of any branch, so by whoever may push one. A test holds every job to it.
 
 ### Posts and answers
 7. **Posts are read only through `tools/read_posts.py`.** It shows a post as a reader sees it, takes out what GitHub hides

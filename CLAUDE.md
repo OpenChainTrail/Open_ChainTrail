@@ -27,7 +27,7 @@ next session can continue without re-deriving context.
   coverage report, never a gate)
 - `docs/decisions/0034-release-pipeline.md` – how to release: bump the version in every manifest (a release is a
   new commit; `tools/check_versions.py` lists the files; the first release is 0.1.0), merge, run `accuracy-gate.yml` on the commit to be released (Actions
-  tab, keys as repository secrets; Ethereum and Tron in parallel jobs, Bitcoin in parts one after another, ~6 h),
+  tab, keys as secrets of the environment `keys`; Ethereum and Tron in parallel jobs, Bitcoin in parts one after another, ~6 h),
   then `release.yml` on that same commit, which refuses a commit without CI and the gate
 - `app/ui/scripts/whats-new.mjs` – what is new, changed and gone between two versions, read from their code (ADR-0136): on
   every release draft; `node app/ui/scripts/whats-new.mjs . <other checkout>`; a list that moves to another file moves there too

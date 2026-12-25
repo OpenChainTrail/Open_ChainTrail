@@ -83,7 +83,7 @@ to run" on it, and checks a workflow starts itself do not count for the rule on 
 checks of the first `labels/weekly-review` pull request ran, passed, and it could be merged.
 
 So the refresh no longer starts checks of its own. It opens the `labels/weekly` pull request with a key the
-owner keeps in the repository's secrets, `LABELS_PR_TOKEN`: a fine-grained token for this repository that may
+owner keeps in the environment `keys` (ADR-0131), `LABELS_PR_TOKEN`: a fine-grained token for this repository that may
 write pull requests and nothing else, so it can change no code. The checks then start by themselves, and `.github/workflows/label-merge.yml` merges `labels/weekly` when the checks have passed.
 It takes only the refresh's own signed commit, checks out nothing, and asks for an ordinary merge, so the
 rule on `main` decides. Checks that failed are started once more, never twice.

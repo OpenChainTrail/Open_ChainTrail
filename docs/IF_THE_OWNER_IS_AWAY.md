@@ -5,9 +5,9 @@ with rights on the repository who has to keep it going meanwhile. How to work on
 [CONTRIBUTING.md](../CONTRIBUTING.md); the AI agents' rules are in [AGENTS.md](../AGENTS.md).
 
 ## What it needs
-Secrets, under Settings → Secrets and variables → Actions. Only the accuracy gate and the daily live check read them. Each is a free key;
-if one stops working, make an account at the service and save a new key under the same name. Never write a
-key anywhere else.
+Secrets, under Settings → Environments → `keys`, which only runs on `main` may read (ADR-0131). Only the accuracy gate and
+the daily live check use them. Each is a free key; if one stops working, make an account at the service and save a new key
+under the same name. Never write a key anywhere else: one saved under Secrets and variables → Actions can be read from any branch.
 
 | Secret | What for | Without it |
 |---|---|---|
@@ -17,7 +17,7 @@ key anywhere else.
 | `CT_BLOCKSTREAM_CLIENT_ID`, `CT_BLOCKSTREAM_CLIENT_SECRET` | Bitcoin's second source, through an account | The public address is asked, which is meant for light use |
 
 GitHub makes `GITHUB_TOKEN` itself. The variable `LABELS_AUTO_MERGE`, set to `off`, stops labels from merging by
-themselves. The secret `LABELS_PR_TOKEN` opens the weekly label pull request; when it has run out (a year at most),
+themselves. The secret `LABELS_PR_TOKEN`, in the same place, opens the weekly label pull request; when it has run out (a year at most),
 somebody presses "Approve workflows to run" on that pull request instead (ADR-0106).
 
 The password that signs the weekly label file is kept apart, under Settings → Environments → `labels`, as

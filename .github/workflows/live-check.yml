@@ -51,6 +51,9 @@ jobs:
     if: needs.free.outputs.free == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    environment:
+      name: keys
+      deployment: false
     # The group is named only when this job will run: a job that is left out must not take a place in it.
     concurrency:
       group: ${{ needs.free.outputs.free == 'true' && 'accuracy-gate' || 'live-check-left-out' }}
