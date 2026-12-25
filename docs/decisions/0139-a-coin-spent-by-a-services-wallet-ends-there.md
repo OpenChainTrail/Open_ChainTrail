@@ -39,7 +39,8 @@ An independent check of the first build found three faults, and an outside reade
    A buyer's coin was so put into a stranger's busy wallet (`0c5c9fcf…7fede`, output 0: the trace stopped before the labelled address that the coin really
    reached). Now nothing stops where a sign of ADR-0115 shows several parties. One of those signs is left out here, an input address that gets back more than it put in: a
    wallet that gathers coins does the same, and asking it would lose 155 of the 286 right cases (the outside reader, on other files: 40 of 132). The other signs lose 3.
-   They remove all 21 sales. Not told apart: a PayJoin, a trading pool that signs for everything, a sale of a larger item signed whole.
+   They remove all 21 sales. In one whole block (858,000), 98 payments of several addresses pay one back: 76 show a sign that is asked, 7 only the one that is not
+   (what those 7 are is not known), 15 none. Not told apart: a PayJoin, a trading pool that signs for everything, a sale of a larger item signed whole.
 2. **A payee is not the wallet.** A sweep without a labelled input was named from the best label among its outputs. One that paid six recipients, two at Binance and
    one at Bitso, was "Likely Binance" or "Likely Bitso" by the order of its outputs. Now every place the funds went, but for the wallet's own addresses, must carry one service's name.
 3. **A sanctions list's label names no wallet here.** It can be the listed company's account at an exchange. It no longer cancels the exchange's name, nor gives its own.
