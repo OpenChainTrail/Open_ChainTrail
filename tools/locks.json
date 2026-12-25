@@ -1,5 +1,6 @@
 {
- "about": "What tools/watch_locks.py expects to find on GitHub and in the workflows (ADR-0131). A wanted change is a line here, in the pull request that makes it; the owner is told of anything else. `coming`: a workflow that another pull request brings; the mark goes once it is there.",
+ "about": "What tools/watch_locks.py expects to find on GitHub and in the workflows (ADR-0131). A wanted change is a line here, in the pull request that makes it; the owner is told of anything else. `coming`: a workflow that another pull request brings; the mark goes once it is there. `since`: runs from branches before that day do not count.",
+ "since": "2026-12-24",
  "repository": {"archived": false, "default_branch": "main", "homepage": null, "visibility": "public"},
  "rules": {
   "30072852": {
@@ -33,7 +34,7 @@
   "mac-check.yml": {"secrets": [], "starts": ["schedule", "workflow_dispatch", "workflow_run"], "write": ["actions", "issues"]},
   "macos.yml": {"secrets": [], "starts": ["pull_request", "push", "workflow_dispatch"], "write": []},
   "mutants.yml": {"secrets": [], "starts": ["schedule", "workflow_dispatch"], "write": ["issues"]},
-  "publish-labels.yml": {"coming": "ADR-0130", "secrets": ["LABELS_SIGNING_KEY", "LABELS_SIGNING_KEY_NEXT"], "starts": ["schedule", "workflow_dispatch"], "write": ["contents"]},
+  "publish-labels.yml": {"secrets": ["LABELS_SIGNING_KEY", "LABELS_SIGNING_KEY_NEXT"], "starts": ["schedule", "workflow_dispatch"], "write": ["contents"]},
   "release.yml": {"secrets": [], "starts": ["push", "workflow_dispatch"], "write": ["attestations", "contents", "id-token"]},
   "sideshift-swaps.yml": {"secrets": [], "starts": ["schedule", "workflow_dispatch", "workflow_run"], "write": ["contents"]},
   "test-build-mac.yml": {"secrets": [], "starts": ["push", "workflow_dispatch"], "write": []},

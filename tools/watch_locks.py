@@ -265,12 +265,18 @@ def workflows_at(repo, commits):
     return stood_at, at
 
 
-def look_at_branches(repo, now):
+def look_at_branches(repo, now, since):
     """Workflows that ran lately with rights of their own, from a commit where `main` never stood. Whoever may push a
-    branch can change there what such a run does, with the repository's secrets, and no rule on main stops it."""
-    found, ran = [], []
+    branch can change there what such a run does, with the repository's secrets, and no rule on main stops it.
+
+    A run that read secrets is said to the owner. One that could only write is a note: who may push a branch can do
+    the same without a workflow, and an alarm for nothing teaches not to read the next one. `since`: the first day
+    that counts."""
+    found, notes, ran = [], [], []
     for before in range(LATELY + 1):
         day = (now - datetime.timedelta(days=before)).date().isoformat()
+        if day < since:
+            break
         runs = every(f"repos/{repo}/actions/runs?created={day}", "workflow_runs")
         if len(runs) >= MOST_RUNS:
             found.append(f"**On {day} so many workflows ran that GitHub does not show them all:** the runs from "
@@ -291,10 +297,11 @@ def look_at_branches(repo, now):
             rights[name] = rights_of(text.decode("utf-8", "replace"))
         if rights[name]["write"] or rights[name]["secrets"] or rights[name]["unclear"]:
             said.add((path, branch))
-            found.append(f"**A workflow with rights of its own ran from the branch {quoted(branch, 80)}** on "
-                         f"{run['created_at'][:10]}: {quoted(os.path.basename(path), 80)} {in_words(rights[name])}. "
-                         f"[The run]({run['html_url']}).")
-    return found
+            to = found if rights[name]["secrets"] or rights[name]["unclear"] else notes
+            to.append(f"**A workflow with rights of its own ran from the branch {quoted(branch, 80)}** on "
+                      f"{run['created_at'][:10]}: {quoted(os.path.basename(path), 80)} {in_words(rights[name])}. "
+                      f"[The run]({run['html_url']}).")
+    return found, notes
 
 
 # ---- the rules on main ----
@@ -537,16 +544,15 @@ def look(repo, now):
     listed = read_list()
     found, failed, notes = [], [], []
 
-    def workflows():
-        said = look_at_workflows(files_of(ROOT), listed["workflows"])
+    def with_notes(said):
         notes.extend(said[1])
         return said[0]
 
     for name, one in {
         "the rules on main": lambda: look_at_rules(repo, listed),
         "the releases": lambda: look_at_releases(repo, listed),
-        "the workflows on main": workflows,
-        "the runs from branches": lambda: look_at_branches(repo, now),
+        "the workflows on main": lambda: with_notes(look_at_workflows(files_of(ROOT), listed["workflows"])),
+        "the runs from branches": lambda: with_notes(look_at_branches(repo, now, listed["since"])),
         "the watch's own files": lambda: look_at_itself(repo, now),
     }.items():
         try:

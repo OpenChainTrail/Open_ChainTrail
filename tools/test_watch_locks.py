@@ -287,6 +287,7 @@ class Branches(unittest.TestCase):
 
     READS = "\n".join(TOP)
     WRITES = READS + "\n  a:\n    permissions:\n      contents: write\n"
+    SECRET = READS + "\n  a:\n    env:\n      KEY: ${{ secrets.KEY }}\n"
 
     @classmethod
     def setUpClass(cls):
@@ -303,6 +304,7 @@ class Branches(unittest.TestCase):
         cls.git("checkout", "--quiet", "-b", "side")
         cls.reads = cls.commit(b=cls.READS + "\n# changed")
         cls.writes = cls.commit(b=cls.WRITES)
+        cls.secret = cls.commit(b=cls.SECRET)
         cls.git("checkout", "--quiet", "main")
         # Gone from every branch, as after a push by force.
         cls.git("branch", "--quiet", "-D", "side")
@@ -326,7 +328,13 @@ class Branches(unittest.TestCase):
                 "created_at": f"2026-12-{day}T01:00:00Z", "html_url": f"https://example.org/{day}",
                 "head_repository": repo and {"full_name": repo}}
 
-    def look(self, *runs):
+    def look(self, *runs, since="2026-01-01", notes=()):
+        """What the owner is told. The notes must be `notes`."""
+        found, noted = self.both(*runs, since=since)
+        self.assertEqual(noted, list(notes))
+        return found
+
+    def both(self, *runs, since="2026-01-01"):
         def every(path, key):
             self.assertEqual(key, "workflow_runs")
             day = re.fullmatch(r"repos/o/r/actions/runs\?created=(\d{4}-\d\d-\d\d)", path)[1]
@@ -341,26 +349,36 @@ class Branches(unittest.TestCase):
         self.days, self.asked = [], []
         with (mock.patch.object(locks, "GITHUB", f"file://{self.folder.name}"), mock.patch.object(locks, "gh", gh),
               mock.patch.object(locks, "every", every)):
-            return locks.look_at_branches("o/r", NOW)
+            return locks.look_at_branches("o/r", NOW, since)
 
-    def said(self, branch, day, name="b"):
+    def said(self, branch, day, name="b", can="reads the secrets KEY"):
         return (f"**A workflow with rights of its own ran from the branch `{branch}`** on 2026-12-{day}: `{name}.yml` "
-                f"starts on push; it may write contents. [The run](https://example.org/{day}).")
+                f"starts on push; it {can}. [The run](https://example.org/{day}).")
 
     def test_a_run_with_rights_from_a_branch_is_said_once(self):
-        found = self.look(self.run_of(self.writes, day=23), self.run_of(self.writes, day=22),
-                          self.run_of(self.writes, day=24, branch="other"))
+        found = self.look(self.run_of(self.secret, day=23), self.run_of(self.secret, day=22),
+                          self.run_of(self.secret, day=24, branch="other"))
         self.assertEqual(found, [self.said("other", 24), self.said("side", 23)])
         self.assertEqual(self.days, ["2026-12-24", "2026-12-23", "2026-12-22", "2026-12-21"])
         self.assertEqual(len(self.asked), 1)
 
     def test_a_newer_run_without_rights_does_not_hide_an_older_one(self):
-        found = self.look(self.run_of(self.reads, day=24), self.run_of(self.writes, day=23))
+        found = self.look(self.run_of(self.reads, day=24), self.run_of(self.secret, day=23))
         self.assertEqual(found, [self.said("side", 23)])
 
     def test_the_text_of_main_can_do_other_things_on_a_branch(self):
         # It runs the tools of that branch.
-        self.assertEqual(self.look(self.run_of(self.reads, name="a")), [self.said("side", 24, "a")])
+        self.assertEqual(self.look(self.run_of(self.reads, name="a"), notes=[
+            self.said("side", 24, "a", "may write contents")]), [])
+
+    def test_a_run_that_can_only_write_is_a_note(self):
+        note = self.said("side", 24, can="may write contents")
+        self.assertEqual(self.look(self.run_of(self.writes), notes=[note]), [])
+
+    def test_runs_before_the_first_day_do_not_count(self):
+        runs = [self.run_of(self.secret, day=22), self.run_of(self.secret, day=24, branch="other")]
+        self.assertEqual(self.look(*runs, since="2026-12-23"), [self.said("other", 24)])
+        self.assertEqual(self.days, ["2026-12-24", "2026-12-23"])
 
     def test_mains_own_runs_are_silent(self):
         self.assertEqual(self.look(self.run_of(self.main, "main", "a"), self.run_of(self.old, "main", "a", day=22),
@@ -368,10 +386,10 @@ class Branches(unittest.TestCase):
         self.assertEqual(self.asked, [])
 
     def test_a_tag_called_main_is_not_main(self):
-        self.assertEqual(self.look(self.run_of(self.writes, "main")), [self.said("main", 24)])
+        self.assertEqual(self.look(self.run_of(self.secret, "main")), [self.said("main", 24)])
 
     def test_a_branchs_name_is_only_words(self):
-        found = self.look(self.run_of(self.writes, "a`](https://example.org)\u202e" + "b" * 100))
+        found = self.look(self.run_of(self.secret, "a`](https://example.org)\u202e" + "b" * 100))
         self.assertIn(f"from the branch `a ](https://example.org) {'b' * 55} …`** on ", found[0])
 
     def test_who_has_no_rights_is_silent(self):
@@ -791,7 +809,7 @@ class TheList(unittest.TestCase):
 
 
 class Look(unittest.TestCase):
-    PARTS = {"look_at_rules": [], "look_at_releases": [], "look_at_workflows": ([], []), "look_at_branches": [],
+    PARTS = {"look_at_rules": [], "look_at_releases": [], "look_at_workflows": ([], []), "look_at_branches": ([], []),
              "look_at_itself": []}
 
     def look(self, **given):
