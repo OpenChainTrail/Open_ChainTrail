@@ -8,7 +8,8 @@ import type { CaseAbout, CaseFile } from "../api/types";
 import { type CaseCheck, CHECKED, LEVEL_NAMES, byLevel } from "../lib/caseChecks";
 import { loadCaseReportData } from "../lib/caseReportData";
 import { formatInt } from "../lib/format";
-import { ALL_SECTIONS, ALWAYS_IN_REPORT, REPORT_SECTIONS, type ReportSection } from "../lib/reportSections";
+import { caseFreezes } from "../lib/freezeRead";
+import { ALL_SECTIONS, ALWAYS_IN_REPORT, OWN_NOTES, REPORT_SECTIONS, type ReportSection } from "../lib/reportSections";
 import { EMPTY_ABOUT, sameAbout } from "../lib/reportAbout";
 import { SCENE_CHOICE, SCENE_CHOICE_WHY, sceneInReports, setSceneInReports } from "../lib/scenePref";
 import { href } from "../lib/route";
@@ -18,15 +19,17 @@ import { AboutFields, aboutKeptText } from "./ReportAbout";
 
 const SECTIONS_KEY = "chaintrail-report-parts";
 
-/** The parts left out last time (a preference of this window; a part added since is in). */
+/** Every part but those left out last time (a preference of this window; a part added since is in);
+ * the first time, every part but the person's own notes. */
 function rememberedSections(): Set<ReportSection> {
   const all = new Set(ALL_SECTIONS);
+  let out: unknown = null;
   try {
-    const out = JSON.parse(window.localStorage.getItem(SECTIONS_KEY) ?? "[]") as unknown;
-    if (Array.isArray(out)) for (const id of out) all.delete(id as ReportSection);
+    out = JSON.parse(window.localStorage.getItem(SECTIONS_KEY) ?? "null");
   } catch {
-    // Storage blocked or damaged: every part is in.
+    // Storage blocked or damaged: as the first time.
   }
+  for (const id of Array.isArray(out) ? out : OWN_NOTES) all.delete(id as ReportSection);
   return all;
 }
 
@@ -102,15 +105,17 @@ export function CaseReportPanel({ file, onClose }: { file: CaseFile; onClose: ()
         f = await call("case_update", { id: file.id, about });
         caseChanged(f);
       }
+      // What the addresses paid hold is read now, for the report (ADR-0084): it changes within minutes.
+      const read = { ...data.data, freezes: await caseFreezes(data.data.traces) };
       if (format === "pdf") {
         const { exportCasePdf } = await import("../lib/pdfExport");
-        setNote(await exportCasePdf(f, data.data, sections));
+        setNote(await exportCasePdf(f, read, sections));
       } else if (format === "html") {
         const { exportCaseHtml } = await import("../lib/htmlExport");
-        setNote(await exportCaseHtml(f, data.data, sections));
+        setNote(await exportCaseHtml(f, read, sections));
       } else {
         const { exportCaseXlsx } = await import("../lib/xlsxExport");
-        setNote(await exportCaseXlsx(f, data.data, sections));
+        setNote(await exportCaseXlsx(f, read, sections));
       }
     } catch (e) {
       setNote("");
@@ -143,7 +148,7 @@ export function CaseReportPanel({ file, onClose }: { file: CaseFile; onClose: ()
           <div className="report-checks">
             {checks.length === 0 ? (
               <p role="status">
-                <strong>The check points nothing out.</strong> Every saved trace can be read, is complete and has a full check of its
+                <strong>No problems found.</strong> Every saved trace can be read, is complete and has a full check of its
                 facts recorded with none wrong; every finding has its text and rests on records still in the case.
               </p>
             ) : (

@@ -1,4 +1,4 @@
-//! One key, many addresses (TRACING.md §3.6, ADR-0133). A single-key address is made from its
+//! One key, many addresses (TRACING.md §3.6, ADR-0132). A single-key address is made from its
 //! public key alone, by a fixed recipe: five forms on Bitcoin, one address on Ethereum and its
 //! rollups, one on Tron. A payment out of a Bitcoin address shows the key, so it also shows
 //! those other addresses, and whoever holds the one can spend from them all.

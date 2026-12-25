@@ -108,7 +108,7 @@ function lines() {
 }
 const said = (xs) => xs.map((x) => String(x).replace(/\n/g, " ")).join("; ") || "none";
 
-const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], { cwd: root, stdio: "ignore" });
+const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], { cwd: root, stdio: "ignore" });
 try {
   for (let i = 0; i < 60; i++) {
     if (await fetch(BASE).then((r) => r.ok).catch(() => false)) break;
@@ -170,7 +170,7 @@ try {
     await page.waitForTimeout(700);
     const g = await page.evaluate(lines);
     check(g.sideways.length === 0, `Colonial Pipeline, the 15.00% end chosen: its amounts stay upright (${said(g.sideways)})`);
-    await page.locator(".lead").first().click();
+    await page.locator(".lead", { hasText: "77.72%" }).first().click();
     await page.waitForTimeout(400);
     await page.getByRole("button", { name: "Follow from here, on this board" }).click();
     await page.waitForFunction(() => window.__chaintrailCy.edges(".followed").length > 0, null, { timeout: 20000 });
@@ -184,6 +184,19 @@ try {
     check(on.lines > 1 && on.off < 1, `followed on from the end, the largest line goes straight on (${on.lines} lines, ${on.off.toFixed(0)} off its level)`);
     const f = await page.evaluate(lines);
     check(f.through.length === 0, `and no line runs through an amount (${said(f.through)})`);
+    await page.close();
+  }
+
+  // The same from the labelled address the money went through: the point has a loop and its route goes on.
+  {
+    const page = await open(COLONIAL);
+    await page.locator(".lead", { hasText: "7.20%" }).first().click();
+    await page.waitForTimeout(400);
+    await page.getByRole("button", { name: "Follow from here, on this board" }).click();
+    await page.waitForFunction(() => window.__chaintrailCy.edges(".followed").length > 0, null, { timeout: 20000 });
+    await page.waitForTimeout(900);
+    const f = await page.evaluate(lines);
+    check(f.through.length === 0, `followed on from a point on the way: no line runs through an amount (${said(f.through)})`);
     await page.close();
   }
 

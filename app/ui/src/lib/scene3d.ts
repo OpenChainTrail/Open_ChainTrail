@@ -11,7 +11,7 @@
 import { shareBasisPoints } from "./format";
 import { nodeEquiv, startAmount } from "./graph";
 import { type DrawnStyle, drawnStyle } from "./meaning";
-import type { MEdge, MNode, Trace } from "./model";
+import { type MEdge, type MNode, type Trace, type WeakNames, weakLabelled } from "./model";
 import { traceNames } from "./names";
 
 /** A scene draws at most this many points: the ones that carried the most, with every point on
@@ -90,6 +90,8 @@ export interface SceneGraph {
   lines: SceneLine[];
   /** Every point's name, from the shared trace naming used by the Graph and text views. */
   names: Map<string, string>;
+  /** The names that are a low-confidence label's (`namedByWeak`): drawn with "(Low)". */
+  weak: WeakNames;
   /** Index of each graph node id drawn. */
   index: Map<string, number>;
   starts: number[];
@@ -251,6 +253,7 @@ export function sceneGraph(t: Trace, maxPoints = SCENE_MAX_POINTS): SceneGraph {
     points,
     lines,
     names: traceNames(t),
+    weak: weakLabelled(t),
     index,
     starts: sceneStarts,
     steps,

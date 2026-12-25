@@ -2,7 +2,7 @@
 // whole amount, a Low label's confidence, the busy address paid, and the build that made it.
 import { describe, expect, it } from "vitest";
 import type { AccountTraceView, TraceView, Verification } from "../api/types";
-import colonial from "../../fixtures/btc_trace_colonial.json";
+import colonial from "../../fixtures/earlier/btc_trace_colonial.json";
 import fanin from "../../fixtures/btc_trace_fanin.json";
 import btcBackward from "../../fixtures/btc_trace_backward.json";
 import silkroad from "../../fixtures/btc_trace_silkroad.json";

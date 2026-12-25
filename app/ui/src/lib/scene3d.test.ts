@@ -13,8 +13,8 @@ import ethBackward from "../../fixtures/synthetic-eth_trace_backward.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { levelViews, parseBoardView } from "./boardView";
 import { buildDisplay } from "./graph";
-import { type Trace, fromAccount, fromBtc } from "./model";
-import { clipName, traceNames } from "./names";
+import { type Trace, fromAccount, fromBtc, namedByWeak } from "./model";
+import { drawnName, traceNames } from "./names";
 import { traceMark } from "./join";
 import { BITS_MOST, MAIN_ROUTES, ORBIT_BOB, ORBIT_SWAY, ORBIT_TURN, SCENE_SHAPES, bitCount, mainRoutes, orbitAt, orbitLayout, playMoment, sceneGraph, timeAt, tourEnds, wayToStart } from "./scene3d";
 
@@ -53,7 +53,7 @@ describe("sceneGraph", () => {
     g.points.forEach((p) => {
       const shared = names.get(p.node.id) ?? p.node.label;
       const mark = p.node.followed !== undefined ? `${traceMark(p.node.followed)} ` : "";
-      const sceneName = p.node.seed ? "Start" : `${mark}${clipName(shared)}`;
+      const sceneName = p.node.seed ? "Start" : `${mark}${drawnName(shared, namedByWeak(g.weak, p.node))}`;
       // A shared name too long for one line: the scene's ends in the short address, the graph
       // writes that address under the name's own words.
       const [first, second] = graphNames.get(p.id)!;
@@ -62,7 +62,8 @@ describe("sceneGraph", () => {
       // A service no label names says which one beside what it is, in place of its bracket.
       if (p.node.category === "unknown_service" && first!.startsWith(`${mark}${shared.replace(/\s*\([^)]*\)|, owner unknown/, "")}`)) return;
       expect(sceneName.endsWith(` ${second}`)).toBe(true);
-      expect(first!.startsWith(sceneName.split("…")[0]!)).toBe(true);
+      // (Beside the address the scene leaves out what the name is, in brackets.)
+      expect(first!.startsWith(sceneName.slice(0, -second!.length - 1).replace(/…$/, ""))).toBe(true);
     });
   });
 

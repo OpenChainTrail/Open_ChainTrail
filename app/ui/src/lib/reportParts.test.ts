@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AccountTraceView, TraceView } from "../api/types";
 import forward from "../../fixtures/btc_trace_forward.json";
 import backward from "../../fixtures/btc_trace_backward.json";
-import exchange10 from "../../fixtures/eth_trace_exchange10.json";
+import exchange10 from "../../fixtures/earlier/eth_trace_exchange10.json";
 import bridge from "../../fixtures/eth_trace_bridge.json";
 import chain from "../../fixtures/btc_trace_chain.json";
 import large from "../../fixtures/btc_trace_large.json";

@@ -400,7 +400,7 @@ export function mockCaseCall(name: keyof Commands, req: unknown): unknown {
       };
     case "case_create": {
       const title = String(q.title ?? "").trim();
-      if (!title) fail("invalid_input", "Give the case a name.");
+      if (!title) fail("invalid_input", "The case's name is empty.");
       const t = now();
       const c: CaseFile = {
         format: "chaintrail-case",

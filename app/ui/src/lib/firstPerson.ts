@@ -202,7 +202,7 @@ export interface RideStop {
   node: string;
   name: string;
   address: string | null;
-  /** The report's hop of the transfer that reached it (0 for the start). */
+  /** The Route tab's step of the transfer that reached it (0 for the start). */
   hop: number;
   seed: boolean;
   /** The transfer that brought the traced funds here (forward) or took them on to the start
@@ -225,7 +225,7 @@ export function rideStops(t: Trace, lead: number): RideStop[] | null {
   const stops: RideStop[] = [{ node: first.node, name: first.name, address: first.address, hop: 0, seed: first.seed, row: null }];
   for (const r of rows) {
     const end = forward ? r.to : r.from;
-    stops.push({ node: end.node, name: end.name, address: end.address, hop: r.hop, seed: end.seed, row: r });
+    stops.push({ node: end.node, name: end.name, address: end.address, hop: r.step, seed: end.seed, row: r });
   }
   return stops;
 }

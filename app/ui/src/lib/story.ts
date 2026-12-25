@@ -18,6 +18,7 @@ import { type StartsAnswer, startsAnswer } from "./starts";
 import { behaviourWords, isBusyOnly, isPlainContract } from "./leadNames";
 import { labelName, nameInTitle, quoted, shortLabel } from "./names";
 import { documentSays } from "./documented";
+import { type OnTheWay, onTheWay } from "./onTheWay";
 import { backwardSummary } from "./nextSteps";
 import { type RouteEnd, type RouteRow, LONG_GAP, days, duration, routeTable } from "./routeTable";
 
@@ -70,6 +71,9 @@ export interface StoryAnswer {
   /** Where a lead stopped at a labelled address (a seizure address a court names, a sanctioned
    * wallet): that end in one sentence, as a label, when the headline says it; else null. */
   named: string | null;
+  /** The labelled address most of a forward trace's money went through, where the answer opens with it
+   * (ADR-0141); else null. */
+  way: OnTheWay | null;
   outcomes: Outcome[];
   /** Fees, and traced amounts too small to follow (small branches), together. */
   rest: bigint;
@@ -204,6 +208,30 @@ function groupLabel(g: OutcomeGroup, forward: boolean): string {
  * exchange?" has it in the headline. Null where they are at several. Labelled and inferred stay apart. */
 export function oneExchange(t: Trace, leads: readonly number[]): string | null {
   return oneNamed(t, leads, (l) => (l.category === "exchange" || l.category === null ? "an exchange" : null));
+}
+
+/** Where these ends are at several exchanges and one of them holds at least half: that one in the words
+ * of a sentence, its leads and the others'. "Addresses labelled or detected as exchanges" over a trace that
+ * went almost whole to one left the reader to look for its name. */
+export function mostlyOneExchange(t: Trace, leads: readonly number[]): { one: string; leads: number[]; others: number[] } | null {
+  const by = new Map<string, number[]>();
+  for (const i of leads) {
+    const name = nameInTitle(t.leads[i]!.title);
+    if (name) by.set(name, [...(by.get(name) ?? []), i]);
+  }
+  const sum = (ls: readonly number[]) => ls.reduce((s, i) => s + t.leads[i]!.equiv, 0n);
+  const all = sum(leads);
+  const top = [...by.values()].find((ls) => ls.length < leads.length && all > 0n && sum(ls) * 2n >= all);
+  const one = top ? oneExchange(t, top) : null;
+  return top && one ? { one, leads: top, others: leads.filter((i) => !top.includes(i)) } : null;
+}
+
+/** The exchanges' sentence where most of it is at one of them (`mostlyOneExchange`). */
+function mostlyOneText(t: Trace, leads: readonly number[], share: string, forward: boolean): string | null {
+  const most = mostlyOneExchange(t, leads);
+  if (!most) return null;
+  const of = (ls: readonly number[]) => formatShare(ls.reduce((s, i) => s + t.leads[i]!.equiv, 0n), t.shareBase);
+  return `${share} ${forward ? "reached" : "came from"} exchanges (labelled or detected): ${of(most.leads)} ${forward ? "at" : "from"} ${most.one}, ${of(most.others)} ${forward ? "at" : "from"} others.`;
 }
 
 /** What a service that is no exchange is, for a sentence that names it. */
@@ -499,7 +527,7 @@ export function storyAnswer(t: Trace): StoryAnswer {
               ? `${share} ${forward ? "reached" : "came from"} addresses that behave like a service (an exchange or similar); a label on some of them is only a possibility.`
               : parts
               ? parts.full
-              : groupText(group, share, forward, group === "exchange" ? oneExchange(t, leads) : group === "service" ? oneService(t, leads) : null, group === "contract" ? allAcross(t, leads) : null);
+              : (group === "exchange" && mostlyOneText(t, leads, share, forward)) || groupText(group, share, forward, group === "exchange" ? oneExchange(t, leads) : group === "service" ? oneService(t, leads) : null, group === "contract" ? allAcross(t, leads) : null);
     const label = unnamed
       ? forward
         ? "Reached services no label names (an exchange or similar)"
@@ -574,6 +602,7 @@ export function storyAnswer(t: Trace): StoryAnswer {
         : "The trace stopped at its limits, so some of the money may have come from further back."
       : null,
     named: said.named,
+    way: said.way,
     outcomes,
     rest,
     total,
@@ -720,6 +749,9 @@ export function namedStop(t: Trace): { label: string; share: string } | null {
  * low-confidence label was the headline of a trace whose 79% end stood two lines lower). */
 export const SECOND_SHARE = 10n;
 
+/** The groups of ends that say where a trace stopped, not whose the end is. */
+const NAMES_NO_END: ReadonlySet<OutcomeGroup> = new Set<OutcomeGroup>(["open", "busy", "held"]);
+
 /** What the headline says, in order, each point in its full and its short form (ADR-0064, as
  * amended by ADR-0068).
  *
@@ -737,16 +769,18 @@ export const SECOND_SHARE = 10n;
  * 4. A backward trace whose largest group is "not traced further back" says how far back it got
  *    and then, as "on the way back", what the funds passed through, when the trace found that:
  *    it is what the trace does establish. A labelled address among them is said first
- *    (ADR-0068), and before the limit where the document of a documented case names one. The two shares answer different questions, and the words say which. */
+ *    (ADR-0068), and before the limit where the document of a documented case names one. The two shares answer different questions, and the words say which.
+ * 5. A forward trace whose largest group names no end opens with the labelled address most of the money
+ *    went through, where there is one (ADR-0141): the same order, for the same reason. */
 function headlinePoints(
   t: Trace,
   outcomes: Outcome[],
   shorts: Map<OutcomeGroup, string>,
-): { full: string[]; short: string[]; named: string | null; split: Named | null; splitFirst: boolean } {
+): { full: string[]; short: string[]; named: string | null; split: Named | null; splitFirst: boolean; way: OnTheWay | null } {
   const forward = t.direction === "forward";
   const total = t.shareBase;
   const main = outcomes[0];
-  if (!main) return { full: ["The trace found no end for these funds."], short: ["The trace found no end for these funds."], named: null, split: null, splitFirst: false };
+  if (!main) return { full: ["The trace found no end for these funds."], short: ["The trace found no end for these funds."], named: null, split: null, splitFirst: false, way: null };
   const share = (equiv: bigint) => formatShare(equiv, total);
   const full: string[] = [];
   const short: string[] = [];
@@ -759,6 +793,15 @@ function headlinePoints(
   // where it was traced back to, as "on the way back", so the two shares are not read as two
   // answers to one question ("72.00% passed through … 71.71% was not traced further back").
   const through = !forward && main.group === "open" ? passedThrough(t) : null;
+  // A forward trace that names no end: the labelled address most of the money went through is what it does
+  // establish, so it is said first, then where the trace stopped (ADR-0141).
+  const way = !withMain && NAMES_NO_END.has(main.group) ? onTheWay(t) : null;
+  if (way) {
+    const what = way.category ? `${categoryName(way.category).toLowerCase()}; ` : "";
+    full.push(`${share(way.equiv)} of the traced amount reached an address labelled ${quoted(way.entity)} (${what}a label, not a finding), then went on.`);
+    short.push(`${share(way.equiv)} reached an address labelled ${labelName(way.entity)}, then went on.`);
+    named = full[0]!;
+  }
   if (withMain && n!.group === "open") {
     // Where most of "not followed" stopped is an address a label names: that first, then the
     // whole group (ADR-0068).
@@ -788,6 +831,8 @@ function headlinePoints(
     const back = through ? tracedBackShort(t, main) : null;
     full.push(back && furthestBack(t, main.leads).length > 1 ? `${back.slice(0, -AS_FAR_BACK.length)}${openText(t, main.leads, share(main.equiv), null, true)}` : main.text);
     short.push(back ?? shorts.get(main.group) ?? outcomeShort(main.group, share(main.equiv), forward, main.text));
+    // Beside what went through an address the share is of another question, and says so.
+    if (way) for (const said of [full, short]) said.push(`When the trace stopped, ${said.pop()!}`);
     if (withMain) {
       full.push(namedEnd(t, n!, false));
       short.push(namedShort(t, n!, false));
@@ -807,7 +852,7 @@ function headlinePoints(
   // real share of the traced amount.
   const enough = (equiv: bigint) => total > 0n && equiv * 100n >= total * SECOND_SHARE;
   const exchanges = outcomes.find((o) => o.group === "exchange" && o !== main && enough(o.equiv));
-  const other = n !== null && !withMain && enough(n.equiv) ? n : null;
+  const other = n !== null && !withMain && n.entity !== way?.entity && enough(n.equiv) ? n : null;
   if (other && (!exchanges || other.equiv > exchanges.equiv)) {
     full.push(namedEnd(t, other, false));
     short.push(namedShort(t, other, false));
@@ -817,7 +862,7 @@ function headlinePoints(
     full.push(exchanges.text);
     short.push(exchanges.text);
   }
-  return { full, short, named, split, splitFirst: split !== null && split === n && withMain };
+  return { full, short, named, split, splitFirst: split !== null && split === n && withMain, way };
 }
 
 /** What a backward trace passed through on its way to the seed, for the headline, said after

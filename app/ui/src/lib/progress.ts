@@ -24,7 +24,7 @@ export function readingText(r: Reading): string {
     case "balances":
       return `Reading the balance of ${shortId(r.address)} at some blocks`;
     case "finishing":
-      return "Almost done: the last lookups for the result";
+      return "Nothing is left to follow: the last lookups for the result";
   }
 }
 

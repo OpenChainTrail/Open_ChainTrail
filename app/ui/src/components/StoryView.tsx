@@ -19,15 +19,16 @@ import { SwapNotice } from "./Swaps";
 import { CarryOnLines } from "./CarryOn";
 import { swapNotes } from "../lib/swaps";
 import { paysIntoNotes } from "../lib/paysInto";
+import { SavedTraceContext } from "./CaseMemory";
 import { ListingNotice, StartLabelLine } from "./LabelNotes";
 import { StoryFreezeRoute, storyFreezeAddress } from "./FreezeRoute";
-import { useId, useMemo, useRef } from "react";
+import { useContext, useId, useMemo, useRef } from "react";
 import { formatShare, formatUnits, formatUnitsShort, formatUtcDate, plural, shortId } from "../lib/format";
 import { nodeForLead } from "../lib/graph";
 import { type Trace, leadName, txHref } from "../lib/model";
 import { sharesLine } from "../lib/panelWords";
 import { STARTS_SHOWN, startText } from "../lib/starts";
-import { href, ownHref, parseRoute } from "../lib/route";
+import { href, ownHref, parseRoute, safeHref } from "../lib/route";
 import { busyReportLines, paymentLines } from "../lib/reportPayment";
 import { type Outcome, type StepBasis, type StoryStep, backwardAddresses, basisText, endHeading, placesOf, plainKind, routeChoices, sharesNote, storyAnswer, storyRoute } from "../lib/story";
 import { categoryName } from "../lib/meaning";
@@ -51,10 +52,11 @@ import {
   CopyDetails,
   CopyText,
 } from "./NextSteps";
-import { backwardSummary, nameOffer, nextSteps, recordsFrom } from "../lib/nextSteps";
+import { RECOVERY_SCAM, warnsOfRecovery, backwardSummary, nameOffer, nextSteps, recordsFrom } from "../lib/nextSteps";
 import { useAdvanced } from "../lib/level";
 import { otherLimitNotes } from "../lib/export";
 import { moneyAnswer } from "../lib/storyMoney";
+import { goesOn } from "../lib/goesOn";
 import { documentSays, sameDocumentNote, mostStoppedAt, isDocumentedCase, sentFromFlagged } from "../lib/documented";
 import { listingNotes } from "../lib/labelNotes";
 
@@ -215,7 +217,9 @@ export function StoryView({
   const steps = useMemo(() => (lead ? nextSteps(t, lead, pastService()) : null), [t, lead]);
   const withdrawal = steps?.lookups.find((k) => k.kind === "withdrawal") ?? null;
   const looking = look !== null && !looked;
-  const asks = lead && steps && steps.give.length > 0 ? recordsFrom(lead, pastService()) : null;
+  // Where the other chain shows the money went on, that is this end's one main button.
+  const ways = useMemo(() => goesOn(t, lead), [t, lead]);
+  const asks = lead && steps && steps.give.length > 0 && ways.length === 0 ? recordsFrom(lead, pastService()) : null;
   // The same offer under the answer itself, where the answer's own end has no name: a first-time
   // reader sees what to do before the route (ADR-0086, amended 2026-12-20).
   const answerIndex = answer.outcomes[0]?.leads[0];
@@ -262,11 +266,12 @@ export function StoryView({
       />
     ) : null;
   // The way on where a real part stopped at the trace's own limit: the main button of the answer.
-  // The Story is of this page's own trace only outside a case (a case's page is not a trace to run again).
+  // From a saved trace it is a new trace on the trace page: the saved one stays as it is.
+  const again = useContext(SavedTraceContext)?.again;
   const further = useMemo(() => {
-    const here = parseRoute(window.location.hash);
+    const here = again ?? parseRoute(window.location.hash);
     return past === null ? (readOn(t, here) ?? goOn(t, here)) : null;
-  }, [t, past]);
+  }, [t, past, again]);
   const says = useMemo(() => documentSays(
         t.seed,
         [...t.leads.flatMap((l) => (l.address ? [l.address] : [])), ...t.graph.nodes.flatMap((n) => (n.address ? [n.address] : []))],
@@ -489,7 +494,7 @@ export function StoryView({
           <div className="story-name-offer">
             <p>{offer.line}</p>
             {/* What anyone can do comes first; the withdrawal needs an account at that exchange, so it is a link. */}
-            {offerSteps && offerSteps.give.length > 0 && !(reportFirst && offerIsPaid) && <CopyDetails next={offerSteps} first={paymentLines(t)} className={reportFirst ? "btn" : "btn primary"} label={reportFirst ? "Copy this end's details" : "Copy what to report"} />}
+            {offerSteps && offerSteps.give.length > 0 && !(reportFirst && offerIsPaid) && <CopyDetails trace={t} lead={t.leads[answerIndex!]!} next={offerSteps} first={paymentLines(t)} className={reportFirst ? "btn" : "btn primary"} label={reportFirst ? "Copy this end's details" : "Copy what to report"} />}
             {offer.explorer && (
               <>
                 <a className="btn" href={offer.explorer.link.url} target="_blank" rel="noreferrer noopener">
@@ -505,6 +510,7 @@ export function StoryView({
             {offer.suggest && <SuggestName form={offer.suggest} />}
           </div>
         )}
+        {warnsOfRecovery(t, pastService()) && <p className="small muted">{RECOVERY_SCAM}</p>}
         {more && (
           <details className="fold story-more" ref={moreRef}>
             <summary>More about this answer</summary>
@@ -576,7 +582,7 @@ export function StoryView({
             {choices.length > 1 && (
               // One line to tell another end's route (ADR-0080); the bars above do the same.
               <label className="small story-route-for">
-                Route to{" "}
+                {forward ? "Route to" : "Route from"}{" "}
                 <select value={leadIndex ?? ""} onChange={(e) => onChooseLead(Number(e.currentTarget.value))}>
                   {choices.map((c) => (
                     // A place's leads together (twenty coins at one source are one line).
@@ -656,14 +662,20 @@ export function StoryView({
                   <div className="story-actions">
                     {/* At a service's own address the records request comes first (ADR-0089,
                         addendum of 2026-12-21); going on through the service is a quiet button. */}
-                    {asks && <CopyDetails next={steps!} className={looking || reportFirst ? "btn" : "btn primary"} label={`Copy the details for the ${asks}`} />}
+                    {asks && <CopyDetails trace={t} lead={lead!} next={steps!} className={looking || reportFirst ? "btn" : "btn primary"} label={`Copy the details for the ${asks}`} />}
                     {looking && (
                       <a className={reportFirst ? "btn" : "btn primary"} href={href(look)} title={LOOK_PAST_HINT}>
                         Look one step past the sweep
                       </a>
                     )}
+                    {ways.map((w, k) => (
+                      <a key={href(w.route)} className={`btn continue-on${k === 0 ? " primary" : ""}`} href={safeHref(href(w.route))}>
+                        {w.label}
+                      </a>
+                    ))}
+                    {/* Going on through a pool is never the main thing to do at an end. */}
                     {next && (
-                      <a className={look || asks || reportFirst ? "btn" : "btn primary"} href={href(next.route)} title={next.caution}>
+                      <a className={look || asks || reportFirst || (lead.kind.kind === "endpoint" && forward) ? "btn" : "btn primary"} href={safeHref(href(next.route))} title={next.caution}>
                         {next.label}
                       </a>
                     )}

@@ -35,6 +35,22 @@ export const LABELLED_GLYPH = "M4 5h8l8 8-7 7-9-9zM8.5 9.5v.1";
 /** The picture of a point's kind in any view. */
 export const drawnGlyph = (k: DrawnStyle): string | undefined => (k === "labelled" ? LABELLED_GLYPH : GLYPHS[k]);
 
+/** A picture's path around (0, 0), its 24 by 24 grid drawn `width` wide: for a report's vectors. */
+export function glyphPath(d: string, width: number): string {
+  const k = width / 24;
+  const n = (v: number) => String(Math.round(v * 100) / 100);
+  return (d.match(/[a-z][^a-z]*/gi) ?? [])
+    .map((part) => {
+      const c = part[0]!;
+      const relative = c === c.toLowerCase();
+      const at = (v: number) => (relative ? v * k : (v - 12) * k);
+      const numbers = (part.slice(1).match(/-?(?:\d+\.?\d*|\.\d+)/g) ?? []).map(Number);
+      // An arc's radii are lengths and its angle and flags stay; the rest are places.
+      return c + numbers.map((v, i) => (c.toLowerCase() !== "a" ? n(at(v)) : [n(v * k), n(v * k), String(v), String(v), String(v), n(at(v)), n(at(v))][i % 7]!)).join(" ");
+    })
+    .join("");
+}
+
 /** The picture as an SVG data address for the graph, drawn in `color`. */
 export function glyphUri(key: NodeStyleKey, color: string): string | null {
   const d = GLYPHS[key];

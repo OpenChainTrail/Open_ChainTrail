@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AccountTraceView } from "../api/types";
 import synthetic from "../../fixtures/synthetic-eth_trace_forward.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
-import exchange10 from "../../fixtures/eth_trace_exchange10.json";
+import exchange10 from "../../fixtures/earlier/eth_trace_exchange10.json";
 import { nodeForLead } from "../lib/graph";
 import { MAX_STARTS, isAtStart, toTrace } from "../lib/model";
 import { href, parseRoute } from "../lib/route";

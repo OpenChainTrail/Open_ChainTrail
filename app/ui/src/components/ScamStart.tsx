@@ -4,6 +4,8 @@
 // withdrawal record (drawn as generic panels, not any product's screens), what it looks like,
 // and that the address paid works too.
 
+import { RECOVERY_SCAM } from "../lib/nextSteps";
+
 /** Simple drawings of where the id is: generic panels, not pictures of any wallet or exchange. */
 function WherePicture({ kind }: { kind: "wallet" | "exchange" }) {
   return (
@@ -70,6 +72,7 @@ export function ScamStart() {
         <li>Paste it in the box above and press Look it up. Then press “Follow” at your payment, and ChainTrail follows the money.</li>
         <li>Press “Report to hand over” and use the file to report the theft, with your own records.</li>
       </ol>
+      <p className="small">{RECOVERY_SCAM}</p>
       <details className="fold">
         <summary>Where the transaction id is, and what it looks like</summary>
         <ul className="key-steps-drawn scam-where">

@@ -86,7 +86,7 @@ export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } |
     label: o.label,
     share: formatShare(o.equiv, a.total),
     permille: a.total > 0n ? Number((o.equiv * 1000n) / a.total) : 0,
-    detail: o.named ? `${categoryName(o.named.category)} (a label, not a finding)` : o.names.join(", "),
+    detail: o.named ? `${categoryName(o.named.category)} (a label, not a finding)` : outcomeNames(o),
     tone: outcomeTone(o),
   }));
   if (a.rest > 0n)
@@ -147,6 +147,12 @@ export function nothingFollowed(t: Trace): { short: string; long: string } {
   return { short: "Not past the start", long: `The trace did not get past ${paid}: no transfer after it was followed.` };
 }
 
+/** An outcome's ends in a line: under "Reached exchanges" the names alone, since what each is stands in
+ * the outcome's own words. */
+function outcomeNames(o: Outcome): string {
+  return o.names.map((n) => (o.group === "exchange" ? n.replace(/ \(exchange\)(: deposit address)?$/, "") : n)).join(", ");
+}
+
 /** The key figures at the top of a trace (ADR-0058): the traced amount, the largest outcome,
  * how much the trace followed, and whether its facts were checked (`facts`, from the report).
  * Each repeats what a part below says in full; none is a new statement. `amount`: false where the
@@ -179,7 +185,7 @@ export function statBlocks(t: Trace, facts: { value: string; detail: string; acc
           accent: INK,
         }] : []),
         ...(top
-          ? [{ label: top.label, value: formatShare(top.equiv, a.total), detail: top.names.join(", "), accent: BAR_COLOURS[outcomeTone(top)], list: true }]
+          ? [{ label: top.label, value: formatShare(top.equiv, a.total), detail: outcomeNames(top), accent: BAR_COLOURS[outcomeTone(top)], list: true }]
           : []),
         {
           label: "Followed",

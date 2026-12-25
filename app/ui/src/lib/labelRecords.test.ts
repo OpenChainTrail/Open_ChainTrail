@@ -2,7 +2,7 @@
 // reach the lead's details, the Story's lines, the reports and the exports.
 import { describe, expect, it } from "vitest";
 import type { LabelView, TraceView } from "../api/types";
-import colonial from "../../fixtures/btc_trace_colonial.json";
+import colonial from "../../fixtures/earlier/btc_trace_colonial.json";
 import backward from "../../fixtures/btc_trace_backward.json";
 import { leadsTable } from "./export";
 import { labelRecord, toTrace, traceLabels } from "./model";

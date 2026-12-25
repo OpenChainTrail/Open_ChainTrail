@@ -44,8 +44,9 @@ export interface CaseDocument {
   document: string;
   /** One sentence for the screen: what the document says of the addresses, as its claim. */
   short: string;
-  /** `short` speaks of where the trace stopped: said only where it did stop at a named address. */
-  shortAtEnd?: boolean;
+  /** Said in place of `short`, which speaks of where the trace stopped, where the trace went on past
+   * every address the document names. */
+  shortPassed?: string;
   claims: DocumentClaim[];
 }
 
@@ -74,7 +75,7 @@ const DOCUMENTS: Record<string, CaseDocument> = {
   },
   fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264: {
     document: "Affidavit in support of a seizure warrant, N.D. Cal. 3:21-mj-70945-LB, paragraphs 28 to 34",
-    shortAtEnd: true,
+    shortPassed: "The seizure affidavit says 63.7 BTC of the ransom was transferred to the address it calls the “Subject Address”, which this trace reached and went past, and that the FBI holds its private key.",
     short: "The seizure affidavit calls the address most of this stopped at the “Subject Address”, and says the FBI holds its private key.",
     claims: [
       {
@@ -108,12 +109,9 @@ export function documentSays(seed: string, reached: Iterable<string>, ends?: Ite
   // stop there (`mostStoppedAt`): one taken further goes through the address, or leaves a small
   // part at it, and its answer is about other ends.
   const stopped = ends === undefined ? null : new Set(ends);
-  const short = doc.shortAtEnd && stopped !== null && !claims.some((c) => stopped.has(c.address)) ? PASSED_TEXT : doc.short;
+  const short = doc.shortPassed && stopped !== null && !claims.some((c) => stopped.has(c.address)) ? doc.shortPassed : doc.short;
   return { ...doc, short, claims };
 }
-
-/** Said in place of a document's sentence about the trace's end, on a trace that goes on past it. */
-export const PASSED_TEXT = "Most of this trace goes on past an address the document names: what the document says about that address is under “More about this answer”.";
 
 /** The addresses at which more than half of the traced amount stopped (at most one). */
 export function mostStoppedAt(t: { leads: readonly { address: string | null; equiv: bigint }[]; shareBase: bigint }): string[] {
