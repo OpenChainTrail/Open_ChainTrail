@@ -7,8 +7,8 @@ import { type MFlow, type Trace, toTrace } from "./model";
 import { sweptInto } from "./leadNames";
 import { lineName } from "./names";
 import { ON_THE_WAY_PERCENT, onTheWay } from "./onTheWay";
-import { statBlocks } from "./reportParts";
-import { answerLead, finishedSummary, mostlyOneExchange, storyAnswer, storyRoute, wayLeads } from "./story";
+import { answerBlocks, statBlocks } from "./reportParts";
+import { answerDocumentNote, answerLead, finishedSummary, mostlyOneExchange, storyAnswer, storyRoute, wayLeads } from "./story";
 import { moneyAnswer } from "./storyMoney";
 import { transitLayout } from "./transit";
 
@@ -47,6 +47,13 @@ describe("a labelled address most of the money went through (ADR-0141)", () => {
     const lines = storyRoute(t, first!)!.steps.map((s) => s.line);
     expect(lines[0]).toMatch(/^DarkSide \(Low\) → Addresses on the affidavit's trail bc1qxu…\S+ \(likely change\)$/);
     expect(lines[1]!.startsWith(lines[0]!.split(" → ")[1]!.replace(" (likely change)", ""))).toBe(true);
+  });
+
+  it("says its label is that document's word, in the Story and the reports", () => {
+    const t = colonial();
+    const note = answerDocumentNote(t, storyAnswer(t));
+    expect(note).toMatch(/^The label .*Subject Address.* comes from the same court document as this case: .*not a second source that confirms it\.$/);
+    expect(answerBlocks(t)).toContainEqual({ kind: "text", style: "small", text: note });
   });
 
   it("is said from one half on, and not under it", () => {
