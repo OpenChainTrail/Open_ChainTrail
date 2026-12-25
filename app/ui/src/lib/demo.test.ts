@@ -4,7 +4,7 @@ import hamas from "../../fixtures/tron_trace_hamas.json";
 import colonial from "../../fixtures/btc_trace_colonial.json";
 import { verificationRecord } from "./caseChecks";
 import { reportFileName } from "./caseReportData";
-import { DEMO_TEXT, DEMO_TITLE } from "./demo";
+import { DEMO_TEXT, DEMO_TITLE, opensPublicForm } from "./demo";
 import { renderHtml } from "./html";
 import { graphInline } from "./pdf";
 import { shortPdf } from "./pdfExport";
@@ -34,6 +34,15 @@ describe("the other files saved in the demo", () => {
     const readme = bundleReadme({ ...parts, demo: true } as never);
     expect(readme.split("\n")[3]).toMatch(/^DEMO, not a real trace\. This bundle was made in ChainTrail's demo/);
     expect(bundleReadme(parts as never)).not.toContain("DEMO");
+  });
+});
+
+describe("the public form to suggest a name (ADR-0129)", () => {
+  it("is never opened from the demo, whose addresses are recorded or made up", () => {
+    for (const [search, opens] of [["", true], ["?mock=1", false], ["?mock=1&suggest=1", true]] as const) {
+      vi.stubGlobal("window", { location: { search } });
+      expect(opensPublicForm(), search).toBe(opens);
+    }
   });
 });
 

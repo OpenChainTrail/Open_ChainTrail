@@ -1,7 +1,7 @@
 //! Bitcoin data access, independent of the source.
 
 use async_trait::async_trait;
-use ct_core::{Address, AddressSummary, Chain, OutputSpend, UtxoTx};
+use ct_core::{Address, AddressSummary, Chain, OutputSpend, TxHabits, UtxoTx};
 use futures_util::stream::{FuturesUnordered, StreamExt};
 
 use crate::ahead::Expected;
@@ -75,7 +75,20 @@ pub trait BitcoinProvider: Send + Sync {
         )))
     }
 
+    /// When an address was used, as its newest page of [`Self::address_txs`] says: each
+    /// transaction's id and block height, in the page's order. For a caller that needs no more
+    /// of them, so that what is recorded and checked is no more either (ADR-0123).
+    async fn address_uses(&self, address: &Address) -> Result<Vec<(String, u64)>> {
+        Ok(uses(&self.address_txs(address, None).await?))
+    }
+
     async fn tx(&self, txid: &str) -> Result<UtxoTx>;
+
+    /// How `txid` was put together: for a caller that only compares it with another
+    /// transaction, so that no one has to check what its inputs held (ADR-0123).
+    async fn habits(&self, txid: &str) -> Result<TxHabits> {
+        Ok(TxHabits::from(&self.tx(txid).await?))
+    }
 
     /// Spend status of every output of `txid`, in output order.
     async fn outspends(&self, txid: &str) -> Result<Vec<OutputSpend>>;
@@ -90,6 +103,12 @@ pub trait BitcoinProvider: Send + Sync {
     /// one before. Only a hint: [`crate::ahead::ReadAhead`] fetches it meanwhile, every other
     /// source ignores it.
     fn ahead(&self, _expected: Vec<Expected>) {}
+}
+
+/// [`BitcoinProvider::address_uses`] of a page of [`BitcoinProvider::address_txs`].
+pub fn uses(page: &[UtxoTx]) -> Vec<(String, u64)> {
+    let confirmed = |t: &UtxoTx| Some((t.txid.clone(), t.block.as_ref()?.height));
+    page.iter().filter_map(confirmed).collect()
 }
 
 /// Validate a txid (64 hex chars) and return it lowercased.

@@ -143,8 +143,7 @@ async fn found_on(chain: &dyn AccountProvider, hash: &str, labels: &LabelIndex) 
         .await
         .unwrap();
     let read = recorder.into_recording();
-    let read = read.history.values().flat_map(|p| &p.transfers);
-    let found = account_deposits(labels, &report, read);
+    let found = account_deposits(labels, &report, &read);
     for d in &found {
         assert!(!d.leads.is_empty());
         assert!(d.leads.iter().all(|i| (*i as usize) < report.leads.len()));
@@ -343,6 +342,32 @@ async fn labels_lead_to_the_service_as_its_known_wallets_do() {
     assert_eq!(found_from(ETHER_IN, &known).await.len(), 1);
 }
 
+/// SideShift gives its customers contracts of one code (ADR-0127): a trace ends at one before it
+/// paid the coin on, and the payment into it is still one into SideShift.
+#[tokio::test]
+async fn a_deposit_contract_known_by_its_code_is_the_services() {
+    const CODE: &str = "0x74ff3e8b2a98026d71901829f73a372f9d645b6245b573f06c0d50a451eed98b";
+    let only = || day().r#in.iter().find(|r| r.0 == ETHER_IN).map(paid);
+    let contract = only().unwrap().transfers[0].to.clone();
+    let built_in = LabelIndex::with_builtin().unwrap();
+    let ends_there = MemoryAccount::new(only()).with_code(&contract, CODE);
+    let found = found_on(&ends_there, ETHER_IN, &built_in).await;
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].service, SwapService::SideShift);
+    assert!(found[0].by_code);
+    let said = note(&chains(found[0].time), found, LATER).await;
+    let PayoutFound::Named { claim, .. } = &said[0].found else {
+        panic!("{said:?}")
+    };
+    let Claim::Inference { evidence, .. } = claim.as_ref() else {
+        panic!("never a fact")
+    };
+    assert!(evidence.iter().any(|e| e.contains("itself likely")));
+    // A contract of any other code is no deposit into a service.
+    let other = MemoryAccount::new(only()).with_code(&contract, &CODE.replace('7', "8"));
+    assert!(found_on(&other, ETHER_IN, &built_in).await.is_empty());
+}
+
 /// Bitcoin paid to a deposit address, swept into FixedFloat's wallet, and what the wallet and
 /// others paid out around then. Block 1,000 is a time in 2023, before the service is known at
 /// these rates, so the blocks lie later.
@@ -412,6 +437,7 @@ async fn bitcoin_in_and_bitcoin_out() {
         whole: 2_000_000_000_000_000_000,
         traced: 2_000_000_000_000_000_000,
         leads: vec![0],
+        by_code: false,
     };
     let priced = |chain, own, bitcoin| {
         let mut m = MemoryAccount::new([]);
@@ -471,8 +497,7 @@ async fn the_demo_trace_into_sideshift_is_what_the_service_gives() {
         .await
         .unwrap();
     let read = recorder.into_recording();
-    let read = read.history.values().flat_map(|p| &p.transfers);
-    let found = account_deposits(&labels, &report, read);
+    let found = account_deposits(&labels, &report, &read);
     let readers = Readers {
         bitcoin: &MemoryBitcoin::new([]),
         accounts: &accounts,

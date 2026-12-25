@@ -47,6 +47,7 @@
         "Optimal change (0.55): exactly one output is smaller than every input (two or more inputs).",
         "Signals for the same output add up (one minus the product of their misses); a signal for another output cancels (best × (1 − runner-up)), so conflicting signals end up Low.",
         "Score 0.85 or more: High; 0.60 or more: Medium, followed as the same owner; lower: Low, not followed as change.",
+        "A payment with exactly two outputs is also read by the score card of \"Took the change of its payment\", which looks at whether each address is new (paid once; 25 or more transactions: not new) and at how each output was spent. Where it leads by 46 points its answer counts, Medium, or High where the signals above say the same at High. Where it is silent, their answer is Medium at most, and only if the card leads by 25 points for the same output at a new address; otherwise it is Low.",
         "In an equal-output CoinJoin with a single equal amount: an input's change is the one output within 1% of that amount (or 10,000 sats, if that is more) of the input's value minus the amount, when no other input matches it too (High)."
       ]
     },
@@ -245,6 +246,21 @@
         "Medium; High with 3 or more sweeps from 2 or more senders, or, for a token, when the address's first native coin (to pay the fee) came from the collecting wallet itself (gas funding). Named from the collecting wallet's label when it has one; the confidence is then the lower of the two.",
         "With labels: payments to several wallets still count when every labelled one names the same service and at most 1 has no label. That one must be busy, paid wholly before or wholly after the labelled ones (the service moved wallets), and the service must have paid this address's first native coin for fees; then at most Medium.",
         "When the fee payer alone is labelled, its name is given as a possibility in the evidence, never as the title: a customer's own withdrawal from that service pays a new wallet's first fee the same way."
+      ]
+    },
+    {
+      "chains": [
+        "account"
+      ],
+      "detects": "A contract whose code is the same, byte for byte, as that of the contracts a service gives its customers as deposit addresses. The trace stops there, also when the contract has paid nobody yet.",
+      "id": "account.deposit_code",
+      "limits": "That the contract is one of that service's deposit addresses, by its code: not whose account it is. Anyone can make a contract with the same code, so ask the service to confirm it.",
+      "name": "Deposit contract",
+      "section": "4.1a",
+      "thresholds": [
+        "The code is on ChainTrail's list: at least 5 contracts with it were seen paying, and at least 95% of those paid wallets of one service (where no label names it: one wallet). Parts of protocols, and code that several services share, are left out. Ethereum only.",
+        "Named by the label of the wallet these contracts pay. Medium when 20 or more were seen paying, never High, and never surer than that label. A name below the trace's stop level is a possibility in the evidence, not the title.",
+        "Where no label names that wallet, it is an unidentified service's when the wallet is busy; otherwise the trace ends at a contract."
       ]
     },
     {

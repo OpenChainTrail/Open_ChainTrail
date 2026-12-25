@@ -218,7 +218,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
     hosts: [
       {
         host: "github.com",
-        what: "a wrong-label report, only when you open “Report this label as wrong”: the link names the address and pack, and the issue is public under your GitHub account once you send it",
+        what: "a wrong-label report or a name you suggest, only when you open “Report this label as wrong” or “Suggest a name”: the link names the address and the label's pack, or the address and its chain, and the issue is public under your GitHub account once you send it",
       },
     ],
   },

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import suggestForm from "../../../../.github/ISSUE_TEMPLATE/suggest-a-name.yml?raw";
 import type { LabelView } from "../api/types";
-import { basisTag, groupLabels, isCrimeCategory, labelCaution, labelPer, labelStatement, labelTooltip, reportLabelHref, sourcesCount } from "./labelBasis";
+import { CHAIN_NAMES } from "./assets";
+import { basisTag, groupLabels, isCrimeCategory, labelCaution, labelPer, labelStatement, labelTooltip, reportLabelHref, sourcesCount, suggestNameHref } from "./labelBasis";
 import { leadKindExplanation } from "./meaning";
 
 const base = { entity: "OKX", basis: "entity_published" as const, role: "reserve wallet", listed_from: "2026-10-31", listed_to: null, as_of: "2026-12-12" };
@@ -85,6 +87,33 @@ describe("crime labels and corrections", () => {
     expect(url.searchParams.get("pack")).toBe("gs-ransomwhere");
     // The project's repository: a report must not open issues anywhere else.
     expect(url.origin + url.pathname).toBe("https://github.com/OpenChainTrail/Open_ChainTrail/issues/new");
+  });
+
+  it("links the form to suggest a name with the address and its chain, and nothing else (ADR-0129)", () => {
+    const base = "https://github.com/OpenChainTrail/Open_ChainTrail/issues/new?template=suggest-a-name.yml";
+    const evm = "0x9d1928851aae2a6b6593317108fd1d80c9447425";
+    expect(suggestNameHref("bitcoin", "1VERF5rDyVoS4mPCbK68vSGpVo95cAXRm")).toBe(`${base}&address=1VERF5rDyVoS4mPCbK68vSGpVo95cAXRm&chain=Bitcoin`);
+    expect(suggestNameHref("tron", "TMLSo2fQ4mjHtLkeyqdAps7fWymL1M8LwG")).toBe(`${base}&address=TMLSo2fQ4mjHtLkeyqdAps7fWymL1M8LwG&chain=Tron`);
+    expect(suggestNameHref("ethereum", evm)).toBe(`${base}&address=${evm}&chain=Ethereum`);
+    expect(suggestNameHref("base", evm)).toBe(`${base}&address=${evm}&chain=Base`);
+    expect(suggestNameHref("arbitrum", evm)).toBe(`${base}&address=${evm}&chain=Arbitrum+One`);
+    expect(suggestNameHref("optimism", evm)).toBe(`${base}&address=${evm}&chain=OP+Mainnet`);
+    // Read back as the browser sends them: the two fields, the space in a chain's name a space again.
+    expect([...new URL(suggestNameHref("arbitrum", evm)!).searchParams]).toEqual([["template", "suggest-a-name.yml"], ["address", evm], ["chain", "Arbitrum One"]]);
+    // Only an address of that chain goes into a link.
+    for (const text of ["", evm, `${evm}&title=x`, "1VERF5rDyVoS4mPCbK68vSGpVo95cAXRm&title=x", "Mallory"]) expect(suggestNameHref("bitcoin", text)).toBeNull();
+  });
+
+  it("the form has the two fields the link fills in, as text, and names every chain", () => {
+    // One block of the form per field, by its id. GitHub fills only text fields from a link: a list would stay empty.
+    const field = (id: string) => suggestForm.split(/\n(?= {2}- type: )/).find((b) => b.includes(`\n    id: ${id}\n`));
+    for (const id of ["address", "chain"]) {
+      expect(field(id), id).toMatch(/^ {2}- type: input\n/);
+      expect(field(id), id).toContain("required: true");
+    }
+    for (const name of Object.values(CHAIN_NAMES)) expect(field("chain")).toContain(name);
+    for (const id of ["owner", "proof"]) expect(field(id), id).toContain("required: true");
+    expect(suggestForm).toContain("This page is public");
   });
 
   it("never states a crime as fact, and keeps sanctions for sanctions", () => {

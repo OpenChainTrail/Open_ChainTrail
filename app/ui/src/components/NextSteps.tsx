@@ -7,7 +7,8 @@ import { paysIntoAt, paysIntoNotes } from "../lib/paysInto";
 import { swapAt, swapNotes } from "../lib/swaps";
 import { payoutMatchAt, payoutMatchNotes } from "../lib/payoutMatch";
 import { FollowPayout } from "./PayoutMatch";
-import { useState } from "react";
+import { useId, useState } from "react";
+import { opensPublicForm } from "../lib/demo";
 import type { MLead, MNode, Trace } from "../lib/model";
 import { useLookShown } from "./AutoLook";
 import { type BackwardSummary, type Lookup, type NextSteps, type PastService, BEHIND_SERVICE_TEXT, LOOK_STEP, THROUGH_SERVICE_TEXT, lookPastResult, nextSteps, pastServiceOf } from "../lib/nextSteps";
@@ -57,19 +58,21 @@ export function CopyDetails({ next: n, className, label, first = [] }: { next: N
   return <CopyText text={text} className={className} label={label} title="Copies the steps and the details below, to paste into a message" />;
 }
 
-/** `copyShown`: the page already shows the button that copies these details. `lookShown`: the page already shows the "Look one step past the sweep" button beside this block. */
+/** `copyShown`: the page already shows the button that copies these details. `lookShown`: the page already shows the "Look one step past the sweep" button beside this block. `suggestShown`: the "Suggest a name" link the page already shows. */
 export function NextStepsBlock({
   trace,
   lead,
   node,
   lookShown,
   copyShown,
+  suggestShown = null,
 }: {
   trace: Trace;
   lead: MLead;
   node: MNode | undefined;
   lookShown?: boolean;
   copyShown?: boolean;
+  suggestShown?: string | null;
 }) {
   const n = nextSteps(trace, lead, pastService());
   const paysInto = pastService() === null ? paysIntoAt(paysIntoNotes(trace), trace.leads.indexOf(lead)) : null;
@@ -113,6 +116,7 @@ export function NextStepsBlock({
           ))}
       </ol>
       {n.lookups.length > 0 && <Lookups lookups={n.lookups} />}
+      {n.suggest && n.suggest !== suggestShown && <SuggestName form={n.suggest} />}
       {n.give.length > 0 && (
         <>
           <p className="small muted">What to give them:</p>
@@ -187,6 +191,27 @@ function Lookups({ lookups }: { lookups: Lookup[] }) {
         )}
       </ul>
     </div>
+  );
+}
+
+/** "Suggest a name" (ADR-0129): one quiet line after the ways to find a name, for the person who knows it.
+ * It says before the press that the form is public, to a screen reader with the link itself. */
+export function SuggestName({ form }: { form: string }) {
+  const note = useId();
+  return (
+    <p className="small muted suggest-name">
+      Know which company or service this is?{" "}
+      {opensPublicForm() ? (
+        <>
+          <a href={form} target="_blank" rel="noreferrer noopener" aria-describedby={note}>
+            Suggest a name
+          </a>{" "}
+          <span id={note}>(a public form on GitHub: anybody can read this address there)</span>
+        </>
+      ) : (
+        "Suggest a name (not in the demo)"
+      )}
+    </p>
   );
 }
 

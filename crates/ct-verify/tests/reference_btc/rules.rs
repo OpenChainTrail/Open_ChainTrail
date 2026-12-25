@@ -1,16 +1,17 @@
 //! The pure decisions of a Bitcoin trace, written from `docs/TRACING.md` §3 (exact rules)
 //! alone: transaction kind, CoinJoin kinds and their change, Whirlpool Tx0, change guess,
-//! peel step, channel close, service shapes, busy address, the one-owner samples.
+//! the score card beside it (§3.2, §3.5), peel step, channel close, service shapes, busy address, the one-owner samples.
 //!
 //! Nothing here is taken from `ct-heuristics` or the engine; every rule quotes its section.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use ct_core::{Address, AddressSummary, Confidence, ScriptType, TxOutput, UtxoTx};
+use ct_core::{Address, AddressSummary, Confidence, ScriptType, SignatureKind, TxOutput, UtxoTx};
 
 /// Defines [`Muts`]: one flag per mutation, `NONE`, and `ALL` with each flag alone and its name.
 macro_rules! mutations {
-    ($( $(#[doc = $doc:literal])* $field:ident => $name:literal, )*) => {
+    ($( $(#[doc = $doc:literal])* $field:ident => $name:literal, )*
+    ) => {
         /// The mutations of the reference (ADR-0035 A.8): each turns one documented rule around
         /// (most at a boundary: one step past it, or a comparison made inclusive), so the
         /// comparison can show it notices.
@@ -156,6 +157,125 @@ mutations! {
     deposit_full_keep => "deposit page keeping its oldest block",
     /// §3.3a deposit forwarding: more than 80% of spends co-spent (`>` for `>=`).
     deposit_co_gt => "deposit co-spent above 80%",
+    /// §3.5 card: no points for the inputs' script type.
+    card_type_none => "card: no points for the script type",
+    /// §3.5 card: exactly three zeros count as four or more (-46 for -34).
+    card_three_as_four => "card: three zeros at the points of four",
+    /// §3.5 card: exactly four zeros count as three (-34 for -46).
+    card_four_as_three => "card: four zeros at the points of three",
+    /// §3.5 card: exactly two zeros count as three (-34 for none).
+    card_two_as_three => "card: two zeros at the points of three",
+    /// §3.5 card: no points for a value below the smallest input.
+    card_below_none => "card: no points below the smallest input",
+    /// §3.5 card: a value equal to the smallest input counts as below it.
+    card_below_le => "card: the smallest input's own value as below it",
+    /// §3.5 card: one point less for the last output (+7 for +8).
+    card_last_seven => "card: last output at 7 points",
+    /// §3.5 card: one point less for the script type (+5 for +6).
+    card_type_five => "card: script type at 5 points",
+    /// §3.5 card: one point nearer to none for three zeros (-33 for -34).
+    card_three_33 => "card: three zeros at 33 points",
+    /// §3.5 card: one point nearer to none for four zeros (-45 for -46).
+    card_four_45 => "card: four zeros at 45 points",
+    /// §3.5 card: one point less for a value below the smallest input (+32 for +33).
+    card_below_32 => "card: below the smallest input at 32 points",
+    /// §3.5 card: one point less for a new address (+17 for +18).
+    card_new_17 => "card: a new address at 17 points",
+    /// §3.5 card: one point nearer to none for another version (-32 for -33).
+    card_version_32 => "card: another version at 32 points",
+    /// §3.5 card: one point nearer to none for another lock-time habit (-35 for -36).
+    card_lock_35 => "card: another lock-time habit at 35 points",
+    /// §3.5 card: one point nearer to none for another sequence habit (-20 for -21).
+    card_seq_20 => "card: another sequence habit at 20 points",
+    /// §3.5 card: one point nearer to none for another signature habit (-27 for -28).
+    card_sig_27 => "card: another signature habit at 27 points",
+    /// §3.5 card: no points for a new address.
+    card_new_none => "card: no points for a new address",
+    /// §3.5 card: no points for a spend of another version.
+    card_version_none => "card: no points for another version",
+    /// §3.5 card: no points for a spend of another lock-time habit.
+    card_lock_none => "card: no points for another lock-time habit",
+    /// §3.5 card: a lock time 101 blocks below is not near the block (100 for 101).
+    card_lock_100 => "card: lock time up to 100 below",
+    /// §3.5 card: a lock time 102 blocks below is near the block (102 for 101).
+    card_lock_102 => "card: lock time up to 102 below",
+    /// §3.5 card: no points for a spend of another sequence habit.
+    card_seq_none => "card: no points for another sequence habit",
+    /// §3.5 card: no points for a spend of another signature habit.
+    card_sig_none => "card: no points for another signature habit",
+    /// §3.5 card: three DER signatures are enough (3 for 4).
+    card_der_three => "card: three DER signatures as four",
+    /// §3.2: the card names from a lead of 45 (45 for 46).
+    card_lead_45 => "card: naming at a lead of 45",
+    /// §3.2: the card names above a lead of 46 (`>` for `>=`).
+    card_lead_gt => "card: naming above a lead of 46",
+    /// §3.2: the card leans from a lead of 24 (24 for 25).
+    card_lean_24 => "card: leaning at a lead of 24",
+    /// §3.2: the card leans above a lead of 25 (`>` for `>=`).
+    card_lean_gt => "card: leaning above a lead of 25",
+    /// §3.2: a silent card leaves a Medium guess as it is.
+    card_silent_medium => "card: silent, a Medium guess kept",
+    /// §3.2: a silent card leaves a High guess as it is.
+    card_silent_high => "card: silent, a High guess kept",
+    /// §3.2: a leaning card leaves a High guess High.
+    card_lean_high => "card: leaning, a High guess kept High",
+    /// §3.2: a leaning card lifts a Low guess to Medium.
+    card_lean_low => "card: leaning, a Low guess made Medium",
+    /// §3.2: the output both name is Medium whatever the signals' level.
+    card_named_medium => "card: the output both name at Medium only",
+    /// §3.2: where the card names the other output, the signals' guess stands.
+    card_other_ignored => "card: the other output named, the signals kept",
+    /// §3.2: a used address is taken for a new one.
+    card_used_new => "card: a used address as new",
+    /// §3.2: another transaction in the same block never makes an address used.
+    card_same_block => "card: same-block use of the address ignored",
+    /// §3.2: a spend of this payment in its own block makes the address used.
+    card_own_spend => "card: same-block spend of this payment as use",
+    /// §3.2: the history page decides also where the address was paid exactly once.
+    card_once_page => "card: an address paid once judged by its page",
+    /// §3.2: 24 transactions are too many (24 for 25).
+    card_busy_24 => "card: 24 transactions as not new",
+    /// §3.2: 25 transactions are not too many (26 for 25).
+    card_busy_26 => "card: 25 transactions read",
+    /// §3.2: as of a block, a later spend is seen by the card.
+    card_asof_ignored => "card: a spend after the as-of block seen",
+    /// §3.2: an unconfirmed spend is seen by the card.
+    card_unconfirmed_seen => "card: an unconfirmed spend seen",
+    /// §3.2: what cannot be read is taken for unspent, or for a new address.
+    card_unreadable_plain => "card: an unreadable fact as none",
+    /// §3.2: both addresses and spends are always read, also where the guess no longer
+    /// depends on them.
+    card_reads_all => "card: every fact read",
+    /// §3.5: transactions several parties built are asked about too.
+    card_several => "card: asked of what several parties built",
+    /// §3.5: a signature that leaves the other inputs open says nothing.
+    card_open_none => "card: an open signature ignored",
+    /// §3.5: a small coin handed on says nothing.
+    card_handed_none => "card: a small coin handed on ignored",
+    /// §3.5: a small coin handed on counts one block before the first inscription.
+    card_handed_early => "card: a coin handed on at block 767,429",
+    /// §3.5: a coin of 10,001 sats handed on counts.
+    card_handed_more => "card: a coin of 10,001 sats handed on",
+    /// §3.5: the deposit of two traders says nothing.
+    card_traders_none => "card: two traders' deposit ignored",
+    /// §3.5: two traders' deposit of any version.
+    card_traders_version => "card: two traders' deposit of any version",
+    /// §3.5: two traders' deposit with any lock time.
+    card_traders_lock => "card: two traders' deposit with any lock time",
+    /// §3.5: two traders' deposit with any sequence numbers.
+    card_traders_sequence => "card: two traders' deposit with any sequence",
+    /// §3.5: two traders' deposit from two input addresses or more.
+    card_traders_more => "card: two traders' deposit from three addresses",
+    /// §3.5: two traders' deposit with the script in either output.
+    card_traders_second => "card: two traders' deposit in the second output",
+    /// §3.2 and §2 "Limits limit requests too": spends read for the card do not count as known.
+    card_spends_apart => "card: its spends not known to the trace",
+    /// §3.2: a spend is read only while the guess depends on it (DISAGREEMENTS.md D6).
+    card_spends_lazy => "card: a spend not read where the guess no longer needs it",
+    /// §3.5: one address alone can build a purchase (DISAGREEMENTS.md D7).
+    card_one_payer => "card: a purchase by one input address",
+    /// §3.5: two equal outputs with no change beside them are a CoinJoin (DISAGREEMENTS.md D8).
+    card_two_equal => "card: two equal outputs without change as a CoinJoin",
 }
 
 /// §3.3 "Exact rules": the outputs that are not OP_RETURN, in output order.
@@ -620,8 +740,14 @@ pub fn change(tx: &UtxoTx, m: &Muts) -> Option<(usize, Confidence)> {
         .map(|g| (g.0, g.1))
 }
 
-/// §3.4 `is_peel_step`, exactly: the change output's position.
+/// §3.4 `is_peel_step` with the change the signals alone find.
 pub fn peel_step(tx: &UtxoTx, m: &Muts) -> Option<usize> {
+    peel_step_of(tx, change(tx, m).map(|c| c.0), m)
+}
+
+/// §3.4 `is_peel_step`, exactly: the change output's position, `change` being the output the
+/// guess of §3.2 names at Medium or more.
+pub fn peel_step_of(tx: &UtxoTx, change: Option<usize>, m: &Muts) -> Option<usize> {
     if tx.inputs.len() > 2 {
         return None;
     }
@@ -635,7 +761,7 @@ pub fn peel_step(tx: &UtxoTx, m: &Muts) -> Option<usize> {
     if outs.len() != 2 {
         return None;
     }
-    let (c, _) = change(tx, m)?;
+    let c = change?;
     let other = if outs[0] == c { outs[1] } else { outs[0] };
     let (change, pay) = (tx.outputs[c].value as u128, tx.outputs[other].value as u128);
     let peel = if m.peel_ratio {
@@ -644,6 +770,347 @@ pub fn peel_step(tx: &UtxoTx, m: &Muts) -> Option<usize> {
         change >= 5 * pay
     };
     peel.then_some(c)
+}
+
+// ---- §3.2 "The score card beside these signals", with the card of §3.5 ----
+
+/// What the signals or the card settle: an output's position and a level.
+pub type Guess = Option<(usize, Confidence)>;
+
+/// §3.5 "Transactions several parties build", for a transaction with exactly two outputs, to
+/// two different addresses, neither an input's, every input's address known (the only ones the
+/// card is asked of). What needs more outputs, or an output at an input's address, cannot be:
+/// §3.3's kinds (3 equal outputs or more), the CoinJoin of two people with several coins (4
+/// outputs), an input address that gets back more than it put in, the handed-on coin over
+/// 10,000 sats (3 outputs with a value), the traders' deposit in a P2SH script (an OP_RETURN
+/// beside it).
+pub fn several_parties(tx: &UtxoTx, m: &Muts) -> Option<&'static str> {
+    let mut put_in: BTreeMap<&str, u64> = BTreeMap::new();
+    for i in &tx.inputs {
+        if let Some(a) = &i.address {
+            *put_in.entry(a.as_str()).or_default() += i.value;
+        }
+    }
+    let [a, b] = tx.outputs.as_slice() else {
+        return None;
+    };
+    // "as many equal outputs, each to an address of its own, as input addresses, and beside
+    // them only each input address's own change ... (an address with no more than the fee left
+    // may have none), at least one of them with such change": with two equal outputs alone there
+    // is none, so only the mutation takes them.
+    let fee = tx.total_in().saturating_sub(tx.total_out());
+    let equal = m.card_two_equal
+        && a.value == b.value
+        && put_in.len() == 2
+        && put_in
+            .values()
+            .all(|v| v.checked_sub(a.value).is_some_and(|left| left <= fee));
+    // "with two input addresses or more": "an input with a signature that leaves the other
+    // inputs open".
+    let payers = put_in.len() > 1 || m.card_one_payer;
+    let open =
+        payers && !m.card_open_none && tx.inputs.iter().any(|i| i.signed_alone == Some(true));
+    // "from block 767,430 ..., by a coin of at most 10,000 sats from one input address handed
+    // on at exactly its own value to another address".
+    let first = if m.card_handed_early {
+        767_429
+    } else {
+        767_430
+    };
+    let most = if m.card_handed_more { 10_001 } else { 10_000 };
+    let handed_on = payers
+        && !m.card_handed_none
+        && tx.block.as_ref().is_some_and(|k| k.height >= first)
+        && tx.inputs.iter().any(|i| {
+            i.value <= most
+                && tx
+                    .outputs
+                    .iter()
+                    .any(|o| o.value == i.value && o.address != i.address)
+        });
+    // "exactly two input addresses, version 1, lock time 0 and every sequence number final, and
+    // the first output that can be spent a P2WSH script, ... with at most one other such output".
+    let script = |o: &TxOutput| o.script_type == ScriptType::P2wsh;
+    let traders = !m.card_traders_none
+        && (put_in.len() == 2 || (m.card_traders_more && put_in.len() > 2))
+        && (tx.version == 1 || m.card_traders_version)
+        && (tx.locktime == 0 || m.card_traders_lock)
+        && (tx.inputs.iter().all(|i| i.sequence == u32::MAX) || m.card_traders_sequence)
+        && (script(a) || (m.card_traders_second && script(b)));
+    [
+        (equal, "card: not asked, a CoinJoin of two"),
+        (open, "card: not asked, a signature leaving inputs open"),
+        (handed_on, "card: not asked, a small coin handed on"),
+        (traders, "card: not asked, two traders' deposit"),
+    ]
+    .into_iter()
+    .find_map(|(holds, why)| holds.then_some(why))
+}
+
+/// §3.2: "asked only of a confirmed payment with exactly two outputs in all (an OP_RETURN counts
+/// as one), to two different addresses, neither an input's, with every input's address known,
+/// that no several parties built (§3.5) and that is not newly mined".
+pub fn card_asked(tx: &UtxoTx, m: &Muts) -> bool {
+    let [a, b] = tx.outputs.as_slice() else {
+        return false;
+    };
+    let (Some(a), Some(b)) = (&a.address, &b.address) else {
+        return false;
+    };
+    tx.block.is_some()
+        && !tx.is_coinbase()
+        && a != b
+        && tx
+            .inputs
+            .iter()
+            .all(|i| i.address.as_ref().is_some_and(|x| x != a && x != b))
+        && (m.card_several || several_parties(tx, m).is_none())
+}
+
+/// §3.5 the card's table: the points an output gets for what the payment itself shows (all rows
+/// but the new address and the four of the spend).
+pub fn card_payment_points(tx: &UtxoTx, p: usize, m: &Muts) -> i32 {
+    let o = &tx.outputs[p];
+    let mut points = 0;
+    // "the same script type as every input": an input of unknown type is not shown to be.
+    if !m.card_type_none
+        && tx
+            .inputs
+            .iter()
+            .all(|i| i.script_type.as_ref() == Some(&o.script_type))
+    {
+        points += if m.card_type_five { 5 } else { 6 };
+    }
+    // "its value in sats ends in exactly three zeros / in four or more".
+    points -= match trailing_zeros(o.value) {
+        2 if m.card_two_as_three => 34,
+        3 if m.card_three_as_four => 46,
+        3 if m.card_three_33 => 33,
+        3 => 34,
+        4 if m.card_four_as_three => 34,
+        n if n >= 4 && m.card_four_45 => 45,
+        n if n >= 4 => 46,
+        _ => 0,
+    };
+    // "two or more inputs, and its value is below the smallest".
+    let smallest = tx.inputs.iter().map(|i| i.value).min().unwrap_or(0);
+    let below = o.value < smallest || (m.card_below_le && o.value == smallest);
+    if tx.inputs.len() >= 2 && below && !m.card_below_none {
+        points += if m.card_below_32 { 32 } else { 33 };
+    }
+    // "it is the last output".
+    if p + 1 == tx.outputs.len() {
+        points += if m.card_last_seven { 7 } else { 8 };
+    }
+    points
+}
+
+/// The habits of one transaction (§3.5, the card's last four rows).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Lock {
+    None,
+    NearBlock,
+    Other,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Sequence {
+    Final,
+    FinalLessOne,
+    FinalLessTwo,
+    Zero,
+    AnotherValue,
+    Mixed,
+}
+
+/// "none, the block's height or up to 101 below it, anything else".
+pub fn lock_habit(tx: &UtxoTx, m: &Muts) -> Lock {
+    let depth = if m.card_lock_100 {
+        100
+    } else if m.card_lock_102 {
+        102
+    } else {
+        101
+    };
+    let lock = u64::from(tx.locktime);
+    match &tx.block {
+        _ if lock == 0 => Lock::None,
+        Some(b) if lock <= b.height && lock + depth >= b.height => Lock::NearBlock,
+        _ => Lock::Other,
+    }
+}
+
+/// "all ffffffff, all fffffffe, all fffffffd, all 0, all another value, mixed".
+pub fn sequence_habit(tx: &UtxoTx) -> Sequence {
+    let first = tx.inputs.first().map_or(0, |i| i.sequence);
+    if tx.inputs.iter().any(|i| i.sequence != first) {
+        return Sequence::Mixed;
+    }
+    match first {
+        0xffff_ffff => Sequence::Final,
+        0xffff_fffe => Sequence::FinalLessOne,
+        0xffff_fffd => Sequence::FinalLessTwo,
+        0 => Sequence::Zero,
+        _ => Sequence::AnotherValue,
+    }
+}
+
+/// "one of the two holds a DER signature with a 33-byte R, the other at least four DER
+/// signatures and none such": whether `tx` is the first kind, and whether the second.
+fn signature_habit(tx: &UtxoTx, m: &Muts) -> (bool, bool) {
+    let count = |k| tx.inputs.iter().filter(|i| i.signature == Some(k)).count();
+    let long = count(SignatureKind::DerLong) > 0;
+    let enough = if m.card_der_three { 3 } else { 4 };
+    (long, !long && count(SignatureKind::Der) >= enough)
+}
+
+/// Which of the four habit rows hold between a payment and what spent an output of it.
+pub fn other_habits(pay: &UtxoTx, by: &UtxoTx, m: &Muts) -> [bool; 4] {
+    let (p, s) = (signature_habit(pay, m), signature_habit(by, m));
+    [
+        pay.version != by.version,
+        lock_habit(pay, m) != lock_habit(by, m),
+        sequence_habit(pay) != sequence_habit(by),
+        (p.0 && s.1) || (p.1 && s.0),
+    ]
+}
+
+/// The points of the four habit rows.
+pub fn habit_points(rows: [bool; 4], m: &Muts) -> i32 {
+    let points = [
+        -33 + i32::from(m.card_version_32),
+        -36 + i32::from(m.card_lock_35),
+        -21 + i32::from(m.card_seq_20),
+        -28 + i32::from(m.card_sig_27),
+    ];
+    let left_out = [
+        m.card_version_none,
+        m.card_lock_none,
+        m.card_seq_none,
+        m.card_sig_none,
+    ];
+    rows.iter()
+        .zip(left_out)
+        .zip(points)
+        .filter_map(|((on, out), p)| (*on && !out).then_some(p))
+        .sum()
+}
+
+/// Every sum the four habit rows can come to for a spend of `pay` not read yet: any of the
+/// first three, the signature row only where the payment's own signatures allow it.
+pub fn possible_habit_points(pay: &UtxoTx, m: &Muts) -> Vec<i32> {
+    let (long, enough) = signature_habit(pay, m);
+    let mut v: Vec<i32> = (0..16u8)
+        .filter(|b| b & 8 == 0 || long || enough)
+        .map(|b| habit_points([b & 1 != 0, b & 2 != 0, b & 4 != 0, b & 8 != 0], m))
+        .collect();
+    v.sort();
+    v.dedup();
+    v
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Card {
+    /// Names this output as the change.
+    Names(usize),
+    /// Silent, but leads by 25 or more for this output, at a new address.
+    Leans(usize),
+    Silent,
+}
+
+/// The lead of the output with more points, a new address's points included, and that output;
+/// of equal ones nobody leads.
+pub fn card_lead(points: [i32; 2], new: [bool; 2], m: &Muts) -> Option<(usize, i32)> {
+    let for_new = if m.card_new_none {
+        0
+    } else if m.card_new_17 {
+        17
+    } else {
+        18
+    };
+    let of = |p: usize| points[p] + if new[p] { for_new } else { 0 };
+    match of(0) - of(1) {
+        0 => None,
+        d if d > 0 => Some((0, d)),
+        d => Some((1, -d)),
+    }
+}
+
+/// §3.5: "The output that leads by 46 points or more is the change, where its address was never
+/// used before"; §3.2: "leads by 25 or more ..., at a new address".
+pub fn card(points: [i32; 2], new: [bool; 2], m: &Muts) -> Card {
+    let Some((p, lead)) = card_lead(points, new, m) else {
+        return Card::Silent;
+    };
+    let names = if m.card_lead_45 {
+        lead >= 45
+    } else if m.card_lead_gt {
+        lead > 46
+    } else {
+        lead >= 46
+    };
+    let leans = if m.card_lean_24 {
+        lead >= 24
+    } else if m.card_lean_gt {
+        lead > 25
+    } else {
+        lead >= 25
+    };
+    match (new[p], names, leans) {
+        (true, true, _) => Card::Names(p),
+        (true, false, true) => Card::Leans(p),
+        _ => Card::Silent,
+    }
+}
+
+/// §3.2's table: the guess used (Medium or more; Low is not used), from the signals' guess at
+/// any level and the card.
+pub fn guess_used(signals: Guess, card: Card, m: &Muts) -> Guess {
+    let used = signals.filter(|g| g.1 >= Confidence::Medium);
+    match (card, signals) {
+        (Card::Names(p), Some((s, level))) if s == p => Some((
+            p,
+            if m.card_named_medium {
+                Confidence::Medium
+            } else {
+                level.max(Confidence::Medium)
+            },
+        )),
+        (Card::Names(_), _) if m.card_other_ignored && used.is_some() => used,
+        (Card::Names(p), _) => Some((p, Confidence::Medium)),
+        (Card::Leans(p), Some((s, level))) if s == p => match level {
+            Confidence::High | Confidence::Certain if m.card_lean_high => used,
+            Confidence::Low if !m.card_lean_low => None,
+            _ => Some((p, Confidence::Medium)),
+        },
+        _ if m.card_silent_medium => used.filter(|g| g.1 == Confidence::Medium),
+        _ if m.card_silent_high => used.filter(|g| g.1 > Confidence::Medium),
+        _ => None,
+    }
+}
+
+/// §3.2 "Its address is new", from the first page of its history (where the counts did not
+/// decide): "not new where another transaction there is in an earlier block, or in the same
+/// block and does not spend an output of this payment".
+pub fn page_says_new(pay: &UtxoTx, page: &[UtxoTx], m: &Muts) -> bool {
+    let height = |t: &UtxoTx| t.block.as_ref().map(|b| b.height);
+    let Some(at) = height(pay) else {
+        return false;
+    };
+    let spends_it = |t: &UtxoTx| {
+        t.inputs
+            .iter()
+            .any(|i| i.prev_txid.as_deref() == Some(pay.txid.as_str()))
+    };
+    m.card_used_new
+        || !page
+            .iter()
+            .filter(|t| t.txid != pay.txid)
+            .any(|t| match height(t) {
+                Some(h) if h < at => true,
+                Some(h) if h == at => !m.card_same_block && (m.card_own_spend || !spends_it(t)),
+                _ => false,
+            })
 }
 
 /// The items of a witness script as §3.3 "Lightning channels" reads it: "separated by runs of

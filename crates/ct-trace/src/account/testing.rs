@@ -9,8 +9,8 @@ use std::sync::Mutex;
 
 use async_trait::async_trait;
 use ct_core::{
-    AccountSummary, AccountTx, Address, Asset, BlockRef, Chain, FeePayment, HistoryPage, Label,
-    LabelLookup, Transfer, TransferKind,
+    AccountSummary, AccountTx, Address, Asset, BlockRef, Chain, CodeFamily, FeePayment,
+    HistoryPage, Label, LabelLookup, Transfer, TransferKind,
 };
 use ct_providers::{
     AccountProvider, Payment, Payments, PaymentsAsked, Prices, ProviderError, TransfersPast,
@@ -97,6 +97,8 @@ pub struct MemoryAccount {
     txs: Vec<AccountTx>,
     contracts: HashSet<Address>,
     names: HashMap<Address, String>,
+    /// The hash of a contract's code, where a test gives one.
+    codes: HashMap<Address, String>,
     /// Extra activity counts for addresses (busy wallets).
     activity: HashMap<Address, (u64, u64)>,
     failing: HashSet<Address>,
@@ -146,6 +148,13 @@ impl MemoryAccount {
         if let Some(n) = name {
             self.names.insert(address.clone(), n.to_string());
         }
+        self
+    }
+
+    /// Marks an address as a contract whose code has this hash.
+    pub fn with_code(mut self, address: &Address, code_hash: &str) -> Self {
+        self.contracts.insert(address.clone());
+        self.codes.insert(address.clone(), code_hash.to_string());
         self
     }
 
@@ -283,7 +292,7 @@ impl AccountProvider for MemoryAccount {
             is_contract: self.contracts.contains(address),
             contract_name: self.names.get(address).cloned(),
             contract_name_source: None,
-            code_hash: None,
+            code_hash: self.codes.get(address).cloned(),
             tx_count: touching + extra_txs,
             token_transfer_count: tokens + extra_tokens,
             tx_count_at_least: false,
@@ -573,6 +582,11 @@ pub struct AccountRecording {
     /// the caller gives.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub labels: Option<std::collections::BTreeMap<String, Option<Label>>>,
+    /// Every contract code the trace looked up in its label index, keyed by code hash, and the
+    /// answer (ADR-0127), as `labels` keeps the addresses. `None` in recordings made before a
+    /// trace asked: those replay as they ran, without it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub codes: Option<std::collections::BTreeMap<String, Option<CodeFamily>>>,
 }
 
 /// The key of a balance in [`AccountRecording::balances`].
@@ -658,6 +672,17 @@ impl LabelLookup for RecordedLabels<'_> {
             .insert(address.to_string(), l.clone());
         l
     }
+
+    fn by_code(&self, chain: Chain, code_hash: &str) -> Option<CodeFamily> {
+        let f = self.inner.by_code(chain, code_hash);
+        self.recording
+            .lock()
+            .unwrap()
+            .codes
+            .get_or_insert_with(Default::default)
+            .insert(code_hash.to_string(), f.clone());
+        f
+    }
 }
 
 /// The labels a recording holds ([`AccountReplay::labels`]): recorded answers only, or, for a
@@ -682,6 +707,23 @@ impl LabelLookup for ReplayLabels<'_> {
                 }
             },
             None => self.fallback.lookup(address),
+        }
+    }
+
+    fn by_code(&self, chain: Chain, code_hash: &str) -> Option<CodeFamily> {
+        let r = &self.replay.recording;
+        match (&r.codes, &r.labels) {
+            (Some(map), _) => map.get(code_hash).cloned().unwrap_or_else(|| {
+                self.replay
+                    .misses
+                    .lock()
+                    .unwrap()
+                    .push(format!("contracts with the code {code_hash}"));
+                None
+            }),
+            // A trace that kept its labels and no codes ran before it asked for them.
+            (None, Some(_)) => None,
+            (None, None) => self.fallback.by_code(chain, code_hash),
         }
     }
 }

@@ -74,7 +74,12 @@ export function payoutMatchNotes(t: Trace): PayoutMatchNote[] {
     const s = found.service;
     const o = found.found;
     const paidIn = `${formatUnitsShort(found.amount, found.asset.decimals)} ${found.asset.symbol}`;
-    const into = `${paidIn} went into ${s}, which swaps one coin for another`;
+    // Where only the contract's code says the address is the service's, that is likely too (ADR-0127).
+    const byCode = leads.some((i) => {
+      const c = t.leads[i]!.claim;
+      return c.kind === "inference" && c.heuristic === "account.deposit_code";
+    });
+    const into = `${paidIn} ${byCode ? "likely " : ""}went into ${s}, which swaps one coin for another`;
     const ask = `Only ${s}'s records say where it paid out. Give it the payment into it: ${found.deposit_tx}.`;
     const note = (short: string, cell: string, means: string[]): PayoutMatchNote => ({
       found,

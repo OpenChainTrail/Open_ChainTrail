@@ -14,7 +14,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use ct_core::{Address, Asset, Chain, Claim, Transfer, UtxoTx};
+use ct_core::{Address, Asset, Chain, Claim, UtxoTx};
 use ct_heuristics::payout_match::{
     Market, PAYOUT_MATCH_AFTER_BITCOIN, PAYOUT_MATCH_AROUND, PAYOUT_MATCH_BEFORE,
     PAYOUT_MATCH_CONFIDENCE, PAYOUT_MATCH_HEURISTIC, PAYOUT_MATCH_MIN_DOLLARS, PaidIn, Payout,
@@ -22,7 +22,8 @@ use ct_heuristics::payout_match::{
 };
 use ct_labels::LabelIndex;
 use ct_providers::{AccountProvider, BitcoinProvider, PaymentsAsked, ProviderError, Side};
-use ct_trace::account::AccountTraceReport;
+use ct_trace::account::testing::AccountRecording;
+use ct_trace::account::{AccountTraceReport, deposit_code};
 use ct_trace::rules::{PAYOUT_MATCH_MAX_READS, PAYOUT_MATCH_WAIT_SECS};
 use ct_trace::{Direction, TraceReport};
 
@@ -55,6 +56,8 @@ pub(crate) struct Deposit {
     pub whole: u128,
     pub traced: u128,
     pub leads: Vec<u32>,
+    /// The address is known as the service's by its contract's code only (ADR-0127).
+    pub by_code: bool,
 }
 
 /// What an address is to a service.
@@ -113,6 +116,7 @@ fn add(found: &mut Vec<Deposit>, p: &Carried<'_>, service: SwapService, asset: &
         whole: p.whole,
         traced: p.traced.min(p.whole),
         leads: Vec::new(),
+        by_code: false,
     });
 }
 
@@ -123,19 +127,30 @@ fn largest_first(mut found: Vec<Deposit>) -> Vec<Deposit> {
     found
 }
 
+/// The service whose customers' deposit contracts have this contract's code (ADR-0127).
+fn by_code(labels: &LabelIndex, read: &AccountRecording, address: &Address) -> Option<SwapService> {
+    let summary = read.accounts.get(address.as_str())?;
+    let code = deposit_code(labels, address.chain(), summary)?;
+    let pays = match known(labels, &code.family.pays) {
+        Some(Is::Wallet(s)) => s,
+        _ => return None,
+    };
+    (code.confidence >= PAYOUT_MATCH_CONFIDENCE).then_some(pays)
+}
+
 /// The payments of a forward Ethereum or Tron trace into an address that a label calls a
-/// deposit address of the service, or that paid the same coin on to a wallet of the service
-/// (`read`: every transfer of the histories the trace read).
-pub(crate) fn account_deposits<'a>(
+/// deposit address of the service, whose code says so, or that paid the same coin on to a wallet
+/// of the service in what the trace `read`.
+pub(crate) fn account_deposits(
     labels: &LabelIndex,
-    report: &'a AccountTraceReport,
-    read: impl Iterator<Item = &'a Transfer>,
+    report: &AccountTraceReport,
+    read: &AccountRecording,
 ) -> Vec<Deposit> {
     if report.direction != Direction::Forward || !CHAINS.contains(&report.chain) {
         return Vec::new();
     }
     let mut asked: BTreeMap<&str, Option<Is>> = BTreeMap::new();
-    let mut is = |a: &'a Address| *asked.entry(a.as_str()).or_insert_with(|| known(labels, a));
+    let transfers = read.history.values().flat_map(|p| &p.transfers);
     let starts = report.starts.iter().map(|s| &s.to);
     let carried: BTreeSet<&str> = starts
         .chain([&report.seed_to])
@@ -144,8 +159,11 @@ pub(crate) fn account_deposits<'a>(
         .collect();
     // The wallet each of the trace's addresses paid on to, with the coin and when it did.
     let mut paid_on: Vec<(&Address, &Asset, &Address, SwapService, u64)> = Vec::new();
-    for t in read.filter(|t| carried.contains(t.from.as_str())) {
-        if let Some(Is::Wallet(s)) = is(&t.to) {
+    for t in transfers.filter(|t| carried.contains(t.from.as_str())) {
+        let is = asked
+            .entry(t.to.as_str())
+            .or_insert_with(|| known(labels, &t.to));
+        if let Some(Is::Wallet(s)) = *is {
             paid_on.push((&t.from, &t.asset, &t.to, s, t.time));
         }
     }
@@ -184,7 +202,8 @@ pub(crate) fn account_deposits<'a>(
     let mut found: Vec<Deposit> = Vec::new();
     let mut wallets: BTreeMap<String, BTreeSet<&Address>> = BTreeMap::new();
     for (p, asset) in starts.chain(flows) {
-        let service = match is(p.to) {
+        let mut coded = false;
+        let service = match known(labels, p.to) {
             Some(Is::Deposit(s)) => s,
             // The service's own wallet: the deposit was a step before.
             Some(Is::Wallet(_)) => continue,
@@ -195,13 +214,24 @@ pub(crate) fn account_deposits<'a>(
                         *from == p.to && *a == asset && p.time.is_none_or(|t| t <= *at)
                     })
                     .collect::<Vec<_>>();
-                let Some(first) = on.first() else { continue };
                 let to = wallets.entry(p.to.to_string()).or_default();
                 to.extend(on.iter().map(|w| w.2));
-                first.3
+                match on.first() {
+                    Some(first) => first.3,
+                    None => {
+                        coded = true;
+                        let Some(s) = by_code(labels, read, p.to) else {
+                            continue;
+                        };
+                        s
+                    }
+                }
             }
         };
         add(&mut found, &p, service, asset);
+        if let Some(d) = found.iter_mut().find(|d| &d.address == p.to) {
+            d.by_code = coded;
+        }
     }
     for d in &mut found {
         let to = wallets.get(d.address.as_str());
@@ -653,6 +683,11 @@ fn said(
             .into(),
         "this note changes no amount and no end".into(),
     ];
+    if d.by_code {
+        evidence.push(format!(
+            "that the address paid in at is {service}'s is itself likely, not certain: its contract has the code of {service}'s deposit contracts"
+        ));
+    }
     for c in unread.keys() {
         evidence.push(format!(
             "{} was not read in full: the payment may have been made there, which the chance allows for",

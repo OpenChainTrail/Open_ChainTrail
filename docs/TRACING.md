@@ -47,7 +47,8 @@ stops at the kinds of place listed in [§2](#2-endpoints-where-tracing-stops).
 - Ethereum and Tron, the general rules: [§4](#4-ethereum-and-tron-account-heuristics); the exact rules that
   reproduce an account trace are in [§4.5](#45-exact-rules-for-reproducing-an-account-trace).
 - Deposit addresses: an address that receives and forwards its balance to one busy wallet
-  ([§4.1](#41-deposit-address-detection)).
+  ([§4.1](#41-deposit-address-detection)); on Ethereum also a contract made with the code of a service's other
+  deposit contracts ([§4.1a](#41a-deposit-contracts-known-by-their-code)).
 - Swaps and bridges: the trace continues in the output token, and bridge deposits and withdrawals are matched to
   the bridge's own records ([§4.3](#43-value-through-defi), [§4.4](#44-bridge-deposits-and-withdrawals)).
 - Look-alike addresses (address poisoning): stated as a fact about shared characters, never as a finding about
@@ -171,6 +172,9 @@ writes this table from the code and fails when a constant has no row here.
 | Deposit address, High: sweeps, at least | 3 | `DEPOSIT_HIGH_SWEEPS` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1](#41-deposit-address-detection) |
 | Deposit address, High: senders, at least | 2 | `DEPOSIT_HIGH_SENDERS` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1](#41-deposit-address-detection) |
 | Deposit address: collecting wallets without a label, at most | 1 | `DEPOSIT_MAX_UNLABELLED_COLLECTORS` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1](#41-deposit-address-detection) |
+| Deposit contract by its code: contracts seen paying, at least | 5 | `DEPOSIT_CODE_MIN_PAYING` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1a](#41a-deposit-contracts-known-by-their-code) |
+| Deposit contract by its code: of those, paying one service, at least | 95% | `DEPOSIT_CODE_SAME_SERVICE_PERCENT` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1a](#41a-deposit-contracts-known-by-their-code) |
+| Deposit contract by its code, Medium: contracts seen paying, at least | 20 | `DEPOSIT_CODE_MEDIUM_PAYING` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1a](#41a-deposit-contracts-known-by-their-code) |
 | Possibly at an exchange: payments to its listed wallets, at least | 3 | `PAYS_INTO_MIN_PAYMENTS` | [ct-heuristics/pays_into.rs](../crates/ct-heuristics/src/pays_into.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
 | Possibly at an exchange: paid to anyone else, at most | one part in 10 | `PAYS_INTO_ELSEWHERE_DIVISOR` | [ct-heuristics/pays_into.rs](../crates/ct-heuristics/src/pays_into.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
 | Possibly at an exchange: share of the traced amount, at least | 5% | `PAYS_INTO_MIN_SHARE_PERCENT` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
@@ -206,6 +210,8 @@ writes this table from the code and fails when a constant has no row here.
 | Change, points: with another sequence habit | -21 | `CARD_OTHER_SEQUENCE` | [ct-heuristics/btc/change_card.rs](../crates/ct-heuristics/src/btc/change_card.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Change, points: with another signature habit | -28 | `CARD_OTHER_SIGNATURES` | [ct-heuristics/btc/change_card.rs](../crates/ct-heuristics/src/btc/change_card.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Change: the lead needed, in points | 46 | `CARD_MIN_LEAD` | [ct-heuristics/btc/change_card.rs](../crates/ct-heuristics/src/btc/change_card.rs) | [§3.5](#35-are-these-wallets-connected) |
+| Change: in a trace, the lead that keeps a guess of the signals, in points | 25 | `CARD_LEAN` | [ct-heuristics/btc/change_card.rs](../crates/ct-heuristics/src/btc/change_card.rs) | [§3.2](#32-change-detection) |
+| Change: an address with this many transactions counts as used, at least | 25 | `CHANGE_PAGE` | [ct-trace/btc/change.rs](../crates/ct-trace/src/btc/change.rs) | [§3.2](#32-change-detection) |
 | Change: the largest group a change link makes | 200 | `CONNECT_CHANGE_MAX_GROUP` | [ct-heuristics/btc/connect/web.rs](../crates/ct-heuristics/src/btc/connect/web.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Several steps in a row: chance together, at least | 0.95 | `CONNECT_WAY_MAX_COST` | [ct-heuristics/btc/connect/web.rs](../crates/ct-heuristics/src/btc/connect/web.rs) | [§3.5](#35-are-these-wallets-connected) |
 | **Look-alike addresses** | | | | |
@@ -386,6 +392,29 @@ High if address reuse is among them, or script type with round payment or with o
 change; Medium for script type alone, round payment alone, or round payment with optimal
 change; Low for optimal change alone. Only a guess of Medium or more is used: it names the
 "change" edge (§2, flows) and can make a peel step (§3.4); a Low guess changes nothing.
+
+**The score card beside these signals (ADR-0123).** A trace of the app (`TraceConfig::change_card`; off in recordings made before
+it) also asks the card of [§3.5](#35-are-these-wallets-connected), "The change link", with its points and its lead of 46. It is asked only of a
+confirmed payment with exactly two outputs in all (an OP_RETURN counts as one), to two different addresses, neither an input's, with every
+input's address known, that no several parties built (§3.5) and that is not newly mined; any other transaction keeps the guess above.
+- *What spent an output* is read as the trace reads any spend: in a trace as of a block, a later spend had not happened. An
+  unconfirmed spend counts as none.
+- *Its address is new* when it was paid exactly once in its whole history (that payment is this one). With 25 or more transactions
+  it is not new. Otherwise its first history page decides: not new where another transaction there is in an earlier block, or in the
+  same block and does not spend an output of this payment.
+- What spent the two outputs is read first, both. An address is read only while the guess still depends on it, that of the output
+  with more points first (of equal ones the last output's). Where something cannot be read the card is silent and leans to nothing. None of it uses the transaction or address budget.
+
+| The card | The guess used |
+|---|---|
+| names the output the signals name | that output, at the signals' level, at least Medium |
+| names the other output, or the signals name none | the card's output, Medium |
+| is silent, but leads by 25 or more for the output the signals name, at a new address | that output, Medium (a Low guess stays Low) |
+| is silent otherwise | the signals' output, Low (not used) |
+
+A trace follows every output of an ordinary transaction whatever the guess, so the card moves only which edge is named "change" and
+which steps are peel steps (§3.4): a peel chain whose change is no longer sure uses hops again and can end sooner.
+
 Fresh-address and fiat-round signals were considered and not adopted (ADR-0038: fresh address
 measured on stored transactions with known change added no reliable guess; fiat-round is noise
 at daily price resolution). Weights are initial values to be calibrated. How the guesses the
@@ -767,10 +796,10 @@ with: one a label names is set aside; of the others the 12 used by most are look
 transactions is set aside as busy, and the histories of up to 8 quiet ones are read the same way and join the
 comparison. What was not read is said.
 
-**Transactions several parties build** say nothing about one owner and are left out of every sign:
+**Transactions several parties build**, with two input addresses or more, say nothing about one owner and are left out of every sign:
 - a CoinJoin ([§3.3](#33-coinjoin-detection)), or a smaller one of its shape: as many equal outputs, each to an address
   of its own, as input addresses, and beside them only each input address's own change (what it put in less the equal
-  amount, less at most the fee; an address with no more than the fee left may have none); or a CoinJoin of two people
+  amount, less at most the fee; an address with no more than the fee left may have none), at least one of them with such change; or a CoinJoin of two people
   with several coins each: two equal outputs to separate addresses, exactly two others, and at most 12 input addresses that
   can be shared out so that each side's coins make one of each, less at most the fee;
 - a purchase, told by an input with a signature that leaves the other inputs open (`SIGHASH_ANYONECANPAY`), as a
@@ -815,7 +844,7 @@ used, and is not read. The points were fitted on payments of April and May 2025 
 (ADR-0120): 99.81 to 99.88% right on small wallets whose later spending shows the change, an estimated 1.9 to 2.3% wrong at most
 among all payments of wallets of up to 20 addresses, and up to 11% by one estimate at larger ones. A change link never makes a group of more than 200 addresses. Each step of a way has its chance, 0.98 for a change
 link and 0.995 for any other; they multiply, and a group that needs a way under 0.95 is Low: two change links in a row are Medium, three are not.
-**The traces do not use this card**; they keep §3.2.
+The traces ask the same card, with the limits of [§3.2](#32-change-detection).
 
 "Quiet" is at most 200 transactions in the address's whole history. That one address paid both is **not** a sign and is
 only listed among the things left out. The page lists one entry a transaction (or a shared address) with every wallet it
@@ -923,7 +952,8 @@ How account traces work is decided in ADR-0012; in short (implemented in
   fees with the other funds and so hold only traced funds when the address pays, but another
   rule would have kept other funds for that payment, so its amount is FIFO's allocation.
 - **Endpoints.** Labels that stop (§2); contracts (funds sent to a contract are pooled:
-  "Sent to a contract", named from labels or the verified contract name), except
+  "Sent to a contract", named from labels or the verified contract name; one whose code a service
+  makes its customers' deposit addresses with is that deposit address, §4.1a), except
   smart-contract wallets, which hold their owners' funds like a plain address and are
   followed through (Safe multisigs: on Ethereum by the hash of their code, identical for
   every proxy a Safe factory creates, `SAFE_PROXY_CODE_HASHES`, ADR-0024; a name alone
@@ -1016,6 +1046,31 @@ wallet. **The fee payer:** when only the address that paid the first native coin
 its label is shown in the evidence as a possibility ("possibly a deposit address of X"), never
 as the lead's name, since a customer's own withdrawal from X pays a new wallet's first fee the
 same way. Measured on OKX's own list of its deposit addresses (ADR-0053).
+
+### 4.1a Deposit contracts known by their code
+Many services give each customer a small contract on Ethereum as their deposit address, and make all of
+them with one code: byte for byte the same, up to millions of times. Such a contract pools nobody's funds.
+What it receives is one customer's, and it pays that on to a wallet of the service.
+
+ChainTrail has a list of such codes (`data/labels/deposit-contracts.toml`, ADR-0127): for each the hash of the
+code, how many contracts hold it, how many of them were seen paying, and the wallet most of them paid. A code
+is on the list when at least 5 contracts with it were seen paying (`DEPOSIT_CODE_MIN_PAYING`) and at least 95% of
+those paid wallets labelled as one service (`DEPOSIT_CODE_SAME_SERVICE_PERCENT`), or, where no label names it, one wallet.
+Contracts a protocol makes for its own use are left out, and so is a code that several services share
+(BitGo's forwarders). The list names nobody.
+
+A trace that reaches a contract with such a code, and no label on the contract itself that stops it, looks up
+the label of the wallet these contracts pay. A service that collects deposits, or a bridge, names the end:
+"Likely X: deposit address", an inference (`account.deposit_code`) that states the counts and the label it rests on. It is at
+most Medium, with 20 or more contracts seen paying (`DEPOSIT_CODE_MEDIUM_PAYING`; fewer are Low), and never surer than that label. Below the
+trace's stop level the name is only a possibility in the evidence of "Sent to a contract". Where no label
+names the wallet, the end is "Likely service: deposit address" when the wallet is busy. The contract need not have
+paid anyone yet, and nothing more is read for it than the hash of its code, which a trace reads of every contract.
+
+What it does not say: whose account it is, or that the service confirms it. Anyone can make a contract with the same
+code. Of 3,743 contracts made in 2026 and seen paying, none of which the list was made from, 3,342 paid the service their code
+names, none paid another labelled service, and 401 paid only wallets no label named (ADR-0127). Ethereum only: the codes
+were not counted on the rollups or on Tron. The exact rule is §4.5 rule 14a.
 
 ### 4.2 Other links
 - Gas funding: the address that paid a fresh wallet's first gas fee.

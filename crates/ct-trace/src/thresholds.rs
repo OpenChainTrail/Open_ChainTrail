@@ -28,6 +28,7 @@ use ct_heuristics::pays_into::*;
 use crate::account::MAX_BALANCE_READS;
 use crate::account::engine::{ACCOUNT_CHECKS_PER_ADDRESS, REPLAYS_PER_ADDRESS, SELF_TRANSFER_ROOM};
 use crate::account::report::AccountTraceConfig;
+use crate::btc::change::CHANGE_PAGE;
 use crate::btc::*;
 use crate::report::{SMALL_BRANCHES_LISTED, TraceConfig};
 use crate::rules::*;
@@ -573,6 +574,22 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "4.1"
                 ),
                 row!(
+                    "Deposit contract by its code: contracts seen paying, at least",
+                    DEPOSIT_CODE_MIN_PAYING,
+                    "4.1a"
+                ),
+                row!(
+                    "Deposit contract by its code: of those, paying one service, at least",
+                    DEPOSIT_CODE_SAME_SERVICE_PERCENT,
+                    |v| format!("{v}%"),
+                    "4.1a"
+                ),
+                row!(
+                    "Deposit contract by its code, Medium: contracts seen paying, at least",
+                    DEPOSIT_CODE_MEDIUM_PAYING,
+                    "4.1a"
+                ),
+                row!(
                     "Possibly at an exchange: payments to its listed wallets, at least",
                     PAYS_INTO_MIN_PAYMENTS,
                     "4.7"
@@ -765,6 +782,16 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "3.5"
                 ),
                 row!("Change: the lead needed, in points", CARD_MIN_LEAD, "3.5"),
+                row!(
+                    "Change: in a trace, the lead that keeps a guess of the signals, in points",
+                    CARD_LEAN,
+                    "3.2"
+                ),
+                row!(
+                    "Change: an address with this many transactions counts as used, at least",
+                    CHANGE_PAGE,
+                    "3.2"
+                ),
                 row!(
                     "Change: the largest group a change link makes",
                     CONNECT_CHANGE_MAX_GROUP,

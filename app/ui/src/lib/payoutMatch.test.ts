@@ -43,6 +43,12 @@ describe("the payment out possibly made for a payment into a swap service (ADR-0
     expect(payoutMatchAt([n], 1)).toBeNull();
   });
 
+  it("says the payment in as likely too where only the contract's code names the service", () => {
+    const claim = { kind: "inference" as const, heuristic: "account.deposit_code", confidence: "medium" as const, evidence: [] };
+    const leads = view.report.leads.map((l) => ({ ...l, claim }));
+    expect(only({ ...view, report: { ...view.report, leads } }).short).toMatch(/^0\.9625 ETH likely went into SideShift, /);
+  });
+
   it("follows the payment out only by a link that marks where the new trace comes from", () => {
     const route = followRoute(found)!;
     expect(route).toMatchObject({ page: "atrace", chain: "tron", params: { hash: named.tx, to: named.recipient, token: named.asset.contract, share: undefined, matched: true } });
