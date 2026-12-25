@@ -18,10 +18,29 @@ macro_rules! mutations {
         #[derive(Debug, Clone, Copy, Default)]
         pub struct Muts {
             $( $(#[doc = $doc])* pub $field: bool, )*
+            /// No mutation but the other reading of an OPEN entry of DISAGREEMENTS.md (D9): a
+            /// label without a name counts as a name of its own, the same for all such labels.
+            pub open_nameless: bool,
+            /// The same (D10): of equally certain names, the last in input order.
+            pub open_tie_last: bool,
+            /// The same (D11): backward, a sweep is not named by who received it.
+            pub open_payees_forward: bool,
+            /// The same (D12): every label that is followed through counts as a perpetrator's
+            /// wherever whose sweep or deposit it is matters.
+            pub open_followed: bool,
+            /// The same (D13): a mining pool payout's title says the label on its inputs.
+            pub open_mining_name: bool,
         }
 
         impl Muts {
-            pub const NONE: Muts = Muts { $( $field: false, )* };
+            pub const NONE: Muts = Muts {
+                $( $field: false, )*
+                open_nameless: false,
+                open_tie_last: false,
+                open_payees_forward: false,
+                open_followed: false,
+                open_mining_name: false,
+            };
             pub const ALL: &'static [(&'static str, Muts)] = &[
                 $( ($name, Muts { $field: true, ..Muts::NONE }), )*
             ];
@@ -284,6 +303,50 @@ mutations! {
     card_one_payer => "card: a purchase by one input address",
     /// §3.5: two equal outputs with no change beside them are a CoinJoin (DISAGREEMENTS.md D8).
     card_two_equal => "card: two equal outputs without change as a CoinJoin",
+    /// §2 "Labels during a trace": a label below the stop level ends a trace.
+    label_any_confidence => "label: a low-confidence label ends a trace",
+    /// §2: a perpetrator's label (scam) is an endpoint.
+    label_scam => "label: a category that is no endpoint ends a trace",
+    /// §2: a sanctioned person's label ends the trace like a sanctioned company's.
+    label_person => "label: a sanctioned person's label ends a trace",
+    /// §2: an address followed through by its label has its activity looked up.
+    label_through_checked => "label: activity asked of an address followed through",
+    /// §2: a small part at a labelled endpoint is a small branch.
+    label_small_ignored => "label: a small part at a labelled end as a small branch",
+    /// §2: the start address ends the trace at its own label.
+    label_start_ends => "label: the start address ends at its label",
+    /// §2: "at most Medium" of a lead at a label behind an unconfirmed transaction left out.
+    label_unconfirmed => "label: an unconfirmed route leaves a label's lead as it is",
+    /// §3.3b, §2: names compared with their letter case.
+    label_letter_case => "label: names compared by letter case",
+    /// §3.3b: two services named among the inputs do not cancel.
+    own_two_names => "label: the wallet that spent the coin, two names do not cancel",
+    /// §3.3b: a labelled input address names the wallet without a payment back to it.
+    own_label_no_back => "label: the wallet that spent the coin, without a payment back",
+    /// §3.3b: a sanctions list's label names the wallet, and counts as a service.
+    own_label_sanction => "label: the wallet that spent the coin, by a sanctions label",
+    /// §3.3b: the label's own level, not at most Medium.
+    own_label_high => "label: the wallet that spent the coin, at the label's own level",
+    /// §3.3b: a perpetrator's addresses at half of the inputs do not cancel.
+    own_label_half => "label: the wallet that spent the coin, a perpetrator's own wallet",
+    /// §2: a sweep is a perpetrator's own above half of its input addresses, not at half.
+    label_half_gt => "label: a perpetrator's own sweep above half only",
+    /// §2: a sanctions list's label names a sweep like any other.
+    label_sanction_first => "label: a sweep named by a sanctions label before another",
+    /// §2: one named payee among several names the sweep.
+    label_one_payee => "label: a sweep named by one payee among several",
+    /// §2 (ADR-0105): two labelled addresses beside the start are enough.
+    label_start_two => "label: the start's own sweep named by two addresses",
+    /// §2 (ADR-0105): four labelled addresses beside the start are needed.
+    label_start_four => "label: the start's own sweep needing four addresses",
+    /// §2 (ADR-0105): the start address's own label is one of the three.
+    label_start_own => "label: the start's own label counted for its sweep",
+    /// §3.3a: a sanctioned person's address in a Low sweep raises nothing.
+    label_person_low => "label: a sanctioned person's deposit in a small sweep followed",
+    /// §3.3a: "This raising is forward only".
+    label_person_back => "label: a sanctioned person's deposit raised backward too",
+    /// §3.3a deposit forwarding: the label at its own level, not at most Medium.
+    label_deposit_high => "label: a deposit address at the label's own level",
 }
 
 /// §3.3 "Exact rules": the outputs that are not OP_RETURN, in output order.
@@ -1483,6 +1546,8 @@ pub fn regather_applies(tx: &UtxoTx) -> bool {
 pub struct Deposit {
     pub receipts: usize,
     pub spends: usize,
+    /// The addresses every spend on the page paid.
+    pub paid: BTreeSet<Address>,
 }
 
 /// §3.3a "Deposit forwarding": `None` when the rule does not hold on `page`.
@@ -1507,6 +1572,7 @@ pub fn deposit(a: &Address, page: &[UtxoTx], m: &Muts) -> Option<Deposit> {
     let mut receipts: HashMap<&str, u64> = HashMap::new();
     let mut senders: HashSet<Vec<Option<String>>> = HashSet::new();
     let (mut spends, mut co_spent) = (0usize, 0usize);
+    let mut paid: Option<BTreeSet<Address>> = None;
     let mut coins: Vec<(&str, u64)> = Vec::new();
     for t in &txs {
         let time = t.block.as_ref().unwrap().time;
@@ -1522,6 +1588,12 @@ pub fn deposit(a: &Address, page: &[UtxoTx], m: &Muts) -> Option<Deposit> {
                 return None;
             }
             spends += 1;
+            let to: BTreeSet<Address> =
+                t.outputs.iter().filter_map(|o| o.address.clone()).collect();
+            paid = Some(match paid {
+                Some(p) => p.intersection(&to).cloned().collect(),
+                None => to,
+            });
             let others: HashSet<&Address> = t
                 .inputs
                 .iter()
@@ -1581,5 +1653,6 @@ pub fn deposit(a: &Address, page: &[UtxoTx], m: &Muts) -> Option<Deposit> {
     holds.then_some(Deposit {
         receipts: receipts.len(),
         spends,
+        paid: paid.unwrap_or_default(),
     })
 }

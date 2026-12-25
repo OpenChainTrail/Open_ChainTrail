@@ -1,0 +1,306 @@
+//! The label rules of a Bitcoin trace as pure decisions, written from `docs/TRACING.md` alone:
+//! §2 "Labels during a trace", "Exact rules" (ADR-0105's exception at the start), §3.3a (who a
+//! sweep is named after, the listed holders of deposits) and §3.3b. What a label is (its title,
+//! which categories end a trace, a sanctioned person's) is from §4.5 rule 19, which states it for
+//! every chain's label index. Where the text leaves something open, DISAGREEMENTS.md, "Labels",
+//! says which reading this is.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use ct_core::{Address, Claim, Confidence, EntityCategory, Label, UtxoTx};
+
+use super::rules::{Muts, spendable};
+
+/// The labels of a case, at most one an address.
+pub type Labels = BTreeMap<Address, Label>;
+
+/// §4.5 rule 19: category names as titles show them.
+fn category_name(c: EntityCategory) -> &'static str {
+    use EntityCategory::*;
+    match c {
+        Exchange => "exchange",
+        TokenIssuer => "token issuer",
+        Mixer => "mixer",
+        Bridge => "bridge",
+        Dex => "DEX",
+        Defi => "DeFi protocol",
+        SwapService => "swap service",
+        PaymentProcessor => "payment processor",
+        WalletService => "wallet service",
+        MiningPool => "mining pool",
+        Gambling => "gambling",
+        Darknet => "darknet market",
+        Scam => "scam",
+        Ransomware => "ransomware",
+        Hack => "hack / theft",
+        TerroristFinancing => "terrorist financing",
+        Sanctioned => "sanctioned",
+        Individual => "individual",
+        Forfeiture => "named in a forfeiture case",
+        UnknownService => "unidentified service",
+    }
+}
+
+/// §4.5 rule 19: "*entity* (*category*)", or "*category*" when the entity is empty.
+pub fn title(l: &Label) -> String {
+    if l.entity.is_empty() {
+        category_name(l.category).to_string()
+    } else {
+        format!("{} ({})", l.entity, category_name(l.category))
+    }
+}
+
+/// §2: "labels of category ransomware, hack, scam, terrorist financing".
+fn perpetrator(c: EntityCategory) -> bool {
+    use EntityCategory::*;
+    matches!(c, Ransomware | Hack | Scam | TerroristFinancing)
+}
+
+/// §2: an address on a sanctions list as an "Individual" (how a label says so: rule 19).
+pub fn person(l: &Label) -> bool {
+    l.category == EntityCategory::Sanctioned
+        && l.note
+            .as_deref()
+            .is_some_and(|n| n.split(';').any(|p| p.trim() == "Individual"))
+}
+
+/// §2: "not individuals, perpetrators or addresses named in a forfeiture case".
+fn endpoint(l: &Label, m: &Muts) -> bool {
+    use EntityCategory::*;
+    let followed = perpetrator(l.category) || matches!(l.category, Individual | Forfeiture);
+    (!followed || (m.label_scam && l.category == Scam)) && (!person(l) || m.label_person)
+}
+
+/// "stops the trace if its category is an endpoint and its confidence is at least the stop level".
+pub fn stops(l: &Label, stop: Confidence, m: &Muts) -> bool {
+    endpoint(l, m) && (l.claim.confidence() >= stop || m.label_any_confidence)
+}
+
+/// "is **followed through** whatever its activity": the text names no level, so at any.
+pub fn through(l: &Label, m: &Muts) -> bool {
+    !endpoint(l, m)
+}
+
+/// "a perpetrator label or a sanctioned individual, at the stop level or above".
+pub fn holder(l: &Label, stop: Confidence, m: &Muts) -> bool {
+    (perpetrator(l.category) || person(l) || (m.open_followed && through(l, m)))
+        && l.claim.confidence() >= stop
+}
+
+/// Whether labels name one service: names compared without letter case or space around them.
+fn one_name<'a>(labels: impl Iterator<Item = &'a Label>, m: &Muts) -> usize {
+    let names: BTreeSet<String> = labels
+        .map(|l| {
+            let n = l.entity.trim();
+            if m.label_letter_case {
+                n.to_string()
+            } else {
+                n.to_lowercase()
+            }
+        })
+        .collect();
+    names.len()
+}
+
+/// Whether a label names a service: one without a name names none (DISAGREEMENTS.md D9).
+fn named(l: &Label, m: &Muts) -> bool {
+    m.open_nameless || !l.entity.trim().is_empty()
+}
+
+/// The distinct input addresses, in input order.
+pub fn input_addresses(tx: &UtxoTx) -> Vec<&Address> {
+    let mut seen = BTreeSet::new();
+    tx.inputs
+        .iter()
+        .filter_map(|i| i.address.as_ref())
+        .filter(|a| seen.insert(*a))
+        .collect()
+}
+
+/// §2: "input addresses are at least half such addresses".
+pub fn holders_own(tx: &UtxoTx, labels: &Labels, stop: Confidence, m: &Muts) -> bool {
+    let ins = input_addresses(tx);
+    let held = ins
+        .iter()
+        .filter(|a| labels.get(**a).is_some_and(|l| holder(l, stop, m)))
+        .count();
+    held > 0
+        && if m.label_half_gt {
+            held * 2 > ins.len()
+        } else {
+            held * 2 >= ins.len()
+        }
+}
+
+/// Of a perpetrator's or a sanctioned person's labels on the inputs, the one that is listed for
+/// having decided it: the most certain, of equally certain ones the first in input order.
+pub fn deciding_holder(tx: &UtxoTx, labels: &Labels, stop: Confidence, m: &Muts) -> Option<Label> {
+    let rank = |l: &Label| l.claim.confidence();
+    let mut best: Option<&Label> = None;
+    for a in input_addresses(tx) {
+        let Some(l) = labels.get(a).filter(|l| holder(l, stop, m)) else {
+            continue;
+        };
+        if best.is_none_or(|b| rank(l) > rank(b) || (m.open_tie_last && rank(l) == rank(b))) {
+            best = Some(l);
+        }
+    }
+    best.cloned()
+}
+
+/// §3.3a: "A sanctioned person's address swept with 20 or more others (Low by shape) is such a
+/// deposit too (Medium)".
+pub fn persons_sweep(tx: &UtxoTx, labels: &Labels, stop: Confidence) -> bool {
+    let ins = input_addresses(tx);
+    ins.len() > 20
+        && ins
+            .iter()
+            .filter_map(|a| labels.get(*a))
+            .any(|l| person(l) && l.claim.confidence() >= stop)
+}
+
+/// The labels the trace stops at on the transaction's inputs, one an address, in input order.
+fn stopping<'a>(tx: &UtxoTx, labels: &'a Labels, stop: Confidence, m: &Muts) -> Vec<&'a Label> {
+    input_addresses(tx)
+        .into_iter()
+        .filter_map(|a| labels.get(a))
+        .filter(|l| stops(l, stop, m))
+        .collect()
+}
+
+/// §2: a service by shape "is **named** from labels on addresses of the same wallet": the label
+/// and the level it gives.
+pub fn shape_name(
+    tx: &UtxoTx,
+    consolidation: bool,
+    labels: &Labels,
+    stop: Confidence,
+    m: &Muts,
+) -> Option<(Label, Confidence)> {
+    // "any labelled input of the transaction (the most certain one, a sanctions list's only where
+    // no other is there)"; of equally certain ones the first in input order.
+    let mut best: Option<&Label> = None;
+    let rank = |l: &Label| {
+        let listed = l.category == EntityCategory::Sanctioned && !m.label_sanction_first;
+        (!listed, l.claim.confidence())
+    };
+    for l in stopping(tx, labels, stop, m) {
+        if best.is_none_or(|b| rank(l) > rank(b) || (m.open_tie_last && rank(l) == rank(b))) {
+            best = Some(l);
+        }
+    }
+    if let Some(l) = best {
+        return Some((l.clone(), l.claim.confidence()));
+    }
+    if !consolidation {
+        return None;
+    }
+    // "every output that can be spent, but for those to an input address, is at an address with a
+    // label the trace stops at, and all name one service (the least certain of them, capped at
+    // Medium)".
+    let ins: BTreeSet<&Address> = input_addresses(tx).into_iter().collect();
+    let mut paid: Vec<&Label> = Vec::new();
+    let mut unnamed = false;
+    for o in spendable(tx) {
+        if o.address.as_ref().is_some_and(|a| ins.contains(a)) {
+            continue;
+        }
+        let l = o.address.as_ref().and_then(|a| labels.get(a));
+        match l.filter(|l| stops(l, stop, m) && named(l, m)) {
+            Some(l) => paid.push(l),
+            None => unnamed = true,
+        }
+    }
+    if (unnamed && !m.label_one_payee) || paid.is_empty() || one_name(paid.iter().copied(), m) > 1 {
+        return None;
+    }
+    let least = paid
+        .iter()
+        .copied()
+        .reduce(|a, b| {
+            if b.claim.confidence() < a.claim.confidence() {
+                b
+            } else {
+                a
+            }
+        })
+        .expect("not empty");
+    let level = least.claim.confidence().min(Confidence::Medium);
+    Some((least.clone(), level))
+}
+
+/// §2 "Exact rules", the exception at the start (ADR-0105): "at least three of the *other*
+/// addresses spent together with the seed address carry a label the trace stops at, and every such
+/// label on the transaction's inputs names one service".
+pub fn start_named(
+    tx: &UtxoTx,
+    start: impl Fn(&Address) -> bool,
+    labels: &Labels,
+    stop: Confidence,
+    m: &Muts,
+) -> bool {
+    let all = stopping(tx, labels, stop, m);
+    let others = all
+        .iter()
+        .filter(|l| m.label_start_own || !start(&l.address))
+        .count();
+    let least = if m.label_start_two {
+        2
+    } else if m.label_start_four {
+        4
+    } else {
+        3
+    };
+    others >= least && all.iter().all(|l| named(l, m)) && one_name(all.into_iter(), m) == 1
+}
+
+/// §3.3b: "nothing stops where labels the trace stops at name two services among the inputs ... A
+/// sanctions list's label counts for no service in this section".
+pub fn two_services(tx: &UtxoTx, labels: &Labels, stop: Confidence, m: &Muts) -> bool {
+    let named = stopping(tx, labels, stop, m).into_iter().filter(|l| {
+        (l.category != EntityCategory::Sanctioned || m.own_label_sanction) && named(l, m)
+    });
+    one_name(named, m) > 1
+}
+
+/// §2: "A CoinJoin is named when a labelled mixer address appears in it".
+pub fn mixer<'a>(tx: &UtxoTx, labels: &'a Labels, stop: Confidence, m: &Muts) -> Option<&'a Label> {
+    let ins = tx.inputs.iter().map(|i| &i.address);
+    let outs = tx.outputs.iter().map(|o| &o.address);
+    ins.chain(outs)
+        .filter_map(|a| labels.get(a.as_ref()?))
+        .filter(|l| l.category == EntityCategory::Mixer && stops(l, stop, m))
+        .reduce(|a, b| {
+            if b.claim.confidence() > a.claim.confidence() {
+                b
+            } else {
+                a
+            }
+        })
+}
+
+/// §3.3a deposit forwarding: of the addresses every spend paid, "those with a label the trace
+/// stops at (not a sanctioned person's), the most confident (then the first as text) names it".
+pub fn deposit_name(
+    paid: &BTreeSet<Address>,
+    labels: &Labels,
+    stop: Confidence,
+    m: &Muts,
+) -> Option<Label> {
+    paid.iter()
+        .filter_map(|a| labels.get(a))
+        .filter(|l| stops(l, stop, m))
+        .reduce(|a, b| {
+            if b.claim.confidence() > a.claim.confidence() {
+                b
+            } else {
+                a
+            }
+        })
+        .cloned()
+}
+
+/// A label's claim is an attribution (§4.5 rule 19).
+pub fn attribution(l: &Label) -> Claim {
+    l.claim.clone()
+}
