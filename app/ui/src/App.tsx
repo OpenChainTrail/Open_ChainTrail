@@ -7,6 +7,7 @@ import { CaseProvider } from "./components/CaseNotes";
 import { Search } from "./components/Search";
 import { Shortcuts } from "./components/Shortcuts";
 import { TaskCount, TaskStrip } from "./components/TaskStrip";
+import { laterPage, whenIdle } from "./components/LaterPage";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { useCurrentCase } from "./lib/cases";
 import { extractId, formatInt, formatUtcTime } from "./lib/format";
@@ -26,12 +27,13 @@ import { GlossaryView } from "./views/GlossaryView";
 import { AccuracyView } from "./views/AccuracyView";
 import { Home } from "./views/Home";
 import { LabelsView } from "./views/LabelsView";
-import { SettingsView } from "./views/SettingsView";
 import { TraceView } from "./views/TraceView";
 import { TxView } from "./views/TxView";
 
 // A page of its own few open: read when it is, so that every other page starts sooner.
 const ConnectView = lazy(() => import("./views/ConnectView").then((m) => ({ default: m.ConnectView })));
+
+const Settings = laterPage<{ section?: string; version: string | null }>(() => import("./views/SettingsView").then((m) => m.SettingsView));
 
 function Logo() {
   return (
@@ -161,6 +163,8 @@ export function App() {
     call("status", {}).then(setStatus, () => setStatus(null));
   }, []);
 
+  useEffect(() => whenIdle(Settings.fetch), []);
+
   useEffect(() => setSearchError(null), [route]);
   // The window's title names the page.
   const title = pageTitle(route);
@@ -251,7 +255,7 @@ export function App() {
       );
       break;
     case "settings":
-      page = <SettingsView section={route.section} version={status?.version ?? null} />;
+      page = <Settings.Page section={route.section} version={status?.version ?? null} />;
       break;
     case "glossary":
       page = <GlossaryView key={route.term ?? ""} term={route.term} />;
