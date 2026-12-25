@@ -6,6 +6,9 @@ name: SideShift swaps
 #
 # GitHub starts only some of a workflow's scheduled runs (about one in six in December 2026), so many are asked
 # for, and the end of a CI run starts one too: nothing of that run is used. A reading too soon after the last does nothing.
+#
+# In a quiet hour neither comes, so each run also starts the next one: its second job waits in the environment
+# "sideshift-timer", whose waiting time only the owner can set. While it waits no machine runs. One run waits at a time.
 on:
   schedule:
     - cron: "3,13,23,33,43,53 * * * *"
@@ -22,18 +25,21 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: sideshift-swaps
-  cancel-in-progress: false
-
 jobs:
   save:
     name: read the list and keep what is new
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # One reading at a time. Not for the whole run: a run that waits to start the next one must not hold up a reading.
+    concurrency:
+      group: sideshift-swaps
+      cancel-in-progress: false
     permissions:
       contents: write
+      actions: read
+    outputs:
+      next: ${{ steps.next.outputs.next }}
     env:
       BRANCH: data/sideshift-swaps
     steps:
@@ -84,3 +90,38 @@ jobs:
       - name: Say when a reading failed
         if: steps.read.outputs.code != '0'
         run: exit 1
+      # Without the waiting time each run would start the next at once, without end. So it is looked up every time, and
+      # where the environment or its time is missing, or cannot be read, nothing is started.
+      - name: Does this run start the next one?
+        id: next
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          minutes=$(gh api "repos/$GITHUB_REPOSITORY/environments/sideshift-timer" \
+            --jq '[.protection_rules[]? | select(.type == "wait_timer") | .wait_timer] | max // 0') || minutes=0
+          if ! [[ "$minutes" =~ ^[0-9]+$ ]] || [ "$minutes" -lt 10 ]; then
+            echo "The environment sideshift-timer has no waiting time of 10 minutes or more: nothing is started."; exit 0
+          fi
+          waiting=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/sideshift-swaps.yml/runs?status=waiting" \
+            --jq .total_count)
+          if [ "$waiting" != 0 ]; then echo "Another run waits already."; exit 0; fi
+          echo "next=yes" >> "$GITHUB_OUTPUT"
+
+  next:
+    name: wait, then start the next reading
+    needs: save
+    # After a reading that failed too: the next one may close the hole.
+    if: ${{ !cancelled() && needs.save.outputs.next == 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: sideshift-timer
+      deployment: false
+    permissions:
+      actions: write
+    steps:
+      - run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/sideshift-swaps.yml/dispatches" -f ref=main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
