@@ -81,7 +81,8 @@ const BTC_EXAMPLES = [
       txid: "fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264",
       vout: 1,
       direction: "forward" as const,
-      maxHops: 3,
+      // As far as the seizure address: steps where only change moved on are not counted (ADR-0141).
+      maxHops: 2,
       run: true,
     },
   },

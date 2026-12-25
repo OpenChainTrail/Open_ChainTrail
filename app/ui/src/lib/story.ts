@@ -177,6 +177,13 @@ export function canBeAsked(g: OutcomeGroup): boolean {
   return g === "exchange" || g === "service" || g === "busy" || g === "contract";
 }
 
+/** Whether a records request can go to whoever runs this lead's end: the ends above, and a coin a swap
+ * service holds after crediting it (the Story sends the person to that service, so a report must too). */
+export function leadCanBeAsked(t: Trace, leadIndex: number): boolean {
+  const l = t.leads[leadIndex];
+  return l !== undefined && (canBeAsked(outcomeGroup(l)) || heldAfterSwap(t, [leadIndex]) !== null);
+}
+
 function groupLabel(g: OutcomeGroup, forward: boolean): string {
   switch (g) {
     case "exchange":
