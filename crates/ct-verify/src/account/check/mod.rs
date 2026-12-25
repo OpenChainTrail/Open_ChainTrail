@@ -27,6 +27,7 @@ mod long;
 mod missing;
 mod plan;
 mod run;
+mod signed;
 mod sources;
 mod transactions;
 
@@ -98,14 +99,19 @@ pub async fn verify_account_recording_with(
         accounts,
         balances,
         long,
+        own_keys,
         tip,
         floor,
         ..
     } = &plan;
     let (tip, floor) = (*tip, *floor);
     let checked_histories: &[History] = if answer.is_some() { &[] } else { histories };
-    let total =
-        claims.len() + accounts.len() + checked_histories.len() + balances.len() + long.len();
+    let total = claims.len()
+        + accounts.len()
+        + checked_histories.len()
+        + balances.len()
+        + long.len()
+        + own_keys.len();
     let mut run = AccountRun {
         rec,
         progress,
@@ -199,6 +205,7 @@ pub async fn verify_account_recording_with(
     run.check_addresses(accounts, &asked).await;
     run.check_balances(balances, &asked).await;
     run.check_long_histories(long, &asked).await;
+    run.check_own_keys(own_keys, &asked).await;
     run.check_histories(checked_histories, &asked, lists).await;
     run.second_try(&asked).await;
     run.gaps(!balances.is_empty(), checked_histories.len());

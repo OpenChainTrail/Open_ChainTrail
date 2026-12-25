@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Browser checks of the names ChainTrail reads out of a contract's code (ADR-0127) and out of the
-// keys a Bitcoin address shows (ADR-0132, the last part), in mock mode
+// keys a Bitcoin address shows (ADR-0132) or that run an address on another chain (ADR-0133), in mock mode
 // (no network), on the demo trace the service's own test writes
 // (fixtures/synthetic-eth_trace_deposit_code.json: made-up payments into a contract that has a
 // listed code): the Story names the service as inferred, says what ties the contract to it and
@@ -20,6 +20,11 @@ const WALLET = "0x93ae47d10c6b28f5e0d7431a5fb8c2960e14d7a3";
 const CONTRACT = "0x2e70b9c4583fd16a7b0498ecf2d35a61c80fe41d";
 const KEY_PAID = "5d0c7ea91f42b83607ce1d95ab30f8674e2b9cd3510f7a68e4b2c91d076fa385";
 const KEY_ADDRESS = "bc1qgft2l634zgkdvre20yxhyr8mm5emzzjm8jfmh3h48quadr82tpas4kx5kw";
+const SAME_KEY_PAID = "4f0c9ad2e7b1683d5ca47e20f9381bb6d57e0a9c24f8163be0d97a5c18e362f4";
+const SAME_KEY_WALLET = "TPB2MpMMsN5n3qsXBKDC9duMfaCdMqQeSg";
+const SAME_KEY_ADDRESS = "TMCEEC2ozPtHbzbJ53LaPMcuQQw8YAszo4";
+const SAME_KEY_TWIN = "0x7b1fd09c36ea2584c0d35fa1962eb74d80c3e95f";
+const TRON_USDT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
 const USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7";
 
 async function waitForServer() {
@@ -102,6 +107,22 @@ try {
   check(/the same in all of 4,210 addresses seen with it/.test(await text("section.key-name details.fold")) && /a lead, not proof/.test(await text("section.key-name details.fold")), "the fold says what the name rests on, and that it is a lead");
   check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "nothing runs off the page's side");
   await shot(page, "key-address.png");
+
+  // ---- A Tron address whose key runs a labelled address on Ethereum (ADR-0133) -----------------------
+  await page.goto("about:blank");
+  await page.goto(`${BASE}/?mock=1&debug=1#/trace?chain=tron&hash=${SAME_KEY_PAID}&to=${SAME_KEY_WALLET}&token=${TRON_USDT}&dir=forward&run=1`);
+  await page.locator(".story-headline").waitFor({ timeout: 30000 });
+  check(/reached an address likely one of “Example Exchange”, an exchange \(inferred\)/.test(await text(".story-headline")), "a Tron trace names the exchange whose key runs the address, as likely and inferred");
+  check(/the private key that runs it ties it to an address labelled Example Exchange \(inferred, high confidence\)/.test(await text(".story-layer")), "what you can do now says the private key ties it to the exchange");
+  await shot(page, "same-key-story.png");
+  await page.goto("about:blank");
+  await page.goto(`${BASE}/?mock=1&debug=1#/tron/address/${SAME_KEY_ADDRESS}`);
+  await page.locator("section.key-name").waitFor({ timeout: 15000 });
+  check(/Likely an address of Example Exchange.*also runs an address labelled Example Exchange/.test(await text("section.key-name")), "the address's page says whose it likely is, and by which key");
+  const others = page.locator("details.fold", { hasText: "The same key's address on Ethereum" });
+  await others.locator("summary").click();
+  check((await others.locator("a").first().getAttribute("href"))?.includes(SAME_KEY_TWIN), "and links the same key's address on Ethereum");
+  await shot(page, "same-key-address.png");
 
   check(errors.length === 0, `no errors in the page${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
   await browser.close();

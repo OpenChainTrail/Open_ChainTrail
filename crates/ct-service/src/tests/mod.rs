@@ -7,6 +7,7 @@ mod kept_check;
 mod label_commands;
 mod queries;
 mod recall;
+mod same_key;
 
 use super::*;
 use ct_core::LabelLookup;

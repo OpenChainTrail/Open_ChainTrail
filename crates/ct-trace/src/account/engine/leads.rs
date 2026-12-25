@@ -221,6 +221,17 @@ impl AccountTracer<'_> {
                 }
                 if !exempt
                     && !followed
+                    && let Some(end) = self.end_by_same_key(&address).await
+                {
+                    let busy = service_from_account(&s).is_some();
+                    return Some(if busy {
+                        end
+                    } else {
+                        self.or_deposit(key, end).await
+                    });
+                }
+                if !exempt
+                    && !followed
                     && let Some(hint) = service_from_account(&s)
                     && hint.confidence >= self.config.stop_confidence
                 {
@@ -235,12 +246,25 @@ impl AccountTracer<'_> {
                     });
                 }
             }
+            Ok(None) if !exempt && !followed => return self.end_by_same_key(&address).await,
             Ok(None) => {}
         }
-        if followed {
+        None
+    }
+
+    /// An address without a sure label of its own, ended at the service whose label another
+    /// address of its key carries (ADR-0133).
+    async fn end_by_same_key(&mut self, address: &Address) -> Option<Terminate> {
+        let l = self.label_of(address).await.filter(|l| self.stops_at(l))?;
+        if !by_same_key(&l) {
             return None;
         }
-        None
+        // Not among the labels seen: the address carries none, and the end says it all.
+        Some(Terminate::Endpoint {
+            title: format!("Likely {}", label_title(&l)),
+            category: l.category,
+            claim: l.claim,
+        })
     }
 
     /// Loads the key's history once; ends the key if it cannot be loaded or is too long. A

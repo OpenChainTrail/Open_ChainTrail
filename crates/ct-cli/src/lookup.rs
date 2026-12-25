@@ -4,7 +4,7 @@ use std::fmt::Write as _;
 
 use anyhow::{Context, Result, bail};
 use ct_core::time::format_utc;
-use ct_core::{Address, Amount, Chain, Claim, Confidence, LabelLookup, ScriptType, UtxoTx};
+use ct_core::{Address, Amount, Chain, Claim, Confidence, Label, LabelLookup, ScriptType, UtxoTx};
 use ct_heuristics::btc::{TxShape, classify, detect_change, is_peel_step};
 use ct_providers::BitcoinProvider;
 use ct_trace::btc::key_label_in;
@@ -19,6 +19,28 @@ fn script_label(script: Option<&ScriptType>) -> String {
         Some(s) => format!("<{s:?} script>").to_lowercase(),
         None => "<unknown script>".to_string(),
     }
+}
+
+/// The name an address's keys give it (TRACING.md §3.6, §3.7), and what it rests on.
+pub(crate) fn write_by_key(out: &mut String, l: &Label) -> Result<()> {
+    let sure = l.claim.confidence();
+    writeln!(
+        out,
+        "By key    {} an address of {} ({}): inferred, {sure} confidence",
+        if sure >= Confidence::Medium {
+            "likely"
+        } else {
+            "possibly"
+        },
+        l.entity,
+        l.category.as_str(),
+    )?;
+    if let Claim::Inference { evidence, .. } = &l.claim {
+        for e in evidence {
+            writeln!(out, "          - {e}")?;
+        }
+    }
+    Ok(())
 }
 
 pub fn check(input: &str, json: bool) -> Result<String> {
@@ -70,23 +92,7 @@ pub async fn btc_address(
         writeln!(out, "Label     {}", describe_label(&l))?;
     }
     if let Some(l) = key_label_in(labels, &address, &txs) {
-        let sure = l.claim.confidence();
-        writeln!(
-            out,
-            "By key    {} an address of {} ({}): inferred, {sure} confidence",
-            if sure >= Confidence::Medium {
-                "likely"
-            } else {
-                "possibly"
-            },
-            l.entity,
-            l.category.as_str(),
-        )?;
-        if let Claim::Inference { evidence, .. } = &l.claim {
-            for e in evidence {
-                writeln!(out, "          - {e}")?;
-            }
-        }
+        write_by_key(&mut out, &l)?;
     }
     writeln!(out, "Source    {}", p.name())?;
     writeln!(out, "Txs       {}", summary.tx_count)?;

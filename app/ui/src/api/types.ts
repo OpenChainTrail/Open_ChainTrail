@@ -243,6 +243,8 @@ export interface AddressView {
   labels: LabelView[];
   /** The name its keys give it (ADR-0132), read from a payment out of it among `transactions`. */
   by_key?: KeyNameView | null;
+  /** The other addresses its key runs, once a payment out of it shows the key (ADR-0133). */
+  same_key?: SameKeyView[];
   transactions: TxBrief[];
   more: boolean;
 }
@@ -255,6 +257,12 @@ export interface KeyNameView {
   /** The rule that gave it. */
   rule: string;
   evidence: string[];
+}
+
+/** Another address of the same private key (ADR-0133). */
+export interface SameKeyView {
+  chain: Chain;
+  address: string;
 }
 
 // ---- transaction ----------------------------------------------------------------------
@@ -2487,6 +2495,10 @@ export interface AccountSummaryView {
   last_seen: number | null;
   /** A contract made with the code of a service's deposit contracts (ADR-0127). */
   deposit_code?: DepositCodeView | null;
+  /** The name a label on another chain's address of the same key gives it (ADR-0133). */
+  by_key?: KeyNameView | null;
+  /** The address the same key has on Tron or Ethereum; empty for a contract. */
+  same_key?: SameKeyView[];
 }
 
 /** Whose deposit address a contract likely is, by its code (ADR-0127): an inference from what

@@ -463,6 +463,26 @@ impl FactSource for EthRpc {
         self.chain
     }
 
+    /// The sender: the account whose key signed it. A transaction the rollup made itself carries
+    /// no signature, so it has no signer here.
+    async fn signer(&self, hash: &str) -> Result<Option<String>> {
+        let hash = check_hash(hash)?;
+        let t = self.call("eth_getTransactionByHash", json!([hash])).await?;
+        if t.is_null() {
+            return Ok(None);
+        }
+        let signed = |f: &str| {
+            let n = t[f].as_str().and_then(|n| n.strip_prefix("0x"));
+            n.is_some_and(|n| n.bytes().any(|b| b != b'0'))
+        };
+        if t["blockNumber"].is_null() || !signed("r") || !signed("s") {
+            return Ok(None);
+        }
+        let from = t["from"].as_str();
+        let from = from.ok_or_else(|| self.bad(format!("{hash}: no sender")))?;
+        Ok(Some(from.to_ascii_lowercase()))
+    }
+
     async fn tx(&self, hash: &str, block: Option<u64>) -> Result<Option<TxFacts>> {
         let hash = check_hash(hash)?;
         let t = self.call("eth_getTransactionByHash", json!([hash])).await?;

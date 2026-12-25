@@ -91,6 +91,10 @@ order. It is a record: an item is added when it is finished and not changed afte
 - [x] "Possibly an address at" on Bitcoin (ADR-0100, addendum of 2026-12-22): a busy end whose latest payments out
       go to wallets one exchange publishes; 849 addresses read, 70 named as their source says, none otherwise; of
       the 11 unnamed busy ends of the listed half one gains the note (Binance)
+- [x] Carry account labels between Ethereum and Tron where one key holds both addresses and has signed on the
+      target chain (30 of 30 labelled on both chains agree, ADR-0105)
+- [x] An exchange's wallet on Ethereum named on the rollups where the same key holds it: the same step for every
+      other pack's labels of accounts (ADR-0103)
 
 ## Phase 2: Labels
 - [x] Label pack format (TOML) with source, publisher, licence, date and confidence; packs validated in tests

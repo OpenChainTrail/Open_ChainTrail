@@ -3,7 +3,6 @@
 One file per significant decision: context, decision, consequences.
 Supersede a decision with a new record instead of editing the old one.
 Numbers 0069 and 0071 have no record: the numbers were skipped in the sequence and no file with either number was ever committed.
-Numbers 0133 and 0134 were given to work that is not on `main` yet, or was not kept.
 
 | # | Decision | Status |
 |---|---|---|
@@ -137,6 +136,7 @@ Numbers 0133 and 0134 were given to work that is not on `main` yet, or was not k
 | [0130](0130-weekly-label-file.md) | An installed copy fetches new address labels by itself once a week, as one signed file: three days old in public first, corrections at once; every label stays built in too, and Settings switches it off |
 | [0131](0131-daily-jobs-and-replies.md) | One stored payment per chain is traced live every day, the schedules and the locks on the repository are watched twice a day, and answers to posts go out only through a workflow that checks them; what a post says is never an order |
 | [0132](0132-a-bitcoin-address-is-named-by-a-companys-key.md) | A shared-signature Bitcoin address whose script holds the key a company puts into all of its customers' addresses is "Likely" that company's, by the label of the wallet the list of keys points at; Medium where nobody can pay out without the company, else Low; the address itself must prove the key |
+| [0133](0133-one-key-names-its-addresses-on-every-chain.md) | One private key runs an address on Ethereum and its rollups, one on Tron and several on Bitcoin: a label of a service on one of them names the others as "Likely", where a payment out shows that the key runs the address; at most as sure as that label, Medium at most from Tron; never for a crime's label or a key everybody knows |
 | [0134](0134-the-payout-of-a-swap-service-possibly-made-for-a-payment.md) | Where a trace pays into FixedFloat or SideShift, the service's payment out that fits it by worth and time is named as possible with its chance where that is 95% or more (measured on three days of both), beside the trace, and followed only when asked |
 | [0135](0135-services-wallets-named-from-the-whole-ledger.md) | Services' Bitcoin wallets are named from a grouping of the whole ledger by shared spending, each name with its proof and Medium at most; built in is a short list of each wallet (about two million addresses), enough to put a known address into every shared spend the wallet made; wallets on Ethereum and Tron named one by one, each by a tested rule |
 | [0136](0136-what-is-new-changed-and-gone.md) | A program compares two versions' code and puts what is gone, changed and new on every release draft, for the owner to read before it goes out |

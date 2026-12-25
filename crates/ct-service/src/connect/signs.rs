@@ -154,10 +154,13 @@ pub(super) fn weak_evidence(kind: LinkKind, both_ways: bool) -> &'static str {
     }
 }
 
+/// What one key behind two Bitcoin addresses shows.
+pub(super) const ONE_KEY_MADE: &str = "one private key runs both: a payment out of one shows its public key, and that key makes the other address too";
+
 /// The sign that agrees with wallets emptied together, in words.
 fn second_sign(kind: LinkKind) -> &'static str {
     match kind {
-        LinkKind::OneKey => "one key signed for both",
+        LinkKind::OneKey => "one key runs both",
         LinkKind::FirstEther => "one gave the other its first ether",
         LinkKind::SpentTogether => "coins of two of them were spent together",
         LinkKind::Change => "one of them took the change of a payment by another",
@@ -214,8 +217,12 @@ fn view(s: Sign<'_>) -> ConnectLinkView {
             "one of the two was used only to take the other's coins and hand them back in the same block"
                 .into(),
         ],
-        LinkKind::OneKey
-        | LinkKind::FirstEther
+        LinkKind::OneKey => vec![
+            ONE_KEY_MADE.into(),
+            "whoever can pay out of one can pay out of the other: that is control, not a person"
+                .into(),
+        ],
+        LinkKind::FirstEther
         | LinkKind::Paid
         | LinkKind::SharedReceiver => {
             vec![weak_evidence(s.kind, s.both_ways).into()]

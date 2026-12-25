@@ -52,6 +52,8 @@ describe("wallets compared (ADR-0115)", () => {
     expect(headline({ ...all, links: [{ ...key, wallets: [a, b, c] }] })).toBe("One key signed for all 3 wallets.");
     expect(headline({ ...all, links: [key, { ...key, wallets: [b, c] }] })).toBe("Keys that signed for several of them join all 3 wallets.");
     expect(canBeWrong(groupKinds(some)).join()).toMatch(/customers' keys/);
+    // On Bitcoin the key is behind two forms of one address (ADR-0133): no address in between.
+    expect(signText({ ...key, via: null }, marks(v))).toMatch(/^One private key runs wallets .+: they are two forms of one address\.$/);
     expect(connectMap(some).hubs[0]).toMatchObject({ kind: "one_key", strong: true });
     expect(limits(some).join()).toMatch(/newest 200 transactions/);
   });

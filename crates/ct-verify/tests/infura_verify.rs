@@ -1435,3 +1435,10 @@ async fn real_wormhole_deposits_are_paired_with_the_transfers_that_paid_them() {
     }
     assert_eq!((paired, split), (12, 2));
 }
+
+/// Whose key signed a transaction (ADR-0133): its sender's.
+#[tokio::test]
+async fn the_sender_signed_the_swap() {
+    let by = infura("inf_swap").signer(SWAP).await.unwrap();
+    assert_eq!(by.as_deref(), Some(EOA));
+}

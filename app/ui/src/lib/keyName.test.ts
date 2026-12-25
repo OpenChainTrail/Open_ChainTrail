@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { AddressView, TraceView } from "../api/types";
+import type { AccountSummaryView, AccountTraceView, AddressView, TraceView } from "../api/types";
 import page from "../../fixtures/synthetic-btc_address_company_key.json";
 import trace from "../../fixtures/synthetic-btc_trace_company_key.json";
+import facts from "../../fixtures/synthetic-tron_facts_same_key.json";
+import sameKey from "../../fixtures/synthetic-tron_trace_same_key.json";
 import forward from "../../fixtures/btc_trace_forward.json";
 import { byItsKey, keyPacks, keyNameWords } from "./keyName";
 import { leadKindExplanation } from "./meaning";
-import { fromBtc } from "./model";
+import { fromAccount, fromBtc } from "./model";
 import { nameInTitle } from "./names";
 import { endingKind, nameOffer, nextSteps } from "./nextSteps";
 import { traceBlocks, usedPacks } from "./report";
@@ -59,5 +61,33 @@ describe("an address named by a company's key", () => {
     const low = keyNameWords({ ...found, confidence: "low" });
     expect(low.title).toBe("Possibly an address of Example Exchange");
     expect(low.short).toMatch(/but others could have put it there\.$/);
+  });
+});
+
+// The service's own answers for a payment to a Tron address whose key runs a labelled Ethereum one
+// (ADR-0133), all of it made up.
+describe("an address named by the same key on another chain", () => {
+  const view = sameKey as unknown as AccountTraceView;
+  const trace = fromAccount(view);
+  const end = trace.leads[0]!;
+
+  it("the Story names the exchange, as likely and inferred, and says the private key ties it", () => {
+    expect(storyAnswer(trace).headline).toMatch(/reached an address likely one of “Example Exchange”, an exchange \(inferred\)\.$/);
+    expect(endingKind(end)).toBe("exchange_likely");
+    expect(nextSteps(trace, end).steps[0]).toContain("the private key that runs it ties it to an address labelled Example Exchange (inferred, high confidence): it is likely one of Example Exchange's addresses.");
+    expect(nameOffer(trace, end)?.line).toBe("No label names this address: Example Exchange is inferred from the private key that runs it.");
+    expect(leadKindExplanation(end.kind, end.category, "forward", "tron", end.title, end.claim)).toMatch(/also runs an address labelled as a service's on another chain/);
+  });
+
+  it("a report counts the list the name comes from among its packs", () => {
+    expect(keyPacks(end.claim)).toEqual(["synthetic-demo"]);
+    expect([...usedPacks(view)]).toEqual(["synthetic-demo"]);
+  });
+
+  it("the address page says whose label it is, never that the script holds a key", () => {
+    const w = keyNameWords((facts as unknown as AccountSummaryView).by_key!);
+    expect(w.title).toBe("Likely an address of Example Exchange");
+    expect(w.short).toBe("The private key that runs it also runs an address labelled Example Exchange.");
+    expect(w.more.join(" ")).toContain("a lead, not proof");
   });
 });
