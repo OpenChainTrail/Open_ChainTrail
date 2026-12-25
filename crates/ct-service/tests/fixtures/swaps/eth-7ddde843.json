@@ -1,0 +1,53 @@
+{
+  "chain": "ethereum",
+  "hash": "0x7ddde84301c1755438e801ff52d28423d3d9549b0aff46dc49fafbc61e810f5c",
+  "block": {
+    "height": 26642759,
+    "hash": "0x43e4361edf5742c21cc4188486a4535906d30dc1756c301a00a47814ae91827a",
+    "time": 1797422579
+  },
+  "tx_index": 137,
+  "from": {
+    "chain": "ethereum",
+    "value": "0x8c7c9118dd197d97e4eb33f783e899330a7f1285"
+  },
+  "to": {
+    "chain": "ethereum",
+    "value": "0xdac17f958d2ee523a2206206994597c13d831ec7"
+  },
+  "success": true,
+  "fee": 19385287543131,
+  "method": "0xa9059cbb",
+  "transfers": [
+    {
+      "tx_hash": "0x7ddde84301c1755438e801ff52d28423d3d9549b0aff46dc49fafbc61e810f5c",
+      "index": 233,
+      "block_height": 26642759,
+      "tx_index": 137,
+      "time": 1797422579,
+      "from": {
+        "chain": "ethereum",
+        "value": "0x8c7c9118dd197d97e4eb33f783e899330a7f1285"
+      },
+      "to": {
+        "chain": "ethereum",
+        "value": "0x2cff890f0378a11913b6129b2e97417a2c302680"
+      },
+      "asset": {
+        "chain": "ethereum",
+        "symbol": "USDT",
+        "decimals": 6,
+        "contract": {
+          "chain": "ethereum",
+          "value": "0xdac17f958d2ee523a2206206994597c13d831ec7"
+        }
+      },
+      "amount": {
+        "raw": 720183388,
+        "decimals": 6
+      },
+      "kind": "token"
+    }
+  ],
+  "bridge_deposits": []
+}

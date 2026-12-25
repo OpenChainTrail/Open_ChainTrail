@@ -58,6 +58,10 @@ const REAL_TRACES: Record<string, () => Promise<{ default: unknown }>> = {
     import("../../fixtures/eth_trace_cctp.json"),
   "0xaa0d5d1db6af0742fb8007e7282f67994f1018bd9ab31d1db77e4d5999109b5c|forward|pro_rata": () =>
     import("../../fixtures/arb_trace_cctp.json"),
+  // USDT paid into NEAR Intents, and the note the service gives for it from saved answers: paid
+  // out on Tron (ADR-0125).
+  "0xe82da1bd1b72ad1ff21ad61baa417db2606bf3e28b10059d149d2236adf24875|forward|pro_rata": () =>
+    import("../../fixtures/synthetic-eth_trace_near_intents.json"),
   // Made-up payments into a contract that has a listed code (ADR-0127), as the service answers.
   "0x1d6e90b34fa7c258e0b9437d6a1cf825940be37d5f8a62c1047e9bd35a8f60c2|forward|pro_rata": () =>
     import("../../fixtures/synthetic-eth_trace_deposit_code.json"),
@@ -128,6 +132,7 @@ let mockAlchemyKey: string | null = null;
 let mockInfuraKey: string | null = null;
 let mockTronGridKey: string | null = null;
 let mockTronscanKey: string | null = null;
+let mockFastNearKey: string | null = null;
 let mockProxy: string | null = null;
 const RELEASES_PAGE = "https://github.com/OpenChainTrail/Open_ChainTrail/releases";
 
@@ -187,6 +192,8 @@ function mockSettings() {
     trongrid_key_end: mockTronGridKey?.slice(-2) ?? null,
     tronscan_key_set: mockTronscanKey !== null,
     tronscan_key_end: mockTronscanKey?.slice(-2) ?? null,
+    fastnear_key_set: mockFastNearKey !== null,
+    fastnear_key_end: mockFastNearKey?.slice(-2) ?? null,
     proxy: mockProxy,
     // The proxy applies when the app starts: this page's run uses none.
     proxy_in_use: null,
@@ -489,6 +496,9 @@ export async function mockCall<K extends keyof Commands>(
         // A real payment into THORChain's vault with a made-up payment before it, and the note
         // the service gives for it from the network's saved record (ADR-0104).
         "66383fee": () => import("../../fixtures/synthetic-btc_trace_swap.json"),
+        // A real payment into NEAR Intents, its coin still unspent when the service had paid out
+        // on Tron, and the note the service gives for it from saved answers (ADR-0125).
+        f0ba067b: () => import("../../fixtures/synthetic-btc_trace_near_intents.json"),
         // Made-up payments into an address that holds an exchange's key (ADR-0132).
         "5d0c7ea9": () => import("../../fixtures/synthetic-btc_trace_company_key.json"),
       };
@@ -566,6 +576,19 @@ export async function mockCall<K extends keyof Commands>(
       return {
         ...mockSettings(),
         ...(note ? (grid ? { trongrid_check: note } : { tronscan_check: note }) : {}),
+      };
+    }
+    case "settings_set_fastnear_key": {
+      const key = String((req as { key: string }).key).trim();
+      if (key && !/^[0-9A-Za-z._-]{16,200}$/.test(key))
+        throw {
+          kind: "invalid_input",
+          message: "That does not look like a FastNEAR API key (16 to 200 letters, digits, -, _ or .).",
+        };
+      mockFastNearKey = key || null;
+      return {
+        ...mockSettings(),
+        ...(key ? { fastnear_check: "Demo mode: the key was kept in this page only and not tried." } : {}),
       };
     }
     case "settings_set_proxy": {

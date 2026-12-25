@@ -168,16 +168,27 @@ pub(crate) struct Altered<F> {
     pub(crate) alter: F,
 }
 
+impl<F: Fn(&mut serde_json::Value) + Send + Sync> Altered<F> {
+    fn altered(&self, url: &str, body: String) -> String {
+        if !url.contains(self.part) {
+            return body;
+        }
+        let mut v: serde_json::Value = serde_json::from_str(&body).expect("a JSON fixture");
+        (self.alter)(&mut v);
+        v.to_string()
+    }
+}
+
 #[async_trait]
 impl<F: Fn(&mut serde_json::Value) + Send + Sync> Transport for Altered<F> {
     async fn get_text(&self, source_name: &str, url: &str) -> Result<String> {
         let body = self.inner.get_text(source_name, url).await?;
-        if !url.contains(self.part) {
-            return Ok(body);
-        }
-        let mut v: serde_json::Value = serde_json::from_str(&body).expect("a JSON fixture");
-        (self.alter)(&mut v);
-        Ok(v.to_string())
+        Ok(self.altered(url, body))
+    }
+
+    async fn post_json_text(&self, source_name: &str, url: &str, body: &str) -> Result<String> {
+        let answer = self.inner.post_json_text(source_name, url, body).await?;
+        Ok(self.altered(url, answer))
     }
 }
 

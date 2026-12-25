@@ -18,6 +18,7 @@ import { type StartsAnswer, startsAnswer } from "./starts";
 import { behaviourWords, isBusyOnly, isPlainContract } from "./leadNames";
 import { labelName, nameInTitle, quoted, shortLabel } from "./names";
 import { documentSays, sameDocumentNote } from "./documented";
+import { heldAfterSwap, heldMeaning } from "./swaps";
 import { type OnTheWay, onTheWay } from "./onTheWay";
 import { backwardSummary } from "./nextSteps";
 import { type RouteEnd, type RouteRow, LONG_GAP, days, duration, type RouteTable, routeTable } from "./routeTable";
@@ -367,7 +368,9 @@ function pastChainText(t: Trace, leads: number[], share: string): string {
  * while the address may hold more, from other funds (before: a victim saw the scammer's
  * address hold 119k USDT and the trace say "<0.01% still held"). For a token its issuer can
  * freeze, that it can. */
-export function heldText(t: Trace, share: string): string {
+export function heldText(t: Trace, share: string, leads: number[] = []): string {
+  const swapped = heldAfterSwap(t, leads);
+  if (swapped) return `${share} ${swapped}. What the service paid out for it is said under this answer.`;
   const parts = [
     `${share} is still held where it arrived.`,
     "This counts only the traced funds as the trace's rule shares them out: an address on the route can hold more than this now, from other funds.",
@@ -520,7 +523,7 @@ export function storyAnswer(t: Trace): StoryAnswer {
         : group === "past_chain"
           ? pastChainText(t, leads, share)
         : group === "held"
-          ? heldText(t, share)
+          ? heldText(t, share, leads)
           : unnamed
             ? unnamedServiceText(share, forward)
             : possibly
@@ -854,7 +857,7 @@ function headlinePoints(
     // (one address alone is named by that sentence itself).
     const back = through ? tracedBackShort(t, main) : null;
     full.push(back && furthestBack(t, main.leads).length > 1 ? `${back.slice(0, -AS_FAR_BACK.length)}${openText(t, main.leads, share(main.equiv), null, true)}` : main.text);
-    short.push(back ?? shorts.get(main.group) ?? outcomeShort(main.group, share(main.equiv), forward, main.text));
+    short.push(back ?? shorts.get(main.group) ?? outcomeShort(t, main, share(main.equiv)));
     // Beside what went through an address the share is of another question, and says so.
     if (way) for (const said of [full, short]) said.push(`When the trace stopped, ${said.pop()!}`);
     if (withMain) {
@@ -963,10 +966,10 @@ export function backwardAddresses(t: Trace): { what: string; address: string }[]
 }
 
 /** An outcome's sentence cut to its first point (the reasons open below it). */
-function outcomeShort(g: OutcomeGroup, share: string, forward: boolean, text: string): string {
-  if (g === "open") return forward ? `${share} was not followed further.` : `${share} was not traced further back.`;
-  if (g === "held") return `${share} is still held where it arrived.`;
-  return text;
+function outcomeShort(t: Trace, o: Outcome, share: string): string {
+  if (o.group === "open") return t.direction === "forward" ? `${share} was not followed further.` : `${share} was not traced further back.`;
+  if (o.group === "held") return `${share} ${heldAfterSwap(t, o.leads) ?? "is still held where it arrived"}.`;
+  return o.text;
 }
 
 /** The labelled stop that leads the headline inside "not followed" (ADR-0068): where it is
@@ -1469,8 +1472,8 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
     kind: leadKind(t, lead),
     title: lead.title,
     plain: leadName(lead, false),
-    meaning: leadMeaning(t, lead),
-    meaningPlain: leadMeaning(t, lead, true),
+    meaning: heldMeaning(t, leadIndex) ?? leadMeaning(t, lead),
+    meaningPlain: heldMeaning(t, leadIndex) ?? leadMeaning(t, lead, true),
     place: placeOf(t, leadIndex),
     claimKind: claim.kind,
     claimText: claim.headline,

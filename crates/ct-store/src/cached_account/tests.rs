@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::sync::atomic::AtomicUsize;
 
 use ct_core::{Amount, Asset, BlockRef, FeePayment, Transfer, TransferKind};
-use ct_providers::ProviderError;
+use ct_providers::{Payment, ProviderError, Side};
 
 use super::*;
 
@@ -33,6 +33,7 @@ struct Calls {
     tx: AtomicUsize,
     recent: AtomicUsize,
     balance: AtomicUsize,
+    between: AtomicUsize,
 }
 
 fn count(c: &AtomicUsize) -> usize {
@@ -94,6 +95,12 @@ impl AccountProvider for Fake {
     async fn balance_at(&self, _: &Address, block: u64) -> Result<u128> {
         bump(&self.calls.balance);
         Ok(u128::from(block) * 10)
+    }
+    async fn payments_between(&self, _: &PaymentsAsked) -> Result<Payments> {
+        bump(&self.calls.between);
+        let payments = vec![Payment::of(transfer(1, 7), true)];
+        let complete = true;
+        Ok(Payments { payments, complete })
     }
     async fn recent(&self, _: &Address, cursor: Option<&str>) -> Result<HistoryPage> {
         bump(&self.calls.recent);
@@ -619,4 +626,25 @@ async fn a_fallback_s_address_facts_are_named_and_not_kept() {
     let (_, by) = c.account_sourced(&addr(ADDR)).await.unwrap();
     assert_eq!(by, "first");
     assert_eq!(c.account_source(), "first");
+}
+
+#[tokio::test]
+async fn payments_between_two_times_are_asked_every_time() {
+    let c = cached(Fake::default(), LONG);
+    let asked = PaymentsAsked {
+        address: addr(ADDR),
+        side: Side::In,
+        other: None,
+        coins: vec![None],
+        from: 1,
+        to: 2,
+    };
+    for _ in 0..2 {
+        let list = c.payments_between(&asked).await.unwrap();
+        assert_eq!(
+            (list.payments[0].block_height, list.complete),
+            (Some(7), true)
+        );
+    }
+    assert_eq!(count(&c.inner.calls.between), 2);
 }

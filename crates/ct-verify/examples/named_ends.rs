@@ -13,7 +13,7 @@
 //!
 //! The last three columns also count an end **named from the same wallet**: a service's own
 //! transaction (a sweep, a batch payout) that the engine names from a label on another address
-//! of the wallet that made it (`label.same_wallet`, "Likely <name>: …"). The columns before
+//! of the wallet that made it (`label.same_wallet`, `label.change_address`, "Likely <name>: …"). The columns before
 //! them leave such an end out, as they always did (ADR-0105).
 //!
 //! Traces are split in two halves by their number. Only the odd half is listed trace by trace;
@@ -53,7 +53,11 @@ fn end(kind: &LeadKind, category: Option<EntityCategory>, claim: &Claim, title: 
         // A service found by its transaction's shape and named from a label on the same
         // wallet (TRACING.md §2, "Likely <name>: …"): counted apart, so the first columns
         // mean what they always did.
-        Claim::Inference { heuristic, .. } if heuristic == "label.same_wallet" => End::SameWallet,
+        Claim::Inference { heuristic, .. }
+            if heuristic == "label.same_wallet" || heuristic == "label.change_address" =>
+        {
+            End::SameWallet
+        }
         // A mixer seen by its transactions' shape: no name, and no service to ask.
         _ => End::Other,
     }
