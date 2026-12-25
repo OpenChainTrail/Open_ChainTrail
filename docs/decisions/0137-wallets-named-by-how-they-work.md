@@ -149,3 +149,19 @@ judged on days not used to make them.
    wallets, OKCoin's and OKLink's payout wallets on Bitcoin (`named-wallets`), CoinW's collecting wallet of 2021 on
    Tron. The other ten of that half have no honest name. One was refused although it spent once with an
    address labelled Cash App: 21 inputs of nearly the same sum at mixed address forms look like a mixer.
+5. **A sharper line for Ethereum**, drawn after this check: the five left out had been named by addresses that pay both
+   wallets, or by addresses fed with a little ether. Such a sign can be a customer of two exchanges, so on
+   Ethereum neither names a wallet alone any more; trading straight with a labelled wallet does.
+
+## Addendum of 2026-12-25: payout wallets on Bitcoin
+A wallet is a company's payout wallet when, on a day, five or more payments come in and nine in ten of them are from
+that company's labelled addresses, the change of those payments goes on to the same wallet 95 times in 100, and it is
+spent alone or with the same company only in 80 of 100 spends.
+
+1. **Measured** on 30 days not opened before, May 2014 to March 2026: 17 right, 0 wrong, 9 companies. The first
+   version, without the third sign, did not pass: a betting site kept its customers' money at an exchange, and
+   the wallet was the exchange's. No such case came up in the second test, so the third sign rests on that one.
+2. **Built in:** the 12 wallets seen on two days or more, in `named-wallets`, or `named-wallets-reported` where the name
+   behind it is Arkham's. Each one's newest payments were read again first; none came from another named company.
+   Medium, but Coins.co.th's is Low: in its newest month nearly all the money came through one wallet nobody names.
+3. It needs whole days of the ledger, so it makes labels; it is not a rule of the app.

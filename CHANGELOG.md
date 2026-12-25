@@ -130,8 +130,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - About 1.1 million Tron deposit addresses of 38 services are named by who pays their fees, and some 1,800 wallets of 80 services by
   how they work, each rule tested on days not used to make it (ADR-0137).
 - 251 Ethereum and 14 Tron wallets that run copied addresses (address poisoning) are labelled as such, by what they did (ADR-0137).
-- 421 more wallets of services are named: Celsius Network's, OKCoin's and OKLink's payout wallets on Bitcoin, and 417 deposit and
-  collecting wallets on Ethereum and Tron, most of them at Bybit, Binance and OKX (ADR-0137).
+- 433 more wallets of services are named: 16 main wallets on Bitcoin (Celsius Network, OKCoin, KuCoin, Bithumb, Coincheck and others),
+  and 417 deposit and collecting wallets on Ethereum and Tron, most of them at Bybit, Binance and OKX (ADR-0137).
 - ShapeShift is named on Bitcoin for the first time: 6,306 of its deposit addresses of 2019 and 2020, from a
   research paper's data set (ADR-0111).
 - Wallets named in exchanges' own theft notices, in Kraken's court filing and in HTX's and Bybit's earlier lists are

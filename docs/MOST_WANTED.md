@@ -8,7 +8,7 @@ Read from 262 public payments kept in this repository for tests, never from a us
 
 ## Bitcoin (37)
 
-The first 25 are shown; 36 more addresses with fewer than 100 transactions are left off, since a name would serve them once.
+The first 25 are shown; 33 more addresses with fewer than 100 transactions are left off, since a name would serve them once.
 
 | # | Address | Traces | Share of the money | Movements | Payments to it seen | Known |
 |---:|---|---:|---:|---:|---:|---|

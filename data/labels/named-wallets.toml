@@ -7,7 +7,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "ChainTrail (read from the ledgers; what each name rests on is in its note)"
 licence = "Ledger facts; each name rests on what its note says: a theft the service confirmed, a document, the service's own published sales or coin list, or labels the built-in packs hold (ADR-0135)"
 as_of = "2026-12-25"
-description = "Hot wallets, collecting wallets and deposit addresses of services that ChainTrail matched to the service one at a time from 2026-12-23 to 2026-12-25, each with the test it passed in its note: the wallet a confirmed theft emptied, the wallet that pays the sales a service publishes, a wallet that collects the deposit addresses of a labelled one, one hot wallet per coin beside an exchange's tagged wallets. 742 addresses of 64 services."
+description = "Hot wallets, collecting wallets and deposit addresses of services that ChainTrail matched to the service one at a time from 2026-12-23 to 2026-12-25, each with the test it passed in its note: the wallet a confirmed theft emptied, the wallet that pays the sales a service publishes, a wallet that collects the deposit addresses of a labelled one, one hot wallet per coin beside an exchange's tagged wallets. 749 addresses of 65 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -1566,4 +1566,60 @@ role = "payout wallet, 2015 to 2017"
 note = "414 of 416 receipts read come from addresses the built-in packs name OkLink.com, and the change of those payments went on to this wallet in 40 of 40 drawn at random: it is the way out. OKLink was OKCoin's wallet, later its money transfer network."
 bitcoin = [
     "19mJhZAZsRCC6abZXRrz8jQixTqEWfrXUM",
+]
+
+[[group]]
+entity = "OKCoin"
+role = "payout wallet"
+note = "On 6 days read between 2014-11-18 and 2016-01-20, nine in ten payments into it came from addresses the built-in packs name so, and the change of those payments went on to this wallet too; it is spent alone or with the same company only. Read again on 2026-12-25: 48 of the 76 newest payments into it, 1,876 of 2,251 BTC, come from such addresses, none from another company's."
+bitcoin = [
+    "1FXqE2ixnnSB1kvwbMtWma5xQ2bVbkSq3f",
+]
+
+[[group]]
+entity = "Mercado Bitcoin"
+role = "payout wallet"
+note = "On 3 days read between 2016-07-13 and 2017-10-18, nine in ten payments into it came from addresses the built-in packs name so, and the change of those payments went on to this wallet too; it is spent alone or with the same company only. Read again on 2026-12-25: all 83 newest payments into it, 589 BTC, come from such addresses."
+bitcoin = [
+    "17MHqW2VzyvWmGYmQQng11keGPgcM4B1d2",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "payout wallet"
+note = "On 4 days read between 2016-09-14 and 2016-12-07, nine in ten payments into it came from addresses the built-in packs name so, and the change of those payments went on to this wallet too; it is spent alone or with the same company only. Read again on 2026-12-25: 75 of the 79 newest payments into it, 5,096 of 5,097 BTC, come from such addresses, none from another company's."
+bitcoin = [
+    "1GQmweAj7Lqwzs4eD8u6DjGA8da2kaG93S",
+]
+
+[[group]]
+entity = "Mercado Bitcoin"
+role = "payout wallet"
+note = "On 6 days read between 2016-12-07 and 2017-12-13, nine in ten payments into it came from addresses the built-in packs name so, and the change of those payments went on to this wallet too; it is spent alone or with the same company only. Read again on 2026-12-25: 84 of the 85 newest payments into it, 724 BTC, come from such addresses, none from another company's."
+bitcoin = [
+    "1Vt1x5KDXfEewCsxsT1HYRwQthdNREY8a",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "payout wallet"
+note = "On 3 days read between 2018-09-12 and 2018-12-05, nine in ten payments into it came from addresses the built-in packs name so, and the change of those payments went on to this wallet too; it is spent alone or with the same company only. Read again on 2026-12-25: 84 of the 86 newest payments into it, 2,926 of 3,024 BTC, come from such addresses, none from another company's."
+bitcoin = [
+    "32v2KnJGxCPcFVLeCAWMvxPi1bjRDcu1C9",
+]
+
+[[group]]
+entity = "KuCoin"
+role = "payout wallet"
+note = "On 2 days read between 2018-09-12 and 2018-10-17, nine in ten payments into it came from addresses the built-in packs name so, and the change of those payments went on to this wallet too; it is spent alone or with the same company only. Read again on 2026-12-25: 130 of the 131 newest payments into it, 1,108 BTC, come from such addresses, none from another company's."
+bitcoin = [
+    "1AozLV7krw87WKxjCzzygM29BrYFxbxPwh",
+]
+
+[[group]]
+entity = "HitBTC or Changelly"
+role = "payout wallet"
+note = "On 4 days read between 2024-11-20 and 2026-09-15, nine in ten payments into it came from addresses the built-in packs name so, and the change of those payments went on to this wallet too; it is spent alone or with the same company only. Read again on 2026-12-25: 7 of the 8 newest payments into it, all of the 147 BTC, come from such addresses."
+bitcoin = [
+    "bc1q8pmuc2v0cku2ty0rfxp2jyvrhv6lpsjzq9y6s8",
 ]
