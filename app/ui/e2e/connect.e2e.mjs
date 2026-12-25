@@ -119,6 +119,13 @@ try {
   check(/no tested sign that proves one owner/.test(await text(".connect-answer")) && /chain=ethereum/.test(page.url()), "on Ethereum it lists dealings and joins nobody");
   if (process.env.CT_E2E_SHOTS) await page.screenshot({ path: join(process.env.CT_E2E_SHOTS, "connect-eth.png"), fullPage: true });
 
+  // Tron wallets are answered about Tron wallets, in the demo too.
+  await page.locator(".connect-form textarea").fill("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t\nTXYZopYRdj2D9XRtbG411XZZ3kM5VkAeBf");
+  await compare.click();
+  await page.waitForFunction(() => /T9yD/.test(document.querySelector(".connect")?.textContent ?? ""), null, { timeout: 10000 }).catch(() => {});
+  const about = await text(".connect-result");
+  check(/T9yD14/.test(about) && !/0x[0-9a-f]/.test(about), "Tron wallets are answered about Tron wallets");
+
   // A phone: only the drawing may be wider than the window, in its own box.
   await page.setViewportSize({ width: 390, height: 800 });
   const wide = await page.evaluate(() => document.querySelector(".page").scrollWidth - document.querySelector(".page").clientWidth);

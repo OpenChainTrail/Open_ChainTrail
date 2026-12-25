@@ -210,3 +210,50 @@ fn the_apps_copy_of_the_set_is_current() {
         "app/ui/src/lib/factChecks.json is out of date: run CT_WRITE_FACT_CHECKS=1 cargo test -p ct-verify --test short_traces"
     );
 }
+
+/// Stored payments with the built-in labels on (the set itself runs with labels off): what the
+/// wallet that spent the coin is called, and that a sweep is not called after one of its
+/// payees (TRACING.md §2, §3.3b).
+#[tokio::test]
+async fn stored_payments_with_labels_on_name_the_wallet_and_not_a_payee() {
+    let labels = ct_labels::LabelIndex::with_builtin().unwrap();
+    let m = short::load_manifest("bitcoin").unwrap();
+    let mut said = Vec::new();
+    for id in [
+        "019-peel-forward",
+        "045-consolidation-forward",
+        "115-peel-forward",
+        "118-consolidation-forward",
+    ] {
+        let e = m.traces.iter().find(|e| e.id == id).unwrap();
+        let Ok(Trace::Bitcoin {
+            seed,
+            config,
+            recording,
+            ..
+        }) = short::read_trace("bitcoin", e)
+        else {
+            panic!("{id}");
+        };
+        let p = ct_trace::testing::Replay::new(recording);
+        let r = ct_trace::trace_bitcoin(&p, &labels, seed, config, &mut |_| {})
+            .await
+            .unwrap();
+        for l in r.leads {
+            if let ct_core::Claim::Inference { heuristic, .. } = &l.claim
+                && heuristic == "label.same_wallet"
+            {
+                said.push(format!("{id} {}", l.title));
+            }
+        }
+    }
+    said.sort();
+    said.dedup();
+    // The sweeps of 019 (six recipients, two at Binance, one at Bitso) and 115 name nobody.
+    assert_eq!(
+        said,
+        [
+            "045-consolidation-forward Likely Bitstamp (exchange): wallet paid out in a batch payout to 52 addresses"
+        ]
+    );
+}

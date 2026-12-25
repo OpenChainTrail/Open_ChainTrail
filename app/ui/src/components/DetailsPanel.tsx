@@ -12,7 +12,7 @@ import { rawEdge, rawLead, rawNode } from "../lib/advanced";
 import { formatInt, formatShare, formatUnitsShort, formatUtc, shortId, plural } from "../lib/format";
 import { type Display, edgeById, isGroupId, leadPath, nodeById, nodeForLead } from "../lib/graph";
 import { describeClaim, historyLimit, hopsBeyond, roleText } from "../lib/meaning";
-import { leadCategory } from "../lib/leadNames";
+import { isBusyOnly, leadCategory } from "../lib/leadNames";
 import {
   type MEdge,
   type MLead,
@@ -1201,7 +1201,7 @@ function NodeDetails({
           how sure the identification of this address is. */}
       {lead ? (
         <div className="lead-meta">
-          {(lead.category ?? lead.stopLabel?.category ?? node.category) && <CategoryTag category={(lead.category ?? lead.stopLabel?.category ?? node.category)!} />}
+          {(lead.category ?? lead.stopLabel?.category ?? node.category) && <CategoryTag category={(lead.category ?? lead.stopLabel?.category ?? node.category)!} words={isBusyOnly(lead) ? leadCategory(lead) : undefined} />}
           <Meter confidence={lead.confidence} term />
           <Basis claim={lead.claim} term />
           <RecordTags record={record} />

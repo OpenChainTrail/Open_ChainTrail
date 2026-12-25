@@ -887,6 +887,18 @@ impl St<'_> {
         if spent.len() < 2 || !self.checks_on {
             return Ok(None);
         }
+        // "no sign of §3.5 shows that several parties built it, but for ... gets back more".
+        let several = rules::built_by_several(tx, self.m);
+        let returns = tx
+            .outputs
+            .iter()
+            .any(|o| o.address.as_ref().is_some_and(|a| spent.contains(a)));
+        if let Some(why) = several.filter(|_| returns) {
+            self.hit(why);
+        }
+        if several.is_some() && !self.m.own_several {
+            return Ok(None);
+        }
         let paid: Vec<&Address> = tx
             .outputs
             .iter()

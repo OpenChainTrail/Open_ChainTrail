@@ -198,7 +198,7 @@
       "name": "Named from the same wallet",
       "section": "2",
       "thresholds": [
-        "The label is on an input of the same transaction (inputs spent together usually belong to one wallet) or, for a consolidation, on the address that received the swept funds (then at most Medium).",
+        "The label is on an input of the same transaction (inputs spent together usually belong to one wallet) or, for a consolidation, on every address that received the swept funds, all one service's (then at most Medium).",
         "Confidence: the lower of the shape's and the label's.",
         "Without such a shape: an ordinary payment spent from several addresses ends the trace when it pays back to one of them and that one carries the service's label (at most Medium).",
         "A trace forward from an address ends at that address's own sweep or payout only when at least 3 of the other addresses spent with it carry one service's label and no label there names another; otherwise the start's own transactions are followed."
@@ -225,13 +225,13 @@
       ],
       "detects": "The traced coin was spent together with coins of a busy address, in a payment that also pays back to that address: the coin was that busy wallet's already, and whoever it pays is that wallet's payee.",
       "id": "service.same_wallet",
-      "limits": "Who runs the wallet. Many payments fit a service's shared wallet and also one busy person's or company's.",
+      "limits": "Who runs the wallet. Many payments fit a service's shared wallet and also one busy person's or company's. A payment that two people built without any of those signs (a PayJoin, some sales) looks the same.",
       "name": "Spent from a busy wallet",
       "section": "3.3b",
       "thresholds": [
         "The payment is no CoinJoin, spends coins of at least two addresses, and one of its outputs goes back to one of them.",
         "That address has at least 1,000 transactions and 100 spent outputs. Medium, however busy it is.",
-        "Not at the start's own wallet, and not where labels on the addresses spent name two services."
+        "Not at the start's own wallet, not where labels on the addresses spent name two services, and not where a sign shows that several people built the payment, as a buyer and a seller do."
       ]
     },
     {

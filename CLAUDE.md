@@ -215,7 +215,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   (`ct_providers::set_proxy_pending`, `SettingsView.proxy_pending`); a message names a file, never its whole path
   (`short_path`, `file_name` in `ct-service/src/error.rs`)
 - The wallet that spent the coin (ADR-0139, TRACING.md §3.3b): `label.same_wallet` and `service.same_wallet` in
-  `ct-trace/src/btc.rs`, a payment that also pays back to a labelled or busy address it spends from; measured by
+  `ct-trace/src/btc.rs`, a payment that also pays back to a labelled or busy address it spends from, never one a sign of
+  several parties marks (`joint_but_for_price` in ct-heuristics); measured by
   `ct-verify/examples/same_wallet_eval.rs`. An end known only by its activity is "Busy wallet, owner unknown", never a
   service (ADR-0138): `isBusyOnly` in `lib/leadNames.ts`, the group `busy` in `lib/story.ts`, `shown_title` in `ct-cli`
 - One name for one end (ADR-0080 addendum): `lib/leadNames.ts` (`leadName`, `leadKind`, `leadMeaning`, `changeAlsoEnd`),
