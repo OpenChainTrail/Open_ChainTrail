@@ -4,6 +4,7 @@ pub mod change;
 pub mod change_card;
 pub mod cluster;
 pub mod coinjoin;
+pub mod company_key;
 pub mod connect;
 pub mod deposit;
 pub mod dormancy;

@@ -119,9 +119,23 @@ pub struct AddressView {
     /// Confirmed balance, sats.
     pub balance: u64,
     pub labels: Vec<LabelView>,
+    /// The name its keys give it (ADR-0132), from a payment out of it among `transactions`;
+    /// `None` too where a label of its own says as much.
+    pub by_key: Option<KeyNameView>,
     pub transactions: Vec<TxBrief>,
     /// More transactions exist than were fetched: older ones can be asked for with `after`.
     pub more: bool,
+}
+
+/// A name worked out from an address's keys (ADR-0132, TRACING.md §3.6): an inference.
+#[derive(Debug, Clone, Serialize)]
+pub struct KeyNameView {
+    pub entity: String,
+    pub category: EntityCategory,
+    pub confidence: Confidence,
+    /// The rule that gave it.
+    pub rule: String,
+    pub evidence: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -690,6 +704,8 @@ pub struct PackView {
     pub labels: usize,
     /// Contract codes the pack lists (ADR-0127), each naming every contract that holds it.
     pub codes: usize,
+    /// Company keys the pack lists (ADR-0132), each naming every address that holds it.
+    pub keys: usize,
     pub origin: String,
     pub category: EntityCategory,
     pub confidence: Confidence,

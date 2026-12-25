@@ -8,7 +8,12 @@ publish.workspace = true
 
 [dependencies]
 ct-core = { version = "0.1.0", path = "../ct-core" }
+hex = "0.4.3"
+k256 = { version = "0.14.0", default-features = false, features = ["arithmetic"] }
+ripemd = "0.2.0"
 serde = { version = "1.0.229", features = ["derive"] }
+sha2 = "0.10.9"
+sha3 = "0.12.0"
 
 [lints]
 workspace = true

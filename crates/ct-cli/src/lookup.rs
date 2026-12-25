@@ -4,9 +4,10 @@ use std::fmt::Write as _;
 
 use anyhow::{Context, Result, bail};
 use ct_core::time::format_utc;
-use ct_core::{Address, Amount, Chain, LabelLookup, ScriptType, UtxoTx};
+use ct_core::{Address, Amount, Chain, Claim, Confidence, LabelLookup, ScriptType, UtxoTx};
 use ct_heuristics::btc::{TxShape, classify, detect_change, is_peel_step};
 use ct_providers::BitcoinProvider;
+use ct_trace::btc::key_label_in;
 
 pub fn btc(sats: u64) -> String {
     format!("{} BTC", Amount::new(sats as u128, 8))
@@ -67,6 +68,25 @@ pub async fn btc_address(
     writeln!(out, "Address   {address}")?;
     if let Some(l) = labels.lookup(&address) {
         writeln!(out, "Label     {}", describe_label(&l))?;
+    }
+    if let Some(l) = key_label_in(labels, &address, &txs) {
+        let sure = l.claim.confidence();
+        writeln!(
+            out,
+            "By key    {} an address of {} ({}): inferred, {sure} confidence",
+            if sure >= Confidence::Medium {
+                "likely"
+            } else {
+                "possibly"
+            },
+            l.entity,
+            l.category.as_str(),
+        )?;
+        if let Claim::Inference { evidence, .. } = &l.claim {
+            for e in evidence {
+                writeln!(out, "          - {e}")?;
+            }
+        }
     }
     writeln!(out, "Source    {}", p.name())?;
     writeln!(out, "Txs       {}", summary.tx_count)?;

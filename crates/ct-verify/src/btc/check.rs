@@ -18,6 +18,7 @@ use ct_core::{BlockRef, OutputSpend, ScriptType, TxHabits, UtxoTx};
 use ct_trace::testing::Recording;
 
 use super::header::{self, Header};
+use super::keys;
 use super::plan::{self, Fact, Planned};
 use super::raw::{self, RawTx};
 use super::script::{self, Kind};
@@ -491,6 +492,18 @@ impl Verifier<'_> {
                     Some(Ok(_)) => wrong.push(format!("input {k}: a different witness script")),
                     Some(Err(e)) => unchecked.push(format!("input {k}: witness script: {e}")),
                     None => wrong.push(format!("input {k}: no witness script on chain")),
+                }
+                if keys::script_fits(&po.script, ri) == Some(false) {
+                    unchecked.push(format!(
+                        "input {k}: the witness script given is not the address's"
+                    ));
+                }
+            }
+            if let Some(claimed) = &i.keys {
+                match keys::shown(&po.script, ri) {
+                    Ok(chain) if chain == *claimed => {}
+                    Ok(_) => wrong.push(format!("input {k}: other public keys")),
+                    Err(e) => unchecked.push(format!("input {k}: {e}")),
                 }
             }
         }
@@ -2334,6 +2347,7 @@ mod tests {
                 witness_script: None,
                 signed_alone: None,
                 signature: None,
+                keys: None,
             }],
             outputs: vec![ct_core::TxOutput {
                 index: 0,

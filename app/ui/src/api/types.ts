@@ -128,6 +128,8 @@ export interface PackView {
   labels: number;
   /** Contract codes the pack lists (ADR-0127), each naming every contract that holds it. */
   codes?: number;
+  /** Company keys the pack lists (ADR-0132), each naming every address that holds it. */
+  keys?: number;
   origin: string;
   category: EntityCategory;
   confidence: Confidence;
@@ -239,8 +241,20 @@ export interface AddressView {
   summary: AddressSummary;
   balance: number;
   labels: LabelView[];
+  /** The name its keys give it (ADR-0132), read from a payment out of it among `transactions`. */
+  by_key?: KeyNameView | null;
   transactions: TxBrief[];
   more: boolean;
+}
+
+/** A name worked out from an address's keys (ADR-0132): an inference. */
+export interface KeyNameView {
+  entity: string;
+  category: EntityCategory;
+  confidence: Confidence;
+  /** The rule that gave it. */
+  rule: string;
+  evidence: string[];
 }
 
 // ---- transaction ----------------------------------------------------------------------

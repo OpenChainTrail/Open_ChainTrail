@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use ct_core::{
-    Address, AddressSummary, BlockRef, Chain, MAX_SATS, OutputSpend, ScriptType, SignatureKind,
-    TxInput, TxOutput, UtxoTx,
+    Address, AddressSummary, BlockRef, Chain, MAX_SATS, OutputSpend, ScriptType, ShownKeys,
+    SignatureKind, TxInput, TxOutput, UtxoTx,
 };
 use serde::Deserialize;
 
@@ -297,7 +297,58 @@ fn is_der(s: &[u8]) -> bool {
     (9..=73).contains(&s.len()) && s[0] == 0x30 && usize::from(s[1]) == s.len() - 3 && s[2] == 0x02
 }
 
+/// A public key in hex, where these bytes are one: 33 bytes, or the older 65.
+fn public_key(bytes: &[u8]) -> Option<String> {
+    matches!(
+        (bytes.len(), bytes.first()),
+        (33, Some(2 | 3)) | (65, Some(4))
+    )
+    .then(|| hex::encode(bytes))
+}
+
+/// The keys of a shared-signature script, `m` of whose `n` keys must sign; `None` for any
+/// other script.
+fn shared_keys(script: &[u8]) -> Option<ShownKeys> {
+    const CHECK_MULTISIG: u8 = 0xae;
+    let number = |op: u8| matches!(op, 0x51..=0x60).then(|| usize::from(op - 0x50));
+    let [m, keys @ .., n, CHECK_MULTISIG] = script else {
+        return None;
+    };
+    let mut rest = keys;
+    let mut found = Vec::new();
+    while let Some((&len, after)) = rest.split_first() {
+        let key = after.get(..usize::from(len))?;
+        found.push(public_key(key)?);
+        rest = &after[key.len()..];
+    }
+    let needs = number(*m)?;
+    (number(*n)? == found.len() && needs <= found.len()).then_some(ShownKeys { needs, keys: found })
+}
+
 impl EVin {
+    /// The public keys the spend shows of the address it empties (`TxInput::keys`): what the
+    /// address's own script asks for lies last among the pieces the spend gives.
+    fn keys(&self) -> ShownKeys {
+        let sig = hex::decode(&self.scriptsig).unwrap_or_default();
+        let given = pushes(&sig).last().copied().unwrap_or_default();
+        let witness = || -> Option<ShownKeys> {
+            let [_signature, key] = self.witness.as_slice() else {
+                return None;
+            };
+            public_key(&hex::decode(key).ok()?).map(ShownKeys::one)
+        };
+        let kind = self.prevout.as_ref().map(|p| p.scriptpubkey_type.as_str());
+        match (kind, given) {
+            (Some("p2pkh"), key) => public_key(key).map(ShownKeys::one),
+            (Some("v0_p2wpkh"), _) => witness(),
+            // A single-key address of the newer kind inside a P2SH one.
+            (Some("p2sh"), [0x00, 0x14, hash @ ..]) if hash.len() == 20 => witness(),
+            (Some("p2sh"), script) => shared_keys(script),
+            _ => None,
+        }
+        .unwrap_or_default()
+    }
+
     /// What kind its first signature is.
     fn signature(&self) -> SignatureKind {
         let script = hex::decode(&self.scriptsig).unwrap_or_default();
@@ -375,10 +426,12 @@ impl ETx {
                         witness_script: None,
                         signed_alone: None,
                         signature: None,
+                        keys: None,
                     });
                 }
                 let signed_alone = Some(i.signed_alone());
                 let signature = Some(i.signature());
+                let keys = Some(i.keys());
                 let prev = i
                     .prevout
                     .ok_or_else(|| format!("input {}:{} has no prevout", i.txid, i.vout))?;
@@ -393,6 +446,7 @@ impl ETx {
                     witness_script: i.inner_witnessscript_asm,
                     signed_alone,
                     signature,
+                    keys,
                 })
             })
             .collect::<std::result::Result<Vec<_>, String>>()?;
@@ -511,6 +565,49 @@ mod tests {
         assert!(why.contains("more than exist"), "{why}");
         // Values that would run over when added up, as a damaged answer may hold them.
         assert!(with(u64::MAX).is_err());
+    }
+
+    /// Real payments out of shared-signature addresses, their script in the signature's place
+    /// (P2SH) and in the witness (P2WSH): how many must sign, and every key.
+    #[test]
+    fn the_keys_of_a_shared_signature_address_are_read_where_its_script_stands() {
+        for (name, inputs, needs, of) in [
+            ("tx_shared_bitmex_36ab6548.json", 1, 3, 4),
+            ("tx_shared_bitmex_2d07777e.json", 8, 3, 4),
+            ("tx_shared_bitx_4cc9fd26.json", 1, 2, 3),
+            ("tx_shared_roobet_d1d27402.json", 31, 2, 2),
+            ("tx_shared_bitflyer_033bbbe2.json", 28, 2, 3),
+        ] {
+            let t = parse_tx(name);
+            assert_eq!(t.inputs.len(), inputs, "{name}");
+            for i in &t.inputs {
+                let k = i.shown_keys().unwrap_or_else(|| panic!("{name}: no keys"));
+                assert_eq!((k.needs, k.keys.len()), (needs, of), "{name}");
+                // Kept once: a script the program keeps as it is needs no second copy.
+                let stored = i.keys.as_ref().expect("known");
+                assert_eq!(stored.keys.is_empty(), i.witness_script.is_some(), "{name}");
+            }
+        }
+        let k = parse_tx("tx_shared_bitmex_36ab6548.json").inputs[0].shown_keys();
+        assert!(k.unwrap().keys[0].starts_with("04220936c3245597b1"));
+    }
+
+    #[test]
+    fn an_input_that_shows_no_key_says_so_and_a_coinbase_nothing() {
+        // A spend of a plain public key, and one of a taproot address.
+        for name in ["tx_p2pk_block170.json", "tx_segwit_taproot.json"] {
+            let t = parse_tx(name);
+            for i in t
+                .inputs
+                .iter()
+                .filter(|i| matches!(i.script_type, Some(ScriptType::P2pk | ScriptType::P2tr)))
+            {
+                assert_eq!(i.keys, Some(ShownKeys::default()), "{name}");
+                assert_eq!(i.shown_keys(), None);
+            }
+        }
+        let t = parse_tx("tx_coinbase_block1.json");
+        assert_eq!(t.inputs[0].keys, None);
     }
 
     #[test]
