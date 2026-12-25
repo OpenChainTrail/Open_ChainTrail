@@ -137,9 +137,12 @@ mod tests {
     /// each output was worth as their recordings have it.
     #[test]
     fn the_demo_traces_state_their_start_as_recorded() {
-        for (view, recording) in [
-            ("btc_trace_colonial", "colonial-pipeline-2021"),
-            ("btc_trace_silkroad", "silk-road-individual-x"),
+        // The demo's own recordings may read transactions the golden one lacks: those are not compared.
+        for (view, recording, whole) in [
+            ("earlier/btc_trace_colonial", "colonial-pipeline-2021", true),
+            ("earlier/btc_trace_silkroad", "silk-road-individual-x", true),
+            ("btc_trace_colonial", "colonial-pipeline-2021", false),
+            ("btc_trace_silkroad", "silk-road-individual-x", false),
         ] {
             let view: TraceView =
                 serde_json::from_str(&read(&format!("app/ui/fixtures/{view}.json"))).unwrap();
@@ -151,10 +154,11 @@ mod tests {
                 view.start_payers,
                 bitcoin_payers(&view.report, &recording.txs)
             );
-            assert_eq!(
-                view.output_values,
-                bitcoin_output_values(&view.report, &recording.txs)
-            );
+            let known = bitcoin_output_values(&view.report, &recording.txs);
+            assert_eq!(view.output_values.len(), known.len());
+            for (stated, known) in view.output_values.iter().zip(&known) {
+                assert!(stated == known || (!whole && known.is_none()));
+            }
             assert!(!view.start_payers.is_empty() && !view.output_values.is_empty());
             // A flow is never more than the output it paid.
             for (f, whole) in view.report.flows.iter().zip(&view.output_values) {

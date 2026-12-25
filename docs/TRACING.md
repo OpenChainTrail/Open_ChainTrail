@@ -331,17 +331,21 @@ labels name ends there, as "Likely" that service (ADR-0105). The order of work, 
 - An address labelled as a perpetrator, an individual or named in a forfeiture case is
   **followed through** whatever its activity: the busy-wallet check is not applied to it (the 2020 Twitter-hack scam address
   collected hundreds of victim payments and later dust, so it looks "busy").
-- A consolidation or payout whose **input addresses are at least half such addresses** (a
-  perpetrator label or a sanctioned individual, at the stop level or above) is that
+- A consolidation or payout whose **input addresses are at least half such addresses** (every kind
+  that is followed through: a perpetrator's, an individual's, sanctioned or not, or one named in a
+  forfeiture case; at the stop level or above) is that
   wallet's own transaction, not a service's: it is followed, and the edge says which label
-  decided it. Fewer are customers' deposits at a service (§3.3a, "Listed holders").
+  decided it (the most certain one; of equally certain ones the last in input order). Fewer are customers' deposits at a service (§3.3a, "Listed holders").
 - A service detected by **transaction shape** (deposit consolidation, batch payout) is
   **named** from labels on addresses of the same wallet: any labelled input of the
   transaction (common-input ownership; the most certain one, a sanctions list's only where no
-  other is there: it can be a customer's deposit address), or, for consolidations without one,
+  other is there: it can be a customer's deposit address; of equally certain ones the last in input
+  order), or, forward only, for consolidations without one,
   the addresses that received the swept funds: every output that can be spent, but for those to
   an input address, is at an address with a label the trace stops at, and all name one service
-  (the least certain of them, capped at Medium). One named payee among several names nobody. The lead's confidence is the lower of the shape's and
+  (the least certain of them, capped at Medium). One named payee among several names nobody. A label without a
+  name (an exchange, no more known) counts as a name of its own, one for all such labels, here and in §3.3b; a
+  lead it names says the category alone. The lead's confidence is the lower of the shape's and
   the label's, and its evidence includes the label's source link.
 - **A deposit the service spent in somebody else's payout** (ADR-0125). Some services never gather
   their customers' Bitcoin first: a payout spends the deposit coins of other customers as they lie,
@@ -416,9 +420,11 @@ input's address known, that no several parties built (§3.5) and that is not new
   unconfirmed spend counts as none.
 - *Its address is new* when it was paid exactly once in its whole history (that payment is this one). With 25 or more transactions
   it is not new. Otherwise its first history page decides: not new where another transaction there is in an earlier block, or in the
-  same block and does not spend an output of this payment.
-- What spent the two outputs is read first, both. An address is read only while the guess still depends on it, that of the output
-  with more points first (of equal ones the last output's). Where something cannot be read the card is silent and leans to nothing. None of it uses the transaction or address budget.
+  same block and does not spend an output of this payment (told by what spent the two). Where the counts cannot be read, the page alone
+  can still tell, a full one that there are 25 or more. One transaction that spent both outputs gives both the same points.
+- A fact is read only while the guess still depends on it; the order changes nothing. Where something
+  cannot be read, the card is still used if the facts that can be read settle that, whatever the others are; if they do not, it is silent and leans
+  to nothing. None of it uses the transaction or address budget, and a spend the card read does not count as known to the trace (§2, "Limits limit requests too").
 
 | The card | The guess used |
 |---|---|
@@ -505,7 +511,8 @@ close followed as an ordinary transaction mixes, in both directions (§6).
 **Mining pool payouts.** Traced back, a batch payout whose sampled inputs (up to five, the
 largest) are all newly mined coins (coinbase outputs) is a mining pool paying its miners:
 the lead is "Likely mining pool payout: newly mined coins" with the blocks as evidence, not
-an unnamed service. It is High only if the sampled inputs hold at least 50% of the input
+an unnamed service; where a label on an input would name a plain payout (§2), its title says that label in
+brackets after "payout". It is High only if the sampled inputs hold at least 50% of the input
 value (`MINED_HIGH_COVERAGE_PCT`); otherwise Medium, and the evidence gives the share
 checked. Exactly: only a batch payout that is a service stop backward (§3.3a) is looked at.
 The sampled transactions are those that created its largest inputs: inputs by value, largest
@@ -715,7 +722,8 @@ inputs, this rule the address's own history. Tuned on the deposit addresses of f
 complaint 1:20-cv-00606 (Measured error rates); checked on addresses it was not tuned on in
 ADR-0045.
 
-**Listed holders of deposits.** A perpetrator's or a sanctioned person's labelled address
+**Listed holders of deposits.** The labelled address of a perpetrator or an individual, or one named in a
+forfeiture case,
 makes a consolidation that wallet's own (followed, see §2) only when such addresses are at
 least half of its input addresses. A few among many are that person's deposits at a
 service: the trace stops there, and the lead says whose deposit it is ("deposit of … swept
@@ -755,7 +763,7 @@ the trace is an address check and counts as one; past the address-check budget i
 and the next address is looked at. One that cannot be read ends the branch as not followed, with the
 reason. The level is the label's or the activity's, at most Medium; below the stop level nothing stops.
 With labels, nothing stops where labels the trace stops at name two services among the inputs, or where
-a perpetrator's labelled addresses are at least half of the input addresses (their own wallet: followed).
+such labelled addresses (a perpetrator's, an individual's, one named in a forfeiture case) are at least half of the input addresses (their own wallet: followed).
 A sanctions list's label counts for no service in this section: it can be the listed company's account at
 another one.
 
@@ -869,7 +877,8 @@ comparison. What was not read is said.
   with several coins each: two equal outputs to separate addresses, exactly two others, and at most 12 input addresses that
   can be shared out so that each side's coins make one of each, less at most the fee;
 - a purchase, told by an input with a signature that leaves the other inputs open (`SIGHASH_ANYONECANPAY`), as a
-  marketplace's listing has for a stranger to complete; by an input address that gets back more than it put in (the seller's price), or, from block 767,430
+  marketplace's listing has for a stranger to complete; by an input address that gets back more than it put in (the seller's price); by a data output (`OP_RETURN`) whose data
+  begins with `SHORD`, an order-book trade in tokens where the buyer spends the seller's one-time order coin; or, from block 767,430
   (the first inscription), by a coin of at most 10,000 sats from one input address handed on at exactly its own value to
   another address, or a larger one where the transaction has at least 3 outputs with a value, room for the price and
   change. The last also drops an owner's own transfer of a collectible: a link lost, never one made up;

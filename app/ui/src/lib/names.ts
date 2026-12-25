@@ -83,8 +83,19 @@ export function clipName(name: string, max = 32): string {
   // (`distinctNames`) is cut before that address, never through it: three points all reading
   // "Addresses on the affidavit's tr…" could not be told apart.
   const id = / (\S{4,8}…\S{4,6})$/.exec(name);
-  if (id && id[1]!.length + 6 < max) return `${name.slice(0, max - id[1]!.length - 2).trimEnd()}… ${id[1]}`;
-  return `${name.slice(0, max - 1).trimEnd()}…`;
+  // What it is, in brackets, goes before any of its name does: the point's icon says it too.
+  const own = (id ? name.slice(0, id.index) : name).replace(/(\S) \([^()]*\)$/, "$1");
+  const bare = id ? `${own} ${id[1]}` : own;
+  if (bare.length <= max) return bare;
+  if (id && id[1]!.length + 6 < max) return `${own.slice(0, max - id[1]!.length - 2).trimEnd()}… ${id[1]}`;
+  return `${own.slice(0, max - 1).trimEnd()}…`;
+}
+
+const LOW = " (Low)";
+
+/** A name as the 2D and 3D views draw it; `low`: from a label of low confidence, said so (ADR-0083). */
+export function drawnName(name: string, low: boolean): string {
+  return low ? `${clipName(name, 26)}${LOW}` : clipName(name);
 }
 
 /** A name and, at its end, the short address telling it from another of the same name. */
@@ -98,6 +109,8 @@ export function idInName(name: string): string | null {
  * another of the same name keeps that address: its remark in brackets goes first, then its last
  * words, and at the least the address stands alone. A name without one is cut at a word. */
 export function lineName(name: string, max: number): string {
+  // That the name is a weak one is never what is cut.
+  if (name.endsWith(LOW)) return `${lineName(name.slice(0, -LOW.length), Math.max(1, max - LOW.length))}${LOW}`;
   if (name.length <= max) return name;
   const m = NAMED_ID.exec(name);
   if (m) {

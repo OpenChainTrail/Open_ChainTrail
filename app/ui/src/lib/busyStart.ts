@@ -58,7 +58,7 @@ export function busyStartNote(t: Trace): BusyStartNote | null {
   const pooled = large ? "A wallet like that handles many people's money at once" : "Many payments pass through a wallet like that";
   const ask = large ? "only the service's own records say whose account was credited" : "if it is a service's, only its own records say whose account was credited";
   const amounts = stopped
-    ? `${pooled}, and it has more movements than this trace reads, so the ${paid} could not be followed past it. Tracing again with the same settings gives the same result.`
+    ? `${pooled}, and it has more movements than this trace reads, so the ${paid} could not be followed past it. Tracing again with the same settings gives the same result; a higher history limit may go past it.`
     : `${pooled}, so past it the ${paid} cannot be followed as separate coins: the leads below are proportional shares of what the wallet paid out next, not this payment followed coin by coin.`;
   const means = `${amounts} What to report${stopped ? "" : " first"} is this address and this payment: ${ask}.`;
   const printed = `${amounts.replace(" of what the wallet paid out next", "")} Report this address and this payment first.`;

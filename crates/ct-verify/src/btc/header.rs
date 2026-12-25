@@ -52,6 +52,11 @@ pub fn target(bits: u32) -> Option<[u8; 32]> {
     Some(t)
 }
 
+/// Whether a header's hash (as a big-endian number) meets the target: at or below it, all 32 bytes.
+fn meets(hash: &[u8; 32], target: &[u8; 32]) -> bool {
+    hash <= target
+}
+
 /// Parse an 80-byte header and check its proof of work.
 pub fn parse(bytes: &[u8]) -> Result<Header, String> {
     let b: &[u8; 80] = bytes
@@ -67,7 +72,7 @@ pub fn parse(bytes: &[u8]) -> Result<Header, String> {
     }
     let mut value = digest;
     value.reverse(); // the hash as a big-endian number
-    if value > target {
+    if !meets(&value, &target) {
         return Err("header hash does not meet its proof-of-work target".into());
     }
     Ok(Header {
@@ -125,6 +130,26 @@ mod tests {
         )
         .unwrap();
         assert_eq!(root, h.merkle_root);
+    }
+
+    /// Every byte of the hash counts: one that misses its target in the last byte is refused.
+    #[test]
+    fn a_hash_just_over_its_target_is_refused() {
+        // Block 125,552's target has bytes past the fourth that are not zero.
+        let target = target(0x1a44_b9f2).unwrap();
+        assert!(meets(&target, &target));
+        for k in 0..32 {
+            let mut over = target;
+            if over[k] < u8::MAX {
+                over[k] += 1;
+                assert!(!meets(&over, &target), "byte {k}");
+            }
+            let mut under = target;
+            if under[k] > 0 {
+                under[k] -= 1;
+                assert!(meets(&under, &target), "byte {k}");
+            }
+        }
     }
 
     /// A position that does not fit the branch (more bits than the branch has levels) is

@@ -287,7 +287,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `ct-heuristics/src/account/connect.rs`, `connect/accounts.rs`, command `account_connect`; Bitcoin: command `btc_connect`, with progress and Stop; `connect/outward.rs` looks further out
   through wallets nobody asked about, as far as `ConnectLimits` says (the person's "How far to look"), over the strong signs `connect/web.rs` in ct-heuristics keeps, the change of a payment among them by the score card
   `btc/change_card.rs`, ADR-0120; traces ask it too, ADR-0123: `with_card`, read by `ct-trace/src/btc/change.rs`, on by `TraceConfig::change_card`, what it only compares kept and
-  checked as `Recording::habits` and `uses`, measured by `ct-verify/examples/card_eval.rs` on `tests/change_signals/card.json.gz` and before/after by `examples/card_traces.rs`), `ct-cli/src/connect_cmd.rs`; UI `#/connect`:
+  checked as `Recording::habits` and `uses`, which reads only what the guess still hangs on (`hangs_on` in `change_card.rs`), first what `BitcoinProvider::held` says was read, measured by `ct-verify/examples/card_eval.rs` on `tests/change_signals/card.json.gz` and before/after by `examples/card_traces.rs`), `ct-cli/src/connect_cmd.rs`; UI `#/connect`:
   `views/ConnectView.tsx`, `lib/connect.ts` the words and the drawing's places, `components/ConnectMap.tsx`; a link opened
   elsewhere waits for the button; the demo's answer `fixtures/synthetic-btc_connect.json` is written by
   `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service connect`; `e2e/connect.e2e.mjs`
@@ -300,6 +300,11 @@ Rough guide (name the current models in chat; no model IDs in the repository):
 - Reading ahead on Bitcoin (ADR-0113): `ct-providers/src/ahead.rs` (`ReadAhead`, wrapped round the provider under any recorder), hints from
   `ct-trace/src/btc/ahead.rs`; no result may depend on it (every `btc_trace` test runs both ways); the second source is asked after `PATIENCE` (`bitcoin.rs`). An address paid that is
   past the history limit stops the trace; reading on is a button that says its wait (`readOn` in `lib/goOn.ts`, ADR-0114). `lib/namedBy.ts` says what a grouping's name rests on
+- The labelled address most of the money went through opens the answer (ADR-0141): `lib/onTheWay.ts`, used by `lib/story.ts` and
+  `lib/storyMoney.ts`; `lib/goesOn.ts` the way on to another chain at a swapped or bridged end; `lib/savedTitle.ts` a saved trace's suggested
+  title; a Low name says so where a view draws it (`weakLabelled` in `lib/model.ts`, `drawnName` in `lib/names.ts`); `RouteRow.step` counts 1, 2, 3
+- The demo's recordings are made again by `tools/record_demo.py` (live, one payment after another; tests `tools/test_record_demo.py`):
+  do so after a change to what a trace finds. `app/ui/fixtures/earlier/` keeps older ones for tests of shapes the new ones no longer show
 - One result per page: `components/traceRun.ts` (`useTraceRun`) is the one hook behind both trace pages: a result is
   shown only under the request it was made for. The results panel's words are `lib/panelWords.ts` (plain at Standard, the
   trade's at Advanced). A payout chain's ends are counted apart in the answer (`MLead.pastChain`, ADR-0099)

@@ -44,6 +44,8 @@ pub const CONNECT_CARRIED_FROM_HEIGHT: u64 = 767_430;
 /// A larger coin passed on at its own value reads as sold where the transaction has at least
 /// this many outputs: the coin, its price and change or a marketplace's fee.
 pub const CONNECT_SALE_MIN_OUTPUTS: usize = 3;
+/// `SHORD` in hex: how the data of an order-book trade in tokens begins (seen from October 2026).
+const ORDER_TRADE_DATA: &str = "53484f5244";
 /// A `CoinJoin` of two is looked for among at most this many input addresses (every way to share
 /// them out is tried).
 pub const CONNECT_ROUND_MAX_ADDRESSES: usize = 12;
@@ -147,13 +149,16 @@ pub enum JointKind {
 
 /// Whether several parties built `tx` together, so that its inputs say nothing about one owner.
 ///
-/// A trade is told by any of three signs: an input is signed without covering the others, as a
+/// A trade is told by any of four signs: an input is signed without covering the others, as a
 /// marketplace's listing is, for a stranger to complete; an input address gets back more than it put in (the
 /// seller's price); or a small coin passes at exactly its own value from one input address to
 /// another address (the collectible) while another address's coins pay. The last also covers
 /// an owner sending a collectible with the fee from another of their addresses: that link is
 /// lost, which is the safe side. A larger coin passed on so counts where there are at least
-/// [`CONNECT_SALE_MIN_OUTPUTS`] outputs, room for a price and change.
+/// [`CONNECT_SALE_MIN_OUTPUTS`] outputs, room for a price and change. The fourth is a data output
+/// that begins with `SHORD`: the buyer spends the seller's one-time order coin beside their own,
+/// signed like any other, and pays the price to a third address. A seller who takes an order back
+/// writes it too, and that link is lost as well.
 pub fn joint(tx: &UtxoTx) -> Option<JointKind> {
     joint_but_for_price(tx).or_else(|| paid_more(tx).then_some(JointKind::Trade))
 }
@@ -178,6 +183,9 @@ pub fn joint_but_for_price(tx: &UtxoTx) -> Option<JointKind> {
     if tx.inputs.iter().any(|i| i.signed_alone == Some(true)) {
         return Some(JointKind::Trade);
     }
+    if tx.outputs.iter().any(|o| order_trade(&o.script_pubkey)) {
+        return Some(JointKind::Trade);
+    }
     if two_traders_deposit(tx, &put) {
         return Some(JointKind::Deposit);
     }
@@ -197,6 +205,20 @@ pub fn joint_but_for_price(tx: &UtxoTx) -> Option<JointKind> {
                     })
             });
     carried.then_some(JointKind::Trade)
+}
+
+/// Whether an output's script is data that begins with [`ORDER_TRADE_DATA`], whatever the
+/// opcode that pushes it.
+fn order_trade(script_hex: &str) -> bool {
+    let skip = match script_hex.get(..4) {
+        Some("6a4c") => 6,
+        Some("6a4d") => 8,
+        Some(s) if s.starts_with("6a") => 4,
+        _ => return false,
+    };
+    script_hex
+        .get(skip..)
+        .is_some_and(|data| data.starts_with(ORDER_TRADE_DATA))
 }
 
 /// Whether an input address, one of several, gets back more than it put in.

@@ -39,7 +39,7 @@
   --n-mining: #8a6a2a;
   --n-defi: #2e62b5;
   --n-service: #4d6b7f;
-  --n-unidentified: #7a7f9a;
+  --n-unidentified: #3f4a63;
   --n-at_rest: #2d6e8e;
   /* At least 3:1 on the paper and every surface (WCAG 1.4.11, ADR-0082): "not followed" is
      often the largest share, never the faintest thing on screen. */

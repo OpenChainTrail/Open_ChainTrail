@@ -21,7 +21,9 @@ macro_rules! mutations {
         }
 
         impl Muts {
-            pub const NONE: Muts = Muts { $( $field: false, )* };
+            pub const NONE: Muts = Muts {
+                $( $field: false, )*
+            };
             pub const ALL: &'static [(&'static str, Muts)] = &[
                 $( ($name, Muts { $field: true, ..Muts::NONE }), )*
             ];
@@ -163,6 +165,8 @@ mutations! {
     own_high => "the wallet that spent the coin: at the activity's level",
     /// §3.3b: a transaction several parties built counts as one wallet's.
     own_several => "the wallet that spent the coin: in a transaction several parties built",
+    /// §3.5: a data output beginning with SHORD is no sign of a trade.
+    own_order_none => "the wallet that spent the coin: an order trade taken for one wallet",
     /// §3.3b: an input address that gets back more than it put in as a sign of several parties.
     own_price => "the wallet that spent the coin: a larger payment back as a sale",
     /// §3.5 card: no points for the inputs' script type.
@@ -251,9 +255,9 @@ mutations! {
     card_unconfirmed_seen => "card: an unconfirmed spend seen",
     /// §3.2: what cannot be read is taken for unspent, or for a new address.
     card_unreadable_plain => "card: an unreadable fact as none",
-    /// §3.2: both addresses and spends are always read, also where the guess no longer
-    /// depends on them.
-    card_reads_all => "card: every fact read",
+    /// §3.2: any fact that cannot be read silences the card, also where the guess does not
+    /// depend on it.
+    card_reads_all => "card: silent for any unreadable fact",
     /// §3.5: transactions several parties built are asked about too.
     card_several => "card: asked of what several parties built",
     /// §3.5: a signature that leaves the other inputs open says nothing.
@@ -276,14 +280,67 @@ mutations! {
     card_traders_more => "card: two traders' deposit from three addresses",
     /// §3.5: two traders' deposit with the script in either output.
     card_traders_second => "card: two traders' deposit in the second output",
-    /// §3.2 and §2 "Limits limit requests too": spends read for the card do not count as known.
-    card_spends_apart => "card: its spends not known to the trace",
-    /// §3.2: a spend is read only while the guess depends on it (DISAGREEMENTS.md D6).
-    card_spends_lazy => "card: a spend not read where the guess no longer needs it",
+    /// §3.2 and §2 "Limits limit requests too": spends read for the card count as known.
+    card_spends_known => "card: its spends known to the trace",
     /// §3.5: one address alone can build a purchase (DISAGREEMENTS.md D7).
     card_one_payer => "card: a purchase by one input address",
     /// §3.5: two equal outputs with no change beside them are a CoinJoin (DISAGREEMENTS.md D8).
     card_two_equal => "card: two equal outputs without change as a CoinJoin",
+    /// §2 "Labels during a trace": a label below the stop level ends a trace.
+    label_any_confidence => "label: a low-confidence label ends a trace",
+    /// §2: a perpetrator's label (scam) is an endpoint.
+    label_scam => "label: a category that is no endpoint ends a trace",
+    /// §2: a sanctioned person's label ends the trace like a sanctioned company's.
+    label_person => "label: a sanctioned person's label ends a trace",
+    /// §2: an address followed through by its label has its activity looked up.
+    label_through_checked => "label: activity asked of an address followed through",
+    /// §2: a small part at a labelled endpoint is a small branch.
+    label_small_ignored => "label: a small part at a labelled end as a small branch",
+    /// §2: the start address ends the trace at its own label.
+    label_start_ends => "label: the start address ends at its label",
+    /// §2: "at most Medium" of a lead at a label behind an unconfirmed transaction left out.
+    label_unconfirmed => "label: an unconfirmed route leaves a label's lead as it is",
+    /// §3.3b, §2: names compared with their letter case.
+    label_letter_case => "label: names compared by letter case",
+    /// §3.3b: two services named among the inputs do not cancel.
+    own_two_names => "label: the wallet that spent the coin, two names do not cancel",
+    /// §3.3b: a labelled input address names the wallet without a payment back to it.
+    own_label_no_back => "label: the wallet that spent the coin, without a payment back",
+    /// §3.3b: a sanctions list's label names the wallet, and counts as a service.
+    own_label_sanction => "label: the wallet that spent the coin, by a sanctions label",
+    /// §3.3b: the label's own level, not at most Medium.
+    own_label_high => "label: the wallet that spent the coin, at the label's own level",
+    /// §3.3b: a perpetrator's addresses at half of the inputs do not cancel.
+    own_label_half => "label: the wallet that spent the coin, a perpetrator's own wallet",
+    /// §2: a sweep is a perpetrator's own above half of its input addresses, not at half.
+    label_half_gt => "label: a perpetrator's own sweep above half only",
+    /// The next five are the readings first taken of DISAGREEMENTS.md D9 to D13. D9: a label
+    /// without a name names nothing (it counts as a name of its own, one for all such labels).
+    label_nameless_none => "label: one without a name not counted among names",
+    /// D10: of equally certain names the first in input order (the last is taken).
+    label_tie_first => "label: the first of equally certain names",
+    /// D11: a sweep named by who received it backward too (forward only).
+    label_payees_backward => "label: a sweep named by its receivers backward too",
+    /// D12: an individual's or a forfeiture case's address not counted as such an address.
+    label_forfeit_apart => "label: forfeiture and individuals not counted as a wallet's own",
+    /// D13: a mining pool payout's title without the label on its inputs.
+    label_mining_plain => "label: a mining pool payout not named",
+    /// §2: a sanctions list's label names a sweep like any other.
+    label_sanction_first => "label: a sweep named by a sanctions label before another",
+    /// §2: one named payee among several names the sweep.
+    label_one_payee => "label: a sweep named by one payee among several",
+    /// §2 (ADR-0105): two labelled addresses beside the start are enough.
+    label_start_two => "label: the start's own sweep named by two addresses",
+    /// §2 (ADR-0105): four labelled addresses beside the start are needed.
+    label_start_four => "label: the start's own sweep needing four addresses",
+    /// §2 (ADR-0105): the start address's own label is one of the three.
+    label_start_own => "label: the start's own label counted for its sweep",
+    /// §3.3a: a sanctioned person's address in a Low sweep raises nothing.
+    label_person_low => "label: a sanctioned person's deposit in a small sweep followed",
+    /// §3.3a: "This raising is forward only".
+    label_person_back => "label: a sanctioned person's deposit raised backward too",
+    /// §3.3a deposit forwarding: the label at its own level, not at most Medium.
+    label_deposit_high => "label: a deposit address at the label's own level",
 }
 
 /// §3.3 "Exact rules": the outputs that are not OP_RETURN, in output order.
@@ -877,6 +934,26 @@ pub fn built_by_several(tx: &UtxoTx, m: &Muts) -> Option<&'static str> {
         return Some("own wallet: a signature leaving inputs open");
     }
 
+    // "by a data output (OP_RETURN) whose data begins with SHORD": the bytes after 6a and the
+    // push, which is one length byte, or 4c with one, or 4d with two.
+    let order = |script: &str| {
+        script.strip_prefix("6a").is_some_and(|push| {
+            let length = match &push[..push.len().min(2)] {
+                "4c" => 4,
+                "4d" => 6,
+                _ => 2,
+            };
+            push.char_indices()
+                .skip(length)
+                .map(|(_, c)| c)
+                .take(10)
+                .eq("53484f5244".chars())
+        })
+    };
+    if !m.own_order_none && tx.outputs.iter().any(|o| order(&o.script_pubkey)) {
+        return Some("own wallet: an order taken by a buyer");
+    }
+
     // "exactly two input addresses, version 1, lock time 0 and every sequence number final, and
     // the first output that can be spent a P2WSH script, or a P2SH one where an OP_RETURN of 32
     // bytes stands beside it, with at most one other such output".
@@ -1236,26 +1313,28 @@ pub fn guess_used(signals: Guess, card: Card, m: &Muts) -> Guess {
 
 /// §3.2 "Its address is new", from the first page of its history (where the counts did not
 /// decide): "not new where another transaction there is in an earlier block, or in the same
-/// block and does not spend an output of this payment".
-pub fn page_says_new(pay: &UtxoTx, page: &[UtxoTx], m: &Muts) -> bool {
+/// block and does not spend an output of this payment", told by `by`, what spent the two.
+/// `None`: one that cannot be read could still tell.
+pub fn page_says_new(
+    pay: &UtxoTx,
+    page: &[UtxoTx],
+    by: &[Result<Option<String>, ()>; 2],
+    m: &Muts,
+) -> Option<bool> {
     let height = |t: &UtxoTx| t.block.as_ref().map(|b| b.height);
-    let Some(at) = height(pay) else {
-        return false;
-    };
-    let spends_it = |t: &UtxoTx| {
-        t.inputs
-            .iter()
-            .any(|i| i.prev_txid.as_deref() == Some(pay.txid.as_str()))
-    };
-    m.card_used_new
-        || !page
-            .iter()
-            .filter(|t| t.txid != pay.txid)
-            .any(|t| match height(t) {
-                Some(h) if h < at => true,
-                Some(h) if h == at => !m.card_same_block && (m.card_own_spend || !spends_it(t)),
-                _ => false,
-            })
+    let at = height(pay)?;
+    let others = || page.iter().filter(|t| t.txid != pay.txid);
+    if m.card_used_new {
+        return Some(true);
+    }
+    if others().any(|t| height(t).is_some_and(|h| h < at)) {
+        return Some(false);
+    }
+    let spends_it = |t: &UtxoTx| by.iter().any(|b| b == &Ok(Some(t.txid.clone())));
+    let mut beside = others().filter(|t| height(t) == Some(at));
+    let all_after = m.card_same_block || beside.all(|t| !m.card_own_spend && spends_it(t));
+    let told = by.iter().all(Result::is_ok);
+    (all_after || told).then_some(all_after)
 }
 
 /// The items of a witness script as §3.3 "Lightning channels" reads it: "separated by runs of
@@ -1461,6 +1540,8 @@ pub fn regather_applies(tx: &UtxoTx) -> bool {
 pub struct Deposit {
     pub receipts: usize,
     pub spends: usize,
+    /// The addresses every spend on the page paid.
+    pub paid: BTreeSet<Address>,
 }
 
 /// §3.3a "Deposit forwarding": `None` when the rule does not hold on `page`.
@@ -1485,6 +1566,7 @@ pub fn deposit(a: &Address, page: &[UtxoTx], m: &Muts) -> Option<Deposit> {
     let mut receipts: HashMap<&str, u64> = HashMap::new();
     let mut senders: HashSet<Vec<Option<String>>> = HashSet::new();
     let (mut spends, mut co_spent) = (0usize, 0usize);
+    let mut paid: Option<BTreeSet<Address>> = None;
     let mut coins: Vec<(&str, u64)> = Vec::new();
     for t in &txs {
         let time = t.block.as_ref().unwrap().time;
@@ -1500,6 +1582,12 @@ pub fn deposit(a: &Address, page: &[UtxoTx], m: &Muts) -> Option<Deposit> {
                 return None;
             }
             spends += 1;
+            let to: BTreeSet<Address> =
+                t.outputs.iter().filter_map(|o| o.address.clone()).collect();
+            paid = Some(match paid {
+                Some(p) => p.intersection(&to).cloned().collect(),
+                None => to,
+            });
             let others: HashSet<&Address> = t
                 .inputs
                 .iter()
@@ -1559,5 +1647,6 @@ pub fn deposit(a: &Address, page: &[UtxoTx], m: &Muts) -> Option<Deposit> {
     holds.then_some(Deposit {
         receipts: receipts.len(),
         spends,
+        paid: paid.unwrap_or_default(),
     })
 }

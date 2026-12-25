@@ -1171,3 +1171,7 @@ details.story-step-body[open] > .story-line {
 .about-carried {
   margin: 0.5rem 0;
 }
+
+.story-stopped-at {
+  margin: 8px 0 4px;
+}

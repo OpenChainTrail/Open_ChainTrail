@@ -15,6 +15,7 @@
 
 import type { Chain } from "../api/types";
 import { crossFacts } from "./cross";
+import { goesOn } from "./goesOn";
 import { byItsCode } from "./depositCode";
 import { isDocumentedCase } from "./documented";
 import { type ExplorerLink, explorerLink } from "./explorer";
@@ -60,6 +61,35 @@ export function recordsFrom(l: MLead, past: PastService = null): "exchange" | "s
   const kind = endingKind(l);
   if (past === "service" || !SERVICE_ENDS.has(kind)) return null;
   return kind === "exchange_named" ? "exchange" : "service";
+}
+
+/** Said on the start page, under the answer and in the reports: who paid a scammer once is asked to pay again. */
+export const RECOVERY_SCAM = "Nobody can reverse a payment. Anyone who asks for a fee to recover it is likely a scammer.";
+
+/** Where it is said: to a person following their payment, never in a documented case or past a service. */
+export function warnsOfRecovery(t: Trace, past: PastService = null): boolean {
+  return t.direction === "forward" && past === null && !isDocumentedCase(t.seed);
+}
+
+/** A message to whoever runs the address, to paste and send. The copied text was the steps
+ * written to the person themselves ("Contact the exchange…"). */
+export function requestLetter(t: Trace, l: MLead, n: NextSteps, asked: "exchange" | "service", first: readonly string[] = []): string {
+  const forward = t.direction === "forward";
+  const name = nameInTitle(l.title);
+  const known = name === null ? `an address that behaves like a ${asked}'s` : l.claim.kind === "attribution" ? `an address labelled ${name}` : `an address that is likely ${name}'s`;
+  return [
+    `To ${name ?? `the ${asked} that runs this address`}:`,
+    "",
+    forward
+      ? `I am reporting a payment. I followed it on the public blockchain to ${known}.`
+      : `I am asking about funds that I traced back on the public blockchain to ${known}.`,
+    `Please check whether this address is yours. If it is, please keep the records of the account ${forward ? "it was credited to, hold the funds if you can" : "that sent the funds"}, and tell me how to make an official request for them.`,
+    "",
+    ...(first.length > 0 ? [...first, ""] : []),
+    ...n.give.map((d) => `${d.label}: ${d.value}`),
+    "",
+    "The name of the address and the way there come from a trace made with ChainTrail, a free tool: a lead for you to check, not proof.",
+  ].join("\n");
 }
 
 export interface Detail {
@@ -479,9 +509,12 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
       break;
     case "bridge": {
       const arrived = (l.bridgeExits ?? []).find((e) => crossFacts(e).status === "arrived");
+      const [way] = goesOn(t, l);
       steps.push(
-        arrived
-          ? "The funds crossed to another chain through a bridge: the trail goes on there. Use “Continue on …” in the details to follow it."
+        way && !arrived
+          ? `The funds were swapped for another coin and paid out on another chain: the trail goes on there. Press “${way.label}” to follow it.`
+          : arrived
+          ? `The funds crossed to another chain through a bridge: the trail goes on there. ${way ? `Press “${way.label}” to follow it.` : "Open the address they arrived at to follow it."}`
           : forward
             ? "The funds went into a bridge to another chain. Where they arrived is not read here, so the trail stops for this trace."
             : "The funds came through a bridge from another chain; the trail stops here for this trace.",

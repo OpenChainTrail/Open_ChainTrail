@@ -17,8 +17,9 @@
 //! ([`engine_refusal`]).
 //!
 //! `CT_REFERENCE_CASES=<n>` raises the number of synthetic cases (default below); one case
-//! from several starts (ADR-0095, `generator::several_case`) is added for every five of them, and
-//! one with the score card on (§3.2, ADR-0123, `generator::card_case`) for every two.
+//! from several starts (ADR-0095, `generator::several_case`) is added for every five of them,
+//! one with the score card on (§3.2, ADR-0123, `generator::card_case`) for every two, and one with
+//! made-up labels (`generator::label_cases`), the same for both sides, for every four.
 
 #![allow(
     clippy::too_many_lines,
@@ -31,6 +32,8 @@ mod short;
 mod compare;
 #[path = "reference_btc/generator.rs"]
 mod generator;
+#[path = "reference_btc/label_rules.rs"]
+mod label_rules;
 #[path = "reference_btc/reference.rs"]
 mod reference;
 #[path = "reference_btc/rules.rs"]
@@ -39,7 +42,9 @@ mod rules;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
 
-use ct_core::{Address, AddressSummary, BlockRef, Chain, OutputSpend, TxInput, UtxoTx};
+use ct_core::{
+    Address, AddressSummary, BlockRef, Chain, Label, LabelLookup, OutputSpend, TxInput, UtxoTx,
+};
 use ct_providers::ProviderError;
 use ct_trace::testing::Recording;
 use ct_trace::{Direction, LeadKind, Seed, TraceConfig, TraceReport};
@@ -125,9 +130,26 @@ impl Data for RecordingData<'_> {
             .ok_or_else(|| self.miss(format!("address transactions {a}")))
     }
 
+    // The score card's reads: the trace asks only for what its guess hangs on, so an answer the
+    // recording lacks is not a miss. Were it needed, the card would be silent here and not there.
+
+    fn card_spend(&self, txid: &str, vout: usize) -> Result<Option<OutputSpend>, String> {
+        if let Some(s) = self.rec.outspends.get(txid) {
+            return Ok(s.get(vout).cloned());
+        }
+        let shown = self.rec.shown_spends.get(&format!("{txid}:{vout}"));
+        shown.cloned().map(Some).ok_or_else(|| "not read".into())
+    }
+
+    fn card_counts(&self, a: &Address) -> Result<AddressSummary, String> {
+        let s = self.rec.summaries.get(a.as_str());
+        s.cloned().ok_or_else(|| "not read".into())
+    }
+
     fn compared(&self, txid: &str) -> Result<UtxoTx, String> {
         let Some(h) = self.rec.habits.get(txid) else {
-            return self.tx(txid);
+            let t = self.rec.txs.get(txid);
+            return t.cloned().ok_or_else(|| "not read".into());
         };
         let inputs = h.inputs.iter().map(|(sequence, signature)| TxInput {
             sequence: *sequence,
@@ -142,16 +164,10 @@ impl Data for RecordingData<'_> {
         })
     }
 
-    fn used(&self, a: &Address, pay: &UtxoTx) -> Result<Vec<UtxoTx>, String> {
+    fn used(&self, a: &Address) -> Result<Vec<UtxoTx>, String> {
         let Some(rows) = self.rec.uses.get(a.as_str()) else {
-            return self.history(a);
-        };
-        // What spent an output of `pay`, as its spend list says: the rows do not.
-        let spends = self.outspends(&pay.txid)?;
-        let spends_it = |id: &str| {
-            spends
-                .iter()
-                .any(|s| s.spent && s.spending_txid.as_deref() == Some(id))
+            let page = self.rec.histories.get(a.as_str());
+            return page.cloned().ok_or_else(|| "not read".into());
         };
         let row = |(id, height): &(String, u64)| {
             let block = BlockRef {
@@ -159,14 +175,7 @@ impl Data for RecordingData<'_> {
                 hash: String::new(),
                 time: 0,
             };
-            let input = TxInput {
-                prev_txid: spends_it(id).then(|| pay.txid.clone()),
-                ..blank_input()
-            };
-            UtxoTx {
-                inputs: vec![input],
-                ..blank(id, Some(block))
-            }
+            blank(id, Some(block))
         };
         Ok(rows.iter().map(row).collect())
     }
@@ -240,10 +249,11 @@ impl Data for MemoryData<'_> {
         Ok(AddressSummary {
             address: a.clone(),
             tx_count,
-            received_outputs: if self.summaries.contains_key(a) {
-                tx_count
-            } else {
-                1
+            // Never less than the transactions show, so that the page and the counts agree.
+            received_outputs: {
+                let paid = ct_trace::testing::paid(self.txs.values(), a);
+                let said = self.summaries.contains_key(a).then_some(tx_count);
+                said.map_or(paid, |n| n.max(paid))
             },
             received: 0,
             spent_outputs: spent,
@@ -267,7 +277,7 @@ fn reference_on_recording(
     m: &Muts,
 ) -> (Result<TraceReport, Refused>, Coverage) {
     let data = RecordingData::new(recording);
-    let (r, cov) = reference::trace(seed, config, &data, m);
+    let (r, cov) = reference::trace(seed, config, &data, &label_rules::Labels::new(), m);
     let misses = data.misses.into_inner();
     match r {
         Ok(_) if !misses.is_empty() => (
@@ -432,15 +442,25 @@ fn synthetic_count() -> usize {
         .unwrap_or(SYNTHETIC_CASES)
 }
 
+/// A case's labels as the engine asks for them: the same ones the reference is given.
+struct CaseLabels<'a>(&'a label_rules::Labels);
+
+impl LabelLookup for CaseLabels<'_> {
+    fn lookup(&self, address: &Address) -> Option<Label> {
+        self.0.get(address).cloned()
+    }
+}
+
 async fn engine_on(case: &generator::Case) -> Result<TraceReport, ProviderError> {
     use ct_trace::testing::{MemoryBitcoin, Replay};
-    use ct_trace::{NoLabels, trace_bitcoin};
+    use ct_trace::trace_bitcoin;
+    let labels = CaseLabels(&case.labels);
     match &case.replay {
         Some(rec) => {
             let p = Replay::new(rec.clone());
             trace_bitcoin(
                 &p,
-                &NoLabels,
+                &labels,
                 case.seed.clone(),
                 case.config.clone(),
                 &mut |_| {},
@@ -457,7 +477,7 @@ async fn engine_on(case: &generator::Case) -> Result<TraceReport, ProviderError>
             }
             trace_bitcoin(
                 &p,
-                &NoLabels,
+                &labels,
                 case.seed.clone(),
                 case.config.clone(),
                 &mut |_| {},
@@ -471,7 +491,13 @@ async fn engine_on(case: &generator::Case) -> Result<TraceReport, ProviderError>
 /// errors), so it is not a refusal.
 fn reference_on(case: &generator::Case, m: &Muts) -> (Result<TraceReport, Refused>, Coverage) {
     match &case.replay {
-        Some(rec) => reference::trace(&case.seed, &case.config, &RecordingData::new(rec), m),
+        Some(rec) => reference::trace(
+            &case.seed,
+            &case.config,
+            &RecordingData::new(rec),
+            &case.labels,
+            m,
+        ),
         None => reference::trace(
             &case.seed,
             &case.config,
@@ -480,6 +506,7 @@ fn reference_on(case: &generator::Case, m: &Muts) -> (Result<TraceReport, Refuse
                 summaries: &case.summaries,
                 failing: &case.failing,
             },
+            &case.labels,
             m,
         ),
     }
@@ -755,7 +782,9 @@ const RULES: &[&str] = &[
     "card: spending transaction not readable",
     "card: an address not readable",
     "card: an address history not readable",
-    "card: an address the guess does not depend on",
+    "card: settled without a fact that could not be read",
+    "service by shape: a payee's label without a name",
+    "mining pool payout from a labelled address",
 ];
 
 /// Rules the default run must reach at least [`OFTEN`] times: the boundaries (each counts the
@@ -767,6 +796,7 @@ const OFTEN_RULES: &[&str] = &[
     "own wallet: an address could not be read",
     "own wallet: below the stop level",
     "own wallet: a signature leaving inputs open",
+    "own wallet: an order taken by a buyer",
     "own wallet: a coin handed on",
     "own wallet: a small CoinJoin",
     "own wallet: a CoinJoin of two",
@@ -827,6 +857,36 @@ const OFTEN_RULES: &[&str] = &[
     "deposit: a full page's oldest block decided",
     "deposit: exactly 80% co-spent decided",
     "mining payout: exactly 50% decided",
+    // The label rules (§2, §3.3a, §3.3b), reached only by the cases with labels.
+    "lead at a label (forward)",
+    "lead at a label (backward)",
+    "lead at a label without a name",
+    "lead at a label behind an unconfirmed transaction",
+    "label followed through",
+    "label below the stop level",
+    "label of a start address listed",
+    "lead own wallet named (forward)",
+    "lead own wallet named (backward)",
+    "own wallet: named by a label",
+    "own wallet: one name in two letter cases",
+    "own wallet: two services named",
+    "own wallet: a labelled address not paid back to",
+    "own wallet: a sanctions label names nobody",
+    "own wallet: a low label names nobody",
+    "own wallet: a label, below the stop level",
+    "own wallet: a followed address passed over",
+    "own wallet: a perpetrator's own",
+    "own wallet: named, in a transaction several parties built",
+    "service by shape named by a label",
+    "service by shape: equally certain names",
+    "a perpetrator's own sweep or payout followed",
+    "lead a listed holder's deposit at a service",
+    "sanctioned person's deposit in a small sweep",
+    "start's own sweep: only two labelled addresses",
+    "start's own sweep: three labelled addresses",
+    "start's own sweep ends as a named service",
+    "lead deposit address named by a label",
+    "CoinJoin named by a mixer's label",
 ];
 
 /// How often the default run reaches each of [`OFTEN_RULES`] at least.
@@ -1061,7 +1121,8 @@ fn d5_smallest_case() {
 }
 
 /// DISAGREEMENTS.md D6 to D8 at their smallest (resolved, TRACING.md §3.2 and §3.5 now say which
-/// reading is meant): no change is named, and the reference and the engine agree.
+/// reading is meant): the reference and the engine agree, and a change is named only in D6, whose
+/// guess does not hang on the transaction that cannot be read.
 #[test]
 fn d6_to_d8_smallest_cases() {
     let rt = tokio::runtime::Builder::new_current_thread()
@@ -1074,9 +1135,66 @@ fn d6_to_d8_smallest_cases() {
             .0
             .expect("the reference traces it");
         let named = |f: &ct_trace::Flow| matches!(f.role, ct_trace::FlowRole::Change { .. });
-        assert!(!ours.flows.iter().any(named), "D{}: a change named", n + 6);
+        assert_eq!(ours.flows.iter().any(named), n == 0, "D{}", n + 6);
         let d = compare::differences(&engine, &ours);
         assert!(d.is_empty(), "D{}: {}", n + 6, show(&d, 10));
+    }
+}
+
+/// DISAGREEMENTS.md D9 to D13 (resolved) at their smallest: engine and reference agree, and the
+/// reading first taken of the entry differs.
+#[test]
+fn d9_to_d13_smallest_cases() {
+    let first: [(&str, Muts); 5] = [
+        (
+            "D9",
+            Muts {
+                label_nameless_none: true,
+                ..Muts::NONE
+            },
+        ),
+        (
+            "D10",
+            Muts {
+                label_tie_first: true,
+                ..Muts::NONE
+            },
+        ),
+        (
+            "D11",
+            Muts {
+                label_payees_backward: true,
+                ..Muts::NONE
+            },
+        ),
+        (
+            "D12",
+            Muts {
+                label_forfeit_apart: true,
+                ..Muts::NONE
+            },
+        ),
+        (
+            "D13",
+            Muts {
+                label_mining_plain: true,
+                ..Muts::NONE
+            },
+        ),
+    ];
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .build()
+        .unwrap();
+    for (entry, case) in generator::label_cases::entry_cases() {
+        let engine = rt.block_on(engine_on(&case)).expect("the engine traces it");
+        let differences = |m: &Muts| {
+            let ours = reference_on(&case, m).0.expect("the reference traces it");
+            compare::differences(&engine, &ours)
+        };
+        let d = differences(&Muts::NONE);
+        assert!(d.is_empty(), "{entry} ({}): {}", case.name, show(&d, 10));
+        let (_, old) = first.iter().find(|(e, _)| *e == entry).expect("listed");
+        assert!(!differences(old).is_empty(), "{entry} ({})", case.name);
     }
 }
 
@@ -1224,16 +1342,35 @@ fn d3_smallest_case() {
     assert!(out.is_empty(), "{}", out.join("\n"));
 }
 
+/// How many differences are enough to say that a mutation is caught. A run that names its number
+/// of cases (`CT_REFERENCE_CASES`) counts them all; the default run would spend most of its time on that.
+fn enough_differences() -> u32 {
+    if std::env::var_os("CT_REFERENCE_CASES").is_some() {
+        u32::MAX
+    } else {
+        3
+    }
+}
+
 /// For one mutation: synthetic cases caught by a difference, synthetic cases only failing,
 /// recordings caught by a difference, recordings only failing.
 /// A mutation of the score card (`card`, §3.2) can change nothing where a trace does not ask it,
 /// so it runs only on the cases that do.
-fn mutation_counts(m: &Muts, card: bool, agreeing: &[&Synthetic], recs: &[&Recorded]) -> [u32; 4] {
+/// Those of the label rules (`label`, §2 and §3.3b) likewise run only where labels are on, and the
+/// others only where they are off.
+/// It stops once [`enough_differences`] cases have caught the mutation.
+fn mutation_counts(m: &Muts, name: &str, agreeing: &[&Synthetic], recs: &[&Recorded]) -> [u32; 4] {
+    let (card, label) = (name.starts_with("card:"), name.starts_with("label:"));
+    let enough = enough_differences();
     let mut n = [0u32; 4];
     for s in agreeing
         .iter()
         .filter(|s| !card || s.case.config.change_card)
+        .filter(|s| label != s.case.labels.is_empty())
     {
+        if n[0] >= enough {
+            return n;
+        }
         let e = s.engine.as_ref().unwrap();
         match reference_on(&s.case, m).0 {
             Ok(o) if !compare::differences(e, &o).is_empty() => n[0] += 1,
@@ -1241,7 +1378,13 @@ fn mutation_counts(m: &Muts, card: bool, agreeing: &[&Synthetic], recs: &[&Recor
             Err(_) => n[1] += 1,
         }
     }
-    for r in recs.iter().filter(|r| !card || r.config.change_card) {
+    for r in recs
+        .iter()
+        .filter(|r| !label && (!card || r.config.change_card))
+    {
+        if n[0] + n[2] >= enough {
+            return n;
+        }
         match reference_on_recording(&r.seed, &r.config, &r.recording, m).0 {
             Ok(o) if !compare::differences(&r.report, &o).is_empty() => n[2] += 1,
             Ok(_) => {}
@@ -1283,12 +1426,7 @@ fn every_mutation_is_caught_by_a_difference() {
             .iter()
             .map(|(name, m)| {
                 let (agreeing, recs) = (&agreeing, &recs);
-                scope.spawn(move || {
-                    (
-                        *name,
-                        mutation_counts(m, name.starts_with("card:"), agreeing, recs),
-                    )
-                })
+                scope.spawn(move || (*name, mutation_counts(m, name, agreeing, recs)))
             })
             .collect();
         handles.into_iter().map(|h| h.join().unwrap()).collect()
@@ -1339,6 +1477,16 @@ fn dump_a_synthetic_case() {
     eprintln!("case {i}: {}", case.name);
     eprintln!("seed {:?}", case.seed);
     eprintln!("config {}", serde_json::to_string(&case.config).unwrap());
+    for l in case.labels.values() {
+        let at = l.address.as_str();
+        let (name, level) = (&l.entity, l.claim.confidence());
+        eprintln!(
+            "label …{} {name:?} {:?} {level} {:?}",
+            &at[at.len() - 5..],
+            l.category,
+            l.note
+        );
+    }
     for t in case.txs.values() {
         eprintln!(
             "tx {} block {:?} in [{}] out [{}]{}",

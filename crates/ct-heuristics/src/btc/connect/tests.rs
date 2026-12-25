@@ -205,6 +205,52 @@ fn a_listing_completed_by_a_stranger_joins_nobody() {
     }
 }
 
+/// Four real transactions of an order-book trade (blocks 970,901 to 981,451): the buyer spends the
+/// seller's one-time coin of 330 sats beside their own. In the third another data output comes
+/// first; the fourth takes an order back.
+#[test]
+fn an_order_taken_by_a_buyer_joins_nobody() {
+    for name in ["e169f337", "962a1c44", "98415ebb", "82ee13d3"] {
+        let real = fixtures::tx(&format!("shord_{name}"));
+        assert_eq!(joint(&real), Some(JointKind::Trade), "{name}");
+        assert_eq!(joint_but_for_price(&real), Some(JointKind::Trade), "{name}");
+        // Every way to push the same data, and nothing that only holds the letters further on.
+        for (script, trade) in [
+            ("6a0753484f52440104", true),
+            ("6a4c0753484f52440104", true),
+            ("6a4d070053484f52440104", true),
+            ("6a080053484f52440104", false),
+            ("6a0753484f5245", false),
+            ("6a", false),
+            ("6a4c", false),
+            ("0753484f52440104", false),
+        ] {
+            let mut other = real.clone();
+            for o in &mut other.outputs {
+                if o.script_pubkey.starts_with("6a") {
+                    o.script_pubkey = script.into();
+                }
+            }
+            // The other two show another sign besides: a coin passed on, a price got back.
+            let told = trade || ["98415ebb", "82ee13d3"].contains(&name);
+            assert_eq!(joint(&other).is_some(), told, "{name} {script}");
+        }
+    }
+    // Both sellers' orders were taken by one buyer: that says nothing about the two.
+    let taken = ["e169f337", "962a1c44"].map(|n| fixtures::tx(&format!("shord_{n}")));
+    let k = Known {
+        addresses: taken
+            .iter()
+            .flat_map(|t| t.input_addresses())
+            .cloned()
+            .collect(),
+        txs: taken.iter().map(|t| (t.txid.as_str(), t)).collect(),
+        ..Known::default()
+    };
+    assert_eq!(k.addresses.len(), 3);
+    assert!(links(&k).is_empty());
+}
+
 /// A real two-party round (block 298,332): two equal outputs, and each input's own change.
 #[test]
 fn a_coinjoin_of_two_joins_nobody() {
@@ -215,6 +261,10 @@ fn a_coinjoin_of_two_joins_nobody() {
     let of = |outs: &[(usize, u64)]| joint(&tx("t", 0, &[(1, 670_000), (2, 560_000)], outs));
     let round = [(3, 100_000), (4, 569_900), (5, 100_000), (6, 459_900)];
     assert_eq!(of(&round), Some(JointKind::CoinJoin));
+    // The whole fee (200) may come off one of them, and not one satoshi more.
+    let one_pays = |change| of(&[(3, 100_000), (4, change), (5, 100_000), (6, 460_000)]);
+    assert_eq!(one_pays(569_800), Some(JointKind::CoinJoin));
+    assert_eq!(one_pays(569_799), None);
     // One change output for both, change no input explains, or both equal ones to one address:
     // an ordinary payment.
     assert_eq!(of(&[(3, 100_000), (5, 100_000), (6, 1_029_800)]), None);
@@ -236,6 +286,18 @@ fn a_coinjoin_of_two_joins_nobody() {
         )),
         Some(JointKind::CoinJoin)
     );
+    // One put in the round amount alone: the other paid the whole fee (200), and not one satoshi more.
+    let other_pays = |change| {
+        let outs = [(3, 100_000), (5, 100_000), (6, change)];
+        joint(&tx(
+            "t",
+            0,
+            &[(1, 60_000), (1, 40_000), (2, 560_000)],
+            &outs,
+        ))
+    };
+    assert_eq!(other_pays(459_800), Some(JointKind::CoinJoin));
+    assert_eq!(other_pays(459_799), None);
 }
 
 /// Real deposits that open a trade on Bisq: one of 2020 with the contract's hash (P2WSH), one of

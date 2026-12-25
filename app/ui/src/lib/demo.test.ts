@@ -1,7 +1,9 @@
+import { toTrace } from "./model";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AccountTraceView, TraceView, Verification } from "../api/types";
 import hamas from "../../fixtures/tron_trace_hamas.json";
 import colonial from "../../fixtures/btc_trace_colonial.json";
+import stopped from "../../fixtures/earlier/btc_trace_colonial.json";
 import { verificationRecord } from "./caseChecks";
 import { reportFileName } from "./caseReportData";
 import { DEMO_TEXT, DEMO_TITLE, opensPublicForm } from "./demo";
@@ -150,7 +152,11 @@ describe("the short report's two pages", () => {
     const busy = { ...eth, busy_start: { address: eth.report.seed_to.value, tx_count: 2002, token_transfer_count: 1874, claim } };
     expect((await shortPdf(busy as never, {}, when)).pages).toBe(2);
     // Before: a third of the second page stood empty and the graph was left out.
-    expect((await shortPdf(colonial as never, {}, when)).picture).not.toBe("none");
+    expect((await shortPdf(stopped as never, {}, when)).picture).not.toBe("none");
+    // The same of the example as it is recorded now, its four steps kept.
+    const now = await shortPdf(btc, {}, when);
+    expect(now.picture).not.toBe("none");
+    expect(now.steps).toBeGreaterThanOrEqual(4);
   }, 120_000);
   it("keep what is urgent on page one, the answer whole, the named exchange in the table and the check's box, at a busy address too", async () => {
     vi.stubGlobal("window", { location: { search: "?mock=1" } });
@@ -172,13 +178,13 @@ describe("the short report's two pages", () => {
       expect(blocks.some((b) => b.kind === "table" && b.rows.some((r) => r[0]!.startsWith("Example Exchange")))).toBe(true);
       expect(at((b) => b.kind === "callout" && b.text.startsWith("Were the facts checked?"))).toBeGreaterThan(0);
     }
-    // With no room for the table, the largest service is still named in full beside the address paid.
+    // With no room for the wide table, the services are still rows, the address paid above them.
     const words = JSON.stringify(shortReport(busy as never, { freeze }, when, { steps: 0, services: 0 }).blocks);
-    expect(words).toContain("The largest: Example Exchange (exchange)");
+    expect(words).toContain("Example Exchange (exchange)\\n");
   }, 120_000);
   it("does not tell a demo's reader to check the facts and hand it over", () => {
-    const real = shortFactsBlock({}, false);
-    const demo = shortFactsBlock({}, true);
+    const real = shortFactsBlock(toTrace(btc as never), {}, false);
+    const demo = shortFactsBlock(toTrace(btc as never), {}, true);
     expect(real.kind === "callout" && real.text).toMatch(/Press “Verify facts”/);
     expect(demo.kind === "callout" && demo.text).toMatch(/^Were the facts checked\? Not checked\./);
     expect(demo.kind === "callout" && demo.text).not.toMatch(/Verify facts|handing/);

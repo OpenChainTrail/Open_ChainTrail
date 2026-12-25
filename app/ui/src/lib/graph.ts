@@ -23,8 +23,8 @@ import { CROSS_SHORT, type CrossStatus } from "./cross";
 import { distinctShortIds, formatShare, formatUnitsShort, formatUtcDate, parseUnits, shareBasisPoints, shortId } from "./format";
 import { LABELLED_GLYPH, glyphSvg, glyphUri } from "./glyphs";
 import { NODE_STYLES, type NodeStyleKey, drawnStyle, nodeStyleKey } from "./meaning";
-import { type MAsset, type MEdge, type MNode, type Trace, assetKey, groupByAsset, isAtStart, nodeAmountText, seedAmountAt, toTrace } from "./model";
-import { clipName, shortLabel, traceNames } from "./names";
+import { type MAsset, type MEdge, type MNode, type Trace, assetKey, groupByAsset, isAtStart, namedByWeak, nodeAmountText, seedAmountAt, toTrace, weakLabelled } from "./model";
+import { clipName, drawnName, shortLabel, traceNames } from "./names";
 import { MARK_COLOURS, type MarkColour } from "./workspace";
 import { nodeSpoken } from "./spoken";
 import { traceMark } from "./join";
@@ -180,12 +180,6 @@ function basis(t: Trace, n: MNode): "fact" | "inference" | "attribution" | "none
   if (!n.lead) return n.entity ? "attribution" : "none";
   const lead = t.leads[n.lead.index];
   return lead ? lead.claim.kind : "none";
-}
-
-/** Long names (third-party labels can be hundreds of characters) are shortened on the
- * graph; the details panel shows them in full. */
-function clip(label: string, max = 32): string {
-  return label.length > max ? `${label.slice(0, max - 1).trimEnd()}…` : label;
 }
 
 /** A name without the short address at its end that stands for `id`, however long that is written. */
@@ -635,10 +629,11 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
       .filter((id) => !nodeOf.has(id) && byId.get(id)!.entity)
       .map((id) => {
         const n = byId.get(id)!;
-        return { key: id, id: n.address ?? n.txid ?? id, group: clip(n.label) };
+        return { key: id, id: n.address ?? n.txid ?? id, group: clipName(n.label) };
       }),
   );
   const traceName = traceNames(t);
+  const weak = weakLabelled(t);
   // In a large graph what is off the main routes is drawn quietly where it is seen whole.
   const mainOnes = t.graph.nodes.length > LARGE_GRAPH_NODES ? mainRoutes(t) : null;
   const quiet = (id: string) => mainOnes !== null && !mainOnes.has(id);
@@ -672,7 +667,10 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     const shortIdOf = ids.get(id);
     const toldId = told !== undefined && shortIdOf !== undefined && told.includes(shortIdOf);
     const idTold = toldId && told === clipName(told);
-    const own = clipName(toldId && !idTold ? clip(shortLabel(n.label)) : (told ?? clip(shortLabel(n.label))));
+    // A name from a label of low confidence says so, as every list does (ADR-0083).
+    const low = namedByWeak(weak, n);
+    const said = (x: string) => drawnName(x, low);
+    const own = said(toldId && !idTold ? shortLabel(n.label) : (told ?? shortLabel(n.label)));
     // The start says which address or transaction it is beside the word, in few enough
     // characters for one line: a line more under it moved the columns of a fitted graph.
     const startId = n.address ?? n.txid;
@@ -693,7 +691,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     const name = n.seed ? startName : mark + which;
     // Its label's name without the address `traceNames` adds where two points share a name: the
     // address stands on its own line already, and is said once.
-    const startOwn = told !== undefined && startId ? clip(withoutId(told, startId)) : own;
+    const startOwn = told !== undefined && startId ? said(withoutId(told, startId)) : own;
     const labelledStart = n.seed && n.entity && startId ? `Start\n${startOwn}\n${shortId(startId, 4, 4)}\n${text}` : null;
     const spokenName = n.followed !== undefined ? `${n.label} (trace ${n.followed}, followed on by you)` : n.label;
     elements.push({
@@ -967,10 +965,8 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     const text = on.asset
       ? `${formatUnitsShort(on.amount - d.amount, on.asset.decimals)} ${on.asset.symbol}`
       : `${formatUnitsShort(on.equiv - d.equiv, t.seedAsset.decimals)} ${t.seedAsset.symbol} equivalent`;
-    // A branch the investigator hid says so: it comes back from the point's menu. Where all of it is
-    // hidden the amount is on the point already, and the one short line keeps the caption off the
-    // amounts under it (the points stay where they stood).
-    el.data.label = `${el.data.label}\n+${cut.has(id) && d.equiv === 0n ? "" : text} hidden${cut.has(id) ? " by you" : ""}`;
+    // A branch the investigator hid says so: it comes back from the point's menu.
+    el.data.label = `${el.data.label}\n+${text} hidden${cut.has(id) ? " by you" : ""}`;
   }
 
   // Edges inside a chain highlight as the chain's incoming edge.
@@ -1058,7 +1054,7 @@ function beside(t: Trace, main: ReadonlySet<string>): Set<string> {
 function stackName(members: readonly MNode[], key: NodeStyleKey): string {
   const n = members.length;
   const first = members[0]!;
-  if (first.entity && first.category !== "unknown_service") return `${n} × ${clip(shortLabel(first.entity))}`;
+  if (first.entity && first.category !== "unknown_service") return `${n} × ${clipName(shortLabel(first.entity))}`;
   if (key === "unidentified") return members.every((m) => m.label.startsWith("Likely service")) ? `${n} likely services` : members.every((m) => m.label.startsWith("Busy wallet")) ? `${n} busy wallets` : `${n} unidentified services or contracts`;
   if (key === "unexplored") return `${n} not followed`;
   if (key === "at_rest") return `${n} with funds at rest`;

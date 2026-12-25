@@ -13,12 +13,22 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
+- Where most of the money reached a labelled address and then went on, the answer opens with that address and its share: the Colonial
+  Pipeline example again says that 85% reached the seized address (ADR-0141).
+- Steps count 1, 2, 3 without gaps at the Standard level, and a route followed backward is called "Route from" (ADR-0141).
+- Where a coin was swapped or bridged to another chain, the end offers "Continue on" that chain and no longer a trace through the pool.
+- "Copy the details" at an exchange or service copies a letter ready to send, and a warning about recovery scams stands beside it.
+- A failed connection says in plain words whether the proxy in Settings or the data source did not answer.
 - A Bitcoin trace ends at the first service's wallet the money was already in, instead of naming whoever that wallet paid; a sale
   between two people is not taken for one wallet (ADR-0139).
 - A payment that gathers many addresses is no longer named after one of several receivers (ADR-0139).
 - A wallet known only by how busy it is reads "Busy wallet, owner unknown" and is no longer counted as a service (ADR-0138).
 - A report's answer stays whole on page one where it has room, and the demo compares Tron wallets as Tron wallets.
 - "Mixed money" is said only where money was mixed, and nearly certain amounts are called certain first (ADR-0138).
+- Following Bitcoin along many payments is about as fast as before change was checked twice (ADR-0123).
+- "Are these wallets connected?" no longer takes a buyer and the seller of a token order (`SHORD`) for one owner (ADR-0115).
+- Clicking a point of the lit route leaves the graph where it is, a hidden branch says its amount again, and a report's
+  picture draws the flag of a crime label, so it can be told apart in a grey print.
 - One trace can start from several payments and count the money once (ADR-0095).
 - A Bitcoin transaction with likely change asks which address you paid, so your payment is traced and not the
   change (ADR-0081).
@@ -126,6 +136,12 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A label you added yourself can be removed again, and labels that say the same are shown as one line.
 
 **Reports**
+- A case report says what is still at the addresses paid and whether they are frozen, as a single trace's report does (ADR-0084).
+- The short report always names whom to ask for records in a table, and a name a check could not confirm is said beside the check.
+- Your own notes stay out of a case report unless you tick them, and a report's graph carries the same signs as the app's.
+- A saved trace can be followed further or read to its end from the case, and its suggested title says amount, day, and how much reached
+  the end it names.
+- In a CSV file, a name that starts with a full-width formula sign is plain text too.
 - A saved trace, and every report made from it, keeps what the look one step past the deposit address found (ADR-0077).
 - A new case nobody named gets a name of its own, numbered where the day's is taken, and a result the case already holds is said before it is saved again.
 - The graph in PDF and HTML reports looks as in the app: the main route straight across, the rest under it (ADR-0116).

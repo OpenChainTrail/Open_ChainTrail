@@ -7,12 +7,15 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-use ct_core::{Address, AddressSummary, Claim, Confidence, EntityCategory, OutputSpend, UtxoTx};
+use ct_core::{
+    Address, AddressSummary, Claim, Confidence, EntityCategory, Label, OutputSpend, UtxoTx,
+};
 use ct_trace::{
     Direction, Flow, FlowRole, Lead, LeadKind, Seed, SeedOutput, SmallBranch, StopReason,
     TraceConfig, TraceReport, TraceStats,
 };
 
+use super::label_rules::{self, Labels};
 use super::rules::{self, Kind, Muts, Shape};
 
 /// A boundary's coverage key and the mutation that turns it around.
@@ -28,14 +31,22 @@ pub trait Data {
     /// §3.3a deposit forwarding: the first page of the address's confirmed history, newest
     /// first (25 transactions).
     fn history(&self, address: &Address) -> Result<Vec<UtxoTx>, String>;
+    /// §3.2: what spent one output, and an address's counts, asked for the score card. An answer
+    /// the data lacks leaves the card's fact unread; nothing else.
+    fn card_spend(&self, txid: &str, vout: usize) -> Result<Option<OutputSpend>, String> {
+        Ok(self.outspends(txid)?.get(vout).cloned())
+    }
+    fn card_counts(&self, address: &Address) -> Result<AddressSummary, String> {
+        self.summary(address)
+    }
     /// §3.2 "What spent an output", read only to compare it: all that is asked of it is its
     /// version, lock time, block, and its inputs' sequence numbers and first signatures.
     fn compared(&self, txid: &str) -> Result<UtxoTx, String> {
         self.tx(txid)
     }
-    /// §3.2 "Its first history page decides", for an address `pay` pays: all that is asked of a
-    /// transaction there is its id, its block and whether it spends an output of `pay`.
-    fn used(&self, address: &Address, _pay: &UtxoTx) -> Result<Vec<UtxoTx>, String> {
+    /// §3.2 "Its first history page decides": all that is asked of a transaction there is its id
+    /// and its block.
+    fn used(&self, address: &Address) -> Result<Vec<UtxoTx>, String> {
         self.history(address)
     }
 }
@@ -166,8 +177,10 @@ struct Branch {
 #[derive(Debug, Clone)]
 enum Check {
     Busy(Confidence),
-    /// §3.3a deposit forwarding held at the address.
-    Deposit,
+    /// §3.3a deposit forwarding held at the address; the label its spends name it by.
+    Deposit(Option<Box<Label>>),
+    /// §2 "Labels during a trace": the address has a label the trace stops at.
+    Label(Box<Label>),
     Plain,
     /// The whole error text ("address check failed: …" or "address history could not be
     /// read: …").
@@ -236,45 +249,47 @@ fn inference(heuristic: &str, confidence: Confidence) -> Claim {
 }
 
 /// What the score card (§3.2) knows of a payment's two outputs: the points of the payment
-/// itself, and of each fact still to be read every value it could have (one, once read).
+/// itself, and of each fact every value it could have (one, once read).
 struct Open {
     own: [i32; 2],
-    signals: rules::Guess,
     habits: [Vec<i32>; 2],
     new: [Vec<bool>; 2],
 }
 
 impl Open {
-    /// Whether the guess used still depends on output `p`'s spend (`habit`) or on its address
-    /// being new: with some values of the other facts, two of its values give two guesses.
-    fn depends(&self, p: usize, habit: bool, m: &Muts) -> bool {
-        let mut seen: HashMap<(i32, i32, bool), rules::Guess> = HashMap::new();
-        let q = 1 - p;
-        for &hp in &self.habits[p] {
-            for &np in &self.new[p] {
-                for &hq in &self.habits[q] {
-                    for &nq in &self.new[q] {
-                        let mut points = self.own;
-                        points[p] += hp;
-                        points[q] += hq;
-                        let mut new = [np; 2];
-                        new[q] = nq;
-                        let g = rules::guess_used(self.signals, rules::card(points, new, m), m);
-                        // The other facts' values; the one asked about left out.
-                        let others = (hq, if habit { i32::from(np) } else { hp }, nq);
-                        if *seen.entry(others).or_insert(g) != g {
-                            return true;
-                        }
+    /// Every answer the card can give, with each value the facts not read could have.
+    fn answers(&self, m: &Muts) -> Vec<rules::Card> {
+        let mut all = Vec::new();
+        for &a in &self.habits[0] {
+            for &b in &self.habits[1] {
+                for &new_a in &self.new[0] {
+                    for &new_b in &self.new[1] {
+                        let points = [self.own[0] + a, self.own[1] + b];
+                        all.push(rules::card(points, [new_a, new_b], m));
                     }
                 }
             }
         }
-        false
+        all
     }
 }
 
+/// Step 10's verdict that a transaction is a service: its shape's level, the label that names it
+/// with the level that gives.
+#[derive(Debug, Clone)]
+struct Service {
+    level: Confidence,
+    name: Option<(Label, Confidence)>,
+}
+
+/// §3.3b: the level, and the label where one names the wallet.
+type OwnWallet = Option<(Confidence, Option<Label>)>;
+
 struct St<'a> {
     data: &'a dyn Data,
+    /// Empty with labels off.
+    labels: &'a Labels,
+    labels_seen: BTreeMap<Address, Label>,
     m: &'a Muts,
     cov: Coverage,
     dir: Direction,
@@ -325,10 +340,12 @@ struct St<'a> {
     loss: HashMap<String, i128>,
     /// A forward CoinJoin's matched change per input: T and what the change received.
     cj_in: HashMap<(String, usize), (u64, u64)>,
-    /// Forward verdicts (true: a service stop).
-    verdicts: HashMap<String, bool>,
+    /// Forward verdicts (`Some`: a service stop).
+    verdicts: HashMap<String, Option<Service>>,
     /// Forward verdicts of §3.3b.
-    own_verdicts: HashMap<String, Option<Confidence>>,
+    own_verdicts: HashMap<String, OwnWallet>,
+    /// Transactions §3.3b leaves alone as a perpetrator's own: that verdict is the edges' note.
+    own_noted: HashSet<String>,
     clean_through: HashSet<String>,
     passed1: HashSet<String>,
     sample_failed_at: HashSet<String>,
@@ -352,10 +369,13 @@ pub fn trace(
     seed: &Seed,
     cfg: &TraceConfig,
     data: &dyn Data,
+    labels: &Labels,
     m: &Muts,
 ) -> (Result<TraceReport, Refused>, Coverage) {
     let mut st = St {
         data,
+        labels,
+        labels_seen: BTreeMap::new(),
         m,
         cov: Coverage::new(),
         dir: cfg.direction,
@@ -395,6 +415,7 @@ pub fn trace(
         cj_in: HashMap::new(),
         verdicts: HashMap::new(),
         own_verdicts: HashMap::new(),
+        own_noted: HashSet::new(),
         clean_through: HashSet::new(),
         passed1: HashSet::new(),
         sample_failed_at: HashSet::new(),
@@ -487,43 +508,43 @@ impl St<'_> {
         used
     }
 
-    /// §3.2: "Both are read only while the guess still depends on them, the address of the
-    /// output with more points first (of equal ones the last output's). Where something cannot
-    /// be read the card is silent and leans to nothing. None of it uses the transaction or
-    /// address budget." What a fact not read yet could be is kept as the list of its values;
-    /// the guess depends on it while two of them give two guesses.
+    /// §3.2: "Where something cannot be read, the card is still used if the facts that can be
+    /// read settle that, whatever the others are; if they do not, it is silent and leans to
+    /// nothing." "that": the guess used. Every fact is read here; one that cannot be is
+    /// kept as the list of its values.
     fn ask_card(&mut self, tx: &UtxoTx, signals: rules::Guess) -> rules::Card {
-        let own = [0, 1].map(|p| rules::card_payment_points(tx, p, self.m));
         let any = rules::possible_habit_points(tx, self.m);
         let mut open = Open {
-            own,
-            signals,
+            own: [0, 1].map(|p| rules::card_payment_points(tx, p, self.m)),
             habits: [any.clone(), any],
             new: [vec![false, true], vec![false, true]],
         };
-        match self.read_card(tx, &mut open) {
-            Ok(()) => {}
-            Err(()) if !self.m.card_unreadable_plain => {
+        self.read_card(tx, &mut open);
+        let whole = (0..2).all(|p| open.habits[p].len() == 1 && open.new[p].len() == 1);
+        if !whole && self.m.card_unreadable_plain {
+            open.habits = open.habits.map(|h| if h.len() == 1 { h } else { vec![0] });
+            open.new = open.new.map(|n| if n.len() == 1 { n } else { vec![true] });
+        } else if !whole {
+            let m = self.m;
+            let said = |c: &rules::Card| rules::guess_used(signals, *c, m);
+            let answers = open.answers(m);
+            let settled = answers.iter().all(|c| said(c) == said(&answers[0]));
+            if !settled || m.card_reads_all {
                 self.hit("card: silent for a fact that could not be read");
                 return rules::Card::Silent;
             }
-            Err(()) => {
-                open.habits = open.habits.map(|h| if h.len() == 1 { h } else { vec![0] });
-                open.new = open.new.map(|n| if n.len() == 1 { n } else { vec![true] });
-            }
+            self.hit("card: settled without a fact that could not be read");
+            return answers[0];
         }
-        // Whatever is still open does not change the guess: any of its values will do.
-        let points = [0, 1].map(|p| own[p] + open.habits[p][0]);
+        let points = [0, 1].map(|p| open.own[p] + open.habits[p][0]);
         let new = [0, 1].map(|p| open.new[p][0]);
-        let settled = [0, 1]
-            .iter()
-            .all(|&p| open.new[p].len() == 1 && open.habits[p].len() == 1);
-        if settled && let Some((p, lead)) = rules::card_lead(points, new, self.m) {
+        if let Some((p, lead)) = rules::card_lead(points, new, self.m) {
             let key = match (new[p], lead) {
                 (true, 24) => Some("card: a lead of 24"),
                 (true, 25) => Some("card: a lead of 25"),
                 (true, 45) => Some("card: a lead of 45"),
                 (true, 46) => Some("card: a lead of 46"),
+                (false, 46..) => Some("card: a lead of 46 or more at a used address"),
                 _ => None,
             };
             if let Some(k) = key {
@@ -533,84 +554,52 @@ impl St<'_> {
         rules::card(points, new, self.m)
     }
 
-    /// Reads what the card's guess depends on into `open`; `Err` when such a fact cannot be
-    /// read.
-    fn read_card(&mut self, tx: &UtxoTx, open: &mut Open) -> Result<(), ()> {
-        let all = self.m.card_reads_all;
-        if all || (0..2).any(|p| open.depends(p, true, self.m)) {
-            let spends = if self.m.card_spends_apart {
-                self.data.outspends(&tx.txid)
-            } else {
-                self.read_spends(&tx.txid)
-            }
-            .map_err(|_| self.hit("card: spends not readable"))?;
-            // What spent each output: `Ok(None)` nothing (that counts), `Err` not told.
-            let by: Vec<Result<Option<String>, ()>> =
-                (0..2).map(|p| self.card_spender(spends.get(p))).collect();
-            // "First what spent each of the two outputs, both".
-            let all = !self.m.card_spends_lazy;
-            let one = matches!((&by[0], &by[1]), (Ok(Some(a)), Ok(Some(b))) if a == b);
-            if one {
-                // The same points for both outputs: no lead depends on them.
-                self.hit("card: one transaction spent both outputs");
-            }
-            for (p, by) in by.into_iter().enumerate() {
-                if by == Ok(None) || (one && !all) {
-                    open.habits[p] = vec![0];
-                }
-            }
-            for p in 0..2 {
-                if open.habits[p].len() == 1 && !all {
-                    continue;
-                }
-                if !all && !open.depends(p, true, self.m) {
-                    self.hit("card: a spend the guess does not depend on");
-                    continue;
-                }
-                let Some(id) = self.card_spender(spends.get(p))? else {
-                    continue;
-                };
-                let by = self
-                    .data
-                    .compared(&id)
-                    .map_err(|_| self.hit("card: spending transaction not readable"))?;
-                self.count_habits(tx, &by);
-                let rows = rules::other_habits(tx, &by, self.m);
-                open.habits[p] = vec![rules::habit_points(rows, self.m)];
-            }
+    /// Reads the facts of `tx`'s two outputs into `open`, each that can be read.
+    fn read_card(&mut self, tx: &UtxoTx, open: &mut Open) {
+        // "A spend the card read does not count as known to the trace".
+        if self.m.card_spends_known {
+            let _ = self.read_spends(&tx.txid);
         }
-        // The addresses, "the address of the output with more points first (of equal ones the
-        // last output's)". A spend left unread takes no points here.
-        let points = [0, 1].map(|p| {
-            open.own[p]
-                + match open.habits[p].as_slice() {
-                    [h] => *h,
-                    _ => 0,
+        // What spent each output: `Ok(None)` nothing (that counts), `Err` not told.
+        let by: [Result<Option<String>, ()>; 2] =
+            [0, 1].map(|p| match self.data.card_spend(&tx.txid, p) {
+                Ok(s) => self.card_spender(s.as_ref()),
+                Err(_) => {
+                    self.hit("card: spends not readable");
+                    Err(())
                 }
-        });
-        let order = if points[0] > points[1] {
-            [0, 1]
-        } else {
-            [1, 0]
-        };
-        if points[0] == points[1] {
-            self.hit("card: equal points before the addresses");
+            });
+        let one = matches!(&by, [Ok(Some(a)), Ok(Some(b))] if a == b);
+        if one {
+            // The same points for both outputs: no lead depends on them.
+            self.hit("card: one transaction spent both outputs");
         }
-        for p in order {
-            if !all && !open.depends(p, false, self.m) {
-                self.hit("card: an address the guess does not depend on");
-                continue;
-            }
-            let Some(a) = tx.outputs[p].address.clone() else {
-                return Err(());
+        for p in 0..2 {
+            open.habits[p] = match &by[p] {
+                _ if one => vec![0],
+                Ok(None) => vec![0],
+                Ok(Some(id)) => match self.data.compared(id) {
+                    Ok(t) => {
+                        self.count_habits(tx, &t);
+                        let rows = rules::other_habits(tx, &t, self.m);
+                        vec![rules::habit_points(rows, self.m)]
+                    }
+                    Err(_) => {
+                        self.hit("card: spending transaction not readable");
+                        continue;
+                    }
+                },
+                Err(()) => continue,
             };
-            let new = self.new_address(tx, &a)?;
-            open.new[p] = vec![new];
-            if !new && points[p] - points[1 - p] >= 46 {
-                self.hit("card: a lead of 46 or more at a used address");
+        }
+        for p in 0..2 {
+            let Some(a) = tx.outputs[p].address.clone() else {
+                continue;
+            };
+            if let Some(new) = self.new_address(tx, &a, &by) {
+                open.new[p] = vec![new];
             }
         }
-        Ok(())
     }
 
     /// §3.2 "What spent an output": the spending transaction's id; `None` when it is not seen
@@ -668,14 +657,23 @@ impl St<'_> {
     /// §3.2: "*Its address is new* when it was paid exactly once in its whole history (that
     /// payment is this one). With 25 or more transactions it is not new. Otherwise its first
     /// history page decides".
-    fn new_address(&mut self, pay: &UtxoTx, a: &Address) -> Result<bool, ()> {
-        let s = self
-            .data
-            .summary(a)
-            .map_err(|_| self.hit("card: an address not readable"))?;
-        if s.received_outputs == 1 && !self.m.card_once_page {
+    /// `by` is what spent the payment's two outputs, which tells which transaction of its own
+    /// block came after it. `None`: what can be read does not tell.
+    fn new_address(
+        &mut self,
+        pay: &UtxoTx,
+        a: &Address,
+        by: &[Result<Option<String>, ()>; 2],
+    ) -> Option<bool> {
+        let counts = self.data.card_counts(a);
+        if counts.is_err() {
+            self.hit("card: an address not readable");
+        }
+        // Where the counts cannot be read, the page alone can still tell.
+        let (paid, txs) = counts.map_or((0, 0), |s| (s.received_outputs, s.tx_count));
+        if paid == 1 && !self.m.card_once_page {
             self.hit("card: address paid exactly once");
-            return Ok(true);
+            return Some(true);
         }
         let too_many = if self.m.card_busy_24 {
             24
@@ -684,21 +682,25 @@ impl St<'_> {
         } else {
             25
         };
-        if s.tx_count == 24 {
+        if txs == 24 {
             self.hit("card: address with 24 transactions");
         }
-        if s.tx_count == 25 {
+        if txs == 25 {
             self.hit("card: address with 25 transactions");
         }
-        if s.tx_count >= too_many {
+        if txs >= too_many {
             self.hit("card: address with 25 or more transactions");
-            return Ok(false);
+            return Some(false);
         }
-        let page = self
-            .data
-            .used(a, pay)
-            .map_err(|_| self.hit("card: an address history not readable"))?;
-        let new = rules::page_says_new(pay, &page, self.m);
+        let Ok(page) = self.data.used(a) else {
+            self.hit("card: an address history not readable");
+            return None;
+        };
+        if page.len() as u64 >= too_many {
+            self.hit("card: a full page, the counts not readable");
+            return Some(false);
+        }
+        let new = rules::page_says_new(pay, &page, by, self.m)?;
         let earlier =
             |t: &UtxoTx| t.block.as_ref().map(|b| b.height) < pay.block.as_ref().map(|b| b.height);
         let same = |t: &UtxoTx| {
@@ -713,7 +715,7 @@ impl St<'_> {
             (false, true) => "card: used in an earlier block",
             (false, false) => "card: used in the same block",
         });
-        Ok(new)
+        Some(new)
     }
 
     // ---- limits ----
@@ -827,6 +829,18 @@ impl St<'_> {
 
     /// §2 step 3: an address check, with its budget. `None`: not an endpoint.
     fn check(&mut self, a: &Address) -> Check {
+        // "only labels apply" with address checks off, so a label comes first.
+        if let Some(l) = self.labels.get(a).cloned() {
+            if label_rules::stops(&l, self.stop, self.m) {
+                return Check::Label(Box::new(l));
+            }
+            self.see(&l);
+            if label_rules::through(&l, self.m) && !self.m.label_through_checked {
+                self.hit("label followed through");
+                return Check::Plain;
+            }
+            self.hit("label below the stop level");
+        }
         if !self.checks_on {
             return Check::Plain;
         }
@@ -855,6 +869,43 @@ impl St<'_> {
         self.endpoint_at_stop(c)
     }
 
+    /// §2: "listed as \"labelled addresses passed through\"", once an address. A label that ends
+    /// a part is its lead, and is not listed.
+    fn see(&mut self, l: &Label) {
+        self.labels_seen
+            .entry(l.address.clone())
+            .or_insert_with(|| l.clone());
+    }
+
+    /// §2, of the seed address: "Its label, if any, is listed." Of a whole transaction forward the
+    /// outputs are checked like any other address, so nothing is listed here; backward they are
+    /// the addresses the trace starts from, each that got something.
+    fn see_starts(&mut self, whole: Option<&UtxoTx>) {
+        let at: Vec<Address> = match whole {
+            Some(_) if self.dir == Direction::Forward => Vec::new(),
+            Some(tx) => {
+                let paid = tx.outputs.iter().filter(|o| o.value > 0);
+                paid.filter_map(|o| o.address.clone()).collect()
+            }
+            None => self.start_addrs.iter().cloned().collect(),
+        };
+        for a in at {
+            if let Some(l) = self.labels.get(&a).cloned() {
+                self.hit("label of a start address listed");
+                self.see(&l);
+            }
+        }
+    }
+
+    /// §2: "the edge says which label decided it", and a label passed through is listed: of
+    /// several the most certain, of equally certain ones the first in input order.
+    fn see_holder(&mut self, tx: &UtxoTx) {
+        let held = label_rules::deciding_holder(tx, self.labels, self.stop, self.m);
+        if let Some(l) = held {
+            self.see(&l);
+        }
+    }
+
     /// An address's activity, read once; `None` past the address-check budget.
     fn activity(&mut self, a: &Address) -> Option<Result<AddressSummary, String>> {
         if let Some(r) = self.activities.get(a) {
@@ -876,72 +927,164 @@ impl St<'_> {
         Some(r)
     }
 
-    /// §3.3b "The wallet that spent the coin": the level at which it stops, `None` where it
-    /// does not; `Err` where an address it needs could not be read.
-    fn own_wallet(&mut self, tx: &UtxoTx) -> Result<Option<Confidence>, String> {
+    /// §3.3b "The wallet that spent the coin": the level at which it stops and the label that
+    /// names it, `None` where it does not; `Err` where an address it needs could not be read.
+    fn own_wallet(&mut self, tx: &UtxoTx) -> Result<OwnWallet, String> {
+        let (labels, stop, m) = (self.labels, self.stop, self.m);
         let spent: BTreeSet<&Address> = tx
             .inputs
             .iter()
             .filter_map(|i| i.address.as_ref())
             .collect();
-        if spent.len() < 2 || !self.checks_on {
+        if spent.len() < 2 || (!self.checks_on && labels.is_empty()) {
             return Ok(None);
         }
         // "no sign of §3.5 shows that several parties built it, but for ... gets back more".
-        let several = rules::built_by_several(tx, self.m);
-        let returns = tx
-            .outputs
-            .iter()
-            .any(|o| o.address.as_ref().is_some_and(|a| spent.contains(a)));
-        if let Some(why) = several.filter(|_| returns) {
-            self.hit(why);
-        }
-        if several.is_some() && !self.m.own_several {
-            return Ok(None);
-        }
+        let several = rules::built_by_several(tx, m);
         let paid: Vec<&Address> = tx
             .outputs
             .iter()
             .filter_map(|o| o.address.as_ref())
             .collect();
+        let returns = paid.iter().any(|a| spent.contains(a));
+        if let Some(why) = several.filter(|_| returns && self.checks_on) {
+            self.hit(why);
+        }
         let mut look: Vec<&Address> = Vec::new();
         for a in &paid {
             if spent.contains(a) && !look.contains(a) {
                 look.push(a);
             }
         }
-        if self.m.own_any_input {
+        let labelled = |a: &Address| {
+            let l = labels.get(a);
+            l.filter(|l| label_rules::stops(l, stop, m))
+                .filter(|l| l.category != EntityCategory::Sanctioned || m.own_label_sanction)
+        };
+        let named_back = look.iter().any(|a| labelled(a).is_some());
+        if several.is_some() && !m.own_several {
+            if named_back {
+                self.hit("own wallet: named, in a transaction several parties built");
+            }
+            return Ok(None);
+        }
+        if !named_back && spent.iter().any(|a| labelled(a).is_some()) {
+            self.hit("own wallet: a labelled address not paid back to");
+        }
+        if m.own_any_input {
             look.extend(spent.iter().filter(|a| !paid.contains(a)));
+        } else if m.own_label_no_back {
+            let more = spent.iter().filter(|a| !paid.contains(a));
+            look.extend(more.filter(|a| labelled(a).is_some()));
+        }
+        // "nothing stops where labels the trace stops at name two services among the inputs".
+        if !look.is_empty() {
+            let two = |m: &Muts| label_rules::two_services(tx, labels, stop, m);
+            let mut other = *m;
+            other.label_letter_case ^= true;
+            if two(m) != two(&other) {
+                self.hit("own wallet: one name in two letter cases");
+            }
+            if two(m) && !m.own_two_names {
+                self.hit("own wallet: two services named");
+                return Ok(None);
+            }
         }
         for a in look {
-            let level = match self.activity(a) {
-                None => continue,
-                Some(Err(e)) => {
-                    let e = format!("address check failed: {e}");
-                    self.checks.insert(a.clone(), Check::Failed(e.clone()));
-                    self.hit("own wallet: an address could not be read");
-                    return Err(e);
-                }
-                Some(Ok(s)) => rules::busy(&s),
-            };
-            let Some(level) = level else {
-                self.hit("own wallet: paid back to a quiet address");
+            let Some(v) = self.own_look(a)? else {
                 continue;
             };
-            // Known from here on, as from any check.
-            self.checks.insert(a.clone(), Check::Busy(level));
-            let level = if self.m.own_high {
-                level
-            } else {
-                level.min(Confidence::Medium)
-            };
-            if level >= self.stop {
-                self.hit("own wallet: paid back to a busy address");
-                return Ok(Some(level));
+            // "or where a perpetrator's labelled addresses are at least half of the input addresses
+            // (their own wallet: followed)". Where it would have stopped, that verdict is the edge's note (DISAGREEMENTS.md,
+            // "Labels", 46).
+            if label_rules::holders_own(tx, labels, stop, m) && !m.own_label_half {
+                self.hit("own wallet: a perpetrator's own");
+                self.see_holder(tx);
+                self.own_noted.insert(tx.txid.clone());
+                return Ok(None);
             }
-            self.hit("own wallet: below the stop level");
+            return Ok(Some(v));
         }
         Ok(None)
+    }
+
+    /// One address the transaction pays back to (§3.3b).
+    fn own_look(&mut self, a: &Address) -> Result<OwnWallet, String> {
+        let label = self.labels.get(a).cloned();
+        if let Some(l) = label {
+            if label_rules::through(&l, self.m) {
+                self.hit("own wallet: a followed address passed over");
+                return Ok(None);
+            }
+            if label_rules::stops(&l, self.stop, self.m) {
+                if l.category != EntityCategory::Sanctioned || self.m.own_label_sanction {
+                    let level = l.claim.confidence();
+                    let level = if self.m.own_label_high {
+                        level
+                    } else {
+                        level.min(Confidence::Medium)
+                    };
+                    if level < self.stop && !self.m.label_any_confidence {
+                        self.hit("own wallet: a label, below the stop level");
+                        return Ok(None);
+                    }
+                    self.hit("own wallet: named by a label");
+                    return Ok(Some((level, Some(l))));
+                }
+                self.hit("own wallet: a sanctions label names nobody");
+            } else {
+                self.hit("own wallet: a low label names nobody");
+            }
+        }
+        if !self.checks_on {
+            return Ok(None);
+        }
+        let level = match self.activity(a) {
+            None => return Ok(None),
+            Some(Err(e)) => {
+                let e = format!("address check failed: {e}");
+                self.checks.insert(a.clone(), Check::Failed(e.clone()));
+                self.hit("own wallet: an address could not be read");
+                return Err(e);
+            }
+            Some(Ok(s)) => rules::busy(&s),
+        };
+        let Some(level) = level else {
+            self.hit("own wallet: paid back to a quiet address");
+            return Ok(None);
+        };
+        // Known from here on, as from any check.
+        self.checks.insert(a.clone(), Check::Busy(level));
+        let level = if self.m.own_high {
+            level
+        } else {
+            level.min(Confidence::Medium)
+        };
+        if level >= self.stop {
+            self.hit("own wallet: paid back to a busy address");
+            return Ok(Some((level, None)));
+        }
+        self.hit("own wallet: below the stop level");
+        Ok(None)
+    }
+
+    /// The title, category and claim of §3.3b's lead.
+    fn own_end(&mut self, level: Confidence, l: Option<Label>) -> (String, EntityCategory, Claim) {
+        match l {
+            Some(l) => (
+                format!(
+                    "Likely {}: spent from the same wallet",
+                    label_rules::title(&l)
+                ),
+                l.category,
+                inference("label.same_wallet", level),
+            ),
+            None => (
+                OWN_WALLET.into(),
+                EntityCategory::UnknownService,
+                inference("service.same_wallet", level),
+            ),
+        }
     }
 
     /// §3.3a deposit forwarding, where the busy-address rule did not stop: "forward only, …
@@ -971,7 +1114,8 @@ impl St<'_> {
                 return Check::Failed(format!("address history could not be read: {e}"));
             }
         };
-        let real = rules::deposit(a, &page, self.m).is_some();
+        let found = rules::deposit(a, &page, self.m);
+        let real = found.is_some();
         let alts: [Alt; 4] = [
             ("deposit: a sweep at exactly 14 days decided", |m| {
                 m.deposit_days_lt ^= true
@@ -993,34 +1137,75 @@ impl St<'_> {
                 self.hit(key);
             }
         }
-        if real {
-            self.hit("deposit rule holds");
-            Check::Deposit
-        } else {
-            Check::Plain
-        }
+        let Some(found) = found else {
+            return Check::Plain;
+        };
+        self.hit("deposit rule holds");
+        let name = label_rules::deposit_name(&found.paid, self.labels, self.stop, self.m);
+        Check::Deposit(name.map(Box::new))
     }
 
     /// The lead for an endpoint an address check found (busy wallet or deposit address).
     fn end_lead(&mut self, at: &At, amount: u64, c: Check) {
         match c {
             Check::Busy(level) => self.busy_lead(at, amount, level),
-            Check::Deposit => self.deposit_lead(at, amount),
+            Check::Deposit(l) => self.deposit_lead(at, amount, l.map(|l| *l)),
+            Check::Label(l) => self.label_lead(at, amount, &l),
             _ => unreachable!("not an endpoint"),
         }
     }
 
-    fn deposit_lead(&mut self, at: &At, amount: u64) {
+    fn deposit_lead(&mut self, at: &At, amount: u64, l: Option<Label>) {
         self.hit("lead deposit address");
+        let mut at = at.clone();
+        at.vout = None;
+        let (title, category, level) = match l {
+            Some(l) => {
+                self.hit("lead deposit address named by a label");
+                let level = l.claim.confidence();
+                let level = if self.m.label_deposit_high {
+                    level
+                } else {
+                    level.min(Confidence::Medium)
+                };
+                let title = format!("Likely {}: deposit address", label_rules::title(&l));
+                (title, l.category, level)
+            }
+            None => (
+                "Likely service: deposit address".into(),
+                EntityCategory::UnknownService,
+                Confidence::Medium,
+            ),
+        };
+        self.at_lead(
+            &at,
+            amount,
+            LeadKind::Endpoint,
+            title,
+            Some(category),
+            inference("service.deposit_address", level),
+        );
+    }
+
+    /// "a label that stops makes an endpoint wherever an address is checked below, titled by the
+    /// label and with its claim".
+    fn label_lead(&mut self, at: &At, amount: u64, l: &Label) {
+        self.hit(match self.dir {
+            Direction::Forward => "lead at a label (forward)",
+            Direction::Backward => "lead at a label (backward)",
+        });
+        if l.entity.is_empty() {
+            self.hit("lead at a label without a name");
+        }
         let mut at = at.clone();
         at.vout = None;
         self.at_lead(
             &at,
             amount,
             LeadKind::Endpoint,
-            "Likely service: deposit address".into(),
-            Some(EntityCategory::UnknownService),
-            inference("service.deposit_address", Confidence::Medium),
+            label_rules::title(l),
+            Some(l.category),
+            label_rules::attribution(l),
         );
     }
 
@@ -1038,12 +1223,20 @@ impl St<'_> {
     /// "What is already known": an earlier address check that found a busy wallet or a
     /// deposit address.
     fn known_endpoint(&self, a: &Address) -> Option<Check> {
+        if let Some(l) = self.labels.get(a) {
+            if label_rules::stops(l, self.stop, self.m) && !self.m.label_small_ignored {
+                return Some(Check::Label(Box::new(l.clone())));
+            }
+            if label_rules::through(l, self.m) {
+                return None;
+            }
+        }
         if !self.checks_on {
             return None;
         }
         match self.checks.get(a) {
             Some(Check::Busy(level)) if *level >= self.stop => Some(Check::Busy(*level)),
-            Some(Check::Deposit) => Some(Check::Deposit),
+            Some(Check::Deposit(l)) => Some(Check::Deposit(l.clone())),
             _ => None,
         }
     }
@@ -1506,6 +1699,7 @@ impl St<'_> {
             self.exempt_coins = outs.iter().map(|o| (seed_txid.clone(), o.index)).collect();
         }
         self.seed_coins = outs.iter().map(|o| (seed_txid.clone(), o.index)).collect();
+        self.see_starts(whole.then_some(&stx));
         let time = stx.block.as_ref().map(|b| b.time);
         let seed_outputs: Vec<SeedOutput> = outs
             .iter()
@@ -1772,6 +1966,7 @@ impl St<'_> {
             .collect();
         self.exempt_coins = exempt.iter().map(|(t, o)| (t.clone(), o.index)).collect();
         self.seed_coins = outs.iter().map(|(t, o)| (t.clone(), o.index)).collect();
+        self.see_starts(None);
         let seed_outputs: Vec<SeedOutput> = outs
             .iter()
             .map(|(t, o)| SeedOutput {
@@ -1920,13 +2115,22 @@ impl St<'_> {
                             evidence,
                         }
                     }
-                    other => other,
+                    other => {
+                        // "a label's title says ...; the lead's confidence is at most Medium".
+                        if !self.m.label_unconfirmed {
+                            self.hit("lead at a label behind an unconfirmed transaction");
+                            l.title
+                                .push_str(" (reached through an unconfirmed transaction)");
+                            l.confidence = l.confidence.min(Confidence::Medium);
+                        }
+                        other
+                    }
                 };
             }
             if let Claim::Inference { evidence, .. } = &mut l.claim {
                 *evidence = names;
             }
-            l.confidence = l.claim.confidence();
+            l.confidence = l.confidence.min(l.claim.confidence());
             leads.push(l);
         }
         leads.sort_by(|a, b| b.amount.cmp(&a.amount).then(a.hops.cmp(&b.hops)));
@@ -1955,7 +2159,7 @@ impl St<'_> {
             config: cfg.clone(),
             leads,
             flows: std::mem::take(&mut self.flows),
-            labels_seen: Vec::new(),
+            labels_seen: self.seen_list(),
             stats: TraceStats {
                 txs_examined: self.txs_examined,
                 addresses_checked: self.addresses_checked,
@@ -2101,6 +2305,13 @@ impl St<'_> {
     }
 
     fn coin_exempt(&self, c: &Coin, addr: Option<&Address>) -> bool {
+        let named = |a: &Address| {
+            let l = self.labels.get(a);
+            l.is_some_and(|l| label_rules::stops(l, self.stop, self.m))
+        };
+        if self.m.label_start_ends && addr.is_some_and(named) {
+            return false;
+        }
         self.exempt_coins.contains(&(c.txid.clone(), c.vout))
             || addr.is_some_and(|a| self.start_addrs.contains(a))
     }
@@ -2178,7 +2389,7 @@ impl St<'_> {
             self.hit("exempt coin not checked");
         } else if let Some(a) = &addr {
             match self.check(a) {
-                k @ (Check::Busy(_) | Check::Deposit) => {
+                k @ (Check::Busy(_) | Check::Deposit(_) | Check::Label(_)) => {
                     self.end_lead(&at, c.amount, k);
                     return;
                 }
@@ -2329,7 +2540,7 @@ impl St<'_> {
     fn fwd_own_wallet(&mut self, c: &Coin, at: &At, tx: &UtxoTx, exempt: bool) -> bool {
         let s = tx.txid.clone();
         let level = match self.own_verdicts.get(&s) {
-            Some(&v) => v,
+            Some(v) => v.clone(),
             None => {
                 let mut ins = tx.inputs.iter().filter_map(|i| i.address.as_ref());
                 let v = if exempt || ins.any(|a| self.start_addrs.contains(a)) {
@@ -2343,20 +2554,24 @@ impl St<'_> {
                         }
                     }
                 };
-                self.own_verdicts.insert(s.clone(), v);
+                self.own_verdicts.insert(s.clone(), v.clone());
                 v
             }
         };
-        let Some(level) = level else {
+        let Some((level, label)) = level else {
             return false;
         };
         self.hit("lead own wallet (forward)");
+        if label.is_some() {
+            self.hit("lead own wallet named (forward)");
+        }
+        let (title, category, claim) = self.own_end(level, label);
         let mut path = c.route.path.clone();
         path.push(s.clone());
         self.lead(Part {
             kind: LeadKind::Endpoint,
-            title: OWN_WALLET.into(),
-            category: Some(EntityCategory::UnknownService),
+            title,
+            category: Some(category),
             address: at.address.clone(),
             via: at.address.clone(),
             txid: s,
@@ -2366,7 +2581,7 @@ impl St<'_> {
             certain: Self::part_certain(at, c.amount),
             time: tx.block.as_ref().map(|b| b.time),
             path,
-            claim: inference("service.same_wallet", level),
+            claim,
         });
         true
     }
@@ -2456,9 +2671,10 @@ impl St<'_> {
             self.hit("lead CoinJoin (forward)");
             let mut path = c.route.path.clone();
             path.push(s.clone());
+            let title = self.coinjoin_title("Likely mixed in", tx, cj);
             self.lead(Part {
                 kind: LeadKind::Endpoint,
-                title: format!("Likely mixed in {}", cj.kind.name()),
+                title,
                 category: Some(EntityCategory::Mixer),
                 address: None,
                 via: at.address.clone(),
@@ -2661,75 +2877,57 @@ impl St<'_> {
     fn fwd_service(&mut self, c: &Coin, at: &At, tx: &UtxoTx, sh: Shape, exempt: bool) -> bool {
         let s = tx.txid.clone();
         let service = match self.verdicts.get(&s) {
-            Some(&v) => {
+            Some(v) => {
+                let v = v.clone();
                 self.hit("verdict reused");
                 v
             }
-            None => {
-                let at_start = exempt
-                    || tx.inputs.iter().any(|i| {
-                        i.address
-                            .as_ref()
-                            .is_some_and(|a| self.start_addrs.contains(a))
-                    });
-                let level = sh.level();
-                let (holds, fail) =
-                    if matches!(sh, Shape::Consolidation { .. }) && level >= self.stop {
-                        self.one_owner(tx)
-                    } else {
-                        (false, None)
-                    };
-                let v = if at_start {
-                    self.hit("shape at the start followed");
-                    if fail.is_some() {
-                        self.hit("start input check failed (forward)");
-                        self.start_failed += 1;
-                    }
-                    false
-                } else if let Some(f) = fail {
-                    self.hit("sample failure stops the coin");
-                    if self.sample_failed_at.contains(&s) {
-                        self.hit("verdict worked out again after a sample failure");
-                    }
-                    self.sample_failed_at.insert(s.clone());
+            None => match self.fwd_verdict(tx, sh, exempt) {
+                Ok(v) => {
+                    self.verdicts.insert(s.clone(), v.clone());
+                    v
+                }
+                Err(f) => {
                     self.fail_lead(at, c.amount, f);
                     return true;
-                } else {
-                    if level < self.stop {
-                        self.hit("shape below the stop level followed");
-                    }
-                    level >= self.stop && !holds
-                };
-                self.verdicts.insert(s.clone(), v);
-                v
-            }
+                }
+            },
         };
-        if !service {
+        let Some(service) = service else {
             return false;
-        }
-        let title = match sh {
+        };
+        let what = match sh {
             Shape::Consolidation { n, recipients, .. } => {
                 self.hit(if recipients > 2 {
                     "lead service spend (forward)"
                 } else {
                     "lead consolidation (forward)"
                 });
+                let held = at.address.as_ref().and_then(|a| self.labels.get(a));
+                let whose = held
+                    .filter(|l| label_rules::holder(l, self.stop, self.m))
+                    .map(|l| format!(" of {}", label_rules::title(l)))
+                    .unwrap_or_default();
+                if !whose.is_empty() {
+                    self.hit("lead a listed holder's deposit at a service");
+                }
                 format!(
-                    "Likely service: deposit swept together with {} other addresses",
+                    "deposit{whose} swept together with {} other addresses",
                     n - 1
                 )
             }
             Shape::Batch { n, .. } => {
                 self.hit("lead batch payout (forward)");
-                format!("Likely service: wallet paid out in a batch payout to {n} addresses")
+                format!("wallet paid out in a batch payout to {n} addresses")
             }
         };
+        let (title, category, claim) = self.shape_end(service, &what);
         let mut path = c.route.path.clone();
         path.push(s.clone());
         self.lead(Part {
             kind: LeadKind::Endpoint,
             title,
-            category: Some(EntityCategory::UnknownService),
+            category: Some(category),
             address: at.address.clone(),
             via: at.address.clone(),
             txid: s,
@@ -2739,9 +2937,154 @@ impl St<'_> {
             certain: Self::part_certain(at, c.amount),
             time: tx.block.as_ref().map(|b| b.time),
             path,
-            claim: inference("service.tx_shape", sh.level()),
+            claim,
         });
         true
+    }
+
+    /// Step 10's verdict, made once a transaction; `Err`: a sample could not be read.
+    fn fwd_verdict(
+        &mut self,
+        tx: &UtxoTx,
+        sh: Shape,
+        exempt: bool,
+    ) -> Result<Option<Service>, Fail> {
+        let (labels, stop, start_addrs) = (self.labels, self.stop, self.start_addrs.clone());
+        let starts = |a: &Address| start_addrs.contains(a);
+        let has_start = tx
+            .inputs
+            .iter()
+            .any(|i| i.address.as_ref().is_some_and(starts));
+        let mut at_start = exempt || has_start;
+        // The one exception at the start (ADR-0105): "judged like any other".
+        if at_start && !self.labels.is_empty() {
+            let named = |m: &Muts| label_rules::start_named(tx, starts, labels, stop, m);
+            let real = named(self.m);
+            let mut two = *self.m;
+            two.label_start_two ^= true;
+            let decided = named(&two) != real;
+            if real {
+                self.hit("start's own sweep: three labelled addresses");
+                at_start = false;
+            } else if decided {
+                self.hit("start's own sweep: only two labelled addresses");
+            }
+        }
+        let mut level = sh.level();
+        if self.dir == Direction::Forward && !self.m.label_person_low {
+            level = self.raised(tx, sh, level);
+        }
+        if level >= self.stop && self.holders_own(tx) {
+            return Ok(None);
+        }
+        let sweep = matches!(sh, Shape::Consolidation { .. });
+        let (holds, fail) = if sweep && level >= self.stop {
+            self.one_owner(tx)
+        } else {
+            (false, None)
+        };
+        if at_start {
+            self.hit("shape at the start followed");
+            if fail.is_some() {
+                self.hit("start input check failed (forward)");
+                self.start_failed += 1;
+            }
+            return Ok(None);
+        }
+        if let Some(f) = fail {
+            self.hit("sample failure stops the coin");
+            if self.sample_failed_at.contains(&tx.txid) {
+                self.hit("verdict worked out again after a sample failure");
+            }
+            self.sample_failed_at.insert(tx.txid.clone());
+            return Err(f);
+        }
+        if level < self.stop {
+            self.hit("shape below the stop level followed");
+        }
+        if level < self.stop || holds {
+            return Ok(None);
+        }
+        if has_start {
+            self.hit("start's own sweep ends as a named service");
+        }
+        Ok(Some(self.service(tx, sweep, level)))
+    }
+
+    /// §3.3a "Listed holders": a sanctioned person's deposit in a sweep Low by shape is Medium.
+    fn raised(&mut self, tx: &UtxoTx, sh: Shape, level: Confidence) -> Confidence {
+        if matches!(sh, Shape::Consolidation { .. })
+            && level == Confidence::Low
+            && label_rules::persons_sweep(tx, self.labels, self.stop)
+        {
+            self.hit("sanctioned person's deposit in a small sweep");
+            return Confidence::Medium;
+        }
+        level
+    }
+
+    /// §2: a consolidation or payout that is a perpetrator's own.
+    fn holders_own(&mut self, tx: &UtxoTx) -> bool {
+        let own = label_rules::holders_own(tx, self.labels, self.stop, self.m);
+        if own {
+            self.hit("a perpetrator's own sweep or payout followed");
+            self.see_holder(tx);
+        }
+        own
+    }
+
+    /// Who a service by shape is named after, and at which level.
+    fn service(&mut self, tx: &UtxoTx, sweep: bool, level: Confidence) -> Service {
+        let payees = sweep && (self.dir == Direction::Forward || self.m.label_payees_backward);
+        let name = label_rules::shape_name(tx, payees, self.labels, self.stop, self.m);
+        for (flip, key) in [
+            (0, "service by shape: equally certain names"),
+            (1, "service by shape: a payee's label without a name"),
+        ] {
+            let mut m = *self.m;
+            match flip {
+                0 => m.label_tie_first ^= true,
+                _ => m.label_nameless_none ^= true,
+            }
+            let other = label_rules::shape_name(tx, payees, self.labels, self.stop, &m);
+            if other.map(|(l, _)| label_rules::title(&l))
+                != name.as_ref().map(|(l, _)| label_rules::title(l))
+            {
+                self.hit(key);
+            }
+        }
+        Service { level, name }
+    }
+
+    /// The title, category and claim of a service by shape: "Likely service: …", or named.
+    fn shape_end(&mut self, s: Service, what: &str) -> (String, EntityCategory, Claim) {
+        match s.name {
+            Some((l, level)) => {
+                self.hit("service by shape named by a label");
+                (
+                    format!("Likely {}: {what}", label_rules::title(&l)),
+                    l.category,
+                    inference("label.same_wallet", s.level.min(level)),
+                )
+            }
+            None => (
+                format!("Likely service: {what}"),
+                EntityCategory::UnknownService,
+                inference("service.tx_shape", s.level),
+            ),
+        }
+    }
+
+    fn seen_list(&self) -> Vec<ct_trace::LabelSeen> {
+        self.labels_seen
+            .values()
+            .map(|l| ct_trace::LabelSeen {
+                address: l.address.clone(),
+                entity: l.entity.clone(),
+                category: l.category,
+                claim: l.claim.clone(),
+            })
+            .collect()
     }
 
     /// §6: a coin wholly made of traced funds never mixed.
@@ -2897,7 +3240,7 @@ impl St<'_> {
         }
         match kind {
             Kind::Shape(_) => Some(NOTE),
-            Kind::Ordinary => None,
+            Kind::Ordinary => self.own_noted.contains(&tx.txid).then_some(NOTE),
             Kind::Tx0(_) | Kind::Mined | Kind::CoinJoin(_) => Some(NOTE_ANY),
         }
     }
@@ -3282,7 +3625,7 @@ impl St<'_> {
         if ins.any(|a| self.start_addrs.contains(a)) {
             return false;
         }
-        let level = match self.own_wallet(tx) {
+        let (level, label) = match self.own_wallet(tx) {
             Ok(None) => return false,
             Ok(Some(v)) => v,
             Err(e) => {
@@ -3294,15 +3637,11 @@ impl St<'_> {
             }
         };
         self.hit("lead own wallet (backward)");
-        self.bwd_whole(
-            b,
-            tx,
-            (
-                OWN_WALLET.into(),
-                EntityCategory::UnknownService,
-                inference("service.same_wallet", level),
-            ),
-        );
+        if label.is_some() {
+            self.hit("lead own wallet named (backward)");
+        }
+        let end = self.own_end(level, label);
+        self.bwd_whole(b, tx, end);
         true
     }
 
@@ -3364,7 +3703,7 @@ impl St<'_> {
         }
         if !self.small_amount(share) {
             match self.check(a) {
-                k @ (Check::Busy(_) | Check::Deposit) => {
+                k @ (Check::Busy(_) | Check::Deposit(_) | Check::Label(_)) => {
                     self.end_lead(at, share, k);
                     true
                 }
@@ -3489,9 +3828,10 @@ impl St<'_> {
             if others.iter().any(|o| o.vout.is_none()) {
                 self.hit("backward CoinJoin at a whole-transaction seed");
             }
+            let title = self.coinjoin_title("Likely came out of", tx, cj);
             self.lead(Part {
                 kind: LeadKind::Endpoint,
-                title: format!("Likely came out of {}", cj.kind.name()),
+                title,
                 category: Some(EntityCategory::Mixer),
                 address: None,
                 via: Self::largest_address(&others),
@@ -3504,6 +3844,19 @@ impl St<'_> {
                 path: b.route.path.clone(),
                 claim: inference("coinjoin", cj.level),
             });
+        }
+    }
+
+    /// A CoinJoin lead's title; with the name of a labelled mixer in it (DISAGREEMENTS.md, "Labels").
+    fn coinjoin_title(&mut self, how: &str, tx: &UtxoTx, cj: rules::Cj) -> String {
+        let kind = cj.kind.name();
+        match label_rules::mixer(tx, self.labels, self.stop, self.m) {
+            Some(l) => {
+                let name = l.entity.clone();
+                self.hit("CoinJoin named by a mixer's label");
+                format!("{how} {name}: {kind}")
+            }
+            None => format!("{how} {kind}"),
         }
     }
 
@@ -3553,9 +3906,15 @@ impl St<'_> {
 
     /// Step 7. `true`: the branch ended here.
     fn bwd_service(&mut self, b: &Branch, tx: &UtxoTx, sh: Shape) -> bool {
-        let level = sh.level();
+        let mut level = sh.level();
+        if self.m.label_person_back {
+            level = self.raised(tx, sh, level);
+        }
         if level < self.stop {
             self.hit("shape below the stop level followed");
+            return false;
+        }
+        if self.holders_own(tx) {
             return false;
         }
         let at_start = b.route.hops() == 0;
@@ -3593,7 +3952,7 @@ impl St<'_> {
         };
         let end = match mining {
             Some(level) => (
-                "Likely mining pool payout: newly mined coins".to_string(),
+                self.mining_title(tx, level),
                 EntityCategory::MiningPool,
                 inference("service.mining_payout", level),
             ),
@@ -3605,15 +3964,27 @@ impl St<'_> {
                     }
                     _ => "lead consolidation (backward)",
                 });
-                (
-                    format!("Likely service: funds sent in a {}", sh.describe()),
-                    EntityCategory::UnknownService,
-                    inference("service.tx_shape", level),
-                )
+                let sweep = matches!(sh, Shape::Consolidation { .. });
+                let service = self.service(tx, sweep, level);
+                self.shape_end(service, &format!("funds sent in a {}", sh.describe()))
             }
         };
         self.bwd_whole(b, tx, end);
         true
+    }
+
+    /// §3.3: "Likely mining pool payout: newly mined coins", named by a label on an input
+    /// (DISAGREEMENTS.md D13).
+    fn mining_title(&mut self, tx: &UtxoTx, level: Confidence) -> String {
+        let named = self.service(tx, false, level).name;
+        if named.is_some() {
+            self.hit("mining pool payout from a labelled address");
+        }
+        let whose = named
+            .filter(|_| !self.m.label_mining_plain)
+            .map(|(l, _)| format!(" ({})", label_rules::title(&l)))
+            .unwrap_or_default();
+        format!("Likely mining pool payout{whose}: newly mined coins")
     }
 
     /// Step 8.

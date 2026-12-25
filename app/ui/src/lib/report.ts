@@ -30,7 +30,7 @@ import { CHAIN_NAMES } from "./assets";
 import { ALWAYS_IN_REPORT, REPORT_SECTIONS, type ReportSection, routeLeads } from "./reportSections";
 import { ANSWER_GUIDE, answerBlocks, graphBlocks, listingBlocks, requestBlocks, routeBlocks, statBlocks, transferBlocks } from "./reportParts";
 import { startLabelText } from "./labelNotes";
-import { type PastService, pastServiceNote } from "./nextSteps";
+import { type PastService, RECOVERY_SCAM, pastServiceNote, warnsOfRecovery } from "./nextSteps";
 import type { GraphPicture } from "./reportGraph";
 import type { BarTone, Tone } from "./reportStyle";
 import { type ImportedMark, importedMark, importedReportText } from "./imported";
@@ -42,6 +42,8 @@ import type { AnyTrace } from "./graph";
 import { versionText } from "./madeWith";
 import { AT_START_NAME, CONFIDENCE_MEANING, CONFIDENCE_NAMES, atStartText, categoryName, describeClaim } from "./meaning";
 import { leadCategory } from "./leadNames";
+import { answerLead } from "./story";
+import { nameInTitle } from "./names";
 import { amountAbove, PAYMENTS_HEADING, paymentBlocks } from "./reportPayment";
 import { startsNote } from "./starts";
 import {
@@ -373,6 +375,17 @@ export function factsFigure(ctx: TraceContext): { value: string; detail: string;
   return figure("none", "");
 }
 
+/** Beside a check that found no wrong fact: the name on the answer's own end is a label or an inference,
+ * which no check of facts covers ("Checked" beside "Likely ProBit" read as if the name were). */
+export function nameNotChecked(t: Trace, ctx: TraceContext): string | null {
+  if (!["Checked", "Answer's facts checked"].includes(factsFigure(ctx).value)) return null;
+  const i = answerLead(t);
+  const l = i === null ? undefined : t.leads[i];
+  const name = l?.kind.kind === "endpoint" ? nameInTitle(l.title) : null;
+  if (!l || name === null || (l.claim.kind !== "inference" && l.claim.kind !== "attribution")) return null;
+  return `The name ${name} is ${l.claim.kind === "inference" ? "an inference" : "a label"} (${CONFIDENCE_NAMES[l.claim.confidence]} confidence), not a fact this check covers.`;
+}
+
 /** ADR-0088 part B: a trace that came in with an imported case file says so first, in every
  * report (full, short, HTML and the Excel report sheet all print these blocks). */
 export function importedBlocks(mark: ImportedMark | undefined): Block[] {
@@ -516,8 +529,11 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   // The key figures, the answer, then the pictures: the route that carries most of the funds,
   // the whole graph and the scene (ADR-0047, ADR-0058).
   out.push(...statBlocks(t, factsFigure(ctx), !amountAbove(t)));
+  const named = nameNotChecked(t, ctx);
+  if (named) out.push({ kind: "text", style: "small", text: named });
   // The urgent part first, as in the Story: a token that can still be frozen (ADR-0084).
-  out.push(...freezeRouteBlocks(t, ctx.freeze));
+  // In a case report it stands beside the trace's answer, on the first pages.
+  if (!ctx.answered) out.push(...freezeRouteBlocks(t, ctx.freeze));
   out.push(...busyStartBlocks(t));
   if (!ctx.answered) out.push(...answerBlocks(t, { level: 2, text: "The answer" }, true, ctx.own === true, ctx.past ?? null));
   out.push(...payoutChainBlocks(t));
@@ -533,6 +549,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   out.push(...placed.space.flatMap((p) => pictureBlocks(p, `${partName}: the 3D view`)));
   out.push(...(ctx.guide ?? []));
   if (has("request") && ctx.past !== "service") out.push(...requestBlocks(t));
+  if (warnsOfRecovery(t, ctx.past ?? null)) out.push({ kind: "text", text: RECOVERY_SCAM });
 
   out.push(...lookalikeBlocks(t));
 
@@ -1228,6 +1245,8 @@ export interface CaseReportOptions {
   app?: string;
   /** Pictures of the saved traces' 3D scenes, by trace id (those this computer could draw). */
   scenes?: ReadonlyMap<string, ScenePicture>;
+  /** The balance and freeze state read at the address each traced payment went to, by trace id. */
+  freezes?: ReadonlyMap<string, FreezeReading | "not_read">;
   /** The case's pictures (ADR-0075): snips, each printed in its trace's part, and the supplied
    * ones, in a part of their own. Left-out ones are not given. */
   pictures?: ReportPicture[];
@@ -1273,7 +1292,7 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
     blocks.push({
       kind: "text",
       style: "bold",
-      text: `Left out of this report by choice of the person who made it: ${left.map((x) => x.name).join("; ")}. ${ALWAYS_IN_REPORT}`,
+      text: `Left out of this report: ${left.map((x) => x.name).join("; ")}. ${ALWAYS_IN_REPORT}`,
     });
   // The details the person making the report gave (ADR-0068): on its first page.
   blocks.push(...aboutBlocks(file.about));
@@ -1287,6 +1306,8 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
       { kind: "heading", level: 3, text: `Trace ${e.id}: ${e.title}` },
       ...paymentBlocks(t, { heading: false, short: true }),
       ...answerBlocks(t, null, false),
+      // The urgent part of a case, on its first pages as on a trace's own report (ADR-0084).
+      ...freezeRouteBlocks(t, options.freezes?.get(e.id)),
       ...traceAboutBlocks(e.about),
     );
   }

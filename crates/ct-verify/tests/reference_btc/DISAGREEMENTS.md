@@ -355,8 +355,10 @@ counts above; every synthetic case that differed only as D3 now agrees.
 
 ## D6. Whether a spend the guess no longer depends on must be readable
 
-RESOLVED (DOC GAP; the engine kept). It reads both spends always, which costs one read at most and gives the
-more cautious answer where a source fails. §3.2 now says that the two spends are read first, both.
+RESOLVED, and since ADR-0123's addendum of 2026-12-25 the reading taken below is the rule, for addresses and spends alike: a fact that
+cannot be read silences the card only where the guess depends on it. Then (DOC GAP) the engine was kept, which read both
+spends always; that made a long trace nearly three times slower. The old reading is the mutation `card_reads_all`. That
+addendum's text, the engine's part and the reference's were written in one session, so this part is no longer blind.
 
 As found: §3.2: "Both are read only while the guess still depends on them, the address of the output with
 more points first (of equal ones the last output's). Where something cannot be read the card is silent
@@ -371,7 +373,7 @@ output 1's spend it leads by 6 + 33 + 34 - 8 = 65 before the addresses' points, 
 spend are only ever taken from output 1. That spend's transaction cannot be read. The reference names
 output 0; the engine names nothing.
 
-The reference with one change, both spends always read (now what it does; the old reading is the mutation `card_spends_lazy`), gives the engine's
+The reference with one change, both spends always read, gave the engine's
 report in every case that differs. The effect is only ever a guess not used, and only where the data
 source fails.
 
@@ -412,6 +414,106 @@ outputs, and one equal output from one input address would meet its words too, w
 
 The reference without this case (now what it does; the old reading is the mutation `card_two_equal`) gives the engine's report in every case that
 differs.
+
+## D9. A label without a name
+
+RESOLVED (DOC GAP; the engine kept). Counting a nameless label as a name of its own is the careful side: beside
+another name nothing is named, and alone the lead says the category only, never a name. §2 now says so. The old
+reading is the mutation `label_nameless_none`.
+
+As found: §2 "Labels during a trace": a sweep without a labelled input is named by "the addresses that received
+the swept funds: every output that can be spent, but for those to an input address, is at an address with a
+label the trace stops at, and all name one service". §3.3b: "nothing stops where labels the trace stops at name
+two services among the inputs". Neither says what a label with an empty name (an exchange, no more known) names.
+
+Reading taken: it names no service. Smallest cases (`label_cases::open_cases`, test `d9_to_d13_smallest_cases`):
+- 20 addresses swept (stop level Low) to one address with a nameless exchange label at High. Engine: "Likely
+  exchange: deposit swept together with 19 other addresses" (`label.same_wallet`); reference: "Likely service: ..."
+  (`service.tx_shape`).
+- three inputs, one at an address with a nameless exchange label, paid back to, one at an address labelled "Alpha",
+  traced back from the payment. The engine follows (two services); the reference stops ("Likely exchange: spent from
+  the same wallet").
+
+The reference with one change, the empty name as a name of its own, gave the engine's report in every case that
+differs. A label without a name that is the only one among the inputs of §3.3b names the lead by its category on
+both sides.
+
+## D10. Which of several equally certain labels
+
+RESOLVED (DOC GAP; the engine kept). The label decides only which source a "Likely" lead prints, with its link; which
+of two equal ones is a matter of order. §2 now says the last. The old reading is the mutation `label_tie_first`.
+
+As found: §2: "any labelled input of the transaction (common-input ownership; the most certain one, ...)" and, of a
+perpetrator's own sweep, "it is followed, and the edge says which label decided it". Of equally certain labels
+neither says which.
+
+Reading taken: the first in input order. Smallest cases: 20 addresses swept (stop level Low), the second labelled "Beta
+Pay" and the third "Alpha", both High: the engine names Alpha, the reference Beta Pay. A payment of three inputs, two at
+addresses with a scam label at High, that pays back to an address labelled "Alpha": followed by both, and the engine
+lists the label of the later input, the reference that of the earlier. A person who reads a sweep of two names sees
+one of them only: the text could also say that both are told.
+
+The reference with one change, the last of equally certain ones, gives the engine's report in every case that differs.
+
+## D11. A sweep named by who received it, traced backward
+
+RESOLVED (DOC GAP; the engine kept). Backward, who received a sweep is where the traced money came to, not whose
+wallet swept; the plain title claims less. §2 now says forward only. The old reading is the mutation
+`label_payees_backward`.
+
+As found: §2, the sentence of D9 ("or, for consolidations without one, the addresses that received the swept funds"),
+gives no direction. §3.3a says of another rule beside it: "This raising is forward only".
+
+Reading taken: both directions. Smallest case: 20 addresses swept (stop level Low) to one address labelled "Alpha",
+traced back from what that address paid. Reference: "Likely Alpha (exchange): funds sent in a consolidation of 20
+addresses" (`label.same_wallet`); engine: "Likely service: funds sent in a consolidation of 20 addresses"
+(`service.tx_shape`). A labelled input names it backward on both sides.
+
+The reference with one change, receivers asked only forward, gives the engine's report in every case that differs.
+
+## D12. Whose own sweep it is: addresses named in a forfeiture case, and individuals
+
+RESOLVED (DOC GAP; the engine kept). The sentence before it in §2 names all the kinds that are followed through, and a
+wallet followed through at one address cannot end the trace when it spends several together. §2, §3.3a and §3.3b now
+name every kind. The old reading is the mutation `label_forfeit_apart`.
+
+As found: §2: "A consolidation or payout whose **input addresses are at least half such addresses** (a perpetrator label or
+a sanctioned individual, at the stop level or above) is that wallet's own transaction ...: it is followed". §3.3a
+"Listed holders of deposits": "A perpetrator's or a sanctioned person's labelled address". §2 names the perpetrators:
+"labels of category ransomware, hack, scam, terrorist financing", and beside them, apart, individuals and addresses
+named in a forfeiture case ("the label states no crime and no holder"). §3.3b says "a perpetrator's labelled
+addresses".
+
+Reading taken: as written, so a label of category forfeiture or individual (no sanctions list's) counts for neither
+rule. The engine counts both categories. Smallest cases:
+- 20 addresses swept (stop level Low), the traced one named in a forfeiture case. Engine: "Likely service: deposit of
+  Someone (named in a forfeiture case) swept together with 19 other addresses"; reference: without "of Someone ...".
+- the same with 10 of the 20 so named, the traced one not: the engine follows the sweep, the reference stops there.
+- a payment of three inputs, two at such addresses, that pays back to an address labelled "Alpha": the engine follows,
+  the reference stops ("Likely Alpha (exchange): spent from the same wallet").
+"Such addresses" may have been meant to reach back to the sentence before it, which names all three kinds; the words in
+brackets then need the other two.
+
+The reference with one change, every label that is followed through counted, gives the engine's report in every case
+that differs. The raising of a small sweep (Low by shape) to Medium is for a sanctioned person's address alone on both
+sides.
+
+## D13. A mining pool payout from a labelled address
+
+RESOLVED (DOC GAP; the engine kept). A label on the pool's own input is evidence of which pool it is, and the reader
+is shown it with "Likely". §3.3 now says so. The old reading is the mutation `label_mining_plain`.
+
+As found: §3.3 "Mining pool payouts": "the lead is "Likely mining pool payout: newly mined coins" with the blocks as
+evidence, not an unnamed service"; the leads' table of the exact rules gives the same title. Neither speaks of a label
+on an input of the payout.
+
+Reading taken: the title as written. Smallest case: a payout of two newly mined coins to 50 addresses, one coin at an
+address labelled "Alpha", traced back from one of those paid. Engine: "Likely mining pool payout (Alpha (exchange)): newly
+mined coins"; reference: "Likely mining pool payout: newly mined coins". Category (mining pool), claim and level are the
+same on both sides.
+
+The reference with one change, the title says the label that would name a plain payout (§2), gives the engine's report in every
+case that differs.
 
 ## Interpretations
 
@@ -577,9 +679,9 @@ The score card (§3.2, ADR-0123), written blind from §3.2 and §3.5:
     of the endpoint checks; the card still reads its two addresses. Agrees.
 34. **The card's reads and what the trace knows** (§3.2: "None of it uses the transaction or address
     budget"; §2 "Limits limit requests too": "where an output of its transaction went was already
-    read"): the spends the card read count as read, so with the budget used up an unspent output
-    of that payment is at rest, not "not followed: budget". A transaction the card read counts
-    neither as fetched nor as a sample. Mutation "its spends not known to the trace". Agrees.
+    read"): since 2026-12-25 the spends the card read do not count as read, so what a trace says at its
+    budget does not hang on which facts the card needed. Until then they did. A transaction the card read counts
+    neither as fetched nor as a sample. Mutation "its spends known to the trace". Agrees.
 35. **Not a service's address** (§3.5: "and is not a service's (by label, activity or the way it is
     emptied)"; §3.2 names only a new address): not applied in a trace. The case
     "emptied-like-a-deposit" (paid first by the payment, then by three others, each payment swept
@@ -593,9 +695,30 @@ The score card (§3.2, ADR-0123), written blind from §3.2 and §3.5:
 39. **An unconfirmed spend without its transaction**: unconfirmed first, so it counts as none.
     Agrees.
 40. **One transaction spending both outputs**: the four rows give both the same points, so the guess
-    does not depend on it. (Under D6's other reading it is read.)
-41. **"Of equal ones the last output's"** decides nothing: with equal points the lead is at most the 18
-    of a new address, so the guess depends on neither address and neither is read.
+    does not depend on it.
+41. *(Gone with the sentence it was about: the order of reading changes nothing.)*
+
+Labels (§2 "Labels during a trace", §3.3a, §3.3b, ADR-0105), written blind; those marked (r) were first read otherwise
+and settled by the engine's *reports*, never its code, so there the text could say more:
+
+42. **What a label is**: its title, and how it says that a sanctioned address is a person's (a part "Individual" of
+    its note), are stated for accounts only (EXACT_RULES_ACCOUNTS.md, rule 19); taken for Bitcoin too. Agrees.
+43. **One name**: names are compared without letter case and without space around them, in §3.3b, for the receivers
+    of a sweep and at the start (ADR-0105). The text says "one service" and "two services" only. Mutation "names
+    compared by letter case". Agrees.
+44. **Labels listed** (r): the ones passed through, not one that ends a part (that is its lead). Of the seed address, "its
+    label, if any, is listed", also one that would stop; from a whole transaction back, each output's that holds
+    something; from a whole transaction forward, none for being at the start. Agrees.
+45. **Followed through** (r): a perpetrator's, an individual's or a forfeiture label at any level, also below the stop
+    level, so the address's activity is not asked. The text gives no level here. Agrees.
+46. **Edge notes of a perpetrator's own wallet** (r; §3.3b, "their own wallet: followed"): the edges have a note only
+    where §3.3b would have stopped without that rule. Agrees.
+47. **"deposit of …"** (r): the label of the lead's own address, not of another input's. Agrees.
+48. **A CoinJoin's name** (r): "Likely mixed in" or "Likely came out of" "‹name›: ‹kind›", the mixer's label the trace
+    stops at, the most certain, on an input or output. Agrees.
+49. **Address checks off**: labels apply everywhere, §3.3b too. Agrees.
+50. **A label's lead behind an unconfirmed transaction**: at most Medium, and its title says so, though its claim stays
+    the source's. Agrees.
 
 Adjudication: ENGINE BUG, with a DOC GAP. The lead is at the seed output, one more lead at a coin, and a
 reader of a report expects `via` to mean the same at every such lead. The engine stamped the address of
@@ -612,3 +735,33 @@ An outside reader has since read §3.3b alone and compared it with every stored 
 points in the text (now settled there: backward too, "at the start", which labels count, a failed read) and one fault in the rule
 itself, sales (ADR-0139, addendum). The signs of several parties are written here a second time, whole, in
 `rules::built_by_several`, from §3.5. Mutations "in a transaction several parties built" and "a larger payment back as a sale".
+
+The sign added on 2026-12-25, a data output that begins with `SHORD` (§3.5), was written on both sides in one session too, and so was
+its mutation "an order trade taken for one wallet".
+
+## Labels (2026-12-25)
+
+Until now both sides ran without labels, so no name, category or level a label gives was compared. Now one synthetic
+case with made-up labels is added for every four of the first count (`label_cases.rs`; the other cases are unchanged),
+and engine and reference are given the same ones: several names in two letter cases, one empty, nine categories, every level. Built
+cases put each rule at its limit: §3.3b with one name, two names, one name in two letter cases, a sanctions label, a low
+label, each paid back to and not; sweeps at half and one under half of a perpetrator's addresses; two, three and four
+labelled addresses beside the start; sweeps named by an input or by the receivers; deposit addresses; CoinJoins. The
+rest are the random graphs of the other modes with labels strewn over them. Compared for a lead: kind, title (so the
+name), category, the claim with its heuristic id or source, and the level; for the report: the labels listed, each with
+its claim.
+
+**Blind:** the label rules (`label_rules.rs` and their places in `reference.rs`, §3.3b's part with labels among them) were
+written from TRACING.md and `docs/tracing/` alone by a reader who did not open the engine or its tests. §3.3b without
+labels is as described above.
+
+**Counts.** Default run, 6,240 synthetic graphs, 1,040 of them with labels: 5,771 compared, 469 refused by both.
+Before D9 to D13 were settled 70 differed, all of them only by those entries (D9 9, D10 30, D11 7, D12 14, D13 3, D10
+and D12 together 7), and in a run of 19,500 graphs 223 of 17,989; D13 was found by the larger run. Since then none
+differs. All 150 mutations, 27 of them of label rules, are caught by a difference.
+
+The default run stops a mutation's cases at its third difference (about one minute instead of five); a run with
+`CT_REFERENCE_CASES` counts them all.
+
+Not covered: names by the keys a spend shows (§3.6; the generated inputs show none), and several labels on one address
+(each side is given one).

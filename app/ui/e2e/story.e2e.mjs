@@ -8,6 +8,7 @@
 // `npm run build`:  node e2e/story.e2e.mjs
 
 import { spawn } from "node:child_process";
+import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { e2ePort, launchBrowser } from "./setup.mjs";
@@ -550,11 +551,11 @@ try {
     return { text: el.querySelector("p").textContent, link: link.textContent.trim(), href: link.getAttribute("href"), bottom: box.bottom, win: innerHeight, fold: !!link.closest("details"), buttons: document.querySelectorAll(".story-view a.btn[href*='withdrawal=']").length, first: el.querySelector(".btn")?.textContent.trim() };
   });
   check(
-    /^No label names this end\./.test(offerAt.text) && offerAt.link === "Name it from your own withdrawal" && offerAt.href === "#/labels?withdrawal=ethereum",
+    /^No label names this address: ProBit is inferred from how it moved the money\./.test(offerAt.text) && offerAt.link === "Name it from your own withdrawal" && offerAt.href === "#/labels?withdrawal=ethereum",
     `the unnamed answer says in one line what the person can do, with its button (${JSON.stringify(offerAt)})`,
   );
   check(
-    (await offer.locator("a", { hasText: "Look it up on Etherscan" }).getAttribute("href")) === "https://etherscan.io/address/0xf71afe21cd32959113fc47ae2ef886b43a9413d5" &&
+    (await offer.locator("a", { hasText: "Look it up on Etherscan" }).getAttribute("href")) === "https://etherscan.io/address/0x742b115424ccda93d9228ca9aa56ec2442b94ca9" &&
       /contact that company/.test(await offer.textContent()),
     "beside the unnamed answer: where to look the name up, and what to do with one",
   );
@@ -565,10 +566,10 @@ try {
   await lookups.waitFor({ timeout: 30000 });
   const explorer = lookups.locator("a", { hasText: "Look it up on Etherscan" });
   check(
-    (await explorer.getAttribute("href")) === "https://etherscan.io/address/0xf71afe21cd32959113fc47ae2ef886b43a9413d5" &&
+    (await explorer.getAttribute("href")) === "https://etherscan.io/address/0x742b115424ccda93d9228ca9aa56ec2442b94ca9" &&
       (await explorer.getAttribute("target")) === "_blank" &&
       /noopener/.test((await explorer.getAttribute("rel")) ?? ""),
-    "the unnamed busy wallet offers its Etherscan page, opened in the browser",
+    "an end no label names offers its Etherscan page, opened in the browser",
   );
   check(/a lead, not proof/.test(await lookups.textContent()), "the explorer line says a tag there is a lead, not proof");
   await lookups.locator("a", { hasText: "Label an exchange from your own withdrawal" }).click();
@@ -694,7 +695,7 @@ try {
   await limited.goto(`${BASE}/?mock=1#/trace?txid=fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264&vout=0&dir=forward&hops=3&run=1`);
   await limited.locator(".story-further").waitFor({ timeout: 30000 });
   const go = await limited.locator(".story-further").innerText();
-  check(/^15\.00% stopped at this trace's own limit, after 3 steps/.test(go) && /Follow it further \(up to 8 steps\)/.test(go), `a real part stopped at the limit has its way on (${go.replace(/\n+/g, " | ")})`);
+  check(/^92\.72% stopped at this trace's own limit, after 3 steps/.test(go) && /Follow it further \(up to 8 steps\)/.test(go), `a real part stopped at the limit has its way on (${go.replace(/\n+/g, " | ")})`);
 
   // ---- The address paid is itself a busy wallet (ADR-0066) -------------------------------------
   const busy = await fresh();
@@ -936,8 +937,11 @@ try {
   }
   {
     const p = await fresh();
-    // Exchange 10: its busy wallet counts far more token transfers than the trace reads, so no
-    // trace on through it is offered; the form is, to raise the limit first.
+    // Exchange 10 as it was recorded before its exchange had a name (fixtures/earlier): its busy wallet
+    // counts far more token transfers than the trace reads, so no trace on through it is offered; the
+    // form is, to raise the limit first.
+    const earlier = await readFile(join(root, "fixtures/earlier/eth_trace_exchange10.json"), "utf8");
+    await p.route(/eth_trace_exchange10-[^/]*\.js$/, (r) => r.fulfill({ contentType: "text/javascript", body: `export default ${earlier}` }));
     await p.goto(
       `${BASE}/?mock=1#/trace?chain=ethereum&hash=0x8de5a8ae18cc347467ee9729cfdc6d705a39dac10abb05d6c050f01cd3098e1b&to=0x8bb65fb263585d04a139d4213cc6a96637fd1fc5&token=0xdac17f958d2ee523a2206206994597c13d831ec7&dir=forward&hops=3&run=1`,
     );

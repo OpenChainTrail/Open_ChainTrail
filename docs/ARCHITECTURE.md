@@ -203,7 +203,8 @@ a time, and every string in it is checked for text that reads as something it is
 - **Short-trace set and measured error rates** (ADR-0035): what a release's accuracy statement rests on.
 - **The live gate** (`.github/workflows/accuracy-gate.yml`, ADR-0015 and ADR-0034): every recorded fact
   re-read live from second sources. No release without it.
-- **CI** on every push: fmt, clippy with warnings as errors, all offline tests on three systems, the UI's
+- **CI** on every push: fmt, clippy with warnings as errors, all offline tests on Linux and Windows (on a Mac after
+  each merge, ADR-0108), the UI's
   tests and browser checks, licence and advisory checks.
 - **Mutation testing** (`.github/workflows/mutants.yml`, ADR-0079, ADR-0094): cargo-mutants on the heuristics, the trace
   engines, the fact checker, the readers' parsers and the label index, and StrykerJS on the UI's amount, model,

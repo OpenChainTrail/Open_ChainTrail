@@ -15,6 +15,13 @@ describe("the demo's look-up", () => {
   });
 });
 
+it("the demo's label look-up names an address as the recorded trace does", async () => {
+  vi.stubGlobal("window", { location: { search: "?mock=1", hash: "" } });
+  const at = (address: string) => mockCall("label_lookup", { chain: "tron", address });
+  await expect(at("TKmyTRdBaKXviN5MCJHD7nvfmoSTQ6zzmS")).resolves.toMatchObject([{ entity: "Binance", category: "exchange", confidence: "medium", pack: "court-exchange-wallets" }]);
+  await expect(at("TJRabPrwbZy45sbavfcjinPJC18kjpRTv8")).resolves.toEqual([]);
+});
+
 describe("the demo's label file", () => {
   it("has the state the address asks for, and answers the switch and the button", async () => {
     vi.stubGlobal("window", { location: { search: "?mock=1&labels=first", hash: "" } });
