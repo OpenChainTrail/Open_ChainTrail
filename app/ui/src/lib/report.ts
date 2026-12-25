@@ -495,12 +495,12 @@ export function paysIntoBlocks(t: Trace): Block[] {
   });
 }
 
-/** ADR-0104: a payment of the trace into a network that swaps coins across chains, the network's
- * own record of what it paid out for it, and what the chain paid out on shows. The record is the
- * network's statement and is said as such; the trace's own ends and amounts are as they were. */
+/** ADR-0104, ADR-0125: a payment of the trace into a service that swaps coins across chains, the
+ * record of what it paid out for it (its own, or NEAR's public ledger), and what the chain paid
+ * out on shows. The record is the service's statement and is said as such; the trace's own ends and amounts are as they were. */
 export function swapBlocks(t: Trace): Block[] {
   return swapNotes(t).flatMap((n): Block[] => [
-    { kind: "heading", level: 2, text: `Swapped through ${n.found.service}: where its record says the payment went` },
+    { kind: "heading", level: 2, text: `Swapped through ${n.found.service}: where ${n.basis} says the payment went` },
     { kind: "text", text: n.short, style: "warn" },
     ...n.outs.map((o): Block => ({ kind: "text", text: o.text })),
     ...n.means.map((text): Block => ({ kind: "text", text })),
@@ -510,7 +510,7 @@ export function swapBlocks(t: Trace): Block[] {
         { label: "Paid in at", value: n.found.address, mono: true },
         { label: "Payment in", value: n.found.deposit_tx, mono: true },
         ...n.outs.flatMap((o) => [
-          { label: `Paid to (${o.out.chain_name})`, value: o.out.recipient, mono: true },
+          ...(o.out.recipient ? [{ label: `Paid to (${o.out.chain_name})`, value: o.out.recipient, mono: true }] : []),
           ...(o.out.tx ? [{ label: `Payment out (${o.out.chain_name})`, value: o.out.tx, mono: true }] : []),
         ]),
       ],

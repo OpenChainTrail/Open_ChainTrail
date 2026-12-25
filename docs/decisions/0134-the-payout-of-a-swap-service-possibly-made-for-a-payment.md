@@ -20,7 +20,7 @@ The danger is plain: naming the wrong payment points at an uninvolved person.
 1. **An inference, with its chance, or nothing.** `ct_heuristics::payout_match` gives every payment out in the
    time looked at its chance of being the one made for the deposit: how well its worth and its time fit, against
    how many payments of about that size the service makes anyway. The best is named only at 95% or more. The
-   exact rule, its numbers and what was measured are TRACING.md §4.9. Its confidence is Medium and never more:
+   exact rule, its numbers and what was measured are TRACING.md §4.10. Its confidence is Medium and never more:
    the two payments are facts, that one was made for the other is arithmetic. It is worded "possibly", marked as
    inferred and carries its percentage (rounded down, at most 99) wherever it stands.
 2. **Beside the trace, never a step of it.** `ct-service/src/payout_match.rs` reads after the trace is done and

@@ -88,7 +88,7 @@ export function NextStepsBlock({
       {n.busyNote && <p className="small">{n.busyNote}</p>}
       {/* ADR-0100: this busy wallet is possibly an address at a named exchange (inferred, Low). */}
       {paysInto && <p className="small pays-into-line">{paysInto.short}</p>}
-      {/* ADR-0104: where the swap network's own record says this payment went on. */}
+      {/* ADR-0104, ADR-0125: where the swap service's record says this payment went on. */}
       {swap && (
         <p className="small swap-line">
           {swap.short}

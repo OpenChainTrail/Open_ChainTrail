@@ -65,6 +65,24 @@ const PAYOUT_BITCOIN: HostUse[] = [
   { host: "blockstream.info", what: "the same, when mempool.space does not answer" },
 ];
 
+/** NEAR's public ledger, where NEAR Intents keeps its customers' balances (`ct_providers::near`,
+ * ADR-0125). */
+const SWAP_LEDGER: HostUse[] = [
+  {
+    host: "transfers.main.fastnear.com",
+    what: "only when a forward trace pays into NEAR Intents: the coin and the time of that payment, to find it on NEAR's public ledger, then the account it was credited to there. What the ledger says was paid out is then asked of the host of the chain it is on (as listed for that chain)",
+    key: "optional",
+  },
+  { host: "tx.main.fastnear.com", what: "the same: the ids of the transactions on NEAR that moved that payment on", key: "optional" },
+];
+
+/** The same service's bridge, asked whether it holds a coin (`NearLedger::waiting`). */
+const SWAP_BRIDGE: HostUse = {
+  host: "rpc.mainnet.fastnear.com",
+  what: "only when a forward trace ends at an unspent coin of the last 14 days, at an address of the kind the NEAR Intents bridge makes: that coin's id, to ask the bridge whether it holds the coin (it leaves coins unspent after it has paid out for them)",
+  key: "optional",
+};
+
 export const PRIVACY_ROWS: PrivacyRow[] = [
   {
     area: "bitcoin",
@@ -75,6 +93,8 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
       SWAP_NODE,
       PAYOUT_ETHEREUM,
       PAYOUT_TRON,
+      ...SWAP_LEDGER,
+      SWAP_BRIDGE,
     ],
   },
   {
@@ -115,6 +135,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
       SWAP_NODE,
       PAYOUT_TRON,
       ...PAYOUT_BITCOIN,
+      ...SWAP_LEDGER,
     ],
   },
   {
@@ -154,6 +175,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
       },
       ...SOURCIFY,
       SWAP_NODE,
+      ...SWAP_LEDGER,
     ],
   },
   {
@@ -184,6 +206,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
       SWAP_NODE,
       PAYOUT_ETHEREUM,
       ...PAYOUT_BITCOIN,
+      ...SWAP_LEDGER,
     ],
   },
   {

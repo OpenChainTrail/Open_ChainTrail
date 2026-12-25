@@ -1,5 +1,5 @@
 //! Where a forward trace paid into FixedFloat or SideShift: which payment out of the service's
-//! own wallets was possibly made for that payment (ADR-0134, TRACING.md §4.9).
+//! own wallets was possibly made for that payment (ADR-0134, TRACING.md §4.10).
 //!
 //! The rule is `ct_heuristics::payout_match`. No record joins the two payments: the service's
 //! payments out in the minutes after, on Bitcoin, Ethereum and Tron, are compared by their

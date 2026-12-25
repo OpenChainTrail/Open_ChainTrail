@@ -87,7 +87,7 @@ pub const PAYS_INTO_MIN_SHARE_PERCENT: u64 = 5;
 /// Busy ends of one trace it is looked for at, the largest first: one page is read for each.
 pub const PAYS_INTO_MAX_READS: usize = 3;
 
-/// "Possibly the payment made for it" (TRACING.md §4.9, ADR-0134) is looked for only this long
+/// "Possibly the payment made for it" (TRACING.md §4.10, ADR-0134) is looked for only this long
 /// after a payment into a swap service: before, its payout may still be to come, or be missing
 /// from a source's list (`ct_service::payout_match`, which uses these constants).
 pub const PAYOUT_MATCH_WAIT_SECS: u64 = 3_900;
@@ -605,6 +605,33 @@ fn named_by_others() -> Vec<Rule> {
             ],
             limits: "That the named service owns the wallet: inputs spent together usually, not always, share \
                      a wallet, and a label is its source's claim."
+                .into(),
+        },
+        Rule {
+            id: "label.change_address",
+            name: "Spent by the service itself",
+            chains: BITCOIN,
+            section: "2",
+            detects: "A deposit coin that a service spent in one of its own payouts, known by where that \
+                      transaction returned its change: to the address a label says is where the service keeps the \
+                      change of its payouts. Some services never gather deposits first, so the coin a customer \
+                      paid in goes to other customers."
+                .into(),
+            thresholds: vec![
+                "Forward the trace ends at the deposit address, also where it started there; backward it ends at \
+                 the payout. What the payout pays belongs to its customer, so it is never followed."
+                    .into(),
+                "Confidence: the label's where a coin of the change address was spent in the transaction too, \
+                 otherwise at most Medium."
+                    .into(),
+                "Not where such labels name two services in one transaction, not for a coin at the change address \
+                 itself, and, where no coin of that address was spent in it, not where at least half of the input \
+                 addresses carry a perpetrator's or a sanctioned person's label."
+                    .into(),
+            ],
+            limits: "That the service made the transaction: anybody can pay an address, and the label is its \
+                     source's claim. Nor where the customer's money went next: only the service's records, or a \
+                     public ledger it keeps, say that."
                 .into(),
         },
         Rule {

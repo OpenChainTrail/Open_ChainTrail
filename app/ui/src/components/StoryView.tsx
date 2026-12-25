@@ -375,7 +375,7 @@ export function StoryView({
         ))}
         {past === null && chains.map((n) => <PayoutChainNotice key={n.found.first} note={n} />)}
         {past === null && paysInto.map((n) => <PaysIntoNotice key={n.found.address} chain={t.chain} note={n} />)}
-        {/* ADR-0104: a payment into a swap network, its record and what the other chain shows. */}
+        {/* ADR-0104, ADR-0125: a payment into a swap service, its record and what the other chain shows. */}
         {past === null && swaps.map((n) => <SwapNotice key={n.found.deposit_tx} note={n} />)}
         {/* ADR-0134: the payment out possibly made for a payment into FixedFloat or SideShift. */}
         {past === null && payouts.map((n) => <PayoutMatchNotice key={`${n.found.deposit_tx}:${n.found.address}`} note={n} />)}

@@ -837,6 +837,10 @@ export interface SettingsView {
   tronscan_key_set: boolean;
   tronscan_key_end: string | null;
   tronscan_check?: string;
+  /** Optional FastNEAR key (ADR-0125): more lookups of NEAR's ledger. */
+  fastnear_key_set: boolean;
+  fastnear_key_end: string | null;
+  fastnear_check?: string;
   /** The proxy saved in Settings, its password hidden (applies when ChainTrail starts). */
   proxy?: string | null;
   /** The proxy this run uses, its password hidden (null: direct connections, unless proxy_unusable). */
@@ -1076,6 +1080,7 @@ export interface Commands {
   settings_set_infura_key: [{ key: string }, SettingsView];
   settings_set_trongrid_key: [{ key: string }, SettingsView];
   settings_set_tronscan_key: [{ key: string }, SettingsView];
+  settings_set_fastnear_key: [{ key: string }, SettingsView];
   settings_set_proxy: [{ proxy: string }, SettingsView];
   data_forget: [Record<string, never>, ForgetView];
 }
@@ -2262,12 +2267,13 @@ export interface AccountTraceView {
   start_payers?: StartPayersView[];
 }
 
-/** A payment of a forward trace into THORChain, and what the network paid out for it (ADR-0104).
- * Three kinds of knowledge: the network's own record (`record`), what this app's reader of the
- * chain paid out on shows (`shown`, a fact of that chain), and on Bitcoin whether the paying
- * transaction's own memo names the payment it answers. It changes no lead and no amount. */
+/** A payment of a forward trace into a service that swaps coins across chains, THORChain
+ * (ADR-0104) or NEAR Intents (ADR-0125), and what it paid out for it. Kinds of knowledge kept
+ * apart: the service's own record (`record`), what this app's reader of the chain paid out on
+ * shows (`shown`, a fact of that chain), and how the two belong together: the record names the
+ * paying transaction, or `matched` says how it was found. It changes no lead and no amount. */
 export interface SwapView {
-  /** The network's name. */
+  /** "THORChain" or "NEAR Intents". */
   service: string;
   /** Indexes into the report's leads: those at the address paid. */
   leads: number[];
@@ -2278,15 +2284,30 @@ export interface SwapView {
   asset: AssetView;
   amount: string;
   traced: string;
+  /** The coin paid in lies unspent at the address: the service has not used it yet, whatever it
+   * paid out for it (Bitcoin into NEAR Intents). Missing: false. */
+  unspent?: boolean;
   record: SwapStatus;
 }
 
 export type SwapStatus =
-  /** `memo`: the instruction the payment carried, as the network read it. */
-  | { status: "recorded"; memo: string; pending: boolean; outs: SwapOutView[] }
+  /** `memo`: the instruction the payment carried, as the network read it (THORChain). `inside`:
+   * accounts within the service its money was moved to and not followed from. `tx`: the record's
+   * own transaction that credited the payment (NEAR). */
+  | { status: "recorded"; memo: string; pending: boolean; outs: SwapOutView[]; inside?: string[]; tx?: string | null }
+  /** Credited to an account that held other money of the same coin: which of its payments out
+   * belongs to this one cannot be told. */
+  | { status: "mixed"; account: string; tx: string }
   /** The address is labelled as the network's, and the network has no record of this payment. */
   | { status: "no_record" }
   | { status: "not_read"; reason: string };
+
+/** How a payment out was found that the record does not name: the service's published wallet
+ * `payer` paid that address that coin, `seconds` after the record's withdrawal. */
+export interface SwapMatch {
+  payer: string;
+  seconds: number;
+}
 
 /** One payment out as the network's record states it, and what the chain it names shows. */
 export interface SwapOutView {
@@ -2298,9 +2319,13 @@ export interface SwapOutView {
   tx: string | null;
   /** The network gave the payment back instead of swapping it. */
   refund: boolean;
-  /** The coin, and the amount in hundred-millionths of a coin, as the record states them. */
+  /** The coin and the amount as the record states them, in units of `decimals` (missing: 8, the
+   * hundred-millionths of THORChain; null: the record does not say). */
   symbol: string;
   recorded: string;
+  decimals?: number | null;
+  /** The record's own transaction for this payment out (NEAR). */
+  record_tx?: string | null;
   shown: SwapSeen;
 }
 
@@ -2308,7 +2333,8 @@ export type SwapSeen =
   /** The transaction the record names pays the recipient the recorded amount (a fact of that
    * chain). `amount`, `traced`: that chain's base units of `asset`; `traced` stands for the traced
    * part of the payment in. `names_deposit`: the paying transaction's own memo names the payment
-   * it answers (null: not read on this chain). */
+   * it answers (null: not read on this chain). `matched`: the record does not name the paying
+   * transaction; it was found as the service's one payment that fits (an inference). */
   | {
       seen: "paid";
       asset: AssetView;
@@ -2317,8 +2343,11 @@ export type SwapSeen =
       time: number | null;
       confirmed: boolean;
       names_deposit: boolean | null;
+      matched?: SwapMatch | null;
     }
   | { seen: "not_read"; reason: string }
+  /** The chain was read, and no one payment there could be told to be this one. */
+  | { seen: "unclear"; reason: string }
   | { seen: "differs"; reason: string };
 
 /** A payment of a forward trace into a swap service that joins no two payments on any ledger

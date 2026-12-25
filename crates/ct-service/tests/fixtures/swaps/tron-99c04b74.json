@@ -1,0 +1,52 @@
+{
+  "chain": "tron",
+  "hash": "99c04b742ec84ea54ec2c951501e291ce996d89404364c6bb0b304cd9b544ef0",
+  "block": {
+    "height": 88915946,
+    "hash": "00000000054cbfea36a58f407c6facd3868d1d0ed9a52f5fdfef4fa46eea2755",
+    "time": 1797422628
+  },
+  "tx_index": 0,
+  "from": {
+    "chain": "tron",
+    "value": "TX5XiRXdyz7sdFwF5mnhT1QoGCpbkncpke"
+  },
+  "to": {
+    "chain": "tron",
+    "value": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+  },
+  "success": true,
+  "fee": 0,
+  "method": "0xa9059cbb",
+  "transfers": [
+    {
+      "tx_hash": "99c04b742ec84ea54ec2c951501e291ce996d89404364c6bb0b304cd9b544ef0",
+      "index": 0,
+      "block_height": 88915946,
+      "tx_index": 0,
+      "time": 1797422628,
+      "from": {
+        "chain": "tron",
+        "value": "TX5XiRXdyz7sdFwF5mnhT1QoGCpbkncpke"
+      },
+      "to": {
+        "chain": "tron",
+        "value": "TPngVF5XQuUYRgKe2pSwK4mkvWAbuEywt3"
+      },
+      "asset": {
+        "chain": "tron",
+        "symbol": "USDT",
+        "decimals": 6,
+        "contract": {
+          "chain": "tron",
+          "value": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+        }
+      },
+      "amount": {
+        "raw": 718865657,
+        "decimals": 6
+      },
+      "kind": "token"
+    }
+  ]
+}

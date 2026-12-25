@@ -123,6 +123,8 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-5-cross-chain-and-report
 - [ ] Maya Protocol; a swap instruction in a Tron or Ethereum payment to a vault no label names; the swap record
       checked by "Verify facts" against a second node; earlier vaults dated from the records (ADR-0104, "Not
       decided here")
+- [ ] NEAR Intents (ADR-0125, "Not decided here"): backward from a payout to the payment in; payouts by its second
+      bridge (HOT) read from their own chains; the note checked by "Verify facts"
 - [ ] Relay's own record of a deposit: its interface refuses requests without an API key (ADR-0104): the owner's
       decision
 - [ ] A payment through SideShift followed by its exact amounts in the saved public list (ADR-0128)

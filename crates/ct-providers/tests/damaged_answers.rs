@@ -4,12 +4,13 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use ct_core::{Address, Asset, Chain};
 use ct_providers::damage::{Damaged, Dice, rounds, survives, words};
 use ct_providers::{
-    AccountProvider, Alchemy, BitcoinProvider, Esplora, PaymentsAsked, Side, Sourcify, ThorNode,
-    TronGrid, Tronscan, network,
+    AccountProvider, Alchemy, BitcoinProvider, Esplora, IntentsPayment, NearLedger, PaymentsAsked,
+    Side, Sourcify, ThorNode, TronGrid, Tronscan, network,
 };
 
 type Set = BTreeMap<String, String>;
@@ -174,6 +175,99 @@ async fn name_and_swap_readers_survive_damaged_answers() {
         }
     })
     .await;
+}
+
+/// Payments into NEAR Intents: the set that holds the ledger's answers for each, its id, the
+/// token's contract on Ethereum (none: ether, or bitcoin for an output), amount and time.
+const INTO_INTENTS: [(&str, &str, Option<&str>, u128, u64); 5] = [
+    (
+        "to_bitcoin",
+        "0xd983b3c8ee6a5a258937f9593e6894879594a3b1d8d4b72562047513ed025328",
+        Some("0xdac17f958d2ee523a2206206994597c13d831ec7"),
+        90_000_000,
+        1_797_422_495,
+    ),
+    (
+        "from_bitcoin",
+        "0e302398c0f2f22e2bafdcf362325fd96d859e37bf40a512c5aafd95cdbd8047@0",
+        None,
+        20_000,
+        1_797_421_574,
+    ),
+    (
+        "october_2025",
+        "0x3fabe8392b50acdcb0c8ea27a1d30f5bb6c324e9b1c0e8d5b96f7e67e0920af4",
+        None,
+        13_283_217_609_873_194,
+        1_760_486_710,
+    ),
+    (
+        "february_2025",
+        "0xecd648fe3e0591487cbda32f810b4d26f92b1f80ea63aeb30ee7275dae216ed0",
+        None,
+        1_000_000_000_000_000_000,
+        1_738_384_859,
+    ),
+    (
+        "gathered",
+        "ce4c1dbba71f1e84f5598b863c8a7bb520ea48e909f99346b58b90245812fc5c@0",
+        None,
+        142_453_000,
+        1_797_421_569,
+    ),
+];
+
+#[tokio::test(start_paused = true)]
+async fn the_reader_of_nears_ledger_survives_damaged_answers() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/near");
+    let cases = INTO_INTENTS.map(|(set, id, contract, amount, at)| {
+        let coin = match contract {
+            Some(c) => {
+                let c = Address::parse(Chain::Ethereum, c).unwrap();
+                Asset::token(Chain::Ethereum, c, "USDT", 6)
+            }
+            None if id.contains('@') => Asset::native(Chain::Bitcoin),
+            None => Asset::native(Chain::Ethereum),
+        };
+        let set = Damaged::index(&dir.join(format!("{set}.index.json")));
+        (set, id, coin, amount, at)
+    });
+    survives(rounds(1_000), async |seed| {
+        let (set, id, coin, amount, at) = Dice::new(seed).pick(&cases).unwrap().clone();
+        let ledger = NearLedger::with_transport(Arc::new(Damaged::new(set, seed)));
+        let payment = IntentsPayment {
+            id,
+            coin: &coin,
+            amount,
+            at,
+        };
+        let _ = ledger.record(&payment).await;
+    })
+    .await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_bridges_list_of_coins_survives_damaged_answers() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/near");
+    let set = Damaged::index(&dir.join("waiting.index.json"));
+    // The three coins the saved question asks about: at rest, the bridge's change, spent.
+    let coins = [
+        "f0ba067b81886d4c27976aa1ca4e95785b5f7a2886bf91c605bfebd32218c1e8@0",
+        "648b1a89ec6521c9e0b3de3e89814ad6b108855872c463ad01d39917fff76eb1@1",
+        "0e81a89ea7e8ad7e1d7deb68d5e2060e978c8f40ea20c6b06d24165f2c52b0f3@0",
+    ]
+    .map(str::to_string);
+    // Damage often spares what is read, so the question asked is the one that was saved.
+    let read = AtomicUsize::new(0);
+    survives(rounds(500), async |seed| {
+        let ledger = NearLedger::with_transport(Arc::new(Damaged::new(set.clone(), seed)));
+        if let Ok(held) = ledger.waiting(&coins).await {
+            assert!(held.iter().all(|c| coins.contains(c)));
+            read.fetch_add(held.len(), Ordering::Relaxed);
+        }
+    })
+    .await;
+    assert!(read.load(Ordering::Relaxed) > 0, "no answer was read");
 }
 
 /// Esplora's saved answers have no index: each is served where such an answer is asked for.

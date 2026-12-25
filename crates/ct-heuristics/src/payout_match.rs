@@ -1,5 +1,5 @@
 //! A payment into a swap service, and which of the service's own payments was made for it
-//! (`docs/TRACING.md` §4.9, ADR-0134).
+//! (`docs/TRACING.md` §4.10, ADR-0134).
 //!
 //! FixedFloat and SideShift take one coin and pay out another, often on another chain. No
 //! ledger holds a record that joins the two payments. Arithmetic does, most of the time: such

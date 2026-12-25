@@ -532,6 +532,26 @@ and 4-byte selectors are sent, never a key.
 - The record is the network's statement: see ADR-0104 for how it is worded and what is read from
   the other chain itself.
 
+### NEAR's public ledger: FastNEAR (since ADR-0125, checked 2026-12-24)
+
+- What: what NEAR's ledger states of a payment into NEAR Intents. `POST transfers.main.fastnear.com/v0/transfers` (an
+  account's movements by coin, least amount and time, 100 a page), `POST tx.main.fastnear.com/v0/transactions` (up to 20
+  transactions with their records), and one view call of a contract at `rpc.mainnet.fastnear.com` (`list_utxos` of
+  `btc-connector.bridge.near`: which Bitcoin coins the bridge holds). History since January 2025.
+- Key: optional. The documentation asks for one with every request; without one each host answers about 10 requests of one
+  internet address (0.4 or 1.5 seconds apart alike) and then refuses with 429 and `Retry-After: 0`, for more than 7
+  minutes. The two hosts tried count apart. The app does not try again into a refusal: it leaves the host alone for 10
+  minutes and says so. A payment takes 2 to 5 requests of the first host and as many of the second.
+- With a free key (`Authorization: Bearer`, Settings or `CT_FASTNEAR_KEY`): up to 1,000 requests a minute, from 500,000
+  credits given once that do not expire. A wrong key: 403 "Invalid API key". Out of credits: 402. The app never needs a
+  paid plan. The key path was tried only as far as a wrong key's refusal.
+- Terms: no terms page was found; it links a privacy page (fastnear.com/privacy).
+- A record counts only from the contract whose record it is (`omft.near`, `omni.bridge.near`, `btc-connector.bridge.near`,
+  `intents.near`), and only in a step that succeeded.
+- **Not used:** the service's own lookup (1click.chaindefuser.com): business use only, no keeping of answers for more than a
+  day, an indemnity (its terms of 2026-12-09; ADR-0125).
+- Whom the service pays from is published at docs.near-intents.org, "Treasury Addresses".
+
 ### SideShift: sideshift.ai (saved by a scheduled job, not asked by the app; ADR-0128, checked 2026-12-24)
 
 - What: `GET /api/v2/recent-shifts?limit=100`, the latest 100 finished swaps, the one that finished last

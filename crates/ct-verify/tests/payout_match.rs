@@ -1,4 +1,4 @@
-//! What "possibly paid out on another chain" (TRACING.md §4.9, ADR-0134) was measured on,
+//! What "possibly paid out on another chain" (TRACING.md §4.10, ADR-0134) was measured on,
 //! recomputed offline: every payment into FixedFloat and SideShift on Bitcoin, Ethereum and
 //! Tron from 10 to 12 December 2026, and every payment the two made in those days. The rule
 //! was fixed before the matches of these days were made (`FROZEN` in the study's own notes).
@@ -285,7 +285,7 @@ fn measure(name: &str) -> (Days, Prices, Measured, [f64; 2]) {
     (days, prices, real, chance)
 }
 
-/// What was measured on one service: TRACING.md §4.9 states these numbers.
+/// What was measured on one service: TRACING.md §4.10 states these numbers.
 struct Stated {
     deposits: usize,
     /// Named with a chance of 95% and of 99%, and the tenths of a percent of each that the

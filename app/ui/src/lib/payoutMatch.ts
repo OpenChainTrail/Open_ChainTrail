@@ -1,5 +1,5 @@
 // A forward trace paid into FixedFloat or SideShift, which take one coin and pay out another
-// (ADR-0134, TRACING.md §4.9): the words said under the Story's answer, at the lead's details and
+// (ADR-0134, TRACING.md §4.10): the words said under the Story's answer, at the lead's details and
 // in a report about which of the service's own payments out was possibly made for it. That the
 // payment out was made is a fact of its chain; that it was made for this money is an inference
 // from its worth and its time, said as "possibly" with its chance wherever it is shown. The trace

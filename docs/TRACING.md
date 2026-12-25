@@ -183,14 +183,14 @@ writes this table from the code and fails when a constant has no row here.
 | Possibly at an exchange: paid to anyone else, at most | one part in 10 | `PAYS_INTO_ELSEWHERE_DIVISOR` | [ct-heuristics/pays_into.rs](../crates/ct-heuristics/src/pays_into.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
 | Possibly at an exchange: share of the traced amount, at least | 5% | `PAYS_INTO_MIN_SHARE_PERCENT` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
 | Possibly at an exchange: busy ends looked at, at most | 3 | `PAYS_INTO_MAX_READS` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
-| Swap service's payout: named at a chance of, at least | 95% | `PAYOUT_MATCH_CHANCE` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.9](#49-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
-| Swap service's payout: deposit worth, at least | $100 | `PAYOUT_MATCH_MIN_DOLLARS` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.9](#49-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
-| Swap service's payout: before the deposit, at most | 60 seconds | `PAYOUT_MATCH_BEFORE` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.9](#49-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
-| Swap service's payout: after the deposit, within | 20 minutes | `PAYOUT_MATCH_AFTER` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.9](#49-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
-| Swap service's payout: after the deposit, within, in bitcoin | 60 minutes | `PAYOUT_MATCH_AFTER_BITCOIN` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.9](#49-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
-| Swap service's payout: payments of its size counted, before and after | 6 hours | `PAYOUT_MATCH_AROUND` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.9](#49-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
-| Swap service's payout: looked for from | 65 minutes after the deposit | `PAYOUT_MATCH_WAIT_SECS` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.9](#49-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
-| Swap service's payout: deposits looked at, at most | 3 | `PAYOUT_MATCH_MAX_READS` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.9](#49-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
+| Swap service's payout: named at a chance of, at least | 95% | `PAYOUT_MATCH_CHANCE` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.10](#410-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
+| Swap service's payout: deposit worth, at least | $100 | `PAYOUT_MATCH_MIN_DOLLARS` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.10](#410-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
+| Swap service's payout: before the deposit, at most | 60 seconds | `PAYOUT_MATCH_BEFORE` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.10](#410-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
+| Swap service's payout: after the deposit, within | 20 minutes | `PAYOUT_MATCH_AFTER` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.10](#410-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
+| Swap service's payout: after the deposit, within, in bitcoin | 60 minutes | `PAYOUT_MATCH_AFTER_BITCOIN` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.10](#410-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
+| Swap service's payout: payments of its size counted, before and after | 6 hours | `PAYOUT_MATCH_AROUND` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.10](#410-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
+| Swap service's payout: looked for from | 65 minutes after the deposit | `PAYOUT_MATCH_WAIT_SECS` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.10](#410-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
+| Swap service's payout: deposits looked at, at most | 3 | `PAYOUT_MATCH_MAX_READS` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.10](#410-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
 | **Are these wallets connected?** | | | | |
 | Emptied together: into one address within, at most | 60 minutes | `CONNECT_WINDOW_SECS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Emptied together: the share of all payments into that address, at least | 50% | `CONNECT_WAVE_MIN_SHARE_PCT` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
@@ -355,6 +355,22 @@ labels name ends there, as "Likely" that service (ADR-0105). The order of work, 
   name (an exchange, no more known) counts as a name of its own, one for all such labels, here and in §3.3b; a
   lead it names says the category alone. The lead's confidence is the lower of the shape's and
   the label's, and its evidence includes the label's source link.
+- **A deposit the service spent in somebody else's payout** (ADR-0125). Some services never gather
+  their customers' Bitcoin first: a payout spends the deposit coins of other customers as they lie,
+  and returns the change to one address the service keeps for it. Such a payout is an ordinary
+  small transaction, so no shape gives it away, and following a deposit into it follows a
+  stranger's money. Where an output pays an address whose label says it is that service's **change
+  address** (`change address` as a part of the label's note; a label the trace stops at), the
+  transaction is the service's: forward the trace ends at the deposit address, "Likely ‹service›:
+  deposit spent in one of its own payouts" (or "gathered into its own wallet" where it pays
+  nobody else), also when that address is where the trace started; backward it ends at the
+  payout, "Likely ‹service›: paid out by it". The basis is `label.change_address`, at the label's
+  level where a coin of the change address was spent in the transaction too, and at most Medium
+  otherwise, because anybody can pay an address. It is asked before §3.3b, which needs an input
+  address that is paid back. It does not apply to a CoinJoin; to a coin that
+  is itself at the change address (a trace somebody started there); where such labels name two
+  services in one transaction; or, unless a coin of the change address was spent too, where at
+  least half of the input addresses carry a perpetrator's or a sanctioned individual's label.
 - A CoinJoin is named when a labelled mixer address (e.g. a coordinator fee address)
   appears in it.
 - When several labels exist for an address, the strongest wins; at equal confidence a
@@ -1550,7 +1566,39 @@ Bitcoin) the paying transaction's `OP_RETURN` holds a swap instruction:
 
 The note is not in the trace's record and is not checked by "Verify facts".
 
-### 4.9 A payment into FixedFloat or SideShift: the payment out possibly made for it (a note, never a step)
+### 4.9 A payment into NEAR Intents: the ledger it settles on, and what the other chain shows (a note, never a step)
+
+Bitcoin, Ethereum, the rollups and Tron, forward traces (ADR-0125). As in §4.8 the trace is not changed; the rule for
+Bitcoin payouts that spend other customers' deposits is the engine's own (`label.change_address`, §2). For at most 4
+payments of the trace, largest traced part first:
+
+1. **Which payments.** One to an address whose coin went on into the service's wallet, or at which the trace names the
+   service as the end. On Bitcoin also a coin at rest: at most 14 days old, at a `bc1q` address of 42 characters, and
+   listed by the bridge's contract as held at an address made for a payment (up to 20 coins asked about, in one request).
+2. **The credit.** NEAR's ledger is searched for credits of exactly that amount and coin to the service, from a minute
+   before the payment (Bitcoin: ten minutes, and if nothing is found two hours, since a block may state a time ahead of
+   the clock) to 24 hours after it. The credit whose own record names the payment's transaction, on Bitcoin its output,
+   is the payment's. None: "does not show this payment credited". Two credits of one amount from one transaction, or more
+   credits than are looked through: not known.
+3. **What left for it.** The movements of the account credited are followed from the credit, over the coins it was given
+   for, to the withdrawals. They are this payment's only while the account holds nothing but this payment in each of
+   those coins, up to a thousandth of it. Otherwise "mixed with other money": no payout is named. A part given to another
+   account inside the service for nothing is said, unless it is at most 5% and the rest left, which is a fee.
+4. **The payment on the other chain.**
+   - Bitcoin: the ledger names the transaction, which is read; what it pays the stated address is a fact of Bitcoin.
+   - Ethereum, the rollups, Tron: the payments from the service's published wallet to the stated address, in the stated
+     coin, in the 2 hours after the withdrawal. One fits if it is not above the stated amount and short of it by at most a
+     tenth. The first that fits is taken, as an **inference** ("shows a payment that fits"), and only if the list is whole
+     and no other fitting payment is as large or came within 10 minutes of it. Otherwise it is not known which.
+   - An older Bitcoin bridge has no named transaction: the same search on the address's newest page, within 6 hours, if
+     that page reaches back to the withdrawal.
+5. **Words.** What the ledger states is "NEAR's public ledger says", the inference is never worded as "that payment", and a
+   coin at rest that the service holds is said to be the service's, never as money that could be frozen there.
+6. "Continue on <chain>" and carrying on by itself: as in §4.8, for a payment out that was read or that fits.
+
+The note is not in the trace's record and is not checked by "Verify facts".
+
+### 4.10 A payment into FixedFloat or SideShift: the payment out possibly made for it (a note, never a step)
 
 Bitcoin, Ethereum and Tron, forward traces (ADR-0134). These two services take one coin and pay out another,
 often on another chain, and no ledger joins the two payments. The trace ends at the service as before. After
