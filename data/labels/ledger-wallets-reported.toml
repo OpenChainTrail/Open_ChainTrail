@@ -4,9 +4,9 @@ id = "ledger-wallets-reported"
 title = "Bitcoin wallets a third party's public pages name, completed from the whole ledger"
 source = "https://registry.opendata.aws/aws-public-blockchain/"
 publisher = "ChainTrail (the grouping is read from the Bitcoin ledger; the names are Arkham Intelligence's, read from its public pages by a person)"
-licence = "Ledger facts and the name of a service, as a third party's public page states it for one or a few addresses (facts, attributed to it; opened one at a time by a person, nothing fetched by a program; ADR-0135)"
+licence = "Ledger facts and the name of a service, as a third party's public page states it for one or a few addresses (facts, attributed to it; opened one at a time by a person, nothing read by a program; ADR-0135)"
 as_of = "2026-12-22"
-description = "Every shared spend of the Bitcoin ledger to 2026-12-22 groups the addresses it spends, the payments several parties built left out (ADR-0135 point 1). A wallet is named here as Arkham Intelligence's public pages name its main address, a hot wallet or the wallets that pay into it; the service has not confirmed the name. Where we had a name of our own to compare, the page agreed for 14 of 16 Bitcoin wallets. Built in is not the wallet but its short list: the smallest part that puts a listed address into every shared spend the wallet made, 864,368 addresses of 71 services whose wallets hold about 54,414,064; the rest of a wallet takes the name where it is spent together with a listed address. Counted in this run: of the listed addresses another built-in pack already labels (left to that pack), 11 carry the same service's name and 0 another's. Each address is kept as its first 8 bytes, one set per service and address form (ADR-0062, ADR-0135)."
+description = "Every shared spend of the Bitcoin ledger to 2026-12-22 groups the addresses it spends, the payments several parties built left out (ADR-0135 point 1). A wallet is named here as Arkham Intelligence's public pages name its main address, a hot wallet or the wallets that pay into it; the service has not confirmed the name. Where we had a name of our own to compare, the page agreed for 14 of 16 Bitcoin wallets. Built in is not the wallet but its short list: the smallest part that puts a listed address into every shared spend the wallet made, 1,430,309 addresses of 126 services whose wallets hold about 85,631,903; the rest of a wallet takes the name where it is spent together with a listed address. Counted in this run: of the listed addresses another built-in pack already labels (left to that pack), 11 carry the same service's name and 0 another's. Each address is kept as its first 8 bytes, one set per service and address form (ADR-0062, ADR-0135)."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -50,6 +50,42 @@ key_bytes = 8
 sample = ["bc1qrmaa32t234peup6wcq6un87v8ggy90y2rcjua4", "bc1qsqngtrmxgk9vhx3dq5ww6p2v3g9eagdr9yl9n9", "bc1qmwvhkee8z38au7xk6ngk09lu35q9hlrnuw554l"]
 
 [[set]]
+entity = "Abra"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.abra.p2pkh.bin"
+count = 6020
+sha3_256 = "7746d646d76ee8f877eb7491e546071f5cbc870132667e540d12905a564eb7ad"
+key_bytes = 8
+sample = ["11KtvGgMRXkdBjciZCtiMUxV25bNysQmc", "19q32N1ji3BaoSxcTVXfXbEHkpPq8dPg5z", "1K1BpF2MeNDQboUdB4jD1ombdbyG6L22Mf"]
+
+[[set]]
+entity = "Abra"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.abra.p2sh.bin"
+count = 699
+sha3_256 = "74af7d10e8392ba5c7c828547842b29ea76cd6891e1242b969a0d68df7baf2ad"
+key_bytes = 8
+sample = ["31ks6rZkaqvmD9PMEKQGgosyR3HPpWH2ci", "3AUJfPt6gdXPnwXFnKgMTko36x6ckjEMpL", "3Kh49UW21U4eiFbtu8cahgGSJaPfV9XnPX"]
+
+[[set]]
+entity = "Airtm"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.airtm.p2pkh.bin"
+count = 2333
+sha3_256 = "f12ac76116ba9d5653fff4eae787d3dddebae4ade4df8830c0481124c7534ccf"
+key_bytes = 8
+sample = ["11n5niA8eFYxvz6ApLVvJkam3qoKTVSL5", "1AVDct5CyCWGWTMtbNqQd342o8wmKxHMvb", "1KHwtS5mn7NMUm7Ls7Y1XwxLqMriLdaGbX"]
+
+[[set]]
 entity = "ALFAcoins"
 category = "payment_processor"
 note = "Arkham Intelligence's public page gives the name for its main wallet. A payment processor: an address here is one it gave to a merchant's customer"
@@ -86,6 +122,30 @@ key_bytes = 8
 sample = ["bc1qqpc9xptsm4wncwm97wlfzztkqgnzp55fzv56f5", "bc1q0lde286eaza0vsjuqn7q5794u9kg3xp2td7hkh", "bc1ql7xmkeq7h2un4f8ek5ggsn282cmkw7suafrj2z"]
 
 [[set]]
+entity = "America CardRoom"
+category = "gambling"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.america-cardroom.p2sh.bin"
+count = 2671
+sha3_256 = "c86bc3a282be79217a0e280aea7c827082fdb731f0d7c8f5b905fe4f36035af2"
+key_bytes = 8
+sample = ["31h27zfjjYhj6jYA2pW31TskBwFsrs5xxd", "3AVhPywpJAh57pCvkKHQ3xkAbNKi3PyAjy", "3KhPdQrHbxvL9BhN3F167bapzm8ZypVEbr"]
+
+[[set]]
+entity = "America CardRoom"
+category = "gambling"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2wsh"
+file = "ledger-wallets-reported.america-cardroom.p2wsh.bin"
+count = 104
+sha3_256 = "b3ec66cea4b17665f2554363af696c878a5b2d83760ee2d564be3acbc8a00b59"
+key_bytes = 8
+sample = ["bc1qqp9calntpkvqn6z84yqy4razvgcdcsn6zjdf2kpdhncywua84aksjnu5dk", "bc1qtfwvtm7xwn037a5s9dcccgwd5v3r8wczx9zv8q2nld4s3lsq7xjqq28j0y", "bc1qcrmpwzyyd5n7ajp55jp7c85mujtj4pu3dexmq5mya8arzend3cmsf9kpad"]
+
+[[set]]
 entity = "BC.Game"
 category = "gambling"
 note = "Arkham Intelligence's public page gives the name for its main wallet"
@@ -96,6 +156,18 @@ count = 9521
 sha3_256 = "33963b5bb99a8254786a8f6c2ea5b561722a6cd7b1db95d4c3ca94152020a22b"
 key_bytes = 8
 sample = ["bc1qqqqzv0pv9je2du458nfh6hysrccqqa0y40a64t", "bc1q0m5zl05k7sf4v4znj20mvfd48hluaz08m79pt2", "bc1qlluhtyvsa3vy7u2wmsqnr52f3p0j5mhacgtmcv"]
+
+[[set]]
+entity = "Belqi.net"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.belqi-net.p2pkh.bin"
+count = 4338
+sha3_256 = "2a0d96c39a29682e752d5f0fd31d9b88965edf553dd13d3d6619ae221d828588"
+key_bytes = 8
+sample = ["118F5KxR5dsE13daVcMFHBVpoS9RmMFmh", "1ATXCW1xEU6g14CRPtchUF5DJmRsFds6d2", "1QB4HMoN2J8VppDuttjSAndMnYyJmM81h5"]
 
 [[set]]
 entity = "BetOnline.ag"
@@ -122,6 +194,42 @@ key_bytes = 8
 sample = ["bc1qqq2z0d6t35lugshxpds336gv84ad8azfng8c2sw2rgz6j2z5nuks4mwrz4", "bc1qsgtnltp6u2w4pe9xmjhuvadmz86gzkyqqsuu2ayqcge8hymzknjsg8trfg", "bc1qll4cjk9z3ltj4n2fhgjq57guc5dl58aydve7p22p2grhvhvtx9eq74qtef"]
 
 [[set]]
+entity = "Binance"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.binance.p2pkh.bin"
+count = 2348
+sha3_256 = "05fc617ace24ae984bd5b157e3334f89ef5ad3664bffc3e1376c229eda72a5e2"
+key_bytes = 8
+sample = ["11735v6xT3MwvfWuksJwd6gjGnqdHJ5qQ", "1ABZrqSXsGKgAnYRnfbNECz58y4Kjja4AR", "1K17KffDtCQS66yfpHPvSLJHStH2Q1BAhU"]
+
+[[set]]
+entity = "Binance"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.binance.p2sh.bin"
+count = 200
+sha3_256 = "b3137e0f90fb609f1a9d695dd7a83badc6d8ed6758b1ba9baae5169d16501812"
+key_bytes = 8
+sample = ["31ifBWoUTx65CyUxyJWKSjPhtvCBeJz9j6", "3BPwXNXo2MYq7aok8TJejWkTb67fonheEU", "3KdRfsWqwZEeyoeUNET5bmMe1cud5Fti8P"]
+
+[[set]]
+entity = "Binance"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2wpkh"
+file = "ledger-wallets-reported.binance.p2wpkh.bin"
+count = 9
+sha3_256 = "b50cace43d76c4e35e0a60e4e56eef816e187f26fa7f292727c5898e192c55ed"
+key_bytes = 8
+sample = ["bc1qy4rf7405x537dev3g7xmlwcsc8u77da4uj3th4", "bc1qf4cfrdwk4u8vdhshrq6nnv7y3tztx8h06tahjh", "bc1qnc8vn7tpc30dqyz45gkr9lcqjcrynkc0tjdx8c"]
+
+[[set]]
 entity = "Binance US"
 category = "exchange"
 note = "Arkham Intelligence's public page gives the name for its main wallet; six groups share one collecting wallet"
@@ -132,6 +240,68 @@ count = 3019
 sha3_256 = "dc32585c4f1ed052bb52e83329f935722a1053cac485a54780e28db67b4e52cb"
 key_bytes = 8
 sample = ["114AuCbqvyNsdVMMLP3akZKJ7KCJktf3j", "1Ap7a9Ydfi8azjsUEGodXr4QMNXfJ3vbA5", "1QKcbj35eP6hBT4Mgj2qppCpgAWK9K9S1F"]
+
+[[set]]
+entity = "Bitcoin Exchange Thailand (BX.in.th)"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.bitcoin-exchange-thailand-bx-in-th.p2sh.bin"
+count = 2534
+sha3_256 = "3e1c94529a2cadc1c1342da79f1778f437dca9fe88cff5173c93517394a926d2"
+key_bytes = 8
+sample = ["31hCPu4Knnd3amCTYb7yDekymhF3Ww9GLb", "3AhBicz4XnUaFzVnAWN6zLGCeFfLJX8Tav", "3NXPhnNYxjsE4Y7V27AvkoPzZGWVx7azdN"]
+
+[[set]]
+entity = "BitConnect"
+category = "scam"
+confidence = "low"
+note = "Arkham Intelligence's public page gives the name for an address inside; a scheme that collapsed in January 2018"
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. Reported only: nothing we could test confirms the name, so it never ends a trace."
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.bitconnect.low.p2pkh.bin"
+count = 7695
+sha3_256 = "38aa1e4341b05535d864e8d887e5990c6c8b2320269ecc048032e683623a2fc4"
+key_bytes = 8
+sample = ["111iaRmP4LJ8Kq6sbGdd4t3YWfG77Suaq", "19ptFdoDJ8jKx9Di431QNg2XhBndumu3yb", "1K1ML37tERhuzVMtorFuGGQyyZZbhGkN3U"]
+
+[[set]]
+entity = "Bitkub"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.bitkub.p2pkh.bin"
+count = 31
+sha3_256 = "885f8293ab9373d263d3780a89eec2ef1d2ebfacc0119b6371b9149913aea2bd"
+key_bytes = 8
+sample = ["115oHZDhKXM59UHxBPbf3PoFqpiHQ6tXo2", "1AYCpVs38cArLinZyXwj7KAvMzGBssjfav", "1JzMzp8UKmmKHKH4LyRUJsyQFEXx7coNeF"]
+
+[[set]]
+entity = "Bitkub"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.bitkub.p2sh.bin"
+count = 2029
+sha3_256 = "16b75a61e233ccdf5e38b35c88556c5c94f91fc6dd4745c8697038e196f92277"
+key_bytes = 8
+sample = ["31h5XvpKJsWuaAtA3PCTJNbNKGdyiDmV6P", "3AUzHqzWY4mWPmirMrr6UhiickX1qjnbQV", "3KhBZ2RbpYi2WNLFt4Eja3M7teH6g6zCt2"]
+
+[[set]]
+entity = "Bitkub"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2wpkh"
+file = "ledger-wallets-reported.bitkub.p2wpkh.bin"
+count = 236
+sha3_256 = "050a63ec5e8757c962683b5373f99feaecff929a7ee734f7eb649fd4e3b6f211"
+key_bytes = 8
+sample = ["bc1qq9lkek3532uhj3r6k6pys3k9ad8wup0kyh99kx", "bc1qtkpu9nkt4mlqs48tjgxsflvxdmau36nh9yy8qs", "bc1qcjqauhw72vwuz7vyqaek2p9w6fk0kp3npd54yq"]
 
 [[set]]
 entity = "BitMart"
@@ -196,14 +366,14 @@ sample = ["bc1qqqnrzu92lkhe7tpk4ld2m3pfutct36md6x3zaw", "bc1q0jklf8lzjdph0874qyv
 [[set]]
 entity = "BitPay.com"
 category = "payment_processor"
-note = "Arkham Intelligence's public page gives the name for its main wallet. A payment processor: an address here is one it gave to a merchant's customer"
+note = "Arkham Intelligence's public page gives the name for its main wallet. A payment processor: an address here is one it gave to a merchant's customer; Arkham Intelligence's public page gives the name for an address inside. A payment processor: an address here is one it gave to a merchant's customer"
 chain = "bitcoin"
 form = "p2pkh"
 file = "ledger-wallets-reported.bitpay-com.p2pkh.bin"
-count = 15217
-sha3_256 = "684adc8072cfd81815b77811050927b8a22743bc12c5da8ffd9f0704bb949322"
+count = 70771
+sha3_256 = "f7afc26f8df3ecf61efed8433c741cce2b3a0fd4f83310a875505085ea65eed8"
 key_bytes = 8
-sample = ["11DtABfDEDNe4ixzhcQ1ZQvXrhDu2s4Ut", "1CivWtK3YGEoackmHMND7HQEGunh5NrbG9", "1QLa7wFSHPNgyJtth4ZiV7sn2KZY5XZbvi"]
+sample = ["112tDvYVyo1famNnicdGrtQNs2QFrjtKo", "1AVhUmb8MaeTf1qmaWR1ofVfK2SX9rKMmG", "1QLa7wFSHPNgyJtth4ZiV7sn2KZY5XZbvi"]
 
 [[set]]
 entity = "BlackSprut"
@@ -260,26 +430,26 @@ sample = ["31jkiYEAx6J5u5dHzpkibWzfYhgfdZwLjK", "3DPRQZhEiPkjs49WW5a5r718sd5NM2p
 [[set]]
 entity = "Bovada"
 category = "gambling"
-note = "Arkham Intelligence's public page gives the name for 52 funding addresses, all in these two groups"
+note = "Arkham Intelligence's public page gives the name for 52 funding addresses, all in these two groups; Arkham Intelligence's public page gives the name for an address inside"
 chain = "bitcoin"
 form = "p2sh"
 file = "ledger-wallets-reported.bovada.p2sh.bin"
-count = 6196
-sha3_256 = "8b103e1b01d4b5a8e215878c20280e918e66263c5587749fdce64e977a7b89c7"
+count = 12192
+sha3_256 = "15fe6945d93deea396af1e983e1778b52839961a53008f992b3350c1e87a4886"
 key_bytes = 8
-sample = ["31h4JppMqJSXVyqiZQH659UHBUHCcDw9Gi", "3Dfav9zohrKS6HtapxcCAKfEcShAHc3y9K", "3R2Y1BgBBBLsT26m2BCBUh9vDSQZkWzVhw"]
+sample = ["31h3k5CqqbN9vMa82QRXtAVCeu94AmT54L", "3CBN1RWmZUhmVdDFMtK6jw7knR4fyxH4Nd", "3R2Y1BgBBBLsT26m2BCBUh9vDSQZkWzVhw"]
 
 [[set]]
 entity = "Bovada"
 category = "gambling"
-note = "Arkham Intelligence's public page gives the name for 52 funding addresses, all in these two groups"
+note = "Arkham Intelligence's public page gives the name for 52 funding addresses, all in these two groups; Arkham Intelligence's public page gives the name for an address inside"
 chain = "bitcoin"
 form = "p2wsh"
 file = "ledger-wallets-reported.bovada.p2wsh.bin"
-count = 36500
-sha3_256 = "1cae88dbfba4b19f66c56ca5aefe4ee9b86be260af58777a157fedd07fc232be"
+count = 36608
+sha3_256 = "132e28a9f71c5aa2603eb6d67838deb9a3f91ad5debebb40d8ff460ccfe66aea"
 key_bytes = 8
-sample = ["bc1qqqpf6fx9ak06srkdjzpx74e9ahvm0thwzndwfc4zr7az8tutaxkqeutem7", "bc1q07yl6r5ax3y9us0r0cmgjlptvtm5f0h2x8d09hxk035sktvz5lcqqpzhce", "bc1qll7uvpv38d9dmptnjujp3mv5t5eyje0nc9gv24f450pvxjnr4zpqaa2syh"]
+sample = ["bc1qqqpf6fx9ak06srkdjzpx74e9ahvm0thwzndwfc4zr7az8tutaxkqeutem7", "bc1q0a7nvsm3cr6cez0wtfua0g7xg5mwdzyvtf66dj4nzrguscxe93cq347vlk", "bc1qll7uvpv38d9dmptnjujp3mv5t5eyje0nc9gv24f450pvxjnr4zpqaa2syh"]
 
 [[set]]
 entity = "briansclub.cc"
@@ -332,6 +502,42 @@ key_bytes = 8
 sample = ["31jMUdq1rBqb1SxMR3yqrJkDbGdDkJh1g8", "3CuoyZE5BLyot5aHdhNNdKGPPQjfjkHGUT", "3Qkaiukrr39jWkayHUxaeryc6GvN66skoi"]
 
 [[set]]
+entity = "Bustabit"
+category = "gambling"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.bustabit.p2sh.bin"
+count = 3320
+sha3_256 = "9c84407fab874dbc2554bdb8e04892140e01bbf64ec0c38fa878d1e8d8959a85"
+key_bytes = 8
+sample = ["31h2LbuskQmLtqANAiVHVsHtYpuMNvGMdr", "3AjKTD1wQgZjPZB9x4yuWNN6NFWYTCztLy", "3KhLcJH5ibHXgkECzF6tQZ4Vt1zavaTatZ"]
+
+[[set]]
+entity = "C-CEX"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside, which it spells Ccex"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.c-cex.p2pkh.bin"
+count = 3616
+sha3_256 = "043ec984c0eb0a00a6efa3961bc7127e65116eb551e826084a2c5da8c19446de"
+key_bytes = 8
+sample = ["11SojXTJCTv1u5bgnxtXbmwvwMKYYf8gp", "19vj3X4BCvHHT2h1nkHCsw8WLMcVqiNuqy", "1K1D7nxpdzgFNhHaiwpzPiyxUWQf1Dp55m"]
+
+[[set]]
+entity = "C-CEX"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside, which it spells Ccex"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.c-cex.p2sh.bin"
+count = 101
+sha3_256 = "a4946a63b89048af971018ccd55392bd499bf6246bd7302f8bba51e5ade15d3e"
+key_bytes = 8
+sample = ["31knAoWwrcJuaP3V6R3B6VemsG64qep7PM", "3BykQvLGqGjEBy5Y6RGa6CYpYLvALTMwuK", "3KW6kVUibqyBBZrBzEKotDskD9ap25oZdx"]
+
+[[set]]
 entity = "C2Bit"
 category = "darknet"
 confidence = "low"
@@ -374,6 +580,20 @@ key_bytes = 8
 sample = ["bc1qu8tj4wkztrl3vyjafqgne2e2d8xaj6mh4yxjgr"]
 
 [[set]]
+entity = "CC Clinique"
+category = "darknet"
+confidence = "low"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. The name of a market for illegal goods says nothing about who was given this address or why they paid. Reported only: nothing we could test confirms the name, so it never ends a trace."
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.cc-clinique.low.p2pkh.bin"
+count = 2739
+sha3_256 = "82dbe760dd86ab4eaa7a4039b1afe099f714466d78c4d28ab5110fa68d4d4ba5"
+key_bytes = 8
+sample = ["114je2FNaqSWJvU8TcndNK9xqsUcdJ4Cf", "19dcG6Z9PR74k4ZWj1LYBvPFy8yXmiUy1E", "1Jzxzcspr5RmKz2eomz2stda7BBdC8aTxk"]
+
+[[set]]
 entity = "ChangeHero"
 category = "swap_service"
 note = "Arkham Intelligence's public page gives the name for its hot wallet"
@@ -398,6 +618,42 @@ key_bytes = 8
 sample = ["bc1qqqyxlvrertpstxf9y2gjpyyv850eqv7nnmag87", "bc1q0cpk0vkz3nmghfx7f4fls7j2s9f87tu87wz25h", "bc1qll6jjmr3n6mj4savnwf8xxepd8na27g3kcyg9x"]
 
 [[set]]
+entity = "Changelly"
+category = "swap_service"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.changelly.p2pkh.bin"
+count = 1976
+sha3_256 = "58d4203059930e04f64e98a5830d8ea2692b1b7c4088b0b4e3edd092c586e9ae"
+key_bytes = 8
+sample = ["11K9bxjK5P638v4HhtS4MRfQd9o6y5Gfo", "19zH5ojf74YGg5ynDcqL7CR53tUKdp6gfb", "1JzhHDFTZjCVYS81doTEFHRHxMPMDD7oBU"]
+
+[[set]]
+entity = "Changelly"
+category = "swap_service"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.changelly.p2sh.bin"
+count = 2081
+sha3_256 = "64eae4a68ac167c946dbdd670a26be54749989b210c8af1575554e8b282db1e5"
+key_bytes = 8
+sample = ["31hdVfARrf1wbbyitkcPjGZki71bYbFPuB", "3Ag83bS5KaHjj7owt65n9WCpgvKQRf4t9t", "3KhS3HbZ8KeuxwfLYmrQ82ccFMoKcyGJBp"]
+
+[[set]]
+entity = "ChangeNOW"
+category = "swap_service"
+note = "Arkham Intelligence's public page gives the name for an address inside; its hot wallet"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.changenow.p2sh.bin"
+count = 10818
+sha3_256 = "bed6df77daebc59c37fd45f8b2c7c60ce031c9fdb0db0d806ae70bb993917208"
+key_bytes = 8
+sample = ["31h2k1JeqBdsiTjzdR6tUFgnM5VUdy84Li", "3AbKZ8ZgBb7o6r6tAjfaqe7KJMq6fDCNrj", "3KhLAvZJC1v7rdi2462Eg8aXjhZCExh13P"]
+
+[[set]]
 entity = "Chivo Wallet"
 category = "wallet_service"
 note = "Arkham Intelligence's public page gives the name for its main wallet"
@@ -420,6 +676,58 @@ count = 35
 sha3_256 = "6fa74ccb0572fa7984782ab1f76db830860b167359a0aadadc35bbf5ddf373e7"
 key_bytes = 8
 sample = ["bc1qzf8v7uy9qxdy0eujwfyd35ajra9uffwuv9a39d2we3l77e52a9eqctglgz", "bc1qtltd6gfchetxjnznylgfx5dzqrp5an4t9skzr5g0xntehf84m7ms0pglux", "bc1qlgc7vj34apwa8ncs5ggmmhgu5evnlevkyhda2dn08ey3up586gns3pv9st"]
+
+[[set]]
+entity = "Circle"
+category = "wallet_service"
+note = "Arkham Intelligence's public page gives the name for an address inside; active since 2014"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.circle.p2pkh.bin"
+count = 8956
+sha3_256 = "4e762f3b2a87dc536a521571b54fa6d28ceab8927623ca26d81e594d97d55f41"
+key_bytes = 8
+sample = ["113Md39fRqKfx43HN54kzxiNSXFn6v6Zp", "1A9seazozEsKiSNyqmMY6XJC8thAmsriKL", "1K1RCFawTSx8skHQqG9hjw9NaWMDipJWwH"]
+
+[[set]]
+entity = "CoinApult.com"
+category = "wallet_service"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.coinapult-com.p2sh.bin"
+count = 2288
+sha3_256 = "2755355339b87db2865cf043bfdfae8cdbdbad970d15e8ad94aabe20385ce092"
+key_bytes = 8
+sample = ["31hHg1xshYRGrwfbdrcAbLEEhCH51DptJS", "3AMdGg6tTtubc7tmGd4mS2ubBDUY4Y6Bsg", "3KhB4vrhYfP7zBMSXCyaDUL19TPqqvmHc9"]
+
+[[set]]
+entity = "Coinbox"
+category = "scam"
+confidence = "low"
+note = "Arkham Intelligence's public page gives the name for an address inside, which it calls a scam"
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. Reported only: nothing we could test confirms the name, so it never ends a trace."
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.coinbox.low.p2sh.bin"
+count = 4577
+sha3_256 = "27f4208513c854bc51328975c2d9ddee3c9e1cbdac3e25292752e2ef3d285808"
+key_bytes = 8
+sample = ["31hU49AtjTpKdY8vFTGxLdpmWJJQUZPunr", "3AjkkKZTsEWdK5S16n78ggR6vaKmVBwB8w", "3KhDdvCnGykewwT17Y5MTu4TzUp82286C6"]
+
+[[set]]
+entity = "Coinbox"
+category = "scam"
+confidence = "low"
+note = "Arkham Intelligence's public page gives the name for an address inside, which it calls a scam"
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. Reported only: nothing we could test confirms the name, so it never ends a trace."
+chain = "bitcoin"
+form = "p2wpkh"
+file = "ledger-wallets-reported.coinbox.low.p2wpkh.bin"
+count = 360
+sha3_256 = "7c9e01a3564243e5ddb6f103326dc2a846b125b85e67cc00b1da6f1d4693701b"
+key_bytes = 8
+sample = ["bc1qqpt97m3py7dq4evd9c5cpa2awy0np8703zamrd", "bc1qv0wa2m3xkzrsfg9h08z0yyh96290c6v9lquy4r", "bc1qc5k759ygy50jhceu7084pawmlgptmn5v76t053"]
 
 [[set]]
 entity = "Coincheck"
@@ -448,7 +756,7 @@ sample = ["11spC9z2YgJLnCrUvBviGBfboxZGdoksm", "1Cmmr5w8V8VYyXrx14YQWP7PK2N43WDd
 [[set]]
 entity = "CoinGate"
 category = "payment_processor"
-note = "Arkham Intelligence's public page gives the name for its main wallet. A payment processor: an address here is one it gave to a merchant's customer"
+note = "Arkham Intelligence's public page gives the name for its main wallet. A payment processor: an address here is one it gave to a merchant's customer; Arkham Intelligence's public page gives the name for an address inside. A payment processor: an address here is one it gave to a merchant's customer"
 chain = "bitcoin"
 form = "p2pkh"
 file = "ledger-wallets-reported.coingate.p2pkh.bin"
@@ -460,14 +768,26 @@ sample = ["1159nqLFKgrWVxRjdfUwuTBGCvugRZ47rY", "1D3D64jNFNdgiMkffpSvQoqrceRqPdo
 [[set]]
 entity = "CoinGate"
 category = "payment_processor"
-note = "Arkham Intelligence's public page gives the name for its main wallet. A payment processor: an address here is one it gave to a merchant's customer"
+note = "Arkham Intelligence's public page gives the name for its main wallet. A payment processor: an address here is one it gave to a merchant's customer; Arkham Intelligence's public page gives the name for an address inside. A payment processor: an address here is one it gave to a merchant's customer"
 chain = "bitcoin"
 form = "p2sh"
 file = "ledger-wallets-reported.coingate.p2sh.bin"
-count = 2124
-sha3_256 = "b6119c97527dc02e6ed42344d36730e6cf19fc0bf37dbcb1588a1f89acf6c728"
+count = 7983
+sha3_256 = "709b794359225d549eb4c0f0feb4bb4642d48b5e42108456dc6e6bfcde773796"
 key_bytes = 8
-sample = ["31hAfEcfLdorRfmKxX1cP99LKF3cifdZnY", "3DD31iGkr6GftoVGwT2UZbLyyRVddW9S2B", "3R2XuPNMMYwBkk6KMMXxbMUszixTYjuchG"]
+sample = ["31hAfEcfLdorRfmKxX1cP99LKF3cifdZnY", "3B9bjaLbn1ToUreJULm6oLT2JFZWHy673L", "3R2XuPNMMYwBkk6KMMXxbMUszixTYjuchG"]
+
+[[set]]
+entity = "CoinGate"
+category = "payment_processor"
+note = "Arkham Intelligence's public page gives the name for its main wallet. A payment processor: an address here is one it gave to a merchant's customer; Arkham Intelligence's public page gives the name for an address inside. A payment processor: an address here is one it gave to a merchant's customer"
+chain = "bitcoin"
+form = "p2wpkh"
+file = "ledger-wallets-reported.coingate.p2wpkh.bin"
+count = 577
+sha3_256 = "ef9cf418c2ac1d3a25891e825897f90b9cfd4cc7335857c407763f5660c0f025"
+key_bytes = 8
+sample = ["bc1qq8re8wu08rr8sllj99upn4vyj48p6xkdvfyl60", "bc1qtlf7dgsu29s4tknddmhpxs4qdhyqumceq2q2fx", "bc1qc4uvg8ngnjpj2f69dcsz8xav2j7svv0ny6cckx"]
 
 [[set]]
 entity = "Coinify"
@@ -542,6 +862,42 @@ key_bytes = 8
 sample = ["bc1pqpmyn6wx030rnxu3u5plc5c2fmeqawsqd672r63d6lgrl4snv8ks904rrh", "bc1pskgxazfx6rqr0erg7my2uyke54s7qyzd5py5hqjcc56hel5vvckqu2d6d2", "bc1pllcsaavuj5ejmpgftfzkz9q9udpuv6hjhddq2kz94t6h452wudrqke82k7"]
 
 [[set]]
+entity = "Coinone"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.coinone.p2pkh.bin"
+count = 1688
+sha3_256 = "a5973da45e066911ea38e3ce7fb6f0a450eb2ee8dddef2792729a141ef3605aa"
+key_bytes = 8
+sample = ["11zwDZXx7pwYK34xqAmQADdJpn1Ye4vNQ", "19idBq5kKdAQwYTFTcF8cUN9bxnpxscS5A", "1Jz4njmMVWzYXV5xroPGKuEwHN8Um3D17B"]
+
+[[set]]
+entity = "Coinone"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.coinone.p2sh.bin"
+count = 662
+sha3_256 = "566ff195ff7820525a2214506d072a4f3918bc68dd5012e6aff08ea15678deb6"
+key_bytes = 8
+sample = ["31hgEhVNRuJNWNLWQHYPU91N5Nsoam3sFx", "3AoTfpwEomDAvHgH6XibQf4Xis5gURFByp", "3KgXy8s7vhftp9TXVhqVTML39nM5b45Bjp"]
+
+[[set]]
+entity = "Coinone"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2wpkh"
+file = "ledger-wallets-reported.coinone.p2wpkh.bin"
+count = 188
+sha3_256 = "ae8e539991ccfa681a6a778866ebf538daa49daef23d6c6cc28fccbaf564d121"
+key_bytes = 8
+sample = ["bc1qqppvhm3nhltrgsamw2lsxtajk65ke32fr6l9j3", "bc1qt4c5x7hjqf70djvyqkmm3yf7a4umdauthrn0n9", "bc1qc40nkuhuksf5dx653y0t4cmqd4cfl9sjyyhm54"]
+
+[[set]]
 entity = "Coins.co.th"
 category = "exchange"
 note = "Arkham Intelligence's public page gives the name for its main wallet"
@@ -590,6 +946,42 @@ key_bytes = 8
 sample = ["bc1qqzweqpsgryrqkur3t9gyvy23aumljkg3frf9yc", "bc1qwcfgwh9g4qg9kztg9kp7zjqawkzmfx9cug34cx", "bc1ql7vvh9cga43qna4gq9yvkqrvt2a7vfkmfa7p0l"]
 
 [[set]]
+entity = "CryptoBridge"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.cryptobridge.p2pkh.bin"
+count = 877
+sha3_256 = "6c869608e9745ab6dc95b689e70a2bda2f8d91bea7202959299c0538f9385f37"
+key_bytes = 8
+sample = ["112uQ2UgM4ve4ACBjP4zhPdf8FVgFPZnJ", "19tzXhhBgLG6yP8GeGASesnenY4FiFCfgY", "1JxnoKNJayBWFe6xT5GhK9J3nX2sfSr5rT"]
+
+[[set]]
+entity = "CryptoBridge"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.cryptobridge.p2sh.bin"
+count = 2283
+sha3_256 = "33cf84634a6c6392218ed7015c72cd19cddd975be52621d639d6ab41eb07b53a"
+key_bytes = 8
+sample = ["31h6BVCfaRT1Fo7oWZFzw4kbpsqMVTEtnd", "3AnPkqoxieR9bTLkYZ4FAqeS2rL4U3uWv2", "3KhR827wkiywFmXgqqW2joqGnWTEqh4S4W"]
+
+[[set]]
+entity = "CryptoBridge"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2wpkh"
+file = "ledger-wallets-reported.cryptobridge.p2wpkh.bin"
+count = 17
+sha3_256 = "3af4fde0aeb9667c2da707a285f3fbaebdaccf0b45738ecca167faceeb496270"
+key_bytes = 8
+sample = ["bc1qpnac5v8vj8uhss760s9kr97q5wn7aw2jve4rnv", "bc1qdraemef4a52j9zyhlp092hdn2pumm8pwcs3dvn", "bc1q5dy6yzlz52qgl3uyjlpmq4xmlyfjylzl7yfvgl"]
+
+[[set]]
 entity = "Cryptomus"
 category = "payment_processor"
 note = "Arkham Intelligence's public page gives the name for its main wallet. A payment processor: an address here is one it gave to a merchant's customer"
@@ -604,26 +996,74 @@ sample = ["bc1qqqqzh9dqn6yume7xmcwmhpt649lg7dzuf5u8f3", "bc1qsqukm6ygke22c5a80ae
 [[set]]
 entity = "Cryptonator.com"
 category = "wallet_service"
-note = "Arkham Intelligence's public page gives the name for its main wallet"
+note = "Arkham Intelligence's public page gives the name for its main wallet; Arkham Intelligence's public page gives the name for an address inside"
 chain = "bitcoin"
 form = "p2pkh"
 file = "ledger-wallets-reported.cryptonator-com.p2pkh.bin"
-count = 2
-sha3_256 = "88560fa047d1124a4e9a3eccf27ee0cf7fded52fa439a5993c2dba0c973c6a95"
+count = 30
+sha3_256 = "b67b1f3d22305b1d43aa3a627969393d28f3b9eeb94a5ea51afda1be05c54433"
 key_bytes = 8
-sample = ["13tnqYgbYXoK5LsHeQ2d1k2Lk3juPo9M7Q", "15jWb8oTRfrJaePoTQTAaCe4SHAtAunScK"]
+sample = ["1mSmdAfFXoNdHLmzRTbQ2HozbrDTTCG5b", "19jnZFbfa6WNNEdP6dPKrfwW8vMJjV8p4k", "1JQDHJs6JETL4wo7ga3MGcFkNH2bh96kV1"]
 
 [[set]]
 entity = "Cryptonator.com"
 category = "wallet_service"
-note = "Arkham Intelligence's public page gives the name for its main wallet"
+note = "Arkham Intelligence's public page gives the name for its main wallet; Arkham Intelligence's public page gives the name for an address inside"
 chain = "bitcoin"
 form = "p2sh"
 file = "ledger-wallets-reported.cryptonator-com.p2sh.bin"
-count = 4534
-sha3_256 = "a7d5da0afa5a3355c7f17d08717e3e4d74bf4f060f162691dae8a84d98667f23"
+count = 8772
+sha3_256 = "7f8149b6abf7755a0c851a10c43f3b4ae94cd7e2bb4d8a40d29977d1a1bd85b9"
 key_bytes = 8
-sample = ["31hD5NjaG2sB9gqx7gzLwUS2rPBtoCqHbF", "3DWQB9XdbHi71NpYVPvUnhP7V88SU6tonm", "3R2HiAxStabHUHZCBXrRbk7Y5qNFuV3zhF"]
+sample = ["31h351FgvJMLpfCgr6SetZvbALKp4yj1op", "3C48EjCQTKD7aXC9oM3bhBE7A7Az6Vyrp9", "3R2HiAxStabHUHZCBXrRbk7Y5qNFuV3zhF"]
+
+[[set]]
+entity = "CryptoSlots"
+category = "gambling"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.cryptoslots.p2sh.bin"
+count = 3349
+sha3_256 = "839767ba635309567e673e9f0f785042fdbc6ab12df4b83ffd612037aa2fe079"
+key_bytes = 8
+sample = ["31h887VoEp7aw1cDZ1scer3CaWoiFGxTHP", "3AeYgCCvYDSVNEFV1y7G5cwM4RUZu5TRD1", "3KhNAbstpGkDG4EhyGpY3GJREZ7d9Syc3t"]
+
+[[set]]
+entity = "Deribit"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.deribit.p2pkh.bin"
+count = 436
+sha3_256 = "92f3170e00ac557f76feaa19bf3f5092b6d27bcf07677d4987ca6c17d2042de6"
+key_bytes = 8
+sample = ["11pA3TY43RrRmZ4hhGhJjVhKQjyc1cXXD", "1AQWmvaNUTqWKmgEEjeRD1Wkqb1W23o2RP", "1JybkCXR9oTjE3y8H7j4ictWr9e4Rzmtrj"]
+
+[[set]]
+entity = "Deribit"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.deribit.p2sh.bin"
+count = 1814
+sha3_256 = "53e4aef91adb7ef99dbd4edc94919eda19df6ecedb9811041e57bf5f9d3056e6"
+key_bytes = 8
+sample = ["31h4gn2o8jC46HEevqDE15M9ARSWxEBAEN", "3AxcNAzTb1j1sZ1JPZb8br1F3kGZMEFyqr", "3KhKYfLz6oKJ29b8WLLasAtmkLCeqTXVfq"]
+
+[[set]]
+entity = "Deribit"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2wpkh"
+file = "ledger-wallets-reported.deribit.p2wpkh.bin"
+count = 251
+sha3_256 = "1813ca7817bf5bb0b54c65b10eda8162a1525985d89eb6afa5ffc6f863b43b29"
+key_bytes = 8
+sample = ["bc1qqymp94lqf0q656h4va8q6jklxa3njvcmgjumrg", "bc1qvckxh89d6d5dap0xvfh9eh3v596q60zdgf4nvk", "bc1qcwy0225twq3n7qrk3cz0lsmtpkhl2ct6qeyjp5"]
 
 [[set]]
 entity = "Deriv.com"
@@ -662,6 +1102,30 @@ key_bytes = 8
 sample = ["bc1qqqyqlsw9fqygyzm33sjw24cecr98z8xutke5ud", "bc1q0wt8rdnw0hhh0xrpyww23r5ye74slug5y8wrkk", "bc1qllfy5x6ah0wuyw3quxzzjcf75g4wx5qqk67wh5"]
 
 [[set]]
+entity = "DSX Exchange"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.dsx-exchange.p2pkh.bin"
+count = 576
+sha3_256 = "ce931ead4dafdf0d0c09558796854550be981b615a81d67d44a10095428972db"
+key_bytes = 8
+sample = ["117bQABTZYWQPBYcSfVv9XcqRFVSWoCAS", "1ANE3NSXy3RuDhnFcNxtAcwTRj8iX968EZ", "1JzmManX3JrN84xMpAS8UBPdWJSijevFLp"]
+
+[[set]]
+entity = "DSX Exchange"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.dsx-exchange.p2sh.bin"
+count = 2459
+sha3_256 = "831b880e2a4acc343e8c374ccb1ca8b99ba308e349ba9c792d481199023934ce"
+key_bytes = 8
+sample = ["31hHXiTERFaQjcHs3KbYsfkmXodfPocM8w", "3Agh8CB1xmRNtB6D1XvQsuic3F3HQbPwf1", "3KgmJdcbuXf4B3GxjYbpVzdYxvswU78fwR"]
+
+[[set]]
 entity = "Enot.io"
 category = "payment_processor"
 note = "Arkham Intelligence's public page gives the name for its main wallet. A payment processor: an address here is one it gave to a merchant's customer"
@@ -684,6 +1148,72 @@ count = 190
 sha3_256 = "b42538c835c3067bf99ce782aa73064540b3441ab704531a0ea6becb8844f227"
 key_bytes = 8
 sample = ["bc1qqrtq0na8w2fjf75pmpyvwddj9f435nfvcxzpwt", "bc1qwlzd8lp6qk65dr5fuw77nn57gstl792a465epx", "bc1qllrzrve9xdxqyj9ud0tvskq0emqkau3esk005z"]
+
+[[set]]
+entity = "Eobot"
+category = "wallet_service"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.eobot.p2pkh.bin"
+count = 2804
+sha3_256 = "fefd23908c0956a3e1470a5407d9f2cfa74248dbb10828e9509534ef9f3640a7"
+key_bytes = 8
+sample = ["112VbuqnaNKoMoBnQigoTk5Spp5gzp2hCx", "1A2AVSSPDmSwoQMy4RfAYAUtJJLZLiiY7x", "1K19akfjNwvXMzwW2yUKm2WLiWdGf19CJi"]
+
+[[set]]
+entity = "Eobot"
+category = "wallet_service"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.eobot.p2sh.bin"
+count = 265
+sha3_256 = "31ec34bc1f6c93fc99994f87cd848057f237200e8ce25783819ad30a66f797ef"
+key_bytes = 8
+sample = ["31i8V8BN6qgG4nYVrmYyLc2dtoHf5rBiwz", "3A7hpj4UJauCE3UUk7FxXsWgbmRP4J1RsR", "3KW5MfWrXprFehcSq8yJ6JgnV6THkKXewq"]
+
+[[set]]
+entity = "Finiko"
+category = "scam"
+confidence = "low"
+note = "Arkham Intelligence's public page gives the name for an address inside, which it calls a Ponzi scheme"
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. Reported only: nothing we could test confirms the name, so it never ends a trace."
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.finiko.low.p2pkh.bin"
+count = 9573
+sha3_256 = "8f02ac2af905b3543e55cfc59dedd9287080a06053c48cdb69a3d76f858acd6f"
+key_bytes = 8
+sample = ["111XhX26omd1yFuGvMSP7VUksDRv8SALE", "1A4QPnHpYgcw63nAzVdNQYSCGBe3DymVTe", "1K1GaJXEA6RSY9G4p9bd53Xdbn37xEgBFh"]
+
+[[set]]
+entity = "Flugsvamp 3.0"
+category = "darknet"
+confidence = "low"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. The name of a market for illegal goods says nothing about who was given this address or why they paid. Reported only: nothing we could test confirms the name, so it never ends a trace."
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.flugsvamp-3-0.low.p2sh.bin"
+count = 3628
+sha3_256 = "7383b576583e241b620abce8673c0c05ae8dc2479c28f2d04f26099d3f95ecd6"
+key_bytes = 8
+sample = ["31h528XYuTk84Mf5BemitYU2zUemZotcwb", "3Aj32XsdqNmucL6m1THF9CcDE79rtbkeV9", "3KgzdxDWpmmGMoVVmVtndUSGxGf3UZp8d6"]
+
+[[set]]
+entity = "Flugsvamp 3.0"
+category = "darknet"
+confidence = "low"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. The name of a market for illegal goods says nothing about who was given this address or why they paid. Reported only: nothing we could test confirms the name, so it never ends a trace."
+chain = "bitcoin"
+form = "p2wpkh"
+file = "ledger-wallets-reported.flugsvamp-3-0.low.p2wpkh.bin"
+count = 314
+sha3_256 = "540205082ea3851699655f2da135233ca3105426e83f06b6b907558624ee139f"
+key_bytes = 8
+sample = ["bc1qqygnnpffft8k78hdglcgnte6lj4cw25d2xg4fq", "bc1qvramzh0mwvyujd8yes8c8aw42jzspcp7t0rrly", "bc1qc45fvyptrsg7urdveh07zlhhj23u3j75zc2ngw"]
 
 [[set]]
 entity = "FortuneJack.com"
@@ -746,6 +1276,118 @@ key_bytes = 8
 sample = ["bc1qqudqkg5swqhu8mxah46aj8r6mculekqp0xnf2h", "bc1q0hqt39czqycezlsw29xcqp3uztcxg3xlrv2cfd", "bc1qlu2c6ed4g0gmqjdauqdkg4vlkjq3uqu3wsad7r"]
 
 [[set]]
+entity = "Gamdom"
+category = "gambling"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.gamdom.p2pkh.bin"
+count = 5
+sha3_256 = "efc9baeb140e9cdfdf199e823283011898d1c9e7ff29d0b36d126864c28bdac6"
+key_bytes = 8
+sample = ["14muifpc5puwsS94xWmFm4Bs3kvTpK3cwW", "195HEjd2gRFud7q764NwfhZoacFkg1Lwgw", "1G7pKiYkLyXe3fjSw6YUmHECSJ4dJbGzGJ"]
+
+[[set]]
+entity = "Gamdom"
+category = "gambling"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.gamdom.p2sh.bin"
+count = 677
+sha3_256 = "204ffe57a906cd3e77b0187e4662d7a61292c9d8880b0ca9c29903c3dcf30544"
+key_bytes = 8
+sample = ["31hUv1sKbhsWB9iqGPnsV2H5DobQiuUkJN", "3AufX5qhBiz8BqXoUNCqV4iSVrk7RggBWe", "3KeEZD1o6MNKKB5YoPvCnveAwqjCSLZy3g"]
+
+[[set]]
+entity = "Gamdom"
+category = "gambling"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2wpkh"
+file = "ledger-wallets-reported.gamdom.p2wpkh.bin"
+count = 1864
+sha3_256 = "693c5ab7f36c2187c39b070ed3f5aee35ef4e825f4f9e656a7bbef069a28ef75"
+key_bytes = 8
+sample = ["bc1qqq844zkey8yt4uqvf090a7rcfhhn0jxjr0frqz", "bc1qv8s9ly4hsmslqwv3rvvwkk5xaqp06x9tvrw4at", "bc1qc4m42wgyhqv0ff8w3cepg2weknfjheywenaudq"]
+
+[[set]]
+entity = "Gate"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside; its hot wallet"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.gate.p2pkh.bin"
+count = 13988
+sha3_256 = "5f98a71c7be9eff17817212b393aa4292bb43753b35600917d4e7836fa2040ac"
+key_bytes = 8
+sample = ["11AA3XayPacaQs2tuAJgHA3ASTLr8WVMj", "19seYL1WPDXtjpMp9CtTabfxVtELyMnkXK", "1KSuWHN6Hc36tJmYtk4RyAbkKDtNjACRX9"]
+
+[[set]]
+entity = "Gate"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside; its hot wallet"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.gate.p2sh.bin"
+count = 399
+sha3_256 = "dafe0d58c3c9c523075aaa2aa869c43ce3859f739f1acf12ad6268ae07619a1b"
+key_bytes = 8
+sample = ["31i2zD9VNGY1EtHv9JseUvXyAsopNt7UhU", "3AyH9vSVwxYn5hrVd6zuDabGz16ci4CcwM", "3KeQVvJenBrGa6PEC4m3dHoERrra2QdYRz"]
+
+[[set]]
+entity = "GoArbit"
+category = "scam"
+confidence = "low"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. Reported only: nothing we could test confirms the name, so it never ends a trace."
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.goarbit.low.p2sh.bin"
+count = 5166
+sha3_256 = "d025798403fc09c3ef8659b2f4e2de4afcc04d71f09bb87a8a111cdfd384b8fe"
+key_bytes = 8
+sample = ["31hD6vXEcLcA6m8SnLndxD7bqxTd21RxsX", "3AjJ46q25gQ5LptzqW8XxzkgfMu1qoEm9m", "3Kh71VQXsmzLu5AnU3Bx9GVnKzKpEJHbKk"]
+
+[[set]]
+entity = "GoArbit"
+category = "scam"
+confidence = "low"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. Reported only: nothing we could test confirms the name, so it never ends a trace."
+chain = "bitcoin"
+form = "p2wpkh"
+file = "ledger-wallets-reported.goarbit.low.p2wpkh.bin"
+count = 24
+sha3_256 = "9ad24e9bf28def675a41ad89e56296b11889b2707a25b263abb0bd2ae9037f96"
+key_bytes = 8
+sample = ["bc1qphuxvxsvgf92w70xllsnzpre8gc22ngkup6zq5", "bc1qdvfjffvvxq3regqnn39ekq4hxpg9m4vd3ndmky", "bc1qc9692v88n2pndk8v2qxpys6rzk8pdv3wc9c6ft"]
+
+[[set]]
+entity = "GoCoin"
+category = "payment_processor"
+note = "Arkham Intelligence's public page gives the name for an address inside. A payment processor: an address here is one it gave to a merchant's customer"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.gocoin.p2pkh.bin"
+count = 35900
+sha3_256 = "592be3cbf7bbd62f159d4e708809355e27ee7e2ee7ed182fe933cc5db42b4978"
+key_bytes = 8
+sample = ["1149KGCfrbe7DokPtUj7fFN2L7wbNNPR1", "1A2uSZWEg6R62EvNXK2FQkaH4Bj1LXCZaB", "1K1RgEA1aahwsvKBeB6jqk6Z74jFWruYGv"]
+
+[[set]]
+entity = "GoCoin"
+category = "payment_processor"
+note = "Arkham Intelligence's public page gives the name for an address inside. A payment processor: an address here is one it gave to a merchant's customer"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.gocoin.p2sh.bin"
+count = 14880
+sha3_256 = "b751594ad47db627100ad7b7530a7f8cc60ca981cc75e428e6559705f869c969"
+key_bytes = 8
+sample = ["31h3H7V7zgm7czmk52zj8YAp8ppyJWGTb3", "3AhdaM58DCmJ8gCHEEJPE5znDFnEcZqS2x", "3KhMgMFczG4biT36piFgs22arG2oYjTkra"]
+
+[[set]]
 entity = "GoUrl"
 category = "payment_processor"
 note = "Arkham Intelligence's public page gives the name for its main wallet. A payment processor: an address here is one it gave to a merchant's customer"
@@ -756,6 +1398,34 @@ count = 20501
 sha3_256 = "1bdda2fee0f7416702b9a1e926deab96573352e8e5049074d37d27a731f3f117"
 key_bytes = 8
 sample = ["1139fCp9xWDcYE7uiHxKp2CqwwMcgwR8G", "1CheW7Q2zck7VNew32S87dBNZgB6An3jJC", "1QLJfANxzmT35MVdcWZQeH6M37RSJ2rB5U"]
+
+[[set]]
+entity = "HashOcean"
+category = "scam"
+confidence = "low"
+note = "Arkham Intelligence's public page gives the name for an address inside, which it calls a scam"
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. Reported only: nothing we could test confirms the name, so it never ends a trace."
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.hashocean.low.p2pkh.bin"
+count = 20390
+sha3_256 = "66d6fc0818266537cea9d7822b09078b94e709e57488ea857a2682910e543572"
+key_bytes = 8
+sample = ["113j6Ly6KKaEQ5hTGVSATJ7W4ZPaAmZ8M", "1A3FSrTUMNMbkU3hjbWqtoyFQ5Y2aPEG2R", "1NQrcseUZixeuHYcuqMGt9TL1YMYnNKbpL"]
+
+[[set]]
+entity = "HextraCoin"
+category = "scam"
+confidence = "low"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. Reported only: nothing we could test confirms the name, so it never ends a trace."
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.hextracoin.low.p2pkh.bin"
+count = 2343
+sha3_256 = "6b84505d0724381eef96c4fa2a2c3370e87535abf80a6487d88753298ce55d8a"
+key_bytes = 8
+sample = ["11jbobfnxHR6asHCaGJrwWdHtudk4YxWy", "1A1t9D4a61CcfLPF4PhyWhnzH2K5DjB1Lp", "1QEPZMFAjj5FFESxYs4KRzBsGsbCh6Nfw2"]
 
 [[set]]
 entity = "HugosWay"
@@ -785,7 +1455,21 @@ sample = ["113hMpbpZgDTmRjVhhSk3Rz1Qu7otA2TBP", "1CJYD7E845VFPAoqPsFhuq8Z4qZZS3W
 entity = "Hydra Market"
 category = "darknet"
 confidence = "low"
-note = "Arkham Intelligence's public page gives the name for its main wallet; the market was seized in April 2022"
+note = "Arkham Intelligence's public page gives the name for its main wallet; the market was seized in April 2022; Arkham Intelligence's public page gives the name for an address inside; the market was seized in April 2022"
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. The name of a market for illegal goods says nothing about who was given this address or why they paid. Reported only: nothing we could test confirms the name, so it never ends a trace."
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.hydra-market.low.p2pkh.bin"
+count = 10536
+sha3_256 = "414b85b830495c86563c58daed09e9be6cc3a772b15440b3adfbd8a18cfd86ed"
+key_bytes = 8
+sample = ["119FNzeznuutXUDVPgZkQ3tjZG7KJviaa", "19nzZaDsMSVyLcAD3kZ83zZQp6wKzfqAkL", "1K1MNzdE8VwiK4t43Mx4sK5SMraqs5gPSA"]
+
+[[set]]
+entity = "Hydra Market"
+category = "darknet"
+confidence = "low"
+note = "Arkham Intelligence's public page gives the name for its main wallet; the market was seized in April 2022; Arkham Intelligence's public page gives the name for an address inside; the market was seized in April 2022"
 caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. The name of a market for illegal goods says nothing about who was given this address or why they paid. Reported only: nothing we could test confirms the name, so it never ends a trace."
 chain = "bitcoin"
 form = "p2sh"
@@ -794,6 +1478,18 @@ count = 92004
 sha3_256 = "ea6e9d0eddeba4fc458d5cd06f871fe6d986e8df20a3358ef204db9d22818530"
 key_bytes = 8
 sample = ["31h28GaZKQn6ncYFTz9jMKievrpMyDQcrg", "3DRsVJXNhzU35eUtF5ru8re8uagpYG1JVq", "3R2aKyEL84pmQnJTWFqAhW4yvLbBE5L2uQ"]
+
+[[set]]
+entity = "I-obmen"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.i-obmen.p2pkh.bin"
+count = 2267
+sha3_256 = "0237f35576ddb3017a7e431c3c3a485d164852c7578d000d59eec553fdd1c9e6"
+key_bytes = 8
+sample = ["11WpbbTxyZKbMEw3DwMNbKQLPx7x1X2qS", "19r7uqcqmRy2wTgJFRnPaMrivJU8PoVqtY", "1MnDNZqsoyhHGvAVdgm6czCrik8amBskPh"]
 
 [[set]]
 entity = "Independent Reserve"
@@ -818,6 +1514,18 @@ count = 1100
 sha3_256 = "037bd6284490823645e2f0982b8997d27d636100026ba15841d2996272349ff5"
 key_bytes = 8
 sample = ["31hSUmiLHSgwu13GyfeDSwUStQUzv8J9Vh", "3CkzrXWu5egWw5rcuD1SoSyuJqW6W3w9LG", "3R2N9pEfauhUV3uE1jUMVuVJuUASXTmHuB"]
+
+[[set]]
+entity = "InvestmentDouble"
+category = "gambling"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.investmentdouble.p2sh.bin"
+count = 10436
+sha3_256 = "b2c52d3608a9de75754b1226813139a6a0640dacdc6c1cfcb3a8bc86b4d43022"
+key_bytes = 8
+sample = ["31h2px5TiLiCbhjVb7Sr2GPgiExgGoz1Z4", "3AdinxrBLjsuDS9cN4T9fi3yFKb83XdDm1", "3KhJ2LthKKzsS5jASPAxkABGrQZKrwwBRB"]
 
 [[set]]
 entity = "Island Casino"
@@ -892,6 +1600,18 @@ key_bytes = 8
 sample = ["bc1qq0x5wkyljthh99ysd9hz3jlhf0emtd9crpsvzj", "bc1qsjr9tqs4kywfjtj40zc3899rtsgh45p59cd5l4", "bc1qlc3davef6ej7gwr6ytc3uzfsy5fh8te3lvht37"]
 
 [[set]]
+entity = "Kraken"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.kraken.p2sh.bin"
+count = 9038
+sha3_256 = "45d77b724176cc6d1edb3413a140ffad45173acd1d93c7b59583302c2047cc46"
+key_bytes = 8
+sample = ["31h6Ubr5VHb9QqRDC1cwXZb5kFzi8nxt8M", "3AjYHrGJcuZFoKJHDjPcjjQWGuS7D26Vjj", "3KhR5xoiLwNx3P23iD8q9x39ioQDubQwYr"]
+
+[[set]]
 entity = "Kraken Market (darknet market)"
 category = "darknet"
 confidence = "low"
@@ -920,16 +1640,52 @@ key_bytes = 8
 sample = ["bc1qqqgjhslnl90gecuqa9hgqhmjdt6p9nj8zqafhs", "bc1q05p8stfrwlephnlzg0tuah8ja5ladm5k4nm62w", "bc1qll6yrtq05p830ukvnf6nxxyx576trft0my08tj"]
 
 [[set]]
+entity = "Liqui"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.liqui.p2pkh.bin"
+count = 2386
+sha3_256 = "86c01089e98a4e715eba2c2066a87bd2c1f840e400810b4938c4e479f3cf2e46"
+key_bytes = 8
+sample = ["11JjVjn4S6ZQYYmzHmzWaFfrMkz18uiRS", "19f7FXFV7nejbyq679VkxZgXQBZg5AD5Pm", "1K1FWaA2HUD1s8fo44qBcPgZjVZM4zyowP"]
+
+[[set]]
 entity = "LocalBitcoins"
 category = "exchange"
-note = "Arkham Intelligence's public page gives the name for its main wallet; closed 2023"
+note = "Arkham Intelligence's public page gives the name for its main wallet; closed 2023; Arkham Intelligence's public page gives the name for an address inside; closed 2023; Hydra Market's and the Russian Anonymous Marketplace's wallets are among its largest payers"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.localbitcoins.p2pkh.bin"
+count = 21755
+sha3_256 = "2fb3fbb5a8a0b1bc6137bc83a7ca83e32708e67de78d1b110590204cc18e2c81"
+key_bytes = 8
+sample = ["112v7WGHu5Lq7C5nb6htcYZukRLX97G8W", "1A3HoznNtibLmqFdxhvzqo7z4EFo5R5dsF", "1K1P3wMsu4yH7AUkyFTL3hzBGiXQawyvsf"]
+
+[[set]]
+entity = "LocalBitcoins"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for its main wallet; closed 2023; Arkham Intelligence's public page gives the name for an address inside; closed 2023; Hydra Market's and the Russian Anonymous Marketplace's wallets are among its largest payers"
 chain = "bitcoin"
 form = "p2sh"
 file = "ledger-wallets-reported.localbitcoins.p2sh.bin"
-count = 960
-sha3_256 = "94cdcef3a98ca137ece813fe06fb771efab1c15683f1d324832b35505a894cee"
+count = 68518
+sha3_256 = "814db7c7b844d853afea137349f2b4cd40d574f8087ee9ae1edbaf620abde4c9"
 key_bytes = 8
-sample = ["31iyozU6eCPoD8est4B5T6fn4rH41Fuk9w", "3DdbXYCtjWWXVBTYtzAYNJRkmJJKPaxKvR", "3QzCuMLLz7X54a68YdCyB5qh7hMAr3Uiht"]
+sample = ["31h2W8XC73k3hWhGeRY2D7n8vHpiokSvWb", "3AhAb92iaEvrQB46fW1kTkC4ons96sKDFc", "3QzCuMLLz7X54a68YdCyB5qh7hMAr3Uiht"]
+
+[[set]]
+entity = "LocalBitcoins"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for its main wallet; closed 2023; Arkham Intelligence's public page gives the name for an address inside; closed 2023; Hydra Market's and the Russian Anonymous Marketplace's wallets are among its largest payers"
+chain = "bitcoin"
+form = "p2wpkh"
+file = "ledger-wallets-reported.localbitcoins.p2wpkh.bin"
+count = 5656
+sha3_256 = "4823dadfe12e5fd23ff86dbb335cceaf7b9f745945e55c510f297c50d20b3353"
+key_bytes = 8
+sample = ["bc1qqq9tqgfk94ul760nrw65a8yp8flvy25ryjmrj8", "bc1qvg2secy59ecdvtwmcr5hcwjw3jmazcung5ck3x", "bc1qckrvz9he06ryt5y2x9x8fv6d739kzz0vx8s9tv"]
 
 [[set]]
 entity = "Mega Darknet Market"
@@ -972,6 +1728,32 @@ count = 34729
 sha3_256 = "1fc56c35dcc25d1b4d6070fb2d77aa95f21a5de9dbee7fc9541df06b66767768"
 key_bytes = 8
 sample = ["bc1qqqq9klmyamrdxmwyeawqnqlau0fvt5529yqqhm", "bc1q0a5pgsm2zu7pw8sqed2d8xtr489hg7an5nuzz6", "bc1qlllkn2evf3h05mk5a8trh6jp0v5fry322ezh6f"]
+
+[[set]]
+entity = "Mirror Trading International"
+category = "scam"
+confidence = "low"
+note = "Arkham Intelligence's public page gives the name for an address inside, which it calls a Ponzi scheme"
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. Reported only: nothing we could test confirms the name, so it never ends a trace."
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.mirror-trading-international.low.p2sh.bin"
+count = 4064
+sha3_256 = "7e3c1289c4714d4b88af2e8aa5c56b5e03c0fc0df0e14af71da101d66dc1692f"
+key_bytes = 8
+sample = ["31hAr1FRzLJ9HSoSVACvTYiEoBBFqH14td", "3AWpr4Myj1G8RpwktHhu6zVhgUNW5ujzGu", "3KhENWZPDCkm5pqTwtTSYRZC5X2XmrUuKj"]
+
+[[set]]
+entity = "MorphToken"
+category = "swap_service"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.morphtoken.p2sh.bin"
+count = 2338
+sha3_256 = "7243e40372d2c79d234346df8d96dfe7ec9bf1c5173c2628af6bb729127c9829"
+key_bytes = 8
+sample = ["31hPFxBsPsLoMYVvwkX2o6kRH4KMpGWeis", "3AV3r2rrRgku1WYP1g4F1o65VMEpbLwodz", "3MTbhqfTBYQjfXWiYqdTqgLastsiAN2nwy"]
 
 [[set]]
 entity = "MyBookie"
@@ -1034,6 +1816,18 @@ key_bytes = 8
 sample = ["bc1qqdv3peqy48a3f5wkzuxcz8jn4wzg5wgmcv74nx", "bc1q04k6l82lht9vlv38xjvepe6thym5wlxkeg229d", "bc1q7h9mq35ywdg5uykc8yxucch2q5jk6hww0a0wmx"]
 
 [[set]]
+entity = "Nitro Betting"
+category = "gambling"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.nitro-betting.p2pkh.bin"
+count = 3044
+sha3_256 = "2c64dae7161339efc751ffeaf3c642bf25101a04e5b497636c9d73f4e4060885"
+key_bytes = 8
+sample = ["11GpVkCDsuLnz9zRamajd8pYcVpCBSrB9", "1A8uj73j2nJ77CzGggY6h1e83LPHUvH84o", "1JzRgK7fXgFJcPh1xvsMvc2EgPJEJmoRG3"]
+
+[[set]]
 entity = "NitrogenSports.eu"
 category = "gambling"
 note = "Arkham Intelligence's public page gives the name for its main wallet"
@@ -1073,35 +1867,35 @@ sample = ["bc1qqqjw0zk50fdlaxjrn3er5z9g0lfxkcjgprrey0", "bc1qsde8650dm7qdkc9drd6
 entity = "OMG!OMG! Market"
 category = "darknet"
 confidence = "low"
-note = "Arkham Intelligence's public page gives the name for its main wallet"
+note = "Arkham Intelligence's public page gives the name for its main wallet; Arkham Intelligence's public page gives the name for an address inside"
 caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. The name of a market for illegal goods says nothing about who was given this address or why they paid. Reported only: nothing we could test confirms the name, so it never ends a trace."
 chain = "bitcoin"
 form = "p2pkh"
 file = "ledger-wallets-reported.omg-omg-market.low.p2pkh.bin"
-count = 968
-sha3_256 = "15c0112956aba23db297c109445f172803d043d56849b2ffe0ca32f97adaaa7a"
+count = 5256
+sha3_256 = "d6f5dc80876f18ef43bdee0dbfbd7f83b55cff54d5e66ef07d2f1f1d42bb43fe"
 key_bytes = 8
-sample = ["112Uw33apEwGmQfUXDGVVXymjyQjJzNSs1", "1CCJoZdyzWe2nYJ2hUNN1nDkZz9FTDsUmd", "1QL2uQ799p7jTbScftMknjdnG2TKr9D7qe"]
+sample = ["11g6x7ZhM3bcT39FjjE4Uk9gCuFobtRpG", "1AVQTgpBEgsb4GyqYHqgR28PkDEY5zTtov", "1QL2uQ799p7jTbScftMknjdnG2TKr9D7qe"]
 
 [[set]]
 entity = "OMG!OMG! Market"
 category = "darknet"
 confidence = "low"
-note = "Arkham Intelligence's public page gives the name for its main wallet"
+note = "Arkham Intelligence's public page gives the name for its main wallet; Arkham Intelligence's public page gives the name for an address inside"
 caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. The name of a market for illegal goods says nothing about who was given this address or why they paid. Reported only: nothing we could test confirms the name, so it never ends a trace."
 chain = "bitcoin"
 form = "p2wpkh"
 file = "ledger-wallets-reported.omg-omg-market.low.p2wpkh.bin"
-count = 9199
-sha3_256 = "1571e3d5d30bd163a97c6b773879481d3c1c006b98db3dfb038ca9d68b9c6c3d"
+count = 10026
+sha3_256 = "82f5ba2ffc903f2b3aac819d4faf41cff00750446192c946b3d30243feb8e66c"
 key_bytes = 8
-sample = ["bc1qqqrhy7r37p9963p50q9ceetv2vqp32am4cj3sv", "bc1qs8s2w7nzygppk7udq3ekke907sk0lf08l3exlp", "bc1qll6y4jzxh94dm949q6d55r39hf3jqrhfdwl72s"]
+sample = ["bc1qqqrhy7r37p9963p50q9ceetv2vqp32am4cj3sv", "bc1q06pd6nqd3cmfa8krrq5p6fqupcjlqxys9hx3lm", "bc1qll6y4jzxh94dm949q6d55r39hf3jqrhfdwl72s"]
 
 [[set]]
 entity = "OMG!OMG! Market"
 category = "darknet"
 confidence = "low"
-note = "Arkham Intelligence's public page gives the name for its main wallet"
+note = "Arkham Intelligence's public page gives the name for its main wallet; Arkham Intelligence's public page gives the name for an address inside"
 caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. The name of a market for illegal goods says nothing about who was given this address or why they paid. Reported only: nothing we could test confirms the name, so it never ends a trace."
 chain = "bitcoin"
 form = "p2tr"
@@ -1196,6 +1990,146 @@ key_bytes = 8
 sample = ["bc1qqpmluz7zztm4ql7ayfeepmym208uaqmkj796gyefytl9q9u4rrrskp4f8l", "bc1qshhlqf0um5fvpc0r9saw40n7audrg6awufc9rkxay4l53ewtjufsy23jf0", "bc1qle2ypxyv5c8jdgrdmg9f8kfz6cpumsz44l03zdckr2nzywtjfv3s9tat9y"]
 
 [[set]]
+entity = "Payeer"
+category = "payment_processor"
+note = "Arkham Intelligence's public page gives the name for an address inside. A payment processor: an address here is one it gave to a merchant's customer"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.payeer.p2pkh.bin"
+count = 2082
+sha3_256 = "529f0a264705a0e436459dd8d86550772bef8e971970d5de88e3e80294f13d21"
+key_bytes = 8
+sample = ["11gHabaikJaVVWxQhdAC1x6v6f8fhqvix", "1APceK4MWc6Xtq9BxyQZ7aKCGZmYjfkPN8", "1Jzh3ramDHfArGzNtrVgqadRw6mJTRtEAh"]
+
+[[set]]
+entity = "Payeer"
+category = "payment_processor"
+note = "Arkham Intelligence's public page gives the name for an address inside. A payment processor: an address here is one it gave to a merchant's customer"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.payeer.p2sh.bin"
+count = 4701
+sha3_256 = "f2db43db8bd57213644ffa8076e6ca9110cc5b47851d5fd89fa4c98a708a1c81"
+key_bytes = 8
+sample = ["31hKv4cTQcomDf3sG8xV5WGrwwZNbVKQoR", "3Ai4kHcAYYJAGAP4dyETyoujVZXdBFiQJw", "3KhR7TkWrr2Bgg7tVvPTwQXwa9g8B8SwX1"]
+
+[[set]]
+entity = "Payeer"
+category = "payment_processor"
+note = "Arkham Intelligence's public page gives the name for an address inside. A payment processor: an address here is one it gave to a merchant's customer"
+chain = "bitcoin"
+form = "p2wpkh"
+file = "ledger-wallets-reported.payeer.p2wpkh.bin"
+count = 1
+sha3_256 = "ab811272d92347adeb9a2a7f87a801bd671867447cc8426744bb2667d3d6468d"
+key_bytes = 8
+sample = ["bc1qhr82nk22thf2pudc2qk46yr3p065yvuu72tx7q"]
+
+[[set]]
+entity = "PetrolPay"
+category = "unknown_service"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.petrolpay.p2sh.bin"
+count = 2975
+sha3_256 = "6d6fe5b33d9982d2f7f6237ce16c59bf40b1c483a5b156e548874e1a03e7ebe6"
+key_bytes = 8
+sample = ["31hGS1BS5cq6Q9k1FYsRvSNouw2vKRKp3v", "3Ao2S2DLy7zJCQsuP1wwRTwu5BgBj8g4xz", "3KgdV5pyPdWjwt4Tnoq3ZBSqfwn8j55o87"]
+
+[[set]]
+entity = "Phemex"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.phemex.p2pkh.bin"
+count = 2993
+sha3_256 = "1f3c7f6dd1510f50cf97375be238f2304187982a77485479365da00af71e19bc"
+key_bytes = 8
+sample = ["1125ncWxdD3imt7b8YzvPGL7m1KRL17tUd", "1ADxV9TY4zwSZMkehwnDH95Lqwt7wXshVk", "1K11gAoffLx8Y4xuLrvSY2RE52snAfjcz8"]
+
+[[set]]
+entity = "Pinpays"
+category = "darknet"
+confidence = "low"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. The name of a market for illegal goods says nothing about who was given this address or why they paid. Reported only: nothing we could test confirms the name, so it never ends a trace."
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.pinpays.low.p2pkh.bin"
+count = 1013
+sha3_256 = "f192612d466465f3cd1bb3a82cf2cc25302a4c1468f1758dcfd77945104bc748"
+key_bytes = 8
+sample = ["112E8CjbX34ejMAfPveytzKC1TiN2EPfS9", "19c1M2aEo3xgcGUBKfwxh5G4nGCNHYB8by", "1JyeMWDsEb5UUxjPoJRqPx71fDtAhPdUSy"]
+
+[[set]]
+entity = "Pinpays"
+category = "darknet"
+confidence = "low"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. The name of a market for illegal goods says nothing about who was given this address or why they paid. Reported only: nothing we could test confirms the name, so it never ends a trace."
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.pinpays.low.p2sh.bin"
+count = 29726
+sha3_256 = "cfe93b1fbaa1e70be53a4130332474134f008525655b446844995850fba4a1d2"
+key_bytes = 8
+sample = ["31h8usJH54EkrACNw8Keep2MCxJjJT2NfQ", "3AhBVDXqV94NqkZCHMfqiBKJE1JJfqmW9h", "3KhRzQ6KPpnTSk6oyiP5wNnZJa7vANVUDg"]
+
+[[set]]
+entity = "PlusToken"
+category = "scam"
+confidence = "low"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. Reported only: nothing we could test confirms the name, so it never ends a trace."
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.plustoken.low.p2sh.bin"
+count = 3470
+sha3_256 = "54c5fb3bdaf8252606720f6318326108799efb2e6fe25726ecaee97bb634963d"
+key_bytes = 8
+sample = ["31h6P15vu8NRhaxKMbSBw3u8zWSyBTm2Wf", "3Adq4hYoJYFt49MBsmC1sZcri45ebQ6T73", "3KgioMMUu3cU7hkRoSP8Gu4uA17LpFJe44"]
+
+[[set]]
+entity = "PrimeDice.com"
+category = "gambling"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.primedice-com.p2pkh.bin"
+count = 2389
+sha3_256 = "c0d4fbb2523e983ff986466348b01dedd8a44288c8fb6afde1af33f9b13f1733"
+key_bytes = 8
+sample = ["11A9sjxuMcCCNb4Ni6ixNe2cubk4vzDRG", "1A8ZJD9PC2XTwxfTGJjBEBJWQxWi91XuRv", "1K1PPCTLfama2NBVXZZMFCzncyQ8An6Lb1"]
+
+[[set]]
+entity = "QuadrigaCX"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside; closed 2019"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.quadrigacx.p2sh.bin"
+count = 3854
+sha3_256 = "269c9d047e9f9be4aa90dad12d0f30688762f2ca56e909309524f9b63ca7eae3"
+key_bytes = 8
+sample = ["31hdt3CQFDrzrPGN6zxUFERhJUXBCZmpDe", "3AjoevUrNNApW27KbwwE247PEXeynPgNHF", "3KgzLS8PFM1neS9SqzfWr1xmE1FC9FMjNw"]
+
+[[set]]
+entity = "QubitTech"
+category = "scam"
+confidence = "low"
+note = "Arkham Intelligence's public page gives the name for an address inside, which it calls a Ponzi scheme"
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. Reported only: nothing we could test confirms the name, so it never ends a trace."
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.qubittech.low.p2sh.bin"
+count = 6277
+sha3_256 = "d4d9d279771abf33722d8c006db01963d9f5130890d02ab720dd24c738b99121"
+key_bytes = 8
+sample = ["31h7BLDFyNRAFykstLTR4CRgfjdSTcVTWT", "3AnLy2BxptGtQ2P8jgKCEvK7LwwnbxNhnH", "3KhRNLLq9pcYXe9hwBJHCft7jHii6WuzTY"]
+
+[[set]]
 entity = "Red Stag"
 category = "gambling"
 note = "Arkham Intelligence's public page gives the name for its main wallet; one family of casinos with Island Casino: the wallet may serve sister casinos too"
@@ -1222,31 +2156,31 @@ sample = ["bc1qqqpcwwvp9865hzlpnxch6ajmdpx3zmnrrh9dxqytqypx8de3ag6qxu4e34", "bc1
 [[set]]
 entity = "Remitano"
 category = "exchange"
-note = "Arkham Intelligence's public page gives the name for its main wallet"
+note = "Arkham Intelligence's public page gives the name for its main wallet; Arkham Intelligence's public page gives the name for an address inside"
 chain = "bitcoin"
 form = "p2pkh"
 file = "ledger-wallets-reported.remitano.p2pkh.bin"
-count = 58
-sha3_256 = "927dd32365cc1a25c88d7ea13442d4809183cd77a8eee6476c5aee7937e508b4"
+count = 3160
+sha3_256 = "7a306678605a1b250df0acbb5802451fad793d9197180839578077805204d2e9"
 key_bytes = 8
-sample = ["1GB371eFtrKpbQz6MJSi1wzbtnsA8xeuD", "1C94NGs547xwUTNkfuExkm4HqDUmijNcWU", "1Q4dZ2EuG2YGBD423LDFCghL7dvx7hTGMj"]
+sample = ["11QbYs82mU5h2to3M5py4ZyF58j4t1MPH", "1AJPgjqGCq1Duv12fLQ1qF8BmWTf86jR7Q", "1Q4dZ2EuG2YGBD423LDFCghL7dvx7hTGMj"]
 
 [[set]]
 entity = "Remitano"
 category = "exchange"
-note = "Arkham Intelligence's public page gives the name for its main wallet"
+note = "Arkham Intelligence's public page gives the name for its main wallet; Arkham Intelligence's public page gives the name for an address inside"
 chain = "bitcoin"
 form = "p2sh"
 file = "ledger-wallets-reported.remitano.p2sh.bin"
-count = 84158
-sha3_256 = "047ae3d481a85d919fc63822dd250206683ea4593a3734710f3ec57755bb9a4d"
+count = 89888
+sha3_256 = "0cc56237c92ad2f05669cb88ce4b0bff018649b3f653eada5189ac4bcbc271de"
 key_bytes = 8
-sample = ["31h2MBGYd6awfpNJZUdJ3REW2sKUVNMPY3", "3DKep17PdKLQcmJHHgSua41GePur5nBTLW", "3R2btrVTe13pq94CVNChzbXGUtLwHJMFDj"]
+sample = ["31h2MBGYd6awfpNJZUdJ3REW2sKUVNMPY3", "3D7iGfGbgUdCFirukfPFKrJhLb6wdBUhEx", "3R2btrVTe13pq94CVNChzbXGUtLwHJMFDj"]
 
 [[set]]
 entity = "Remitano"
 category = "exchange"
-note = "Arkham Intelligence's public page gives the name for its main wallet"
+note = "Arkham Intelligence's public page gives the name for its main wallet; Arkham Intelligence's public page gives the name for an address inside"
 chain = "bitcoin"
 form = "p2wpkh"
 file = "ledger-wallets-reported.remitano.p2wpkh.bin"
@@ -1282,31 +2216,31 @@ sample = ["bc1q9w0tulk877pc8axtuujsuqyaetk3ehyhl8pggn", "bc1qfsajne49rcy3gjrdtnj
 [[set]]
 entity = "Roobet"
 category = "gambling"
-note = "Arkham Intelligence's public page gives the name for the wallets that pay into it; 20,266 of the largest group's 20,324 sweeps go into the same two wallets, and two more groups empty 99.9% into them"
+note = "Arkham Intelligence's public page gives the name for the wallets that pay into it; 20,266 of the largest group's 20,324 sweeps go into the same two wallets, and two more groups empty 99.9% into them; Arkham Intelligence's public page gives the name for an address inside"
 chain = "bitcoin"
 form = "p2pkh"
 file = "ledger-wallets-reported.roobet.p2pkh.bin"
-count = 439
-sha3_256 = "49edbb155d721511967d57fe0f95bc9300485b63dcd3c8364e1a53ee311ddb8b"
+count = 3933
+sha3_256 = "7c7d81659953a67ca620eb8a96eebac43162eca75e9b401f63c84077714f7482"
 key_bytes = 8
-sample = ["117RX2mvxxithRxCg6GSBgHbcAdL7bYDK", "1CXMSnZP8h2byzS3HSj9qNjRTDFDBtCNsC", "1QLNBzxdmiZPxx5RuoN6egAM5jUFp8Px5B"]
+sample = ["117RX2mvxxithRxCg6GSBgHbcAdL7bYDK", "1AM2JYyNqY3zBMUbFpxR3745tUVj7k9BKZ", "1QLNBzxdmiZPxx5RuoN6egAM5jUFp8Px5B"]
 
 [[set]]
 entity = "Roobet"
 category = "gambling"
-note = "Arkham Intelligence's public page gives the name for the wallets that pay into it; 20,266 of the largest group's 20,324 sweeps go into the same two wallets, and two more groups empty 99.9% into them"
+note = "Arkham Intelligence's public page gives the name for the wallets that pay into it; 20,266 of the largest group's 20,324 sweeps go into the same two wallets, and two more groups empty 99.9% into them; Arkham Intelligence's public page gives the name for an address inside"
 chain = "bitcoin"
 form = "p2sh"
 file = "ledger-wallets-reported.roobet.p2sh.bin"
-count = 11
-sha3_256 = "fc8bdb2699ca620538c8f38ce1b9e7034a05189ee0de3e73512b02f3e455b29a"
+count = 70
+sha3_256 = "fa646173b257620978fef3b4aeeb997288a8f20cb18d343bfb66b4905a205b2c"
 key_bytes = 8
-sample = ["31n7Q4JQLL8xHmsna2yy1AS3JPe3KKpkTd", "3Dxvjt7N8sbeUoTbASF5dBqEeSMc1o7Pk1", "3Qf4e6MMSnteTVE1xuMr5y5Mdimh7Ghqsy"]
+sample = ["31n7Q4JQLL8xHmsna2yy1AS3JPe3KKpkTd", "3AUyJ1u5xnYArXR2wkebNH2mLaVYoEVPmr", "3Qf4e6MMSnteTVE1xuMr5y5Mdimh7Ghqsy"]
 
 [[set]]
 entity = "Roobet"
 category = "gambling"
-note = "Arkham Intelligence's public page gives the name for the wallets that pay into it; 20,266 of the largest group's 20,324 sweeps go into the same two wallets, and two more groups empty 99.9% into them"
+note = "Arkham Intelligence's public page gives the name for the wallets that pay into it; 20,266 of the largest group's 20,324 sweeps go into the same two wallets, and two more groups empty 99.9% into them; Arkham Intelligence's public page gives the name for an address inside"
 chain = "bitcoin"
 form = "p2wsh"
 file = "ledger-wallets-reported.roobet.p2wsh.bin"
@@ -1328,14 +2262,26 @@ key_bytes = 8
 sample = ["31h7eBoo3Qtx6HdtnZUDALxC8MWRQAhxjW", "3DSX4F9tsSQfb7bjVJmDWuRYBreLwpi19h", "3R2cTyR5RFgnL6iUDxCCwHKKdaxDy7R1Jc"]
 
 [[set]]
+entity = "Russian Anonymous Marketplace"
+category = "darknet"
+confidence = "low"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. The name of a market for illegal goods says nothing about who was given this address or why they paid. Reported only: nothing we could test confirms the name, so it never ends a trace."
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.russian-anonymous-marketplace.low.p2pkh.bin"
+count = 8971
+sha3_256 = "a8f2eb818ce9c0243451f8fdd957464cd32144f1a7fd3f34ad26173fcb08fd4d"
+key_bytes = 8
+sample = ["112bwrCLvhMY67x14GoeSkMuzhV4F9Qts", "1A1kvrKBta6z7UNZtc9UGytjVna37AXu79", "1N8LAfUSAFrZ1xaDHQZYuHr3hfYRuDTCRp"]
+
+[[set]]
 entity = "Shakepay"
 category = "exchange"
-confidence = "low"
-note = "Arkham Intelligence's public page gives the name for three wallets that fund the group's main wallet, all inside the group; our own test neither confirmed nor refuted the name"
-caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. Reported only: nothing we could test confirms the name, so it never ends a trace."
+note = "Arkham Intelligence's public page gives the name for three wallets that fund the group's main wallet, all inside the group; and of 82 services' wallets compared, the ones that pay it are most like those that pay Canada's other exchanges (likeness 0.86, the next 0.75; the same is true of 2 of the 81 others, and of only 2 of the 4 known Canadian exchanges)"
 chain = "bitcoin"
 form = "p2sh"
-file = "ledger-wallets-reported.shakepay.low.p2sh.bin"
+file = "ledger-wallets-reported.shakepay.p2sh.bin"
 count = 2721
 sha3_256 = "c5eac35448f0a22b3fde955d7c2dc6df7c96229dad9dab35bc6a0bf615abb769"
 key_bytes = 8
@@ -1344,12 +2290,10 @@ sample = ["31hAWMiG1h2xwqmzWJ3Kb5aC4HXet5zGGC", "3DbwNMLy1ymNiZJcG5QWESCVeFSEmm6
 [[set]]
 entity = "Shakepay"
 category = "exchange"
-confidence = "low"
-note = "Arkham Intelligence's public page gives the name for three wallets that fund the group's main wallet, all inside the group; our own test neither confirmed nor refuted the name"
-caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. Reported only: nothing we could test confirms the name, so it never ends a trace."
+note = "Arkham Intelligence's public page gives the name for three wallets that fund the group's main wallet, all inside the group; and of 82 services' wallets compared, the ones that pay it are most like those that pay Canada's other exchanges (likeness 0.86, the next 0.75; the same is true of 2 of the 81 others, and of only 2 of the 4 known Canadian exchanges)"
 chain = "bitcoin"
 form = "p2wsh"
-file = "ledger-wallets-reported.shakepay.low.p2wsh.bin"
+file = "ledger-wallets-reported.shakepay.p2wsh.bin"
 count = 486
 sha3_256 = "39be0ea14f2740af9cf4dda507f0c4adad70a01685a40244448b088519cc561c"
 key_bytes = 8
@@ -1416,6 +2360,30 @@ key_bytes = 8
 sample = ["bc1qqqzae9y867rlvdv3pynsa9cpzvmac3vftsgssp", "bc1q3rqh54mva3t0r9zvczh8fnsct5p0gs895fwdsl", "bc1ql7sutsvyrvayusdmgkerrfh6s3hec9l3hszj04"]
 
 [[set]]
+entity = "Strike"
+category = "payment_processor"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2wpkh"
+file = "ledger-wallets-reported.strike.p2wpkh.bin"
+count = 2543
+sha3_256 = "88153e64d591a115dbc32de5edfc99244f4a90f9716741b725424812061dcc18"
+key_bytes = 8
+sample = ["bc1qqqvjfl0rve6qa6pdy4nl3zs0drf6cm2rvzpuvv", "bc1qvzhq8eu9duyxfgrjsxf0plkv7ktgx7q0n883a3", "bc1q7mqqpsgvy82jrn6htl56yuwl32e99ss6suugpq"]
+
+[[set]]
+entity = "Strike"
+category = "payment_processor"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2tr"
+file = "ledger-wallets-reported.strike.p2tr.bin"
+count = 52
+sha3_256 = "e969c69ed7c947337ffd3d4b858ef8546edbb10cee03895f186ef7037dc79ac6"
+key_bytes = 8
+sample = ["bc1pqjgghp2vnlnrlmwwakkjl6dzq5yc4pqlxc5phdhndkm8nmxkcfwshgmw7f", "bc1pdrlyg6u8a9w3yzdegwuklavcu9zujtmpnna343pzw2eqg5m853ksy4su5c", "bc1ph4u7t3kyuxk9veqtkuf6q3atutlr04q33yf2xn0kfpay9d6cgj3q6l9fjy"]
+
+[[set]]
 entity = "SuperSlots"
 category = "gambling"
 note = "Arkham Intelligence's public page gives the name for its main wallet"
@@ -1438,6 +2406,20 @@ count = 4195
 sha3_256 = "bd638999d45604a34177f375663ca033d4134360dac7a29b7a8fbc80bacafd76"
 key_bytes = 8
 sample = ["bc1qqqr70l6xfqvchwuclz33pmmqs0jwaly48lfxye98e347mqwh27hqfscjyr", "bc1q0ctjyy850jk6hjqyhsdv27vhf2u30wtfxt555jkshcd3uzad2tds63923k", "bc1qllk6jty5udmh45ufvsfctjt9r5hmp9u4vtt3zz5cmteyxk8au50s4z2r82"]
+
+[[set]]
+entity = "The PayPal Cent"
+category = "darknet"
+confidence = "low"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. The name of a market for illegal goods says nothing about who was given this address or why they paid. Reported only: nothing we could test confirms the name, so it never ends a trace."
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.the-paypal-cent.low.p2sh.bin"
+count = 3782
+sha3_256 = "e07c05fec9f4ff1b8bc00b51181feea704035b3466c6ebf8aec668d66cbfe743"
+key_bytes = 8
+sample = ["31hFNC2VJZvrC1vDkEMvrHLFW2XPsMbhYW", "3AjB5VPRFMDYhxERBEbF4g8BkC9JTos9qE", "3KhRZYJrqhZH3AqDE4fU9y1xbnjR7EVuh4"]
 
 [[set]]
 entity = "Totalcoin"
@@ -1512,16 +2494,42 @@ key_bytes = 8
 sample = ["bc1qqqqux689fnfzrdstykr4s4d735pd7ahg2xppec", "bc1qsze7zw46k742tgjcqygd3kswng9zw3pcrmne0u", "bc1qllawsvl58r5995yp8mjmenfflr0zhqqxn4hwy6"]
 
 [[set]]
+entity = "UniCCShop"
+category = "darknet"
+confidence = "low"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for one or a few addresses of the wallet this address is in; the service has not confirmed it. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. The name of a market for illegal goods says nothing about who was given this address or why they paid. Reported only: nothing we could test confirms the name, so it never ends a trace."
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.uniccshop.low.p2pkh.bin"
+count = 6046
+sha3_256 = "ea7a409239a00e04d2802fa94605358a0ba11b9b27e55ecec24079001890abb2"
+key_bytes = 8
+sample = ["11m56k1D3mVKeUnLW9XoCBago8UDvhvpA", "19sB2nZcgUXUuvETqZ98qL8BgcvCS1iPkh", "1K1QGep2LEwWmhuXsMGqLfxVuBx6qhASCo"]
+
+[[set]]
 entity = "Upbit"
 category = "exchange"
-note = "Arkham Intelligence's public page gives the name for its deposit addresses; 2,767 of its sweeps go to the cold wallet reported as Upbit's"
+note = "Arkham Intelligence's public page gives the name for its deposit addresses; 2,767 of its sweeps go to the cold wallet reported as Upbit's; Arkham Intelligence's public page gives the name for an address inside"
 chain = "bitcoin"
 form = "p2sh"
 file = "ledger-wallets-reported.upbit.p2sh.bin"
-count = 2001
-sha3_256 = "583d4785cb6ae77980cf365653bfa45b4c06a68cb270171d6ee1d71163f30d43"
+count = 6906
+sha3_256 = "1cf554b0692d689260794fae854b8b36f2cfac1b4ad27172d88209a98cb43e13"
 key_bytes = 8
-sample = ["31hivnmweQv1dn4MB1qJw4gkE4JWoBE4DD", "3DAGBj1S6HLn985sQsf9JKt1PHLUhfaK6k", "3R1PWBXdJYZ3YwrjWgbzPaPaQMeo53KN6k"]
+sample = ["31h2RJPVs9bzDKrPmZdEyqmaYycxiFUrHX", "3BLcMCT6S4KzGNAriiQP9mae9PnfNKrf79", "3R1PWBXdJYZ3YwrjWgbzPaPaQMeo53KN6k"]
+
+[[set]]
+entity = "Uphold"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.uphold.p2sh.bin"
+count = 5928
+sha3_256 = "8d698a43b8e794f2177cbeff2b0f0e43d823298008af79105a35d6c4dad11437"
+key_bytes = 8
+sample = ["31h7yadu3JQTpBe9Ph5UkEicUcMBKHxbPN", "3AbkAqRoR3ga7JCGKVYrUadD4Vqn4NaAby", "3MLseCTXsxt3tvkkttouikSXqU17WbNgjU"]
 
 [[set]]
 entity = "Wagon Bet"
@@ -1572,6 +2580,102 @@ key_bytes = 8
 sample = ["bc1qqqqfvapjwks6lctnsmlxzaz95m95ela36y8yce", "bc1qw6le4vzyzf0xdgmr9jkv30y7tx2n3glzdafyyh", "bc1ql76cc0kzdfgc9x90qecr0hjqdh7zy4lfx2w4de"]
 
 [[set]]
+entity = "WhiteBIT"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.whitebit.p2pkh.bin"
+count = 42
+sha3_256 = "221d09e974df14b840f82517e8211e95e92523466dd7c3614fc5101d6203fad8"
+key_bytes = 8
+sample = ["1L8vc9fG6tKXZxtNe8dnKfcVS9Fxw7aBc", "18UoFT8GqApieU6RQQPbj73Bbs8SQRBK4o", "1JwHrr9dLnY9kviwVfevV5CvZrQrMRYwwG"]
+
+[[set]]
+entity = "WhiteBIT"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.whitebit.p2sh.bin"
+count = 5052
+sha3_256 = "5fdffcbee452aa8630eb04be6bc5be5c3a9af5e3e0d2440a76f96cf0cbc9caa2"
+key_bytes = 8
+sample = ["31hGfrNXDj32RaJdL7TyBB1ZwnsDj8RBgK", "3AWsMquqRqMwKgFA3yogm4Mk7XpdMpjNBR", "3KhRUxLzRgJkdaLMeCRPLm66LvLartzZbQ"]
+
+[[set]]
+entity = "WhiteBIT"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2wpkh"
+file = "ledger-wallets-reported.whitebit.p2wpkh.bin"
+count = 8
+sha3_256 = "d874e8fc326063dd40423732ee94c8697d4a7c95f07351ad97e0c0624d231695"
+key_bytes = 8
+sample = ["bc1qqntz46dctu59grhjcvxcktrpgy6le7swvrynts", "bc1q0f0mf39kk0t3yy8y88p3sceqt78zwzav6vqyeq", "bc1q424wwyy636l8357dzuwmekptd9khmvvmx8kt5q"]
+
+[[set]]
+entity = "xCoin.io"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.xcoin-io.p2pkh.bin"
+count = 3041
+sha3_256 = "2b635a37f103bdf5d41bf8b7952bafcf7d86556ddd5fff6f375db5475324dd73"
+key_bytes = 8
+sample = ["11f8qzyNecrQ71MqC4QPoBkoWWaLg3Ate", "1ABRWGAqD4U8fBbri3YEzBybFrRm6QiB8r", "1K1RUGjgW5fXa6EUuftCgaixBmcMFmwUzF"]
+
+[[set]]
+entity = "xCoin.io"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.xcoin-io.p2sh.bin"
+count = 123
+sha3_256 = "1006cd5ac8eb21d654d2d9d4deb173db7a8221070c19de057e54fe2d18179b36"
+key_bytes = 8
+sample = ["31n2sJXWL4cdBHvptFx7z2pXJPeuNQ5sct", "3BQhtEagLgvj1Hdp3p8xJQaqFoKgaube9f", "3KdGnkSa97T4gw85raXw1tJMHfM4Ef4dPX"]
+
+[[set]]
+entity = "YoBit"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2pkh"
+file = "ledger-wallets-reported.yobit.p2pkh.bin"
+count = 14564
+sha3_256 = "ee402c7d27c2589483f6ee5bc4c152289c1cc6719b29e6da7e9e8cbfba405959"
+key_bytes = 8
+sample = ["118mpKTHEGbrddApJH4u37g5bTssXc3EE", "1A6Mr1zY2LUCyiJW8ydgnqcgGz2XoVohwb", "1K1KC7qt3nuyb8uE9YudWEqahJkPD5yy8M"]
+
+[[set]]
+entity = "YoBit"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.yobit.p2sh.bin"
+count = 930
+sha3_256 = "2fd0aeb492baaf4022d14b8a3fbbfaee2eff6f13c1addd41644dda318cb9ca98"
+key_bytes = 8
+sample = ["31iJR6gf6XuV6z859c1jk486c4mm6PeE3L", "3ATSJgkFz6HRqpQmFymsPsfn1BrEqq4cQw", "3KgQBmr9RtjUJEvCBqYbAtwrMrUsNtB8bh"]
+
+[[set]]
+entity = "Yolo.com (Coingaming)"
+category = "gambling"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.yolo-com-coingaming.p2sh.bin"
+count = 17241
+sha3_256 = "f4206d2c9948daa4e8a3353c32b00f14371717f7b6c285422862ea165cc020d9"
+key_bytes = 8
+sample = ["31h6p1x5A6QqdeFLur9T6Qikyrrhsoe3D3", "3Ap9JPfbMKBv5KvN7zVdKywcobfhxq9X6f", "3NAGbrKXVUe2R263fiCAvXwRgPVp9HgUbZ"]
+
+[[set]]
 entity = "ZB.com"
 category = "exchange"
 note = "Arkham Intelligence's public page gives the name for its main wallet"
@@ -1582,6 +2686,18 @@ count = 1229
 sha3_256 = "c4c725a75687a30b1d98b23c0469019d285af1841b6ff1886d97e10c49e46b51"
 key_bytes = 8
 sample = ["112sM5AwxhnPXfKmEyETWb11U8AeftfRu", "1AFzJRpBX6d89Ruei1yJdjSzyKarGGn8HX", "1QKLJcePgYpcjasrDfQVUFGZLDDfgMCqK2"]
+
+[[set]]
+entity = "ZebPay"
+category = "exchange"
+note = "Arkham Intelligence's public page gives the name for an address inside"
+chain = "bitcoin"
+form = "p2sh"
+file = "ledger-wallets-reported.zebpay.p2sh.bin"
+count = 5395
+sha3_256 = "06c06eb460e46a71655b9296a2474d3cba1d29a09c99669d32eda501bfb87039"
+key_bytes = 8
+sample = ["31hMm6kheQWEFfv7kXwSweYHJVzGJywv6w", "3Ah6yTKpHiBdFqvV6k3RyLR5oywZkM9oUf", "3Ntg7FAoeaTdbUBohi38RodQKw2d5jgrxo"]
 
 [[set]]
 entity = "Zonda"

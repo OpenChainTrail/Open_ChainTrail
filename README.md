@@ -70,7 +70,7 @@ Swaps are followed into the asset received, and deposits into the main Ethereum 
 own records. The limits are in [INSTALL.md](docs/INSTALL.md#what-each-chain-covers) and in
 [TRACING.md, Known limits](docs/TRACING.md#8-known-limits).
 
-About 46.2 million labelled addresses ship with the app (about 38.3 million of them the Bitcoin addresses of the
+About 46.7 million labelled addresses ship with the app (about 38.3 million of them the Bitcoin addresses of the
 wallets WalletExplorer.com names, about 3.47 million the addresses of wallets that site groups without a name and
 that hold addresses an exchange publishes itself, about 545,000 the customer deposit addresses OKX publishes as its own, and
 about 336,000 the addresses of BitMEX's 2022 reserve file), each with a link to [its source](data/labels/SOURCES.md).

@@ -60,7 +60,7 @@ order. It is a record: an item is added when it is finished and not changed afte
       exchanges from 1,329 labelled addresses read; 35 of 36 already-labelled addresses found name the same exchange
       (2026-12-23, 3,278 read: 16 addresses of 13 exchanges, 40 of 41)
 - [x] Services' wallets named from the whole Bitcoin ledger and one by one (ADR-0135, 2026-12-24): `ledger-wallets`
-      and `ledger-wallets-reported` (2,053,113 listed addresses of wallets holding about 154 million,
+      and `ledger-wallets-reported` (2,619,054 listed addresses of wallets holding about 186 million,
       `tools/import_ledger_wallets.py`), `named-wallets`, `named-wallets-reported` and `service-published-wallets`
       (958 addresses on Bitcoin, Ethereum, Tron and the rollups)
 - [x] Wallets named by how they work (ADR-0137, 2026-12-25): 1,084,874 Tron deposit addresses by who pays their fees
