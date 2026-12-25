@@ -36,6 +36,14 @@ export function ruleWords(t: Trace, advanced: boolean): { term: string; rule: st
   return { term: "Mixed money", rule: t.rule === "pro_rata" ? "amounts are estimated shares" : `amounts are shares by the ${RULE_NAMES[t.rule]} rule` };
 }
 
+/** The same beside the Story's answer, in one line. */
+export function sharesLine(t: Trace, advanced: boolean): string {
+  if (t.chain !== "bitcoin" && t.rule === "poison") return "Amounts are upper bounds";
+  if (advanced) return "Amounts are shares";
+  const certain = mostlyCertain(t);
+  return certain ? `Mixed money: ${certain} is certain, the rest are estimated shares` : "The money was mixed: amounts are estimates";
+}
+
 /** How many of a summary bar's leads: at Standard the places they are at, as the Story counts. */
 export function barCount(t: Trace, leads: readonly number[], advanced: boolean): string {
   return advanced ? plural(leads.length, "lead") : plural(placesOf(t, leads), "place");

@@ -109,7 +109,7 @@ Both parts belong to [§2](../TRACING.md#2-endpoints-where-tracing-stops).
   taken from the queue, from the same samples.)
 - **Limits limit requests too.** Once the transaction budget is used up, a coin is followed
   only if where it went is already known: where an output of its transaction went was already
-  read (ADR-0119), and it
+  read (ADR-0119; for the trace itself, not for the score card of §3.2), and it
   is unspent (as of the block) or the transaction spending it was already fetched to follow
   funds (one only sampled does not count). Otherwise only labels and earlier checks apply and
   it is "not followed: budget". This holds for a

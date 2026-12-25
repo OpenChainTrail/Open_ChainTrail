@@ -937,6 +937,7 @@ class Layout {
       }
       if (draw) {
         this.page.drawSvgPath(k.shape, { x: x + 5, y: y - 6, scale: 0.9, color: c(k.colour), borderWidth: 0 });
+        if (k.sign) this.page.drawSvgPath(k.sign, { x: x + 5, y: y - 6, scale: 0.9, borderColor: c("#ffffff"), borderWidth: 1 });
         this.drawLine(this.type.wrap(k.name, style.face, style.size, 10_000)[0]!, x + 14, y - 8.5, style);
       }
       x += w;
@@ -1049,6 +1050,7 @@ class Layout {
         borderWidth: seed || n.lead ? 2.4 : 1,
         ...(n.outline === "dashed" ? { borderDashArray: [4, 3] } : n.outline === "dotted" ? { borderDashArray: [1.2, 2.4] } : {}),
       });
+      if (n.sign) this.page.drawSvgPath(n.sign, { ...at, scale, borderColor: n.pale ? colour : c("#ffffff"), borderWidth: Math.max(1.6, n.size / 12) });
       // On the paper's colour, so a line that passes behind does not cross the words.
       (words.lines[p.points.indexOf(n)] ?? []).forEach((text, k) => this.centred(text, at.x, Y(n.y + n.size / 2 + 5 + (k + 1) * words.gap) + name.size * 0.3, k === 0 ? name : rest, true));
     }

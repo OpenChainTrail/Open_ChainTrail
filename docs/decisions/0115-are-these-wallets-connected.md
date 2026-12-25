@@ -134,3 +134,15 @@ The reader's fourth look passed the page and left two points of wording. Two wal
 
 ## Consequences
 - Most real links leave no such sign, so "no link found" will be a common answer. That is the price of not joining strangers.
+
+## Addendum of 2026-12-25: an order-book trade that looked like one owner
+An outside reader compared 36 sets of wallets against the ledger. One kind of trade joined strangers: a seller locks an order in a
+one-time address with 330 sats, a buyer spends that coin beside their own, and the price goes to a third address. All of it is signed
+normally, so two sellers with one buyer read "probably one owner". Each such transaction carries a data output that begins with `SHORD`.
+- **Now** a transaction of two or more input addresses with such an output is a trade and links nobody, here and in the traces (TRACING.md §3.5).
+- **Counted on 20 of them** (blocks 970,895 to 981,510): of 11 purchases 9 were missed, now none. The 7 where a seller seems to take an order
+  back were left out before as well, by the coin handed on at its own value. The other 2 place an order, with one input address.
+- **Not built:** treating any coin of a few hundred sats beside larger ones as a stranger's. Of 110 stored transactions since block 767,430
+  with several input addresses, 7 have an address that puts in 1,000 sats or less. Some are plain gatherings of a wallet's own coins, one of
+  58 and one of 80 addresses, and telling them apart takes the history of each small coin.
+- **Still open:** another trade signed this way with no mark of its own would join strangers again. One shared transaction stays Medium for that.

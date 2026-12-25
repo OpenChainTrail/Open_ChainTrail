@@ -329,13 +329,14 @@ function graphSvg(title: string, p: GraphPicture, caption: string[], id: number,
     parts.push(
       `<path d="${pt.shape}" transform="${at}" fill="${colour}" fill-opacity="${pt.pale ? 0.3 : 1}" stroke="${seed ? ROUTE : pt.lead ? "#14283a" : colour}" stroke-width="${seed || pt.lead ? 2.4 : 1}"${pt.outline === "dashed" ? ` stroke-dasharray="4 3"` : pt.outline === "dotted" ? ` stroke-dasharray="1.2 2.4"` : ""}/>`,
     );
+    if (pt.sign) parts.push(`<path d="${pt.sign}" transform="${at}" fill="none" stroke="${pt.pale ? colour : "#fff"}" stroke-width="${n(Math.max(1.6, pt.size / 12))}"/>`);
     pt.lines.forEach((t, k) => parts.push(`<text x="${n(pt.x)}" y="${n(pt.y + pt.size / 2 + 5 + (k + 1) * 14.5 - 3)}" class="${k === 0 ? "name" : "more"}">${escapeHtml(t)}</text>`));
   }
   // A style in an inline SVG applies to the whole page: every rule names this picture.
   const style = `svg.picture text{font:${GRAPH_FONT}px "Atkinson Hyperlegible Next",system-ui,sans-serif;fill:#14283a;text-anchor:middle}svg.picture text.name{font-weight:700}svg.picture text.amount{font-size:${n(size)}px}`;
   const svg = `<svg class="picture" viewBox="0 0 ${p.width} ${p.height}" role="img" aria-label="${escapeHtml(title)}"><style>${style}</style>${parts.join("")}</svg>`;
   const key = p.kinds
-    .map((k) => `<li><svg viewBox="-7 -7 14 14" width="14" height="14" aria-hidden="true"><path d="${k.shape}" fill="${k.colour}"/></svg>${escapeHtml(k.name)}</li>`)
+    .map((k) => `<li><svg viewBox="-7 -7 14 14" width="14" height="14" aria-hidden="true"><path d="${k.shape}" fill="${k.colour}"/>${k.sign ? `<path d="${k.sign}" fill="none" stroke="#fff"/>` : ""}</svg>${escapeHtml(k.name)}</li>`)
     .join("");
   return `${h.open} id="part-${id}">${escapeHtml(title)}${h.close}\n<figure class="graph">\n<div class="frame">\n${svg}\n<ul class="key">${key}</ul>\n</div>\n${caption.map((t) => `<p class="small">${escapeHtml(t)}</p>`).join("\n")}\n</figure>`;
 }

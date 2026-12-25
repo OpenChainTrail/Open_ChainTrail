@@ -20,6 +20,8 @@ const PORT = e2ePort(4192); // its own port: none of the other scripts uses it
 const BASE = `http://127.0.0.1:${PORT}`;
 const TXID = "fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264";
 const TRACE = `txid=${TXID}&vout=1&dir=forward&hops=6`;
+const EXCHANGE_10 =
+  "chain=ethereum&hash=0x8de5a8ae18cc347467ee9729cfdc6d705a39dac10abb05d6c050f01cd3098e1b&to=0x8bb65fb263585d04a139d4213cc6a96637fd1fc5&token=0xdac17f958d2ee523a2206206994597c13d831ec7&dir=forward&hops=3";
 const SOFTWARE_GL = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
 
 async function waitForServer() {
@@ -200,7 +202,7 @@ try {
   await settled();
   const hidden = await nodes();
   check(hidden < all, `what follows the point is hidden (${all} → ${hidden} points drawn)`);
-  check(/hidden by you$/.test(await page.evaluate((id) => window.__chaintrailCy.getElementById(id).data("label"), target.id)), "the point says what moved on is hidden by you");
+  check(/\n\+[\d,.]+ \S+( equivalent)? hidden by you$/.test(await page.evaluate((id) => window.__chaintrailCy.getElementById(id).data("label"), target.id)), "the point says how much of what moved on is hidden by you");
   check(/hidden by you/.test((await page.locator(".view-note").textContent()) ?? ""), "the note over the graph counts the points hidden by you");
   check(/1 branch hidden/.test((await page.locator(".workspace-bar").textContent()) ?? ""), "the bar says a branch is hidden");
   // At once, wherever the press on the menu left the focus: no click on the graph first.
@@ -392,6 +394,40 @@ try {
   await touchMenu.waitFor({ timeout: 3000 }).catch(() => {});
   check((await touchMenu.getByRole("menuitem", { name: "Fly to it", exact: true }).count()) === 1, "a long press on a point of the 3D view opens its menu too");
   await touch.close();
+
+  // ---- A click on the lit route leaves the drawing where it is ---------------------------------
+  for (const [name, trace] of [
+    ["Colonial", TRACE],
+    ["Exchange 10", EXCHANGE_10],
+  ]) {
+    const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await p.goto(`${BASE}/?mock=1&debug=1#/trace?${trace}&run=1`);
+    await p.getByRole("tab", { name: "Graph" }).click();
+    await p.waitForFunction(() => window.__chaintrailCy?.nodes().length > 0);
+    await p.waitForTimeout(1500);
+    /** The first point after the start on the lit route, and where every point stands on screen. */
+    const look = () =>
+      p.evaluate(() => {
+        const cy = window.__chaintrailCy;
+        const box = cy.container().getBoundingClientRect();
+        const stand = cy.nodes().map((n) => [n.id(), box.left + n.renderedPosition().x, box.top + n.renderedPosition().y]);
+        const lit = cy.edges(".path").length > 0 ? ".path" : "";
+        const first = cy.nodes(".seed").outgoers(`edge${lit}`).max((e) => e.data("width")).ele.target().id();
+        return { stand, first: stand.find(([id]) => id === first), lit: cy.edges(".path").length, bar: document.querySelectorAll(".details-panel, .details").length };
+      });
+    const before = await look();
+    await p.mouse.click(before.first[1], before.first[2]);
+    await p.waitForTimeout(1200);
+    const after = await look();
+    const moved = Math.max(...before.stand.map(([id, x, y]) => {
+      const now = after.stand.find((n) => n[0] === id);
+      return now ? Math.hypot(now[1] - x, now[2] - y) : Infinity;
+    }));
+    const chosen = await p.evaluate((id) => window.__chaintrailCy.getElementById(id).selected() || window.__chaintrailCy.getElementById(id).hasClass("chosen"), before.first[0]);
+    check(moved < 2, `${name}: a click on a point of the route moves nothing (${Math.round(moved)} px)`);
+    check(chosen && after.bar > 0 && after.lit === before.lit, `${name}: the point is chosen, its details open and its route stays lit`);
+    await p.close();
+  }
 
   check(errors.length === 0, `no errors in the page${errors.length ? `: ${errors.join(" | ")}` : ""}`);
   await browser.close();

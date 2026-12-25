@@ -9,7 +9,8 @@
 //!
 //! It changes when an answer is fetched, never what the trace does with it: the engine asks for
 //! everything as before, in the same order, and a recorder above this layer records only what
-//! the engine asked for. An answer fetched ahead and never asked for is dropped. A failure is
+//! the engine asked for. An answer is kept for as long as the trace runs: the change card and the
+//! walk itself often need the same one, and the source is asked for it once. A failure is
 //! dropped too: the engine's own question is then sent as if nothing had been read ahead.
 
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -21,7 +22,7 @@ use ct_core::{Address, AddressSummary, OutputSpend, UtxoTx};
 use futures_util::stream::{FuturesUnordered, StreamExt};
 use tokio::sync::Mutex;
 
-use crate::bitcoin::{AddressStart, BitcoinProvider};
+use crate::bitcoin::{AddressStart, BitcoinProvider, Held};
 use crate::error::{ProviderError, Result};
 
 /// Questions under way at once. With the client's quarter of a second between two requests to
@@ -73,6 +74,7 @@ enum Question {
     Outspends(String),
 }
 
+#[derive(Clone)]
 enum Answer {
     Start(AddressStart),
     Summary(AddressSummary),
@@ -88,10 +90,10 @@ struct Pool<'a> {
     under_way: FuturesUnordered<Asked<'a>>,
     /// What `under_way` holds.
     asked: HashSet<Question>,
-    /// Answers read ahead and not yet asked for.
+    /// Every answer read, ahead or when asked for: what two parts of a trace need (the change
+    /// card and the walk) is asked of the source once.
     ready: HashMap<Question, Answer>,
-    /// What was read ahead or asked for once: never read ahead again (the engine keeps what
-    /// it asked for, so it does not ask twice).
+    /// What was read ahead or asked for once: never read ahead again.
     seen: HashSet<Question>,
     /// What the addresses and transactions read so far say about the coins expected.
     checked: HashMap<Address, Then>,
@@ -157,7 +159,7 @@ impl<'a> ReadAhead<'a> {
         let mut pool = self.pool.lock().await;
         let mut own = false;
         loop {
-            if let Some(a) = pool.ready.remove(&q) {
+            if let Some(a) = pool.ready.get(&q).cloned() {
                 self.fill(&mut pool);
                 return Ok(a);
             }
@@ -227,22 +229,40 @@ impl Pool<'_> {
         }
         match (q, a) {
             (Question::Start(address), Answer::Start(start)) => {
-                for t in start.txs {
-                    self.show_spends(&t, &address);
-                    let tx = Question::Tx(t.txid.clone());
-                    // Not one the engine has, nor one under way.
-                    if self.seen.insert(tx.clone()) {
-                        self.ready.insert(tx, Answer::Tx(t));
-                    }
-                }
+                self.take_page(&start.txs, &address);
                 if let Some(s) = start.summary {
+                    // A page that holds the whole history is the newest page too, but for what
+                    // is not confirmed yet.
+                    let mut all = start.txs;
+                    all.retain(|t| t.block.is_some());
+                    let page = Question::Newest(address.clone());
+                    if all.len() as u64 == s.tx_count && self.seen.insert(page.clone()) {
+                        self.ready.insert(page, Answer::Newest(all));
+                    }
                     let summary = Question::Summary(address);
                     self.seen.insert(summary.clone());
                     self.keep(summary, Answer::Summary(s));
                 }
             }
+            (Question::Newest(address), Answer::Newest(page)) => {
+                self.take_page(&page, &address);
+                self.ready
+                    .insert(Question::Newest(address), Answer::Newest(page));
+            }
             (q, a) => {
                 self.ready.insert(q, a);
+            }
+        }
+    }
+
+    /// Keeps the transactions of a page of `address`, whole as they are there.
+    fn take_page(&mut self, page: &[UtxoTx], address: &Address) {
+        for t in page {
+            self.show_spends(t, address);
+            let tx = Question::Tx(t.txid.clone());
+            // Not one the engine has, nor one under way.
+            if self.seen.insert(tx.clone()) {
+                self.ready.insert(tx, Answer::Tx(t.clone()));
             }
         }
     }
@@ -374,6 +394,16 @@ impl BitcoinProvider for ReadAhead<'_> {
     async fn known_spend(&self, txid: &str, vout: u32) -> Option<OutputSpend> {
         let pool = self.pool.lock().await;
         pool.shown.get(txid)?.get(&vout).cloned()
+    }
+
+    async fn held(&self, what: Held<'_>) -> bool {
+        let q = match what {
+            Held::Activity(a) => Question::Summary(a.clone()),
+            Held::Uses(a) => Question::Newest(a.clone()),
+            Held::Tx(t) => Question::Tx(t.to_string()),
+            Held::Outspends(t) => Question::Outspends(t.to_string()),
+        };
+        self.pool.lock().await.ready.contains_key(&q)
     }
 }
 
