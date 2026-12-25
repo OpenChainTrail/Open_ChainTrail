@@ -30,7 +30,7 @@ import { sharesLine } from "../lib/panelWords";
 import { STARTS_SHOWN, startText } from "../lib/starts";
 import { href, ownHref, parseRoute, safeHref } from "../lib/route";
 import { busyReportLines, paymentLines } from "../lib/reportPayment";
-import { type Outcome, type StepBasis, type StoryStep, backwardAddresses, basisText, endHeading, placesOf, plainKind, routeChoices, sharesNote, storyAnswer, storyRoute, wayLabel, wayLeads } from "../lib/story";
+import { type Outcome, type StepBasis, type StoryStep, answerDocumentNote, backwardAddresses, basisText, endHeading, limitCountText, placesOf, plainKind, routeChoices, sharesNote, storyAnswer, storyRoute, wayLabel, wayLeads } from "../lib/story";
 import { categoryName } from "../lib/meaning";
 import { groupedNamesNote } from "../lib/namedBy";
 import { shortAddressPieces, shortLabel } from "../lib/names";
@@ -57,7 +57,7 @@ import { useAdvanced } from "../lib/level";
 import { otherLimitNotes } from "../lib/export";
 import { moneyAnswer } from "../lib/storyMoney";
 import { goesOn } from "../lib/goesOn";
-import { documentSays, sameDocumentNote, mostStoppedAt, isDocumentedCase, sentFromFlagged } from "../lib/documented";
+import { documentSays, mostStoppedAt, isDocumentedCase, sentFromFlagged } from "../lib/documented";
 import { listingNotes } from "../lib/labelNotes";
 
 function StepBadge({ basis }: { basis: StepBasis }) {
@@ -225,7 +225,8 @@ export function StoryView({
   // reader sees what to do before the route (ADR-0086, amended 2026-12-20).
   const answerIndex = answer.outcomes[0]?.leads[0];
   const offer = useMemo(() => nameOffer(t, answerIndex === undefined ? undefined : t.leads[answerIndex], pastService()), [t, answerIndex]);
-  const sameDocument = useMemo(() => sameDocumentNote(t, answerIndex === undefined ? undefined : t.leads[answerIndex]), [t, answerIndex]);
+  const sameDocument = useMemo(() => answerDocumentNote(t, answer), [t, answer]);
+  const limitWhy = story && lead ? limitCountText(t, lead, story.steps.length) : null;
   const offerSteps = useMemo(() => (offer && answerIndex !== undefined ? nextSteps(t, t.leads[answerIndex]!, pastService()) : null), [t, offer, answerIndex]);
   // ADR-0059: the start looks like another address its payer dealt with (account traces).
   const lookalike = t.source.kind === "account" ? t.source.view.lookalike : null;
@@ -410,7 +411,7 @@ export function StoryView({
             </p>
           </div>
         )}
-        {sameDocument && !says && <p className="story-note">{sameDocument}</p>}
+        {sameDocument && (!says || answer.way) && <p className="story-note">{sameDocument}</p>}
         {lookalike && t.chain !== "bitcoin" && (
           // Said before the bars, in one line: the line a person who may have paid a copied address
           // needs most must be on the first screen. The whole
@@ -680,6 +681,7 @@ export function StoryView({
                   <p className="story-end-amount">
                     <Amount units={story.end.amount} asset={story.end.asset} /> {story.end.share !== null && <span className="muted">· {story.end.share} of the traced amount</span>}
                   </p>
+                  {limitWhy && <p className="small muted story-end-limit">{limitWhy}</p>}
                   {story.end.place && (
                     // One of several leads at this address: what they are together (the share the
                     // answer and the "Route to" list say for the place).

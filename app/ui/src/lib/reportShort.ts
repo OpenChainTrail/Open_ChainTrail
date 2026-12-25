@@ -70,6 +70,7 @@ export const SHORT_FITS: ShortFit[] = [
   // One of them, the large ones after it in words: before the route loses its steps.
   { steps: 2, services: 0, one: true },
   { steps: 1, services: 0 },
+  { steps: 1, services: 0, one: true },
   // The tightest: the route in one line of words, its picture left to the full report.
   { steps: 0, services: 0 },
   { steps: 0, services: 0, brief: true },

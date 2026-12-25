@@ -43,3 +43,5 @@ trace stopped.
 - A step of likely change to an address with a label names it, "(likely change)" after the name, so the next step starts where this one ended.
 - A saved trace's suggested title says how much reached the end it names ("60.00% reached an address labelled …"), and names nobody at an end that has no name.
 - The short report puts "How to read this" before the route where only that makes room for the graph.
+- The label that opens the answer says where it comes from the same court document as the case, as one at an end does; the results panel has the address's row above the ends too.
+- Over the Route tab's numbered rows the count says what a higher row is: the payment traced, a side route or another chain. The Story says why more steps are told than the limit.
