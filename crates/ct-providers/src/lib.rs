@@ -23,6 +23,7 @@ pub mod near;
 pub mod network;
 pub mod prices;
 pub mod requests;
+pub mod saved_swaps;
 pub mod sourcify;
 pub mod thornode;
 pub mod trongrid;
@@ -76,6 +77,7 @@ pub use requests::{
     ANSWER_MAX_BYTES, ANSWERS_MAX_BYTES, KeptAnswer, KeptAnswers, RequestList, RequestLog,
     RequestRecord, sha256_hex, with_request_log,
 };
+pub use saved_swaps::{SAVED_SWAPS_HOST, SavedSwaps};
 pub use sourcify::{SIGNATURES_HOST, SOURCIFY_HOST, Sourcify};
 pub use thornode::{THORNODE_HOST, ThorNode};
 pub use trongrid::TronGrid;

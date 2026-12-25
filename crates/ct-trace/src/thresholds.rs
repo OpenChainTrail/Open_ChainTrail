@@ -21,6 +21,7 @@ use ct_heuristics::btc::dormancy::*;
 use ct_heuristics::btc::payout_chain::*;
 use ct_heuristics::btc::service::*;
 use ct_heuristics::btc::shape::*;
+use ct_heuristics::listed_swap::*;
 use ct_heuristics::lookalike::*;
 use ct_heuristics::payout_match::*;
 use ct_heuristics::pays_into::*;
@@ -662,6 +663,36 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "Swap service's payout: deposits looked at, at most",
                     PAYOUT_MATCH_MAX_READS,
                     "4.10"
+                ),
+                row!(
+                    "SideShift's list: swap ordered before the payment, at most",
+                    PAYOUT_LISTED_BEFORE,
+                    |v| format!("{} hours", v / 3_600),
+                    "4.11"
+                ),
+                row!(
+                    "SideShift's list: swap ordered after the payment, at most",
+                    PAYOUT_LISTED_AFTER,
+                    |v| format!("{} minutes", v / 60),
+                    "4.11"
+                ),
+                row!(
+                    "SideShift's list: held without a hole after the payment, for",
+                    PAYOUT_LISTED_DONE,
+                    |v| format!("{} minutes", v / 60),
+                    "4.11"
+                ),
+                row!(
+                    "SideShift's list: payment out looked for, within",
+                    PAYOUT_LISTED_PAID_WITHIN,
+                    |v| format!("{} hours", v / 3_600),
+                    "4.11"
+                ),
+                row!(
+                    "SideShift's list: payment out before the payment in, at most",
+                    PAYOUT_LISTED_CLOCKS,
+                    |v| format!("{v} seconds"),
+                    "4.11"
                 ),
             ],
         ),

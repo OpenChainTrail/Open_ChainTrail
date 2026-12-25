@@ -549,8 +549,9 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     short: "The payment a swap service made that fits what went into it by amount and time.",
     long: [
       "FixedFloat and SideShift take one coin and pay out another, often on another chain, and no ledger joins the two payments. Where one payment out fits far better than chance allows, it is named with how likely it is. It can still be another customer's: only the service's records can confirm it.",
+      "SideShift also publishes its finished swaps with their exact amounts, but no addresses. Where one has exactly the amount that went in, what came out is read from that list.",
     ],
-    rules: ["service.payout_match"],
+    rules: ["service.payout_match", "service.payout_listed"],
     see: ["swap", "inference", "unidentified-service"],
     words: ["possibly paid out"],
   },

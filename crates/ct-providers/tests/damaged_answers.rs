@@ -10,7 +10,7 @@ use ct_core::{Address, Asset, Chain};
 use ct_providers::damage::{Damaged, Dice, rounds, survives, words};
 use ct_providers::{
     AccountProvider, Alchemy, BitcoinProvider, Esplora, IntentsPayment, NearLedger, PaymentsAsked,
-    Side, Sourcify, ThorNode, TronGrid, Tronscan, network,
+    SavedSwaps, Side, Sourcify, ThorNode, TronGrid, Tronscan, network,
 };
 
 type Set = BTreeMap<String, String>;
@@ -176,6 +176,17 @@ async fn name_and_swap_readers_survive_damaged_answers() {
                 let _ = s.method(&a, &selector).await;
             }
         }
+    })
+    .await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_saved_list_of_swaps_survives_damage() {
+    let sets = sets("saved_swaps");
+    survives(rounds(300), async |seed| {
+        let saved = SavedSwaps::with_transport(Arc::new(Damaged::new(sets[0].clone(), seed)));
+        // The day the set holds.
+        let _ = saved.between(1_798_070_400, 1_798_120_000).await;
     })
     .await;
 }

@@ -181,7 +181,8 @@ impl SwapService {
 
     /// The address the service pays its customers on `chain` from, where it is known.
     /// FixedFloat's on Bitcoin and SideShift's on Tron were found by this rule; SideShift's
-    /// own list of recent swaps then named the latter (ADR-0134).
+    /// own list of recent swaps then named the latter (ADR-0134), and showed that it pays from
+    /// its Ethereum address on the rollups too (ADR-0143).
     pub fn pays_from(self, chain: Chain) -> Option<&'static str> {
         match (self, chain) {
             (SwapService::FixedFloat, Chain::Ethereum) => {
@@ -191,9 +192,10 @@ impl SwapService {
             (SwapService::FixedFloat, Chain::Bitcoin) => {
                 Some("bc1qns9f7yfx3ry9lj6yz7c9er0vwa0ye2eklpzqfw")
             }
-            (SwapService::SideShift, Chain::Ethereum) => {
-                Some("0xcdd37ada79f589c15bd4f8fd2083dc88e34a2af2")
-            }
+            (
+                SwapService::SideShift,
+                Chain::Ethereum | Chain::Arbitrum | Chain::Optimism | Chain::Base,
+            ) => Some("0xcdd37ada79f589c15bd4f8fd2083dc88e34a2af2"),
             (SwapService::SideShift, Chain::Tron) => Some("TBEkD71bkL7fNz2HuCeisRbtvwwT2JWaMr"),
             _ => None,
         }
