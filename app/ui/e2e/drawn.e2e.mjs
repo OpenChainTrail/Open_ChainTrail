@@ -29,7 +29,8 @@ const SDNY = `chain=tron&hash=80505904047bb62bcb555ae37dcf70c897661346d36a75c25e
 const TRACES = [
   ["Colonial Pipeline", "txid=fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264&dir=forward&vout=1&hops=3", [6, 7, 5], [6, 7, 5], [6, 7, 5]],
   ["Silk Road", "txid=3f036ff88bb851b57a1e28780dbce35a6457a8b57995c095b55b3b0cf48ba9fd&dir=backward&vout=0&hops=3&txs=25", [3, 4, 1], [3, 4, 1], [3, 4, 1]],
-  ["Exchange 10", "chain=ethereum&hash=0x8de5a8ae18cc347467ee9729cfdc6d705a39dac10abb05d6c050f01cd3098e1b&to=0x8bb65fb263585d04a139d4213cc6a96637fd1fc5&dir=forward&token=0xdac17f958d2ee523a2206206994597c13d831ec7&hops=3&addrs=20&min=1", [4, 5, 4], [4, 5, 4], [4, 5, 4]],
+  // Recorded again on 2026-12-25: the trace now ends at ProBit, 4 points in all, every one of them named.
+  ["Exchange 10", "chain=ethereum&hash=0x8de5a8ae18cc347467ee9729cfdc6d705a39dac10abb05d6c050f01cd3098e1b&to=0x8bb65fb263585d04a139d4213cc6a96637fd1fc5&dir=forward&token=0xdac17f958d2ee523a2206206994597c13d831ec7&hops=3&addrs=20&min=1", [3, 4, 3], [3, 4, 3], [3, 4, 3]],
   ["al-Qassam", QASSAM, [3, 4, 4], [3, 4, 4], [3, 4, 4]],
   ["SDNY", SDNY, [13, 14, 7], [13, 13, 6], [13, 13, 6]],
   ["USDT payment onward", `${MADE_UP}&dir=forward`, [16, 17, 6], [14, 14, 6], [12, 14, 6]],

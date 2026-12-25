@@ -23,9 +23,10 @@ describe("a labelled address most of the money went through (ADR-0141)", () => {
     expect(back.reduce((s, f) => s + f.equiv, 0n)).toBe(540262333n);
     expect(way.equiv).toBe(first!.equiv);
     const a = storyAnswer(t);
-    expect(a.headline).toMatch(/^84\.92% of the traced amount reached an address labelled .*Subject Address.*a label, not a finding.*then went on\./);
+    expect(a.headline).toMatch(/^84\.92% of the traced amount reached an address labelled .*Subject Address.*a label, not a finding.*then went on\. When the trace stopped, 99\.92% was not followed further/);
     const money = moneyAnswer(t, a, { past: null, own: false })!;
     expect(money.headline).toMatch(/63\.69 of the 75 BTC paid reached an address labelled .*Subject Address/);
+    expect(money.line).toMatch(/^That is 84\.92% of the payment\. Where the trace stopped: 69\.54 BTC \(92\.72%\)/);
     expect(documentSays(t.seed, t.labelsSeen.map((l) => l.address))).not.toBeNull();
   });
 

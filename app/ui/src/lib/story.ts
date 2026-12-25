@@ -831,6 +831,8 @@ function headlinePoints(
     const back = through ? tracedBackShort(t, main) : null;
     full.push(back && furthestBack(t, main.leads).length > 1 ? `${back.slice(0, -AS_FAR_BACK.length)}${openText(t, main.leads, share(main.equiv), null, true)}` : main.text);
     short.push(back ?? shorts.get(main.group) ?? outcomeShort(main.group, share(main.equiv), forward, main.text));
+    // Beside what went through an address the share is of another question, and says so.
+    if (way) for (const said of [full, short]) said.push(`When the trace stopped, ${said.pop()!}`);
     if (withMain) {
       full.push(namedEnd(t, n!, false));
       short.push(namedShort(t, n!, false));

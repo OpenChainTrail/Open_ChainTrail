@@ -255,6 +255,7 @@ export function moneyAnswer(t: Trace, answer: StoryAnswer, o: { past: PastServic
   const of = o.own ? "of your payment" : "of the payment";
   return {
     headline: `${lead} ${head!.phrase}.`,
-    line: `That is ${upTo}${formatShare(head!.equiv, total)} ${of}${next.length > 0 ? `; ${next.join(" and ")}` : ""}.`,
+    // What went through an address and where the trace stopped are two questions: their shares do not add up.
+    line: `That is ${upTo}${formatShare(head!.equiv, total)} ${of}${next.length > 0 ? `${way ? ". Where the trace stopped:" : ";"} ${next.join(" and ")}` : ""}.`,
   };
 }
