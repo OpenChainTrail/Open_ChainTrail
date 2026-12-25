@@ -351,7 +351,8 @@ labels name ends there, as "Likely" that service (ADR-0105). The order of work, 
   nobody else), also when that address is where the trace started; backward it ends at the
   payout, "Likely ‹service›: paid out by it". The basis is `label.change_address`, at the label's
   level where a coin of the change address was spent in the transaction too, and at most Medium
-  otherwise, because anybody can pay an address. It does not apply to a CoinJoin; to a coin that
+  otherwise, because anybody can pay an address. It is asked before §3.3b, which needs an input
+  address that is paid back. It does not apply to a CoinJoin; to a coin that
   is itself at the change address (a trace somebody started there); where such labels name two
   services in one transaction; or, unless a coin of the change address was spent too, where at
   least half of the input addresses carry a perpetrator's or a sanctioned individual's label.
