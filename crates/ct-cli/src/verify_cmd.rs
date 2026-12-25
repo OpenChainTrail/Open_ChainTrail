@@ -145,8 +145,8 @@ pub(crate) fn infura_key() -> Option<String> {
         })
 }
 
-/// A client for the public sources that sends the optional Tron keys (ADR-0020):
-/// `CT_TRONGRID_KEY` and `CT_TRONSCAN_KEY`, else those saved in the app's Settings.
+/// A client for the public sources that sends the optional keys (ADR-0020, ADR-0125):
+/// `CT_TRONGRID_KEY`, `CT_TRONSCAN_KEY` and `CT_FASTNEAR_KEY`, else those saved in the app's Settings.
 pub(crate) fn keyed_http_client() -> Result<ct_providers::HttpClient> {
     let saved = || {
         ct_store::app_data_dir()
@@ -164,6 +164,10 @@ pub(crate) fn keyed_http_client() -> Result<ct_providers::HttpClient> {
         &keys,
         env("CT_TRONGRID_KEY").or_else(|| saved().trongrid_key),
         env("CT_TRONSCAN_KEY").or_else(|| saved().tronscan_key),
+    );
+    ct_providers::set_near_key(
+        &keys,
+        env("CT_FASTNEAR_KEY").or_else(|| saved().fastnear_key),
     );
     Ok(ct_providers::http_client_with_keys(keys)?)
 }

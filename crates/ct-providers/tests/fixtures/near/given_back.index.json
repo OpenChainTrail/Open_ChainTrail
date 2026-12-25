@@ -1,0 +1,6 @@
+{
+  "POST https://transfers.main.fastnear.com/v0/transfers {\"account_id\":\"050e3dfccdcd8bf72157a2fddc07b7bbd611fb14551e435f1b3dd844cdb1f98e\",\"from_timestamp_ms\":1797419019000,\"limit\":100}": "given_back-002.json",
+  "POST https://transfers.main.fastnear.com/v0/transfers {\"account_id\":\"intents.near\",\"asset_id\":\"nep141:eth-0xdac17f958d2ee523a2206206994597c13d831ec7.omft.near\",\"direction\":\"receiver\",\"from_timestamp_ms\":1797422495000,\"limit\":100,\"min_amount\":\"9000000\",\"to_timestamp_ms\":1797508955000}": "given_back-000.json",
+  "POST https://tx.main.fastnear.com/v0/transactions {\"tx_hashes\":[\"CfWiS5H29Eu5kWGjvLqfTBTfCrAr2HfPm3PofGZHupXj\"]}": "given_back-001.json",
+  "POST https://tx.main.fastnear.com/v0/transactions {\"tx_hashes\":[\"UugVWibhfcCgLBgeYFFZg2CoJMhVxziVmQA6a2igPBn\"]}": "given_back-003.json"
+}

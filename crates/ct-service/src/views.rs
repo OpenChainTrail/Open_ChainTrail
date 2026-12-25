@@ -606,6 +606,11 @@ pub struct SettingsView {
     /// After a change: what Tronscan said when the key was tried.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tronscan_check: Option<String>,
+    pub fastnear_key_set: bool,
+    pub fastnear_key_end: Option<String>,
+    /// After a change: what FastNEAR said when the key was tried.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fastnear_check: Option<String>,
     /// The proxy saved in Settings, its password hidden (applies when the app starts).
     #[serde(default)]
     pub proxy: Option<String>,
@@ -657,6 +662,12 @@ pub struct SetAlchemyKeyRequest {
 /// commands).
 #[derive(Debug, Clone, Deserialize)]
 pub struct SetTronKeyRequest {
+    pub key: String,
+}
+
+/// Save (or, empty, remove) the FastNEAR key (ADR-0125).
+#[derive(Debug, Clone, Deserialize)]
+pub struct SetFastNearKeyRequest {
     pub key: String,
 }
 
@@ -1051,70 +1062,100 @@ pub struct AccountTraceView {
     pub start_payers: Vec<StartPayersView>,
 }
 
-/// A payment of a forward trace into THORChain, and what the network paid out for it
-/// (ADR-0104). Said beside the trace: it changes no lead, no amount and no end.
+/// A payment of a forward trace into a service that swaps coins across chains, and what it paid
+/// out for it: THORChain (ADR-0104) or NEAR Intents (ADR-0125). Said beside the trace: it
+/// changes no lead, no amount and no end.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SwapView {
-    /// The network's name.
+    /// The service's name.
     pub service: String,
-    /// The leads at the address paid.
+    /// The leads the payment ended in: at the address paid, or at the service's own wallet that
+    /// gathered it from there.
     pub leads: Vec<u32>,
-    /// The address paid on the trace's chain (a vault of the network, or its router).
+    /// The address paid on the trace's chain (THORChain: a vault of the network, or its router;
+    /// NEAR Intents: the address made for the payment).
     pub address: String,
     pub deposit_tx: String,
+    /// The coin paid in still lies unspent at that address, on Bitcoin, and the bridge that
+    /// carries it for the service holds it (NEAR Intents).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unspent: bool,
     /// What was paid in: the whole payment and the traced part of it, base units of `asset`.
     pub asset: AssetView,
     pub amount: String,
     pub traced: String,
-    /// What the network's own record says of the payment.
+    /// What the service's own record says of the payment.
     pub record: SwapStatus,
 }
 
-/// What the network's own record says of the payment.
+/// What the service's own record says of the payment: for THORChain the network's, read from
+/// one of its nodes; for NEAR Intents the NEAR ledger's, on which it keeps its balances.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "status", rename_all = "snake_case")]
 pub enum SwapStatus {
-    /// The network recorded the payment. `memo`: the instruction it carried, as the network
-    /// read it. `pending`: the record says something is still to be done.
+    /// The payment is recorded. `memo`: the instruction it carried, as the network read it
+    /// (THORChain). `pending`: the record says something is still to be done. `inside`:
+    /// accounts within the service that got a part of it and gave nothing for it, where it is
+    /// not followed. `tx`: the ledger's transaction that records the payment, to look it up by.
     Recorded {
         memo: String,
         pending: bool,
         outs: Vec<SwapOutView>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        inside: Vec<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        tx: Option<String>,
     },
-    /// The address is labelled as the network's, and the network has no record of this
-    /// payment.
+    /// The payment was credited to an account that held other money too, or that makes more
+    /// payments than are read: which payment out is this one's is not known.
+    Mixed { account: String, tx: String },
+    /// The payment went to the service, by its labels or its bridge, and its record does not
+    /// show it.
     NoRecord,
     /// The record could not be read.
     NotRead { reason: String },
 }
 
-/// One payment out, as the network's record states it, and what the chain it names shows.
+/// One payment out, as the service's record states it, and what the chain it names shows.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SwapOutView {
     /// The chain paid out on, where this app reads it.
     pub chain: Option<Chain>,
     pub chain_name: String,
+    /// Empty where the record states the address in a form this app does not know.
     pub recipient: String,
-    /// The paying transaction there; `None` for a payment on the network's own ledger.
+    /// The paying transaction there; `None` for a payment on the service's own ledger, and
+    /// where neither the record nor the chain shows which one it is.
     pub tx: Option<String>,
-    /// The network gave the payment back instead of swapping it.
+    /// The payment was given back to the address that sent it instead of being swapped.
     pub refund: bool,
-    /// The coin and amount as the record states them (the amount in hundred-millionths of
-    /// a coin, whatever the coin).
+    /// The coin and amount as the record states them.
     pub symbol: String,
     pub recorded: String,
+    /// The decimals `recorded` is written with: 8 at THORChain whatever the coin, the coin's own
+    /// at NEAR Intents; `None` where they are not known.
+    #[serde(default = "thor_decimals")]
+    pub decimals: Option<u8>,
+    /// The ledger's transaction that records the payment out, to look it up by.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub record_tx: Option<String>,
     /// What the chain paid out on shows.
     pub shown: SwapSeen,
+}
+
+fn thor_decimals() -> Option<u8> {
+    Some(ct_core::THOR_DECIMALS)
 }
 
 /// What this app's own reader of the chain paid out on shows for a payment out.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "seen", rename_all = "snake_case")]
 pub enum SwapSeen {
-    /// The transaction the record names pays the recipient the recorded amount: a fact of
-    /// that chain. `amount` in that chain's base units of `asset`; `traced`: the part that
-    /// stands for the traced part of the payment in. `names_deposit`: whether the paying
-    /// transaction's own memo names the payment it answers (`None`: not read on this chain).
+    /// A transaction there pays the recipient: a fact of that chain. `amount` in that chain's
+    /// base units of `asset`; `traced`: the part that stands for the traced part of the payment
+    /// in. `names_deposit`: whether the paying transaction's own memo names the payment it
+    /// answers (`None`: not read on this chain). `matched`: how the transaction was found where
+    /// the record does not name it; without it the record names it.
     Paid {
         asset: AssetView,
         amount: String,
@@ -1122,12 +1163,27 @@ pub enum SwapSeen {
         time: Option<u64>,
         confirmed: bool,
         names_deposit: Option<bool>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        matched: Option<SwapMatch>,
     },
     /// Not read: a chain this app does not read, a missing key, a failed request, or a
     /// transaction the chain does not show yet.
     NotRead { reason: String },
+    /// The chain was read, and which payment there is this one's is not known.
+    Unclear { reason: String },
     /// The transaction is there and does not show what the record says.
     Differs { reason: String },
+}
+
+/// How a payment out was found that the record states without its transaction (NEAR Intents,
+/// except on Bitcoin): the first payment of the service's published wallet to that address in
+/// that coin that fits the amount stated, with no later one as near to it. An inference.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SwapMatch {
+    /// The service's wallet that paid.
+    pub payer: String,
+    /// Seconds between the record's withdrawal and the payment.
+    pub seconds: u64,
 }
 
 /// A busy wallet a forward trace ended at whose first payments out went to wallets one

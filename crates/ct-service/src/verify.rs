@@ -17,8 +17,8 @@ use crate::check_time::{self, Clock};
 use crate::error::{ErrorKind, Result, ServiceError};
 use crate::evidence::Evidence;
 use crate::views::{
-    CheckPlanView, SetAlchemyKeyRequest, SetInfuraKeyRequest, SetTronKeyRequest, SettingsView,
-    VerificationView, VerifyRequest,
+    CheckPlanView, SetAlchemyKeyRequest, SetFastNearKeyRequest, SetInfuraKeyRequest,
+    SetTronKeyRequest, SettingsView, VerificationView, VerifyRequest,
 };
 use crate::{AppService, now_secs, off_the_async_workers};
 
@@ -713,6 +713,9 @@ impl AppService {
             tronscan_key_set: s.tronscan_key.is_some(),
             tronscan_key_end: s.tronscan_key.as_deref().map(key_end),
             tronscan_check: None,
+            fastnear_key_set: s.fastnear_key.is_some(),
+            fastnear_key_end: s.fastnear_key.as_deref().map(key_end),
+            fastnear_check: None,
             proxy: s.proxy.as_deref().map(ct_providers::proxy_for_display),
             proxy_in_use: ct_providers::configured_proxy()
                 .as_deref()
@@ -785,6 +788,42 @@ impl AppService {
             TronKey::TronGrid => v.trongrid_check = check,
             TronKey::Tronscan => v.tronscan_check = check,
         }
+        Ok(v)
+    }
+
+    /// Save the FastNEAR key (optional, ADR-0125) after FastNEAR accepts it; an empty key
+    /// removes it. The reader of NEAR's ledger sends it from then on.
+    pub async fn settings_set_fastnear_key(
+        &self,
+        req: SetFastNearKeyRequest,
+    ) -> Result<SettingsView> {
+        let key = req.key.trim();
+        let mut check = None;
+        if !key.is_empty() {
+            if !ct_providers::is_near_key(key) {
+                return Err(ServiceError::invalid(
+                    "That does not look like a FastNEAR API key (16 to 200 letters, digits, -, _ or .). Copy it from dashboard.fastnear.com.",
+                ));
+            }
+            // Tried with a client of its own, as the Tron keys are.
+            let keys = ct_providers::HostKeys::default();
+            ct_providers::set_near_key(&keys, Some(key.to_string()));
+            let near = ct_providers::NearLedger::new(ct_providers::http_client_with_keys(keys)?);
+            check = Some(match near.answers().await {
+                Ok(()) => "FastNEAR accepted the key.".to_string(),
+                Err(ProviderError::Rejected { status, body, .. }) => {
+                    return Err(ServiceError::invalid(format!(
+                        "FastNEAR refused this key (HTTP {status}: {body}). Nothing was saved."
+                    )));
+                }
+                Err(e) => format!("Saved, but the key could not be tried now: {e}"),
+            });
+        }
+        let value = (!key.is_empty()).then(|| key.to_string());
+        let s = self.settings.update(|s| s.fastnear_key = value)?;
+        ct_providers::set_near_key(&self.host_keys, s.fastnear_key);
+        let mut v = self.settings_get();
+        v.fastnear_check = check;
         Ok(v)
     }
 
@@ -1695,6 +1734,7 @@ mod tests {
                 alchemy_key: Some("alch_ABCDEFGHIJKLMNOPQRSTUVWXYZ9876".into()),
                 trongrid_key: Some("0b2c4d6e-1a3b-4c5d-8e9f-0a1b2c3dAAAA".into()),
                 tronscan_key: Some("9f8e7d6c-5b4a-4c3d-8e2f-1a0b9c8dBBBB".into()),
+                fastnear_key: Some("not-a-real-fastnear-key-CC".into()),
                 ..Default::default()
             })
             .unwrap();
@@ -1747,5 +1787,14 @@ mod tests {
         assert!(v.trongrid_key_set);
         assert!(!s.host_keys.has(ct_providers::TRONSCAN_HOST));
         assert!(s.host_keys.has(ct_providers::TRONGRID_HOST));
+        // FastNEAR's likewise.
+        assert_eq!(v.fastnear_key_end.as_deref(), Some("CC"));
+        assert!(!serde_json::to_string(&v).unwrap().contains("not-a-real"));
+        let set =
+            |key: &str| s.settings_set_fastnear_key(SetFastNearKeyRequest { key: key.into() });
+        let e = set("not a key").await.unwrap_err();
+        assert_eq!(e.kind, ErrorKind::InvalidInput);
+        assert!(!set("").await.unwrap().fastnear_key_set);
+        assert!(!s.host_keys.has(ct_providers::NEAR_TX_HOST));
     }
 }

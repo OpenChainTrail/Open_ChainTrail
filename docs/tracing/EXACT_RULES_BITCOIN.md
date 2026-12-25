@@ -32,7 +32,9 @@ Both parts belong to [§2](../TRACING.md#2-endpoints-where-tracing-stops).
   inputs in a transaction two parties build together). Measured on held-out labels: the same
   service at 130 of 131 addresses where the two sides' labels have unrelated sources (the one
   other is the same company's mining pool; ADR-0105, recomputed with no request by
-  `cargo run --release -p ct-verify --example same_wallet_eval`). Traced from a **whole transaction** (either direction),
+  `cargo run --release -p ct-verify --example same_wallet_eval`). A second exception, with
+  labels: a start coin that a service spent in one of its own payouts, known by the address the
+  payout returned its change to, ends there too (ADR-0125, "Labels during a trace"). Traced from a **whole transaction** (either direction),
   the start addresses are its inputs' addresses (the sender's: change back to them is
   theirs): never endpoints, and never checked. Backward, a start transaction that is a
   service payout does stop: that is where the funds came from; a consolidation at the start
@@ -144,7 +146,11 @@ What follows is precise enough to recompute a Bitcoin report from the data the t
 that stops makes an endpoint wherever an address is checked below, titled by the label and
 with its claim (see "Labels during a trace"). An address without a label, or with a Low one of a service, takes
 the name its keys give it where the trace has read a payment out of it (`label.company_key`, [§3.6](../TRACING.md#36-named-by-a-companys-key)):
-the title is then "Likely ‹service› (‹category›)". The heuristics are in §3, the arithmetic in §5,
+the title is then "Likely ‹service› (‹category›)". With labels, one step also comes between a CoinJoin
+and a service's shape (forward between steps 9 and 10, backward between 6 and 7, at the start
+too): a transaction that returned its change to a labelled service's change address ends the
+coin, or the whole branch, as "Labels during a trace" says; its lead's place is that of a
+service's, and no sample is read for it. The heuristics are in §3, the arithmetic in §5,
 facts and mixing in §6. Titles are given exactly because leads are told apart by them;
 evidence texts and edge notes are explanations, not rules.
 
@@ -382,7 +388,9 @@ BTC without trailing zeros (0.001, 0.01, 0.05, 0.5).
   by shape `service.tx_shape`; a mining pool payout `service.mining_payout`; funds at rest in
   an unconfirmed coin, or a fact made an inference by an unconfirmed route, `unconfirmed`; a
   fact made an inference by mixing `allocation.pro_rata` (§6). (With labels, a label's own
-  claim, `label.same_wallet` for a service named from a label, or `label.company_key` for an address named by its keys.) The level is a rule (the
+  claim, `label.same_wallet` for a service named from a label, `label.change_address` for one known by the
+  labelled address its transaction returned its change to, or `label.company_key` for an address named by its
+  keys.) The level is a rule (the
   table, §6); the evidence texts are explanations.
 - *Amount:* what the part brings, with its `certain` part (§5, "The lower bound on Bitcoin").
   A forward CoinJoin's lead gets the coin's amount less its matched change; a service's lead the whole coin (forward) or branch (backward); a Tx0's the

@@ -49,6 +49,7 @@ import { basisTag, labelStatement } from "../lib/labelBasis";
 import { MemoryActions } from "./CaseMemory";
 import { ItemNote } from "./CaseNotes";
 import { CrossDetails } from "./CrossDetails";
+import { heldAfterSwap, heldMeaning } from "../lib/swaps";
 import { goesOn } from "../lib/goesOn";
 import { FreezeBlock } from "./FreezeBlock";
 import { BEHIND_SERVICE_CAUTION, recordsFrom } from "../lib/nextSteps";
@@ -234,6 +235,9 @@ function nextBitcoin(t: Trace, node: MNode, lead: MLead | undefined): Next | nul
     }
     if (k === "endpoint") {
       if (!node.address) return null;
+      // Spent by the service in a payout to somebody else (ADR-0125): there is nothing of this
+      // payment to follow, and the same trace from here would end here again.
+      if (lead.claim.kind === "inference" && lead.claim.heuristic === "label.change_address") return null;
       // Backward, an endpoint is where the funds came from. Further back lies the service
       // wallet's own sources: the coin it spent on the way, followed with that said first.
       if (!forward) return behindService(nextBitcoin(t, node, undefined), lead);
@@ -1347,6 +1351,8 @@ function NodeDetails({
         ) : null)}
       {here.some((i) => t.leads[i]?.kind.kind === "at_rest") &&
         past === null &&
+        // A coin a swap service holds and has paid out for: freezing it would stop nothing (ADR-0125).
+        heldAfterSwap(t, here.filter((i) => t.leads[i]?.kind.kind === "at_rest")) === null &&
         (btcView && btcNode ? (
           <FreezeBlock view={btcView} node={btcNode} leads={here.map((i) => btcView.report.leads[i]!).filter(Boolean)} />
         ) : account ? (
@@ -1362,7 +1368,7 @@ function NodeDetails({
             </p>
           )}
           <p className="small muted">
-            <Glossed text={leadMeaning(t, lead)} terms={EXPLANATION_TERMS} />
+            <Glossed text={(leadIndex !== undefined ? heldMeaning(t, leadIndex) : null) ?? leadMeaning(t, lead)} terms={EXPLANATION_TERMS} />
           </p>
           {lead.category && (
             <p className="small">

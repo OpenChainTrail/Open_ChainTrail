@@ -1,0 +1,175 @@
+{
+  "report": {
+    "direction": "forward",
+    "seed": "f0ba067b81886d4c27976aa1ca4e95785b5f7a2886bf91c605bfebd32218c1e8:0",
+    "seed_amount": 1399000,
+    "seed_outputs": [
+      {
+        "txid": "f0ba067b81886d4c27976aa1ca4e95785b5f7a2886bf91c605bfebd32218c1e8",
+        "vout": 0,
+        "address": {
+          "chain": "bitcoin",
+          "value": "bc1q0cu6cqp5ss8ulqr5kw8pgpacfpw36g3yshwszs"
+        },
+        "amount": 1399000,
+        "time": 1798126411,
+        "traced": 1399000
+      }
+    ],
+    "allocation": "pro_rata",
+    "min_amount": 1399,
+    "config": {
+      "direction": "forward",
+      "max_hops": 8,
+      "max_txs": 100,
+      "min_amount": null,
+      "check_addresses": true,
+      "stop_confidence": "medium",
+      "seed_share": null,
+      "mixed_in": null,
+      "continued_from": null
+    },
+    "leads": [
+      {
+        "kind": {
+          "kind": "at_rest"
+        },
+        "title": "Funds at rest (unspent)",
+        "category": null,
+        "address": {
+          "chain": "bitcoin",
+          "value": "bc1q0cu6cqp5ss8ulqr5kw8pgpacfpw36g3yshwszs"
+        },
+        "via": {
+          "chain": "bitcoin",
+          "value": "bc1q0cu6cqp5ss8ulqr5kw8pgpacfpw36g3yshwszs"
+        },
+        "txid": "f0ba067b81886d4c27976aa1ca4e95785b5f7a2886bf91c605bfebd32218c1e8",
+        "vout": 0,
+        "mixed_in": null,
+        "amount": 1399000,
+        "certain": 1399000,
+        "first_time": 1798126411,
+        "hops": 0,
+        "confidence": "certain",
+        "claim": {
+          "kind": "fact"
+        },
+        "path": [
+          "f0ba067b81886d4c27976aa1ca4e95785b5f7a2886bf91c605bfebd32218c1e8"
+        ]
+      }
+    ],
+    "flows": [],
+    "labels_seen": [],
+    "stats": {
+      "txs_examined": 1,
+      "addresses_checked": 0,
+      "fees": 0,
+      "below_threshold": 0,
+      "peel_steps": 0,
+      "budget_exhausted": false,
+      "address_checks_failed": 0,
+      "address_checks_skipped": 0,
+      "start_input_checks_failed": 0,
+      "chain_txs": 0
+    },
+    "small_branches": []
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "bc1q0cu6cqp5ss8ulqr5kw8pgpacfpw36g3yshwszs",
+        "kind": "address",
+        "address": "bc1q0cu6cqp5ss8ulqr5kw8pgpacfpw36g3yshwszs",
+        "txid": null,
+        "label": "bc1q0cu6…shwszs",
+        "seed": true,
+        "hop": 0,
+        "entity": null,
+        "category": null,
+        "confidence": "certain",
+        "lead": {
+          "index": 0,
+          "kind": {
+            "kind": "at_rest"
+          },
+          "title": "Funds at rest (unspent)",
+          "amount": 1399000,
+          "confidence": "certain",
+          "others": []
+        },
+        "amount_in": 0,
+        "amount_out": 0
+      }
+    ],
+    "edges": []
+  },
+  "generated_at": 1798160000,
+  "data": null,
+  "swaps": [
+    {
+      "service": "NEAR Intents",
+      "leads": [
+        0
+      ],
+      "address": "bc1q0cu6cqp5ss8ulqr5kw8pgpacfpw36g3yshwszs",
+      "deposit_tx": "f0ba067b81886d4c27976aa1ca4e95785b5f7a2886bf91c605bfebd32218c1e8",
+      "unspent": true,
+      "asset": {
+        "symbol": "BTC",
+        "decimals": 8,
+        "contract": null
+      },
+      "amount": "1399000",
+      "traced": "1399000",
+      "record": {
+        "status": "recorded",
+        "memo": "",
+        "pending": false,
+        "outs": [
+          {
+            "chain": "tron",
+            "chain_name": "Tron",
+            "recipient": "TTDhEs5EzJQANFj5hixt6KYbnyN2YvRoxL",
+            "tx": "b680116f4ba33ba19f85123d5891d7df067face1dffd78c77a5d1a41ebcab603",
+            "refund": false,
+            "symbol": "USDT",
+            "recorded": "682784151",
+            "decimals": 6,
+            "record_tx": "9pY4nzdtfCyy2vo9raYp6ejKjFC7EQdPkG3sc4UEDRdx",
+            "shown": {
+              "seen": "paid",
+              "asset": {
+                "symbol": "USDT",
+                "decimals": 6,
+                "contract": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+              },
+              "amount": "682294831",
+              "traced": "682294831",
+              "time": 1798127112,
+              "confirmed": true,
+              "names_deposit": null,
+              "matched": {
+                "payer": "TX5XiRXdyz7sdFwF5mnhT1QoGCpbkncpke",
+                "seconds": 17
+              }
+            }
+          }
+        ],
+        "tx": "4DA6JPdgsvhAYPrFezyeDm43GfyE4UxvZd7df7qXWEp6"
+      }
+    }
+  ],
+  "start_payers": [
+    {
+      "tx": "f0ba067b81886d4c27976aa1ca4e95785b5f7a2886bf91c605bfebd32218c1e8",
+      "addresses": [
+        "bc1q2jr88h620qth988w3l48vztyajqmw6wfmq2flm"
+      ],
+      "count": 1,
+      "unnamed_inputs": 0,
+      "newly_mined": false
+    }
+  ]
+}

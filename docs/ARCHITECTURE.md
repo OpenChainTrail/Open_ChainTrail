@@ -57,7 +57,9 @@ outspends. Account chains: `Transfer` with its `ChainPosition`, `FeePayment`, `A
 responses in `tests/fixtures`. Bitcoin reads two Esplora hosts. Ethereum and the rollups read Alchemy
 with the user's free key (`alchemy.rs`, `alchemy/`), including bridge deposits decoded from receipts
 (`bridges.rs`, `bridges/`) and rollup withdrawals (`withdrawals.rs`). Tron reads TronGrid, with
-Tronscan for some facts (`trongrid.rs`). `http.rs` is the one shared client: per-host pacing, backoff
+Tronscan for some facts (`trongrid.rs`). Two services that swap coins across chains keep a public record of
+each payment, read for the note beside a trace: THORChain's node (`thornode.rs`, ADR-0104) and NEAR's ledger for
+NEAR Intents (`near.rs`, ADR-0125). `http.rs` is the one shared client: per-host pacing, backoff
 on 429 and 5xx, keys only in headers, keys redacted from every error. `ahead.rs` asks for a Bitcoin
 trace's next answers while it waits, at the same pace and with the same result (ADR-0113). `damage.rs`
 damages saved answers for the tests: no reader may panic on one (ADR-0118).

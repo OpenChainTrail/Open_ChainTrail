@@ -286,6 +286,7 @@ const HEURISTIC_NAMES: Record<string, string> = {
   "address.lookalike": "the look-alike address check (two addresses that begin and end alike)",
   "service.tx_shape": "transaction shape (service behaviour)",
   "label.same_wallet": "a label on the same wallet",
+  "label.change_address": "where the transaction returned its change (an address labelled as the service's own)",
   "service.same_wallet": "a busy address of the same wallet",
   "label.company_key": "a key in its script (one a service puts into all its shared-signature addresses)",
 };
