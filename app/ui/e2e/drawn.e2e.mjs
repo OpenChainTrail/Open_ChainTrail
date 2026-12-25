@@ -27,7 +27,7 @@ const SDNY = `chain=tron&hash=80505904047bb62bcb555ae37dcf70c897661346d36a75c25e
  * small for its own captions), names, and names a label gives, at 1440, 1280 and 1024 px; a fourth
  * number is the least size of its captions in px, where that is more than 12. */
 const TRACES = [
-  ["Colonial Pipeline", "txid=fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264&dir=forward&vout=1&hops=2", [4, 5, 4], [4, 5, 4], [4, 5, 4]],
+  ["Colonial Pipeline", "txid=fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264&dir=forward&vout=1&hops=2", [5, 6, 5], [5, 6, 5], [5, 6, 5]],
   ["Colonial Pipeline, one step further", "txid=fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264&dir=forward&vout=1&hops=3", [6, 7, 5], [6, 7, 5], [6, 7, 5]],
   ["Silk Road", "txid=3f036ff88bb851b57a1e28780dbce35a6457a8b57995c095b55b3b0cf48ba9fd&dir=backward&vout=0&hops=3&txs=25", [3, 4, 1], [3, 4, 1], [3, 4, 1]],
   // Recorded again on 2026-12-25: the trace now ends at ProBit, 4 points in all, every one of them named.
