@@ -1,0 +1,44 @@
+{
+ "about": "What tools/watch_locks.py expects to find on GitHub and in the workflows (ADR-0131). A wanted change is a line here, in the pull request that makes it; the owner is told of anything else. `coming`: a workflow that another pull request brings; the mark goes once it is there. `since`: runs from branches before that day do not count.",
+ "since": "2026-12-24",
+ "repository": {"archived": false, "default_branch": "main", "homepage": null, "visibility": "public"},
+ "rules": {
+  "30072852": {
+   "bypass_actors": [],
+   "changed": "2026-12-20T22:30:46.787Z",
+   "conditions": {
+    "ref_name": {"exclude": [], "include": ["~DEFAULT_BRANCH"]}
+   },
+   "enforcement": "active",
+   "name": "main: pull requests with passing checks",
+   "rules": {
+    "deletion": true,
+    "non_fast_forward": true,
+    "pull_request": {"required_approving_review_count": 0, "dismiss_stale_reviews_on_push": false, "required_reviewers": [], "require_code_owner_review": false, "require_last_push_approval": false, "required_review_thread_resolution": false, "require_extra_approval_for_unattributed_changes": true, "allowed_merge_methods": ["merge", "squash", "rebase"]},
+    "required_status_checks": {"strict_required_status_checks_policy": false, "do_not_enforce_on_create": false, "required_status_checks": [{"context": "fmt, clippy, test (ubuntu-latest)"}, {"context": "fmt, clippy, test (macos-latest)"}, {"context": "fmt, clippy, test (windows-latest)"}, {"context": "desktop app (UI tests, licences, Linux build)"}, {"context": "dependency licences (ADR-0007)"}, {"context": "label importers (ADR-0044)"}]}
+   },
+   "target": "branch"
+  }
+ },
+ "releases": {},
+ "other_releases": ["labels"],
+ "workflows": {
+  "accuracy-gate.yml": {"secrets": ["CT_ALCHEMY_KEY", "CT_BLOCKSTREAM_CLIENT_ID", "CT_BLOCKSTREAM_CLIENT_SECRET", "CT_INFURA_KEY", "CT_TRONGRID_KEY", "CT_TRONSCAN_KEY"], "starts": ["workflow_dispatch"], "write": []},
+  "ci.yml": {"secrets": [], "starts": ["pull_request", "push", "workflow_dispatch"], "write": []},
+  "coverage.yml": {"secrets": [], "starts": ["schedule", "workflow_dispatch"], "write": []},
+  "damaged-answers.yml": {"secrets": [], "starts": ["schedule", "workflow_dispatch"], "write": []},
+  "job-watch.yml": {"secrets": [], "starts": ["schedule", "workflow_dispatch"], "write": ["actions", "issues"]},
+  "label-merge.yml": {"secrets": [], "starts": ["workflow_run"], "write": ["actions", "contents", "pull-requests"]},
+  "label-refresh.yml": {"secrets": ["LABELS_PR_TOKEN"], "starts": ["schedule", "workflow_dispatch"], "write": ["contents", "issues", "pull-requests"]},
+  "live-check.yml": {"secrets": ["CT_ALCHEMY_KEY", "CT_INFURA_KEY", "CT_TRONGRID_KEY", "CT_TRONSCAN_KEY"], "starts": ["schedule", "workflow_dispatch"], "write": ["issues"]},
+  "mac-check.yml": {"secrets": [], "starts": ["schedule", "workflow_dispatch", "workflow_run"], "write": ["actions", "issues"]},
+  "macos.yml": {"secrets": [], "starts": ["pull_request", "push", "workflow_dispatch"], "write": []},
+  "mutants.yml": {"secrets": [], "starts": ["schedule", "workflow_dispatch"], "write": ["issues"]},
+  "publish-labels.yml": {"secrets": ["LABELS_SIGNING_KEY", "LABELS_SIGNING_KEY_NEXT"], "starts": ["schedule", "workflow_dispatch"], "write": ["contents"]},
+  "release.yml": {"secrets": [], "starts": ["push", "workflow_dispatch"], "write": ["attestations", "contents", "id-token"]},
+  "reply.yml": {"secrets": [], "starts": ["workflow_dispatch"], "write": ["issues"]},
+  "sideshift-swaps.yml": {"secrets": [], "starts": ["schedule", "workflow_dispatch", "workflow_run"], "write": ["contents"]},
+  "test-build-mac.yml": {"secrets": [], "starts": ["push", "workflow_dispatch"], "write": []},
+  "test-build.yml": {"secrets": [], "starts": ["push", "workflow_call", "workflow_dispatch"], "write": []}
+ }
+}

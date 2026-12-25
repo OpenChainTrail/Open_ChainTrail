@@ -1,0 +1,69 @@
+name: Job watch
+
+# Twice a day, because GitHub leaves out some scheduled starts: has every scheduled job run and passed as lately as
+# it should, do Claude's own runs go on, and are the locks on the repository as listed (ADR-0131)? A job that GitHub
+# left out is started once more. The rest is said in two issues, one for Claude and one for the owner, which GitHub
+# mails; both close themselves. `tools/watch_jobs.py` and `tools/watch_locks.py` say what is looked at.
+#
+# This run stays green when it finds something: red means that the watch itself is broken.
+#
+# The job that reads what others can write (branches, releases, their files) can change nothing. The one that can
+# start jobs and write issues gets its result only, as a file.
+on:
+  schedule:
+    - cron: "11 2,14 * * *" # 02:11 and 14:11 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: job-watch
+  cancel-in-progress: false
+
+jobs:
+  locks:
+    name: are the locks as listed?
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      attestations: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -B tools/watch_locks.py look "$RUNNER_TEMP/locks/locks.json"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: locks
+          path: ${{ runner.temp }}/locks
+          retention-days: 14
+
+  jobs:
+    name: did every scheduled job run?
+    needs: locks
+    # When the look at the locks failed, this job says so.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: locks
+          path: ${{ runner.temp }}/locks
+      - run: python3 -B tools/watch_jobs.py "$RUNNER_TEMP/locks/locks.json"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
