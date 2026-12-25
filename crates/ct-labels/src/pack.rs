@@ -27,6 +27,13 @@
 //! ethereum = ["0x…"]
 //! tron = ["T…"]
 //! arbitrum = ["0x…"]                     # also optimism = […], base = […] (ADR-0026)
+//!
+//! [[key]]                                # shared-signature addresses known by their keys, see [`KeyRow`]
+//! [[code]]                               # contracts known by their code alone, see [`CodeRow`]
+//! keccak256 = "0x…"
+//! pays = "0x…"
+//! contracts = 952460
+//! paying = 465
 //! ```
 
 use ct_core::{Address, BitcoinAddressKind, Chain, Confidence, EntityCategory};
@@ -80,6 +87,135 @@ pub struct PackFile {
     /// Large address lists kept as binary files (built-in packs only).
     #[serde(default, rename = "set", skip_serializing_if = "Vec::is_empty")]
     pub sets: Vec<AddressSet>,
+    /// Contracts known by their code (ADR-0127).
+    #[serde(default, rename = "code", skip_serializing_if = "Vec::is_empty")]
+    pub codes: Vec<CodeRow>,
+    /// Shared-signature addresses known by their keys (ADR-0132).
+    #[serde(default, rename = "key", skip_serializing_if = "Vec::is_empty")]
+    pub keys: Vec<KeyRow>,
+}
+
+/// Shared-signature addresses on Bitcoin that all have some keys in common (ADR-0132): how a
+/// company makes its customers' addresses. The row holds what was counted on the ledger and no
+/// name, as a [`CodeRow`]: such an address is named by the label of `named_by`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct KeyRow {
+    /// The x coordinates of the keys all these addresses have, 64 lowercase hex digits each.
+    pub keys: Vec<String>,
+    /// How many of an address's keys must sign.
+    pub needs: usize,
+    /// How many keys an address has.
+    pub of: usize,
+    /// The address whose label is the company's name: one with the same keys, or the wallet
+    /// these addresses are emptied into.
+    pub named_by: String,
+    /// Addresses seen with these keys when they were counted.
+    pub addresses: u64,
+    /// How many of those had a name already, all the same one.
+    pub named: u64,
+    /// One of them, for a reader who wants to look.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub example: Option<String>,
+}
+
+/// Whether `text` is `n` lowercase hex digits.
+fn is_hex(text: &str, n: usize) -> bool {
+    text.len() == n
+        && text
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+impl KeyRow {
+    /// The address that names the row, checked, its example, and its keys and counts in form.
+    fn check(&self) -> Result<Address, String> {
+        if let Some(k) = self.keys.iter().find(|k| !is_hex(k, 64)) {
+            return Err(format!(
+                "{k:?} is not the x coordinate of a key: 64 lowercase hex digits"
+            ));
+        }
+        if self.keys.is_empty()
+            || self.keys.len() > self.of
+            || self.needs == 0
+            || self.needs > self.of
+            || self.of > 16
+            || self.named == 0
+            || self.named > self.addresses
+        {
+            return Err(format!(
+                "a row of {} keys, {} of {} to sign, {} of {} addresses with a name",
+                self.keys.len(),
+                self.needs,
+                self.of,
+                self.named,
+                self.addresses
+            ));
+        }
+        let parse = |a: &str| Address::parse(Chain::Bitcoin, a).map_err(|e| format!("{a}: {e}"));
+        if let Some(e) = &self.example {
+            parse(e)?;
+        }
+        parse(&self.named_by)
+    }
+}
+
+/// Contracts that all hold one code and pay one wallet (ADR-0127): how a service makes its
+/// customers' deposit addresses. The row holds what was counted on the ledger and no name: a
+/// contract with this code is named by the label of the wallet the others pay, so the name
+/// changes with that label and is never surer than it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CodeRow {
+    /// Ethereum: the only chain it was measured on.
+    #[serde(default = "ethereum", skip_serializing_if = "is_ethereum")]
+    pub chain: Chain,
+    /// Keccak-256 of the contract's code as the node gives it, `0x` and 64 lowercase digits.
+    pub keccak256: String,
+    /// The wallet most of them paid.
+    pub pays: String,
+    /// Contracts with this code when they were counted.
+    pub contracts: u64,
+    /// How many of them were seen paying anyone.
+    pub paying: u64,
+    /// One of the contracts, for a reader who wants to look.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub example: Option<String>,
+}
+
+fn ethereum() -> Chain {
+    Chain::Ethereum
+}
+
+fn is_ethereum(c: &Chain) -> bool {
+    *c == Chain::Ethereum
+}
+
+impl CodeRow {
+    /// The row's wallet and example, checked, and its counts and hash in form.
+    fn check(&self) -> Result<Address, String> {
+        if self.chain != Chain::Ethereum {
+            return Err(format!(
+                "contracts are known by their code on Ethereum only, not on {}",
+                self.chain.display_name()
+            ));
+        }
+        let hex = self.keccak256.strip_prefix("0x").unwrap_or_default();
+        if !is_hex(hex, 64) {
+            return Err(format!(
+                "{:?} is not a code hash: 0x and 64 lowercase hex digits",
+                self.keccak256
+            ));
+        }
+        if self.paying == 0 || self.paying > self.contracts {
+            return Err(format!(
+                "code {}: {} of {} contracts seen paying",
+                self.keccak256, self.paying, self.contracts
+            ));
+        }
+        if let Some(e) = &self.example {
+            Address::parse(self.chain, e).map_err(|x| format!("{e}: {x}"))?;
+        }
+        Address::parse(self.chain, &self.pays).map_err(|e| format!("{}: {e}", self.pays))
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -515,6 +651,35 @@ impl PackFile {
                 })
                 .collect::<Result<Vec<_>, _>>()?;
             out.push((g, addresses));
+        }
+        Ok(out)
+    }
+
+    /// The pack's code rows, each with the wallet its contracts pay; any that is not in form
+    /// fails the whole pack, as an address does.
+    pub fn code_rows(&self) -> Result<Vec<(&CodeRow, Address)>, LabelError> {
+        let mut out: Vec<(&CodeRow, Address)> = Vec::with_capacity(self.codes.len());
+        for row in &self.codes {
+            let pays = row.check().map_err(|e| self.invalid(e))?;
+            if out.iter().any(|(r, _)| r.keccak256 == row.keccak256) {
+                return Err(self.invalid(format!("code {} is listed twice", row.keccak256)));
+            }
+            out.push((row, pays));
+        }
+        Ok(out)
+    }
+
+    /// The pack's key rows, each with the address that names it; any that is not in form, or
+    /// that repeats a key, fails the whole pack.
+    pub fn key_rows(&self) -> Result<Vec<(&KeyRow, Address)>, LabelError> {
+        let mut out: Vec<(&KeyRow, Address)> = Vec::with_capacity(self.keys.len());
+        let mut seen = std::collections::HashSet::new();
+        for row in &self.keys {
+            let named_by = row.check().map_err(|e| self.invalid(e))?;
+            if let Some(k) = row.keys.iter().find(|k| !seen.insert(k.as_str())) {
+                return Err(self.invalid(format!("key {k} is listed twice")));
+            }
+            out.push((row, named_by));
         }
         Ok(out)
     }

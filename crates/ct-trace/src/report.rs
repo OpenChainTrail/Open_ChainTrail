@@ -48,6 +48,10 @@ pub struct TraceConfig {
     /// meets a long peel chain stays short.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_chain_steps: Option<u32>,
+    /// Name a payment's change by the score card where it can be read (TRACING.md §3.2,
+    /// ADR-0123), which reads the two addresses paid and what spent the outputs.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub change_card: bool,
 }
 
 impl Default for TraceConfig {
@@ -64,6 +68,7 @@ impl Default for TraceConfig {
             continued_from: None,
             as_of_height: None,
             max_chain_steps: None,
+            change_card: false,
         }
     }
 }

@@ -34,6 +34,8 @@ impl AppService {
                 licence: p.meta.licence.clone(),
                 as_of: p.meta.as_of.clone(),
                 labels: p.labels,
+                codes: p.codes,
+                keys: p.keys,
                 origin: p.origin.clone(),
                 category: p.meta.category,
                 confidence: p.meta.confidence,

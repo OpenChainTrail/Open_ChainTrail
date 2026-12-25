@@ -9,14 +9,15 @@ use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap, HashSet};
 
 use ct_core::{
-    Address, AddressSummary, Claim, Confidence, EntityCategory, Label, OutputSpend, UtxoTx,
+    Address, AddressSummary, Claim, Confidence, EntityCategory, Label, OutputSpend, TxHabits,
+    UtxoTx,
 };
 use ct_heuristics::btc::coinjoin::is_standard_denomination;
 use ct_heuristics::btc::deposit::{DEPOSIT_MIN_TXS, page_used};
 use ct_heuristics::btc::dormancy::SAMPLE_INPUTS;
 use ct_heuristics::btc::lightning::ChannelClose;
 use ct_heuristics::btc::{
-    DepositForwarding, Dormancy, TxShape, classify, deposit_forwarding, dormancy,
+    ChangeGuess, DepositForwarding, Dormancy, TxShape, classify, deposit_forwarding, dormancy,
     service_from_summary,
 };
 use ct_providers::{BitcoinProvider, ProviderError};
@@ -30,7 +31,11 @@ use crate::report::{
 
 mod ahead;
 mod backward;
+pub mod change;
 mod forward;
+mod keys;
+
+pub use keys::{key_label, key_label_in};
 
 /// Where a trace starts.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -654,6 +659,12 @@ struct Tracer<'a> {
     start_coins: HashSet<String>,
     /// What each transaction has passed on so far (cumulative pro-rata shares).
     split: Splits,
+    /// The change found per transaction (`btc/change.rs`).
+    changes: HashMap<String, Option<ChangeGuess>>,
+    /// How transactions were put together that are only compared with a payment (`btc/change.rs`).
+    compared: HashMap<String, TxHabits>,
+    /// The keys seen in the transactions read, which can name an address (ADR-0132).
+    keys: keys::KeyNames,
 }
 
 /// Pro-rata shares kept per transaction (TRACING.md §5): each part is the traced amount that
@@ -818,6 +829,17 @@ pub(crate) fn label_title(label: &Label) -> String {
     }
 }
 
+/// The title of a lead at an address with this label, which says so where the name is worked
+/// out (from the address's key) and not a source's.
+fn named_end(label: Label) -> (String, EntityCategory, Claim) {
+    let title = label_title(&label);
+    let title = match label.claim {
+        Claim::Inference { .. } => format!("Likely {title}"),
+        _ => title,
+    };
+    (title, label.category, label.claim)
+}
+
 pub(crate) fn label_evidence(label: &Label) -> String {
     // "labelled X by …", or "labelled by …" when the label names no entity.
     let who = if label.entity.is_empty() {
@@ -836,6 +858,9 @@ pub(crate) fn label_evidence(label: &Label) -> String {
                 .unwrap_or_default(),
             url.as_deref().map(|u| format!(": {u}")).unwrap_or_default()
         ),
+        Claim::Inference { evidence, .. } if !evidence.is_empty() => {
+            format!("named{who} by its key: {}", evidence.join("; "))
+        }
         _ => format!("labelled{who}"),
     }
 }
@@ -981,6 +1006,9 @@ impl<'a> Tracer<'a> {
             start_addresses: HashSet::new(),
             start_coins: HashSet::new(),
             split: Splits::default(),
+            changes: HashMap::new(),
+            compared: HashMap::new(),
+            keys: keys::KeyNames::default(),
         }
     }
 
@@ -1009,12 +1037,23 @@ impl<'a> Tracer<'a> {
         for (_, outs) in parts {
             for (_, address, _) in outs {
                 if let Some(a) = address
-                    && let Some(l) = self.labels.lookup(a)
+                    && let Some(l) = self.label_of(a)
                 {
                     self.saw_label(l);
                 }
             }
         }
+    }
+
+    /// The label of `address`: a source's, or the one its public keys give it.
+    fn label_of(&self, address: &Address) -> Option<Label> {
+        self.keys.label_of(self.labels, address)
+    }
+
+    /// [`Self::label_of`] where the name comes from the address's keys.
+    fn label_by_key(&self, address: &Address) -> Option<Label> {
+        self.label_of(address)
+            .filter(|l| matches!(l.claim, Claim::Inference { .. }))
     }
 
     async fn tx(&mut self, txid: &str) -> Result<UtxoTx, ProviderError> {
@@ -1023,6 +1062,7 @@ impl<'a> Tracer<'a> {
         }
         let tx = self.provider.tx(txid).await?;
         self.stats.txs_examined += 1;
+        self.keys.note(&tx);
         self.txs.insert(txid.to_string(), tx.clone());
         Ok(tx)
     }
@@ -1040,6 +1080,7 @@ impl<'a> Tracer<'a> {
         }
         match self.provider.tx(txid).await {
             Ok(t) => {
+                self.keys.note(&t);
                 self.samples.insert(txid.to_string(), t.clone());
                 Some(t)
             }
@@ -1159,9 +1200,9 @@ impl<'a> Tracer<'a> {
     /// `endpoint_for` from what is already known (labels, address checks made earlier in
     /// this trace), without network requests.
     fn known_endpoint(&self, address: &Address) -> Option<(String, EntityCategory, Claim)> {
-        if let Some(label) = self.labels.lookup(address) {
+        if let Some(label) = self.label_of(address) {
             if self.stops_at(&label) {
-                return Some((label_title(&label), label.category, label.claim));
+                return Some(named_end(label));
             }
             // A perpetrator's or a person's labelled wallet is followed through: its
             // activity does not make it a service (a scam address that collected hundreds
@@ -1266,7 +1307,7 @@ impl<'a> Tracer<'a> {
         }
         let mut found: Vec<Label> = common?
             .into_iter()
-            .filter_map(|a| self.labels.lookup(a))
+            .filter_map(|a| self.label_of(a))
             .filter(|l| self.stops_at(l) && !sanctioned_individual(l))
             .collect();
         found.sort_by(|a, b| {
@@ -1284,9 +1325,9 @@ impl<'a> Tracer<'a> {
         &mut self,
         address: &Address,
     ) -> Result<Option<(String, EntityCategory, Claim)>, StopReason> {
-        if let Some(label) = self.labels.lookup(address) {
+        if let Some(label) = self.label_of(address) {
             if self.stops_at(&label) {
-                return Ok(Some((label_title(&label), label.category, label.claim)));
+                return Ok(Some(named_end(label)));
             }
             // Followed through whatever its activity (see `known_endpoint`).
             let follow = !label.category.is_endpoint() || sanctioned_individual(&label);
@@ -1342,6 +1383,7 @@ impl<'a> Tracer<'a> {
                 self.stats.addresses_checked += 1;
                 match self.provider.address_txs(address, None).await {
                     Ok(page) => {
+                        page.iter().for_each(|t| self.keys.note(t));
                         let found = deposit_forwarding(address, &page).map(|d| {
                             let spends = page_used(&page)
                                 .into_iter()
@@ -1364,7 +1406,11 @@ impl<'a> Tracer<'a> {
                     }
                 }
             }
-            return Ok(self.deposit_endpoint(address));
+            // The page shows the address's own payments out, and with them its keys.
+            return Ok(match self.label_by_key(address) {
+                Some(l) if self.stops_at(&l) => Some(named_end(l)),
+                _ => self.deposit_endpoint(address),
+            });
         };
         Ok(Some((
             "Likely service (busy wallet)".into(),
@@ -1487,7 +1533,7 @@ impl<'a> Tracer<'a> {
         let addrs = tx.input_addresses();
         let labelled: Vec<Label> = addrs
             .iter()
-            .filter_map(|a| self.labels.lookup(a))
+            .filter_map(|a| self.label_of(a))
             .filter(|l| {
                 (!l.category.is_endpoint() || sanctioned_individual(l))
                     && l.claim.confidence() >= self.config.stop_confidence
@@ -1694,7 +1740,7 @@ impl<'a> Tracer<'a> {
         let mut others = 0;
         let mut best: Option<Label> = None;
         for a in addrs {
-            let Some(l) = self.labels.lookup(a).filter(|l| self.stops_at(l)) else {
+            let Some(l) = self.label_of(a).filter(|l| self.stops_at(l)) else {
                 continue;
             };
             if !self.start_addresses.contains(a) {
@@ -1716,7 +1762,7 @@ impl<'a> Tracer<'a> {
         let best_input = tx
             .input_addresses()
             .into_iter()
-            .filter_map(|a| self.labels.lookup(a))
+            .filter_map(|a| self.label_of(a))
             .filter(|l| self.stops_at(l))
             .max_by_key(|l| l.claim.confidence());
         if let Some(label) = best_input {
@@ -1742,7 +1788,7 @@ impl<'a> Tracer<'a> {
             .outputs
             .iter()
             .filter_map(|o| o.address.as_ref())
-            .filter_map(|a| self.labels.lookup(a))
+            .filter_map(|a| self.label_of(a))
             .filter(|l| self.stops_at(l))
             .max_by_key(|l| l.claim.confidence())?;
         let confidence = label.claim.confidence().min(Confidence::Medium);
@@ -1764,7 +1810,7 @@ impl<'a> Tracer<'a> {
             .iter()
             .filter_map(|i| i.address.as_ref())
             .chain(tx.outputs.iter().filter_map(|o| o.address.as_ref()))
-            .filter_map(|a| self.labels.lookup(a))
+            .filter_map(|a| self.label_of(a))
             .find(|l| l.category == EntityCategory::Mixer && self.stops_at(l))
     }
 

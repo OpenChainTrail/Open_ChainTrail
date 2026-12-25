@@ -3,6 +3,7 @@ import { call } from "../api/client";
 import type { LabelView, TxBrief } from "../api/types";
 import { SourceLine } from "../components/Advanced";
 import { Btc, CategoryTag, ErrorBox, Id, Loading, Meter, useLoad } from "../components/bits";
+import { KeyNameNote } from "../components/KeyName";
 import { Why } from "../components/Why";
 import { findOlderPayments, listNote, mergeRows, shownRows } from "../lib/addressPage";
 import { TickBar } from "../components/TickBar";
@@ -191,7 +192,8 @@ export function AddressView({ address, own = false }: { address: string; own?: b
                   Add a label
                 </a>
               </div>
-              <LabelList labels={data.labels} address={address} />
+              {!(data.by_key && data.labels.length === 0) && <LabelList labels={data.labels} address={address} />}
+              {data.by_key && <KeyNameNote found={data.by_key} />}
               {data.labels.length > 0 && <Why reasons={reasons(ruleById("label"))} />}
             </section>
             <section className="panel">

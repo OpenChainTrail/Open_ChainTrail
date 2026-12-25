@@ -6,8 +6,10 @@ use std::sync::Mutex;
 
 use async_trait::async_trait;
 use ct_core::{
-    Address, AddressSummary, BlockRef, Chain, OutputSpend, ScriptType, TxInput, TxOutput, UtxoTx,
+    Address, AddressSummary, BlockRef, Chain, OutputSpend, ScriptType, TxHabits, TxInput, TxOutput,
+    UtxoTx,
 };
+use ct_providers::bitcoin::uses;
 use ct_providers::{BitcoinProvider, ProviderError};
 
 /// Deterministic fake address number `n`.
@@ -53,6 +55,7 @@ pub fn tx(
                 witness_script: None,
                 signed_alone: None,
                 signature: None,
+                keys: None,
             })
             .collect(),
         outputs: outputs
@@ -85,6 +88,7 @@ pub fn coinbase(id: &str, height: u64, to: &Address, value: u64) -> UtxoTx {
         witness_script: None,
         signed_alone: None,
         signature: None,
+        keys: None,
     });
     t.fee = 0;
     t
@@ -339,6 +343,15 @@ pub struct Recording {
     /// string: what the deposit-forwarding rule read (TRACING.md §3.3a).
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub histories: std::collections::BTreeMap<String, Vec<UtxoTx>>,
+    /// How transactions were put together that the trace only compared with a payment (the change
+    /// card, TRACING.md §3.2); not in `txs`.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub habits: std::collections::BTreeMap<String, TxHabits>,
+    /// When an address was used, by the first page of its history: the transactions' ids and
+    /// block heights, newest first, keyed by address string. All the change card asks of a page;
+    /// not in `histories`.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub uses: std::collections::BTreeMap<String, Vec<(String, u64)>>,
     /// The chain tip when the trace finished (recordings made before this was kept have
     /// none): an output unspent in the recording may have been spent after it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -356,6 +369,10 @@ pub struct Recording {
     /// before it was kept, and in those made without labels.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub labels: Option<std::collections::BTreeMap<String, Option<ct_core::Label>>>,
+    /// The listed keys the trace met in shared-signature scripts and what the label index knew
+    /// of each (ADR-0132). A key that is not here was not listed.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub keys: std::collections::BTreeMap<String, ct_core::KeyFamily>,
 }
 
 /// Wraps a provider and records every successful answer.
@@ -409,6 +426,13 @@ impl crate::LabelLookup for RecordedLabels<'_> {
         l
     }
 
+    fn by_key(&self, x: &str) -> Option<ct_core::KeyFamily> {
+        let f = self.inner.by_key(x)?;
+        let mut rec = self.recording.lock().unwrap();
+        rec.keys.insert(x.to_string(), f.clone());
+        Some(f)
+    }
+
     fn glance(&self, address: &Address) -> Option<ct_core::Label> {
         self.inner.glance(address)
     }
@@ -445,23 +469,38 @@ impl BitcoinProvider for Recorder<'_> {
     ) -> Result<Vec<UtxoTx>, ProviderError> {
         let page = self.inner.address_txs(address, after_txid).await?;
         if after_txid.is_none() {
-            self.recording
-                .lock()
-                .unwrap()
-                .histories
+            let mut r = self.recording.lock().unwrap();
+            r.uses.remove(address.as_str());
+            r.histories
                 .insert(address.as_str().to_string(), page.clone());
         }
         Ok(page)
     }
 
+    async fn address_uses(&self, address: &Address) -> Result<Vec<(String, u64)>, ProviderError> {
+        let uses = self.inner.address_uses(address).await?;
+        let mut r = self.recording.lock().unwrap();
+        if !r.histories.contains_key(address.as_str()) {
+            r.uses.insert(address.as_str().to_string(), uses.clone());
+        }
+        Ok(uses)
+    }
+
     async fn tx(&self, txid: &str) -> Result<UtxoTx, ProviderError> {
         let t = self.inner.tx(txid).await?;
-        self.recording
-            .lock()
-            .unwrap()
-            .txs
-            .insert(txid.to_string(), t.clone());
+        let mut r = self.recording.lock().unwrap();
+        r.habits.remove(txid);
+        r.txs.insert(txid.to_string(), t.clone());
         Ok(t)
+    }
+
+    async fn habits(&self, txid: &str) -> Result<TxHabits, ProviderError> {
+        let h = self.inner.habits(txid).await?;
+        let mut r = self.recording.lock().unwrap();
+        if !r.txs.contains_key(txid) {
+            r.habits.insert(txid.to_string(), h.clone());
+        }
+        Ok(h)
     }
 
     async fn outspends(&self, txid: &str) -> Result<Vec<OutputSpend>, ProviderError> {
@@ -550,6 +589,13 @@ impl crate::LabelLookup for ReplayLabels<'_> {
             None => self.fallback.lookup(address),
         }
     }
+
+    fn by_key(&self, x: &str) -> Option<ct_core::KeyFamily> {
+        match &self.replay.recording.labels {
+            Some(_) => self.replay.recording.keys.get(x).cloned(),
+            None => self.fallback.by_key(x),
+        }
+    }
 }
 
 #[async_trait]
@@ -587,12 +633,26 @@ impl BitcoinProvider for Replay {
         }
     }
 
+    async fn address_uses(&self, address: &Address) -> Result<Vec<(String, u64)>, ProviderError> {
+        match self.recording.uses.get(address.as_str()) {
+            Some(uses) => Ok(uses.clone()),
+            None => Ok(uses(&self.address_txs(address, None).await?)),
+        }
+    }
+
     async fn tx(&self, txid: &str) -> Result<UtxoTx, ProviderError> {
         self.recording
             .txs
             .get(txid)
             .cloned()
             .ok_or_else(|| self.missing(format!("transaction {txid}")))
+    }
+
+    async fn habits(&self, txid: &str) -> Result<TxHabits, ProviderError> {
+        match self.recording.habits.get(txid) {
+            Some(h) => Ok(h.clone()),
+            None => Ok(TxHabits::from(&self.tx(txid).await?)),
+        }
     }
 
     async fn outspends(&self, txid: &str) -> Result<Vec<OutputSpend>, ProviderError> {

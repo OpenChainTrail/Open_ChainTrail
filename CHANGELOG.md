@@ -39,6 +39,13 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - About 103,000 more Bitcoin deposit addresses of Binance, KuCoin, Coinbase, Crypto.com and six other exchanges carry
   the exchange's name, marked as our match: each was emptied together with addresses already labelled as that
   exchange's (ADR-0112).
+- Money paid into a deposit contract on Ethereum ends at the company, as "Likely" Bitso, Coinbase, Kraken, VALR or one of
+  13 others, and no longer at "a contract (not identified)": services make their customers' deposit contracts with one
+  code, so the code tells whose they are. Six more companies are said as a possibility. The contract's own page says it
+  too, with what was counted (ADR-0127).
+- Money paid into a Bitcoin address that several keys share ends at the company whose key is always among them, as
+  "Likely" BitMEX for example, one step earlier than before and before it is mixed with other people's. The address's
+  own page says it too, with what the name rests on (ADR-0132).
 - USDC sent to another chain through Circle's bridge (CCTP), also by way of another app's contract, is followed between
   Ethereum, Arbitrum One, OP Mainnet and Base, and the trace carries on there by itself (ADR-0117).
 - A payment into THORChain, a network that swaps coins across chains, is followed to the other chain: what the
@@ -60,6 +67,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
   long that takes with and without keys (ADR-0114).
 - A Tron trace that ends at a wallet too busy to read answers in seconds without keys, instead of a minute and a half, and its "Verify facts" in about a minute instead of twenty (ADR-0118).
 - A mistake in the program ends only the action it happened in, with a message, and the app goes on (ADR-0118).
+- A Bitcoin trace marks the wrong output of a payment as its change far less often; an unsure guess is left open, so some traces go further and some stop earlier (ADR-0123).
 - A long Bitcoin trace takes about 40% less time, with the same result: what one answer already says is not asked for again (ADR-0119).
 - An Ethereum or Tron address page shows its label at once and its payments in seconds; balances and freeze lists follow (ADR-0124).
 - "Verify facts" on an ordinary Bitcoin trace takes half the time, with the same facts checked (ADR-0122).
@@ -94,6 +102,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A sanctions label says when the address was listed, and whether each transfer was before or after.
 - At an end without a name, the page offers a free explorer's page and "Name the exchange from your own withdrawal"
   (ADR-0050, ADR-0086).
+- Where a trace ends at a likely service that nothing names, "Suggest a name" opens a public form with the address and
+  its chain filled in. A name is built in only once the project has checked the proof (ADR-0129).
 - The published lists behind the labels are read again every week, so each new version carries current names (ADR-0106).
 - A label you added yourself can be removed again, and labels that say the same are shown as one line.
 

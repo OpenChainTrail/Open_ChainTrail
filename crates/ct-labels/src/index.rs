@@ -5,7 +5,9 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 
-use ct_core::{Address, Claim, Confidence, EntityCategory, Label, LabelLookup};
+use ct_core::{
+    Address, Chain, Claim, CodeFamily, Confidence, EntityCategory, KeyFamily, Label, LabelLookup,
+};
 
 use crate::USER_PACK_ID;
 use crate::compact::CompactSet;
@@ -86,6 +88,12 @@ impl LabelRecord {
 pub struct PackSummary {
     pub meta: PackMeta,
     pub labels: usize,
+    /// Contract codes the pack lists (ADR-0127): each names every contract that holds it, none
+    /// of them counted among `labels`.
+    pub codes: usize,
+    /// Keys the pack lists (ADR-0132): each names every shared-signature address that has it,
+    /// none of them counted among `labels`.
+    pub keys: usize,
     /// Where it was loaded from: "built-in" or a file path.
     pub origin: String,
     /// The pack's file name, never its folder (built-in packs: their file in `data/labels`);
@@ -116,6 +124,11 @@ pub struct LabelIndex {
     by_address: HashMap<Address, Vec<Arc<LabelRecord>>>,
     /// Large address lists of built-in packs, searched in place (ADR-0062).
     sets: Vec<IndexedSet>,
+    /// Contracts known by their code (ADR-0127), by chain and code hash. A pack loaded later
+    /// answers first, as with everything it repeats.
+    codes: HashMap<(Chain, String), Vec<CodeFamily>>,
+    /// Shared-signature addresses known by their keys (ADR-0132), by each key.
+    keys: HashMap<String, Vec<KeyFamily>>,
 }
 
 /// One address set of a pack: what its addresses are, and the sorted records.
@@ -292,6 +305,34 @@ impl LabelIndex {
         file: Option<String>,
     ) -> Result<usize, LabelError> {
         let groups = pack.group_addresses()?;
+        let codes: Vec<((Chain, String), CodeFamily)> = pack
+            .code_rows()?
+            .into_iter()
+            .map(|(row, pays)| {
+                let family = CodeFamily {
+                    pays,
+                    contracts: row.contracts,
+                    paying: row.paying,
+                    source: pack.pack.id.clone(),
+                    as_of: pack.pack.as_of.clone(),
+                };
+                ((row.chain, row.keccak256.clone()), family)
+            })
+            .collect();
+        let keys: Vec<KeyFamily> = pack
+            .key_rows()?
+            .into_iter()
+            .map(|(row, named_by)| KeyFamily {
+                keys: row.keys.clone(),
+                needs: row.needs,
+                of: row.of,
+                named_by,
+                addresses: row.addresses,
+                named: row.named,
+                source: pack.pack.id.clone(),
+                as_of: pack.pack.as_of.clone(),
+            })
+            .collect();
         let id = pack.pack.id.clone();
         if self.packs.iter().any(|p| p.meta.id == id) {
             self.packs.retain(|p| p.meta.id != id);
@@ -300,6 +341,14 @@ impl LabelIndex {
             }
             self.by_address.retain(|_, list| !list.is_empty());
             self.sets.retain(|s| s.label.pack_id != id);
+            for list in self.codes.values_mut() {
+                list.retain(|f| f.source != id);
+            }
+            self.codes.retain(|_, list| !list.is_empty());
+            for list in self.keys.values_mut() {
+                list.retain(|f| f.source != id);
+            }
+            self.keys.retain(|_, list| !list.is_empty());
         }
         let sets = self.read_sets(&pack, origin)?;
         let mut count = sets.iter().map(IndexedSet::count).sum::<usize>();
@@ -314,9 +363,22 @@ impl LabelIndex {
                 }
             }
         }
+        let code_count = codes.len();
+        for (key, family) in codes {
+            self.codes.entry(key).or_default().push(family);
+        }
+        let key_count = keys.iter().map(|f| f.keys.len()).sum();
+        for family in keys {
+            for key in &family.keys {
+                let list = self.keys.entry(key.clone()).or_default();
+                list.push(family.clone());
+            }
+        }
         self.packs.push(PackSummary {
             meta: pack.pack,
             labels: count,
+            codes: code_count,
+            keys: key_count,
             origin: origin.to_string(),
             file,
             digest,
@@ -552,6 +614,17 @@ fn rank(r: &LabelRecord) -> (std::cmp::Reverse<Confidence>, bool, bool, bool) {
 impl LabelLookup for LabelIndex {
     fn lookup(&self, address: &Address) -> Option<Label> {
         self.all(address).first().map(|r| r.to_label())
+    }
+
+    fn by_code(&self, chain: Chain, code_hash: &str) -> Option<CodeFamily> {
+        self.codes
+            .get(&(chain, code_hash.to_ascii_lowercase()))
+            .and_then(|list| list.last())
+            .cloned()
+    }
+
+    fn by_key(&self, x: &str) -> Option<KeyFamily> {
+        self.keys.get(x).and_then(|list| list.last()).cloned()
     }
 }
 

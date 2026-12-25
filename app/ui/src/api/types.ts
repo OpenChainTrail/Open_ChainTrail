@@ -126,6 +126,10 @@ export interface PackView {
   licence: string;
   as_of: string | null;
   labels: number;
+  /** Contract codes the pack lists (ADR-0127), each naming every contract that holds it. */
+  codes?: number;
+  /** Company keys the pack lists (ADR-0132), each naming every address that holds it. */
+  keys?: number;
   origin: string;
   category: EntityCategory;
   confidence: Confidence;
@@ -237,8 +241,20 @@ export interface AddressView {
   summary: AddressSummary;
   balance: number;
   labels: LabelView[];
+  /** The name its keys give it (ADR-0132), read from a payment out of it among `transactions`. */
+  by_key?: KeyNameView | null;
   transactions: TxBrief[];
   more: boolean;
+}
+
+/** A name worked out from an address's keys (ADR-0132): an inference. */
+export interface KeyNameView {
+  entity: string;
+  category: EntityCategory;
+  confidence: Confidence;
+  /** The rule that gave it. */
+  rule: string;
+  evidence: string[];
 }
 
 // ---- transaction ----------------------------------------------------------------------
@@ -435,6 +451,8 @@ export interface TraceConfig {
   as_of_height?: number | null;
   /** Peel-chain steps followed outside the transaction budget at most (default 250). */
   max_chain_steps?: number | null;
+  /** Change named with the score card beside the rule on the payment alone (ADR-0123). */
+  change_card?: boolean;
 }
 
 /** One output of the seed transaction included in the trace. */
@@ -2310,6 +2328,24 @@ export interface AccountSummaryView {
   balance: Units;
   first_seen: number | null;
   last_seen: number | null;
+  /** A contract made with the code of a service's deposit contracts (ADR-0127). */
+  deposit_code?: DepositCodeView | null;
+}
+
+/** Whose deposit address a contract likely is, by its code (ADR-0127): an inference from what
+ * contracts with the same code were counted doing. */
+export interface DepositCodeView {
+  /** The label of the wallet these contracts pay, which names the service; null: none does. */
+  label: LabelView | null;
+  /** How sure the name is: the lower of what was counted and that label. */
+  confidence: Confidence;
+  /** The wallet most of them paid. */
+  pays: string;
+  /** Contracts with this code when they were counted, and how many were seen paying. */
+  contracts: number;
+  paying: number;
+  /** The day they were counted. */
+  as_of: string | null;
 }
 
 /** One movement of the address, as its activity list shows it. */

@@ -119,9 +119,23 @@ pub struct AddressView {
     /// Confirmed balance, sats.
     pub balance: u64,
     pub labels: Vec<LabelView>,
+    /// The name its keys give it (ADR-0132), from a payment out of it among `transactions`;
+    /// `None` too where a label of its own says as much.
+    pub by_key: Option<KeyNameView>,
     pub transactions: Vec<TxBrief>,
     /// More transactions exist than were fetched: older ones can be asked for with `after`.
     pub more: bool,
+}
+
+/// A name worked out from an address's keys (ADR-0132, TRACING.md §3.6): an inference.
+#[derive(Debug, Clone, Serialize)]
+pub struct KeyNameView {
+    pub entity: String,
+    pub category: EntityCategory,
+    pub confidence: Confidence,
+    /// The rule that gave it.
+    pub rule: String,
+    pub evidence: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -688,6 +702,10 @@ pub struct PackView {
     pub licence: String,
     pub as_of: Option<String>,
     pub labels: usize,
+    /// Contract codes the pack lists (ADR-0127), each naming every contract that holds it.
+    pub codes: usize,
+    /// Company keys the pack lists (ADR-0132), each naming every address that holds it.
+    pub keys: usize,
     pub origin: String,
     pub category: EntityCategory,
     pub confidence: Confidence,
@@ -1115,6 +1133,26 @@ pub struct AccountSummaryView {
     pub balance: u128,
     pub first_seen: Option<u64>,
     pub last_seen: Option<u64>,
+    /// A contract made with the code of a service's deposit contracts (ADR-0127).
+    pub deposit_code: Option<DepositCodeView>,
+}
+
+/// Whose deposit address a contract likely is, by its code (ADR-0127, TRACING.md §4.1a): an
+/// inference from what contracts with the same code were counted doing.
+#[derive(Debug, Clone, Serialize)]
+pub struct DepositCodeView {
+    /// The label of the wallet these contracts pay, which names the service; `None`: no
+    /// label does.
+    pub label: Option<LabelView>,
+    /// How sure the name is: the lower of what was counted and that label.
+    pub confidence: Confidence,
+    /// The wallet most of them paid.
+    pub pays: String,
+    /// Contracts with this code when they were counted, and how many were seen paying.
+    pub contracts: u64,
+    pub paying: u64,
+    /// The day they were counted.
+    pub as_of: Option<String>,
 }
 
 /// One movement of the address, as its activity list shows it.

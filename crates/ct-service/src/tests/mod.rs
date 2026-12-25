@@ -1,6 +1,8 @@
 //! The commands on in-memory sources, one file per kind of command.
 
 mod accounts;
+mod company_key;
+mod deposit_code;
 mod kept_check;
 mod label_commands;
 mod queries;

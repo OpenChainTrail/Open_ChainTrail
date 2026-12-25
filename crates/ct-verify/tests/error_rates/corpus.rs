@@ -199,6 +199,7 @@ pub fn expand(c: &CTx) -> UtxoTx {
                 witness_script: i.w.clone(),
                 signed_alone: None,
                 signature: None,
+                keys: None,
             })
             .collect(),
         outputs: c
@@ -408,6 +409,9 @@ impl CourtCase {
     pub fn recording(&self, pool: &Pool) -> Recording {
         Recording {
             shown_spends: BTreeMap::new(),
+            habits: BTreeMap::new(),
+            uses: BTreeMap::new(),
+            keys: BTreeMap::new(),
             txs: self
                 .txs
                 .iter()

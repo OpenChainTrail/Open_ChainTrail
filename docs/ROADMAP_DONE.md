@@ -46,6 +46,9 @@ order. It is a record: an item is added when it is finished and not changed afte
 - [x] Possibly a service's payout chain on Bitcoin (ADR-0098): a run of quick single-coin payments at one fee rate,
       entered by a payment at another, said under the answer as a Low possibility with both readings; never a stop
       (a documented thief's own chain shows the shape too)
+- [x] The change card of ADR-0120 in the Bitcoin traces: 2 wrong answers instead of 26 on 913 payments with known
+      change, some traces go further, some stop earlier; the short-trace set and
+      the blind reference test it (ADR-0123)
 - [x] Change detection measured against a truth the rule does not read (ADR-0096): the payments the WBTC
       Factory contract's approved mint and burn requests state, two rows in TRACING.md's "Measured error rates"
       with counts per confidence level (`ct-verify --example error_rates -- wbtc`)
@@ -59,6 +62,11 @@ order. It is a record: an item is added when it is finished and not changed afte
 - [x] Name the addresses emptied together with labelled exchange addresses (ADR-0112, 2026-12-23):
       `swept-together-deposits`, `tools/import_swept_together.py`, 102,931 addresses of 10 exchanges from the
       pages already read, in address sets; two labels must meet in a group, none of 6,369 transactions joins two exchanges
+- [x] Name an Ethereum deposit contract by its code (ADR-0127, 2026-12-24): `deposit-contracts`,
+      `tools/import_deposit_contracts.py`, 38 codes that stand for 5.7 million contracts of 23 companies and 116 whose
+      wallet has no label yet; of 3,743 new contracts seen paying in 2026 none paid another labelled company
+- [x] Name a shared-signature Bitcoin address by a company's key (ADR-0132, 2026-12-24): `company-keys`,
+      `tools/import_company_keys.py`, 9 keys of 6 companies; 16,418 of 16,418 addresses that had a name already agree
 - [x] The wallets DefiLlama lists for each exchange (ADR-0110, 2026-12-23): `defillama-cex-wallets`,
       `tools/import_defillama_cex.py`, 2,559 addresses of 73 exchanges (1,054 Ethereum, 247 Tron), Medium, third
       party; 929 of 933 addresses another pack also gives to an exchange name the same one; in the weekly refresh

@@ -187,3 +187,11 @@ export function traceNames(t: Trace): Map<string, string> {
   }
   return names;
 }
+
+/** The name in the title of an end that has one, "Bitso (exchange)" or "Likely Bitso (exchange):
+ * deposit address", or null ("Likely service: deposit address", "Sent to a contract (not
+ * identified)"). What it is stands in the last brackets before the colon: a name can have its
+ * own ("Chainflip (cross-chain swaps) (bridge)"). */
+export function nameInTitle(title: string): string | null {
+  return /^(?:Likely )?(.+?) \((?!not identified\))[^()]+\)(?::|$)/.exec(title)?.[1] ?? null;
+}

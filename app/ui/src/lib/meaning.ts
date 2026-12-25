@@ -189,6 +189,7 @@ export function leadKindExplanation(
   direction: "forward" | "backward" = "forward",
   chain: Chain = "bitcoin",
   title = "",
+  claim: Claim | null = null,
 ): string {
   const back = direction === "backward";
   if (chain !== "bitcoin") {
@@ -208,7 +209,9 @@ export function leadKindExplanation(
     if (kind.kind === "endpoint" && /deposit address/.test(title))
       return back
         ? "The funds came from a service's deposit address. The trace stops here."
-        : "The funds reached an address that forwards everything it receives to one service wallet: a customer deposit address. The service can be asked who it belongs to.";
+        : claim?.kind === "inference" && claim.heuristic === "account.deposit_code"
+          ? "The funds reached a contract with the same code as a service's other deposit contracts: a customer deposit address. The service can be asked who it belongs to."
+          : "The funds reached an address that forwards everything it receives to one service wallet: a customer deposit address. The service can be asked who it belongs to.";
   }
   switch (kind.kind) {
     case "endpoint":
@@ -230,6 +233,8 @@ export function leadKindExplanation(
           ? `The funds came from an address that a label attributes to ${what}. The label names its source and how much to trust it; it is an attribution, not proof of who controls the address. The trace stops here.`
           : `The funds reached an address that a label attributes to ${what}. The label names its source and how much to trust it; it is an attribution, not proof of who controls the address. The trace stops here.`;
       }
+      if (claim?.kind === "inference" && claim.heuristic === "label.company_key")
+        return `The funds ${back ? "came from" : "reached"} an address whose script holds a key that a service puts into all its shared-signature addresses. The service can be asked whose account it belongs to.`;
       return back
         ? "The trace stopped here because the funds came from a known or detected service. A service such as an exchange keeps account records and can be asked who sent this withdrawal."
         : "The trace stopped here because the funds reached a known or detected service. A service such as an exchange keeps account records and can be asked who controls this deposit.";
@@ -272,10 +277,12 @@ const HEURISTIC_NAMES: Record<string, string> = {
   "allocation.poison": "the Poison rule (an upper bound) after the funds were mixed",
   "account.contract": "a contract check (funds sent to a contract are pooled)",
   "account.deposit_address": "the deposit-address pattern (everything forwarded to one service wallet)",
+  "account.deposit_code": "the contract's code (the same as that of a service's deposit contracts)",
   "account.unexplained_credit": "the address's history (a credit without a transfer)",
   "address.lookalike": "the look-alike address check (two addresses that begin and end alike)",
   "service.tx_shape": "transaction shape (service behaviour)",
   "label.same_wallet": "a label on the same wallet",
+  "label.company_key": "a key in its script (one a service puts into all its shared-signature addresses)",
 };
 
 function heuristicName(h: string): string {
