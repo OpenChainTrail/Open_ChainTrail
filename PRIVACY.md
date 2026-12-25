@@ -1,8 +1,15 @@
 # Privacy
 
 ChainTrail is a desktop app with no server of its own. **The project collects nothing**: no
-account, no analytics, no telemetry, no crash reports, and no update check of its own accord (it
-asks for the latest version only when you press "Check for a newer version", below).
+account, no analytics, no telemetry and no crash reports.
+
+One thing the installed app does by itself, once a week while it is open: it fetches new address labels (the
+names of exchanges and other services) from this project's page on GitHub. GitHub sees your internet
+address (or your proxy's) and the app's name and version, as with any download; nothing about you, your
+lookups or your cases is sent. The first time is an hour or more after the first start, and the start page
+says so before. Settings → *Address labels* switches it off. The files also name the newest version of
+ChainTrail, so the app can say that one is out; it never installs one. ChainTrail in a browser and the
+command line fetch labels only when you ask.
 
 Two short lookups start by themselves. The first goes to the services the trace itself asks; the second also
 asks the freeze list's second source (listed below under an address page's freeze list):
@@ -54,6 +61,7 @@ app (kept in `app/ui/src/lib/privacy.ts`; a test checks that this file names eve
 | Bitcoin, Ethereum, Base, Tron | only when a forward trace pays into THORChain (a network that swaps coins across chains) | gateway.liquify.com, a public node of that network; then the host listed above for the chain the network paid out on | the id of the payment into the network, to read its own record of what it paid out; then the one paying transaction on the other chain. A Bitcoin trace can so ask the Ethereum or Tron host for one transaction, and the other way round |
 | Bitcoin, Ethereum, Tron | only when a forward trace pays into FixedFloat or SideShift (services that swap one coin for another) | the hosts listed above for Bitcoin, Ethereum and Tron, all three | what the service itself paid out in the hours around the payment into it, and what the coins were worth then: the service's wallets and those times are asked for, never your transaction or address. A Bitcoin trace so asks the Ethereum and Tron hosts, and the other way round |
 | Ethereum, rollups, Tron | address pages and freeze requests | mainnet.infura.io, arbitrum-mainnet.infura.io, optimism-mainnet.infura.io, base-mainnet.infura.io (your key), ethereum-rpc.publicnode.com (no key), tron-rpc.publicnode.com | whether the address is on Tether's or Circle's freeze list, asked again of a second source |
+| Labels | by itself, once a week while the app is open, unless you switch it off in Settings → *Address labels*; and when you press "Look for new labels now" there | github.com, which sends the download on to release-assets.githubusercontent.com | the newest address labels: one or two files, the same for everyone; nothing about you or your lookups is sent |
 | Labels | only when you press "Update the OFAC list now" | sanctionslistservice.ofac.treas.gov, which sends the download on to OFAC's store at Amazon Web Services, wc2h-sls-prod-public-published.s3.us-gov-west-1.amazonaws.com | the US sanctions list |
 | Bitcoin, Ethereum, rollups, Tron | only when you open an explorer's link at an end no label names | www.blockchain.com, etherscan.io, arbiscan.io, optimistic.etherscan.io, basescan.org, tronscan.org, in your browser | the address's page (your browser sends the explorer the address; ChainTrail never reads the page) |
 | Labels | only when you open "Report this label as wrong" or "Suggest a name" | github.com, in your browser | the address and the label pack, or the address and its chain, in a public issue under your GitHub account |
@@ -105,7 +113,7 @@ planned.
 Settings → *Forget my data* deletes the cache of chain data (with any copy of a damaged cache
 that ChainTrail moved aside, `cache.broken-…`), empties the log file (and its one older copy),
 deletes the last finished traces kept to be shown again (the `recent` folder), and clears the list of recent lookups and the answers held in memory for evidence bundles. Your keys, the proxy, your case files and
-your own labels are kept: delete a case from its page, or delete its file from the `cases` folder the app names, and remove one of
+your own labels are kept, and so are the address labels fetched from this project, which say nothing about you: delete a case from its page, or delete its file from the `cases` folder the app names, and remove one of
 your labels on the Labels page. A label you remove is gone from the disk: your labels file is written without a backup copy.
 The log file holds no addresses or transaction hashes in its warnings, and is kept under 2 MiB
 with one older copy. A second copy of ChainTrail still running can write its lookups back into the
@@ -157,7 +165,7 @@ make one, or give it in a file (`--token-file`) or in `CT_SERVE_TOKEN`.
 
 ## Personal data in the label packs
 
-The built-in labels name organisations and services. Names of people appear only where an
+The labels that come with ChainTrail, built in or fetched, name organisations and services. Names of people appear only where an
 official sanctions list names a person (OFAC, UK) together with an address; they are kept to
 screen addresses against those lists, as published. Court and forfeiture packs keep the case
 number and the address, never the names of the people in the filings; victims are never named.

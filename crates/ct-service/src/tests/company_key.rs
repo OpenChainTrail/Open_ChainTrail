@@ -3,6 +3,7 @@
 
 use super::*;
 use ct_core::{Address, ShownKeys, UtxoTx};
+use ct_labels::LabelIndex;
 use ct_trace::testing::{MemoryBitcoin, addr, tx, with_funding};
 use ct_trace::{Direction, Seed, TraceConfig, trace_bitcoin};
 

@@ -104,7 +104,7 @@ export function lookups(t: Trace, l: MLead, kind: EndingKind): Lookup[] {
     out.push({
       kind: "explorer",
       link,
-      text: `${link.name} may show a name tag for this address that the built-in labels do not have. A tag there is ${link.name}'s own, a lead and not proof; opening the link tells ${link.name} this address.`,
+      text: `${link.name} may show a name tag for this address that ChainTrail's labels do not have. A tag there is ${link.name}'s own, a lead and not proof; opening the link tells ${link.name} this address.`,
     });
   if (t.direction === "forward") {
     const who = kind === "exchange_likely" ? nameInTitle(l.title) : null;

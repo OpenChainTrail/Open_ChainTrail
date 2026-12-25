@@ -671,6 +671,31 @@ pub struct LabelDataView {
     pub digest: String,
     pub labelled_addresses: usize,
     pub packs: Vec<PackRef>,
+    /// The fetched label file the packs marked "label file" come from (ADR-0130); `None`: the
+    /// labels built into the version that made the trace.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label_file: Option<LabelFileRef>,
+}
+
+/// Which fetched label file a trace used: enough to find each pack's text again.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LabelFileRef {
+    /// When its labels are of, in Unix seconds.
+    pub labels_of: u64,
+    /// The commit of the project whose `data/labels` holds its packs.
+    pub commit: String,
+    /// The packs corrected since, and the commit that holds those.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub corrected: Option<CorrectedPacks>,
+}
+
+/// Packs of a label file taken from a later commit than the others, because a label in them was
+/// found wrong.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CorrectedPacks {
+    pub commit: String,
+    /// The packs' ids.
+    pub packs: Vec<String>,
 }
 
 /// One label pack as used by a trace.
@@ -680,7 +705,8 @@ pub struct PackRef {
     pub title: String,
     pub as_of: Option<String>,
     pub labels: usize,
-    /// "built-in", "user" (the user's labels folder) or "extra" (a folder given at start).
+    /// "built-in", "label file" (fetched since, ADR-0130), "user" (the user's labels folder) or
+    /// "extra" (a folder given at start).
     pub origin: String,
     /// The pack's file name (never its folder: case files and reports may be shared); for a
     /// built-in pack, its file in `data/labels`.
@@ -778,6 +804,90 @@ pub struct SeedWalletView {
     pub labels: Vec<LabelView>,
     /// The note the new label carries.
     pub note: String,
+}
+
+/// New labels between versions (ADR-0130): what is in use, and when the app looks for more.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct LabelUpdateView {
+    /// This build can check a label file (it holds a public key); `false`: it asks for none.
+    pub available: bool,
+    /// The switch in Settings: look once a week without being asked.
+    pub automatic: bool,
+    /// Whether this program looks by itself while the switch is on: the desktop app does,
+    /// `chaintrail serve` never.
+    pub by_itself: bool,
+    /// When the labels in use are of, in Unix seconds; `None`: this build does not know its own.
+    pub labels_of: Option<u64>,
+    /// The label file in use; `None`: the labels built into this version.
+    pub in_use: Option<LabelFileView>,
+    /// It is looking now.
+    pub looking: bool,
+    /// The last time it looked, and what came of it.
+    pub last_look: Option<LabelLookView>,
+    /// When it looks next by itself, in Unix seconds (now or earlier: at the next chance);
+    /// `None`: it does not.
+    pub next_look: Option<u64>,
+    /// Nothing was fetched yet and the person has not decided anything: the start page says what
+    /// the app is going to do by itself.
+    pub to_say: bool,
+    /// A version of ChainTrail newer than this one, when the last look found one named.
+    pub newer_version: Option<NewerVersionView>,
+}
+
+/// The fetched label file in use.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct LabelFileView {
+    /// When it was made, in Unix seconds.
+    pub edition: u64,
+    /// When its labels are of, in Unix seconds.
+    pub labels_of: u64,
+    /// The commit its packs can be compared with.
+    pub commit: String,
+    pub packs: usize,
+    /// Packs of it that differ from the ones built into this version.
+    pub changed: usize,
+    /// Packs of it this version could not use as they stand: the built-in ones stay in use.
+    pub kept_built_in: usize,
+}
+
+/// One look for new labels.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LabelLookView {
+    /// When, in Unix seconds.
+    pub at: u64,
+    pub outcome: LabelLookOutcome,
+    /// Why, where it failed.
+    #[serde(default)]
+    pub detail: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LabelLookOutcome {
+    /// New labels were fetched and are in use.
+    New,
+    /// The labels in use are the newest there are.
+    NoNewer,
+    /// It could not be read, or did not pass its checks; the labels in use stay.
+    Failed,
+    /// Newer labels are written in a way only a newer version of ChainTrail reads.
+    NeedsNewerVersion,
+}
+
+/// The newest published version of ChainTrail, as the label file names it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct NewerVersionView {
+    pub version: String,
+    /// The day it was published (`YYYY-MM-DD`), when the file says.
+    pub published: Option<String>,
+    /// The releases page.
+    pub page: String,
+}
+
+/// Turn the weekly look for new labels on or off (Settings, or the start page's line).
+#[derive(Debug, Clone, Deserialize)]
+pub struct SetLabelUpdatesRequest {
+    pub automatic: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]

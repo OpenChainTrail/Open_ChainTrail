@@ -18,6 +18,7 @@ mod freezes;
 mod fsutil;
 mod label_commands;
 mod label_notes;
+pub mod label_update;
 pub mod labels;
 pub mod logfile;
 mod lookalike;
@@ -49,7 +50,6 @@ use std::sync::{Arc, RwLock};
 
 use ct_core::time::format_utc;
 use ct_core::{Address, Chain};
-use ct_labels::LabelIndex;
 use ct_providers::account::normalize_tx_hash;
 use ct_providers::{AccountProvider, BitcoinProvider, ProviderError};
 
@@ -77,6 +77,15 @@ pub struct ServiceConfig {
     /// Folder of the last finished traces (`recent.rs`); `None` uses `recent` in the app's
     /// data folder, and with `no_cache` nothing is kept on disk at all.
     pub recent: Option<PathBuf>,
+    /// Folder of the fetched label file (ADR-0130); `None` uses `label-update` in the app's
+    /// data folder.
+    pub label_update: Option<PathBuf>,
+    /// Where new labels come from and whose signature is trusted; `None`: this project's
+    /// releases page and the keys of this build.
+    pub label_source: Option<label_update::LabelSource>,
+    /// Whether this program looks for new labels once a week without being asked
+    /// ([`AppService::label_update_if_due`]): the desktop app does.
+    pub looks_by_itself: bool,
 }
 
 impl ServiceConfig {
@@ -88,6 +97,7 @@ impl ServiceConfig {
             cases: Some(dir.join("cases")),
             settings: Some(dir.join("settings.json")),
             user_labels: Some(dir.join("labels")),
+            label_update: Some(dir.join("label-update")),
             ..ServiceConfig::default()
         }
     }
@@ -97,7 +107,9 @@ pub struct AppService {
     provider: Box<dyn BitcoinProvider>,
     /// Ethereum and Tron sources, one per chain.
     accounts: Vec<Box<dyn AccountProvider>>,
-    labels: RwLock<Arc<LabelIndex>>,
+    labels: RwLock<Arc<labels::Labels>>,
+    /// The fetched label file those stand on, and the looks for a newer one (ADR-0130).
+    label_updates: label_update::LabelUpdates,
     config: ServiceConfig,
     cache_path: Option<PathBuf>,
     warnings: RwLock<Vec<String>>,
@@ -239,8 +251,19 @@ impl AppService {
         cache_path: Option<PathBuf>,
     ) -> Result<Self> {
         let user_labels = config.user_labels.clone().or_else(labels::user_labels_dir);
-        let (index, problems) =
-            labels::load_index_from(user_labels.as_deref(), config.extra_labels.as_deref())?;
+        let label_updates = label_update::LabelUpdates::open(
+            config
+                .label_update
+                .clone()
+                .or_else(label_update::default_folder),
+            config.label_source.clone().unwrap_or_default(),
+            config.looks_by_itself,
+        );
+        let (labels, problems) = labels::load_index_from(
+            label_updates.in_use().as_deref(),
+            user_labels.as_deref(),
+            config.extra_labels.as_deref(),
+        )?;
         let cases = config
             .cases
             .clone()
@@ -272,7 +295,8 @@ impl AppService {
             host_keys,
             provider,
             accounts: Vec::new(),
-            labels: RwLock::new(Arc::new(index)),
+            labels: RwLock::new(Arc::new(labels)),
+            label_updates,
             config,
             warnings: RwLock::new(problems),
             cases,
@@ -312,7 +336,7 @@ impl AppService {
         }
     }
 
-    fn labels(&self) -> Arc<LabelIndex> {
+    fn labels(&self) -> Arc<labels::Labels> {
         self.labels
             .read()
             .unwrap_or_else(|e| e.into_inner())
@@ -328,11 +352,12 @@ impl AppService {
     }
 
     fn reload_labels(&self) -> Result<()> {
-        let (index, problems) = labels::load_index_from(
+        let (labels, problems) = labels::load_index_from(
+            self.label_updates.in_use().as_deref(),
             self.user_labels_dir().as_deref(),
             self.config.extra_labels.as_deref(),
         )?;
-        *self.labels.write().unwrap_or_else(|e| e.into_inner()) = Arc::new(index);
+        *self.labels.write().unwrap_or_else(|e| e.into_inner()) = Arc::new(labels);
         let mut w = self.warnings.write().unwrap_or_else(|e| e.into_inner());
         w.retain(|x| !x.starts_with("label pack "));
         w.extend(problems);

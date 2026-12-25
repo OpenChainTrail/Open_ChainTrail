@@ -59,6 +59,8 @@ export interface BundleParts {
   html: string;
   /** `trace.json`: the result as "Save report (JSON)" writes it. */
   json: string;
+  /** What `trace.json` says of a fetched label file, where the trace used one (ADR-0130). */
+  labelFile?: string | null;
   /** `leads.csv`: the leads as "Save leads (CSV)" writes them. */
   leads: string;
   /** `facts.json`: every fact the trace read (the evidence file's text). */
@@ -218,6 +220,17 @@ function requestsLine(name: string, what: string, list: RequestList): string[] {
   return out;
 }
 
+/** A sentence as lines under a file's name, broken between words at the README's width. */
+function wrapped(text: string): string[] {
+  const lines: string[] = [];
+  for (const word of text.split(" ")) {
+    const last = lines.at(-1);
+    if (last !== undefined && last.length + word.length < 92) lines[lines.length - 1] = `${last} ${word}`;
+    else lines.push(`      ${word}`);
+  }
+  return lines;
+}
+
 /** The bundle's README: what each file is, what the checksums show and what they do not. */
 export function bundleReadme(p: BundleParts): string {
   const iso = (d: Date) => d.toISOString().replace(/\.\d+Z$/, "Z");
@@ -238,6 +251,7 @@ export function bundleReadme(p: BundleParts): string {
     "  trace.json",
     "      The trace's result and its record: every lead with its basis, the settings, the",
     "      data source and the label data used.",
+    ...(p.labelFile ? wrapped(p.labelFile) : []),
     "  leads.csv",
     "      The leads as a table.",
   ];

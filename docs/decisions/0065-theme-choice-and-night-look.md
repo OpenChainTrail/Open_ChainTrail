@@ -73,3 +73,11 @@ is kept up to date:
 - A reader who liked the night sky in the light theme chooses Dark in Settings.
 - The light 3D scene has less depth than the night one (no glow on a light ground). It is the
   same layout; the dark theme keeps the look ADR-0054 designed.
+
+## Addendum (2026-12-24): a newer version is also named by the weekly label file
+"The app never looks on its own" (point 4) holds for the request to `api.github.com` alone: that one is still made only
+on the press. Since [ADR-0130](0130-weekly-label-file.md) the installed app fetches new address labels once a week by
+itself, and the file's description names the newest published version. Where that is newer than the running one, the
+start page and Settings' "Version" say so with a link to the releases page, in place of the line on this version's age.
+Nothing is installed. Where the weekly look is switched off, or the build fetches no labels, nothing is asked
+without a press, and Settings says that.

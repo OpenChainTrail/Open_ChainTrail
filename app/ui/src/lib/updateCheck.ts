@@ -13,12 +13,13 @@ export const CODE_DATE: string = typeof __CODE_DATE__ === "string" ? __CODE_DATE
 export const OLD_AFTER_DAYS = 60;
 
 /** How old this version is, said without a request once it is old enough that a newer one, with
- * fixes a trace may need, is likely; null before that or where the day is not known. */
-export function ageText(codeDate: string, now: Date): string | null {
+ * fixes a trace may need, is likely; null before that or where the day is not known.
+ * `labelsApart`: newer labels reach this copy without a newer version (ADR-0130). */
+export function ageText(codeDate: string, now: Date, labelsApart = false): string | null {
   const from = /^\d{4}-\d{2}-\d{2}$/.test(codeDate) ? Date.parse(`${codeDate}T00:00:00Z`) : NaN;
   const days = Math.floor((now.getTime() - from) / 86_400_000);
   if (!(days >= OLD_AFTER_DAYS)) return null;
-  return `This version is from ${codeDate}, ${days} days ago. A newer one may have fixes and newer address labels: check before you rely on a result.`;
+  return `This version is from ${codeDate}, ${days} days ago. A newer one may have fixes${labelsApart ? "" : " and newer address labels"}: check before you rely on a result.`;
 }
 
 export function updateText(v: UpdateView): string {

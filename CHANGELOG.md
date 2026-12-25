@@ -78,11 +78,15 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A trace that meets a wallet too busy to read is a finished result: it is kept and opens again, its limit said once.
 
 **Labels**
+- Once a week the installed app fetches new address labels by itself, signed and checked before they are used. The start
+  page says so before the first time, Settings switches it off, and all labels stay built in as before (ADR-0130).
+- The same look says when a newer version of ChainTrail is out; nothing is installed by itself (ADR-0130).
+- "Update the OFAC list now" no longer keeps an older list over a newer one that came with the app (ADR-0130).
 - Marketplaces and bridges are no longer called "Darknet market", nor 1inch's and Etherscan's own addresses a scam: the
   kind of service in every built-in list was read again (ADR-0063).
 - Wanchain's bridge is named as a bridge on every chain the app reads. On Ethereum one research list had wrongly shown it
   as a theft address (ADR-0044).
-- About 42.9 million labelled addresses are built in, among them every wallet WalletExplorer.com names, OKX's customer
+- About 46.2 million labelled addresses are built in, among them every wallet WalletExplorer.com names, OKX's customer
   deposit addresses and BitMEX's 2022 reserve file (ADR-0062, ADR-0063).
 - Many more exchange wallets are named on Tron, Ethereum and the rollups, from the public tags of Tronscan and
   Etherscan (ADR-0101, ADR-0103).
@@ -96,6 +100,12 @@ The first release will be 0.1.0. These are the changes for it since the build of
   never as its end (ADR-0063).
 - About 2,600 more wallets of 73 exchanges are named, 1,050 of them on Ethereum and 250 on Tron, from the lists
   DefiLlama keeps of each exchange's wallets (ADR-0110).
+- About 2.1 million more Bitcoin addresses of 149 exchanges, casinos, payment and swap services are named, from a grouping of the whole
+  Bitcoin ledger by addresses spent together; each label says what its name rests on (ADR-0135).
+- About 958 wallets of some 99 services are named one by one on Bitcoin, Ethereum, Tron and the rollups: hot wallets,
+  collecting wallets, one wallet per coin of Kraken, Upbit and Bithumb, and addresses services publish themselves (ADR-0135).
+- About 1.1 million Tron deposit addresses of 38 services are named by who pays their fees, and some 1,800 wallets of 80 services by
+  how they work, each rule tested on days not used to make it (ADR-0137).
 - ShapeShift is named on Bitcoin for the first time: 6,306 of its deposit addresses of 2019 and 2020, from a
   research paper's data set (ADR-0111).
 - Wallets named in exchanges' own theft notices, in Kraken's court filing and in HTX's and Bybit's earlier lists are

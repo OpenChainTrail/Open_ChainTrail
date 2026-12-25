@@ -68,7 +68,7 @@ Swaps are followed into the asset received, and deposits into the main Ethereum 
 own records. The limits are in [INSTALL.md](docs/INSTALL.md#what-each-chain-covers) and in
 [TRACING.md, Known limits](docs/TRACING.md#8-known-limits).
 
-About 42.9 million labelled addresses ship with the app (about 38.3 million of them the Bitcoin addresses of the
+About 46.2 million labelled addresses ship with the app (about 38.3 million of them the Bitcoin addresses of the
 wallets WalletExplorer.com names, about 3.47 million the addresses of wallets that site groups without a name and
 that hold addresses an exchange publishes itself, about 545,000 the customer deposit addresses OKX publishes as its own, and
 about 336,000 the addresses of BitMEX's 2022 reserve file), each with a link to [its source](data/labels/SOURCES.md).
@@ -100,6 +100,8 @@ unless you set a proxy in Settings. A service you use with your own key can tie 
 - **Only when a forward trace pays into THORChain** (a network that swaps coins across chains): gateway.liquify.com,
   and the hosts above of the chain it paid out on. **Into FixedFloat or SideShift:** the hosts above of Bitcoin,
   Ethereum and Tron, for what the service paid out around then.
+- **By itself, once a week, unless you switch it off in Settings:** github.com, which sends on to
+  release-assets.githubusercontent.com (new address labels; nothing about you is sent).
 - **Only when you press it:** api.github.com (is there a newer version); sanctionslistservice.ofac.treas.gov, which
   sends on to wc2h-sls-prod-public-published.s3.us-gov-west-1.amazonaws.com (the OFAC list);
   a.pool.opentimestamps.org and b.pool.opentimestamps.org (a timestamp: one hash).

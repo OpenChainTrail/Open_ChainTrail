@@ -61,13 +61,15 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-2-labels).
 - [ ] Bridge deposit addresses (needed with Ethereum support, Phase 4): bridge **contracts** are labelled
       (canonical L2 bridges, Wormhole, BTTC, Hop, Synapse, Ronin; Phase 4); Celer, Across, Stargate and
       Allbridge lack a permissively licensed official list (`tools/import_official.py` REJECTED)
+- [ ] The whole-ledger grouping as a repeatable tool (ADR-0135: the study's scripts and 12 GB of working data are
+      outside the repository), and the same-wallet rule widened to every shared spend with a listed address
+      (ADR-0138, waits for the owner): until then only the listed addresses of `ledger-wallets` carry the name
 - [ ] WalletExplorer's groups (ADR-0107) read for other confirmed addresses (court-named deposit addresses, third
       parties' tags): a weaker name on the same grouping, to be measured before anything is built
 - [ ] "Possibly an address at a named exchange" (ADR-0100) on the rollups, and for ether on Ethereum once a busy
       wallet's first payments can be read without a request per transaction
 - [ ] Labels, next stages (ADR-0044 point 6; sources in `docs/LABEL_SOURCES.md`): official acts beyond OFAC and
-      an OFAC refresh, the court-record reader, incident packs from open datasets; a label update channel
-      (scheduled regeneration, signed set, fetched by the app); an entity register; time-aware endpoint decisions for ended listings
+      an OFAC refresh, the court-record reader, incident packs from open datasets; an entity register; time-aware endpoint decisions for ended listings
 - [ ] An exchange's wallet on Ethereum named on the rollups where the same key holds it: the same step for every
       other pack's labels of accounts (ADR-0103)
 - [ ] Rule 15 on ether: a sweep that leaves a fixed fee reserve fails the 1% test (36 of 37 tagged Binance deposit

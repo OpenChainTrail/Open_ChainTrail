@@ -20,6 +20,7 @@ import { toTrace } from "../lib/model";
 import { parseCamera } from "../lib/camera";
 import { addRecent } from "../lib/recent";
 import { href } from "../lib/route";
+import { fetchedPacks, fetchedPacksNote } from "../lib/labelUpdate";
 
 /** A saved screen state, if it has the shape the board keeps. */
 function asViewState(v: unknown): ViewState | null {
@@ -50,6 +51,7 @@ export function foundWhen(view: TraceView | AccountTraceView): string {
 export function recordText(view: TraceView | AccountTraceView): string {
   const d: TraceData | null | undefined = view.data;
   const when = view.generated_at ? `on ${formatUtc(view.generated_at)}` : "at a time that was not recorded";
+  const fetched = d ? fetchedPacks(d.labels) : null;
   if (!d) return `Found ${when}, by a version of ChainTrail that did not yet record the chain height and label data`;
   return [
     `Found ${when} with ChainTrail ${d.app_version}, from ${d.source}${d.cached ? " (through the local cache)" : ""}`,
@@ -61,7 +63,7 @@ export function recordText(view: TraceView | AccountTraceView): string {
     d.tip_height !== null
       ? `the ${CHAIN_NAMES[d.chain]} chain tip was block ${formatInt(d.tip_height)} when it finished, so nothing later is in it`
       : "the chain tip was not known when it finished",
-    `label data ${shortDigest(d.labels.digest)} (${formatInt(d.labels.packs.length)} packs, ${formatInt(d.labels.labelled_addresses)} labelled addresses)`,
+    `label data ${shortDigest(d.labels.digest)} (${formatInt(d.labels.packs.length)} packs, ${formatInt(d.labels.labelled_addresses)} labelled addresses${fetched ? `; ${fetchedPacksNote(fetched, true)}` : ""})`,
   ].join("; ");
 }
 

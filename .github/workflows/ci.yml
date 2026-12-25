@@ -167,6 +167,8 @@ jobs:
       - run: python3 -B tools/test_import_swept_together.py
       - run: python3 -B tools/test_import_deposit_contracts.py
       - run: python3 -B tools/test_import_company_keys.py
+      - run: python3 -B tools/test_import_ledger_wallets.py
+      - run: python3 -B tools/test_import_tron_deposits.py
       - run: python3 -B tools/test_import_codatta.py
       - run: python3 -B tools/test_import_defillama_cex.py
       - run: python3 -B tools/test_import_shapeshift_deposits.py
@@ -182,8 +184,15 @@ jobs:
       - run: python3 -B tools/test_label_addresses.py
       - run: python3 -B tools/test_refresh_labels.py
       - run: python3 -B tools/test_watch_mac_check.py
+      - run: python3 -B tools/test_publish_labels.py
       - run: python3 -B tools/test_save_sideshift_swaps.py
       - run: python3 -B tools/test_report_mutants.py
+      - run: python3 -B tools/test_watch_shared.py
+      - run: python3 -B tools/test_read_posts.py
+      - run: python3 -B tools/test_post_reply.py
+      - run: python3 -B tools/test_watch_locks.py
+      - run: python3 -B tools/test_watch_jobs.py
+      - run: python3 -B tools/test_live_check.py
       - run: python3 -B tools/test_check_licences.py
       - run: python3 -B tools/test_import_romiti.py
       - run: python3 -B tools/test_third_party_notices.py
