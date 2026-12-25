@@ -14,7 +14,7 @@ use ct_trace::{NoLabels, Seed, TraceConfig, trace_bitcoin};
 use serde::Deserialize;
 
 use super::*;
-use crate::views::ListedPaid;
+use crate::views::{ListSilent, ListedPaid};
 
 /// 0.96 ether paid in at 12:47:59, and the 1,436.55 USDT SideShift paid out on Tron.
 const ETHER_IN: &str = "0x22562bfa644a259de9060763a78817b0ea33460c5618374845ba30d5c20e8784";
@@ -510,6 +510,10 @@ fn saved(rows: &[&str], to: &'static str) -> SavedSwaps {
 
 /// The note for the payment `hash` where the list is saved so.
 async fn with_list(hash: &str, list: &SavedSwaps, now: u64) -> PayoutFound {
+    note_with_list(hash, list, now).await.found
+}
+
+async fn note_with_list(hash: &str, list: &SavedSwaps, now: u64) -> PayoutMatchView {
     let found = found_from(hash, &LabelIndex::new()).await;
     let accounts = chains(found[0].time);
     let readers = Readers {
@@ -520,7 +524,43 @@ async fn with_list(hash: &str, list: &SavedSwaps, now: u64) -> PayoutFound {
     };
     let mut notes = notes(&readers, &LabelIndex::new(), found, now).await;
     assert_eq!(notes.len(), 1);
-    notes.remove(0).found
+    notes.remove(0)
+}
+
+/// A host that never answers, and how often it was asked.
+#[derive(Default)]
+struct Blocked(AtomicU32);
+
+#[async_trait::async_trait]
+impl ct_providers::Transport for Blocked {
+    async fn get_text(&self, _: &str, _: &str) -> Result<String, ProviderError> {
+        self.0.fetch_add(1, Ordering::Relaxed);
+        std::future::pending().await
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_list_that_does_not_answer_is_waited_for_once_and_said() {
+    let blocked = std::sync::Arc::new(Blocked::default());
+    let list = SavedSwaps::with_transport(blocked.clone()).since(0);
+    let found = found_from(ETHER_IN, &LabelIndex::new()).await;
+    let accounts = chains(found[0].time);
+    let readers = Readers {
+        bitcoin: &MemoryBitcoin::new([]),
+        accounts: &accounts,
+        saved: Some(&list),
+        stopped: &|| false,
+    };
+    let deposits = vec![found[0].clone(), found[0].clone(), found[0].clone()];
+    let start = tokio::time::Instant::now();
+    let said = notes(&readers, &LabelIndex::new(), deposits, LATER).await;
+    assert!(start.elapsed().as_secs() <= 11, "{:?}", start.elapsed());
+    assert_eq!(blocked.0.load(Ordering::Relaxed), 1);
+    assert_eq!(said.len(), 3);
+    for s in said {
+        assert!(matches!(s.found, PayoutFound::Named { .. }), "{s:?}");
+        assert_eq!(s.list_silent, Some(ListSilent::NotRead));
+    }
 }
 
 /// The first payment in the list's words, with what the list says was paid out for it.
@@ -604,14 +644,16 @@ async fn a_payment_out_the_app_cannot_see_is_said_with_the_lists_words() {
 async fn where_the_list_cannot_tell_the_arithmetic_is_asked() {
     let row = format!("{ETHER_ROW}USDT,tron,1436.546048");
     let twice = format!("{ETHER_ROW}SOL,solana,12.5");
-    // Two swaps of that amount, or a list with a hole at that time.
-    for list in [
-        saved(&[&row, &twice], "20:00:00"),
-        saved(&[&row], "13:00:00"),
-        saved(&[], "20:00:00"),
+    // Two swaps of that amount, a list with a hole at that time, no such amount: the arithmetic's
+    // answer says each time why it is not the list's.
+    for (list, why) in [
+        (saved(&[&row, &twice], "20:00:00"), ListSilent::Several),
+        (saved(&[&row], "13:00:00"), ListSilent::Hole),
+        (saved(&[], "20:00:00"), ListSilent::Absent),
     ] {
-        let found = with_list(ETHER_IN, &list, LATER).await;
-        assert!(matches!(found, PayoutFound::Named { .. }), "{found:?}");
+        let said = note_with_list(ETHER_IN, &list, LATER).await;
+        assert!(matches!(said.found, PayoutFound::Named { .. }), "{said:?}");
+        assert_eq!(said.list_silent, Some(why));
     }
     // The list gives the payment out the arithmetic would name another payment in.
     let other = "12:48:00Z,TRX,tron,5000,USDT,tron,1436.546048";
@@ -674,17 +716,26 @@ async fn a_payment_into_the_service_on_a_rollup_is_looked_up_too() {
             stopped: &|| false,
         };
         let said = notes(&readers, &none, vec![deposit.clone()], LATER).await;
-        // Without a row there is nothing to say: the arithmetic does not know this coin.
-        assert_eq!(said.len(), usize::from(listed));
+        assert_eq!(said.len(), 1);
         if let Some(PayoutFound::Listed {
             paid: ListedPaid::Found { traced, .. },
             ..
         }) = said.first().map(|s| &s.found)
         {
             assert_eq!(traced, "718273024");
+            assert_eq!(said[0].list_silent, None);
         } else {
+            // The arithmetic does not know this coin: what is said is that the list has no row.
             assert!(!listed, "{said:?}");
+            assert!(matches!(said[0].found, PayoutFound::NotListed), "{said:?}");
+            assert_eq!(said[0].list_silent, Some(ListSilent::Absent));
         }
+        // Within the hour the list is not asked yet: when to look again is said.
+        let said = notes(&readers, &none, vec![deposit.clone()], deposit.time + 600).await;
+        assert!(
+            matches!(said[0].found, PayoutFound::TooSoon { .. }),
+            "{said:?}"
+        );
     }
 }
 

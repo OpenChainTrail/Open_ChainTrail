@@ -739,19 +739,25 @@ pub(crate) async fn notes(
     now: u64,
 ) -> Vec<PayoutMatchView> {
     let mut out = Vec::new();
+    let mut days = listed::SavedDays::default();
     for d in deposits {
-        let list = listed::held(readers, &d, now).await;
-        let found = match listed::found(readers, list.as_ref(), &d, now).await {
+        let saved = days.around(readers, &d, now).await;
+        let (list, silent) = (saved.list(), saved.silent(&d));
+        let found = match listed::found(readers, list, &d, now).await {
             Some(found) => Some(found),
-            None => by_amount(readers, labels, &d, list.as_ref(), now).await,
+            None => by_amount(readers, labels, &d, list, now).await,
         };
         if (readers.stopped)() {
             break;
         }
-        // Too soon while the list may still get the swap; a coin only the list has, else.
-        let Some(found) = listed::or_later(found, list.as_ref(), &d, now) else {
+        // Too soon while the list may still get the swap. A coin that only the list has and that
+        // it is silent about: said too, with why.
+        let found = listed::or_later(found, &saved, &d, now)
+            .or_else(|| silent.is_some().then_some(PayoutFound::NotListed));
+        let Some(found) = found else {
             continue;
         };
+        let list_silent = silent.filter(|_| !matches!(found, PayoutFound::TooSoon { .. }));
         out.push(PayoutMatchView {
             service: d.service.name().into(),
             address: d.address.to_string(),
@@ -762,6 +768,7 @@ pub(crate) async fn notes(
             traced: d.traced.to_string(),
             leads: d.leads,
             found,
+            list_silent,
         });
     }
     out

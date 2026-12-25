@@ -1120,6 +1120,8 @@ export interface ConnectView {
   /** Those asked about, in the order given, then the quiet ones read between them. */
   addresses: ConnectAddressView[];
   groups: ConnectGroupView[];
+  /** Which of them has full control over which (Tron): a fact that joins nobody, so `answer` does not count it. */
+  controls: ConnectControlView[];
   links: ConnectLinkView[];
   waves: ConnectWaveView[];
   /** What looks like a link and was not counted. */
@@ -1128,6 +1130,14 @@ export interface ConnectView {
   /** The search further out, where what the wallets did themselves did not join them all. */
   search: ConnectSearchView | null;
   source: string;
+}
+
+/** The key of `holder` alone has the owner's right over `over`: it can move all of it and change who may. */
+export interface ConnectControlView {
+  holder: string;
+  over: string;
+  /** The account's own key can still do so alone too. */
+  own_key: boolean;
 }
 
 /** `joined`: all were joined; `limit`: as many wallets read as were allowed; `step_limit`: every wallet
@@ -2374,7 +2384,14 @@ export interface PayoutMatchView {
   amount: string;
   traced: string;
   found: PayoutFound;
+  /** Why the service's own list of swaps did not say what was paid out, where it was asked
+   * (ADR-0143): `found` then rests on amount and time alone. Missing: it said so, or was not asked. */
+  list_silent?: ListSilent;
 }
+
+/** Why SideShift's saved list does not tell: several swaps of exactly that amount, none though the
+ * list is whole for that time, a gap in the saved list, or it could not be read. */
+export type ListSilent = "several" | "absent" | "hole" | "not_read";
 
 export type PayoutFound =
   /** One stands out. That it was made is a fact of its chain; that it was made for this payment is
@@ -2400,6 +2417,8 @@ export type PayoutFound =
   | { status: "listed"; coin: string; network: string; amount: string; created: number; paid: ListedPaid; claim: Claim }
   /** None fits well enough to be named, or the payment was too small to look. */
   | { status: "nothing" }
+  /** A coin only the service's list could tell about, and the list does not (`list_silent`). */
+  | { status: "not_listed" }
   /** Made too short a time ago: the service may still pay. `from`: when to look. */
   | { status: "too_soon"; from: number }
   /** None was named, and a chain it may have been paid on could not be read. */

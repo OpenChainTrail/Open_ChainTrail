@@ -80,6 +80,24 @@ describe("the payment out possibly made for a payment into a swap service (ADR-0
     }
   });
 
+  it("says why the service's own list did not tell, wherever it was asked", () => {
+    const why = { several: "more than one of exactly this amount", absent: "none of exactly this amount", hole: "was not saved without a gap", not_read: "could not be read just now" } as const;
+    for (const [list_silent, words] of Object.entries(why) as [keyof typeof why, string][]) {
+      const v = { ...found, list_silent };
+      const at = (o: PayoutFound) => only({ ...view, payout_matches: [{ ...v, found: o }] }).means.join(" ");
+      expect(at(named)).toContain(words);
+      expect(at(named)).toContain("singled out by amount and time instead");
+      expect(at({ status: "nothing" })).toContain(words);
+      expect(at({ status: "not_read", reason: "Tron did not answer." })).toContain(words);
+      const untold = only({ ...view, payout_matches: [{ ...v, found: { status: "not_listed" } }] });
+      expect(untold.short).toContain("What it paid out could not be told.");
+      expect(untold.means.join(" ")).toContain(words);
+      expect(untold.means.join(" ")).not.toContain("What was compared");
+      expect(untold.follow).toBeNull();
+    }
+    expect(only(view).means.join(" ")).not.toContain("own list of finished swaps");
+  });
+
   it("prints the same in both reports, with the ids to ask about", () => {
     const t = fromAccount(view);
     const n = payoutMatchNotes(t)[0]!;

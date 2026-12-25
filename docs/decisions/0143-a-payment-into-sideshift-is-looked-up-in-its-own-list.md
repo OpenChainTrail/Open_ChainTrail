@@ -32,7 +32,8 @@ another, and that was measured first (2026-12-25, 1,193 rows of about 18 hours).
 5. **The app reads the day's file, nothing else.** `raw.githubusercontent.com` serves the saved table of the payment's day
    and the list of stretches: a new host, which learns that somebody looked at that day, never the transaction, the address
    or the amount. SideShift itself is not asked, so it never learns of a trace. Settings, PRIVACY.md and the README say so.
-   Where the file cannot be read, the trace is what it was before.
+   Where the file does not answer within ten seconds, or has a hole at that time, the arithmetic goes on as before, and
+   the note says that the list did not tell, and why. One failure stands for all of a trace's payments.
 
 ## Measured on real payments, live (25 December 2026)
 54 payments into SideShift's deposit addresses were drawn from the ledgers, not from the list, so that a swap the list lacks

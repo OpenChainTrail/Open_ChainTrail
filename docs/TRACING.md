@@ -990,6 +990,9 @@ paid the other, and both paid the same quiet address, each Low. Nothing further 
   signature. Counted are the newest 200 transactions each account sent, where they have exactly one signature and pay, call a
   contract, or were signed with the owner's right (a right used only to lend energy or bandwidth is a rental service's). It is proof that one key
   controlled both at the time, not that they have one owner, and is said so.
+- **One has full control over the other, on Tron** (ADR-0142): a fact read from the account, not a sign, so it joins nobody. Said where the key of one
+  wallet asked about alone reaches the threshold of the other's owner permission, which can move everything and change who may; also whether
+  the account's own key still does. Rights shared by several keys, active permissions and holders nobody asked about are not listed.
 - **One gave the other its first ether, on Ethereum** (`connect.first_ether`, Low, joins nobody, no number given): the first payment of
   ether by a transaction that the wallet took part in was the other's to it. Not where the giver is a labelled service, has more than 1,000
   transactions or token transfers, or made more than 8 a day on the days it did anything.
@@ -1717,11 +1720,12 @@ also in DAI on Ethereum and in ether and USDC on Arbitrum One, OP Mainnet and Ba
 of §4.10:
 
 1. **Only where nothing is missing.** The list must have been held without a hole from the payment's block to
-   `PAYOUT_LISTED_DONE` (60 minutes) after it. Where it is not, §4.10 goes on as if there were no list; where it is
-   still being saved and nothing is named, the note says when to look again.
+   `PAYOUT_LISTED_DONE` (60 minutes) after it. Where it is not, or could not be read within ten seconds, §4.10 goes on;
+   where it is still being saved and nothing is named, the note says when to look again.
 2. **One swap of exactly the amount.** Of the swaps ordered from `PAYOUT_LISTED_BEFORE` (2 hours) before the block to
    `PAYOUT_LISTED_AFTER` (15 minutes) after it, those with the same coin on the same chain and the same amount to the last
-   digit. Exactly one is taken. With two or more, or none, §4.10 goes on.
+   digit. Exactly one is taken. With two or more, or none, §4.10 goes on, and the note says which of these reasons kept
+   the list from telling (also for a coin §4.10 does not know, where nothing else can be said).
 3. **What came out** is what that row says: coin, network and amount. Where SideShift's wallet on that chain is known
    (Ethereum, the rollups, Tron), its payments of that coin are read from `PAYOUT_LISTED_CLOCKS` (60 seconds) before the
    deposit to `PAYOUT_LISTED_PAID_WITHIN` (2 hours) after it or after the order, and the payment is named where exactly one

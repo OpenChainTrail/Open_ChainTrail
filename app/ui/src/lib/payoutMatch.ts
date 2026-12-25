@@ -9,7 +9,7 @@
 // SideShift publishes its finished swaps with their exact amounts. Where one of them has exactly
 // this payment's amount at that time, what came out is said in the list's words (ADR-0143, §4.11).
 
-import type { AssetView, Chain, Claim, ListedPaid, PayoutFound, PayoutMatchView } from "../api/types";
+import type { AssetView, Chain, Claim, ListSilent, ListedPaid, PayoutFound, PayoutMatchView } from "../api/types";
 import { CHAIN_NAMES } from "./assets";
 import { formatInt, formatUnits, formatUnitsShort, formatUtc, shortId } from "./format";
 import type { Trace } from "./model";
@@ -90,6 +90,15 @@ export function listedText(o: { coin: string; network: string; amount: string })
   return `${amount} ${o.coin} on ${NETWORKS[o.network] ?? o.network}`;
 }
 
+/** Why the service's own list did not tell, in one sentence. */
+function silentText(why: ListSilent, s: string): string {
+  const list = `${s}'s own list of finished swaps`;
+  if (why === "several") return `${list} has more than one of exactly this amount at that time, so it cannot tell which one this was.`;
+  if (why === "absent") return `${list} has none of exactly this amount at that time.`;
+  if (why === "hole") return `${list} was not saved without a gap at that time, so it was not used. It has been saved since 24 December 2026.`;
+  return `The saved copy of ${list} could not be read just now: trace again later to look there too.`;
+}
+
 /** The payment out of a note, where one was named. */
 function paidOut(o: PayoutFound): PaidOut | null {
   if (o.status === "named") return o;
@@ -142,6 +151,7 @@ export function payoutMatchNotes(t: Trace): PayoutMatchNote[] {
     });
     const into = `${paidIn} ${byCode ? "likely " : ""}went into ${s}, which swaps one coin for another`;
     const ask = `Only ${s}'s records say where it paid out. Give it the payment into it: ${found.deposit_tx}.`;
+    const silent = found.list_silent ? silentText(found.list_silent, s) : null;
     const note = (short: string, cell: string, means: string[]): PayoutMatchNote => ({
       found,
       paid: paidOut(o),
@@ -166,8 +176,17 @@ export function payoutMatchNotes(t: Trace): PayoutMatchNote[] {
         note(
           `${into}. Which of its payments out was made for this one could not be told: ${o.reason}`,
           `${s}: its payments out could not all be read`,
-          [ask, UNCHANGED],
+          [...(silent ? [silent] : []), ask, UNCHANGED],
         ),
+      ];
+    }
+    if (o.status === "not_listed") {
+      return [
+        note(`${into}. What it paid out could not be told.`, `${s}: what it paid out could not be told`, [
+          ...(silent ? [silent] : []),
+          ask,
+          UNCHANGED,
+        ]),
       ];
     }
     if (o.status === "nothing") {
@@ -176,6 +195,7 @@ export function payoutMatchNotes(t: Trace): PayoutMatchNote[] {
           `${into}. None of its payments out stands out as the one made for it.`,
           `${s}: no payment out stands out`,
           [
+            ...(silent ? [silent] : []),
             `What was compared: where the payment in was large enough, ${s}'s payments out on Bitcoin, Ethereum and Tron around that time, by their worth and by how soon they followed. Several fit about as well, or none does. It may also have paid on another chain or in another coin.`,
             ask,
             UNCHANGED,
@@ -196,6 +216,7 @@ export function payoutMatchNotes(t: Trace): PayoutMatchNote[] {
         [
           `What the ledgers show: ${formatUnits(found.amount, found.asset.decimals)} ${found.asset.symbol} went in on ${formatUtc(found.time)}, and ${s} paid ${formatUnits(o.amount, o.asset.decimals)} ${o.asset.symbol} on ${where} on ${formatUtc(o.time)}. That the second was paid for the first is worked out, not recorded.`,
           ...evidence.map((e) => `${e.charAt(0).toUpperCase()}${e.slice(1)}.`),
+          ...(silent ? [`${silent} The payment out was singled out by amount and time instead.`] : []),
           `The ${o.percent}% is the chance that this is the right payment, by how well it fits against how many payments of that size ${s} makes anyway. It can be another customer's.`,
           `${ask} The payment out to ask about is ${o.tx}.`,
           ...(BigInt(found.traced) < BigInt(found.amount)

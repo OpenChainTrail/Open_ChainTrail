@@ -56,7 +56,10 @@ async fn ask(p: &dyn AccountProvider, chain: Chain, set: &Set, dice: &mut Dice) 
     match dice.below(8) {
         0 => drop(p.account(a).await),
         1 => drop(p.recent(a, None).await),
-        2 => drop(p.token_balances(a).await),
+        2 => {
+            let _ = p.token_balances(a).await;
+            let _ = p.owner_right(a).await;
+        }
         3 => drop(p.balance_at(a, 20_000_000).await),
         4 => {
             for list in Asset::freeze_lists(chain) {

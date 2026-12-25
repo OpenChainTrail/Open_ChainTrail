@@ -5,7 +5,7 @@
 
 import { useMemo } from "react";
 import type { ConnectView } from "../api/types";
-import { ROW_H, SIGN_NAMES, connectMap, headline } from "../lib/connect";
+import { ROW_H, SIGN_NAMES, arcName, connectMap, headline } from "../lib/connect";
 import { formatInt, shortId } from "../lib/format";
 
 const W = 720;
@@ -37,7 +37,7 @@ export function ConnectMap({ view }: { view: ConnectView }) {
           const x = LEFT - 4 - 15 * l.lane;
           return (
             <path key={`${l.kind}-${l.a}-${l.b}`} className={l.strong ? "cm-link strong" : "cm-link"} d={`M${LEFT} ${y1} C${x} ${y1} ${x} ${y2} ${LEFT} ${y2}`}>
-              <title>{SIGN_NAMES[l.kind]}</title>
+              <title>{arcName(l.kind)}</title>
             </path>
           );
         })}

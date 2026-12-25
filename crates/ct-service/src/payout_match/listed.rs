@@ -3,38 +3,111 @@
 //! that the row speaks of, read from its chain. Which row is this payment's is an inference; the
 //! rule is `ct_heuristics::listed_swap`.
 
+use std::time::Duration;
+
 use ct_core::time::format_utc;
 use ct_core::{Chain, Claim, ListedCoin, ListedSwap, SavedSwapList};
 use ct_heuristics::listed_swap::{
     InList, PAYOUT_LISTED_AFTER, PAYOUT_LISTED_BEFORE, PAYOUT_LISTED_CONFIDENCE,
-    PAYOUT_LISTED_DONE, PAYOUT_LISTED_HEURISTIC, PAYOUT_LISTED_PAID_WITHIN, in_list, listed_coin,
-    paid_between,
+    PAYOUT_LISTED_DONE, PAYOUT_LISTED_HEURISTIC, PAYOUT_LISTED_PAID_WITHIN, in_list, is_listed,
+    listed_coin, paid_between,
 };
 use ct_heuristics::payout_match::SwapService;
 use ct_providers::{Payment, PaymentsAsked, ProviderError, Side};
 
 use super::{Deposit, Readers, no_reader, reason, traced_part};
-use crate::views::{AssetView, ListedPaid, PayoutFound};
+use crate::views::{AssetView, ListSilent, ListedPaid, PayoutFound};
 
 /// Seconds the saved list may trail the service: it is read about every half hour.
 const LIST_TRAILS: u64 = 2_400;
 /// A list last read longer ago than this is not being saved any more.
 const STILL_SAVED: u64 = 3 * 3_600;
 
-/// The saved swaps around the deposit. `None`: not of this service, too early, or not read.
-pub(super) async fn held(readers: &Readers<'_>, d: &Deposit, now: u64) -> Option<SavedSwapList> {
-    let saved = readers
-        .saved
-        .filter(|_| d.service == SwapService::SideShift)?;
-    if now < d.time.saturating_add(PAYOUT_LISTED_DONE) {
-        return None;
+/// Longest wait for the saved list. It is a small plain file: a network that blocks its host
+/// must not hold the trace up through every retry.
+const LIST_WAIT: Duration = Duration::from_secs(10);
+
+/// The saved days read for one trace, so that several payments ask once. One failure is the
+/// answer for all of them.
+#[derive(Default)]
+pub(super) struct SavedDays {
+    held: Vec<((u64, u64), SavedSwapList)>,
+    failed: bool,
+}
+
+/// The saved list as it stands for one payment in.
+pub(super) enum Saved<'a> {
+    /// Not the list's business: another service or coin.
+    NotAsked,
+    /// Paid in less than an hour ago: not asked yet.
+    TooEarly,
+    NotRead,
+    Held(&'a SavedSwapList),
+}
+
+impl SavedDays {
+    /// The saved swaps around the deposit.
+    pub(super) async fn around(
+        &mut self,
+        readers: &Readers<'_>,
+        d: &Deposit,
+        now: u64,
+    ) -> Saved<'_> {
+        let listed = d.service == SwapService::SideShift
+            && is_listed(d.asset.chain, d.asset.contract.as_ref());
+        let Some(saved) = readers.saved.filter(|_| listed) else {
+            return Saved::NotAsked;
+        };
+        if now < d.time.saturating_add(PAYOUT_LISTED_DONE) {
+            return Saved::TooEarly;
+        }
+        let day = |t: u64| t - t % 86_400;
+        let from = day(d.time.saturating_sub(PAYOUT_LISTED_BEFORE));
+        let to = day(d.time + PAYOUT_LISTED_AFTER);
+        let at = self.held.iter().position(|(days, _)| *days == (from, to));
+        if let Some(at) = at {
+            return Saved::Held(&self.held[at].1);
+        }
+        if self.failed {
+            return Saved::NotRead;
+        }
+        let why = match tokio::time::timeout(LIST_WAIT, saved.between(from, to)).await {
+            Ok(Ok(list)) => {
+                self.held.push(((from, to), list));
+                return self
+                    .held
+                    .last()
+                    .map_or(Saved::NotRead, |(_, l)| Saved::Held(l));
+            }
+            Ok(Err(e)) => e.to_string(),
+            Err(_) => format!("no answer in {} seconds", LIST_WAIT.as_secs()),
+        };
+        tracing::warn!("SideShift's saved list of swaps not read: {why}");
+        self.failed = true;
+        Saved::NotRead
     }
-    let first = d.time.saturating_sub(PAYOUT_LISTED_BEFORE);
-    match saved.between(first, d.time + PAYOUT_LISTED_AFTER).await {
-        Ok(list) => Some(list),
-        Err(e) => {
-            tracing::warn!("SideShift's saved list of swaps not read: {e}");
-            None
+}
+
+impl<'a> Saved<'a> {
+    pub(super) fn list(&self) -> Option<&'a SavedSwapList> {
+        match self {
+            Saved::Held(list) => Some(*list),
+            _ => None,
+        }
+    }
+
+    /// Why the list does not say what was paid out for the deposit; `None` where it does, or was
+    /// not asked.
+    pub(super) fn silent(&self, d: &Deposit) -> Option<ListSilent> {
+        match self {
+            Saved::NotAsked | Saved::TooEarly => None,
+            Saved::NotRead => Some(ListSilent::NotRead),
+            Saved::Held(list) => match in_list(list, &d.asset, d.whole, d.time) {
+                InList::One(_) => None,
+                InList::Several(_) => Some(ListSilent::Several),
+                InList::None => Some(ListSilent::Absent),
+                InList::NotHeld { .. } => Some(ListSilent::Hole),
+            },
         }
     }
 }
@@ -65,7 +138,7 @@ pub(super) async fn found(
 /// `found`, or when to look again where nothing was found and the list may still get the swap.
 pub(super) fn or_later(
     found: Option<PayoutFound>,
-    list: Option<&SavedSwapList>,
+    saved: &Saved<'_>,
     d: &Deposit,
     now: u64,
 ) -> Option<PayoutFound> {
@@ -73,11 +146,15 @@ pub(super) fn or_later(
         found,
         None | Some(PayoutFound::Nothing | PayoutFound::NotRead { .. })
     );
-    let soon = list.is_some_and(|l| {
-        let last = l.whole.iter().map(|(_, to)| *to).max().unwrap_or(0);
-        in_list(l, &d.asset, d.whole, d.time) == InList::NotHeld { soon: true }
-            && now.saturating_sub(last) < STILL_SAVED
-    });
+    let soon = match saved {
+        Saved::TooEarly => true,
+        Saved::Held(l) => {
+            let last = l.whole.iter().map(|(_, to)| *to).max().unwrap_or(0);
+            in_list(l, &d.asset, d.whole, d.time) == InList::NotHeld { soon: true }
+                && now.saturating_sub(last) < STILL_SAVED
+        }
+        Saved::NotAsked | Saved::NotRead => false,
+    };
     if empty && soon {
         let from = (d.time + PAYOUT_LISTED_DONE).max(now) + LIST_TRAILS;
         return Some(PayoutFound::TooSoon { from });

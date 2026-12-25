@@ -1211,6 +1211,25 @@ pub struct PayoutMatchView {
     pub amount: String,
     pub traced: String,
     pub found: PayoutFound,
+    /// Why the service's own list of swaps did not say what was paid out, where it was asked
+    /// (ADR-0143): `found` then rests on amount and time alone. Missing: it said so, or was not
+    /// asked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub list_silent: Option<ListSilent>,
+}
+
+/// Why SideShift's saved list of swaps does not tell what was paid out for a payment.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ListSilent {
+    /// More than one swap of exactly that amount around that time.
+    Several,
+    /// No swap of exactly that amount, though none is missing for that time.
+    Absent,
+    /// The list was not saved without a gap at that time.
+    Hole,
+    /// The saved list could not be read.
+    NotRead,
 }
 
 /// What the service's payments out say about a payment into it.
@@ -1247,6 +1266,9 @@ pub enum PayoutFound {
     },
     /// None fits well enough to be named, or the payment was too small to look.
     Nothing,
+    /// A coin only the service's list could tell about, and the list does not
+    /// (`PayoutMatchView::list_silent` says why).
+    NotListed,
     /// Made too short a time ago: the service may still pay. `from`: when to look (Unix
     /// seconds).
     TooSoon { from: u64 },
