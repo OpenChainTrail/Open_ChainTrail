@@ -788,6 +788,7 @@ dependencies = [
  "ct-trace",
  "futures-util",
  "hex",
+ "k256",
  "ripemd",
  "serde",
  "serde_json",

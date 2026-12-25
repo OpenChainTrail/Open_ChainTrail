@@ -28,6 +28,8 @@ pub(super) struct Ledger {
     /// Transactions, and token transfers.
     pub(super) counts: Option<(u64, u64)>,
     pub(super) txs: BTreeMap<String, TxFacts>,
+    /// Who signed a transaction, by its hash.
+    pub(super) signers: BTreeMap<String, String>,
     /// What it answers when asked for a history.
     pub(super) listed: Option<HistoryFacts>,
 }
@@ -66,6 +68,9 @@ impl FactSource for Ledger {
     }
     async fn tx(&self, hash: &str, _: Option<u64>) -> Result<Option<TxFacts>> {
         Ok(self.txs.get(hash).cloned())
+    }
+    async fn signer(&self, hash: &str) -> Result<Option<String>> {
+        Ok(self.signers.get(hash).cloned())
     }
     async fn is_contract(&self, _: &str) -> Result<bool> {
         Ok(false)

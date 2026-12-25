@@ -615,6 +615,7 @@ dependencies = [
  "flate2",
  "futures-util",
  "hex",
+ "k256",
  "reqwest",
  "ripemd",
  "serde",

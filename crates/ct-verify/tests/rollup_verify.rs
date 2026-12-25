@@ -199,6 +199,10 @@ async fn bridge_arrivals_are_checked_on_each_rollup() {
     assert_eq!(v.transactions.agreed, 3, "{:#?} {:?}", v.findings, v.gaps);
     assert!(v.passed(), "{:#?} {:?}", v.findings, v.gaps);
 
+    // The rollup made the arriving transaction itself: nobody's key signed it there (ADR-0133).
+    const ARRIVED: &str = "0x885d322e7504a1fc4e6d0d7ca3817292b426f27f356bc270a857a451ffdb2afe";
+    assert_eq!(op.signer(ARRIVED).await.unwrap(), None);
+
     // Another recipient or amount than the chain shows: wrong.
     let mut changed = rec.clone();
     changed.arrivals[0].amount += 1;

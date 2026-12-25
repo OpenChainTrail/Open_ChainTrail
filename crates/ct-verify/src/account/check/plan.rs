@@ -17,6 +17,8 @@ pub(super) const TX_WORK: u64 = 3;
 
 /// Of a balance read at a block (two blocks' balances).
 pub(super) const BALANCE_WORK: u64 = 2;
+/// Of who signed a transaction.
+pub(super) const SIGNER_WORK: u64 = 1;
 /// Rows of a list one request returns (Tronscan's page, the smallest of the lists used).
 const LIST_ROWS: u64 = 50;
 /// Rows a count reads with one request (TronGrid's `/v1` page).
@@ -71,6 +73,8 @@ pub(super) struct Plan<'r> {
     pub(super) balances: Vec<(&'r String, &'r String)>,
     /// Token histories not read because a source said they are too long, by `address|token`.
     pub(super) long: Vec<(&'r String, &'r TransfersPast)>,
+    /// Accounts run by their own keys, each with the transaction that shows it (ADR-0133).
+    pub(super) own_keys: Vec<(&'r String, &'r String)>,
     /// The tip the trace ended at: histories read to their end are listed up to it (what
     /// arrived after the trace read them is said as such, ADR-0088), and activity counts are
     /// checked up to it. Without one (older recordings), `floor`, and the rest is a gap.
@@ -91,6 +95,7 @@ impl<'r> Plan<'r> {
             accounts: rec.accounts.iter().collect(),
             balances: rec.balances.iter().collect(),
             long: rec.long_histories.iter().collect(),
+            own_keys: rec.own_keys.iter().collect(),
             tip,
             floor,
         };
@@ -99,6 +104,7 @@ impl<'r> Plan<'r> {
             plan.claims.retain(|hash, _| keys.tx(hash));
             plan.accounts.retain(|(address, _)| keys.address(address));
             plan.balances.clear();
+            plan.own_keys.retain(|(address, _)| keys.address(address));
             plan.long
                 .retain(|(key, _)| keys.address(key.split('|').next().unwrap_or(key)));
         }
@@ -149,6 +155,7 @@ impl<'r> Plan<'r> {
                 .sum::<u64>()
             + self.balances.len() as u64 * BALANCE_WORK
             + self.long.iter().map(|(_, p)| long_work(p)).sum::<u64>()
+            + self.own_keys.len() as u64 * SIGNER_WORK
     }
 }
 
