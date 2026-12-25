@@ -407,9 +407,11 @@ input's address known, that no several parties built (§3.5) and that is not new
   unconfirmed spend counts as none.
 - *Its address is new* when it was paid exactly once in its whole history (that payment is this one). With 25 or more transactions
   it is not new. Otherwise its first history page decides: not new where another transaction there is in an earlier block, or in the
-  same block and does not spend an output of this payment.
-- What spent the two outputs is read first, both. An address is read only while the guess still depends on it, that of the output
-  with more points first (of equal ones the last output's). Where something cannot be read the card is silent and leans to nothing. None of it uses the transaction or address budget.
+  same block and does not spend an output of this payment (told by what spent the two). Where the counts cannot be read, the page alone
+  can still tell, a full one that there are 25 or more. One transaction that spent both outputs gives both the same points.
+- A fact is read only while the guess still depends on it; the order changes nothing. Where something
+  cannot be read, the card is still used if the facts that can be read settle that, whatever the others are; if they do not, it is silent and leans
+  to nothing. None of it uses the transaction or address budget, and a spend the card read does not count as known to the trace (§2, "Limits limit requests too").
 
 | The card | The guess used |
 |---|---|
@@ -864,7 +866,8 @@ comparison. What was not read is said.
   with several coins each: two equal outputs to separate addresses, exactly two others, and at most 12 input addresses that
   can be shared out so that each side's coins make one of each, less at most the fee;
 - a purchase, told by an input with a signature that leaves the other inputs open (`SIGHASH_ANYONECANPAY`), as a
-  marketplace's listing has for a stranger to complete; by an input address that gets back more than it put in (the seller's price), or, from block 767,430
+  marketplace's listing has for a stranger to complete; by an input address that gets back more than it put in (the seller's price); by a data output (`OP_RETURN`) whose data
+  begins with `SHORD`, an order-book trade in tokens where the buyer spends the seller's one-time order coin; or, from block 767,430
   (the first inscription), by a coin of at most 10,000 sats from one input address handed on at exactly its own value to
   another address, or a larger one where the transaction has at least 3 outputs with a value, room for the price and
   change. The last also drops an owner's own transfer of a collectible: a link lost, never one made up;

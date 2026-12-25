@@ -43,7 +43,15 @@ async fn same_when_read_ahead(
             serde_json::to_value(recorder.into_recording()).unwrap(),
         ));
     }
-    assert_eq!(found[0], found[1]);
+    assert_eq!(found[0].0, found[1].0);
+    // Where a coin went is kept as the page read ahead shows it, or as its transaction's list.
+    let but_for_spends = |kept: &serde_json::Value| {
+        let mut r = kept.as_object().unwrap().clone();
+        r.remove("shown_spends");
+        r.remove("outspends");
+        r
+    };
+    assert_eq!(but_for_spends(&found[0].1), but_for_spends(&found[1].1));
 
     // A source whose address pages show the spending transactions (ADR-0119): the same report,
     // no spend list asked for a coin whose page shows its spend, and the recording replays.
@@ -61,14 +69,8 @@ async fn same_when_read_ahead(
         let shown = ct_core::OutputSpend::shown_by(by, txid, vout.parse().unwrap());
         assert_eq!(shown.as_ref(), Some(spend));
     }
-    let mut whole = serde_json::to_value(&kept).unwrap();
-    let mut plain = found[0].1.clone();
-    for r in [&mut whole, &mut plain] {
-        let r = r.as_object_mut().unwrap();
-        r.remove("shown_spends");
-        r.remove("outspends");
-    }
-    assert_eq!(whole, plain);
+    let whole = serde_json::to_value(&kept).unwrap();
+    assert_eq!(but_for_spends(&whole), but_for_spends(&found[0].1));
     let again = Replay::new(kept);
     let report = trace_bitcoin(&again, labels, seed, config, &mut |_| {})
         .await

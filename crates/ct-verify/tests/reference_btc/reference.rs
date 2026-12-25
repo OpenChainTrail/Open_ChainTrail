@@ -28,14 +28,22 @@ pub trait Data {
     /// §3.3a deposit forwarding: the first page of the address's confirmed history, newest
     /// first (25 transactions).
     fn history(&self, address: &Address) -> Result<Vec<UtxoTx>, String>;
+    /// §3.2: what spent one output, and an address's counts, asked for the score card. An answer
+    /// the data lacks leaves the card's fact unread; nothing else.
+    fn card_spend(&self, txid: &str, vout: usize) -> Result<Option<OutputSpend>, String> {
+        Ok(self.outspends(txid)?.get(vout).cloned())
+    }
+    fn card_counts(&self, address: &Address) -> Result<AddressSummary, String> {
+        self.summary(address)
+    }
     /// §3.2 "What spent an output", read only to compare it: all that is asked of it is its
     /// version, lock time, block, and its inputs' sequence numbers and first signatures.
     fn compared(&self, txid: &str) -> Result<UtxoTx, String> {
         self.tx(txid)
     }
-    /// §3.2 "Its first history page decides", for an address `pay` pays: all that is asked of a
-    /// transaction there is its id, its block and whether it spends an output of `pay`.
-    fn used(&self, address: &Address, _pay: &UtxoTx) -> Result<Vec<UtxoTx>, String> {
+    /// §3.2 "Its first history page decides": all that is asked of a transaction there is its id
+    /// and its block.
+    fn used(&self, address: &Address) -> Result<Vec<UtxoTx>, String> {
         self.history(address)
     }
 }
@@ -236,40 +244,28 @@ fn inference(heuristic: &str, confidence: Confidence) -> Claim {
 }
 
 /// What the score card (§3.2) knows of a payment's two outputs: the points of the payment
-/// itself, and of each fact still to be read every value it could have (one, once read).
+/// itself, and of each fact every value it could have (one, once read).
 struct Open {
     own: [i32; 2],
-    signals: rules::Guess,
     habits: [Vec<i32>; 2],
     new: [Vec<bool>; 2],
 }
 
 impl Open {
-    /// Whether the guess used still depends on output `p`'s spend (`habit`) or on its address
-    /// being new: with some values of the other facts, two of its values give two guesses.
-    fn depends(&self, p: usize, habit: bool, m: &Muts) -> bool {
-        let mut seen: HashMap<(i32, i32, bool), rules::Guess> = HashMap::new();
-        let q = 1 - p;
-        for &hp in &self.habits[p] {
-            for &np in &self.new[p] {
-                for &hq in &self.habits[q] {
-                    for &nq in &self.new[q] {
-                        let mut points = self.own;
-                        points[p] += hp;
-                        points[q] += hq;
-                        let mut new = [np; 2];
-                        new[q] = nq;
-                        let g = rules::guess_used(self.signals, rules::card(points, new, m), m);
-                        // The other facts' values; the one asked about left out.
-                        let others = (hq, if habit { i32::from(np) } else { hp }, nq);
-                        if *seen.entry(others).or_insert(g) != g {
-                            return true;
-                        }
+    /// Every answer the card can give, with each value the facts not read could have.
+    fn answers(&self, m: &Muts) -> Vec<rules::Card> {
+        let mut all = Vec::new();
+        for &a in &self.habits[0] {
+            for &b in &self.habits[1] {
+                for &new_a in &self.new[0] {
+                    for &new_b in &self.new[1] {
+                        let points = [self.own[0] + a, self.own[1] + b];
+                        all.push(rules::card(points, [new_a, new_b], m));
                     }
                 }
             }
         }
-        false
+        all
     }
 }
 
@@ -487,43 +483,43 @@ impl St<'_> {
         used
     }
 
-    /// §3.2: "Both are read only while the guess still depends on them, the address of the
-    /// output with more points first (of equal ones the last output's). Where something cannot
-    /// be read the card is silent and leans to nothing. None of it uses the transaction or
-    /// address budget." What a fact not read yet could be is kept as the list of its values;
-    /// the guess depends on it while two of them give two guesses.
+    /// §3.2: "Where something cannot be read, the card is still used if the facts that can be
+    /// read settle that, whatever the others are; if they do not, it is silent and leans to
+    /// nothing." "that": the guess used. Every fact is read here; one that cannot be is
+    /// kept as the list of its values.
     fn ask_card(&mut self, tx: &UtxoTx, signals: rules::Guess) -> rules::Card {
-        let own = [0, 1].map(|p| rules::card_payment_points(tx, p, self.m));
         let any = rules::possible_habit_points(tx, self.m);
         let mut open = Open {
-            own,
-            signals,
+            own: [0, 1].map(|p| rules::card_payment_points(tx, p, self.m)),
             habits: [any.clone(), any],
             new: [vec![false, true], vec![false, true]],
         };
-        match self.read_card(tx, &mut open) {
-            Ok(()) => {}
-            Err(()) if !self.m.card_unreadable_plain => {
+        self.read_card(tx, &mut open);
+        let whole = (0..2).all(|p| open.habits[p].len() == 1 && open.new[p].len() == 1);
+        if !whole && self.m.card_unreadable_plain {
+            open.habits = open.habits.map(|h| if h.len() == 1 { h } else { vec![0] });
+            open.new = open.new.map(|n| if n.len() == 1 { n } else { vec![true] });
+        } else if !whole {
+            let m = self.m;
+            let said = |c: &rules::Card| rules::guess_used(signals, *c, m);
+            let answers = open.answers(m);
+            let settled = answers.iter().all(|c| said(c) == said(&answers[0]));
+            if !settled || m.card_reads_all {
                 self.hit("card: silent for a fact that could not be read");
                 return rules::Card::Silent;
             }
-            Err(()) => {
-                open.habits = open.habits.map(|h| if h.len() == 1 { h } else { vec![0] });
-                open.new = open.new.map(|n| if n.len() == 1 { n } else { vec![true] });
-            }
+            self.hit("card: settled without a fact that could not be read");
+            return answers[0];
         }
-        // Whatever is still open does not change the guess: any of its values will do.
-        let points = [0, 1].map(|p| own[p] + open.habits[p][0]);
+        let points = [0, 1].map(|p| open.own[p] + open.habits[p][0]);
         let new = [0, 1].map(|p| open.new[p][0]);
-        let settled = [0, 1]
-            .iter()
-            .all(|&p| open.new[p].len() == 1 && open.habits[p].len() == 1);
-        if settled && let Some((p, lead)) = rules::card_lead(points, new, self.m) {
+        if let Some((p, lead)) = rules::card_lead(points, new, self.m) {
             let key = match (new[p], lead) {
                 (true, 24) => Some("card: a lead of 24"),
                 (true, 25) => Some("card: a lead of 25"),
                 (true, 45) => Some("card: a lead of 45"),
                 (true, 46) => Some("card: a lead of 46"),
+                (false, 46..) => Some("card: a lead of 46 or more at a used address"),
                 _ => None,
             };
             if let Some(k) = key {
@@ -533,84 +529,52 @@ impl St<'_> {
         rules::card(points, new, self.m)
     }
 
-    /// Reads what the card's guess depends on into `open`; `Err` when such a fact cannot be
-    /// read.
-    fn read_card(&mut self, tx: &UtxoTx, open: &mut Open) -> Result<(), ()> {
-        let all = self.m.card_reads_all;
-        if all || (0..2).any(|p| open.depends(p, true, self.m)) {
-            let spends = if self.m.card_spends_apart {
-                self.data.outspends(&tx.txid)
-            } else {
-                self.read_spends(&tx.txid)
-            }
-            .map_err(|_| self.hit("card: spends not readable"))?;
-            // What spent each output: `Ok(None)` nothing (that counts), `Err` not told.
-            let by: Vec<Result<Option<String>, ()>> =
-                (0..2).map(|p| self.card_spender(spends.get(p))).collect();
-            // "First what spent each of the two outputs, both".
-            let all = !self.m.card_spends_lazy;
-            let one = matches!((&by[0], &by[1]), (Ok(Some(a)), Ok(Some(b))) if a == b);
-            if one {
-                // The same points for both outputs: no lead depends on them.
-                self.hit("card: one transaction spent both outputs");
-            }
-            for (p, by) in by.into_iter().enumerate() {
-                if by == Ok(None) || (one && !all) {
-                    open.habits[p] = vec![0];
-                }
-            }
-            for p in 0..2 {
-                if open.habits[p].len() == 1 && !all {
-                    continue;
-                }
-                if !all && !open.depends(p, true, self.m) {
-                    self.hit("card: a spend the guess does not depend on");
-                    continue;
-                }
-                let Some(id) = self.card_spender(spends.get(p))? else {
-                    continue;
-                };
-                let by = self
-                    .data
-                    .compared(&id)
-                    .map_err(|_| self.hit("card: spending transaction not readable"))?;
-                self.count_habits(tx, &by);
-                let rows = rules::other_habits(tx, &by, self.m);
-                open.habits[p] = vec![rules::habit_points(rows, self.m)];
-            }
+    /// Reads the facts of `tx`'s two outputs into `open`, each that can be read.
+    fn read_card(&mut self, tx: &UtxoTx, open: &mut Open) {
+        // "A spend the card read does not count as known to the trace".
+        if self.m.card_spends_known {
+            let _ = self.read_spends(&tx.txid);
         }
-        // The addresses, "the address of the output with more points first (of equal ones the
-        // last output's)". A spend left unread takes no points here.
-        let points = [0, 1].map(|p| {
-            open.own[p]
-                + match open.habits[p].as_slice() {
-                    [h] => *h,
-                    _ => 0,
+        // What spent each output: `Ok(None)` nothing (that counts), `Err` not told.
+        let by: [Result<Option<String>, ()>; 2] =
+            [0, 1].map(|p| match self.data.card_spend(&tx.txid, p) {
+                Ok(s) => self.card_spender(s.as_ref()),
+                Err(_) => {
+                    self.hit("card: spends not readable");
+                    Err(())
                 }
-        });
-        let order = if points[0] > points[1] {
-            [0, 1]
-        } else {
-            [1, 0]
-        };
-        if points[0] == points[1] {
-            self.hit("card: equal points before the addresses");
+            });
+        let one = matches!(&by, [Ok(Some(a)), Ok(Some(b))] if a == b);
+        if one {
+            // The same points for both outputs: no lead depends on them.
+            self.hit("card: one transaction spent both outputs");
         }
-        for p in order {
-            if !all && !open.depends(p, false, self.m) {
-                self.hit("card: an address the guess does not depend on");
-                continue;
-            }
-            let Some(a) = tx.outputs[p].address.clone() else {
-                return Err(());
+        for p in 0..2 {
+            open.habits[p] = match &by[p] {
+                _ if one => vec![0],
+                Ok(None) => vec![0],
+                Ok(Some(id)) => match self.data.compared(id) {
+                    Ok(t) => {
+                        self.count_habits(tx, &t);
+                        let rows = rules::other_habits(tx, &t, self.m);
+                        vec![rules::habit_points(rows, self.m)]
+                    }
+                    Err(_) => {
+                        self.hit("card: spending transaction not readable");
+                        continue;
+                    }
+                },
+                Err(()) => continue,
             };
-            let new = self.new_address(tx, &a)?;
-            open.new[p] = vec![new];
-            if !new && points[p] - points[1 - p] >= 46 {
-                self.hit("card: a lead of 46 or more at a used address");
+        }
+        for p in 0..2 {
+            let Some(a) = tx.outputs[p].address.clone() else {
+                continue;
+            };
+            if let Some(new) = self.new_address(tx, &a, &by) {
+                open.new[p] = vec![new];
             }
         }
-        Ok(())
     }
 
     /// §3.2 "What spent an output": the spending transaction's id; `None` when it is not seen
@@ -668,14 +632,23 @@ impl St<'_> {
     /// §3.2: "*Its address is new* when it was paid exactly once in its whole history (that
     /// payment is this one). With 25 or more transactions it is not new. Otherwise its first
     /// history page decides".
-    fn new_address(&mut self, pay: &UtxoTx, a: &Address) -> Result<bool, ()> {
-        let s = self
-            .data
-            .summary(a)
-            .map_err(|_| self.hit("card: an address not readable"))?;
-        if s.received_outputs == 1 && !self.m.card_once_page {
+    /// `by` is what spent the payment's two outputs, which tells which transaction of its own
+    /// block came after it. `None`: what can be read does not tell.
+    fn new_address(
+        &mut self,
+        pay: &UtxoTx,
+        a: &Address,
+        by: &[Result<Option<String>, ()>; 2],
+    ) -> Option<bool> {
+        let counts = self.data.card_counts(a);
+        if counts.is_err() {
+            self.hit("card: an address not readable");
+        }
+        // Where the counts cannot be read, the page alone can still tell.
+        let (paid, txs) = counts.map_or((0, 0), |s| (s.received_outputs, s.tx_count));
+        if paid == 1 && !self.m.card_once_page {
             self.hit("card: address paid exactly once");
-            return Ok(true);
+            return Some(true);
         }
         let too_many = if self.m.card_busy_24 {
             24
@@ -684,21 +657,25 @@ impl St<'_> {
         } else {
             25
         };
-        if s.tx_count == 24 {
+        if txs == 24 {
             self.hit("card: address with 24 transactions");
         }
-        if s.tx_count == 25 {
+        if txs == 25 {
             self.hit("card: address with 25 transactions");
         }
-        if s.tx_count >= too_many {
+        if txs >= too_many {
             self.hit("card: address with 25 or more transactions");
-            return Ok(false);
+            return Some(false);
         }
-        let page = self
-            .data
-            .used(a, pay)
-            .map_err(|_| self.hit("card: an address history not readable"))?;
-        let new = rules::page_says_new(pay, &page, self.m);
+        let Ok(page) = self.data.used(a) else {
+            self.hit("card: an address history not readable");
+            return None;
+        };
+        if page.len() as u64 >= too_many {
+            self.hit("card: a full page, the counts not readable");
+            return Some(false);
+        }
+        let new = rules::page_says_new(pay, &page, by, self.m)?;
         let earlier =
             |t: &UtxoTx| t.block.as_ref().map(|b| b.height) < pay.block.as_ref().map(|b| b.height);
         let same = |t: &UtxoTx| {
@@ -713,7 +690,7 @@ impl St<'_> {
             (false, true) => "card: used in an earlier block",
             (false, false) => "card: used in the same block",
         });
-        Ok(new)
+        Some(new)
     }
 
     // ---- limits ----

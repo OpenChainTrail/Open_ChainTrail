@@ -12,7 +12,7 @@
       "direction": "forward",
       "block": 404270,
       "as_of": 408590,
-      "sha256": "b30498c064b4ffe7e1856e5b1196a4cd727427c2b85ae848f394061798d1086b",
+      "sha256": "9996892c430d647a905c3d13261b2d9264ddfb8402cae1977d7c7ee1d66aaafe",
       "check_secs": 92.4
     },
     {
@@ -174,7 +174,7 @@
       "direction": "forward",
       "block": 775570,
       "as_of": 779890,
-      "sha256": "226539a975da2e3b1c2eaf4b2d3e33f9ad1b2869e220f0871cef591af05cd8ac",
+      "sha256": "609ea56b25189b23d7bd046a7157b20c8ae3e7aca49d0e59930e2afc995fee48",
       "check_secs": 29.7
     },
     {
@@ -255,7 +255,7 @@
       "direction": "forward",
       "block": 631336,
       "as_of": 635656,
-      "sha256": "9d4c5d7533e0b1f077573ccf61df8a82e27a64171799e7fe3dafe49f9cd744d9",
+      "sha256": "ee9e79e5a1de13034e6e2b20a419240aa38dfac5e4f35b4f3c555e306ebfa8c8",
       "check_secs": 12.4
     },
     {
@@ -345,7 +345,7 @@
       "direction": "forward",
       "block": 609468,
       "as_of": 613788,
-      "sha256": "247471ffaff2dbe4c0e7704ff87e84672c0ac9ff0c70f73609a125a2b1f53073",
+      "sha256": "c1aa62e59484e7a35f0f937bee1dd30f45f92d4922aa05b7552de250ca1c44ed",
       "check_secs": 21.5
     },
     {
@@ -390,7 +390,7 @@
       "direction": "forward",
       "block": 506989,
       "as_of": 511309,
-      "sha256": "e5770d8a3cec71fb1038d9a7fc6297b9db26762a877c87281c76121b64b5d658",
+      "sha256": "a34f7b7ffb6343719d90d51b2634bba6a74d27b24996a4dd512d7fd896278f93",
       "check_secs": 18.4
     },
     {
@@ -408,7 +408,7 @@
       "direction": "forward",
       "block": 506989,
       "as_of": 511309,
-      "sha256": "e2ac6a2a0f02bc7cdf783590eb1438434f3d0ae93ef39e6d659e7459f2e40fb3",
+      "sha256": "9e8043d7c4bfc131ce3b4f582513a29ee13b64314380cb190e2ea4d006df6c33",
       "check_secs": 92.3
     },
     {
@@ -426,7 +426,7 @@
       "direction": "forward",
       "block": 506989,
       "as_of": 511309,
-      "sha256": "d66b2458da8e7f027cb1a070f319439d548b96b777ba005a740446df003f5512",
+      "sha256": "78b6e14d2e843dbeb2d8c7830555891467174cd88fbc40c9c3d2ab460daa51f4",
       "check_secs": 122.2
     },
     {
@@ -444,7 +444,7 @@
       "direction": "forward",
       "block": 506989,
       "as_of": 511309,
-      "sha256": "fb0b133b53dae27a87fcd9afa4c5f0ea7f77aadfc60d8d47b64e6e7ac930a4be",
+      "sha256": "e49777d3dd80a2773ecffffdca43b19933fa100dd04f44828d4b20fbc404f477",
       "check_secs": 44.4
     },
     {
@@ -480,7 +480,7 @@
       "direction": "forward",
       "block": 388838,
       "as_of": 393158,
-      "sha256": "f3936e18f0869b14547a6c6f030e3606209ad5f982fa5f3f44c88f8102f96ad7",
+      "sha256": "c990ff852c50421d15c810a8c8b7c33f48427e8d31e00baf1540e08c9e50c457",
       "check_secs": 25.4
     },
     {
@@ -498,7 +498,7 @@
       "direction": "forward",
       "block": 388838,
       "as_of": 393158,
-      "sha256": "5e1ee4f3e28dc30d63a3b766b1c22257cda70cbada9fa64ff08504b62fd92d8c",
+      "sha256": "661f78e08b90c3b386c3056b9b6584e1f87673a120509141dfb24995fd6151b1",
       "check_secs": 15.0
     },
     {
@@ -633,7 +633,7 @@
       "direction": "forward",
       "block": 427588,
       "as_of": 431908,
-      "sha256": "8ce21bbd6d26166993fc943f14d30492ced76f8e58131c5017b18c642aa6e2c5",
+      "sha256": "7413f0cbc5c64bb563d29f2b36a9ea56f80261afb8701b14cf357dc432420fcf",
       "check_secs": 34.5
     },
     {
@@ -732,7 +732,7 @@
       "direction": "forward",
       "block": 893642,
       "as_of": 897962,
-      "sha256": "a2bc505b70cecc0f696a34e6f7ef74eb88b06e7af8273e3f9e9a7b20b570848d",
+      "sha256": "17489f9515b0a4a67626ddafd044770276d8fd80d1871fe6047f5b5a4d1b0601",
       "check_secs": 123.5
     },
     {
@@ -786,7 +786,7 @@
       "direction": "forward",
       "block": 436890,
       "as_of": 441210,
-      "sha256": "af3ea361c16f24d1fba96d340d94225caab6a574890462b98565a8c9bfe4aee9",
+      "sha256": "34a56af68235a045fee9a35098cf2f664b04c9bfaaaf7dc2d2b619fd05d2871e",
       "check_secs": 50.2
     },
     {
@@ -804,7 +804,7 @@
       "direction": "forward",
       "block": 436890,
       "as_of": 441210,
-      "sha256": "d10e42dbc116e8439dec6059fe8627fa24328aa3b09d6bc668b3134d771911bd",
+      "sha256": "5ba1c1f1fe77b2a5891a37e05ead22849bd99421a871c238c6362b93cbe24d0d",
       "check_secs": 14.7
     },
     {
@@ -930,7 +930,7 @@
       "direction": "forward",
       "block": 672733,
       "as_of": 677053,
-      "sha256": "31fcb9579a076660b9aed32a34462eecf3a8a0ca4171b2fcb19e2a7b0c7418e5",
+      "sha256": "02516fd60d89e01e31f0a0b8d1085ad6361704bda38f07d786318d1725d7186f",
       "check_secs": 12.4
     },
     {
@@ -984,7 +984,7 @@
       "direction": "forward",
       "block": 324333,
       "as_of": 328653,
-      "sha256": "8b7efb3ffda3ae4b5c7e529a8741c73cad0a08a88ece8759bc8ddbac0579818b",
+      "sha256": "e0f71b5de93395f4d093a408f4f6f004b3ef9a599ef5c98489a90b54ace8fe9a",
       "check_secs": 93.1
     },
     {
@@ -1002,7 +1002,7 @@
       "direction": "forward",
       "block": 324333,
       "as_of": 328653,
-      "sha256": "6f6fc6d561f20c253e30bc8e392e8c18f8dd0c7855cf40fca5bd0573b1ab5a61",
+      "sha256": "a05ef5555538478fd694a15e56323c0ff97a2cc9cef2f9377b51d5fadec3bde6",
       "check_secs": 12.5
     },
     {
@@ -1038,7 +1038,7 @@
       "direction": "forward",
       "block": 656519,
       "as_of": 660839,
-      "sha256": "765484e22d71b77a8995d4da71018c63a7a1c3f6494f71c1c5d78d8f81a6ff29",
+      "sha256": "6457c4fdfd325f8e486f71a0bea9e84d4a310af2228496eb529aff1033582e67",
       "check_secs": 91.4
     },
     {
@@ -1083,7 +1083,7 @@
       "direction": "forward",
       "block": 473316,
       "as_of": 477636,
-      "sha256": "e8ddf7c37dd04ff114000e5ac3089a1b3ccc44d5f1701bcf40d4a462c70ca20e",
+      "sha256": "e31d7ba40548135d79cc4fa3a8bb24c310c3d6d40a86e2a4801e8c383d164c83",
       "check_secs": 11.2
     },
     {
@@ -1155,7 +1155,7 @@
       "direction": "forward",
       "block": 376063,
       "as_of": 380383,
-      "sha256": "9f9168f94020ce98f103f81c4a57bec37321cde75b96eed87f5e7e28fe0e8ff1",
+      "sha256": "09b59bbd8c404c4f55b6f8958272c3386edd1848169979adcad60c4100c0601e",
       "check_secs": 17.7
     },
     {
@@ -1173,7 +1173,7 @@
       "direction": "forward",
       "block": 376063,
       "as_of": 380383,
-      "sha256": "ed05659cafcc05e90853d5f36ae44565fe13f16d89a591ab1c257490c14d3434",
+      "sha256": "885136bbc1b6a7e231396a2e65cba266a5d6e355f2b1db5e3039b0e5c3d67db1",
       "check_secs": 46.6
     },
     {
@@ -1308,7 +1308,7 @@
       "direction": "forward",
       "block": 495786,
       "as_of": 500106,
-      "sha256": "937818feb616f0d5456fa70db8f771b4adbf98645b6310712e44feececf5f769",
+      "sha256": "16dbecfa198b9ad466ab4ca650249843ce464ceb1b962bc0135acf7862dbb002",
       "check_secs": 5.2
     },
     {
@@ -3300,6 +3300,138 @@
       "commit": "5c2b216d59c4",
       "date": "2026-12-25",
       "why": "5c2b216d: several parties' transactions stop nothing by the spending wallet; the evidence says usually"
+    },
+    {
+      "id": "001-plain-forward",
+      "commit": "7a8144f8f8c1",
+      "date": "2026-12-25",
+      "why": "the change card's evidence says at Medium that it leans to the output, whether it names it or only leans, so that no fact is read for a wording (ADR-0123, addendum of 2026-12-25); no amount, end or confidence changed"
+    },
+    {
+      "id": "019-peel-forward",
+      "commit": "7a8144f8f8c1",
+      "date": "2026-12-25",
+      "why": "the change card's evidence says at Medium that it leans to the output, whether it names it or only leans, so that no fact is read for a wording (ADR-0123, addendum of 2026-12-25); no amount, end or confidence changed"
+    },
+    {
+      "id": "028-peel-forward",
+      "commit": "7a8144f8f8c1",
+      "date": "2026-12-25",
+      "why": "the change card's evidence says at Medium that it leans to the output, whether it names it or only leans, so that no fact is read for a wording (ADR-0123, addendum of 2026-12-25); no amount, end or confidence changed"
+    },
+    {
+      "id": "038-consolidation-forward",
+      "commit": "7a8144f8f8c1",
+      "date": "2026-12-25",
+      "why": "the change card's evidence says at Medium that it leans to the output, whether it names it or only leans, so that no fact is read for a wording (ADR-0123, addendum of 2026-12-25); no amount, end or confidence changed"
+    },
+    {
+      "id": "043-peel-forward",
+      "commit": "7a8144f8f8c1",
+      "date": "2026-12-25",
+      "why": "the change card's evidence says at Medium that it leans to the output, whether it names it or only leans, so that no fact is read for a wording (ADR-0123, addendum of 2026-12-25); no amount, end or confidence changed"
+    },
+    {
+      "id": "045-consolidation-forward",
+      "commit": "7a8144f8f8c1",
+      "date": "2026-12-25",
+      "why": "the change card's evidence says at Medium that it leans to the output, whether it names it or only leans, so that no fact is read for a wording (ADR-0123, addendum of 2026-12-25); no amount, end or confidence changed"
+    },
+    {
+      "id": "047-batch-forward",
+      "commit": "7a8144f8f8c1",
+      "date": "2026-12-25",
+      "why": "the change card's evidence says at Medium that it leans to the output, whether it names it or only leans, so that no fact is read for a wording (ADR-0123, addendum of 2026-12-25); no amount, end or confidence changed"
+    },
+    {
+      "id": "049-equal-forward",
+      "commit": "7a8144f8f8c1",
+      "date": "2026-12-25",
+      "why": "the change card's evidence says at Medium that it leans to the output, whether it names it or only leans, so that no fact is read for a wording (ADR-0123, addendum of 2026-12-25); no amount, end or confidence changed"
+    },
+    {
+      "id": "053-peel-forward",
+      "commit": "7a8144f8f8c1",
+      "date": "2026-12-25",
+      "why": "the change card's evidence says at Medium that it leans to the output, whether it names it or only leans, so that no fact is read for a wording (ADR-0123, addendum of 2026-12-25); no amount, end or confidence changed"
+    },
+    {
+      "id": "055-consolidation-forward",
+      "commit": "7a8144f8f8c1",
+      "date": "2026-12-25",
+      "why": "the change card's evidence says at Medium that it leans to the output, whether it names it or only leans, so that no fact is read for a wording (ADR-0123, addendum of 2026-12-25); no amount, end or confidence changed"
+    },
+    {
+      "id": "070-batch-forward",
+      "commit": "7a8144f8f8c1",
+      "date": "2026-12-25",
+      "why": "the change card's evidence says at Medium that it leans to the output, whether it names it or only leans, so that no fact is read for a wording (ADR-0123, addendum of 2026-12-25); no amount, end or confidence changed"
+    },
+    {
+      "id": "081-batch-forward",
+      "commit": "7a8144f8f8c1",
+      "date": "2026-12-25",
+      "why": "the change card's evidence says at Medium that it leans to the output, whether it names it or only leans, so that no fact is read for a wording (ADR-0123, addendum of 2026-12-25); no amount, end or confidence changed"
+    },
+    {
+      "id": "087-consolidation-forward",
+      "commit": "7a8144f8f8c1",
+      "date": "2026-12-25",
+      "why": "the change card's evidence says at Medium that it leans to the output, whether it names it or only leans, so that no fact is read for a wording (ADR-0123, addendum of 2026-12-25); no amount, end or confidence changed"
+    },
+    {
+      "id": "089-batch-forward",
+      "commit": "7a8144f8f8c1",
+      "date": "2026-12-25",
+      "why": "the change card's evidence says at Medium that it leans to the output, whether it names it or only leans, so that no fact is read for a wording (ADR-0123, addendum of 2026-12-25); no amount, end or confidence changed"
+    },
+    {
+      "id": "103-peel-forward",
+      "commit": "7a8144f8f8c1",
+      "date": "2026-12-25",
+      "why": "the change card's evidence says at Medium that it leans to the output, whether it names it or only leans, so that no fact is read for a wording (ADR-0123, addendum of 2026-12-25); no amount, end or confidence changed"
+    },
+    {
+      "id": "109-plain-forward",
+      "commit": "7a8144f8f8c1",
+      "date": "2026-12-25",
+      "why": "the change card's evidence says at Medium that it leans to the output, whether it names it or only leans, so that no fact is read for a wording (ADR-0123, addendum of 2026-12-25); no amount, end or confidence changed"
+    },
+    {
+      "id": "111-peel-forward",
+      "commit": "7a8144f8f8c1",
+      "date": "2026-12-25",
+      "why": "the change card's evidence says at Medium that it leans to the output, whether it names it or only leans, so that no fact is read for a wording (ADR-0123, addendum of 2026-12-25); no amount, end or confidence changed"
+    },
+    {
+      "id": "115-peel-forward",
+      "commit": "7a8144f8f8c1",
+      "date": "2026-12-25",
+      "why": "the change card's evidence says at Medium that it leans to the output, whether it names it or only leans, so that no fact is read for a wording (ADR-0123, addendum of 2026-12-25); no amount, end or confidence changed"
+    },
+    {
+      "id": "120-batch-forward",
+      "commit": "7a8144f8f8c1",
+      "date": "2026-12-25",
+      "why": "the change card's evidence says at Medium that it leans to the output, whether it names it or only leans, so that no fact is read for a wording (ADR-0123, addendum of 2026-12-25); no amount, end or confidence changed"
+    },
+    {
+      "id": "128-consolidation-forward",
+      "commit": "7a8144f8f8c1",
+      "date": "2026-12-25",
+      "why": "the change card's evidence says at Medium that it leans to the output, whether it names it or only leans, so that no fact is read for a wording (ADR-0123, addendum of 2026-12-25); no amount, end or confidence changed"
+    },
+    {
+      "id": "130-batch-forward",
+      "commit": "7a8144f8f8c1",
+      "date": "2026-12-25",
+      "why": "the change card's evidence says at Medium that it leans to the output, whether it names it or only leans, so that no fact is read for a wording (ADR-0123, addendum of 2026-12-25); no amount, end or confidence changed"
+    },
+    {
+      "id": "145-equal-forward",
+      "commit": "7a8144f8f8c1",
+      "date": "2026-12-25",
+      "why": "the change card's evidence says at Medium that it leans to the output, whether it names it or only leans, so that no fact is read for a wording (ADR-0123, addendum of 2026-12-25); no amount, end or confidence changed"
     }
   ],
   "carded": [

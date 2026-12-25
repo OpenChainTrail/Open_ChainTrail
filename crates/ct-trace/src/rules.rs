@@ -991,7 +991,7 @@ fn connections() -> Vec<Rule> {
                     .into(),
                 format!(
                     "A purchase is left out: there the buyer and the seller sign one transaction. It is told by an \
-                     input signed for its own part only, as a marketplace's listing is, by an input address that gets back more than it put in, or by a coin of at most {} sats handed on at \
+                     input signed for its own part only, as a marketplace's listing is, by an input address that gets back more than it put in, by a data output beginning with SHORD (an order-book trade in tokens), or by a coin of at most {} sats handed on at \
                      exactly its own value to another address, as a collectible is (a larger one too, where at least {CONNECT_SALE_MIN_OUTPUTS} outputs leave room for a price).",
                     n(CONNECT_CARRIED_MAX_SATS)
                 ),

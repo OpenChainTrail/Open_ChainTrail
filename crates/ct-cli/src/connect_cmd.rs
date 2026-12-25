@@ -269,6 +269,14 @@ fn print(v: &ConnectView, json: bool) -> Result<String> {
         }
     }
     for a in v.addresses.iter().filter(|a| !a.whole) {
+        if v.chain != Chain::Bitcoin && a.read == 0 {
+            writeln!(
+                out,
+                "None of the newest movements read of {} is a payment that counts here.",
+                a.address
+            )?;
+            continue;
+        }
         if v.chain != Chain::Bitcoin {
             writeln!(
                 out,

@@ -218,6 +218,7 @@ export function useDrawing(
     out,
     display,
     shownPath,
+    keptPath: litPath === null && reportPath === null && keptPath !== null,
     path,
     drawnMarks,
     focusId,
