@@ -761,6 +761,11 @@ const RULES: &[&str] = &[
 /// Rules the default run must reach at least [`OFTEN`] times: the boundaries (each counts the
 /// cases where it decided) and rules a single graph used to reach.
 const OFTEN_RULES: &[&str] = &[
+    "lead own wallet (forward)",
+    "lead own wallet (backward)",
+    "own wallet: paid back to a quiet address",
+    "own wallet: an address could not be read",
+    "own wallet: below the stop level",
     "lead behind two unconfirmed transactions",
     "at rest unconfirmed: its own transaction the first unconfirmed",
     "at rest unconfirmed behind an earlier unconfirmed transaction",

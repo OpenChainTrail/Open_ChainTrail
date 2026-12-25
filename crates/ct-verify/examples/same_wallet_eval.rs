@@ -14,7 +14,13 @@
 //! (`cospend-published-txs-2026-12-22.jsonl`: `{"anchor", "spends": [{"txid", "ins", "outs"}]}` a
 //! line; `--spends` may be given a file made by joining several such files).
 //!
-//! `cargo run --release -p ct-verify --example same_wallet_eval [-- --spends FILE]`
+//! `--pages FILE` asks a second rule (ADR-0137, "the wallet that spent the coin") of whole
+//! transactions: a line per address, `{"address", "txs": [{"txid", "ins": [[address, sats]],
+//! "outs": [[address, sats]]}]}`. One input address is hidden and named by another one the same
+//! transaction pays back to; beside it, the same count for one or two labelled addresses that
+//! are not paid back, which the rule does not use.
+//!
+//! `cargo run --release -p ct-verify --example same_wallet_eval [-- --spends FILE] [--pages FILE]`
 
 #[path = "../tests/short/mod.rs"]
 mod short;
@@ -126,6 +132,132 @@ fn main() {
             }
         );
         measure(&labels, &txs, no_derived);
+    }
+    if let Some(i) = args.iter().position(|a| a == "--pages") {
+        paid_back(&labels, &args[i + 1]);
+    }
+}
+
+/// One transaction of `--pages`: its input addresses, and those among them it also pays.
+struct Spend {
+    ins: BTreeSet<String>,
+    back: BTreeSet<String>,
+}
+
+fn read_pages(path: &str) -> BTreeMap<String, Spend> {
+    let addresses = |v: &serde_json::Value| -> Vec<(String, u64)> {
+        let rows = v.as_array().into_iter().flatten();
+        rows.filter_map(|r| Some((r[0].as_str()?.to_string(), r[1].as_u64().unwrap_or(0))))
+            .collect()
+    };
+    let mut spends = BTreeMap::new();
+    let file = std::fs::File::open(path).expect("the pages file");
+    for line in std::io::BufRead::lines(std::io::BufReader::new(file)) {
+        let v: serde_json::Value =
+            serde_json::from_str(&line.expect("a line")).expect("a line of JSON");
+        for t in v["txs"].as_array().into_iter().flatten() {
+            let (ins, outs) = (addresses(&t["ins"]), addresses(&t["outs"]));
+            let same = |v: u64| outs.iter().filter(|(_, o)| *o == v).count();
+            let most = outs.iter().map(|(_, v)| same(*v)).max().unwrap_or(0);
+            if most >= 3 && most * 3 >= outs.len() {
+                continue; // a CoinJoin, by ADR-0102's test
+            }
+            let ins: BTreeSet<String> = ins.into_iter().map(|(a, _)| a).collect();
+            if ins.len() < 2 {
+                continue;
+            }
+            let outs: BTreeSet<String> = outs.into_iter().map(|(a, _)| a).collect();
+            let back = ins.intersection(&outs).cloned().collect();
+            let txid = t["txid"].as_str().unwrap_or_default().to_string();
+            spends.insert(txid, Spend { ins, back });
+        }
+    }
+    spends
+}
+
+/// The second rule: whose is an address spent together with one the transaction pays back to?
+fn paid_back(labels: &LabelIndex, path: &str) {
+    let spends = read_pages(path);
+    println!(
+        "\n{} transactions of two or more addresses in the pages",
+        spends.len()
+    );
+    for no_derived in [false, true] {
+        let mut cache: BTreeMap<&String, Vec<(String, String)>> = BTreeMap::new();
+        for a in spends.values().flat_map(|s| &s.ins) {
+            cache.entry(a).or_insert_with(|| {
+                let Ok(address) = Address::parse(Chain::Bitcoin, a) else {
+                    return Vec::new();
+                };
+                let records = labels.all(&address);
+                let kept = records
+                    .iter()
+                    .filter(|r| stops(r) && !(no_derived && r.basis == Some(Basis::Derived)));
+                kept.map(|r| (name(&r.entity), r.pack_id.clone())).collect()
+            });
+        }
+        // Per group: right, wrong, persons, addresses hidden, and the wrong ones.
+        let mut groups: BTreeMap<&str, (u32, u32, u32, BTreeSet<&String>, Vec<String>)> =
+            BTreeMap::new();
+        for (txid, s) in &spends {
+            for hidden in &s.ins {
+                let own = &cache[hidden];
+                if own.is_empty() {
+                    continue;
+                }
+                let others = |of: &'_ BTreeSet<String>| -> Vec<&Vec<(String, String)>> {
+                    let rows = of.iter().filter(|a| *a != hidden).map(|a| &cache[a]);
+                    rows.filter(|l| !l.is_empty()).collect()
+                };
+                let (all, back) = (others(&s.ins), others(&s.back));
+                let group = match (back.is_empty(), all.len()) {
+                    (_, 0) => continue,
+                    (false, _) => "paid back to a labelled address",
+                    (true, 1) => "one labelled, not paid back",
+                    (true, 2) => "two labelled, not paid back",
+                    (true, _) => "three or more labelled, not paid back",
+                };
+                let named: BTreeSet<&String> =
+                    all.iter().flat_map(|l| l.iter().map(|(e, _)| e)).collect();
+                if named.len() != 1 {
+                    continue; // labels of two services: nothing is named
+                }
+                if all
+                    .iter()
+                    .any(|l| l.iter().any(|(_, p)| own.iter().any(|(_, q)| p == q)))
+                {
+                    continue; // one pack names both sides
+                }
+                let said = *named.iter().next().expect("one name");
+                let g = groups.entry(group).or_default();
+                g.3.insert(hidden);
+                if own.iter().any(|(e, _)| e == said) {
+                    g.0 += 1;
+                } else if own.iter().all(|(_, p)| PERSONS.contains(&p.as_str())) {
+                    g.2 += 1;
+                } else {
+                    g.1 += 1;
+                    g.4.push(format!("{hidden} in {txid}: {said}, its own label {own:?}"));
+                }
+            }
+        }
+        println!(
+            "{}",
+            if no_derived {
+                "\nWithout derived packs:"
+            } else {
+                "\nEvery pack:"
+            }
+        );
+        for (group, (right, wrong, persons, addresses, list)) in &groups {
+            println!(
+                "{group}: same service {right}, another {wrong}, a listed person {persons} ({} addresses)",
+                addresses.len()
+            );
+            for w in list.iter().take(25) {
+                println!("  {w}");
+            }
+        }
     }
 }
 

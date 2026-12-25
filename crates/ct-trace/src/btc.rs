@@ -622,6 +622,9 @@ struct Tracer<'a> {
     /// The service verdict per transaction (decided once: every traced input of a sweep
     /// gets the same answer).
     verdicts: HashMap<String, (Option<Confidence>, Option<String>)>,
+    /// Transactions a named or busy wallet made, found by the address they pay back to
+    /// ([`Tracer::paid_back`]): that address and the end it is.
+    paid_back: HashMap<String, (Address, Endpoint)>,
     /// Each transaction's shape, classified once (a sweep is reached by every input).
     shapes: HashMap<String, TxShape>,
     /// A sample lookup (input ages, CoinJoin or coinbase origins) failed while deciding a
@@ -745,6 +748,9 @@ impl Splits {
             .collect()
     }
 }
+
+/// An end: its title, what kind of holder, and the claim.
+type Endpoint = (String, EntityCategory, Claim);
 
 /// A service named through labels on addresses of the same wallet.
 struct NamedService {
@@ -988,6 +994,7 @@ impl<'a> Tracer<'a> {
             budget_branches: 0,
             pure: HashSet::new(),
             verdicts: HashMap::new(),
+            paid_back: HashMap::new(),
             sample_failed: None,
             shapes: HashMap::new(),
             samples: HashMap::new(),
@@ -1211,24 +1218,9 @@ impl<'a> Tracer<'a> {
                 return None;
             }
         }
-        let hint = self
-            .summaries
-            .get(address)?
-            .as_ref()
-            .and_then(service_from_summary)
-            .filter(|h| h.confidence >= self.config.stop_confidence);
-        let Some(hint) = hint else {
-            return self.deposit_endpoint(address);
-        };
-        Some((
-            "Likely service (busy wallet)".into(),
-            hint.category,
-            Claim::Inference {
-                heuristic: "service.busy_address".into(),
-                confidence: hint.confidence,
-                evidence: hint.evidence,
-            },
-        ))
+        self.summaries.get(address)?;
+        self.busy_wallet(address)
+            .or_else(|| self.deposit_endpoint(address))
     }
 
     /// Whether the deposit-forwarding rule is tried at `address` (§3.3a): forward, not as of
@@ -1339,36 +1331,10 @@ impl<'a> Tracer<'a> {
         if !self.config.check_addresses {
             return Ok(None);
         }
-        if let Some(e) = self.failed_checks.get(address) {
-            return Err(e.clone());
+        if !self.read_activity(address).await? {
+            return Ok(self.known_endpoint(address));
         }
-        if !self.summaries.contains_key(address) {
-            // Address checks have their own budget: a trace through huge fan-outs must not
-            // turn into tens of thousands of lookups. Past it, only what is known is used.
-            if self.stats.addresses_checked >= self.check_budget() {
-                self.stats.address_checks_skipped += 1;
-                return Ok(self.known_endpoint(address));
-            }
-            self.stats.addresses_checked += 1;
-            match self.provider.address_activity(address).await {
-                Ok(s) => {
-                    self.summaries.insert(address.clone(), Some(s));
-                }
-                Err(e) => {
-                    let stop = stop_reason(&e, "address check failed");
-                    if !matches!(stop, StopReason::Stopped) {
-                        self.stats.address_checks_failed += 1;
-                    }
-                    self.failed_checks.insert(address.clone(), stop.clone());
-                    return Err(stop);
-                }
-            }
-        }
-        let Some(hint) = self.summaries[address]
-            .as_ref()
-            .and_then(service_from_summary)
-            .filter(|h| h.confidence >= self.config.stop_confidence)
-        else {
+        let Some(busy) = self.busy_wallet(address) else {
             if !self.deposit_rule_applies(address) {
                 return Ok(None);
             }
@@ -1412,7 +1378,49 @@ impl<'a> Tracer<'a> {
                 _ => self.deposit_endpoint(address),
             });
         };
-        Ok(Some((
+        Ok(Some(busy))
+    }
+
+    /// The activity of `address`, read once in a trace; false when the allowance for such
+    /// lookups is used up: a trace through huge fan-outs must not turn into tens of
+    /// thousands of them. Past it, only what is known is used.
+    async fn read_activity(&mut self, address: &Address) -> Result<bool, StopReason> {
+        if let Some(e) = self.failed_checks.get(address) {
+            return Err(e.clone());
+        }
+        if self.summaries.contains_key(address) {
+            return Ok(true);
+        }
+        if self.stats.addresses_checked >= self.check_budget() {
+            self.stats.address_checks_skipped += 1;
+            return Ok(false);
+        }
+        self.stats.addresses_checked += 1;
+        match self.provider.address_activity(address).await {
+            Ok(s) => {
+                self.summaries.insert(address.clone(), Some(s));
+                Ok(true)
+            }
+            Err(e) => {
+                let stop = stop_reason(&e, "address check failed");
+                if !matches!(stop, StopReason::Stopped) {
+                    self.stats.address_checks_failed += 1;
+                }
+                self.failed_checks.insert(address.clone(), stop.clone());
+                Err(stop)
+            }
+        }
+    }
+
+    /// The end a busy wallet's activity makes it, from the activity already read.
+    fn busy_wallet(&self, address: &Address) -> Option<Endpoint> {
+        let hint = self
+            .summaries
+            .get(address)?
+            .as_ref()
+            .and_then(service_from_summary)
+            .filter(|h| h.confidence >= self.config.stop_confidence)?;
+        Some((
             "Likely service (busy wallet)".into(),
             hint.category,
             Claim::Inference {
@@ -1420,7 +1428,112 @@ impl<'a> Tracer<'a> {
                 confidence: hint.confidence,
                 evidence: hint.evidence,
             },
-        )))
+        ))
+    }
+
+    /// Whether the wallet that made an ordinary transaction is one a trace stops at, told by
+    /// an address it pays back to (TRACING.md §3.3b, ADR-0137): among the addresses it was
+    /// spent from, one that the transaction also pays, and that a label names as a service or
+    /// whose activity shows a busy wallet. Addresses spent together belong to one wallet, so
+    /// the coin was already that wallet's before this payment, and whoever it pays is that
+    /// wallet's payee, not the traced person's. Nothing where labels on the addresses spent
+    /// name two services. `Err`: an address could not be checked.
+    async fn paid_back(
+        &mut self,
+        tx: &UtxoTx,
+        shape: &TxShape,
+    ) -> Result<Option<Confidence>, StopReason> {
+        if matches!(shape, TxShape::WhirlpoolTx0(_)) {
+            return Ok(None);
+        }
+        let inputs = tx.input_addresses();
+        if inputs.len() < 2 {
+            return Ok(None);
+        }
+        let mut named: Option<String> = None;
+        for l in inputs.iter().filter_map(|a| self.label_of(a)) {
+            if !self.stops_at(&l) {
+                continue;
+            }
+            match &named {
+                Some(n) if !n.eq_ignore_ascii_case(&l.entity) => return Ok(None),
+                _ => named = Some(l.entity),
+            }
+        }
+        let mut back: Vec<Address> = Vec::new();
+        for o in &tx.outputs {
+            if let Some(a) = &o.address
+                && inputs.contains(&a)
+                && !back.contains(a)
+            {
+                back.push(a.clone());
+            }
+        }
+        for a in back {
+            if let Some(end) = self.service_wallet(&a).await? {
+                let level = end.2.confidence().min(Confidence::Medium);
+                self.paid_back.insert(tx.txid.clone(), (a, end));
+                return Ok((level >= self.config.stop_confidence).then_some(level));
+            }
+        }
+        Ok(None)
+    }
+
+    /// The lead's words for a transaction [`Tracer::paid_back`] found a named or busy wallet
+    /// behind: whose it likely is, and why.
+    fn paid_back_end(&self, txid: &str, conf: Confidence) -> Option<Endpoint> {
+        let (address, (_, category, claim)) = self.paid_back.get(txid)?;
+        let mut evidence = vec![
+            format!(
+                "{address} was spent together with the traced funds in this transaction, which also pays back to it"
+            ),
+            "inputs spent together (outside CoinJoins) belong to one wallet".into(),
+        ];
+        let label = self.label_of(address).filter(|l| self.stops_at(l));
+        let (title, heuristic) = match &label {
+            Some(l) => {
+                evidence.push(label_evidence(l));
+                (
+                    format!("Likely {}: spent from the same wallet", label_title(l)),
+                    "label.same_wallet",
+                )
+            }
+            None => {
+                if let Claim::Inference { evidence: busy, .. } = claim {
+                    evidence.extend(busy.iter().cloned());
+                }
+                (
+                    "Likely service: spent from the same wallet as a busy address".to_string(),
+                    "service.same_wallet",
+                )
+            }
+        };
+        Some((
+            title,
+            *category,
+            Claim::Inference {
+                heuristic: heuristic.into(),
+                confidence: conf,
+                evidence,
+            },
+        ))
+    }
+
+    /// The end `address` is by its label or its activity (no deposit-forwarding check).
+    async fn service_wallet(&mut self, address: &Address) -> Result<Option<Endpoint>, StopReason> {
+        if let Some(label) = self.label_of(address) {
+            if self.stops_at(&label) {
+                return Ok(Some(named_end(label)));
+            }
+            if !label.category.is_endpoint() || sanctioned_individual(&label) {
+                return Ok(None);
+            }
+        }
+        if !self.config.check_addresses {
+            return Ok(None);
+        }
+        self.read_activity(address).await?;
+        Ok(self.busy_wallet(address))
     }
 
     /// For a consolidation, sample the largest inputs' ages. Mostly long-dormant inputs mean
@@ -1645,6 +1758,9 @@ impl<'a> Tracer<'a> {
             // Nothing is a service stop at the start, so a sample that could not be read
             // does not stop it either; the report still says what could not be checked.
             v.1 = self.unchecked_at_start(v.1.take(), &stop, shape);
+        }
+        if v.0.is_none() && !start {
+            v.0 = self.paid_back(tx, shape).await?;
         }
         if v.0.is_some()
             && let Some((l, n, d)) = labelled
