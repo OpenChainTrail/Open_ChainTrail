@@ -122,6 +122,9 @@ pub struct AddressView {
     /// The name its keys give it (ADR-0132), from a payment out of it among `transactions`;
     /// `None` too where a label of its own says as much.
     pub by_key: Option<KeyNameView>,
+    /// The other addresses its key runs, on every chain (ADR-0133): a fact of how addresses are
+    /// made. Empty until a payment out of it among `transactions` shows its one key.
+    pub same_key: Vec<SameKeyView>,
     pub transactions: Vec<TxBrief>,
     /// More transactions exist than were fetched: older ones can be asked for with `after`.
     pub more: bool,
@@ -136,6 +139,13 @@ pub struct KeyNameView {
     /// The rule that gave it.
     pub rule: String,
     pub evidence: Vec<String>,
+}
+
+/// Another address of the same private key (ADR-0133, TRACING.md §3.7).
+#[derive(Debug, Clone, Serialize)]
+pub struct SameKeyView {
+    pub chain: Chain,
+    pub address: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -1245,6 +1255,11 @@ pub struct AccountSummaryView {
     pub last_seen: Option<u64>,
     /// A contract made with the code of a service's deposit contracts (ADR-0127).
     pub deposit_code: Option<DepositCodeView>,
+    /// The name a label on another chain's address of the same key gives it (ADR-0133), once a
+    /// transaction shows that its own key runs it; `None` too where a label of its own says as much.
+    pub by_key: Option<KeyNameView>,
+    /// The address the same key has on Tron or Ethereum. Empty for a contract, which has no key.
+    pub same_key: Vec<SameKeyView>,
 }
 
 /// Whose deposit address a contract likely is, by its code (ADR-0127, TRACING.md §4.1a): an

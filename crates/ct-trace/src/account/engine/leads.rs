@@ -223,7 +223,12 @@ impl AccountTracer<'_> {
                     && !followed
                     && let Some(end) = self.end_by_same_key(&address).await
                 {
-                    return Some(end);
+                    let busy = service_from_account(&s).is_some();
+                    return Some(if busy {
+                        end
+                    } else {
+                        self.or_deposit(key, end).await
+                    });
                 }
                 if !exempt
                     && !followed
@@ -254,13 +259,12 @@ impl AccountTracer<'_> {
         if !by_same_key(&l) {
             return None;
         }
-        let end = Terminate::Endpoint {
+        // Not among the labels seen: the address carries none, and the end says it all.
+        Some(Terminate::Endpoint {
             title: format!("Likely {}", label_title(&l)),
             category: l.category,
-            claim: l.claim.clone(),
-        };
-        self.saw_label(l);
-        Some(end)
+            claim: l.claim,
+        })
     }
 
     /// Loads the key's history once; ends the key if it cannot be loaded or is too long. A

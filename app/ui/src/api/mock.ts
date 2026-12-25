@@ -61,7 +61,13 @@ const REAL_TRACES: Record<string, () => Promise<{ default: unknown }>> = {
   // Made-up payments into a contract that has a listed code (ADR-0127), as the service answers.
   "0x1d6e90b34fa7c258e0b9437d6a1cf825940be37d5f8a62c1047e9bd35a8f60c2|forward|pro_rata": () =>
     import("../../fixtures/synthetic-eth_trace_deposit_code.json"),
+  // Made-up payments to a Tron address whose key also runs a labelled one on Ethereum (ADR-0133).
+  "4f0c9ad2e7b1683d5ca47e20f9381bb6d57e0a9c24f8163be0d97a5c18e362f4|forward|pro_rata": () =>
+    import("../../fixtures/synthetic-tron_trace_same_key.json"),
 };
+
+/** That address, for its page. */
+const SAME_KEY_ADDRESS = "TMCEEC2ozPtHbzbJ53LaPMcuQQw8YAszo4";
 
 /** That contract's page: what the service says of its code. */
 const DEPOSIT_CONTRACT = "0x2e70b9c4583fd16a7b0498ecf2d35a61c80fe41d";
@@ -348,6 +354,7 @@ export async function mockCall<K extends keyof Commands>(
     case "account_facts": {
       const { summary } = (await mockCall("account_address", req as Commands["account_address"][0])) as unknown as { summary: object };
       const { address } = req as { address: string };
+      if (address === SAME_KEY_ADDRESS) return (await import("../../fixtures/synthetic-tron_facts_same_key.json")).default;
       return address.toLowerCase() === DEPOSIT_CONTRACT ? { ...summary, is_contract: true, deposit_code: DEPOSIT_CODE } : summary;
     }
     case "account_holdings": {
@@ -358,6 +365,7 @@ export async function mockCall<K extends keyof Commands>(
       const r = req as { chain: string; address: string; cursor?: string | null };
       if (r.address.toLowerCase() === ethAddressDp171.address) return { ...ethAddressDp171, freezes: DP171_FREEZES };
       if (r.address.toLowerCase() === ethAddressWeth.address) return ethAddressWeth;
+      if (r.address === SAME_KEY_ADDRESS) return { ...tronAddress, address: r.address, labels: [], transfers: [], next: null };
       if (r.address === tronAddressTp36.address) return { ...tronAddressTp36, freezes: TP36_FREEZES };
       if (r.chain === "tron") return { ...tronAddress, ...SYNTH_TRON_HELD };
       return r.cursor ? ethAddressPage2 : ethAddress;

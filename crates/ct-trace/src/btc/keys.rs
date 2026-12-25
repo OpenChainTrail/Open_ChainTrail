@@ -10,7 +10,7 @@ use ct_heuristics::btc::company_key::{company_key_confidence, is_of, shared_addr
 
 use super::{label_evidence, sanctioned_individual};
 use crate::rules::n;
-use crate::same_key::same_key_label;
+use crate::same_key::{bitcoin_twins, same_key_label};
 
 /// The addresses whose keys the trace has seen, and what those keys say of each.
 #[derive(Default)]
@@ -78,6 +78,16 @@ pub fn key_label_in(labels: &dyn LabelLookup, address: &Address, txs: &[UtxoTx])
     });
     let (shown, txid) = paid_out.next()?;
     name_by_keys(labels, address, &shown, txid)
+}
+
+/// The other addresses of the one key a payment out of `address` among `txs` shows
+/// (ADR-0133). None where they show none, or a key everybody knows.
+pub fn key_twins_in(address: &Address, txs: &[UtxoTx]) -> Vec<Address> {
+    let shown = txs.iter().flat_map(|t| &t.inputs).find_map(|i| {
+        let own = i.address.as_ref() == Some(address);
+        own.then(|| i.shown_keys()).flatten()
+    });
+    shown.map_or_else(Vec::new, |s| bitcoin_twins(address, &s))
 }
 
 /// What the keys a payment out of `address` showed say of it, by either rule. A script with

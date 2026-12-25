@@ -120,6 +120,55 @@ impl AccountTracer<'_> {
         })
     }
 
+    /// The end of an address named by its key, `named` (ADR-0133), as a deposit address where its
+    /// own history shows that it is one: that says more than the name alone. A deposit check
+    /// that finds a name says it itself; one that finds none takes this name.
+    pub(super) async fn or_deposit(&mut self, key: &Held, named: Terminate) -> Terminate {
+        let max_hops = self.config.max_hops;
+        if self.config.direction != Direction::Forward
+            || self.keys[key].colours.iter().all(|c| c.hop >= max_hops)
+            || self.stats.histories >= self.config.max_addresses
+        {
+            return named;
+        }
+        let Ok(h) = self.history(key).await else {
+            return named;
+        };
+        let found = self.deposit_check(key, &h.events).await;
+        match (named, found) {
+            (
+                Terminate::Endpoint {
+                    title,
+                    category,
+                    claim:
+                        Claim::Inference {
+                            heuristic,
+                            confidence,
+                            mut evidence,
+                        },
+                },
+                Some(Terminate::Endpoint {
+                    category: EntityCategory::UnknownService,
+                    claim: Claim::Inference { evidence: more, .. },
+                    ..
+                }),
+            ) => {
+                evidence.extend(more);
+                Terminate::Endpoint {
+                    title: format!("{title}: deposit address"),
+                    category,
+                    claim: Claim::Inference {
+                        heuristic,
+                        confidence,
+                        evidence,
+                    },
+                }
+            }
+            (_, Some(end)) => end,
+            (named, None) => named,
+        }
+    }
+
     /// Rule 15 step 1b (ADR-0053): payments to two or more wallets. A deposit address when
     /// they are wallets of one labelled service: every labelled one names the same entity,
     /// and at most one has no label, which must be a busy service wallet paid wholly before

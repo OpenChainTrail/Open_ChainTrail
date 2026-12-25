@@ -18,6 +18,7 @@ use ct_core::{Address, Confidence, ScriptType, UtxoTx};
 use serde::{Deserialize, Serialize};
 
 use super::coinjoin::detect_coinjoin;
+use crate::one_key;
 
 pub mod web;
 
@@ -52,7 +53,7 @@ pub const CONNECT_ROUND_MAX_ADDRESSES: usize = 12;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum LinkKind {
-    /// One key signed transactions of both accounts (Tron).
+    /// One key signed transactions of both accounts (Tron), or makes both addresses (Bitcoin).
     OneKey,
     /// Coins of both were spent in one transaction: whoever signed held both keys.
     SpentTogether,
@@ -529,6 +530,41 @@ fn passes_through<'a>(
         .then(|| (other.expect("a party for every row").clone(), used))
 }
 
+/// Two of `known.addresses` that one key makes, as two forms of one address (`crate::one_key`),
+/// with the payment out of either that shows the key. That is arithmetic, so no transaction needs to
+/// hold them both; a key everybody knows shows nothing.
+fn one_key<'a>(known: &Known<'a>, out: &mut BTreeMap<Key, Found<'a>>) {
+    let mut looked = BTreeSet::new();
+    for (&id, &tx) in &known.txs {
+        let time = tx.block.as_ref().map_or(0, |b| b.time);
+        for i in &tx.inputs {
+            let Some(a) = i.address.as_ref().filter(|a| known.addresses.contains(*a)) else {
+                continue;
+            };
+            let Some(shown) = i.shown_keys().filter(|s| s.needs == 1) else {
+                continue;
+            };
+            let ([key], true) = (shown.keys.as_slice(), looked.insert(a)) else {
+                continue;
+            };
+            let Some(key) = one_key::Key::parse(key) else {
+                continue;
+            };
+            let forms = key.bitcoin();
+            let others: Vec<&Address> = forms
+                .iter()
+                .filter(|b| *b != a && known.addresses.contains(*b))
+                .collect();
+            if others.is_empty() || !forms.contains(a) || key.is_no_secret() {
+                continue;
+            }
+            for b in others {
+                add(out, (a, b), LinkKind::OneKey, None, [(time, id)]);
+            }
+        }
+    }
+}
+
 /// Every link between two of `known.addresses`, strongest kinds first.
 pub fn links(known: &Known<'_>) -> Vec<Link> {
     let mut out: BTreeMap<Key, Found<'_>> = BTreeMap::new();
@@ -621,6 +657,7 @@ pub fn links(known: &Known<'_>) -> Vec<Link> {
             add(&mut out, (a, &other), LinkKind::PassThrough, None, txs);
         }
     }
+    one_key(known, &mut out);
     let mut links: Vec<Link> = out
         .into_iter()
         .map(|((a, b, kind, via), f)| Link {

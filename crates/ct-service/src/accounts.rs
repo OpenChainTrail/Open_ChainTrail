@@ -7,7 +7,9 @@ use ct_providers::AccountProvider;
 use ct_providers::account::normalize_tx_hash;
 use ct_trace::Progress;
 use ct_trace::account::deposit_code;
+use ct_trace::same_key::{account_twin, account_twins};
 
+use crate::btc::{key_name_view, same_key_views};
 use crate::error::{Result, ServiceError};
 use crate::label_commands::label_view;
 use crate::requests::{check_as_of, normalize_account_trail};
@@ -37,6 +39,22 @@ fn deposit_code_view(
         paying: d.family.paying,
         as_of: d.family.as_of,
     })
+}
+
+/// The name a label on another chain gives an account run by its own key (ADR-0133). The chain is
+/// asked for that signature only where there is such a label; a source that gives no answer
+/// leaves the account unnamed, as it is without this rule.
+async fn by_key(
+    labels: &LabelIndex,
+    p: &dyn AccountProvider,
+    summary: &AccountSummary,
+) -> Option<KeyNameView> {
+    if summary.is_contract {
+        return None;
+    }
+    let twin = account_twin(labels, &summary.address)?;
+    let signed = p.own_signature(&summary.address).await.ok()??;
+    key_name_view(labels, &summary.address, twin.proved(&signed))
 }
 
 impl AppService {
@@ -179,8 +197,16 @@ impl AppService {
         let p = self.account_provider(req.chain)?;
         let address = Address::parse(req.chain, req.address.trim())?;
         let summary = p.account(&address).await?;
+        let labels = self.labels();
+        let twins = if summary.is_contract {
+            Vec::new()
+        } else {
+            account_twins(&address)
+        };
         Ok(AccountSummaryView {
-            deposit_code: deposit_code_view(&self.labels(), req.chain, &summary),
+            deposit_code: deposit_code_view(&labels, req.chain, &summary),
+            by_key: by_key(&labels, p, &summary).await,
+            same_key: same_key_views(twins),
             is_contract: summary.is_contract,
             contract_name: summary.contract_name,
             contract_name_source: summary.contract_name_source,

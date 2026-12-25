@@ -1,0 +1,208 @@
+{
+  "report": {
+    "chain": "tron",
+    "direction": "forward",
+    "seed": "4f0c9ad2e7b1683d5ca47e20f9381bb6d57e0a9c24f8163be0d97a5c18e362f4 → TPB2MpMMsN5n3qsXBKDC9duMfaCdMqQeSg (USDT)",
+    "seed_asset": {
+      "chain": "tron",
+      "symbol": "USDT",
+      "decimals": 6,
+      "contract": {
+        "chain": "tron",
+        "value": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+      }
+    },
+    "seed_amount": "1800000000",
+    "seed_tx": "4f0c9ad2e7b1683d5ca47e20f9381bb6d57e0a9c24f8163be0d97a5c18e362f4",
+    "seed_from": {
+      "chain": "tron",
+      "value": "TE4gBuoZ2yzfFnkDwSCp3s1UfVeYEb6hGe"
+    },
+    "seed_to": {
+      "chain": "tron",
+      "value": "TPB2MpMMsN5n3qsXBKDC9duMfaCdMqQeSg"
+    },
+    "seed_time": 1797340811,
+    "seed_transfer_amount": "1800000000",
+    "min_amount": "1800000",
+    "config": {
+      "direction": "forward",
+      "max_hops": 8,
+      "max_addresses": 60,
+      "max_history": 2000,
+      "min_amount": null,
+      "rule": "pro_rata",
+      "check_addresses": true,
+      "stop_confidence": "medium",
+      "seed_share": null,
+      "mixed_in": null,
+      "continued_from": null
+    },
+    "allocation": "pro-rata",
+    "leads": [
+      {
+        "kind": {
+          "kind": "endpoint"
+        },
+        "title": "Likely Example Exchange (exchange)",
+        "category": "exchange",
+        "address": {
+          "chain": "tron",
+          "value": "TMCEEC2ozPtHbzbJ53LaPMcuQQw8YAszo4"
+        },
+        "via": {
+          "chain": "tron",
+          "value": "TPB2MpMMsN5n3qsXBKDC9duMfaCdMqQeSg"
+        },
+        "tx_hash": "b83e51f7096dc2a4e81b7f35d02c96ae4710fd8b935ea62c07d4f1896b2ea35d",
+        "asset": {
+          "chain": "tron",
+          "symbol": "USDT",
+          "decimals": 6,
+          "contract": {
+            "chain": "tron",
+            "value": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+          }
+        },
+        "amount": "1800000000",
+        "seed_equivalent": "1800000000",
+        "certain": "1800000000",
+        "first_time": 1797341444,
+        "hops": 1,
+        "confidence": "high",
+        "claim": {
+          "kind": "inference",
+          "heuristic": "label.same_key",
+          "confidence": "high",
+          "evidence": [
+            "its own key signed its transaction e2470bd86f13a95c7be8d20f4361c9ae05f7b8123d6ec94a50f1d72b8ac4963e",
+            "the same key runs 0x7b1fd09c36ea2584c0d35fa1962eb74d80c3e95f on Ethereum: whoever can pay out of the one can pay out of the other",
+            "the name is that of 0x7b1fd09c36ea2584c0d35fa1962eb74d80c3e95f: labelled Example Exchange by synthetic-demo (as of 2026-12-25): https://example.org"
+          ]
+        },
+        "path": [
+          "4f0c9ad2e7b1683d5ca47e20f9381bb6d57e0a9c24f8163be0d97a5c18e362f4",
+          "b83e51f7096dc2a4e81b7f35d02c96ae4710fd8b935ea62c07d4f1896b2ea35d"
+        ],
+        "mixed_in": null
+      }
+    ],
+    "flows": [
+      {
+        "tx_hash": "b83e51f7096dc2a4e81b7f35d02c96ae4710fd8b935ea62c07d4f1896b2ea35d",
+        "hop": 1,
+        "time": 1797341444,
+        "from": {
+          "chain": "tron",
+          "value": "TPB2MpMMsN5n3qsXBKDC9duMfaCdMqQeSg"
+        },
+        "to": {
+          "chain": "tron",
+          "value": "TMCEEC2ozPtHbzbJ53LaPMcuQQw8YAszo4"
+        },
+        "asset": {
+          "chain": "tron",
+          "symbol": "USDT",
+          "decimals": 6,
+          "contract": {
+            "chain": "tron",
+            "value": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+          }
+        },
+        "amount": "1800000000",
+        "transfer_amount": "1800000000",
+        "seed_equivalent": "1800000000",
+        "certain": "1800000000",
+        "role": {
+          "role": "payment"
+        },
+        "note": null,
+        "mixed_in": null,
+        "swap": null
+      }
+    ],
+    "labels_seen": [],
+    "stats": {
+      "histories": 1,
+      "requests": 3,
+      "addresses_checked": 2,
+      "fees": "0",
+      "below_threshold": "0",
+      "shortfalls": 0,
+      "over_allocated": "0",
+      "budget_exhausted": false,
+      "swaps": 0,
+      "unlisted_placed": 0
+    },
+    "small_branches": []
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "TPB2MpMMsN5n3qsXBKDC9duMfaCdMqQeSg",
+        "address": "TPB2MpMMsN5n3qsXBKDC9duMfaCdMqQeSg",
+        "label": "TPB2MpMM…MqQeSg",
+        "seed": true,
+        "hop": 0,
+        "entity": null,
+        "category": null,
+        "confidence": null,
+        "lead": null,
+        "equiv_in": "0",
+        "equiv_out": "1800000000"
+      },
+      {
+        "id": "TMCEEC2ozPtHbzbJ53LaPMcuQQw8YAszo4",
+        "address": "TMCEEC2ozPtHbzbJ53LaPMcuQQw8YAszo4",
+        "label": "Likely Example Exchange (exchange)",
+        "seed": false,
+        "hop": 1,
+        "entity": "Likely Example Exchange (exchange)",
+        "category": "exchange",
+        "confidence": "high",
+        "lead": {
+          "index": 0,
+          "kind": {
+            "kind": "endpoint"
+          },
+          "title": "Likely Example Exchange (exchange)",
+          "confidence": "high",
+          "seed_equivalent": "1800000000",
+          "others": []
+        },
+        "equiv_in": "1800000000",
+        "equiv_out": "0"
+      }
+    ],
+    "edges": [
+      {
+        "id": "b83e51f7096dc2a4e81b7f35d02c96ae4710fd8b935ea62c07d4f1896b2ea35d|TPB2MpMMsN5n3qsXBKDC9duMfaCdMqQeSg|TMCEEC2ozPtHbzbJ53LaPMcuQQw8YAszo4|TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t|payment",
+        "source": "TPB2MpMMsN5n3qsXBKDC9duMfaCdMqQeSg",
+        "target": "TMCEEC2ozPtHbzbJ53LaPMcuQQw8YAszo4",
+        "tx_hash": "b83e51f7096dc2a4e81b7f35d02c96ae4710fd8b935ea62c07d4f1896b2ea35d",
+        "hop": 1,
+        "time": 1797341444,
+        "asset": {
+          "chain": "tron",
+          "symbol": "USDT",
+          "decimals": 6,
+          "contract": {
+            "chain": "tron",
+            "value": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+          }
+        },
+        "amount": "1800000000",
+        "seed_equivalent": "1800000000",
+        "certain": "1800000000",
+        "role": {
+          "role": "payment"
+        },
+        "note": null,
+        "mixed_in": null,
+        "swap": null
+      }
+    ]
+  },
+  "generated_at": 1797950000,
+  "data": null
+}

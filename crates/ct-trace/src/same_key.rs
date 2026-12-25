@@ -41,9 +41,11 @@ pub fn account_twins(address: &Address) -> Vec<Address> {
 
 /// The other addresses of the one key a payment out of the Bitcoin address `address` showed:
 /// its accounts, then its other Bitcoin addresses. None where the script needs more keys than
-/// one or the key does not make this very address.
+/// one, the key does not make this very address, or everybody knows its private half.
 pub fn bitcoin_twins(address: &Address, shown: &ShownKeys) -> Vec<Address> {
-    twins_of(address, shown).map_or_else(Vec::new, |(_, twins)| twins)
+    twins_of(address, shown)
+        .filter(|(key, _)| !key.is_no_secret())
+        .map_or_else(Vec::new, |(_, twins)| twins)
 }
 
 fn twins_of(address: &Address, shown: &ShownKeys) -> Option<(Key, Vec<Address>)> {

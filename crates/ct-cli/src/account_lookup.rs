@@ -4,12 +4,16 @@ use std::fmt::Write as _;
 
 use anyhow::Result;
 use ct_core::time::format_utc;
-use ct_core::{Address, Amount, Asset, Chain, Confidence, LabelLookup, TransferKind};
+use ct_core::{
+    AccountSummary, Address, Amount, Asset, Chain, Confidence, HistoryPage, LabelLookup,
+    TransferKind,
+};
 use ct_providers::AccountProvider;
 use ct_providers::account::normalize_tx_hash;
 use ct_trace::account::deposit_code;
+use ct_trace::same_key::account_twin;
 
-use crate::lookup::describe_label;
+use crate::lookup::{describe_label, write_by_key};
 
 fn units(a: &Asset, v: u128) -> String {
     format!(
@@ -48,7 +52,16 @@ pub async fn account_address(
     let page = p.recent(&address, cursor).await?;
     let mut out = String::new();
     if json {
-        let doc = serde_json::json!({ "summary": summary, "recent": page });
+        // Not `json!`: it cannot hold an amount above 64 bits (18.4 ETH).
+        #[derive(serde::Serialize)]
+        struct Doc<'a> {
+            summary: &'a AccountSummary,
+            recent: &'a HistoryPage,
+        }
+        let doc = Doc {
+            summary: &summary,
+            recent: &page,
+        };
         writeln!(out, "{}", serde_json::to_string_pretty(&doc)?)?;
         return Ok(out);
     }
@@ -80,6 +93,12 @@ pub async fn account_address(
         for e in &d.evidence {
             writeln!(out, "          - {e}")?;
         }
+    }
+    if !summary.is_contract
+        && let Some(twin) = account_twin(labels, &address)
+        && let Some(signed) = p.own_signature(&address).await?
+    {
+        write_by_key(&mut out, &twin.proved(&signed))?;
     }
     let at_least = |b: bool| if b { "at least " } else { "" };
     writeln!(
@@ -263,6 +282,55 @@ mod tests {
         assert!(out.contains("1 ETH"), "{out}");
         assert!(out.contains(&eth(3).to_string()), "{out}");
         assert!(!out.contains("older movements"), "{out}");
+    }
+
+    /// An amount above 64 bits (18.4 ETH) made the JSON form stop with a fault.
+    #[tokio::test]
+    async fn a_large_amount_is_written_as_json() {
+        let raw = 30 * 10u128.pow(18);
+        let p = MemoryAccount::new([atx(
+            1,
+            100,
+            0,
+            &eth(1),
+            0,
+            &[(eth(1), eth(2), ether(), raw)],
+        )]);
+        let a = eth(2);
+        let out = account_address(&p, &NoLabels, Chain::Ethereum, a.as_str(), None, true).await;
+        assert!(out.unwrap().contains("30000000000000000000"));
+    }
+
+    /// The name another chain's label gives the same key (ADR-0133), and what it rests on.
+    #[tokio::test]
+    async fn an_address_is_named_by_its_key() {
+        let twin = ct_trace::same_key::account_twins(&eth(2)).remove(0);
+        let labels = ct_trace::MemoryLabels::new([ct_core::Label {
+            address: twin.clone(),
+            entity: "Gate".into(),
+            category: ct_core::EntityCategory::Exchange,
+            claim: ct_core::Claim::Attribution {
+                source: "test-pack".into(),
+                url: None,
+                as_of: None,
+                confidence: Confidence::High,
+            },
+            note: None,
+        }]);
+        let a = eth(2);
+        let out = account_address(
+            &provider(),
+            &labels,
+            Chain::Ethereum,
+            a.as_str(),
+            None,
+            false,
+        )
+        .await
+        .unwrap();
+        let line = "By key    likely an address of Gate (exchange): inferred, medium confidence";
+        assert!(out.contains(line), "{out}");
+        assert!(out.contains(twin.as_str()), "{out}");
     }
 
     #[tokio::test]

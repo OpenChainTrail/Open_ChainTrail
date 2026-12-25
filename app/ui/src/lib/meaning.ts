@@ -235,6 +235,8 @@ export function leadKindExplanation(
       }
       if (claim?.kind === "inference" && claim.heuristic === "label.company_key")
         return `The funds ${back ? "came from" : "reached"} an address whose script holds a key that a service puts into all its shared-signature addresses. The service can be asked whose account it belongs to.`;
+      if (claim?.kind === "inference" && claim.heuristic === "label.same_key")
+        return `The funds ${back ? "came from" : "reached"} an address without a label of its own. The private key that runs it also runs an address labelled as a service's on another chain, so whoever holds the one holds the other.`;
       return back
         ? "The trace stopped here because the funds came from a known or detected service. A service such as an exchange keeps account records and can be asked who sent this withdrawal."
         : "The trace stopped here because the funds reached a known or detected service. A service such as an exchange keeps account records and can be asked who controls this deposit.";
@@ -283,6 +285,7 @@ const HEURISTIC_NAMES: Record<string, string> = {
   "service.tx_shape": "transaction shape (service behaviour)",
   "label.same_wallet": "a label on the same wallet",
   "service.same_wallet": "a busy address of the same wallet",
+  "label.same_key": "the private key it shares with a labelled address",
   "label.company_key": "a key in its script (one a service puts into all its shared-signature addresses)",
 };
 

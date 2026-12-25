@@ -542,6 +542,22 @@ A label on the contract itself that stops comes first (rule 20), and a smart-con
 This holds in both directions, and at the seed address too. A recording keeps each answer of the list
 (`AccountRecording::codes`); one made before this rule replays without it.
 
+**14b. An account named by its key** (§3.7, ADR-0133; with labels on). At rule 14, for an address that is no contract, not
+exempt and not followed through by its label (rule 20), and before its counts are judged:
+1. Its **twins** are the same 20 bytes on the other account chains: Ethereum, Tron, Arbitrum One, OP Mainnet, Base. None is asked
+   for an account of a key everybody knows. The twin whose label is surest names it, the first in that order among equals; only labels
+   of a category that is an endpoint (§2) and not a sanctioned individual's count (a crime's is no endpoint).
+2. The newest transaction the address sent and signed with its own key is asked for. None, or a failed request: no name.
+3. The name is an inference (`label.same_key`) at the twin label's confidence, Medium at most when the twin is on Tron. It takes the place of the
+   address's own label only where it is surer.
+4. At least the trace's stop confidence: the key ends "Likely *title*" (*title* the twin label's), its category, that inference as claim whatever
+   the mixing. The labels seen do not list it: the address carries none.
+5. Forward, before the key ends so: where its counts do not make it a busy address (rule 14 step 3), a traced outflow is below the hop limit and the
+   address budget allows it, its history is read and rule 15 asked. A deposit address with a name ends by rule 15; one without
+   takes the title "Likely *title*: deposit address" with this rule's claim, rule 15's evidence added. Else, or where the history cannot be read, step 4.
+The wallet a deposit address pays (rule 15 step 2) takes its name the same way, and is then added to the labels seen. A recording keeps the twins' labels
+(`twins`) and the signed transactions (`own_keys`); one made before this rule replays without it.
+
 **15. Deposit addresses (forward).** At each forward work step of a key whose address is not the
 seed address, after its history is read (rule 4 step 4) and before it is replayed:
 1. The history's outgoing transfers (rule 2: up to the as-of block, transfers to itself left out;

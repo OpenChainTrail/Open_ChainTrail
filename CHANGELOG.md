@@ -52,6 +52,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - Money paid into a Bitcoin address that several keys share ends at the company whose key is always among them, as
   "Likely" BitMEX for example, one step earlier than before and before it is mixed with other people's. The address's
   own page says it too, with what the name rests on (ADR-0132).
+- A company's wallet known on one chain is named on the others too, where one key is seen to run both: a trace on Tron can end
+  at "Likely" Gate because the same key's address on Ethereum is Gate's. An address page lists the key's other addresses (ADR-0133).
 - USDC sent to another chain through Circle's bridge (CCTP), also by way of another app's contract, is followed between
   Ethereum, Arbitrum One, OP Mainnet and Base, and the trace carries on there by itself (ADR-0117).
 - A payment into THORChain, a network that swaps coins across chains, is followed to the other chain: what the

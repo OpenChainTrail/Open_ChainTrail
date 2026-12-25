@@ -37,8 +37,6 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-1-bitcoin-tracing-cli).
 
 ### Follow-ups found during Phase 1
 
-- [ ] Carry account labels between Ethereum and Tron where one key holds both addresses and has signed on the
-      target chain (30 of 30 labelled on both chains agree, ADR-0105)
 - [ ] Calibrate heuristic weights against labelled data (ADR-0035 B.6: a separate decision, judged on held-out
       cases). First lead: exchange accounts 7 of 37 not stopped at (27 before the deposit rule, ADR-0045;
       [ERROR_RATES.md](tracing/ERROR_RATES.md))
@@ -69,8 +67,6 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-2-labels).
       wallet's first payments can be read without a request per transaction
 - [ ] Labels, next stages (ADR-0044 point 6; sources in `docs/LABEL_SOURCES.md`): official acts beyond OFAC and
       an OFAC refresh, the court-record reader, incident packs from open datasets; an entity register; time-aware endpoint decisions for ended listings
-- [ ] An exchange's wallet on Ethereum named on the rollups where the same key holds it: the same step for every
-      other pack's labels of accounts (ADR-0103)
 - [ ] Rule 15 on ether: a sweep that leaves a fixed fee reserve fails the 1% test (36 of 37 tagged Binance deposit
       addresses missed); a change needs its own measurement and decision record (ADR-0101 point 7)
 - [ ] Still to find a route for: the full wbtc.network list, ProBit's wallets (no list of its own,

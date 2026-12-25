@@ -865,6 +865,7 @@ comparison. What was not read is said.
 
 | Sign | Exactly | Level |
 |---|---|---|
+| One key runs them | a payment out of one shows its single key, and that key makes the other's address too ([§3.7](#37-named-by-the-same-key-on-another-chain)); a key everybody knows shows nothing | High |
 | Spent together | both are input addresses of one transaction | Medium; High where a second transaction says it of the same two: spent together again, emptied together or handed back |
 | Took the change of its payment | the score card below names an output of a payment one of them signs, at the other's address, as its change | Medium |
 | Emptied together | each sent on, in a transaction of its own whose inputs are all its own and which has one output, to the same quiet address with no label; the last at most 60 minutes after the first of its wave; the amounts of the wave not all equal; and wallets emptied so are at least half of all the payments others ever made to that address | Low; Medium where a second sign says it of the same two: spent together, one paid the other, handed back, or emptied together into a second address |
@@ -1004,6 +1005,32 @@ say the name too, from the payments on the page.
 
 **What it cannot tell**: whose account at the service it is, or whether the address is a customer's or the service's own.
 A service can also run wallets for another company, whose addresses would then carry its key.
+
+### 3.7 Named by the same key on another chain
+One private key makes one address on Ethereum and its rollups (the same text), one on Tron and five on Bitcoin, all by fixed
+recipes. Whoever can pay out of one can pay out of all of them, so a label on one names the others (`label.same_key`, ADR-0133;
+`ct_heuristics::one_key`, `ct_trace::same_key`). That the addresses share a key is arithmetic; the name is only as good as the label it comes from.
+
+**Exact rule**, for an address with no label of its own, or only a Low one of a service:
+1. **a key runs it, and the same one.** On Bitcoin a payment out of the address shows a single key, and that key makes this very
+   address: P2PKH from the key's shorter or longer form, P2WPKH, P2WPKH in P2SH, or taproot without a script (BIP 86). On an account chain
+   the addresses compared have the same 20 bytes, and the newest transaction the account sent is signed with its own key (on Tron the key is
+   recovered from the signature; on Ethereum and its rollups the sender's key always signs). A contract has no key, and without such a transaction there is no name;
+2. **another of the key's addresses has a label of a service** (not a sanctioned person's). A label of a crime or of a private person names nothing here. The
+   surest label counts; of two as sure, Ethereum's before Tron's, then the rollups', then Bitcoin's;
+3. **the key is a secret.** One of the first 1,048,576 private keys, or one made from a famous phrase, is
+   everybody's: it names nothing. Of an account, whose public key is not at hand, a shorter list of such keys is asked.
+
+**How sure.** As the label it comes from. A label on **Tron** counts for Medium at most: a Tron account can be handed to
+another key, and whether that one was is not looked at.
+
+**In a trace** the name counts wherever a label does. On Bitcoin nothing extra is read; on an account chain one request is made,
+and only where the same digits carry a service's label on another chain. At the stop level the trace ends there: "Likely ‹service› (‹category›)". The address
+pages say the name, and list the key's other addresses whether or not one is labelled. "Verify facts" reads again who signed the
+transaction that shows the account's key: on Tron it recovers the key itself, on the others Infura states the sender.
+
+**What it cannot tell**: whether the label it comes from is right, who else has a copy of the key, or
+what the service uses the address for. Many services use another key on each chain, and then this rule says nothing.
 
 ## 4. Ethereum and Tron (account) heuristics
 

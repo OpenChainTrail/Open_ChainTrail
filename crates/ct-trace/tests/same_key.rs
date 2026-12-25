@@ -98,7 +98,7 @@ async fn an_unnamed_end_takes_the_name_of_its_key_on_another_chain() {
     let from_base = exchange(on(Chain::Base, 7), Confidence::High);
     let r = trace(&chain(), &from_base).await;
     assert_eq!(named(&r), Some(Confidence::High));
-    assert_eq!(r.labels_seen.len(), 1);
+    assert!(r.labels_seen.is_empty(), "it carries no label itself");
 }
 
 #[tokio::test]
@@ -180,6 +180,54 @@ async fn a_deposit_address_is_named_by_the_key_of_the_wallet_it_pays() {
     let l = deposit.expect("the deposit address ends the trace");
     assert_eq!(l.title, "Likely Gate (exchange): deposit address");
     assert!(l.claim.confidence() <= Confidence::Medium);
+}
+
+/// An address named by its key whose own history shows a deposit address is still said to be one:
+/// by the deposit rule where that has a name, else with the key's name.
+#[tokio::test]
+async fn a_named_address_that_forwards_everything_is_still_a_deposit_address() {
+    let txs = || {
+        MemoryAccount::new([
+            pays(1, 1, 2),
+            pays(2, 2, 7),
+            pays(3, 7, 9),
+            pays(4, 3, 7),
+            pays(5, 7, 9),
+        ])
+    };
+    let end = |r: &AccountTraceReport| {
+        let l = r.leads.iter().find(|l| l.address == Some(eth(7))).unwrap();
+        let Claim::Inference {
+            heuristic,
+            evidence,
+            ..
+        } = &l.claim
+        else {
+            panic!("{l:?}");
+        };
+        (l.title.clone(), heuristic.clone(), evidence.join("; "))
+    };
+    let twin = || {
+        let c = EntityCategory::Exchange;
+        label(on(Chain::Base, 7), c, Confidence::High)
+    };
+    let title = "Likely Gate (exchange): deposit address";
+    // The wallet it pays has a label.
+    let wallet = label(eth(9), EntityCategory::Exchange, Confidence::High);
+    let r = trace(&txs(), &MemoryLabels::new([twin(), wallet])).await;
+    let (t, rule, _) = end(&r);
+    assert_eq!(
+        (t.as_str(), rule.as_str()),
+        (title, "account.deposit_address")
+    );
+    // It has none, but is busy: the deposit rule alone would name nobody.
+    let busy = || txs().with_activity(&eth(9), 20_000, 0);
+    let r = trace(&busy(), &NoLabels).await;
+    assert_eq!(end(&r).0, "Likely service: deposit address");
+    let r = trace(&busy(), &MemoryLabels::new([twin()])).await;
+    let (t, rule, evidence) = end(&r);
+    assert_eq!((t.as_str(), rule.as_str()), (title, HEURISTIC));
+    assert!(evidence.contains("own key signed") && evidence.contains("forwarded"));
 }
 
 /// A saved trace makes the same result again from what it kept, without the labels of today.
