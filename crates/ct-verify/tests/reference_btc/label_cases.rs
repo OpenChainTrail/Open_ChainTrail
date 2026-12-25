@@ -29,6 +29,8 @@ const PERSON: Put = ("PERSON, Listed", Sanctioned, Certain);
 const FORFEITED: Put = ("Someone", EntityCategory::Forfeiture, High);
 const FORFEITED_CERTAIN: Put = ("Someone", EntityCategory::Forfeiture, Certain);
 const PRIVATE: Put = ("Somebody", EntityCategory::Individual, High);
+const MIXER: Put = ("A mixer", Mixer, High);
+const POOL: Put = ("A pool", EntityCategory::MiningPool, High);
 const NAMELESS: Put = ("", Exchange, High);
 
 fn label(a: &Address, (entity, category, confidence): Put) -> Label {
@@ -118,6 +120,12 @@ struct Own {
     stop: Confidence,
     /// An input's signature leaves the others open (§3.5).
     open: bool,
+    /// How many outputs of one value the payment is made in.
+    parts: u64,
+    /// The coin of `other` is small, so what is paid back to it is more than it put in.
+    small: bool,
+    /// The coin comes from the start address, which is spent again beside it.
+    start: bool,
 }
 
 const OWN: Own = Own {
@@ -130,7 +138,13 @@ const OWN: Own = Own {
     checks: true,
     stop: Medium,
     open: false,
+    parts: 1,
+    small: false,
+    start: false,
 };
+
+/// Nothing is paid back to the labelled address.
+const AWAY: Own = Own { back: false, ..OWN };
 
 const OWN_PLANS: &[Own] = &[
     OWN,
@@ -294,6 +308,59 @@ const OWN_PLANS: &[Own] = &[
         other: Some(SCAM),
         ..OWN
     },
+    // Without a payment back to a labelled address, one condition at a time.
+    Own {
+        hot: Some(MIXER),
+        ..AWAY
+    },
+    Own {
+        hot: Some(POOL),
+        ..AWAY
+    },
+    Own {
+        hot: Some(NAMELESS),
+        ..AWAY
+    },
+    Own {
+        held: Some(SCAM),
+        ..AWAY
+    },
+    Own {
+        held: Some(ALPHA_LOW),
+        ..AWAY
+    },
+    Own {
+        other: Some(SCAM),
+        ..AWAY
+    },
+    Own { stop: High, ..AWAY },
+    Own { stop: Low, ..AWAY },
+    Own { open: true, ..AWAY },
+    Own { parts: 4, ..AWAY },
+    Own { parts: 5, ..AWAY },
+    Own {
+        other_back: true,
+        ..AWAY
+    },
+    Own {
+        other_back: true,
+        small: true,
+        ..AWAY
+    },
+    Own {
+        open: true,
+        other: Some(ALPHA_CASE),
+        ..AWAY
+    },
+    Own {
+        open: true,
+        held: Some(ALPHA_LOW),
+        ..AWAY
+    },
+    Own {
+        start: true,
+        ..AWAY
+    },
 ];
 
 fn own_wallet(w: &mut World, turn: usize) -> Case {
@@ -306,13 +373,34 @@ fn own_planned(w: &mut World, p: &Own, name: &str, forward: Option<bool>) -> Cas
     let h = w.rng.range(1_000, 40_000);
     let mut coins = Vec::new();
     let mut first = String::new();
+    let (mut start_tx, mut coins_of_start) = (None, None);
     // Two of a perpetrator's among four inputs: exactly half.
     let fourth = p.held.is_some() && w.rng.chance(50);
     for k in 0..3 + usize::from(fourth) {
-        let v = w.rng.range(1_000_000, 90_000_000);
+        let mut v = w.rng.range(1_000_000, 90_000_000);
+        if p.small && k == 2 {
+            v = 20_000;
+        }
         let a = w.addr();
-        let from = w.source(v + 9_000, h - 2, Src::Funded);
-        let (id, c) = w.make(&[from], vec![out(&a, v)], Some(h - 1), |_| {});
+        let mut from = w.source(v + 9_000, h - 2, Src::Funded);
+        if p.start && k == 2 {
+            // The first coin's payer, spent again: the start.
+            from = coins_of_start.clone().expect("made with the first coin");
+        }
+        let (id, c) = if p.start && k == 0 {
+            let s = w.addr();
+            let paid = vec![out(&s, v + 4_000)];
+            let (seed, sc) = w.make(&[from], paid, Some(h - 2), |_| {});
+            start_tx = Some(seed);
+            let outs = vec![out(&a, v / 2), out(&s, v / 2)];
+            let (id, c) = w.make(&[sc[0].clone()], outs, Some(h - 1), |_| {});
+            coins_of_start = Some(c[1].clone());
+            (id, c)
+        } else if p.start && k == 2 {
+            (String::new(), vec![from])
+        } else {
+            w.make(&[from], vec![out(&a, v)], Some(h - 1), |_| {})
+        };
         if k == 0 {
             first = id;
         }
@@ -323,7 +411,10 @@ fn own_planned(w: &mut World, p: &Own, name: &str, forward: Option<bool>) -> Cas
     let total: u64 = coins.iter().map(|c| c.value).sum();
     let (payee, away) = (w.addr(), w.addr());
     let pay = total / 3 + w.rng.below(total / 7);
-    let mut outs = vec![out(&payee, pay)];
+    let mut outs = vec![out(&payee, pay / p.parts)];
+    for _ in 1..p.parts {
+        outs.push(out(&w.addr(), pay / p.parts));
+    }
     if p.other_back {
         outs.push(out(&other, total / 9 + 1));
     }
@@ -339,7 +430,9 @@ fn own_planned(w: &mut World, p: &Own, name: &str, forward: Option<bool>) -> Cas
         w.busy.push((hot.clone(), (20_000, 2_000)));
     }
     let forward = forward.unwrap_or_else(|| w.rng.chance(50));
-    let (dir, seed) = if forward {
+    let (dir, seed) = if let Some(txid) = start_tx {
+        (Direction::Forward, Seed::Output { txid, vout: 0 })
+    } else if forward {
         (Direction::Forward, Seed::Tx { txid: first })
     } else {
         (

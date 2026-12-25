@@ -573,8 +573,8 @@ fn named_by_others() -> Vec<Rule> {
             name: "Named from the same wallet",
             chains: BITCOIN,
             section: "2",
-            detects: "A service found by its transaction's shape, named from a label on another address of the \
-                      same wallet."
+            detects: "A service named from a label on another address of the same wallet: found by its \
+                      transaction's shape, or an address spent together with a labelled one."
                 .into(),
             thresholds: vec![
                 "The label is on an input of the same transaction (inputs spent together usually belong to one \
@@ -585,6 +585,13 @@ fn named_by_others() -> Vec<Rule> {
                 "Without such a shape: an ordinary payment spent from several addresses ends the trace when it \
                  pays back to one of them and that one carries the service's label (at most Medium)."
                     .into(),
+                format!(
+                    "Without such a shape, going forward: another address spent in the same payment carries the \
+                     label, no other there names a second service, the payment does not look built by several \
+                     people, and fewer than {} of its outputs are of one value. Then at most Medium, and never \
+                     for a mixer or a mining pool.",
+                    crate::btc::SAME_WALLET_EQUAL_OUTPUTS
+                ),
                 format!(
                     "A trace forward from an address ends at that address's own sweep or payout only when at \
                      least {} of the other addresses spent with it carry one service's label and no label \

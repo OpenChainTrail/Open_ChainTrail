@@ -308,6 +308,22 @@ mutations! {
     own_label_no_back => "label: the wallet that spent the coin, without a payment back",
     /// §3.3b: a sanctions list's label names the wallet, and counts as a service.
     own_label_sanction => "label: the wallet that spent the coin, by a sanctions label",
+    /// §3.3b, no payment back: a start address among the inputs does not cancel.
+    spent_start => "label: spent with a labelled address, a start address too",
+    /// §3.3b, no payment back: a followed label on the coin's own address does not cancel.
+    spent_own_through => "label: spent with a labelled address, from a perpetrator's own",
+    /// §3.3b, no payment back: a mixer's, a pool's or a sanctions list's label names the wallet.
+    spent_other_peoples => "label: spent with a mixer's or a listed address",
+    /// §3.3b, no payment back: two services named do not cancel.
+    spent_two_names => "label: spent with a labelled address, two names",
+    /// §3.3b, no payment back: five outputs of one value do not cancel, six do.
+    spent_six_equal => "label: spent with a labelled address, five equal outputs",
+    /// §3.3b, no payment back: the label's own level, not at most Medium.
+    spent_high => "label: spent with a labelled address, at the label's own level",
+    /// §3.3b, no payment back: a transaction several parties built counts as one wallet's.
+    spent_several => "label: spent with a labelled address, by several parties",
+    /// §3.3b, no payment back: an input address that gets back more than it put in is no sign.
+    spent_price => "label: spent with a labelled address, one paid more than it put in",
     /// §3.3b: the label's own level, not at most Medium.
     own_label_high => "label: the wallet that spent the coin, at the label's own level",
     /// §3.3b: a perpetrator's addresses at half of the inputs do not cancel.
@@ -910,6 +926,25 @@ pub fn several_parties(tx: &UtxoTx, m: &Muts) -> Option<&'static str> {
     ]
     .into_iter()
     .find_map(|(holds, why)| holds.then_some(why))
+}
+
+/// §3.5: "an input address that gets back more than it put in".
+pub fn gets_back_more(tx: &UtxoTx) -> bool {
+    let sum = |a: &Address, parts: Vec<(&Option<Address>, u64)>| -> u64 {
+        let own = parts.into_iter().filter(|(b, _)| b.as_ref() == Some(a));
+        own.map(|(_, v)| v).sum()
+    };
+    tx.inputs
+        .iter()
+        .filter_map(|i| i.address.as_ref())
+        .any(|a| {
+            let put = sum(a, tx.inputs.iter().map(|i| (&i.address, i.value)).collect());
+            let got = sum(
+                a,
+                tx.outputs.iter().map(|o| (&o.address, o.value)).collect(),
+            );
+            got > put
+        })
 }
 
 /// §3.5 "Transactions several parties build", whole: any number of outputs, paid back or not.

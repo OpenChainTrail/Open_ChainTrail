@@ -3,7 +3,7 @@
 One file per significant decision: context, decision, consequences.
 Supersede a decision with a new record instead of editing the old one.
 Numbers 0069 and 0071 have no record: the numbers were skipped in the sequence and no file with either number was ever committed.
-Numbers 0125, 0133, 0134 and 0140 were given to work that is not on `main` yet, or was not kept.
+Numbers 0133 and 0134 were given to work that is not on `main` yet, or was not kept.
 
 | # | Decision | Status |
 |---|---|---|
@@ -142,4 +142,5 @@ Numbers 0125, 0133, 0134 and 0140 were given to work that is not on `main` yet, 
 | [0137](0137-wallets-named-by-how-they-work.md) | Wallets on Tron and Ethereum are named by who pays their fees, whose payment program's settings they carry and whose treasury fills them; each rule passed on days not used to make it, Medium at most |
 | [0138](0138-a-busy-wallet-is-not-called-a-service.md) | An end known only by how much a wallet moves is "Busy wallet, owner unknown" with a bar of its own, never counted as a service; "Mixed money" is said only where an amount is a share, after what is certain |
 | [0139](0139-a-coin-spent-by-a-services-wallet-ends-there.md) | A Bitcoin coin spent together with a labelled or busy address, in a payment that also pays back to that address, was that wallet's already: the trace ends there, Medium at most, and names the wallet's service or nobody, never the payee (361 of 361 held-out addresses right) |
+| [0140](0140-an-address-spent-with-a-services-address-is-in-its-wallet.md) | Forward on Bitcoin, an address spent together with a labelled address of one service is in that service's wallet, also where the payment pays nothing back (ADR-0139); never where several parties may have built it, Medium at most |
 | [0141](0141-the-answer-opens-with-the-labelled-address-the-money-went-through.md) | Where at least half of a forward trace's money reached a labelled address and then went on, the answer opens with that address and its share, then says where the trace stopped; the trace itself is unchanged | Accepted |

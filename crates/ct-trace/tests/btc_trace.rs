@@ -4084,3 +4084,130 @@ async fn a_sanctioned_customers_address_names_no_wallet() {
     let r = run_with_labels(&busy, &labels, of(1), forward()).await;
     assert_eq!(heuristic_of(&r.leads[0]), "service.same_wallet");
 }
+
+/// The victim's coin reaches address 9, which is spent with address 100 (and 101) in an
+/// ordinary payment of `outputs`.
+fn small_joint_spend(outputs: &[(&ct_core::Address, u64)]) -> MemoryBitcoin {
+    let t2 = tx(
+        &txid(2),
+        101,
+        &[(&txid(1), 0, &addr(2), BTC)],
+        &[(&addr(9), BTC - 1_000)],
+    );
+    let spend = tx(
+        &txid(3),
+        102,
+        &[
+            (&txid(2), 0, &addr(9), BTC - 1_000),
+            (&txid(1000), 0, &addr(100), BTC / 2),
+            (&txid(1001), 0, &addr(101), BTC / 3),
+        ],
+        outputs,
+    );
+    MemoryBitcoin::new(with_funding([victim_payment(), t2, spend]))
+}
+
+/// The lead at address 9 where the shared spend named it, with labels on 100 and 101.
+async fn named_by_the_shared_spend(
+    outputs: &[(&ct_core::Address, u64)],
+    labels: impl IntoIterator<Item = Label>,
+) -> Option<ct_trace::Lead> {
+    let r = run_with_labels(
+        &small_joint_spend(outputs),
+        &MemoryLabels::new(labels),
+        Seed::Output {
+            txid: txid(1),
+            vout: 0,
+        },
+        forward(),
+    )
+    .await;
+    r.leads.into_iter().find(|l| {
+        matches!(&l.claim, Claim::Inference { heuristic, .. } if heuristic == "label.same_wallet")
+    })
+}
+
+#[tokio::test]
+async fn an_address_spent_with_a_labelled_one_is_in_that_services_wallet() {
+    let (a, b) = (addr(250), addr(251));
+    let ordinary = [(&a, BTC + 7_654_321), (&b, BTC / 5)];
+    let exchange = |n, name, c| label(n, name, EntityCategory::Exchange, c);
+    let lead = named_by_the_shared_spend(
+        &ordinary,
+        [exchange(100, "Example Exchange", Confidence::High)],
+    )
+    .await
+    .expect("named");
+    assert_eq!(lead.address, Some(addr(9)));
+    assert_eq!(
+        lead.title,
+        "Likely Example Exchange (exchange): spent from the same wallet"
+    );
+    // The label is High; what carries it to this address is an inference.
+    assert_eq!(lead.claim.confidence(), Confidence::Medium);
+
+    // Two services' labels, a label too weak to stop at, a person's, a mixer's: no name.
+    for labels in [
+        vec![
+            exchange(100, "Example Exchange", Confidence::High),
+            exchange(101, "Another Exchange", Confidence::High),
+        ],
+        vec![exchange(100, "Example Exchange", Confidence::Low)],
+        vec![label(
+            100,
+            "Somebody",
+            EntityCategory::Scam,
+            Confidence::High,
+        )],
+        vec![label(
+            100,
+            "A Mixer",
+            EntityCategory::Mixer,
+            Confidence::High,
+        )],
+        vec![label(
+            100,
+            "A Pool",
+            EntityCategory::MiningPool,
+            Confidence::High,
+        )],
+        vec![label(
+            100,
+            "A Listed Exchange",
+            EntityCategory::Sanctioned,
+            Confidence::High,
+        )],
+    ] {
+        assert!(named_by_the_shared_spend(&ordinary, labels).await.is_none());
+    }
+
+    // A thief's address spent too, or a start address: not this rule's to name.
+    let thief = [
+        exchange(100, "Example Exchange", Confidence::High),
+        label(101, "Somebody", EntityCategory::Scam, Confidence::High),
+    ];
+    assert!(named_by_the_shared_spend(&ordinary, thief).await.is_none());
+    let r = run_with_labels(
+        &small_joint_spend(&ordinary),
+        &exchange_labels(&[(100, "Example Exchange")]),
+        Seed::Output {
+            txid: txid(2),
+            vout: 0,
+        },
+        forward(),
+    )
+    .await;
+    assert!(r.leads.iter().all(|l| l.address != Some(addr(9))));
+
+    // A payment several parties may have built says nothing about one owner: an input address
+    // gets back more than it put in, or five outputs are of one value.
+    let paid_back = addr(101);
+    let trade = [(&a, BTC), (&paid_back, BTC / 2)];
+    let outs: Vec<ct_core::Address> = (0..5).map(|i| addr(240 + i)).collect();
+    let mut equal: Vec<(&ct_core::Address, u64)> = outs.iter().map(|o| (o, BTC / 7)).collect();
+    equal.push((&a, BTC / 11));
+    for outputs in [&trade[..], &equal[..]] {
+        let l = [exchange(100, "Example Exchange", Confidence::High)];
+        assert!(named_by_the_shared_spend(outputs, l).await.is_none());
+    }
+}
