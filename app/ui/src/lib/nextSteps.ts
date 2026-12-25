@@ -27,6 +27,7 @@ import { type MLead, type Trace, assetKey, groupByAsset, isAllocated, isAtStart 
 import { type RouteRow, duration, paidFrom, serviceTransfers } from "./routeTable";
 import { wholeAmount } from "./reportPayment";
 import { nameInTitle, quoted, shortLabel } from "./names";
+import { heldAfterSwap, swapAt, swapNotes } from "./swaps";
 import { DEFAULT_MAX_HISTORY } from "./route";
 import { isBusyOnly } from "./leadNames";
 
@@ -538,7 +539,18 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
         "A listing is a lead, not proof of who controls the address.",
       );
       break;
-    case "at_rest":
+    case "at_rest": {
+      const at = t.leads.indexOf(l);
+      const swap = heldAfterSwap(t, [at]) ? swapAt(swapNotes(t), at) : null;
+      if (swap) {
+        const on = swap.outs.find((o) => o.next !== null)?.next;
+        steps.push(
+          `The coin still lies at this address, but it belongs to ${swap.found.service} now: the money went on through a swap, so freezing the coin here would not stop it.${on ? ` Follow the payment out with “${on.label}”.` : ""}`,
+          `Contact the support or compliance team of ${swap.found.service} and ask them to look at this payment: they can say what was paid out for it, and to whom.`,
+          reportIt,
+        );
+        break;
+      }
       steps.push(
         "The funds are still at this address, so a freeze may still be possible. Act quickly: they can move at any time.",
         l.asset.contract
@@ -547,6 +559,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
         reportIt,
       );
       break;
+    }
     case "limit":
       // A stop at a labelled address: what the label says first, as a label (one name for one end).
       if (l.stopLabel)

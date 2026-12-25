@@ -7,6 +7,7 @@
 pub mod account;
 pub mod ahead;
 pub mod alchemy;
+pub mod between;
 pub mod bitcoin;
 pub mod blockstream;
 pub mod bridges;
@@ -18,6 +19,7 @@ pub mod evm;
 #[cfg(test)]
 mod fixtures;
 pub mod http;
+pub mod near;
 pub mod network;
 pub mod requests;
 pub mod sourcify;
@@ -29,6 +31,7 @@ pub mod withdrawals;
 
 pub use account::{AccountProvider, FallbackAccount, KeySource, TransfersPast};
 pub use alchemy::{ALCHEMY_HOST, ALCHEMY_URL, Alchemy, KEY_REQUIRED};
+pub use between::{Payment, Payments, PaymentsAsked, Side};
 pub use bitcoin::{BitcoinProvider, FallbackBitcoin};
 pub use bridges::cctp::usdc as usdc_burned_by_cctp;
 pub use error::{ProviderError, Result};
@@ -63,6 +66,9 @@ pub use http::{
     HostKeys, HttpClient, HttpConfig, Transport, configured_proxy, configured_proxy_error,
     parse_proxy, proxy_for_display, proxy_pending, set_proxy, set_proxy_error, set_proxy_pending,
 };
+pub use near::{
+    IntentsFound, IntentsPayment, NEAR_RPC_HOST, NEAR_TRANSFERS_HOST, NEAR_TX_HOST, NearLedger,
+};
 pub use network::Network;
 pub use requests::{
     ANSWER_MAX_BYTES, ANSWERS_MAX_BYTES, KeptAnswer, KeptAnswers, RequestList, RequestLog,
@@ -94,6 +100,14 @@ pub const PUBLIC_HOST_INTERVALS: &[(&str, std::time::Duration)] = &[
         "api.4byte.sourcify.dev",
         std::time::Duration::from_millis(250),
     ),
+    // FastNEAR's index of NEAR's ledger and its public node (ADR-0125): the pace matters little
+    // without a key, see `NEAR_REFUSED_REST`. A payment takes two or three requests of each list.
+    (
+        near::NEAR_TRANSFERS_HOST,
+        std::time::Duration::from_millis(500),
+    ),
+    (near::NEAR_TX_HOST, std::time::Duration::from_millis(500)),
+    (near::NEAR_RPC_HOST, std::time::Duration::from_millis(500)),
     // Alchemy's free plan: 300 compute units a second. The reader paces itself by compute
     // units (a Transfers API call costs 120, a node call 20); this only spaces requests.
     (
@@ -122,7 +136,33 @@ pub const TRON_KEY_HEADER: &str = "TRON-PRO-API-KEY";
 pub const KEYED_HOST_INTERVALS: &[(&str, std::time::Duration)] = &[
     (TRONGRID_HOST, std::time::Duration::from_millis(400)),
     (TRONSCAN_HOST, std::time::Duration::from_millis(250)),
+    // FastNEAR's free plan: up to 1,000 requests a minute with a key, for all its hosts.
+    (NEAR_TRANSFERS_HOST, std::time::Duration::from_millis(200)),
+    (NEAR_TX_HOST, std::time::Duration::from_millis(200)),
+    (NEAR_RPC_HOST, std::time::Duration::from_millis(200)),
 ];
+
+/// How long FastNEAR is left alone after it refuses this client without a key (ADR-0125).
+/// Measured on 2026-12-24: the list of transfers answers 10 requests of one internet address,
+/// 0.4 or 1.5 seconds apart alike, and then none for more than 7 minutes.
+const NEAR_REFUSED_REST: std::time::Duration = std::time::Duration::from_secs(10 * 60);
+
+/// Send the user's FastNEAR key from now on (`None`: none), to its three hosts.
+pub fn set_near_key(keys: &HostKeys, key: Option<String>) {
+    let value = key.map(|k| format!("Bearer {}", k.trim()));
+    for host in [NEAR_TRANSFERS_HOST, NEAR_TX_HOST, NEAR_RPC_HOST] {
+        keys.set(host, "Authorization", value.clone());
+    }
+}
+
+/// Whether `key` could be a FastNEAR key: its form is not documented, so only what no key and
+/// no header can hold is refused.
+pub fn is_near_key(key: &str) -> bool {
+    (16..=200).contains(&key.len())
+        && key
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
+}
 
 /// Send the user's Tron keys from now on (`None`: no key for that host).
 pub fn set_tron_keys(keys: &HostKeys, trongrid: Option<String>, tronscan: Option<String>) {
@@ -148,6 +188,10 @@ pub fn public_http_config() -> HttpConfig {
     }
     for (host, gap) in PUBLIC_HOST_INTERVALS {
         config.host_intervals.insert((*host).to_string(), *gap);
+    }
+    for host in [NEAR_TRANSFERS_HOST, NEAR_TX_HOST, NEAR_RPC_HOST] {
+        let rests = &mut config.refused_rests;
+        rests.insert(host.to_string(), NEAR_REFUSED_REST);
     }
     for (host, t) in PUBLIC_HOST_TIMEOUTS {
         config.host_timeouts.insert((*host).to_string(), *t);

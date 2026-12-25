@@ -1,0 +1,10 @@
+{"transactions":[
+{"transaction":{"hash":"HHaLHzjQwLNvagESVCjUJXHcpEsDBbRMNQAzeoCMiGHt"},"receipts":[
+{"receipt":{"receiver_id":"intents.near"},"execution_outcome":{"outcome":{"logs":["EVENT_JSON:{\"standard\":\"nep245\",\"version\":\"1.0.0\",\"event\":\"mt_burn\",\"data\":[{\"owner_id\":\"6e9b489c827bf8e38df4d9589f62af1388923aff8f4d4c7a2af48738090b14b5\",\"token_ids\":[\"nep141:nbtc.bridge.near\"],\"amounts\":[\"24997752\"],\"memo\":\"withdraw\"}]}"],"status":{"SuccessReceiptId":""}}}},
+{"receipt":{"receiver_id":"6e9b489c827bf8e38df4d9589f62af1388923aff8f4d4c7a2af48738090b14b5"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"nbtc.bridge.near"},"execution_outcome":{"outcome":{"logs":["EVENT_JSON:{\"standard\":\"nep141\",\"version\":\"1.0.0\",\"event\":\"ft_transfer\",\"data\":[{\"old_owner_id\":\"intents.near\",\"new_owner_id\":\"6e9b489c827bf8e38df4d9589f62af1388923aff8f4d4c7a2af48738090b14b5\",\"amount\":\"24997752\"}]}"],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"6e9b489c827bf8e38df4d9589f62af1388923aff8f4d4c7a2af48738090b14b5"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"intents.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"6e9b489c827bf8e38df4d9589f62af1388923aff8f4d4c7a2af48738090b14b5"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}}
+]}
+]}

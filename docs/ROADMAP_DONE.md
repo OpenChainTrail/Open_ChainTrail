@@ -433,6 +433,10 @@ order. It is a record: an item is added when it is finished and not changed afte
       `ct-providers/src/thornode.rs`), "Continue on Bitcoin / Ethereum / Base / Tron" with the traced part as its
       share; a trace that has just finished carries on by itself on the other chain for a delivered bridge deposit
       or a shown swap payment, at most two, each a followed trace of its own (`lib/carryOn.ts`)
+- [x] A payment into NEAR Intents followed to the other chain (ADR-0125): the payment in, the swap and the address
+      paid from NEAR's public ledger (`ct-providers/src/near.rs`, `ct-core/src/intents.rs`), the payment itself from
+      the chain it is on; a Bitcoin trace ends where the service spends the coin in another customer's payout
+      (`label.change_address`)
 
 ## Accuracy control (ADR-0015)
 - [x] Accuracy standard and release gate (ADR-0015); test builds on every push to main, version

@@ -6,7 +6,9 @@
 // is a trace at that payment with the traced part as its share; the trace on the other chain
 // starts by itself as a trace followed on the board, can be stopped, and is said in one line as a
 // trace of its own. Then the same for USDC moved by Circle's CCTP (ADR-0117), on two recorded
-// traces. Run after `npm run build`:  npm run e2e
+// traces, and for two real payments into NEAR Intents (ADR-0125): USDT whose payment out on Tron is
+// inferred, and a bitcoin that lies unspent although the service has paid out for it.
+// Run after `npm run build`:  npm run e2e
 
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
@@ -24,6 +26,12 @@ const PAID = "0x445eED1Ac16c0669c182fF2174E37cea7A069e65";
 const CCTP_PAID = "0xe35477890b4f6d3e56d30e6607e102e75772a7b5266b0a030f116600869fe8cc";
 const CCTP_APP = "0xec064a2084d84155da6690ce374ffe0099278618";
 const USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
+
+// Real payments into NEAR Intents: 720.18 USDT on Ethereum, and a coin its bridge still holds.
+const NEAR_PAID = "0xe82da1bd1b72ad1ff21ad61baa417db2606bf3e28b10059d149d2236adf24875";
+const NEAR_ADDRESS = "0x8c7c9118dd197d97e4eb33f783e899330a7f1285";
+const USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7";
+const NEAR_COIN = "f0ba067b81886d4c27976aa1ca4e95785b5f7a2886bf91c605bfebd32218c1e8";
 
 async function waitForServer() {
   for (let i = 0; i < 100; i++) {
@@ -105,6 +113,33 @@ try {
   await page.getByRole("tab", { name: "Graph" }).click();
   await page.waitForTimeout(1500);
   await shot(page, "cctp-graph.png");
+
+  // ---- NEAR Intents (ADR-0125): what NEAR's public ledger says, and a payment there that fits ---------
+  await page.goto("about:blank");
+  await page.goto(`${BASE}/?mock=1&debug=1&delay=1500&carry=1#/trace?chain=ethereum&hash=${NEAR_PAID}&to=${NEAR_ADDRESS}&token=${USDT}&dir=forward&run=1`);
+  await page.locator(".story-headline").waitFor({ timeout: 30000 });
+  const near = await text(".swap-note");
+  check(/Swapped through NEAR Intents\s*NEAR's public ledger/.test(near), "the note names the service, and NEAR's public ledger as what it rests on");
+  check(
+    /NEAR's public ledger says it paid out 719\.35 USDT on Tron to TPngVF5X…uEywt3, and Tron shows a payment that fits\./.test(near),
+    "it says what the ledger states, and that the payment on Tron is one that fits, not that it is named",
+  );
+  await page.locator(".carry-on").waitFor({ timeout: 10000 });
+  check(/Carrying on on Tron: NEAR's public ledger states the payment out, and that chain shows one that fits/.test(await text(".carry-on")), "the trace on Tron starts by itself");
+  await page.locator(".carry-on .basis", { hasText: "Carried on" }).waitFor({ timeout: 30000 });
+  check(/through a swap \(which payment there is this one's is inferred\)/.test(await text(".carry-on")), "the Story says that the link between the two traces is inferred");
+  await page.locator(".swap-note details.fold > summary").click();
+  check(/That it is the payment the record means is an inference/.test(await text(".swap-note details.fold")), "the fold says what is a fact there and what is inferred");
+  await shot(page, "near-story-carried.png");
+
+  await page.goto("about:blank");
+  await page.goto(`${BASE}/?mock=1&debug=1#/trace?txid=${NEAR_COIN}&vout=0&run=1`);
+  await page.locator(".story-headline").waitFor({ timeout: 30000 });
+  check(/All of the 0\.01399 BTC paid went into NEAR Intents, a swap service, which still holds the coin paid in\./.test(await text(".story-headline")), "an unspent coin the service has paid out for is not said as money still held there");
+  const advice = await text(".next-steps");
+  check(/freezing the coin here would not stop it/.test(advice) && !/a freeze may still be possible/.test(advice), "the advice does not promise that a freeze there would help");
+  check((await page.locator(".swap-note a.btn", { hasText: "Continue on Tron" }).count()) === 1, "and the payment out on Tron can be followed");
+  await shot(page, "near-story-rest.png");
 
   check(errors.length === 0, `no errors in the page${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
   await browser.close();

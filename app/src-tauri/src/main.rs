@@ -260,6 +260,14 @@ async fn settings_set_tronscan_key(
     caught(service.settings_set_tronscan_key(req)).await
 }
 
+#[tauri::command]
+async fn settings_set_fastnear_key(
+    service: State<'_, AppService>,
+    req: ct_service::views::SetFastNearKeyRequest,
+) -> Res<ct_service::views::SettingsView> {
+    caught(service.settings_set_fastnear_key(req)).await
+}
+
 /// Save or remove the proxy (applies when the app starts again).
 #[tauri::command]
 fn settings_set_proxy(
@@ -742,6 +750,7 @@ fn main() {
             settings_set_alchemy_key,
             settings_set_trongrid_key,
             settings_set_tronscan_key,
+            settings_set_fastnear_key,
             settings_set_proxy,
             data_forget,
             label_lookup,

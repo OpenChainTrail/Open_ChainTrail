@@ -47,10 +47,12 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
 use crate::account::{AccountProvider, normalize_tx_hash, require_chain};
+use crate::between::{Payments, PaymentsAsked, Side};
 use crate::error::{ProviderError, Result};
 use crate::http::{HttpClient, Transport, get_json};
 use crate::window::{self, Dir, Reach};
 
+mod between;
 mod slots;
 
 /// Block-height lookups (`gettransactioninfobyid`) for TRC-20 rows run this many at a time.
@@ -242,6 +244,11 @@ impl TronGrid {
         if let Some(c) = q.token {
             url.push_str(&format!("&contract_address={c}"));
         }
+        match q.only {
+            Some(Side::Out) => url.push_str("&only_from=true"),
+            Some(Side::In) => url.push_str("&only_to=true"),
+            None => {}
+        }
         // Keys are seconds; TronGrid takes milliseconds.
         if let Some(t) = range.0 {
             url.push_str(&format!("&min_timestamp={}", t.saturating_mul(1000)));
@@ -371,6 +378,7 @@ impl TronGrid {
             list: List::Txs,
             token: None,
             dir: Dir::Asc,
+            only: None,
         };
         let (txs, _, _) = self
             .list_page::<TxRow>(&q, (Some(lo / 1000), Some(hi / 1000)), self.limit, None)
@@ -619,6 +627,7 @@ impl TronGrid {
             list,
             token,
             dir,
+            only: None,
         };
         // How far its lists are complete, read before them (ADR-0088).
         let listed = self.listed_before().await;
@@ -667,6 +676,7 @@ impl TronGrid {
             list,
             token: None,
             dir,
+            only: None,
         };
         let (mut txs, ht) = self.window::<TxRow>(&q(List::Txs), from, limit).await?;
         let (mut tokens, hk) = self
@@ -990,6 +1000,7 @@ impl TronGrid {
             list,
             token: None,
             dir: Dir::Desc,
+            only: None,
         };
         let (rows, _, _) = self
             .list_page::<serde_json::Value>(&q, (None, None), self.limit, None)
@@ -1062,6 +1073,8 @@ struct ListQuery<'a> {
     list: List,
     token: Option<&'a Address>,
     dir: Dir,
+    /// Only what the address sent itself, or only what was sent to it.
+    only: Option<Side>,
 }
 
 trait Keyed {
@@ -1754,6 +1767,10 @@ impl AccountProvider for TronGrid {
     async fn recent(&self, address: &Address, cursor: Option<&str>) -> Result<HistoryPage> {
         require_chain(Chain::Tron, address)?;
         self.recent_page(address, cursor).await
+    }
+
+    async fn payments_between(&self, asked: &PaymentsAsked) -> Result<Payments> {
+        self.read_payments(asked).await
     }
 }
 

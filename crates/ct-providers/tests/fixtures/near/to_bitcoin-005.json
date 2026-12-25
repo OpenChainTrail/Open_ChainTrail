@@ -1,0 +1,14 @@
+{"transactions":[
+{"transaction":{"hash":"BQDdFUvQ2DEJzsaLGiPWrYdBAU54sgr5EGhQvQ5fReL"},"receipts":[
+{"receipt":{"receiver_id":"omni.bridge.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessReceiptId":""}}}},
+{"receipt":{"receiver_id":"nbtc.bridge.near"},"execution_outcome":{"outcome":{"logs":["EVENT_JSON:{\"standard\":\"nep141\",\"version\":\"1.0.0\",\"event\":\"ft_transfer\",\"data\":[{\"old_owner_id\":\"omni.bridge.near\",\"new_owner_id\":\"btc-connector.bridge.near\",\"amount\":\"203367\"}]}"],"status":{"SuccessReceiptId":""}}}},
+{"receipt":{"receiver_id":"omni-relayer.bridge.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"btc-connector.bridge.near"},"execution_outcome":{"outcome":{"logs":["EVENT_JSON:{\"standard\":\"bridge\",\"version\":\"1.0.0\",\"event\":\"withdraw_btc_detail\",\"data\":[{\"cost_nbtc\":\"203367\",\"withdraw_fee\":\"400\",\"btc_gas_fee\":\"494\",\"actual_received_amount\":\"202473\"}]}","EVENT_JSON:{\"standard\":\"bridge\",\"version\":\"1.0.0\",\"event\":\"utxo_removed\",\"data\":[{\"utxo_storage_keys\":[\"53b09f020771bae63633bb60513b64add52298f1708ef2b92313cf0b77b31f02@1\"]}]}","EVENT_JSON:{\"standard\":\"bridge\",\"version\":\"1.0.0\",\"event\":\"generate_btc_pending_info\",\"data\":[{\"account_id\":\"omni.bridge.near\",\"btc_pending_id\":\"2a85569f51c4f693c4646cab2b54835f18a17e5951e59691b6a588e040a21448\"}]}"],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"omni-relayer.bridge.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"omni-relayer.bridge.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"nbtc.bridge.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"omni-relayer.bridge.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"omni.bridge.near"},"execution_outcome":{"outcome":{"logs":["{\"ClaimFeeEvent\":{\"transfer_message\":{\"origin_nonce\":1269436,\"token\":\"near:nbtc.bridge.near\",\"amount\":\"203367\",\"recipient\":\"btc:bc1q4h5wrr7thjpgfcvz58rktmsvaqn2kra2fqywd5\",\"fee\":{\"fee\":\"0\",\"native_fee\":\"0\"},\"sender\":\"near:intents.near\",\"msg\":\"{\\\"MaxGasFee\\\":\\\"1500\\\"}\",\"destination_nonce\":203376,\"origin_transfer_id\":null}}}"],"status":{"SuccessValue":""}}}},
+{"receipt":{"receiver_id":"omni-relayer.bridge.near"},"execution_outcome":{"outcome":{"logs":[],"status":{"SuccessValue":""}}}}
+]}
+]}

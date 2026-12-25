@@ -1,0 +1,274 @@
+{
+  "report": {
+    "chain": "ethereum",
+    "direction": "forward",
+    "seed": "0xe82da1bd1b72ad1ff21ad61baa417db2606bf3e28b10059d149d2236adf24875 → 0x8c7c9118dd197d97e4eb33f783e899330a7f1285 (USDT)",
+    "seed_asset": {
+      "chain": "ethereum",
+      "symbol": "USDT",
+      "decimals": 6,
+      "contract": {
+        "chain": "ethereum",
+        "value": "0xdac17f958d2ee523a2206206994597c13d831ec7"
+      }
+    },
+    "seed_amount": "720183388",
+    "seed_tx": "0xe82da1bd1b72ad1ff21ad61baa417db2606bf3e28b10059d149d2236adf24875",
+    "seed_from": {
+      "chain": "ethereum",
+      "value": "0x69460570c93f9de5e2edbc3052bf10125f0ca22d"
+    },
+    "seed_to": {
+      "chain": "ethereum",
+      "value": "0x8c7c9118dd197d97e4eb33f783e899330a7f1285"
+    },
+    "seed_time": 1797422531,
+    "seed_transfer_amount": "720183388",
+    "min_amount": "720183",
+    "config": {
+      "direction": "forward",
+      "max_hops": 8,
+      "max_addresses": 60,
+      "max_history": 2000,
+      "min_amount": null,
+      "rule": "pro_rata",
+      "check_addresses": true,
+      "stop_confidence": "medium",
+      "seed_share": null,
+      "mixed_in": null,
+      "continued_from": null
+    },
+    "allocation": "pro-rata",
+    "leads": [
+      {
+        "kind": {
+          "kind": "endpoint"
+        },
+        "title": "NEAR Intents (swap service)",
+        "category": "swap_service",
+        "address": {
+          "chain": "ethereum",
+          "value": "0x2cff890f0378a11913b6129b2e97417a2c302680"
+        },
+        "via": {
+          "chain": "ethereum",
+          "value": "0x8c7c9118dd197d97e4eb33f783e899330a7f1285"
+        },
+        "tx_hash": "0x7ddde84301c1755438e801ff52d28423d3d9549b0aff46dc49fafbc61e810f5c",
+        "asset": {
+          "chain": "ethereum",
+          "symbol": "USDT",
+          "decimals": 6,
+          "contract": {
+            "chain": "ethereum",
+            "value": "0xdac17f958d2ee523a2206206994597c13d831ec7"
+          }
+        },
+        "amount": "720183388",
+        "seed_equivalent": "720183388",
+        "certain": "720183388",
+        "first_time": 1797422579,
+        "hops": 1,
+        "confidence": "high",
+        "claim": {
+          "kind": "attribution",
+          "source": "n",
+          "confidence": "high",
+          "as_of": null,
+          "url": "https://example.org"
+        },
+        "path": [
+          "0xe82da1bd1b72ad1ff21ad61baa417db2606bf3e28b10059d149d2236adf24875",
+          "0x7ddde84301c1755438e801ff52d28423d3d9549b0aff46dc49fafbc61e810f5c"
+        ],
+        "mixed_in": null
+      }
+    ],
+    "flows": [
+      {
+        "tx_hash": "0x7ddde84301c1755438e801ff52d28423d3d9549b0aff46dc49fafbc61e810f5c",
+        "hop": 1,
+        "time": 1797422579,
+        "from": {
+          "chain": "ethereum",
+          "value": "0x8c7c9118dd197d97e4eb33f783e899330a7f1285"
+        },
+        "to": {
+          "chain": "ethereum",
+          "value": "0x2cff890f0378a11913b6129b2e97417a2c302680"
+        },
+        "asset": {
+          "chain": "ethereum",
+          "symbol": "USDT",
+          "decimals": 6,
+          "contract": {
+            "chain": "ethereum",
+            "value": "0xdac17f958d2ee523a2206206994597c13d831ec7"
+          }
+        },
+        "amount": "720183388",
+        "transfer_amount": "720183388",
+        "seed_equivalent": "720183388",
+        "certain": "720183388",
+        "role": {
+          "role": "payment"
+        },
+        "note": null,
+        "mixed_in": null,
+        "swap": null
+      }
+    ],
+    "labels_seen": [
+      {
+        "address": {
+          "chain": "ethereum",
+          "value": "0x2cff890f0378a11913b6129b2e97417a2c302680"
+        },
+        "entity": "NEAR Intents",
+        "category": "swap_service",
+        "claim": {
+          "kind": "attribution",
+          "source": "n",
+          "confidence": "high",
+          "as_of": null,
+          "url": "https://example.org"
+        }
+      }
+    ],
+    "stats": {
+      "histories": 1,
+      "requests": 2,
+      "addresses_checked": 1,
+      "fees": "0",
+      "below_threshold": "0",
+      "shortfalls": 0,
+      "over_allocated": "0",
+      "budget_exhausted": false,
+      "swaps": 0,
+      "unlisted_placed": 0
+    },
+    "small_branches": []
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "0x8c7c9118dd197d97e4eb33f783e899330a7f1285",
+        "address": "0x8c7c9118dd197d97e4eb33f783e899330a7f1285",
+        "label": "0x8c7c91…7f1285",
+        "seed": true,
+        "hop": 0,
+        "entity": null,
+        "category": null,
+        "confidence": null,
+        "lead": null,
+        "equiv_in": "0",
+        "equiv_out": "720183388"
+      },
+      {
+        "id": "0x2cff890f0378a11913b6129b2e97417a2c302680",
+        "address": "0x2cff890f0378a11913b6129b2e97417a2c302680",
+        "label": "NEAR Intents (swap service)",
+        "seed": false,
+        "hop": 1,
+        "entity": "NEAR Intents (swap service)",
+        "category": "swap_service",
+        "confidence": "high",
+        "lead": {
+          "index": 0,
+          "kind": {
+            "kind": "endpoint"
+          },
+          "title": "NEAR Intents (swap service)",
+          "confidence": "high",
+          "seed_equivalent": "720183388",
+          "others": []
+        },
+        "equiv_in": "720183388",
+        "equiv_out": "0"
+      }
+    ],
+    "edges": [
+      {
+        "id": "0x7ddde84301c1755438e801ff52d28423d3d9549b0aff46dc49fafbc61e810f5c|0x8c7c9118dd197d97e4eb33f783e899330a7f1285|0x2cff890f0378a11913b6129b2e97417a2c302680|0xdac17f958d2ee523a2206206994597c13d831ec7|payment",
+        "source": "0x8c7c9118dd197d97e4eb33f783e899330a7f1285",
+        "target": "0x2cff890f0378a11913b6129b2e97417a2c302680",
+        "tx_hash": "0x7ddde84301c1755438e801ff52d28423d3d9549b0aff46dc49fafbc61e810f5c",
+        "hop": 1,
+        "time": 1797422579,
+        "asset": {
+          "chain": "ethereum",
+          "symbol": "USDT",
+          "decimals": 6,
+          "contract": {
+            "chain": "ethereum",
+            "value": "0xdac17f958d2ee523a2206206994597c13d831ec7"
+          }
+        },
+        "amount": "720183388",
+        "seed_equivalent": "720183388",
+        "certain": "720183388",
+        "role": {
+          "role": "payment"
+        },
+        "note": null,
+        "mixed_in": null,
+        "swap": null
+      }
+    ]
+  },
+  "generated_at": 1797450000,
+  "data": null,
+  "swaps": [
+    {
+      "service": "NEAR Intents",
+      "leads": [
+        0
+      ],
+      "address": "0x8c7c9118dd197d97e4eb33f783e899330a7f1285",
+      "deposit_tx": "0xe82da1bd1b72ad1ff21ad61baa417db2606bf3e28b10059d149d2236adf24875",
+      "asset": {
+        "symbol": "USDT",
+        "decimals": 6,
+        "contract": "0xdac17f958d2ee523a2206206994597c13d831ec7"
+      },
+      "amount": "720183388",
+      "traced": "720183388",
+      "record": {
+        "status": "recorded",
+        "memo": "",
+        "pending": false,
+        "outs": [
+          {
+            "chain": "tron",
+            "chain_name": "Tron",
+            "recipient": "TPngVF5XQuUYRgKe2pSwK4mkvWAbuEywt3",
+            "tx": "99c04b742ec84ea54ec2c951501e291ce996d89404364c6bb0b304cd9b544ef0",
+            "refund": false,
+            "symbol": "USDT",
+            "recorded": "719348028",
+            "decimals": 6,
+            "record_tx": "3hRtRjr5C2SvkY5mLnPbVbRxczMWFqLkURJcuq8a7Ai3",
+            "shown": {
+              "seen": "paid",
+              "asset": {
+                "symbol": "USDT",
+                "decimals": 6,
+                "contract": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+              },
+              "amount": "718865657",
+              "traced": "718865657",
+              "time": 1797422628,
+              "confirmed": true,
+              "names_deposit": null,
+              "matched": {
+                "payer": "TX5XiRXdyz7sdFwF5mnhT1QoGCpbkncpke",
+                "seconds": 18
+              }
+            }
+          }
+        ],
+        "tx": "HrcHv8Exhc6AkDpM67hFNJJFrjt37WmwYKTyiSUne5jz"
+      }
+    }
+  ]
+}

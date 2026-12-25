@@ -1,4 +1,4 @@
-// A payment into a network that swaps coins across chains (ADR-0104): one sentence, each payment
+// A payment into a service that swaps coins across chains (ADR-0104, ADR-0125): one sentence, each payment
 // out with what the other chain shows and "Continue on …", the rest on click (ADR-0055). The
 // report prints the same words. The trace's own end keeps its name: this is said beside it.
 
@@ -10,7 +10,7 @@ export function SwapNotice({ note }: { note: SwapNote }) {
     <section className="callout busy-start swap-note" aria-label={`Swapped through ${note.found.service}`}>
       <h3>
         Swapped through {note.found.service}
-        <span className="busy-start-basis">its own record</span>
+        <span className="busy-start-basis">{note.basis}</span>
       </h3>
       <p className="busy-start-reading">{note.short}</p>
       {note.outs.some((o) => o.next) && (

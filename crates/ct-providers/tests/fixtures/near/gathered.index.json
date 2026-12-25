@@ -1,0 +1,5 @@
+{
+  "POST https://transfers.main.fastnear.com/v0/transfers {\"account_id\":\"afb0bf41a0561a2bb2e143ea6d3fa283f736d31238a51c773ac5245d30b0ce95\",\"from_timestamp_ms\":1797418839000,\"limit\":100}": "gathered-002.json",
+  "POST https://transfers.main.fastnear.com/v0/transfers {\"account_id\":\"intents.near\",\"asset_id\":\"nep141:nbtc.bridge.near\",\"direction\":\"receiver\",\"from_timestamp_ms\":1797420969000,\"limit\":100,\"min_amount\":\"142453000\",\"to_timestamp_ms\":1797507969000}": "gathered-000.json",
+  "POST https://tx.main.fastnear.com/v0/transactions {\"tx_hashes\":[\"7UM8AXyintK1d6Y7bYza3hacU3bu1GHDGCzvnqW43XCN\"]}": "gathered-001.json"
+}

@@ -1,8 +1,9 @@
 //! The user's settings, kept on this computer (`settings.json` in the app's data folder): the
 //! Alchemy key Ethereum is read with and the Infura key its facts are verified with
 //! (ADR-0023), and the optional TronGrid and Tronscan keys that raise their limits
-//! (ADR-0020). A key is never sent to the UI or written to a log; on Linux and macOS the file is
-//! readable by its owner only. Beside them the switch of the weekly label update (ADR-0130).
+//! (ADR-0020), and FastNEAR's, which does the same for NEAR's ledger (ADR-0125). A key is never
+//! sent to the UI or written to a log; on Linux and macOS the file is readable by its owner only.
+//! Beside them the switch of the weekly label update (ADR-0130).
 
 use std::path::{Path, PathBuf};
 
@@ -24,6 +25,9 @@ pub struct Settings {
     /// Tronscan's key (optional): sent to apilist.tronscanapi.com in a header (ADR-0020).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tronscan_key: Option<String>,
+    /// FastNEAR's key (optional): sent to its hosts in a header (ADR-0125).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fastnear_key: Option<String>,
     /// The proxy every request goes through (http, https or socks5h, the last for
     /// Tor); applies when the app starts. It may hold a password, so it is shown without it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -42,6 +46,7 @@ impl std::fmt::Debug for Settings {
             .field("infura_key", &set(&self.infura_key))
             .field("trongrid_key", &set(&self.trongrid_key))
             .field("tronscan_key", &set(&self.tronscan_key))
+            .field("fastnear_key", &set(&self.fastnear_key))
             .field("proxy", &set(&self.proxy))
             .field("label_updates", &self.label_updates)
             .finish()
@@ -54,11 +59,12 @@ pub struct SettingsStore {
 
 /// Top-level names of `settings.json` this version keeps. Any other name is a key of a
 /// source the app no longer uses (ADR-0023) and is dropped from the file.
-const KNOWN: [&str; 6] = [
+const KNOWN: [&str; 7] = [
     "alchemy_key",
     "infura_key",
     "trongrid_key",
     "tronscan_key",
+    "fastnear_key",
     "proxy",
     "label_updates",
 ];

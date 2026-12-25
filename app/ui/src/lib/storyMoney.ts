@@ -17,6 +17,7 @@ import { categoryName } from "./meaning";
 import type { Trace } from "./model";
 import { labelName, quoted, shortLabel } from "./names";
 import type { PastService } from "./nextSteps";
+import { heldAfterSwap } from "./swaps";
 import { type Outcome, type StoryAnswer, allAcross, mostlyOneExchange, oneExchange, oneService, unnamedService } from "./story";
 
 export interface MoneyAnswer {
@@ -145,8 +146,10 @@ function points(t: Trace, o: Outcome, labelled: Map<string, string>): Point[] {
           brief: "reached sanctioned or crime-linked addresses",
         },
       ];
-    case "held":
-      return [{ equiv: o.equiv, phrase: "is still held where it arrived", brief: "is still held where it arrived" }];
+    case "held": {
+      const phrase = heldAfterSwap(t, o.leads) ?? "is still held where it arrived";
+      return [{ equiv: o.equiv, phrase, brief: phrase }];
+    }
     case "open":
       return [{ equiv: o.equiv, phrase: "was not followed further", brief: "was not followed further" }];
     case "origin":

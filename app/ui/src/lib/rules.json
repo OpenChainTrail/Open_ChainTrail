@@ -225,6 +225,21 @@
       "chains": [
         "bitcoin"
       ],
+      "detects": "A deposit coin that a service spent in one of its own payouts, known by where that transaction returned its change: to the address a label says is where the service keeps the change of its payouts. Some services never gather deposits first, so the coin a customer paid in goes to other customers.",
+      "id": "label.change_address",
+      "limits": "That the service made the transaction: anybody can pay an address, and the label is its source's claim. Nor where the customer's money went next: only the service's records, or a public ledger it keeps, say that.",
+      "name": "Spent by the service itself",
+      "section": "2",
+      "thresholds": [
+        "Forward the trace ends at the deposit address, also where it started there; backward it ends at the payout. What the payout pays belongs to its customer, so it is never followed.",
+        "Confidence: the label's where a coin of the change address was spent in the transaction too, otherwise at most Medium.",
+        "Not where such labels name two services in one transaction, not for a coin at the change address itself, and, where no coin of that address was spent in it, not where at least half of the input addresses carry a perpetrator's or a sanctioned person's label."
+      ]
+    },
+    {
+      "chains": [
+        "bitcoin"
+      ],
       "detects": "The traced coin was spent together with coins of a busy address, in a payment that also pays back to that address: the coin was that busy wallet's already, and whoever it pays is that wallet's payee.",
       "id": "service.same_wallet",
       "limits": "Who runs the wallet. Many payments fit a service's shared wallet and also one busy person's or company's. A payment that two people built without any of those signs (a PayJoin, some sales) looks the same.",

@@ -253,6 +253,7 @@
             "refund": false,
             "symbol": "ETH",
             "recorded": "5893605699",
+            "decimals": 8,
             "shown": {
               "seen": "paid",
               "asset": {

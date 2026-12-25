@@ -11,6 +11,7 @@ use ct_core::{
     TokenBalance,
 };
 
+use crate::between::{Payments, PaymentsAsked};
 use crate::error::{ProviderError, Result};
 
 /// Blocks a history page's read height is set back by (ADR-0088): about a minute on each
@@ -161,6 +162,17 @@ pub trait AccountProvider: Send + Sync {
         Ok(None)
     }
 
+    /// The payments one address made or received between two times, oldest first, without its
+    /// history before them ([`crate::between`]). Never cached. Sources without such lists
+    /// answer `Unsupported`.
+    async fn payments_between(&self, asked: &PaymentsAsked) -> Result<Payments> {
+        Err(ProviderError::Unsupported(format!(
+            "{} does not list the payments of {} between two times",
+            self.name(),
+            asked.address
+        )))
+    }
+
     /// Whether `holder` is on the issuer's freeze `list` now, read from the token contract
     /// (ADR-0051), with where it was listed when the chain answers historic calls. Never
     /// cached: a freeze changes. Sources without contract calls answer `Unsupported`.
@@ -234,6 +246,9 @@ impl<P: AccountProvider + ?Sized> AccountProvider for Box<P> {
         n: u32,
     ) -> Result<Option<TransfersPast>> {
         (**self).transfers_past(address, token, n).await
+    }
+    async fn payments_between(&self, asked: &PaymentsAsked) -> Result<Payments> {
+        (**self).payments_between(asked).await
     }
     async fn freeze_state(&self, list: &FreezeList, holder: &Address) -> Result<FreezeState> {
         (**self).freeze_state(list, holder).await
@@ -473,6 +488,10 @@ impl AccountProvider for FallbackAccount {
         Ok(None)
     }
 
+    async fn payments_between(&self, asked: &PaymentsAsked) -> Result<Payments> {
+        try_each_account!(self, self.default_order(), |p| p.payments_between(asked))
+    }
+
     async fn freeze_state(&self, list: &FreezeList, holder: &Address) -> Result<FreezeState> {
         try_each_account!(self, self.default_order(), |p| p.freeze_state(list, holder))
     }
@@ -591,6 +610,10 @@ impl AccountProvider for Stoppable<'_> {
     ) -> Result<Option<TransfersPast>> {
         self.guard(self.inner.transfers_past(address, token, n))
             .await
+    }
+
+    async fn payments_between(&self, asked: &PaymentsAsked) -> Result<Payments> {
+        self.guard(self.inner.payments_between(asked)).await
     }
 
     async fn freeze_state(&self, list: &FreezeList, holder: &Address) -> Result<FreezeState> {
@@ -767,6 +790,70 @@ mod tests {
         async fn recent(&self, _: &Address, _: Option<&str>) -> Result<HistoryPage> {
             Ok(HistoryPage::default())
         }
+    }
+
+    /// Lists payments between two times, or is a source that has no such list.
+    struct Lister(bool);
+
+    #[async_trait]
+    impl AccountProvider for Lister {
+        fn name(&self) -> &str {
+            "lister"
+        }
+        fn chain(&self) -> Chain {
+            Chain::Tron
+        }
+        async fn tip_height(&self) -> Result<u64> {
+            Ok(1)
+        }
+        async fn account(&self, _: &Address) -> Result<AccountSummary> {
+            Err(not_found())
+        }
+        async fn history(
+            &self,
+            _: &Address,
+            _: Option<&Address>,
+            _: Option<&str>,
+        ) -> Result<HistoryPage> {
+            Ok(HistoryPage::default())
+        }
+        async fn tx(&self, _: &str) -> Result<AccountTx> {
+            Err(not_found())
+        }
+        async fn recent(&self, _: &Address, _: Option<&str>) -> Result<HistoryPage> {
+            Ok(HistoryPage::default())
+        }
+        async fn payments_between(&self, asked: &PaymentsAsked) -> Result<Payments> {
+            if !self.0 {
+                return Shared(fake("none", Ok(1))).payments_between(asked).await;
+            }
+            Ok(Payments {
+                payments: Vec::new(),
+                complete: true,
+            })
+        }
+    }
+
+    #[tokio::test]
+    async fn every_wrapper_passes_on_payments_between_two_times() {
+        let asked = PaymentsAsked {
+            address: Address::parse(Chain::Tron, "TXFBqBbqJommqZf7BV8NNYzePh97UmJodJ").unwrap(),
+            side: crate::Side::In,
+            other: None,
+            coins: vec![None],
+            from: 1,
+            to: 2,
+        };
+        // A source without such a list says so; the next one that has it is asked.
+        let e = Lister(false).payments_between(&asked).await.unwrap_err();
+        assert!(matches!(e, ProviderError::Unsupported(_)), "{e}");
+        let f = FallbackAccount::new(vec![Box::new(Lister(false)), Box::new(Lister(true))]);
+        assert!(f.payments_between(&asked).await.unwrap().complete);
+        let stop = AtomicBool::new(false);
+        let s = Stoppable::new(&f, &stop);
+        assert!(s.payments_between(&asked).await.unwrap().complete);
+        stop.store(true, Ordering::SeqCst);
+        assert!(s.payments_between(&asked).await.is_err());
     }
 
     /// The source that answered an address's facts is the one named, not the first provider

@@ -12,7 +12,9 @@ use ct_core::{
     AccountSummary, AccountTx, Address, Asset, BlockRef, Chain, CodeFamily, FeePayment,
     HistoryPage, Label, LabelLookup, Transfer, TransferKind,
 };
-use ct_providers::{AccountProvider, ProviderError, TransfersPast};
+use ct_providers::{
+    AccountProvider, Payment, Payments, PaymentsAsked, ProviderError, TransfersPast,
+};
 
 use crate::testing::twin_key;
 
@@ -480,6 +482,22 @@ impl AccountProvider for MemoryAccount {
             }))
     }
 
+    async fn payments_between(&self, asked: &PaymentsAsked) -> Result<Payments, ProviderError> {
+        self.count("payments_between");
+        self.fail(&asked.address)?;
+        let paid = self.txs.iter().filter(|t| t.success);
+        let mut payments: Vec<Payment> = paid
+            .flat_map(|t| &t.transfers)
+            .filter(|x| asked.holds(&x.from, &x.to, x.asset.contract.as_ref(), x.time))
+            .map(|x| Payment::of(x.clone(), true))
+            .collect();
+        payments.sort_by_key(|p| p.time);
+        Ok(Payments {
+            payments,
+            complete: true,
+        })
+    }
+
     async fn tx(&self, hash: &str) -> Result<AccountTx, ProviderError> {
         self.count("tx");
         self.txs
@@ -825,6 +843,11 @@ impl AccountProvider for AccountRecorder<'_> {
             r.own_keys.insert(address.to_string(), tx.clone());
         }
         Ok(tx)
+    }
+
+    /// Not part of a trace: passed on, never recorded.
+    async fn payments_between(&self, asked: &PaymentsAsked) -> Result<Payments, ProviderError> {
+        self.inner.payments_between(asked).await
     }
 
     async fn tx(&self, hash: &str) -> Result<AccountTx, ProviderError> {
