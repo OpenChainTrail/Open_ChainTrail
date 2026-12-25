@@ -28,7 +28,7 @@ import { nodeForLead } from "../lib/graph";
 import { type Trace, leadName, txHref } from "../lib/model";
 import { sharesLine } from "../lib/panelWords";
 import { STARTS_SHOWN, startText } from "../lib/starts";
-import { href, ownHref, parseRoute } from "../lib/route";
+import { href, ownHref, parseRoute, safeHref } from "../lib/route";
 import { busyReportLines, paymentLines } from "../lib/reportPayment";
 import { type Outcome, type StepBasis, type StoryStep, backwardAddresses, basisText, endHeading, placesOf, plainKind, routeChoices, sharesNote, storyAnswer, storyRoute } from "../lib/story";
 import { categoryName } from "../lib/meaning";
@@ -669,13 +669,13 @@ export function StoryView({
                       </a>
                     )}
                     {ways.map((w, k) => (
-                      <a key={href(w.route)} className={`btn continue-on${k === 0 ? " primary" : ""}`} href={href(w.route)}>
+                      <a key={href(w.route)} className={`btn continue-on${k === 0 ? " primary" : ""}`} href={safeHref(href(w.route))}>
                         {w.label}
                       </a>
                     ))}
                     {/* Going on through a pool is never the main thing to do at an end. */}
                     {next && (
-                      <a className={look || asks || reportFirst || (lead.kind.kind === "endpoint" && forward) ? "btn" : "btn primary"} href={href(next.route)} title={next.caution}>
+                      <a className={look || asks || reportFirst || (lead.kind.kind === "endpoint" && forward) ? "btn" : "btn primary"} href={safeHref(href(next.route))} title={next.caution}>
                         {next.label}
                       </a>
                     )}
