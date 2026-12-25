@@ -13,7 +13,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use ct_core::{
-    Address, BlockRef, Chain, Confidence, OutputSpend, ScriptType, SignatureKind, TxInput,
+    Address, BlockRef, Chain, Confidence, Label, OutputSpend, ScriptType, SignatureKind, TxInput,
     TxOutput, UtxoTx,
 };
 use ct_trace::testing::Recording;
@@ -21,6 +21,8 @@ use ct_trace::{Direction, Seed, TraceConfig};
 
 #[path = "boundaries.rs"]
 pub mod boundaries;
+#[path = "label_cases.rs"]
+pub mod label_cases;
 
 /// The first page of an address's history as the in-memory provider serves it: its
 /// confirmed transactions (paying or spending it), newest block first, 25 of them.
@@ -137,6 +139,8 @@ pub struct Case {
     pub failing: Vec<Address>,
     /// `Some`: served exactly as this recording (odd data); `None`: by the in-memory provider.
     pub replay: Option<Recording>,
+    /// Labels on: each labelled address's label. Empty: labels off.
+    pub labels: BTreeMap<Address, Label>,
 }
 
 #[derive(Debug, Clone)]
@@ -1349,6 +1353,7 @@ fn into_case(w: &mut World, name: String, seed: Seed, config: TraceConfig) -> Ca
         summaries: HashMap::new(),
         failing: Vec::new(),
         replay: None,
+        labels: BTreeMap::new(),
     };
     activity(w, &mut case);
     for (a, counts) in std::mem::take(&mut w.busy) {
@@ -2545,6 +2550,7 @@ pub fn d1_case(key_hex: usize) -> Case {
         summaries: HashMap::new(),
         failing: Vec::new(),
         replay: None,
+        labels: BTreeMap::new(),
     }
 }
 
@@ -2590,6 +2596,7 @@ pub fn d5_case() -> Case {
         summaries: HashMap::new(),
         failing: Vec::new(),
         replay: None,
+        labels: BTreeMap::new(),
     }
 }
 
@@ -3427,15 +3434,19 @@ pub fn card_case(i: usize, base: u64) -> Case {
 /// One case with the score card on for this many others.
 pub const CARD_EVERY: usize = 2;
 
+/// One case with labels on for this many others.
+pub const LABELS_EVERY: usize = 4;
+
 /// One case from several starts for this many others.
 pub const SEVERAL_EVERY: usize = 5;
 
 /// The cases of a run: `n` from `base`, then one from several starts for every
-/// [`SEVERAL_EVERY`] of them, and one with the score card on for every [`CARD_EVERY`] (beside
-/// the others, whose random streams are unchanged).
+/// [`SEVERAL_EVERY`] of them, one with the score card on for every [`CARD_EVERY`] and one with
+/// labels on for every [`LABELS_EVERY`] (beside the others, whose random streams are unchanged).
 pub fn cases(n: usize, base: u64) -> impl Iterator<Item = Case> {
     (0..n)
         .map(move |i| case(i, base))
         .chain((0..n / SEVERAL_EVERY).map(move |i| several_case(i, base)))
         .chain((0..n / CARD_EVERY).map(move |i| card_case(i, base)))
+        .chain((0..n / LABELS_EVERY).map(move |i| label_cases::case(i, base)))
 }

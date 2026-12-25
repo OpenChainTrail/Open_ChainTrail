@@ -119,6 +119,17 @@ pub fn small(s: &SmallBranch) -> Value {
     })
 }
 
+/// The labels listed, by address: TRACING.md says which are, not in which order.
+fn seen(r: &TraceReport) -> Value {
+    let mut all: Vec<Value> = r
+        .labels_seen
+        .iter()
+        .map(|l| json!([l.address.to_string(), l.entity, l.category, claim(&l.claim)]))
+        .collect();
+    all.sort_by_key(|v| v[0].to_string());
+    json!(all)
+}
+
 /// The report as the fields compared.
 pub fn view(r: &TraceReport) -> Value {
     view_against(r, r)
@@ -138,7 +149,7 @@ fn view_against(r: &TraceReport, reference: &TraceReport) -> Value {
         "allocation": r.allocation,
         "min_amount": r.min_amount,
         "config": serde_json::to_value(&r.config).unwrap(),
-        "labels_seen": r.labels_seen.len(),
+        "labels_seen": seen(r),
         "stats": {
             "txs_examined": r.stats.txs_examined,
             "addresses_checked": r.stats.addresses_checked,

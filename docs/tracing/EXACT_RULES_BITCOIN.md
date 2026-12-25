@@ -358,7 +358,7 @@ for a part that reached a seed output, see "Order of work").
 | Service, forward | endpoint | Likely service: deposit swept together with ‹N − 1› other addresses (a consolidation or service spend of N distinct input addresses); Likely service: wallet paid out in a batch payout to ‹N› addresses | unknown service | the coin's | the service's transaction | the coin's + 1, path + it | inference, the shape's level |
 | Newly mined, backward (one per traced output, merged by place as below) | mined | Newly mined coins (block ‹height›) | none | the output's | the coinbase; the output | the branch's | fact |
 | CoinJoin, backward | endpoint | Likely came out of ‹kind› | mixer | none | the CoinJoin | the branch's | inference, the kind's level |
-| Mining pool payout, backward | endpoint | Likely mining pool payout: newly mined coins | mining pool | none | the payout | the branch's | inference, High or Medium (§3.3) |
+| Mining pool payout, backward | endpoint | Likely mining pool payout: newly mined coins (a label on an input in brackets, §3.3) | mining pool | none | the payout | the branch's | inference, High or Medium (§3.3) |
 | Service, backward | endpoint | Likely service: funds sent in a ‹shape› | unknown service | none | the transaction | the branch's | inference, the shape's level |
 
 ‹kind› is one of "Whirlpool-style CoinJoin", "WabiSabi CoinJoin (Wasabi-style)", "CoinJoin
