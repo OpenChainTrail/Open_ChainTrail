@@ -153,6 +153,10 @@ describe("the short report's two pages", () => {
     expect((await shortPdf(busy as never, {}, when)).pages).toBe(2);
     // Before: a third of the second page stood empty and the graph was left out.
     expect((await shortPdf(stopped as never, {}, when)).picture).not.toBe("none");
+    // The same of the example as it is recorded now, its four steps kept.
+    const now = await shortPdf(btc, {}, when);
+    expect(now.picture).not.toBe("none");
+    expect(now.steps).toBeGreaterThanOrEqual(4);
   }, 120_000);
   it("keep what is urgent on page one, the answer whole, the named exchange in the table and the check's box, at a busy address too", async () => {
     vi.stubGlobal("window", { location: { search: "?mock=1" } });

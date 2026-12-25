@@ -137,7 +137,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A case report says what is still at the addresses paid and whether they are frozen, as a single trace's report does (ADR-0084).
 - The short report always names whom to ask for records in a table, and a name a check could not confirm is said beside the check.
 - Your own notes stay out of a case report unless you tick them, and a report's graph carries the same signs as the app's.
-- A saved trace can be followed further or read to its end from the case, and its suggested title says amount, day and likely end.
+- A saved trace can be followed further or read to its end from the case, and its suggested title says amount, day, and how much reached
+  the end it names.
 - In a CSV file, a name that starts with a full-width formula sign is plain text too.
 - A saved trace, and every report made from it, keeps what the look one step past the deposit address found (ADR-0077).
 - A new case nobody named gets a name of its own, numbered where the day's is taken, and a result the case already holds is said before it is saved again.

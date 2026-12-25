@@ -30,13 +30,13 @@ import { sharesLine } from "../lib/panelWords";
 import { STARTS_SHOWN, startText } from "../lib/starts";
 import { href, ownHref, parseRoute, safeHref } from "../lib/route";
 import { busyReportLines, paymentLines } from "../lib/reportPayment";
-import { type Outcome, type StepBasis, type StoryStep, backwardAddresses, basisText, endHeading, placesOf, plainKind, routeChoices, sharesNote, storyAnswer, storyRoute } from "../lib/story";
+import { type Outcome, type StepBasis, type StoryStep, backwardAddresses, basisText, endHeading, placesOf, plainKind, routeChoices, sharesNote, storyAnswer, storyRoute, wayLabel, wayLeads } from "../lib/story";
 import { categoryName } from "../lib/meaning";
 import { groupedNamesNote } from "../lib/namedBy";
 import { shortAddressPieces, shortLabel } from "../lib/names";
 import { Amount, Basis, Id, Meter } from "./bits";
 import { OtherTransfers, TooBusy, busyForm, nextTrace, tooBusyToFollow } from "./DetailsPanel";
-import { outcomeColour } from "./LeadsPanel";
+import { labelColour, outcomeColour } from "./LeadsPanel";
 import { LookalikeNotice } from "./Lookalike";
 import { lookalikeReading } from "../lib/lookalike";
 import {
@@ -194,6 +194,7 @@ export function StoryView({
   const routeHead = useId();
   // Pure functions of the trace and the lead: built once for each, not at every render.
   const answer = useMemo(() => storyAnswer(t), [t]);
+  const throughWay = useMemo(() => (answer.way ? wayLeads(t, answer.way) : []), [t, answer]);
   const leadIndex = chosen ?? answer.outcomes[0]?.leads[0] ?? null;
   const story = useMemo(() => (leadIndex !== null ? storyRoute(t, leadIndex) : null), [t, leadIndex]);
   const lead = leadIndex !== null ? t.leads[leadIndex] : undefined;
@@ -431,6 +432,38 @@ export function StoryView({
         )}
         {/* The bars are the answer's picture: right under its words, before any offer or note, so
             they are on the first screen of a low window. */}
+        {answer.way && (
+          // The address the answer opens with has the first bar (ADR-0141); the bars under it say where the
+          // trace stopped, another question, so their shares do not add up with this one.
+          <>
+            <ul className="story-outcomes story-way">
+              <li>
+                <button
+                  type="button"
+                  className={`story-outcome${leadIndex !== null && throughWay.includes(leadIndex) ? " on" : ""}`}
+                  aria-pressed={leadIndex !== null && throughWay.includes(leadIndex)}
+                  disabled={throughWay.length === 0}
+                  onClick={() => onChooseLead(throughWay[0]!)}
+                  title="Tell the largest route through this address"
+                >
+                  <span className="story-share">{formatShare(answer.way.equiv, answer.total)}</span>
+                  <span className="story-outcome-text">
+                    {answer.way.category && (
+                      <span className="tag story-outcome-tag">
+                        <span className="swatch" style={{ background: labelColour(answer.way.category) }} />
+                        Label: {categoryName(answer.way.category)}
+                      </span>
+                    )}
+                    <strong>
+                      <StoryText text={wayLabel(answer.way)} />
+                    </strong>
+                  </span>
+                </button>
+              </li>
+            </ul>
+            <p className="small muted story-stopped-at">Where the trace stopped:</p>
+          </>
+        )}
         <ul className="story-outcomes">
           {answer.outcomes.map((o) => {
             const on = leadIndex !== null && o.leads.includes(leadIndex);

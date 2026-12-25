@@ -554,9 +554,11 @@ export function storyAnswer(t: Trace): StoryAnswer {
   // beside the rest of that group: first where the headline leads with them, else the larger first.
   const outcomes: Outcome[] = groups.flatMap((o) => {
     if (o.group !== "open") return [o];
-    const stops = o.leads.filter((i) => t.leads[i]!.stopLabel);
+    // At the address the answer opens with, what came back to it is part of where the trace stopped:
+    // its own bar was a second, smaller share under the same name.
+    const stops = o.leads.filter((i) => t.leads[i]!.stopLabel && t.leads[i]!.address !== said.way?.address);
     if (stops.length === 0) return [o];
-    const others = o.leads.filter((i) => !t.leads[i]!.stopLabel);
+    const others = o.leads.filter((i) => !stops.includes(i));
     const first = t.leads[stops[0]!]!.stopLabel!;
     const entities = [...new Set(stops.map((i) => t.leads[i]!.stopLabel!.entity))];
     const categories = new Set(stops.map((i) => t.leads[i]!.stopLabel!.category));
@@ -620,6 +622,19 @@ export function stopLabelWords(forward: boolean, entities: string[]): string {
   return forward
     ? `Stopped at ${entities.length} addresses that labels name, not followed further`
     : `Came from ${entities.length} addresses that labels name, not traced further back`;
+}
+
+/** The words of the bar for the address the answer opens with (ADR-0141). */
+export function wayLabel(way: OnTheWay): string {
+  return `Reached an address labelled ${labelName(way.entity)}, then went on`;
+}
+
+/** The ends whose route goes through that address, the largest first: the first is the one its bar tells. */
+export function wayLeads(t: Trace, way: OnTheWay): number[] {
+  return t.leads
+    .flatMap((l, i) => (!isAtStart(l) && routeTable(t, i)?.rows.some((r) => r.from.address === way.address) ? [{ i, equiv: l.equiv }] : []))
+    .sort((a, b) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : a.i - b.i))
+    .map((x) => x.i);
 }
 
 /** Where a lead is, to add up the leads at one place: its address, else its transaction. */
@@ -726,7 +741,8 @@ export function leadsCountText(t: Trace, advanced: boolean): string {
 export function finishedSummary(t: Trace, stopped: boolean, advanced: boolean): string {
   const a = storyAnswer(t);
   const first = a.outcomes[0];
-  const bar = first ? ` ${formatShare(first.equiv, a.total)}: ${first.label}.` : "";
+  const way = a.way ? ` ${formatShare(a.way.equiv, a.total)}: ${wayLabel(a.way)}. Where the trace stopped:` : "";
+  const bar = first ? `${way} ${formatShare(first.equiv, a.total)}: ${first.label}.` : "";
   return `Trace ${stopped ? "stopped" : "finished"}: ${leadsCountText(t, advanced)}.${bar} Results are in the panel after the graph.`;
 }
 
@@ -1107,7 +1123,10 @@ function rowLine(r: RouteRow): string {
     case "swap":
       return r.to.kind === "swap" ? `${lineName(r.from)} → a swap` : `A swap → ${lineName(r.to)}`;
     case "change":
-      return `${lineName(r.from)} → back to the sender (likely change)`;
+      // An address with a name of its own is named: the next step starts there.
+      return r.from.node !== r.to.node && r.to.address && r.to.name !== shortId(r.to.address, 8, 6) && r.to.name !== r.to.address
+        ? `${lineName(r.from)} → ${lineName(r.to)} (likely change)`
+        : `${lineName(r.from)} → back to the sender (likely change)`;
     default:
       return r.from.node === r.to.node ? `Stayed at ${lineName(r.to)}` : `${lineName(r.from)} → ${lineName(r.to)}`;
   }

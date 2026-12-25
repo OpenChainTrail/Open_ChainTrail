@@ -52,6 +52,9 @@ export interface ShortFit {
   /** The closing guide in its short form: the last thing given up, where a trace has every
    * caution a report can carry (details for page one, a freeze note, a look-alike address). */
   brief?: boolean;
+  /** "How to read this" before the route, in what is left of page one, where that makes room for the
+   * graph after it. */
+  guideFirst?: boolean;
 }
 
 /** From the roomiest to the tightest: the PDF is laid out with the first that fits
@@ -343,6 +346,13 @@ export function shortReport(
   // Who to ask comes before the route: it is what the reader does next, and its table fills the
   // first page where a route, kept whole, would leave it half empty.
   if (ctx.past !== "service") blocks.push(...shortRequestBlocks(t, fit.services, fit.one));
+  const guide: Block[] = [
+    { kind: "heading", level: 2, text: "How to read this" },
+    shortFactsBlock(t, ctx),
+    ...(warnsOfRecovery(t, ctx.past ?? null) ? [{ kind: "text", style: "small", text: RECOVERY_SCAM } as Block] : []),
+    ...(fit.brief ? SHORT_GUIDE_BRIEF : SHORT_GUIDE).map((text): Block => ({ kind: "text", style: "small", text })),
+  ];
+  if (fit.guideFirst) blocks.push(...guide);
   if (picture === "first") blocks.push(...graph);
   const lead = shortRouteLead(t);
   const route = lead !== null ? routeSteps(t, lead, Math.max(1, fit.steps), true) : null;
@@ -381,10 +391,7 @@ export function shortReport(
   // A look-alike address at the start (ADR-0059) is a caution a reader must not miss: the fact,
   // both addresses, the inferred reading and its limits; the list of movements is in the full report.
   blocks.push(...lookalikeBlocks(t).filter((b) => b.kind !== "list"));
-  blocks.push({ kind: "heading", level: 2, text: "How to read this" });
-  blocks.push(shortFactsBlock(t, ctx));
-  if (warnsOfRecovery(t, ctx.past ?? null)) blocks.push({ kind: "text", style: "small", text: RECOVERY_SCAM });
-  for (const text of fit.brief ? SHORT_GUIDE_BRIEF : SHORT_GUIDE) blocks.push({ kind: "text", style: "small", text });
+  if (!fit.guideFirst) blocks.push(...guide);
   // Only the answer's own box may go over a page with its bars: a warning does so only as the last resort.
   const answer = blocks.findIndex((b) => b.kind === "callout" && b.tone === "info");
   const laid = flow ? blocks.map((b, i): Block => (b.kind === "bars" || (b.kind === "callout" && (i === answer || flow === "all")) ? { ...b, flow: true } : b)) : blocks;

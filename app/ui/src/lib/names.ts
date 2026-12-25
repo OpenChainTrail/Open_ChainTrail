@@ -91,9 +91,11 @@ export function clipName(name: string, max = 32): string {
   return `${own.slice(0, max - 1).trimEnd()}…`;
 }
 
+const LOW = " (Low)";
+
 /** A name as the 2D and 3D views draw it; `low`: from a label of low confidence, said so (ADR-0083). */
 export function drawnName(name: string, low: boolean): string {
-  return low ? `${clipName(name, 26)} (Low)` : clipName(name);
+  return low ? `${clipName(name, 26)}${LOW}` : clipName(name);
 }
 
 /** A name and, at its end, the short address telling it from another of the same name. */
@@ -107,6 +109,8 @@ export function idInName(name: string): string | null {
  * another of the same name keeps that address: its remark in brackets goes first, then its last
  * words, and at the least the address stands alone. A name without one is cut at a word. */
 export function lineName(name: string, max: number): string {
+  // That the name is a weak one is never what is cut.
+  if (name.endsWith(LOW)) return `${lineName(name.slice(0, -LOW.length), Math.max(1, max - LOW.length))}${LOW}`;
   if (name.length <= max) return name;
   const m = NAMED_ID.exec(name);
   if (m) {

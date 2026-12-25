@@ -423,7 +423,7 @@ try {
     "the HTML report reads as the case report: its limits, findings and the leads-are-not-proof line",
   );
   check(
-    sheetText.includes("Left out of this report by choice of the person who made it: Method.") && !sheetText.includes("the rules behind this report's verdicts"),
+    sheetText.includes("Left out of this report: Method.") && !sheetText.includes("the rules behind this report's verdicts"),
     "the HTML report says which part was left out, and leaves only that out",
   );
   check(sheetText.includes("has no records linked to it"), "the HTML report says under its limits what the check pointed out");
@@ -451,7 +451,7 @@ try {
     caseXlsx.name.startsWith("DEMO-chaintrail-case-") &&
       caseXlsx.name.endsWith(".xlsx") &&
       caseXml.includes(`<dc:title>${DEMO}Case report: Colonial Pipeline ransom</dc:title>`) &&
-      caseXml.includes("Left out of this report by choice of the person who made it: Method.") &&
+      caseXml.includes("Left out of this report: Method.") &&
       !caseXml.includes("the rules behind this report's verdicts"),
     "the case saves an Excel workbook that says which part was left out, and leaves only that out",
   );
