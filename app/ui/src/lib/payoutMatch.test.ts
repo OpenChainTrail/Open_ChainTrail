@@ -81,7 +81,7 @@ describe("the payment out possibly made for a payment into a swap service (ADR-0
   });
 
   it("says why the service's own list did not tell, wherever it was asked", () => {
-    const why = { several: "more than one of exactly this amount", absent: "none of exactly this amount", hole: "was not saved without a gap", not_read: "could not be read just now" } as const;
+    const why = { several: "more than one of this amount", absent: "none of this amount", hole: "was not saved without a gap", not_read: "could not be read just now" } as const;
     for (const [list_silent, words] of Object.entries(why) as [keyof typeof why, string][]) {
       const v = { ...found, list_silent };
       const at = (o: PayoutFound) => only({ ...view, payout_matches: [{ ...v, found: o }] }).means.join(" ");
@@ -131,6 +131,10 @@ describe("a payment found in SideShift's own list of swaps by its exact amount (
     expect(n.short).toBe(
       `0.1739 ETH went into SideShift, which swaps one coin for another. It was possibly paid out as 260 USDT on Ethereum, 84 seconds later, to ${shortId(paid.recipient)} (inferred): SideShift's own list of swaps has one of exactly this amount at that time.`,
     );
+    // On Tron the list may count a unit that lay at the address before.
+    const near = withPaid({ over: "2" }, { asset: { ...match.asset, symbol: "TRX", decimals: 6 } });
+    expect(near.short).toContain("has one of this amount, give or take 0.000002 TRX, at that time.");
+    expect(near.short).not.toContain("exactly");
     expect(n.cell).toMatch(/^possibly paid out as 260 USDT .*\(inferred from SideShift's own list\)$/);
     const means = n.means.join("\n");
     expect(means).toContain("worked out, not recorded");

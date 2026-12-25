@@ -694,6 +694,12 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     |v| format!("{v} seconds"),
                     "4.11"
                 ),
+                row!(
+                    "SideShift's list: a Tron amount above the payment, at most",
+                    PAYOUT_LISTED_TRON_OVER,
+                    |v| format!("{v} base units"),
+                    "4.11"
+                ),
             ],
         ),
         (

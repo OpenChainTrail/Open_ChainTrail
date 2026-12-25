@@ -578,6 +578,7 @@ async fn a_swap_of_exactly_the_amount_in_the_services_list_names_the_payment_out
         network,
         amount,
         created,
+        over,
         paid,
         claim,
     } = with_list(ETHER_IN, &list, LATER).await
@@ -589,6 +590,7 @@ async fn a_swap_of_exactly_the_amount_in_the_services_list_names_the_payment_out
         ("USDT", "tron", "1436.546048")
     );
     assert_eq!(created, 1_798_030_030);
+    assert_eq!(over, None);
     let ListedPaid::Found {
         chain,
         tx,
@@ -736,6 +738,58 @@ async fn a_payment_into_the_service_on_a_rollup_is_looked_up_too() {
             matches!(said[0].found, PayoutFound::TooSoon { .. }),
             "{said:?}"
         );
+    }
+}
+
+/// USDT on Tron: the list counts the unit the service left at the address the last time.
+#[tokio::test]
+async fn a_tron_payment_a_unit_below_the_listed_amount_is_found_and_the_difference_said() {
+    let usdt = Address::parse(Chain::Tron, "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t").unwrap();
+    let wallet = SwapService::SideShift.pays_from(Chain::Tron).unwrap();
+    let asset = Asset::token(Chain::Tron, usdt, "USDT", 6);
+    let deposit = Deposit {
+        service: SwapService::SideShift,
+        tx: format!("{:064x}", 9),
+        time: 1_798_030_079,
+        address: Address::parse(Chain::Tron, wallet).unwrap(),
+        coin: SwapCoin::of(Chain::Tron, asset.contract.as_ref()),
+        asset,
+        whole: 3_185_137_198,
+        traced: 3_185_137_198,
+        leads: vec![0],
+        by_code: false,
+    };
+    let accounts = chains(deposit.time);
+    let none = LabelIndex::new();
+    for (rows, want) in [
+        (
+            vec!["12:47:10Z,USDT,tron,3185.137199,SOL,solana,12.5"],
+            Some("1"),
+        ),
+        (
+            vec!["12:47:10Z,USDT,tron,3185.137198,SOL,solana,12.5"],
+            None,
+        ),
+    ] {
+        let list = saved(&rows, "20:00:00");
+        let readers = Readers {
+            bitcoin: &MemoryBitcoin::new([]),
+            accounts: &accounts,
+            saved: Some(&list),
+            stopped: &|| false,
+        };
+        let said = notes(&readers, &none, vec![deposit.clone()], LATER).await;
+        let PayoutFound::Listed { over, claim, .. } = &said[0].found else {
+            panic!("{said:?}")
+        };
+        assert_eq!(over.as_deref(), want);
+        let Claim::Inference { evidence, .. } = claim.as_ref() else {
+            panic!("{claim:?}")
+        };
+        let told = evidence
+            .iter()
+            .any(|e| e.contains("0.000001 USDT more than this payment"));
+        assert_eq!(told, want.is_some(), "{evidence:?}");
     }
 }
 

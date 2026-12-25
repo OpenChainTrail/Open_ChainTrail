@@ -72,7 +72,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - Where money goes into FixedFloat or SideShift, which swap one coin for another, the payment out that fits it by
   amount and time is named as "possibly" the one made for it, with how likely that is; "Follow it" traces on from
   there, nothing does by itself (ADR-0134).
-- Where money goes into SideShift, its own public list of swaps is asked first: the swap of exactly that amount says which
+- Where money goes into SideShift, its own public list of swaps is asked first: the swap of that amount says which
   coin came out, how much and on which chain, also on chains ChainTrail does not read, and the payment itself is named
   where only one has that amount. Payments into SideShift on Arbitrum One, OP Mainnet and Base are looked up too (ADR-0143).
 - A payment into THORChain, a network that swaps coins across chains, is followed to the other chain: what the

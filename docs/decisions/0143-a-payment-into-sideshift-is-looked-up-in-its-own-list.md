@@ -55,6 +55,26 @@ Of the ten payments named, seven were made on a chain where the payer's own addr
 that very address. That is the one check from outside the list, and it is a small one. A trace took 8 seconds in the
 middle and 41 at most.
 
+## Addendum, 25 December 2026: a Tron amount in the list may lie a unit or two above the payment
+An independent check of this rule on 46 payments of the same day found 35 of them, all as the list states them, and missed nine on
+Tron that are in the list with an amount one or two millionths higher. The match by amount and time had named the
+payout of five of these before; it was dropped by point 4, because the list seemed to give it another payment in.
+
+**Why.** On Tron the list states what the address given to the customer holds, not what the customer paid. SideShift uses these
+addresses again and leaves one base unit behind when it empties one: all 38 collections of 14 hours that have a row are exactly
+one unit below it (three of them below two rows). Strangers send single units too, within seconds of a payment.
+
+**Rule.** A Tron row counts when it lies at most `PAYOUT_LISTED_TRON_OVER` (2) base units above the payment, never below it. The
+exact row and the near one count alike: the exact one can be a stranger's round sum while this payment's lies one unit
+higher, so where both are there, the note names none. Point 4 uses the same measure. The note says the difference.
+
+**Can it join strangers?** Of the 77 Tron rows in the list, no two ordered within the time looked at lie nearer than 0.1 of a
+coin to each other, other than those that are equal. On the other chains nothing changes: their amounts agree to the last
+digit, and bitcoin rows do lie within two units of each other (29 pairs).
+
+**After it**, live on the 30 Tron payments of that check: 29 are found, the nine missed ones among them, and all 29 agree with the
+swap they were drawn from. The last is 100 USDT, of which the list has several near that time.
+
 ## Considered and not taken
 - **High confidence.** An amount to the last digit is close to proof, but the join is still made by us, and a customer can
   send a round amount another one sent too.

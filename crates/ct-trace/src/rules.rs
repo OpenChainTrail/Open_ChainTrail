@@ -58,7 +58,7 @@ use ct_heuristics::btc::shape::{
 };
 use ct_heuristics::listed_swap::{
     PAYOUT_LISTED_AFTER, PAYOUT_LISTED_BEFORE, PAYOUT_LISTED_DONE, PAYOUT_LISTED_HEURISTIC,
-    PAYOUT_LISTED_PAID_WITHIN,
+    PAYOUT_LISTED_PAID_WITHIN, PAYOUT_LISTED_TRON_OVER,
 };
 use ct_heuristics::lookalike::{
     LOOKALIKE_MIN_END, LOOKALIKE_MIN_SHARED_EVM, LOOKALIKE_MIN_SHARED_TRON,
@@ -1047,6 +1047,10 @@ fn possible_patterns() -> Vec<Rule> {
                      fit, none is taken.",
                     PAYOUT_LISTED_BEFORE / 3_600,
                     PAYOUT_LISTED_AFTER / 60
+                ),
+                format!(
+                    "On Tron the listed amount may be up to {PAYOUT_LISTED_TRON_OVER} millionths of a coin more: it \
+                     counts what lay at the address before. Every swap within that counts, so two are no answer."
                 ),
                 format!(
                     "The list is used only where nothing is missing from it from the payment up to {} minutes after.",

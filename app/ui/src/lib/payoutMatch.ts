@@ -93,8 +93,8 @@ export function listedText(o: { coin: string; network: string; amount: string })
 /** Why the service's own list did not tell, in one sentence. */
 function silentText(why: ListSilent, s: string): string {
   const list = `${s}'s own list of finished swaps`;
-  if (why === "several") return `${list} has more than one of exactly this amount at that time, so it cannot tell which one this was.`;
-  if (why === "absent") return `${list} has none of exactly this amount at that time.`;
+  if (why === "several") return `${list} has more than one of this amount at that time, so it cannot tell which one this was.`;
+  if (why === "absent") return `${list} has none of this amount at that time.`;
   if (why === "hole") return `${list} was not saved without a gap at that time, so it was not used. It has been saved since 24 December 2026.`;
   return `The saved copy of ${list} could not be read just now: trace again later to look there too.`;
 }
@@ -238,8 +238,9 @@ function listedNote(o: Listed, note: MakeNote, into: string, ask: string, found:
   const reading = `possibly paid out as ${listedText(o)}${p ? `, ${later(p.after)}, to ${shortId(p.recipient)}` : ""}`;
   const seen = notSeen(o.paid, s);
   const evidence = o.claim.kind === "inference" ? o.claim.evidence : [];
+  const amount = o.over ? `this amount, give or take ${formatUnits(o.over, found.asset.decimals)} ${found.asset.symbol},` : "exactly this amount";
   return note(
-    `${into}. It was ${reading} (inferred): ${s}'s own list of swaps has one of exactly this amount at that time.`,
+    `${into}. It was ${reading} (inferred): ${s}'s own list of swaps has one of ${amount} at that time.`,
     `${reading} (inferred from ${s}'s own list)`,
     [
       ...(seen ? [seen] : []),

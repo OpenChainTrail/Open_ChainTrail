@@ -2413,8 +2413,10 @@ export type PayoutFound =
     }
   /** The service's own public list of swaps has one of exactly this amount at that time
    * (ADR-0143): `coin`, `network` and `amount` (whole coins) are what it says was paid out, in its
-   * words. That the row is this payment's is `claim`, an inference. `created`: when it was ordered. */
-  | { status: "listed"; coin: string; network: string; amount: string; created: number; paid: ListedPaid; claim: Claim }
+   * words. That the row is this payment's is `claim`, an inference. `created`: when it was ordered. `over`: base
+   * units the listed amount paid in lies above the payment, a unit or two on Tron that lay at the address
+   * before; missing: exactly the payment. */
+  | { status: "listed"; coin: string; network: string; amount: string; created: number; over?: string; paid: ListedPaid; claim: Claim }
   /** None fits well enough to be named, or the payment was too small to look. */
   | { status: "nothing" }
   /** A coin only the service's list could tell about, and the list does not (`list_silent`). */
