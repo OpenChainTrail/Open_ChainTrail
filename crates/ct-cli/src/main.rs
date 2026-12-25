@@ -153,6 +153,14 @@ enum LabelsCommand {
         #[arg(long)]
         save: bool,
     },
+    /// Fetch the labels published since this version was built, checked by their signature. The
+    /// desktop app looks once a week by itself, this program only here.
+    Update {
+        /// Read them from this folder instead of the project's releases page: its labels.json and
+        /// the file that names, brought to this computer by hand.
+        #[arg(long, value_name = "DIR")]
+        from: Option<std::path::PathBuf>,
+    },
     /// Download the latest OFAC sanctions list (or read --file) and update the labels.
     UpdateOfac {
         /// Use a local SDN.XML instead of downloading.
@@ -408,6 +416,7 @@ async fn main() -> Result<()> {
                 labels_cmd::from_withdrawal(&service, &chain, hash, to, exchange, save, cli.json)
                     .await?
             }
+            LabelsCommand::Update { from } => labels_cmd::update(from.as_deref()).await?,
             LabelsCommand::UpdateOfac { file, out } => {
                 labels_cmd::update_ofac(file.as_deref(), out.as_deref()).await?
             }

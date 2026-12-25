@@ -1,0 +1,6 @@
+{
+ "signed": "{\"for\": \"chaintrail-labels\", \"format\": 1, \"edition\": 1798329600, \"labels_of\": 1798070400, \"commit\": \"0123456789abcdef0123456789abcdef01234567\", \"corrected\": {\"commit\": \"89abcdef0123456789abcdef0123456789abcdef\", \"packs\": [\"example\"]}, \"file\": \"labels-20261227-000000.json.gz\", \"bytes\": 225, \"sha256\": \"00b545ae8b3ba9fd99ae124ac1507dc9d63e13c664e2632b90543b01bfead151\", \"packs\": 1, \"labels\": 1, \"app\": {\"version\": \"0.1.0\", \"published\": \"2027-01-10\"}}",
+ "signatures": [
+  "2kO32ecypjmcqUPqvpQWL0kD+3+KhwK9Qe2iRoYWkhsvPeTjFyjDMVSS7YvRufTiVwXuHlEgetUSXCHb+6ilCg=="
+ ]
+}

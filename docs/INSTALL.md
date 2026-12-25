@@ -75,7 +75,12 @@ not check as not verified. Labels and inferences are not facts, and the check do
 
 Fetched data is cached in your user data folder (`chaintrail/cache.sqlite`), so repeat traces are fast. Bridge
 arrivals and withdrawal finalizations are always read live. *Settings → Forget my data* deletes the cache, the log,
-the last finished traces and the recent list; case files and your own labels are kept.
+the last finished traces and the recent list; case files, your own labels and the address labels fetched from this
+project are kept.
+
+Once a week the installed app fetches new address labels from this project's releases by itself; *Settings → Address
+labels* says when it last did and switches it off ([ADR-0130](decisions/0130-weekly-label-file.md)). In a browser and on
+the command line it does so only when you ask.
 
 ## In your browser, on your own computer
 
@@ -112,6 +117,8 @@ CT_ALCHEMY_KEY=… cargo run -p ct-cli -- eth trace 0x8de5a8ae18cc347467ee9729cf
 cargo run -p ct-cli -- labels lookup 1Kr6QSydW9bFQG1mXiPNNu6WpJGmUa9i1g
 # Keep the sanctions list current
 cargo run -p ct-cli -- labels update-ofac
+# Fetch the newest address labels of all sources
+cargo run -p ct-cli -- labels update
 ```
 
 ## Your own labels

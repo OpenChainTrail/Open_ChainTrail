@@ -84,6 +84,11 @@ impl LabelRecord {
     }
 }
 
+/// [`PackSummary::origin`] of a pack compiled into the program.
+pub const BUILT_IN: &str = "built-in";
+/// [`PackSummary::origin`] of a pack taken from a fetched label file (ADR-0130).
+pub const FROM_LABEL_FILE: &str = "label file";
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct PackSummary {
     pub meta: PackMeta,
@@ -94,7 +99,7 @@ pub struct PackSummary {
     /// Keys the pack lists (ADR-0132): each names every shared-signature address that has it,
     /// none of them counted among `labels`.
     pub keys: usize,
-    /// Where it was loaded from: "built-in" or a file path.
+    /// Where it was loaded from: [`BUILT_IN`], [`FROM_LABEL_FILE`] or a file path.
     pub origin: String,
     /// The pack's file name, never its folder (built-in packs: their file in `data/labels`);
     /// `None` for a pack added without a file ([`LabelIndex::add_pack`]).
@@ -237,6 +242,11 @@ impl LabelIndex {
         Self::default()
     }
 
+    /// Addresses the built-in packs list ([`Self::listed`]), counted without keeping their index.
+    pub fn builtin_listed() -> Result<usize, LabelError> {
+        Ok(Self::parse_builtin()?.listed())
+    }
+
     /// Index of the packs compiled into the binary. Parsed once per process and cloned after
     /// that (the user's packs are loaded over a fresh copy each time labels are reloaded).
     pub fn with_builtin() -> Result<Self, LabelError> {
@@ -260,7 +270,7 @@ impl LabelIndex {
         let _ = check.join();
         let mut index = Self::new();
         for (name, text, pack) in packs? {
-            index.add_parsed(pack, text, name, "built-in")?;
+            index.add_parsed(pack, text, name, BUILT_IN)?;
         }
         Ok(index)
     }
@@ -283,8 +293,9 @@ impl LabelIndex {
         self.add_parsed(pack, text, name_for_errors, origin)
     }
 
-    /// Adds a pack parsed from `text`, recording the file's digest.
-    fn add_parsed(
+    /// Adds a pack parsed from `text`, recording the file's digest. An error leaves the index
+    /// as it was.
+    pub(crate) fn add_parsed(
         &mut self,
         pack: PackFile,
         text: &str,
@@ -304,7 +315,10 @@ impl LabelIndex {
         digest: String,
         file: Option<String>,
     ) -> Result<usize, LabelError> {
+        // Everything that can fail comes before the pack of the same id is taken out: a pack
+        // that is refused never costs the one it would have replaced.
         let groups = pack.group_addresses()?;
+        let sets = self.read_sets(&pack, origin)?;
         let codes: Vec<((Chain, String), CodeFamily)> = pack
             .code_rows()?
             .into_iter()
@@ -350,7 +364,6 @@ impl LabelIndex {
             }
             self.keys.retain(|_, list| !list.is_empty());
         }
-        let sets = self.read_sets(&pack, origin)?;
         let mut count = sets.iter().map(IndexedSet::count).sum::<usize>();
         self.sets.extend(sets);
         for (group, addresses) in groups {
@@ -386,8 +399,9 @@ impl LabelIndex {
         Ok(count)
     }
 
-    /// A pack's address sets, each with its built-in file. Only built-in packs have them: a
-    /// pack of the user's names a file this program does not hold.
+    /// A pack's address sets, each with its built-in file. Only built-in packs have them, and a
+    /// label file's packs that name the same ones (`update.rs`): a pack of the user's names a
+    /// file this program does not hold.
     fn read_sets(&self, pack: &PackFile, origin: &str) -> Result<Vec<IndexedSet>, LabelError> {
         let invalid = |detail: String| LabelError::Invalid {
             pack: pack.pack.id.clone(),
@@ -395,7 +409,7 @@ impl LabelIndex {
         };
         let mut out = Vec::new();
         for set in &pack.sets {
-            if origin != "built-in" {
+            if origin != BUILT_IN && origin != FROM_LABEL_FILE {
                 return Err(invalid(
                     "address sets ([[set]]) are for built-in packs only: list the addresses in a [[group]]".into(),
                 ));
@@ -436,6 +450,28 @@ impl LabelIndex {
     /// As [`Self::load_dir`], but a pack that cannot be read or parsed is skipped and
     /// reported (one damaged file must not stop the app); returns labels added and problems.
     pub fn load_dir_lenient(&mut self, dir: &Path) -> (usize, Vec<String>) {
+        self.load_dir_unless(dir, |_, _| false)
+    }
+
+    /// [`Self::load_dir_lenient`] for the folder of the user's own packs. OFAC's list downloaded
+    /// there counts only while it is newer than the one in the index: it used to stand in for
+    /// the built-in one for good, also after a newer one came with the program (ADR-0130).
+    pub fn load_user_dir(&mut self, dir: &Path) -> (usize, Vec<String>) {
+        self.load_dir_unless(dir, |index, pack| {
+            pack.pack.id == crate::ofac::OFAC_PACK_ID
+                && index
+                    .packs
+                    .iter()
+                    .any(|p| p.meta.id == pack.pack.id && p.meta.as_of >= pack.pack.as_of)
+        })
+    }
+
+    /// [`Self::load_dir_lenient`] without the packs `passed_over` names.
+    fn load_dir_unless(
+        &mut self,
+        dir: &Path,
+        passed_over: impl Fn(&Self, &PackFile) -> bool,
+    ) -> (usize, Vec<String>) {
         let entries = match std::fs::read_dir(dir) {
             Ok(e) => e,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return (0, Vec::new()),
@@ -453,7 +489,11 @@ impl LabelIndex {
             let loaded = std::fs::read_to_string(&p)
                 .map_err(|e| e.to_string())
                 .and_then(|text| {
-                    self.add_pack_text(&text, &name, &name)
+                    let pack = PackFile::parse(&text, &name).map_err(|e| e.to_string())?;
+                    if passed_over(self, &pack) {
+                        return Ok(0);
+                    }
+                    self.add_parsed(pack, &text, &name, &name)
                         .map_err(|e| e.to_string())
                 });
             match loaded {
@@ -543,6 +583,11 @@ impl LabelIndex {
     /// built-in packs hold none, a test keeps it so).
     pub fn len(&self) -> usize {
         self.by_address.len() + self.set_addresses()
+    }
+
+    /// Addresses the packs list themselves, each once; those in address sets not counted.
+    pub fn listed(&self) -> usize {
+        self.by_address.len()
     }
 
     /// Addresses held in address sets.
@@ -852,6 +897,15 @@ sha3_256 = ""
         let mut index = LabelIndex::new();
         let e = index.add_pack_text(text, "mine.toml", "/somewhere/mine.toml");
         assert!(e.unwrap_err().to_string().contains("built-in packs only"));
+        // Refused under a built-in pack's id, it leaves that pack as it was.
+        let mut whole = LabelIndex::with_builtin().unwrap();
+        let same_id = text.replace("id = \"mine\"", "id = \"okx-deposits\"");
+        assert!(
+            whole
+                .add_pack_text(&same_id, "mine.toml", "/somewhere/mine.toml")
+                .is_err()
+        );
+        assert_eq!(whole, LabelIndex::with_builtin().unwrap());
         // Built in, the count must be the file's.
         let e = index.add_pack_text(text, "mine.toml", "built-in");
         assert!(e.unwrap_err().to_string().contains("records"));
@@ -1093,6 +1147,52 @@ bitcoin = ["1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"]
         assert_eq!(i.lookup(&genesis()).unwrap().entity, "New");
         assert_eq!(i.packs().len(), 1);
         assert_eq!(i.packs()[0].origin, "download");
+    }
+
+    /// The user's downloaded OFAC list stands in for the one in the index only while it is newer.
+    #[test]
+    fn the_newer_of_two_ofac_lists_counts() {
+        let dated = |entity: &str, as_of: Option<&str>| {
+            let mut p = pack("ofac-sdn", entity, "sanctioned", "high");
+            p.pack.as_of = as_of.map(str::to_string);
+            p
+        };
+        for (theirs, ours, counts) in [
+            (Some("2026-12-24"), Some("2026-12-23"), "Downloaded"),
+            (Some("2026-12-23"), Some("2026-12-23"), "Ours"),
+            (Some("2026-12-22"), Some("2026-12-23"), "Ours"),
+            (None, Some("2026-12-23"), "Ours"),
+            (Some("2026-12-22"), None, "Downloaded"),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            std::fs::write(
+                dir.path().join("ofac-sdn.toml"),
+                dated("Downloaded", theirs).to_toml(),
+            )
+            .unwrap();
+            let mut i = LabelIndex::new();
+            i.add_pack(dated("Ours", ours), "built-in").unwrap();
+            assert!(i.load_user_dir(dir.path()).1.is_empty());
+            assert_eq!(i.packs().len(), 1);
+            assert_eq!(
+                i.lookup(&genesis()).unwrap().entity,
+                counts,
+                "{theirs:?} beside {ours:?}"
+            );
+        }
+        // Any other pack of the user's replaces the one of its id, whatever its date.
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("mine.toml"),
+            pack("x", "Mine", "mixer", "medium").to_toml(),
+        )
+        .unwrap();
+        let mut i = LabelIndex::new();
+        let mut later = pack("x", "Ours", "mixer", "medium");
+        later.pack.as_of = Some("2030-01-01".into());
+        i.add_pack(later, "built-in").unwrap();
+        i.load_user_dir(dir.path());
+        assert_eq!(i.lookup(&genesis()).unwrap().entity, "Mine");
     }
 
     #[test]

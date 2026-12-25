@@ -20,11 +20,19 @@ GitHub makes `GITHUB_TOKEN` itself. The variable `LABELS_AUTO_MERGE`, set to `of
 themselves. The secret `LABELS_PR_TOKEN` opens the weekly label pull request; when it has run out (a year at most),
 somebody presses "Approve workflows to run" on that pull request instead (ADR-0106).
 
+The password that signs the weekly label file is kept apart, under Settings → Environments → `labels`, as
+`LABELS_SIGNING_KEY` (ADR-0130). Only its owner has a copy. If it is lost, save a new one (50 random characters or more),
+start "Publish labels" by hand, and add the public key it prints to `PUBLIC_KEYS` in
+`crates/ct-service/src/label_update.rs`: copies from the next version on take the new files, older ones keep the labels
+they have. To stop label files at once, switch off the workflow "Publish labels" in the Actions tab.
+
 ## What runs by itself
 - **Every pull request and every merge:** CI. The macOS tests and the installers for testing are made after a merge;
   an hourly job starts the Mac's again when GitHub had no Mac free (ADR-0108, ADR-0126).
 - **Sundays:** the label refresh (ADR-0106). Services' own lists and official acts merge when CI is green; other
   people's lists wait as a pull request for a reader.
+- **Every day:** "Publish labels" puts the labels of three days ago, if they changed, into the release `labels`, where
+  installed copies look once a week (ADR-0130). Never delete that release: the program would find no new labels.
 - **Sundays:** the mutation run and the coverage report. Neither blocks anything.
 - **Every ten minutes, or as often as GitHub starts it:** SideShift's public list of swaps is saved on the branch
   `data/sideshift-swaps` (ADR-0128). Nobody else writes that branch, and it must not be deleted: what it holds cannot

@@ -6,14 +6,16 @@ use std::path::Path;
 use anyhow::{Context, Result};
 use ct_core::{Address, Chain, Confidence, EntityCategory};
 use ct_labels::LabelIndex;
+use ct_service::views::{LabelLookOutcome, LabelLookView, LabelUpdateView};
 
-/// Built-in packs, then the user's folder, then any extra folder given on the command line.
+/// The labels fetched last or the built-in ones, then the user's folder, then any extra folder
+/// given on the command line.
 pub fn load_index(extra: Option<&Path>) -> Result<LabelIndex> {
-    let (index, problems) = ct_service::labels::load_index(extra).context("loading labels")?;
+    let (labels, problems) = ct_service::labels::load_index(extra).context("loading labels")?;
     for p in problems {
         eprintln!("warning: {p}");
     }
-    Ok(index)
+    Ok(labels.index)
 }
 
 /// The addresses a lookup asks about: on the chain named, or, without one, on the chain the
@@ -312,6 +314,67 @@ fn parse_enum<T: serde::de::DeserializeOwned>(s: &str, what: &str) -> Result<T> 
     .with_context(|| format!("unknown {what}: {s}"))
 }
 
+/// Look for labels newer than those in use, on the project's releases page or in a folder.
+pub async fn update(from: Option<&Path>) -> Result<String> {
+    let updates = ct_service::label_update::LabelUpdates::of_this_user();
+    let look = updates.look(from).await;
+    update_text(&look, &updates.view(false))
+}
+
+fn update_text(look: &LabelLookView, now: &LabelUpdateView) -> Result<String> {
+    let day = |t: Option<u64>| match t {
+        Some(t) => format!("of {}", &ct_core::time::format_utc(t)[..10]),
+        None => "built into this version".to_string(),
+    };
+    let mut msg = String::new();
+    match look.outcome {
+        LabelLookOutcome::New => {
+            let f = now
+                .in_use
+                .as_ref()
+                .context("the new labels are not in use")?;
+            writeln!(
+                msg,
+                "New labels {} are in use: {} packs, {} of them changed since this version was built (commit {}).",
+                day(Some(f.labels_of)),
+                f.packs,
+                f.changed,
+                f.commit
+            )?;
+            if f.kept_built_in > 0 {
+                writeln!(
+                    msg,
+                    "{} of them can only be read by a newer version of ChainTrail; here the built-in ones stay in use.",
+                    f.kept_built_in
+                )?;
+            }
+        }
+        LabelLookOutcome::NoNewer => {
+            writeln!(
+                msg,
+                "Nothing newer: the labels in use are {}.",
+                day(now.labels_of)
+            )?;
+        }
+        LabelLookOutcome::NeedsNewerVersion => {
+            writeln!(
+                msg,
+                "Newer labels need a newer version of ChainTrail; the labels in use stay as they are, {}.",
+                day(now.labels_of)
+            )?;
+        }
+        LabelLookOutcome::Failed => anyhow::bail!(
+            "no new labels: {}. The labels in use stay as they are, {}.",
+            look.detail.as_deref().unwrap_or("the look for them failed"),
+            day(now.labels_of)
+        ),
+    }
+    if let Some(v) = &now.newer_version {
+        writeln!(msg, "ChainTrail {} is out: {}", v.version, v.page)?;
+    }
+    Ok(msg)
+}
+
 /// Build the OFAC pack from a local `SDN.XML` or a fresh download, and write it.
 pub async fn update_ofac(file: Option<&Path>, out: Option<&Path>) -> Result<String> {
     let xml = match file {
@@ -360,6 +423,70 @@ mod tests {
     use super::*;
 
     const HEX: &str = "0x00000000000000000000000000000000000000aa";
+
+    /// What `labels update` prints: the date of the labels in use whatever the look came to, and
+    /// a failure as one.
+    #[test]
+    fn an_update_says_which_labels_are_in_use() {
+        let look = |outcome, detail: Option<&str>| LabelLookView {
+            at: 0,
+            outcome,
+            detail: detail.map(str::to_string),
+        };
+        let mut now = LabelUpdateView {
+            available: true,
+            automatic: false,
+            by_itself: false,
+            labels_of: Some(1_798_329_600),
+            in_use: None,
+            looking: false,
+            last_look: None,
+            next_look: None,
+            to_say: false,
+            newer_version: None,
+        };
+        let same = update_text(&look(LabelLookOutcome::NoNewer, None), &now).unwrap();
+        assert_eq!(
+            same,
+            "Nothing newer: the labels in use are of 2026-12-27.\n"
+        );
+        let failed = look(
+            LabelLookOutcome::Failed,
+            Some("GitHub has no file labels.json there"),
+        );
+        let e = update_text(&failed, &now).unwrap_err().to_string();
+        assert!(
+            e.contains("no file labels.json") && e.contains("of 2026-12-27"),
+            "{e}"
+        );
+        now.in_use = Some(ct_service::views::LabelFileView {
+            edition: 1_798_500_000,
+            labels_of: 1_798_329_600,
+            commit: "0123456789abcdef0123456789abcdef01234567".into(),
+            packs: 137,
+            changed: 5,
+            kept_built_in: 1,
+        });
+        now.newer_version = Some(ct_service::views::NewerVersionView {
+            version: "0.2.0".into(),
+            published: None,
+            page: "https://example.org/releases".into(),
+        });
+        let new = update_text(&look(LabelLookOutcome::New, None), &now).unwrap();
+        for part in [
+            "of 2026-12-27 are in use",
+            "137 packs, 5 of them",
+            "1 of them can only",
+            "ChainTrail 0.2.0 is out",
+        ] {
+            assert!(new.contains(part), "{new}");
+        }
+        let later = update_text(&look(LabelLookOutcome::NeedsNewerVersion, None), &now).unwrap();
+        assert!(
+            later.contains("need a newer version of ChainTrail"),
+            "{later}"
+        );
+    }
 
     fn chains(v: Vec<Address>) -> Vec<Chain> {
         v.into_iter().map(|a| a.chain()).collect()

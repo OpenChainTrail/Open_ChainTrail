@@ -7,32 +7,59 @@ use ct_labels::ofac::{OFAC_SDN_URL, OfacStats, pack_from_sdn_xml};
 use ct_labels::{Group, LabelIndex, PackFile, PackMeta, USER_PACK_ID};
 
 use crate::error::{Result, ServiceError};
+use crate::label_update::{LabelFile, LabelUpdates};
+use crate::views::LabelFileRef;
 
 /// Folder for the user's own packs and downloaded updates.
 pub fn user_labels_dir() -> Option<PathBuf> {
     Some(ct_store::app_data_dir()?.join("labels"))
 }
 
-/// Built-in packs, then the user's folder, then an optional extra folder. A pack that
-/// cannot be read is skipped and reported in the returned problems (the app still starts).
-pub fn load_index(extra: Option<&Path>) -> Result<(LabelIndex, Vec<String>)> {
-    load_index_from(user_labels_dir().as_deref(), extra)
+/// The labels in use: the index, and the fetched label file it stands on (ADR-0130).
+pub struct Labels {
+    pub index: LabelIndex,
+    /// `None`: the labels built into this version.
+    pub file: Option<LabelFileRef>,
 }
 
-/// [`load_index`] with the user's folder given (`None`: none).
-pub fn load_index_from(
+impl std::ops::Deref for Labels {
+    type Target = LabelIndex;
+
+    fn deref(&self) -> &LabelIndex {
+        &self.index
+    }
+}
+
+/// The labels fetched last or, without any, the built-in ones, then the user's folder, then an
+/// optional extra folder. A pack that cannot be read is skipped and reported in the returned
+/// problems (the app still starts).
+pub fn load_index(extra: Option<&Path>) -> Result<(Labels, Vec<String>)> {
+    load_index_from(
+        LabelUpdates::of_this_user().in_use().as_deref(),
+        user_labels_dir().as_deref(),
+        extra,
+    )
+}
+
+/// [`load_index`] with the label file and the user's folder given (`None`: none).
+pub(crate) fn load_index_from(
+    file: Option<&LabelFile>,
     user: Option<&Path>,
     extra: Option<&Path>,
-) -> Result<(LabelIndex, Vec<String>)> {
-    let mut index = LabelIndex::with_builtin()?;
+) -> Result<(Labels, Vec<String>)> {
+    let mut index = match file {
+        Some(file) => file.index.clone(),
+        None => LabelIndex::with_builtin()?,
+    };
     let mut problems = Vec::new();
     if let Some(dir) = user {
-        problems.extend(index.load_dir_lenient(dir).1);
+        problems.extend(index.load_user_dir(dir).1);
     }
     if let Some(dir) = extra {
         problems.extend(index.load_dir_lenient(dir).1);
     }
-    Ok((index, problems))
+    let file = file.map(LabelFile::reference);
+    Ok((Labels { index, file }, problems))
 }
 
 pub use crate::fsutil::write_atomic;

@@ -10,7 +10,7 @@
 // more starts (ADR-0095) gets the synthetic trace from several starts
 // (fixtures/synthetic-eth_trace_several*.json).
 
-import type { Commands, DepositCodeView, FreezeView, Verification } from "./types";
+import type { Commands, DepositCodeView, FreezeView, LabelUpdateView, Verification } from "./types";
 import status from "../../fixtures/status.json";
 import resolveAddress from "../../fixtures/resolve_address.json";
 import address from "../../fixtures/btc_address.json";
@@ -112,6 +112,53 @@ let mockInfuraKey: string | null = null;
 let mockTronGridKey: string | null = null;
 let mockTronscanKey: string | null = null;
 let mockProxy: string | null = null;
+const RELEASES_PAGE = "https://github.com/OpenChainTrail/Open_ChainTrail/releases";
+
+/** The demo's labels (ADR-0130): a label file fetched two days ago. `&labels=` shows another state:
+ * `first` a copy that has never looked, `failed`, `newer` labels only a newer version reads, `version`
+ * a newer version is out, `off` switched off, `served` in a browser, `none` a build that fetches none. */
+let labelUpdate: LabelUpdateView | null = null;
+const labels = (): LabelUpdateView => (labelUpdate ??= mockLabelUpdate(new URLSearchParams(window.location.search).get("labels")));
+
+function mockLabelUpdate(state: string | null): LabelUpdateView {
+  const now = Math.floor(Date.now() / 1000);
+  const day = 86_400;
+  const version = { version: "0.9.0", published: new Date((now - 3 * day) * 1000).toISOString().slice(0, 10), page: RELEASES_PAGE };
+  const usual: LabelUpdateView = {
+    available: true,
+    automatic: true,
+    by_itself: true,
+    labels_of: now - 5 * day,
+    in_use: { edition: now - 2 * day, labels_of: now - 5 * day, commit: "0123456789abcdef0123456789abcdef01234567", packs: 137, changed: 9, kept_built_in: 0 },
+    looking: false,
+    last_look: { at: now - 2 * day, outcome: "new", detail: null },
+    next_look: now + 5 * day,
+    to_say: false,
+    newer_version: null,
+  };
+  const builtIn = { ...usual, labels_of: now - 20 * day, in_use: null };
+  switch (state) {
+    case "first":
+      return { ...builtIn, last_look: null, next_look: now + 3_600, to_say: true };
+    case "failed":
+      return { ...usual, last_look: { at: now - 7_200, outcome: "failed", detail: "GitHub has no file labels.json there" }, next_look: now + 4 * 3_600 };
+    case "newer":
+      return { ...usual, last_look: { at: now - day, outcome: "needs_newer_version", detail: null }, newer_version: version };
+    case "version":
+      return { ...usual, in_use: { ...usual.in_use!, kept_built_in: 2 }, newer_version: version };
+    case "off":
+      return { ...usual, automatic: false, next_look: null };
+    case "served":
+      return { ...usual, by_itself: false, next_look: null };
+    case "none":
+      return { ...builtIn, available: false, last_look: null, next_look: null };
+    default:
+      return usual;
+  }
+}
+
+/** Packs the demo shows as fetched while its label file is in use. */
+const DEMO_FETCHED = new Set(["ex-binance", "ex-okx", "ofac-sdn"]);
 
 function mockSettings() {
   return {
@@ -526,7 +573,7 @@ export async function mockCall<K extends keyof Commands>(
       return labelLookup;
     }
     case "label_packs":
-      return labelPacks;
+      return labels().in_use ? labelPacks.map((p) => (DEMO_FETCHED.has(p.id) ? { ...p, origin: "label file" } : p)) : labelPacks;
     case "label_add":
       return labelLookup;
     case "label_remove": {
@@ -554,7 +601,24 @@ export async function mockCall<K extends keyof Commands>(
     }
     case "update_check":
       // Demo data: nothing is asked of anyone.
-      return { current: "0.1.0", latest: "0.1.0", published: "2026-12-13", prerelease: true, newer: false, page: "https://github.com/OpenChainTrail/Open_ChainTrail/releases" };
+      return { current: "0.1.0", latest: "0.1.0", published: "2026-12-13", prerelease: true, newer: false, page: RELEASES_PAGE };
+    case "label_update_now": {
+      // Nothing is asked of anyone: the demo says there is nothing newer.
+      await delay(600);
+      const v = labels();
+      const now = Math.floor(Date.now() / 1000);
+      labelUpdate = { ...v, last_look: { at: now, outcome: "no_newer", detail: null }, next_look: v.by_itself && v.automatic ? now + 7 * 86_400 : null, to_say: false };
+      return labelUpdate;
+    }
+    case "settings_label_updates": {
+      const v = labels();
+      const { automatic } = req as { automatic: boolean };
+      const due = (v.last_look?.at ?? Math.floor(Date.now() / 1000) - 6 * 86_400) + 7 * 86_400;
+      labelUpdate = { ...v, automatic, next_look: v.by_itself && automatic ? due : null, to_say: false };
+      return labelUpdate;
+    }
+    case "label_update_status":
+      return labels();
     case "update_ofac":
       return {
         as_of: "2026-11-23",

@@ -728,6 +728,7 @@ dependencies = [
 name = "ct-service"
 version = "0.1.0"
 dependencies = [
+ "aws-lc-rs",
  "ct-core",
  "ct-heuristics",
  "ct-labels",
@@ -735,6 +736,7 @@ dependencies = [
  "ct-store",
  "ct-trace",
  "ct-verify",
+ "flate2",
  "futures-util",
  "memchr",
  "serde",

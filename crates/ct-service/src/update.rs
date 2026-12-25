@@ -21,6 +21,8 @@ use crate::error::{Result, ServiceError};
 /// between two versions.
 pub const RELEASES_URL: &str =
     "https://api.github.com/repos/OpenChainTrail/Open_ChainTrail/releases?per_page=30";
+/// The release that holds the label file (ADR-0130). It is no version, and passed over.
+const LABEL_FILE_TAG: &str = "labels";
 /// Where a newer version is downloaded from, by the user.
 pub const RELEASES_PAGE: &str = "https://github.com/OpenChainTrail/Open_ChainTrail/releases";
 
@@ -81,7 +83,7 @@ pub fn read_releases(body: &str, current: &str) -> Result<UpdateView> {
     })?;
     let published: Vec<&Release> = list
         .iter()
-        .filter(|r| !r.draft && r.published_at.is_some())
+        .filter(|r| !r.draft && r.published_at.is_some() && r.tag_name.trim() != LABEL_FILE_TAG)
         .collect();
     let newest = published
         .iter()
@@ -238,6 +240,16 @@ mod tests {
         assert_eq!(
             read_releases(&body, "0.3.0").unwrap().latest.as_deref(),
             Some("0.3.0")
+        );
+        // The label file's release is no version (ADR-0130): passed over, and not "a version
+        // this one cannot read" where it is the only one published.
+        let labels = release("labels", false, true, day);
+        let body = list(&[labels.clone(), release("v0.3.0", false, true, day)]);
+        let v = read_releases(&body, "0.2.0").unwrap();
+        assert_eq!(v.latest.as_deref(), Some("0.3.0"));
+        assert_eq!(
+            read_releases(&list(&[labels]), "0.3.0").unwrap(),
+            none_published("0.3.0")
         );
         // Without a day, or with one in another shape, none is shown.
         let v = read_releases(
