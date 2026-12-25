@@ -27,7 +27,7 @@ Research on `main` at 1ce0ec1. This is a risk review, not legal advice. Points m
 - **Status (2026-12-13): fixed.** Every crime label now has a basis and a caution (a test enforces it); the endpoint wording names the source; source and date show beside crime tags; the weakest sets are low confidence and marked not verified.
 - None of the 41 `gs-*` packs (imported from GraphSense) has a `basis` or a `caution`. That includes:
   - `gs-ransomwhere`: 7,457 crowdsourced addresses
-  - `gs-ransomware-2019`: 7,178 addresses
+  - `gs-ransomware-2019`: 7,177 addresses
   - `gs-ponzi-schemes`: from a research paper
   - `gs-plustoken`: from one blog post
   - `gs-africrypt`: from a news article, marked high confidence

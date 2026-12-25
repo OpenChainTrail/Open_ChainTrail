@@ -28,3 +28,8 @@ why = "236 deposit addresses that rested on those wallets alone taken out, 162 l
 pack = "tron-deposit-addresses-reported"
 on = "2026-12-25"
 why = "342 deposit addresses that rested on those wallets alone taken out, 121 lowered to Low (ADR-0137)."
+
+[[correction]]
+pack = "gs-ransomware-2019"
+on = "2026-12-25"
+why = "One Bitcoin address of the 2019 research data set taken out: it paid 25 to 72 people a day in 2014 and was filled from addresses labelled Bitcoin Fog, as a mixer's payout wallet is."
