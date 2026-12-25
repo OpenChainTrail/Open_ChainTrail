@@ -316,6 +316,10 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   reference are the case's, the own address and what happened the saved trace's (`savedAbout` in `lib/reportAbout.ts`,
   `CaseTraceEntry::about`, `case.json` version 5)
 - The desktop shell opens outside pages in the person's browser and refuses any other navigation (`app/src-tauri/src/links.rs`)
+- Daily jobs (ADR-0131): `tools/live_check.py` + `live-check.yml` one stored payment per chain traced live; `tools/watch_jobs.py` +
+  `tools/watch_locks.py` + `job-watch.yml` every schedule and the locks (`tools/locks.json`: a new or changed workflow's rights need
+  their line, `python3 -B tools/watch_locks.py accept workflows`); posts are read with `tools/read_posts.py` and answered with
+  `reply.yml` + `tools/post_reply.py`; the scheduled rounds are `docs/UPKEEP.md`; tests `tools/test_{live_check,watch_*,read_posts,post_reply}.py`
 - The weekly label file (ADR-0130): `tools/publish_labels.py` with `.github/workflows/publish-labels.yml` makes, checks and signs it
   every day (tests `tools/test_publish_labels.py`; asks `ct-service`'s example `check_label_file`), into the release `labels`;
   the app looks once a week, `ct-service/src/label_update.rs` (its `PUBLIC_KEYS`; none: nothing is asked), and takes it with

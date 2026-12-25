@@ -5,7 +5,7 @@ with rights on the repository who has to keep it going meanwhile. How to work on
 [CONTRIBUTING.md](../CONTRIBUTING.md); the AI agents' rules are in [AGENTS.md](../AGENTS.md).
 
 ## What it needs
-Secrets, under Settings → Secrets and variables → Actions. Only the accuracy gate reads them. Each is a free key;
+Secrets, under Settings → Secrets and variables → Actions. Only the accuracy gate and the daily live check read them. Each is a free key;
 if one stops working, make an account at the service and save a new key under the same name. Never write a
 key anywhere else.
 
@@ -33,6 +33,10 @@ they have. To stop label files at once, switch off the workflow "Publish labels"
   people's lists wait as a pull request for a reader.
 - **Every day:** "Publish labels" puts the labels of three days ago, if they changed, into the release `labels`, where
   installed copies look once a week (ADR-0130). Never delete that release: the program would find no new labels.
+- **Every day:** one small stored payment per chain is traced live, to see when a source changes its answers. **Twice a day:**
+  the job watch looks whether every scheduled job ran and whether the locks on the repository are as `tools/locks.json` lists
+  them (ADR-0131). What it can't see, look at now and then: who has access, the secrets, two-step sign-in.
+- **On Claude's schedule:** the rounds in [UPKEEP.md](UPKEEP.md). Answers to posts go out through the workflow "Reply".
 - **Sundays:** the mutation run and the coverage report. Neither blocks anything.
 - **Every ten minutes, or as often as GitHub starts it:** SideShift's public list of swaps is saved on the branch
   `data/sideshift-swaps` (ADR-0128). Nobody else writes that branch, and it must not be deleted: what it holds cannot
@@ -40,7 +44,7 @@ they have. To stop label files at once, switch off the workflow "Publish labels"
 - **Thursdays:** Dependabot's pull requests for newer libraries, and once a month for a newer Rust. Take them in together,
   on one branch: how is in [ADR-0126](decisions/0126-red-means-something-is-broken.md).
 - **Issues to look for:** the ones labelled `agents` (something failed on the Mac, planted bugs no test noticed) and
-  "Weekly label refresh: what needs a look". They are rewritten, and close by themselves.
+  "Weekly label refresh: what needs a look"; "For the owner: the watch over the repository found something". They are rewritten, and close by themselves.
 
 GitHub stops scheduled runs after 60 days without a commit: switch them on again in the Actions tab.
 
