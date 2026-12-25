@@ -126,6 +126,9 @@ describe("wallets compared (ADR-0115)", () => {
       "2 more addresses that several of them used were not looked at.",
       ...always,
     ]);
+    // Read, but nothing in it a payment: not "0 movements were read".
+    const none = { ...cut, chain: "tron" as const, addresses: cut.addresses.map((a) => ({ ...a, read: 0 })) };
+    expect(limits(none)[0]).toBe("Wallet 1: none of its newest movements that were read is a payment that counts here, so an older one can be missing.");
   });
 
   it("says how far it looked and which other wallets it found for each", () => {

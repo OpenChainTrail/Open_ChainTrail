@@ -21,6 +21,14 @@ const traces: [string, TraceView | AccountTraceView][] = [
 ];
 
 describe("the graph as a report picture (ADR-0058)", () => {
+  it("puts a flag in a point with a crime label and beside its name in the key, nowhere else", () => {
+    const p = graphPicture(toTrace(colonial as unknown as TraceView))!;
+    const crime = p.points.filter((x) => x.key === "crime");
+    expect(crime.length).toBeGreaterThan(0);
+    for (const x of p.points) expect(x.sign !== null, x.lines[0]).toBe(x.key === "crime");
+    for (const k of p.kinds) expect(k.sign !== null, k.name).toBe(k.key === "crime");
+  });
+
   it.each(traces)("draws what the Graph tab draws, no more and no less: %s", (_, view) => {
     const t = toTrace(view);
     const p = graphPicture(t)!;

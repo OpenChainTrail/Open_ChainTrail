@@ -33,6 +33,8 @@ export interface GraphPoint {
   colour: string;
   /** The shape's outline as an SVG path around (0, 0). */
   shape: string;
+  /** Lines drawn in white inside it (`flagPath`); null: none. */
+  sign: string | null;
   /** Name, short id and amount, as on the graph; drawn centred under the shape. */
   lines: string[];
   /** An end of the trace (a lead): a heavier outline. */
@@ -68,7 +70,7 @@ export interface GraphPicture {
   points: GraphPoint[];
   lines: GraphLine[];
   /** The kinds of point drawn, for the key. */
-  kinds: { key: NodeStyleKey; colour: string; name: string; shape: string }[];
+  kinds: { key: NodeStyleKey; colour: string; name: string; shape: string; sign: string | null }[];
   /** Which line and outline styles appear, for the key. */
   marks: { change: boolean; swap: boolean; bridge: boolean; inferred: boolean; ring: boolean; lead: boolean };
   /** The main route alone is drawn one by one, the rest in groups: as the Graph tab opens it. */
@@ -95,6 +97,14 @@ function roundRect(w: number, h: number, r: number): string {
   const x = w / 2;
   const y = h / 2;
   return `M ${f(-x + r)} ${f(-y)} L ${f(x - r)} ${f(-y)} Q ${f(x)} ${f(-y)} ${f(x)} ${f(-y + r)} L ${f(x)} ${f(y - r)} Q ${f(x)} ${f(y)} ${f(x - r)} ${f(y)} L ${f(-x + r)} ${f(y)} Q ${f(-x)} ${f(y)} ${f(-x)} ${f(y - r)} L ${f(-x)} ${f(-y + r)} Q ${f(-x)} ${f(-y)} ${f(-x + r)} ${f(-y)} Z`;
+}
+
+/** The flag inside a point with a crime label, as on screen (`GLYPHS.crime`): in a grey print its
+ * colour does not tell it from any other address. Lines without a fill, around (0, 0). */
+export function flagPath(size: number): string {
+  const k = size / 30;
+  const at = (x: number, y: number) => `${f(x * k)} ${f(y * k)}`;
+  return `M ${at(-5, -8)} L ${at(-5, 9)} M ${at(-5, -7)} L ${at(6, -7)} L ${at(3, -3)} L ${at(6, 1)} L ${at(-5, 1)}`;
 }
 
 /** A kind's shape (the graph's, `NODE_SHAPES`) as an SVG path centred on (0, 0), `size` across. */
@@ -268,6 +278,7 @@ function drawn(t: Trace, narrow: boolean, dated: boolean): GraphPicture | null {
       key,
       colour: labelled ? LABELLED : NODE_COLOURS[key],
       shape: chain ? roundRect(size * 1.5, size * 0.55, size * 0.27) : shapePath(key, size),
+      sign: key === "crime" && !chain && !labelled ? flagPath(size) : null,
       lines,
       lead: classes.has("lead"),
       outline: classes.has("inference")
@@ -459,8 +470,8 @@ function drawn(t: Trace, narrow: boolean, dated: boolean): GraphPicture | null {
     points,
     lines: drawnLines,
     kinds: [
-      ...(Object.keys(NODE_STYLES) as NodeStyleKey[]).filter((k) => seen.has(k)).map((key) => ({ key, colour: NODE_COLOURS[key], name: NODE_STYLES[key].name, shape: shapePath(key, 10) })),
-      ...(labelledEnd ? [{ key: "unexplored" as const, colour: LABELLED, name: "Not followed, at a labelled address", shape: shapePath("unexplored", 10) }] : []),
+      ...(Object.keys(NODE_STYLES) as NodeStyleKey[]).filter((k) => seen.has(k)).map((key) => ({ key, colour: NODE_COLOURS[key], name: NODE_STYLES[key].name, shape: shapePath(key, 10), sign: key === "crime" ? flagPath(10) : null })),
+      ...(labelledEnd ? [{ key: "unexplored" as const, colour: LABELLED, name: "Not followed, at a labelled address", shape: shapePath("unexplored", 10), sign: null }] : []),
     ],
     marks,
     mainOnly,

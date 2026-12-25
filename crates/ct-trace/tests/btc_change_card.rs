@@ -1,9 +1,16 @@
 //! The change card in a Bitcoin trace (TRACING.md §3.2, ADR-0123): what it adds, what its
 //! silence takes away, and that a trace without it is as before.
 
-use ct_core::{Confidence, UtxoTx};
+use std::collections::HashSet;
+use std::sync::Mutex;
+
+use ct_core::{Address, AddressSummary, Confidence, OutputSpend, UtxoTx};
 use ct_providers::ahead::ReadAhead;
-use ct_trace::testing::{MemoryBitcoin, Recorder, Replay, addr, tx, txid, with_funding};
+use ct_providers::bitcoin::AddressStart;
+use ct_providers::{BitcoinProvider, ProviderError};
+use ct_trace::testing::{
+    MemoryBitcoin, Recorder, Replay, addr, memory_history, tx, txid, with_funding,
+};
 use ct_trace::{FlowRole, NoLabels, Seed, TraceConfig, TraceReport, trace_bitcoin};
 
 /// 1 pays 2 (the start); 2 pays 3 and keeps the rest at 4, or the other way round
@@ -78,7 +85,7 @@ async fn trace(p: &MemoryBitcoin, change_card: bool) -> TraceReport {
 /// then proves what the trace used and no more.
 #[tokio::test]
 async fn the_recording_keeps_what_the_card_read_and_no_more() {
-    let p = MemoryBitcoin::new(payment(123_456_789, false, true)).with_summary(&addr(4), 3, 1);
+    let p = MemoryBitcoin::new(payment(123_456_789, false, true)).with_summary(&addr(4), 2, 1);
     let rec = Recorder::new(&p);
     let config = TraceConfig {
         change_card: true,
@@ -193,4 +200,114 @@ async fn a_history_that_cannot_be_read_leaves_it_silent() {
     .await
     .unwrap();
     assert_eq!(change(&r), None);
+}
+
+/// A source whose address pages show whole transactions, as the real ones do, with every
+/// request noted.
+struct Noted(MemoryBitcoin, Vec<UtxoTx>, Mutex<Vec<String>>);
+
+impl Noted {
+    fn note(&self, what: String) {
+        self.2.lock().unwrap().push(what);
+    }
+}
+
+#[async_trait::async_trait]
+impl BitcoinProvider for Noted {
+    fn name(&self) -> &str {
+        "noted"
+    }
+    async fn tip_height(&self) -> Result<u64, ProviderError> {
+        self.0.tip_height().await
+    }
+    async fn address_summary(&self, a: &Address) -> Result<AddressSummary, ProviderError> {
+        self.note(format!("counts {a}"));
+        self.0.address_summary(a).await
+    }
+    async fn address_start(&self, a: &Address) -> Result<AddressStart, ProviderError> {
+        self.note(format!("start {a}"));
+        Ok(AddressStart {
+            summary: Some(self.0.address_summary(a).await?),
+            txs: memory_history(self.1.iter(), a),
+        })
+    }
+    async fn address_txs(
+        &self,
+        a: &Address,
+        after: Option<&str>,
+    ) -> Result<Vec<UtxoTx>, ProviderError> {
+        self.note(format!("page {a} {after:?}"));
+        self.0.address_txs(a, after).await
+    }
+    async fn tx(&self, t: &str) -> Result<UtxoTx, ProviderError> {
+        self.note(format!("transaction {t}"));
+        self.0.tx(t).await
+    }
+    async fn outspends(&self, t: &str) -> Result<Vec<OutputSpend>, ProviderError> {
+        self.note(format!("spends {t}"));
+        self.0.outspends(t).await
+    }
+}
+
+/// Along a chain of payments the card costs one more answer a step at most, the page of the
+/// address paid beside: what spent a coin and how that was put together are taken from the
+/// pages, and nothing is asked twice. (Asked for one by one they made a long trace nearly three
+/// times slower.)
+#[tokio::test]
+async fn along_a_chain_the_card_asks_for_one_page_a_step() {
+    const STEPS: u8 = 20;
+    let mut txs = Vec::new();
+    let mut value = 100_000_000_000;
+    let mut vout = 0;
+    for n in 1..=STEPS {
+        let (paid, to) = (12_345_678 + u64::from(n), addr(100 + n));
+        let rest = value - paid - 1_000;
+        txs.push(tx(
+            &txid(n.into()),
+            100 + u64::from(n),
+            &[(&txid(u32::from(n) - 1), vout, &addr(n), value)],
+            &[(&to, paid), (&addr(n + 1), rest)],
+        ));
+        txs.push(tx(
+            &txid(200 + u32::from(n)),
+            300,
+            &[(&txid(n.into()), 0, &to, paid)],
+            &[(&addr(200), paid - 500)],
+        ));
+        (value, vout) = (rest, 1);
+    }
+    let txs = with_funding(txs);
+    let mut asked = Vec::new();
+    for change_card in [false, true] {
+        let p = Noted(
+            MemoryBitcoin::new(txs.clone()),
+            txs.clone(),
+            Mutex::default(),
+        );
+        let ahead = ReadAhead::new(&p);
+        let config = TraceConfig {
+            change_card,
+            max_hops: 100,
+            ..TraceConfig::default()
+        };
+        let seed = Seed::Output {
+            txid: txid(1),
+            vout: 1,
+        };
+        trace_bitcoin(&ahead, &NoLabels, seed, config, &mut |_| {})
+            .await
+            .unwrap();
+        let all = p.2.lock().unwrap().clone();
+        let once: HashSet<&String> = all.iter().collect();
+        assert_eq!(once.len(), all.len(), "asked twice: {all:?}");
+        asked.push(all);
+    }
+    let [without, with] = [&asked[0], &asked[1]];
+    let more: Vec<_> = with.iter().filter(|q| !without.contains(q)).collect();
+    assert!(
+        with.len() <= without.len() + usize::from(STEPS),
+        "{} and {}: {more:?}",
+        without.len(),
+        with.len()
+    );
 }

@@ -10,7 +10,7 @@
 // more starts (ADR-0095) gets the synthetic trace from several starts
 // (fixtures/synthetic-eth_trace_several*.json).
 
-import type { Commands, DepositCodeView, FreezeView, LabelUpdateView, Verification } from "./types";
+import type { AccountTraceView, Commands, DepositCodeView, FreezeView, LabelUpdateView, LabelView, Verification } from "./types";
 import status from "../../fixtures/status.json";
 import resolveAddress from "../../fixtures/resolve_address.json";
 import address from "../../fixtures/btc_address.json";
@@ -68,6 +68,23 @@ const REAL_TRACES: Record<string, () => Promise<{ default: unknown }>> = {
 
 /** That address, for its page. */
 const SAME_KEY_ADDRESS = "TMCEEC2ozPtHbzbJ53LaPMcuQQw8YAszo4";
+
+/** The labels the recorded traces show at an address. */
+async function labelsInTraces(chain: string, address: string): Promise<LabelView[]> {
+  const { toTrace, traceLabels } = await import("../lib/model");
+  const found = new Map<string, LabelView>();
+  for (const load of Object.values(REAL_TRACES)) {
+    const t = toTrace((await load()).default as AccountTraceView);
+    if (t.chain !== chain) continue;
+    for (const { address: at, entity, category, claim } of traceLabels(t)) {
+      if (at.toLowerCase() !== address.trim().toLowerCase() || claim.kind !== "attribution") continue;
+      const { source: pack, confidence, url, as_of } = claim;
+      const unsaid = { note: null, basis: null, role: null, listed_from: null, listed_to: null };
+      found.set(pack, { entity, category, category_name: category.replaceAll("_", " "), confidence, pack, source: url ?? "", as_of: as_of ?? null, ...unsaid });
+    }
+  }
+  return [...found.values()];
+}
 
 /** That contract's page: what the service says of its code. */
 const DEPOSIT_CONTRACT = "0x2e70b9c4583fd16a7b0498ecf2d35a61c80fe41d";
@@ -577,9 +594,12 @@ export async function mockCall<K extends keyof Commands>(
     }
     case "label_lookup": {
       const r = req as { chain?: string; address: string };
-      // On an account chain, the labels the address's own recorded page shows.
-      if (r.chain && r.chain !== "bitcoin")
-        return ((await mockCall("account_address", r as Commands["account_address"][0])) as { labels: unknown }).labels;
+      // On an account chain, the labels the address's own recorded page shows, else those a
+      // recorded trace names it by.
+      if (r.chain && r.chain !== "bitcoin") {
+        const { labels } = (await mockCall("account_address", r as Commands["account_address"][0])) as { labels: LabelView[] };
+        return labels.length > 0 ? labels : labelsInTraces(r.chain, r.address);
+      }
       return labelLookup;
     }
     case "label_packs":

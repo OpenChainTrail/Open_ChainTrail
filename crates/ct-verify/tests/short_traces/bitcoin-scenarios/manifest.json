@@ -57,7 +57,7 @@
       "direction": "forward",
       "block": 531417,
       "as_of": 535737,
-      "sha256": "990b6b363997ab00c9c50b14b369a5a8eb6df1b3b7197a2a7273a631ac81f44d",
+      "sha256": "a94bf9864d211c55ac3d992d00cd11fe499a49ef163d360a7122979deae45416",
       "check_secs": 44.2
     },
     {
@@ -245,6 +245,12 @@
       "commit": "5a7fbaadbce2",
       "date": "2026-12-13",
       "why": "5a7fbaa: Bitcoin leads state a rule-independent lower bound (certain, ADR-0046)"
+    },
+    {
+      "id": "006-regather-forward",
+      "commit": "7a8144f8f8c1",
+      "date": "2026-12-25",
+      "why": "the change card's evidence says at Medium that it leans to the output, whether it names it or only leans, so that no fact is read for a wording (ADR-0123, addendum of 2026-12-25); no amount, end or confidence changed"
     }
   ],
   "carded": [

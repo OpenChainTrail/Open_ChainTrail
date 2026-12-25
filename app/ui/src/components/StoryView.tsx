@@ -25,6 +25,7 @@ import { useId, useMemo, useRef } from "react";
 import { formatShare, formatUnits, formatUnitsShort, formatUtcDate, plural, shortId } from "../lib/format";
 import { nodeForLead } from "../lib/graph";
 import { type Trace, leadName, txHref } from "../lib/model";
+import { sharesLine } from "../lib/panelWords";
 import { STARTS_SHOWN, startText } from "../lib/starts";
 import { href, ownHref, parseRoute } from "../lib/route";
 import { busyReportLines, paymentLines } from "../lib/reportPayment";
@@ -379,7 +380,7 @@ export function StoryView({
                 longer be pressed for its explanation). */}
             {shares && (
               <button type="button" className="linklike story-opens" onClick={() => openMore(sharesPart)}>
-                {t.chain !== "bitcoin" && t.rule === "poison" ? "Amounts are upper bounds" : advanced ? "Amounts are shares" : "The money was mixed: amounts are estimates"}
+                {sharesLine(t, advanced)}
               </button>
             )}
             {sayOwn && (

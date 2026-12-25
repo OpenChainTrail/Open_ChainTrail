@@ -279,7 +279,7 @@ describe("the workspace on the drawn graph (ADR-0073)", () => {
     expect(drawn.has(start.id)).toBe(true);
     expect(d.leftOut).toBe(outIds.size);
     const el = d.elements.find((e) => e.data.id === middle.id)!;
-    expect(String(el.data.label)).toMatch(/\n\+ hidden by you$/);
+    expect(String(el.data.label)).toMatch(/\n\+[\d,.]+ \S.* hidden by you$/);
     expect(el.classes).toContain("cut");
     // No line leaves the hidden branch's point.
     for (const e of d.elements.filter((e) => e.group === "edges")) expect(fwd ? e.data.source : e.data.target).not.toBe(middle.id);

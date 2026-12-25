@@ -967,10 +967,8 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     const text = on.asset
       ? `${formatUnitsShort(on.amount - d.amount, on.asset.decimals)} ${on.asset.symbol}`
       : `${formatUnitsShort(on.equiv - d.equiv, t.seedAsset.decimals)} ${t.seedAsset.symbol} equivalent`;
-    // A branch the investigator hid says so: it comes back from the point's menu. Where all of it is
-    // hidden the amount is on the point already, and the one short line keeps the caption off the
-    // amounts under it (the points stay where they stood).
-    el.data.label = `${el.data.label}\n+${cut.has(id) && d.equiv === 0n ? "" : text} hidden${cut.has(id) ? " by you" : ""}`;
+    // A branch the investigator hid says so: it comes back from the point's menu.
+    el.data.label = `${el.data.label}\n+${text} hidden${cut.has(id) ? " by you" : ""}`;
   }
 
   // Edges inside a chain highlight as the chain's incoming edge.
