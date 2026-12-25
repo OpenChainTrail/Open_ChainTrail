@@ -20,10 +20,10 @@ import tronBackward from "../../fixtures/synthetic-tron_trace_backward.json";
 import tronForward from "../../fixtures/synthetic-tron_trace_forward.json";
 import tronHamas from "../../fixtures/tron_trace_hamas.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
-import { type Trace, fromAccount, fromBtc } from "./model";
+import { type Trace, fromAccount, foundBySpend, fromBtc, toTrace } from "./model";
 import { routeTable } from "./routeTable";
 import { formatShare } from "./format";
-import { QUICK_STEP, backwardAddresses, basisText, heldText, endHeading, mainRouteHops, outcomeGroup, routeLengthText, sharesNote, storyAnswer, storyRoute, suggestedOwner } from "./story";
+import { QUICK_STEP, backwardAddresses, basisText, heldText, endHeading, limitCountText, mainRouteHops, rowsLengthText, outcomeGroup, routeLengthText, sharesNote, storyAnswer, storyRoute, suggestedOwner } from "./story";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
@@ -456,6 +456,43 @@ describe("a trace that starts from a whole transaction", () => {
     const intros = t.leads.map((_, i) => storyRoute(t, i)?.intro ?? "");
     expect(intros.some((i) => /the payment itself and \d+ transfers? before it back to this end/.test(i))).toBe(true);
     expect(intros.some((i) => /after it back to/.test(i))).toBe(false);
+  });
+});
+
+describe("the count of steps over the Route tab's numbered rows", () => {
+  it("accounts for every row's number, in every trace of the demo", () => {
+    const files = import.meta.glob<{ default: TraceView }>("../../fixtures/*_trace*.json", { eager: true });
+    expect(Object.keys(files).length).toBeGreaterThan(20);
+    for (const [name, file] of Object.entries(files)) {
+      const t = toTrace(file.default);
+      t.leads.forEach((l, i) => {
+        const table = routeTable(t, i);
+        if (!table || table.rows.length === 0) return;
+        const { shown, apart } = rowsLengthText(t, l, table);
+        const own = table.rows.filter((r) => !r.cross);
+        const last = Math.max(0, ...own.map((r) => r.step));
+        const payment = /the payments? traced, row 1, (is|are) not counted/.test(apart) ? 1 : 0;
+        const side = Number(/a side route goes on to row (\d+)/.exec(apart)?.[1] ?? 0);
+        const swept = foundBySpend(t, l) ? 1 : 0;
+        // The highest row is the count, with the payment's row before it, or a side route's last.
+        if (side > 0) expect(side, `${name} ${i}`).toBe(last);
+        else expect([shown + payment, shown + payment - swept], `${name} ${i}: ${last}`).toContain(last);
+        const across = table.rows.find((r) => r.cross);
+        if (across) expect(apart, name).toContain(`row ${across.step} is on the other chain`);
+      });
+    }
+  });
+  it("says why more steps are told than the limit the trace stopped at", async () => {
+    const { default: colonial } = await import("../../fixtures/btc_trace_colonial.json");
+    const { default: sdny } = await import("../../fixtures/tron_trace_sdny.json");
+    const btc = fromBtc(colonial as unknown as TraceView);
+    const at = btc.leads.findIndex((l) => l.hops === 4);
+    expect(limitCountText(btc, btc.leads[at]!, storyRoute(btc, at)!.steps.length)).toBe("4 steps are told here: steps where only change moved on do not count toward the limit of 3.");
+    expect(limitCountText(btc, btc.leads[at]!, 3)).toBeNull();
+    const tron = fromAccount(sdny as unknown as AccountTraceView);
+    const stopped = tron.leads.find((l) => l.kind.kind === "unexplored" && l.kind.stop.reason === "hop_limit")!;
+    expect(limitCountText(tron, stopped, 4)).toBe("4 steps are told here: the payment traced does not count toward the limit of 3.");
+    expect(limitCountText(tron, stopped, 13)).toBe("13 steps are told here for the trace's 3: payments side by side count as one step, and the payment traced as none.");
   });
 });
 

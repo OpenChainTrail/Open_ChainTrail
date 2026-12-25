@@ -28,6 +28,45 @@ impl AccountTracer<'_> {
         r.map(Some)
     }
 
+    /// The label of `a`: its own, or the one another address of its key has on another chain
+    /// where it has none or only a weak one of a service.
+    pub(super) async fn label_of(&mut self, a: &Address) -> Option<Label> {
+        let own = self.labels.lookup(a);
+        if own
+            .as_ref()
+            .is_some_and(|l| l.claim.confidence() > Confidence::Low || !l.category.is_endpoint())
+        {
+            return own;
+        }
+        let by_key = self.same_key(a).await;
+        match (own, by_key) {
+            (Some(own), Some(k)) if k.claim.confidence() <= own.claim.confidence() => Some(own),
+            (own, by_key) => by_key.or(own),
+        }
+    }
+
+    /// The name `a` has by its key (ADR-0133), remembered. A request is made only where the
+    /// same digits carry a service's label on another chain: for a transaction that shows that
+    /// `a` is run by its own key. Without one, or where the request fails, there is no name.
+    pub(super) async fn same_key(&mut self, a: &Address) -> Option<Label> {
+        if let Some(l) = self.same_key.get(a) {
+            return l.clone();
+        }
+        let named = match account_twin(self.labels, a) {
+            None => None,
+            Some(twin) => {
+                self.stats.requests += 1;
+                self.tell(Some(Reading::Address {
+                    address: a.as_str().to_string(),
+                }));
+                let signed = self.provider.own_signature(a).await;
+                signed.ok().flatten().map(|tx| twin.proved(&tx))
+            }
+        };
+        self.same_key.insert(a.clone(), named.clone());
+        named
+    }
+
     pub(super) async fn tx(&mut self, hash: &str) -> Result<AccountTx, ProviderError> {
         if let Some(t) = self.txs.get(hash) {
             return Ok(t.clone());

@@ -39,7 +39,7 @@ import { leadDragged } from "../lib/findingDrop";
 import { exactText } from "../lib/spoken";
 import { useAdvanced } from "../lib/level";
 import { ListingNotice } from "./LabelNotes";
-import { type Outcome, storyAnswer } from "../lib/story";
+import { type Outcome, storyAnswer, wayLabel, wayLeads } from "../lib/story";
 import { plural } from "../lib/format";
 
 /** React keys for the small branches: a coin or address can be listed twice (reached on two
@@ -366,6 +366,9 @@ export function outcomeColour(t: Trace, o: Outcome): string {
   }
 }
 
+/** The filter of the address the answer opens with: the places whose route goes through it. */
+const WAY = "way";
+
 /** Which bar each lead is in. */
 function bucketKeys(t: Trace): Map<number, string> {
   const m = new Map<number, string>();
@@ -401,6 +404,8 @@ function Exposure({
 }) {
   const total = trace.shareBase;
   const list = buckets(trace);
+  // The address the answer opens with has the first row here too; the bar itself adds up the ends.
+  const way = useMemo(() => storyAnswer(trace).way, [trace]);
   const advanced = useAdvanced();
   return (
     <section aria-label="Summary" className="exposure">
@@ -417,6 +422,23 @@ function Exposure({
           />
         ))}
       </div>
+      {way && (
+        <>
+          <ul className="exposure-list">
+            <li>
+              <button type="button" className="exposure-row" aria-pressed={filter === WAY} title="Show only the places reached through it" onClick={() => onFilter(filter === WAY ? null : WAY)}>
+                <span className="swatch" style={{ background: labelColour(way.category) }} />
+                <span className="exposure-name">{wayLabel(way)}</span>
+                <span className="exposure-amount">
+                  <Amount units={way.equiv} asset={trace.seedAsset} />
+                </span>
+                <span className="muted small exposure-share">{formatShare(way.equiv, total)}</span>
+              </button>
+            </li>
+          </ul>
+          <p className="small muted story-stopped-at">Where the trace stopped:</p>
+        </>
+      )}
       <ul className="exposure-list">
         {list.map((b) => (
           <li key={b.key}>
@@ -725,7 +747,9 @@ export function LeadsPanel({
   // Recomputed only when the leads shown change (a group's opened members stay open).
   const { found, open, twice } = useMemo(() => {
     const keys = bucketKeys(t);
-    const indexed = t.leads.map((lead, index) => ({ lead, index })).filter((x) => filter === null || keys.get(x.index) === filter);
+    const way = filter === WAY ? storyAnswer(t).way : null;
+    const through = new Set(way ? wayLeads(t, way) : []);
+    const indexed = t.leads.map((lead, index) => ({ lead, index })).filter((x) => filter === null || (filter === WAY ? through.has(x.index) : keys.get(x.index) === filter));
     // A stop at a labelled address is listed with what the trace found, under the name the
     // Story gives it; "Not followed" holds the stops no label names.
     const stopped = (l: MLead) => l.kind.kind === "unexplored" && !l.stopLabel;
@@ -747,7 +771,7 @@ export function LeadsPanel({
   // With no endpoint reached, the branches not followed are the result: show them.
   useEffect(() => setShowOpen(found.length === 0), [t, found.length]);
   useEffect(() => {
-    if (filter === "open") setShowOpen(true);
+    if (filter === "open" || filter === WAY) setShowOpen(true);
   }, [filter]);
   // Keep a selected branch visible.
   useEffect(() => {

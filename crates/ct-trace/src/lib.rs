@@ -11,6 +11,7 @@ pub mod graph;
 pub mod labels;
 pub mod report;
 pub mod rules;
+pub mod same_key;
 pub mod sums;
 pub mod testing;
 #[cfg(test)]

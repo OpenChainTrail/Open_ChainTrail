@@ -311,6 +311,10 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   the address's own label), the keys' rows recorded in `Recording::keys`; checked by `ct-verify/src/btc/keys.rs`; UI
   `lib/keyName.ts`, `components/KeyName.tsx`; the demo's `fixtures/synthetic-btc_{trace,address}_company_key.json` are
   written by `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service company_key`; `e2e/names.e2e.mjs`
+- One key on several chains (ADR-0133, TRACING.md §3.7, `label.same_key`): the recipes `ct-heuristics/src/one_key.rs`, the name
+  `ct-trace/src/same_key.rs` (`account_twins`, `bitcoin_twins`, `AccountTwin::proved`; the labels asked by `LabelLookup::of_twin`, never `lookup`), the proof on
+  account chains `AccountProvider::own_signature`, kept as `twins` and `own_keys`, checked by `ct-verify`'s `account/check/signed.rs`; "connected?" `LinkKind::OneKey`; UI
+  `lib/keyName.ts`, `components/KeyName.tsx`; the demo's `fixtures/synthetic-tron_{facts,trace}_same_key.json` are written like the company key's
 - Reading ahead on Bitcoin (ADR-0113): `ct-providers/src/ahead.rs` (`ReadAhead`, wrapped round the provider under any recorder), hints from
   `ct-trace/src/btc/ahead.rs`; no result may depend on it (every `btc_trace` test runs both ways); the second source is asked after `PATIENCE` (`bitcoin.rs`). An address paid that is
   past the history limit stops the trace; reading on is a button that says its wait (`readOn` in `lib/goOn.ts`, ADR-0114). `lib/namedBy.ts` says what a grouping's name rests on

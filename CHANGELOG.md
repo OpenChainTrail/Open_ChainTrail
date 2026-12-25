@@ -62,6 +62,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - Money paid into a Bitcoin address that several keys share ends at the company whose key is always among them, as
   "Likely" BitMEX for example, one step earlier than before and before it is mixed with other people's. The address's
   own page says it too, with what the name rests on (ADR-0132).
+- A company's wallet known on one chain is named on the others too, where one key is seen to run both: a trace on Tron can end
+  at "Likely" Gate because the same key's address on Ethereum is Gate's. An address page lists the key's other addresses (ADR-0133).
 - USDC sent to another chain through Circle's bridge (CCTP), also by way of another app's contract, is followed between
   Ethereum, Arbitrum One, OP Mainnet and Base, and the trace carries on there by itself (ADR-0117).
 - Where money goes into FixedFloat or SideShift, which swap one coin for another, the payment out that fits it by
@@ -129,6 +131,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
   addresses, in a payment that does not look built by several people (ADR-0140).
 - About 1.1 million Tron deposit addresses of 38 services are named by who pays their fees, and some 1,800 wallets of 80 services by
   how they work, each rule tested on days not used to make it (ADR-0137).
+- 251 Ethereum and 14 Tron wallets that run copied addresses (address poisoning) are labelled as such, by what they did (ADR-0137).
 - ShapeShift is named on Bitcoin for the first time: 6,306 of its deposit addresses of 2019 and 2020, from a
   research paper's data set (ADR-0111).
 - Wallets named in exchanges' own theft notices, in Kraken's court filing and in HTX's and Bybit's earlier lists are

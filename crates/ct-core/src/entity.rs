@@ -163,6 +163,12 @@ pub trait LabelLookup: Send + Sync {
         None
     }
 
+    /// The label of `twin`, an address the same key runs as the one in hand (ADR-0133): an index
+    /// that records what a trace was told keeps these apart.
+    fn of_twin(&self, twin: &Address) -> Option<Label> {
+        self.lookup(twin)
+    }
+
     /// [`LabelLookup::lookup`] to plan ahead, not for a result: an index that records what a
     /// trace was told leaves this out.
     fn glance(&self, address: &Address) -> Option<Label> {

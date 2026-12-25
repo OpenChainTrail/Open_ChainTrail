@@ -3380,6 +3380,22 @@ async fn token_names_are_read_a_few_at_a_time_and_once() {
     assert_eq!(most.load(SeqCst), TOKENS_AT_ONCE);
 }
 
+/// The newest transaction an account signed itself (ADR-0133): one of Gate's customers' deposit
+/// addresses, whose key's address on Tron is on the built-in list.
+#[tokio::test]
+async fn an_accounts_newest_own_transaction() {
+    let al = api("own_signature");
+    let a = eth("0x314d428d9b854b0837b3c041a08c0d9032e25707");
+    let signed = al.own_signature(&a).await.unwrap().expect("it has paid");
+    assert_eq!(
+        signed,
+        "0x99f20fdf3d230ddbd1d608af3cb3fa45dc161d12530026baeda007ee9de85c2f"
+    );
+    // Nobody has ever signed with a key of this one.
+    let quiet = eth("0x0000000000000000000000000000000000001234");
+    assert_eq!(al.own_signature(&quiet).await.unwrap(), None);
+}
+
 // --- Payments between two times --------------------------------------------------------------
 
 /// The wallet FixedFloat pays its customers on Ethereum from, about a hundred times an hour.

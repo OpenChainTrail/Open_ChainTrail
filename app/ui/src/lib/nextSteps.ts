@@ -21,7 +21,7 @@ import { isDocumentedCase } from "./documented";
 import { type ExplorerLink, explorerLink } from "./explorer";
 import { formatShare, formatUnits, formatUnitsShort, formatUtc, shortId } from "./format";
 import { suggestNameHref } from "./labelBasis";
-import { byItsKey } from "./keyName";
+import { byItsKey, keyTie } from "./keyName";
 import { CRIME_CATEGORIES, categoryName, historyLimit } from "./meaning";
 import { type MLead, type Trace, assetKey, groupByAsset, isAllocated, isAtStart } from "./model";
 import { type RouteRow, duration, paidFrom, serviceTransfers } from "./routeTable";
@@ -175,7 +175,8 @@ export function nameOffer(t: Trace, l: MLead | undefined, past: PastService = nu
   // A label the trace did not stop on (a court's, a low one) is on the address all the same: said here,
   // since "no label" beside a labelled address reads as a contradiction.
   const other = t.labelsSeen.find((s) => s.address === l.address && s.entity);
-  const said = other ? ` The address carries another label: ${quoted(shortLabel(other.entity))} (${categoryName(other.category).toLowerCase()}; a label, not proof).` : "";
+  // The name its key gives it is no label: told by `who`, or as what it is.
+  const said = other && byItsKey(other.claim) ? (who ? "" : ` Its key points to ${quoted(shortLabel(other.entity))} (${categoryName(other.category).toLowerCase()}; inferred, ${other.claim.kind === "inference" ? other.claim.confidence : "low"} confidence).`) : other ? ` The address carries another label: ${quoted(shortLabel(other.entity))} (${categoryName(other.category).toLowerCase()}; a label, not proof).` : "";
   return {
     chain: w.chain,
     line: `${who ? `No label names this address: ${who} is inferred from ${tieOf(l, "how it moved the money")}.` : other ? "No label says which service this is." : "No label names this end."}${said}`,
@@ -195,7 +196,7 @@ export function nameOffer(t: Trace, l: MLead | undefined, past: PastService = nu
 /** What ties an unlabelled address to the service it is named after; `moved`: said where that is
  * its payments. */
 function tieOf(l: MLead, moved: string): string {
-  return byItsCode(l.claim) ? "its contract code" : byItsKey(l.claim) ? "a key in its script" : moved;
+  return byItsCode(l.claim) ? "its contract code" : byItsKey(l.claim) ? keyTie(l.claim) : moved;
 }
 
 /** The rules that find a service by how the address itself behaves (TRACING.md §3.3a and §4). */

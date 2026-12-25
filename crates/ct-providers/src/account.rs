@@ -131,6 +131,15 @@ pub trait AccountProvider: Send + Sync {
         )))
     }
 
+    /// The newest transaction the account signed with its own key, where the source shows one:
+    /// it proves that a key runs the account, and which. `None` where another key signed the
+    /// newest one (a Tron account whose rights were handed out). Ethereum and its rollups know
+    /// no other key than the sender's own.
+    async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
+        let newest = self.signed_by(address).await?.into_iter().next();
+        Ok(newest.filter(|s| s.key == *address).map(|s| s.tx_hash))
+    }
+
     /// The address's native balance (base units) after block `block`: how unlisted ether
     /// (ADR-0026) is placed in narrower windows. Sources without it answer `Unsupported`.
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {
@@ -236,6 +245,9 @@ impl<P: AccountProvider + ?Sized> AccountProvider for Box<P> {
 
     async fn signed_by(&self, address: &Address) -> Result<Vec<SignedTx>> {
         (**self).signed_by(address).await
+    }
+    async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
+        (**self).own_signature(address).await
     }
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {
         (**self).balance_at(address, block).await
@@ -475,6 +487,10 @@ impl AccountProvider for FallbackAccount {
         try_each_account!(self, self.default_order(), |p| p.signed_by(address))
     }
 
+    async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
+        try_each_account!(self, self.default_order(), |p| p.own_signature(address))
+    }
+
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {
         try_each_account!(self, self.default_order(), |p| p.balance_at(address, block))
     }
@@ -602,6 +618,10 @@ impl AccountProvider for Stoppable<'_> {
 
     async fn signed_by(&self, address: &Address) -> Result<Vec<SignedTx>> {
         self.guard(self.inner.signed_by(address)).await
+    }
+
+    async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
+        self.guard(self.inner.own_signature(address)).await
     }
 
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {

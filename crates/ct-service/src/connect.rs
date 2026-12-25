@@ -822,6 +822,11 @@ fn group_claim(
         .collect();
     let count = |k: LinkKind| used.iter().filter(|l| l.kind == k).count();
     let mut evidence = Vec::new();
+    match count(LinkKind::OneKey) {
+        0 => {}
+        1 => evidence.push(format!("1 pair: {}", signs::ONE_KEY_MADE)),
+        n => evidence.push(format!("{n} pairs: {}", signs::ONE_KEY_MADE)),
+    }
     let shared: BTreeSet<&String> = used
         .iter()
         .filter(|l| l.kind == LinkKind::SpentTogether)

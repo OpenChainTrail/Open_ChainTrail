@@ -690,25 +690,31 @@ struct CallValue {
     token_id: Option<String>,
 }
 
-#[async_trait]
-impl FactSource for TronNode {
-    fn name(&self) -> &str {
-        &self.name
-    }
+/// The account of the key behind a 65-byte signature (`r`, `s`, and which of the possible keys)
+/// over the transaction id `hash`.
+fn signed_by(hash: &str, signature: &str) -> Option<String> {
+    use k256::ecdsa::{RecoveryId, Signature, VerifyingKey};
+    let (id, made) = (hex::decode(hash).ok()?, hex::decode(signature).ok()?);
+    let (rs, [v]) = made.split_at_checked(64)? else {
+        return None;
+    };
+    let which = RecoveryId::from_byte(v.checked_sub(27).unwrap_or(*v))?;
+    let key = VerifyingKey::recover_from_prehash(&id, &Signature::from_slice(rs).ok()?, which);
+    let point = key.ok()?.to_sec1_point(false);
+    let digest = <sha3::Keccak256 as sha3::Digest>::digest(&point.as_bytes()[1..]);
+    Some(tron_address(digest[12..].try_into().ok()?))
+}
 
-    fn chain(&self) -> Chain {
-        Chain::Tron
-    }
-
-    async fn tx(&self, hash: &str, _block: Option<u64>) -> Result<Option<TxFacts>> {
-        let hash = check_hash(hash)?;
+impl TronNode {
+    /// The transaction as the node renders it, and its raw bytes: the id is their SHA-256, so
+    /// they are the chain's.
+    async fn transaction(&self, hash: &str) -> Result<Option<(Value, Vec<u8>)>> {
         let t = self
             .get(&format!("/wallet/gettransactionbyid?value={hash}"))
             .await?;
         if t.as_object().is_some_and(|o| o.is_empty()) {
             return Ok(None);
         }
-        // The id is the SHA-256 of the raw transaction: those bytes are the chain's.
         let raw_hex = t["raw_data_hex"]
             .as_str()
             .ok_or_else(|| bad(&self.name, "no raw_data_hex"))?;
@@ -719,6 +725,44 @@ impl FactSource for TronNode {
                 format!("{hash}: raw transaction does not hash to its id"),
             ));
         }
+        Ok(Some((t, raw)))
+    }
+}
+
+#[async_trait]
+impl FactSource for TronNode {
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn chain(&self) -> Chain {
+        Chain::Tron
+    }
+
+    /// The account of the key that made the transaction's one signature: worked out from the
+    /// signature and the id, which the raw bytes give, so nothing of it is the node's word.
+    async fn signer(&self, hash: &str) -> Result<Option<String>> {
+        let hash = check_hash(hash)?;
+        let Some((t, _)) = self.transaction(hash).await? else {
+            return Ok(None);
+        };
+        let made: Vec<&str> = t["signature"]
+            .as_array()
+            .map(|s| s.iter().filter_map(Value::as_str).collect())
+            .unwrap_or_default();
+        let [one] = made.as_slice() else {
+            return Ok(None);
+        };
+        signed_by(hash, one)
+            .map(Some)
+            .ok_or_else(|| bad(&self.name, format!("{hash}: its signature gives no key")))
+    }
+
+    async fn tx(&self, hash: &str, _block: Option<u64>) -> Result<Option<TxFacts>> {
+        let hash = check_hash(hash)?;
+        let Some((t, raw)) = self.transaction(hash).await? else {
+            return Ok(None);
+        };
         let contract = &t["raw_data"]["contract"][0];
         // The fields below are read from the node's JSON: only as far as it says what the
         // hashed bytes say are they proved.

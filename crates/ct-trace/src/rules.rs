@@ -584,6 +584,33 @@ fn named_by_others() -> Vec<Rule> {
                 .into(),
         },
         Rule {
+            id: "label.same_key",
+            name: "Named by the same key on another chain",
+            chains: BOTH,
+            section: "3.7",
+            detects: "An address without a label whose private key also runs an address that has one. One key \
+                      makes one address on Ethereum and its rollups, one on Tron and several on Bitcoin, all \
+                      by fixed recipes: whoever can pay out of one can pay out of the others."
+                .into(),
+            thresholds: vec![
+                "On Bitcoin a payment out of the address shows its public key, and that key gives both this \
+                 address and the labelled one."
+                    .into(),
+                "On Ethereum, its rollups and Tron the two addresses have the same digits, and a transaction \
+                 signed with the address's own key shows that a key runs it. A contract has none."
+                    .into(),
+                "As sure as the other address's label. At most Medium where that one is on Tron: a Tron \
+                 account can be handed to another key, and whether it was is not looked at."
+                    .into(),
+                "Only the label of a service counts. An address's own label comes first, unless it is a Low \
+                 one of a service and this name is surer. A private key everybody knows names nothing."
+                    .into(),
+            ],
+            limits: "That one key runs both addresses: not that the label on the other one is right, nor who \
+                     else holds a copy of the key."
+                .into(),
+        },
+        Rule {
             id: "label.same_wallet",
             name: "Named from the same wallet",
             chains: BITCOIN,
@@ -1049,18 +1076,21 @@ fn connections_of_accounts(same_page: &str) -> Vec<Rule> {
         Rule {
             id: "connect.one_key",
             name: "One key signed for them",
-            chains: ACCOUNT,
+            chains: BOTH,
             section: "3.5",
-            detects: "On Tron an account can hand its signing rights to another key. The key behind each transaction \
-                      is read from its signature: one key signed transactions of both accounts."
+            detects: "On Bitcoin one private key makes several addresses, a form each: a payment out of one shows its \
+                      public key, and that key makes the other one too. On Tron an account can hand its signing rights \
+                      to another key. The key behind each transaction is read from its signature: one key signed \
+                      transactions of both accounts."
                 .into(),
             thresholds: vec![
-                "Of each account the newest 200 transactions it sent are read. One of each account is enough.".into(),
-                "Only transactions with exactly one signature count, and only those that pay, call a contract, or were \
+                "On Bitcoin a payment out of one of the two is enough. A key everybody knows shows nothing.".into(),
+                "On Tron the newest 200 transactions each account sent are read. One of each account is enough.".into(),
+                "There, only transactions with exactly one signature count, and only those that pay, call a contract, or were \
                  signed with the owner's right. A right used only to lend energy or bandwidth is a rental service's."
                     .into(),
-                "It is High, and joins the accounts into one group. The page says that one key signed for them, never \
-                 that they have one owner."
+                "It is High, and joins the addresses into one group. On Tron the page says that one key signed for them, \
+                 never that they have one owner."
                     .into(),
                 same_page.into(),
             ],

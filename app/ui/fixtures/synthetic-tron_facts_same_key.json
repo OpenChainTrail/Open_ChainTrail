@@ -1,0 +1,30 @@
+{
+  "is_contract": false,
+  "contract_name": null,
+  "contract_name_source": null,
+  "tx_count": 1,
+  "token_transfer_count": 1,
+  "tx_count_at_least": false,
+  "token_transfer_count_at_least": false,
+  "balance": "0",
+  "first_seen": null,
+  "last_seen": null,
+  "deposit_code": null,
+  "by_key": {
+    "entity": "Example Exchange",
+    "category": "exchange",
+    "confidence": "high",
+    "rule": "label.same_key",
+    "evidence": [
+      "its own key signed its transaction e2470bd86f13a95c7be8d20f4361c9ae05f7b8123d6ec94a50f1d72b8ac4963e",
+      "the same key runs 0x7b1fd09c36ea2584c0d35fa1962eb74d80c3e95f on Ethereum: whoever can pay out of the one can pay out of the other",
+      "the name is that of 0x7b1fd09c36ea2584c0d35fa1962eb74d80c3e95f: labelled Example Exchange by synthetic-demo (as of 2026-12-25): https://example.org"
+    ]
+  },
+  "same_key": [
+    {
+      "chain": "ethereum",
+      "address": "0x7b1fd09c36ea2584c0d35fa1962eb74d80c3e95f"
+    }
+  ]
+}

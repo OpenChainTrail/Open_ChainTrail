@@ -453,6 +453,19 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     words: ["shared-signature address", "shared-signature addresses"],
   },
   {
+    id: "same-key",
+    term: "Same key, several chains",
+    group: "basis",
+    short: "One private key runs an address on Ethereum and its rollups, one on Tron and several on Bitcoin. Whoever can pay out of one can pay out of the others.",
+    long: [
+      "So a label on one of these addresses also names the others. The app says it as inferred, with the address and the label the name comes from.",
+      "It shows who controls the address, not that the label is right. A contract has no key, so nothing of this holds for one.",
+    ],
+    rules: ["label.same_key"],
+    see: ["label", "inference"],
+    words: ["same key"],
+  },
+  {
     id: "connected-wallets",
     term: "Connected wallets",
     group: "bitcoin",

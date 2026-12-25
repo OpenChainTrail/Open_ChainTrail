@@ -94,3 +94,37 @@ The deposit addresses taken back stand in `tools/tron_deposit_corrections.json`,
 run does not bring them back. `data/label-corrections.toml` names the packs: the next day's label file (ADR-0130)
 carries the two lists of company wallets as corrected; the deposit addresses are sets, and change with the next
 version of the program.
+
+## Addendum of 2026-12-25: wallets that run copied addresses
+Address poisoning sends a tiny payment from an address made to look like one the victim pays (ADR-0059).
+Somebody has to give each copy the ether for its fee, and that wallet shows itself by it.
+
+1. **The test**, written down before the days it was judged on were read: the wallet hands ether, less than
+   0.01, to 20 or more wallets in the period, straight or through a contract in a transaction it signed; ten or
+   more of them are copies, and copies are a tenth or more. A copy shares its first three and last four
+   characters with another address its receiver had paid a dollar or more before.
+2. **Measured** on six periods not used to make it, June 2025 to December 2026: 20, 106, 47, 20, 52 and 17
+   wallets. With the copy's address written backwards, which measures chance: none in any period. None
+   carries the label of an exchange or a service. They filled 95% of the copies found.
+3. **Built in:** `poison-operators.toml`, 251 of the 252 wallets, each with its periods. Left out is one with
+   13 copies among 121 wallets; every other has a fifth or more.
+4. **What it says.** "Address poisoning", category `scam`, Medium, the project's own finding: what the wallet
+   did, never who holds it, nor that a payment was stolen. The 251 are many operators' (the study ties them
+   into about 100 groups; that was a look, not a test).
+5. **Left out:** the contracts they use (9 of 78 have many other users), the wallets the stolen money is
+   gathered in, and the wallets that pay the operators: leads, not tested.
+6. **Tron** works another way: the copies are a stock of old wallets, and the sign is who made the first
+   payment a copy ever got (1,000 sun or more, or the account's creation). A first version of the rule missed
+   its mark; this one was frozen after it and judged once on other wallets, of 10 to 12 December 2026: 252 of
+   300 random copies were set up by one of 14 wallets, and 0 of 600 ordinary wallets were. The 14 are built
+   in; the 4 seen with fewer than ten copies are Low, because a service that opens accounts for others could
+   look the same in so few. The wallets they set up are not labelled.
+
+## Addendum of 2026-12-25: shared customers together with payment settings
+A wallet that pays customers a company's labelled wallets also pay (5% of its payees or more), with payment
+settings that company's wallets use and at most 60 payers in all, is that company's: 141 right and 0 wrong, 11
+companies, on days not used to make the rule. It answers rarely. Three new names in
+`matched-company-wallets`, now 1,766 addresses of 76 services (after the correction above): CoinSpot and BingX, Medium; Tothemoon, seen in one
+period, Low. Shared customers alone do **not** name a wallet: right on hidden names (168 of 176), but on
+wallets nobody has named the payment settings agree with 8 of its 95 answers, because the customers of the
+largest exchanges use everything.

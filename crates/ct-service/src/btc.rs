@@ -1,10 +1,10 @@
 //! The Bitcoin commands: an address, a transaction, a trace and one finished before.
 
-use ct_core::{Address, Chain, Claim, ScriptType, UtxoTx};
+use ct_core::{Address, Chain, Claim, Label, ScriptType};
 use ct_heuristics::btc::{TxShape, classify, detect_change, is_peel_step};
 use ct_labels::LabelIndex;
 use ct_providers::bitcoin::normalize_txid;
-use ct_trace::btc::key_label_in;
+use ct_trace::btc::{key_label_in, key_twins_in};
 use ct_trace::{Progress, TraceConfig};
 
 use crate::error::Result;
@@ -17,9 +17,12 @@ use crate::{
     swaps, verify,
 };
 
-/// What the address's keys say of it, unless one of its own labels says as much.
-fn key_name_view(labels: &LabelIndex, address: &Address, txs: &[UtxoTx]) -> Option<KeyNameView> {
-    let l = key_label_in(labels, address, txs)?;
+/// What the address's keys say of it (`l`), unless one of its own labels says as much.
+pub(crate) fn key_name_view(
+    labels: &LabelIndex,
+    address: &Address,
+    l: Label,
+) -> Option<KeyNameView> {
     let confidence = l.claim.confidence();
     let known = labels
         .all(address)
@@ -40,6 +43,19 @@ fn key_name_view(labels: &LabelIndex, address: &Address, txs: &[UtxoTx]) -> Opti
         rule: heuristic,
         evidence,
     })
+}
+
+/// The other addresses of one key, as the address pages list them. The rollups' are left out:
+/// their address is the same text as Ethereum's.
+pub(crate) fn same_key_views(twins: Vec<Address>) -> Vec<SameKeyView> {
+    twins
+        .into_iter()
+        .filter(|a| !Chain::ROLLUPS.contains(&a.chain()))
+        .map(|a| SameKeyView {
+            chain: a.chain(),
+            address: a.to_string(),
+        })
+        .collect()
 }
 
 impl AppService {
@@ -106,7 +122,9 @@ impl AppService {
                 .into_iter()
                 .map(|r| label_view(&r))
                 .collect(),
-            by_key: key_name_view(&labels, &address, &txs),
+            by_key: key_label_in(&**labels, &address, &txs)
+                .and_then(|l| key_name_view(&labels, &address, l)),
+            same_key: same_key_views(key_twins_in(&address, &txs)),
             summary,
             transactions,
         })

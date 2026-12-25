@@ -66,6 +66,8 @@ order. It is a record: an item is added when it is finished and not changed afte
 - [x] Wallets named by how they work (ADR-0137, 2026-12-25): 1,084,874 Tron deposit addresses by who pays their fees
       (`tools/import_tron_deposits.py`), and company wallets on Ethereum and Tron by fee payer, payment program and
       treasury (`matched-company-wallets`)
+- [x] Wallets that run copied addresses (address poisoning) on Ethereum and Tron (ADR-0137, addendum of 2026-12-25):
+      `poison-operators`, 251 and 14 wallets, tested on days not used to make the rules
 - [x] Name the addresses emptied together with labelled exchange addresses (ADR-0112, 2026-12-23):
       `swept-together-deposits`, `tools/import_swept_together.py`, 102,931 addresses of 10 exchanges from the
       pages already read, in address sets; two labels must meet in a group, none of 6,369 transactions joins two exchanges
@@ -91,6 +93,10 @@ order. It is a record: an item is added when it is finished and not changed afte
 - [x] "Possibly an address at" on Bitcoin (ADR-0100, addendum of 2026-12-22): a busy end whose latest payments out
       go to wallets one exchange publishes; 849 addresses read, 70 named as their source says, none otherwise; of
       the 11 unnamed busy ends of the listed half one gains the note (Binance)
+- [x] Carry account labels between Ethereum and Tron where one key holds both addresses and has signed on the
+      target chain (30 of 30 labelled on both chains agree, ADR-0105)
+- [x] An exchange's wallet on Ethereum named on the rollups where the same key holds it: the same step for every
+      other pack's labels of accounts (ADR-0103)
 
 ## Phase 2: Labels
 - [x] Label pack format (TOML) with source, publisher, licence, date and confidence; packs validated in tests

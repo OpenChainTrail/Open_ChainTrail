@@ -1,0 +1,412 @@
+# Written from the linking study's list of 2026-12-25 and kept by hand since (ADR-0137, addendum of 2026-12-25).
+[pack]
+id = "poison-operators"
+title = "Wallets that run copied addresses (address poisoning)"
+source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md"
+publisher = "ChainTrail (read from the ledger)"
+licence = "Ledger facts; found by the project's own test (ADR-0137, addendum)"
+as_of = "2026-12-25"
+description = "251 Ethereum wallets that hand a little ether to 20 or more wallets, at least 10 of them and a fifth of all made to look like an address that the person they then write to had paid before. Tested on six periods not used to make the rule, from June 2025 to December 2026: none found by chance. And 14 Tron wallets that made the first payment to many such copies: they set up 252 of 300 copies picked at random on 10 to 12 December 2026 and none of 600 ordinary wallets."
+category = "scam"
+confidence = "medium"
+basis = "derived"
+caution = "ChainTrail's own finding from how the wallet behaves, not a report or a ruling. It says what the wallet did on the days named, not who holds it, and the wallets listed are not one operator's. That it paid for copied addresses does not show that any one payment was stolen."
+
+[[group]]
+entity = "Address poisoning"
+role = "wallet that runs copied addresses"
+note = "Filled copied addresses in each of these periods: 10 and 11 June 2025, 10 and 11 December 2025, 10 and 11 June 2026, 10 and 11 September 2026, 14 and 15 October 2026, 10 to 12 December 2026, 17 to 23 December 2026."
+ethereum = [
+    "0xdda3b51e29f9d6fad865c5dd7070d5f7eb57663e",
+]
+
+[[group]]
+entity = "Address poisoning"
+role = "wallet that runs copied addresses"
+note = "Filled copied addresses in each of these periods: 10 and 11 June 2026, 10 and 11 September 2026, 14 and 15 October 2026, 10 to 12 December 2026, 17 to 23 December 2026."
+ethereum = [
+    "0x1ff50d164c2e99b0bc11bad829dc99d952e410fe",
+    "0xde7a849216aa3884d53d84ecb02c19eb67e5dae2",
+]
+
+[[group]]
+entity = "Address poisoning"
+role = "wallet that runs copied addresses"
+note = "Filled copied addresses in each of these periods: 10 and 11 June 2026, 10 and 11 September 2026, 10 to 12 December 2026, 17 to 23 December 2026."
+ethereum = [
+    "0x09cfee647fa339133380191c8db6b44f24500c9d",
+]
+
+[[group]]
+entity = "Address poisoning"
+role = "wallet that runs copied addresses"
+note = "Filled copied addresses in each of these periods: 10 and 11 September 2026, 14 and 15 October 2026, 10 to 12 December 2026, 17 to 23 December 2026."
+ethereum = [
+    "0x7662ea938fe4232b4107eee283387df3ca955935",
+]
+
+[[group]]
+entity = "Address poisoning"
+role = "wallet that runs copied addresses"
+note = "Filled copied addresses in each of these periods: 10 and 11 June 2026, 10 and 11 September 2026, 14 and 15 October 2026."
+ethereum = [
+    "0x9fc71617e5a2996cb1144f8ea2145b29a64854d8",
+]
+
+[[group]]
+entity = "Address poisoning"
+role = "wallet that runs copied addresses"
+note = "Filled copied addresses in each of these periods: 14 and 15 October 2026, 10 to 12 December 2026, 17 to 23 December 2026."
+ethereum = [
+    "0xf64b5654208f8e0fc532efb6b276b6bf4490c3f7",
+]
+
+[[group]]
+entity = "Address poisoning"
+role = "wallet that runs copied addresses"
+note = "Filled copied addresses in each of these periods: 10 and 11 June 2025, 10 and 11 December 2025."
+ethereum = [
+    "0x00d9fe085d99b33ab2aae8063180c63e23bf2e69",
+]
+
+[[group]]
+entity = "Address poisoning"
+role = "wallet that runs copied addresses"
+note = "Filled copied addresses in each of these periods: 10 and 11 September 2026, 14 and 15 October 2026."
+ethereum = [
+    "0x7a703f3c2970b0bb4934a06a85be4fb3b03eab02",
+    "0xfec5cfc2be0df8c83fe2becc6333c96cab13ae6d",
+]
+
+[[group]]
+entity = "Address poisoning"
+role = "wallet that runs copied addresses"
+note = "Filled copied addresses in each of these periods: 14 and 15 October 2026, 10 to 12 December 2026."
+ethereum = [
+    "0x684ba79c37d30205ba730250baccaecc316a9da8",
+]
+
+[[group]]
+entity = "Address poisoning"
+role = "wallet that runs copied addresses"
+note = "Filled copied addresses in each of these periods: 10 to 12 December 2026, 17 to 23 December 2026."
+ethereum = [
+    "0x0751cbc4481f4c9bb02d598bb7cfe088dcc1c002",
+    "0x10ae01343bf2922e78fe3c71d157aaf0a22bcc1b",
+    "0x3a68a215ddf535cfe7a590e63184fa59ffbde218",
+    "0xea82e0cdd262fee6f26945485814b871012739ca",
+    "0xf9129335bba3a01cd27f81d431f97af1bb66cccc",
+]
+
+[[group]]
+entity = "Address poisoning"
+role = "wallet that runs copied addresses"
+note = "Filled copied addresses in this period: 10 and 11 June 2025."
+ethereum = [
+    "0x0a8ce6c4757040215aa63c0de9622e83d227f3f8",
+    "0x196f76120c3442404838193e16b334cf4b918a53",
+    "0x2aff758191493a4e9c76fbc509da3bc7dc72c8f7",
+    "0x3218ad5407cd614000257f32ebe1508fce21b707",
+    "0x39250c9b53013fc5a7826c066810d039a55d1977",
+    "0x4fb9bbb1838ee0acb7b4d2e519a4c233198499fb",
+    "0x62738aec38edeaae20a55a2971f4d42082241f0e",
+    "0x7fc5448534a4df28e6d7c488ca9e15381676ced3",
+    "0x85a80be73ef4b68e68ef4b107a554d8ead2a1cb4",
+    "0x8d01ebb654ac4f1554d3dc5f3228a632b7c23fb7",
+    "0xb2eb348e0fe7e604e3b2916a638c9dc8551f84f4",
+    "0xc97af9c0bb94827bca76e9b10e1d6f2a3b68521a",
+    "0xdd37297fc260db15a8888e281dc7b65d9ea2b763",
+    "0xeeb2587bcafedc38e61ec1043c2fd6e83b013a66",
+    "0xfb30aea644d48b374b96a1bd57eb946d43fc6618",
+]
+
+[[group]]
+entity = "Address poisoning"
+role = "wallet that runs copied addresses"
+note = "Filled copied addresses in this period: 10 and 11 December 2025."
+ethereum = [
+    "0x023020c1193322351f7f632fcd8ad694828e8025",
+    "0x05c1b5c9c24dd58f71689c7ce0899ee20a755389",
+    "0x0648ef5cc880739e2be0bf5c26fe3dbdfefd2642",
+    "0x1c66c974101148fbb40995f0340cf88b8c84dd1f",
+    "0x2193029fa337791918d6478bd1d3341c71e5ecbd",
+    "0x26b00a07beb214f11e3fe773e042fe27bb56cdcd",
+    "0x303d89edbeec90871f26ac0d124a9418160c9c20",
+    "0x31218b7d181fedeede92d6076f9c55761b6ca046",
+    "0x3518b26341bf568ff010b8ed9c120ba48c318fda",
+    "0x353a74f1cd4454e07571a924eddb51485b1ffeb3",
+    "0x36f0289c664282507873b974ee642ec2bf258d46",
+    "0x3741b57549ce504d8f8d6f49fa167dd9ccefb522",
+    "0x376059854cc6de8d1cc0fcb244699acde310670e",
+    "0x38baac9413fae9cd1a30998b799b58eb2ceeb4df",
+    "0x3c2c099ce6930a0500407e2b65a1b0e7dbd7fe3e",
+    "0x458a34440ba720c3054177483f33e4b000000000",
+    "0x4afcefc7958058bcfc271e812a03a071b53de015",
+    "0x4d7927d0e0efdc54004246671f2119e02c270c47",
+    "0x56aa7b134c46f039ebee33cb1a7ebb1a67b4477a",
+    "0x61021dac6640aa7a9fbee2e25b963d247eff0016",
+    "0x6287a331b35b392fe50507fbc4a411e66a43a726",
+    "0x68dd88f002b7d855868dfd10c49e734ee85feb66",
+    "0x77b1187a7ad11be068593cc0c3672cd2b40efaa2",
+    "0x789ebd9ef5c298b39b1f30e580ca81d578b11280",
+    "0x7a67aae15930465d3a857042850afceb221a99cc",
+    "0x80c6b82fe0885ca8a98f47c0ac7a1ea40a316545",
+    "0x88199c585c3394e57f223539efa3865a25a0e411",
+    "0x89a3eafd8b1626008bac6f1cab579c4823b2b866",
+    "0x94d5d9d207c860a3f2499c1f1b58b884d9d6c3cd",
+    "0x9764a21b28b671c377a9f49a09bb16bdf00d2a0e",
+    "0x9876bdc6cb9962fbb3340499670e3f2530e03ca1",
+    "0x9c2e23c6a41d3e3f4019455f5a8df91633a367b0",
+    "0xa2f4c211f10ce285cd7b577a8e5e8c4c0891f1c6",
+    "0xa340804f2ba6601c738315cf5f929e43399125b7",
+    "0xa4766577d4c805aef1afeaf8efcd6567d1bd5881",
+    "0xad6752e44b90f0dde02e80ee9d1624adb3c90008",
+    "0xb06eb69ed616ca1a402c08d859956bec2edb993e",
+    "0xb853861c5e359369874cc670c22ede6cddc640b9",
+    "0xb8926e8588474663ce37a9f261382a2f6402c360",
+    "0xc3a807ff9b83b27df128df5a0bcbf212eb3ff931",
+    "0xc540108ec5cd1b66a3bbafce444de1034c5e089e",
+    "0xd0f49a143a80764da1112ba1bf5c018775d35bf3",
+    "0xd129b1b7c901746314f1da117ee14b2f5fb1bafe",
+    "0xd93f9c13566709426a54a4f3e74b18ac20b01916",
+    "0xe22ce4cb3c2fe9eb9db9bb96b1814829151e5493",
+    "0xe3996c95322c2db3a60b640ef5a3e24da4eaf743",
+    "0xe7fb7daeef8d821b1de419221645fd245c40ea7b",
+    "0xf29e81dacb207b70ee470f29b2ad337d81787335",
+    "0xf37a4e648b7c7d09fc9b8380f22801919d07a23b",
+    "0xf8df73b174dd4f756c9ed210c61fccad26333ee4",
+]
+
+[[group]]
+entity = "Address poisoning"
+role = "wallet that runs copied addresses"
+note = "Filled copied addresses in this period: 10 and 11 June 2026."
+ethereum = [
+    "0x06533a4c30df0cc89e57d6499f99bf183e070541",
+    "0x0dbc97efe8e372dfe85da64aa7327c2d29063a95",
+    "0x123fb6fa903057da432611af2a5867b976610467",
+    "0x2161828921dccd3e3f61e0016a68f35d8e61bb9f",
+    "0x2f174151bf26ad9787d6426480c9886873dc67c9",
+    "0x30514beb5bc050d094b754d31bb526bc0fa694ea",
+    "0x4ca74499dde35a245d7137505fa36698dda645e7",
+    "0x8454d68cc19ee01e71bb249d37b1bbff7099fdcd",
+    "0x9cd719df5d43c8ea1d997eeab84d49248c16d350",
+    "0x9f70ed19df83d1209ded1ec4e35ca127e8549678",
+    "0xa154b98e53fc35e1bad1ff758acbc8c629bdcd2b",
+    "0xbad000006db10503589262b55d09bb7b3c5e1472",
+    "0xd535e80cb24f9356a97632fff9c4a97202715bb1",
+    "0xde992badd92adaf9146255e9bde6a70770973664",
+    "0xf89d7b728bcd2f0299dd1efa8fcb23796ceb2840",
+]
+
+[[group]]
+entity = "Address poisoning"
+role = "wallet that runs copied addresses"
+note = "Filled copied addresses in this period: 10 and 11 September 2026."
+ethereum = [
+    "0x05421322074e3bfa5cd3dbe4edfa9005752a4226",
+    "0x16261307c8b69237380b0d0e6aba7f36d063c134",
+    "0x166afa0368dc8ad9e3c2f1d8915302922948c836",
+    "0x21cbf1c6b806b7f5ed81289fda187780c647a510",
+    "0x257b847651385b06d4a0f0017c718b539bd77097",
+    "0x25fbffb37a2cf9e581d4ee6a2df7fc2627715f58",
+    "0x37b2df786929eefc2fd53a7448f8b2377f4c0bb5",
+    "0x3e39b12be216f4bcb697f86588dfe576138ebdfe",
+    "0x4a5d84c3e59c1544ee8603b77e7b3b8f9abb3b82",
+    "0x6356c3b1094df6aa78d57cb18210c68abfbd53c5",
+    "0x70a393a8d63988ec342f835d5d89d8e60240d76d",
+    "0x721bc1633350f86fd88b9e2cde1688a20929bddd",
+    "0x74e393ffc578bdf426de81d75e39f3c25194d127",
+    "0x7e1c7031e5a79630de2141e5699d23dd5bf37bdf",
+    "0x7e415abe9a3dd76436107e66ddf3a536e0e4349d",
+    "0x7f9117c188190067225e58021eac96ac3b900a40",
+    "0x84f870ae119f266dcf8210b108f2da3b7d7f14d7",
+    "0x89c4e676ce6dece4dd9bb876bdef05a0a1b35d0d",
+    "0x8dd5f64e4e0809075aacf50b580b59f987025b3c",
+    "0x8e5412b9ed4895cdcb5abe9424493fbbd247510f",
+    "0x8f2ca60d72936dfdb4024c4a3a59198b06543ce2",
+    "0x9eee6aa23e7b85fb26729a5456be269ef39ee9a7",
+    "0x9f6e5a65ad99e0e5a21803fd4030a467d841d08d",
+    "0xa5d8977eda02c86be948da42f50d23422d1cd694",
+    "0xa86fb4a766dad921c867b90a37c431aff57cc204",
+    "0xaa31e6e181ed408dbff3092ebfa23764f3935a49",
+    "0xb0e969666ab9a4e2ba47258ba9926393a575b3a9",
+    "0xb2eafb2d020af198ae4888f3a4d6af35cead1634",
+    "0xb936bab9e34b4eabad5a066de6a26e3e6e17e2e8",
+    "0xb94bed1d1c463524af2814bb0053f67a2fb6ba87",
+    "0xca42c3af42e9f4f7b73e9f480e272df464d1b991",
+    "0xcbac5b7bfc582f1cf42043291eb9039cf97b1a8f",
+    "0xce4bb2a4f6e479860e683a7e6c8e79e588888888",
+    "0xdd532d57456a53f11d8876285af4a6f973916849",
+    "0xe02213289f7ffefa100bd92a05833865b3f5f4df",
+    "0xe0acf51e04faeb4d3d295fb6e38af0dc7bd1ffea",
+    "0xe4590113ada903bf8f2ab29ab8d3193b3a97da85",
+    "0xea16517aaf6eb067c9f43e874064daa778a8fdd2",
+    "0xead81444c8560d8c3bbe726215182475911d59d7",
+]
+
+[[group]]
+entity = "Address poisoning"
+role = "wallet that runs copied addresses"
+note = "Filled copied addresses in this period: 14 and 15 October 2026."
+ethereum = [
+    "0x0020d1a62d6d8a47c54b18af9c3407c23c87c8ac",
+    "0x00f0a4d025b252b1f1d1bb69fc7c696f3c980911",
+    "0x02791fb02c7ca1acc08e82d96b77e140e568072b",
+    "0x08072f072b464c77393b2e4226175989bfa22353",
+    "0x0a2c0f501d414170ae2fc20ff397878603e54d90",
+    "0x0c6774c8ce8a85d5981e658c15183ce28baa0b97",
+    "0x0c6da8f0f620d147a3c8a8d9bff613d30c43774b",
+    "0x0d43ee4924b2bce608f104665e7b95335e9dd90a",
+    "0x0f7d70204126b212a951cd9e0a2e4ae9905052db",
+    "0x116acc2f6c059f8144327520ae4804dd7eb425ee",
+    "0x1bd42886fafac111aba912d8edacabe271e213e9",
+    "0x1c4d7d069d32b9133a8741d200171e21874df091",
+    "0x24e25663f3475a0ced64506d9cfa70f9beb1765d",
+    "0x25335666ad5a58e91ec71217d555163855451481",
+    "0x278a574acd1f04a62c85c1ef10f095729866500c",
+    "0x2a50a70a90ea7e8b06b78d59a4fbf9c730c990cf",
+    "0x2fff225c6434521a98865bb0325e3dc0c1dcf62f",
+    "0x363f3016cad6ae4568df85885e716aff3a5e1a13",
+    "0x38348ec00f623f50720431b5da1ba053ed0f8891",
+    "0x3a4cd29f140a4f5c4c03cbbc87f8ec0cbc3c7e46",
+    "0x3b4f0b1b61b86eb3307f9036c88566da7cae7b28",
+    "0x3c3f5ba995ef8c90210ed3b49c3e9c3b4224da43",
+    "0x3d4a908ba04c7306d9ba230d6bffdd68e8c6bc2c",
+    "0x3dcbe6a990c4269e5528d5c8a3945da7185aa53d",
+    "0x4314a274b43ccde891f2c44b1fdfa926b9aa735f",
+    "0x43375b116d6ef7f0fb97cc44198df71888790602",
+    "0x46e701a9f5021d2ca770495514bbb5a38834618c",
+    "0x493c0ca69476aaac597157c7e7ffb152fbdca2cf",
+    "0x4ccb6b45c8c57aac99aacc3a4fa5f1c113ea74dc",
+    "0x4ee1678c6c02c3936527a8afece83c04aa749777",
+    "0x4fad4d335c6d0dce20ac3abe648ed39e191a75e5",
+    "0x5399aee8a0b0ef27daf1ac50d9db13f4bc5ab466",
+    "0x5df4bb7c86ce322153c99c0ec71877509e62b928",
+    "0x632c29a19d9465943de7bac087bc0a4bc48df56a",
+    "0x6ab066dd72ea5a2869cda094590a158992a7f760",
+    "0x74bc03c0df0adae0bb30aaa60f8663c3eed0f82f",
+    "0x7534a5887e64b2a624087c4ef3143e8326f591f6",
+    "0x7754913bf0e2a18b3e7522361b27f7217f738437",
+    "0x7a196050869406c7ab382f080c01cd6a45d2385d",
+    "0x7dee2dc5f0a2c441569d5c891595af38aa996978",
+    "0x7e14f2a1e7890315978348f5f380b3f20337fed7",
+    "0x84e1f73425f5320d491833adc9c6f92e997a2140",
+    "0x8683f4ea30e2452c4ac7b33f5aaf5ef18c202013",
+    "0x896fed260a4990c0ae9633bdeccb81e22a2344a2",
+    "0x8a52e717c2165901b51fc2bc353e87dcd3b1925c",
+    "0x9204f2698d935abf00a4007fbb0ec4e7aa6b4f57",
+    "0x98259cca4bf5af2f741ad4f2fa7d2e25579a1780",
+    "0x98279b27f8f79e49932e1274adccdf925b8209f4",
+    "0x992dcd9231ca2bc301e28bda14cf2e8ce3235cf0",
+    "0x995a7295bed34c806b7c83254ca3582868a1b5ce",
+    "0x9a1f036ec7e55ab44db34de33b733b97eff1f477",
+    "0x9a9aa393bd1c837d4246b14fbb7736f840738887",
+    "0x9d001c7d6f82b70e6868324347111a5e83286627",
+    "0x9de101efc93f33d4a80b27ea109d1b6202bdbe4d",
+    "0x9e5827f26180492997e82cff26a85ad66276372c",
+    "0x9e9e8cb2e4184fda5a49d6d32675df2819f16607",
+    "0xa11c6867832d103ff7649fe30970fa2e93ab692e",
+    "0xa351c1bf50bc87a109d9b45463e30598509a2545",
+    "0xa5a572c26c86427da9ea6d6e7a043976fa12aef2",
+    "0xa98642e0f26673b15495057ba2a39e2e8986ae95",
+    "0xa986d533713568ff86b4d9300b53479ff138ae95",
+    "0xa9b69e3c97355f62e129b9f0748747006efbc26c",
+    "0xaa2e2f504cfca238b7b200efd887f2bf562fa6ee",
+    "0xacffa500534d8836b1d7a286bbd742219501b8a0",
+    "0xafd36df86059f7595fc4c1899629ea8931a83f7e",
+    "0xb299ae8612c3bbc43429564ba070c25970a7974b",
+    "0xb6901a1a69da4df76ed7f754dccaa4a3d7782ea4",
+    "0xb7f7d680f4ccc50ace587666e7da0cad5921c49e",
+    "0xb94f68f8f8351243951f86c001fdfb0760ef7ddd",
+    "0xbc0acfb9fe3c7798eca1bf72b65997123552303d",
+    "0xbc7ff924af36f0c28395d4bc4fed215735341774",
+    "0xbdabedd50a6180b5e195014e2af8495bb8a460fc",
+    "0xbe354fbe089fd0e56234a01b7418ffdb2af58a72",
+    "0xc5c35b2977c5afc988c38bad01ec7569ad3c01fc",
+    "0xc7d5bb08fc8a5b5295933f82cb4a992fbeaa333f",
+    "0xca6e11a937c3058a665ab2e2e1de1058ab41c488",
+    "0xcdb45927266df9dd17bf4c7f931b5c27640c9d1e",
+    "0xce32d6cf7da24893c43bfa0bd8cb809e8285f337",
+    "0xd0a494b64dc64eb6ab8cfefc40f4afd0ab65229f",
+    "0xd8230718901172a61ca33c414fe3fea8529f14f2",
+    "0xdac9ca4fab88b075ee2004611d9a72434734ebe8",
+    "0xdbb3569bf245261439cfaafaf8b28faef9c08ad1",
+    "0xdfc4990b6ddc668a9e14a2fd50d16719122c36d9",
+    "0xe13a3a8fe565cc803bda0475176db060039ac229",
+    "0xe27e2f63a34ba8fba6f7aa6ade0ef778e505b317",
+    "0xe3a22e484dd71529e0bda2ec4462be1e7503e5d9",
+    "0xe755540fa8c12412665d056473043212832b4087",
+    "0xe8bc170f24a93797027416ed42cbfd9174590143",
+    "0xeaefa6fc0c50549af2d64679d24214f818296f6a",
+    "0xed5d33a3270cf7328edafc334a9ffc96b7c8c7d1",
+    "0xede4aea8e46f9acdf9b29dc4f8d6079ce9c480ec",
+    "0xee5ab0156ef56524d77a8006571dfea320a699dc",
+    "0xf010367f7bde6d935574a45f4154aee658e7b0e0",
+    "0xf8c600b9f67863d31ceda9096a9890636496760d",
+    "0xfac19cfbb76229fe64aebef570c43efc0dc46744",
+    "0xfd1cc314818595aace49b9f0a162d788f91e519b",
+]
+
+[[group]]
+entity = "Address poisoning"
+role = "wallet that runs copied addresses"
+note = "Filled copied addresses in this period: 10 to 12 December 2026."
+ethereum = [
+    "0x5e899d5db715375cc00431b585f6f6485180e259",
+    "0x89f8be5f58796a8c9b34ecb410ca5d5fab9a6d5b",
+    "0x9f863d8f091e48234c8685e0628977ffc73053cf",
+    "0xa0c778baf8f4bc3384d1cc799a22b40904cd1d34",
+    "0xa10534d01309c89487002d039e128c64a5c1909d",
+    "0xb4b2a3d954f95d6a7162eb7fb9d741942a0a5b1a",
+    "0xd37a13e7fe35acdf6bb3ed9aa40762e4aecca2a5",
+    "0xd9519c059b171c5eabda8e528874ae17cb7d3956",
+]
+
+[[group]]
+entity = "Address poisoning"
+role = "wallet that runs copied addresses"
+note = "Filled copied addresses in this period: 17 to 23 December 2026."
+ethereum = [
+    "0x01c0aae515ce34dd64b003421b05c3a69ac8e1dc",
+    "0x123dec284749ba457c508f97592872e7b3a70d00",
+    "0x1586205b2d6d823ce52e09513592e98121be504e",
+    "0x24c9b26aa7906fb775e9fb11629746b22ee5eb7c",
+    "0x3580865baad100a4b04985243910c97523e32a00",
+    "0x415fcf0983cbd58d5c37c73903624fb8de3b16dc",
+    "0x4564aa1934c028650245eb8187fd9bff0c94667e",
+    "0x58149465461a5e4c92e04a91594a881dee579201",
+    "0x88888819b41f6d1c6026a181fb69aa50ac088888",
+    "0xa3f4b1f721605e4403e881b4e23f932b64102ab1",
+    "0xdec783d012ea3cd666fb33ad42733fb0ec3e151e",
+    "0xeceb620469a602f86570685d7c6b9a3731bd8c2d",
+]
+
+[[group]]
+entity = "Address poisoning"
+role = "wallet that sets up copied addresses"
+note = "Made the first payment ever to copied addresses in use in December 2026: at least 10 of those looked at for each wallet. The first payments can be months or years older."
+tron = [
+    "TEzPZwTxL2dVqkdNQmsCyCV1t39imF73vn",
+    "TFodmEwyUoHFM7BeXtFg9t1tqaNF2LqEFm",
+    "TGGJqVx6jV12119u6JLGmGzxf166666666",
+    "TLdH2RoHuodHYD3aHvjpTFKEhR8yy51112",
+    "TQ9pz6C6wQAR7xrNUwsQZN3iCV66666666",
+    "TTWd34e8RJmLm6zBgiYNxxx4qvhZD7FKAt",
+    "TWGecKaueN4NCh6mWDfZ8dycDsFu688888",
+    "TXh386AbR6LGu3yoURv5AmsmxJq5F814ss",
+    "TYhS6zemFbgWp7EvNquqpxZR2xu8amgkDj",
+    "TZJnTBkScMk7LdMkowb5MsfFXco6666666",
+]
+
+[[group]]
+entity = "Address poisoning"
+role = "wallet that sets up copied addresses"
+confidence = "low"
+note = "Made the first payment ever to copied addresses in use in December 2026: 4 to 6 of those looked at for each wallet. The first payments can be months or years older."
+tron = [
+    "TDBjUpiBCpYmm86rFDCYvu4uPiBoQjQ1Yb",
+    "TLfj2WAuV4jswKZPYd15vET7w7WkYpvXVB",
+    "TPFu2oDphNRAE2N1BTzjgPPKJvrRdMJWwE",
+    "TQSWuJ5ChJJmvam4ndTheVXB6iivW6abY4",
+]

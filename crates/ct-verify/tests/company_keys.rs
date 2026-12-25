@@ -224,3 +224,44 @@ async fn a_trace_ends_at_the_company_whose_key_signed() {
     assert_eq!(seen.map(|l| l.entity.as_str()), Some("Roobet"));
     assert_ne!(end(&r).address, Some(customer));
 }
+
+/// Every company of the list has its wallet's label built in, so each of its rows names it.
+#[test]
+fn every_listed_key_names_its_company() {
+    let labels = LabelIndex::with_builtin().unwrap();
+    for (key, company) in [
+        (
+            "a3af0f49a21d29106ebeef9b3c3d69fc375c856a7153d97156a5b7a161ca6c25",
+            "Roobet",
+        ),
+        (
+            "c96d495bfdd5ba4145e3e046fee45e84a8a48ad05bd8dbb395c011a32cf9f880",
+            "bitFlyer",
+        ),
+        (
+            "e3685c39f554f7cc9e5630f2b26197ea5754581b844912bc2cd66fd341126f44",
+            "SuperSlots",
+        ),
+    ] {
+        let wallet = labels.by_key(key).unwrap().named_by;
+        let l = labels
+            .lookup(&wallet)
+            .unwrap_or_else(|| panic!("{company}"));
+        assert!(
+            l.entity.to_lowercase().starts_with(&company.to_lowercase()),
+            "{}",
+            l.entity
+        );
+        assert!(l.category.is_endpoint());
+    }
+    let roobet = names(&labels, &saved("tx_shared_roobet_d1d27402.json"));
+    assert!(roobet.iter().all(Option::is_some));
+    let bitflyer = names(&labels, &saved("tx_shared_bitflyer_033bbbe2.json"));
+    assert!(
+        bitflyer
+            .iter()
+            .flatten()
+            .all(|l| l.claim.confidence() == Confidence::Low)
+    );
+    assert_eq!(bitflyer.iter().flatten().count(), 28);
+}
