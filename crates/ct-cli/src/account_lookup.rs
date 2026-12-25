@@ -329,8 +329,8 @@ mod tests {
         .await
         .unwrap();
         let line = "By key    likely an address of Gate (exchange): inferred, medium confidence";
-        assert!(out.contains(line), "{out}");
-        assert!(out.contains(twin.as_str()), "{out}");
+        assert!(out.contains(line));
+        assert!(out.contains(twin.as_str()));
     }
 
     #[tokio::test]
