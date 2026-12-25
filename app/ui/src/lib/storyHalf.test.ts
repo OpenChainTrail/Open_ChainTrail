@@ -14,16 +14,20 @@ describe("a labelled stop inside what was not followed", () => {
   // The other stops are put together in one.
   const all = stop.equiv + others.reduce((s, l) => s + l.equiv, 0n);
   /** The same trace, knowing that one label only, with a second stop beside the labelled one, at an address nobody labels. */
-  const answer = (labelled: bigint) =>
+  const answer = (labelled: bigint, of = all) =>
     storyAnswer({
       ...base,
       labelsSeen: base.labelsSeen.filter((l) => l.address === stop.address),
-      leads: [{ ...stop, equiv: labelled }, { ...stop, address: "bc1qnobodyknowsthisone", equiv: all - labelled }],
+      leads: [{ ...stop, equiv: labelled }, { ...stop, address: "bc1qnobodyknowsthisone", equiv: of - labelled }],
     }).headline;
   const says = /an address labelled/;
 
   it("opens the answer from one half on and not under it", () => {
     expect(named).toHaveLength(1);
+    // An even sum: exactly half of it is enough.
+    const even = all - (all % 2n);
+    expect(answer(even / 2n, even).split(". ")[0]).toMatch(says);
+    expect(answer(even / 2n - 1n, even).split(". ")[0]).not.toMatch(says);
     const half = (all + 1n) / 2n;
     expect(answer(half).split(". ")[0]).toMatch(says);
     expect(answer(half - 1n).split(". ")[0]).not.toMatch(says);

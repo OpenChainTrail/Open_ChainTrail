@@ -381,7 +381,7 @@ export function nameNotChecked(t: Trace, ctx: TraceContext): string | null {
   if (!["Checked", "Answer's facts checked"].includes(factsFigure(ctx).value)) return null;
   const i = answerLead(t);
   const l = i === null ? undefined : t.leads[i];
-  const name = l ? nameInTitle(l.title) : null;
+  const name = l?.kind.kind === "endpoint" ? nameInTitle(l.title) : null;
   if (!l || name === null || (l.claim.kind !== "inference" && l.claim.kind !== "attribution")) return null;
   return `The name ${name} is ${l.claim.kind === "inference" ? "an inference" : "a label"} (${CONFIDENCE_NAMES[l.claim.confidence]} confidence), not a fact this check covers.`;
 }
@@ -1292,7 +1292,7 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
     blocks.push({
       kind: "text",
       style: "bold",
-      text: `Left out of this report by choice of the person who made it: ${left.map((x) => x.name).join("; ")}. ${ALWAYS_IN_REPORT}`,
+      text: `Left out of this report: ${left.map((x) => x.name).join("; ")}. ${ALWAYS_IN_REPORT}`,
     });
   // The details the person making the report gave (ADR-0068): on its first page.
   blocks.push(...aboutBlocks(file.about));

@@ -335,9 +335,11 @@ function routeAroundNodesNow(cy: Core) {
     const on = loops.filter((l) => l.w > 1 && b.w > 1 && overlaps(l, b));
     if (on.length === 0) return;
     const offset = Number(e.data("stubOffset") ?? 0);
-    const least = e.target().outerWidth() / 2 + b.w / 2;
-    const move = Math.max(...on.map((l) => l.x2)) - b.x1 + 2;
-    if (e.target().position("x") > e.source().position("x") && offset - move >= least) e.style("target-text-offset", offset - move);
+    // A round point leaves its box's corner free: the words may stand two pixels over the box. How wide
+    // they are drawn differs a little between browsers.
+    const least = e.target().outerWidth() / 2 + b.w / 2 - 2;
+    const move = Math.max(...on.map((l) => l.x2)) - b.x1;
+    if (e.target().position("x") > e.source().position("x") && offset - move >= least) e.style("target-text-offset", Math.max(least, offset - move - 2));
   });
   // Combs and loops keep their shape; their amounts are fixed obstacles. Beside a straight main route
   // a comb is drawn with corners, its lines turning together.

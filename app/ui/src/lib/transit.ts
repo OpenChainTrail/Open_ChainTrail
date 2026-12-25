@@ -8,8 +8,8 @@
 import { leadPath } from "./graph";
 import { distinctShortIds } from "./format";
 import { type DrawnStyle, drawnStyle } from "./meaning";
-import { type MNode, type Trace, isAtStart } from "./model";
-import { traceNames } from "./names";
+import { type MNode, type Trace, isAtStart, namedByWeak, weakLabelled } from "./model";
+import { drawnName, traceNames } from "./names";
 
 /** At most this many lines; the other leads are counted under the map. */
 export const TRANSIT_MAX_LINES = 7;
@@ -162,7 +162,9 @@ export function transitLayout(t: Trace, maxLines = TRANSIT_MAX_LINES): TransitLa
   const names = traceNames(t);
   const named = [...stations.keys()].map((id) => ({ key: id, ...name(byId.get(id)!, names) }));
   const shortIds = distinctShortIds(named.flatMap((x) => (x.id ? [{ key: x.key, id: x.id }] : [])));
-  for (const x of named) stations.get(x.key)!.name = x.id ? shortIds.get(x.key)! : x.label;
+  // A name from a label of low confidence says so, as on the Graph and 3D tabs.
+  const weak = weakLabelled(t);
+  for (const x of named) stations.get(x.key)!.name = x.id ? shortIds.get(x.key)! : namedByWeak(weak, byId.get(x.key)!) ? drawnName(x.label, true) : x.label;
   const lanes = [...stations.values()].map((s) => s.lane);
   const drawnLeads = new Set(shown.map((x) => x.i));
   const restLeads = t.leads.filter((l, i) => !isAtStart(l) && !drawnLeads.has(i) && !shown.some((x) => x.node!.lead!.others.includes(i) || x.node!.lead!.index === i));

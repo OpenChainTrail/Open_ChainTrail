@@ -286,6 +286,18 @@ fn a_coinjoin_of_two_joins_nobody() {
         )),
         Some(JointKind::CoinJoin)
     );
+    // One put in the round amount alone: the other paid the whole fee (200), and not one satoshi more.
+    let other_pays = |change| {
+        let outs = [(3, 100_000), (5, 100_000), (6, change)];
+        joint(&tx(
+            "t",
+            0,
+            &[(1, 60_000), (1, 40_000), (2, 560_000)],
+            &outs,
+        ))
+    };
+    assert_eq!(other_pays(459_800), Some(JointKind::CoinJoin));
+    assert_eq!(other_pays(459_799), None);
 }
 
 /// Real deposits that open a trade on Bisq: one of 2020 with the contract's hash (P2WSH), one of

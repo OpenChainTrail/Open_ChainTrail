@@ -16,7 +16,7 @@ Making the trace stop there again would hide what the ledger shows. The fault wa
 2. Where several qualify, the address a documented case's own document names comes first, else the last one reached.
 3. A label of low confidence never opens an answer (ADR-0063), and neither does the start.
 4. What reached the address is counted once: a payment from a place that address's own money can have got to is left out.
-5. The ends keep their bars, shares and order. No amount, lead or stop of a trace changes.
+5. The ends keep their shares and order. No amount, lead or stop of a trace changes.
 
 Half is a rule of the page, not a finding: below it, the ends say more about the money than one address on its way.
 
@@ -32,3 +32,14 @@ Half is a rule of the page, not a finding: below it, the ends say more about the
 - The Colonial answer names the seizure address and its 85% again, and the four payments after it.
 - An answer can now name an address that is not an end. Its sentence says "reached" and "then went on", never "ended".
 - A trace whose route passes a labelled wallet by change detection says so with that label's confidence; the inferences behind the route stay one click away, as before.
+
+## Addendum (2026-12-25): the rest of the page says the same
+A comparison of the two builds found the headline right and what stood under it not: the chosen bar, the line said aloud and the report's key figure still opened on where the
+trace stopped.
+
+- The address has the first bar, with its share and label; pressed, it tells the largest route through it. The bars of the ends stand under "Where the trace stopped:",
+  since the two do not add up. The line said aloud and the report's key figure begin with it too.
+- What came back to the address and stopped there is part of "not followed": a second, smaller share under the same name read as a contradiction. The lists still name that end.
+- A step of likely change to an address with a label names it, "(likely change)" after the name, so the next step starts where this one ended.
+- A saved trace's suggested title says how much reached the end it names ("60.00% reached an address labelled …"), and names nobody at an end that has no name.
+- The short report puts "How to read this" before the route where only that makes room for the graph.

@@ -334,10 +334,14 @@ interface Bucket {
 
 /** A bar's colour: its label's where it is a stop at a labelled address, its category's where
  * the bar is one category, else its group's. The words beside it always say what it is. */
-export function outcomeColour(t: Trace, o: Outcome): string {
+export function labelColour(category: MLead["category"]): string {
   // A label that names no kind of service (a forfeiture case, a person) takes the label's own
   // colour: a plain address's grey beside "not followed" read as one bar.
-  if (o.named) return o.named.category !== null && categoryStyle(o.named.category) === null ? "var(--n-labelled)" : categoryColor(o.named.category);
+  return category !== null && categoryStyle(category) === null ? "var(--n-labelled)" : categoryColor(category);
+}
+
+export function outcomeColour(t: Trace, o: Outcome): string {
+  if (o.named) return labelColour(o.named.category);
   switch (o.group) {
     case "held":
       return "var(--n-at_rest)";

@@ -14,7 +14,7 @@ import { paysIntoAt, paysIntoNotes } from "./paysInto";
 import { byEquivDesc, routeLeads } from "./reportSections";
 import { printsWhole, wholeAmount, wholeGuide, wholeLine, wholeWords } from "./reportPayment";
 import { type RouteEnd, type RouteRow, paidFrom, routeTable, rowWhat, serviceTransfers } from "./routeTable";
-import { type Outcome, outcomeGroup, canBeAsked, routeWays, storyAnswer, wayTransfers } from "./story";
+import { type Outcome, outcomeGroup, canBeAsked, routeWays, storyAnswer, wayLabel, wayTransfers } from "./story";
 import { moneyAnswer } from "./storyMoney";
 import type { PastService } from "./nextSteps";
 import { isDocumentedCase, sameDocumentNote, sentFromFlagged } from "./documented";
@@ -184,7 +184,9 @@ export function statBlocks(t: Trace, facts: { value: string; detail: string; acc
           detail: `${severalStarts(t) ? `${formatInt(t.starts.length)} payments, ` : ""}${t.direction === "forward" ? (severalStarts(t) ? "followed forward" : "Followed forward") : severalStarts(t) ? "followed backward" : "Followed backward"} on ${CHAIN_NAMES[t.chain]}`,
           accent: INK,
         }] : []),
-        ...(top
+        ...(a.way
+          ? [{ label: wayLabel(a.way), value: formatShare(a.way.equiv, a.total), detail: "A label, not a finding; the answer says where the trace stopped", accent: BAR_COLOURS[labelTone(a.way.category)], list: true }]
+          : top
           ? [{ label: top.label, value: formatShare(top.equiv, a.total), detail: outcomeNames(top), accent: BAR_COLOURS[outcomeTone(top)], list: true }]
           : []),
         {

@@ -43,6 +43,7 @@ function End({ trace, end }: { trace: Trace; end: RouteEnd }) {
       {!plain && (
         <span className="route-name" title={short !== end.name ? end.name : undefined}>
           {short}
+          {end.weak && " (Low)"}
         </span>
       )}
       {end.address && (
