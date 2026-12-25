@@ -68,8 +68,30 @@ It is not needed. NEAR Intents settles on NEAR, a public ledger, and that ledger
    coins. Listed in Settings' "Who sees your lookups", PRIVACY.md and the README.
 
 ## Measured
-The measurement on 52 payments taken in order from a fixed time is under way (`intents/measure.rs`); this section is
-written when it is done.
+Read on 2026-12-24 and 25 with the app's own code (`intents/measure.rs`): 52 payments into the service's deposit addresses,
+taken in order from a fixed time on Bitcoin, Ethereum, Arbitrum One, Base and Tron.
+
+| What the ledger states | Payments |
+|---|---|
+| Paid out on a chain this app reads: Tron 12, Ethereum 5, Arbitrum One 2, Base 1, Bitcoin 2 | 22 |
+| Paid out elsewhere (Solana, BNB Chain, Litecoin, others): said by the record alone | 11 |
+| Credited and kept inside the service | 1 |
+| Credited, nothing paid out yet | 5 |
+| The account held other money too: said as not known | 6 |
+| Dust (a few cents at most): not credited 4, too many others beside it 3 | 7 |
+
+- **The 22 on the other chain.** For 20 the app shows a payment, for two "not known which" (the service paid that address
+  several times within two hours). No payment shown was a wrong one: the two on Bitcoin are named by the ledger itself, and
+  each of the other 18 is the first payment from the service's wallet to that address, 4 to 28 seconds after the record, and
+  short of it by the flat cost of paying (0.48 to 0.90 USDT on Tron, 0.30 on Ethereum, 0.005 on Arbitrum One).
+- **The change address** (point 7). Of its 1,550 newest transactions (22 to 24 December) every one is built in the same way
+  and spends only coins of the bridge's address form; 1,522 return change to it, always as the last output, and 28 only
+  spend from it. No stranger paid it. 489 of the 1,522 spend no coin of the change address; ADR-0139's rule cannot see those, and here they are Medium.
+- **Before and after.** 0.0022 BTC paid in on 2026-12-16 (`0e81a89e…`, output 0), with the same labels. Before: 89.94% "still
+  held where it arrived", at the address of another customer, with the advice that a freeze there may help. After: all of it
+  at NEAR Intents, and 96.26 USDT paid out on Tron, where the trace carries on.
+- The label's words are written by hand in a pack, and a full stop after them once kept the rule from its label.
+  `ct-verify/tests/built_in_change_address.rs` runs that payment with the built-in labels.
 
 ## Not decided here
 - Backward traces: a payout of the service's wallet followed back to the payment in.
@@ -84,5 +106,5 @@ written when it is done.
 - In the engine `change_to_service` in `ct-trace/src/btc.rs`, tests `ct-trace/tests/btc_change_address.rs`.
 - Demo traces `app/ui/fixtures/synthetic-{btc,eth}_trace_near_intents.json`, written by
   `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service swaps`; `e2e/swaps.e2e.mjs`.
-- The names of the service's wallets, its change address among them, are label data and come with their own pack. Without
-  them the note is still found by the published wallets; the engine's rule waits for the label.
+- The names of the service's wallets, its change address among them, are label data (`service-published-wallets.toml`). Without
+  them the note is still found by the published wallets; the engine's rule needs the label.

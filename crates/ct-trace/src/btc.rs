@@ -831,12 +831,13 @@ pub(crate) fn sanctioned_individual(label: &Label) -> bool {
 /// A label that says the service returns the change of its own payouts to this address ("…;
 /// change address" in a pack's note, the same way as [`sanctioned_individual`] reads one). A
 /// service that pays out of its customers' deposit coins themselves, never gathering them
-/// first, is known by nothing else on Bitcoin (ADR-0125).
+/// first, is known by nothing else on Bitcoin (ADR-0125). A note is a sentence: its full stop
+/// is not part of the words.
 fn change_address(label: &Label) -> bool {
-    label
-        .note
-        .as_deref()
-        .is_some_and(|n| n.split(';').any(|p| p.trim() == "change address"))
+    label.note.as_deref().is_some_and(|n| {
+        n.split(';')
+            .any(|p| p.trim().trim_end_matches('.') == "change address")
+    })
 }
 
 pub(crate) fn label_title(label: &Label) -> String {

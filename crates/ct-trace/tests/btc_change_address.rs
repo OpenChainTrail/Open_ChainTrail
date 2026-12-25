@@ -480,7 +480,8 @@ async fn a_real_payment_into_near_intents_no_longer_ends_at_a_stranger() {
     assert_eq!(before.leads[0].address.as_ref(), Some(&stranger));
     assert_eq!(before.leads[0].amount, 197_871);
 
-    let known = named("its bridge's Bitcoin wallet; change address");
+    // As the built-in pack writes it, a sentence with its full stop.
+    let known = named("Its bridge's Bitcoin wallet; change address.");
     let after = run(&p, &known, from_deposit).await;
     assert_eq!(after.leads.len(), 1, "{:?}", after.leads);
     let lead = &after.leads[0];
