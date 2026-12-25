@@ -123,8 +123,8 @@
     ],
     "labels_seen": [],
     "stats": {
-      "histories": 1,
-      "requests": 3,
+      "histories": 2,
+      "requests": 4,
       "addresses_checked": 2,
       "fees": "0",
       "below_threshold": "0",
