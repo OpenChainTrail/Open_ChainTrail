@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TraceView } from "../api/types";
-import colonialJson from "../../fixtures/btc_trace_colonial.json";
+import colonialJson from "../../fixtures/btc_trace_colonial_further.json";
 import exchange10 from "../../fixtures/eth_trace_exchange10.json";
 import { documentSays } from "./documented";
 import { type MFlow, type Trace, toTrace } from "./model";

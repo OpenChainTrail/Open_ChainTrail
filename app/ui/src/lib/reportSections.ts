@@ -2,7 +2,7 @@
 // it pictures. Apart from `report.ts`, which writes a report and is loaded only when one is saved.
 
 import { type MLead, type Trace, isAtStart } from "./model";
-import { canBeAsked, outcomeGroup } from "./story";
+import { leadCanBeAsked } from "./story";
 
 /** A part of a case report that the investigator can leave out. */
 export type ReportSection =
@@ -79,9 +79,7 @@ export function routeLeads(t: Trace): number[] {
     .sort((a, b) => byEquivDesc(a.l, b.l));
   const picked: number[] = [];
   if (order[0]) picked.push(order[0].i);
-  const service = order.find((x) => {
-    return canBeAsked(outcomeGroup(x.l));
-  });
+  const service = order.find((x) => leadCanBeAsked(t, x.i));
   if (service && !picked.includes(service.i)) picked.push(service.i);
   return picked.slice(0, ROUTES);
 }

@@ -45,3 +45,11 @@ trace stopped.
 - The short report puts "How to read this" before the route where only that makes room for the graph.
 - The label that opens the answer says where it comes from the same court document as the case, as one at an end does; the results panel has the address's row above the ends too.
 - Over the Route tab's numbered rows the count says what a higher row is: the payment traced, a side route or another chain. The Story says why more steps are told than the limit.
+
+## Addendum (2026-12-25): the example and who to ask
+- The Colonial example on the start page follows 2 steps, not 3. Steps where only change moved on are not counted, so 3 went one payment past the address its card promises;
+  with 2 the trace stops there, with 84.92%. The demo has both recordings: `btc_trace_colonial.json` for the card and `btc_trace_colonial_further.json`, one step further, for
+  the answer this record is about.
+- A coin a swap service holds after crediting it (ADR-0104, ADR-0125) is an end with someone to ask: the reports name the service, and what that is known from, under who to
+  ask, as the Story already did. Before, they said the trace had reached no service.
+- A main route too long for the short report leaves out its middle: down to one payment, it keeps the last one, into the end.

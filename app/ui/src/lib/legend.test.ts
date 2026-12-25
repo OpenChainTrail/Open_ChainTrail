@@ -12,7 +12,7 @@ const marks = (v: unknown, o: { bp?: number; mainOnly?: boolean } = {}) =>
 describe("the legend", () => {
   it("explains only marks the graph shows", () => {
     const c = marks(colonial);
-    expect(c.kinds).toEqual(["seed", "crime", "unexplored", "address"]);
+    expect(c.kinds).toEqual(["seed", "crime", "unexplored"]);
     expect(c).toMatchObject({ labelledStop: true, labelled: true, groups: false, runs: false, bundles: false, swap: false, hidden: false });
     const h = marks(hamas);
     expect(h.kinds).toContain("exchange");

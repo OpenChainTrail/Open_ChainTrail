@@ -1047,7 +1047,7 @@ try {
     // Small windows: the answer's bars stay in view, the closed
     // panel counts what the Story counts, and "Edit" shows the settings of the answer on screen.
     const p = await fresh();
-    const card = `#/trace?txid=${TXID}&vout=1&dir=forward&hops=3&run=1`;
+    const card = `#/trace?txid=${TXID}&vout=1&dir=forward&hops=2&run=1`;
     const firstBar = async () => (await p.locator(".story-outcomes li").first().boundingBox()) ?? { y: 1e6, height: 0 };
     for (const [w, h] of [
       [1280, 800],

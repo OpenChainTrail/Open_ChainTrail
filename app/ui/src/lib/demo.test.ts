@@ -23,6 +23,28 @@ const nothing: Verification = { chain: "bitcoin", sources: [], verified_at: 1, t
 
 afterEach(() => vi.unstubAllGlobals());
 
+describe("the demo's first example (ADR-0141)", () => {
+  it("stops at the address the affidavit names, as its card says, and says it in one sentence", async () => {
+    const { storyAnswer } = await import("./story");
+    const { documentSays, mostStoppedAt } = await import("./documented");
+    const t = toTrace(btc);
+    const a = storyAnswer(t);
+    expect(a.way).toBeNull();
+    expect(a.short).toMatch(/^84\.92% stopped at an address labelled FBI's ‘Subject Address’/);
+    expect(a.outcomes.map((o) => o.leads.length)).toEqual([1, 1]);
+    expect(documentSays(t.seed, t.leads.map((l) => l.address ?? ""), mostStoppedAt(t))?.short).toMatch(/^The seizure affidavit calls the address most of this stopped at/);
+  });
+  it("asks for the limit its recording was made with", async () => {
+    const { mockCall } = await import("../api/mock");
+    vi.stubGlobal("window", { location: { search: "?mock=1", hash: "" } });
+    const home = (await import("../views/Home.tsx?raw")).default as string;
+    const card = /title: "Colonial Pipeline[\s\S]*?maxHops: (\d+)/.exec(home)!;
+    const got = (await mockCall("btc_trace", { txid: btc.report.seed.split(":")[0]!, direction: "forward", max_hops: Number(card[1]) })) as TraceView;
+    expect(got.report.config.max_hops).toBe(Number(card[1]));
+    expect(got.report.leads).toEqual(btc.report.leads);
+  });
+});
+
 describe("the other files saved in the demo", () => {
   it("carry the mark in their names (CSV, JSON, PNG, ZIP) and the bundle's README says it first", async () => {
     const { baseName } = await import("./export");

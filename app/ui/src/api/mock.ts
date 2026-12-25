@@ -496,14 +496,16 @@ export async function mockCall<K extends keyof Commands>(
       const r = req as { txid: string; direction: string; max_hops?: number | null };
       if (TRON_TXS.has(r.txid.trim().toLowerCase())) throw NOT_FOUND;
       // The home cards' Colonial and Silk Road cases, recorded with the cards' own
-      // limit of 3 hops. Asked with other limits, the same seeds open the older recordings
+      // limits (2 and 3 steps). Asked with other limits, the same seeds open the older recordings
       // (Colonial at 4 hops, Silk Road at 6), whose larger shapes the browser checks use.
       const card = r.max_hops === 3;
       const big: Record<string, () => Promise<{ default: unknown }>> = {
         f4184fc5: () => import("../../fixtures/btc_trace_large.json"),
         "3f036ff8": () =>
           card ? import("../../fixtures/btc_trace_silkroad.json") : import("../../fixtures/btc_trace_fanin.json"),
-        fc78327d: () => (card ? import("../../fixtures/btc_trace_colonial.json") : Promise.resolve({ default: traceForward })),
+        fc78327d: () =>
+          // One step further, the trace goes on past the seizure address (ADR-0141).
+          r.max_hops === 2 ? import("../../fixtures/btc_trace_colonial.json") : card ? import("../../fixtures/btc_trace_colonial_further.json") : Promise.resolve({ default: traceForward }),
         a82d6098: () => import("../../fixtures/btc_trace_chain.json"),
         "628fb3f0": () => import("../../fixtures/btc_trace_alloutputs.json"),
         // The WannaCry cash-out of August 2017: a run of quick payments after one address (ADR-0098).
