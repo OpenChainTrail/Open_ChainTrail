@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AccountTraceView, TraceView } from "../api/types";
 import colonial from "../../fixtures/btc_trace_colonial.json";
+import further from "../../fixtures/btc_trace_colonial_further.json";
 import fanin from "../../fixtures/btc_trace_fanin.json";
 import large from "../../fixtures/btc_trace_large.json";
 import silkroad from "../../fixtures/btc_trace_silkroad.json";
@@ -24,6 +25,7 @@ import { routeTitle } from "./reportParts";
 const when = new Date(Date.UTC(2026, 0, 1));
 const traces: [string, AnyTrace][] = [
   ["colonial", colonial as unknown as TraceView],
+  ["colonial, one step further", further as unknown as TraceView],
   ["fanin", fanin as unknown as TraceView],
   ["large", large as unknown as TraceView],
   ["silkroad", silkroad as unknown as TraceView],
@@ -54,6 +56,40 @@ describe("the short report (ADR-0061)", () => {
     const said = doc.blocks.filter((b) => b.kind === "text").map((b) => (b.kind === "text" ? b.text : ""));
     expect(said.some((x) => x.includes("trace 2 from bc1qex…mple") && x.includes("not part of this answer; the full report has them"))).toBe(true);
     expect(shortReport(t).blocks.length).toBe(doc.blocks.length - 1);
+  });
+
+  it("names the swap service that holds the coin under who to ask, at every fit and in the full report (ADR-0125)", async () => {
+    const near = (await import("../../fixtures/synthetic-btc_trace_near_intents.json")).default as unknown as AnyTrace;
+    const under = (blocks: Block[], title: string) => {
+      const at = blocks.findIndex((b) => b.kind === "heading" && b.text === title);
+      const next = blocks.findIndex((b, i) => i > at && b.kind === "heading");
+      return blocks.slice(at, next).flatMap(words).join("\n");
+    };
+    const said = [...SHORT_FITS.map((fit) => under(shortReport(near, {}, when, fit).blocks, "Who to ask for records")), under(traceReport(near, {}, when).blocks, "For a records request")];
+    for (const s of said) {
+      expect(s).toContain("NEAR Intents\nSwap service, known from NEAR's public ledger");
+      expect(s).not.toContain("reached no exchange or other service");
+    }
+    // Where no ledger says the service holds it, nobody is named.
+    const unread = structuredClone(near) as TraceView;
+    unread.swaps![0]!.record = { status: "not_read", reason: "no answer" };
+    expect(under(shortReport(unread, {}, when).blocks, "Who to ask for records")).toContain("reached no exchange or other service");
+  });
+
+  it("keeps the last payment of the main route, however few steps have room", async () => {
+    const eth = (await import("../../fixtures/synthetic-eth_trace_forward.json")).default as unknown as AnyTrace;
+    const steps = (n: number) => {
+      const b = shortReport(eth, {}, when, { steps: n, services: 0 }).blocks.find((x) => x.kind === "route");
+      return b?.kind === "route" ? b.steps : [];
+    };
+    const all = steps(24);
+    for (const n of [1, 2, 3]) {
+      const s = steps(n);
+      expect(s.filter((x) => x.link)).toHaveLength(n);
+      expect(s.slice(-2)).toEqual(all.slice(-2));
+      expect(s[0]!.point).toEqual(all[0]!.point);
+      expect(s.filter((x) => x.gap)).toHaveLength(1);
+    }
   });
 
   it.each(traces)("fits two pages: %s", async (_name, view) => {

@@ -11,7 +11,6 @@ import { freezeRouteBlocks } from "./freezeRoute";
 import { exactAmount, otherLimitNotes, partialNotes } from "./export";
 import { formatInt, formatShare, formatUtc } from "./format";
 import type { AnyTrace } from "./graph";
-import { describeClaim } from "./meaning";
 import { leadCategory } from "./leadNames";
 import { type MLead, type Trace, isAllocated, isAtStart, toTrace } from "./model";
 import { amountAbove, paymentBlocks, printsWhole, wholeGuide, wholeLine } from "./reportPayment";
@@ -36,11 +35,11 @@ import {
 } from "./report";
 import { aboutBlocks } from "./reportAbout";
 import { RECOVERY_SCAM, warnsOfRecovery } from "./nextSteps";
-import { answerBlocks, busyStartAsk, busyStartRows, graphBlocks, listingBlocks, routeSteps, routeTitle, statBlocks } from "./reportParts";
+import { answerBlocks, askedService, busyStartAsk, busyStartRows, graphBlocks, listingBlocks, routeSteps, routeTitle, statBlocks } from "./reportParts";
 import type { Tone } from "./reportStyle";
 import { namedByCell } from "./namedBy";
 import { paidFrom, serviceTransfers } from "./routeTable";
-import { SECOND_SHARE, answerLead, canBeAsked, outcomeGroup } from "./story";
+import { SECOND_SHARE, answerLead, leadCanBeAsked } from "./story";
 
 /** The pages the short report is laid out to fit. */
 export const SHORT_PAGES = 2;
@@ -87,10 +86,6 @@ function byEquivDesc(a: MLead, b: MLead): number {
   return b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0;
 }
 
-function isService(l: MLead): boolean {
-  return canBeAsked(outcomeGroup(l));
-}
-
 /** Where the answer's own end took more than this many times what the largest service did, the answer's
  * route is the one pictured: an 11.81% route under an answer of 71.71% read as its route. */
 const ROUTE_ANSWER_TIMES = 3n;
@@ -104,7 +99,7 @@ export function shortRouteLead(t: Trace): number | null {
     .map((l, i) => ({ l, i }))
     .filter((x) => !isAtStart(x.l))
     .sort((a, b) => byEquivDesc(a.l, b.l));
-  const service = order.find((x) => isService(x.l));
+  const service = order.find((x) => leadCanBeAsked(t, x.i));
   const there = service ? order.filter((x) => x === service || (service.l.address !== null && x.l.address === service.l.address)).reduce((s, x) => s + x.l.equiv, 0n) : 0n;
   const answer = answerLead(t) ?? order[0]?.i ?? null;
   const end = answer === null ? undefined : t.leads[answer];
@@ -115,7 +110,7 @@ export function shortRouteLead(t: Trace): number | null {
 
 /** The service named first under who to ask. */
 function largestService(t: Trace): number | null {
-  const order = t.leads.map((l, i) => ({ l, i })).filter((x) => isService(x.l)).sort((a, b) => byEquivDesc(a.l, b.l));
+  const order = t.leads.map((l, i) => ({ l, i })).filter((x) => leadCanBeAsked(t, x.i)).sort((a, b) => byEquivDesc(a.l, b.l));
   return order[0]?.i ?? null;
 }
 
@@ -154,7 +149,7 @@ function otherServices(t: Trace, rest: { l: MLead; i: number }[]): string {
   const large = rest.filter((x) => isLargeShare(t, x.l));
   const said = large.map(({ l, i }) => {
     const at = l.address ?? serviceTransfers(t, i)[0]?.to.address ?? "not known";
-    return `${l.title} (${describeClaim(l.claim).kind.toLowerCase()}), ${at}, ${formatShare(l.equiv, t.shareBase)} of the traced amount`;
+    return `${askedService(t, i).title} (${askedService(t, i).known.split(";")[0]!.toLowerCase()}), ${at}, ${formatShare(l.equiv, t.shareBase)} of the traced amount`;
   });
   const small = rest.length - large.length;
   return [
@@ -171,7 +166,7 @@ export const COMPACT_SERVICES = 3;
 export function shortRequestBlocks(t: Trace, services: number, one = false): Block[] {
   const leads = t.leads
     .map((l, i) => ({ l, i }))
-    .filter((x) => isService(x.l))
+    .filter((x) => leadCanBeAsked(t, x.i))
     .sort((a, b) => byEquivDesc(a.l, b.l));
   const out: Block[] = [{ kind: "heading", level: 2, text: "Who to ask for records" }];
   const columns = [
@@ -193,9 +188,9 @@ export function shortRequestBlocks(t: Trace, services: number, one = false): Blo
     const rows = leads.slice(0, kept).map(({ l, i }) => {
       const into = serviceTransfers(t, i)[0];
       const time = into ? into.time : l.first_time;
-      const unknown = l.category === "unknown_service" || l.category === null;
+      const asked = askedService(t, i);
       return [
-        `${l.title}\n${describeClaim(l.claim).kind}${unknown ? "; owner not named: identify it first" : ""}`,
+        `${asked.title}\n${asked.known}`,
         `${l.address ?? into?.to.address ?? "not known"}\n${into?.txid ?? l.txid ?? "not known"}${time !== null && time !== undefined ? `\n${formatUtc(time)}` : ""}`,
         `${exactAmount(t, l.amount, l.asset)} (${isAllocated(t, l) ? "allocated" : "on-chain"})\n${formatShare(l.equiv, t.shareBase)}`,
       ];
@@ -223,10 +218,9 @@ export function shortRequestBlocks(t: Trace, services: number, one = false): Blo
   });
   const paysInto = paysIntoNotes(t);
   const rows = [...busy, ...leads.slice(0, services).map(({ l, i }) => {
-    const c = describeClaim(l.claim);
-    const unknown = l.category === "unknown_service" || l.category === null;
+    const asked = askedService(t, i);
     const possibly = paysIntoAt(paysInto, i);
-    const who = `${l.title}${l.category ? `\n${leadCategory(l)}` : ""}\n${c.kind}${unknown ? "; owner not named: identify it first" : ""}${namedByCell(t, l)}${possibly ? `\n${possibly.cell}` : ""}`;
+    const who = `${asked.title}${l.category ? `\n${leadCategory(l)}` : ""}\n${asked.known}${namedByCell(t, l)}${possibly ? `\n${possibly.cell}` : ""}`;
     const into = serviceTransfers(t, i);
     const first = into[0];
     // The address before the service's wallet: the deposit address where the service gathered it.

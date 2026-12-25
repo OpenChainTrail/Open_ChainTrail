@@ -13,8 +13,10 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
-- Where most of the money reached a labelled address and then went on, the answer opens with that address and its share: the Colonial
-  Pipeline example again says that 85% reached the seized address (ADR-0141).
+- Where most of the money reached a labelled address and then went on, the answer opens with that address and its share (ADR-0141).
+- The Colonial Pipeline example stops at the seized address again, with 85% of the money (ADR-0141).
+- Reports name the swap service that took the money under who to ask for records, and a short report always shows the last payment of its
+  main route (ADR-0141).
 - Steps count 1, 2, 3 without gaps at the Standard level, and a route followed backward is called "Route from" (ADR-0141).
 - Where a coin was swapped or bridged to another chain, the end offers "Continue on" that chain and no longer a trace through the pool.
 - "Copy the details" at an exchange or service copies a letter ready to send, and a warning about recovery scams stands beside it.
