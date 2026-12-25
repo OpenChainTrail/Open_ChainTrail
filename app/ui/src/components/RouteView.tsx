@@ -5,7 +5,7 @@
 // The rows are the lines the graph highlights for the lead (lib/routeTable.ts): choosing a
 // row selects its line, and a line chosen on the graph marks its row.
 
-import { mainRouteHops, routeLengthText } from "../lib/story";
+import { mainRouteHops, routeLengthText, rowsLengthText } from "../lib/story";
 import { type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import { CHAIN_NAMES } from "../lib/assets";
 import { CROSS_NAMES, crossLabel } from "../lib/cross";
@@ -160,8 +160,8 @@ export function RouteView({
   // One chain unless a cross-chain link is on the route: then each row says its chain.
   const crossing = table.rows.some((r) => r.cross);
   const columns = crossing ? 8 : 7;
-  // The rows' own count at Standard; the trace's, moves within one wallet included, at Advanced.
-  const steps = Math.max(0, ...table.rows.map((r) => r.step));
+  // At Standard the count is said so that it agrees with the numbers of the rows; at Advanced it is the trace's.
+  const length = rowsLengthText(t, lead, table);
   return (
     <section className="route-view" aria-labelledby={heading}>
       {map}
@@ -178,12 +178,12 @@ export function RouteView({
             </span>
           )}{" "}
           {forward ? "reached it" : "came from it"}
-          {lead.hops > 0 ? (
+          {lead.hops > 0 || (!advanced && length.shown > 0) ? (
             <>
               {" "}
               after{" "}
-              <Term id="hop">{!advanced && table.skipped.length > 0 ? `${steps} ${steps === 1 ? "step" : "steps"}` : routeLengthText(lead.hops, mainRouteHops(table.rows), unit)}</Term>
-                {hopsBeyond(lead.hops, t.config.maxHops)}
+              <Term id="hop">{advanced ? routeLengthText(lead.hops, mainRouteHops(table.rows), unit) : length.text}</Term>
+              {hopsBeyond(advanced ? lead.hops : length.shown, t.config.maxHops)}
               {spend && (
                 <>
                   {" "}
@@ -195,6 +195,7 @@ export function RouteView({
           ) : (
             " at the start of the trace"
           )}
+          {!advanced && length.apart && ` (${length.apart})`}
           . {transfers === 1 ? "1 transfer" : `${transfers} transfers`} on the way
           {table.span !== null && table.span > 0 ? `, over ${days(table.span)}` : ""}.
           {advanced && table.skipped.length > 0 && (

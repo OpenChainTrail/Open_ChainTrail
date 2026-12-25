@@ -1,4 +1,4 @@
-import { type MouseEvent, Suspense, lazy, useEffect, useId, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useId, useRef, useState } from "react";
 import { call, isMock } from "./api/client";
 import type { StatusView } from "./api/types";
 import { StatusContext } from "./components/Advanced";
@@ -7,6 +7,7 @@ import { CaseProvider } from "./components/CaseNotes";
 import { Search } from "./components/Search";
 import { Shortcuts } from "./components/Shortcuts";
 import { TaskCount, TaskStrip } from "./components/TaskStrip";
+import { laterPage, whenIdle } from "./components/LaterPage";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { useCurrentCase } from "./lib/cases";
 import { extractId, formatInt, formatUtcTime } from "./lib/format";
@@ -24,14 +25,16 @@ import { CasesView } from "./views/CasesView";
 import { CaseView } from "./views/CaseView";
 import { GlossaryView } from "./views/GlossaryView";
 import { Home } from "./views/Home";
-import { SettingsView } from "./views/SettingsView";
 import { TraceView } from "./views/TraceView";
 import { TxView } from "./views/TxView";
 
-// Pages of their own that few open: read when they are, so that every other page starts sooner.
-const AccuracyView = lazy(() => import("./views/AccuracyView").then((m) => ({ default: m.AccuracyView })));
-const LabelsView = lazy(() => import("./views/LabelsView").then((m) => ({ default: m.LabelsView })));
-const ConnectView = lazy(() => import("./views/ConnectView").then((m) => ({ default: m.ConnectView })));
+// Pages of their own that few open: read apart from the app's own code, so that it starts sooner,
+// and fetched while the window has nothing to do.
+const Accuracy = laterPage(() => import("./views/AccuracyView").then((m) => m.AccuracyView));
+const Labels = laterPage(() => import("./views/LabelsView").then((m) => m.LabelsView));
+const Connect = laterPage(() => import("./views/ConnectView").then((m) => m.ConnectView));
+const Settings = laterPage<{ section?: string; version: string | null }>(() => import("./views/SettingsView").then((m) => m.SettingsView));
+const LATER = [Labels, Settings, Accuracy, Connect];
 
 function Logo() {
   return (
@@ -161,6 +164,8 @@ export function App() {
     call("status", {}).then(setStatus, () => setStatus(null));
   }, []);
 
+  useEffect(() => whenIdle(() => LATER.forEach((x) => x.fetch())), []);
+
   useEffect(() => setSearchError(null), [route]);
   // The window's title names the page.
   const title = pageTitle(route);
@@ -242,7 +247,7 @@ export function App() {
       break;
     case "labels":
       page = (
-        <LabelsView
+        <Labels.Page
           key={`${route.chain ?? ""}:${route.address ?? ""}:${route.withdrawal ?? ""}`}
           address={route.address}
           chain={route.chain}
@@ -251,16 +256,16 @@ export function App() {
       );
       break;
     case "settings":
-      page = <SettingsView section={route.section} version={status?.version ?? null} />;
+      page = <Settings.Page section={route.section} version={status?.version ?? null} />;
       break;
     case "glossary":
       page = <GlossaryView key={route.term ?? ""} term={route.term} />;
       break;
     case "accuracy":
-      page = <AccuracyView key={route.row ?? ""} row={route.row} />;
+      page = <Accuracy.Page key={route.row ?? ""} row={route.row} />;
       break;
     case "connect":
-      page = <ConnectView addresses={route.addresses ?? []} run={route.run === true} wallets={route.wallets} steps={route.steps} chain={route.chain} />;
+      page = <Connect.Page addresses={route.addresses ?? []} run={route.run === true} wallets={route.wallets} steps={route.steps} chain={route.chain} />;
       break;
     case "cases":
       page = <CasesView />;
@@ -272,7 +277,6 @@ export function App() {
       page = <CaseTraceView key={`${route.id}/${route.trace}/${route.lead ?? ""}`} id={route.id} trace={route.trace} lead={route.lead} />;
       break;
   }
-  page = <Suspense fallback={<p role="status">Opening…</p>}>{page}</Suspense>;
   const casePage = route.page === "cases" || route.page === "case" || route.page === "ctrace";
 
   return (

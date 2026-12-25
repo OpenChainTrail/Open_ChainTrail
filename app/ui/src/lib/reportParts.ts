@@ -14,10 +14,10 @@ import { paysIntoAt, paysIntoNotes } from "./paysInto";
 import { byEquivDesc, routeLeads } from "./reportSections";
 import { printsWhole, wholeAmount, wholeGuide, wholeLine, wholeWords } from "./reportPayment";
 import { type RouteEnd, type RouteRow, paidFrom, routeTable, rowWhat, serviceTransfers } from "./routeTable";
-import { type Outcome, outcomeGroup, canBeAsked, routeWays, storyAnswer, wayLabel, wayTransfers } from "./story";
+import { type Outcome, answerDocumentNote, outcomeGroup, canBeAsked, routeWays, storyAnswer, wayLabel, wayTransfers } from "./story";
 import { moneyAnswer } from "./storyMoney";
 import type { PastService } from "./nextSteps";
-import { isDocumentedCase, sameDocumentNote, sentFromFlagged } from "./documented";
+import { isDocumentedCase, sentFromFlagged } from "./documented";
 import type { Block, RouteStep, ScenePicture } from "./report";
 import { CHAIN_NAMES } from "./assets";
 import { graphCaption, graphPicture } from "./reportGraph";
@@ -79,8 +79,7 @@ export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } |
       ...(heading ? [{ kind: "heading", ...heading } as Block] : []),
       { kind: "callout", tone: "info", text: `${busyHeadline(busy, ownPayment)} ${busyStoppedText(t, ownPayment)}` },
     ];
-  const answerIndex = a.outcomes[0]?.leads[0];
-  const sameDocument = sameDocumentNote(t, answerIndex === undefined ? undefined : t.leads[answerIndex]);
+  const sameDocument = answerDocumentNote(t, a);
   const grouped = past === null ? groupedNamesNote(t) : null;
   const rows = a.outcomes.map((o) => ({
     label: o.label,
