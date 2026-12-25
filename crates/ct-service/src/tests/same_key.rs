@@ -204,6 +204,7 @@ async fn the_demo_trace_to_the_same_key_is_what_the_service_gives() {
         busy_start: None,
         pays_into: Vec::new(),
         swaps: Vec::new(),
+        payout_matches: Vec::new(),
         start_payers: Vec::new(),
     };
     same_as_the_uis("synthetic-tron_trace_same_key.json", &view);
