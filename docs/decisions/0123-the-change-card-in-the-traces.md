@@ -116,14 +116,19 @@ Two rules of the text changed with it (TRACING.md §3.2):
   answer hangs on the order of asking, and a source that fails takes away no more than it must.
 - **A spend the card read** does not count as known to the trace once its budget is used up. Otherwise the end of a trace would have depended on
   which facts the card happened to need.
+- **The evidence** at Medium, where the signals name the output too, says that the card leans to it, whether it leans or names it. Nothing is
+  read for a wording. 23 stored short traces were made again from their recordings for this: no amount, end or confidence changed.
 
 | The slow trace, live | Before the card | With it, before | Now |
 |---|---|---|---|
-| Time | 166 s | 463 s | @TIME@ |
-| Requests | not counted | not counted | @REQ@ |
-| Spend lists asked for | 68 | 296 | 44 |
+| Time | 166 s | 463 s | 154 to 161 s |
+| Requests | not counted | not counted | 655 * |
+| Spend lists asked for | 68 | 296 | 44 * |
 
-Its leads are the same as with the card before. The corpus with known change (`card_eval`) gives the same numbers: 803 right, 2 wrong.
+Five runs alone on the hosts: 156, 161, 154, 154 and 157 s. One more took 228 s while a build and a second trace ran beside it; it was
+repeated and is not among the five. (*) Counted one step before the last saving, not again on the final version.
+
+What the command prints is the same, line for line, in the version before and in all six runs. The corpus with known change (`card_eval`) gives the same numbers: 803 right, 2 wrong.
 The reference follows the new text; it was changed in the same session, so on this point it is not blind (`DISAGREEMENTS.md` D6).
 
 ## Not covered
