@@ -255,7 +255,8 @@ describe("a line's words", () => {
     const named = (re: RegExp) => d.elements.filter((e) => e.group === "nodes" && re.test(String(e.data.label))).map((e) => e.data.named);
     expect(named(/^Likely service/).every((n) => n === 0)).toBe(true);
     expect(named(/^T\w+…/).every((n) => n === 0)).toBe(true);
-    expect(named(/^Defendant property/)).toEqual([2]);
+    expect(named(/^Defendant pro/)).toEqual([2]);
+    expect(d.elements.filter((e) => /^Defendant/.test(String(e.data.label))).map((e) => String(e.data.label).split("\n")[0])).toEqual([expect.stringMatching(/ \(Low\)$/)]);
   });
 });
 

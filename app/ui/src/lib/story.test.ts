@@ -6,10 +6,10 @@ import btcLarge from "../../fixtures/btc_trace_large.json";
 import btcFanin from "../../fixtures/btc_trace_fanin.json";
 import btcChain from "../../fixtures/btc_trace_chain.json";
 import btcAllOutputs from "../../fixtures/btc_trace_alloutputs.json";
-import btcColonial from "../../fixtures/btc_trace_colonial.json";
-import btcSilkroad from "../../fixtures/btc_trace_silkroad.json";
+import btcColonial from "../../fixtures/earlier/btc_trace_colonial.json";
+import btcSilkroad from "../../fixtures/earlier/btc_trace_silkroad.json";
 import ethBridge from "../../fixtures/eth_trace_bridge.json";
-import ethExchange from "../../fixtures/eth_trace_exchange10.json";
+import ethExchange from "../../fixtures/earlier/eth_trace_exchange10.json";
 import ethWeth from "../../fixtures/eth_trace_weth.json";
 import ethWethPoison from "../../fixtures/eth_trace_weth_poison.json";
 import opWithdrawal from "../../fixtures/op_trace_withdrawal.json";
@@ -451,7 +451,7 @@ describe("a trace that starts from a whole transaction", () => {
     expect(s.intro).toContain("the payment itself and 3 transfers after it to this end");
   });
   it("says the transfers of a backward trace came before the payment, never after it", async () => {
-    const { default: silk } = await import("../../fixtures/btc_trace_silkroad.json");
+    const { default: silk } = await import("../../fixtures/earlier/btc_trace_silkroad.json");
     const t = fromBtc(silk as unknown as TraceView);
     const intros = t.leads.map((_, i) => storyRoute(t, i)?.intro ?? "");
     expect(intros.some((i) => /the payment itself and \d+ transfers? before it back to this end/.test(i))).toBe(true);

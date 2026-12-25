@@ -24,6 +24,7 @@ import {
   paysIntoBlocks,
   swapBlocks,
   factsFigure,
+  nameNotChecked,
   finishReport,
   importedBlocks,
   lookalikeBlocks,
@@ -32,6 +33,7 @@ import {
   pastServiceBlocks,
 } from "./report";
 import { aboutBlocks } from "./reportAbout";
+import { RECOVERY_SCAM, warnsOfRecovery } from "./nextSteps";
 import { answerBlocks, busyStartAsk, busyStartRows, graphBlocks, listingBlocks, routeSteps, routeTitle, statBlocks } from "./reportParts";
 import type { Tone } from "./reportStyle";
 import { namedByCell } from "./namedBy";
@@ -45,9 +47,14 @@ export const SHORT_PAGES = 2;
 export interface ShortFit {
   steps: number;
   services: number;
+  /** With `services` 0: one row in place of three. */
+  one?: boolean;
   /** The closing guide in its short form: the last thing given up, where a trace has every
    * caution a report can carry (details for page one, a freeze note, a look-alike address). */
   brief?: boolean;
+  /** "How to read this" before the route, in what is left of page one, where that makes room for the
+   * graph after it. */
+  guideFirst?: boolean;
 }
 
 /** From the roomiest to the tightest: the PDF is laid out with the first that fits
@@ -57,16 +64,16 @@ export const SHORT_FITS: ShortFit[] = [
   { steps: 4, services: 4 },
   { steps: 3, services: 3 },
   { steps: 2, services: 2 },
-  { steps: 2, services: 1 },
-  // The route's picture before the service table: the largest service's address, transaction and
-  // amount are then said in words, the others counted.
+  // The route's picture before the wide service table: the three largest services then stand in one
+  // of fewer columns (`COMPACT_SERVICES`), the others in words.
   { steps: 2, services: 0 },
-  { steps: 1, services: 1 },
+  // One of them, the large ones after it in words: before the route loses its steps.
+  { steps: 2, services: 0, one: true },
   { steps: 1, services: 0 },
   // The tightest: the route in one line of words, its picture left to the full report.
-  { steps: 0, services: 1 },
   { steps: 0, services: 0 },
   { steps: 0, services: 0, brief: true },
+  { steps: 0, services: 0, one: true, brief: true },
 ];
 
 /** Where a short report has the trace's graph as a picture: `answer`, right under the answer, where
@@ -110,8 +117,10 @@ function largestService(t: Trace): number | null {
 }
 
 /** Whether the facts were checked, in plain words, with what to do before handing it over. */
-export function shortFactsBlock(ctx: TraceContext, demo = isDemo()): Block {
+export function shortFactsBlock(t: Trace, ctx: TraceContext, demo = isDemo()): Block {
   const f = factsFigure(ctx);
+  const name = nameNotChecked(t, ctx);
+  const detail = name ? `${f.detail} ${name}` : f.detail;
   const said: Record<string, { tone: Tone; then: string }> = {
     Checked: { tone: "good", then: "" },
     "Wrong facts": { tone: "bad", then: " Run the trace again in ChainTrail before handing anything over." },
@@ -127,8 +136,8 @@ export function shortFactsBlock(ctx: TraceContext, demo = isDemo()): Block {
   const s = said[f.value] ?? { tone: "caution" as Tone, then: " Run “Verify facts” in ChainTrail and save the report again." };
   // The demo's report is not to be handed over at all (its first page says so): no advice on
   // what to do before handing it over.
-  if (demo) return { kind: "callout", tone: s.tone, text: `Were the facts checked? ${f.value}. ${f.detail}` };
-  return { kind: "callout", tone: s.tone, text: `Were the facts checked? ${f.value}. ${f.detail}${s.then}` };
+  if (demo) return { kind: "callout", tone: s.tone, text: `Were the facts checked? ${f.value}. ${detail}` };
+  return { kind: "callout", tone: s.tone, text: `Were the facts checked? ${f.value}. ${detail}${s.then}` };
 }
 
 /** A service with at least this share of the traced amount is named here with its address, however
@@ -151,9 +160,12 @@ function otherServices(t: Trace, rest: { l: MLead; i: number }[]): string {
   ].join(" ");
 }
 
+/** The services a tight page still has as rows. */
+export const COMPACT_SERVICES = 3;
+
 /** Who to ask for records: one row for each exchange or service the trace reached, the largest
  * first, with the first transfer into it; the full report lists every transfer. */
-export function shortRequestBlocks(t: Trace, services: number): Block[] {
+export function shortRequestBlocks(t: Trace, services: number, one = false): Block[] {
   const leads = t.leads
     .map((l, i) => ({ l, i }))
     .filter((x) => isService(x.l))
@@ -174,17 +186,27 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
     if (leads.length === 0) return out;
   }
   if (leads.length > 0 && services === 0) {
-    // The address paid is in full right above and is the first to ask about: the others are counted.
-    // Without the table, the largest one still in full: whom to ask, about which payment.
-    const { l, i } = leads[0]!;
-    const into = serviceTransfers(t, i)[0];
-    const time = into ? into.time : l.first_time;
-    const unknown = l.category === "unknown_service" || l.category === null;
-    const more = leads.length - 1;
-    out.push({
-      kind: "text",
-      text: `${more > 0 ? "The largest: " : ""}${l.title} (${describeClaim(l.claim).kind.toLowerCase()}${unknown ? "; owner not named: identify it first" : ""}), address ${l.address ?? into?.to.address ?? "not known"}, ${exactAmount(t, l.amount, l.asset)} (${isAllocated(t, l) ? "allocated" : "on-chain"}), first transaction ${into?.txid ?? l.txid ?? "not known"}${time !== null && time !== undefined ? ` at ${formatUtc(time)}` : ""}.${more > 0 ? ` ${otherServices(t, leads.slice(1))}` : ""}`,
+    const kept = one ? 1 : COMPACT_SERVICES;
+    const rows = leads.slice(0, kept).map(({ l, i }) => {
+      const into = serviceTransfers(t, i)[0];
+      const time = into ? into.time : l.first_time;
+      const unknown = l.category === "unknown_service" || l.category === null;
+      return [
+        `${l.title}\n${describeClaim(l.claim).kind}${unknown ? "; owner not named: identify it first" : ""}`,
+        `${l.address ?? into?.to.address ?? "not known"}\n${into?.txid ?? l.txid ?? "not known"}${time !== null && time !== undefined ? `\n${formatUtc(time)}` : ""}`,
+        `${exactAmount(t, l.amount, l.asset)} (${isAllocated(t, l) ? "allocated" : "on-chain"})\n${formatShare(l.equiv, t.shareBase)}`,
+      ];
     });
+    out.push({
+      kind: "table",
+      columns: [
+        { title: "Service and how it is known", width: 0.22, strong: true },
+        { title: "Address, then the first transaction and its time (UTC)", width: 0.6, mono: true },
+        { title: "Traced amount", width: 0.18 },
+      ],
+      rows,
+    });
+    if (leads.length > kept) out.push({ kind: "text", style: "small", text: otherServices(t, leads.slice(kept)) });
     return out;
   }
   if (leads.length === 0) {
@@ -323,7 +345,14 @@ export function shortReport(
     });
   // Who to ask comes before the route: it is what the reader does next, and its table fills the
   // first page where a route, kept whole, would leave it half empty.
-  if (ctx.past !== "service") blocks.push(...shortRequestBlocks(t, fit.services));
+  if (ctx.past !== "service") blocks.push(...shortRequestBlocks(t, fit.services, fit.one));
+  const guide: Block[] = [
+    { kind: "heading", level: 2, text: "How to read this" },
+    shortFactsBlock(t, ctx),
+    ...(warnsOfRecovery(t, ctx.past ?? null) ? [{ kind: "text", style: "small", text: RECOVERY_SCAM } as Block] : []),
+    ...(fit.brief ? SHORT_GUIDE_BRIEF : SHORT_GUIDE).map((text): Block => ({ kind: "text", style: "small", text })),
+  ];
+  if (fit.guideFirst) blocks.push(...guide);
   if (picture === "first") blocks.push(...graph);
   const lead = shortRouteLead(t);
   const route = lead !== null ? routeSteps(t, lead, Math.max(1, fit.steps), true) : null;
@@ -362,9 +391,7 @@ export function shortReport(
   // A look-alike address at the start (ADR-0059) is a caution a reader must not miss: the fact,
   // both addresses, the inferred reading and its limits; the list of movements is in the full report.
   blocks.push(...lookalikeBlocks(t).filter((b) => b.kind !== "list"));
-  blocks.push({ kind: "heading", level: 2, text: "How to read this" });
-  blocks.push(shortFactsBlock(ctx));
-  for (const text of fit.brief ? SHORT_GUIDE_BRIEF : SHORT_GUIDE) blocks.push({ kind: "text", style: "small", text });
+  if (!fit.guideFirst) blocks.push(...guide);
   // Only the answer's own box may go over a page with its bars: a warning does so only as the last resort.
   const answer = blocks.findIndex((b) => b.kind === "callout" && b.tone === "info");
   const laid = flow ? blocks.map((b, i): Block => (b.kind === "bars" || (b.kind === "callout" && (i === answer || flow === "all")) ? { ...b, flow: true } : b)) : blocks;

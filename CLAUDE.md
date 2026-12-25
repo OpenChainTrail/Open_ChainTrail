@@ -293,6 +293,11 @@ Rough guide (name the current models in chat; no model IDs in the repository):
 - Reading ahead on Bitcoin (ADR-0113): `ct-providers/src/ahead.rs` (`ReadAhead`, wrapped round the provider under any recorder), hints from
   `ct-trace/src/btc/ahead.rs`; no result may depend on it (every `btc_trace` test runs both ways); the second source is asked after `PATIENCE` (`bitcoin.rs`). An address paid that is
   past the history limit stops the trace; reading on is a button that says its wait (`readOn` in `lib/goOn.ts`, ADR-0114). `lib/namedBy.ts` says what a grouping's name rests on
+- The labelled address most of the money went through opens the answer (ADR-0141): `lib/onTheWay.ts`, used by `lib/story.ts` and
+  `lib/storyMoney.ts`; `lib/goesOn.ts` the way on to another chain at a swapped or bridged end; `lib/savedTitle.ts` a saved trace's suggested
+  title; a Low name says so where a view draws it (`weakLabelled` in `lib/model.ts`, `drawnName` in `lib/names.ts`); `RouteRow.step` counts 1, 2, 3
+- The demo's recordings are made again by `tools/record_demo.py` (live, one payment after another; tests `tools/test_record_demo.py`):
+  do so after a change to what a trace finds. `app/ui/fixtures/earlier/` keeps older ones for tests of shapes the new ones no longer show
 - One result per page: `components/traceRun.ts` (`useTraceRun`) is the one hook behind both trace pages: a result is
   shown only under the request it was made for. The results panel's words are `lib/panelWords.ts` (plain at Standard, the
   trade's at Advanced). A payout chain's ends are counted apart in the answer (`MLead.pastChain`, ADR-0099)

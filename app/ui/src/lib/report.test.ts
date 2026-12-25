@@ -488,7 +488,7 @@ describe("a case report's parts (ADR-0036 stage 5)", () => {
       id === "method" ? [...all.slice(0, methodAt), ...(afterMethod < 0 ? [] : all.slice(afterMethod))] : all.filter((x) => !OWN[id].test(x)),
     );
     const said = doc.blocks.find((b) => b.kind === "text" && b.text.startsWith("Left out of this report"));
-    expect(said).toMatchObject({ style: "bold", text: `Left out of this report by choice of the person who made it: ${name}. ${ALWAYS_IN_REPORT}` });
+    expect(said).toMatchObject({ style: "bold", text: `Left out of this report: ${name}. ${ALWAYS_IN_REPORT}` });
     // Before anything of the case itself.
     expect(doc.blocks.indexOf(said!)).toBeLessThan(doc.blocks.findIndex((b) => b.kind === "heading"));
   });
@@ -504,7 +504,7 @@ describe("a case report's parts (ADR-0036 stage 5)", () => {
     for (const always of ["What was traced", "Record: what this trace was made with", "Verification of the facts", "Accounting"])
       expect(h.filter((x) => x === always)).toHaveLength(2);
     expect(h).toContain("Saved traces");
-    expect(s).toContain(`Left out of this report by choice of the person who made it: ${REPORT_SECTIONS.map((p) => p.name).join("; ")}.`);
+    expect(s).toContain(`Left out of this report: ${REPORT_SECTIONS.map((p) => p.name).join("; ")}.`);
     // None of the investigator's words, and no lead, when all of that is left out.
     expect(bare.blocks.some((b) => b.kind === "note")).toBe(false);
     expect(s).not.toContain("Seen before in another case.");

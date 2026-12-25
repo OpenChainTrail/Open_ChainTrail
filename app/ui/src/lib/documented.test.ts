@@ -4,7 +4,7 @@ import btcSilkRoad from "../../fixtures/btc_trace_silkroad.json";
 import tronHamas from "../../fixtures/tron_trace_hamas.json";
 import ethExchange from "../../fixtures/eth_trace_exchange10.json";
 import type { AccountTraceView, TraceView } from "../api/types";
-import { DOCUMENTED_SEEDS, PASSED_TEXT, documentSays, mostStoppedAt, sameDocumentNote, isDocumentedCase } from "./documented";
+import { DOCUMENTED_SEEDS, documentSays, mostStoppedAt, sameDocumentNote, isDocumentedCase } from "./documented";
 import { fromAccount, fromBtc } from "./model";
 
 describe("the documented cases' seeds (ADR-0089)", () => {
@@ -38,7 +38,8 @@ describe("the documented cases' seeds (ADR-0089)", () => {
     const a = "bc1qq2euq8pw950klpjcawuy4uj39ym43hs6cfsegq";
     expect(documentSays(seed, [a], [a])!.short).toContain("stopped at");
     const past = documentSays(seed, [a], ["bc1qelsewhere"])!;
-    expect(past.short).toBe(PASSED_TEXT);
+    expect(past.short).toContain("went past");
+    expect(past.short).not.toContain("stopped");
     expect(past.claims).toHaveLength(1);
   });
 

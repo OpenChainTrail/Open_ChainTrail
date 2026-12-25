@@ -139,3 +139,10 @@ export function isPlainContract(l: { claim: Claim; category: EntityCategory | nu
 export function leadCategory(l: { claim: Claim; category: EntityCategory | null; possiblySays?: unknown }): string {
   return isPlainContract(l) ? "Contract" : isBusyOnly(l) ? "Busy wallet" : categoryName(l.category);
 }
+
+/** The wallets a deposit address forwards to, as the engine's evidence names them: "forwarded its whole
+ * balance to 0x…", or "to one of 2 wallets: 0x…, 0x…". */
+export function sweptInto(evidence: string[]): string[] {
+  const said = evidence.map((e) => /forwarded its whole balance to (.+)$/.exec(e)?.[1]).find(Boolean) ?? "";
+  return said.match(/\b(?:0x[0-9a-fA-F]{40}|T[1-9A-HJ-NP-Za-km-z]{33}|(?:bc1|[13])[0-9A-Za-z]{25,87})\b/g) ?? [];
+}

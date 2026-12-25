@@ -209,7 +209,7 @@ function routeAroundNodesNow(cy: Core) {
   const first = (e: EdgeSingular) => (gaps && e.data("main") ? 1 : 0);
   const edges = cy.edges().sort((a, b) => first(b) - first(a) || Number(b.data("amount") ?? 0) - Number(a.data("amount") ?? 0));
   edges.forEach((e) => {
-    e.removeStyle(`curve-style control-point-distances control-point-weights edge-distances text-margin-y ${WAY_STYLES}`);
+    e.removeStyle(`curve-style control-point-distances control-point-weights edge-distances text-margin-y target-text-offset ${WAY_STYLES}`);
     e.removeClass("at-src at-tgt");
     // Amounts follow the line when it is nearly level; on steeper lines they stay level,
     // so they are never read at a slant.
@@ -327,6 +327,20 @@ function routeAroundNodesNow(cy: Core) {
     return Boolean(e.data("main")) && !e.isLoop() && !fanned(e) && a.x < b.x && Math.abs(a.y - b.y) < 1 && !mainAt.some((x) => x > Math.min(a.x, b.x) + 1 && x < Math.max(a.x, b.x) - 1);
   };
   if (gaps) edges.forEach((e) => void (isStep(e) && settle(e, [e.source().position(), e.target().position()], labelBox(e, []))));
+  // An amount at the end of a comb's line that would stand on the loop of the point it left moves on, up to the point it reaches.
+  const drawn = edges.toArray() as EdgeSingular[];
+  const loops = drawn.filter((e) => e.isLoop()).map((e) => e.boundingBox({ includeNodes: false, includeLabels: false, includeOverlays: false }));
+  drawn.filter((e) => e.hasClass("lbl-tgt")).forEach((e) => {
+    const b = e.boundingBox({ includeNodes: false, includeEdges: false, includeLabels: true, includeOverlays: false });
+    const on = loops.filter((l) => l.w > 1 && b.w > 1 && overlaps(l, b));
+    if (on.length === 0) return;
+    const offset = Number(e.data("stubOffset") ?? 0);
+    // A round point leaves its box's corner free: the words may stand two pixels over the box. How wide
+    // they are drawn differs a little between browsers.
+    const least = e.target().outerWidth() / 2 + b.w / 2 - 2;
+    const move = Math.max(...on.map((l) => l.x2)) - b.x1;
+    if (e.target().position("x") > e.source().position("x") && offset - move >= least) e.style("target-text-offset", Math.max(least, offset - move - 2));
+  });
   // Combs and loops keep their shape; their amounts are fixed obstacles. Beside a straight main route
   // a comb is drawn with corners, its lines turning together.
   edges.forEach((e) => {

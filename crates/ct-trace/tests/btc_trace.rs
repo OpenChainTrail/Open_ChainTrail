@@ -3758,7 +3758,7 @@ async fn a_coin_spent_by_a_labelled_services_wallet_is_named_after_it() {
 }
 
 #[tokio::test]
-async fn a_shared_spend_without_a_payment_back_or_with_two_names_is_followed() {
+async fn a_shared_spend_without_a_payment_back_is_followed() {
     let ends_at_the_payee = |r: &TraceReport| r.leads.iter().any(|l| l.address == Some(addr(60)));
     // Address 50 is busy, and nothing goes back to it.
     let p = paid_with_another(61).with_summary(&addr(50), 20_000, 5_000);
@@ -3767,10 +3767,54 @@ async fn a_shared_spend_without_a_payment_back_or_with_two_names_is_followed() {
     assert!(ends_at_the_payee(
         &run(&paid_with_another(50), of(1), forward()).await
     ));
-    // The labels on the addresses spent name two services.
-    let two = exchange_labels(&[(50, "Example Exchange"), (9, "Other Exchange")]);
-    let r = run_with_labels(&paid_with_another(50), &two, of(2), forward()).await;
-    assert!(ends_at_the_payee(&r), "{:#?}", r.leads);
+}
+
+/// The traced coin (address 9, no label) is spent with a coin of address 50 and one of address 51,
+/// and the rest goes back to address 50. One name on the two is that wallet's name; two names say
+/// that the addresses are not one service's, so neither is picked and the payment is followed.
+#[tokio::test]
+async fn a_shared_spend_that_two_services_labels_name_is_named_after_neither() {
+    let t2 = tx(
+        &txid(2),
+        101,
+        &[(&txid(1), 0, &addr(2), BTC)],
+        &[(&addr(9), BTC - 1_000)],
+    );
+    let t3 = tx(
+        &txid(3),
+        102,
+        &[
+            (&txid(2), 0, &addr(9), BTC - 1_000),
+            (&txid(700), 0, &addr(50), BTC),
+            (&txid(701), 0, &addr(51), BTC),
+        ],
+        &[(&addr(60), 60_000_000), (&addr(50), 239_990_000)],
+    );
+    let p = MemoryBitcoin::new(with_funding([victim_payment(), t2, t3]));
+
+    // The rule does apply to this payment: with one name it ends there.
+    for other in ["Example Exchange", "EXAMPLE EXCHANGE"] {
+        let one = exchange_labels(&[(50, "Example Exchange"), (51, other)]);
+        let r = run_with_labels(&p, &one, of(1), forward()).await;
+        assert_eq!(r.leads.len(), 1, "{:#?}", r.leads);
+        assert_eq!(heuristic_of(&r.leads[0]), "label.same_wallet");
+        assert!(r.leads[0].title.starts_with("Likely Example Exchange"));
+    }
+
+    let two = exchange_labels(&[(50, "Example Exchange"), (51, "Other Exchange")]);
+    let r = run_with_labels(&p, &two, of(1), forward()).await;
+    assert!(
+        r.leads.iter().any(|l| l.address == Some(addr(60))),
+        "{:#?}",
+        r.leads
+    );
+    assert!(
+        r.leads
+            .iter()
+            .all(|l| heuristic_of(l) != "label.same_wallet"),
+        "{:#?}",
+        r.leads
+    );
 }
 
 #[tokio::test]

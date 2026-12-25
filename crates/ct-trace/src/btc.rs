@@ -1903,44 +1903,45 @@ impl<'a> Tracer<'a> {
         best.filter(|_| others >= START_WALLET_LABELLED_MIN)
     }
 
-    /// The service whose wallet holds `addr`, from the labels of the other addresses spent with
-    /// it in `tx`, whatever the payment's shape (ADR-0140). `None` where several parties may
-    /// have built the payment, where labels name two services or a perpetrator's address is
-    /// spent too, for a mixer or a mining pool, whose labelled addresses can be other
-    /// people's, for a sanctions list's name, which can be an account at another company, and where a start address is spent ([`Tracer::start_wallet_named`] decides).
-    fn wallet_named(&self, tx: &UtxoTx, addr: &Address) -> Option<Label> {
+    /// The label naming the service whose wallet holds `addr`, from the other addresses spent
+    /// with it in `tx`, paid back to or not (TRACING.md §3.3b, ADR-0140). `None` where a start
+    /// address is spent ([`Tracer::start_wallet_named`] decides there), where a label is one
+    /// followed through or can stand on other people's addresses, where labels name two
+    /// services, and where several parties may have built the payment.
+    fn wallet_named(&self, tx: &UtxoTx, shape: &TxShape, addr: &Address) -> Option<Label> {
         let mut best: Option<Label> = None;
         for a in tx.input_addresses() {
             if self.start_addresses.contains(a) {
                 return None;
             }
-            let label = self.label_of(a).filter(|_| a != addr);
+            let label = self.label_of(a);
             let Some(l) = label.filter(|l| l.claim.confidence() >= self.config.stop_confidence)
             else {
                 continue;
             };
-            if !self.stops_at(&l) {
+            let others = matches!(
+                l.category,
+                EntityCategory::Mixer | EntityCategory::MiningPool | EntityCategory::Sanctioned
+            );
+            if others || !self.stops_at(&l) {
                 return None;
             }
             match &best {
+                _ if a == addr => {}
                 Some(b) if !b.entity.eq_ignore_ascii_case(&l.entity) => return None,
-                Some(b) if b.claim.confidence() >= l.claim.confidence() => {}
+                Some(b) if b.claim.confidence() > l.claim.confidence() => {}
                 _ => best = Some(l),
             }
         }
-        let best = best.filter(|l| {
-            !l.entity.is_empty()
-                && !matches!(
-                    l.category,
-                    EntityCategory::Mixer | EntityCategory::MiningPool | EntityCategory::Sanctioned
-                )
-        })?;
+        let best = best.filter(|_| Confidence::Medium >= self.config.stop_confidence)?;
         let mut values: HashMap<u64, usize> = HashMap::new();
         for o in &tx.outputs {
             *values.entry(o.value).or_default() += 1;
         }
-        let mixing = values.values().any(|n| *n >= SAME_WALLET_EQUAL_OUTPUTS);
-        (!mixing && joint(tx).is_none()).then_some(best)
+        let several = values.values().any(|n| *n >= SAME_WALLET_EQUAL_OUTPUTS)
+            || matches!(shape, TxShape::WhirlpoolTx0(_))
+            || joint(tx).is_some();
+        (!several).then_some(best)
     }
 
     /// Name the wallet behind a service-shaped transaction from labels on its inputs (all

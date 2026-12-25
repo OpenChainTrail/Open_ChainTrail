@@ -233,7 +233,7 @@ impl Tracer<'_> {
         }
         if !self.exempt(&coin)
             && let Some(addr) = &coin.address
-            && let Some(l) = self.wallet_named(&step.tx, addr)
+            && let Some(l) = self.wallet_named(&step.tx, &shape, addr)
         {
             self.wallet_endpoint(&step, &l);
             return;

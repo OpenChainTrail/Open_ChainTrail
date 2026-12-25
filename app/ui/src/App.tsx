@@ -1,4 +1,4 @@
-import { type MouseEvent, useEffect, useId, useRef, useState } from "react";
+import { type MouseEvent, Suspense, lazy, useEffect, useId, useRef, useState } from "react";
 import { call, isMock } from "./api/client";
 import type { StatusView } from "./api/types";
 import { StatusContext } from "./components/Advanced";
@@ -20,7 +20,6 @@ import { AccountTraceView } from "./views/AccountTraceView";
 import { AccountTxView } from "./views/AccountTxView";
 import { AddressView } from "./views/AddressView";
 import { CaseTraceView } from "./views/CaseTraceView";
-import { ConnectView } from "./views/ConnectView";
 import { CasesView } from "./views/CasesView";
 import { CaseView } from "./views/CaseView";
 import { GlossaryView } from "./views/GlossaryView";
@@ -30,6 +29,9 @@ import { LabelsView } from "./views/LabelsView";
 import { SettingsView } from "./views/SettingsView";
 import { TraceView } from "./views/TraceView";
 import { TxView } from "./views/TxView";
+
+// A page of its own few open: read when it is, so that every other page starts sooner.
+const ConnectView = lazy(() => import("./views/ConnectView").then((m) => ({ default: m.ConnectView })));
 
 function Logo() {
   return (
@@ -258,7 +260,11 @@ export function App() {
       page = <AccuracyView key={route.row ?? ""} row={route.row} />;
       break;
     case "connect":
-      page = <ConnectView addresses={route.addresses ?? []} run={route.run === true} wallets={route.wallets} steps={route.steps} chain={route.chain} />;
+      page = (
+        <Suspense fallback={<p role="status">Opening…</p>}>
+          <ConnectView addresses={route.addresses ?? []} run={route.run === true} wallets={route.wallets} steps={route.steps} chain={route.chain} />
+        </Suspense>
+      );
       break;
     case "cases":
       page = <CasesView />;

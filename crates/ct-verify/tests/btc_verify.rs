@@ -414,6 +414,24 @@ async fn a_changed_block_is_caught() {
     assert!(!mismatch_on(&v, SEIZURE).is_empty(), "{:#?}", v.findings);
 }
 
+/// A block time is wrong whichever way it is moved, and by one second.
+#[tokio::test]
+async fn a_block_time_off_by_a_second_either_way_is_caught() {
+    for earlier in [true, false] {
+        let mut rec = colonial();
+        let time = &mut rec.txs.get_mut(SEED).unwrap().block.as_mut().unwrap().time;
+        *time = if earlier { *time - 1 } else { *time + 1 };
+        let v = verify(&rec, None).await;
+        assert!(
+            mismatch_on(&v, SEED)
+                .iter()
+                .any(|m| m.contains("in its header")),
+            "earlier: {earlier}: {:#?}",
+            v.findings
+        );
+    }
+}
+
 #[tokio::test]
 async fn wrong_spends_are_caught() {
     let mut rec = colonial();
