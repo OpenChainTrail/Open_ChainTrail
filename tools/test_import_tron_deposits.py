@@ -55,7 +55,7 @@ class TronDeposits(unittest.TestCase):
             f.write("# Sources\n")
         return tmp.name
 
-    def run_tool(self, packs, out):
+    def run_tool(self, packs, out, corrections=None):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         export = {"as_of": "2026-12-23", "window": "a test window", "packs": {}}
@@ -68,7 +68,7 @@ class TronDeposits(unittest.TestCase):
                 export["packs"][pack].append({"entity": entity, "category": "exchange", "note": "what it rests on", "file": file})
         with open(os.path.join(tmp.name, "deposits.json"), "w", encoding="utf-8") as f:
             json.dump(export, f)
-        return td.run(tmp.name, out)
+        return td.run(tmp.name, out, corrections)
 
     def read(self, out, pack):
         with open(os.path.join(out, pack + ".toml"), "rb") as f:
@@ -115,6 +115,26 @@ class TronDeposits(unittest.TestCase):
             self.run_tool({"tron-deposit-addresses": [("Paribu", [T[0][:-1] + ("1" if T[0][-1] != "1" else "2")])]}, self.folder())
         with self.assertRaisesRegex(ValueError, "stands under"):
             self.run_tool({"tron-deposit-addresses": [("Paribu", T[:3]), ("Gate", T[2:4])]}, self.folder())
+
+    def test_an_address_taken_back_goes_and_a_doubtful_one_is_low(self):
+        out = self.folder()
+        fix = {"out": {"Paribu": T[:2]}, "low": {"Paribu": [T[2]]}}
+        summaries, _ = self.run_tool({"tron-deposit-addresses": [("Paribu", T[:9])]}, out, fix)
+        self.assertEqual((summaries[0]["addresses"], summaries[0]["services"]), (7, 1))
+        d = self.read(out, "tron-deposit-addresses")
+        self.assertEqual([(s["count"], s.get("confidence"), s["file"]) for s in d["set"]],
+                         [(6, None, "tron-deposit-addresses.paribu.tron.bin"), (1, "low", "tron-deposit-addresses.paribu-low.tron.bin")])
+        self.assertIn("Low: ", d["set"][1]["note"])
+        self.assertEqual(d["set"][1]["sample"], [T[2]])
+        with self.assertRaisesRegex(ValueError, "does not hold"):
+            self.run_tool({"tron-deposit-addresses": [("Paribu", T[3:9])]}, self.folder(), fix)
+
+    def test_the_corrections_kept_are_addresses_named_once(self):
+        with open(td.CORRECTIONS, encoding="utf-8") as f:
+            fix = json.load(f)
+        found = [a for kind in ("out", "low") for more in fix[kind].values() for a in more]
+        self.assertEqual(len(found), len(set(found)))
+        self.assertTrue(all(td.la.tron(a) for a in found))
 
     def test_a_second_run_replaces_the_first(self):
         out = self.folder()

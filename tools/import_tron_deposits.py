@@ -31,7 +31,9 @@ What the tool checks and does:
   Each such address is counted as carrying the same service's name or another's, and the counts
   are written into the pack: the measure of every run. A service is left out whole when more than
   one in OTHER_ONE_IN of its addresses carries another service's name;
-- no address may stand under two services of the export, or the run stops.
+- no address may stand under two services of the export, or the run stops;
+- the addresses in `tron_deposit_corrections.json` (beside this file) were taken back after a check:
+  those under "out" are left out, those under "low" stand in a set of their own at Low.
 
 Standard library only.
 """
@@ -58,6 +60,9 @@ SAMPLE = 3
 OTHER_ONE_IN = 50
 OTHER_MIN = 5
 ROLE = "customer deposit address"
+CORRECTIONS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tron_deposit_corrections.json")
+LOW_NOTE = (" Low: the wallets this rests on were named by a lender of energy alone, and a second look found nothing "
+            "else that ties them to the service.")
 
 SHARED = ("A deposit address belongs to whichever customer was given it: the service holds the coins, and "
           "only the service can say whose the address is. That this address is one is ChainTrail's own "
@@ -97,6 +102,25 @@ def read_export(directory):
             with open(os.path.join(directory, e["file"]), encoding="utf-8") as f:
                 e["addresses"] = [line.strip() for line in f if line.strip()]
     return export["packs"], export["as_of"], export.get("window", "")
+
+
+def corrected(packs, corrections):
+    """The export without the addresses taken back, and those kept at Low under an entry of their own. Stops
+    where a correction names an address the export does not hold under that service."""
+    new = {pack: [] for pack in packs}
+    todo = {(norm(name), a): kind for kind in ("out", "low") for name, found in corrections.get(kind, {}).items()
+            for a in found}
+    for pack, entries in packs.items():
+        for e in entries:
+            kinds = collections.defaultdict(list)
+            for a in e["addresses"]:
+                kinds[todo.pop((norm(e["entity"]), a), "")].append(a)
+            new[pack].append({**e, "addresses": kinds[""]})
+            if kinds["low"]:
+                new[pack].append({**e, "addresses": kinds["low"], "confidence": "low", "note": e["note"] + LOW_NOTE})
+    if todo:
+        raise ValueError(f"{len(todo)} corrections name an address the export does not hold, e.g. {sorted(todo)[:3]}")
+    return new
 
 
 def keyed(packs):
@@ -176,9 +200,9 @@ def write_pack(out_dir, pack_id, results, as_of, window):
     for name in os.listdir(sets_dir):
         if name.startswith(pack_id + "."):
             os.remove(os.path.join(sets_dir, name))
-    blocks, total, same, other, services = [], 0, 0, 0, 0
+    blocks, total, same, other, services = [], 0, 0, 0, set()
     refused = [r for r in results if r["refused"]]
-    for r in sorted((r for r in results if not r["refused"]), key=lambda r: r["entry"]["entity"].lower()):
+    for r in sorted((r for r in results if not r["refused"]), key=lambda r: (r["entry"]["entity"].lower(), r["entry"].get("confidence", ""))):
         e, records = r["entry"], r["records"]
         same += r["same"]
         other += r["other"]
@@ -186,15 +210,16 @@ def write_pack(out_dir, pack_id, results, as_of, window):
             continue
         keys = sorted(records)
         data = b"".join(keys)
-        file = f"{pack_id}.{stem(e['entity'])}.tron.bin"
+        low = e.get("confidence") == "low"
+        file = f"{pack_id}.{stem(e['entity'])}{'-low' if low else ''}.tron.bin"
         write_bytes(os.path.join(sets_dir, file), data)
         sample = [records[keys[i]] for i in sorted({0, len(keys) // 2, len(keys) - 1})][:SAMPLE]
         blocks += ["", "[[set]]", f"entity = {toml_str(e['entity'])}", f'category = "{e["category"]}"',
-                   f"role = {toml_str(ROLE)}", f"note = {toml_str(e['note'])}", 'chain = "tron"',
+                   f"role = {toml_str(ROLE)}", f"note = {toml_str(e['note'])}", *(['confidence = "low"'] if low else []), 'chain = "tron"',
                    f'file = "{file}"', f"count = {len(keys)}", f'sha3_256 = "{hashlib.sha3_256(data).hexdigest()}"',
                    f"key_bytes = {KEY_BYTES}", "sample = [" + ", ".join(toml_str(a) for a in sample) + "]"]
         total += len(keys)
-        services += 1
+        services.add(e["entity"])
     left = ("" if not refused else " Left out whole, because more than one in "
             f"{OTHER_ONE_IN} of the addresses carries another service's built-in label: "
             + ", ".join(f"{r['entry']['entity']} ({r['other']} of {r['listed']})" for r in refused) + ".")
@@ -202,7 +227,7 @@ def write_pack(out_dir, pack_id, results, as_of, window):
         "A deposit address on Tron holds no TRX: the service that gave it out lends it the energy for its payments "
         "or sends it the TRX for the fee. Listed is every address" + (f" seen in {window}" if window else "") +
         " whose lenders and fee payers all serve one service and that paid no other service's wallet: "
-        f"{total:,} addresses of {services} services. Counted in this run: of the addresses another built-in pack "
+        f"{total:,} addresses of {len(services)} services. Counted in this run: of the addresses another built-in pack "
         f"already labels (left to that pack), {same:,} carry the same service's name and {other:,} another's." + left +
         f" Each address is kept as its first {KEY_BYTES} bytes, one set per service (ADR-0062, {ADR}).")
     lines = [f"# Generated by {TOOL} from the Tron study's export ({ADR}); do not edit.", "[pack]",
@@ -214,7 +239,7 @@ def write_pack(out_dir, pack_id, results, as_of, window):
     if meta["named_by"]:
         lines.append(f"named_by = {toml_str(meta['named_by'])}")
     la.write_text(os.path.join(out_dir, pack_id + ".toml"), "\n".join(lines + blocks) + "\n")
-    return {"pack": pack_id, "addresses": total, "services": services, "same": same, "other": other,
+    return {"pack": pack_id, "addresses": total, "services": len(services), "same": same, "other": other,
             "refused": refused}
 
 
@@ -222,7 +247,7 @@ def write_sources(out_dir, summaries, results, as_of):
     md = ["## Tron deposit addresses by who pays their fees", "",
           f"Generated by `{TOOL}` ({ADR}) from the export of the Tron study of {as_of}: an address is listed where",
           "every wallet that lent it energy or paid its fee serves one service only (address sets in `sets/`, first",
-          "8 bytes of each address). Medium. Not part of the weekly refresh: the list is made again with each study.",
+          "8 bytes of each address). Medium, Low where the row says so. Not part of the weekly refresh: the list is made again with each study.",
           "", "| Pack | Service | Addresses | What the name rests on |", "|---|---|---:|---|"]
     for r in sorted(results, key=lambda r: (r["pack"], r["entry"]["entity"].lower())):
         e = r["entry"]
@@ -248,8 +273,9 @@ def write_sources(out_dir, summaries, results, as_of):
         sets.write_sources(out_dir)
 
 
-def run(export_dir, out_dir):
+def run(export_dir, out_dir, corrections=None):
     packs, as_of, window = read_export(export_dir)
+    packs = corrected(packs, corrections or {})
     mine = keyed(packs)
     results = select(packs, mine, labelled_elsewhere(out_dir, mine))
     summaries = [write_pack(out_dir, pack, [r for r in results if r["pack"] == pack], as_of, window)
@@ -261,7 +287,8 @@ def run(export_dir, out_dir):
 def main():
     if len(sys.argv) != 3:
         sys.exit(__doc__.split("\n\n")[1])
-    summaries, results = run(sys.argv[1], sys.argv[2])
+    with open(CORRECTIONS, encoding="utf-8") as f:
+        summaries, results = run(sys.argv[1], sys.argv[2], json.load(f))
     for r in results:
         if r["other"] or r["refused"]:
             print(f"{r['entry']['entity']}: {r['other']} of {r['listed']} addresses carry another name {r['others']}"
