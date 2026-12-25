@@ -555,6 +555,8 @@ Linux GUI testing: `xvfb-run` + `import -window root` screenshots; Playwright is
 - Wording (owner, 2026-12-21): the program is not tied to any public body. A report is one "to hand over", a theft is
   "reported", an issuer or exchange acts "on an official request"; never name who receives it, in the app, the docs,
   code names or commits.
+- The owner is "the owner" everywhere (owner, 2026-12-24): never their name, initial or address, in files, commits, branch
+  names or texts on GitHub; a pull request leaves out any "Requested by" line.
 - Rust 2024 edition, the one version `rust-toolchain.toml` names on every machine (ADR-0126). Errors via `thiserror` in libraries, `anyhow` in the CLI.
 - Amounts: raw base units `u128` + decimals. Never floats for amounts.
 - New API parsing → save a real response as a fixture and test against it.

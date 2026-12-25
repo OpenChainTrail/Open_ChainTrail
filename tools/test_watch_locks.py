@@ -414,7 +414,8 @@ class Branches(unittest.TestCase):
 class Rules(unittest.TestCase):
     def setUp(self):
         self.listed = locks.read_list()
-        self.number, self.rule = next(iter(self.listed["rules"].items()))
+        self.number = "30072852"
+        self.rule = self.listed["rules"][self.number]
 
     def answer(self, rule, number):
         """A listed rule as GitHub answers it to a token that can only read."""
@@ -456,6 +457,14 @@ class Rules(unittest.TestCase):
             plain = re.sub(r"(?<=\()(ubuntu|windows)-latest", "${{ matrix.os }}", name)
             self.assertIn(f"    name: {plain}\n", jobs)
 
+    def test_the_rule_for_versions_is_a_lock_too(self):
+        """Only who may pass it by, the owner, can make, move or take away a version's tag."""
+        (versions,) = [rule for rule in self.listed["rules"].values() if rule["target"] == "tag"]
+        self.assertEqual(versions["enforcement"], "active")
+        self.assertEqual(versions["conditions"], {"ref_name": {"exclude": [], "include": ["refs/tags/v*"]}})
+        for kind in ("creation", "deletion", "update"):
+            self.assertIs(versions["rules"][kind], True)
+
     def test_the_rules_as_listed_are_silent(self):
         self.assertEqual(self.look(), [])
 
@@ -492,8 +501,8 @@ class Rules(unittest.TestCase):
 
     def test_a_rule_that_is_gone_or_new_is_said(self):
         name = self.rule["name"]
-        other = {**self.rule, "name": "other"}
-        self.assertEqual(self.look({"7": other}), [
+        there = {number: rule for number, rule in self.listed["rules"].items() if number != self.number}
+        self.assertEqual(self.look({**there, "7": {**self.rule, "name": "other"}}), [
             f"**A rule that protects the repository is gone:** `{name}`.",
             "**There is a rule that nobody listed:** `other`.",
         ])
