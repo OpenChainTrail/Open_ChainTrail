@@ -366,12 +366,17 @@ impl<P: AccountProvider> AccountProvider for CachedAccount<P> {
         self.inner.freeze_state(list, holder).await
     }
 
-    /// Kept forever once the block is at least the safe depth deep; never cached otherwise.
     /// Never cached: asked once, by the page that compares wallets.
     async fn signed_by(&self, address: &Address) -> Result<Vec<SignedTx>> {
         self.inner.signed_by(address).await
     }
 
+    /// Never cached: asked only where the same key has a name on another chain.
+    async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
+        self.inner.own_signature(address).await
+    }
+
+    /// Kept forever once the block is at least the safe depth deep; never cached otherwise.
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {
         let (chain, key) = (self.source_key(), address.as_str().to_owned());
         let (c, k) = (chain.clone(), key.clone());

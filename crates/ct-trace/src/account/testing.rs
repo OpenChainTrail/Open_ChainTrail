@@ -14,6 +14,8 @@ use ct_core::{
 };
 use ct_providers::{AccountProvider, ProviderError, TransfersPast};
 
+use crate::testing::twin_key;
+
 /// Deterministic Ethereum address number `n`.
 pub fn eth(n: u16) -> Address {
     Address::parse(Chain::Ethereum, &format!("0x{n:040x}")).expect("valid test address")
@@ -304,6 +306,25 @@ impl AccountProvider for MemoryAccount {
         Ok(self.signed.get(address).cloned().unwrap_or_default())
     }
 
+    /// Tron: by the keys it was given. Elsewhere the sender's own key signs.
+    async fn own_signature(&self, address: &Address) -> Result<Option<String>, ProviderError> {
+        self.fail(address)?;
+        *self
+            .calls
+            .lock()
+            .unwrap()
+            .entry("own_signature")
+            .or_default() += 1;
+        if self.chain() == Chain::Tron {
+            let newest = self.signed.get(address).and_then(|s| s.first());
+            return Ok(newest
+                .filter(|s| s.key == *address)
+                .map(|s| s.tx_hash.clone()));
+        }
+        let sent = self.txs.iter().rev().find(|t| t.from == *address);
+        Ok(sent.map(|t| t.hash.clone()))
+    }
+
     async fn history(
         &self,
         address: &Address,
@@ -561,6 +582,15 @@ pub struct AccountRecording {
     /// trace asked: those replay as they ran, without it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub codes: Option<std::collections::BTreeMap<String, Option<CodeFamily>>>,
+    /// The labels of the accounts on other chains that the trace's own keys would run too
+    /// (ADR-0133), keyed by `chain|address`; only those found. An address that
+    /// is not here had none, or the trace ran before it asked.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub twins: std::collections::BTreeMap<String, Label>,
+    /// The transactions that show which accounts are run by their own keys (ADR-0133), by
+    /// account. "Verify facts" reads each again and looks who signed it.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub own_keys: std::collections::BTreeMap<String, String>,
 }
 
 /// The key of a balance in [`AccountRecording::balances`].
@@ -647,6 +677,13 @@ impl LabelLookup for RecordedLabels<'_> {
         l
     }
 
+    fn of_twin(&self, twin: &Address) -> Option<Label> {
+        let l = self.inner.of_twin(twin)?;
+        let mut rec = self.recording.lock().unwrap();
+        rec.twins.insert(twin_key(twin), l.clone());
+        Some(l)
+    }
+
     fn by_code(&self, chain: Chain, code_hash: &str) -> Option<CodeFamily> {
         let f = self.inner.by_code(chain, code_hash);
         self.recording
@@ -681,6 +718,14 @@ impl LabelLookup for ReplayLabels<'_> {
                 }
             },
             None => self.fallback.lookup(address),
+        }
+    }
+
+    fn of_twin(&self, twin: &Address) -> Option<Label> {
+        let r = &self.replay.recording;
+        match &r.labels {
+            Some(_) => r.twins.get(&twin_key(twin)).cloned(),
+            None => self.fallback.of_twin(twin),
         }
     }
 
@@ -771,6 +816,15 @@ impl AccountProvider for AccountRecorder<'_> {
                 .insert(long_key(address, token), p.clone());
         }
         Ok(past)
+    }
+
+    async fn own_signature(&self, address: &Address) -> Result<Option<String>, ProviderError> {
+        let tx = self.inner.own_signature(address).await?;
+        if let Some(tx) = &tx {
+            let mut r = self.recording.lock().unwrap();
+            r.own_keys.insert(address.to_string(), tx.clone());
+        }
+        Ok(tx)
     }
 
     async fn tx(&self, hash: &str) -> Result<AccountTx, ProviderError> {
@@ -910,6 +964,11 @@ impl AccountProvider for AccountReplay {
             .cloned())
     }
 
+    /// Only what was recorded; none is no miss: the trace was shown none.
+    async fn own_signature(&self, address: &Address) -> Result<Option<String>, ProviderError> {
+        Ok(self.recording.own_keys.get(address.as_str()).cloned())
+    }
+
     async fn tx(&self, hash: &str) -> Result<AccountTx, ProviderError> {
         self.recording
             .txs
@@ -1028,6 +1087,11 @@ impl AccountProvider for UpTo<'_> {
         cursor: Option<&str>,
     ) -> Result<HistoryPage, ProviderError> {
         self.inner.recent(address, cursor).await
+    }
+
+    /// Which key runs an account does not change with time.
+    async fn own_signature(&self, address: &Address) -> Result<Option<String>, ProviderError> {
+        self.inner.own_signature(address).await
     }
 
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128, ProviderError> {

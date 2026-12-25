@@ -373,6 +373,16 @@ pub struct Recording {
     /// of each (ADR-0132). A key that is not here was not listed.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub keys: std::collections::BTreeMap<String, ct_core::KeyFamily>,
+    /// The labels of the other addresses that one key the trace met runs, on Bitcoin, Ethereum,
+    /// its rollups and Tron (ADR-0133), keyed by `chain|address`; only those found.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub twins: std::collections::BTreeMap<String, ct_core::Label>,
+}
+
+/// The key of a label among a recording's `twins`: a rollup's addresses are written as
+/// Ethereum's own, so the chain is part of it.
+pub fn twin_key(address: &Address) -> String {
+    format!("{}|{address}", address.chain())
 }
 
 /// Wraps a provider and records every successful answer.
@@ -424,6 +434,13 @@ impl crate::LabelLookup for RecordedLabels<'_> {
             .get_or_insert_with(Default::default)
             .insert(address.to_string(), l.clone());
         l
+    }
+
+    fn of_twin(&self, twin: &Address) -> Option<ct_core::Label> {
+        let l = self.inner.of_twin(twin)?;
+        let mut rec = self.recording.lock().unwrap();
+        rec.twins.insert(twin_key(twin), l.clone());
+        Some(l)
     }
 
     fn by_key(&self, x: &str) -> Option<ct_core::KeyFamily> {
@@ -587,6 +604,14 @@ impl crate::LabelLookup for ReplayLabels<'_> {
                 }
             },
             None => self.fallback.lookup(address),
+        }
+    }
+
+    fn of_twin(&self, twin: &Address) -> Option<ct_core::Label> {
+        let r = &self.replay.recording;
+        match &r.labels {
+            Some(_) => r.twins.get(&twin_key(twin)).cloned(),
+            None => self.fallback.of_twin(twin),
         }
     }
 

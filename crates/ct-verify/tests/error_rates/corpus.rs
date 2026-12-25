@@ -412,6 +412,7 @@ impl CourtCase {
             habits: BTreeMap::new(),
             uses: BTreeMap::new(),
             keys: BTreeMap::new(),
+            twins: Default::default(),
             txs: self
                 .txs
                 .iter()

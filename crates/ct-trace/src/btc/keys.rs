@@ -1,4 +1,4 @@
-//! What the public keys a spend shows say of the address it empties (`docs/TRACING.md` §3.6).
+//! What the public keys a spend shows say of the address it empties (`docs/TRACING.md` §3.6, §3.7).
 //! An address without a label of its own, or with a weak one, can still be named by its keys.
 //! Nothing is read for it: the keys stand in the transactions the trace has read anyway.
 
@@ -10,6 +10,7 @@ use ct_heuristics::btc::company_key::{company_key_confidence, is_of, shared_addr
 
 use super::{label_evidence, sanctioned_individual};
 use crate::rules::n;
+use crate::same_key::same_key_label;
 
 /// The addresses whose keys the trace has seen, and what those keys say of each.
 #[derive(Default)]
@@ -57,7 +58,7 @@ impl KeyNames {
         }
         let by_key = self.seen.get(address).and_then(|s| {
             s.name
-                .get_or_init(|| key_label(labels, address, &s.keys, &s.txid))
+                .get_or_init(|| name_by_keys(labels, address, &s.keys, &s.txid))
                 .clone()
         });
         match (own, by_key) {
@@ -76,7 +77,18 @@ pub fn key_label_in(labels: &dyn LabelLookup, address: &Address, txs: &[UtxoTx])
         shown.map(|keys| (keys, &t.txid))
     });
     let (shown, txid) = paid_out.next()?;
-    key_label(labels, address, &shown, txid)
+    name_by_keys(labels, address, &shown, txid)
+}
+
+/// What the keys a payment out of `address` showed say of it, by either rule. A script with
+/// several keys can hold a company's (§3.6); one key can run other addresses with a label (§3.7).
+fn name_by_keys(
+    labels: &dyn LabelLookup,
+    address: &Address,
+    shown: &ShownKeys,
+    txid: &str,
+) -> Option<Label> {
+    key_label(labels, address, shown, txid).or_else(|| same_key_label(labels, address, shown, txid))
 }
 
 /// What the keys a payment out of `address` showed (in `txid`) say of it: the company whose

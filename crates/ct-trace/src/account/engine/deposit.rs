@@ -49,7 +49,7 @@ impl AccountTracer<'_> {
         moves: &[Move<'_>],
         dest: Address,
     ) -> Option<Terminate> {
-        let label = self.labels.lookup(&dest);
+        let label = self.label_of(&dest).await;
         // Only custodial services collect deposits: a wallet that always pays the same DEX
         // pool, bridge or protocol is swapping or bridging (decoded when replayed), not a
         // deposit address of it.
@@ -135,7 +135,7 @@ impl AccountTracer<'_> {
         let mut labelled: Vec<Label> = Vec::new();
         let mut unlabelled: Vec<Address> = Vec::new();
         for r in &recipients {
-            match self.labels.lookup(r).filter(|l| self.stops_at(l)) {
+            match self.label_of(r).await.filter(|l| self.stops_at(l)) {
                 Some(l) if !collects_deposits(l.category) => return None,
                 Some(l) => labelled.push(l),
                 None => unlabelled.push(r.clone()),
