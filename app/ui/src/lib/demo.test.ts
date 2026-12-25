@@ -134,6 +134,15 @@ describe("the short report's two pages", () => {
     const made = await shortPdf(eth as never, { about, freeze: "not_read", own: true }, when);
     expect(made.pages).toBe(2);
   }, 120_000);
+  it("keep both outcomes of the answer on page one, one of them nearly nothing, with all four details", async () => {
+    const { default: ten } = await import("../../fixtures/eth_trace_exchange10.json");
+    vi.stubGlobal("window", { location: { search: "?mock=1" } });
+    const about = { name: "Alex Sample", reference: "REF-ETH-001", own_address: ten.report.seed_to.value, what_happened: "I sent USDT to a fake broker on Ethereum." };
+    const freeze = { address: ten.report.seed_to.value, symbol: "USDT", decimals: 6, issuer: "Tether", amount: null, state: "unknown", readAt: 1_797_256_800, source: "demo" };
+    // The 0.05% stood alone on top of page two.
+    const made = await shortPdf(ten as never, { about, freeze: freeze as never }, when);
+    expect(made).toMatchObject({ pages: 2, cut: false });
+  }, 120_000);
   it("keep a busy address paid, a freeze note and a look-alike on two pages, and a small graph in the demo", async () => {
     const { default: eth } = await import("../../fixtures/synthetic-eth_trace_forward.json");
     vi.stubGlobal("window", { location: { search: "?mock=1" } });

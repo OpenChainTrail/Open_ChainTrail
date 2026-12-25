@@ -408,7 +408,7 @@
       "direction": "forward",
       "block": 506989,
       "as_of": 511309,
-      "sha256": "ba1b9e055bc24d52ffab1d79696d9ce2fe48c07a20c446bbc114389e9c453056",
+      "sha256": "e2ac6a2a0f02bc7cdf783590eb1438434f3d0ae93ef39e6d659e7459f2e40fb3",
       "check_secs": 92.3
     },
     {
@@ -1065,7 +1065,7 @@
       "direction": "forward",
       "block": 473316,
       "as_of": 477636,
-      "sha256": "8afce2ed0bd5733fb37df454bca916fa40e86ee46948e067f54fe94360a2623c",
+      "sha256": "d4cc86cdaddbdda62b8f492814d7b41395cd10769846f8c6e2f550b64bed8e0f",
       "check_secs": 32.9
     },
     {
@@ -1335,7 +1335,7 @@
       "direction": "backward",
       "block": 856799,
       "as_of": 861119,
-      "sha256": "5155d02691d3921ad0354ec060ba48c2959629573b24b2866d72cc2a59485be1",
+      "sha256": "0d22e6de3c7446f43448e0e24bc786fadc18ffa4996fa65e99d6ebf2b3739024",
       "check_secs": 6.8
     },
     {
@@ -3282,6 +3282,24 @@
       "commit": "2866e466f706",
       "date": "2026-12-25",
       "why": "ADR-0139: a coin spent by a wallet a trace stops at ends there"
+    },
+    {
+      "id": "045-consolidation-forward",
+      "commit": "5c2b216d59c4",
+      "date": "2026-12-25",
+      "why": "5c2b216d: several parties' transactions stop nothing by the spending wallet; the evidence says usually"
+    },
+    {
+      "id": "118-consolidation-forward",
+      "commit": "5c2b216d59c4",
+      "date": "2026-12-25",
+      "why": "5c2b216d: several parties' transactions stop nothing by the spending wallet; the evidence says usually"
+    },
+    {
+      "id": "148-equal-backward",
+      "commit": "5c2b216d59c4",
+      "date": "2026-12-25",
+      "why": "5c2b216d: several parties' transactions stop nothing by the spending wallet; the evidence says usually"
     }
   ],
   "carded": [

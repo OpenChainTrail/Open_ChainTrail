@@ -1664,10 +1664,24 @@ pub fn case(i: usize, base: u64) -> Case {
     ];
     match kind {
         // The wallet that spent the coin (§3.3b): a coin spent with an address the payment
-        // goes back to, busy or not; sometimes with one that is not paid back to.
+        // goes back to, busy or not; sometimes with one that is not paid back to, or in a sale,
+        // a small CoinJoin or two traders' deposit.
         0 | 3 | 16 if w.rng.chance(75) => {
-            let h0 = w.rng.range(1_000, 40_000);
-            let v = w.rng.range(1_000_000, 900_000_000);
+            // Most of them as several parties build a transaction (§3.5), or nearly so.
+            let several = if w.rng.chance(60) {
+                w.rng.pick(&[1, 1, 2, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 6])
+            } else {
+                0
+            };
+            let h0 = match several {
+                // The first inscription's block, on both sides of it.
+                2 | 3 => w.rng.range(767_426, 767_440),
+                _ => w.rng.range(1_000, 40_000),
+            };
+            let v = match several {
+                3 => w.rng.range(9_998, 10_003),
+                _ => w.rng.range(1_000_000, 900_000_000),
+            };
             let own = w.rng.range(1_000_000, 900_000_000);
             let start = w.fresh(v + 50_000, h0 - 1);
             let (held, hot, payee) = (w.addr(), w.addr(), w.addr());
@@ -1680,12 +1694,61 @@ pub fn case(i: usize, base: u64) -> Case {
             let change = if back { hot.clone() } else { w.addr() };
             let pay = w.rng.range(10_000, v + own - 20_000);
             let rest = v + own - pay - 10_000;
-            let outs = if w.rng.chance(50) {
+            let mut outs = if w.rng.chance(50) {
                 vec![out(&payee, pay), out(&change, rest)]
             } else {
                 vec![out(&change, rest), out(&payee, pay)]
             };
-            let (paid, pouts) = w.make(&coins, outs, Some(h0 + 1), |_| {});
+            let small = v.min(own) / 2;
+            match several {
+                // The coin handed on at its own value: with two outputs, or with three.
+                2 | 3 => {
+                    outs = vec![out(&payee, v), out(&change, own / 2)];
+                    if w.rng.chance(50) {
+                        let price = w.addr();
+                        outs.push(out(&price, own / 3));
+                    }
+                }
+                // Two equal outputs and each side's change.
+                4 => {
+                    let (one, two) = (w.addr(), w.addr());
+                    outs = vec![
+                        out(&payee, small),
+                        out(&one, small),
+                        out(&two, v - small - 500),
+                        out(&change, own - small - 500),
+                    ];
+                }
+                // The same with a second coin on the traced side.
+                5 => {
+                    let more = w.source(300_000, h0 - 1, Src::Funded);
+                    coins.push(more);
+                    let (one, two) = (w.addr(), w.addr());
+                    outs = vec![
+                        out(&payee, small),
+                        out(&one, small),
+                        out(&two, v + 300_000 - small - 500),
+                        out(&change, own - small - 500),
+                    ];
+                }
+                6 => {
+                    outs.sort_by_key(|o| o.address.as_ref() != Some(&payee));
+                    outs[0].script = ScriptType::P2wsh;
+                }
+                _ => {}
+            }
+            let near = w.rng.chance(25);
+            let (paid, pouts) = w.make(&coins, outs, Some(h0 + 1), |t| match several {
+                1 => t.inputs[0].signed_alone = Some(!near),
+                6 => {
+                    t.version = if near { 2 } else { 1 };
+                    t.locktime = 0;
+                    for i in &mut t.inputs {
+                        i.sequence = u32::MAX;
+                    }
+                }
+                _ => {}
+            });
             let paid_to = u32::from(pouts[0].address.as_ref() != Some(&payee));
             for o in pouts {
                 if w.rng.chance(50) {

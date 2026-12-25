@@ -13,6 +13,7 @@ use ct_core::{
     UtxoTx,
 };
 use ct_heuristics::btc::coinjoin::is_standard_denomination;
+use ct_heuristics::btc::connect::joint_but_for_price;
 use ct_heuristics::btc::deposit::{DEPOSIT_MIN_TXS, page_used};
 use ct_heuristics::btc::dormancy::SAMPLE_INPUTS;
 use ct_heuristics::btc::lightning::ChannelClose;
@@ -1437,7 +1438,7 @@ impl<'a> Tracer<'a> {
     /// whose activity shows a busy wallet. Addresses spent together belong to one wallet, so
     /// the coin was already that wallet's before this payment, and whoever it pays is that
     /// wallet's payee, not the traced person's. Nothing where labels on the addresses spent
-    /// name two services. `Err`: an address could not be checked.
+    /// name two services, or where a sign says several people built the transaction (a sale). `Err`: an address could not be checked.
     async fn paid_back(
         &mut self,
         tx: &UtxoTx,
@@ -1447,18 +1448,9 @@ impl<'a> Tracer<'a> {
             return Ok(None);
         }
         let inputs = tx.input_addresses();
-        if inputs.len() < 2 {
+        // A buyer's and a seller's coins in one transaction, or two traders', are not one wallet's.
+        if inputs.len() < 2 || joint_but_for_price(tx).is_some() {
             return Ok(None);
-        }
-        let mut named: Option<String> = None;
-        for l in inputs.iter().filter_map(|a| self.label_of(a)) {
-            if !self.stops_at(&l) {
-                continue;
-            }
-            match &named {
-                Some(n) if !n.eq_ignore_ascii_case(&l.entity) => return Ok(None),
-                _ => named = Some(l.entity),
-            }
         }
         let mut back: Vec<Address> = Vec::new();
         for o in &tx.outputs {
@@ -1469,8 +1461,31 @@ impl<'a> Tracer<'a> {
                 back.push(a.clone());
             }
         }
+        let mut named: Option<String> = None;
+        for l in inputs.iter().filter_map(|a| self.label_of(a)) {
+            if l.category == EntityCategory::Sanctioned || !self.stops_at(&l) {
+                continue;
+            }
+            match &named {
+                Some(n) if !n.eq_ignore_ascii_case(&l.entity) => return Ok(None),
+                _ => named = Some(l.entity),
+            }
+        }
         for a in back {
-            if let Some(end) = self.service_wallet(&a).await? {
+            // A sanctions list's label can be the listed company's account at another one: it
+            // says who used the address, not whose wallet spent it.
+            let listed = self
+                .label_of(&a)
+                .is_some_and(|l| l.category == EntityCategory::Sanctioned && self.stops_at(&l));
+            let end = if !listed {
+                self.service_wallet(&a).await?
+            } else if self.config.check_addresses {
+                self.read_activity(&a).await?;
+                self.busy_wallet(&a)
+            } else {
+                None
+            };
+            if let Some(end) = end {
                 let level = end.2.confidence().min(Confidence::Medium);
                 self.paid_back.insert(tx.txid.clone(), (a, end));
                 return Ok((level >= self.config.stop_confidence).then_some(level));
@@ -1487,9 +1502,11 @@ impl<'a> Tracer<'a> {
             format!(
                 "{address} was spent together with the traced funds in this transaction, which also pays back to it"
             ),
-            "inputs spent together (outside CoinJoins) belong to one wallet".into(),
+            "inputs spent together (outside CoinJoins) usually belong to one wallet".into(),
         ];
-        let label = self.label_of(address).filter(|l| self.stops_at(l));
+        let label = self
+            .label_of(address)
+            .filter(|l| self.stops_at(l) && l.category != EntityCategory::Sanctioned);
         let (title, heuristic) = match &label {
             Some(l) => {
                 evidence.push(label_evidence(l));
@@ -1873,14 +1890,20 @@ impl<'a> Tracer<'a> {
 
     /// Name the wallet behind a service-shaped transaction from labels on its inputs (all
     /// inputs of a non-CoinJoin transaction belong to one wallet) or, for consolidations,
-    /// on the address that received the swept funds (weaker: capped at Medium).
+    /// on every address that received the swept funds (weaker: capped at Medium).
     fn name_service(&self, tx: &UtxoTx, check_outputs: bool) -> Option<NamedService> {
         let best_input = tx
             .input_addresses()
             .into_iter()
             .filter_map(|a| self.label_of(a))
             .filter(|l| self.stops_at(l))
-            .max_by_key(|l| l.claim.confidence());
+            // A sanctioned customer's deposit address does not name the service it is swept by.
+            .max_by_key(|l| {
+                (
+                    l.category != EntityCategory::Sanctioned,
+                    l.claim.confidence(),
+                )
+            });
         if let Some(label) = best_input {
             let confidence = label.claim.confidence();
             let evidence = vec![
@@ -1889,7 +1912,7 @@ impl<'a> Tracer<'a> {
                     label.address
                 ),
                 label_evidence(&label),
-                "inputs spent together (outside CoinJoins) belong to one wallet".into(),
+                "inputs spent together (outside CoinJoins) usually belong to one wallet".into(),
             ];
             return Some(NamedService {
                 label,
@@ -1900,13 +1923,23 @@ impl<'a> Tracer<'a> {
         if !check_outputs {
             return None;
         }
-        let label = tx
-            .outputs
-            .iter()
-            .filter_map(|o| o.address.as_ref())
-            .filter_map(|a| self.label_of(a))
-            .filter(|l| self.stops_at(l))
-            .max_by_key(|l| l.claim.confidence())?;
+        // Every place the funds went, but for the wallet's own addresses, must carry the same
+        // service's name: one labelled payee among several is a payee, not the wallet.
+        let own = tx.input_addresses();
+        let mut label: Option<Label> = None;
+        let went = tx.outputs.iter().filter(|o| o.script_type.is_spendable());
+        for o in went.filter(|o| !o.address.as_ref().is_some_and(|a| own.contains(&a))) {
+            let l = self
+                .label_of(o.address.as_ref()?)
+                .filter(|l| self.stops_at(l))?;
+            match &label {
+                Some(b) if !b.entity.eq_ignore_ascii_case(&l.entity) => return None,
+                // As sure as the least sure of them.
+                Some(b) if b.claim.confidence() <= l.claim.confidence() => {}
+                _ => label = Some(l),
+            }
+        }
+        let label = label?;
         let confidence = label.claim.confidence().min(Confidence::Medium);
         let evidence = vec![
             format!("the swept funds went to {}", label.address),

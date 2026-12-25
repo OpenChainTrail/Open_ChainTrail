@@ -337,8 +337,11 @@ labels name ends there, as "Likely" that service (ADR-0105). The order of work, 
   decided it. Fewer are customers' deposits at a service (§3.3a, "Listed holders").
 - A service detected by **transaction shape** (deposit consolidation, batch payout) is
   **named** from labels on addresses of the same wallet: any labelled input of the
-  transaction (common-input ownership), or, for consolidations, the address that received
-  the swept funds (capped at Medium). The lead's confidence is the lower of the shape's and
+  transaction (common-input ownership; the most certain one, a sanctions list's only where no
+  other is there: it can be a customer's deposit address), or, for consolidations without one,
+  the addresses that received the swept funds: every output that can be spent, but for those to
+  an input address, is at an address with a label the trace stops at, and all name one service
+  (the least certain of them, capped at Medium). One named payee among several names nobody. The lead's confidence is the lower of the shape's and
   the label's, and its evidence includes the label's source link.
 - A CoinJoin is named when a labelled mixer address (e.g. a coordinator fee address)
   appears in it.
@@ -711,33 +714,54 @@ not treated as services.
 
 ### 3.3b The wallet that spent the coin
 A trace that reaches an address nobody names looks at how the coin there was spent. Addresses
-spent together belong to one wallet (§3.1). So where the coin is spent together with a wallet the
-trace would stop at, it was that wallet's before the payment was made: whoever the payment goes to
-is that wallet's payee, and an exchange paid by it is the wrong place to ask (ADR-0139). The trace
-ends there, at the address that held the coin: "Likely ‹service›: spent from the same wallet"
-(`label.same_wallet`) or, where only its activity shows it, "Likely service: spent from the same
-wallet as a busy address" (`service.same_wallet`).
+spent together usually belong to one wallet (§3.1). So where the coin is spent together with a
+wallet the trace would stop at, it was likely that wallet's before the payment was made: whoever
+the payment goes to is that wallet's payee, and an exchange paid by it is the wrong place to ask
+(ADR-0139). The trace ends there, at the address that held the coin: "Likely ‹service›: spent from
+the same wallet" (`label.same_wallet`) or, where only its activity shows it, "Likely service: spent
+from the same wallet as a busy address" (`service.same_wallet`). Backward the same holds for the
+transaction the funds came out of.
 
-**Exactly.** The transaction is no CoinJoin and no Whirlpool Tx0, its shape does not stop it
-(§3.3a), it is not at the start (§2), and its inputs have at least two distinct addresses. The
-addresses it *pays back to* are the input addresses that an output pays too, in output order, each
-once. They are looked at in turn, each by its label and else by its activity alone (the busy-address
-rule of §3.3a, not the deposit-forwarding rule), and the first that would stop the trace decides. An
-activity not read before in the trace is an address check and counts as one, and past the
-address-check budget it is counted as skipped and the next address is looked at. The level is the
-label's or the activity's, at most Medium; below the stop level nothing stops. With labels, nothing
-stops where labels the trace stops at name two services among the inputs, or where a perpetrator's
-labelled addresses are at least half of them (their own wallet: followed).
+**Exactly.** Forward and backward, all of these hold:
+- the transaction is no CoinJoin and no Whirlpool Tx0, and its shape does not stop it (§3.3a);
+- it is not at the start: no start address of the trace is among its inputs;
+- its inputs have at least two distinct addresses;
+- none of the signs of §3.5 shows that several parties built it, but for one that is not asked here:
+  an input address that gets back more than it put in. (A transaction that is not confirmed counts as
+  made after the first inscription.)
 
-**Why it must pay back.** Two parties can build a transaction together, and then one input is not
-the other's. An address that is spent from and paid in the same transaction is the wallet's own
-change. On stored transactions whose addresses unrelated lists name, the address paid back to
-named the right holder of another input every time (361 of 361, 142 of 142 without the packs this
-project made from shared spends); an address with one label that is not paid back to did not (at least
-20 of 397 wrong), so it stops nothing.
+The addresses it *pays back to* are the input addresses that an output pays too, in output order, each
+once. They are looked at in turn, each by its label where the trace stops at that label. One with a
+perpetrator's label, or a sanctioned person's, is passed over; any other, also one a sanctions list
+names as a company's, is looked at by its activity (the busy-address rule of §3.3a, not the
+deposit-forwarding rule). The first that would stop the trace decides. An activity not read before in
+the trace is an address check and counts as one; past the address-check budget it is counted as skipped
+and the next address is looked at. One that cannot be read ends the branch as not followed, with the
+reason. The level is the label's or the activity's, at most Medium; below the stop level nothing stops.
+With labels, nothing stops where labels the trace stops at name two services among the inputs, or where
+a perpetrator's labelled addresses are at least half of the input addresses (their own wallet: followed).
+A sanctions list's label counts for no service in this section: it can be the listed company's account at
+another one.
+
+**Why it must pay back, and why that is not enough.** Two parties can build a transaction together,
+and then one input is not the other's. In an ordinary payment, an address that is spent from and paid
+is the wallet's own change. In a sale it is not: the seller is often paid at the address the item was
+at, and the buyer's change goes back to the buyer. All of 231 saved marketplace sales pay one of the
+two back, and in 21 of them the seller's address is busy. So a transaction with a sign of several
+parties stops nothing here.
+
+**Measured** on stored transactions of labelled addresses, one address hidden and named by the one paid
+back to, where no list names both: the same holder in all 286 cases, and in all 69 of them that remain
+without the packs that rest on shared spends (copies of one list count as one). They are services' own
+payments, not sales. The signs of several parties leave out 3 more, all right. The sign not asked would
+have left out 155 of the 286: a wallet that gathers coins often gets more back at one address than that
+address put in.
 
 **What it cannot tell.** Whose account the coin was in, and whether the wallet is a service: a busy
-address no label names can be a trader's. Counted by activity to date, as every busy address.
+address no label names can be a trader's. Two people can also build a transaction that shows none of the signs: a
+PayJoin, whose receiver adds a coin, a trading pool that signs for everything, or a sale of a larger item
+signed whole. If one of them is busy and is paid back, the other's coin is put into that wallet. Counted by
+activity to date, as every busy address.
 
 ### 3.4 Peel chains
 Repeated pattern: large input → one small output + one large change → repeat.

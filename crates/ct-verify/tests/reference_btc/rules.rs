@@ -4,7 +4,7 @@
 //!
 //! Nothing here is taken from `ct-heuristics` or the engine; every rule quotes its section.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use ct_core::{Address, AddressSummary, Confidence, ScriptType, SignatureKind, TxOutput, UtxoTx};
 
@@ -161,6 +161,10 @@ mutations! {
     own_any_input => "the wallet that spent the coin: by an input not paid back to",
     /// §3.3b: the activity's own level, not at most Medium.
     own_high => "the wallet that spent the coin: at the activity's level",
+    /// §3.3b: a transaction several parties built counts as one wallet's.
+    own_several => "the wallet that spent the coin: in a transaction several parties built",
+    /// §3.3b: an input address that gets back more than it put in as a sign of several parties.
+    own_price => "the wallet that spent the coin: a larger payment back as a sale",
     /// §3.5 card: no points for the inputs' script type.
     card_type_none => "card: no points for the script type",
     /// §3.5 card: exactly three zeros count as four or more (-46 for -34).
@@ -849,6 +853,143 @@ pub fn several_parties(tx: &UtxoTx, m: &Muts) -> Option<&'static str> {
     ]
     .into_iter()
     .find_map(|(holds, why)| holds.then_some(why))
+}
+
+/// §3.5 "Transactions several parties build", whole: any number of outputs, paid back or not.
+/// Without "an input address that gets back more than it put in", which §3.3b leaves out (only
+/// the mutation takes it). §3.3's kinds are the caller's: they are no ordinary transactions.
+pub fn built_by_several(tx: &UtxoTx, m: &Muts) -> Option<&'static str> {
+    let mut brought: BTreeMap<&str, u64> = BTreeMap::new();
+    for i in &tx.inputs {
+        if let Some(a) = &i.address {
+            *brought.entry(a.as_str()).or_default() += i.value;
+        }
+    }
+    if brought.len() < 2 {
+        return None;
+    }
+    let known = tx.inputs.iter().all(|i| i.address.is_some());
+    let fee = tx.total_in().saturating_sub(tx.total_out());
+    let paying: Vec<&TxOutput> = tx.outputs.iter().filter(|o| o.value > 0).collect();
+    let within = |had: u64, took: u64| had >= took && had - took <= fee;
+
+    if tx.inputs.iter().any(|i| i.signed_alone == Some(true)) {
+        return Some("own wallet: a signature leaving inputs open");
+    }
+
+    // "exactly two input addresses, version 1, lock time 0 and every sequence number final, and
+    // the first output that can be spent a P2WSH script, or a P2SH one where an OP_RETURN of 32
+    // bytes stands beside it, with at most one other such output".
+    let spendable: Vec<&TxOutput> = tx
+        .outputs
+        .iter()
+        .filter(|o| o.script_type != ScriptType::OpReturn)
+        .collect();
+    let hash = tx
+        .outputs
+        .iter()
+        .any(|o| o.script_pubkey.len() == 2 * 34 && o.script_pubkey.starts_with("6a20"));
+    let script = spendable.first().is_some_and(|o| {
+        o.script_type == ScriptType::P2wsh || (o.script_type == ScriptType::P2sh && hash)
+    });
+    if known
+        && brought.len() == 2
+        && tx.version == 1
+        && tx.locktime == 0
+        && tx.inputs.iter().all(|i| i.sequence == u32::MAX)
+        && script
+        && spendable.len() <= 2
+    {
+        return Some("own wallet: two traders' deposit");
+    }
+
+    // "as many equal outputs, each to an address of its own, as input addresses, and beside
+    // them only each input address's own change".
+    let mut had: Vec<u64> = brought.values().copied().collect();
+    had.sort_unstable();
+    let shared = paying.iter().map(|o| o.value).find(|v| {
+        let to: Vec<_> = paying.iter().filter(|o| o.value == *v).collect();
+        let places: BTreeSet<_> = to
+            .iter()
+            .map(|o| match &o.address {
+                Some(a) => a.to_string(),
+                None => format!("#{}", o.index),
+            })
+            .collect();
+        to.len() == brought.len() && places.len() == brought.len()
+    });
+    if let Some(v) = shared.filter(|v| known && had[0] >= *v) {
+        let mut change: Vec<u64> = paying.iter().map(|o| o.value).filter(|x| *x != v).collect();
+        change.sort_unstable();
+        let own = change.len() <= had.len() && {
+            let (none, some) = had.split_at(had.len() - change.len());
+            none.iter().all(|h| within(*h, v))
+                && some.iter().zip(&change).all(|(h, c)| within(*h, v + c))
+        };
+        if own && !change.is_empty() {
+            return Some("own wallet: a small CoinJoin");
+        }
+    }
+
+    // "two equal outputs to separate addresses, exactly two others, and at most 12 input
+    // addresses that can be shared out so that each side's coins make one of each".
+    if known && had.len() <= 12 && paying.len() == 4 {
+        let all: u64 = had.iter().sum();
+        let pairs = [
+            (0, 1, 2, 3),
+            (0, 2, 1, 3),
+            (0, 3, 1, 2),
+            (1, 2, 0, 3),
+            (1, 3, 0, 2),
+            (2, 3, 0, 1),
+        ];
+        let two = pairs.iter().any(|&(e, f, c, d)| {
+            paying[e].value == paying[f].value
+                && paying[e].address != paying[f].address
+                && (1..(1usize << had.len()) - 1).any(|side| {
+                    let one: u64 = (0..had.len())
+                        .filter(|k| side & (1 << k) != 0)
+                        .map(|k| had[k])
+                        .sum();
+                    within(one, paying[e].value + paying[c].value)
+                        && within(all - one, paying[e].value + paying[d].value)
+                })
+        });
+        if two {
+            return Some("own wallet: a CoinJoin of two");
+        }
+    }
+
+    // "from block 767,430 ..., by a coin of at most 10,000 sats from one input address handed on
+    // at exactly its own value to another address, or a larger one where the transaction has at
+    // least 3 outputs with a value".
+    let since = tx.block.as_ref().is_none_or(|b| b.height >= 767_430);
+    let handed_on = tx.inputs.iter().any(|i| {
+        i.address.is_some()
+            && (i.value <= 10_000 || paying.len() >= 3)
+            && tx
+                .outputs
+                .iter()
+                .any(|o| o.address.is_some() && o.address != i.address && o.value == i.value)
+    });
+    if since && handed_on {
+        return Some("own wallet: a coin handed on");
+    }
+
+    let more = tx
+        .inputs
+        .iter()
+        .filter_map(|i| i.address.as_ref())
+        .any(|a| {
+            let back: u64 = tx
+                .outputs
+                .iter()
+                .filter(|o| o.address.as_ref() == Some(a))
+                .map(|o| o.value)
+                .sum();
+            back > brought[a.as_str()]
+        });
+    (m.own_price && more).then_some("own wallet: paid more than it put in")
 }
 
 /// §3.2: "asked only of a confirmed payment with exactly two outputs in all (an OP_RETURN counts
