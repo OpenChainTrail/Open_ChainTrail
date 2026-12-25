@@ -5,14 +5,22 @@ id = "named-wallets-reported"
 title = "Services' wallets a third party's public pages name, tested one by one"
 source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0135-services-wallets-named-from-the-whole-ledger.md"
 publisher = "ChainTrail (the names are Arkham Intelligence's, read from its public pages by a person; the tests are read from the ledgers)"
-licence = "Ledger facts and the name of a service, as a third party's public page states it for an address (facts, attributed to it; opened one at a time by a person, nothing read by a program; ADR-0135)"
-as_of = "2026-12-24"
-description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what ChainTrail read on the ledger beside the name. Where ChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 78 addresses of 33 services."
+licence = "Ledger facts and the name of a service, as a third party's public page states it for an address (facts, attributed to it; opened one at a time by a person, nothing fetched by a program; ADR-0135)"
+as_of = "2026-12-25"
+description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what ChainTrail read on the ledger beside the name. Where ChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 92 addresses of 45 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
 caution = "Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What ChainTrail read on the ledger beside the name is in the note."
 named_by = "Arkham Intelligence"
+
+[[group]]
+entity = "001k.bot"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address as the hot wallet of 001K Bot; 21,913 deposit addresses are emptied into it on the ledger."
+ethereum = [
+    "0x3274ae9f94ec2dab27c9d2f8764bbf1e3d988284",
+]
 
 [[group]]
 entity = "AlphaPo"
@@ -127,11 +135,38 @@ tron = [
 ]
 
 [[group]]
+entity = "Bitget Wallet"
+category = "wallet_service"
+role = "wallet"
+note = "Arkham Intelligence's public page names this address as Bitget Wallet's (BitKeep until 2023) and gives no kind of wallet; on the ledger 94,751 addresses are emptied into it and one more wallet it works with."
+ethereum = [
+    "0x11235534a66a33c366b84933d5202c841539d1c9",
+]
+
+[[group]]
 entity = "Bitso"
 role = "wallet that collects customers' deposits"
 note = "A deposit address that Arkham Intelligence's public page names as Bitso's is emptied into it; 143 different addresses paid it in 14 hours."
 tron = [
     "TJy2LR9FFrP7ZQw99CRfHeiFCG2RZUasGF",
+]
+
+[[group]]
+entity = "BVNK"
+category = "payment_processor"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address as the service's own; 132,168 deposit addresses are emptied into it on the ledger. A payment processor: the business behind a payment is its customer."
+ethereum = [
+    "0x82b3e30d22ac5a9002e9f30f15429e9617f06ee6",
+]
+
+[[group]]
+entity = "BVNK"
+category = "payment_processor"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address as the service's own; 5,017 deposit addresses are emptied into it on the ledger. A payment processor: the business behind a payment is its customer."
+tron = [
+    "TAZ6b1ihx6k6sw5zSgXRyq9FaWy9PHGg3a",
 ]
 
 [[group]]
@@ -141,6 +176,24 @@ role = "wallet that collects customers' deposits"
 note = "Arkham Intelligence's public page names it as ChangeHero's hot wallet; four deposit addresses it names the same way are emptied into it."
 tron = [
     "TKfz7Pu3jtxWrfHzVeozQjXsb3RfuUHGE2",
+]
+
+[[group]]
+entity = "ChangeNOW"
+category = "swap_service"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address as the service's own; 493,393 deposit addresses are emptied into it on the ledger."
+ethereum = [
+    "0xdd3d72c53ff982ff59853da71158bf1538b3ceee",
+]
+
+[[group]]
+entity = "ChangeNOW"
+category = "swap_service"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address as the service's own; 31,389 deposit addresses are emptied into it on the ledger. ChainTrail's own study gave it the same name before the page was read."
+tron = [
+    "TSBHPFbPUUntP8d3mZ4KzdCNJnFJDsDGCq",
 ]
 
 [[group]]
@@ -158,6 +211,14 @@ role = "hot wallet"
 note = "Arkham Intelligence's public page names it as Coincheck's."
 bitcoin = [
     "3LCGsSmfr24demGvriN4e3ft8wEcDuHFqh",
+]
+
+[[group]]
+entity = "CoinDCX"
+role = "address that collects customers' deposits"
+note = "Arkham Intelligence's public page calls this address a CoinDCX deposit; on the ledger 31,597 addresses are emptied into it, so it collects deposits."
+ethereum = [
+    "0xc3db24bddc04fe766c6ea3a0d14557e02690765a",
 ]
 
 [[group]]
@@ -238,6 +299,40 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Gamdom"
+category = "gambling"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address as the service's own; 34,525 deposit addresses are emptied into it on the ledger."
+ethereum = [
+    "0x0067cc2416f792cf0ec5629f5506324ac508f859",
+]
+
+[[group]]
+entity = "HiFiSwap"
+category = "bridge"
+role = "bridge wallet"
+note = "Arkham Intelligence's public page names this address as the bridge of HiFiSwap; on the ledger 93,409 addresses are emptied into it and one more wallet it works with."
+ethereum = [
+    "0x1481e58411608b2d628ef305b92b01cf4f83db70",
+]
+
+[[group]]
+entity = "HitBTC"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address as the service's own; 9,077 deposit addresses are emptied into it on the ledger. The wallets that pay into it are named HitBTC deposits there too."
+tron = [
+    "TJbZXZR9Hru126DiYevDiwVeP1sGoigvU9",
+]
+
+[[group]]
+entity = "Independent Reserve"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address as the service's hot wallet."
+ethereum = [
+    "0x051acf8d69a18d6a6e4dd063b39501e69704ac50",
+]
+
+[[group]]
 entity = "Lucky.fun"
 category = "gambling"
 role = "wallet that collects customers' deposits"
@@ -254,6 +349,15 @@ note = "A deposit address that Arkham Intelligence's public page names as Mixin'
 tron = [
     "TAT51WDhqSgozpH5pypBkEhe9kYXBAF8XJ",
     "TJWvSKqL1HnAsMVse796DpoJZnYuEj3uf7",
+]
+
+[[group]]
+entity = "Moon Roll"
+category = "gambling"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address as the service's own; 91,235 deposit addresses are emptied into it on the ledger."
+ethereum = [
+    "0x3dbec89b559a6616b8f12f5a948fefd8aea18a01",
 ]
 
 [[group]]
@@ -340,6 +444,14 @@ bitcoin = [
 ]
 
 [[group]]
+entity = "OKX"
+role = "wallet that collects customers' deposits"
+note = "Arkham Intelligence's public page names this address as one of OKX's proof of reserves; 55,202 deposit addresses are emptied into it on the ledger."
+ethereum = [
+    "0xc2f4c9e3c94cbd3693f48454bbe5ca99ffd564aa",
+]
+
+[[group]]
 entity = "Paribu"
 role = "wallet that collects customers' deposits"
 note = "Two of two deposit addresses that Arkham Intelligence's public page names as Paribu's are emptied into it; 198 different payers among 198 payments."
@@ -375,6 +487,14 @@ role = "wallet that collects customers' deposits"
 note = "Two deposit addresses that Arkham Intelligence's public page names as Rainbet's are emptied into it; 109 different payers among its newest 196 payments."
 tron = [
     "TKBuRdEFxHGb9RWoUtZXYS7dGJC7sqGd6T",
+]
+
+[[group]]
+entity = "Rapira"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address as the service's own; 36,376 deposit addresses are emptied into it on the ledger. The page marks the service as sanctioned by the EU and the UK."
+ethereum = [
+    "0x6b7dc81758483ecf91a14ba263831bfe6989716e",
 ]
 
 [[group]]

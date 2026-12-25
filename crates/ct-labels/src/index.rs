@@ -816,17 +816,17 @@ mod tests {
                 .collect();
             assert_eq!(own.len(), 1, "{address}");
             assert_eq!(own[0].address, address);
-            let (form, program) = address.bitcoin_program().unwrap();
-            let mut near = program.clone();
+            let whole = SetKey::of(&address).unwrap().bytes;
+            let mut near = whole.clone();
             near[set.record - 1] ^= 1;
-            let near = Address::bitcoin_from_program(form, &near).unwrap();
+            let near = set.address(&near);
             let listed = set.listed_in(records, &near);
             assert_eq!(set.holds(&near), listed);
             // Past the bytes kept, a difference is not seen: the odds of that are what
             // `key_bytes` states (pack.rs).
-            let mut past = program;
+            let mut past = whole;
             past[set.record] ^= 1;
-            assert!(set.holds(&Address::bitcoin_from_program(form, &past).unwrap()));
+            assert!(set.holds(&set.address(&past)));
         }
     }
 

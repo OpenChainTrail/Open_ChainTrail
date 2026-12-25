@@ -7,11 +7,132 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "The services named in each group (their own documentation, interface or page)"
 licence = "Published by each service for its users; only the addresses and the service's own description of them are taken (facts)"
 as_of = "2026-12-24"
-description = "Bridge, swap and payment addresses that the services themselves publish: in their documentation, in an interface that says where to pay, or on their own page. Read from 2026-12-23 to 2026-12-24; the page is named with each group. 142 addresses of 15 services."
+description = "Bridge, swap and payment addresses that the services themselves publish: in their documentation, in an interface that says where to pay, or on their own page. Read from 2026-12-23 to 2026-12-24; the page is named with each group. A pool or wrapper made by a service's published factory is listed where the factory itself names it. 187 addresses of 43 services."
 category = "exchange"
 confidence = "medium"
 basis = "entity_published"
 caution = "The service published this address as its own on the page named, read in December 2026. A service can retire an address without saying so."
+
+[[group]]
+entity = "0x"
+category = "dex"
+confidence = "high"
+role = "Settler contract"
+source = "https://github.com/0xProject/0x-settler"
+note = "0x's own register of its Settler contracts, 0x00000000000004533fe15556b1e086bb1a72ceae, answers ownerOf(2) = this address (the one in use now); the one before it is 0xaddc26a3854feabfd20d6bf658254088d83a425a (prev). Verified code MainnetSettler."
+ethereum = [
+    "0xd2666ef1f105e504034cf87af517a121c59f46f4",
+]
+
+[[group]]
+entity = "Aave"
+category = "defi"
+confidence = "high"
+role = "USDC lending pool, aEthUSDC"
+source = "https://github.com/aave-dao/aave-address-book"
+note = "Name() is \"Aave Ethereum USDC\". Named in several projects' documents."
+ethereum = [
+    "0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c",
+]
+
+[[group]]
+entity = "Aave"
+category = "defi"
+confidence = "high"
+role = "USDT lending pool, aEthUSDT"
+source = "https://github.com/aave-dao/aave-address-book"
+note = "Name() is \"Aave Ethereum USDT\". Aave's own address book lists it."
+ethereum = [
+    "0x23878914efe38d27c4d67ab83ed1b93a74d4086a",
+]
+
+[[group]]
+entity = "Aave V4"
+category = "defi"
+confidence = "high"
+role = "Core Hub"
+source = "https://github.com/aave-dao/aave-address-book"
+note = "Aave's own address book lists it. Verified code; its access contract is Aave's."
+ethereum = [
+    "0xcca852bc40e560adc3b1cc58ca5b55638ce826c9",
+]
+
+[[group]]
+entity = "Across"
+category = "bridge"
+confidence = "high"
+role = "deposit contract for prepaid transfers"
+source = "https://docs.across.to/llms-full.txt"
+note = "Across's own documents list the address under \"Deposit contract\", the same on every chain. Verified code PrefundedAdapter."
+ethereum = [
+    "0xc3c54deb984e847949cb0400e0bada8103e1f069",
+]
+
+[[group]]
+entity = "Across"
+category = "bridge"
+confidence = "high"
+role = "V5 gateway"
+source = "https://docs.across.to"
+note = "Across's own documents name the address as the recipient of transfers. Its contract names itself Gateway; made by Across's known deployer; growthepie lists it as Across."
+ethereum = [
+    "0x998d7c178a1f9607b47ea3a8e22426451b3ce707",
+]
+
+[[group]]
+entity = "Aerodrome"
+category = "dex"
+confidence = "high"
+role = "pool WETH/USDT"
+source = "https://github.com/dromos-labs/metadex-slipstream-public"
+note = "Factory() is 0xf4fd2e6c5b60c5b365cd1b96dd6245e6d60414c2, and that factory answers isPool(this address) = true. The company's own repository names this factory for Ethereum (cl-ethereum.json, clFactory)."
+ethereum = [
+    "0xba9abfdfb7c28e232d853d85c619e4248971aa31",
+]
+
+[[group]]
+entity = "Aerodrome"
+category = "dex"
+confidence = "high"
+role = "pool USDC/WETH"
+source = "https://github.com/dromos-labs/metadex-slipstream-public"
+note = "Factory() is 0xf4fd2e6c5b60c5b365cd1b96dd6245e6d60414c2, and that factory answers isPool(this address) = true. The company's own repository names this factory for Ethereum (cl-ethereum.json, clFactory)."
+ethereum = [
+    "0xd661623947ef2ead12d577b47021c167d163b0c5",
+]
+
+[[group]]
+entity = "Aerodrome"
+category = "dex"
+confidence = "high"
+role = "pool USDC/USDT"
+source = "https://github.com/dromos-labs/metadex-slipstream-public"
+note = "Factory() is 0xf4fd2e6c5b60c5b365cd1b96dd6245e6d60414c2, and that factory answers isPool(this address) = true. The company's own repository names this factory for Ethereum (cl-ethereum.json, clFactory)."
+ethereum = [
+    "0x2d90ebffc87bbe29e4d78e7627adfe9d0f3d7978",
+]
+
+[[group]]
+entity = "Aerodrome"
+category = "dex"
+confidence = "high"
+role = "contract"
+source = "https://github.com/dromos-labs/metadex-public"
+note = "The company's own repository lists the address as metarouter for Ethereum. Verified code Metarouter."
+ethereum = [
+    "0x0fef9e88a7b76bcdbf451780c6774fe32965ee98",
+]
+
+[[group]]
+entity = "Aerodrome"
+category = "dex"
+confidence = "high"
+role = "pool WBTC/USDT"
+source = "https://github.com/dromos-labs/metadex-slipstream-public"
+note = "Factory() is 0xf4fd2e6c5b60c5b365cd1b96dd6245e6d60414c2, and that factory answers isPool(this address) = true. The company's own repository names this factory for Ethereum (cl-ethereum.json, clFactory)."
+ethereum = [
+    "0x941ddc62f8699f448e86c798e62520550616503d",
+]
 
 [[group]]
 entity = "Allbridge Core"
@@ -79,6 +200,28 @@ source = "https://docs-core.allbridge.io/product/allbridge-core-contracts"
 note = "The service's own documentation lists it."
 ethereum = [
     "0x44f9e60cb5543777492101bf424271c5f252cf15",
+]
+
+[[group]]
+entity = "Aster"
+category = "exchange"
+confidence = "high"
+role = "deposit bridge"
+source = "https://docs.asterdex.com"
+note = "Aster's own documents list it. Verified code AstherusVault."
+ethereum = [
+    "0x604dd02d620633ae427888d41bfd15e38483736e",
+]
+
+[[group]]
+entity = "Bebop"
+category = "dex"
+confidence = "high"
+role = "router"
+source = "https://docs.bebop.xyz"
+note = "Bebop's own documents list it. Verified code BebopRouter."
+ethereum = [
+    "0xbeb0009aca35087ce7ccf11637e24dd1aad3bf2a",
 ]
 
 [[group]]
@@ -150,6 +293,160 @@ base = [
 ]
 
 [[group]]
+entity = "Circle"
+category = "token_issuer"
+confidence = "high"
+role = "USDC minting wallet"
+source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md"
+note = "The USDC contract answers isMinter(this address) = 1: only Circle can appoint a minter. New USDC is made into it and USDC is burned from it ($45 billion on the monthly days)."
+ethereum = [
+    "0x55fe002aeff02f77364de339a1292923a15844b8",
+]
+
+[[group]]
+entity = "Curve"
+category = "dex"
+confidence = "high"
+role = "pool USDT/WBTC/WETH"
+source = "https://docs.curve.finance/llms-full.txt"
+note = "Curve's own documents use the address as its pool. Listed in several open lists."
+ethereum = [
+    "0xd51a44d3fae010294c616388b506acda1bfaae46",
+]
+
+[[group]]
+entity = "Curve"
+category = "dex"
+confidence = "high"
+role = "pool crvUSD/USDT"
+source = "https://docs.curve.finance"
+note = "Its own name says so and Curve's factory made it. Curve's documents list it."
+ethereum = [
+    "0x390f3595bca2df7d23783dfd126427cceb997bf4",
+]
+
+[[group]]
+entity = "Curve"
+category = "dex"
+confidence = "high"
+role = "pool crvUSD/USDC"
+source = "https://docs.curve.finance"
+note = "Its own name says so and Curve's factory made it. Curve's documents list it."
+ethereum = [
+    "0x4dece678ceceb27446b35c672dc7d61f30bad69e",
+]
+
+[[group]]
+entity = "Curve"
+category = "dex"
+confidence = "high"
+role = "pool TricryptoUSDT"
+source = "https://docs.curve.finance"
+note = "Its own name says so; its factory is Curve's. Curve's documents list it."
+ethereum = [
+    "0xf5f5b97624542d72a9e06f04804bf81baa15e2b4",
+]
+
+[[group]]
+entity = "Derive"
+category = "bridge"
+confidence = "high"
+role = "SlowDeposit"
+source = "https://docs.derive.xyz"
+note = "Derive's own documents list it. Verified code SlowDeposit."
+ethereum = [
+    "0xb8b9be9497811b11b7a7b93eb446b5e73f8732ff",
+]
+
+[[group]]
+entity = "Eco"
+category = "bridge"
+confidence = "high"
+role = "Routes, LocalProver"
+source = "https://docs.eco.com"
+note = "Eco's own documents list it. Verified code LocalProver, made by Eco's deployer 0x6cae25455bf5fcf19ce737ad50ee3bc481fcddd4."
+ethereum = [
+    "0xec064a2084d84155da6690ce374ffe0099278618",
+]
+
+[[group]]
+entity = "Ekubo"
+category = "dex"
+confidence = "high"
+role = "core contract, version 2"
+source = "https://docs.ekubo.org/reference/contracts/evm-v2"
+note = "Ekubo's own documents list the address as Core. Verified code Core.sol."
+ethereum = [
+    "0xe0e0e08a6a4b9dc7bd67bcb7aade5cf48157d444",
+]
+
+[[group]]
+entity = "Ekubo"
+category = "dex"
+confidence = "high"
+role = "core contract, version 3"
+source = "https://docs.ekubo.org/llms-full.txt"
+note = "Ekubo's own documents: Core is at this address on every EVM chain. Verified code Core.sol."
+ethereum = [
+    "0x00000000000014aa86c5d3c41765bb24e11bd701",
+]
+
+[[group]]
+entity = "ENS DAO"
+category = "defi"
+confidence = "high"
+role = "endowment"
+source = "https://docs.ens.domains"
+note = "The name endowment.ensdao.eth points to it and it points back. ENS's documents (proposal 7.7) say name fees go straight to it."
+ethereum = [
+    "0x4f2083f5fbede34c2714affb3105539775f7fe64",
+]
+
+[[group]]
+entity = "Enso"
+category = "dex"
+confidence = "high"
+role = "shortcuts"
+source = "https://docs.enso.build"
+note = "Enso's own documents list it. Verified code EnsoShortcuts."
+ethereum = [
+    "0x4fe93ebc4ce6ae4f81601cc7ce7139023919e003",
+]
+
+[[group]]
+entity = "ether.fi Cash"
+category = "payment_processor"
+confidence = "high"
+role = "top-up contract"
+source = "https://etherfi.gitbook.io/etherfi/llms-full.txt"
+note = "Ether.fi's own documents list the address as EtherFiSafeFactory; the verified code behind it is TopUpFactory. It sweeps the customers' own top-up contracts (106,064 of them)."
+ethereum = [
+    "0xf4e147db314947fc1275a8cbb6cde48c510cd8cf",
+]
+
+[[group]]
+entity = "Fluid"
+category = "defi"
+confidence = "high"
+role = "lending and trading pool"
+source = "https://github.com/Instadapp/fluid-contracts-public"
+note = "Fluid's own repository and other projects' documents name the address as its Liquidity contract."
+ethereum = [
+    "0x52aa899454998be5b000ad077a46bbe360f4e497",
+]
+
+[[group]]
+entity = "KyberSwap"
+category = "dex"
+confidence = "high"
+role = "executor"
+source = "https://docs.kyberswap.com/llms-full.txt"
+note = "KyberSwap's own documents list the address as AggregationExecutorProxy."
+ethereum = [
+    "0x8f10b468b06c6fd214b65f87778827f7d113f996",
+]
+
+[[group]]
 entity = "Layerswap"
 category = "bridge"
 role = "wallet that sends refunds"
@@ -157,6 +454,50 @@ source = "https://docs.layerswap.io/concepts/refunds"
 note = "The sender of the refund in the example Layerswap's own documentation gives."
 ethereum = [
     "0x08b00ceee2fb66029b53d76110b19eeaabfd1e65",
+]
+
+[[group]]
+entity = "LayerZero"
+category = "bridge"
+confidence = "high"
+role = "transfer wrapper"
+source = "https://docs.layerzero.network/llms-full.txt"
+note = "LayerZero's own documents list the address as LZMultiCall for Ethereum. Verified code LZMultiCall."
+ethereum = [
+    "0xacddac6c77318b615f7f6fb9bb67c6833e9c05f1",
+]
+
+[[group]]
+entity = "LI.FI"
+category = "bridge"
+confidence = "high"
+role = "Permit2 entrance"
+source = "https://github.com/lifinance/contracts"
+note = "LI.FI's own repository lists the address in its deployments; Sei's documents call it LI.FI Permit2 proxy. All of its payments go to LI.FI's main contract."
+ethereum = [
+    "0x8eed5e28216c0bc6f817df40ae6ca11c2294cc1c",
+]
+
+[[group]]
+entity = "Lista DAO"
+category = "dex"
+confidence = "high"
+role = "pool USDC/USDT"
+source = "https://docs.bsc.lista.org/for-developer/dex/smart-contract-ethereum"
+note = "Lista's own documents list this very address as ListaV3Pool USDT/USDC. Verified code ListaV3Pool."
+ethereum = [
+    "0xdcf7612fca2093a607e797238f47f804eca25728",
+]
+
+[[group]]
+entity = "Mayan"
+category = "bridge"
+confidence = "high"
+role = "Swift, receiving side"
+source = "https://docs.mayan.finance/llms-full.txt"
+note = "Mayan's own documents list the address as the Destination Contract for Ethereum. Verified code SwiftDest."
+ethereum = [
+    "0xd78d199f8c402e7b5cc2abe278df0412400a3bae",
 ]
 
 [[group]]
@@ -171,6 +512,39 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Metric"
+category = "dex"
+confidence = "high"
+role = "pool AAVE/USDC"
+source = "https://docs.metric.xyz/llms-full.txt"
+note = "The pool's own settings name the factory 0x2a53833cc95548cf52c7b159110e22d3a9018f32, which Metric's documents list as theirs. Verified code MetricOmmPool."
+ethereum = [
+    "0xb983153f242aed756ba7b6f03536a6fbab31779a",
+]
+
+[[group]]
+entity = "Metric"
+category = "dex"
+confidence = "high"
+role = "pool coin 0xfaba6f8e../USDC"
+source = "https://docs.metric.xyz/llms-full.txt"
+note = "The pool's own settings name the factory 0x2a53833cc95548cf52c7b159110e22d3a9018f32, which Metric's documents list as theirs. Verified code MetricOmmPool."
+ethereum = [
+    "0x8d37caecae9c5aa116f29269728253a494cc2947",
+]
+
+[[group]]
+entity = "Metric"
+category = "dex"
+confidence = "high"
+role = "pool USDC/USDT"
+source = "https://docs.metric.xyz/llms-full.txt"
+note = "The pool's own settings name the factory 0x2a53833cc95548cf52c7b159110e22d3a9018f32, which Metric's documents list as theirs. Verified code MetricOmmPool."
+ethereum = [
+    "0xaef2ad7abb651945e6d24276715f25bded0ad41e",
+]
+
+[[group]]
 entity = "Mt Pelerin"
 confidence = "high"
 role = "address that receives what customers sell"
@@ -178,6 +552,17 @@ source = "https://widget.mtpelerin.com/"
 note = "Mt Pelerin's own exchange widget names it as the address to send to."
 ethereum = [
     "0x9a760aa1fe631fd9ac0aee0965736121c7c132cc",
+]
+
+[[group]]
+entity = "Native"
+category = "dex"
+confidence = "high"
+role = "credit vault"
+source = "https://docs.native.org"
+note = "Native's own documents list it. Its own name is Native Credit Vault."
+ethereum = [
+    "0xe3d41d19564922c9952f692c5dd0563030f5f2ef",
 ]
 
 [[group]]
@@ -255,6 +640,17 @@ source = "https://docs.near-intents.org/security-compliance/treasury-addresses"
 note = "Its bridge's Bitcoin wallet; change address."
 bitcoin = [
     "bc1qp42j7hn3lup7gck6y6eks6x2lmnp800t6gy7sk",
+]
+
+[[group]]
+entity = "OKX"
+category = "dex"
+confidence = "high"
+role = "swap router of OKX Wallet"
+source = "https://web3.okx.com/llms-full.txt"
+note = "OKX's own documents list the address as DEX router for Ethereum. Verified code DexRouter."
+ethereum = [
+    "0x8feab81d36e7576107d5de0758c1b839be31b4f6",
 ]
 
 [[group]]
@@ -488,6 +884,28 @@ base = [
 ]
 
 [[group]]
+entity = "Ring Exchange"
+category = "dex"
+confidence = "high"
+role = "fwUSDC, wrapped USDC"
+source = "https://docs.ring.exchange"
+note = "Its factory is the Few Factory 0x7d86394139bf1122e82fdf45bb4e3b038a4464dd that Ring's documents list. Its own name is Few Wrapped USD Coin."
+ethereum = [
+    "0x0492560fa7cfd6a85e50d8be3f77318994f8f429",
+]
+
+[[group]]
+entity = "Ring Exchange"
+category = "dex"
+confidence = "high"
+role = "fwUSDT, wrapped USDT"
+source = "https://docs.ring.exchange"
+note = "Its factory is the Few Factory that Ring's documents list. Its own name is Few Wrapped Tether USD."
+ethereum = [
+    "0xef87f4608e601e8564800265aee1c1ffadf73283",
+]
+
+[[group]]
 entity = "Sky"
 category = "defi"
 role = "LitePSM pocket (holds the USDC behind swaps into DAI and USDS)"
@@ -495,6 +913,83 @@ source = "https://docs.spark.finance/llms-full.txt"
 note = "The documentation of Spark, a part of Sky, gives it as the pocket of Sky's LitePSM for USDC."
 ethereum = [
     "0x37305b1cd40574e4c5ce33f8e8306be057fd7341",
+]
+
+[[group]]
+entity = "Sky (MakerDAO)"
+category = "token_issuer"
+confidence = "high"
+role = "USDS-USDC exchange wrapper"
+source = "https://chainlog.sky.money/api/mainnet/active.json"
+note = "Sky's own address book names it WRAPPER_USDS_LITE_PSM_USDC_A; its psm() is Sky's 0xf6e72db5454dd049d0788e411b06cfaf16853042."
+ethereum = [
+    "0xa188eec8f81263234da3622a406892f3d630f98c",
+]
+
+[[group]]
+entity = "Tokenlon"
+category = "dex"
+confidence = "high"
+role = "market maker contract"
+source = "https://github.com/DefiLlama/dimension-adapters"
+note = "An open project reads Tokenlon's trades from it (dexs/tokenlon-dex.ts); Etherscan tags it Tokenlon. Verified code PMM."
+ethereum = [
+    "0x8d90113a1e286a5ab3e496fbd1853f265e5913c6",
+]
+
+[[group]]
+entity = "Tokenlon"
+category = "dex"
+confidence = "high"
+role = "AMMWrapperWithPath"
+source = "https://github.com/consenlabs/tokenlon-contracts"
+note = "The company's own repository keeps settlement records that name it. Verified code AMMWrapperWithPath, version 5.2.0; DefiLlama reads Tokenlon's trades from it."
+ethereum = [
+    "0x4a14347083b80e5216ca31350a2d21702ac3650d",
+]
+
+[[group]]
+entity = "Uniswap v3"
+category = "dex"
+confidence = "high"
+role = "pool USDC/WETH 0.01%"
+source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md"
+note = "Uniswap's factory 0x1f98431c8ad98523631ae4a59f267346ea31f984 answers getPool(USDC, WETH, 100) = this address."
+ethereum = [
+    "0xe0554a476a092703abdb3ef35c80e0d76d32939f",
+]
+
+[[group]]
+entity = "Uniswap v3"
+category = "dex"
+confidence = "high"
+role = "pool WBTC/USDT 0.05%"
+source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md"
+note = "Uniswap's factory 0x1f98431c8ad98523631ae4a59f267346ea31f984 answers getPool with this address. Verified code UniswapV3Pool."
+ethereum = [
+    "0x56534741cd8b152df6d48adf7ac51f75169a83b2",
+]
+
+[[group]]
+entity = "Uniswap v3"
+category = "dex"
+confidence = "high"
+role = "pool WETH/USDT 0.01%"
+source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md"
+note = "Uniswap's factory answers getPool with this address. Verified code UniswapV3Pool."
+ethereum = [
+    "0xc7bbec68d12a0d1830360f8ec58fa599ba1b0e9b",
+]
+
+[[group]]
+entity = "Uniswap v3"
+category = "dex"
+confidence = "high"
+role = "pool (coin 0x72dfb2e4.. / USDC) 0.01%"
+source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md"
+note = "Uniswap's factory answers getPool with this address. Verified code UniswapV3Pool."
+ethereum = [
+    "0x09c5f9b273de8d41e5dce0867ca67e78c92a3a32",
 ]
 
 [[group]]
