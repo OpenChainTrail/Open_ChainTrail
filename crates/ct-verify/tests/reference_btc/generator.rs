@@ -13,7 +13,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use ct_core::{
-    Address, BlockRef, Chain, Confidence, OutputSpend, ScriptType, SignatureKind, TxInput,
+    Address, BlockRef, Chain, Confidence, Label, OutputSpend, ScriptType, SignatureKind, TxInput,
     TxOutput, UtxoTx,
 };
 use ct_trace::testing::Recording;
@@ -21,6 +21,8 @@ use ct_trace::{Direction, Seed, TraceConfig};
 
 #[path = "boundaries.rs"]
 pub mod boundaries;
+#[path = "label_cases.rs"]
+pub mod label_cases;
 
 /// The first page of an address's history as the in-memory provider serves it: its
 /// confirmed transactions (paying or spending it), newest block first, 25 of them.
@@ -137,6 +139,8 @@ pub struct Case {
     pub failing: Vec<Address>,
     /// `Some`: served exactly as this recording (odd data); `None`: by the in-memory provider.
     pub replay: Option<Recording>,
+    /// Labels on: each labelled address's label. Empty: labels off.
+    pub labels: BTreeMap<Address, Label>,
 }
 
 #[derive(Debug, Clone)]
@@ -1349,6 +1353,7 @@ fn into_case(w: &mut World, name: String, seed: Seed, config: TraceConfig) -> Ca
         summaries: HashMap::new(),
         failing: Vec::new(),
         replay: None,
+        labels: BTreeMap::new(),
     };
     activity(w, &mut case);
     for (a, counts) in std::mem::take(&mut w.busy) {
@@ -1664,10 +1669,26 @@ pub fn case(i: usize, base: u64) -> Case {
     ];
     match kind {
         // The wallet that spent the coin (§3.3b): a coin spent with an address the payment
-        // goes back to, busy or not; sometimes with one that is not paid back to.
-        0 | 3 | 16 if w.rng.chance(75) => {
-            let h0 = w.rng.range(1_000, 40_000);
-            let v = w.rng.range(1_000_000, 900_000_000);
+        // goes back to, busy or not; sometimes with one that is not paid back to, or in a sale,
+        // a small CoinJoin or two traders' deposit.
+        0 | 3 | 16 if w.rng.chance(90) => {
+            // Most of them as several parties build a transaction (§3.5), or nearly so.
+            let several = if w.rng.chance(80) {
+                w.rng.pick(&[
+                    1, 1, 1, 1, 2, 2, 2, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 6, 6, 7, 7, 7, 7,
+                ])
+            } else {
+                0
+            };
+            let h0 = match several {
+                // The first inscription's block, on both sides of it.
+                2 | 3 => w.rng.range(767_426, 767_440),
+                _ => w.rng.range(1_000, 40_000),
+            };
+            let v = match several {
+                3 => w.rng.range(9_998, 10_003),
+                _ => w.rng.range(1_000_000, 900_000_000),
+            };
             let own = w.rng.range(1_000_000, 900_000_000);
             let start = w.fresh(v + 50_000, h0 - 1);
             let (held, hot, payee) = (w.addr(), w.addr(), w.addr());
@@ -1680,12 +1701,78 @@ pub fn case(i: usize, base: u64) -> Case {
             let change = if back { hot.clone() } else { w.addr() };
             let pay = w.rng.range(10_000, v + own - 20_000);
             let rest = v + own - pay - 10_000;
-            let outs = if w.rng.chance(50) {
+            let mut outs = if w.rng.chance(50) {
                 vec![out(&payee, pay), out(&change, rest)]
             } else {
                 vec![out(&change, rest), out(&payee, pay)]
             };
-            let (paid, pouts) = w.make(&coins, outs, Some(h0 + 1), |_| {});
+            let small = v.min(own) / 2;
+            match several {
+                // The coin handed on at its own value: with two outputs, or with three.
+                2 | 3 => {
+                    outs = vec![out(&payee, v), out(&change, own / 2)];
+                    if w.rng.chance(50) {
+                        let price = w.addr();
+                        outs.push(out(&price, own / 3));
+                    }
+                }
+                // Two equal outputs and each side's change.
+                4 => {
+                    let (one, two) = (w.addr(), w.addr());
+                    outs = vec![
+                        out(&payee, small),
+                        out(&one, small),
+                        out(&two, v - small - 500),
+                        out(&change, own - small - 500),
+                    ];
+                }
+                // The same with a second coin on the traced side.
+                5 => {
+                    let more = w.source(300_000, h0 - 1, Src::Funded);
+                    coins.push(more);
+                    let (one, two) = (w.addr(), w.addr());
+                    outs = vec![
+                        out(&payee, small),
+                        out(&one, small),
+                        out(&two, v + 300_000 - small - 500),
+                        out(&change, own - small - 500),
+                    ];
+                }
+                6 => {
+                    outs.sort_by_key(|o| o.address.as_ref() != Some(&payee));
+                    outs[0].script = ScriptType::P2wsh;
+                }
+                _ => {}
+            }
+            let near = w.rng.chance(25);
+            let (paid, pouts) = w.make(&coins, outs, Some(h0 + 1), |t| match several {
+                1 => t.inputs[0].signed_alone = Some(!near),
+                // An order-book trade's data, by each way to push it; or letters off by one.
+                7 => {
+                    let at = t.outputs.len() as u32;
+                    let push = ["07", "4c07", "4d0700"][t.inputs.len() % 2 + usize::from(at > 2)];
+                    let data = if near {
+                        "0053484f5244"
+                    } else {
+                        "53484f52440104"
+                    };
+                    t.outputs.push(TxOutput {
+                        index: at,
+                        address: None,
+                        value: 0,
+                        script_type: ScriptType::OpReturn,
+                        script_pubkey: format!("6a{push}{data}"),
+                    });
+                }
+                6 => {
+                    t.version = if near { 2 } else { 1 };
+                    t.locktime = 0;
+                    for i in &mut t.inputs {
+                        i.sequence = u32::MAX;
+                    }
+                }
+                _ => {}
+            });
             let paid_to = u32::from(pouts[0].address.as_ref() != Some(&payee));
             for o in pouts {
                 if w.rng.chance(50) {
@@ -2463,6 +2550,7 @@ pub fn d1_case(key_hex: usize) -> Case {
         summaries: HashMap::new(),
         failing: Vec::new(),
         replay: None,
+        labels: BTreeMap::new(),
     }
 }
 
@@ -2508,6 +2596,7 @@ pub fn d5_case() -> Case {
         summaries: HashMap::new(),
         failing: Vec::new(),
         replay: None,
+        labels: BTreeMap::new(),
     }
 }
 
@@ -3088,7 +3177,17 @@ fn honest(case: &mut Case) {
     for (a, (paid, spent, all)) in &counts {
         rec.histories
             .insert(a.as_str().to_string(), history_page(&case.txs, a));
-        if case.summaries.contains_key(a) {
+        if let Some((said, _)) = case.summaries.get(a) {
+            // The transactions it is said to have beyond these lie in later blocks, so that its
+            // page never contradicts its counts.
+            let mut page = ct_providers::bitcoin::uses(&history_page(&case.txs, a));
+            while page.len() < 25 && (page.len() as u64) < *said {
+                page.insert(0, (format!("later {}", page.len()), u64::MAX));
+            }
+            rec.uses.insert(a.as_str().to_string(), page);
+            if let Some(s) = rec.summaries.get_mut(a.as_str()) {
+                s.received_outputs = s.received_outputs.max(*paid);
+            }
             continue;
         }
         if let Some(s) = rec.summaries.get_mut(a.as_str()) {
@@ -3335,15 +3434,19 @@ pub fn card_case(i: usize, base: u64) -> Case {
 /// One case with the score card on for this many others.
 pub const CARD_EVERY: usize = 2;
 
+/// One case with labels on for this many others.
+pub const LABELS_EVERY: usize = 4;
+
 /// One case from several starts for this many others.
 pub const SEVERAL_EVERY: usize = 5;
 
 /// The cases of a run: `n` from `base`, then one from several starts for every
-/// [`SEVERAL_EVERY`] of them, and one with the score card on for every [`CARD_EVERY`] (beside
-/// the others, whose random streams are unchanged).
+/// [`SEVERAL_EVERY`] of them, one with the score card on for every [`CARD_EVERY`] and one with
+/// labels on for every [`LABELS_EVERY`] (beside the others, whose random streams are unchanged).
 pub fn cases(n: usize, base: u64) -> impl Iterator<Item = Case> {
     (0..n)
         .map(move |i| case(i, base))
         .chain((0..n / SEVERAL_EVERY).map(move |i| several_case(i, base)))
         .chain((0..n / CARD_EVERY).map(move |i| card_case(i, base)))
+        .chain((0..n / LABELS_EVERY).map(move |i| label_cases::case(i, base)))
 }

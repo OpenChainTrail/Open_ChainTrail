@@ -35,6 +35,8 @@ export interface GraphCanvasProps {
   display: Display;
   /** Displayed ids on the selected lead's path. */
   path: { nodes: Set<string>; edges: Set<string> } | null;
+  /** It was lit before and only stays lit, a point on it chosen: nothing is brought into view. */
+  pathKept?: boolean;
   /** Displayed node to keep in view (the selected lead). */
   focusId: string | null;
   /** Displayed nodes to bring into view once (e.g. the members of an opened group). */

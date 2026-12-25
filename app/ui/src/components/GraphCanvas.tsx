@@ -93,7 +93,7 @@ function useGraph(g: Shared, host: RefObject<HTMLDivElement | null>, controls: R
 }
 
 /** Highlight the selected lead's path and dim everything else; bring it into view. */
-function markPath(g: Shared, cy: Core, path: GraphCanvasProps["path"], focusId: string | null) {
+function markPath(g: Shared, cy: Core, path: GraphCanvasProps["path"], focusId: string | null, kept: boolean) {
   cy.batch(() => {
     cy.elements().removeClass("path dim");
     if (!path) return;
@@ -120,7 +120,8 @@ function markPath(g: Shared, cy: Core, path: GraphCanvasProps["path"], focusId: 
   // came or moved is never left out of the picture.
   const changed = isSmall(cy) && g.shownFor === focusId;
   g.shownFor = focusId;
-  if (path && !held && !back) {
+  // Nor for a click on a point of the route that is lit already: the drawing stays under the pointer.
+  if (path && !held && !back && !kept) {
     leftOpening(g);
     const show = (animate: boolean) => {
       const eles = cy.elements(".path");
@@ -133,10 +134,10 @@ function markPath(g: Shared, cy: Core, path: GraphCanvasProps["path"], focusId: 
 }
 
 /** What is lit, in view, chosen and marked on it, in this order after each drawing. */
-function useChoice(g: Shared, { display, path, focusId, viewTarget, selected, marks }: GraphCanvasProps) {
+function useChoice(g: Shared, { display, path, pathKept = false, focusId, viewTarget, selected, marks }: GraphCanvasProps) {
   useEffect(() => {
-    if (g.cy) markPath(g, g.cy, path, focusId);
-  }, [g, display, path, focusId]);
+    if (g.cy) markPath(g, g.cy, path, focusId, pathKept);
+  }, [g, display, path, focusId, pathKept]);
 
   // Bring newly opened nodes into view (once per request).
   const shownTarget = useRef<{ ids: string[] } | null>(null);

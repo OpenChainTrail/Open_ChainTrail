@@ -168,6 +168,12 @@ describe("share bars", () => {
     const caption: Block = { kind: "text", style: "small", text: "Shares of the traced amount." };
     const after: Block = { kind: "heading", level: 2, text: "What comes next" };
     const page = async (blocks: Block[]) => (await renderPdfCounted({ title: "Test", footer: "Test", generatedAt: when, appVersion: null, blocks }, fontFiles())).headingPages;
+    /** How many pieces of text the first page draws. */
+    const wordsOnFirst = async (blocks: Block[]) => {
+      const { bytes } = await renderPdfCounted({ title: "Test", footer: "Test", generatedAt: when, appVersion: null, blocks }, fontFiles());
+      return (pageText(await PDFDocument.load(bytes), 0).match(/T[jJ]$/gm) ?? []).length;
+    };
+    let all: number | undefined;
     let moved = 0;
     for (let n = 30; n <= 52; n++) {
       const lines = Array.from({ length: n }, () => line);
@@ -176,9 +182,13 @@ describe("share bars", () => {
       const drawn = pages.filter((r, k) => r > (without[k] ?? without[without.length - 1]!));
       // The sentence's tint and the bars are drawn on one page.
       expect(drawn, `after ${n} lines`).toHaveLength(1);
-      if (pages.length > 1) moved++;
-      // Nothing is drawn on a page after theirs: the caption did not go over alone.
-      expect(pages[pages.length - 1], `after ${n} lines`).toBe(drawn[0]);
+      if (pages[0] === 1) moved++;
+      else {
+        // The caption did not go over alone: only the closing line for a screen reader may.
+        const words = (await wordsOnFirst([...lines, answer, bars, caption])) - n;
+        all ??= words;
+        expect(all - words, `after ${n} lines`).toBeLessThanOrEqual(pages.length - 1);
+      }
     }
     expect(moved).toBeGreaterThan(0);
     // A heading over them goes with them.

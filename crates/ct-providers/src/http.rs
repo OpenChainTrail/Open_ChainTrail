@@ -796,7 +796,7 @@ impl HttpClient {
                         }
                         return Err(ProviderError::Unavailable {
                             source_name: source_name.to_string(),
-                            detail: with_causes(&e),
+                            detail: self.why_not_sent(&e),
                         });
                     }
                     // Without the URL, as above.
@@ -809,6 +809,22 @@ impl HttpClient {
             sleep(retry_after.unwrap_or(backoff).min(MAX_BACKOFF)).await;
             backoff = backoff.saturating_mul(2).min(MAX_BACKOFF);
         }
+    }
+
+    /// Why nothing came back, in plain words first; the library's own ("tunnel error: failed to
+    /// create underlying connection …") follows in brackets for whoever can use it.
+    fn why_not_sent(&self, e: &reqwest::Error) -> String {
+        let plain = match (e.is_connect(), e.is_timeout(), &self.config.proxy) {
+            (true, _, Some(_)) => {
+                "the proxy in Settings did not answer, or could not reach the source. Check that it is running, or remove it in Settings"
+            }
+            (_, true, _) => "no answer in time. Try again in a minute",
+            (true, _, None) => {
+                "it could not be reached. Check your internet connection, then try again"
+            }
+            _ => "the connection broke off. Try again in a minute",
+        };
+        format!("{plain}. (Detail: {})", with_causes(e))
     }
 
     fn interval(&self, host: &str) -> Duration {
@@ -1588,6 +1604,41 @@ mod tests {
         h.abort();
         assert!(err.contains("error sending request"), "{err}");
         assert!(err.to_ascii_lowercase().contains("timed out"), "{err}");
+        assert!(err.contains("no answer in time. Try again"), "{err}");
+    }
+
+    #[tokio::test]
+    async fn a_connection_that_fails_says_so_in_plain_words_and_names_the_proxy() {
+        // A port nothing listens on: taken, then let go.
+        let closed = {
+            let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            l.local_addr().unwrap()
+        };
+        let ask = |proxy: Option<String>, direct: bool| async move {
+            let http = HttpClient::new(HttpConfig {
+                max_retries: 0,
+                direct,
+                proxy,
+                proxy_error: None,
+                ..HttpConfig::default()
+            })
+            .unwrap();
+            http.get_text("t", &format!("http://{closed}/x"))
+                .await
+                .unwrap_err()
+                .to_string()
+        };
+        let plain = ask(None, true).await;
+        assert!(
+            plain.contains("it could not be reached. Check your internet connection"),
+            "{plain}"
+        );
+        assert!(!plain.contains("proxy"), "{plain}");
+        let through = ask(Some(format!("http://{closed}")), true).await;
+        assert!(
+            through.contains("the proxy in Settings did not answer"),
+            "{through}"
+        );
     }
 
     /// A host that accepts every connection and never answers; counts the connections.

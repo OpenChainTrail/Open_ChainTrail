@@ -558,7 +558,8 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
                   page.budget,
                 )}
               </span>
-              <span className="small">{waitNote(chain === "tron" ? "tron" : chain === "ethereum" ? "ethereum" : "rollup", now - started)}</span>
+              {/* Not while only the last lookups are left: "often takes a few minutes" beside them read as a contradiction. */}
+              {progress?.reading?.kind !== "finishing" && <span className="small">{waitNote(chain === "tron" ? "tron" : chain === "ethereum" ? "ethereum" : "rollup", now - started)}</span>}
               {pace !== null && left !== null && left > 0 && (
                 <span className="muted small">
                   At most about {formatWait(left)} left at this pace (it often ends sooner).

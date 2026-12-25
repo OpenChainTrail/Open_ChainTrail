@@ -15,6 +15,7 @@ import { scenePicture } from "./scenePicture";
 import { sceneInReports } from "./scenePref";
 import { verdict } from "./verification";
 import { type TraceContext, traceReport } from "./report";
+import { trifleRows } from "./reportParts";
 import { type ReportSection } from "./reportSections";
 
 /** The PDF report on one trace as bytes (the report that is saved, and the evidence bundle's). */
@@ -24,7 +25,7 @@ export async function traceReportPdf(view: AnyTrace, ctx: TraceContext = {}, log
   const doc = traceReport(t, { ...ctx, ...recorded, ...(await madeWith()), scene: sceneInReports() ? await scenePicture(t) : null });
   // The answer starts on page one where it can, its last bars over the page if they must.
   const answer = doc.blocks.findIndex((b) => b.kind === "callout" && b.tone === "info");
-  const blocks = doc.blocks.map((b, i) => ((b.kind === "callout" || b.kind === "bars") && answer >= 0 && (i === answer || i === answer + 1) ? { ...b, flow: true } : b));
+  const blocks = trifleRows(doc.blocks).map((b, i) => ((b.kind === "callout" || b.kind === "bars") && answer >= 0 && (i === answer || i === answer + 1) ? { ...b, flow: true } : b));
   return renderPdf({ ...doc, blocks }, fontFiles());
 }
 
@@ -54,8 +55,10 @@ export async function shortPdf(view: AnyTrace, ctx: TraceContext = {}, when = ne
   // Per fit: with the picture, without it, and last with the answer's bars free to end a page
   // between two rows, before the next fit leaves out steps of the route.
   // The graph is worth the closing guide's longer form, which says nothing more than the brief one.
-  const tries: { picture: ShortPicture; flow?: boolean | "all"; brief?: boolean; small?: number }[] = [
+  const tries: { picture: ShortPicture; flow?: boolean | "all"; brief?: boolean; small?: number; guideFirst?: boolean }[] = [
     ...[{}, { brief: true }, { brief: true, small: 0.3 }, { brief: true, small: 0.6 }, { brief: true, small: 0.75 }, { brief: true, small: 1 }].flatMap((how) => (["answer", "first", "last"] as const).map((picture) => ({ picture, ...how }))),
+    { picture: "last", brief: true, guideFirst: true },
+    { picture: "last", brief: true, small: 1, guideFirst: true },
     { picture: "none" },
     { picture: "none", brief: true },
     { picture: "none", flow: true },
@@ -69,13 +72,13 @@ export async function shortPdf(view: AnyTrace, ctx: TraceContext = {}, when = ne
   const order = [some, few].flatMap((fits) => [false, true].flatMap((flow) => fits.flatMap((fit) => tries.filter((x) => (x.flow ?? false) === flow).map((how) => ({ fit, how })))));
   const last = { fit: SHORT_FITS[SHORT_FITS.length - 1]!, how: { picture: "none" as ShortPicture, flow: "all" as const, brief: true } };
   const lay = async (fit: ShortFit, how: (typeof tries)[number]) => {
-    const { picture, flow = false, brief = false, small = 0 } = how;
-    const doc = shortReport(t, ctx, when, brief ? { ...fit, brief } : fit, picture, flow, small);
+    const { picture, flow = false, brief = false, small = 0, guideFirst = false } = how;
+    const doc = shortReport(t, ctx, when, brief ? { ...fit, brief, guideFirst } : fit, picture, flow, small);
     const at = doc.blocks.findIndex((b) => b.kind === "graph");
     const graph = doc.blocks[at];
     // One too wide for an upright page is in the full report only, on a page of its own.
     if (picture !== "none" && (graph?.kind !== "graph" || !graphInline(graph.picture))) return null;
-    const m = await renderPdfCounted(doc, fontFiles());
+    const m = await renderPdfCounted({ ...doc, blocks: trifleRows(doc.blocks) }, fontFiles());
     const ordinal = doc.blocks.slice(0, at).filter((b) => b.kind === "heading" || b.kind === "graph").length;
     const answer = doc.blocks.findIndex((b) => b.kind === "bars");
     const heads = doc.blocks.slice(0, Math.max(0, answer)).filter((b) => b.kind === "heading" || b.kind === "graph").length;

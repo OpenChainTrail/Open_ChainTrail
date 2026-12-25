@@ -27,7 +27,7 @@ describe("what a running account trace is reading", () => {
     expect(readingText({ kind: "transaction", hash: HASH })).toBe("Reading transaction 80505904…2d0ec6");
     expect(readingText({ kind: "address", address: TRON })).toBe("Checking how busy THQKidZh…baCb7u is");
     expect(readingText({ kind: "balances", address: TRON })).toContain("balance of THQKidZh…baCb7u");
-    expect(readingText({ kind: "finishing" })).toMatch(/^Almost done/);
+    expect(readingText({ kind: "finishing" })).toMatch(/^Nothing is left to follow: the last lookups/);
   });
   it("says nothing without a reading (Bitcoin, before the first answer, a facts check)", () => {
     expect(readingNow(null)).toBeNull();

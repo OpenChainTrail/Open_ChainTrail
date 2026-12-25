@@ -14,6 +14,6 @@ export function caseReportDoc(
   generatedAt = new Date(),
   scenes?: ReadonlyMap<string, ScenePicture>,
 ): ReportDoc {
-  const options: CaseReportOptions = { sections, checks: data.checks, verifications: data.verifications, appVersion: data.appVersion, app: data.app, scenes, pictures: data.pictures };
+  const options: CaseReportOptions = { sections, checks: data.checks, verifications: data.verifications, appVersion: data.appVersion, app: data.app, scenes, pictures: data.pictures, freezes: data.freezes };
   return caseReport(file, data.traces, generatedAt, options);
 }

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import btcColonial from "../../fixtures/btc_trace_colonial.json";
-import btcSilkRoad from "../../fixtures/btc_trace_silkroad.json";
+import btcColonial from "../../fixtures/earlier/btc_trace_colonial.json";
+import btcSilkRoad from "../../fixtures/earlier/btc_trace_silkroad.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import tronHamas from "../../fixtures/tron_trace_hamas.json";
-import ethExchange from "../../fixtures/eth_trace_exchange10.json";
+import ethExchange from "../../fixtures/earlier/eth_trace_exchange10.json";
 import type { AccountTraceView, Claim, TraceView } from "../api/types";
 import { plural } from "./format";
-import { labelledStopTitle, leadCategory, plainStopTitle, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
+import { isBusyOnly, labelledStopTitle, leadCategory, plainStopTitle, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
 import { changeAlsoEnd, fromAccount, fromBtc, leadKind, leadMeaning, leadName } from "./model";
 import { nextSteps } from "./nextSteps";
 import { moneyAnswer } from "./storyMoney";
@@ -226,5 +226,16 @@ describe("a route that ends at the step limit", () => {
   it("states no second count of steps beside the limit", () => {
     const t = fromBtc(btcSilkRoad as unknown as TraceView);
     expect(storyRoute(t, 0)!.intro).not.toContain("counted as");
+  });
+});
+
+describe("an end known only by its activity (ADR-0138)", () => {
+  it("is explained as a busy wallet nobody has named, never as a known or detected service", async () => {
+    const { default: ten } = await import("../../fixtures/earlier/eth_trace_exchange10.json");
+    const t = fromAccount(ten as never);
+    const busy = t.leads.filter((l) => l.kind.kind === "endpoint" && isBusyOnly(l));
+    expect(busy).toHaveLength(1);
+    expect(leadMeaning(t, busy[0]!)).toMatch(/reached a busy wallet\..*Nobody has named its owner/);
+    expect(leadMeaning(t, busy[0]!)).not.toContain("detected service");
   });
 });

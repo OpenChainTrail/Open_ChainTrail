@@ -17,10 +17,10 @@ wallet), and hand over a report that says how sure each step is.
 
 ## Download
 
-**The first release, 0.1.0, is still to come**, and until then the [releases page](../../releases) is empty:
-[CONTRIBUTING.md](CONTRIBUTING.md) says how to run the program from its source. Once it is out, take the installer
-for your system from there: `.msi` or `-setup.exe` for Windows, `.dmg` for macOS (`aarch64` for Apple Silicon, `x64`
-for Intel), `.deb`, `.rpm` or `.AppImage` for Linux.
+**The first release, 0.1.0, is still to come**, and until then the [releases page](../../releases) holds only
+the weekly label file, no installer: [CONTRIBUTING.md](CONTRIBUTING.md) says how to run the program from its
+source. Once it is out, take the installer for your system from there: `.msi` or `-setup.exe` for Windows,
+`.dmg` for macOS (`aarch64` for Apple Silicon, `x64` for Intel), `.deb`, `.rpm` or `.AppImage` for Linux.
 
 **Check it before you open it.** Download `SHA256SUMS` from the same release into the same folder, then:
 

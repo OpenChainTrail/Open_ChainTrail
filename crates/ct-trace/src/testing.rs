@@ -9,6 +9,7 @@ use ct_core::{
     Address, AddressSummary, BlockRef, Chain, OutputSpend, ScriptType, TxHabits, TxInput, TxOutput,
     UtxoTx,
 };
+use ct_providers::bitcoin::Held;
 use ct_providers::bitcoin::uses;
 use ct_providers::{BitcoinProvider, ProviderError, TxsBetween};
 
@@ -220,20 +221,34 @@ impl BitcoinProvider for MemoryBitcoin {
                 detail: "HTTP 503".into(),
             });
         }
-        Ok(self
-            .summaries
-            .get(address)
-            .cloned()
-            .unwrap_or(AddressSummary {
-                address: address.clone(),
-                tx_count: 2,
-                received_outputs: 1,
-                received: 0,
-                spent_outputs: 1,
-                spent: 0,
-                unconfirmed_tx_count: 0,
-                unconfirmed_delta: 0,
-            }))
+        let paid = paid(self.txs.values(), address);
+        let said = self.summaries.get(address).cloned();
+        let said = said.map(|s| AddressSummary {
+            // Never less than the transactions added show.
+            received_outputs: s.received_outputs.max(paid),
+            ..s
+        });
+        Ok(said.unwrap_or_else(|| AddressSummary {
+            address: address.clone(),
+            tx_count: 2,
+            received_outputs: paid,
+            received: 0,
+            spent_outputs: 1,
+            spent: 0,
+            unconfirmed_tx_count: 0,
+            unconfirmed_delta: 0,
+        }))
+    }
+
+    /// The transactions an address is said to have beyond those added lie in later blocks, so
+    /// that its page never contradicts its counts.
+    async fn address_uses(&self, address: &Address) -> Result<Vec<(String, u64)>, ProviderError> {
+        let mut page = uses(&self.address_txs(address, None).await?);
+        let said = self.summaries.get(address).map_or(0, |s| s.tx_count);
+        while page.len() < MEMORY_PAGE && (page.len() as u64) < said {
+            page.insert(0, (format!("later {}", page.len()), u64::MAX));
+        }
+        Ok(page)
     }
 
     /// The address's confirmed transactions, newest block first, then by id; 25 a page.
@@ -333,6 +348,17 @@ pub const MEMORY_PAGE: usize = 25;
 
 /// An address's confirmed transactions among `txs`, newest block first, then by id: the
 /// order [`MemoryBitcoin`] pages them in.
+/// How many outputs of these transactions pay the address, at least one.
+pub fn paid<'a>(txs: impl Iterator<Item = &'a UtxoTx>, address: &Address) -> u64 {
+    let to_it = |t: &UtxoTx| {
+        t.outputs
+            .iter()
+            .filter(|o| o.address.as_ref() == Some(address))
+            .count()
+    };
+    txs.map(to_it).sum::<usize>().max(1) as u64
+}
+
 pub fn memory_history<'a>(txs: impl Iterator<Item = &'a UtxoTx>, address: &Address) -> Vec<UtxoTx> {
     let mut all: Vec<UtxoTx> = txs
         .filter(|t| t.block.is_some())
@@ -555,6 +581,10 @@ impl BitcoinProvider for Recorder<'_> {
             .insert(format!("{txid}:{vout}"), s.clone());
         Some(s)
     }
+
+    async fn held(&self, what: Held<'_>) -> bool {
+        self.inner.held(what).await
+    }
 }
 
 /// Serves exactly what a [`Recording`] holds; anything else is "not found", and counted
@@ -699,5 +729,19 @@ impl BitcoinProvider for Replay {
     async fn known_spend(&self, txid: &str, vout: u32) -> Option<OutputSpend> {
         let key = format!("{txid}:{vout}");
         self.recording.shown_spends.get(&key).cloned()
+    }
+
+    /// What the recording has: a fact it does not have is asked for only where nothing else
+    /// settles the answer, so a trace recorded when they were asked in another order replays.
+    async fn held(&self, what: Held<'_>) -> bool {
+        let r = &self.recording;
+        match what {
+            Held::Activity(a) => r.summaries.contains_key(a.as_str()),
+            Held::Uses(a) => {
+                r.uses.contains_key(a.as_str()) || r.histories.contains_key(a.as_str())
+            }
+            Held::Tx(t) => r.txs.contains_key(t) || r.habits.contains_key(t),
+            Held::Outspends(t) => r.outspends.contains_key(t),
+        }
     }
 }

@@ -91,21 +91,30 @@ fn leader(outputs: [Facts; 2], lead: i32) -> Option<usize> {
 /// The traces' change guess with the card beside it (ADR-0123); `card` is `None` where a fact
 /// could not be read. An output the card names is the answer: Medium, or High where the rule on
 /// the transaction alone says the same at High. Where the card is silent, that rule's answer is
-/// used only if the card leans to it (Medium); otherwise it is Low, which no trace uses.
+/// used only if the card leans to it (Medium); otherwise it is Low, which no trace uses. Where
+/// both say one output at Medium, whether the card names it or leans to it changes nothing, the
+/// evidence included: a trace need not read what would tell (`hangs_on`).
 pub fn with_card(alone: Option<ChangeGuess>, card: Option<[Facts; 2]>) -> Option<ChangeGuess> {
     let Some(n) = card.and_then(decide).map(|n| n as u32) else {
         let leans = card.and_then(|c| leader(c, CARD_LEAN));
         return alone.map(|g| {
             let kept = leans.map(|n| n as u32) == Some(g.output);
             let most = [Confidence::Low, Confidence::Medium][usize::from(kept)];
+            let mut evidence = g.evidence;
+            if kept {
+                evidence.insert(0, CARD_LEANS_EVIDENCE.to_string());
+            }
             ChangeGuess {
                 confidence: g.confidence.min(most),
+                evidence,
                 ..g
             }
         });
     };
-    let mut evidence = vec![CARD_EVIDENCE.to_string()];
     let agrees = alone.filter(|g| g.output == n);
+    let medium = agrees.as_ref().map(|g| g.confidence) == Some(Confidence::Medium);
+    let said = [CARD_EVIDENCE, CARD_LEANS_EVIDENCE][usize::from(medium)];
+    let mut evidence = vec![said.to_string()];
     let confidence = agrees
         .as_ref()
         .map_or(Confidence::Medium, |g| g.confidence.max(Confidence::Medium));
@@ -119,8 +128,113 @@ pub fn with_card(alone: Option<ChangeGuess>, card: Option<[Facts; 2]>) -> Option
     })
 }
 
+/// The facts about one output read so far.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Read {
+    /// `new` and `spent` mean nothing until they are read.
+    pub facts: Facts,
+    pub new: bool,
+    pub spent: bool,
+    /// Whether the payment's own signatures let its spender's differ (either kind shown).
+    pub signed: bool,
+}
+
+/// The sixteen ways a spending transaction can differ.
+fn ways() -> impl Iterator<Item = Differs> {
+    (0..16).map(|k| Differs {
+        version: k & 1 > 0,
+        lock_time: k & 2 > 0,
+        sequence: k & 4 > 0,
+        signatures: k & 8 > 0,
+    })
+}
+
+impl Read {
+    /// What the payment itself shows of its output `n`, nothing else read.
+    pub fn start(tx: &UtxoTx, n: usize) -> Self {
+        let (all, long) = signatures(&tx.into());
+        Read {
+            facts: facts(tx, n, false, None),
+            signed: long > 0 || all >= SIGNATURES_FOR_HABIT,
+            ..Read::default()
+        }
+    }
+
+    /// What `new` can still be, and the points the spending can still give.
+    fn open(&self) -> (Vec<bool>, Vec<i32>) {
+        let of = |spent| {
+            let new = false;
+            Facts {
+                new,
+                spent,
+                ..self.facts
+            }
+            .points()
+        };
+        let new = match self.new {
+            true => vec![self.facts.new],
+            false => vec![false, true],
+        };
+        let points = match self.spent {
+            true => vec![of(self.facts.spent)],
+            false => ways()
+                .filter(|d| self.signed || !d.signatures)
+                .map(|d| of(Some(d)))
+                .collect(),
+        };
+        (new, points)
+    }
+}
+
+/// The traces' answer ([`with_card`]) as far as they use it, from each output's points and
+/// whether its address is new: the output, and whether at High.
+fn used(alone: Option<(usize, Confidence)>, of: [(i32, bool); 2]) -> Option<(usize, bool)> {
+    let points = of.map(|(p, new)| p + if new { CARD_NEW } else { 0 });
+    let ahead = points[1] - points[0];
+    let best = usize::from(ahead > 0);
+    let (lead, new) = (ahead.abs(), of[best].1);
+    let kept = alone.is_some_and(|(n, c)| n == best && c.followable() && lead >= CARD_LEAN);
+    let named = lead >= CARD_MIN_LEAD;
+    let high = named && alone == Some((best, Confidence::High));
+    (new && (named || kept)).then_some((best, high))
+}
+
+/// Which unread facts of the two outputs the traces' answer still hangs on: for each output,
+/// whether its address being new can change it, and whether what spent it can. All `false`:
+/// the answer is settled, whatever the rest is.
+pub fn hangs_on(alone: Option<&ChangeGuess>, read: [Read; 2]) -> [(bool, bool); 2] {
+    let alone = alone.map(|g| (g.output as usize, g.confidence));
+    let open = [read[0].open(), read[1].open()];
+    [0, 1].map(|n| {
+        let ((new, points), (their_new, their_points)) = (&open[n], &open[1 - n]);
+        let (mut by_new, mut by_spent) = (false, false);
+        for theirs in their_points {
+            for other in their_new {
+                let answer = |p: i32, new: bool| {
+                    let mut of = [(*theirs, *other); 2];
+                    of[n] = (p, new);
+                    used(alone, of)
+                };
+                by_new |= points
+                    .iter()
+                    .any(|p| answer(*p, new[0]) != answer(*p, new[new.len() - 1]));
+                by_spent |= new.iter().any(|w| {
+                    points
+                        .iter()
+                        .any(|p| answer(*p, *w) != answer(points[0], *w))
+                });
+            }
+        }
+        (by_new, by_spent)
+    })
+}
+
 /// What the card's answer rests on, in one line.
 pub const CARD_EVIDENCE: &str = "an address never used before, and the payment's facts and what spent its two outputs point at it by 99 to 1 (score card)";
+
+/// The same where the card is asked beside signals that name the output already: it leads by
+/// `CARD_LEAN` or more.
+pub const CARD_LEANS_EVIDENCE: &str = "the payment's facts, what spent its two outputs and an address never used before lean to it too (score card)";
 
 /// Whether the card reads `tx` at all: confirmed, exactly two outputs, to two different
 /// addresses, neither of them an input's, and every input's address known. The caller leaves
@@ -257,7 +371,8 @@ mod tests {
             (Medium, Medium, Medium),
             (Low, Low, Medium),
         ] {
-            assert_eq!(said(with_card(alone(1, level), leans)), Some((1, kept, 1)));
+            // The card's own word first, then the signal's: nothing hangs on "names" or "leans".
+            assert_eq!(said(with_card(alone(1, level), leans)), Some((1, kept, 2)));
             assert_eq!(said(with_card(alone(0, level), leans)), Some((0, Low, 1)));
             assert_eq!(
                 said(with_card(alone(1, level), names)),
@@ -271,6 +386,75 @@ mod tests {
         }
         assert_eq!(said(with_card(None, names)), Some((1, Medium, 1)));
         assert_eq!(said(with_card(None, leans)), None);
+    }
+
+    /// Whatever the unread facts turn out to be: where none is said to matter, `with_card`
+    /// gives one answer, and each that is said to matter can change it alone.
+    #[test]
+    fn an_answer_is_settled_only_when_no_unread_fact_can_change_it() {
+        let ways: Vec<Differs> = ways().collect();
+        let used = |g: Option<ChangeGuess>| {
+            g.filter(|g| g.confidence.followable())
+                .map(|g| (g.output, g.confidence, g.evidence))
+        };
+        let (mut yes, mut no) = (0, 0);
+        for n in 0..4096usize {
+            let of = |bits: usize| Facts {
+                same_type: bits & 1 > 0,
+                below_smallest: bits & 2 > 0,
+                zeros: if bits & 4 > 0 { 3 } else { 0 },
+                new: bits & 8 > 0,
+                ..Facts::default()
+            };
+            let mut read = [of(n), of(n >> 4)].map(|facts| Read {
+                facts,
+                new: n & 256 > 0,
+                spent: n & 512 > 0,
+                signed: n % 7 < 4,
+            });
+            read[1].facts.last = true;
+            read[1].new = n & 1024 > 0;
+            read[1].spent = n & 2048 > 0;
+            let guesses = [
+                None,
+                Some((1, Confidence::High)),
+                Some((0, Confidence::Medium)),
+            ];
+            let alone = guesses[n % 3].map(|(output, confidence)| ChangeGuess {
+                output,
+                score: 0.9,
+                confidence,
+                evidence: Vec::new(),
+            });
+            // The answer with the unread facts as the ten bits of `k` say.
+            let answers: Vec<_> = (0..1024usize)
+                .map(|k| {
+                    let mut f = read.map(|r| r.facts);
+                    for (i, r) in read.iter().enumerate() {
+                        if !r.new {
+                            f[i].new = k >> (8 + i) & 1 > 0;
+                        }
+                        if !r.spent {
+                            let way = k >> (4 * i) & if r.signed { 15 } else { 7 };
+                            f[i].spent = Some(ways[way]);
+                        }
+                    }
+                    used(with_card(alone.clone(), Some(f)))
+                })
+                .collect();
+            let changes = |bits: usize| (0..1024).any(|k| answers[k] != answers[k & !bits]);
+            let said = hangs_on(alone.as_ref(), read);
+            assert_eq!(
+                said,
+                [(changes(256), changes(15)), (changes(512), changes(240))],
+                "{n}: {read:?}"
+            );
+            let settled = said == [(false, false); 2];
+            assert_eq!(settled, answers.iter().all(|a| *a == answers[0]));
+            yes += usize::from(settled);
+            no += usize::from(!settled);
+        }
+        assert!(yes > 300 && no > 300, "{yes} {no}");
     }
 
     /// 150 made-up payments scored by the study's own script.

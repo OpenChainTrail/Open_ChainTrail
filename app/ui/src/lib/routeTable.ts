@@ -24,7 +24,9 @@ import {
   isAllocated,
   isCertain,
   seedOutputTime,
-  traceLabels,
+  type WeakNames,
+  namedByWeak,
+  weakLabelled,
 } from "./model";
 
 /** How a row's amount is known. */
@@ -73,6 +75,9 @@ export interface RouteRow {
   /** The graph line this row is (the two views share their selection by it). */
   edge: string;
   hop: number;
+  /** Its place on this route, 1 at the start of the trace: rows side by side share one, and none is
+   * left out, as the Story counts them. */
+  step: number;
   /** When the transfer was made; for a cross-chain link, when the other chain shows the
    * arrival (null: not known, or not arrived). */
   time: number | null;
@@ -173,7 +178,7 @@ function wholeOf(t: Trace, e: MEdge, from: MNode | undefined, to: MNode | undefi
   return [...whole.values()].reduce((x, v) => x + v, 0n);
 }
 
-function end(n: MNode | undefined, id: string, names: Map<string, string>, weak?: ReadonlySet<string>): RouteEnd {
+function end(n: MNode | undefined, id: string, names: Map<string, string>, weak: WeakNames): RouteEnd {
   const name = (n?.label ?? id).replace(/\n/g, " ");
   return {
     node: id,
@@ -182,13 +187,8 @@ function end(n: MNode | undefined, id: string, names: Map<string, string>, weak?
     line: names.get(id) ?? name,
     address: n?.address ?? null,
     seed: n?.seed ?? false,
-    ...(n?.address && weak?.has(n.address) && n.entity ? { weak: true } : {}),
+    ...(n && namedByWeak(weak, n) ? { weak: true } : {}),
   };
-}
-
-/** The addresses the trace names by a label of low confidence (ADR-0083). */
-export function weakLabelled(t: Trace): Set<string> {
-  return new Set(traceLabels(t).filter((l) => l.claim.kind === "attribution" && l.claim.confidence === "low").map((l) => l.address));
 }
 
 /** The route to a lead, row by row; null when the lead is not in the trace. */
@@ -233,6 +233,7 @@ export function routeTable(t: Trace, leadIndex: number): RouteTable | null {
       return {
         edge: e.id,
         hop: e.hop,
+        step: 0,
         time: e.time,
         txid: e.txid,
         from: end(from, e.source, names, weak),
@@ -257,6 +258,7 @@ export function routeTable(t: Trace, leadIndex: number): RouteTable | null {
     return {
       edge: e.id,
       hop: e.hop,
+        step: 0,
       time: e.time,
       txid: e.txid,
       from: end(from, e.source, names, weak),
@@ -290,6 +292,8 @@ export function routeTable(t: Trace, leadIndex: number): RouteTable | null {
   const allocatedFrom = rows.findIndex((r) => r.basis === "allocation");
   const times = rows.filter((r) => r.time !== null).map((r) => r.time!);
   const hops = new Set(rows.map((r) => r.hop));
+  const inOrder = [...hops].sort((a, b) => a - b);
+  for (const r of rows) r.step = inOrder.indexOf(r.hop) + 1;
   // Such as a wallet moving its own coins between two of these transfers.
   const skipped: number[] = [];
   for (let n = 1; n < Math.max(0, ...hops); n += 1) if (!hops.has(n)) skipped.push(n);
@@ -313,7 +317,7 @@ export function routeLines(t: Trace, leadIndex: number): { nodes: Set<string>; e
 }
 
 /** Why the rows' numbers skip some: said wherever they do. */
-export function skippedText(skipped: readonly number[], unit: "step" | "hop"): string {
+export function skippedText(skipped: readonly number[]): string {
   const one = skipped.length === 1;
   // Three or more in a row as "4 to 9".
   const runs: number[][] = [];
@@ -324,8 +328,7 @@ export function skippedText(skipped: readonly number[], unit: "step" | "hop"): s
   }
   const parts = runs.flatMap((r) => (r.length > 2 ? [`${r[0]} to ${r[r.length - 1]}`] : r.map(String)));
   const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
-  const name = unit === "hop" ? "Hop" : "Step";
-  return `${name}${one ? "" : "s"} ${list} ${one ? "is" : "are"} not in this table: the trace counted ${one ? "a move" : "moves"} there such as an address paying itself, named in the lead's path.`;
+  return `Hop${one ? "" : "s"} ${list} ${one ? "is" : "are"} not in this table: the trace counted ${one ? "a move" : "moves"} there such as an address paying itself, named in the lead's path.`;
 }
 
 /** What a row is, in a few words. */

@@ -443,7 +443,7 @@ try {
     if (!route) fail("the Route tab shows no route");
     else {
       const head = await route.$eval("h3", (h) => h.textContent);
-      if (!leadTitle || !head?.startsWith("Route to: ") || !head.includes(leadTitle.trim().split("\n")[0].slice(0, 12)))
+      if (!leadTitle || !/^Route (to|from): /.test(head ?? "") || !head.includes(leadTitle.trim().split("\n")[0].slice(0, 12)))
         fail(`the Route tab is not about the selected lead ("${head}" for "${leadTitle}")`);
       if (await page.isVisible(".canvas-tools")) fail("the graph's tools show over the route table");
       if (await page.isVisible(".legend")) fail("the graph's legend shows over the route table");

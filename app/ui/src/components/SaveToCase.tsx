@@ -7,7 +7,10 @@ import type { AccountTraceRequest, AccountTraceView, CaseFile, CaseSummary, Trac
 import { setCurrentCase, useCurrentCase } from "../lib/cases";
 import { carryAbout, sessionAbout, noteSavedTo } from "../lib/reportAbout";
 import { type HeldPicture, restoreHeld, takeHeld, toBase64, traceKey } from "../lib/snips";
+import type { AnyTrace } from "../lib/graph";
+import { savedTitle } from "../lib/savedTitle";
 import { toTrace } from "../lib/model";
+import { freezeAtHand, keptReading } from "../lib/freezeRead";
 import { lookFound } from "../lib/autoLook";
 import { formatUtcDate } from "../lib/format";
 import { href } from "../lib/route";
@@ -29,11 +32,12 @@ export interface Saveable {
 }
 
 /** What is on screen, with the mark "this is my own payment" and what the look one step past the
- * deposit address found (`view`'s own) beside it. */
+ * deposit address found (`view`'s own) beside it, and what the address paid held when it was read. */
 export function keptViewState(own: boolean, view: object): unknown {
   const s = savedViewState();
   const look = lookFound(view);
-  return own || look ? { ...s, ...(own ? { own: true } : {}), ...(look ? { look } : {}) } : s;
+  const freeze = freezeAtHand(toTrace(view as AnyTrace));
+  return own || look || freeze ? { ...s, ...(own ? { own: true } : {}), ...(look ? { look } : {}), ...(freeze ? { freeze: keptReading(freeze) } : {}) } : s;
 }
 
 /** A name for a new case nobody named: the day, numbered where that day's name is taken (before:
@@ -205,6 +209,7 @@ export function SaveToCase({ save }: { save: Saveable }) {
               view: save.view,
               view_state: save.viewState === null ? null : keptViewState(save.own === true, save.view),
               note: note.trim() || null,
+              title: savedTitle(toTrace(save.view)),
             }),
         },
         (c) => {

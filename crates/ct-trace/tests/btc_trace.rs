@@ -43,7 +43,15 @@ async fn same_when_read_ahead(
             serde_json::to_value(recorder.into_recording()).unwrap(),
         ));
     }
-    assert_eq!(found[0], found[1]);
+    assert_eq!(found[0].0, found[1].0);
+    // Where a coin went is kept as the page read ahead shows it, or as its transaction's list.
+    let but_for_spends = |kept: &serde_json::Value| {
+        let mut r = kept.as_object().unwrap().clone();
+        r.remove("shown_spends");
+        r.remove("outspends");
+        r
+    };
+    assert_eq!(but_for_spends(&found[0].1), but_for_spends(&found[1].1));
 
     // A source whose address pages show the spending transactions (ADR-0119): the same report,
     // no spend list asked for a coin whose page shows its spend, and the recording replays.
@@ -61,14 +69,8 @@ async fn same_when_read_ahead(
         let shown = ct_core::OutputSpend::shown_by(by, txid, vout.parse().unwrap());
         assert_eq!(shown.as_ref(), Some(spend));
     }
-    let mut whole = serde_json::to_value(&kept).unwrap();
-    let mut plain = found[0].1.clone();
-    for r in [&mut whole, &mut plain] {
-        let r = r.as_object_mut().unwrap();
-        r.remove("shown_spends");
-        r.remove("outspends");
-    }
-    assert_eq!(whole, plain);
+    let whole = serde_json::to_value(&kept).unwrap();
+    assert_eq!(but_for_spends(&whole), but_for_spends(&found[0].1));
     let again = Replay::new(kept);
     let report = trace_bitcoin(&again, labels, seed, config, &mut |_| {})
         .await
@@ -3756,7 +3758,7 @@ async fn a_coin_spent_by_a_labelled_services_wallet_is_named_after_it() {
 }
 
 #[tokio::test]
-async fn a_shared_spend_without_a_payment_back_or_with_two_names_is_followed() {
+async fn a_shared_spend_without_a_payment_back_is_followed() {
     let ends_at_the_payee = |r: &TraceReport| r.leads.iter().any(|l| l.address == Some(addr(60)));
     // Address 50 is busy, and nothing goes back to it.
     let p = paid_with_another(61).with_summary(&addr(50), 20_000, 5_000);
@@ -3765,10 +3767,54 @@ async fn a_shared_spend_without_a_payment_back_or_with_two_names_is_followed() {
     assert!(ends_at_the_payee(
         &run(&paid_with_another(50), of(1), forward()).await
     ));
-    // The labels on the addresses spent name two services.
-    let two = exchange_labels(&[(50, "Example Exchange"), (9, "Other Exchange")]);
-    let r = run_with_labels(&paid_with_another(50), &two, of(2), forward()).await;
-    assert!(ends_at_the_payee(&r), "{:#?}", r.leads);
+}
+
+/// The traced coin (address 9, no label) is spent with a coin of address 50 and one of address 51,
+/// and the rest goes back to address 50. One name on the two is that wallet's name; two names say
+/// that the addresses are not one service's, so neither is picked and the payment is followed.
+#[tokio::test]
+async fn a_shared_spend_that_two_services_labels_name_is_named_after_neither() {
+    let t2 = tx(
+        &txid(2),
+        101,
+        &[(&txid(1), 0, &addr(2), BTC)],
+        &[(&addr(9), BTC - 1_000)],
+    );
+    let t3 = tx(
+        &txid(3),
+        102,
+        &[
+            (&txid(2), 0, &addr(9), BTC - 1_000),
+            (&txid(700), 0, &addr(50), BTC),
+            (&txid(701), 0, &addr(51), BTC),
+        ],
+        &[(&addr(60), 60_000_000), (&addr(50), 239_990_000)],
+    );
+    let p = MemoryBitcoin::new(with_funding([victim_payment(), t2, t3]));
+
+    // The rule does apply to this payment: with one name it ends there.
+    for other in ["Example Exchange", "EXAMPLE EXCHANGE"] {
+        let one = exchange_labels(&[(50, "Example Exchange"), (51, other)]);
+        let r = run_with_labels(&p, &one, of(1), forward()).await;
+        assert_eq!(r.leads.len(), 1, "{:#?}", r.leads);
+        assert_eq!(heuristic_of(&r.leads[0]), "label.same_wallet");
+        assert!(r.leads[0].title.starts_with("Likely Example Exchange"));
+    }
+
+    let two = exchange_labels(&[(50, "Example Exchange"), (51, "Other Exchange")]);
+    let r = run_with_labels(&p, &two, of(1), forward()).await;
+    assert!(
+        r.leads.iter().any(|l| l.address == Some(addr(60))),
+        "{:#?}",
+        r.leads
+    );
+    assert!(
+        r.leads
+            .iter()
+            .all(|l| heuristic_of(l) != "label.same_wallet"),
+        "{:#?}",
+        r.leads
+    );
 }
 
 #[tokio::test]
@@ -3807,4 +3853,234 @@ async fn a_payment_out_of_a_busy_wallet_is_traced_back_to_that_wallet_only() {
     assert_eq!(r.leads.len(), 1, "{:#?}", r.leads);
     assert_eq!(heuristic_of(&r.leads[0]), "service.same_wallet");
     assert_eq!(r.leads[0].confidence, Confidence::Medium);
+}
+
+/// A real sale on a marketplace, and its coins' funding: the traced coin is the one the
+/// seller's input (or the buyer's) spends, seeded at the output that created it.
+fn sale(name: &str) -> (UtxoTx, MemoryBitcoin) {
+    let path = format!(
+        "{}/../ct-heuristics/tests/fixtures/btc/{name}.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let json = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let sale = ct_providers::esplora::parse_tx_json(&json).unwrap();
+    // The payment before each coin, so that the sale is one step after the start.
+    let before: Vec<UtxoTx> = sale
+        .inputs
+        .iter()
+        .map(|i| {
+            let outs = vec![(i.address.as_ref().unwrap(), i.value); i.prev_vout as usize + 1];
+            let prev = i.prev_txid.as_deref().unwrap();
+            let funds: u64 = outs.iter().map(|o| o.1).sum();
+            tx(
+                prev,
+                100,
+                &[(&txid(900), i.prev_vout, &addr(90), funds)],
+                &outs,
+            )
+        })
+        .collect();
+    let chain = with_funding(before.into_iter().chain([sale.clone()]));
+    (sale, MemoryBitcoin::new(chain))
+}
+
+/// TRACING.md §3.3b: a buyer and a seller are not one wallet, though one of them is paid back.
+#[tokio::test]
+async fn a_sale_does_not_put_one_partys_coin_into_the_others_wallet() {
+    for name in ["sale_signed_alone_34302e3b", "sale_signed_alone_9a8eb67d"] {
+        let (tx, chain) = sale(name);
+        let paid: Vec<&Address> = tx
+            .outputs
+            .iter()
+            .filter_map(|o| o.address.as_ref())
+            .collect();
+        let k = tx
+            .inputs
+            .iter()
+            .position(|i| paid.contains(&i.address.as_ref().unwrap()))
+            .expect("a party that is paid back");
+        let (other, traced) = (tx.inputs[k].address.clone().unwrap(), &tx.inputs[1 - k]);
+        let seed = Seed::Output {
+            txid: traced.prev_txid.clone().unwrap(),
+            vout: traced.prev_vout,
+        };
+        let config = TraceConfig {
+            min_amount: Some(1),
+            ..forward()
+        };
+        let mut named = label(
+            1,
+            "Example Exchange",
+            EntityCategory::Exchange,
+            Confidence::High,
+        );
+        named.address = other.clone();
+        let labels = MemoryLabels::new([named]);
+        let busy = chain.with_summary(&other, 20_000, 5_000);
+        for named in [false, true] {
+            let r = if named {
+                run_with_labels(&busy, &labels, seed.clone(), config.clone()).await
+            } else {
+                run(&busy, seed.clone(), config.clone()).await
+            };
+            assert!(
+                r.leads
+                    .iter()
+                    .all(|l| !heuristic_of(l).ends_with(".same_wallet")),
+                "{name}: {:#?}",
+                r.leads
+            );
+            assert!(
+                r.flows.iter().any(|e| e.txid == tx.txid),
+                "{name}: the sale is followed"
+            );
+        }
+    }
+}
+
+/// The other signs of several parties (§3.5), and the one that is no sign here: the change of
+/// a wallet that gathers coins is often more than its address put in.
+#[tokio::test]
+async fn only_a_larger_payment_back_is_no_sign_of_two_parties() {
+    let p = paid_with_another(50).with_summary(&addr(50), 20_000, 5_000);
+    let r = run(&p, of(1), forward()).await;
+    assert_eq!(heuristic_of(&r.leads[0]), "service.same_wallet");
+
+    // The traced coin passes on whole, to a buyer, after the first inscription.
+    let coin = BTC - 1_000;
+    let t2 = tx(
+        &txid(2),
+        800_001,
+        &[(&txid(1), 0, &addr(2), BTC)],
+        &[(&addr(9), coin)],
+    );
+    let t3 = tx(
+        &txid(3),
+        800_002,
+        &[
+            (&txid(2), 0, &addr(9), coin),
+            (&txid(700), 0, &addr(50), BTC),
+        ],
+        &[
+            (&addr(60), coin),
+            (&addr(61), 60_000_000),
+            (&addr(50), 39_990_000),
+        ],
+    );
+    let p = MemoryBitcoin::new(with_funding([victim_payment(), t2, t3])).with_summary(
+        &addr(50),
+        20_000,
+        5_000,
+    );
+    let r = run(&p, of(1), forward()).await;
+    assert!(
+        r.leads.iter().any(|l| l.address == Some(addr(60))),
+        "{:#?}",
+        r.leads
+    );
+}
+
+/// A sweep is named after who received it only when that is one service: one labelled payee
+/// among several is a customer paid out, not the wallet.
+#[tokio::test]
+async fn a_sweep_is_not_named_after_one_of_its_payees() {
+    let labels = |named: &[(u8, &str)]| exchange_labels(named);
+    let sweep = |outs: &[(u8, u64)]| {
+        let t2 = tx(
+            &txid(2),
+            101,
+            &[(&txid(1), 0, &addr(2), BTC)],
+            &[(&addr(9), BTC - 1_000)],
+        );
+        let own: Vec<Address> = (0..59u8).map(|i| addr(100 + i)).collect();
+        let ids: Vec<String> = (0..59).map(|i| txid(1000 + i)).collect();
+        let first = txid(2);
+        let nine = addr(9);
+        let mut ins = vec![(first.as_str(), 0, &nine, BTC - 1_000)];
+        ins.extend(
+            ids.iter()
+                .zip(&own)
+                .map(|(t, a)| (t.as_str(), 0, a, 1_000_000)),
+        );
+        let to: Vec<(Address, u64)> = outs.iter().map(|(a, v)| (addr(*a), *v)).collect();
+        let to: Vec<(&Address, u64)> = to.iter().map(|(a, v)| (a, *v)).collect();
+        let t3 = tx(&txid(3), 102, &ins, &to);
+        MemoryBitcoin::new(with_funding([victim_payment(), t2, t3]))
+    };
+    let title = |r: &TraceReport| r.leads[0].title.clone();
+    let two = sweep(&[(250, 80_000_000), (251, 70_000_000)]);
+    for (named, starts) in [
+        (
+            &[(250, "Exchange A"), (251, "Exchange B")][..],
+            "Likely service",
+        ),
+        (&[(251, "Exchange B")][..], "Likely service"),
+        (
+            &[(250, "Exchange A"), (251, "Exchange A")][..],
+            "Likely Exchange A",
+        ),
+    ] {
+        let r = run_with_labels(&two, &labels(named), of(1), forward()).await;
+        assert!(title(&r).starts_with(starts), "{named:?}: {}", title(&r));
+    }
+    // What goes back to an address of the wallet itself is no payee.
+    let change = sweep(&[(250, 80_000_000), (101, 70_000_000)]);
+    let r = run_with_labels(&change, &labels(&[(250, "Exchange A")]), of(1), forward()).await;
+    assert!(title(&r).starts_with("Likely Exchange A"), "{}", title(&r));
+}
+
+/// A sanctions list's label can be the listed company's account at an exchange: it does not
+/// cancel the exchange's name, and gives the exchange's wallet none of its own.
+#[tokio::test]
+async fn a_sanctioned_customers_address_names_no_wallet() {
+    let listed = |n| {
+        label(
+            n,
+            "Listed Company",
+            EntityCategory::Sanctioned,
+            Confidence::High,
+        )
+    };
+    let exchange = label(
+        50,
+        "Example Exchange",
+        EntityCategory::Exchange,
+        Confidence::Medium,
+    );
+    // Spent with the exchange's address, which is paid back.
+    let labels = MemoryLabels::new([exchange, listed(51)]);
+    let t2 = tx(
+        &txid(2),
+        101,
+        &[(&txid(1), 0, &addr(2), BTC)],
+        &[(&addr(9), BTC - 1_000)],
+    );
+    let t3 = tx(
+        &txid(3),
+        102,
+        &[
+            (&txid(2), 0, &addr(9), BTC - 1_000),
+            (&txid(700), 0, &addr(50), BTC),
+            (&txid(701), 0, &addr(51), 5_000_000),
+        ],
+        &[(&addr(60), 60_000_000), (&addr(50), 144_990_000)],
+    );
+    let p = MemoryBitcoin::new(with_funding([victim_payment(), t2, t3]));
+    let r = run_with_labels(&p, &labels, of(1), forward()).await;
+    assert!(
+        r.leads[0].title.starts_with("Likely Example Exchange"),
+        "{:#?}",
+        r.leads
+    );
+    // Paid back to itself, it is no name: only its activity can end the trace.
+    let labels = MemoryLabels::new([listed(50)]);
+    let r = run_with_labels(&paid_with_another(50), &labels, of(1), forward()).await;
+    assert!(
+        r.leads.iter().any(|l| l.address == Some(addr(60))),
+        "{:#?}",
+        r.leads
+    );
+    let busy = paid_with_another(50).with_summary(&addr(50), 20_000, 5_000);
+    let r = run_with_labels(&busy, &labels, of(1), forward()).await;
+    assert_eq!(heuristic_of(&r.leads[0]), "service.same_wallet");
 }

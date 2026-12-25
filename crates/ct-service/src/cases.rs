@@ -646,7 +646,7 @@ fn check_text(what: &str, s: &str, max: usize, multiline: bool) -> Result<String
 fn check_title(what: &str, s: &str) -> Result<String> {
     let t = check_text(what, s.trim(), MAX_TITLE, false)?;
     if t.is_empty() {
-        return Err(ServiceError::invalid(format!("Give the {what} a name.")));
+        return Err(ServiceError::invalid(format!("The {what} is empty.")));
     }
     Ok(t)
 }
@@ -1133,7 +1133,7 @@ impl CaseStore {
     }
 
     pub fn create(&self, req: CaseCreateRequest) -> Result<CaseFile> {
-        let title = check_title("case", &req.title)?;
+        let title = check_title("case's name", &req.title)?;
         let notes = check_text(
             "case notes",
             req.notes.as_deref().unwrap_or(""),
@@ -1184,7 +1184,7 @@ impl CaseStore {
         let title = req
             .title
             .as_deref()
-            .map(|t| check_title("case", t))
+            .map(|t| check_title("case's name", t))
             .transpose()?;
         let notes = req
             .notes
@@ -1280,7 +1280,7 @@ impl CaseStore {
             .title
             .as_deref()
             .filter(|t| !t.trim().is_empty())
-            .map(|t| check_title("trace", t))
+            .map(|t| check_title("trace's name", t))
             .transpose()?;
         let note = check_text(
             "trace note",
@@ -1493,7 +1493,7 @@ impl CaseStore {
         let title = req
             .title
             .as_deref()
-            .map(|t| check_title("trace", t))
+            .map(|t| check_title("trace's name", t))
             .transpose()?;
         let note = req
             .note
@@ -1765,7 +1765,7 @@ impl CaseStore {
             format: CASE_FORMAT.into(),
             version: CASE_VERSION,
             id: String::new(),
-            title: check_title("case", &src.title)?,
+            title: check_title("case's name", &src.title)?,
             notes: check_text("case notes", &src.notes, MAX_CASE_NOTES, true)?,
             created_at: src.created_at,
             updated_at: now(),
@@ -1931,7 +1931,7 @@ fn import_trace<'a>(
     let mut e =
         summarize(id.clone(), saved.kind, &request, &view).map_err(|e| damaged(e.message))?;
     drop(view);
-    e.title = check_title("trace", &entry.title)?;
+    e.title = check_title("trace's name", &entry.title)?;
     e.note = check_text("trace note", &entry.note, MAX_TRACE_NOTE, true)?;
     e.saved_at = entry.saved_at;
     e.about = entry.about.checked()?;

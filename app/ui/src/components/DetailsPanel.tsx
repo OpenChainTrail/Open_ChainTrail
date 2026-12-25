@@ -11,8 +11,8 @@ import type { AccountChain, Claim, LabelView, LeadKind } from "../api/types";
 import { rawEdge, rawLead, rawNode } from "../lib/advanced";
 import { formatInt, formatShare, formatUnitsShort, formatUtc, shortId, plural } from "../lib/format";
 import { type Display, edgeById, isGroupId, leadPath, nodeById, nodeForLead } from "../lib/graph";
-import { describeClaim, historyLimit, hopsBeyond, roleText } from "../lib/meaning";
-import { leadCategory } from "../lib/leadNames";
+import { CRIME_CATEGORIES, categoryName, describeClaim, historyLimit, hopsBeyond, roleText } from "../lib/meaning";
+import { isBusyOnly, leadCategory } from "../lib/leadNames";
 import {
   type MEdge,
   type MLead,
@@ -49,8 +49,7 @@ import { basisTag, labelStatement } from "../lib/labelBasis";
 import { MemoryActions } from "./CaseMemory";
 import { ItemNote } from "./CaseNotes";
 import { CrossDetails } from "./CrossDetails";
-import { continueRoute } from "../lib/cross";
-import { CHAIN_NAMES } from "../lib/assets";
+import { goesOn } from "../lib/goesOn";
 import { FreezeBlock } from "./FreezeBlock";
 import { BEHIND_SERVICE_CAUTION, recordsFrom } from "../lib/nextSteps";
 import { NextStepsBlock, pastService } from "./NextSteps";
@@ -160,6 +159,8 @@ export function nextTrace(t: Trace, node: MNode, lead: MLead | undefined): Next 
   if (lead && isAtStart(lead)) return null;
   // Never a trace the history limit stops at once (ADR-0088 part C): `tooBusyToFollow` says why.
   if (tooBusyToFollow(t, lead)) return null;
+  // Known to have gone on to another chain: that is the way on (`goesOn`), never through the pool.
+  if (goesOn(t, lead).length > 0) return null;
   const n = t.source.kind === "bitcoin" ? nextBitcoin(t, node, lead) : nextAccount(t, node, lead);
   // Onward from a trace past a service, the trace is still past it (ADR-0077).
   return pastService() !== null ? throughService(n) : n;
@@ -176,17 +177,31 @@ function throughService(n: Next | null): Next | null {
   return n;
 }
 
+/** Going on past an address a label links to crime: whose wallet it is, a label says, and no pool of
+ * customers' money. A market or a sanctioned address may be a service, so those keep a service's words. */
+const ownWallet = (lead: MLead) => lead.category !== null && lead.category !== "darknet" && CRIME_CATEGORIES.has(lead.category);
+
+/** What going on past an end says before it is pressed: `service` where a service pools the money. */
+function pastCaution(lead: MLead, service: string): string {
+  if (ownWallet(lead)) return `A label links this address to crime (${categoryName(lead.category).toLowerCase()}), as its source says. Where the traced funds met other money there, each payment on is a share, not the same coins. `;
+  const listed = lead.category === "sanctioned" ? "This address is on a sanctions list: check legal and reporting obligations before acting on these funds. If a service runs it: " : "";
+  return listed + (listed ? service.charAt(0).toLowerCase() + service.slice(1) : service);
+}
+
+const ONWARD_CAUTION =
+  "A service pools many customers' funds: after a deposit, which payments carry these funds is an allocation, not a link. Records from the service are more reliable. ";
+
+/** The label of a trace on past an end. */
+const onwardLabel = (lead: MLead) => (ownWallet(lead) || lead.category === "sanctioned" ? "Trace onward from this address" : "Trace onward through this service");
+
 /** A backward continuation from an end at a service: named and marked as behind it (ADR-0077). */
 function behindService(n: Next | null, lead: MLead): Next | null {
   if (!n || n.route.page !== "trace" || !n.route.params) return null;
   return {
     ...n,
     label: "Trace further back anyway",
-    caution:
-      (lead.category === "sanctioned" ? "A sanctioned service: check legal and reporting obligations before acting on these funds. " : "") +
-      BEHIND_SERVICE_CAUTION +
-      (n.caution ?? ""),
-    route: { ...n.route, params: { ...n.route.params, through: true } },
+    caution: pastCaution(lead, BEHIND_SERVICE_CAUTION) + (n.caution ?? ""),
+    route: { ...n.route, params: { ...n.route.params, ...(ownWallet(lead) ? {} : { through: true }) } },
   };
 }
 
@@ -236,12 +251,9 @@ function nextBitcoin(t: Trace, node: MNode, lead: MLead | undefined): Next | nul
       const flows = t.flows.filter((f) => f.txid === txid && f.to === node.address);
       const others = deposits.size - 1;
       return {
-        label: "Trace onward through this service",
+        label: onwardLabel(lead),
         caution:
-          (lead.category === "sanctioned"
-            ? "A sanctioned service: check legal and reporting obligations before acting on these funds. "
-            : "") +
-          "A service pools many customers' funds: after a deposit, which payments carry these funds is an allocation, not a link. Records from the service are more reliable." +
+          pastCaution(lead, ONWARD_CAUTION).trim() +
           (others > 0
             ? ` This follows the largest deposit (transaction ${shortId(txid)}); the ${others} other${others === 1 ? "" : "s"} would be separate traces.`
             : ""),
@@ -255,7 +267,7 @@ function nextBitcoin(t: Trace, node: MNode, lead: MLead | undefined): Next | nul
             // That deposit's own mixing; the service's own spends then mix (the engine marks it).
             mixed: flows.find((f) => f.mixed_in)?.mixed_in ?? undefined,
             from: continuationTrail(r),
-            through: true,
+            ...(ownWallet(lead) ? {} : { through: true }),
             run: true,
           },
         },
@@ -546,6 +558,7 @@ function nextAccount(t: Trace, node: MNode, lead: MLead | undefined): Next | nul
       return choose(again, "transfer", all, (p) => seed(p.txid, via, a.contract, p.amount, lead.mixed_in ?? p.mixed));
     }
     if (k === "endpoint") {
+      const past = ownWallet(lead) ? (r: Route | null) => r : through;
       if (!forward) {
         // Backward, an end is where the funds came from. Behind a service's wallet lie its own
         // sources, pooled: offered with that said first, and marked so its result says it too.
@@ -557,21 +570,17 @@ function nextAccount(t: Trace, node: MNode, lead: MLead | undefined): Next | nul
           "Trace further back anyway",
           "transfer",
           all,
-          (p) => through(seed(p.txid, via, a.contract, p.amount, lead.mixed_in ?? p.mixed)),
-          (lead.category === "sanctioned" ? "A sanctioned service: check legal and reporting obligations before acting on these funds. " : "") +
-            BEHIND_SERVICE_CAUTION,
+          (p) => past(seed(p.txid, via, a.contract, p.amount, lead.mixed_in ?? p.mixed)),
+          pastCaution(lead, BEHIND_SERVICE_CAUTION),
         );
       }
       const parts = partsOf(t.flows.filter((f) => f.to === address && same(f)));
       return choose(
-        "Trace onward through this service",
+        onwardLabel(lead),
         "deposit",
         parts,
-        (p) => through(seed(p.txid, address, a.contract, p.amount, p.mixed, "forward")),
-        (lead.category === "sanctioned"
-          ? "A sanctioned service: check legal and reporting obligations before acting on these funds. "
-          : "") +
-          "A service pools many customers' funds: after a deposit, which payments carry these funds is an allocation, not a link. Records from the service are more reliable. ",
+        (p) => past(seed(p.txid, address, a.contract, p.amount, p.mixed, "forward")),
+        pastCaution(lead, ONWARD_CAUTION),
       );
     }
   }
@@ -1163,6 +1172,7 @@ function NodeDetails({
   // The label data's own record of the label shown here (ADR-0083): its basis and caution.
   const record = labelRecord(t, node.address, lead?.claim ?? seen?.claim ?? { kind: "fact" });
   const next = nextTrace(t, node, lead);
+  const ways = goesOn(t, lead);
   // No trace on where the history limit would stop it at once (ADR-0088 part C): why not.
   const busy = tooBusyToFollow(t, lead);
   // "Follow from here" (ADR-0074): at an end or a stopped point, never at a point on the way
@@ -1181,7 +1191,7 @@ function NodeDetails({
   // Whether the records request is on this card, and whether it is what to do first: at a
   // service's own address the request is the main button and going on through it a quiet one.
   const hasRequest = lead?.kind.kind === "endpoint" && lead.category !== "mixer" && past !== "service" && (account || Boolean(btcView && btcNode));
-  const asks = hasRequest && recordsFrom(lead, past) !== null;
+  const asks = hasRequest && ways.length === 0 && recordsFrom(lead, past) !== null;
 
   return (
     <section className="details" aria-label="Selected item">
@@ -1197,7 +1207,7 @@ function NodeDetails({
           how sure the identification of this address is. */}
       {lead ? (
         <div className="lead-meta">
-          {(lead.category ?? lead.stopLabel?.category ?? node.category) && <CategoryTag category={(lead.category ?? lead.stopLabel?.category ?? node.category)!} />}
+          {(lead.category ?? lead.stopLabel?.category ?? node.category) && <CategoryTag category={(lead.category ?? lead.stopLabel?.category ?? node.category)!} words={isBusyOnly(lead) ? leadCategory(lead) : undefined} />}
           <Meter confidence={lead.confidence} term />
           <Basis claim={lead.claim} term />
           <RecordTags record={record} />
@@ -1277,18 +1287,12 @@ function NodeDetails({
             {canFollow || followedHere !== null ? ownPageLabel(next.label) : next.label}
           </a>
         )}
-        {/* A deposit into a bridge that arrived: the trace goes on there (moved here from the
-            lead's row). */}
-        {lead &&
-          t.source.kind === "account" &&
-          (lead.bridgeExits ?? []).map((e, k) => {
-            const r = continueRoute(e, lead.mixed_in);
-            return r && e.arrival?.status === "arrived" ? (
-              <a key={`continue-${k}`} className="btn continue-on" href={href(r)} title="Start a forward trace on that chain at the recipient, with the traced part of the deposit">
-                Continue on {CHAIN_NAMES[e.arrival.chain]}
-              </a>
-            ) : null;
-          })}
+        {/* A deposit into a bridge or a swap network that the other chain shows: the trace goes on there. */}
+        {ways.map((w, k) => (
+          <a key={href(w.route)} className={`btn continue-on${k === 0 ? " primary" : ""}`} href={href(w.route)} title="Start a forward trace on that chain at the recipient, with the traced part of this payment">
+            {w.label}
+          </a>
+        ))}
         {node.address && (
           <a className="btn" href={addressHref(t, node.address)}>
             Open address

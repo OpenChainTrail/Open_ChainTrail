@@ -1,3 +1,5 @@
+import { drawnGlyph } from "./glyphs";
+import { LABELLED } from "./reportStyle";
 import { describe, expect, it } from "vitest";
 import type { AccountTraceView, TraceView } from "../api/types";
 import colonial from "../../fixtures/btc_trace_colonial.json";
@@ -21,6 +23,18 @@ const traces: [string, TraceView | AccountTraceView][] = [
 ];
 
 describe("the graph as a report picture (ADR-0058)", () => {
+  it("draws the screen's picture in every point that has one, and beside its name in the key", () => {
+    const p = graphPicture(toTrace(colonial as unknown as TraceView))!;
+    const signs = new Map(p.points.map((x) => [x.key, x.sign]));
+    expect(signs.get("crime")).toBeTruthy();
+    const tron = graphPicture(toTrace(sdny as unknown as AccountTraceView))!.points.find((x) => x.key === "unidentified");
+    expect(tron?.sign).toBeTruthy();
+    expect(tron?.sign).not.toBe(signs.get("crime"));
+    for (const k of p.kinds) expect(k.sign !== null, k.name).toBe(drawnGlyph(k.colour === LABELLED ? "labelled" : k.key) !== undefined);
+    // The path is the glyph's own around the middle, inside the shape.
+    for (const x of p.points) for (const [, a, b] of (x.sign ?? "").matchAll(/M(-?[\d.]+) (-?[\d.]+)/g)) expect(Math.max(Math.abs(+a!), Math.abs(+b!))).toBeLessThan(x.size / 2);
+  });
+
   it.each(traces)("draws what the Graph tab draws, no more and no less: %s", (_, view) => {
     const t = toTrace(view);
     const p = graphPicture(t)!;
@@ -34,8 +48,7 @@ describe("the graph as a report picture (ADR-0058)", () => {
     expect(p.lines).toHaveLength(edges.length);
     // Every word of a point's label is on the picture, in order.
     const said = (lines: string[]) => lines.join(" ").replace(/\s+/g, "");
-    // A Low label says so in print, where no badge or hover does (the screen's point has them).
-    expect(p.points.map((x) => said(x.lines).replace("(Low)", "")).sort()).toEqual(nodes.map((n) => String(n.data.label).replace(/\s+/g, "")).sort());
+    expect(p.points.map((x) => said(x.lines)).sort()).toEqual(nodes.map((n) => String(n.data.label).replace(/\s+/g, "")).sort());
     // An amount is on a line or left off (a small flow of a busy graph), never changed.
     // The day under it, on the main route, is the only thing added.
     const bare = (label: string) => label.replace(/\n\d{4}-[\s\S]*$/, "").replace(/\s+/g, " ");

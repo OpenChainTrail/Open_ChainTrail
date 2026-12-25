@@ -1,0 +1,951 @@
+//! Synthetic cases with labels on (TRACING.md §2 "Labels during a trace", §3.3a, §3.3b): graphs
+//! built so that one label rule decides, at its limit and beside it, and the random graphs of
+//! `generator.rs` with labels strewn over them. They come beside the other cases, whose graphs and
+//! random streams stay as they were.
+
+use ct_core::{Claim, EntityCategory};
+
+use super::*;
+
+/// A label to put on an address: name, category, confidence.
+type Put = (&'static str, EntityCategory, Confidence);
+
+/// How many inputs one after another have which label.
+type Many = &'static [(Put, usize)];
+
+use Confidence::{Certain, High, Low, Medium};
+use EntityCategory::{Exchange, Mixer, Sanctioned, Scam};
+
+const ALPHA: Put = ("Alpha", Exchange, High);
+const ALPHA_CASE: Put = ("ALPHA", Exchange, Medium);
+const BETA: Put = ("Beta Pay", EntityCategory::PaymentProcessor, High);
+const BETA_MEDIUM: Put = ("Beta Pay", EntityCategory::PaymentProcessor, Medium);
+const ALPHA_LOW: Put = ("Alpha", Exchange, Low);
+const SCAM: Put = ("Pretender", Scam, High);
+const COMPANY: Put = ("Listed Exchange", Sanctioned, Certain);
+/// A sanctioned person's (the note says so, [`label`]).
+const PERSON: Put = ("PERSON, Listed", Sanctioned, Certain);
+/// Named as the property in a court record: no crime, no holder.
+const FORFEITED: Put = ("Someone", EntityCategory::Forfeiture, High);
+const FORFEITED_CERTAIN: Put = ("Someone", EntityCategory::Forfeiture, Certain);
+const PRIVATE: Put = ("Somebody", EntityCategory::Individual, High);
+const NAMELESS: Put = ("", Exchange, High);
+
+fn label(a: &Address, (entity, category, confidence): Put) -> Label {
+    let person = entity.starts_with("PERSON");
+    Label {
+        address: a.clone(),
+        entity: entity.into(),
+        category,
+        claim: Claim::Attribution {
+            source: if category == Sanctioned {
+                "ofac-sdn"
+            } else {
+                "pack-a"
+            }
+            .into(),
+            confidence,
+            as_of: None,
+            url: None,
+        },
+        note: person.then(|| "program; Individual".into()),
+    }
+}
+
+pub fn case(i: usize, base: u64) -> Case {
+    let base = base ^ 0x001a_be15;
+    let mut w = World::new(
+        base.wrapping_mul(0x1000_0000_01b3)
+            .wrapping_add(i as u64)
+            .wrapping_add(0x5a5a_0000_0000_0000),
+    );
+    let turn = i / 10;
+    match i % 10 {
+        0..=2 => own_wallet(&mut w, turn * 3 + i % 10),
+        3 | 4 => sweep(&mut w, turn * 2 + i % 10 - 3),
+        5 => start_sweep(&mut w, turn),
+        6 => ends(&mut w),
+        7 if turn.is_multiple_of(4) => deposit(&mut w, turn / 4),
+        n => {
+            let mut c = if n == 9 && w.rng.chance(40) {
+                several_case(turn, base)
+            } else {
+                super::case(turn * 3 + n - 7, base)
+            };
+            strew(&mut w.rng, &mut c);
+            c.name = format!("labels-{}", c.name);
+            c
+        }
+    }
+}
+
+/// A case with these labels and settings as they are.
+fn labelled(
+    w: &mut World,
+    name: &str,
+    seed: Seed,
+    cfg: TraceConfig,
+    put: &[(Address, Put)],
+) -> Case {
+    let mut c = boundaries::fixed(w, name, seed, cfg);
+    c.name = format!("labels-{name}");
+    for (a, p) in put {
+        c.labels.insert(a.clone(), label(a, *p));
+    }
+    c
+}
+
+fn config(w: &mut World, direction: Direction) -> TraceConfig {
+    let mut c = boundaries::config(direction);
+    c.check_addresses = true;
+    c.max_hops = w.rng.pick(&[2, 3, 4]);
+    c
+}
+
+// ---- §3.3b the wallet that spent the coin ----
+
+/// The coin at a quiet address is spent with one at `hot` and one at `other`.
+#[derive(Clone, Copy)]
+struct Own {
+    hot: Option<Put>,
+    other: Option<Put>,
+    held: Option<Put>,
+    /// Whether the transaction pays back to `hot`, and to `other` (first).
+    back: bool,
+    other_back: bool,
+    busy: bool,
+    checks: bool,
+    stop: Confidence,
+    /// An input's signature leaves the others open (§3.5).
+    open: bool,
+}
+
+const OWN: Own = Own {
+    hot: Some(ALPHA),
+    other: None,
+    held: None,
+    back: true,
+    other_back: false,
+    busy: false,
+    checks: true,
+    stop: Medium,
+    open: false,
+};
+
+const OWN_PLANS: &[Own] = &[
+    OWN,
+    Own { back: false, ..OWN },
+    Own {
+        other: Some(ALPHA_CASE),
+        ..OWN
+    },
+    Own {
+        other: Some(ALPHA_CASE),
+        back: false,
+        ..OWN
+    },
+    Own {
+        other: Some(BETA),
+        ..OWN
+    },
+    Own {
+        other: Some(BETA),
+        back: false,
+        ..OWN
+    },
+    Own {
+        other: Some(BETA_MEDIUM),
+        other_back: true,
+        ..OWN
+    },
+    Own {
+        other: Some(COMPANY),
+        ..OWN
+    },
+    Own {
+        hot: Some(COMPANY),
+        ..OWN
+    },
+    Own {
+        hot: Some(COMPANY),
+        busy: true,
+        ..OWN
+    },
+    Own {
+        hot: Some(COMPANY),
+        back: false,
+        busy: true,
+        ..OWN
+    },
+    Own {
+        hot: Some(ALPHA_LOW),
+        ..OWN
+    },
+    Own {
+        hot: Some(ALPHA_LOW),
+        busy: true,
+        ..OWN
+    },
+    Own {
+        hot: Some(ALPHA_LOW),
+        back: false,
+        ..OWN
+    },
+    Own {
+        hot: Some(ALPHA_LOW),
+        stop: Low,
+        ..OWN
+    },
+    Own {
+        other: Some(ALPHA_LOW),
+        other_back: true,
+        ..OWN
+    },
+    // One name on an address not paid back to, a busy one paid.
+    Own {
+        hot: None,
+        other: Some(BETA),
+        busy: true,
+        ..OWN
+    },
+    // Two names beside a busy address no label names.
+    Own {
+        hot: None,
+        other: Some(BETA),
+        held: Some(ALPHA_LOW),
+        busy: true,
+        ..OWN
+    },
+    // A perpetrator's address: passed over; one of three; then two of three.
+    Own {
+        hot: Some(SCAM),
+        busy: true,
+        ..OWN
+    },
+    Own {
+        other: Some(SCAM),
+        other_back: true,
+        busy: true,
+        ..OWN
+    },
+    Own {
+        other: Some(PERSON),
+        other_back: true,
+        busy: true,
+        ..OWN
+    },
+    Own {
+        other: Some(SCAM),
+        held: Some(SCAM),
+        ..OWN
+    },
+    Own {
+        other: Some(PERSON),
+        held: Some(PERSON),
+        ..OWN
+    },
+    Own {
+        checks: false,
+        ..OWN
+    },
+    Own {
+        hot: Some(COMPANY),
+        busy: true,
+        checks: false,
+        ..OWN
+    },
+    Own { stop: High, ..OWN },
+    Own { open: true, ..OWN },
+    Own {
+        hot: Some(NAMELESS),
+        ..OWN
+    },
+    Own {
+        hot: Some(NAMELESS),
+        other: Some(ALPHA),
+        ..OWN
+    },
+    Own {
+        hot: Some(FORFEITED),
+        busy: true,
+        ..OWN
+    },
+    Own {
+        other: Some(FORFEITED),
+        held: Some(FORFEITED),
+        ..OWN
+    }, // A perpetrator's own, paid back to an address no label names, quiet or busy, and to one of
+    // the perpetrator's.
+    Own {
+        hot: None,
+        other: Some(SCAM),
+        held: Some(SCAM),
+        ..OWN
+    },
+    Own {
+        hot: None,
+        other: Some(SCAM),
+        held: Some(SCAM),
+        busy: true,
+        ..OWN
+    },
+    Own {
+        hot: Some(SCAM),
+        other: Some(SCAM),
+        ..OWN
+    },
+];
+
+fn own_wallet(w: &mut World, turn: usize) -> Case {
+    let k = turn % OWN_PLANS.len();
+    own_planned(w, &OWN_PLANS[k], &format!("own-wallet-{k}"), None)
+}
+
+/// `forward`: which way the trace goes; without it, either.
+fn own_planned(w: &mut World, p: &Own, name: &str, forward: Option<bool>) -> Case {
+    let h = w.rng.range(1_000, 40_000);
+    let mut coins = Vec::new();
+    let mut first = String::new();
+    // Two of a perpetrator's among four inputs: exactly half.
+    let fourth = p.held.is_some() && w.rng.chance(50);
+    for k in 0..3 + usize::from(fourth) {
+        let v = w.rng.range(1_000_000, 90_000_000);
+        let a = w.addr();
+        let from = w.source(v + 9_000, h - 2, Src::Funded);
+        let (id, c) = w.make(&[from], vec![out(&a, v)], Some(h - 1), |_| {});
+        if k == 0 {
+            first = id;
+        }
+        coins.push(c[0].clone());
+    }
+    let at = |k: usize| coins[k].address.clone().expect("a paid address");
+    let (held, hot, other) = (at(0), at(1), at(2));
+    let total: u64 = coins.iter().map(|c| c.value).sum();
+    let (payee, away) = (w.addr(), w.addr());
+    let pay = total / 3 + w.rng.below(total / 7);
+    let mut outs = vec![out(&payee, pay)];
+    if p.other_back {
+        outs.push(out(&other, total / 9 + 1));
+    }
+    let rest = total - outs.iter().map(|o| o.value).sum::<u64>() - 5_000;
+    outs.push(out(if p.back { &hot } else { &away }, rest));
+    let (paid, pouts) = w.make(&coins, outs, Some(h), |t| {
+        t.inputs[1].signed_alone = p.open.then_some(true);
+    });
+    if w.rng.chance(50) {
+        w.payment(vec![pouts[0].clone()], Some(h + 1));
+    }
+    if p.busy {
+        w.busy.push((hot.clone(), (20_000, 2_000)));
+    }
+    let forward = forward.unwrap_or_else(|| w.rng.chance(50));
+    let (dir, seed) = if forward {
+        (Direction::Forward, Seed::Tx { txid: first })
+    } else {
+        (
+            Direction::Backward,
+            Seed::Output {
+                txid: paid,
+                vout: 0,
+            },
+        )
+    };
+    let mut cfg = config(w, dir);
+    cfg.check_addresses = p.checks;
+    cfg.stop_confidence = p.stop;
+    let mut put: Vec<(Address, Put)> = Vec::new();
+    for (a, l) in [(held, p.held), (hot, p.hot), (other, p.other)] {
+        put.extend(l.map(|l| (a, l)));
+    }
+    labelled(w, name, seed, cfg, &put)
+}
+
+// ---- §2, §3.3a sweeps and payouts ----
+
+/// A sweep of `n` addresses: labels on the first inputs after the traced one, each so often, and
+/// on the outputs; `back`: one more output to an input address.
+struct Sweep {
+    n: usize,
+    ins: Many,
+    held: Option<Put>,
+    outs: &'static [Option<Put>],
+    back: bool,
+    stop: Confidence,
+}
+
+const SWEEP: Sweep = Sweep {
+    n: 50,
+    ins: &[],
+    held: None,
+    outs: &[None],
+    back: false,
+    stop: Medium,
+};
+
+const SWEEPS: &[Sweep] = &[
+    Sweep {
+        ins: &[(ALPHA, 1)],
+        ..SWEEP
+    },
+    Sweep {
+        ins: &[(BETA_MEDIUM, 1), (ALPHA, 1)],
+        ..SWEEP
+    },
+    Sweep {
+        ins: &[(BETA, 1), (ALPHA, 2)],
+        ..SWEEP
+    },
+    Sweep {
+        ins: &[(COMPANY, 1), (BETA_MEDIUM, 1)],
+        ..SWEEP
+    },
+    Sweep {
+        ins: &[(COMPANY, 1)],
+        ..SWEEP
+    },
+    Sweep {
+        ins: &[(ALPHA_LOW, 3)],
+        ..SWEEP
+    },
+    Sweep {
+        ins: &[(ALPHA_LOW, 3)],
+        stop: Low,
+        n: 30,
+        ..SWEEP
+    },
+    // A perpetrator's own: half, one fewer, and a person's.
+    Sweep {
+        ins: &[(SCAM, 25)],
+        ..SWEEP
+    },
+    Sweep {
+        ins: &[(SCAM, 24)],
+        ..SWEEP
+    },
+    Sweep {
+        ins: &[(PERSON, 25)],
+        ..SWEEP
+    },
+    Sweep {
+        ins: &[(SCAM, 1), (ALPHA, 1)],
+        ..SWEEP
+    },
+    Sweep {
+        held: Some(SCAM),
+        ..SWEEP
+    },
+    // Named by who received it.
+    Sweep {
+        outs: &[Some(ALPHA)],
+        ..SWEEP
+    },
+    Sweep {
+        outs: &[Some(ALPHA), Some(ALPHA_CASE)],
+        ..SWEEP
+    },
+    Sweep {
+        outs: &[Some(ALPHA), None],
+        ..SWEEP
+    },
+    Sweep {
+        outs: &[Some(ALPHA), Some(BETA)],
+        ..SWEEP
+    },
+    Sweep {
+        outs: &[Some(ALPHA)],
+        back: true,
+        ..SWEEP
+    },
+    Sweep {
+        outs: &[Some(ALPHA_LOW)],
+        ..SWEEP
+    },
+    Sweep {
+        outs: &[Some(NAMELESS)],
+        ..SWEEP
+    },
+    Sweep {
+        outs: &[Some(COMPANY)],
+        ..SWEEP
+    },
+    Sweep {
+        ins: &[(COMPANY, 1)],
+        outs: &[Some(ALPHA)],
+        ..SWEEP
+    },
+    // Paying several: a service spend.
+    Sweep {
+        outs: &[Some(ALPHA), Some(ALPHA), Some(ALPHA_CASE), Some(ALPHA)],
+        ..SWEEP
+    },
+    Sweep {
+        ins: &[(ALPHA, 2)],
+        outs: &[None, None, None, Some(BETA)],
+        ..SWEEP
+    },
+    // A sanctioned person's deposit in a sweep Low by its shape.
+    Sweep {
+        n: 21,
+        ins: &[(PERSON, 1)],
+        ..SWEEP
+    },
+    Sweep {
+        n: 30,
+        ins: &[(PERSON, 1)],
+        ..SWEEP
+    },
+    Sweep {
+        n: 30,
+        held: Some(PERSON),
+        ..SWEEP
+    },
+    Sweep {
+        n: 30,
+        ins: &[(PERSON, 1), (ALPHA, 1)],
+        ..SWEEP
+    },
+    Sweep {
+        n: 30,
+        ins: &[(SCAM, 1)],
+        ..SWEEP
+    },
+    Sweep {
+        n: 30,
+        ins: &[(ALPHA, 1)],
+        ..SWEEP
+    },
+    Sweep {
+        n: 30,
+        ins: &[(PERSON, 1)],
+        outs: &[None, None, None, None],
+        ..SWEEP
+    },
+    // An address named in a forfeiture case: the traced one, half, and one of a small sweep.
+    Sweep {
+        held: Some(FORFEITED),
+        ..SWEEP
+    },
+    Sweep {
+        ins: &[(FORFEITED, 25)],
+        ..SWEEP
+    },
+    Sweep {
+        n: 30,
+        ins: &[(FORFEITED, 1)],
+        ..SWEEP
+    },
+    // The same with a person no sanctions list names.
+    Sweep {
+        held: Some(PRIVATE),
+        ..SWEEP
+    },
+    Sweep {
+        ins: &[(PRIVATE, 25)],
+        ..SWEEP
+    },
+    Sweep {
+        n: 30,
+        ins: &[(PRIVATE, 1)],
+        ..SWEEP
+    },
+];
+
+fn sweep(w: &mut World, turn: usize) -> Case {
+    let k = turn % (SWEEPS.len() + PAYOUTS.len());
+    if k >= SWEEPS.len() {
+        let k = k - SWEEPS.len();
+        return payout(w, &PAYOUTS[k], &format!("payout-{k}"));
+    }
+    sweep_planned(w, &SWEEPS[k], &format!("sweep-{k}"), None)
+}
+
+/// `forward`: which way the trace goes; without it, either.
+fn sweep_planned(w: &mut World, p: &Sweep, name: &str, forward: Option<bool>) -> Case {
+    let h = w.rng.range(1_000, 40_000);
+    let v = w.rng.range(1_000_000, 90_000_000);
+    let (first, held) = boundaries::fed(w, v, h - 1);
+    let mut put: Vec<(Address, Put)> = Vec::new();
+    let held_at = held.address.clone().expect("a paid address");
+    put.extend(p.held.map(|l| (held_at.clone(), l)));
+    let ins = swept(w, held, p.n, h, p.ins, &mut put);
+    let outs = swept_to(w, &ins, p.outs, p.back.then_some(&held_at), &mut put);
+    let (_, souts) = w.make(&ins, outs, Some(h), |_| {});
+    let forward = forward.unwrap_or_else(|| w.rng.chance(60));
+    let (dir, seed) = if forward {
+        (Direction::Forward, Seed::Tx { txid: first })
+    } else {
+        let d = boundaries::spend_alone(w, &souts[0], h + 1);
+        (Direction::Backward, Seed::Tx { txid: d })
+    };
+    let mut cfg = config(w, dir);
+    cfg.stop_confidence = p.stop;
+    labelled(w, name, seed, cfg, &put)
+}
+
+/// `n` input coins at addresses of their own, `first` the first, the next ones labelled.
+fn swept(
+    w: &mut World,
+    first: Coin,
+    n: usize,
+    h: u64,
+    labels: &[(Put, usize)],
+    put: &mut Vec<(Address, Put)>,
+) -> Vec<Coin> {
+    let mut ins = vec![first];
+    let mut each = labels.iter().flat_map(|(l, k)| std::iter::repeat_n(*l, *k));
+    while ins.len() < n {
+        let v = w.rng.range(50_003, 900_000);
+        let c = w.source(v, h - 1, Src::Funded);
+        put.extend(each.next().map(|l| (c.address.clone().expect("paid"), l)));
+        ins.push(c);
+    }
+    ins
+}
+
+/// The outputs of a sweep of `ins`, in unequal parts that are no chosen amount.
+fn swept_to(
+    w: &mut World,
+    ins: &[Coin],
+    labels: &[Option<Put>],
+    back: Option<&Address>,
+    put: &mut Vec<(Address, Put)>,
+) -> Vec<OutSpec> {
+    let total: u64 = ins.iter().map(|c| c.value).sum::<u64>() - 20_000;
+    let n = (labels.len() + usize::from(back.is_some())) as u64;
+    let mut outs = Vec::new();
+    for (k, l) in labels.iter().enumerate() {
+        let a = w.addr();
+        put.extend(l.map(|l| (a.clone(), l)));
+        outs.push(out(&a, (total / n - 1_001 * k as u64) | 1));
+    }
+    if let Some(a) = back {
+        outs.push(out(a, (total / n - 7_001) | 1));
+    }
+    outs
+}
+
+/// A payout of so many inputs to so many addresses, the first inputs after the traced one labelled;
+/// `true`: of newly mined coins, traced back.
+type Payout = (usize, usize, Many, bool);
+
+const PAYOUTS: &[Payout] = &[
+    (3, 60, &[(ALPHA, 1)], false),
+    (2, 120, &[(SCAM, 1)], false),
+    (3, 120, &[(SCAM, 1)], false),
+    (3, 60, &[(BETA_MEDIUM, 1), (COMPANY, 1)], false),
+    (3, 60, &[(BETA_MEDIUM, 1)], true),
+    (3, 60, &[(ALPHA_LOW, 1)], true),
+];
+
+/// A payout from one address or several to many.
+fn payout(w: &mut World, p: &Payout, name: &str) -> Case {
+    let &(inputs, to, labels, mined) = p;
+    let h = w.rng.range(1_000, 40_000);
+    let (first, held) = boundaries::fed(w, 90_000_000, h - 1);
+    let mut put = Vec::new();
+    let mut ins = swept(w, held, inputs, h, labels, &mut put);
+    if mined {
+        // The same addresses, each paid by a block.
+        for c in &mut ins {
+            let a = c.address.clone().expect("a paid address");
+            let (_, made) = w.coinbase(vec![out(&a, 40_000_000)], h - 1);
+            *c = made[0].clone();
+        }
+    }
+    let outs: Vec<OutSpec> = (0..to)
+        .map(|k| {
+            let a = w.addr();
+            out(&a, 500_001 + 2 * k as u64)
+        })
+        .collect();
+    let (_, pouts) = w.make(&ins, outs, Some(h), |_| {});
+    let (dir, seed) = if !mined && w.rng.chance(50) {
+        (Direction::Forward, Seed::Tx { txid: first })
+    } else {
+        let d = boundaries::spend_alone(w, &pouts[0], h + 1);
+        (Direction::Backward, Seed::Tx { txid: d })
+    };
+    let mut cfg = config(w, dir);
+    cfg.max_hops = 2;
+    labelled(w, name, seed, cfg, &put)
+}
+
+/// ADR-0105: the start address swept together with addresses a service's labels name.
+fn start_sweep(w: &mut World, turn: usize) -> Case {
+    let plans: &[(usize, Many, Option<Put>)] = &[
+        (50, &[(ALPHA, 2)], None),
+        (50, &[(ALPHA, 3)], None),
+        (50, &[(ALPHA, 4)], None),
+        (50, &[(ALPHA, 2)], Some(ALPHA)),
+        (50, &[(ALPHA, 3)], Some(SCAM)),
+        (50, &[(ALPHA, 2), (ALPHA_CASE, 1)], None),
+        (50, &[(ALPHA, 3), (BETA, 1)], None),
+        (50, &[(ALPHA, 3)], Some(BETA)),
+        (50, &[(ALPHA, 2), (ALPHA_LOW, 1)], None),
+        (30, &[(ALPHA, 3)], None),
+        (50, &[(BETA_MEDIUM, 3)], Some(ALPHA_LOW)),
+        (50, &[(SCAM, 25), (ALPHA, 3)], None),
+    ];
+    let k = turn % plans.len();
+    let (n, labels, start) = plans[k];
+    let h = w.rng.range(1_000, 40_000);
+    let v = w.rng.range(1_000_000, 90_000_000);
+    let (first, held) = boundaries::fed(w, v, h - 1);
+    let mut put: Vec<(Address, Put)> = Vec::new();
+    put.extend(start.map(|l| (held.address.clone().expect("paid"), l)));
+    let ins = swept(w, held, n, h, labels, &mut put);
+    let outs = swept_to(w, &ins, &[None], None, &mut put);
+    w.make(&ins, outs, Some(h), |_| {});
+    let cfg = config(w, Direction::Forward);
+    let seed = Seed::Output {
+        txid: first,
+        vout: 0,
+    };
+    labelled(w, &format!("start-sweep-{k}"), seed, cfg, &put)
+}
+
+// ---- the smallest cases of DISAGREEMENTS.md D9 to D13 ----
+
+/// One small case for each way an entry shows, with the entry.
+pub fn entry_cases() -> Vec<(&'static str, Case)> {
+    // The fewest input addresses a sweep has where the trace stops at Low.
+    let small = Sweep {
+        n: 20,
+        stop: Low,
+        ..SWEEP
+    };
+    let sweeps: [(&str, &str, bool, Sweep); 5] = [
+        (
+            "D9",
+            "sweep-to-a-label-without-a-name",
+            true,
+            Sweep {
+                outs: &[Some(NAMELESS)],
+                ..small
+            },
+        ),
+        (
+            "D10",
+            "sweep-of-two-names",
+            true,
+            Sweep {
+                ins: &[(BETA, 1), (ALPHA, 1)],
+                ..small
+            },
+        ),
+        (
+            "D11",
+            "sweep-to-a-name-backward",
+            false,
+            Sweep {
+                outs: &[Some(ALPHA)],
+                ..small
+            },
+        ),
+        (
+            "D12",
+            "sweep-of-a-forfeited-address",
+            true,
+            Sweep {
+                held: Some(FORFEITED),
+                ..small
+            },
+        ),
+        (
+            "D12",
+            "sweep-of-forfeited-addresses",
+            true,
+            Sweep {
+                ins: &[(FORFEITED_CERTAIN, 1), (FORFEITED, 9)],
+                ..small
+            },
+        ),
+    ];
+    let owns: [(&str, &str, bool, Own); 3] = [
+        (
+            "D9",
+            "own-wallet-without-a-name-beside-a-name",
+            false,
+            Own {
+                hot: Some(NAMELESS),
+                other: Some(ALPHA),
+                ..OWN
+            },
+        ),
+        (
+            "D10",
+            "own-wallet-of-two-perpetrators",
+            true,
+            Own {
+                other: Some(SCAM),
+                held: Some(SCAM),
+                ..OWN
+            },
+        ),
+        (
+            "D12",
+            "own-wallet-of-forfeited-addresses",
+            false,
+            Own {
+                other: Some(FORFEITED),
+                held: Some(FORFEITED_CERTAIN),
+                ..OWN
+            },
+        ),
+    ];
+    let mut w = World::new(9);
+    let mined: Payout = (2, 50, &[(ALPHA, 1)], true);
+    let paid = payout(&mut w, &mined, "mining-payout-from-a-labelled-address");
+    let mut all = vec![("D13", paid)];
+    for (entry, name, forward, p) in &sweeps {
+        let mut w = World::new(9);
+        all.push((*entry, sweep_planned(&mut w, p, name, Some(*forward))));
+    }
+    for (entry, name, forward, p) in &owns {
+        let mut w = World::new(9);
+        all.push((*entry, own_planned(&mut w, p, name, Some(*forward))));
+    }
+    all
+}
+
+// ---- labelled addresses on the way ----
+
+/// Forward: one payment to labelled and plain addresses, large and small parts, some followed on,
+/// now and then not confirmed. The start address itself has a label often.
+fn ends(w: &mut World) -> Case {
+    let h = w.rng.range(1_000, 40_000);
+    let v = 100_000_000;
+    let (first, x) = boundaries::fed(w, v, h - 1);
+    let mut put: Vec<(Address, Put)> = Vec::new();
+    let all = [
+        ALPHA,
+        ALPHA,
+        BETA,
+        ALPHA_LOW,
+        SCAM,
+        COMPANY,
+        PERSON,
+        NAMELESS,
+        BETA_MEDIUM,
+        ("Case 1", EntityCategory::Forfeiture, High),
+        ("Person", EntityCategory::Individual, High),
+        ("Pretender", Scam, Low),
+    ];
+    if w.rng.chance(60) {
+        let l = w.rng.pick(&all);
+        put.push((x.address.clone().expect("paid"), l));
+    }
+    let n = w.rng.range(3, 7);
+    let mut outs = Vec::new();
+    let mut left = v - 10_000;
+    for _ in 0..n {
+        let a = w.addr();
+        let part = if w.rng.chance(35) {
+            w.rng.range(1_001, 90_001)
+        } else {
+            w.rng.range(2_000_001, left / 3)
+        };
+        left -= part;
+        outs.push(out(&a, part));
+        if w.rng.chance(75) {
+            let l = w.rng.pick(&all);
+            put.push((a.clone(), l));
+        }
+        if w.rng.chance(35) {
+            w.busy.push((a, (20_000, 2_000)));
+        }
+    }
+    let height = (!w.rng.chance(25)).then_some(h);
+    let (_, pouts) = w.make(std::slice::from_ref(&x), outs, height, |_| {});
+    for c in pouts {
+        if w.rng.chance(60) {
+            let (_, next) = w.payment(vec![c], height.map(|h| h + 1));
+            for o in next.iter().filter_map(|o| o.address.clone()) {
+                if w.rng.chance(40) && !put.iter().any(|(a, _)| *a == o) {
+                    let l = w.rng.pick(&all);
+                    put.push((o, l));
+                }
+            }
+        }
+    }
+    let mut cfg = config(w, Direction::Forward);
+    cfg.min_amount = None;
+    cfg.check_addresses = w.rng.chance(80);
+    let seed = if w.rng.chance(60) {
+        Seed::Output {
+            txid: first,
+            vout: 0,
+        }
+    } else {
+        Seed::Tx { txid: first }
+    };
+    labelled(w, "ends", seed, cfg, &put)
+}
+
+/// §3.3a deposit forwarding, the wallet every sweep pays labelled.
+fn deposit(w: &mut World, turn: usize) -> Case {
+    let mut c = boundaries::deposit(w, turn);
+    let mut paid: BTreeMap<&Address, usize> = BTreeMap::new();
+    for t in c.txs.values().filter(|t| t.inputs.len() > 1) {
+        for a in t.outputs.iter().filter_map(|o| o.address.as_ref()) {
+            *paid.entry(a).or_default() += 1;
+        }
+    }
+    let e = paid.into_iter().max_by_key(|(_, n)| *n).expect("sweeps").0;
+    let l = [ALPHA, BETA_MEDIUM, ALPHA_LOW, PERSON, COMPANY, SCAM][(turn / 2) % 6];
+    c.labels.insert(e.clone(), label(e, l));
+    c.name = "labels-deposit".into();
+    c
+}
+
+// ---- labels strewn over a random graph ----
+
+fn random_put(r: &mut Rng) -> Put {
+    let entity = r.pick(&["Alpha", "ALPHA", "Beta Pay", "Gamma", ""]);
+    let level = r.pick(&[Low, Medium, High, High, Certain]);
+    match r.below(12) {
+        0..=5 => (entity, Exchange, level),
+        6 => (entity, Mixer, level),
+        7 => (entity, EntityCategory::Bridge, level),
+        8 => ("Pretender", r.pick(&[Scam, EntityCategory::Hack]), level),
+        9 => (COMPANY.0, Sanctioned, Certain),
+        10 => PERSON,
+        _ => (
+            "Someone",
+            r.pick(&[EntityCategory::Individual, EntityCategory::Forfeiture]),
+            level,
+        ),
+    }
+}
+
+fn strew(r: &mut Rng, c: &mut Case) {
+    let pct = r.pick(&[2u64, 8, 20]);
+    for t in c.txs.values() {
+        let ins = t.inputs.iter().filter_map(|i| i.address.as_ref());
+        let outs = t.outputs.iter().filter_map(|o| o.address.as_ref());
+        // Some transactions with one wallet's label on several inputs.
+        let one = (t.inputs.len() > 1 && r.chance(25)).then(|| random_put(r));
+        let share = r.pick(&[5u64, 20, 55]);
+        for a in ins {
+            if let Some(l) = one
+                && r.chance(share)
+            {
+                c.labels.insert(a.clone(), label(a, l));
+            }
+        }
+        for a in outs {
+            if r.chance(pct) && !c.labels.contains_key(a) {
+                let l = random_put(r);
+                c.labels.insert(a.clone(), label(a, l));
+            }
+        }
+    }
+    if c.labels.is_empty()
+        && let Some(a) = c
+            .txs
+            .values()
+            .find_map(|t| t.outputs.iter().find_map(|o| o.address.clone()))
+    {
+        c.labels.insert(a.clone(), label(&a, ALPHA));
+    }
+}

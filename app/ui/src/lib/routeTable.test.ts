@@ -347,9 +347,9 @@ describe("the numbers of the rows", () => {
     const silk = routeTable(btc(btcSilkroad), 0)!;
     expect(silk.rows.map((r) => r.hop)).toEqual([3, 0]);
     expect(silk.skipped).toEqual([1, 2]);
-    expect(skippedText(silk.skipped, "step")).toBe("Steps 1 and 2 are not in this table: the trace counted moves there such as an address paying itself, named in the lead's path.");
-    expect(skippedText([2, 4, 5, 6, 9], "step")).toMatch(/^Steps 2, 4 to 6 and 9 are not in this table: /);
-    expect(skippedText([2], "hop")).toMatch(/^Hop 2 is not in this table: the trace counted a move there/);
+    expect(skippedText(silk.skipped)).toBe("Hops 1 and 2 are not in this table: the trace counted moves there such as an address paying itself, named in the lead's path.");
+    expect(skippedText([2, 4, 5, 6, 9])).toMatch(/^Hops 2, 4 to 6 and 9 are not in this table: /);
+    expect(skippedText([2])).toMatch(/^Hop 2 is not in this table: the trace counted a move there/);
     for (const [, t] of traces)
       t.leads.forEach((_, i) => {
         const r = routeTable(t, i);

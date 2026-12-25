@@ -34,6 +34,7 @@ import {
 } from "../lib/memory";
 import { withRecords } from "../lib/findingDrop";
 import { href, safeHref } from "../lib/route";
+import type { Route } from "../lib/route";
 import { useFocusLater } from "../lib/focus";
 import {
   hasTrace,
@@ -52,7 +53,7 @@ import { CaseContext, caseChanged } from "./CaseNotes";
 import { Term } from "./Term";
 
 /** The saved trace shown on this page, if any: leads of it can be linked to findings. */
-export const SavedTraceContext = createContext<{ case: string; trace: string } | null>(null);
+export const SavedTraceContext = createContext<{ case: string; trace: string; again?: Route | null } | null>(null);
 
 const CHAINS = Object.keys(CHAIN_NAMES) as Chain[];
 

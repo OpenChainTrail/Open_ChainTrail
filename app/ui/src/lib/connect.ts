@@ -272,7 +272,9 @@ export function limits(v: ConnectView, m = marks(v)): string[] {
   const out: string[] = [];
   const cut = v.addresses.filter((a) => a.asked && !a.whole);
   for (const a of cut)
-    out.push(`Wallet ${m.get(a.address)}: only the newest ${v.chain === "bitcoin" ? `${formatInt(a.read)} of ${plural(a.tx_count, "transaction")}` : plural(a.read, "movement")} were read, so an older link can be missing.`);
+    if (v.chain !== "bitcoin" && a.read === 0)
+      out.push(`Wallet ${m.get(a.address)}: none of its newest movements that were read is a payment that counts here, so an older one can be missing.`);
+    else out.push(`Wallet ${m.get(a.address)}: only the newest ${v.chain === "bitcoin" ? `${formatInt(a.read)} of ${plural(a.tx_count, "transaction")}` : plural(a.read, "movement")} were read, so an older link can be missing.`);
   if (v.not_looked_at > 0)
     out.push(`${plural(v.not_looked_at, "more address", "more addresses")} that several of them used ${v.not_looked_at === 1 ? "was" : "were"} not looked at.`);
   if (v.chain === "tron") out.push("Only the newest 200 transactions each wallet sent were checked for the key that signed them.");

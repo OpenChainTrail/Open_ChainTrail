@@ -50,7 +50,7 @@ import { NATIVE } from "./assets";
 import { type CrossFacts, type CrossStatus, bridgedAmount, crossFacts, crossLabel, sentAcross } from "./cross";
 import { formatShare, formatUnitsShort, shortId } from "./format";
 import { leadKindExplanation, leadKindName, leadTitle } from "./meaning";
-import { labelledStopKind, labelledStopTitle, plainStopTitle, busyTitle, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
+import { labelledStopKind, labelledStopTitle, plainStopTitle, busyTitle, isBusyOnly, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
 import { quoted } from "./names";
 import { categoryName } from "./meaning";
 import { href } from "./route";
@@ -420,6 +420,8 @@ export function leadMeaning(t: Pick<Trace, "chain" | "direction">, l: MLead, pla
   const across = t.direction === "forward" && l.category !== "bridge" ? sentAcross(l) : null;
   if (across)
     return `The funds were paid to a contract, which sent ${across === "all" ? "them" : "a part of them"} on to another chain through a bridge in the same transaction: the bridge's record names who receives there, and that chain shows the delivery.${across === "part" ? " What it did with the rest is not followed." : ""}`;
+  if (l.kind.kind === "endpoint" && isBusyOnly(l))
+    return `The trace stopped here because ${l.claim.kind === "inference" && l.claim.heuristic === "service.same_wallet" ? "a busy wallet spent this money together with its own" : `the funds ${t.direction === "backward" ? "came from" : "reached"} a busy wallet`}. Many people's money may pass through it, so its later payments do not show where this money went. Nobody has named its owner: a service such as an exchange may run it, or one very active person or company.`;
   return leadKindExplanation(l.kind, l.category, t.direction, t.chain, l.title, l.claim);
 }
 
@@ -1313,6 +1315,22 @@ export const LABEL_PLACE_WORDS: Record<LabelPlace, string> = {
 export function labelRecord(t: Trace, address: string | null | undefined, claim: Claim): LabelView | null {
   if (!address || claim.kind !== "attribution") return null;
   return (t.labelRecords ?? []).find((l) => l.address === address && l.label.pack === claim.source)?.label ?? null;
+}
+
+/** The addresses the trace has a low-confidence label for, with that label's names (ADR-0083). */
+export type WeakNames = ReadonlyMap<string, ReadonlySet<string>>;
+
+export function weakLabelled(t: Trace): WeakNames {
+  const out = new Map<string, Set<string>>();
+  for (const l of traceLabels(t))
+    if (l.claim.kind === "attribution" && l.claim.confidence === "low") out.set(l.address, (out.get(l.address) ?? new Set<string>()).add(l.entity));
+  return out;
+}
+
+/** Whether the name a point is shown under is such a label's. An end the trace named itself keeps the
+ * confidence of that name, whatever another label at its address says. */
+export function namedByWeak(weak: WeakNames, n: Pick<MNode, "address" | "entity">): boolean {
+  return n.address !== null && n.entity !== null && weak.get(n.address)?.has(n.entity) === true;
 }
 
 /** Every label the trace shows, once each: the labels it passed or stopped at as its record

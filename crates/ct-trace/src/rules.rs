@@ -589,8 +589,8 @@ fn named_by_others() -> Vec<Rule> {
                 .into(),
             thresholds: vec![
                 "The label is on an input of the same transaction (inputs spent together usually belong to one \
-                 wallet) or, for a consolidation, on the address that received the swept funds (then at most \
-                 Medium)."
+                 wallet) or, for a consolidation, on every address that received the swept funds, all one \
+                 service's (then at most Medium)."
                     .into(),
                 "Confidence: the lower of the shape's and the label's.".into(),
                 "Without such a shape: an ordinary payment spent from several addresses ends the trace when it \
@@ -625,11 +625,13 @@ fn named_by_others() -> Vec<Rule> {
                     n(SERVICE_MEDIUM_TXS),
                     n(SERVICE_MEDIUM_SPENDS)
                 ),
-                "Not at the start's own wallet, and not where labels on the addresses spent name two services."
+                "Not at the start's own wallet, not where labels on the addresses spent name two services, and \
+                 not where a sign shows that several people built the payment, as a buyer and a seller do."
                     .into(),
             ],
             limits: "Who runs the wallet. Many payments fit a service's shared wallet and also one busy \
-                     person's or company's."
+                     person's or company's. A payment that two people built without any of those signs (a \
+                     PayJoin, some sales) looks the same."
                 .into(),
         },
         Rule {
@@ -1040,7 +1042,7 @@ fn connections() -> Vec<Rule> {
                     .into(),
                 format!(
                     "A purchase is left out: there the buyer and the seller sign one transaction. It is told by an \
-                     input signed for its own part only, as a marketplace's listing is, by an input address that gets back more than it put in, or by a coin of at most {} sats handed on at \
+                     input signed for its own part only, as a marketplace's listing is, by an input address that gets back more than it put in, by a data output beginning with SHORD (an order-book trade in tokens), or by a coin of at most {} sats handed on at \
                      exactly its own value to another address, as a collectible is (a larger one too, where at least {CONNECT_SALE_MIN_OUTPUTS} outputs leave room for a price).",
                     n(CONNECT_CARRIED_MAX_SATS)
                 ),

@@ -277,7 +277,8 @@ try {
     "the check says the report can still be made, with nothing left out",
   );
   // The parts only: the 3D picture is a choice of its own, off unless chosen (ADR-0068).
-  check((await report.locator(".report-part").getByRole("checkbox").count()) === 12 && (await report.locator(".report-part").getByRole("checkbox", { checked: true }).count()) === 12, "every part of the report is in to begin with");
+  check((await report.locator(".report-part").getByRole("checkbox").count()) === 12 && (await report.locator(".report-part").getByRole("checkbox", { checked: true }).count()) === 10, "every part of the report is in to begin with but the person's own notes");
+  check(!(await report.getByRole("checkbox", { name: /^Case notes/ }).isChecked()) && !(await report.getByRole("checkbox", { name: /^Notes on traces/ }).isChecked()), "notes written for oneself go into a report only when ticked");
   check(!(await report.locator(".report-scene").getByRole("checkbox").isChecked()), "the 3D picture is not in a report unless chosen");
   const casePdf = await pdfOf("Save as PDF");
   check(casePdf.name.startsWith("DEMO-chaintrail-case-") && casePdf.doc.getPageCount() >= 3, "the case saves a PDF report with every trace");
@@ -285,7 +286,7 @@ try {
 
   // Resume: the case offers the trace left open, and opens it as it was left.
   const resume = (await page.textContent(".resume")) ?? "";
-  check(resume.includes("Last open") && resume.includes("Forward"), "the case offers the saved trace left open");
+  check(resume.includes("Last open") && resume.includes("BTC paid"), "the case offers the saved trace left open");
   await page.getByRole("link", { name: "Open it as you left it" }).click();
   await page.waitForSelector(".saved-record", { timeout: 10000 });
   await page.waitForTimeout(600);
@@ -340,7 +341,7 @@ try {
   // The activity log: what was done, newest first, including the reports made.
   const activity = (await page.locator(".activity-list").textContent()) ?? "";
   check(
-    ["Finding f1 changed", "Finding f1 added", "Bookmark “", "Trace saved as t1", "Case notes changed", "Case report saved (PDF)", "Report on saved trace t1", "Evidence bundle of saved trace t1 made"].every(
+    ["Finding f1 changed", "Finding f1 added", "Bookmark “", "Trace saved as t1", "Case notes changed", "Case report saved (PDF; left out: Case notes, Notes on traces, addresses and transactions)", "Report on saved trace t1", "Evidence bundle of saved trace t1 made"].every(
       (t) => activity.includes(t),
     ),
     "the case's activity lists traces, notes, findings, bookmarks and reports",
@@ -393,6 +394,8 @@ try {
 
   // A part left out: the panel says the report will say so, and the HTML report does. The
   // file is one page that asks the network for nothing and runs nothing.
+  await report.getByRole("checkbox", { name: /^Case notes/ }).check();
+  await report.getByRole("checkbox", { name: /^Notes on traces/ }).check();
   await report.getByRole("checkbox", { name: /^Method/ }).uncheck();
   check(((await report.locator(".report-kept").textContent()) ?? "").includes("this part was left out: Method"), "leaving a part out is said before the report is made");
   const html = await saved("Save as HTML");
@@ -420,7 +423,7 @@ try {
     "the HTML report reads as the case report: its limits, findings and the leads-are-not-proof line",
   );
   check(
-    sheetText.includes("Left out of this report by choice of the person who made it: Method.") && !sheetText.includes("the rules behind this report's verdicts"),
+    sheetText.includes("Left out of this report: Method.") && !sheetText.includes("the rules behind this report's verdicts"),
     "the HTML report says which part was left out, and leaves only that out",
   );
   check(sheetText.includes("has no records linked to it"), "the HTML report says under its limits what the check pointed out");
@@ -448,7 +451,7 @@ try {
     caseXlsx.name.startsWith("DEMO-chaintrail-case-") &&
       caseXlsx.name.endsWith(".xlsx") &&
       caseXml.includes(`<dc:title>${DEMO}Case report: Colonial Pipeline ransom</dc:title>`) &&
-      caseXml.includes("Left out of this report by choice of the person who made it: Method.") &&
+      caseXml.includes("Left out of this report: Method.") &&
       !caseXml.includes("the rules behind this report's verdicts"),
     "the case saves an Excel workbook that says which part was left out, and leaves only that out",
   );

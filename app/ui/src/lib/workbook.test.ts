@@ -261,7 +261,7 @@ describe("a case's workbook", () => {
     expect(cellTexts(readBack(caseWorkbook(file, data, undefined, when).sheets).get("Report")!).some((s) => s.startsWith("Left out of this report"))).toBe(false);
     const noNotes = without("notes");
     expect([...noNotes.values()].flatMap(cellTexts).some((s) => s.includes("Secret case note"))).toBe(false);
-    expect(cellTexts(noNotes.get("Report")!).some((s) => s.startsWith("Left out of this report by choice of the person who made it: Case notes."))).toBe(true);
+    expect(cellTexts(noNotes.get("Report")!).some((s) => s.startsWith("Left out of this report: Case notes."))).toBe(true);
     expect([...without("leads").keys()]).toEqual(["Report", "Transfers", "Labels"]);
     expect([...without("transfers").keys()]).toEqual(["Report", "Leads", "Small branches", "Labels"]);
     expect([...without("lead_details").keys()]).toEqual(["Report", "Leads", "Small branches", "Transfers", "Labels"]);

@@ -11,7 +11,7 @@ import { useId, useState } from "react";
 import { opensPublicForm } from "../lib/demo";
 import type { MLead, MNode, Trace } from "../lib/model";
 import { useLookShown } from "./AutoLook";
-import { type BackwardSummary, type Lookup, type NextSteps, type PastService, BEHIND_SERVICE_TEXT, LOOK_STEP, THROUGH_SERVICE_TEXT, lookPastResult, nextSteps, pastServiceOf } from "../lib/nextSteps";
+import { type BackwardSummary, type Lookup, type NextSteps, type PastService, BEHIND_SERVICE_TEXT, LOOK_STEP, THROUGH_SERVICE_TEXT, lookPastResult, nextSteps, pastServiceOf, recordsFrom, requestLetter } from "../lib/nextSteps";
 import { type Route, href, parseRoute } from "../lib/route";
 import { nextTrace } from "./DetailsPanel";
 
@@ -53,7 +53,9 @@ export function CopyText({ text, className, label, title }: { text: () => string
   );
 }
 
-export function CopyDetails({ next: n, className, label, first = [] }: { next: NextSteps; className: string; label: string; first?: readonly string[] }) {
+export function CopyDetails({ trace, lead, next: n, className, label, first = [] }: { trace: Trace; lead: MLead; next: NextSteps; className: string; label: string; first?: readonly string[] }) {
+  const asked = recordsFrom(lead, pastService());
+  if (asked) return <CopyText text={() => requestLetter(trace, lead, n, asked, first)} className={className} label={label} title={`Copies a message to the ${asked} with the details below, to paste and send`} />;
   const text = () => [...(first.length > 0 ? [...first, ""] : []), ...n.steps, "", ...n.give.map((d) => `${d.label}: ${d.value}`)].join("\n");
   return <CopyText text={text} className={className} label={label} title="Copies the steps and the details below, to paste into a message" />;
 }
@@ -81,7 +83,7 @@ export function NextStepsBlock({
   const swap = swapAt(swapNotes(trace), trace.leads.indexOf(lead));
   const payout = payoutMatchAt(payoutMatchNotes(trace), trace.leads.indexOf(lead));
   return (
-    <section className="next-steps" aria-label="What you can do now">
+    <section className="next-steps" aria-label={copyShown === undefined ? "What you can do now, at the chosen end" : "What you can do now"}>
       <h3>What you can do now</h3>
       {n.busyNote && <p className="small">{n.busyNote}</p>}
       {/* ADR-0100: this busy wallet is possibly an address at a named exchange (inferred, Low). */}
@@ -89,15 +91,7 @@ export function NextStepsBlock({
       {/* ADR-0104: where the swap network's own record says this payment went on. */}
       {swap && (
         <p className="small swap-line">
-          {swap.short}{" "}
-          {swap.outs.map(
-            (o) =>
-              o.next && (
-                <a key={href(o.next.route)} className="btn continue-on" href={href(o.next.route)}>
-                  {o.next.label}
-                </a>
-              ),
-          )}
+          {swap.short}
         </p>
       )}
       {/* ADR-0134: the service's payment out possibly made for this money, followed only when asked. */}
@@ -131,7 +125,7 @@ export function NextStepsBlock({
         </>
       )}
       <div className="request-actions">
-        {n.give.length > 0 && !copyShown && <CopyDetails next={n} className="btn subtle" label="Copy these details" />}
+        {n.give.length > 0 && !copyShown && <CopyDetails trace={trace} lead={lead} next={n} className="btn subtle" label="Copy these details" />}
         {look && (
           <a
             className="btn"

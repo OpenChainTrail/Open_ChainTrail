@@ -12,7 +12,7 @@ import { formatShare, formatUnits, formatUtc } from "../lib/format";
 import { freezeSummaryLines } from "../lib/freezes";
 import { labelLookupRequest } from "../lib/labelLookup";
 import { categoryName, describeClaim } from "../lib/meaning";
-import { leadCategory } from "../lib/leadNames";
+import { leadCategory, sweptInto } from "../lib/leadNames";
 import { suggestedOwner } from "../lib/story";
 import { type MAsset, type MLead, type MNode, type Trace, RULE_NAMES, assetKey, isAllocated, txHref } from "../lib/model";
 import { Amount, Id } from "./bits";
@@ -83,8 +83,8 @@ export function AccountRequestBlock({ trace: t, node, lead }: { trace: Trace; no
   const unknownOwner = lead.category === "unknown_service" || lead.category === null;
   const suggested = unknownOwner ? suggestedOwner(labels) : null;
   const deposit = /deposit address/.test(lead.title);
-  // The wallet a deposit address forwards to (named in the evidence).
-  const sweptTo = deposit ? (claim.evidence.map((e) => /forwarded its whole balance to (\S+)/.exec(e)?.[1]).find(Boolean) ?? null) : null;
+  // The wallet, or wallets, a deposit address forwards to (named in the evidence).
+  const sweptTo = deposit ? sweptInto(claim.evidence) : [];
   const contract = /^Sent to a contract/.test(lead.title);
   const sanctions = labels.filter((l) => l.category === "sanctioned");
   const sanctioned = lead.category === "sanctioned" || sanctions.length > 0;
@@ -111,7 +111,7 @@ export function AccountRequestBlock({ trace: t, node, lead }: { trace: Trace; no
     ...claim.evidence.map((e) => `  - ${e}`),
     ...(claim.url ? [`Source: ${claim.url}${claim.asOf ? ` (as of ${claim.asOf})` : ""}`] : []),
     ...(address ? [`${forward ? (deposit ? "Deposit address" : "Receiving address") : "Sending address"}: ${address}`] : []),
-    ...(sweptTo ? [`Forwards to (service wallet): ${sweptTo}`] : []),
+    ...(sweptTo.length > 0 ? [`Forwards to (service wallet${sweptTo.length > 1 ? "s" : ""}): ${sweptTo.join(", ")}`] : []),
     `Asset: ${assetLine(t, a)}`,
     single
       ? `Transaction: ${single.txid} (${formatUtc(single.time)}): ${line(single)}`
@@ -135,7 +135,7 @@ export function AccountRequestBlock({ trace: t, node, lead }: { trace: Trace; no
       {unknownOwner && !contract && suggested && <p className="callout small">{suggested}</p>}
       {unknownOwner && !contract && !suggested && (
         <p className="callout small">
-          Owner unknown: this service was detected by its behaviour, not named. Identify who runs it (labels, its other
+          Owner unknown: this wallet was found by its behaviour, not named. Identify who runs it (labels, its other
           activity, a commercial source) before sending a request.
         </p>
       )}
@@ -186,11 +186,13 @@ export function AccountRequestBlock({ trace: t, node, lead }: { trace: Trace; no
             </dd>
           </>
         )}
-        {sweptTo && (
+        {sweptTo.length > 0 && (
           <>
             <dt>Forwards to</dt>
             <dd>
-              <Id value={sweptTo} />
+              {sweptTo.map((w) => (
+                <Id key={w} value={w} />
+              ))}
             </dd>
           </>
         )}

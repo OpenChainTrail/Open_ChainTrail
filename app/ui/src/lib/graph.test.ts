@@ -255,7 +255,8 @@ describe("a line's words", () => {
     const named = (re: RegExp) => d.elements.filter((e) => e.group === "nodes" && re.test(String(e.data.label))).map((e) => e.data.named);
     expect(named(/^Likely service/).every((n) => n === 0)).toBe(true);
     expect(named(/^T\w+…/).every((n) => n === 0)).toBe(true);
-    expect(named(/^Defendant property/)).toEqual([2]);
+    expect(named(/^Defendant pro/)).toEqual([2]);
+    expect(d.elements.filter((e) => /^Defendant/.test(String(e.data.label))).map((e) => String(e.data.label).split("\n")[0])).toEqual([expect.stringMatching(/ \(Low\)$/)]);
   });
 });
 
@@ -279,7 +280,7 @@ describe("the workspace on the drawn graph (ADR-0073)", () => {
     expect(drawn.has(start.id)).toBe(true);
     expect(d.leftOut).toBe(outIds.size);
     const el = d.elements.find((e) => e.data.id === middle.id)!;
-    expect(String(el.data.label)).toMatch(/\n\+ hidden by you$/);
+    expect(String(el.data.label)).toMatch(/\n\+[\d,.]+ \S.* hidden by you$/);
     expect(el.classes).toContain("cut");
     // No line leaves the hidden branch's point.
     for (const e of d.elements.filter((e) => e.group === "edges")) expect(fwd ? e.data.source : e.data.target).not.toBe(middle.id);

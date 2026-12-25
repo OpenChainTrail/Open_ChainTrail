@@ -26,9 +26,7 @@ pub(super) fn describe(
     )
 }
 
-/// How one source's view compares with the claim: contradictions, and which claimed
-/// transfers it confirmed.
-/// What is wrong, which claimed transfers the source confirms, and what a history read to
+/// How one source's view compares with the claim: what is wrong, which claimed transfers the source confirms, and what a history read to
 /// its end lacks where an older recording cannot tell whether it arrived before the trace
 /// read it (ADR-0088).
 pub(super) fn compare(

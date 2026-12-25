@@ -20,7 +20,8 @@ asks the freeze list's second source (listed below under an address page's freez
 - When a forward trace of a token its issuer can freeze (USDT, for one) is on screen, the app
   reads the address the traced payment went to, once while it runs: what it holds now and
   whether it is frozen. This also happens when you open such a trace again later: one you saved
-  in a case, or one in a case file you imported. The chain's reader then sees that address.
+  in a case, or one in a case file you imported. Making a case report does it for each such trace in
+  the case that has no reading kept with it. The chain's reader then sees that address.
 
 ## What stays on your computer
 
@@ -32,7 +33,7 @@ asks the freeze list's second source (listed below under an address page's freez
   app makes that folder, and each folder and file it creates in it, readable by your user account
   only; on Windows it sits in your own profile.
 - Your API keys (Alchemy, Infura, TronGrid, Tronscan), in plain text in `settings.json` in the same folder.
-  A key is sent only to its own provider; it is never shown back in the app, written to logs,
+  A key is sent only to its own provider; the app shows no more of it than its last two characters, and it is never written to logs,
   or put in an export or report.
 - Reports and exports you make (PDF, HTML, Excel, CSV, JSON, PNG) are written where you save
   them. What you share is up to you.

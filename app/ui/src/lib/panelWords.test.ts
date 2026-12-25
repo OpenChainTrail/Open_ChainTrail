@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import btcTrace from "../../fixtures/btc_trace_payout_chain.json";
-import btcColonial from "../../fixtures/btc_trace_colonial.json";
-import ethExchange from "../../fixtures/eth_trace_exchange10.json";
+import btcColonial from "../../fixtures/earlier/btc_trace_colonial.json";
+import ethExchange from "../../fixtures/earlier/eth_trace_exchange10.json";
 import type { AccountTraceView, TraceView } from "../api/types";
 import { fromAccount, fromBtc, mostlyCertain } from "./model";
-import { barCount, kindWords, ruleWords, sameplaceWords, shareTag, stepsText } from "./panelWords";
+import { barCount, kindWords, ruleWords, sameplaceWords, shareTag, sharesLine, stepsText } from "./panelWords";
 import { placeCount, sharesNote, storyAnswer } from "./story";
 
 const t = fromBtc(btcTrace as unknown as TraceView);
@@ -27,6 +27,9 @@ describe("the panel's words", () => {
     const colonial = fromBtc(btcColonial as unknown as TraceView);
     expect(mostlyCertain(colonial)).toBe(">99.99%");
     expect(sharesNote(colonial)).toMatch(/^>99\.99% of what the ends got is certain/);
+    // The Story says the same beside its answer.
+    expect(sharesLine(colonial, false)).toBe("Mixed money: >99.99% is certain, the rest are estimated shares");
+    expect(sharesLine(t, false)).toBe("The money was mixed: amounts are estimates");
     expect(mostlyCertain(t)).toBeNull();
     expect(sameplaceWords(t, 40, false)).toBe("40 coins");
   });
