@@ -197,6 +197,7 @@ writes this table from the code and fails when a constant has no row here.
 | SideShift's list: held without a hole after the payment, for | 60 minutes | `PAYOUT_LISTED_DONE` | [ct-heuristics/listed_swap.rs](../crates/ct-heuristics/src/listed_swap.rs) | [§4.11](#411-a-payment-into-sideshift-in-the-services-own-list-of-swaps-a-note-never-a-step) |
 | SideShift's list: payment out looked for, within | 2 hours | `PAYOUT_LISTED_PAID_WITHIN` | [ct-heuristics/listed_swap.rs](../crates/ct-heuristics/src/listed_swap.rs) | [§4.11](#411-a-payment-into-sideshift-in-the-services-own-list-of-swaps-a-note-never-a-step) |
 | SideShift's list: payment out before the payment in, at most | 60 seconds | `PAYOUT_LISTED_CLOCKS` | [ct-heuristics/listed_swap.rs](../crates/ct-heuristics/src/listed_swap.rs) | [§4.11](#411-a-payment-into-sideshift-in-the-services-own-list-of-swaps-a-note-never-a-step) |
+| SideShift's list: a Tron amount above the payment, at most | 2 base units | `PAYOUT_LISTED_TRON_OVER` | [ct-heuristics/listed_swap.rs](../crates/ct-heuristics/src/listed_swap.rs) | [§4.11](#411-a-payment-into-sideshift-in-the-services-own-list-of-swaps-a-note-never-a-step) |
 | **Are these wallets connected?** | | | | |
 | Emptied together: into one address within, at most | 60 minutes | `CONNECT_WINDOW_SECS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Emptied together: the share of all payments into that address, at least | 50% | `CONNECT_WAVE_MIN_SHARE_PCT` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
@@ -1724,7 +1725,9 @@ of §4.10:
    where it is still being saved and nothing is named, the note says when to look again.
 2. **One swap of exactly the amount.** Of the swaps ordered from `PAYOUT_LISTED_BEFORE` (2 hours) before the block to
    `PAYOUT_LISTED_AFTER` (15 minutes) after it, those with the same coin on the same chain and the same amount to the last
-   digit. Exactly one is taken. With two or more, or none, §4.10 goes on, and the note says which of these reasons kept
+   digit. On Tron a row may lie up to `PAYOUT_LISTED_TRON_OVER` (2 base units, 0.000002) above the payment: there the list
+   counts what the address holds, SideShift leaves one unit behind whenever it empties one, and strangers send others. The
+   note says the difference. Every row within it counts, the exact one too. Exactly one is taken. With two or more, or none, §4.10 goes on, and the note says which of these reasons kept
    the list from telling (also for a coin §4.10 does not know, where nothing else can be said).
 3. **What came out** is what that row says: coin, network and amount. Where SideShift's wallet on that chain is known
    (Ethereum, the rollups, Tron), its payments of that coin are read from `PAYOUT_LISTED_CLOCKS` (60 seconds) before the

@@ -6,11 +6,11 @@
 use std::time::Duration;
 
 use ct_core::time::format_utc;
-use ct_core::{Chain, Claim, ListedCoin, ListedSwap, SavedSwapList};
+use ct_core::{Amount, Chain, Claim, ListedCoin, ListedSwap, SavedSwapList};
 use ct_heuristics::listed_swap::{
     InList, PAYOUT_LISTED_AFTER, PAYOUT_LISTED_BEFORE, PAYOUT_LISTED_CONFIDENCE,
     PAYOUT_LISTED_DONE, PAYOUT_LISTED_HEURISTIC, PAYOUT_LISTED_PAID_WITHIN, in_list, is_listed,
-    listed_coin, paid_between,
+    listed_coin, listed_over, paid_between,
 };
 use ct_heuristics::payout_match::SwapService;
 use ct_providers::{Payment, PaymentsAsked, ProviderError, Side};
@@ -130,6 +130,9 @@ pub(super) async fn found(
         network: out.network.clone(),
         amount: out.amount.clone(),
         created: swap.created,
+        over: Some(over(d, swap))
+            .filter(|o| *o > 0)
+            .map(|o| o.to_string()),
         paid,
         claim: Box::new(claim),
     })
@@ -217,6 +220,11 @@ async fn paid(readers: &Readers<'_>, swap: &ListedSwap, d: &Deposit, now: u64) -
     }
 }
 
+/// Base units the listed amount lies above the payment.
+fn over(d: &Deposit, swap: &ListedSwap) -> u128 {
+    listed_over(&swap.paid_in, &d.asset, d.whole).unwrap_or(0)
+}
+
 /// "0.25 ETH on Base": a side of a listed swap in words.
 fn said(of: &ListedCoin) -> String {
     let network = listed_coin(of).map_or(of.network.as_str(), |(c, _)| c.display_name());
@@ -238,6 +246,13 @@ fn claim(d: &Deposit, swap: &ListedSwap, paid: &ListedPaid) -> Claim {
             said(&swap.paid_out)
         ),
     ];
+    if over(d, swap) > 0 {
+        evidence.push(format!(
+            "that amount is {} {} more than this payment: on Tron the list counts what lay at the address already, where {service} leaves a trace behind and strangers send tiny amounts",
+            Amount::new(over(d, swap), d.asset.decimals),
+            d.asset.symbol
+        ));
+    }
     match paid {
         ListedPaid::Found { chain, .. } => evidence.push(format!(
             "{} made one payment of exactly that amount in the {hours} hours after, and it is this one",

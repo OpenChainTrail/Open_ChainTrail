@@ -58,7 +58,7 @@ use ct_heuristics::btc::shape::{
 };
 use ct_heuristics::listed_swap::{
     PAYOUT_LISTED_AFTER, PAYOUT_LISTED_BEFORE, PAYOUT_LISTED_DONE, PAYOUT_LISTED_HEURISTIC,
-    PAYOUT_LISTED_PAID_WITHIN,
+    PAYOUT_LISTED_PAID_WITHIN, PAYOUT_LISTED_TRON_OVER,
 };
 use ct_heuristics::lookalike::{
     LOOKALIKE_MIN_END, LOOKALIKE_MIN_SHARED_EVM, LOOKALIKE_MIN_SHARED_TRON,
@@ -868,7 +868,7 @@ fn amounts_and_accounts() -> Vec<Rule> {
     ]
 }
 
-/// What is said as "possibly", always Low: it stops no trace and changes no amount or end.
+/// What is said as "possibly", beside a trace: it stops no trace and changes no amount or end.
 fn possible_patterns() -> Vec<Rule> {
     vec![
         Rule {
@@ -1029,45 +1029,55 @@ fn possible_patterns() -> Vec<Rule> {
                      none was ruled out. What was read is not among the facts \"Verify facts\" checks."
                 .into(),
         },
-        Rule {
-            id: PAYOUT_LISTED_HEURISTIC,
-            name: "Possibly the swap in the service's own list",
-            chains: BOTH,
-            section: "4.11",
-            detects: "The trace paid into SideShift, which publishes its finished swaps with the exact amounts that \
-                      went in and came out. One of them has exactly this payment's amount at that time."
-                .into(),
-            thresholds: vec![
-                "SideShift's list names no address and no transaction, and reaches back an hour or two. ChainTrail's \
-                 project has saved it several times an hour since 24 December 2026."
-                    .into(),
-                format!(
-                    "The amount must be the same to the last digit, in the same coin on the same chain, and the swap \
-                     ordered at most {} hours before the payment's block or {} minutes after it. Where two swaps \
-                     fit, none is taken.",
-                    PAYOUT_LISTED_BEFORE / 3_600,
-                    PAYOUT_LISTED_AFTER / 60
-                ),
-                format!(
-                    "The list is used only where nothing is missing from it from the payment up to {} minutes after.",
-                    PAYOUT_LISTED_DONE / 60
-                ),
-                format!(
-                    "The payment out is named where SideShift's known wallet made exactly one payment of the listed \
-                     amount in the {} hours after, on Ethereum, Arbitrum, OP Mainnet, Base or Tron. On other chains, \
-                     and in bitcoin, only what the list says is shown.",
-                    PAYOUT_LISTED_PAID_WITHIN / 3_600
-                ),
-                "That this swap is this payment's is an inference and at most Medium: shown as \"possibly\", it \
-                 changes no amount and no end, and the trace goes on there only when you ask for it."
-                    .into(),
-            ],
-            limits: "The list is SideShift's statement, not a record of a ledger, and only SideShift can confirm whose \
-                     swap it was. A swap ordered long before it was paid is not found. What was read is not among the \
-                     facts \"Verify facts\" checks."
-                .into(),
-        },
+        in_the_services_list(),
     ]
+}
+
+/// A payment into SideShift found in the list the service publishes itself (ADR-0143): at most
+/// Medium, and beside the trace too.
+fn in_the_services_list() -> Rule {
+    Rule {
+        id: PAYOUT_LISTED_HEURISTIC,
+        name: "Possibly the swap in the service's own list",
+        chains: BOTH,
+        section: "4.11",
+        detects: "The trace paid into SideShift, which publishes its finished swaps with the exact amounts that \
+                  went in and came out. One of them has exactly this payment's amount at that time."
+            .into(),
+        thresholds: vec![
+            "SideShift's list names no address and no transaction, and reaches back an hour or two. ChainTrail's \
+             project has saved it several times an hour since 24 December 2026."
+                .into(),
+            format!(
+                "The amount must be the same to the last digit, in the same coin on the same chain, and the swap \
+                 ordered at most {} hours before the payment's block or {} minutes after it. Where two swaps \
+                 fit, none is taken.",
+                PAYOUT_LISTED_BEFORE / 3_600,
+                PAYOUT_LISTED_AFTER / 60
+            ),
+            format!(
+                "On Tron the listed amount may be up to {PAYOUT_LISTED_TRON_OVER} millionths of a coin more: it \
+                 counts what lay at the address before. Every swap within that counts, so two are no answer."
+            ),
+            format!(
+                "The list is used only where nothing is missing from it from the payment up to {} minutes after.",
+                PAYOUT_LISTED_DONE / 60
+            ),
+            format!(
+                "The payment out is named where SideShift's known wallet made exactly one payment of the listed \
+                 amount in the {} hours after, on Ethereum, Arbitrum, OP Mainnet, Base or Tron. On other chains, \
+                 and in bitcoin, only what the list says is shown.",
+                PAYOUT_LISTED_PAID_WITHIN / 3_600
+            ),
+            "That this swap is this payment's is an inference and at most Medium: shown as \"possibly\", it \
+             changes no amount and no end, and the trace goes on there only when you ask for it."
+                .into(),
+        ],
+        limits: "The list is SideShift's statement, not a record of a ledger, and only SideShift can confirm whose \
+                 swap it was. A swap ordered long before it was paid is not found. What was read is not among the \
+                 facts \"Verify facts\" checks."
+            .into(),
+    }
 }
 
 /// The same on Ethereum and Tron: a key behind two accounts, and a first ether (ADR-0121).

@@ -3,7 +3,8 @@
 //!
 //! The list states each swap's two amounts to the last digit and when it was ordered, without an
 //! address or a transaction. A payment into the service is taken for the one row with exactly
-//! its amount, in its coin, ordered around that time; where two rows fit, for none. What came
+//! its amount (on Tron up to two base units more, which lay at the address before), in its coin,
+//! ordered around that time; where two rows fit, for none. What came
 //! out is then the row's statement, and on a chain this app reads, the one payment of exactly
 //! that amount from the service's wallet soon after. That the row is this payment's is an
 //! inference, however exact the amounts: "possibly", Medium, and never a step of a trace.
@@ -27,6 +28,10 @@ pub const PAYOUT_LISTED_DONE: u64 = 3_600;
 pub const PAYOUT_LISTED_PAID_WITHIN: u64 = 7_200;
 /// Seconds before the deposit that payment may lie: two chains' clocks do not agree.
 pub const PAYOUT_LISTED_CLOCKS: u64 = 60;
+/// Base units a Tron row's amount may lie above the payment: there the list counts what the
+/// address given holds, and the service leaves one unit behind when it empties one, while
+/// strangers send others. Every row within it counts, so two are still no answer.
+pub const PAYOUT_LISTED_TRON_OVER: u128 = 2;
 
 /// A coin as the list writes it, and what it is on its chain.
 struct Coin {
@@ -127,6 +132,21 @@ pub fn listed_coin(of: &ListedCoin) -> Option<(Chain, Option<Address>)> {
     Some((c.chain, contract))
 }
 
+/// Base units the listed amount paid in lies above a payment of `amount`: 0 except on Tron.
+/// `None`: another coin, or an amount that is not this payment's.
+pub fn listed_over(of: &ListedCoin, asset: &Asset, amount: u128) -> Option<u128> {
+    let c = named(asset.chain, asset.contract.as_ref())?;
+    if (c.coin, c.network) != (of.coin.as_str(), of.network.as_str()) {
+        return None;
+    }
+    let most = match asset.chain {
+        Chain::Tron => PAYOUT_LISTED_TRON_OVER,
+        _ => 0,
+    };
+    let over = of.units(asset.decimals)?.checked_sub(amount)?;
+    (over <= most).then_some(over)
+}
+
 /// Whether the list says exactly `amount` base units of this coin.
 fn says(of: &ListedCoin, asset: &Asset, amount: u128) -> bool {
     named(asset.chain, asset.contract.as_ref()).is_some_and(|c| {
@@ -138,7 +158,7 @@ fn says(of: &ListedCoin, asset: &Asset, amount: u128) -> bool {
 /// What the list says of a payment into the service.
 #[derive(Debug, Clone, PartialEq)]
 pub enum InList<'a> {
-    /// One swap of exactly this amount around that time.
+    /// One swap of this amount around that time ([`listed_over`]).
     One(&'a ListedSwap),
     /// This many: which one it is cannot be told.
     Several(usize),
@@ -157,7 +177,7 @@ pub fn in_list<'a>(list: &'a SavedSwapList, asset: &Asset, amount: u128, time: u
             soon: list.still_to_come(time, done),
         };
     }
-    let mut fit = around(list, time).filter(|s| says(&s.paid_in, asset, amount));
+    let mut fit = around(list, time).filter(|s| listed_over(&s.paid_in, asset, amount).is_some());
     match (fit.next(), fit.count()) {
         (None, _) => InList::None,
         (Some(s), 0) => InList::One(s),
@@ -183,7 +203,7 @@ pub fn made_for_another(
     let mut its = around(list, time)
         .filter(|s| says(&s.paid_out, paid_asset, paid))
         .peekable();
-    its.peek().is_some() && its.all(|s| !says(&s.paid_in, asset, amount))
+    its.peek().is_some() && its.all(|s| listed_over(&s.paid_in, asset, amount).is_none())
 }
 
 /// The first and last second the service's payment for the listed swap is looked for in.
@@ -259,6 +279,37 @@ mod tests {
             swap(edge[1] + 1, TEXT, "5"),
         ]);
         assert_eq!(in_list(&l, &ether(), AMOUNT, T), InList::None);
+    }
+
+    #[test]
+    fn on_tron_the_list_counts_what_lay_at_the_address() {
+        let row = |amount: &str| ListedSwap {
+            created: T,
+            paid_in: side("USDT", "tron", amount),
+            paid_out: side("USDC", "tron", "99"),
+        };
+        let l = list(vec![row("100.000002")]);
+        let at = |l: &SavedSwapList, amount| match in_list(l, &usdt(), amount, T) {
+            InList::One(s) => listed_over(&s.paid_in, &usdt(), amount),
+            _ => None,
+        };
+        assert_eq!(at(&l, 100_000_002), Some(0));
+        assert_eq!(at(&l, 100_000_000), Some(2));
+        assert_eq!(at(&l, 99_999_999), None);
+        // Never less than was paid.
+        assert_eq!(at(&l, 100_000_003), None);
+        // The exact row may be a stranger's and the other one this payment's: no answer.
+        let both = list(vec![row("100"), row("100.000001")]);
+        assert_eq!(in_list(&both, &usdt(), 100_000_000, T), InList::Several(2));
+        // The payout listed for this very payment is not another one's.
+        let l = list(vec![ListedSwap {
+            created: T,
+            paid_in: side("USDT", "tron", "100.000001"),
+            paid_out: side("ETH", "ethereum", "0.03"),
+        }]);
+        let out = (&ether(), 30_000_000_000_000_000);
+        assert!(!made_for_another(&l, (&usdt(), 100_000_000, T), out));
+        assert!(made_for_another(&l, (&usdt(), 100_000_002, T), out));
     }
 
     #[test]
