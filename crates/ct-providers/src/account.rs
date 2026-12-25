@@ -7,8 +7,8 @@
 
 use async_trait::async_trait;
 use ct_core::{
-    AccountSummary, AccountTx, Address, Chain, FreezeList, FreezeState, HistoryPage, SignedTx,
-    TokenBalance,
+    AccountSummary, AccountTx, Address, Chain, FreezeList, FreezeState, HistoryPage, OwnerRight,
+    SignedTx, TokenBalance,
 };
 
 use crate::between::{Payments, PaymentsAsked};
@@ -130,6 +130,15 @@ pub trait AccountProvider: Send + Sync {
         )))
     }
 
+    /// Who holds the owner's right over the address now (Tron, ADR-0142). None: the source says
+    /// nothing of it, as for an address not in use yet. Other sources answer `Unsupported`.
+    async fn owner_right(&self, address: &Address) -> Result<Option<OwnerRight>> {
+        Err(ProviderError::Unsupported(format!(
+            "{} does not say who holds the rights over {address}",
+            self.name()
+        )))
+    }
+
     /// The address's native balance (base units) after block `block`: how unlisted ether
     /// (ADR-0026) is placed in narrower windows. Sources without it answer `Unsupported`.
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {
@@ -223,6 +232,10 @@ impl<P: AccountProvider + ?Sized> AccountProvider for Box<P> {
 
     async fn signed_by(&self, address: &Address) -> Result<Vec<SignedTx>> {
         (**self).signed_by(address).await
+    }
+
+    async fn owner_right(&self, address: &Address) -> Result<Option<OwnerRight>> {
+        (**self).owner_right(address).await
     }
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {
         (**self).balance_at(address, block).await
@@ -453,6 +466,10 @@ impl AccountProvider for FallbackAccount {
         try_each_account!(self, self.default_order(), |p| p.signed_by(address))
     }
 
+    async fn owner_right(&self, address: &Address) -> Result<Option<OwnerRight>> {
+        try_each_account!(self, self.default_order(), |p| p.owner_right(address))
+    }
+
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {
         try_each_account!(self, self.default_order(), |p| p.balance_at(address, block))
     }
@@ -576,6 +593,10 @@ impl AccountProvider for Stoppable<'_> {
 
     async fn signed_by(&self, address: &Address) -> Result<Vec<SignedTx>> {
         self.guard(self.inner.signed_by(address)).await
+    }
+
+    async fn owner_right(&self, address: &Address) -> Result<Option<OwnerRight>> {
+        self.guard(self.inner.owner_right(address)).await
     }
 
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {

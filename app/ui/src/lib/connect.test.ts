@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { ConnectLinkView, ConnectView } from "../api/types";
 import demo from "../../fixtures/synthetic-btc_connect.json";
 import dealings from "../../fixtures/synthetic-eth_connect.json";
-import { pastedChain, USUAL_REACH, connectMap, furtherOthers, furtherReach, canBeWrong, reachTime, readReach, headline, limits, marks, outsiders, pastedAddresses, searchText, setAsideText, signText, underHeadline, waveText, spokenAnswer, groupKinds, withThese } from "./connect";
+import tronDemo from "../../fixtures/synthetic-tron_connect.json";
+import { controlMeaning, pastedChain, USUAL_REACH, connectMap, furtherOthers, furtherReach, canBeWrong, reachTime, readReach, headline, limits, marks, outsiders, pastedAddresses, searchText, setAsideText, signText, underHeadline, waveText, spokenAnswer, groupKinds, withThese } from "./connect";
 import { href, parseRoute } from "./route";
 
 // The service's own answer on a made-up chain (crates/ct-service/src/connect/tests.rs writes it).
@@ -54,6 +55,26 @@ describe("wallets compared (ADR-0115)", () => {
     expect(canBeWrong(groupKinds(some)).join()).toMatch(/customers' keys/);
     expect(connectMap(some).hubs[0]).toMatchObject({ kind: "one_key", strong: true });
     expect(limits(some).join()).toMatch(/newest 200 transactions/);
+  });
+
+  it("says that one Tron account has full control over another, as a fact that joins nobody", () => {
+    const v = tronDemo as unknown as ConnectView;
+    const [a, b, c] = v.addresses.map((x) => x.address) as [string, string, string];
+    expect(v.controls).toEqual([{ holder: a, over: c, own_key: false }]);
+    expect(v.groups).toEqual([]);
+    expect(headline(v)).toBe("Wallet 1 has full control over wallet 3.");
+    expect(spokenAnswer(v)).toBe(headline(v));
+    expect(underHeadline(v)).toMatch(/a fact.*does not say who holds the wallets.*treat that wallet as taken over/);
+    expect(headline(v) + underHeadline(v)).not.toMatch(/one owner|probably|No link/);
+    expect(controlMeaning(v.controls[0]!, marks(v))).toMatch(/key of wallet 1 alone can move everything in wallet 3.*may still be able to pay/);
+    const both = { ...v, controls: [v.controls[0]!, { holder: a, over: b, own_key: true }] };
+    expect(headline(both)).toBe("Wallet 1 has full control over wallets 2 and 3.");
+    expect(controlMeaning(both.controls[1]!, marks(v))).toMatch(/Wallet 2's own key can too\.$/);
+    expect(headline({ ...v, controls: [v.controls[0]!, { holder: c, over: b, own_key: true }] })).toBe("2 of the 3 wallets are under another's full control.");
+    // The drawing shows it as a full line, once for the two.
+    const arcs = connectMap(v).arcs.filter((l) => l.a === a && l.b === c);
+    expect(arcs).toMatchObject([{ kind: "control", strong: true }]);
+    expect(limits(v).join()).toMatch(/not rights shared by several keys/);
   });
 
   it("numbers those asked about as they were pasted", () => {

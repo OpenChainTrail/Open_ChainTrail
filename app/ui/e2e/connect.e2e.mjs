@@ -125,6 +125,9 @@ try {
   await page.waitForFunction(() => /T9yD/.test(document.querySelector(".connect")?.textContent ?? ""), null, { timeout: 10000 }).catch(() => {});
   const about = await text(".connect-result");
   check(/T9yD14/.test(about) && !/0x[0-9a-f]/.test(about), "Tron wallets are answered about Tron wallets");
+  check(/Wallet 1 has full control over wallet 3\./.test(about) && !/No link found/.test(about), "one Tron account's full control over another opens the answer");
+  check((await page.locator(".connect-map title", { hasText: "Full control" }).count()) > 0, "the drawing shows full control");
+  if (process.env.CT_E2E_SHOTS) await page.screenshot({ path: join(process.env.CT_E2E_SHOTS, "connect-tron.png"), fullPage: true });
 
   // A phone: only the drawing may be wider than the window, in its own box.
   await page.setViewportSize({ width: 390, height: 800 });

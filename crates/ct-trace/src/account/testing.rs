@@ -126,6 +126,8 @@ pub struct MemoryAccount {
     pub lists_from_an_offset: bool,
     /// The transactions an address sent, by the key that signed them (Tron).
     pub signed: HashMap<Address, Vec<ct_core::SignedTx>>,
+    /// Who holds the owner's right over an address (Tron).
+    pub owners: HashMap<Address, ct_core::OwnerRight>,
     pub calls: Mutex<HashMap<&'static str, u32>>,
 }
 
@@ -304,6 +306,14 @@ impl AccountProvider for MemoryAccount {
     async fn signed_by(&self, address: &Address) -> Result<Vec<ct_core::SignedTx>, ProviderError> {
         self.fail(address)?;
         Ok(self.signed.get(address).cloned().unwrap_or_default())
+    }
+
+    async fn owner_right(
+        &self,
+        address: &Address,
+    ) -> Result<Option<ct_core::OwnerRight>, ProviderError> {
+        self.fail(address)?;
+        Ok(self.owners.get(address).cloned())
     }
 
     async fn history(

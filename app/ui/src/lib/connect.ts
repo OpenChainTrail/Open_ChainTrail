@@ -3,7 +3,7 @@
 // in a group come from the service. The wallets asked about are numbered as they were pasted,
 // the ones found between them have letters, so a sentence can name them without long addresses.
 
-import type { AccountChain, Chain, ConnectAddressView, ConnectLinkView, ConnectOthersView, ConnectSearchView, ConnectSetAsideView, ConnectView, ConnectWaveView, LinkKind, TraceProgress } from "../api/types";
+import type { AccountChain, Chain, ConnectAddressView, ConnectControlView, ConnectLinkView, ConnectOthersView, ConnectSearchView, ConnectSetAsideView, ConnectView, ConnectWaveView, LinkKind } from "../api/types";
 import type { FieldError } from "./formError";
 import { CHAIN_NAMES } from "./assets";
 import { formatInt, formatUtc, formatUtcTime, plural } from "./format";
@@ -101,6 +101,12 @@ export function headline(v: ConnectView): string {
     if (sizes.length > 1) return `${sizes.length} groups found: ${list(sizes.map((s) => `${s} wallets`))}, each joined by keys that signed for several of them.`;
     return one ? `One key signed for ${who}.` : `Keys that signed for several of them join ${who}.`;
   }
+  if (sizes.length === 0 && v.controls.length > 0) {
+    const holders = new Set(v.controls.map((c) => c.holder));
+    return holders.size === 1
+      ? `${controlText(v.controls, marks(v))}.`
+      : `${new Set(v.controls.map((c) => c.over)).size} of the ${n} wallets are under another's full control.`;
+  }
   // Joined further out than the search was tried: Low, so not "probably".
   const word = v.groups.some((g) => g.claim.kind !== "fact" && g.claim.confidence === "low") ? "possibly" : "probably";
   // An exchange's customers' wallets have one holder, who is not the person asked about.
@@ -125,6 +131,23 @@ export function headline(v: ConnectView): string {
   }
 }
 
+/** "Wallet 2 has full control over wallets 1 and 3", of what one wallet holds. */
+export function controlText(of: ConnectControlView[], m: Map<string, string>): string {
+  return `${walletsText([of[0]!.holder], m)} has full control over ${walletsText(of.map((c) => c.over), m).replace(/^W/, "w")}`;
+}
+
+/** What the right is, and whether the account's own key still has it. */
+export function controlMeaning(c: ConnectControlView, m: Map<string, string>): string {
+  const over = m.get(c.over);
+  return `The key of wallet ${m.get(c.holder)} alone can move everything in wallet ${over} and change who may. ${
+    c.own_key ? `Wallet ${over}'s own key can too.` : `Wallet ${over}'s own key alone no longer has that right, though it may still be able to pay.`
+  }`;
+}
+
+/** What full control does not say. */
+export const CONTROL_LIMIT =
+  "This is a fact, read from the account as it is now. It does not say who holds the wallets: people give this right to a second key of their own, and a thief takes it. If you did not set it up, treat that wallet as taken over.";
+
 /** Whether the groups rest on keys that signed for several accounts (Tron): proof of control, which is
  * not the same as one owner. */
 function byKey(v: ConnectView): boolean {
@@ -135,7 +158,7 @@ function byKey(v: ConnectView): boolean {
 export function chainNote(chain: Chain): string {
   if (chain === "bitcoin") return "";
   return chain === "tron"
-    ? "On Tron only one key that signed for two accounts joins them. Everything else is listed as dealings."
+    ? "On Tron only one key that signed for two accounts joins them. Full control of one over another is shown as a fact, everything else as dealings."
     : `On ${CHAIN_NAMES[chain]} ChainTrail has no tested sign that proves one owner, so it joins no wallets and lists who dealt with whom.`;
 }
 const unproven = (v: ConnectView) => (v.chain === "bitcoin" ? "" : ` ${chainNote(v.chain)}`);
@@ -152,8 +175,10 @@ export function underHeadline(v: ConnectView): string {
       return `This is ChainTrail's own conclusion from public payments, not a fact. Who the owner is, the chain does not say.${rest}`;
     }
     case "weak":
+      if (v.controls.length > 0) return CONTROL_LIMIT;
       return `They dealt with each other, or with the same address. Different people do that too, and so do two victims of one thief.${unproven(v)}`;
     case "none_found":
+      if (v.controls.length > 0) return CONTROL_LIMIT;
       if (v.chain !== "bitcoin") return `That does not mean they are unconnected.${unproven(v)}`;
       return "That does not mean they are unconnected: one person can keep wallets apart so that no payment shows it.";
   }
@@ -201,6 +226,9 @@ export const SIGN_NAMES: Record<LinkKind, string> = {
   paid: "One paid the other",
   shared_receiver: "Paid the same address",
 };
+
+/** The same for the drawing, which also shows full control. */
+export const arcName = (kind: MapArc["kind"]): string => (kind === "control" ? "Full control of one over the other" : SIGN_NAMES[kind]);
 
 /** What happened, in one sentence; the shared address stands beside it. */
 export function signText(s: ConnectLinkView, m: Map<string, string>): string {
@@ -278,6 +306,7 @@ export function limits(v: ConnectView, m = marks(v)): string[] {
   if (v.not_looked_at > 0)
     out.push(`${plural(v.not_looked_at, "more address", "more addresses")} that several of them used ${v.not_looked_at === 1 ? "was" : "were"} not looked at.`);
   if (v.chain === "tron") out.push("Only the newest 200 transactions each wallet sent were checked for the key that signed them.");
+  if (v.chain === "tron") out.push("Full control is shown where one of these wallets has it alone, as the accounts stand now: not rights shared by several keys, nor those held by an address you did not paste.");
   if (v.chain !== "bitcoin") out.push("Counted are payments in the chain's own coin and in USDT and USDC from their issuers' own contracts. Other tokens can name a payer who never paid.");
   else out.push("Coins paid to a bare public key, as in Bitcoin's first years, are not filed under an address, so such payments are not seen.");
   return out;
@@ -329,11 +358,6 @@ export function withThese(v: ConnectView, others: string[]): string[] {
   return [...asked, ...others.filter((o) => !asked.includes(o))].slice(0, MAX_COMPARED);
 }
 
-/** Progress in the strip and on the page. */
-export function compareProgressText(p: TraceProgress): string {
-  return `${plural(p.txs_examined, "wallet")} read, at most ${formatInt(p.pending)} to go`;
-}
-
 // ---- the drawing --------------------------------------------------------------------------
 
 export interface MapRow {
@@ -357,7 +381,7 @@ export interface MapHub {
   y: number;
 }
 export interface MapArc {
-  kind: LinkKind;
+  kind: LinkKind | "control";
   a: string;
   b: string;
   strong: boolean;
@@ -407,6 +431,14 @@ export function connectMap(v: ConnectView): ConnectMap {
   });
   const joined = new Set<string>();
   const arcs: MapArc[] = [];
+  const arc = (kind: MapArc["kind"], a: string, b: string, strong: boolean) =>
+    arcs.push({ kind, a, b, strong, lane: Math.min(6, Math.max(1, Math.round((at.get(b)! - at.get(a)!) / ROW_H))) });
+  for (const c of v.controls) {
+    const [a, b] = [c.holder, c.over].sort((p, q) => at.get(p)! - at.get(q)!) as [string, string];
+    if (joined.has(`${a}|${b}`)) continue;
+    joined.add(`${a}|${b}`);
+    arc("control", a, b, true);
+  }
   // A sign of several wallets is drawn from each to the next, down the column.
   for (const s of v.links.filter((x) => x.via === null)) {
     const wallets = [...s.wallets].sort((p, q) => at.get(p)! - at.get(q)!);
@@ -417,7 +449,7 @@ export function connectMap(v: ConnectView): ConnectMap {
       const together = groupOf.has(a) && groupOf.get(a) === groupOf.get(b);
       if (joined.has(pair) || (!strong && together)) continue;
       joined.add(pair);
-      arcs.push({ kind: s.kind, a, b, strong, lane: Math.min(6, Math.max(1, Math.round((at.get(b)! - at.get(a)!) / ROW_H))) });
+      arc(s.kind, a, b, strong);
     }
   }
   const bottom = Math.max(y - ROW_H / 2, ...hubs.map((h) => h.y + ROW_H / 2), ROW_H);
