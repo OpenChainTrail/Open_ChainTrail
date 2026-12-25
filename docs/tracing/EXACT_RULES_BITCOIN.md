@@ -142,7 +142,9 @@ Both parts belong to [§2](../TRACING.md#2-endpoints-where-tracing-stops).
 What follows is precise enough to recompute a Bitcoin report from the data the trace read
 (ADR-0035 A.8). It assumes labels are off, as in the short-trace set; with labels, a label
 that stops makes an endpoint wherever an address is checked below, titled by the label and
-with its claim (see "Labels during a trace"). The heuristics are in §3, the arithmetic in §5,
+with its claim (see "Labels during a trace"). An address without a label, or with a Low one of a service, takes
+the name its keys give it where the trace has read a payment out of it (`label.company_key`, [§3.6](../TRACING.md#36-named-by-a-companys-key)):
+the title is then "Likely ‹service› (‹category›)". The heuristics are in §3, the arithmetic in §5,
 facts and mixing in §6. Titles are given exactly because leads are told apart by them;
 evidence texts and edge notes are explanations, not rules.
 
@@ -366,7 +368,7 @@ BTC without trailing zeros (0.001, 0.01, 0.05, 0.5).
   by shape `service.tx_shape`; a mining pool payout `service.mining_payout`; funds at rest in
   an unconfirmed coin, or a fact made an inference by an unconfirmed route, `unconfirmed`; a
   fact made an inference by mixing `allocation.pro_rata` (§6). (With labels, a label's own
-  claim, or `label.same_wallet` for a service named from a label.) The level is a rule (the
+  claim, `label.same_wallet` for a service named from a label, or `label.company_key` for an address named by its keys.) The level is a rule (the
   table, §6); the evidence texts are explanations.
 - *Amount:* what the part brings, with its `certain` part (§5, "The lower bound on Bitcoin").
   A forward CoinJoin's lead gets the coin's amount less its matched change; a service's lead the whole coin (forward) or branch (backward); a Tx0's the

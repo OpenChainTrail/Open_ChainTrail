@@ -163,6 +163,7 @@ fn build() -> Vec<Rule> {
     let mut rules = foundations(stop);
     rules.extend(bitcoin_paths());
     rules.extend(services());
+    rules.extend(named_by_others());
     rules.extend(amounts_and_accounts());
     rules.extend(possible_patterns());
     rules.extend(connections());
@@ -533,6 +534,39 @@ fn services() -> Vec<Rule> {
                  Medium."
             )],
             limits: "Which pool, unless a label names it, or which miner's share the traced funds were.".into(),
+        },
+    ]
+}
+
+/// Bitcoin: names worked out from what a labelled address shares with another, and what a
+/// transaction not in a block yet leaves open.
+fn named_by_others() -> Vec<Rule> {
+    vec![
+        Rule {
+            id: "label.company_key",
+            name: "Named by a company's key",
+            chains: BITCOIN,
+            section: "3.6",
+            detects: "A shared-signature address, one that needs several keys to pay out, whose script holds the \
+                      key a service puts into all the addresses of this kind it gives out. The script is \
+                      shown by the first payment out of the address."
+                .into(),
+            thresholds: vec![
+                "The key is on ChainTrail's list: every address seen with it that had a name already was one \
+                 service's. The address has as many keys as the service's others, as many must sign, and every \
+                 listed key is among them; the script shown gives this very address."
+                    .into(),
+                "Named by the label of the wallet the list points at. Medium where nobody can pay out of the \
+                 address without the service's signature; Low where the other keys are enough, since anybody \
+                 can put a public key into an address of their own. Never surer than that label."
+                    .into(),
+                "The address's own label comes first, unless it is a Low one of a service and this name is \
+                 surer."
+                    .into(),
+            ],
+            limits: "That the service holds one of the address's keys: not whose account it is, nor whether the \
+                     address is a customer's or the service's own. Ask the service to confirm it."
+                .into(),
         },
         Rule {
             id: "label.same_wallet",

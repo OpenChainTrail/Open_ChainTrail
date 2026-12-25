@@ -8,6 +8,9 @@ import { WithdrawalSeed } from "../components/WithdrawalSeed";
 import { CHAIN_NAMES } from "../lib/assets";
 import { formatInt } from "../lib/format";
 import { chainFor, chainsForAddress, needsChainChoice } from "../lib/labelChain";
+import { useLabelUpdates } from "../components/LabelUpdate";
+import { ADDRESS_LABELS, inUseText } from "../lib/labelUpdate";
+import { href } from "../lib/route";
 import { CATEGORY_NAMES, CATEGORY_ORDER } from "../lib/meaning";
 import { reasons, ruleById } from "../lib/rules";
 import { LabelList } from "./AddressView";
@@ -47,6 +50,7 @@ export function LabelsView({
   const [looked, setLooked] = useState<{ address: string; chain: Chain; labels: LabelView[] } | null>(null);
   const [lookupError, setLookupError] = useState<unknown>(null);
   const packs = useLoad(() => call("label_packs", {}), []);
+  const updates = useLabelUpdates().view;
   const [packQuery, setPackQuery] = useState("");
   const packWords = packQuery.toLowerCase().split(/\s+/).filter(Boolean);
   const shownPacks = (packs.data ?? []).filter((p) => {
@@ -134,6 +138,11 @@ export function LabelsView({
             Labels say who owns an address and where that claim comes from. Every label links to its source; none
             is treated as proof.
           </p>
+          {updates && (
+            <p className="small">
+              {inUseText(updates)} <a href={href({ page: "settings", section: ADDRESS_LABELS })}>Address labels in Settings</a>
+            </p>
+          )}
         </header>
 
         <section className="panel" style={{ display: "grid", gap: 12 }}>
@@ -262,7 +271,7 @@ export function LabelsView({
               {ofacBusy ? "Updating…" : "Update the OFAC list now"}
             </button>
           </div>
-          <p className="muted small">Downloads the current US Treasury OFAC SDN list and replaces the built-in copy.</p>
+          <p className="muted small">Downloads the current US Treasury OFAC SDN list. Of that one and ChainTrail's own copy, the newer counts.</p>
           {ofac && (
             <p className="small">
               Updated: {formatInt(ofac.addresses)} addresses from {ofac.entries} sanctioned entries, list dated {ofac.as_of}.
@@ -309,10 +318,11 @@ export function LabelsView({
                   <div key={p.id} className="pack">
                     <strong>{p.title}</strong>
                     <span className="muted small" style={{ textAlign: "right" }}>
-                      {p.labels === 0 && p.codes ? `${formatInt(p.codes)} contract codes` : `${formatInt(p.labels)} labels`}
+                      {p.labels === 0 && p.codes ? `${formatInt(p.codes)} contract codes` : p.labels === 0 && p.keys ? `${formatInt(p.keys)} company keys` : `${formatInt(p.labels)} labels`}
                     </span>
                     <span className="small muted">
                       {p.as_of ? `As of ${p.as_of}. ` : ""}
+                      {p.origin === "label file" ? "Fetched since this version was built. " : ""}
                       {p.licence}.{" "}
                       {/^https?:\/\//.test(p.source) ? (
                         <a href={p.source} target="_blank" rel="noreferrer noopener">

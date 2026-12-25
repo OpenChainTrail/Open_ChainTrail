@@ -31,6 +31,7 @@ The app includes the address label packs of data/labels. Each label names its so
 | circle-cctp | https://developers.circle.com/cctp/references/contract-addresses | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from Circle's developer documentation, the minter and transmitter confirmed on the ledger |
 | codatta-sample | https://huggingface.co/datasets/Humanbased-AI/Crypto-Address-Annotation-10K | OpenRAIL as tagged on the data set's page; only addresses, entity names and categories are taken; built in by the owner's decision of 2026-12-22 |
 | coinbase-cbbtc-reserves | https://web.archive.org/web/20261012142232/https://www.coinbase.com/cbBTC/proof-of-reserves | Published by the company so that anyone can verify its reserves; only the addresses and the company's own description of them are taken (facts). Read once from the Internet Archive's copy of the page; built in by the owner's decision of 2026-12-18 (docs/LABEL_SOURCES.md) |
+| company-keys | https://registry.opendata.aws/aws-public-blockchain/ | Ledger facts |
 | cospend-exchange-wallets | https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/ | Ledger facts; addresses and what each filing says about them only |
 | cospend-published-wallets | https://mempool.space/ | Ledger facts; the anchors are the addresses each exchange publishes itself |
 | court-case-captions | https://www.courtlistener.com/ | US court records (public record); the caption and the address only |
@@ -166,7 +167,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 - selectors 0.38.0: https://crates.io/crates/selectors/0.38.0 (https://github.com/servo/stylo)
 - selectors 0.41.0: https://crates.io/crates/selectors/0.41.0 (https://github.com/servo/stylo)
 
-## Components (548)
+## Components (549)
 
 | Component | Version | Licence | Source | Licence texts |
 |---|---|---|---|---|
@@ -487,6 +488,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: rfc6979 | 0.6.0 | Apache-2.0 OR MIT | https://crates.io/crates/rfc6979/0.6.0 | [f330b45715b8](#t-f330b45715b8), [44280199f723](#t-44280199f723) |
 | Rust crate: rfd | 0.17.2 | MIT | https://crates.io/crates/rfd/0.17.2 | [1a6dd9555214](#t-1a6dd9555214) |
 | Rust crate: ring | 0.17.14 | Apache-2.0 AND ISC | https://crates.io/crates/ring/0.17.14 | [edb9c6dbff46](#t-edb9c6dbff46), [473867fcf89f](#t-473867fcf89f), [07414b6c33f3](#t-07414b6c33f3) |
+| Rust crate: ripemd | 0.2.0 | MIT OR Apache-2.0 | https://crates.io/crates/ripemd/0.2.0 | [e8541ea93f02](#t-e8541ea93f02), [d9479c49b689](#t-d9479c49b689) |
 | Rust crate: rsqlite-vfs | 0.2.0 | MIT | https://crates.io/crates/rsqlite-vfs/0.2.0 | none in the package: used under MIT, copyright its authors; standard text [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | Rust crate: rusqlite | 0.44.0 | MIT | https://crates.io/crates/rusqlite/0.44.0 | [6061b8ea5b16](#t-6061b8ea5b16) |
 | Rust crate: rustc-hash | 2.1.3 | Apache-2.0 OR MIT | https://crates.io/crates/rustc-hash/2.1.3 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
@@ -2503,7 +2505,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <a id="t-e8541ea93f02"></a>
 ### LICENSE-APACHE (e8541ea93f02)
 
-Used by: base16ct 1.0.0, block-buffer 0.10.4, block-buffer 0.12.3, chacha20 0.10.2, const-oid 0.10.3, cpubits 0.1.1, cpufeatures 0.2.17, cpufeatures 0.3.1, crypto-bigint 0.7.12, crypto-common 0.1.7, crypto-common 0.2.2, der 0.8.3, digest 0.10.7, digest 0.11.3, elliptic-curve 0.14.3, hmac 0.13.0, hybrid-array 0.4.15, k256 0.14.0, keccak 0.2.2, primefield 0.14.0, primeorder 0.14.0, sec1 0.8.1, sha2 0.10.9, sha2 0.11.3, sha3 0.12.0, signature 3.0.0, sponge-cursor 0.1.0, wnaf 0.14.1
+Used by: base16ct 1.0.0, block-buffer 0.10.4, block-buffer 0.12.3, chacha20 0.10.2, const-oid 0.10.3, cpubits 0.1.1, cpufeatures 0.2.17, cpufeatures 0.3.1, crypto-bigint 0.7.12, crypto-common 0.1.7, crypto-common 0.2.2, der 0.8.3, digest 0.10.7, digest 0.11.3, elliptic-curve 0.14.3, hmac 0.13.0, hybrid-array 0.4.15, k256 0.14.0, keccak 0.2.2, primefield 0.14.0, primeorder 0.14.0, ripemd 0.2.0, sec1 0.8.1, sha2 0.10.9, sha2 0.11.3, sha3 0.12.0, signature 3.0.0, sponge-cursor 0.1.0, wnaf 0.14.1
 
 ```text
 Apache License
@@ -6003,7 +6005,7 @@ limitations under the License.
 <a id="t-d9479c49b689"></a>
 ### LICENSE-MIT (d9479c49b689)
 
-Used by: crypto-bigint 0.7.12, sec1 0.8.1
+Used by: crypto-bigint 0.7.12, ripemd 0.2.0, sec1 0.8.1
 
 ```text
 Copyright (c) 2021-2026 The RustCrypto Project Developers
