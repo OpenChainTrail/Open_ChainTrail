@@ -55,6 +55,9 @@ fn name(entity: &str) -> String {
 /// Packs that list persons and organisations under sanctions, whatever the address is.
 const PERSONS: [&str; 3] = ["ofac-sdn", "uk-sanctions", "eu-sanctions"];
 
+/// Per group of cases: right, wrong, listed persons, the addresses hidden, and the wrong ones.
+type Tally<'a> = (u32, u32, u32, BTreeSet<&'a String>, Vec<String>);
+
 #[derive(Default)]
 struct Count {
     right: u32,
@@ -196,9 +199,7 @@ fn paid_back(labels: &LabelIndex, path: &str) {
                 kept.map(|r| (name(&r.entity), r.pack_id.clone())).collect()
             });
         }
-        // Per group: right, wrong, persons, addresses hidden, and the wrong ones.
-        let mut groups: BTreeMap<&str, (u32, u32, u32, BTreeSet<&String>, Vec<String>)> =
-            BTreeMap::new();
+        let mut groups: BTreeMap<&str, Tally> = BTreeMap::new();
         for (txid, s) in &spends {
             for hidden in &s.ins {
                 let own = &cache[hidden];
@@ -254,7 +255,7 @@ fn paid_back(labels: &LabelIndex, path: &str) {
                 "{group}: same service {right}, another {wrong}, a listed person {persons} ({} addresses)",
                 addresses.len()
             );
-            for w in list.iter().take(25) {
+            for w in list.iter().take(5) {
                 println!("  {w}");
             }
         }

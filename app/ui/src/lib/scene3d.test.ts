@@ -60,7 +60,7 @@ describe("sceneGraph", () => {
       // The graph's start also says its address beside the word.
       if (first === sceneName || (p.node.seed && first!.startsWith("Start "))) return;
       // A service no label names says which one beside what it is, in place of its bracket.
-      if (p.node.category === "unknown_service" && first!.startsWith(`${mark}${shared.replace(/\s*\([^)]*\)/, "")}`)) return;
+      if (p.node.category === "unknown_service" && first!.startsWith(`${mark}${shared.replace(/\s*\([^)]*\)|, owner unknown/, "")}`)) return;
       expect(sceneName.endsWith(` ${second}`)).toBe(true);
       expect(first!.startsWith(sceneName.split("…")[0]!)).toBe(true);
     });

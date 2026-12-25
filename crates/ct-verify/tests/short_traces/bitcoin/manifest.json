@@ -408,7 +408,7 @@
       "direction": "forward",
       "block": 506989,
       "as_of": 511309,
-      "sha256": "bf143d7984d488e011ee988ee56748114bc58b3d4b7ae79a9e03695969873a9c",
+      "sha256": "ba1b9e055bc24d52ffab1d79696d9ce2fe48c07a20c446bbc114389e9c453056",
       "check_secs": 92.3
     },
     {
@@ -1065,7 +1065,7 @@
       "direction": "forward",
       "block": 473316,
       "as_of": 477636,
-      "sha256": "a97f58687aa62be7a29d329da0b0c1bcb7147f73c238bbe61e6a5eb7156682f5",
+      "sha256": "8afce2ed0bd5733fb37df454bca916fa40e86ee46948e067f54fe94360a2623c",
       "check_secs": 32.9
     },
     {
@@ -1335,7 +1335,7 @@
       "direction": "backward",
       "block": 856799,
       "as_of": 861119,
-      "sha256": "11d9874a66a5dafdd0f135864c1810c17e3fb12ce1135b334ba9dea1fc740c9a",
+      "sha256": "5155d02691d3921ad0354ec060ba48c2959629573b24b2866d72cc2a59485be1",
       "check_secs": 6.8
     },
     {
@@ -3264,6 +3264,24 @@
       "commit": "5a7fbaadbce2",
       "date": "2026-12-13",
       "why": "5a7fbaa: Bitcoin leads state a rule-independent lower bound (certain, ADR-0046)"
+    },
+    {
+      "id": "045-consolidation-forward",
+      "commit": "2866e466f706",
+      "date": "2026-12-25",
+      "why": "ADR-0137: a coin spent by a wallet a trace stops at ends there"
+    },
+    {
+      "id": "118-consolidation-forward",
+      "commit": "2866e466f706",
+      "date": "2026-12-25",
+      "why": "ADR-0137: a coin spent by a wallet a trace stops at ends there"
+    },
+    {
+      "id": "148-equal-backward",
+      "commit": "2866e466f706",
+      "date": "2026-12-25",
+      "why": "ADR-0137: a coin spent by a wallet a trace stops at ends there"
     }
   ],
   "carded": [

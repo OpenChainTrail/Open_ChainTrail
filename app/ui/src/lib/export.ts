@@ -91,7 +91,7 @@ function limitText(t: Trace, busy: Trace["leads"]): string[] {
   );
   const wallets = places === 1 ? "a wallet" : `${places} wallets`;
   return [
-    `${amount} was not followed past ${wallets} with more movements than this trace reads. ${places === 1 ? "A wallet that busy is" : "Wallets that busy are"} usually an exchange's or another service's. Tracing again with the same settings gives the same result.`,
+    `${amount} was not followed past ${wallets} with more movements than this trace reads. ${places === 1 ? "A wallet that busy can be" : "Wallets that busy can be"} an exchange's or another service's; nothing here says whose. Tracing again with the same settings gives the same result.`,
   ];
 }
 

@@ -45,7 +45,11 @@ describe("a report opens with the answer (ADR-0047)", () => {
       expect(r.permille).toBeGreaterThanOrEqual(0);
       expect(r.permille).toBeLessThanOrEqual(1000);
     }
-    expect(bars.rows[0]!.share).toBe("100.00%");
+    // A busy wallet whose owner is unknown has a bar of its own, beside the services (ADR-0138).
+    expect(bars.rows.map((r) => [r.label, r.share])).toEqual([
+      ["Reached busy wallets, owner unknown", "99.95%"],
+      ["Reached services no label names (an exchange or similar)", "0.05%"],
+    ]);
   });
 
   it("puts the reading guide of a one-trace report after the answer and the route", () => {
@@ -63,7 +67,7 @@ describe("the route picture", () => {
       // Both addresses are named, at low confidence, by the forfeiture-notice labels built in since 0.4.0.
       "Start: Defendant property, United States v. 280 Virtual Currency Accounts (D.D.C. 1:20-cv-02396) (Low)",
       "Defendant property, United States v. 280 Virtual Currency Accounts (D.D.C. 1:20-cv-02396) (Low)",
-      "Likely service (busy wallet)",
+      "Busy wallet, owner unknown",
     ]);
     expect(r.steps[0]!.link!.amount).toBe("194,491.33 USDT in 3 transfers");
     expect(r.steps[0]!.link!.tx).toMatch(/^transactions 0x[0-9a-f]{64} and 2 more/);

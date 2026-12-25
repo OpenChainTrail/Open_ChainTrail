@@ -320,10 +320,10 @@ describe("a point's caption", () => {
     const { default: sdny } = await import("../../fixtures/tron_trace_sdny.json");
     const d = buildDisplay(sdny as never, { minShareBp: 0, simplify: true, expanded: new Set(), keep: new Set(), keepEdges: new Set() });
     const names = d.elements.filter((x) => x.group === "nodes").map((x) => String(x.data?.short).split("\n")[0]!);
-    const services = names.filter((n) => n.startsWith("Likely service"));
+    const services = names.filter((n) => n.startsWith("Busy wallet"));
     expect(services.length).toBeGreaterThan(1);
     expect(new Set(services).size).toBe(services.length);
-    for (const n of services) expect(n).toMatch(/^Likely service T\w+…\w+$/);
+    for (const n of services) expect(n).toMatch(/^Busy wallet T\w+…\w+$/);
   });
 
   it("writes the address under points that share a name, and under a start no label names", async () => {

@@ -582,6 +582,9 @@ fn named_by_others() -> Vec<Rule> {
                  Medium)."
                     .into(),
                 "Confidence: the lower of the shape's and the label's.".into(),
+                "Without such a shape: an ordinary payment spent from several addresses ends the trace when it \
+                 pays back to one of them and that one carries the service's label (at most Medium)."
+                    .into(),
                 format!(
                     "A trace forward from an address ends at that address's own sweep or payout only when at \
                      least {} of the other addresses spent with it carry one service's label and no label \
@@ -591,6 +594,31 @@ fn named_by_others() -> Vec<Rule> {
             ],
             limits: "That the named service owns the wallet: inputs spent together usually, not always, share \
                      a wallet, and a label is its source's claim."
+                .into(),
+        },
+        Rule {
+            id: "service.same_wallet",
+            name: "Spent from a busy wallet",
+            chains: BITCOIN,
+            section: "3.3b",
+            detects: "The traced coin was spent together with coins of a busy address, in a payment that also \
+                      pays back to that address: the coin was that busy wallet's already, and whoever it pays \
+                      is that wallet's payee."
+                .into(),
+            thresholds: vec![
+                "The payment is no CoinJoin, spends coins of at least two addresses, and one of its outputs \
+                 goes back to one of them."
+                    .into(),
+                format!(
+                    "That address has at least {} transactions and {} spent outputs. Medium, however busy it is.",
+                    n(SERVICE_MEDIUM_TXS),
+                    n(SERVICE_MEDIUM_SPENDS)
+                ),
+                "Not at the start's own wallet, and not where labels on the addresses spent name two services."
+                    .into(),
+            ],
+            limits: "Who runs the wallet. Many payments fit a service's shared wallet and also one busy \
+                     person's or company's."
                 .into(),
         },
         Rule {

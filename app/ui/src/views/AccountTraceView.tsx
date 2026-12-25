@@ -476,7 +476,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
               <span>
                 Check address activity
                 <br />
-                <span className="muted small">Detects contracts, busy service wallets and deposit addresses.</span>
+                <span className="muted small">Detects contracts, busy wallets and deposit addresses.</span>
               </span>
             </label>
             <label className="check">
@@ -487,7 +487,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
               <summary>About the history limit</summary>
               <p className="small muted" style={{ margin: 0 }}>
                 Following an address reads its whole history of the asset. An address with more movements than the history
-                limit is treated as a likely service (busy wallet) and not followed.
+                limit is treated as a busy wallet, owner unknown, and not followed.
               </p>
             </details>
           </div>

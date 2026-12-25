@@ -17,7 +17,7 @@ const BUSY = 1;
 const view: AccountTraceView = (() => {
   const v = structuredClone(base);
   const l = v.report.leads[BUSY]!;
-  l.title = "Likely service (busy wallet)";
+  l.title = "Busy wallet, owner unknown";
   l.claim = { kind: "inference", heuristic: "service.busy_wallet", confidence: "medium", evidence: ["address has 2400 transactions and 5100 token transfers (busy wallet)"] };
   return v;
 })();
@@ -99,7 +99,7 @@ describe("possibly an address at a named exchange (ADR-0100)", () => {
     expect(at).toBeGreaterThan(answer);
     const table = requestBlocks(t).find((b) => b.kind === "table");
     const cells = table && table.kind === "table" ? table.rows.map((r) => r[0]) : [];
-    expect(cells.some((c) => c!.includes("Likely service (busy wallet)") && c!.includes("possibly an address at Binance (inferred, low confidence): ask Binance first"))).toBe(true);
+    expect(cells.some((c) => c!.includes("Busy wallet, owner unknown") && c!.includes("possibly an address at Binance (inferred, low confidence): ask Binance first"))).toBe(true);
     expect(requestBlocks(fromAccount(view)).some((b) => b.kind === "table" && b.rows.some((r) => r[0]!.includes("possibly an address at")))).toBe(false);
     const short = shortReport(noted).blocks;
     expect(short.some((b) => b.kind === "text" && b.text.includes("is possibly an address at Binance (inferred)"))).toBe(true);

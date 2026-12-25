@@ -194,7 +194,7 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
   out.push({
     kind: "text",
     style: "small",
-    text: `An exchange or service can say who holds the account behind an address, usually only on an official request or a court order. How each is known is stated: a label is a third party's statement and an inferred service is a guess from behaviour, so confirm who runs it before a request is sent. “Paid from” is the address one step before a service's wallet: the deposit address, if the service gathered it into that wallet.${t.direction === "backward" ? " In a backward trace these are the services the funds came from." : ""}`,
+    text: `An exchange or service can say who holds the account behind an address, usually only on an official request or a court order. How each is known is stated: a label is a third party's statement and an inferred service is a guess from behaviour, so confirm who runs it before a request is sent.${leads.slice(0, services).some(({ i }) => paidFrom(t, i)) ? " “Paid from” is the address one step before a service's wallet: the deposit address, if the service gathered it into that wallet." : ""}${t.direction === "backward" ? " In a backward trace these are the services the funds came from." : ""}`,
   });
   const paysInto = paysIntoNotes(t);
   const rows = [...busy, ...leads.slice(0, services).map(({ l, i }) => {

@@ -8,6 +8,7 @@ import { setCurrentCase, useCurrentCase } from "../lib/cases";
 import { carryAbout, sessionAbout, noteSavedTo } from "../lib/reportAbout";
 import { type HeldPicture, restoreHeld, takeHeld, toBase64, traceKey } from "../lib/snips";
 import { toTrace } from "../lib/model";
+import { lookFound } from "../lib/autoLook";
 import { formatUtcDate } from "../lib/format";
 import { href } from "../lib/route";
 import { ErrorBox } from "./bits";
@@ -27,10 +28,29 @@ export interface Saveable {
   own?: boolean;
 }
 
-/** What is on screen, with the mark "this is my own payment" beside it. */
-export function keptViewState(own: boolean): unknown {
+/** What is on screen, with the mark "this is my own payment" and what the look one step past the
+ * deposit address found (`view`'s own) beside it. */
+export function keptViewState(own: boolean, view: object): unknown {
   const s = savedViewState();
-  return own ? { ...s, own: true } : s;
+  const look = lookFound(view);
+  return own || look ? { ...s, ...(own ? { own: true } : {}), ...(look ? { look } : {}) } : s;
+}
+
+/** A name for a new case nobody named: the day, numbered where that day's name is taken (before:
+ * two cases of one name, and a trace saved into the wrong one). */
+export function defaultCaseTitle(cases: readonly Pick<CaseSummary, "title">[] | null, day: string): string {
+  const base = `Investigation ${day}`;
+  const taken = new Set(cases?.map((c) => c.title));
+  if (!taken.has(base)) return base;
+  let n = 2;
+  while (taken.has(`${base} (${n})`)) n += 1;
+  return `${base} (${n})`;
+}
+
+/** Whether a case already holds this very result: the same start, direction and moment. */
+export function alreadyIn(file: Pick<CaseFile, "traces">, view: Saveable["view"]): boolean {
+  const t = toTrace(view);
+  return file.traces.some((e) => e.seed === t.seed && e.direction === t.direction && e.generated_at === view.generated_at);
 }
 
 export const NEW = "__new__";
@@ -126,6 +146,21 @@ export function SaveToCase({ save }: { save: Saveable }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  const unnamed = defaultCaseTitle(cases, formatUtcDate(Date.now() / 1000));
+  // Said before it is saved a second time into the same case; saving again stays possible.
+  const [held, setHeld] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open || !choice || choice === NEW) return;
+    let on = true;
+    call("case_get", { id: choice }).then(
+      (file) => on && setHeld(alreadyIn(file, save.view) ? choice : null),
+      () => {},
+    );
+    return () => {
+      on = false;
+    };
+  }, [open, choice, save.view]);
+
   const button = (
     <button
       type="button"
@@ -158,7 +193,7 @@ export function SaveToCase({ save }: { save: Saveable }) {
     try {
       const { id, title: caseTitle, file } = await saveTraceInCase(
         choice,
-        title.trim() || `Investigation ${formatUtcDate(Date.now() / 1000)}`,
+        title.trim() || unnamed,
         cases,
         {
           create: (t) => call("case_create", { title: t }),
@@ -168,7 +203,7 @@ export function SaveToCase({ save }: { save: Saveable }) {
               kind: save.kind,
               request: save.request,
               view: save.view,
-              view_state: save.viewState === null ? null : keptViewState(save.own === true),
+              view_state: save.viewState === null ? null : keptViewState(save.own === true, save.view),
               note: note.trim() || null,
             }),
         },
@@ -229,10 +264,15 @@ export function SaveToCase({ save }: { save: Saveable }) {
               <option value={NEW}>New case…</option>
             </select>
           </label>
+          {held === choice && choice !== NEW && (
+            <p className="small" role="status">
+              This result is already saved in this case. Saving it again adds a second copy.
+            </p>
+          )}
           {choice === NEW && (
             <label className="field">
               <span>Name of the new case</span>
-              <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={`Investigation ${formatUtcDate(Date.now() / 1000)}`} maxLength={200} />
+              <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={unnamed} maxLength={200} />
             </label>
           )}
           <label className="field">

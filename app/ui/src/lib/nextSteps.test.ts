@@ -67,7 +67,7 @@ describe("what you can do now", () => {
       // A name that comes from a label or a list is said to be one.
       if (l.claim.kind === "attribution" && l.kind.kind === "endpoint") expect(all).toMatch(/label|list|lead/);
       // A behaviour-found service is never named as a fact.
-      if (l.claim.kind === "inference" && n.kind === "service_likely") expect(all).toMatch(/looks like|no label/);
+      if (l.claim.kind === "inference" && n.kind === "service_likely") expect(all).toMatch(/looks like|no label|nothing shows whose it is/);
       // Never "proves", "is the thief", "confirmed".
       expect(all).not.toMatch(/\bproves?\b|confirmed|is the thief/i);
       if (n.kind !== "origin" && n.kind !== "limit") expect(n.give.some((d) => d.label === "Amount")).toBe(true);
@@ -122,7 +122,7 @@ describe("what you can do now", () => {
     const inf: Claim = { kind: "inference", heuristic: "service.busy_wallet", confidence: "medium", evidence: [] };
     const busy = lead(base, { kind: { kind: "endpoint" }, category: null, claim: inf });
     expect(endingKind(busy)).toBe("service_likely");
-    expect(busyWalletNote(busy)).toContain("busy collection wallet");
+    expect(busyWalletNote(busy)).toContain("is a busy wallet");
     // Ethereum and Tron: a busy wallet's history is past what a short trace reads, so the look
     // past is not offered there (ADR-0066); a Bitcoin coin is followed by its own spend.
     expect(offersLookPast(t, busy)).toBe(false);

@@ -1,4 +1,4 @@
-// What the board's graph draws. `useGraphSettings`: the "Hide flows under" slider and "Group
+// What the board's graph draws. `useGraphSettings`: the "Hide payments under" slider and "Group
 // small branches", with "Arranging…" said first where redrawing a big graph blocks the page.
 // `useDrawing`: the graph as drawn from those, the routes revealed so far, the points found, and
 // what the workspace leaves out (ADR-0073); the chosen route, the marks and the selection as the

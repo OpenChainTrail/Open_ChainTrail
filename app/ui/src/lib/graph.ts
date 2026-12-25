@@ -677,7 +677,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     // the name, in place of the bracket the details repeat: five points reading the same could
     // not be told apart.
     // A name too long for that on one line keeps its address under it, as a labelled point does.
-    const bare = (x: string) => x.replace(/\s*\([^)]*\)/, "");
+    const bare = (x: string) => x.replace(/\s*\([^)]*\)|, owner [a-z]*…?/, "");
     const beside = toldId ? bare(told!) : `${bare(own)} ${shortIdOf}`;
     const kindOnly =
       !n.seed && n.category === "unknown_service" && n.address !== null && n.address !== undefined && shortIdOf !== undefined && beside.length <= KIND_AND_ID;
@@ -1019,7 +1019,7 @@ function stackName(members: readonly MNode[], key: NodeStyleKey): string {
   const n = members.length;
   const first = members[0]!;
   if (first.entity && first.category !== "unknown_service") return `${n} × ${clip(shortLabel(first.entity))}`;
-  if (key === "unidentified") return members.every((m) => m.label.startsWith("Likely service")) ? `${n} likely services` : `${n} unidentified services or contracts`;
+  if (key === "unidentified") return members.every((m) => m.label.startsWith("Likely service")) ? `${n} likely services` : members.every((m) => m.label.startsWith("Busy wallet")) ? `${n} busy wallets` : `${n} unidentified services or contracts`;
   if (key === "unexplored") return `${n} not followed`;
   if (key === "at_rest") return `${n} with funds at rest`;
   return `${n}: ${NODE_STYLES[key].name.toLowerCase()}`;
