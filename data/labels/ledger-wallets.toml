@@ -635,7 +635,7 @@ sample = ["bc1qqr9pvfcq8etpddxfqrug7eh4l7d5j4nxuesa93", "bc1qdknwzhvfe0grcd8szul
 [[set]]
 entity = "CoinEx"
 category = "exchange"
-note = "all four Bitcoin addresses emptied in the theft CoinEx reported are in it; 11,616 of its 28,527 collecting payments go into CoinEx's wallet, the rest into a second wallet of the same make; the one ZB.com row of the Codatta sample inside is a stray; 1,000 collecting addresses fed by the same deposit group as CoinEx's 1,002"
+note = "all four Bitcoin addresses emptied in the theft CoinEx reported are in it; 11,616 of its 28,527 collecting payments go into CoinEx's wallet, the rest into a second wallet of the same make; the one ZB.com row of the Codatta sample inside is a stray; Arkham Intelligence's public page gives the same name; 1,000 collecting addresses fed by the same deposit group as CoinEx's 1,002"
 chain = "bitcoin"
 form = "p2pkh"
 file = "ledger-wallets.coinex.p2pkh.bin"
@@ -647,7 +647,7 @@ sample = ["115T9VtF3wv5pTjXayjodwcj6WM3ejPRW", "1CWrxx2uR6foPmJGstahR3rkLVAgdB5s
 [[set]]
 entity = "CoinEx"
 category = "exchange"
-note = "all four Bitcoin addresses emptied in the theft CoinEx reported are in it; 11,616 of its 28,527 collecting payments go into CoinEx's wallet, the rest into a second wallet of the same make; the one ZB.com row of the Codatta sample inside is a stray; 1,000 collecting addresses fed by the same deposit group as CoinEx's 1,002"
+note = "all four Bitcoin addresses emptied in the theft CoinEx reported are in it; 11,616 of its 28,527 collecting payments go into CoinEx's wallet, the rest into a second wallet of the same make; the one ZB.com row of the Codatta sample inside is a stray; Arkham Intelligence's public page gives the same name; 1,000 collecting addresses fed by the same deposit group as CoinEx's 1,002"
 chain = "bitcoin"
 form = "p2wpkh"
 file = "ledger-wallets.coinex.p2wpkh.bin"
@@ -659,12 +659,10 @@ sample = ["bc1qj2jrkjrrdd7j5rsmdv0um5sd2fn9whsc5saqrz"]
 [[set]]
 entity = "CoinExchange.io"
 category = "exchange"
-confidence = "low"
-note = "one payment of April 2018 that a forum study lists as from CoinExchange.io (https://bitcointalk.org/index.php?topic=5046331)"
-caution = "ChainTrail's own match, not the service's statement. The wallet this address is in is named for the reason given with the label. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. If the name the match rests on is wrong, so is this one. Reported only: nothing we could test confirms the name, so it never ends a trace."
+note = "one payment of April 2018 that a forum study lists as from CoinExchange.io (https://bitcointalk.org/index.php?topic=5046331); Arkham Intelligence's public page gives the same name"
 chain = "bitcoin"
 form = "p2pkh"
-file = "ledger-wallets.coinexchange-io.low.p2pkh.bin"
+file = "ledger-wallets.coinexchange-io.p2pkh.bin"
 count = 27066
 sha3_256 = "c46640fd25e9e4fed7502aa05e5bc5f53cf5882d965492f5fa46d1105b25824c"
 key_bytes = 8
@@ -673,12 +671,10 @@ sample = ["115gLGesCmQc7J8ShwK3Mc7MubAHSrGvp", "1ChLR6AtdrF2y4ou4iuCzgb7K3axi61s
 [[set]]
 entity = "CoinExchange.io"
 category = "exchange"
-confidence = "low"
-note = "one payment of April 2018 that a forum study lists as from CoinExchange.io (https://bitcointalk.org/index.php?topic=5046331)"
-caution = "ChainTrail's own match, not the service's statement. The wallet this address is in is named for the reason given with the label. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. If the name the match rests on is wrong, so is this one. Reported only: nothing we could test confirms the name, so it never ends a trace."
+note = "one payment of April 2018 that a forum study lists as from CoinExchange.io (https://bitcointalk.org/index.php?topic=5046331); Arkham Intelligence's public page gives the same name"
 chain = "bitcoin"
 form = "p2sh"
-file = "ledger-wallets.coinexchange-io.low.p2sh.bin"
+file = "ledger-wallets.coinexchange-io.p2sh.bin"
 count = 10083
 sha3_256 = "ef550771126fca909084784ccd3d0828961310e967e15badabfd2834a3021adb"
 key_bytes = 8
@@ -771,7 +767,7 @@ sample = ["11uZQ4TcqkBXV1pCYWBYKcGhHYsqZ6TJV", "1CLYoz1v2WNCydev2pid2EtViw6s4Tq7
 [[set]]
 entity = "EXMO"
 category = "exchange"
-note = "its deposits are gathered into the wallet that was robbed of its coins on 2020-12-21 by the address EXMO published that day (https://forklog.com/en/exmo-exchange-hacked/); a customer's deposit address in EXMO's own thread is inside (https://bitcointalk.org/index.php?topic=1084193); the wallet that paid the thief's address EXMO published on 2020-12-21 (https://forklog.com/en/exmo-exchange-hacked/)"
+note = "its deposits are gathered into the wallet that was robbed of its coins on 2020-12-21 by the address EXMO published that day (https://forklog.com/en/exmo-exchange-hacked/); a customer's deposit address in EXMO's own thread is inside (https://bitcointalk.org/index.php?topic=1084193); Arkham Intelligence's public page gives the same name; the wallet that paid the thief's address EXMO published on 2020-12-21 (https://forklog.com/en/exmo-exchange-hacked/)"
 chain = "bitcoin"
 form = "p2pkh"
 file = "ledger-wallets.exmo.p2pkh.bin"
@@ -783,7 +779,7 @@ sample = ["1129dGw3fFYdG5YNg1vmJFWJeofNcQtEfF", "1Bxb7cx9WJVvCgC8RMEZNQUqWqPF9nV
 [[set]]
 entity = "EXMO"
 category = "exchange"
-note = "its deposits are gathered into the wallet that was robbed of its coins on 2020-12-21 by the address EXMO published that day (https://forklog.com/en/exmo-exchange-hacked/); a customer's deposit address in EXMO's own thread is inside (https://bitcointalk.org/index.php?topic=1084193); the wallet that paid the thief's address EXMO published on 2020-12-21 (https://forklog.com/en/exmo-exchange-hacked/)"
+note = "its deposits are gathered into the wallet that was robbed of its coins on 2020-12-21 by the address EXMO published that day (https://forklog.com/en/exmo-exchange-hacked/); a customer's deposit address in EXMO's own thread is inside (https://bitcointalk.org/index.php?topic=1084193); Arkham Intelligence's public page gives the same name; the wallet that paid the thief's address EXMO published on 2020-12-21 (https://forklog.com/en/exmo-exchange-hacked/)"
 chain = "bitcoin"
 form = "p2sh"
 file = "ledger-wallets.exmo.p2sh.bin"
@@ -831,7 +827,7 @@ sample = ["32YXwk4MPap6xEjTVxCeFx7DZW2pxn7A54", "3B9gWgzZ2yYni98kzsVRTotqxq4Qo8m
 [[set]]
 entity = "Foxbit"
 category = "exchange"
-note = "two customers' withdrawals of 2017 were paid by its address 1FoxBitjXcBeZUS4eDzPZ7b124q3N7QJK7 (https://bitcointalk.org/index.php?topic=4090718, https://bitcointalk.org/index.php?topic=2611938); it also takes gathering payments from a group of 3,064 addresses labelled Foxbit"
+note = "two customers' withdrawals of 2017 were paid by its address 1FoxBitjXcBeZUS4eDzPZ7b124q3N7QJK7 (https://bitcointalk.org/index.php?topic=4090718, https://bitcointalk.org/index.php?topic=2611938); it also takes gathering payments from a group of 3,064 addresses labelled Foxbit; Arkham Intelligence's public page gives the same name"
 chain = "bitcoin"
 form = "p2pkh"
 file = "ledger-wallets.foxbit.p2pkh.bin"
@@ -843,7 +839,7 @@ sample = ["112pgwXr9iGrG9UTF3meCRiNdCKDEv4qTt", "1CeLh8aBt6qqg7dww4bQtPFTM7K54Ne
 [[set]]
 entity = "Foxbit"
 category = "exchange"
-note = "two customers' withdrawals of 2017 were paid by its address 1FoxBitjXcBeZUS4eDzPZ7b124q3N7QJK7 (https://bitcointalk.org/index.php?topic=4090718, https://bitcointalk.org/index.php?topic=2611938); it also takes gathering payments from a group of 3,064 addresses labelled Foxbit"
+note = "two customers' withdrawals of 2017 were paid by its address 1FoxBitjXcBeZUS4eDzPZ7b124q3N7QJK7 (https://bitcointalk.org/index.php?topic=4090718, https://bitcointalk.org/index.php?topic=2611938); it also takes gathering payments from a group of 3,064 addresses labelled Foxbit; Arkham Intelligence's public page gives the same name"
 chain = "bitcoin"
 form = "p2sh"
 file = "ledger-wallets.foxbit.p2sh.bin"
@@ -1107,33 +1103,19 @@ sample = ["31iHxAP7wZhiynXxkrMTycUXe9h38AVMV4", "38LntGv3QC8MM3oTrQkZyH4vNhpNjkA
 [[set]]
 entity = "Livecoin"
 category = "exchange"
-confidence = "low"
-note = "three payments of December 2017 that a forum study lists as from Livecoin (https://bitcointalk.org/index.php?topic=5046331)"
-caution = "ChainTrail's own match, not the service's statement. The wallet this address is in is named for the reason given with the label. That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. A grouping by shared spending can join another owner's addresses to a wallet. If the name the match rests on is wrong, so is this one. Reported only: nothing we could test confirms the name, so it never ends a trace."
-chain = "bitcoin"
-form = "p2pkh"
-file = "ledger-wallets.livecoin.low.p2pkh.bin"
-count = 13582
-sha3_256 = "56ea322ef8aa3c067e50e0c689eff4a08104a3419212a6810243c80b326df61b"
-key_bytes = 8
-sample = ["112XZ6bPkHmuiuLowgft87deBNQGQPCCL", "1Ce6giVzDumWeD1JvZWWikLncNUWbDoLQq", "1QLRSWKvZyW8zpYWo6zVShL8oq1j1xgmhA"]
-
-[[set]]
-entity = "Livecoin"
-category = "exchange"
-note = "it paid 106 BTC to the address that the press named as the withdrawal from Livecoin's hot wallet on 2020-12-24 (https://forklog.com/en/?p=33956), and 55 of 62 payments a forum study lists as from Livecoin (https://bitcointalk.org/index.php?topic=5046331); closed January 2021"
+note = "three payments of December 2017 that a forum study lists as from Livecoin (https://bitcointalk.org/index.php?topic=5046331); Arkham Intelligence's public page gives the same name; it paid 106 BTC to the address that the press named as the withdrawal from Livecoin's hot wallet on 2020-12-24 (https://forklog.com/en/?p=33956), and 55 of 62 payments a forum study lists as from Livecoin (https://bitcointalk.org/index.php?topic=5046331); closed January 2021"
 chain = "bitcoin"
 form = "p2pkh"
 file = "ledger-wallets.livecoin.p2pkh.bin"
-count = 2776
-sha3_256 = "2590932991e2716221409c10223f7a4adfe6fda3ee33892bb21a0fc0472ade87"
+count = 16358
+sha3_256 = "75a0dcc0bca8c66b549d35981bc6e7aa01f20b55531fb6f4d47ed6d741412c1f"
 key_bytes = 8
-sample = ["111dNCwvE2XwoHQrM1gnmfBC3ZCHz4BMN", "1CFUEP4TNRPEjMJoytuMiXjwvYHMXixkbt", "1QLKfAehBM7eDpLM8mDQvAobzyPJ5HBfPY"]
+sample = ["111dNCwvE2XwoHQrM1gnmfBC3ZCHz4BMN", "1Ca1Z7iEKmfQyuueTqK1k7ZudnvYTk2xTb", "1QLRSWKvZyW8zpYWo6zVShL8oq1j1xgmhA"]
 
 [[set]]
 entity = "Livecoin"
 category = "exchange"
-note = "it paid 106 BTC to the address that the press named as the withdrawal from Livecoin's hot wallet on 2020-12-24 (https://forklog.com/en/?p=33956), and 55 of 62 payments a forum study lists as from Livecoin (https://bitcointalk.org/index.php?topic=5046331); closed January 2021"
+note = "three payments of December 2017 that a forum study lists as from Livecoin (https://bitcointalk.org/index.php?topic=5046331); Arkham Intelligence's public page gives the same name; it paid 106 BTC to the address that the press named as the withdrawal from Livecoin's hot wallet on 2020-12-24 (https://forklog.com/en/?p=33956), and 55 of 62 payments a forum study lists as from Livecoin (https://bitcointalk.org/index.php?topic=5046331); closed January 2021"
 chain = "bitcoin"
 form = "p2sh"
 file = "ledger-wallets.livecoin.p2sh.bin"
@@ -1145,7 +1127,7 @@ sample = ["31h5NPTZxNkGsi6r8R94YXFJHNKoLC4nu4", "3DS1fFtp6FVTgBcV5ceBWBZs6zN4qwg
 [[set]]
 entity = "Livecoin"
 category = "exchange"
-note = "it paid 106 BTC to the address that the press named as the withdrawal from Livecoin's hot wallet on 2020-12-24 (https://forklog.com/en/?p=33956), and 55 of 62 payments a forum study lists as from Livecoin (https://bitcointalk.org/index.php?topic=5046331); closed January 2021"
+note = "three payments of December 2017 that a forum study lists as from Livecoin (https://bitcointalk.org/index.php?topic=5046331); Arkham Intelligence's public page gives the same name; it paid 106 BTC to the address that the press named as the withdrawal from Livecoin's hot wallet on 2020-12-24 (https://forklog.com/en/?p=33956), and 55 of 62 payments a forum study lists as from Livecoin (https://bitcointalk.org/index.php?topic=5046331); closed January 2021"
 chain = "bitcoin"
 form = "p2wpkh"
 file = "ledger-wallets.livecoin.p2wpkh.bin"

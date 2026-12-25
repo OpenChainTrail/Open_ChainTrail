@@ -123,3 +123,20 @@ ADR-0138, which waits for the owner.
 - Shipping every member address (size; and it names fewer future addresses than the short list).
 - A short list of two or three known addresses per payment (30 to 45 MB for one more point of reach).
 - Naming a group by where its sweeps go (275 right, 926 wrong when widened).
+
+## Addendum of 2026-12-25: 92 more wallets, and one name tested again
+- **More names read by a person.** The owner opened the main addresses of the largest unnamed wallets on
+  Arkham Intelligence's public pages. The names went into `ledger-wallets-reported` under points 2 and 3:
+  now 1,430,309 addresses of 126 services, standing for wallets of 85,631,903 (before:
+  864,368 of 71, wallets of 54,414,064), as 92 more groups of the ledger. The set files grow by about 5 MB. Pages the site showed without a name after its daily limit count as not read.
+- **Blind agreement.** Six of these wallets already had a name from our own ledger reading, given before
+  the page was opened (CoinExchange, EXMO, Foxbit, CoinEx, Livecoin, Bitkub): all six agree. With the
+  16 above, 20 of 22.
+- **Shakepay goes from Low to Medium.** The earlier test had too few payments to say anything. The new
+  one asks which services pay a wallet, on every fourth day from July 2021 (501 days), and compares that
+  profile between 82 services' wallets. The one most like this wallet's is that of Newton, Wealthsimple,
+  NDAX and Bitbuy together (0.86; the next, a single service, 0.75). The test is a weak one: two of the 81
+  others also have the Canadian profile as their nearest (Bitpanda, Indodax), and of the four Canadian
+  exchanges, each compared with the other three, only two do (NDAX, Bitbuy; not Newton, Wealthsimple). It backs a name
+  a third party gives and could never give one.
+- **Crime names stay Low** (point 3), scams as well as darknet markets.
