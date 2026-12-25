@@ -33,7 +33,7 @@ export type SceneShape = "gem" | "ball" | "diamond" | "cube" | "pyramid" | "ring
 export const SCENE_SHAPES: Record<DrawnStyle, SceneShape> = {
   seed: "gem",
   sanctioned: "pyramid",
-  crime: "pyramid",
+  crime: "diamond",
   mixer: "diamond",
   exchange: "diamond",
   mining: "cube",

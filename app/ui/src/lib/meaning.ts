@@ -233,6 +233,8 @@ export function leadKindExplanation(
           ? `The funds came from an address that a label attributes to ${what}. The label names its source and how much to trust it; it is an attribution, not proof of who controls the address. The trace stops here.`
           : `The funds reached an address that a label attributes to ${what}. The label names its source and how much to trust it; it is an attribution, not proof of who controls the address. The trace stops here.`;
       }
+      if (claim?.kind === "inference" && claim.heuristic === "label.company_key")
+        return `The funds ${back ? "came from" : "reached"} an address whose script holds a key that a service puts into all its shared-signature addresses. The service can be asked whose account it belongs to.`;
       return back
         ? "The trace stopped here because the funds came from a known or detected service. A service such as an exchange keeps account records and can be asked who sent this withdrawal."
         : "The trace stopped here because the funds reached a known or detected service. A service such as an exchange keeps account records and can be asked who controls this deposit.";
@@ -281,6 +283,8 @@ const HEURISTIC_NAMES: Record<string, string> = {
   "service.tx_shape": "transaction shape (service behaviour)",
   "label.same_wallet": "a label on the same wallet",
   "label.change_address": "where the transaction returned its change (an address labelled as the service's own)",
+  "service.same_wallet": "a busy address of the same wallet",
+  "label.company_key": "a key in its script (one a service puts into all its shared-signature addresses)",
 };
 
 function heuristicName(h: string): string {
@@ -366,7 +370,7 @@ export const NODE_STYLES: Record<NodeStyleKey, NodeStyleInfo> = {
   defi: { name: "DeFi, DEX, bridge or swap", description: "Swap or cross-chain service" },
   service: { name: "Other known service", description: "Payment processor, wallet, gambling, token issuer" },
   unidentified: {
-    name: "Unidentified service or contract",
+    name: "Busy wallet, service or contract, not identified",
     description: "Detected by behaviour, or a contract; owner unknown",
   },
   at_rest: { name: "Funds at rest", description: "Unspent: the funds are still here" },

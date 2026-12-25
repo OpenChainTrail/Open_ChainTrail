@@ -1,7 +1,7 @@
 // One name for one end, everywhere (ADR-0080 addendum): what a lead is called in the lead lists,
 // the Route heading, the Story's "Route to" list, the details, the spoken summary and the reports.
 //
-// Three cases the engine's own title does not say, each worked out from the trace's record and
+// Four cases the engine's own title does not say, each worked out from the trace's record and
 // nothing else (`labels_seen`, the label's own record), display only:
 // - A lead the trace did not follow past (a limit) at an address a label names: "Stopped at a
 //   labelled address: <label> (step limit reached, not followed further)", the Story's own words
@@ -10,6 +10,7 @@
 // - An end the trace found by behaviour (a busy wallet, a deposit address) whose address carries
 //   a label the trace did not stop on: the name is said with who says it and how sure, "…; one
 //   low-confidence source calls it Coinbase". The end stays an inferred one.
+// - An end found by its activity alone is "Busy wallet, owner unknown", never "Likely service" (ADR-0138).
 // - At the Standard level a limit is said in plain words ("the trace stops after 3 steps"); the
 //   short form elsewhere is "step limit reached", at Advanced and in reports too: "hop limit" beside
 //   "steps" on one page read as two things.
@@ -100,11 +101,28 @@ export function possiblyTitle(title: string, label: LeadLabel, record: Pick<Labe
 }
 
 const BUSY_RULES = new Set(["service.busy_address", "service.busy_wallet"]);
+/** As `BUSY_RULES`, with the rule that finds such a wallet by a payment it made (TRACING.md §3.3b). */
+const BUSY_ENDS = new Set([...BUSY_RULES, "service.same_wallet"]);
+
+type BusyEnd = { claim: Claim; category: EntityCategory | null; possiblySays?: unknown };
+
+/** An end whose only evidence is how much a wallet moves, with no label on it: a busy wallet whose
+ * owner is unknown (ADR-0138). Being busy fits an exchange, and also a trading program, a company
+ * or one very active person, so it is never counted or named as a service. */
+export function isBusyOnly(l: BusyEnd): boolean {
+  return busyTitle(l) !== null && !l.possiblySays;
+}
+
+/** What such an end is called, without what a label adds; null at any other end. */
+export function busyTitle(l: BusyEnd): string | null {
+  if (l.claim.kind !== "inference" || !BUSY_ENDS.has(l.claim.heuristic) || (l.category !== null && l.category !== "unknown_service")) return null;
+  return l.claim.heuristic === "service.same_wallet" ? "Spent from a busy wallet" : "Busy wallet";
+}
 
 /** What an end found by behaviour is, in a few words for a sentence that then says a label on it:
  * "a busy wallet" where the busy-wallet rules found it, else "a wallet that behaves like a service". */
 export function behaviourWords(claim: { kind: string; heuristic?: string }): string {
-  return claim.kind === "inference" && claim.heuristic && BUSY_RULES.has(claim.heuristic) ? "a busy wallet" : "a wallet that behaves like a service";
+  return claim.kind === "inference" && claim.heuristic && BUSY_ENDS.has(claim.heuristic) ? "a busy wallet" : "a wallet that behaves like a service";
 }
 
 
@@ -119,5 +137,5 @@ export function isPlainContract(l: { claim: Claim; category: EntityCategory | nu
 /** A lead's category in words, the same in lists, details, reports and the request: a contract
  * no label names is a contract, never "Unidentified service". */
 export function leadCategory(l: { claim: Claim; category: EntityCategory | null; possiblySays?: unknown }): string {
-  return isPlainContract(l) ? "Contract" : categoryName(l.category);
+  return isPlainContract(l) ? "Contract" : isBusyOnly(l) ? "Busy wallet" : categoryName(l.category);
 }

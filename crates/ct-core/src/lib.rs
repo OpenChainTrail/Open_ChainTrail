@@ -29,7 +29,7 @@ pub use bridge::{
 };
 pub use chain::Chain;
 pub use claim::{Claim, Confidence};
-pub use entity::{CodeFamily, EntityCategory, Label, LabelLookup};
+pub use entity::{CodeFamily, EntityCategory, KeyFamily, Label, LabelLookup};
 pub use intents::{
     INTENTS_OLD_TREASURY_BTC, INTENTS_SETTLEMENT, INTENTS_TREASURY_EVM, INTENTS_TREASURY_TRON,
     IntentsCoin, IntentsCredit, IntentsMove, IntentsOut, IntentsRecord, IntentsRun, IntentsTo,
@@ -45,6 +45,6 @@ pub use transfer::{
     SignedTx, TokenBalance, Transfer, TransferKind, UnaddressedNative, UnlistedNative,
 };
 pub use utxo::{
-    AddressSummary, BlockRef, MAX_SATS, OutputSpend, ScriptType, SignatureKind, TxHabits, TxInput,
-    TxOutput, UtxoTx,
+    AddressSummary, BlockRef, MAX_SATS, OutputSpend, ScriptType, ShownKeys, SignatureKind,
+    TxHabits, TxInput, TxOutput, UtxoTx,
 };

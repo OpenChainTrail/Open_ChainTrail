@@ -33,6 +33,9 @@ mod ahead;
 mod backward;
 pub mod change;
 mod forward;
+mod keys;
+
+pub use keys::{key_label, key_label_in};
 
 /// Where a trace starts.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -619,6 +622,9 @@ struct Tracer<'a> {
     /// The service verdict per transaction (decided once: every traced input of a sweep
     /// gets the same answer).
     verdicts: HashMap<String, (Option<Confidence>, Option<String>)>,
+    /// Transactions a named or busy wallet made, found by the address they pay back to
+    /// ([`Tracer::paid_back`]): that address and the end it is.
+    paid_back: HashMap<String, (Address, Endpoint)>,
     /// Each transaction's shape, classified once (a sweep is reached by every input).
     shapes: HashMap<String, TxShape>,
     /// A sample lookup (input ages, CoinJoin or coinbase origins) failed while deciding a
@@ -660,6 +666,8 @@ struct Tracer<'a> {
     changes: HashMap<String, Option<ChangeGuess>>,
     /// How transactions were put together that are only compared with a payment (`btc/change.rs`).
     compared: HashMap<String, TxHabits>,
+    /// The keys seen in the transactions read, which can name an address (ADR-0132).
+    keys: keys::KeyNames,
 }
 
 /// Pro-rata shares kept per transaction (TRACING.md §5): each part is the traced amount that
@@ -740,6 +748,9 @@ impl Splits {
             .collect()
     }
 }
+
+/// An end: its title, what kind of holder, and the claim.
+type Endpoint = (String, EntityCategory, Claim);
 
 /// A service named through labels on addresses of the same wallet.
 struct NamedService {
@@ -835,6 +846,17 @@ pub(crate) fn label_title(label: &Label) -> String {
     }
 }
 
+/// The title of a lead at an address with this label, which says so where the name is worked
+/// out (from the address's key) and not a source's.
+fn named_end(label: Label) -> (String, EntityCategory, Claim) {
+    let title = label_title(&label);
+    let title = match label.claim {
+        Claim::Inference { .. } => format!("Likely {title}"),
+        _ => title,
+    };
+    (title, label.category, label.claim)
+}
+
 pub(crate) fn label_evidence(label: &Label) -> String {
     // "labelled X by …", or "labelled by …" when the label names no entity.
     let who = if label.entity.is_empty() {
@@ -853,6 +875,9 @@ pub(crate) fn label_evidence(label: &Label) -> String {
                 .unwrap_or_default(),
             url.as_deref().map(|u| format!(": {u}")).unwrap_or_default()
         ),
+        Claim::Inference { evidence, .. } if !evidence.is_empty() => {
+            format!("named{who} by its key: {}", evidence.join("; "))
+        }
         _ => format!("labelled{who}"),
     }
 }
@@ -980,6 +1005,7 @@ impl<'a> Tracer<'a> {
             budget_branches: 0,
             pure: HashSet::new(),
             verdicts: HashMap::new(),
+            paid_back: HashMap::new(),
             sample_failed: None,
             shapes: HashMap::new(),
             samples: HashMap::new(),
@@ -1000,6 +1026,7 @@ impl<'a> Tracer<'a> {
             split: Splits::default(),
             changes: HashMap::new(),
             compared: HashMap::new(),
+            keys: keys::KeyNames::default(),
         }
     }
 
@@ -1028,12 +1055,23 @@ impl<'a> Tracer<'a> {
         for (_, outs) in parts {
             for (_, address, _) in outs {
                 if let Some(a) = address
-                    && let Some(l) = self.labels.lookup(a)
+                    && let Some(l) = self.label_of(a)
                 {
                     self.saw_label(l);
                 }
             }
         }
+    }
+
+    /// The label of `address`: a source's, or the one its public keys give it.
+    fn label_of(&self, address: &Address) -> Option<Label> {
+        self.keys.label_of(self.labels, address)
+    }
+
+    /// [`Self::label_of`] where the name comes from the address's keys.
+    fn label_by_key(&self, address: &Address) -> Option<Label> {
+        self.label_of(address)
+            .filter(|l| matches!(l.claim, Claim::Inference { .. }))
     }
 
     async fn tx(&mut self, txid: &str) -> Result<UtxoTx, ProviderError> {
@@ -1042,6 +1080,7 @@ impl<'a> Tracer<'a> {
         }
         let tx = self.provider.tx(txid).await?;
         self.stats.txs_examined += 1;
+        self.keys.note(&tx);
         self.txs.insert(txid.to_string(), tx.clone());
         Ok(tx)
     }
@@ -1059,6 +1098,7 @@ impl<'a> Tracer<'a> {
         }
         match self.provider.tx(txid).await {
             Ok(t) => {
+                self.keys.note(&t);
                 self.samples.insert(txid.to_string(), t.clone());
                 Some(t)
             }
@@ -1178,9 +1218,9 @@ impl<'a> Tracer<'a> {
     /// `endpoint_for` from what is already known (labels, address checks made earlier in
     /// this trace), without network requests.
     fn known_endpoint(&self, address: &Address) -> Option<(String, EntityCategory, Claim)> {
-        if let Some(label) = self.labels.lookup(address) {
+        if let Some(label) = self.label_of(address) {
             if self.stops_at(&label) {
-                return Some((label_title(&label), label.category, label.claim));
+                return Some(named_end(label));
             }
             // A perpetrator's or a person's labelled wallet is followed through: its
             // activity does not make it a service (a scam address that collected hundreds
@@ -1189,24 +1229,9 @@ impl<'a> Tracer<'a> {
                 return None;
             }
         }
-        let hint = self
-            .summaries
-            .get(address)?
-            .as_ref()
-            .and_then(service_from_summary)
-            .filter(|h| h.confidence >= self.config.stop_confidence);
-        let Some(hint) = hint else {
-            return self.deposit_endpoint(address);
-        };
-        Some((
-            "Likely service (busy wallet)".into(),
-            hint.category,
-            Claim::Inference {
-                heuristic: "service.busy_address".into(),
-                confidence: hint.confidence,
-                evidence: hint.evidence,
-            },
-        ))
+        self.summaries.get(address)?;
+        self.busy_wallet(address)
+            .or_else(|| self.deposit_endpoint(address))
     }
 
     /// Whether the deposit-forwarding rule is tried at `address` (§3.3a): forward, not as of
@@ -1285,7 +1310,7 @@ impl<'a> Tracer<'a> {
         }
         let mut found: Vec<Label> = common?
             .into_iter()
-            .filter_map(|a| self.labels.lookup(a))
+            .filter_map(|a| self.label_of(a))
             .filter(|l| self.stops_at(l) && !sanctioned_individual(l))
             .collect();
         found.sort_by(|a, b| {
@@ -1303,9 +1328,9 @@ impl<'a> Tracer<'a> {
         &mut self,
         address: &Address,
     ) -> Result<Option<(String, EntityCategory, Claim)>, StopReason> {
-        if let Some(label) = self.labels.lookup(address) {
+        if let Some(label) = self.label_of(address) {
             if self.stops_at(&label) {
-                return Ok(Some((label_title(&label), label.category, label.claim)));
+                return Ok(Some(named_end(label)));
             }
             // Followed through whatever its activity (see `known_endpoint`).
             let follow = !label.category.is_endpoint() || sanctioned_individual(&label);
@@ -1317,36 +1342,10 @@ impl<'a> Tracer<'a> {
         if !self.config.check_addresses {
             return Ok(None);
         }
-        if let Some(e) = self.failed_checks.get(address) {
-            return Err(e.clone());
+        if !self.read_activity(address).await? {
+            return Ok(self.known_endpoint(address));
         }
-        if !self.summaries.contains_key(address) {
-            // Address checks have their own budget: a trace through huge fan-outs must not
-            // turn into tens of thousands of lookups. Past it, only what is known is used.
-            if self.stats.addresses_checked >= self.check_budget() {
-                self.stats.address_checks_skipped += 1;
-                return Ok(self.known_endpoint(address));
-            }
-            self.stats.addresses_checked += 1;
-            match self.provider.address_activity(address).await {
-                Ok(s) => {
-                    self.summaries.insert(address.clone(), Some(s));
-                }
-                Err(e) => {
-                    let stop = stop_reason(&e, "address check failed");
-                    if !matches!(stop, StopReason::Stopped) {
-                        self.stats.address_checks_failed += 1;
-                    }
-                    self.failed_checks.insert(address.clone(), stop.clone());
-                    return Err(stop);
-                }
-            }
-        }
-        let Some(hint) = self.summaries[address]
-            .as_ref()
-            .and_then(service_from_summary)
-            .filter(|h| h.confidence >= self.config.stop_confidence)
-        else {
+        let Some(busy) = self.busy_wallet(address) else {
             if !self.deposit_rule_applies(address) {
                 return Ok(None);
             }
@@ -1361,6 +1360,7 @@ impl<'a> Tracer<'a> {
                 self.stats.addresses_checked += 1;
                 match self.provider.address_txs(address, None).await {
                     Ok(page) => {
+                        page.iter().for_each(|t| self.keys.note(t));
                         let found = deposit_forwarding(address, &page).map(|d| {
                             let spends = page_used(&page)
                                 .into_iter()
@@ -1383,9 +1383,55 @@ impl<'a> Tracer<'a> {
                     }
                 }
             }
-            return Ok(self.deposit_endpoint(address));
+            // The page shows the address's own payments out, and with them its keys.
+            return Ok(match self.label_by_key(address) {
+                Some(l) if self.stops_at(&l) => Some(named_end(l)),
+                _ => self.deposit_endpoint(address),
+            });
         };
-        Ok(Some((
+        Ok(Some(busy))
+    }
+
+    /// The activity of `address`, read once in a trace; false when the allowance for such
+    /// lookups is used up: a trace through huge fan-outs must not turn into tens of
+    /// thousands of them. Past it, only what is known is used.
+    async fn read_activity(&mut self, address: &Address) -> Result<bool, StopReason> {
+        if let Some(e) = self.failed_checks.get(address) {
+            return Err(e.clone());
+        }
+        if self.summaries.contains_key(address) {
+            return Ok(true);
+        }
+        if self.stats.addresses_checked >= self.check_budget() {
+            self.stats.address_checks_skipped += 1;
+            return Ok(false);
+        }
+        self.stats.addresses_checked += 1;
+        match self.provider.address_activity(address).await {
+            Ok(s) => {
+                self.summaries.insert(address.clone(), Some(s));
+                Ok(true)
+            }
+            Err(e) => {
+                let stop = stop_reason(&e, "address check failed");
+                if !matches!(stop, StopReason::Stopped) {
+                    self.stats.address_checks_failed += 1;
+                }
+                self.failed_checks.insert(address.clone(), stop.clone());
+                Err(stop)
+            }
+        }
+    }
+
+    /// The end a busy wallet's activity makes it, from the activity already read.
+    fn busy_wallet(&self, address: &Address) -> Option<Endpoint> {
+        let hint = self
+            .summaries
+            .get(address)?
+            .as_ref()
+            .and_then(service_from_summary)
+            .filter(|h| h.confidence >= self.config.stop_confidence)?;
+        Some((
             "Likely service (busy wallet)".into(),
             hint.category,
             Claim::Inference {
@@ -1393,7 +1439,112 @@ impl<'a> Tracer<'a> {
                 confidence: hint.confidence,
                 evidence: hint.evidence,
             },
-        )))
+        ))
+    }
+
+    /// Whether the wallet that made an ordinary transaction is one a trace stops at, told by
+    /// an address it pays back to (TRACING.md §3.3b, ADR-0139): among the addresses it was
+    /// spent from, one that the transaction also pays, and that a label names as a service or
+    /// whose activity shows a busy wallet. Addresses spent together belong to one wallet, so
+    /// the coin was already that wallet's before this payment, and whoever it pays is that
+    /// wallet's payee, not the traced person's. Nothing where labels on the addresses spent
+    /// name two services. `Err`: an address could not be checked.
+    async fn paid_back(
+        &mut self,
+        tx: &UtxoTx,
+        shape: &TxShape,
+    ) -> Result<Option<Confidence>, StopReason> {
+        if matches!(shape, TxShape::WhirlpoolTx0(_)) {
+            return Ok(None);
+        }
+        let inputs = tx.input_addresses();
+        if inputs.len() < 2 {
+            return Ok(None);
+        }
+        let mut named: Option<String> = None;
+        for l in inputs.iter().filter_map(|a| self.label_of(a)) {
+            if !self.stops_at(&l) {
+                continue;
+            }
+            match &named {
+                Some(n) if !n.eq_ignore_ascii_case(&l.entity) => return Ok(None),
+                _ => named = Some(l.entity),
+            }
+        }
+        let mut back: Vec<Address> = Vec::new();
+        for o in &tx.outputs {
+            if let Some(a) = &o.address
+                && inputs.contains(&a)
+                && !back.contains(a)
+            {
+                back.push(a.clone());
+            }
+        }
+        for a in back {
+            if let Some(end) = self.service_wallet(&a).await? {
+                let level = end.2.confidence().min(Confidence::Medium);
+                self.paid_back.insert(tx.txid.clone(), (a, end));
+                return Ok((level >= self.config.stop_confidence).then_some(level));
+            }
+        }
+        Ok(None)
+    }
+
+    /// The lead's words for a transaction [`Tracer::paid_back`] found a named or busy wallet
+    /// behind: whose it likely is, and why.
+    fn paid_back_end(&self, txid: &str, conf: Confidence) -> Option<Endpoint> {
+        let (address, (_, category, claim)) = self.paid_back.get(txid)?;
+        let mut evidence = vec![
+            format!(
+                "{address} was spent together with the traced funds in this transaction, which also pays back to it"
+            ),
+            "inputs spent together (outside CoinJoins) belong to one wallet".into(),
+        ];
+        let label = self.label_of(address).filter(|l| self.stops_at(l));
+        let (title, heuristic) = match &label {
+            Some(l) => {
+                evidence.push(label_evidence(l));
+                (
+                    format!("Likely {}: spent from the same wallet", label_title(l)),
+                    "label.same_wallet",
+                )
+            }
+            None => {
+                if let Claim::Inference { evidence: busy, .. } = claim {
+                    evidence.extend(busy.iter().cloned());
+                }
+                (
+                    "Likely service: spent from the same wallet as a busy address".to_string(),
+                    "service.same_wallet",
+                )
+            }
+        };
+        Some((
+            title,
+            *category,
+            Claim::Inference {
+                heuristic: heuristic.into(),
+                confidence: conf,
+                evidence,
+            },
+        ))
+    }
+
+    /// The end `address` is by its label or its activity (no deposit-forwarding check).
+    async fn service_wallet(&mut self, address: &Address) -> Result<Option<Endpoint>, StopReason> {
+        if let Some(label) = self.label_of(address) {
+            if self.stops_at(&label) {
+                return Ok(Some(named_end(label)));
+            }
+            if !label.category.is_endpoint() || sanctioned_individual(&label) {
+                return Ok(None);
+            }
+        }
+        if !self.config.check_addresses {
+            return Ok(None);
+        }
+        self.read_activity(address).await?;
+        Ok(self.busy_wallet(address))
     }
 
     /// For a consolidation, sample the largest inputs' ages. Mostly long-dormant inputs mean
@@ -1506,7 +1657,7 @@ impl<'a> Tracer<'a> {
         let addrs = tx.input_addresses();
         let labelled: Vec<Label> = addrs
             .iter()
-            .filter_map(|a| self.labels.lookup(a))
+            .filter_map(|a| self.label_of(a))
             .filter(|l| {
                 (!l.category.is_endpoint() || sanctioned_individual(l))
                     && l.claim.confidence() >= self.config.stop_confidence
@@ -1619,6 +1770,9 @@ impl<'a> Tracer<'a> {
             // does not stop it either; the report still says what could not be checked.
             v.1 = self.unchecked_at_start(v.1.take(), &stop, shape);
         }
+        if v.0.is_none() && !start {
+            v.0 = self.paid_back(tx, shape).await?;
+        }
         if v.0.is_some()
             && let Some((l, n, d)) = labelled
             && n * 2 >= d
@@ -1713,7 +1867,7 @@ impl<'a> Tracer<'a> {
         let mut others = 0;
         let mut best: Option<Label> = None;
         for a in addrs {
-            let Some(l) = self.labels.lookup(a).filter(|l| self.stops_at(l)) else {
+            let Some(l) = self.label_of(a).filter(|l| self.stops_at(l)) else {
                 continue;
             };
             if !self.start_addresses.contains(a) {
@@ -1788,7 +1942,7 @@ impl<'a> Tracer<'a> {
         let best_input = tx
             .input_addresses()
             .into_iter()
-            .filter_map(|a| self.labels.lookup(a))
+            .filter_map(|a| self.label_of(a))
             .filter(|l| self.stops_at(l))
             .max_by_key(|l| l.claim.confidence());
         if let Some(label) = best_input {
@@ -1814,7 +1968,7 @@ impl<'a> Tracer<'a> {
             .outputs
             .iter()
             .filter_map(|o| o.address.as_ref())
-            .filter_map(|a| self.labels.lookup(a))
+            .filter_map(|a| self.label_of(a))
             .filter(|l| self.stops_at(l))
             .max_by_key(|l| l.claim.confidence())?;
         let confidence = label.claim.confidence().min(Confidence::Medium);
@@ -1836,7 +1990,7 @@ impl<'a> Tracer<'a> {
             .iter()
             .filter_map(|i| i.address.as_ref())
             .chain(tx.outputs.iter().filter_map(|o| o.address.as_ref()))
-            .filter_map(|a| self.labels.lookup(a))
+            .filter_map(|a| self.label_of(a))
             .find(|l| l.category == EntityCategory::Mixer && self.stops_at(l))
     }
 

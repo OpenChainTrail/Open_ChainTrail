@@ -51,7 +51,7 @@ describe("rules", () => {
       expect(r.name, r.id).not.toBe("");
       expect(r.thresholds.length, r.id).toBeGreaterThan(0);
       expect(r.limits, r.id).not.toBe("");
-      expect(r.section, r.id).toMatch(/^\d+(\.\d+a?)?$/);
+      expect(r.section, r.id).toMatch(/^\d+(\.\d+[ab]?)?$/);
     }
     // Written from the constants: change detection's weights and score levels.
     expect(ruleFor("change.address_type")!.thresholds.join(" ")).toContain("0.95");

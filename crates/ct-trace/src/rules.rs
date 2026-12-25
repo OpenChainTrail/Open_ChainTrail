@@ -163,7 +163,7 @@ fn build() -> Vec<Rule> {
     let mut rules = foundations(stop);
     rules.extend(bitcoin_paths());
     rules.extend(services());
-    rules.extend(named_by_the_transaction());
+    rules.extend(named_by_others());
     rules.extend(amounts_and_accounts());
     rules.extend(possible_patterns());
     rules.extend(connections());
@@ -538,10 +538,36 @@ fn services() -> Vec<Rule> {
     ]
 }
 
-/// Whose a transaction is, told by labels on other addresses in it, and what an unconfirmed
-/// transaction on the way does to a lead.
-fn named_by_the_transaction() -> Vec<Rule> {
+/// Bitcoin: names worked out from what a labelled address shares with another, and what a
+/// transaction not in a block yet leaves open.
+fn named_by_others() -> Vec<Rule> {
     vec![
+        Rule {
+            id: "label.company_key",
+            name: "Named by a company's key",
+            chains: BITCOIN,
+            section: "3.6",
+            detects: "A shared-signature address, one that needs several keys to pay out, whose script holds the \
+                      key a service puts into all the addresses of this kind it gives out. The script is \
+                      shown by the first payment out of the address."
+                .into(),
+            thresholds: vec![
+                "The key is on ChainTrail's list: every address seen with it that had a name already was one \
+                 service's. The address has as many keys as the service's others, as many must sign, and every \
+                 listed key is among them; the script shown gives this very address."
+                    .into(),
+                "Named by the label of the wallet the list points at. Medium where nobody can pay out of the \
+                 address without the service's signature; Low where the other keys are enough, since anybody \
+                 can put a public key into an address of their own. Never surer than that label."
+                    .into(),
+                "The address's own label comes first, unless it is a Low one of a service and this name is \
+                 surer."
+                    .into(),
+            ],
+            limits: "That the service holds one of the address's keys: not whose account it is, nor whether the \
+                     address is a customer's or the service's own. Ask the service to confirm it."
+                .into(),
+        },
         Rule {
             id: "label.same_wallet",
             name: "Named from the same wallet",
@@ -556,6 +582,9 @@ fn named_by_the_transaction() -> Vec<Rule> {
                  Medium)."
                     .into(),
                 "Confidence: the lower of the shape's and the label's.".into(),
+                "Without such a shape: an ordinary payment spent from several addresses ends the trace when it \
+                 pays back to one of them and that one carries the service's label (at most Medium)."
+                    .into(),
                 format!(
                     "A trace forward from an address ends at that address's own sweep or payout only when at \
                      least {} of the other addresses spent with it carry one service's label and no label \
@@ -592,6 +621,31 @@ fn named_by_the_transaction() -> Vec<Rule> {
             limits: "That the service made the transaction: anybody can pay an address, and the label is its \
                      source's claim. Nor where the customer's money went next: only the service's records, or a \
                      public ledger it keeps, say that."
+                .into(),
+        },
+        Rule {
+            id: "service.same_wallet",
+            name: "Spent from a busy wallet",
+            chains: BITCOIN,
+            section: "3.3b",
+            detects: "The traced coin was spent together with coins of a busy address, in a payment that also \
+                      pays back to that address: the coin was that busy wallet's already, and whoever it pays \
+                      is that wallet's payee."
+                .into(),
+            thresholds: vec![
+                "The payment is no CoinJoin, spends coins of at least two addresses, and one of its outputs \
+                 goes back to one of them."
+                    .into(),
+                format!(
+                    "That address has at least {} transactions and {} spent outputs. Medium, however busy it is.",
+                    n(SERVICE_MEDIUM_TXS),
+                    n(SERVICE_MEDIUM_SPENDS)
+                ),
+                "Not at the start's own wallet, and not where labels on the addresses spent name two services."
+                    .into(),
+            ],
+            limits: "Who runs the wallet. Many payments fit a service's shared wallet and also one busy \
+                     person's or company's."
                 .into(),
         },
         Rule {

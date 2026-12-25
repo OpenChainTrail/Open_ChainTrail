@@ -44,6 +44,7 @@ fn tx(id: &str, minute: u64, ins: &[(usize, u64)], outs: &[(usize, u64)]) -> Utx
                 witness_script: None,
                 signed_alone: None,
                 signature: None,
+                keys: None,
             })
             .collect(),
         outputs: outs

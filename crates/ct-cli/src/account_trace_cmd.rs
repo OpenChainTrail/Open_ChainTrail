@@ -270,7 +270,7 @@ fn render_lead(out: &mut String, n: usize, l: &AccountLead, r: &AccountTraceRepo
         "{n:>3}. {:>24} {:>8}  {}",
         units(&l.asset, l.amount),
         crate::trace_cmd::share(l.seed_equivalent, r.seed_amount),
-        l.title
+        crate::trace_cmd::shown_title(&l.title, &l.claim)
     )?;
     let kind = match &l.kind {
         LeadKind::Endpoint => "endpoint",

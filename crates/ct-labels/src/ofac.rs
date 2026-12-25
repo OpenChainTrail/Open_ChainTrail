@@ -16,6 +16,8 @@ use crate::pack::{Basis, Group, PackFile, PackMeta};
 /// Official download location. It redirects to the current file in OFAC's store at Amazon Web
 /// Services (wc2h-sls-prod-public-published.s3.us-gov-west-1.amazonaws.com, seen 2026-12-20),
 /// which so sees the request too: PRIVACY.md and the UI's `lib/privacy.ts` name both hosts.
+/// The id of the pack made from it, built in or downloaded.
+pub const OFAC_PACK_ID: &str = "ofac-sdn";
 pub const OFAC_SDN_URL: &str =
     "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML";
 
@@ -183,7 +185,7 @@ pub fn pack_from_sdn_xml(xml: &str) -> Result<(PackFile, OfacStats), LabelError>
 
     let pack = PackFile {
         pack: PackMeta {
-            id: "ofac-sdn".into(),
+            id: OFAC_PACK_ID.into(),
             title: "OFAC Specially Designated Nationals (SDN) list: digital currency addresses"
                 .into(),
             source: OFAC_SDN_URL.into(),
@@ -207,6 +209,7 @@ pub fn pack_from_sdn_xml(xml: &str) -> Result<(PackFile, OfacStats), LabelError>
         groups,
         sets: Vec::new(),
         codes: Vec::new(),
+        keys: Vec::new(),
     };
     Ok((pack, stats))
 }

@@ -153,6 +153,14 @@ function points(t: Trace, o: Outcome, labelled: Map<string, string>): Point[] {
           brief: "went on through what is possibly a service's payout chain (inferred)",
         },
       ];
+    case "busy":
+      return [
+        {
+          equiv: o.equiv,
+          phrase: "reached busy wallets, owner unknown: perhaps a service's, such as an exchange's, but only how busy they are says so",
+          brief: "reached busy wallets, owner unknown",
+        },
+      ];
     case "service":
       return servicePoints(t, o, labelled);
   }

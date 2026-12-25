@@ -14,7 +14,7 @@ import os
 import re
 import sys
 
-from watch_mac_check import find_issue, keep_issue
+from watch_shared import find_issue, keep_issue
 
 TITLE = "For the agents: planted bugs that no test noticed"
 # GitHub refuses an issue of more than 65,536 characters.

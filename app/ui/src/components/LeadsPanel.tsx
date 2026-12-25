@@ -352,6 +352,7 @@ export function outcomeColour(t: Trace, o: Outcome): string {
       return t.chain === "bitcoin" ? "var(--n-mining)" : "var(--n-origin)";
     case "flagged":
     case "service":
+    case "busy":
     case "contract": {
       const cats = new Set(o.leads.map((i) => t.leads[i]!.category ?? "unknown_service"));
       return cats.size === 1 ? categoryColor([...cats][0]!) : categoryColor(o.group === "flagged" ? "scam" : "unknown_service");
@@ -772,6 +773,7 @@ export function LeadsPanel({
   // read are one line until opened (the summary above already gives fees and small branches);
   // the Advanced level lists them as before.
   const advanced = useAdvanced();
+  const rule = ruleWords(t, advanced);
   // A function, not a component: what it wraps keeps its state when the panel draws again.
   const more = (children: ReactNode) =>
     advanced ? (
@@ -826,9 +828,9 @@ export function LeadsPanel({
             {seedShort}
           </p>
         )}
-        {account && (
+        {account && rule && (
           <p className="small muted">
-            <Term id="allocation">{ruleWords(t, advanced).term}</Term>: <strong>{ruleWords(t, advanced).rule}</strong>
+            <Term id="allocation">{rule.term}</Term>: <strong>{rule.rule}</strong>
           </p>
         )}
       </section>

@@ -144,7 +144,9 @@ Both parts belong to [§2](../TRACING.md#2-endpoints-where-tracing-stops).
 What follows is precise enough to recompute a Bitcoin report from the data the trace read
 (ADR-0035 A.8). It assumes labels are off, as in the short-trace set; with labels, a label
 that stops makes an endpoint wherever an address is checked below, titled by the label and
-with its claim (see "Labels during a trace"). With labels, one step comes between a CoinJoin
+with its claim (see "Labels during a trace"). An address without a label, or with a Low one of a service, takes
+the name its keys give it where the trace has read a payment out of it (`label.company_key`, [§3.6](../TRACING.md#36-named-by-a-companys-key)):
+the title is then "Likely ‹service› (‹category›)". With labels, one step also comes between a CoinJoin
 and a service's shape (forward between steps 9 and 10, backward between 6 and 7, at the start
 too): a transaction that returned its change to a labelled service's change address ends the
 coin, or the whole branch, as "Labels during a trace" says; its lead's place is that of a
@@ -288,6 +290,13 @@ decides:
     tracing proceeds") and keeps no verdict, so the next part reaching the transaction
     computes it again; at the start the verdict is kept, the transaction is counted once in
     `start_input_checks_failed` and its edges' note says what could not be checked.
+    Away from the start, a transaction that is no service by this (a High or Medium Whirlpool
+    Tx0 left out) is one all the same where the rule of the wallet that spent the coin holds
+    ([§3.3b](../TRACING.md#33b-the-wallet-that-spent-the-coin)): the whole coin is then the lead
+    "Likely service: spent from the same wallet as a busy address" (`service.same_wallet`) at
+    the coin's address, with this transaction, at hop + 1. It is part of the one verdict. An
+    address it needs that cannot be read: "not followed: data error" at the coin, and no verdict
+    is kept.
 11. *Ordinary.* The coin's amount is shared over the outputs (§5). Each output whose part is
     more than 0 is queued as a coin: its address, hop + 1, the path, the transaction's mixing
     (§6); counted hops + 1, except the change of a peel step (§3.4), which adds none and is on
@@ -321,6 +330,13 @@ applies decides:
    cannot be read makes each traced output "not followed" (budget or data error, by the first
    failure), except at the start transaction as a consolidation or service spend, which is
    followed (step 8), counted in `start_input_checks_failed`, with a note on its edges.
+   Where the shape does not stop it, the rule of the wallet that spent the coin is asked
+   ([§3.3b](../TRACING.md#33b-the-wallet-that-spent-the-coin)), except in a Tx0, for a
+   consolidation or service spend that is the start transaction, whatever its level, and
+   where an input has a start address: where it holds, the branch is one lead at the transaction
+   ("Likely service: spent from the same wallet as a busy address", `service.same_wallet`), drawn
+   as a service's payout is. An address it needs that cannot be read makes each traced output
+   "not followed: data error".
 8. *Ordinary.* The traced outputs, in the order they joined the branch, are shared over the
    inputs (§5); an input's share is the sum of what they raise it by; the fee total follows
    the transaction's rounding loss. Then for each input in input order whose share is more than
@@ -372,8 +388,9 @@ BTC without trailing zeros (0.001, 0.01, 0.05, 0.5).
   by shape `service.tx_shape`; a mining pool payout `service.mining_payout`; funds at rest in
   an unconfirmed coin, or a fact made an inference by an unconfirmed route, `unconfirmed`; a
   fact made an inference by mixing `allocation.pro_rata` (§6). (With labels, a label's own
-  claim, `label.same_wallet` for a service named from a label, or `label.change_address` for one
-  known by the labelled address its transaction returned its change to.) The level is a rule (the
+  claim, `label.same_wallet` for a service named from a label, `label.change_address` for one known by the
+  labelled address its transaction returned its change to, or `label.company_key` for an address named by its
+  keys.) The level is a rule (the
   table, §6); the evidence texts are explanations.
 - *Amount:* what the part brings, with its `certain` part (§5, "The lower bound on Bitcoin").
   A forward CoinJoin's lead gets the coin's amount less its matched change; a service's lead the whole coin (forward) or branch (backward); a Tx0's the

@@ -10,13 +10,10 @@ use ct_heuristics::btc::lightning::channel_close;
 use ct_heuristics::btc::{CoinJoinInfo, TxShape, is_peel_step};
 
 use super::{
-    Coin, NamedService, Queue, Tracer, allocation_note, block_time, inconsistent, label_evidence,
-    label_title, sanctioned_individual, stop_reason,
+    Coin, Endpoint, NamedService, Queue, Tracer, allocation_note, block_time, inconsistent,
+    label_evidence, label_title, named_end, sanctioned_individual, stop_reason,
 };
 use crate::report::{Flow, FlowRole, LeadKind, Progress, SmallBranch, StopReason};
-
-/// An endpoint as the label and address checks give it: title, category and claim.
-type Endpoint = (String, EntityCategory, Claim);
 
 /// The forward trace's work: coins waiting to be followed, the shortest route seen to each,
 /// coins held at the hop limit and coins already followed.
@@ -204,6 +201,16 @@ impl Tracer<'_> {
                 &coin,
             );
             return;
+        }
+        // The payment out shows the address's keys, which can name it.
+        if let Some(addr) = &coin.address
+            && let Some(l) = self.label_by_key(addr)
+        {
+            if self.stops_at(&l) && !self.exempt(&coin) {
+                self.coin_endpoint(&coin, addr.clone(), named_end(l));
+                return;
+            }
+            self.saw_label(l);
         }
         let shape = self.shape_of(&step.tx);
         if let TxShape::CoinJoin(info) = &shape {
@@ -625,7 +632,7 @@ impl Tracer<'_> {
     fn deposit_holder(&self, coin: &Coin) -> Option<Label> {
         coin.address
             .as_ref()
-            .and_then(|a| self.labels.lookup(a))
+            .and_then(|a| self.label_of(a))
             .filter(|l| {
                 (!l.category.is_endpoint() || sanctioned_individual(l))
                     && l.claim.confidence() >= self.config.stop_confidence
@@ -713,8 +720,14 @@ impl Tracer<'_> {
         };
         let holder_evidence = holder.map(|l| self.holder_evidence(l));
         let consolidation = matches!(shape, TxShape::Consolidation { .. });
-        let (title, category, mut claim) = match self.name_service(&step.tx, consolidation) {
-            Some(n) => {
+        let by_payback = self.paid_back_end(&step.tx.txid, conf);
+        let named = match by_payback {
+            Some(_) => None,
+            None => self.name_service(&step.tx, consolidation),
+        };
+        let (title, category, mut claim) = match (by_payback, named) {
+            (Some(end), _) => end,
+            (None, Some(n)) => {
                 let mut evidence = vec![shape.describe()];
                 evidence.extend(n.evidence);
                 (
@@ -728,7 +741,7 @@ impl Tracer<'_> {
                     },
                 )
             }
-            None => (
+            (None, None) => (
                 format!("Likely service: {what}"),
                 EntityCategory::UnknownService,
                 Claim::Inference {

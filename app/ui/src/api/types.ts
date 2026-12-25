@@ -128,6 +128,8 @@ export interface PackView {
   labels: number;
   /** Contract codes the pack lists (ADR-0127), each naming every contract that holds it. */
   codes?: number;
+  /** Company keys the pack lists (ADR-0132), each naming every address that holds it. */
+  keys?: number;
   origin: string;
   category: EntityCategory;
   confidence: Confidence;
@@ -239,8 +241,20 @@ export interface AddressView {
   summary: AddressSummary;
   balance: number;
   labels: LabelView[];
+  /** The name its keys give it (ADR-0132), read from a payment out of it among `transactions`. */
+  by_key?: KeyNameView | null;
   transactions: TxBrief[];
   more: boolean;
+}
+
+/** A name worked out from an address's keys (ADR-0132): an inference. */
+export interface KeyNameView {
+  entity: string;
+  category: EntityCategory;
+  confidence: Confidence;
+  /** The rule that gave it. */
+  rule: string;
+  evidence: string[];
 }
 
 // ---- transaction ----------------------------------------------------------------------
@@ -850,6 +864,27 @@ export interface LabelData {
   digest: string;
   labelled_addresses: number;
   packs: PackRef[];
+  /** The fetched label file the packs of origin "label file" come from (ADR-0130); absent: the
+   * labels built into the version that made the trace. */
+  label_file?: LabelFileRef | null;
+}
+
+/** Which fetched label file a trace used: enough to find each pack's text again. */
+export interface LabelFileRef {
+  /** When its labels are of, in Unix seconds. */
+  labels_of: number;
+  /** The commit of the project whose `data/labels` holds its packs. */
+  commit: string;
+  /** The packs corrected since, and the commit that holds those. */
+  corrected?: CorrectedPacks | null;
+}
+
+/** Packs of a label file taken from a later commit than the others, because a label in them was
+ * found wrong. */
+export interface CorrectedPacks {
+  commit: string;
+  /** The packs' ids. */
+  packs: string[];
 }
 
 /** One label pack as a trace used it. */
@@ -858,11 +893,67 @@ export interface PackRef {
   title: string;
   as_of: string | null;
   labels: number;
-  origin: "built-in" | "user" | "extra";
+  /** "label file": from the label file fetched since (ADR-0130). */
+  origin: "built-in" | "label file" | "user" | "extra";
   /** File name only (never its folder); a built-in pack's file in data/labels. */
   file: string | null;
   /** SHA3-256 of the pack file. */
   digest: string;
+}
+
+/** New labels between versions (ADR-0130): what is in use, and when the app looks for more. */
+export interface LabelUpdateView {
+  /** This build can check a label file; false: it asks for none, and there is nothing to set. */
+  available: boolean;
+  /** The switch in Settings: look once a week without being asked. */
+  automatic: boolean;
+  /** Whether this program looks by itself while the switch is on: the desktop app does,
+   * `chaintrail serve` never. */
+  by_itself: boolean;
+  /** When the labels in use are of, in Unix seconds; null: this build does not know its own. */
+  labels_of: number | null;
+  /** The label file in use; null: the labels built into this version. */
+  in_use: LabelFileView | null;
+  looking: boolean;
+  last_look: LabelLookView | null;
+  /** When it looks next by itself, in Unix seconds (now or earlier: at the next chance). */
+  next_look: number | null;
+  /** Nothing was fetched yet and the person has not decided anything: the start page says what the
+   * app is going to do by itself. */
+  to_say: boolean;
+  newer_version: NewerVersionView | null;
+}
+
+/** The fetched label file in use. */
+export interface LabelFileView {
+  /** When it was made, in Unix seconds. */
+  edition: number;
+  labels_of: number;
+  commit: string;
+  packs: number;
+  /** Packs of it that differ from the ones built into this version. */
+  changed: number;
+  /** Packs of it this version could not use as they stand: the built-in ones stay in use. */
+  kept_built_in: number;
+}
+
+/** `new`: fetched and in use; `no_newer`; `failed`: `detail` says why, the labels in use stay;
+ * `needs_newer_version`: newer labels are written in a way only a newer version reads. */
+export type LabelLookOutcome = "new" | "no_newer" | "failed" | "needs_newer_version";
+
+export interface LabelLookView {
+  /** When, in Unix seconds. */
+  at: number;
+  outcome: LabelLookOutcome;
+  detail: string | null;
+}
+
+/** The newest published version of ChainTrail, as the label file names it. */
+export interface NewerVersionView {
+  version: string;
+  published: string | null;
+  /** The releases page. */
+  page: string;
 }
 
 /** Progress of a running trace (desktop "trace_progress" events; `trace_progress` command
@@ -939,6 +1030,9 @@ export interface Commands {
   label_from_withdrawal: [WithdrawalSeedRequest, WithdrawalSeedView];
   update_ofac: [Record<string, never>, OfacUpdateView];
   update_check: [Record<string, never>, UpdateView];
+  label_update_status: [Record<string, never>, LabelUpdateView];
+  label_update_now: [Record<string, never>, LabelUpdateView];
+  settings_label_updates: [{ automatic: boolean }, LabelUpdateView];
   account_tx: [AccountTxRequest, AccountTxView];
   account_trace: [AccountTraceRequest, AccountTraceView];
   account_trace_recall: [AccountTraceRequest, AccountTraceView | null];

@@ -3672,3 +3672,139 @@ async fn a_backward_trace_does_not_stop_at_its_starts_sweep_for_labels_on_its_in
         r.leads.iter().map(|l| &l.title).collect::<Vec<_>>()
     );
 }
+
+/// TRACING.md §3.3b (ADR-0139): the coin at address 9 is spent together with a coin of address
+/// 50, 0.6 BTC go to address 60 and the rest back to address `back`.
+fn paid_with_another(back: u8) -> MemoryBitcoin {
+    let t2 = tx(
+        &txid(2),
+        101,
+        &[(&txid(1), 0, &addr(2), BTC)],
+        &[(&addr(9), BTC - 1_000)],
+    );
+    let t3 = tx(
+        &txid(3),
+        102,
+        &[
+            (&txid(2), 0, &addr(9), BTC - 1_000),
+            (&txid(700), 0, &addr(50), BTC),
+        ],
+        &[(&addr(60), 60_000_000), (&addr(back), 139_990_000)],
+    );
+    MemoryBitcoin::new(with_funding([victim_payment(), t2, t3]))
+}
+
+fn of(t: u32) -> Seed {
+    Seed::Output {
+        txid: txid(t),
+        vout: 0,
+    }
+}
+
+fn heuristic_of(l: &ct_trace::Lead) -> &str {
+    match &l.claim {
+        Claim::Inference { heuristic, .. } => heuristic,
+        _ => "",
+    }
+}
+
+#[tokio::test]
+async fn a_coin_spent_by_a_busy_wallet_ends_there_whoever_that_wallet_pays() {
+    let p = paid_with_another(50).with_summary(&addr(50), 20_000, 5_000);
+    // The payee is an exchange: it is that wallet's payee, not the traced person's.
+    let r = run_with_labels(
+        &p,
+        &exchange_labels(&[(60, "Payee Exchange")]),
+        of(1),
+        forward(),
+    )
+    .await;
+    assert_eq!(r.leads.len(), 1, "{:#?}", r.leads);
+    let lead = &r.leads[0];
+    assert_eq!(lead.kind, LeadKind::Endpoint);
+    assert_eq!(heuristic_of(lead), "service.same_wallet");
+    assert_eq!(lead.category, Some(EntityCategory::UnknownService));
+    // High by the wallet's activity, Medium at most by this rule.
+    assert_eq!(lead.confidence, Confidence::Medium);
+    assert_eq!(lead.address, Some(addr(9)));
+    assert_eq!(lead.amount, BTC - 1_000);
+    assert!(!format!("{r:?}").contains("Payee Exchange"));
+
+    // Asked to stop at High only, the trace goes on.
+    let config = TraceConfig {
+        stop_confidence: Confidence::High,
+        ..forward()
+    };
+    let r = run(&p, of(1), config).await;
+    assert!(
+        r.leads.iter().any(|l| l.address == Some(addr(60))),
+        "{:#?}",
+        r.leads
+    );
+}
+
+#[tokio::test]
+async fn a_coin_spent_by_a_labelled_services_wallet_is_named_after_it() {
+    let labels = exchange_labels(&[(50, "Example Exchange"), (60, "Payee Exchange")]);
+    let r = run_with_labels(&paid_with_another(50), &labels, of(1), forward()).await;
+    assert_eq!(r.leads.len(), 1, "{:#?}", r.leads);
+    assert_eq!(heuristic_of(&r.leads[0]), "label.same_wallet");
+    assert_eq!(
+        r.leads[0].title,
+        "Likely Example Exchange (exchange): spent from the same wallet"
+    );
+}
+
+#[tokio::test]
+async fn a_shared_spend_without_a_payment_back_or_with_two_names_is_followed() {
+    let ends_at_the_payee = |r: &TraceReport| r.leads.iter().any(|l| l.address == Some(addr(60)));
+    // Address 50 is busy, and nothing goes back to it.
+    let p = paid_with_another(61).with_summary(&addr(50), 20_000, 5_000);
+    assert!(ends_at_the_payee(&run(&p, of(1), forward()).await));
+    // It goes back to a quiet address.
+    assert!(ends_at_the_payee(
+        &run(&paid_with_another(50), of(1), forward()).await
+    ));
+    // The labels on the addresses spent name two services.
+    let two = exchange_labels(&[(50, "Example Exchange"), (9, "Other Exchange")]);
+    let r = run_with_labels(&paid_with_another(50), &two, of(2), forward()).await;
+    assert!(ends_at_the_payee(&r), "{:#?}", r.leads);
+}
+
+#[tokio::test]
+async fn the_starts_own_busy_wallet_is_followed() {
+    let p = paid_with_another(50).with_summary(&addr(50), 20_000, 5_000);
+    let r = run(&p, of(2), forward()).await;
+    assert!(
+        r.leads.iter().any(|l| l.address == Some(addr(60))),
+        "{:#?}",
+        r.leads
+    );
+}
+
+#[tokio::test]
+async fn an_address_paid_back_to_that_cannot_be_checked_is_said() {
+    let p = paid_with_another(50).with_failing_summary(&addr(50));
+    let r = run(&p, of(1), forward()).await;
+    assert!(
+        r.leads
+            .iter()
+            .any(|l| matches!(l.kind, LeadKind::Unexplored { .. })),
+        "{:#?}",
+        r.leads
+    );
+    assert!(!r.leads.iter().any(|l| l.address == Some(addr(60))));
+}
+
+#[tokio::test]
+async fn a_payment_out_of_a_busy_wallet_is_traced_back_to_that_wallet_only() {
+    let p = paid_with_another(50).with_summary(&addr(50), 20_000, 5_000);
+    let config = TraceConfig {
+        direction: Direction::Backward,
+        ..forward()
+    };
+    let r = run(&p, of(3), config).await;
+    assert_eq!(r.leads.len(), 1, "{:#?}", r.leads);
+    assert_eq!(heuristic_of(&r.leads[0]), "service.same_wallet");
+    assert_eq!(r.leads[0].confidence, Confidence::Medium);
+}

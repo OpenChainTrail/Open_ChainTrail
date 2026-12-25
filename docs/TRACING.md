@@ -38,12 +38,16 @@ stops at the kinds of place listed in [§2](#2-endpoints-where-tracing-stops).
 - Bitcoin, CoinJoin detection: the shapes of Whirlpool-style, WabiSabi and other rounds ([§3.3](#33-coinjoin-detection)).
 - Bitcoin, service detection by behaviour: consolidation and hot-wallet spending patterns
   ([§3.3a](#33a-service-detection-by-behaviour)).
+- Bitcoin, the wallet that spent the coin: a coin spent together with a service's or a busy wallet's own address
+  ends there, not at whoever that wallet paid ([§3.3b](#33b-the-wallet-that-spent-the-coin)).
 - Bitcoin, peel chains: a repeated small payment and large change, followed along the change
   ([§3.4](#34-peel-chains)).
 - Bitcoin, possibly a service's payout chain: a run of quick single-coin payments at one fee rate, said as a
   possibility beside the result and never a stop ([§3.4a](#34a-possibly-a-services-payout-chain-a-note-never-a-stop)).
 - Bitcoin, are these wallets connected: which signs join a handful of addresses into one group, and which only look
   like a link ([§3.5](#35-are-these-wallets-connected)).
+- Bitcoin, named by a company's key: a shared-signature address whose script holds the key a company puts into all
+  the addresses of this kind it gives out ([§3.6](#36-named-by-a-companys-key)).
 - Ethereum and Tron, the general rules: [§4](#4-ethereum-and-tron-account-heuristics); the exact rules that
   reproduce an account trace are in [§4.5](#45-exact-rules-for-reproducing-an-account-trace).
 - Deposit addresses: an address that receives and forwards its balance to one busy wallet
@@ -720,6 +724,36 @@ Small fan-outs are not treated as services because launderers also spread funds 
 dozen mule addresses. Addresses that only receive (donation addresses, dust targets) are
 not treated as services.
 
+### 3.3b The wallet that spent the coin
+A trace that reaches an address nobody names looks at how the coin there was spent. Addresses
+spent together belong to one wallet (§3.1). So where the coin is spent together with a wallet the
+trace would stop at, it was that wallet's before the payment was made: whoever the payment goes to
+is that wallet's payee, and an exchange paid by it is the wrong place to ask (ADR-0139). The trace
+ends there, at the address that held the coin: "Likely ‹service›: spent from the same wallet"
+(`label.same_wallet`) or, where only its activity shows it, "Likely service: spent from the same
+wallet as a busy address" (`service.same_wallet`).
+
+**Exactly.** The transaction is no CoinJoin and no Whirlpool Tx0, its shape does not stop it
+(§3.3a), it is not at the start (§2), and its inputs have at least two distinct addresses. The
+addresses it *pays back to* are the input addresses that an output pays too, in output order, each
+once. They are looked at in turn, each by its label and else by its activity alone (the busy-address
+rule of §3.3a, not the deposit-forwarding rule), and the first that would stop the trace decides. An
+activity not read before in the trace is an address check and counts as one, and past the
+address-check budget it is counted as skipped and the next address is looked at. The level is the
+label's or the activity's, at most Medium; below the stop level nothing stops. With labels, nothing
+stops where labels the trace stops at name two services among the inputs, or where a perpetrator's
+labelled addresses are at least half of them (their own wallet: followed).
+
+**Why it must pay back.** Two parties can build a transaction together, and then one input is not
+the other's. An address that is spent from and paid in the same transaction is the wallet's own
+change. On stored transactions whose addresses unrelated lists name, the address paid back to
+named the right holder of another input every time (361 of 361, 142 of 142 without the packs this
+project made from shared spends); an address with one label that is not paid back to did not (at least
+20 of 397 wrong), so it stops nothing.
+
+**What it cannot tell.** Whose account the coin was in, and whether the wallet is a service: a busy
+address no label names can be a trader's. Counted by activity to date, as every busy address.
+
 ### 3.4 Peel chains
 Repeated pattern: large input → one small output + one large change → repeat.
 Followed automatically along the change side; each peel is a candidate lead.
@@ -932,6 +966,35 @@ labels give to scams, ransoms and one forfeiture case, 17 were paid within an ho
 that would have been joined with nothing known to connect them. At 16 of the 17 those payments were less than a third of all the address got; the
 last, at half, still passes. The limit was chosen on these addresses, so they do not measure its error. Since a further addendum of that day the
 sign joins nobody alone, whatever that share.
+
+### 3.6 Named by a company's key
+Some services give each customer a shared-signature address, one that needs several keys to pay out, and put a key of their
+own into every one of them. The first payment out of such an address shows its script, and with it all its keys. If the
+service's key is among them, the address is one more of the service's (`label.company_key`, ADR-0132).
+
+**The list.** A label pack's `[[key]]` rows (`company-keys.toml`, counted by the linking study on days of 2022 to 2026): the keys
+that all of a service's addresses share, how many keys an address has and how many must sign, the wallet whose label names
+them, how many such addresses were seen, and how many of those had a name already. A key is listed only where all those names were one service's.
+The list itself names nobody: without a label on that wallet a key says nothing.
+
+**Exact rule** (`ct_heuristics::btc::company_key`, `ct_trace::key_label`), for an input whose keys are shown:
+1. its script asks for the listed number of signatures out of the listed number of keys, and **every** key of the row is among
+   them, compared by x coordinate (a key's shorter and longer form are one key);
+2. the script made again from the keys shown gives this address, as P2SH, P2WSH or P2WSH in P2SH. A
+   transaction's id does not cover the witness, so what a source shows there counts only when the address itself proves it;
+3. the wallet the row names has a label of a service (not a sanctioned person's).
+
+**How sure.** Medium where the other keys are too few to sign without the service: whoever pays out of the address, the
+service signed. **Low** where they are enough: the service's key is public, and anybody can put it into an address of their own to look like the
+service. Never surer than the label on the wallet the row names, and never High.
+
+**In a trace** the name counts wherever a label does, once the trace has read a payment out of the address; nothing extra
+is read. An address's own label comes first, unless it is a Low one of a service and the key's name is surer. At Medium the trace ends there: "Likely ‹service› (‹category›)". At
+Low it goes on, as at any Low label. An address that has paid nobody yet shows no key and stays unnamed. The Bitcoin address page and the command line
+say the name too, from the payments on the page.
+
+**What it cannot tell**: whose account at the service it is, or whether the address is a customer's or the service's own.
+A service can also run wallets for another company, whose addresses would then carry its key.
 
 ## 4. Ethereum and Tron (account) heuristics
 

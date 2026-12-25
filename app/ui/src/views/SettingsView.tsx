@@ -7,7 +7,9 @@ import { KeySteps } from "../components/KeySetup";
 import { ForgetSection, ProxySection, WhoSees } from "../components/Privacy";
 import { ThemeSection } from "../components/ThemeChoice";
 import { href } from "../lib/route";
+import { LabelSection, useLabelUpdates } from "../components/LabelUpdate";
 import { UpdateSection } from "../components/UpdateCheck";
+import { ADDRESS_LABELS, looksByItself } from "../lib/labelUpdate";
 
 type KeyCommand =
   | "settings_set_alchemy_key"
@@ -20,15 +22,18 @@ type KeyCommand =
  * each folded to its title and whether one is saved (a link to a key opens it): the Alchemy key every Ethereum trace and lookup reads with,
  * the Infura key "Verify facts" checks Ethereum and rollup facts with (ADR-0023, ADR-0026), and the optional TronGrid
  * and Tronscan keys that make Tron faster (ADR-0020) and FastNEAR's for swaps through NEAR Intents (ADR-0125). A key is never shown again once saved.
- * Then the proxy and Forget my data;
+ * Then the proxy, Forget my data, the weekly look for new address labels (ADR-0130) and the version;
  * `section` scrolls to one part (`#/settings/privacy-bitcoin`). */
 export function SettingsView({ section, version = null }: { section?: string; version?: string | null } = {}) {
   const loaded = useLoad(() => call("settings_get", {}), []);
   const [settings, setSettings] = useState<Settings | null>(null);
   const current = settings ?? loaded.data;
+  const labels = useLabelUpdates();
+  // Once more when both are read: their lines above the part move it down.
+  const ready = !loaded.loading && labels.view !== null;
   useEffect(() => {
     if (section) document.getElementById(section)?.scrollIntoView({ block: "start" });
-  }, [section]);
+  }, [section, ready]);
 
   return (
     <div className="page">
@@ -46,13 +51,15 @@ export function SettingsView({ section, version = null }: { section?: string; ve
                 <a href={href({ page: "settings", section: id })}>{name}</a>
               </Fragment>
             ))}
+            . Also: <a href={href({ page: "settings", section: ADDRESS_LABELS })}>Address labels</a> ·{" "}
+            <a href={href({ page: "settings", section: "version" })}>Version</a>
           </p>
         </header>
         {loaded.loading && !current && <Loading what="Reading settings…" />}
         <ErrorBox error={loaded.error} />
 
         <ThemeSection />
-        <WhoSees />
+        <WhoSees weekly={looksByItself(labels.view)} />
 
         <KeySection
           open={section === "alchemy-key"}
@@ -270,7 +277,8 @@ export function SettingsView({ section, version = null }: { section?: string; ve
 
         <ProxySection settings={current ?? null} onSaved={setSettings} />
         <ForgetSection />
-        <UpdateSection version={version} />
+        <LabelSection labels={labels} />
+        <UpdateSection version={version} labels={labels.view} />
       </div>
     </div>
   );

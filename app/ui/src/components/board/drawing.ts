@@ -1,4 +1,4 @@
-// What the board's graph draws. `useGraphSettings`: the "Hide flows under" slider and "Group
+// What the board's graph draws. `useGraphSettings`: the "Hide payments under" slider and "Group
 // small branches", with "Arranging…" said first where redrawing a big graph blocks the page.
 // `useDrawing`: the graph as drawn from those, the routes revealed so far, the points found, and
 // what the workspace leaves out (ADR-0073); the chosen route, the marks and the selection as the
@@ -130,12 +130,23 @@ export function useDrawing(
         keepEdges: found.edges.size ? new Set([...revealed.edges, ...found.edges]) : revealed.edges,
         leftOut: out,
         cut: cutSet,
+        payer: true,
       }),
     [bt, hideBp, simplify, main, mainOnly, expanded, revealed, found, out, cutSet],
   );
   // "Highlight its route" takes the place of the chosen lead's route while it is on.
   const litPath = useMemo(() => (ws.lit !== null ? routesTo(bt, ws.lit) : null), [bt, ws.lit]);
-  const shownPath = litPath ?? reportPath;
+  // A point or line chosen on the route that was lit keeps that route lit (before: choosing a point
+  // changed the picture twice, the point ringed and the route back in the colour of every line).
+  const [lastLead, setLastLead] = useState(selectedLead);
+  if (selectedLead !== null && selectedLead !== lastLead) setLastLead(selectedLead);
+  const keptPath = useMemo(() => {
+    if (selectedLead !== null || !selection || lastLead === null || lastLead >= bt.leads.length) return null;
+    const route = leadPath(bt, lastLead);
+    const on = displayPath(display, route);
+    return on.nodes.has(selection.id) || on.edges.has(selection.id) ? route : null;
+  }, [bt, display, selection, selectedLead, lastLead]);
+  const shownPath = litPath ?? reportPath ?? keptPath;
   const path = useMemo(() => (shownPath ? displayPath(display, shownPath) : null), [display, shownPath]);
   // The marks of the points drawn one by one (a group or run has none of its own).
   const drawnMarks = useMemo(() => {

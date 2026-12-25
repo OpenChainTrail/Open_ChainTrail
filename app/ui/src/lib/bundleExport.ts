@@ -17,6 +17,7 @@ import { traceReportHtml } from "./htmlExport";
 import { mainRouteTxids } from "./reportParts";
 import type { TraceContext } from "./report";
 import { zipStored } from "./xlsx";
+import { fetchedPacksText } from "./labelUpdate";
 
 /**
  * Saves the evidence bundle of one trace and says where it went and what its fingerprint is.
@@ -59,6 +60,7 @@ export async function exportBundle(
     pdf: await traceReportPdf(view, { ...ctx, verification: verification ?? undefined }, log),
     html: await traceReportHtml(view, { ...ctx, verification: verification ?? undefined }, log),
     json: jsonExportText(t, verification, s, made),
+    labelFile: t.source.view.data ? fetchedPacksText(t.source.view.data.labels) : null,
     leads: leadsCsvWithProvenance(t, meta),
     facts,
     traceRequests,

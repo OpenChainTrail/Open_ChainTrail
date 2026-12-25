@@ -14,7 +14,7 @@ import type { VerifyRequest } from "../../api/types";
 import { recordedFor } from "../../lib/caseReportData";
 import { type VerificationRecord, verificationText } from "../../lib/caseChecks";
 import type { FactCheck } from "../../lib/factCheck";
-import { limitNotes } from "../../lib/export";
+import { otherLimitNotes } from "../../lib/export";
 import type { Display } from "../../lib/graph";
 import type { BoardView } from "../../lib/boardView";
 import type { Trace } from "../../lib/model";
@@ -288,7 +288,7 @@ export function ResultsList({
       {error ? <ErrorBox error={error} /> : null}
       {/* The Story says it itself, under "More about this answer". */}
       {!actionsOnly &&
-        limitNotes(trace).map((t) => (
+        otherLimitNotes(trace).map((t) => (
           <p key={t} className="small muted" role="note">
             {t}
           </p>

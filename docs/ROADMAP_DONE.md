@@ -59,12 +59,21 @@ order. It is a record: an item is added when it is finished and not changed afte
       Done 2026-12-22 (ADR-0109): `swept-into-wallets`, `tools/import_swept_into.py`, 14 addresses of 12
       exchanges from 1,329 labelled addresses read; 35 of 36 already-labelled addresses found name the same exchange
       (2026-12-23, 3,278 read: 16 addresses of 13 exchanges, 40 of 41)
+- [x] Services' wallets named from the whole Bitcoin ledger and one by one (ADR-0135, 2026-12-24): `ledger-wallets`
+      and `ledger-wallets-reported` (2,619,054 listed addresses of wallets holding about 186 million,
+      `tools/import_ledger_wallets.py`), `named-wallets`, `named-wallets-reported` and `service-published-wallets`
+      (958 addresses on Bitcoin, Ethereum, Tron and the rollups)
+- [x] Wallets named by how they work (ADR-0137, 2026-12-25): 1,084,874 Tron deposit addresses by who pays their fees
+      (`tools/import_tron_deposits.py`), and company wallets on Ethereum and Tron by fee payer, payment program and
+      treasury (`matched-company-wallets`)
 - [x] Name the addresses emptied together with labelled exchange addresses (ADR-0112, 2026-12-23):
       `swept-together-deposits`, `tools/import_swept_together.py`, 102,931 addresses of 10 exchanges from the
       pages already read, in address sets; two labels must meet in a group, none of 6,369 transactions joins two exchanges
 - [x] Name an Ethereum deposit contract by its code (ADR-0127, 2026-12-24): `deposit-contracts`,
       `tools/import_deposit_contracts.py`, 38 codes that stand for 5.7 million contracts of 23 companies and 116 whose
       wallet has no label yet; of 3,743 new contracts seen paying in 2026 none paid another labelled company
+- [x] Name a shared-signature Bitcoin address by a company's key (ADR-0132, 2026-12-24): `company-keys`,
+      `tools/import_company_keys.py`, 9 keys of 6 companies; 16,418 of 16,418 addresses that had a name already agree
 - [x] The wallets DefiLlama lists for each exchange (ADR-0110, 2026-12-23): `defillama-cex-wallets`,
       `tools/import_defillama_cex.py`, 2,559 addresses of 73 exchanges (1,054 Ethereum, 247 Tron), Medium, third
       party; 929 of 933 addresses another pack also gives to an exchange name the same one; in the weekly refresh
@@ -236,6 +245,7 @@ order. It is a record: an item is added when it is finished and not changed afte
       build time, an installer resource of every kind, its digests compiled in and checked at start, memory-mapped
       and searched in place with the same answers; `chaintrail` 271 MB to 31 MB plus the file, a workspace test
       build 6.9 GB to 3.7 GB, the largest test programs 300 MB to 62 MB
+- [x] A label update channel (scheduled regeneration, signed set, fetched by the app): ADR-0106 and ADR-0130, 2026-12-24
 
 ## Phase 3: Desktop app
 - [x] Shared service layer (`ct-service`) and local browser mode (`chaintrail serve`, token-protected)

@@ -3,6 +3,7 @@ import type { AccountTraceView, Claim, TraceView } from "../api/types";
 import btcForward from "../../fixtures/btc_trace_forward.json";
 import btcBackward from "../../fixtures/btc_trace_backward.json";
 import btcAll from "../../fixtures/btc_trace_alloutputs.json";
+import btcChain from "../../fixtures/btc_trace_chain.json";
 import btcLarge from "../../fixtures/btc_trace_large.json";
 import ethBridge from "../../fixtures/eth_trace_bridge.json";
 import ethExchange from "../../fixtures/eth_trace_exchange10.json";
@@ -31,6 +32,7 @@ import {
   pastServiceOf,
   startAddress,
   stoppedAtSweep,
+  suggestName,
   sweepGap,
 } from "./nextSteps";
 import { duration } from "./routeTable";
@@ -65,7 +67,7 @@ describe("what you can do now", () => {
       // A name that comes from a label or a list is said to be one.
       if (l.claim.kind === "attribution" && l.kind.kind === "endpoint") expect(all).toMatch(/label|list|lead/);
       // A behaviour-found service is never named as a fact.
-      if (l.claim.kind === "inference" && n.kind === "service_likely") expect(all).toMatch(/looks like|no label/);
+      if (l.claim.kind === "inference" && n.kind === "service_likely") expect(all).toMatch(/looks like|no label|nothing shows whose it is/);
       // Never "proves", "is the thief", "confirmed".
       expect(all).not.toMatch(/\bproves?\b|confirmed|is the thief/i);
       if (n.kind !== "origin" && n.kind !== "limit") expect(n.give.some((d) => d.label === "Amount")).toBe(true);
@@ -120,7 +122,7 @@ describe("what you can do now", () => {
     const inf: Claim = { kind: "inference", heuristic: "service.busy_wallet", confidence: "medium", evidence: [] };
     const busy = lead(base, { kind: { kind: "endpoint" }, category: null, claim: inf });
     expect(endingKind(busy)).toBe("service_likely");
-    expect(busyWalletNote(busy)).toContain("busy collection wallet");
+    expect(busyWalletNote(busy)).toContain("is a busy wallet");
     // Ethereum and Tron: a busy wallet's history is past what a short trace reads, so the look
     // past is not offered there (ADR-0066); a Bitcoin coin is followed by its own spend.
     expect(offersLookPast(t, busy)).toBe(false);
@@ -163,7 +165,7 @@ describe("what you can do now", () => {
     expect(stopReasonText(stop)).not.toContain("data error");
     const n = nextSteps(t, l);
     expect(n.kind).toBe("stopped");
-    expect(n.steps.join(" ")).toContain("gives the same result");
+    expect(n.steps.join(" ")).not.toMatch(/again|retry/);
     expect(n.steps.join(" ")).toContain("as busy as a service's wallet");
     expect(n.steps.join(" ")).toContain("If it is a service's");
     // The short look past that took no step says why, and never "no labelled exchange was reached".
@@ -270,6 +272,107 @@ describe("what you can do now", () => {
     for (const l of t.leads) {
       const amount = nextSteps(t, l).give.find((d) => d.label === "Amount");
       if (amount && l.mixed_in) expect(amount.value).toContain("allocation");
+    }
+  });
+});
+
+describe("suggest a name (ADR-0129)", () => {
+  const all = btc(btcAll);
+  const eth = account(ethForward);
+  /** The recorded trace's own busy wallet, and the address paid, as ends to change one thing about. */
+  const wallet = eth.leads.find((l) => l.claim.kind === "inference" && l.claim.heuristic === "service.busy_wallet")!;
+  const says = (heuristic: string, confidence: "low" | "medium" | "high" = "medium"): Claim => ({ kind: "inference", heuristic, confidence, evidence: [] });
+  const withView = (t: Trace, view: Partial<AccountTraceView>): Trace => ({ ...t, source: { kind: "account", view: { ...(t.source.view as AccountTraceView), ...view } } });
+  const tooBusy = { reason: "error" as const, detail: "the address has more than 2000 movements of USDT; raise the history limit" };
+
+  it("asks at an unnamed end where a service is likely, forward and backward", () => {
+    expect(suggestName(all, all.leads[0]!)).toBe(
+      "https://github.com/OpenChainTrail/Open_ChainTrail/issues/new?template=suggest-a-name.yml&address=bc1qcef69n436uwnfh2t8xnxznryrracnrqdqfmyyg&chain=Bitcoin",
+    );
+    // Every rule that finds a service by how the address behaves.
+    for (const h of ["service.busy_address", "service.busy_wallet", "service.deposit_address", "account.deposit_address", "service.tx_shape"])
+      for (const c of ["medium", "high"] as const) expect(suggestName(eth, lead(wallet, { claim: says(h, c) })), h).toContain(`address=${wallet.address}&chain=Ethereum`);
+    const back = btc(btcChain);
+    expect(back.direction).toBe("backward");
+    expect(back.leads.filter((l) => suggestName(back, l)).map((l) => l.claim.kind === "inference" && l.claim.heuristic)).toEqual(["service.busy_address", "service.busy_address", "service.busy_address"]);
+  });
+
+  it("is said under the answer where the answer's own end has no name, and with that end's steps", () => {
+    const link = suggestName(all, all.leads[0]!);
+    expect(link).not.toBeNull();
+    expect(nameOffer(all, all.leads[0]!)!.suggest).toBe(link);
+    expect(nextSteps(all, all.leads[0]!).suggest).toBe(link);
+    // An exchange inferred for the answer's end: the offer stands, with no name to suggest.
+    const likely = eth.leads.find((l) => l.category === "exchange" && l.claim.kind === "inference")!;
+    expect(nameOffer(eth, likely)!.suggest).toBeNull();
+  });
+
+  // A private person must never be named, so a wallet that may be a private person's is never asked about.
+  it("never asks about a wallet that may be a private person's", () => {
+    // Any end of any recorded trace that the trace itself does not call a likely service: money at rest,
+    // a limit, a contract, a bridge, a mixer, coins newly made, a credit nobody explains.
+    let others = 0;
+    for (const [, t] of [...traces, ["all outputs", all] as const, ["chain", btc(btcChain)] as const])
+      for (const l of t.leads)
+        if (endingKind(l) !== "service_likely") {
+          others++;
+          expect(suggestName(t, l), `${l.kind.kind} ${l.title}`).toBeNull();
+        }
+    expect(others).toBeGreaterThan(50);
+    expect(suggestName(eth, wallet)).not.toBeNull();
+    // The same address with the money still on it, or where the trace only reached its limit.
+    expect(suggestName(eth, lead(wallet, { kind: { kind: "at_rest" }, claim: { kind: "fact" } }))).toBeNull();
+    expect(suggestName(eth, lead(wallet, { kind: { kind: "unexplored", stop: { reason: "hop_limit" } }, claim: { kind: "fact" } }))).toBeNull();
+    // Found by another rule, or only a hint of a service.
+    for (const h of ["account.unexplained_credit", "account.contract", "service.mining_payout", "service.payout_chain", "a.rule.of.tomorrow"]) expect(suggestName(eth, lead(wallet, { claim: says(h) })), h).toBeNull();
+    expect(suggestName(eth, lead(wallet, { claim: says("service.busy_wallet", "low") }))).toBeNull();
+    // Only "busy" because the person set the history limit low.
+    const report = (eth.source.view as AccountTraceView).report;
+    const low = withView(eth, { report: { ...report, config: { ...report.config, max_history: 100 } } });
+    expect(suggestName(low, wallet)).toBeNull();
+    expect(suggestName(low, lead(wallet, { claim: says("account.deposit_address") }))).not.toBeNull();
+  });
+
+  it("asks about the address paid only where its activity is a large service's (ADR-0066)", () => {
+    const paid = lead(wallet, { kind: { kind: "unexplored", stop: tooBusy }, claim: { kind: "fact" }, category: null });
+    const start = (confidence: "medium" | "high", address = paid.address!) => withView(eth, { busy_start: { address, tx_count: 20_000, token_transfer_count: 0, claim: says("service.busy_wallet", confidence) } });
+    expect(suggestName(start("high"), paid)).toContain(`address=${paid.address}&`);
+    // Fairly busy: it may as well be where whoever was paid collects.
+    expect(suggestName(start("medium"), paid)).toBeNull();
+    expect(suggestName(start("high", "0x0000000000000000000000000000000000000001"), paid)).toBeNull();
+    // Nor where the trace stopped there for another reason: its limit is no end.
+    expect(suggestName(start("high"), lead(paid, { kind: { kind: "unexplored", stop: { reason: "budget" } } }))).toBeNull();
+    expect(suggestName(withView(eth, { busy_start: null }), paid)).toBeNull();
+    // The other offers stand there as before.
+    expect(nextSteps(start("medium"), paid).lookups).toHaveLength(2);
+  });
+
+  it("never asks where a name of any confidence is known", () => {
+    const label = { address: wallet.address!, entity: "Example Service", category: "payment_processor" as const, claim: { kind: "attribution" as const, source: "a pack", confidence: "low" as const, as_of: null } };
+    expect(suggestName({ ...eth, labelsSeen: [...eth.labelsSeen, label] }, wallet)).toBeNull();
+    expect(suggestName({ ...eth, startLabels: [label] }, wallet)).toBeNull();
+    // Inferred: the deposit address of a named exchange, or of another named service.
+    for (const category of ["exchange", "payment_processor", "gambling"] as const) expect(suggestName(eth, lead(wallet, { category, title: "Likely Example (deposit address)" })), category).toBeNull();
+    // A swap network's own record says the payment went into it.
+    const at = eth.leads.indexOf(wallet);
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(suggestName(withView(eth, { swaps: [{ leads: [at] } as never] }), wallet)).toBeNull();
+    expect(suggestName(withView(eth, { swaps: [{ leads: [at + 1] } as never] }), wallet)).not.toBeNull();
+    // Every end a label names, in every recorded trace.
+    for (const [, t] of traces) for (const l of t.leads) if (l.claim.kind === "attribution" || l.stopLabel || l.possibly) expect(suggestName(t, l)).toBeNull();
+  });
+
+  it("never asks in a documented case, nor past a service", () => {
+    for (const v of [ethExchange, tronSdny, tronHamas]) {
+      const t = account(v);
+      for (const l of t.leads) expect(suggestName(t, l)).toBeNull();
+    }
+    // The end itself would be asked about in any other trace.
+    const t = account(ethExchange);
+    expect(suggestName({ ...t, seed: eth.seed }, t.leads[0]!)).not.toBeNull();
+    for (const past of ["service", "sweep"] as const) {
+      expect(suggestName(eth, wallet, past)).toBeNull();
+      expect(nextSteps(eth, wallet, past).suggest).toBeNull();
     }
   });
 });

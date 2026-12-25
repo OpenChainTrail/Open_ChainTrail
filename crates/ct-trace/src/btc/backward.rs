@@ -11,8 +11,9 @@ use ct_heuristics::btc::lightning::channel_close;
 use ct_heuristics::btc::{CoinJoinInfo, TxShape, is_peel_step};
 
 use super::{
-    MINED_HIGH_COVERAGE_PCT, NamedService, Queue, Receiver, Source, Tracer, allocation_note,
-    block_time, inconsistent, label_evidence, label_title, largest_receiver_address, stop_reason,
+    Endpoint, MINED_HIGH_COVERAGE_PCT, NamedService, Queue, Receiver, Source, Tracer,
+    allocation_note, block_time, inconsistent, label_evidence, label_title,
+    largest_receiver_address, stop_reason,
 };
 use crate::report::{Flow, FlowRole, LeadKind, Progress, SmallBranch, StopReason};
 
@@ -488,7 +489,7 @@ impl Tracer<'_> {
         // inputs are where the funds came from.
         let at_start_consolidation = src.hop == 0 && matches!(shape, TxShape::Consolidation { .. });
         self.sample_failed = None;
-        let verdict = self.service_shape(tx, shape).await;
+        let mut verdict = self.service_shape(tx, shape).await;
         // A consolidation at the start is followed back whatever its inputs' age or origin:
         // a sample that could not be read does not stop it (the report says what could not
         // be checked, below).
@@ -498,6 +499,20 @@ impl Tracer<'_> {
         {
             self.unexplored_receivers(stop.clone(), src);
             return None;
+        }
+        // The start's own wallet is followed back, as a busy start address is.
+        let own = tx
+            .input_addresses()
+            .iter()
+            .any(|a| self.start_addresses.contains(a));
+        if verdict.0.is_none() && !at_start_consolidation && !own {
+            match self.paid_back(tx, shape).await {
+                Ok(level) => verdict.0 = level,
+                Err(stop) => {
+                    self.unexplored_receivers(stop, src);
+                    return None;
+                }
+            }
         }
         // Perpetrators' labelled addresses as at least half the inputs: their own wallet (a
         // few among many are customers of a service).
@@ -575,7 +590,13 @@ impl Tracer<'_> {
         conf: Confidence,
         amount: u64,
     ) {
-        let (tx, src) = (&b.tx, b.src);
+        let tx = &b.tx;
+        // Told by an address it pays back to, not by its shape: that address says whose it is.
+        if let Some((title, category, claim)) = self.paid_back_end(&tx.txid, conf) {
+            let note = "sent from the same wallet as an address the trace stops at".to_string();
+            self.source_lead(b, note, (title, category, claim), amount);
+            return;
+        }
         let what = format!("funds sent in a {}", shape.describe());
         // A payout of newly mined coins is a mining pool paying its miners: the funds come
         // from mining, not from deposits.
@@ -584,7 +605,7 @@ impl Tracer<'_> {
         } else {
             None
         };
-        let (title, category, claim) = match (mined, self.name_service(tx, false)) {
+        let end = match (mined, self.name_service(tx, false)) {
             (Some(mined), named) => mining_payout(shape, mined, named),
             (None, Some(n)) => {
                 let mut evidence = vec![shape.describe()];
@@ -609,7 +630,20 @@ impl Tracer<'_> {
                 },
             ),
         };
-        self.flows_from_tx(tx, src, b.time, Some(shape.describe()));
+        self.source_lead(b, shape.describe(), end, amount);
+    }
+
+    /// The branch came out of a service's transaction as a whole: an edge to each traced
+    /// output, and one lead at the transaction.
+    fn source_lead(
+        &mut self,
+        b: &Back<'_>,
+        note: String,
+        (title, category, claim): Endpoint,
+        amount: u64,
+    ) {
+        let (tx, src) = (&b.tx, b.src);
+        self.flows_from_tx(tx, src, b.time, Some(note));
         self.add_lead(
             LeadKind::Endpoint,
             title,

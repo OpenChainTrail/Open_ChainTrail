@@ -4,8 +4,9 @@
 // here says more than the lead does. The Story view and the lead details both show it.
 //
 // Also here: the one sentence said when the paid address is a busy collection wallet, whether a
-// lead may offer "Look one step past the sweep", what that short trace found, and, for backward
-// traces, the main sources and the addresses the funds passed through.
+// lead may offer "Look one step past the sweep", what that short trace found, at which ends the
+// person is asked for a name (ADR-0129), and, for backward traces, the main sources and the
+// addresses the funds passed through.
 //
 // Past a service (ADR-0077) every payment is the service's own, made from many customers'
 // pooled funds: a trace taken on through a service, or one step past a deposit address's sweep,
@@ -15,14 +16,19 @@
 import type { Chain } from "../api/types";
 import { crossFacts } from "./cross";
 import { byItsCode } from "./depositCode";
+import { isDocumentedCase } from "./documented";
 import { type ExplorerLink, explorerLink } from "./explorer";
 import { formatShare, formatUnits, formatUnitsShort, formatUtc, shortId } from "./format";
+import { suggestNameHref } from "./labelBasis";
+import { byItsKey } from "./keyName";
 import { CRIME_CATEGORIES, categoryName, historyLimit } from "./meaning";
 import { type MLead, type Trace, assetKey, groupByAsset, isAllocated, isAtStart } from "./model";
 import { type RouteRow, duration, paidFrom, serviceTransfers } from "./routeTable";
 import { wholeAmount } from "./reportPayment";
 import { nameInTitle, quoted, shortLabel } from "./names";
 import { heldAfterSwap, swapAt, swapNotes } from "./swaps";
+import { DEFAULT_MAX_HISTORY } from "./route";
+import { isBusyOnly } from "./leadNames";
 
 /** The kinds of end, for the advice. */
 export type EndingKind =
@@ -73,6 +79,8 @@ export interface NextSteps {
   lookPast: boolean;
   /** Where the built-in labels run out (ADR-0086): ways the person can find the name themselves. */
   lookups: Lookup[];
+  /** The public form to suggest this end's name with (ADR-0129), or null where none is asked for. */
+  suggest: string | null;
 }
 
 /** A way to name an end no label names (ADR-0086): a free explorer's page for the address, opened
@@ -98,7 +106,7 @@ export function lookups(t: Trace, l: MLead, kind: EndingKind): Lookup[] {
     out.push({
       kind: "explorer",
       link,
-      text: `${link.name} may show a name tag for this address that the built-in labels do not have. A tag there is ${link.name}'s own, a lead and not proof; opening the link tells ${link.name} this address.`,
+      text: `${link.name} may show a name tag for this address that ChainTrail's labels do not have. A tag there is ${link.name}'s own, a lead and not proof; opening the link tells ${link.name} this address.`,
     });
   if (t.direction === "forward") {
     const who = kind === "exchange_likely" ? nameInTitle(l.title) : null;
@@ -123,11 +131,13 @@ export type NameOffer = {
   /** The free explorer whose page may show a name tag, and what to do with a name found there. */
   explorer: { link: ExplorerLink; then: string } | null;
   more: string;
+  /** The public form to suggest the name with, where one is asked for (`suggestName`). */
+  suggest: string | null;
 };
 
 export function nameOffer(t: Trace, l: MLead | undefined, past: PastService = null): NameOffer | null {
   if (!l || past !== null) return null;
-  const found = nextSteps(t, l, past).lookups;
+  const { lookups: found, suggest } = nextSteps(t, l, past);
   const w = found.find((k) => k.kind === "withdrawal");
   if (!w || w.kind !== "withdrawal") return null;
   const x = found.find((k) => k.kind === "explorer");
@@ -138,7 +148,7 @@ export function nameOffer(t: Trace, l: MLead | undefined, past: PastService = nu
   const said = other ? ` The address carries another label: ${quoted(shortLabel(other.entity))} (${categoryName(other.category).toLowerCase()}; a label, not proof).` : "";
   return {
     chain: w.chain,
-    line: `${who ? `No label names this address: ${who} is inferred from ${byItsCode(l.claim) ? "its contract code" : "how it moved the money"}.` : other ? "No label says which service this is." : "No label names this end."}${said}`,
+    line: `${who ? `No label names this address: ${who} is inferred from ${tieOf(l, "how it moved the money")}.` : other ? "No label says which service this is." : "No label names this end."}${said}`,
     who,
     explorer:
       x?.kind === "explorer"
@@ -148,11 +158,52 @@ export function nameOffer(t: Trace, l: MLead | undefined, past: PastService = nu
           }
         : null,
     more: w.text,
+    suggest,
   };
 }
 
+/** What ties an unlabelled address to the service it is named after; `moved`: said where that is
+ * its payments. */
+function tieOf(l: MLead, moved: string): string {
+  return byItsCode(l.claim) ? "its contract code" : byItsKey(l.claim) ? "a key in its script" : moved;
+}
+
+/** The rules that find a service by how the address itself behaves (TRACING.md §3.3a and §4). */
+const SERVICE_FOUND: ReadonlySet<string> = new Set(["service.busy_address", "service.busy_wallet", "service.deposit_address", "account.deposit_address", "service.tx_shape"]);
 /** Of those, the ones whose address collects from many people. */
 const BUSY = new Set(["service.busy_address", "service.busy_wallet"]);
+
+/** Whether a service is likely at this very address, by the trace's own verdict. */
+function serviceLikely(t: Trace, l: MLead): boolean {
+  if (endingKind(l) === "service_likely") {
+    if (l.claim.kind !== "inference" || !SERVICE_FOUND.has(l.claim.heuristic) || l.claim.confidence === "low") return false;
+    // A history limit set below the usual one calls a quiet wallet busy.
+    const lowered = t.source.kind === "account" && t.source.view.report.config.max_history < DEFAULT_MAX_HISTORY;
+    return !(lowered && l.claim.heuristic === "service.busy_wallet");
+  }
+  // The address paid, too busy to read: the trace calls it no service, since a busy wallet may also be
+  // where whoever was paid collects (ADR-0066). Only at a large service's activity is that reading left out.
+  if (t.source.kind !== "account" || l.kind.kind !== "unexplored" || historyLimit(l.kind.stop) === null) return false;
+  const start = t.source.view.busy_start;
+  return start?.address === l.address && start.claim.kind === "inference" && start.claim.confidence === "high";
+}
+
+/** The public form on GitHub to suggest whose address an end is (ADR-0129), or null where no name is
+ * asked for. It is asked for only where the trace found that a service is likely at the end's own address,
+ * and nothing names it.
+ *
+ * Never anywhere else, since the wallet may be a private person's, and private people are never named: not
+ * where money rests, where the trace reached its limit, at a quiet wallet, or past a service, whose payments go
+ * to its customers. Nor where a name of any confidence is known (a label, a service inferred from the sweep, a
+ * swap network's own record), nor in a documented case, which everybody opens. */
+export function suggestName(t: Trace, l: MLead, past: PastService = null): string | null {
+  if (past !== null || !l.address || isDocumentedCase(t.seed) || !serviceLikely(t, l)) return null;
+  const labelled = [...t.labelsSeen, ...t.startLabels].some((x) => x.address === l.address);
+  const inferred = l.category !== null && l.category !== "unknown_service";
+  const swapped = t.source.view.swaps?.some((s) => s.leads.includes(t.leads.indexOf(l)));
+  return labelled || inferred || swapped ? null : suggestNameHref(t.chain, l.address);
+}
+
 /** Where a trace is past a service (ADR-0077): "sweep", one step past a deposit address's
  * sweep ("Look one step past the sweep"); "service", taken on through a service ("Trace onward
  * through this service", or onward from such a trace). Null: neither. */
@@ -207,8 +258,8 @@ export function busyWalletNote(l: MLead, forward = true): string | null {
   const h = heuristic(l);
   if (l.kind.kind !== "endpoint" || !h || !BUSY.has(h)) return null;
   return forward
-    ? "The address paid looks like a busy collection wallet: it receives from very many people, so which customer these funds belong to is only in the service's own records."
-    : "The address the funds came from looks like a busy service wallet: it pays very many people, so whose account sent them is only in the service's own records.";
+    ? "The address paid is a busy wallet. If a service runs it, such as an exchange, only the service's own records say which customer these funds belong to."
+    : "The address the funds came from is a busy wallet. If a service runs it, such as an exchange, only the service's own records say whose account sent them.";
 }
 
 /** The step that says so; left out once the look has been made (`components/NextSteps.tsx`). */
@@ -353,11 +404,11 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
   const name = l.title;
   const steps: string[] = [];
   // Not every trace is about a theft (a sanction, a ransom, a seizure): said for the reader whose it is.
-  const reportIt = "If these funds were stolen or taken in a scam, report the theft and include a report of this trace (the Export menu above the trace, then PDF) with the details below.";
+  const reportIt = "If these funds were stolen or taken in a scam, report the theft and include a report of this trace (“Report to hand over (PDF)” above the trace) with the details below.";
   const beyond = pastServiceSteps(t, l, kind, past, reportIt);
   if (beyond) {
     const give = details(t, l, t.leads.indexOf(l));
-    return { kind, steps: beyond, busyNote: null, give, lookPast: false, lookups: [] };
+    return { kind, steps: beyond, busyNote: null, give, lookPast: false, lookups: [], suggest: null };
   }
   switch (kind) {
     case "exchange_named":
@@ -377,11 +428,12 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
     case "exchange_likely": {
       const who = nameInTitle(name) ?? (l.category === "exchange" ? "the exchange" : "the service");
       const conf = l.claim.kind === "inference" ? ` (inferred, ${l.claim.confidence} confidence)` : "";
-      const tie = byItsCode(l.claim) ? "its contract code" : "how it moved the funds";
+      const tie = tieOf(l, "how it moved the funds");
+      const itIs = byItsKey(l.claim) ? `likely one of ${who}'s addresses` : `likely ${who}'s deposit address`;
       steps.push(
         forward
-          ? `The address is not labelled itself, but ${tie} ties it to an address labelled ${who}${conf}: it is likely ${who}'s deposit address. Contact ${who}'s compliance team and ask them to look at this deposit.`
-          : `The funds likely came from ${who}${conf}: the address is tied to one labelled ${who} by ${byItsCode(l.claim) ? "its contract code" : "how it moved funds"}. Its records may show who sent them.`,
+          ? `The address is not labelled itself, but ${tie} ties it to an address labelled ${who}${conf}: it is ${itIs}. Contact ${who}'s compliance team and ask them to look at this deposit.`
+          : `The funds likely came from ${who}${conf}: the address is tied to one labelled ${who} by ${tieOf(l, "how it moved funds")}. Its records may show who sent them.`,
         reportIt,
         `This is a lead, not proof: ${l.category === "exchange" ? "the exchange" : who} can confirm whether the address is theirs.`,
       );
@@ -402,17 +454,21 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
         "The name is a label, a lead and not proof.",
       );
       break;
-    case "service_likely":
+    case "service_likely": {
+      const what = isBusyOnly(l)
+        ? "a busy wallet, and nothing shows whose it is. A service may run it, such as an exchange."
+        : "what looks like a service (an exchange or similar), but no label names it.";
       steps.push(
         forward
-          ? "The funds reached what looks like a service (an exchange or similar), but no label names it."
-          : "The funds came from what looks like a service (an exchange or similar), but no label names it.",
+          ? `The funds reached ${what}`
+          : `The funds came from ${what}`,
         reportIt,
         "It may still be possible to find out which service this is: commercial analytics firms hold names that free sources do not, and the service's own records say whose account was credited.",
       );
       if (!past && offersLookPast(t, l))
         steps.push(LOOK_STEP);
       break;
+    }
     case "mixer":
       steps.push(
         forward
@@ -485,8 +541,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
     case "stopped":
       if (l.kind.kind === "unexplored" && historyLimit(l.kind.stop))
         steps.push(
-          "This address has more movements than the trace reads, so the funds were not followed through it. Tracing again with the same settings gives the same result.",
-          "It is as busy as a service's wallet: if money was stolen, include this address and the payment into it when you report it. If it is a service's, only its own records say whose account was credited.",
+          "This address is as busy as a service's wallet: if money was stolen, include this address and the payment into it when you report it. If it is a service's, only its own records say whose account was credited.",
         );
       else steps.push("The trail could not be followed past here. Include this point when you hand over the report: others may have more sources.");
       break;
@@ -514,6 +569,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
     give: kind === "origin" || kind === "limit" || kind === "at_start" ? [] : details(t, l, t.leads.indexOf(l)),
     lookPast: look,
     lookups: past ? [] : lookups(t, l, kind),
+    suggest: suggestName(t, l, past),
   };
 }
 

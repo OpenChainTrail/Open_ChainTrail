@@ -140,7 +140,7 @@ describe("a low-confidence name on a busy wallet the trace found by behaviour", 
   const lead = t.leads[0]!;
 
   it("says the name in the lead's title with its caveat, and the end stays inferred", () => {
-    expect(lead.title).toBe("Likely service (busy wallet); one low-confidence source (a third-party label) calls it Coinbase");
+    expect(lead.title).toBe("Busy wallet; one low-confidence source (a third-party label) calls it Coinbase");
     expect(lead.claim).toEqual(fromAccount(v).leads[0]!.claim);
     expect(lead.claim).toMatchObject({ kind: "inference", heuristic: "service.busy_wallet" });
     expect(lead.confidence).toBe(fromAccount(v).leads[0]!.confidence);

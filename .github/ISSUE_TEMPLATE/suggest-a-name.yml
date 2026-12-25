@@ -1,0 +1,40 @@
+name: Suggest a name
+description: Tell us which company or service an address without a name belongs to.
+title: "Suggest a name: "
+labels: ["suggest-a-name"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. This page is public: please do not post names of private people, account numbers or
+        contact details. Private people are never named in the app. A suggestion is checked before it
+        becomes a label, and somebody's word alone does not become one (docs/LABEL_CORRECTIONS.md).
+  - type: input
+    id: address
+    attributes:
+      label: Address
+      description: The address that has no name in ChainTrail.
+    validations:
+      required: true
+  # A text field, not a list: the app's link fills it in, and GitHub fills only text fields from a link (ADR-0129).
+  - type: input
+    id: chain
+    attributes:
+      label: Chain
+      description: Bitcoin, Ethereum, Tron, Arbitrum One, OP Mainnet or Base.
+    validations:
+      required: true
+  - type: input
+    id: owner
+    attributes:
+      label: Who it belongs to
+      description: The company or the service, for example an exchange. Never a private person.
+    validations:
+      required: true
+  - type: textarea
+    id: proof
+    attributes:
+      label: How do you know?
+      description: A link to the company's own page, an official or court document, or the transaction id of your own withdrawal or deposit that shows it. A transaction id lets everybody see your own address too.
+    validations:
+      required: true

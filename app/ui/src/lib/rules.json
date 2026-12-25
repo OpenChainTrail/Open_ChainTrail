@@ -177,6 +177,21 @@
       "chains": [
         "bitcoin"
       ],
+      "detects": "A shared-signature address, one that needs several keys to pay out, whose script holds the key a service puts into all the addresses of this kind it gives out. The script is shown by the first payment out of the address.",
+      "id": "label.company_key",
+      "limits": "That the service holds one of the address's keys: not whose account it is, nor whether the address is a customer's or the service's own. Ask the service to confirm it.",
+      "name": "Named by a company's key",
+      "section": "3.6",
+      "thresholds": [
+        "The key is on ChainTrail's list: every address seen with it that had a name already was one service's. The address has as many keys as the service's others, as many must sign, and every listed key is among them; the script shown gives this very address.",
+        "Named by the label of the wallet the list points at. Medium where nobody can pay out of the address without the service's signature; Low where the other keys are enough, since anybody can put a public key into an address of their own. Never surer than that label.",
+        "The address's own label comes first, unless it is a Low one of a service and this name is surer."
+      ]
+    },
+    {
+      "chains": [
+        "bitcoin"
+      ],
       "detects": "A service found by its transaction's shape, named from a label on another address of the same wallet.",
       "id": "label.same_wallet",
       "limits": "That the named service owns the wallet: inputs spent together usually, not always, share a wallet, and a label is its source's claim.",
@@ -185,6 +200,7 @@
       "thresholds": [
         "The label is on an input of the same transaction (inputs spent together usually belong to one wallet) or, for a consolidation, on the address that received the swept funds (then at most Medium).",
         "Confidence: the lower of the shape's and the label's.",
+        "Without such a shape: an ordinary payment spent from several addresses ends the trace when it pays back to one of them and that one carries the service's label (at most Medium).",
         "A trace forward from an address ends at that address's own sweep or payout only when at least 3 of the other addresses spent with it carry one service's label and no label there names another; otherwise the start's own transactions are followed."
       ]
     },
@@ -201,6 +217,21 @@
         "Forward the trace ends at the deposit address, also where it started there; backward it ends at the payout. What the payout pays belongs to its customer, so it is never followed.",
         "Confidence: the label's where a coin of the change address was spent in the transaction too, otherwise at most Medium.",
         "Not where such labels name two services in one transaction, not for a coin at the change address itself, and, where no coin of that address was spent in it, not where at least half of the input addresses carry a perpetrator's or a sanctioned person's label."
+      ]
+    },
+    {
+      "chains": [
+        "bitcoin"
+      ],
+      "detects": "The traced coin was spent together with coins of a busy address, in a payment that also pays back to that address: the coin was that busy wallet's already, and whoever it pays is that wallet's payee.",
+      "id": "service.same_wallet",
+      "limits": "Who runs the wallet. Many payments fit a service's shared wallet and also one busy person's or company's.",
+      "name": "Spent from a busy wallet",
+      "section": "3.3b",
+      "thresholds": [
+        "The payment is no CoinJoin, spends coins of at least two addresses, and one of its outputs goes back to one of them.",
+        "That address has at least 1,000 transactions and 100 spent outputs. Medium, however busy it is.",
+        "Not at the start's own wallet, and not where labels on the addresses spent name two services."
       ]
     },
     {

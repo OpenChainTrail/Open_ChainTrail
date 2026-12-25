@@ -1,0 +1,60 @@
+name: Reply
+
+# One answer to a post, or one scam comment deleted, as github-actions (ADR-0131). Claude's daily run starts it; it can
+# only be started by somebody who may write to the repository. `tools/post_reply.py` checks everything before it is
+# sent, and a refusal is a red run that says why. Never for pull requests.
+#
+# One at a time: GitHub keeps a single run waiting and drops the one before it, so the next answer is started when the
+# last run has ended.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "reply or delete"
+        required: true
+        type: choice
+        options: [reply, delete]
+      seen:
+        description: "What tools/read_posts.py gave: the thread's `seen` (reply), the comment's `digest` (delete)"
+        required: true
+      number:
+        description: "reply: the issue's number"
+      text:
+        description: "reply: the answer, in Markdown"
+      labels:
+        description: "reply: labels to add, with commas between"
+      close:
+        description: "reply: completed or not_planned, to close the issue"
+      comment:
+        description: "delete: the comment's number"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reply
+  cancel-in-progress: false
+
+jobs:
+  send:
+    name: check it and send it
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -B tools/post_reply.py
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTION: ${{ inputs.action }}
+          SEEN: ${{ inputs.seen }}
+          NUMBER: ${{ inputs.number }}
+          TEXT: ${{ inputs.text }}
+          LABELS: ${{ inputs.labels }}
+          CLOSE: ${{ inputs.close }}
+          COMMENT: ${{ inputs.comment }}

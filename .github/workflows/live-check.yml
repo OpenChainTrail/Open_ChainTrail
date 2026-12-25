@@ -1,0 +1,106 @@
+name: Daily live check
+
+# Once a day one small known payment per chain, traced live by the program built from main and checked
+# with the second sources (ADR-0131): when a source changes its answers, we see it before people's traces
+# go wrong. `tools/live_check.py` says which payments, and what is an outage and what a change. This run
+# stays green either way: what needs a look is said in one issue labelled `agents`, which closes itself.
+#
+# Never beside the accuracy gate, which uses the same keys and the same share of the Bitcoin hosts. Two
+# things keep them apart. The first job looks for a gate that runs or waits, and leaves the check out for
+# that day; without it, this check could push a waiting gate out of the group, where only the newest waits.
+# The second job then joins the gate's group: a gate started meanwhile waits the few minutes this takes.
+#
+# The keys reach one step. The job that asks the sources can write nothing, and the job that keeps the issue
+# has no key.
+on:
+  schedule:
+    - cron: "37 3 * * *" # 03:37 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-check
+  cancel-in-progress: false
+
+jobs:
+  free:
+    name: is the accuracy gate running?
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      free: ${{ steps.look.outputs.free }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gates=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/accuracy-gate.yml/runs?per_page=50" \
+            --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+          echo "free=$([ "$gates" = 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          [ "$gates" = 0 ] || echo "The accuracy gate runs or waits: no live check now." | tee -a "$GITHUB_STEP_SUMMARY"
+
+  trace:
+    name: one payment per chain
+    needs: free
+    if: needs.free.outputs.free == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: keys
+      deployment: false
+    # The group is named only when this job will run: a job that is left out must not take a place in it.
+    concurrency:
+      group: ${{ needs.free.outputs.free == 'true' && 'accuracy-gate' || 'live-check-left-out' }}
+      cancel-in-progress: false
+    env:
+      CARGO_TERM_COLOR: never
+      CARGO_PROFILE_DEV_DEBUG: 0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - run: cargo build --locked -p ct-cli
+      # Without the Alchemy and Infura keys only Bitcoin and Tron are traced, and the summary says so.
+      - name: Trace and check
+        env:
+          CT_ALCHEMY_KEY: ${{ secrets.CT_ALCHEMY_KEY }}
+          CT_INFURA_KEY: ${{ secrets.CT_INFURA_KEY }}
+          CT_TRONGRID_KEY: ${{ secrets.CT_TRONGRID_KEY }}
+          CT_TRONSCAN_KEY: ${{ secrets.CT_TRONSCAN_KEY }}
+        run: python3 -B tools/live_check.py trace target/debug/chaintrail "$RUNNER_TEMP/live-check"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: live-check
+          path: ${{ runner.temp }}/live-check
+          retention-days: 14
+          if-no-files-found: ignore
+
+  report:
+    name: one issue for what needs a look
+    needs: trace
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: live-check
+          path: ${{ runner.temp }}/live-check
+      - run: python3 -B tools/live_check.py report "$RUNNER_TEMP/live-check"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

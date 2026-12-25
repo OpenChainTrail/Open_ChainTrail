@@ -18,7 +18,7 @@ One line for each document: read it if the question on the right is yours. The p
   their limits are.
 - [../PRIVACY.md](../PRIVACY.md): read this if you want to know what is sent where.
 - [../SECURITY.md](../SECURITY.md): read this if you found a vulnerability.
-- [LABEL_CORRECTIONS.md](LABEL_CORRECTIONS.md): read this if a built-in label is wrong.
+- [LABEL_CORRECTIONS.md](LABEL_CORRECTIONS.md): read this if a built-in label is wrong or a name is missing.
 
 **Understanding the code**
 - [HOW_A_TRACE_FLOWS.md](HOW_A_TRACE_FLOWS.md): read this first if you are new to the code: one page from
@@ -43,5 +43,7 @@ One line for each document: read it if the question on the right is yours. The p
   rules for more than one, and the handover notes kept per branch.
 - [IF_THE_OWNER_IS_AWAY.md](IF_THE_OWNER_IS_AWAY.md): read this if you have to keep the repository going: the
   secrets by name, what runs by itself, how a release is made.
+- [UPKEEP.md](UPKEEP.md): read this if you are the AI agent of a scheduled round: what each one does, and what waits for the
+  owner.
 - [plans/alchemy-switch.md](plans/alchemy-switch.md): a finished build plan for reading Ethereum from Alchemy,
   kept as history.

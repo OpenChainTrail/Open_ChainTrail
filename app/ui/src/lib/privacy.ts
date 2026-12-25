@@ -8,6 +8,7 @@ export type PrivacyArea = "bitcoin" | "ethereum" | "rollups" | "tron" | "labels"
 export type PrivacyAction =
   | "Lookups and traces"
   | "Verify facts"
+  | "New labels, once a week"
   | "Label updates"
   | "Links you open yourself"
   | "Checking for a newer version"
@@ -207,6 +208,17 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
   },
   {
     area: "labels",
+    action: "New labels, once a week",
+    hosts: [
+      {
+        host: "github.com",
+        what: "the newest address labels, from this project's releases: by itself once a week while ChainTrail is open, unless you switch it off in Settings, and when you press Look for new labels now; nothing about you or your lookups is sent",
+      },
+      { host: "release-assets.githubusercontent.com", what: "the same files: GitHub hands the download on to its store, which sees the request too" },
+    ],
+  },
+  {
+    area: "labels",
     action: "Label updates",
     hosts: [
       {
@@ -225,7 +237,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
     hosts: [
       {
         host: "github.com",
-        what: "a wrong-label report, only when you open “Report this label as wrong”: the link names the address and pack, and the issue is public under your GitHub account once you send it",
+        what: "a wrong-label report or a name you suggest, only when you open “Report this label as wrong” or “Suggest a name”: the link names the address and the label's pack, or the address and its chain, and the issue is public under your GitHub account once you send it",
       },
     ],
   },

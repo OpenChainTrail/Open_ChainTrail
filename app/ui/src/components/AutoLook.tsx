@@ -58,13 +58,13 @@ export function AutoLookLine({ trace }: { trace: Trace }) {
 /** Whether the look has something to say in "More about this answer". */
 export function useLookRead(trace: Trace): boolean {
   const look = useLook(trace.source.view);
-  return look !== null && look.state === "done" && lookLine(look) !== null;
+  return lookLine(look) !== null;
 }
 
 /** What the look read, a part of "More about this answer". */
 export function AutoLookRead({ trace }: { trace: Trace }) {
   const look = useLook(trace.source.view);
-  const said = look?.state === "done" ? lookLine(look) : null;
+  const said = lookLine(look);
   if (!said) return null;
   const route = autoLookRoute(trace);
   return (
@@ -83,5 +83,5 @@ export function AutoLookRead({ trace }: { trace: Trace }) {
 /** Whether the look for this trace has an answer or is running (the button is then not the main one). */
 export function useLookShown(trace: Trace): boolean {
   const look = useLook(trace.source.view);
-  return look !== null && (look.state === "running" || look.state === "done");
+  return look !== null && look.state !== "stopped" && look.state !== "failed";
 }

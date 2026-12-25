@@ -19,8 +19,8 @@ export const GLYPHS: Partial<Record<NodeStyleKey, string>> = {
   defi: "M9 5 3.5 12 9 19M15 5l5.5 7-5.5 7",
   // A barred circle.
   sanctioned: "M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16M6.3 6.3l11.4 11.4",
-  // An exclamation mark.
-  crime: "M12 5v9M12 18.5v.1",
+  // A flag: somebody reported this address.
+  crime: "M7 4v17M7 5h11l-3 4 3 4H7",
   // A mined block.
   mining: "M5 8h14v11H5zM5 13.5h14M12 8v11M8 5h8",
   // Two arrows: one asset for another.

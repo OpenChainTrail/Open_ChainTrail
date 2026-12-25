@@ -157,6 +157,10 @@ mutations! {
     deposit_full_keep => "deposit page keeping its oldest block",
     /// §3.3a deposit forwarding: more than 80% of spends co-spent (`>` for `>=`).
     deposit_co_gt => "deposit co-spent above 80%",
+    /// §3.3b: any address spent with the coin, paid back to or not.
+    own_any_input => "the wallet that spent the coin: by an input not paid back to",
+    /// §3.3b: the activity's own level, not at most Medium.
+    own_high => "the wallet that spent the coin: at the activity's level",
     /// §3.5 card: no points for the inputs' script type.
     card_type_none => "card: no points for the script type",
     /// §3.5 card: exactly three zeros count as four or more (-46 for -34).

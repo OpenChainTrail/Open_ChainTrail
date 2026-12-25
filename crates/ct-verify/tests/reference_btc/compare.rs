@@ -62,6 +62,7 @@ pub fn lead(l: &Lead, rule: Option<&Lead>) -> Value {
         "vout": l.vout,
         "mixed_in": l.mixed_in,
         "amount": l.amount,
+        "certain": l.certain,
         "first_time": l.first_time,
         "hops": l.hops,
         "confidence": l.confidence,

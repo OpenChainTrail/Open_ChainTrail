@@ -27,10 +27,10 @@ The gate checks facts, never inferences. It reads the facts a trace used (transa
 records, history pages) live from the chain and from a second source, and lists a fact it cannot check as a stated
 gap.
 
-- **In 0.4** it checked the golden cases and the short traces sampled from the chain (150 on Bitcoin, 40 on
+- **Without labels** it checks the golden cases and the short traces sampled from the chain (150 on Bitcoin, 40 on
   Ethereum, 40 on Tron) plus 11 chosen Bitcoin scenarios ([ADR-0035](decisions/0035-short-traces-and-error-rates.md)).
-  All of these run without labels, so 0.4's gate covered no label rule, no bridge, no swap and none of the rollups.
-- **From 0.5** it also checks chosen account scenarios, run with labels on (ADR-0035 A.14): 23 on Ethereum (swaps, a
+  These cover no label rule, no bridge, no swap and none of the rollups.
+- **With labels on** it checks chosen account scenarios (ADR-0035 A.14): 23 on Ethereum (swaps, a
   WETH wrap, deposits into 11 bridges, exchange and busy-wallet ends), 4 on OP Mainnet, 2 on Base, 1 on Arbitrum One
   and 2 on Tron. It checks the facts those traces read, not whether a label is right: a label is a source's
   statement, shown with that source.
@@ -75,7 +75,12 @@ not check as not verified. Labels and inferences are not facts, and the check do
 
 Fetched data is cached in your user data folder (`chaintrail/cache.sqlite`), so repeat traces are fast. Bridge
 arrivals and withdrawal finalizations are always read live. *Settings → Forget my data* deletes the cache, the log,
-the last finished traces and the recent list; case files and your own labels are kept.
+the last finished traces and the recent list; case files, your own labels and the address labels fetched from this
+project are kept.
+
+Once a week the installed app fetches new address labels from this project's releases by itself; *Settings → Address
+labels* says when it last did and switches it off ([ADR-0130](decisions/0130-weekly-label-file.md)). In a browser and on
+the command line it does so only when you ask.
 
 ## In your browser, on your own computer
 
@@ -112,6 +117,8 @@ CT_ALCHEMY_KEY=… cargo run -p ct-cli -- eth trace 0x8de5a8ae18cc347467ee9729cf
 cargo run -p ct-cli -- labels lookup 1Kr6QSydW9bFQG1mXiPNNu6WpJGmUa9i1g
 # Keep the sanctions list current
 cargo run -p ct-cli -- labels update-ofac
+# Fetch the newest address labels of all sources
+cargo run -p ct-cli -- labels update
 ```
 
 ## Your own labels
