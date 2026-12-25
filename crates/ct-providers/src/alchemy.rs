@@ -53,6 +53,7 @@ use crate::error::{ProviderError, Result};
 use crate::evm::{self, hex_u64, hex_u128};
 use crate::http::{HttpClient, Transport};
 use crate::network::{self, Network};
+use crate::prices::Prices;
 use crate::window::{self, Dir, Reach};
 
 mod arrivals;
@@ -60,6 +61,7 @@ mod between;
 mod cctp;
 mod finalizations;
 pub(crate) mod freezes;
+mod prices;
 mod reads;
 mod replaced;
 mod synapse;
@@ -1366,6 +1368,11 @@ impl AccountProvider for Alchemy {
     async fn payments_between(&self, asked: &PaymentsAsked) -> Result<Payments> {
         self.need_key()?;
         self.read_payments(asked).await
+    }
+
+    async fn prices_at(&self, time: u64) -> Result<Prices> {
+        self.need_key()?;
+        self.read_prices(time).await
     }
 
     async fn freeze_state(&self, list: &FreezeList, holder: &Address) -> Result<FreezeState> {

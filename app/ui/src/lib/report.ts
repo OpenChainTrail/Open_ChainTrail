@@ -16,6 +16,7 @@ import { busyStartNote, busyStartReportLines } from "./busyStart";
 import { payoutChainNotes } from "./payoutChain";
 import { paysIntoNotes } from "./paysInto";
 import { swapNotes } from "./swaps";
+import { MATCHED_START_TEXT, MATCHED_START_TITLE, payoutMatchNotes } from "./payoutMatch";
 import { type FreezeReading, freezeRouteBlocks } from "./freezeRoute";
 import { lookalikeReportLines } from "./lookalike";
 import { FACT_CHECKS, NOT_A_PROMISE, factCheckLine, itemsForRules, rateText } from "./accuracy";
@@ -253,6 +254,9 @@ export interface TraceContext {
   /** The trace is past a service (ADR-0077): said first, and no records request goes to whoever
    * the service paid. */
   past?: PastService;
+  /** The trace starts at a payment out only possibly made for the money traced before (ADR-0134):
+   * said first. */
+  matched?: boolean;
   /** The look one step past the deposit address, where one was made (ADR-0077 addendum): what it
    * found, a lead of its own beside the trace's result. */
   look?: { text: string; address: string | null } | null;
@@ -408,6 +412,11 @@ export function pastServiceBlocks(t: Trace, past: PastService): Block[] {
   return n ? [{ kind: "callout", tone: "caution", text: `${n.title} ${n.text}` }] : [];
 }
 
+/** The same for a trace "Follow it" started at a payment out possibly made for the money (ADR-0134). */
+export function matchedStartBlocks(matched: boolean | undefined): Block[] {
+  return matched ? [{ kind: "callout", tone: "caution", text: `${MATCHED_START_TITLE} ${MATCHED_START_TEXT}` }] : [];
+}
+
 /** ADR-0059: the address an account trace starts at looks like another address its payer dealt
  * with. The shared characters and the movements are facts; the reading is marked inferred. */
 export function lookalikeBlocks(t: Trace): Block[] {
@@ -509,6 +518,34 @@ export function swapBlocks(t: Trace): Block[] {
   ]);
 }
 
+/** ADR-0134: a payment of the trace into FixedFloat or SideShift, and which of the service's own
+ * payments out was possibly made for it: an inference by amount and time, never the trace's own
+ * step. */
+export function payoutMatchBlocks(t: Trace): Block[] {
+  return payoutMatchNotes(t).flatMap((n): Block[] => {
+    const o = n.named;
+    const where = o ? CHAIN_NAMES[o.chain] : "";
+    return [
+      { kind: "heading", level: 2, text: o ? `Possibly paid out by ${n.found.service}` : `Swapped through ${n.found.service}` },
+      { kind: "text", text: n.short, style: "warn" },
+      ...n.means.map((text): Block => ({ kind: "text", text })),
+      {
+        kind: "fields",
+        rows: [
+          { label: "Paid in at", value: n.found.address, mono: true },
+          { label: "Payment in", value: n.found.deposit_tx, mono: true },
+          ...(o
+            ? [
+                { label: `Possibly paid to (${where})`, value: o.recipient, mono: true },
+                { label: `Payment out (${where})`, value: o.tx, mono: true },
+              ]
+            : []),
+        ],
+      },
+    ];
+  });
+}
+
 /** One trace: what was traced, what it was made with, the accounting, every lead and its
  * path, and the investigator's notes. */
 export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
@@ -524,6 +561,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   for (const n of partialNotes(t)) out.push({ kind: "text", text: n, style: "warn" });
   for (const n of otherLimitNotes(t)) out.push({ kind: "text", text: n });
   out.push(...pastServiceBlocks(t, ctx.past ?? null));
+  out.push(...matchedStartBlocks(ctx.matched));
   out.push(...lookBlocks(ctx.look));
 
   // The key figures, the answer, then the pictures: the route that carries most of the funds,
@@ -539,6 +577,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   out.push(...payoutChainBlocks(t));
   if (!ctx.past) out.push(...paysIntoBlocks(t));
   out.push(...swapBlocks(t));
+  if (!ctx.past) out.push(...payoutMatchBlocks(t));
   out.push(...listingBlocks(t));
   // The investigator's pictures, by what they show (ADR-0075): a main route's after it, the 3D
   // view's after the scene, a lead's in its details, the rest under "Your pictures".

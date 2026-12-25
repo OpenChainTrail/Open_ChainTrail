@@ -1,0 +1,299 @@
+{
+  "report": {
+    "chain": "ethereum",
+    "direction": "forward",
+    "seed": "0x22562bfa644a259de9060763a78817b0ea33460c5618374845ba30d5c20e8784 → 0x6e2a305fff53e5bdbe8734b77feee88535f2c5e5 (ETH)",
+    "seed_asset": {
+      "chain": "ethereum",
+      "symbol": "ETH",
+      "decimals": 18,
+      "contract": null
+    },
+    "seed_amount": "962453353154306900",
+    "seed_tx": "0x22562bfa644a259de9060763a78817b0ea33460c5618374845ba30d5c20e8784",
+    "seed_from": {
+      "chain": "ethereum",
+      "value": "0x150fac92a1035f0b615e1753cd02d248a47f6da6"
+    },
+    "seed_to": {
+      "chain": "ethereum",
+      "value": "0x6e2a305fff53e5bdbe8734b77feee88535f2c5e5"
+    },
+    "seed_time": 1798030079,
+    "seed_transfer_amount": "962453353154306900",
+    "min_amount": "962453353154306",
+    "config": {
+      "direction": "forward",
+      "max_hops": 8,
+      "max_addresses": 60,
+      "max_history": 2000,
+      "min_amount": null,
+      "rule": "pro_rata",
+      "check_addresses": true,
+      "stop_confidence": "medium",
+      "seed_share": null,
+      "mixed_in": null,
+      "continued_from": null
+    },
+    "allocation": "pro-rata",
+    "leads": [
+      {
+        "kind": {
+          "kind": "endpoint"
+        },
+        "title": "SideShift (swap service)",
+        "category": "swap_service",
+        "address": {
+          "chain": "ethereum",
+          "value": "0xcdd37ada79f589c15bd4f8fd2083dc88e34a2af2"
+        },
+        "via": {
+          "chain": "ethereum",
+          "value": "0x6e2a305fff53e5bdbe8734b77feee88535f2c5e5"
+        },
+        "tx_hash": "0x33d7c4daf0bebc5b19f57a457e009a238e24c71ca5bdecde86826e5682c5ef16",
+        "asset": {
+          "chain": "ethereum",
+          "symbol": "ETH",
+          "decimals": 18,
+          "contract": null
+        },
+        "amount": "962443596887114900",
+        "seed_equivalent": "962443596887114900",
+        "certain": "962443596887114900",
+        "first_time": 1798030139,
+        "hops": 1,
+        "confidence": "medium",
+        "claim": {
+          "kind": "attribution",
+          "source": "t",
+          "confidence": "medium",
+          "as_of": null,
+          "url": "https://example.org"
+        },
+        "path": [
+          "0x22562bfa644a259de9060763a78817b0ea33460c5618374845ba30d5c20e8784",
+          "0x33d7c4daf0bebc5b19f57a457e009a238e24c71ca5bdecde86826e5682c5ef16"
+        ],
+        "mixed_in": null
+      },
+      {
+        "kind": {
+          "kind": "at_rest"
+        },
+        "title": "Funds at rest (still held)",
+        "category": null,
+        "address": {
+          "chain": "ethereum",
+          "value": "0x6e2a305fff53e5bdbe8734b77feee88535f2c5e5"
+        },
+        "via": {
+          "chain": "ethereum",
+          "value": "0x150fac92a1035f0b615e1753cd02d248a47f6da6"
+        },
+        "tx_hash": "0x22562bfa644a259de9060763a78817b0ea33460c5618374845ba30d5c20e8784",
+        "asset": {
+          "chain": "ethereum",
+          "symbol": "ETH",
+          "decimals": 18,
+          "contract": null
+        },
+        "amount": "9756267192000",
+        "seed_equivalent": "9756267192000",
+        "certain": "9756267192000",
+        "first_time": 1798030079,
+        "hops": 0,
+        "confidence": "certain",
+        "claim": {
+          "kind": "fact"
+        },
+        "path": [
+          "0x22562bfa644a259de9060763a78817b0ea33460c5618374845ba30d5c20e8784"
+        ],
+        "mixed_in": null
+      }
+    ],
+    "flows": [
+      {
+        "tx_hash": "0x33d7c4daf0bebc5b19f57a457e009a238e24c71ca5bdecde86826e5682c5ef16",
+        "hop": 1,
+        "time": 1798030139,
+        "from": {
+          "chain": "ethereum",
+          "value": "0x6e2a305fff53e5bdbe8734b77feee88535f2c5e5"
+        },
+        "to": {
+          "chain": "ethereum",
+          "value": "0xcdd37ada79f589c15bd4f8fd2083dc88e34a2af2"
+        },
+        "asset": {
+          "chain": "ethereum",
+          "symbol": "ETH",
+          "decimals": 18,
+          "contract": null
+        },
+        "amount": "962443596887114900",
+        "transfer_amount": "962443596887114900",
+        "seed_equivalent": "962443596887114900",
+        "certain": "962443596887114900",
+        "role": {
+          "role": "payment"
+        },
+        "note": null,
+        "mixed_in": null,
+        "swap": null
+      }
+    ],
+    "labels_seen": [
+      {
+        "address": {
+          "chain": "ethereum",
+          "value": "0xcdd37ada79f589c15bd4f8fd2083dc88e34a2af2"
+        },
+        "entity": "SideShift",
+        "category": "swap_service",
+        "claim": {
+          "kind": "attribution",
+          "source": "t",
+          "confidence": "medium",
+          "as_of": null,
+          "url": "https://example.org"
+        }
+      }
+    ],
+    "stats": {
+      "histories": 1,
+      "requests": 2,
+      "addresses_checked": 1,
+      "fees": "0",
+      "below_threshold": "0",
+      "shortfalls": 0,
+      "over_allocated": "0",
+      "budget_exhausted": false,
+      "swaps": 0,
+      "unlisted_placed": 0
+    },
+    "small_branches": []
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "0x6e2a305fff53e5bdbe8734b77feee88535f2c5e5",
+        "address": "0x6e2a305fff53e5bdbe8734b77feee88535f2c5e5",
+        "label": "0x6e2a30…f2c5e5",
+        "seed": true,
+        "hop": 0,
+        "entity": null,
+        "category": null,
+        "confidence": "certain",
+        "lead": {
+          "index": 1,
+          "kind": {
+            "kind": "at_rest"
+          },
+          "title": "Funds at rest (still held)",
+          "confidence": "certain",
+          "seed_equivalent": "9756267192000",
+          "others": []
+        },
+        "equiv_in": "0",
+        "equiv_out": "962443596887114900"
+      },
+      {
+        "id": "0xcdd37ada79f589c15bd4f8fd2083dc88e34a2af2",
+        "address": "0xcdd37ada79f589c15bd4f8fd2083dc88e34a2af2",
+        "label": "SideShift (swap service)",
+        "seed": false,
+        "hop": 1,
+        "entity": "SideShift (swap service)",
+        "category": "swap_service",
+        "confidence": "medium",
+        "lead": {
+          "index": 0,
+          "kind": {
+            "kind": "endpoint"
+          },
+          "title": "SideShift (swap service)",
+          "confidence": "medium",
+          "seed_equivalent": "962443596887114900",
+          "others": []
+        },
+        "equiv_in": "962443596887114900",
+        "equiv_out": "0"
+      }
+    ],
+    "edges": [
+      {
+        "id": "0x33d7c4daf0bebc5b19f57a457e009a238e24c71ca5bdecde86826e5682c5ef16|0x6e2a305fff53e5bdbe8734b77feee88535f2c5e5|0xcdd37ada79f589c15bd4f8fd2083dc88e34a2af2||payment",
+        "source": "0x6e2a305fff53e5bdbe8734b77feee88535f2c5e5",
+        "target": "0xcdd37ada79f589c15bd4f8fd2083dc88e34a2af2",
+        "tx_hash": "0x33d7c4daf0bebc5b19f57a457e009a238e24c71ca5bdecde86826e5682c5ef16",
+        "hop": 1,
+        "time": 1798030139,
+        "asset": {
+          "chain": "ethereum",
+          "symbol": "ETH",
+          "decimals": 18,
+          "contract": null
+        },
+        "amount": "962443596887114900",
+        "seed_equivalent": "962443596887114900",
+        "certain": "962443596887114900",
+        "role": {
+          "role": "payment"
+        },
+        "note": null,
+        "mixed_in": null,
+        "swap": null
+      }
+    ]
+  },
+  "generated_at": 1798120000,
+  "data": null,
+  "payout_matches": [
+    {
+      "service": "SideShift",
+      "leads": [
+        0
+      ],
+      "address": "0x6e2a305fff53e5bdbe8734b77feee88535f2c5e5",
+      "deposit_tx": "0x22562bfa644a259de9060763a78817b0ea33460c5618374845ba30d5c20e8784",
+      "time": 1798030079,
+      "asset": {
+        "symbol": "ETH",
+        "decimals": 18,
+        "contract": null
+      },
+      "amount": "962453353154306900",
+      "traced": "962453353154306900",
+      "found": {
+        "status": "named",
+        "chain": "tron",
+        "tx": "7bedb688ea7f5cfeacce01d54498f8de2880fdf4c2c191b1eba062bea30c51d2",
+        "recipient": "TBsWPECXfY9A7aJRWuTkNJfXHcC1EQMp5r",
+        "asset": {
+          "symbol": "USDT",
+          "decimals": 6,
+          "contract": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+        },
+        "amount": "1436546048",
+        "traced": "1436546048",
+        "time": 1798030161,
+        "after": 82,
+        "percent": 99,
+        "claim": {
+          "kind": "inference",
+          "heuristic": "service.payout_match",
+          "confidence": "medium",
+          "evidence": [
+            "SideShift pays its customers on Tron from the address that made this payment",
+            "the payment is worth 97.94% of what was paid in, by both coins' prices of that minute and with the network's fee added; SideShift keeps a fixed share",
+            "SideShift made no other payment of about this size in USDT in the hours around it",
+            "no ledger joins the two payments, and the service has not confirmed it: only its records can",
+            "this note changes no amount and no end"
+          ]
+        }
+      }
+    }
+  ]
+}

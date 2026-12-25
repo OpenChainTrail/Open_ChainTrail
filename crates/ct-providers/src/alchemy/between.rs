@@ -20,14 +20,14 @@ const WITHIN: u64 = 120;
 const BLOCKS_ASKED: usize = 60;
 
 /// The blocks whose times are known, to find others by.
-struct Clock<'a> {
-    chain: &'a Alchemy,
+pub(super) struct Clock<'a> {
+    pub(super) chain: &'a Alchemy,
     /// Time by block.
-    known: BTreeMap<u64, u64>,
+    pub(super) known: BTreeMap<u64, u64>,
 }
 
 impl Clock<'_> {
-    async fn ask(&mut self, block: u64) -> Result<u64> {
+    pub(super) async fn ask(&mut self, block: u64) -> Result<u64> {
         let time = self.chain.block_time(block).await?;
         self.known.insert(block, time);
         Ok(time)
@@ -35,7 +35,7 @@ impl Clock<'_> {
 
     /// A block at or before `time`, at most [`WITHIN`] seconds before it where the chain has
     /// one; the newest known when none known is after `time`.
-    async fn before(&mut self, time: u64) -> Result<u64> {
+    pub(super) async fn before(&mut self, time: u64) -> Result<u64> {
         let aim = time.saturating_sub(WITHIN / 2);
         let far = |known: &BTreeMap<u64, u64>| known.values().map(|t| t.abs_diff(time)).min();
         let mut even_pace = true;

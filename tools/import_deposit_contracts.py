@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Write the pack `deposit-contracts.toml`: codes that services make their customers' deposit contracts with (ADR-0127).
 
-    python3 -B tools/import_deposit_contracts.py <families.json> [<families-unnamed.json>] data/labels --as-of YYYY-MM-DD
+    python3 -B tools/import_deposit_contracts.py <families.json> <families-unnamed.json> \
+        tools/fixtures/deposit_contracts/seen-since.json data/labels --as-of YYYY-MM-DD
 
 Many services give each customer a small contract on Ethereum as their deposit address, and make all of them with
 one code. The files are the linking study's count of every contract on Ethereum by its code, from the open copy of
@@ -10,6 +11,11 @@ many of those were seen paying (USDT, USDC, DAI and WETH, on one day of each mon
 most of them paid. A code is in the first file when at least 5 of its contracts were seen paying and 95% or more of
 those paid wallets labelled as one company, in the second when 20 or more were seen paying and 95% or more paid one
 wallet no label named.
+
+`seen-since.json`, kept in the repository, holds codes that came into use after the count: read from a node as the
+senders of USDT and USDC to a service's wallet and each sender's code (SideShift's, the 14 days to 2026-12-22: 1,195
+of the 1,220 senders held it, and the code itself names the one wallet it pays). Its `contracts` are those seen, not
+all there are.
 
 The pack holds no name: a contract is named by the label of the wallet its kind pays, so a new label for a wallet
 names all of its contracts, and one withdrawn takes the name away. The names in the pack's comments are the study's,

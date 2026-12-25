@@ -50,9 +50,11 @@ use crate::account::{AccountProvider, normalize_tx_hash, require_chain};
 use crate::between::{Payments, PaymentsAsked, Side};
 use crate::error::{ProviderError, Result};
 use crate::http::{HttpClient, Transport, get_json};
+use crate::prices::Prices;
 use crate::window::{self, Dir, Reach};
 
 mod between;
+mod prices;
 mod slots;
 
 /// Block-height lookups (`gettransactioninfobyid`) for TRC-20 rows run this many at a time.
@@ -1771,6 +1773,10 @@ impl AccountProvider for TronGrid {
 
     async fn payments_between(&self, asked: &PaymentsAsked) -> Result<Payments> {
         self.read_payments(asked).await
+    }
+
+    async fn prices_at(&self, time: u64) -> Result<Prices> {
+        self.read_prices(time).await
     }
 }
 

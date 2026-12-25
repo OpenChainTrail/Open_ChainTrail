@@ -23,14 +23,14 @@ import { CaseTraceView } from "./views/CaseTraceView";
 import { CasesView } from "./views/CasesView";
 import { CaseView } from "./views/CaseView";
 import { GlossaryView } from "./views/GlossaryView";
-import { AccuracyView } from "./views/AccuracyView";
 import { Home } from "./views/Home";
-import { LabelsView } from "./views/LabelsView";
 import { SettingsView } from "./views/SettingsView";
 import { TraceView } from "./views/TraceView";
 import { TxView } from "./views/TxView";
 
-// A page of its own few open: read when it is, so that every other page starts sooner.
+// Pages of their own that few open: read when they are, so that every other page starts sooner.
+const AccuracyView = lazy(() => import("./views/AccuracyView").then((m) => ({ default: m.AccuracyView })));
+const LabelsView = lazy(() => import("./views/LabelsView").then((m) => ({ default: m.LabelsView })));
 const ConnectView = lazy(() => import("./views/ConnectView").then((m) => ({ default: m.ConnectView })));
 
 function Logo() {
@@ -260,11 +260,7 @@ export function App() {
       page = <AccuracyView key={route.row ?? ""} row={route.row} />;
       break;
     case "connect":
-      page = (
-        <Suspense fallback={<p role="status">Opening…</p>}>
-          <ConnectView addresses={route.addresses ?? []} run={route.run === true} wallets={route.wallets} steps={route.steps} chain={route.chain} />
-        </Suspense>
-      );
+      page = <ConnectView addresses={route.addresses ?? []} run={route.run === true} wallets={route.wallets} steps={route.steps} chain={route.chain} />;
       break;
     case "cases":
       page = <CasesView />;
@@ -276,6 +272,7 @@ export function App() {
       page = <CaseTraceView key={`${route.id}/${route.trace}/${route.lead ?? ""}`} id={route.id} trace={route.trace} lead={route.lead} />;
       break;
   }
+  page = <Suspense fallback={<p role="status">Opening…</p>}>{page}</Suspense>;
   const casePage = route.page === "cases" || route.page === "case" || route.page === "ctrace";
 
   return (

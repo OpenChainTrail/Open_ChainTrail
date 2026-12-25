@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "ChainTrail (read from the Tron ledger; the services' names are the built-in packs')"
 licence = "Ledger facts; the names are those the built-in packs hold for the wallets that pay the fees"
 as_of = "2026-12-23"
-description = "A deposit address on Tron holds no TRX: the service that gave it out lends it the energy for its payments or sends it the TRX for the fee. Listed is every address seen in 10 to 12 and 20 to 22 December 2026 whose lenders and fee payers all serve one service and that paid no other service's wallet: 1,058,459 addresses of 34 services. Counted in this run: of the addresses another built-in pack already labels (left to that pack), 76,020 carry the same service's name and 2 another's. Each address is kept as its first 8 bytes, one set per service (ADR-0062, ADR-0137)."
+description = "A deposit address on Tron holds no TRX: the service that gave it out lends it the energy for its payments or sends it the TRX for the fee. Listed is every address seen in 10 to 12 and 20 to 22 December 2026 whose lenders and fee payers all serve one service and that paid no other service's wallet: 1,058,223 addresses of 34 services. Counted in this run: of the addresses another built-in pack already labels (left to that pack), 76,020 carry the same service's name and 2 another's. Each address is kept as its first 8 bytes, one set per service (ADR-0062, ADR-0137)."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -139,10 +139,10 @@ role = "customer deposit address"
 note = "The wallets that lend this address energy or pay its fees serve Cryptomus only; the name is the one the built-in packs give Cryptomus's Tron wallets (tronscan-tags). Cryptomus serves other businesses: the address may be one a business gave its own customer through Cryptomus."
 chain = "tron"
 file = "tron-deposit-addresses.cryptomus.tron.bin"
-count = 7292
-sha3_256 = "741974528160064979362823fdc3025ea6f97dd2d7697d56347527bbed2aef87"
+count = 7070
+sha3_256 = "8e3ef4abdbc82735d7c6d2394f4897d775f267bd8f10f6d73840e4a86d219345"
 key_bytes = 8
-sample = ["T9yURZ1pZdssFHng5krjxmZYcQ1rj9VKcb", "TMKVKJ2WWUP86yjG2mfHK2pLGMjR6UW1cj", "TZJhWQTXUQgcd8xyAAMZnnZta6sGoziXMB"]
+sample = ["T9yURZ1pZdssFHng5krjxmZYcQ1rj9VKcb", "TMH3cXNzEuYU6pZ37PGRCWdfNFFmcYS8gg", "TZJhWQTXUQgcd8xyAAMZnnZta6sGoziXMB"]
 
 [[set]]
 entity = "FixedFloat"
@@ -163,10 +163,23 @@ role = "customer deposit address"
 note = "The wallets that lend this address energy or pay its fees serve Gate only; the name is the one the built-in packs give Gate's Tron wallets (defillama-cex-wallets, tronscan-tags)."
 chain = "tron"
 file = "tron-deposit-addresses.gate.tron.bin"
-count = 30547
-sha3_256 = "da5b8df648a37c2ed3cce8d2ec50242bce3589342949e81a9d3a823c98342797"
+count = 30546
+sha3_256 = "a1ad90a55f02f88ea8c1ed3a40721e99faf5cf06309109105a9d37a85fbe2c3e"
 key_bytes = 8
-sample = ["T9yGr4Fcx7JJFxSzXMC16WbvEiMs1wgcUY", "TMmn5ws2qYgRhbXwVQECikhCX76c6aF4zg", "TZJoBjRuonaHkPZtn7vSr8NMFYTajiy33B"]
+sample = ["T9yGr4Fcx7JJFxSzXMC16WbvEiMs1wgcUY", "TMmn8i2Fi4sDDHGMeBbmEfYnng5z8X1PTV", "TZJoBjRuonaHkPZtn7vSr8NMFYTajiy33B"]
+
+[[set]]
+entity = "Gate"
+category = "exchange"
+role = "customer deposit address"
+note = "The wallets that lend this address energy or pay its fees serve Gate only; the name is the one the built-in packs give Gate's Tron wallets (defillama-cex-wallets, tronscan-tags). Low: the wallets this rests on were named by a lender of energy alone, and a second look found nothing else that ties them to the service."
+confidence = "low"
+chain = "tron"
+file = "tron-deposit-addresses.gate-low.tron.bin"
+count = 1
+sha3_256 = "feb77d241f0b82adc4ab5e61a717b16feffdfd6c02c0646ce4d62b0c7ccf35fb"
+key_bytes = 8
+sample = ["THWQcsLCiNsq49tJzAZACZzjpE1ZvMFU24"]
 
 [[set]]
 entity = "Heleket"
@@ -343,10 +356,23 @@ role = "customer deposit address"
 note = "The wallets that lend this address energy or pay its fees serve WazirX only; the name is the one the built-in packs give WazirX's Tron wallets (tronscan-tags)."
 chain = "tron"
 file = "tron-deposit-addresses.wazirx.tron.bin"
-count = 192
-sha3_256 = "4fb7ef75efc96ac5e08468001ea595c1bb780ce9c1772c49c7f2f9a2759e93eb"
+count = 31
+sha3_256 = "7a01d4bcc887ac38969ba688e908c706d09a644f2a71c31e71497aa82094e2f7"
 key_bytes = 8
-sample = ["TA2Fq9cgUogFfb1gEBRcVzj3bGJXt72Y8f", "TMjBQCMaJgpa35NNpTafmKGWs2rdzmPHZn", "TZFFdz7gpaMbQkWsgMxsZBNPmeEDCvfT6h"]
+sample = ["TAYam5U3VD3kcqTNDSmTcYgGLeJYwYWrNP", "TS3gSc8znYA9nSVWuHn39Ex2LyBour8ftJ", "TYnRcSgAEmVV63zWcZRYRsYRhpUMtGe2A6"]
+
+[[set]]
+entity = "WazirX"
+category = "exchange"
+role = "customer deposit address"
+note = "The wallets that lend this address energy or pay its fees serve WazirX only; the name is the one the built-in packs give WazirX's Tron wallets (tronscan-tags). Low: the wallets this rests on were named by a lender of energy alone, and a second look found nothing else that ties them to the service."
+confidence = "low"
+chain = "tron"
+file = "tron-deposit-addresses.wazirx-low.tron.bin"
+count = 161
+sha3_256 = "9c6d517719f242b237a27f9b73a475eabb439ae0c13ecb7600ed784ab61dec31"
+key_bytes = 8
+sample = ["TA2Fq9cgUogFfb1gEBRcVzj3bGJXt72Y8f", "TLkEYRLtXJ95ocarrPniWmFkCVoD9P8SRL", "TZFFdz7gpaMbQkWsgMxsZBNPmeEDCvfT6h"]
 
 [[set]]
 entity = "WEEX"
@@ -355,8 +381,8 @@ role = "customer deposit address"
 note = "The wallets that lend this address energy or pay its fees serve WEEX only; the name is the one the built-in packs give WEEX's Tron wallets (defillama-cex-wallets)."
 chain = "tron"
 file = "tron-deposit-addresses.weex.tron.bin"
-count = 410
-sha3_256 = "3fea1e5bcfab907052bfac50ebbb5b4661d15dbebe8f31a5678194a4039dffa5"
+count = 399
+sha3_256 = "1057a211845351017ac5f732eeb178071e78d6a104cada5f47ad6c30282b08db"
 key_bytes = 8
 sample = ["T9yfJTSX6kNjsvcwNn8w1G4NsbdozhrPPb", "TMRaLUbq2m7voKfPeH1NJbvxG9ybRDoE7T", "TZGSF2GHAR5ETywFnDbZFzfkvWU3RMSRhn"]
 
@@ -391,8 +417,8 @@ role = "customer deposit address"
 note = "The wallets that lend this address energy or pay its fees serve WhiteBIT only; the name is the one the built-in packs give WhiteBIT's Tron wallets (tronscan-tags)."
 chain = "tron"
 file = "tron-deposit-addresses.whitebit.tron.bin"
-count = 300
-sha3_256 = "a6868eedfabda4940c5206716545a66ff39568030cc2ff1b500fed5c128cd5bc"
+count = 297
+sha3_256 = "f55a0f308347a37c03fe968ff7071e9a96574ac20fbdf29cdc5b72a960e73f29"
 key_bytes = 8
 sample = ["TABM6JK8R9PzSgiaSNsKggHqNJnsujuZcA", "TNGs6iSSQXtk7Nq1kYEmd58TUFpUZzNwPb", "TZDQzdtfNN1xuUJNPV5D6kGJ88cHpm3PsD"]
 

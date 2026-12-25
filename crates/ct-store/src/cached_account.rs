@@ -10,7 +10,7 @@ use ct_core::{
     TokenBalance,
 };
 use ct_providers::account::normalize_tx_hash;
-use ct_providers::{AccountProvider, Payments, PaymentsAsked, Result, TransfersPast};
+use ct_providers::{AccountProvider, Payments, PaymentsAsked, Prices, Result, TransfersPast};
 
 use crate::cached::{CachePolicy, CacheStats};
 use crate::error::StoreError;
@@ -364,6 +364,10 @@ impl<P: AccountProvider> AccountProvider for CachedAccount<P> {
     /// The list of the last hours grows: never cached.
     async fn payments_between(&self, asked: &PaymentsAsked) -> Result<Payments> {
         self.inner.payments_between(asked).await
+    }
+
+    async fn prices_at(&self, time: u64) -> Result<Prices> {
+        self.inner.prices_at(time).await
     }
 
     /// A freeze changes: never cached (ADR-0051).

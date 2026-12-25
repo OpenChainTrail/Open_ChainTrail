@@ -8,3 +8,23 @@
 # pack = "ex-example"   # its id: the file in data/labels without .toml
 # on = "2026-12-27"     # the day, so that a pack can be corrected a second time
 # why = "Two addresses were a customer's own, not the exchange's (issue 12)."
+
+[[correction]]
+pack = "matched-company-wallets"
+on = "2026-12-25"
+why = "Names that rested on one sign: 16 Ethereum and 6 Tron wallets taken out (nine of them called Relay's by a common library's default), 20 and 9 lowered to Low (ADR-0137)."
+
+[[correction]]
+pack = "matched-company-wallets-reported"
+on = "2026-12-25"
+why = "Six Tron wallets named only by an energy lender that serves others too taken out, two lowered to Low (ADR-0137)."
+
+[[correction]]
+pack = "tron-deposit-addresses"
+on = "2026-12-25"
+why = "236 deposit addresses that rested on those wallets alone taken out, 162 lowered to Low (ADR-0137)."
+
+[[correction]]
+pack = "tron-deposit-addresses-reported"
+on = "2026-12-25"
+why = "342 deposit addresses that rested on those wallets alone taken out, 121 lowered to Low (ADR-0137)."

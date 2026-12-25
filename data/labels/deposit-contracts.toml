@@ -6,7 +6,7 @@ source = "https://registry.opendata.aws/aws-public-blockchain/"
 publisher = "Counted on the Ethereum ledger by the ChainTrail project"
 licence = "Ledger facts"
 as_of = "2026-12-22"
-description = "Codes that a service makes its customers' deposit contracts with: each contract that holds one is another of that service's deposit addresses. 38 codes of 23 companies, held by 5723816 contracts, and 116 codes whose wallet no label named when they were counted. No row names anyone: the name is the label of the wallet the contracts pay."
+description = "Codes that a service makes its customers' deposit contracts with: each contract that holds one is another of that service's deposit addresses. 39 codes of 23 companies, held by 5725011 contracts, and 116 codes whose wallet no label named when they were counted. No row names anyone: the name is the label of the wallet the contracts pay."
 category = "unknown_service"
 confidence = "medium"
 basis = "derived"
@@ -147,6 +147,14 @@ pays = "0xcdd37ada79f589c15bd4f8fd2083dc88e34a2af2"
 contracts = 94005
 paying = 3007
 example = "0xd032f9bb2820ba3bd779c66099e7d8e4a0e69784"
+
+# sideshiftai
+[[code]]
+keccak256 = "0xdf4852962e456a7be39353f4a3f081df613e02f4ac7c40a95d7277c1e78b001a"
+pays = "0xcdd37ada79f589c15bd4f8fd2083dc88e34a2af2"
+contracts = 1195
+paying = 1195
+example = "0x8cd4b6db0fe8629c972d463fd8712c04803a431d"
 
 # nobitex
 [[code]]

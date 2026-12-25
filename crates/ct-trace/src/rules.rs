@@ -59,6 +59,10 @@ use ct_heuristics::btc::shape::{
 use ct_heuristics::lookalike::{
     LOOKALIKE_MIN_END, LOOKALIKE_MIN_SHARED_EVM, LOOKALIKE_MIN_SHARED_TRON,
 };
+use ct_heuristics::payout_match::{
+    PAYOUT_MATCH_AFTER, PAYOUT_MATCH_AFTER_BITCOIN, PAYOUT_MATCH_AROUND, PAYOUT_MATCH_CHANCE,
+    PAYOUT_MATCH_HEURISTIC, PAYOUT_MATCH_MIN_DOLLARS,
+};
 use ct_heuristics::pays_into::{PAYS_INTO_ELSEWHERE_DIVISOR, PAYS_INTO_MIN_PAYMENTS};
 use serde::Serialize;
 
@@ -82,6 +86,13 @@ pub const PAYOUT_CHAIN_MIN_SHARE_PERCENT: u64 = 5;
 pub const PAYS_INTO_MIN_SHARE_PERCENT: u64 = 5;
 /// Busy ends of one trace it is looked for at, the largest first: one page is read for each.
 pub const PAYS_INTO_MAX_READS: usize = 3;
+
+/// "Possibly the payment made for it" (TRACING.md §4.10, ADR-0134) is looked for only this long
+/// after a payment into a swap service: before, its payout may still be to come, or be missing
+/// from a source's list (`ct_service::payout_match`, which uses these constants).
+pub const PAYOUT_MATCH_WAIT_SECS: u64 = 3_900;
+/// Payments into such a service it is looked for at in one trace, the largest first.
+pub const PAYOUT_MATCH_MAX_READS: usize = 3;
 
 /// Pages of the payer's recent activity the service reads for the look-alike check at a
 /// trace's start (`ct_service::lookalike`, which uses this constant).
@@ -965,6 +976,53 @@ fn possible_patterns() -> Vec<Rule> {
                      the exchange: the ledger shows the same payments for all three, and only the exchange's \
                      records say which. The page read is not among the facts \"Verify facts\" checks. A busy \
                      wallet without the note was not shown to be anyone else's."
+                .into(),
+        },
+        Rule {
+            id: PAYOUT_MATCH_HEURISTIC,
+            name: "Possibly the payment a swap service made for it",
+            chains: BOTH,
+            section: "4.9",
+            detects: "The trace paid into FixedFloat or SideShift, which take one coin and pay out \
+                      another, often on another chain. Of the service's own payments out in the \
+                      minutes after, one is worth what the service pays for such a deposit."
+                .into(),
+            thresholds: vec![
+                "The service pays out a fixed share of what came in, less a network fee. Each of its payments \
+                 out is compared by what it is worth, at the prices of the minute the deposit was made, and by \
+                 how long after the deposit it was made."
+                    .into(),
+                "A payment went into the service when the address paid sent it on to one of the service's wallets, \
+                 or a label names it, or, on Ethereum, its contract has the code of the service's deposit \
+                 contracts: then even that is only likely, and the note says so."
+                    .into(),
+                format!(
+                    "Looked at are its payments on Bitcoin, Ethereum and Tron in ether, bitcoin, TRX, USDT and \
+                     USDC, up to {:.0} minutes after the deposit, {:.0} for bitcoin.",
+                    PAYOUT_MATCH_AFTER / 60.0,
+                    PAYOUT_MATCH_AFTER_BITCOIN / 60.0
+                ),
+                format!(
+                    "Against it counts every payment of about that size the service made in the {:.0} hours \
+                     before and after: the more there are, the likelier one fits by chance. A chain that could \
+                     not be read counts against it too.",
+                    PAYOUT_MATCH_AROUND / 3_600.0
+                ),
+                format!(
+                    "One is named only where its chance is {:.0}% or more, for deposits worth ${PAYOUT_MATCH_MIN_DOLLARS:.0} \
+                     or more, and only once {} minutes have passed since the deposit. For most deposits none is.",
+                    PAYOUT_MATCH_CHANCE * 100.0,
+                    PAYOUT_MATCH_WAIT_SECS / 60
+                ),
+                "That the payment was made for this deposit is an inference and at most Medium: shown as \
+                 \"possibly\" with its chance, it changes no amount and no end, and the trace goes on there \
+                 only when you ask for it."
+                    .into(),
+            ],
+            limits: "No ledger joins the two payments: only the service's records can confirm it. The rates and \
+                     wallets are those of December 2026; if the service changes them, fewer payments are named. \
+                     Payments out in other coins or on other chains are not looked at, and where none is named, \
+                     none was ruled out. What was read is not among the facts \"Verify facts\" checks."
                 .into(),
         },
     ]

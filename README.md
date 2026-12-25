@@ -100,7 +100,8 @@ unless you set a proxy in Settings. A service you use with your own key can tie 
 - **Contract names there:** sourcify.dev, api.4byte.sourcify.dev.
 - **Tron:** api.trongrid.io, apilist.tronscanapi.com, tron-rpc.publicnode.com.
 - **Only when a forward trace pays into THORChain** (a network that swaps coins across chains): gateway.liquify.com,
-  and the hosts above of the chain it paid out on.
+  and the hosts above of the chain it paid out on. **Into FixedFloat or SideShift:** the hosts above of Bitcoin,
+  Ethereum and Tron, for what the service paid out around then.
 - **Only when a forward trace pays into NEAR Intents** (a service that does the same), or ends at an unspent bitcoin
   that service may hold: transfers.main.fastnear.com, tx.main.fastnear.com, rpc.mainnet.fastnear.com.
 - **By itself, once a week, unless you switch it off in Settings:** github.com, which sends on to
