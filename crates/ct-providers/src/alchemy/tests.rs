@@ -3603,6 +3603,16 @@ async fn the_blocks_of_a_time_are_found_whatever_the_pace_of_the_chain() {
     }
 }
 
+/// The two pools' real answers at the last block before 2026-12-23 12:00 UTC (26692950), the
+/// prices compared with those worked out from the saved words by a separate script.
+#[tokio::test]
+async fn prices_from_the_pools_saved_answers() {
+    let prices = api("prices").prices_at(1_798_027_200).await.unwrap();
+    assert!((prices.own - 1519.823).abs() < 0.01, "{}", prices.own);
+    let bitcoin = prices.bitcoin.unwrap();
+    assert!((bitcoin - 47_244.6).abs() < 0.5, "{bitcoin}");
+}
+
 #[tokio::test]
 async fn prices_are_those_of_the_block_of_the_time() {
     let steady: fn(u64) -> u64 = |b| 1_700_000_000 + b * 12;
