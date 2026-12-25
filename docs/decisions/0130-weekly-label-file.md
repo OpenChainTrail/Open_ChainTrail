@@ -115,7 +115,9 @@ meaning in every later format, so that an old version still learns that a newer 
 - An old version goes on getting labels for as long as it can read them, also where nobody updates it.
 - If the password is lost, a new one is saved and its public key goes into the next version. Older copies then keep
   the labels they have.
-- The release `labels` has its files replaced. GitHub's setting "immutable releases" forbids that for every release made
-  after it is switched on, so it is switched on only once this one exists, and `labels` is never deleted afterwards.
+- The release `labels` has its files replaced, so GitHub's setting "immutable releases" stays off. GitHub says it holds
+  for later releases only, but [users report](https://github.com/orgs/community/discussions/171210) that an older release
+  is locked too at its next edit, and a locked name can never be used again. The daily watch compares the files of every
+  version with their record instead (ADR-0131).
 - A label's name, source and licence are in its pack, so the Labels page shows them for a fetched pack as for a
   built-in one (docs/LEGAL_REVIEW.md).

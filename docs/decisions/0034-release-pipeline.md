@@ -26,7 +26,7 @@ ADR-0001 rules out unless a free route exists.
 1. **The live gate runs in GitHub Actions** (`accuracy-gate.yml`, started by hand from the Actions
    tab): `cargo test -p ct-verify -- --ignored`, which checks every golden recording, Bitcoin and
    Ethereum/Tron, against the chain and second sources. Ethereum needs the owner's free Alchemy and
-   Infura keys, kept as repository secrets (`CT_ALCHEMY_KEY`, `CT_INFURA_KEY`; the optional Tron
+   Infura keys, kept as secrets of the environment `keys` (ADR-0131; `CT_ALCHEMY_KEY`, `CT_INFURA_KEY`; the optional Tron
    keys as `CT_TRONGRID_KEY`, `CT_TRONSCAN_KEY`). They are never in the repository; GitHub hides
    them in logs and gives them to no fork's pull request. The run keeps each case's tallies,
    notes and stated gaps on its summary page and its log for 90 days.

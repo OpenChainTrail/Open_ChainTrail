@@ -77,6 +77,9 @@ jobs:
     name: ${{ matrix.chain }} checked live
     runs-on: ubuntu-latest
     timeout-minutes: 200
+    environment:
+      name: keys
+      deployment: false
     strategy:
       fail-fast: false
       matrix:
@@ -138,6 +141,9 @@ jobs:
     name: bitcoin checked live (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 200
+    environment:
+      name: keys
+      deployment: false
     strategy:
       fail-fast: false
       # One part at a time: blockstream.info limits each client, and these are one client.

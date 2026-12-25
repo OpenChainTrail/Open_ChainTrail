@@ -37,6 +37,9 @@ class Rights(unittest.TestCase):
         self.assertGreater(len(files), 14)
         self.assertIn(".github/actions/rust/action.yml", files)
         for path, text in files.items():
+            for job in re.split(r"(?m)^  (?=[\w-]+:$)", text):
+                if set(re.findall(r"secrets\.(\w+)", job)) - {"GITHUB_TOKEN"}:
+                    self.assertRegex(job, r"\n    environment:\n      name: (keys|labels)\n", f"{path}: {job[:40]}")
             said = locks.rights_of(text)
             self.assertEqual([one for one in said["unclear"] if one.startswith("line ")], [], path)
             self.assertEqual(said["loose"], [], path)
