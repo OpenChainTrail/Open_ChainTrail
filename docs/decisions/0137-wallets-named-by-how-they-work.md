@@ -128,3 +128,24 @@ companies, on days not used to make the rule. It answers rarely. Three new names
 period, Low. Shared customers alone do **not** name a wallet: right on hidden names (168 of 176), but on
 wallets nobody has named the payment settings agree with 8 of its 95 answers, because the customers of the
 largest exchanges use everything.
+
+## Addendum of 2026-12-25: the corrected rules, judged on new days
+The correction above asks for a second sign beside the first. Both corrected rules were written down and then
+judged on days not used to make them.
+
+1. **Payment settings on Ethereum** (a setting that is the company's own among all wallets, and a second sign):
+   184 right and 0 wrong, 7 companies, on 18 to 20 November 2026. A wrong company would be confirmed by chance in
+   62 of 13,542 tries (0.46%).
+2. **Energy lenders on Tron** (a lender judged over all periods together, and a second sign): 24 right and 0 wrong,
+   8 companies, on 18 new periods. One of three second signs ("the lender carries a label itself") was struck
+   after the test, because it named a wallet the audit had refused; the figure is the one without it.
+3. **Built in:** 408 of the 414 Ethereum wallets, most of them deposit or collecting wallets, and all 8 Tron
+   ones, Medium. Before that each Ethereum wallet's own newest payments were read once more, up to 1,000 each way: in 398
+   more than half of what it pays goes to the company's labelled wallets, in 10 those lead among all named ones.
+   Left out: 5 where that reading showed no link (4 at Upbit, 1 at Bybit), and 1 the built-in packs hold already.
+   Where the name of the wallets paid is a third party's (AlphaPo, Stake.com, Mixin, Lucky.fun), the
+   new ones are in `matched-company-wallets-reported`.
+4. **Ends of test payments** (the listed half only) looked at one by one: Celsius Network's payout and collecting
+   wallets, OKCoin's and OKLink's payout wallets on Bitcoin (`named-wallets`), CoinW's collecting wallet of 2021 on
+   Tron. The other ten of that half have no honest name. One was refused although it spent once with an
+   address labelled Cash App: 21 inputs of nearly the same sum at mixed address forms look like a mixer.

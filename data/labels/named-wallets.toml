@@ -6,8 +6,8 @@ title = "Services' wallets ChainTrail matched one by one"
 source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0135-services-wallets-named-from-the-whole-ledger.md"
 publisher = "ChainTrail (read from the ledgers; what each name rests on is in its note)"
 licence = "Ledger facts; each name rests on what its note says: a theft the service confirmed, a document, the service's own published sales or coin list, or labels the built-in packs hold (ADR-0135)"
-as_of = "2026-12-24"
-description = "Hot wallets, collecting wallets and deposit addresses of services that ChainTrail matched to the service one at a time from 2026-12-23 to 2026-12-24, each with the test it passed in its note: the wallet a confirmed theft emptied, the wallet that pays the sales a service publishes, a wallet that collects the deposit addresses of a labelled one, one hot wallet per coin beside an exchange's tagged wallets. 738 addresses of 61 services."
+as_of = "2026-12-25"
+description = "Hot wallets, collecting wallets and deposit addresses of services that ChainTrail matched to the service one at a time from 2026-12-23 to 2026-12-25, each with the test it passed in its note: the wallet a confirmed theft emptied, the wallet that pays the sales a service publishes, a wallet that collects the deposit addresses of a labelled one, one hot wallet per coin beside an exchange's tagged wallets. 742 addresses of 64 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -1531,4 +1531,39 @@ role = "wallet that collects customers' deposits"
 note = "Shares 10 or more deposit addresses with a collecting wallet the built-in packs name XT.com (USDT and USDC, the year to 2026-12-23); of 54 labelled pairs joined this way, 53 were one company's."
 ethereum = [
     "0xcead9b0b02dfdc457c5d7e09cce303f1e86d7ce1",
+]
+
+[[group]]
+entity = "Celsius Network"
+category = "wallet_service"
+role = "payout wallet, 2021 to June 2022"
+note = "Until June 2022 filled only by bc1qa56lzf7d05ttur003zmuzwrgl3x0qau5zm2qzn, which collects from addresses the built-in packs name Celsius Network (229 of 229 receipts read in February 2021). Its payments to customers ended on 2022-06-12, the day Celsius stopped withdrawals."
+bitcoin = [
+    "bc1qyemk24czaa6a2nr89nrz775ewvptxg7yfe750u",
+]
+
+[[group]]
+entity = "Celsius Network"
+category = "wallet_service"
+role = "collecting wallet, 2021 to 2022"
+note = "391 of 406 receipts read are paid by addresses the built-in packs name Celsius Network, none by another company; it alone filled the wallet whose payments to customers ended on the day Celsius stopped withdrawals."
+bitcoin = [
+    "bc1qa56lzf7d05ttur003zmuzwrgl3x0qau5zm2qzn",
+]
+
+[[group]]
+entity = "OKCoin"
+role = "payout wallet, 2016 to January 2017"
+note = "About 70% of the money it received comes from addresses the built-in packs name OKCoin; the only other named payer is one payment of 0.01 from Huobi. The change of those payments went on to this wallet too, in 40 of 40 drawn at random."
+bitcoin = [
+    "1Y2sKhUZvsP2EANpKra3FaFZufHq5VEwT",
+]
+
+[[group]]
+entity = "OkLink.com"
+category = "wallet_service"
+role = "payout wallet, 2015 to 2017"
+note = "414 of 416 receipts read come from addresses the built-in packs name OkLink.com, and the change of those payments went on to this wallet in 40 of 40 drawn at random: it is the way out. OKLink was OKCoin's wallet, later its money transfer network."
+bitcoin = [
+    "19mJhZAZsRCC6abZXRrz8jQixTqEWfrXUM",
 ]

@@ -5,8 +5,8 @@ title = "Services' wallets matched by how they work, under a third party's name"
 source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md"
 publisher = "ChainTrail (read from the ledgers; the services' names are Arkham Intelligence's, read from its public pages by a person)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it (facts, attributed to it; ADR-0135, ADR-0137)"
-as_of = "2026-12-24"
-description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 26 addresses of 14 services."
+as_of = "2026-12-25"
+description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 85 addresses of 15 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -219,4 +219,111 @@ role = "wallet that pays the fees of the service's deposit addresses"
 note = "It pays the fees of deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
 tron = [
     "TVgCxF5LfNJMdnsXc25ArBbPQ4zBvatVpC",
+]
+
+[[group]]
+entity = "AlphaPo"
+category = "payment_processor"
+role = "deposit address or collecting wallet"
+note = "Its payments carry the fee and gas settings that, among all wallets, only this service's program uses. That alone does not carry a name; a second sign agrees: more than half of its newest payments, up to 1,000, go to wallets the built-in packs name so (read 2026-12-25)."
+ethereum = [
+    "0x0711ebbd5ecc24c74cf42a6bcbd3129ff4311c9d",
+    "0x0ac1bb3f792aaf78285c529ef8c96523cce3ee8c",
+    "0x0afd09ed61a70a3ec0d5b29c9d48317ca4f48bfa",
+    "0x0ce9050a68712536934670ae88c0148564747c34",
+    "0x1c01e0b188df95748312710a1174d0a105c468da",
+    "0x1f5adf66ada3046090c9b12500c487a1b3b5b450",
+    "0x1facf963660b8a4ab5df8c8c5cb66938871349c9",
+    "0x30bf299b3e9b785b65e6fa849c9f32dd171f07de",
+    "0x3b63ccc8b302cd6a332545379c5f913acc6e5254",
+    "0x588f06cb09ca196f1b1ec9564126f99b82430f71",
+    "0x68d18c557c68e7e3fdf0a02e40640f25e3f32477",
+    "0x742b919c5402ef3650f8790bcb2376a1b730d413",
+    "0x769b82f23244ceea099eb22131a214b6852039dc",
+    "0x78a6ae7a2da6d9cbcae7028469bc1296876cc330",
+    "0x8f8759e5c09b4fcaa8e5b1bbd385385fef44df56",
+    "0x9512cff4d398156ef46a0449ac3fb20c25a79930",
+    "0x98a660cb8a01f72ed4cd3cfca96b310f6a771beb",
+    "0x99ebd12f94717a6adb2d1d446c3cdc306d116545",
+    "0x9dc73362449ddf684d5f74f13ca15413980c41e8",
+    "0xa203da8be23ed32bf5729e5bf0cb9c5ed750c658",
+    "0xa9b1d2777c7d46ea4816a15643a19280b95bf9f8",
+    "0xb1c5148045150bcf7ea2cbea6bd93c965e0e1047",
+    "0xb6e8383ce866a92c132601a85d6a3a67fc70b5b0",
+    "0xcc4a1876da30c2894e57b26be6deaf5475ed367a",
+    "0xcfc6188e4c5392e5edaab4de458ac76326585162",
+    "0xf22cf26a2c10073ecab4d805d657be29b425800e",
+    "0xf77a44c3f78130d2423f1b3ed0b852919c5a9078",
+    "0xfed6eadccac80957f05d55459696a8d006f7494d",
+]
+
+[[group]]
+entity = "AlphaPo"
+category = "payment_processor"
+role = "wallet that works with the service's own"
+note = "Its payments carry the fee and gas settings that, among all wallets, only this service's program uses. That alone does not carry a name; a second sign agrees: its money moves with wallets the built-in packs name so more than with any other named one, and less than half of its payments reach them (read 2026-12-25)."
+ethereum = [
+    "0x2fa0971ba9765d81623f4cb120be86b0b0b54311",
+]
+
+[[group]]
+entity = "Stake.com"
+category = "gambling"
+role = "deposit address or collecting wallet"
+note = "Its payments carry the fee and gas settings that, among all wallets, only this service's program uses. That alone does not carry a name; a second sign agrees: more than half of its newest payments, up to 1,000, go to wallets the built-in packs name so (read 2026-12-25)."
+ethereum = [
+    "0x024d2d5014b97b2aa5a34b6db7ad06bc9d4ea1fd",
+    "0x0354c8267d537184f8a83a7613b1bbb33e716b61",
+    "0x16dfcba7f14336af688db3ea8aa6bea3f3e246f6",
+    "0x1854e724a9e6b3e0e46fa2d905d8f11be7f7649f",
+    "0x292e06ccd6787e74bd24ee388970041647a8dc62",
+    "0x3578d7d98cbe0c19ec49ea0ff18a52d85b7db25e",
+    "0x4b435883b3c50d08685c780f6491e88de4fdd924",
+    "0x64ee7bd024be7f814143eafd872850f844d2a2b8",
+    "0x7082ff0ad771f37fc73ba4e5e574f9f938ed332c",
+    "0x7957036ec7d5cd2fab1ee6987dc5401655590871",
+    "0x80660735d74f5340f4c3efb987da71beaa33e02c",
+    "0x8130af41e991dbe477bca8609b1ddce79d9b0f2f",
+    "0x8a7c2ac51e00d3c1291bff29dd62b616f5159160",
+    "0x90cf36c254254ab2b79be9564504c6468eaba76d",
+    "0xa0fc3486216cc3be6e114fb1968e1deed5ecafad",
+    "0xa95db3203a59a32b54b4038c445fbcd0f2c140ce",
+    "0xadc4308db8989395c0145bd959abad4486514e1e",
+    "0xb229ca42b95ff73c4172ecc85b01ed46fab4cf9a",
+    "0xb324e680449b8fe9ad06c44662a628db1bfb55a2",
+    "0xb601451cb64bb8e042ce49bb3b76024079ee1bcc",
+    "0xd9a1fee8bd26ff44fd90d90d2f4ce7e7afc8e64a",
+    "0xe0837c326a96a5c9b54b4384a812d61efd204044",
+    "0xe1d498d3dbf5fe560202478aac748a4188bda514",
+    "0xf26a55edaf8ec5528e6ffa445efa0c9a2a04d0f3",
+    "0xf2d3e309201fef3ddcac0f61c624218ea71aeabc",
+    "0xfab193637f4e8d0e82f1ddfda086c6405f7df5ff",
+    "0xfb72d1d05679ef0f675fdab4efd7f645d0b2e2cb",
+]
+
+[[group]]
+entity = "Stake.com"
+category = "gambling"
+role = "wallet that works with the service's own"
+note = "Its payments carry the fee and gas settings that, among all wallets, only this service's program uses. That alone does not carry a name; a second sign agrees: its money moves with wallets the built-in packs name so more than with any other named one, and less than half of its payments reach them (read 2026-12-25)."
+ethereum = [
+    "0x01d9f4020e2ebb5d18990f1014c3dd989763e6e5",
+]
+
+[[group]]
+entity = "Lucky.fun"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy by a wallet that serves this service only, over all periods read together. A second sign agrees: two or more of the addresses that pay into it also pay this service's labelled wallets."
+tron = [
+    "TUpaTDt5mxhgaqWouDNgXLt5SWnRS4Z78p",
+]
+
+[[group]]
+entity = "Mixin"
+category = "wallet_service"
+role = "wallet that collects customers' deposits"
+note = "The deposit addresses emptied into it are lent energy by a wallet that serves this service only, over all periods read together. A second sign agrees: two or more of the addresses that pay into it also pay this service's labelled wallets."
+tron = [
+    "TCqK3jDKHkvN2kVpxWMSxhFJYTFDEVo7SU",
 ]
