@@ -61,6 +61,9 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-2-labels).
 - [ ] Bridge deposit addresses (needed with Ethereum support, Phase 4): bridge **contracts** are labelled
       (canonical L2 bridges, Wormhole, BTTC, Hop, Synapse, Ronin; Phase 4); Celer, Across, Stargate and
       Allbridge lack a permissively licensed official list (`tools/import_official.py` REJECTED)
+- [ ] The whole-ledger grouping as a repeatable tool (ADR-0135: the study's scripts and 12 GB of working data are
+      outside the repository), and the same-wallet rule widened to every shared spend with a listed address
+      (ADR-0136, waits for the owner): until then only the listed addresses of `ledger-wallets` carry the name
 - [ ] WalletExplorer's groups (ADR-0107) read for other confirmed addresses (court-named deposit addresses, third
       parties' tags): a weaker name on the same grouping, to be measured before anything is built
 - [ ] "Possibly an address at a named exchange" (ADR-0100) on the rollups, and for ether on Ethereum once a busy

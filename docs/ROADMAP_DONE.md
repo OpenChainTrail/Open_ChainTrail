@@ -59,6 +59,10 @@ order. It is a record: an item is added when it is finished and not changed afte
       Done 2026-12-22 (ADR-0109): `swept-into-wallets`, `tools/import_swept_into.py`, 14 addresses of 12
       exchanges from 1,329 labelled addresses read; 35 of 36 already-labelled addresses found name the same exchange
       (2026-12-23, 3,278 read: 16 addresses of 13 exchanges, 40 of 41)
+- [x] Services' wallets named from the whole Bitcoin ledger and one by one (ADR-0135, 2026-12-24): `ledger-wallets`
+      and `ledger-wallets-reported` (2,053,113 listed addresses of wallets holding about 154 million,
+      `tools/import_ledger_wallets.py`), `named-wallets`, `named-wallets-reported` and `service-published-wallets`
+      (958 addresses on Bitcoin, Ethereum, Tron and the rollups)
 - [x] Name the addresses emptied together with labelled exchange addresses (ADR-0112, 2026-12-23):
       `swept-together-deposits`, `tools/import_swept_together.py`, 102,931 addresses of 10 exchanges from the
       pages already read, in address sets; two labels must meet in a group, none of 6,369 transactions joins two exchanges

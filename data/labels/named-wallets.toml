@@ -1,0 +1,1534 @@
+# Written by named_packs.py of the whole-ledger study on 2026-12-24 and kept by hand since (ADR-0135 point 8).
+# Each group's note says what the name rests on; docs/LABEL_SOURCES.md has the register.
+[pack]
+id = "named-wallets"
+title = "Services' wallets ChainTrail matched one by one"
+source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0135-services-wallets-named-from-the-whole-ledger.md"
+publisher = "ChainTrail (read from the ledgers; what each name rests on is in its note)"
+licence = "Ledger facts; each name rests on what its note says: a theft the service confirmed, a document, the service's own published sales or coin list, or labels the built-in packs hold (ADR-0135)"
+as_of = "2026-12-24"
+description = "Hot wallets, collecting wallets and deposit addresses of services that ChainTrail matched to the service one at a time from 2026-12-23 to 2026-12-24, each with the test it passed in its note: the wallet a confirmed theft emptied, the wallet that pays the sales a service publishes, a wallet that collects the deposit addresses of a labelled one, one hot wallet per coin beside an exchange's tagged wallets. 738 addresses of 61 services."
+category = "exchange"
+confidence = "medium"
+basis = "derived"
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it."
+
+[[group]]
+entity = "AltCoinTrader"
+role = "wallet that collects customers' deposits"
+note = "Shares 10 or more deposit addresses with a collecting wallet the built-in packs name AltCoinTrader (USDT and USDC, the year to 2026-12-23); of 54 labelled pairs joined this way, 53 were one company's."
+ethereum = [
+    "0x0191023fdef08dc2ce44fbb102ac7d47c3b9ced9",
+]
+
+[[group]]
+entity = "Banxa"
+category = "payment_processor"
+role = "payout wallet"
+source = "https://banxa.com/transaction-information/"
+note = "Pays the sales Banxa publishes on its own page, with the amounts to the last satoshi."
+bitcoin = [
+    "bc1q8p86yh7k0kx7359cwk2znezqjqnxy33xpxr89l",
+]
+
+[[group]]
+entity = "Betcoin.ag"
+category = "gambling"
+role = "hot wallet"
+note = "Collects from the wallet the built-in packs name Betcoin.ag: 496 collecting payments, 100% of all it receives that way, and it paid 65 different addresses; it never spends together with another address."
+bitcoin = [
+    "1LkL5wp45jhgRvNWAXegBVr9ZZdeJN69NB",
+]
+
+[[group]]
+entity = "Binance"
+role = "customer deposit address"
+note = "Emptied into the wallet the built-in packs name Binance."
+ethereum = [
+    "0x8f3100ad91cbfbe8aa58845083b25249f8ffdb29",
+    "0x9c6d589b7e6cea55138a3ea1e0ac615126290ed2",
+]
+
+[[group]]
+entity = "BingX"
+role = "payout wallet"
+note = "253 of its payments are a sum sent in at BingX's collecting wallet on Ethereum minutes before, less BingX's fee (none expected by chance)."
+tron = [
+    "TTRMwhxtUdgykYPoeq6eEUKLmj26Y4KtcG",
+]
+
+[[group]]
+entity = "BingX"
+role = "wallet that collects customers' deposits"
+note = "Shares 10 or more deposit addresses with a collecting wallet the built-in packs name BingX (USDT and USDC, the year to 2026-12-23); of 54 labelled pairs joined this way, 53 were one company's."
+ethereum = [
+    "0x4e5bc1cd2c421ecfef65395b3237f90a97178c55",
+    "0xac7b1b390becb677db28041c29ff86374afd861c",
+]
+
+[[group]]
+entity = "Bit2Me"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+note = "Collects from about 3,700 deposit addresses, and 91% of its coins are on Bit2Me's public coin list. One sign only."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x4637ac1282a183dcc2e254543437fb6f95bf959e",
+]
+
+[[group]]
+entity = "Bitbuy"
+role = "collecting or payout wallet"
+note = "Bitbuy and Coinsquare have one owner (WonderFi). The collecting wallet of the addresses grouped as Bitbuy's and its two payout wallets; all three were emptied two days before the owner's announced move of its wallets."
+bitcoin = [
+    "bc1q39kdmrkt2gj0kdx28dzz5907rnw7jx2qcre7f3",
+]
+
+[[group]]
+entity = "Bitbuy"
+role = "collecting or payout wallet"
+note = "Bitbuy and Coinsquare have one owner (WonderFi). The collecting wallet of the addresses grouped as Bitbuy's and its two payout wallets; all three were emptied two days before the owner's announced move of its wallets; collects from the wallet the built-in packs name Bitbuy: 404 collecting payments, 99% of all it receives that way, and it paid 1,554 different addresses; it never spends together with another address."
+bitcoin = [
+    "bc1qmqt4s8tvtq90ufsa7ekjut273wqfek0eejlcju",
+]
+
+[[group]]
+entity = "Bitbuy"
+role = "collecting or payout wallet"
+note = "Bitbuy and Coinsquare have one owner (WonderFi). The collecting wallet of the addresses grouped as Bitbuy's and its two payout wallets; all three were emptied two days before the owner's announced move of its wallets; collects from the wallet the built-in packs name Bitbuy: 409 collecting payments, 99% of all it receives that way, and it paid 1,513 different addresses; it never spends together with another address."
+bitcoin = [
+    "bc1q7fm6jpdxva5cyjzdcyheajuhts7xhan7ufd75r",
+]
+
+[[group]]
+entity = "Bitbuy"
+role = "hot wallet"
+note = "Bitbuy and Coinsquare have one owner (WonderFi). Four deposit addresses are emptied into it and 6,299 forwarding contracts sent it ether; it pays out coins on Bitbuy's own list."
+ethereum = [
+    "0xe9bdb4219706914441178bc8357e8551b53d8cbf",
+]
+
+[[group]]
+entity = "Bitbuy"
+role = "hot wallet"
+note = "Bitbuy and Coinsquare have one owner (WonderFi). Took what the older wallet held on 2022-03-02; the first paid Coinsquare's labelled wallet, and 20 of the 24 coins it pays out are on Bitbuy's own list."
+ethereum = [
+    "0xa760c65ee687c854c9f20d90d9e5c7d27eb742b8",
+    "0xffc19fe32623c6aeccdbae37f631589a45196385",
+]
+
+[[group]]
+entity = "Bitbuy"
+role = "hot wallet"
+note = "Collects from the wallet the built-in packs name Bitbuy: 119 collecting payments, 98% of all it receives that way, and it paid 497 different addresses; it never spends together with another address."
+bitcoin = [
+    "bc1q9c7jp9y9zq63rcg2d3jgjrdfexdt8jdadzjc2j",
+]
+
+[[group]]
+entity = "Bitget"
+role = "wallet that collects customers' deposits"
+note = "Shares 10 or more deposit addresses with a collecting wallet the built-in packs name Bitget (USDT and USDC, the year to 2026-12-23); of 54 labelled pairs joined this way, 53 were one company's; its payments are sums sent in at a labelled exchange minutes before, less a fixed fee: 35 such payments, 0 expected by chance (the rule was right for 56 of 57 labelled pairs)."
+ethereum = [
+    "0xed9ab5bc05a0152b9dc2f7902e8369af7bc18771",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "collecting wallet"
+note = "Fills the two Bithumb wallets a public report of 2018 on the exchange's theft prints."
+bitcoin = [
+    "18x5Wo3FLQN4t1DLZgV2MoAMWXmCYL9b7M",
+    "1LhWMukxP6QGhW6TMEZRcqEUW2bFMA4Rwx",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "hot wallet"
+note = "Collects from the wallet the built-in packs name Bithumb: 3,403 collecting payments, 100% of all it receives that way, and it paid 3,802 different addresses; it never spends together with another address."
+bitcoin = [
+    "31w3iWUN5EMJMW2YRCc5m4RFqm3zN61xK2",
+]
+
+[[group]]
+entity = "Bithumb"
+confidence = "low"
+role = "hot wallet for one coin"
+note = "Holds one coin Bithumb lists and has the customers of Bithumb's one-coin wallets; not paid by a labelled wallet."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x0f13c62141b00ba8e207c3b665e08e0d90faae0a",
+    "0x1192d9f030327da9e68c6b55a8e8d19fd41338de",
+    "0x158b7d42c6b65d9352a8110eb32ea1c58b049a61",
+    "0x2cc64f090cc8b59804e46ef341553d19b1794c1b",
+    "0x319cd84bbb5c4cde8c8ed64a59202568891b1c0d",
+    "0x375dbd7f402c0991ab23d6ef3efa966caa4a6c17",
+    "0x8c072367f3cd8d24fe62e0bed3365d14586f5108",
+    "0x8c724daba7be4f20b12b9a989ea75890144fe255",
+    "0x969ca8c6a26c614bf35fc30a63d1b610bfef21d5",
+    "0xbfbdf97f12ba7f89d940333d2f237602920d4c6a",
+    "0xcf2d45d5a6542f0f4d51bca54538d4d8e04f0859",
+    "0xe5a1ab8b31c1e3cae45ba33c9fe173342deb059e",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "hot wallet for one coin"
+note = "Holds one coin and is paid by a wallet the built-in packs name Bithumb."
+ethereum = [
+    "0x00f4a4df8a2db5df0354502803b68365a5c69ddf",
+    "0x0ffc6dde77dcd8fab2300876b96a7353fed57d88",
+    "0x24817d85ff7be95f1996215a5efb7e7388d175be",
+    "0x26f57a916f4f9d33dad5d6f420f8bd1d0d997f6d",
+    "0x3230fb3453d1522a64603516c84d6e6c00c3838e",
+    "0x3e7cc7214983c6ba39e6b14044b84f4c64ed06fc",
+    "0x55bdc81f3513fb031f1da13782ff0490eda04cba",
+    "0x598e13156492ace6558281b1713807d6bfba06d6",
+    "0x77fe608f8eff54ef0299c99c19f8d45d6ee23626",
+    "0x7a985e6be104acd6e1e0392252855eefcfedfbd2",
+    "0x87612a26230a61efb96c481e82ae694b13503d3e",
+    "0x89360de8a66124eb8d5adfc8d797976c48d6b13e",
+    "0xa5a0441549421c2d4a4cc0cdacd98485808a86ae",
+    "0xa7adaac8ade8265812954dddaecc85c467030bf4",
+    "0xd56fae1690a23414dc1d7f3d52a6b68a0c91cfad",
+    "0xd598ba48da3280654cd8cc90b28d16b1208a0941",
+    "0xe57e42ee9265d0387a29e8d80c1fc59e401be175",
+    "0xf3d8f38c01af8a7506fcf771bb04bae3365adc2c",
+    "0xf613439536048878d1f212293165619aa50528d9",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "payout wallet"
+note = "73 of its payments are a sum sent in at a labelled exchange minutes before, less a fixed fee (3 expected by chance; the rule was right for 56 of 57 labelled pairs)."
+tron = [
+    "TN12qS4gM6qs3B2R4XjuT2zf6BomaDGdRY",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "wallet that collects customers' deposits"
+note = "Shares 10 or more deposit addresses with a collecting wallet the built-in packs name Bithumb (USDT and USDC, the year to 2026-12-23); of 54 labelled pairs joined this way, 53 were one company's."
+ethereum = [
+    "0x224355fca3e74bbb26ba0972a27c874956346626",
+    "0x78e44c9d71827498d9f06a8540663ee37bfb7ace",
+]
+
+[[group]]
+entity = "Bitkub"
+role = "hot wallet"
+note = "In January 2023 it sent 176 BTC to an address DefiLlama lists for Bitkub; the same deposit addresses were collected into it, and it made about 85,000 payments."
+bitcoin = [
+    "39H1bAjRinsavmKURJaXkhJk3ngovhTfv5",
+]
+
+[[group]]
+entity = "Bitkub"
+role = "wallet that collects customers' deposits"
+note = "On 2023-05-31 it sent what it held to an address DefiLlama lists for Bitkub; a group of about 129,000 deposit addresses was collected into it 5,281 times."
+bitcoin = [
+    "3AM72PRVf2ofww5EyHJ868Q31ECVEL3RXG",
+]
+
+[[group]]
+entity = "BitoPro"
+confidence = "low"
+role = "hot wallet"
+note = "Robbed in the theft of 2025-05-08 that BitoPro confirmed; few payments of its own before it."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+tron = [
+    "TSUUVjysXV8YqHytSNjfkNXnnB49QDvZpx",
+]
+
+[[group]]
+entity = "BitoPro"
+role = "hot wallet"
+note = "Robbed in the theft of 2025-05-08 that BitoPro confirmed; it paid 169 different addresses just before."
+tron = [
+    "TLRajJ3VTNsi9insYMc2ShqKMTs8RfzwWn",
+]
+
+[[group]]
+entity = "BitoPro"
+role = "hot wallet"
+note = "Robbed in the theft of 2025-05-08 that BitoPro confirmed; it paid 199 addresses on two days of April 2025 and is refilled by a wallet the built-in packs name BitoPro."
+ethereum = [
+    "0xdd72a29ef5395a9c7de8e18ff8f22fd8b8f8a889",
+]
+
+[[group]]
+entity = "Bitrefill"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+source = "https://api.bitrefill.com/x402/checkout/info"
+note = "Collects from about 124,500 deposit addresses on Ethereum; Bitrefill's own payment interface names this address as the one to pay on Base and Arbitrum."
+ethereum = [
+    "0x480cd46e6fade651a0437deadda53d5c8e7d846a",
+]
+
+[[group]]
+entity = "Bittrex"
+role = "hot wallet"
+note = "Collects from the wallet the built-in packs name Bittrex: 4,943 collecting payments, 100% of all it receives that way, and it paid 24,843 different addresses; it never spends together with another address."
+bitcoin = [
+    "13vHWR3iLsHeYwT42RnuKYNBoVPrKKZgRv",
+]
+
+[[group]]
+entity = "Brasil Bitcoin"
+role = "wallet that collects customers' deposits"
+note = "Shares 10 or more deposit addresses with a collecting wallet the built-in packs name Brasil Bitcoin (USDT and USDC, the year to 2026-12-23); of 54 labelled pairs joined this way, 53 were one company's."
+ethereum = [
+    "0x04c079bb31deed8391015eed8d6b625a40957058",
+]
+
+[[group]]
+entity = "BtcTurk"
+role = "hot wallet"
+note = "Paid the thief's address that the exchange's own notice of its theft prints."
+bitcoin = [
+    "bc1q2849q8t4zefdqjqal6w5u84epdwy6lpmyft3kruw5ht05v4st3pqzq85ra",
+    "bc1qux35ngw3dmhvpxuqt47wwmltnjqqvfq4nkqajecnjatrl8jg7hescpuny0",
+]
+
+[[group]]
+entity = "BtcTurk"
+confidence = "low"
+role = "wallet"
+note = "Named for BtcTurk by one customer's public post of a withdrawal; no second sign."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+bitcoin = [
+    "33DXQevnUhv3MMhKaeNV7uagxdtrwmyoQV",
+]
+
+[[group]]
+entity = "BtcTurk"
+role = "wallet that collects customers' deposits"
+note = "All 135 payments into the wallet Etherscan tags BtcTurk in six days come from this wallet, and its coins fit BtcTurk's public coin list."
+ethereum = [
+    "0xb334a61a6209f14b5fa5f1684a4ed7621f66e1ef",
+]
+
+[[group]]
+entity = "Bybit"
+role = "wallet that collects customers' deposits"
+note = "Shares 10 or more deposit addresses with a collecting wallet the built-in packs name Bybit (USDT and USDC, the year to 2026-12-23); of 54 labelled pairs joined this way, 53 were one company's."
+ethereum = [
+    "0x7b5346e38749748e0f847e39f1f25fe983c64fae",
+]
+
+[[group]]
+entity = "ChangeNOW"
+category = "swap_service"
+role = "hot wallet"
+note = "Its hot wallet in July 2024 by a public write-up of a theft; 1,793 payments in one day."
+ethereum = [
+    "0x077d360f11d220e4d5d831430c81c26c9be7c4a4",
+]
+
+[[group]]
+entity = "ChangeNOW"
+category = "swap_service"
+role = "wallet that collects customers' deposits"
+note = "Named first by a customer's public review; deposits of two thefts whose destinations an investigator lists with ChangeNOW (2023-11-11, 2024-08-19) were collected into the second, and the first paid a thief on the day the labelled ChangeNOW wallet on Ethereum paid the same thief."
+bitcoin = [
+    "37jAAWEdJ9D9mXybRobcveioxSkt7Lkwog",
+    "37jdMXYbvg3dKzJ4pGSYiABiXoBy4putZq",
+]
+
+[[group]]
+entity = "ChangeNOW"
+category = "swap_service"
+role = "wallet that collects customers' deposits"
+note = "The wallet Etherscan tags ChangeNOW is paid by this wallet alone (80 of 80 payments in six days) and pays it back; 93% of what it pays in other coins is on ChangeNOW's own currency list."
+ethereum = [
+    "0x64cdaa89629fe003eaa31b480d8b63372d109a53",
+]
+
+[[group]]
+entity = "Coinbase"
+role = "payout contract"
+note = "Six wallets the built-in packs name Coinbase fund it; its newest 1,000 payouts went to 698 different addresses in about 100 minutes; first used 2026-10-13."
+base = [
+    "0xbf2f1213f47e76f1c1d9b7a536f2cb8b347d59b4",
+]
+
+[[group]]
+entity = "Coinbase"
+confidence = "low"
+role = "wallet"
+note = "137 coins it deals in are on Coinbase's public coin list and 2 are not, a better fit than any other exchange's list; the coins alone often mislead."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0xf6648278849f3615c93e712521cd2562464383d6",
+]
+
+[[group]]
+entity = "CoinEx"
+role = "hot wallet"
+note = "Robbed in the theft of 2023-09-12 that CoinEx confirmed; it paid 93 different addresses just before."
+tron = [
+    "TFp4V3S9JqJyQAMMCewyn4aAaLueJwzS7H",
+]
+
+[[group]]
+entity = "CoinEx"
+role = "wallet that collects customers' deposits"
+note = "Shares 10 or more deposit addresses with a collecting wallet the built-in packs name CoinEx (USDT and USDC, the year to 2026-12-23); of 54 labelled pairs joined this way, 53 were one company's."
+ethereum = [
+    "0x016606acc6b0cfe537acc221e3bf1bb44b4049ee",
+    "0x2df9b935c44057ac240634c7536511d8aa03028d",
+    "0x5136e8b6f19af9ee980bcfa49587032b35bf3181",
+    "0x55f6dd230846b85a39e6957e1458fc2020687574",
+    "0x720ea290f8a1fdb611e3cb10d90a5de78fe35963",
+    "0xb8d7926288551f04766c8e09805ef3a401177fc0",
+    "0xd51f91ae55509e560fd6ffe37f3d64826e75bfb4",
+]
+
+[[group]]
+entity = "CoinEx"
+role = "wallet that collects customers' deposits"
+note = "Shares 10 or more deposit addresses with a collecting wallet the built-in packs name CoinEx (USDT and USDC, the year to 2026-12-23); of 54 labelled pairs joined this way, 53 were one company's; CoinEx's deposit contracts pay it."
+ethereum = [
+    "0x0cbfa0f27f43222ee92245d93742e5caf3741efb",
+    "0x50ef5ed097913c223827636890cfb9ed492f5955",
+]
+
+[[group]]
+entity = "Coinone"
+confidence = "low"
+role = "wallet"
+note = "108 coins it deals in are on Coinone's public coin list and 0 are not, a better fit than any other exchange's list; the coins alone often mislead."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x687c802162e79ad95309df8eedcb8e814c7f459e",
+]
+
+[[group]]
+entity = "Coinsbuy"
+category = "payment_processor"
+role = "hot wallet"
+note = "Robbed in the theft Coinsbuy confirmed, as a public write-up of it names the wallet; it paid 133 different addresses just before."
+tron = [
+    "TCEEJKaAT4mF3AsjqwUUHmHvosq67x3FTz",
+]
+
+[[group]]
+entity = "Coinsbuy"
+category = "payment_processor"
+role = "hot wallet"
+note = "Robbed in the theft Coinsbuy confirmed, as a public write-up of it names the wallets."
+ethereum = [
+    "0x340fd3b164ce979b103684ee74dc66ca6d5782ba",
+    "0xc6acbee42e9e323140c1ed060c2f6ea9cc3b4b75",
+    "0xc6f005765727770113ee70d63de23fe931bc6383",
+]
+
+[[group]]
+entity = "CoinW"
+role = "wallet that collects customers' deposits"
+note = "All 30 payments of this wallet in six days go to the wallet Etherscan tags CoinW."
+ethereum = [
+    "0x56d2750b221c91f7807c2c85de55209780cac019",
+]
+
+[[group]]
+entity = "Crypto.com"
+role = "wallet that collects customers' deposits"
+note = "Its payments are sums sent in at a labelled exchange minutes before, less a fixed fee: 17 such payments, 0 expected by chance (the rule was right for 56 of 57 labelled pairs)."
+ethereum = [
+    "0xfb62bd06589c3d07f162882cebf2d942181903fa",
+]
+
+[[group]]
+entity = "Dex-Trade"
+role = "wallet that collects customers' deposits"
+note = "Shares 10 or more deposit addresses with a collecting wallet the built-in packs name Dex-Trade (USDT and USDC, the year to 2026-12-23); of 54 labelled pairs joined this way, 53 were one company's."
+ethereum = [
+    "0xc52ae4527029eec707f72db9c19dd7ffc8e851b4",
+]
+
+[[group]]
+entity = "DMM Bitcoin"
+role = "hot wallet"
+source = "https://beosin.com/resources/more-than-300-million-in-losses-analysis-of-45029-btc-abnormal-outflow-on-dmm-bitcoin-exchange"
+note = "The address the thief's address of 2024-05-31 imitates, paid by the robbed wallet five minutes after the theft; 5,773 payments, last used three days before DMM Bitcoin closed in March 2025."
+bitcoin = [
+    "1B6rJ6ZKfZmkqMyBGe5KR27oWkEbQdNM7P",
+]
+
+[[group]]
+entity = "DMM Bitcoin"
+role = "wallet that collects customers' deposits"
+source = "https://beosin.com/resources/more-than-300-million-in-losses-analysis-of-45029-btc-abnormal-outflow-on-dmm-bitcoin-exchange"
+note = "Paid the thief 4,502.9 BTC on 2024-05-31, the sum and day DMM Bitcoin reported stolen; DMM Bitcoin closed in March 2025."
+bitcoin = [
+    "3P8MfdM4pULv7ozdQvfwAqNF29zAjmnUYD",
+]
+
+[[group]]
+entity = "eXch"
+category = "swap_service"
+role = "hot wallet"
+note = "Paid out all seven customers' orders of 2024-11-16 that were looked at, and received 68.7 BTC of the 4,064 BTC theft of 2024-08-19, whose destinations an investigator lists with eXch."
+bitcoin = [
+    "bc1qu2dq8w8lv8v3l7lr2c5tvx3yltv22r3nhkx7w0",
+]
+
+[[group]]
+entity = "eXch"
+category = "swap_service"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+note = "Seven deposit addresses of orders of 2024-11-16 were emptied into it within the hour, and 101 to 180 addresses pay it a day; that the orders were eXch's rests on one investigator's account."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0xf1da173228fcf015f43f3ea15abbb51f0d8f1123",
+]
+
+[[group]]
+entity = "FixedFloat"
+category = "swap_service"
+role = "payout wallet"
+note = "About 1,000 payments of three days fit FixedFloat's own fee rule for a swap paid from this address."
+bitcoin = [
+    "bc1qns9f7yfx3ry9lj6yz7c9er0vwa0ye2eklpzqfw",
+]
+
+[[group]]
+entity = "GermanPlazaMarket"
+category = "darknet"
+confidence = "low"
+role = "hot wallet"
+note = "Collects from the wallet the built-in packs name GermanPlazaMarket: 217 collecting payments, 100% of all it receives that way, and it paid 345 different addresses; it never spends together with another address."
+caution = "The name of a market for illegal goods says nothing about who was given this address or why they paid. ChainTrail's own match."
+bitcoin = [
+    "1LttZCMpcvAGw67JKXzj3rLnsq4dViLD1a",
+]
+
+[[group]]
+entity = "HashKey Exchange"
+role = "wallet that collects customers' deposits"
+note = "Shares 10 or more deposit addresses with a collecting wallet the built-in packs name HashKey Exchange (USDT and USDC, the year to 2026-12-23); of 54 labelled pairs joined this way, 53 were one company's."
+ethereum = [
+    "0x172ac97e50915292f2b3e8b56f6b4ddf80ac0489",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "customer deposit address"
+note = "Emptied into the wallet the built-in packs name Huobi (HTX)."
+ethereum = [
+    "0x01d2b465d5ba513387932290fe1a1644d5a83f22",
+    "0x3a9edb8c26c61f816deace92764964bb1483456e",
+    "0x56dbe5de6a37f23e85da00338e1dd58216a40b6c",
+    "0x58a6cfc6d9b00e78056f62d8a1efa54741acee01",
+    "0x7824ee032bd857fbbdd9e351f50f5eb80b0adb13",
+    "0x80839e957f5bc7d72e71626636c5fae202b758e7",
+    "0x8c227480b8f9e894a572687799fe5368622fcdc1",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+note = "Five of its six payments in six days go to wallets the built-in packs name Huobi (HTX); few payments."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x13a1af162ad63748e86373077310ed80a759bac9",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "Shares 10 or more deposit addresses with a collecting wallet the built-in packs name Huobi (HTX) (USDT and USDC, the year to 2026-12-23); of 54 labelled pairs joined this way, 53 were one company's."
+ethereum = [
+    "0x1404cb046c3b4a90490d80b52eb367245e316b21",
+    "0x6a79b5142ed23875ce46f40826ff686b5429f78f",
+]
+
+[[group]]
+entity = "Indodax"
+role = "reserve wallet"
+source = "https://www.industry.co.id/read/121692/buktikan-aman-indodax-jadi-exchange-pertama-di-indonesia-yang-lalukan-proof-of-reserve"
+note = "In the list of its own wallets Indodax gave for its proof of reserves in May 2023, as a news page prints it."
+bitcoin = [
+    "37TraxM5RYpbS2pLoxcPW1vsWLGLed9yzQ",
+    "3M78XB12YoHHTPmjfXx7AMNrve6FQ2GJLV",
+]
+
+[[group]]
+entity = "Indodax"
+role = "reserve wallet"
+source = "https://www.industry.co.id/read/121692/buktikan-aman-indodax-jadi-exchange-pertama-di-indonesia-yang-lalukan-proof-of-reserve"
+note = "In the list of its own wallets Indodax gave for its proof of reserves in May 2023, as a news page prints it; robbed in the theft of 2024-09-10."
+bitcoin = [
+    "1JUToCyRL5UwgeucjnFAagKs4v1YqhjT1d",
+]
+
+[[group]]
+entity = "Kraken"
+confidence = "low"
+role = "hot wallet for one coin"
+note = "Holds one coin and deals with two unlabelled accounts that work beside Kraken's tagged wallets; not with a tagged wallet itself."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x9ea0f72eeaeb2c7ca6c12c03574d66d8a2d57a45",
+]
+
+[[group]]
+entity = "Kraken"
+role = "hot wallet for one coin"
+note = "One of 263 wallets that each hold one coin and deal with the three wallets Etherscan tags Kraken, one wallet a coin; 257 of the 262 coins are on Kraken's own list."
+ethereum = [
+    "0x01c32c3336d3e9c32ba24ed73fb420720880aa92",
+    "0x02794a7eb34db104f9d0d219889bdad63ee28c42",
+    "0x040b4799b965b80d6ac2261517bd3183f630c639",
+    "0x049ad7bff294d76fad1df5bfa6fa316731716870",
+    "0x06c9b67b0c444eb70fdd829404cc71b2e6f782f9",
+    "0x077429057e137945da5dc4b03d038c2fe2e392ac",
+    "0x0797cd68a0356abba5890f04ffecdc71a2a7ad40",
+    "0x089406592d5d2d5f1dd72a5bc3ca9e34101c3eec",
+    "0x0901e295ae1e2172fc5c721969d009a5cd81cef3",
+    "0x0bbf6d9fe0158fb2e2e0c5dfdbc13b66c245438c",
+    "0x0dbadf5082584143a746bebffc9747bdbdb39403",
+    "0x0ea7de0c95bc337ab267cc076867f27ddc2cea8a",
+    "0x11d0ab509d6e916f4ac1255ef6db1fc9a940fc26",
+    "0x12f5a09fe1c0b2e40f63b696ab1b39d374e88632",
+    "0x131024703314de225406b3972344c7ef40d59c1f",
+    "0x15381bb95f77251b8d519b1ecc326c6b3277a1fd",
+    "0x15a7d339d0c7917cbde2e600aaf2728971b704dc",
+    "0x171e6f74b599cac1c0ee855d68612eee157bf11c",
+    "0x17edcb15aedaa640a4ba3f19581d0dafefe06490",
+    "0x18244deb00c6b0017a969c2ebb3434b15b826aa5",
+    "0x18add7f0bd3ee215677d6b55b5c967e057777e4b",
+    "0x192593ed1f2626f1507b85972607b03c85a4634e",
+    "0x19643845707a1aa7e5bd46423d3280cb8e0d9b18",
+    "0x19e2ee714cf5f608b88e0236ea50f39025ecb80a",
+    "0x1a66e4f8338b85ff756240e83ae6ebb572483b09",
+    "0x1d0959efb9d8daa8f1b6139a6a3ea78c96c24f7d",
+    "0x1d671efd50041295eccdb0ac7f7dbc15b748797e",
+    "0x1e2053904e0f3c1aacf3e2cea923351d09ad53d9",
+    "0x1f8f0fcdc70a3ceb8d81a62c53eadab2698bf8fe",
+    "0x1f99cb1dde3b77b91b0390882dd01abfb283e318",
+    "0x20842a5152259a81989156c586b678ed7c302121",
+    "0x24d665a6ec8041c7a56050ff70a63a011e4de43a",
+    "0x2a3e01a0cfe03ce1fbfde6ca315018d036c783f2",
+    "0x2b6ccac1982097735ff982b6459e94495f7c4ad2",
+    "0x2c88dacd61c932c9c6025531c1f2293804900d52",
+    "0x2cc8e4721a001f1921298bc9d894aca13630b0c6",
+    "0x2cdd6bcf572b0a9f18ead89815a4a787616f772c",
+    "0x2e307270d977b5b478d51d35e9e4afcda3431154",
+    "0x2f21ae549ee3e88a5b538c79b98a5f16434c244d",
+    "0x2f7680b65de310ce59d3263fcfc7851bf740e701",
+    "0x2fa64a8efff3fd32daec222e72e64ebc192bca53",
+    "0x3136b5f7ba908d3219978dd67c73308a94026b0c",
+    "0x313f25078a377b560a50af7e74e60d0be7d98176",
+    "0x3361b8223d8463354ac9a8d7c650c55477f9965b",
+    "0x33696d03752675e87dd5a90be33464d1441202f7",
+    "0x343c4a60eaefa48ba2cfeb6646069d34cd35b521",
+    "0x35772a04710966b6797242fb06e5a421cec67a3e",
+    "0x38c51c79e3df7875ffd402deb72516597a88bf1f",
+    "0x38f6f8850b58af78b2805f29aa15ae82aafe7586",
+    "0x38f77bfea9f5d98586aa87bb47c7b4812f4a84d8",
+    "0x38ff48e4bb95fdeddca2b931e6d03d0ab423c7d6",
+    "0x3a044f29eb99d28fc2ee13ce6ccaf8f7194e1685",
+    "0x3aa549acb9ff5836eb2d71fad35f9a5aaabeb2cd",
+    "0x3b6477d436b0837f700d080eea9f6039120aa091",
+    "0x3b97f1eb5e591f12630f3fc4faa978ab38b1706f",
+    "0x3eba306b6fc21d8d0fb1442c8d5fd08af051bf23",
+    "0x3f17cfcdaf400689c2f7229ac90cd594003288cd",
+    "0x3fe05de4ca0df0b91d555f34aa8284a17114563b",
+    "0x43e4e14a7f38efa84c3c631b5d845f4ece71d198",
+    "0x4445dec434f774a0bd82cddbb73c334b50b84740",
+    "0x450620aaa774a95a4d64a82928baa32900a95f8d",
+    "0x464f4f452000a7db8b5e3def22e7bdc640423a88",
+    "0x4b41a1fc8e6cefc84b757d34fdbac2d5b2bfd667",
+    "0x4ba413857c6313baa4e3b13c02ee84eff7ec0738",
+    "0x4c2e6e54c07136246ad8c755b0679ed05ad4ee36",
+    "0x4c654d89e95a3fc24d9dd51f4dc85c0cdc5761e2",
+    "0x4c7fac772f5af3c3f196d318adc058919464a73f",
+    "0x4d21650def6d7d6325578d4962b57742e74a8c8e",
+    "0x4d504ebae84beac6ce49c9df8fbf7f69836b32d7",
+    "0x4db95eb677581a19bd99056ece0e0e05eb3899de",
+    "0x4f39ba3e8388fa4df75e433fca01c91bc43e6be7",
+    "0x4f7051c1d2b653e390f53e8b207dc24c25fcd3cf",
+    "0x50c7295043cf4143b6966befe389664e971a188b",
+    "0x5167503b73a8695dd191c6c3916dccb1b3dd3dec",
+    "0x51aea509fce811b55d340a6db9f918dc6a21e58e",
+    "0x5281b722c330752cb03b0932723666ad986fb315",
+    "0x5466a60d76ab02c8162192b2c3d64fe31bc6437d",
+    "0x54adac4c7bac85b382cbf03adcf904c14402443e",
+    "0x55313ea407b046ff861e341908b0b3335dc51f63",
+    "0x55b8443d0b45308c9da10550c88b2c200ade8bf5",
+    "0x56250e7df23b7fb54677b39fa671cbd08f0f8eb9",
+    "0x572d008f9c78fe381abc7a65182461a2a42013ef",
+    "0x58805e6e8b2637e9ad940908a6c89134128eba4d",
+    "0x59fd904d1ea6005462b396bf26106e4a6a7ed9d3",
+    "0x5a0b2b15df389f7fb2fbaaa8339b86505b436bbe",
+    "0x5aa6592ee79fede09797318b1b5405a90d7c846f",
+    "0x5b5a1d6d7910fd6da823d6ca44afac71003e977f",
+    "0x5dcbfecfd6e2da6030b36d3c52439cd91ca1db0e",
+    "0x5dd00487e28fb19e6ebe22bacd53971143808dfe",
+    "0x5ddb8360f2b76f161c34a2802ed8f81abb5e9003",
+    "0x5fc87171ac805f099aa0a196be83458309d9f0a5",
+    "0x5fef8cd69e4e0737fe86854ae133b1bd3ab090b3",
+    "0x603dc875499ffb9e2e6bee2328974cb0766b0273",
+    "0x609d398c3cb8988f6e82d4c2905d52a8d24e68f3",
+    "0x61db751e26f7131ac6e4a2603da24d51861d2b34",
+    "0x61e88dc5c59ca0a710f4dd14442eddaf32ae2063",
+    "0x65241f1f4fefc5189c6db2d87bd986bf212b80ed",
+    "0x66eb759dba216e3b0e7205a56eda132179453cef",
+    "0x67b42e842636e671d8b5a3305999afddd8b2c94d",
+    "0x68449e15cdb21c2a69f0a01cf193bfae1ab362d0",
+    "0x694ce1b25d146dd1844d4186f15aae3b4437fed9",
+    "0x6a97e34ec72b1de9bde2912579632fb0f489b6db",
+    "0x6b39c483a12d6feb43830297cb2376bdf446281f",
+    "0x6cb1c044de4bf6302350be33ee6da219bbc647b0",
+    "0x6d0f7a557cfb7a23ff917030e2f5a2320b3dd831",
+    "0x6dec009333ccfb520be93fa5750ba228003f68c3",
+    "0x6e0114898237eaaeb14cb3172b16771b840dfcf9",
+    "0x6e6b9a8ad940a8c06693a4f03e4735c3ef839695",
+    "0x6f3487a726f5677df42829c834ffbd84282c52d2",
+    "0x6f41e71434831e771a151284fdcbd99653334146",
+    "0x6f979cb15dc86fb1773a8600b0b058d7cde70198",
+    "0x700e0841ce0892969d2f9cf523c6298b3ef056a6",
+    "0x714b0f8580f79c5c535c4d51aceb42dc9e6d7f67",
+    "0x731b5b1b75cfd32f16965d0d534e90e3a36f2859",
+    "0x7449ccba15680c39504c7989ae8b140dfdada281",
+    "0x74988cb591e88482afb9a07c9e8f34ad3f179447",
+    "0x74f28fa30c26cf4555558df78bcbbf5ce8a1592b",
+    "0x755f05491285ac10710daac05de86ae5f8ba3c9c",
+    "0x7667bd2fc5650ee745d211603f460fc675453d6b",
+    "0x78586a884d4648cb1cdedb9a4236bb722633d531",
+    "0x7947f77a0f7d6ae0e2043491cd6e91b0d6afe9d8",
+    "0x79dd9327352bcf1dd16941899705e97b61f4decb",
+    "0x7c0f5861f7ebd94fa614383cc6ff733372fcf7eb",
+    "0x7d94077f58593f8b97c5cab56c8924e13b49946e",
+    "0x7dc10b5eef23ee26a6fc903a8a6e063cbffb219f",
+    "0x7f2c81ea10977a0deda6a9816f175749532ac911",
+    "0x7f7bfcf8fb82f723be7f06bc24b5d7f29d1c02e5",
+    "0x7f9732bbde352dfa24f32e6c5729597d0180c79a",
+    "0x815776e6b53cf72c14c53866fc03b79f7de4c4fc",
+    "0x8264d3885a4879a3565d6a38990e4f4d1d04dd1f",
+    "0x83fa932d098abd0a568bbe5fc0f42b431f73e30e",
+    "0x841be2492a1357d24bad23fb68bc4f4b1db2301d",
+    "0x852c66dda9f7ee774317803ae01f76689b8ee349",
+    "0x88d5c89f6356c8c9c39ed325165793cb41dd1e72",
+    "0x8b00fe0d58991318454637da0a6a13a5b596bc56",
+    "0x905708a30fe5929316dea02d6a3ccfdac03e2b37",
+    "0x9277899dec4bd7fb638772b8e4cd289e4876b0e9",
+    "0x92e115373d8c8f3d07078ac8463991c1c2ba191a",
+    "0x939514fe47175af487455de8d14d01b0e9af3a6e",
+    "0x9494a7b8c2df8fda69cb9a5ea9776256703ba566",
+    "0x94bae3f65602a5fdf8a63aca5bf1d6bf9f1af06a",
+    "0x957517f0bd67f4193472885a3ea5f3cd8c3dc008",
+    "0x9811219c480f4efd92edfdd663a811d842bd511a",
+    "0x99217cfe3dec82fca993e247c2599304b31e3b72",
+    "0x99919a45ec4262e49cd4bcd249daa59a4921b24c",
+    "0x9cfdab8a0d640bcc583c44ef0ef08bedd3bb4f8f",
+    "0x9d10b188bcf36e7c33978d427613ffdb62c09bf5",
+    "0x9dc121ae6ad96481144702ea0a2b6a514cd18756",
+    "0x9e6b37925493aa2443b8cceab511b2dcc44477e9",
+    "0x9fd044e4a5069e09c725f62ae3e0bd3b45b83f59",
+    "0xa13611b38f9834713d7002095d5b02219cf1f6b8",
+    "0xa15463552186de0914fac0862997c1cac5f5ee61",
+    "0xa4d803aff1511b73ebfb0940f04a9ec4af2bcf58",
+    "0xa64e89cf4e1d5aac0890cb340e7c9cd78924f61d",
+    "0xa67f381eedb82ab46f2aa79f09b7bb38135c8615",
+    "0xa687314c52678d304775a0c89984484f1113188a",
+    "0xa6e96a0be614f9bbb5efe7dbedf03a9ccc7535e4",
+    "0xa6fddae8282d755c3b691aa8e396c2f49063cf18",
+    "0xa726a64b66f4bd53c1c5e355cb635f7060834c04",
+    "0xa72afeac7a56ea73a60ab617c168fb07419c2717",
+    "0xa79d49fc9b869aea6f1707d70d65ffb337fa5e38",
+    "0xa7d912309296cdd41560bbedf091794ab0b49ade",
+    "0xa8537a4b3f64ea5abf1e4d33ab41e351fe3ad30b",
+    "0xa8c8feff4c02835684c86b01c7ab512bdaadeeaf",
+    "0xa9628e2222a3aeba5a47e76afe45f3b5adcc7caf",
+    "0xa9a11719a72c763bb30ac90026f26f9fdf791e8b",
+    "0xa9b58cba2f43b7e1ad3fc10acdfe8f529aa2810a",
+    "0xaa2e113b2960678d0eb6c458c38abca7f0f4fc81",
+    "0xaa539ecb7f5e63e76aa7ae537da96cc6a7056a96",
+    "0xad4dc4f5c3ed52a9c1e79510c9adf2c7b6398d68",
+    "0xae7cf65ac1558358c041356722890a23810f6a25",
+    "0xae7e609253a95f1f853b0e410a568a7e2ee5980f",
+    "0xaf77535bd5da24eb90a91c141b4432131c51c587",
+    "0xafd18a20aff41b6da320773c6aaf796477728ceb",
+    "0xaff210a8201fa9a4933dc948bc099437949850d2",
+    "0xb012af37b376a7cf1d39800e8fee1a355caa0ba7",
+    "0xb0447068ff6c992af33bceb2cc6818f39749b6d5",
+    "0xb1c5c73ff95d3e3fdeb1d16655914c8666946fc8",
+    "0xb38bb97d450cda1ce623c0ac97aef19f4ae7bbb7",
+    "0xb496e0083e1d655c7cf0dc90125b474d2a6be2ce",
+    "0xb52606cb23a05aa09af2172a754890af0e1446ce",
+    "0xb5d067a13687eb8130f9b98b49f38b5ade4c540d",
+    "0xb647a111936acb0b797944d76756f27f4c02b14d",
+    "0xb6e75c0b1774c1ecbb021eb7eef7b6e28c4af591",
+    "0xb984b03c1736fe2dd83b0a96e1184a8a84696bae",
+    "0xb9fa2e2cb2f0f00bb2e06e317e6da3a41372f366",
+    "0xbba4148dba8864c33ea53b59697bb7aea11c9c79",
+    "0xbcbc888518eb6566a1c72dddef98709a38d9f7b0",
+    "0xbcdd3a9bc739c94f16b60667c1d66bc17284db2b",
+    "0xbda123e91973a50918f4d1cd792395a8d8669bcb",
+    "0xbdeabff0c074407e86aabff104b8e1cd791b0210",
+    "0xbe7be7023902f09cc28f0101a3e6e313bf2bc626",
+    "0xbeec76de920a9bda216ae4e91cd08d04fef86324",
+    "0xc078f8c11b53551bea56c25348f0af9adbed3030",
+    "0xc0dfdf95284da85bc74642d3fdc26c972bd47cda",
+    "0xc0fa42f49eb5f2d3270172b3eb22c60b1a25e307",
+    "0xc272163afaff6233b669da36040d56cad0536a93",
+    "0xc452ea94b3090c7238a1ef7182b8fd94fe7da1ee",
+    "0xc548e8f7a1c549cd29372a7fff649d3a0fa92b7b",
+    "0xc72f86444bbdc2a83bb52932418108841cf9db21",
+    "0xc7ce9187a2742d6863db5368ed223c448f2cca50",
+    "0xc8ed3b8ab041ab53423bc7e0f9474d41982f125f",
+    "0xca1ad9c3f5fad67bd60c290b3c8a71987101de87",
+    "0xca4bc2199418b379400b3820ceb3c825b5552c6e",
+    "0xca91b211dcdd259357fdeb6a38004d3241635aa6",
+    "0xcbdb0b34ac317a8a01739f962792ea4f1eb0464d",
+    "0xceddcbf7aa64f490bf0e1b5e1d03380326e780b3",
+    "0xcf78a3a51dcb014033fec6470596f2425a916e23",
+    "0xcff2ef51e7812ac4f5edac4f478c2d09e74e2bd4",
+    "0xd0ae43135021b35939df811d6869442a03aefcea",
+    "0xd11cf7701105966481b3ef46f37b6c2dd4f041d4",
+    "0xd2a98d0376d3e2a45a38537773c10f8aa8a5cfb2",
+    "0xd452212faad27a1e1e09efb5b503cdcb2ad5bac1",
+    "0xd507220893b9f98fde4cdf42d0f910378e2f6ebe",
+    "0xd6514dce8cfbdf03db6e67dd4fbd40238733bebc",
+    "0xd6c105197e835d141ec0952cff5c76bed7867f00",
+    "0xd6edbe3ac05f63ff8954b818efc6db9e4c7be542",
+    "0xd731596cc6073daf5a2ec38b5437a560d9877529",
+    "0xd817f7c136f9fa0bd207d22f56f13d0444c1f7c6",
+    "0xd86a6d0f25c3126a82a8cecad2224cffcb3fa2b2",
+    "0xd8c3bcabce897767c9ef4b048f7d4a16c054e121",
+    "0xd8e398a429ec1ef2c17a463c5c7b55837f8b5cf1",
+    "0xd99f3b32b95f942ea61d949e0d4911608e10ad44",
+    "0xdbd61ebaa56e0101df8e4d0eccd32c719c033882",
+    "0xdcb06632e7611d632bdb1c8dbd3abcd9d6947e93",
+    "0xdf5e3a1ed0c14a53eee240022301ecb9d267671b",
+    "0xe0a1701742a6725018e7be4e193a6f4b2ef4a4e7",
+    "0xe22c70fb633d1315fb096dfb8c3ad334b3b050c9",
+    "0xe25c7bc1ed1b029bddd39d448fc094ec6ce0bc1e",
+    "0xe660a7a0d767fdb04b626e6da5ef51db20c11a63",
+    "0xe6db633faef6e781f926c81d64a6fef4dfc1a20e",
+    "0xe7a1e693f9849d3c3461109723eb22a1fba5ed8d",
+    "0xe7c965a82b0801665b06f60678b2ca96b3f21d53",
+    "0xe8f5d1128d4aceed83bd1da259372298b31a028a",
+    "0xe99279aa8d156f9c011d9022b3c4bc5df74712bb",
+    "0xea579eb96a83b1dd790c91bbb8ede8f5c3c26a17",
+    "0xeaeaa6d1891037f74ce54db935eef03212e6036b",
+    "0xeb0be4978146d41ccbf807967cb1f1a8bc3b81b2",
+    "0xeb79b78eed448210eb1c74a4b50a9c2f2ba1d52d",
+    "0xee625fbffc619e15d1a3006c19ede70bd224e354",
+    "0xef84452767e131da438f49422dbfe57643f39626",
+    "0xf023d8fb84d75ddd5fe46d8a22c23f5b04f4aa68",
+    "0xf213ac78ca8ff79f54eab193836053eea163f190",
+    "0xf2538dc29de79fc6936853d46c99e5d04d3869e3",
+    "0xf2ec2889ccdd14a185af9b88ed52d504dae6f1eb",
+    "0xf33368d19b095242f287b1264e97f51e29333301",
+    "0xf491f9ab5eca27918c6911a5719efa36229ea0fe",
+    "0xf4ca3035e90d2aa1aa7c74dab7c7a815cc917a20",
+    "0xf5439b9e18626c520830a667937846c1a83af77d",
+    "0xf5933f27fa434400b8e7c102e15d9819d0936347",
+    "0xf64cd87e175c003c92d33ea148b68ccae6d1a02b",
+    "0xf6c6cca1fdb433de4d355e2b48ca14ef4bafd0be",
+    "0xf6d4e006d2686601b6231cfd1fb5a9770ce000ad",
+    "0xf8165836d729d24b30ed5ef451feb6f489df0bf6",
+    "0xf9e189af050bbb071ba0302172d84e17b0e05302",
+    "0xfb050c93bfc3759c6109888f3765e61280179054",
+    "0xfb74dcce3665cae229641678bc9fa83d60d163c3",
+    "0xfbea493fa9b48681eee72bc1943b74f445b02d89",
+    "0xfcac185644e5c6cd73c309a60d2758ae56cf78b3",
+    "0xfcf1dd1857976b4bcf9351de1ffa7c8be41ac182",
+    "0xfe5c1ea6027f93029e4da1b7f26898fa30ce3c62",
+    "0xff6e37014e8298da01c8b771832ccd6bbf87c102",
+]
+
+[[group]]
+entity = "Kraken"
+role = "payout contract"
+note = "Made 4,136 USDC payments to 2,484 addresses on 2026-11-01, every one ordered by a wallet the built-in packs name Kraken."
+ethereum = [
+    "0x2744dfd9898f0babbc570cc594bbbc84b487a22b",
+]
+
+[[group]]
+entity = "Kraken"
+role = "wallet that collects customers' deposits"
+note = "Shares 10 or more deposit addresses with a collecting wallet the built-in packs name Kraken (USDT and USDC, the year to 2026-12-23); of 54 labelled pairs joined this way, 53 were one company's; one of 263 wallets that each hold one coin and deal with the three wallets Etherscan tags Kraken, one wallet a coin; 257 of the 262 coins are on Kraken's own list; its payments are sums sent in at a labelled exchange minutes before, less a fixed fee: 8 such payments, 0 expected by chance (the rule was right for 56 of 57 labelled pairs)."
+ethereum = [
+    "0xaa8ba7d4611437141192e7ceced531bc0a133efb",
+]
+
+[[group]]
+entity = "KuCoin"
+role = "customer deposit address"
+note = "Emptied on 2026-03-22 into an address of the wallet the built-in packs name KuCoin; so were all 26 addresses looked at."
+bitcoin = [
+    "32A76We55LMkQJ6cGEC5kpE3WzChSrhXnP",
+    "32LTNdChtgAJc2CTWSbrn1YgkvHdEjPiRV",
+    "32bJBmpL1TiHei24yXmHnvpBrd4PqaeyeG",
+    "33uApPe1dZ4hkL6Vp3LC23izQgN1cJn89m",
+    "34w6Bi8VGHfbNqh48oZqLPxqwP3zFKFXLP",
+    "3583g7pMAgo8FH1usogJs8MP2Q3GWHiitj",
+    "36yj6VzZHi6ZXiNMwwSbE1LuYtSig8tbCz",
+    "37WfNXmtWNSJdPM2UzqspwyKRnjNsv4472",
+    "38zp2a2Auzm7p89xC4bq3kanLhqtMWhyDW",
+    "3B1AxPeCsgcgk7w1KS1RGx2cnJGQ9FCT8Z",
+    "3CFZPFsEToDeWmBXULq3HmBN6hfBQyUifE",
+    "3EjXQwyYqbLSkch2jawVtgz8FmvovA7Kku",
+    "3EnMyjPw6nrjNKyJbEccx71rT3fxJ3kX2e",
+    "3FwZLS5mxaP83XLsS7kzie3pbLGGvdi4Yn",
+    "3GDAkxqkLTmjLV4vNUkEKznFj4xgV3U65C",
+    "3GyDVSfVLqA3d8eVnaihJzboBhmSxMN88D",
+    "3HAvQkBW42BYAPrt7q4KQwNzZCjXzfs7ES",
+    "3HkyDTyiDLCUooNDsy2r2fodRM6SdBXKbn",
+    "3HpdXr4dYYPY3bZhi2Tqg2Q3tYDASLRbnj",
+    "3KNZN89RnGaWk2UoanGfiXafhpknghP9zy",
+    "3KeEGdTwqUsiTk6BGJzHDRuACfQCw9L99W",
+    "3Kz6NnG1E3ev2b3HLKWdNZsd2iHBYkvfCt",
+    "3LH8dhdE8h1cm9jJQ7xwno3AH65kHhJuoJ",
+    "3M9g6wBsdLT1DP2x8nLzEB22hKUFBumzyn",
+    "3NnTcWEk15QvqX9gkXnVQuwAh2TxUXk66Y",
+    "3Qks5U8AAhKAcESAqnDd2F6D4nGMi5iy8x",
+]
+
+[[group]]
+entity = "LBank"
+role = "wallet that collects customers' deposits"
+note = "Shares 10 or more deposit addresses with a collecting wallet the built-in packs name LBank (USDT and USDC, the year to 2026-12-23); of 54 labelled pairs joined this way, 53 were one company's."
+ethereum = [
+    "0xdd7e7253c73ce7351c6c966bb852d6d552b75469",
+]
+
+[[group]]
+entity = "Liquid (Quoine)"
+role = "hot wallet"
+source = "https://merklescience.com/blog/hack-track-analysis-of-liquid-global-security-breach"
+note = "Paid the thief's address Liquid itself published on 2021-08-19, on the evening of the theft; Liquid was taken over by FTX in 2022 and is closed."
+bitcoin = [
+    "12PwcbXFCPw8WQdMVehpn8qHVM11Z83h5h",
+    "1F2jBn5qwMkDfWR5CH4TjqKWEwQWT3rBm6",
+    "1Kt1fU43GLD1Lyoh8VfZ9UBTGb5T9nQ8U",
+]
+
+[[group]]
+entity = "M2"
+role = "hot wallet"
+note = "The wallet emptied in the theft M2 confirmed in 2024, as a public write-up of the theft names it."
+ethereum = [
+    "0xe26abc37b06b819243b4b104270cc18f7c835fce",
+]
+
+[[group]]
+entity = "M2"
+role = "hot wallet"
+note = "The wallet emptied in the theft the exchange confirmed in 2024, as a public write-up of the theft names it."
+bitcoin = [
+    "bc1q7ecta396vnxnr94xc8lg65yjhtvqq9ss50qcqj",
+]
+
+[[group]]
+entity = "Mercado Bitcoin"
+role = "hot wallet"
+note = "Robbed in the theft of 2026-11-02, as a public write-up of it names the wallet."
+ethereum = [
+    "0x5cc7787778b4d20a947dcc53b41f593cfd27d548",
+]
+
+[[group]]
+entity = "Mercado Bitcoin"
+role = "hot wallet"
+note = "Robbed in the theft of 2026-11-02; it paid 65 different addresses just before."
+tron = [
+    "TTLzhvB7JsEgaB4rpphzGBB1YFkA2gqPTp",
+]
+
+[[group]]
+entity = "Mercado Bitcoin"
+confidence = "low"
+role = "wallet"
+note = "Named for Mercado Bitcoin by one customer's public post of a withdrawal; no second sign."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+bitcoin = [
+    "1HUmcKLR1jwh8f27yELeku1tqCwUtVFBJx",
+]
+
+[[group]]
+entity = "MEXC"
+role = "wallet that collects customers' deposits"
+note = "Shares 10 or more deposit addresses with a collecting wallet the built-in packs name MEXC (USDT and USDC, the year to 2026-12-23); of 54 labelled pairs joined this way, 53 were one company's."
+ethereum = [
+    "0x3c0f1eb74d98de584e6b46089f94ba3086eefa9c",
+]
+
+[[group]]
+entity = "MoonPay"
+category = "payment_processor"
+role = "payout wallet"
+source = "https://www.moonpay.com/legal/transaction_information"
+note = "Six sales MoonPay publishes on its own page, each to the last satoshi, were paid in one payment of this wallet; four of the six amounts occur nowhere else that day."
+bitcoin = [
+    "bc1qhtdmlta5ayll9l4zhqeu4eqr7gweh0mm6pjvud",
+]
+
+[[group]]
+entity = "MoonPay"
+category = "payment_processor"
+confidence = "low"
+role = "wallet that refills the payout wallet"
+source = "https://www.moonpay.com/legal/transaction_information"
+note = "Refills the wallet that pays the sales MoonPay publishes; one sign."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+bitcoin = [
+    "1J31w6PsZiMYKmfpL6cKmmqDXhgCVBrpAw",
+]
+
+[[group]]
+entity = "NanoGPT"
+category = "unknown_service"
+role = "wallet that collects customers' deposits"
+note = "Collects the same deposit addresses as the wallet that gave itself the name nanogpt.eth (reverse record read 2026-12-24)."
+ethereum = [
+    "0x334e1acae8cebebc88e94ea153e869330916e70c",
+    "0x5f9d6d1c3a647ee9f42dad221fe7b17cd9fbf436",
+    "0x66d31cc12d6472ec643e3a58189f97000d920c22",
+    "0x7cd0137b73a4eb5e227583ffa8ec1d10e796a0a0",
+    "0x7f4bfd932d3f6ca3e85ea91d1915257ca52bbcee",
+    "0x899beac9233e65dbe1b1bafde4701b9d304d2743",
+    "0x8cfd8648319f3e38129c48fc1f6de8587b9b625f",
+    "0xeebe65413aa30873315f1bddb9112502d29a3473",
+]
+
+[[group]]
+entity = "NDAX"
+role = "hot wallet"
+note = "Three withdrawals fit the dates and the dollar total of a court decision that names NDAX; 17 of the 17 coins it pays are on NDAX's own list."
+ethereum = [
+    "0x14c4017f81675f7ac1321218d4a385a2d3117328",
+]
+
+[[group]]
+entity = "NDAX"
+role = "reserve wallet"
+note = "Fills the wallet whose withdrawals fit a court decision that names NDAX."
+ethereum = [
+    "0x6958674b1cf379455b6006684b28e81fd818fc06",
+    "0xf8cd17784f425120de2f0d65756d8a707c13d040",
+]
+
+[[group]]
+entity = "Nobitex"
+role = "hot wallet"
+note = "Robbed in the theft of 2025-06-18 that Nobitex confirmed; 97 addresses paid and 95 addresses were paid in one hour of the day before."
+tron = [
+    "TCFnNHJw3Pg3zr3H1gEazwXnpu2J9zfwir",
+]
+
+[[group]]
+entity = "NoOnes"
+confidence = "low"
+role = "hot wallet"
+note = "Made 509 token payments towards the thief on 2025-01-01, the day of the theft NoOnes confirmed, and is an ordinary busy wallet on other days; one investigator's account names it."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x055d9a4dc18687872d95e2324335aaa4fbd29f05",
+]
+
+[[group]]
+entity = "Paribu"
+role = "wallet that collects customers' deposits"
+note = "Collects from about 7,000 deposit addresses, and its coins fit Paribu's public coin list far better than any of 97 other exchanges' lists."
+ethereum = [
+    "0xc80afd311c9626528de66d86814770361fe92416",
+]
+
+[[group]]
+entity = "PawPayments"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "The wallet gave itself the name pawpayments.eth (reverse record read 2026-12-24) and collects from about 4,100 deposit addresses."
+ethereum = [
+    "0x347356fdaa0da18d035c37ba448c4f420cd7b83a",
+]
+
+[[group]]
+entity = "Phemex"
+role = "hot wallet"
+note = "The wallet emptied in the theft the exchange confirmed in 2025, as a public write-up of the theft names it."
+bitcoin = [
+    "bc1q32sxnq5hecdurfzgzp5x0zh8du86v9x84wdqdx",
+]
+
+[[group]]
+entity = "Poloniex"
+role = "hot wallet"
+note = "Robbed in the theft of 2023-11-10 that Poloniex confirmed; it paid 77 different addresses just before."
+tron = [
+    "TNCmcTdyrYKMtmE1KU2itzeCX76jGm5Not",
+]
+
+[[group]]
+entity = "Rain"
+role = "hot wallet"
+note = "The wallet emptied in the theft the exchange confirmed in 2024, as a public write-up of the theft names it."
+bitcoin = [
+    "bc1qnt6kv9f4z027pytr5ep2kuxcm740lq0za37n8s",
+]
+
+[[group]]
+entity = "Ramp Network"
+category = "payment_processor"
+role = "payout wallet"
+source = "https://rampnetwork.com/transactions"
+note = "Pays the sales Ramp Network publishes on its own page, with the amounts to the last satoshi."
+bitcoin = [
+    "1NEyp6MmhrNhZW1sxTLDcUzB5ZoHteQiEU",
+    "bc1qarlhjgjsvpczrn7fc7a5ydtzke2ja87enczt9r",
+]
+
+[[group]]
+entity = "Rapira"
+role = "wallet that collects customers' deposits"
+note = "99.1% of its 1,811 collecting payments go into the address the UK sanctions list prints for Rapira Group LLC (listed 2026-05-26); Arkham Intelligence's public page names it the same way."
+caution = "The United Kingdom listed Rapira Group LLC for an asset freeze on 2026-05-26 (UK sanctions list, RUS3605). ChainTrail matched this address to Rapira; the list does not print it. A deposit address at an exchange belongs to whichever customer was given it."
+bitcoin = [
+    "bc1q00e0cx9wslj7473048097kfp8398kuh67vuyt5",
+]
+
+[[group]]
+entity = "Revolut"
+category = "wallet_service"
+role = "hot wallet"
+note = "Made five payments whose amounts and days a news report of Revolut's payments gave."
+bitcoin = [
+    "bc1qamgjuxaywqls56h7rg7afga3m6rgqwfkew688k",
+]
+
+[[group]]
+entity = "Robinhood"
+role = "wallet that collects customers' deposits"
+note = "All 82 payments of this wallet in six days go to the wallet Etherscan tags Robinhood."
+ethereum = [
+    "0x3cdf67e6910c7a06c850082ee7d0d7c4e8fb8836",
+]
+
+[[group]]
+entity = "SideShift"
+category = "swap_service"
+role = "payout wallet"
+note = "Paid 13 of 13 Tron payouts that SideShift itself publishes."
+tron = [
+    "TBEkD71bkL7fNz2HuCeisRbtvwwT2JWaMr",
+]
+
+[[group]]
+entity = "Stake.com"
+category = "gambling"
+role = "hot wallet"
+note = "Paid the thief 6,001 ETH and 5.9 million dollars in tokens on 2023-09-04, the theft Stake.com confirmed."
+ethereum = [
+    "0x974caa59e49682cda0ad2bbe82983419a2ecc400",
+]
+
+[[group]]
+entity = "Unocoin"
+confidence = "low"
+role = "reserve wallet"
+source = "https://blog.unocoin.com/unocoins-proof-of-reserves-audit-june-2023/"
+note = "Unocoin's audit page of June 2023 gives it as its address for ether and tokens (the page's text as a search engine shows it); not checked on the ledger."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x6cc38b3f8cbf2b78996801d1b8d5fa441c33270d",
+]
+
+[[group]]
+entity = "Unocoin"
+role = "reserve wallet"
+source = "https://blog.unocoin.com/unocoins-proof-of-reserves-audit-june-2023/"
+note = "Unocoin's audit page of June 2023 gives the first as its cold storage and says it was changed to the second on 2023-06-23 (the page's text as a search engine shows it); the ledger shows that move on that day."
+bitcoin = [
+    "1JMXdyMbi2R4EKn8DQNZEEDzZBWPmsaXSR",
+    "1PSh1go1ZBvULhGV4BsekEaVAAESa2fNWp",
+]
+
+[[group]]
+entity = "Unocoin"
+role = "wallet that collects customers' deposits"
+source = "https://blog.unocoin.com/unocoins-proof-of-reserves-audit-june-2023/"
+note = "Refilled by the cold storage Unocoin's audit page of June 2023 gives, in the payment that moved it on 2023-06-23; a group of about 81,000 deposit addresses is collected into these two."
+bitcoin = [
+    "13UA4pAmFtEE4nptYHvRZ4Zp8Uck2VBWoo",
+    "3Gf5BMsbCjP38AYuatPpLk3Wz1bGeetPw2",
+]
+
+[[group]]
+entity = "Upbit"
+confidence = "low"
+role = "hot wallet for one coin"
+note = "Holds one coin on Upbit's list and is found from one side only: by the accounts that pay into Upbit's one-coin wallets or by those they pay."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x07a5eb5aac60947f6e0a8302132133b4a9d256cb",
+    "0x08e0261212d660c95037fce8e53dec7cb1e97088",
+    "0x0e0ff38791123c967258bb1af8c5ab3f75c1bb97",
+    "0x0f69ba1c26b31a30af681121571d25f8877d6f19",
+    "0x19537cc0de22c2cd34d6299d0e99b28c1e4f90c7",
+    "0x22db9fbcb8071e9d26d030ad1b551cfb6e44e8eb",
+    "0x235b57178c201ede906eecf5019dbb9018432c96",
+    "0x266094f330c150797dfc8a27fa71fd481097ed70",
+    "0x28336f23bf20f5ed6735407465639e0a4e97d593",
+    "0x30d8f4508b27d730ef26cee36f33b06a5549317d",
+    "0x385af5fd2ded4081d4c8ee117dcdca442e9a1483",
+    "0x3ce0d3d5c53be436effac3ce8424275d05814e49",
+    "0x3dd2ea82e2cadcfe4b4f06f4df915dd8318f6d79",
+    "0x46948afe248039d589e8c5cb5242fb872ddd0e6b",
+    "0x4785a8c4022e99161d608fbb6230ea901c9b2328",
+    "0x49a5833b407f24d858b823ee87783dd3e7904731",
+    "0x4bfbb2f9e45a746011fc77063eb4ec9f1af58b2a",
+    "0x540151797f065f5fb9afe174975f3aea8ae64562",
+    "0x59d33f720e17b8f9acd3287ff4403d0c0555ff30",
+    "0x64740e37e3bc0ff468521333dbda3c549baa4f4f",
+    "0x6bdb99371386816f34b12a51b88cd5621e37a411",
+    "0x6eb650b1216bacb7d70b84975be3534b3926c22a",
+    "0x72aa798642df9866923d864c87b7a8d52b4e5d79",
+    "0x75c3f3ed0ffd6dd3df041b1618f651abeb7d8ab5",
+    "0x78e2716838a2e3e45c78e08d40a4eb4cc069016f",
+    "0x8deee4112f5ee78e8f2bceccdb2e69a22d6fe4a7",
+    "0xa2682cc3bcaa4ba337c18b86f71f6d218a43e917",
+    "0xa45465100f2b480dae4f476f44173b1d34555fd2",
+    "0xaac3b0dbcabd8986e05276e4248ff7d5447af6b8",
+    "0xab3fb4e01caa3b04f2efb144e2859cd6e0f7b148",
+    "0xbbdda4c8a260782e7f65533c621a55ff3d2b3745",
+    "0xc7a89c2d51a18dd5691e885a98f4051577d1866a",
+    "0xc970eb89bea2c714c630ba82ce5dc2489cfd238e",
+    "0xd2f7e213abd004fd8eba2dbb1083461f386d4095",
+    "0xdbe77a8f37b6c96e62136fe3af80306fd679add6",
+    "0xdc3339007f5f83f257b53d4b906ade37051e9f0a",
+    "0xe26444c653311b124dfe07b546f57051d3ff4a8a",
+    "0xe445a5c830c7b080c716919cc42a546c755e6ee0",
+    "0xe5f3063323b6fbd6cafaf3293c392c5374f8c61c",
+    "0xf18b45714da041e10a30488d88daa2b4e61ffb95",
+    "0xf3b3378af43d3de0d3c24c6d050c91ea8ab37ff7",
+    "0xfc5ac41fdf2b5283e3ca42b73894a593a97f9bf1",
+]
+
+[[group]]
+entity = "Upbit"
+role = "hot wallet for one coin"
+note = "Holds one coin on Upbit's list, pays many addresses, and is found from both sides: by the accounts that pay into Upbit's one-coin wallets and by those they pay; most of these wallets made their first payment when Upbit reopened with new wallets on 2025-12-01."
+ethereum = [
+    "0x0078dc1bb7506c561b2c00fe217040efcb016d6f",
+    "0x00b0cb3762c4412807a3672c2e1bbcc5b5522349",
+    "0x020e3cb2db423994eb70156bb87299f68b7ef11f",
+    "0x05a7f60ca10c0280ac6349628fe49fd5b129e751",
+    "0x08bf0eeb6b018a9aa1f34989233fb37864f2c317",
+    "0x098858b7123937072f69a11bf7453d41ba73d936",
+    "0x09ab6ccead1da17a8674b1a8d3fee8c8c7323c9c",
+    "0x0c741c47c70f5b5dfda4d310c431c1e5e616a417",
+    "0x0e4013183aeea3e19910eeaa4be6b5313cd8ad06",
+    "0x0f1cbecd34a49b2f28405228658f34760d504409",
+    "0x0fb442ca58d72cb796ce7f28076b98a410a0dc1d",
+    "0x10b8c485c04de8ba0a0a03f84c32e746346d872b",
+    "0x12733a7c311a5a3ac246eeff10b8c5a055aa3f26",
+    "0x1606c39bc3880dfe811c3904349ef3618cafc92a",
+    "0x166250a04cfe120bd863a355cf26b12e632e0e20",
+    "0x1859b50f0175b2147ce310859a2308e007b5c121",
+    "0x190583676bba02aa1e8649acfb45643101f33656",
+    "0x1c5f8effed776da76f3c55371db89eb8a317eff1",
+    "0x1c7146fed4da6c7367f120a0851f50d7986709cd",
+    "0x1d0fa7b420f8efc49cc009cdfd351ee540c9497c",
+    "0x1dca35ea1aedfbbf6a7be6c5ef6b017433aa3b5a",
+    "0x1eabf96b8e7d9bbf0000849a71cfbba14caf65ab",
+    "0x20553b8cb3e51e933dcbd02cba7117c3a00f30ef",
+    "0x21cfbe844f2cd31905037a1214214805fcbd3a1c",
+    "0x24444cdc8c78848d575b93344d95d8ce4ea6514d",
+    "0x244d233166140bd84301174821baf50ac92dff26",
+    "0x248699cb35c2e194934bbdfd64c02a8015f3c07d",
+    "0x25d171e9c5d3478bb4ae32eda03e33d6b92f590e",
+    "0x269f15e0f7253c99cc16104c05c703cc5709455c",
+    "0x274b18d1996c854f6fe45fbe6516c2e0922685d0",
+    "0x27ff62dec760de38ebdc1aa5e5163ae61783fc73",
+    "0x28def8b89dd22bea9f672f277f6858ea12f5da7b",
+    "0x294ec95216ed6d9b4b3308ab16654d8628c09f40",
+    "0x2a317b56e2bdd9186b1f59a02c25cc4b1ef683d8",
+    "0x2ac51184e197248553827704f162234808664759",
+    "0x2c95cd01699be419190d208c1a29ff5ac9172bdf",
+    "0x2cc5a71e0243110449023db7b1efb7ebf18eff98",
+    "0x2d2908c5873554f2744dd88c7604847cdcc57db9",
+    "0x2e25a4aa2942027aa6c3fe89a16648dc6cbbf646",
+    "0x2ed4e476385923462c1e818cf1b44721a2e6f6d4",
+    "0x2edaba8ba7f3c8d61c4b3eb8855887c5f1ceb300",
+    "0x2fb635ac9369953e785a27fa252dad1d5bb60b8a",
+    "0x2ff4eb312a092220cf6baf5b6aa935878a338229",
+    "0x32b90add237df96fce0b31109587f4aebe0ed3b8",
+    "0x32d81d0c34f64a92618c531b3972b12d5f32185f",
+    "0x32f76b3dd0c28c3aeb25df003cd27d3a8478c3ee",
+    "0x33095123cfe57ed0368b86faaba443685138a44a",
+    "0x33866a1fe5193a5e34efc99b70cada655f29e721",
+    "0x33d2c57200f12ebbe9eb48196dbb119a8da5b08a",
+    "0x3570ed3e36c1d13a3e6d204e57dc55aad4a3c75c",
+    "0x35b7ef9f13017e7b4f28a277f5e67bec774bf7b1",
+    "0x35d219fa9c9fb681b258a4a31bce8c8df355e5a4",
+    "0x3616635d0d9e79525572b38c84091d7800986449",
+    "0x363b446672955dc1f77448958b9390b724781194",
+    "0x36b81fc2a24859e9f9a8848e654c9fa195ffebdc",
+    "0x371380f3bd8bd28ef237be7f4ede1c4c9462fe96",
+    "0x39b3f81c533f41baf6afc22ba78f6843940ccd27",
+    "0x3aceb88c6081361187acb20859e8cf4381d9a9a0",
+    "0x3b1bb9e0b322b711818bbacb23fcbfd794f9fe3b",
+    "0x3b9e166a227dd00c31aa1a4780f7a5e6b0f0db65",
+    "0x3f7a4daa009134cd866979b2a8d3aef8049631c5",
+    "0x3fd54596dd569c9b8db54164b03d5b92b3e42610",
+    "0x4009e7e0b7e16c2bdb3421b148856292bcfe75d8",
+    "0x400fed8e4c898a87c90ee0a09457527728a49d68",
+    "0x4196cc58a989a5f5d51455984e2a6a2b6f2fa016",
+    "0x425fb834d5611143258ec1233359d4c169aa143e",
+    "0x42617889bec203eadf7693990d5784f347d8b4d2",
+    "0x42c7df3f6bfe02eb61c0c2bd2d73c69eec6023cd",
+    "0x4346bf720b3c554060f4382020f3d854b6af5865",
+    "0x434b16a964557ef58847e17290e768048bd7855f",
+    "0x435c22e86109eb00cc1088224e0b07401e1956a7",
+    "0x43670b20a0116a4ff12414c169c2383d1e779adf",
+    "0x485114fd2e6c307de49e0418ebce5f1d55295968",
+    "0x497daef516e011571f61abf555ec4c8be1b4a11a",
+    "0x4a110e4bc24856c3f31a20a5458b32ec01b8425a",
+    "0x4a48fce2ce4efd59aa8fa3d61541813ba30dd9d6",
+    "0x4a83796a786b951734f02e4451a3ec0a7298b24b",
+    "0x4defb3cb6830a7ea4bf5c2ab57f21775e222033e",
+    "0x4fc51d6f1522d4582acfe98501a6c05c0580312c",
+    "0x5692a0be44d749d9135d38094ec40dff61377b73",
+    "0x56c7ed7602d4aee1ce9db84a947ee562fa94e8f9",
+    "0x572de714a42a2cf8a6edc4574c6ef764eb2344f1",
+    "0x57ff0a585aa7adc02099ae2b3b2d6eecc53436de",
+    "0x5815c81c1d2fb0f8eb89fd2c454945fc7803dab0",
+    "0x58c91cb20ec21c207e02de710ac4077571f30249",
+    "0x58c9b7178d0d69ed9d9f162571dbeebdb8e38e53",
+    "0x58df8c2d19330b0feb94069cd27e95b49d1b5a58",
+    "0x59e2e7aa801aee80a6ebd25981fe02c4b9c1b9f3",
+    "0x5a73c28e44e12ef1c71d179cf9f4e6a445924c0e",
+    "0x5c0db01396f5f0c9037b6cf51c978546ec940ea3",
+    "0x5c6a48f96e53e57851e5aacde07cf650861f9ecc",
+    "0x5cd14f78a1e5abfee095df8a002ae935171c1316",
+    "0x5d7f76ab248368000ec161aa443f940dc87419c2",
+    "0x5e196d6069946ef6af2c48f1f9c8f62248d53902",
+    "0x5efd6b8f14629807759fc7d391cfb1ec9bfdb680",
+    "0x5f233ad557701d5bd2cedf5efcf928ec6b33c56f",
+    "0x6051d25049dd7632389631691b9e35e65d007517",
+    "0x6254e0d4b3b40c1bf8bc3c359d33024c7cc70309",
+    "0x626af428e7d374a695c6aff1a443599d44553d23",
+    "0x642708f09d3dd36de433c05aaa5c68e3b9705267",
+    "0x6540f4a2f4c4fbac288fa738a249924a636020d0",
+    "0x67a64d88d02512e63f429e6daf8e4687c6d35ad2",
+    "0x67bda3ad12bb8e70db54b32d4613f0d2e9933a36",
+    "0x6a01be1e28df2dc7766458bef59489a99a0ccd71",
+    "0x6a548fe5e51eec5ebabfe49906b991d2eec126f7",
+    "0x6a5fbb3ef87a9191d84f8ba5048bbed7533f06b8",
+    "0x6a8ee8759f2dc53ada78eeca5dc0a9300d1b30fb",
+    "0x6d9ef51cf48f5affd5531bd471b61ae4860c59be",
+    "0x6e6ecd61464aefc39bdfe06596844fb4965b8905",
+    "0x6f3d5f59e49acbbf775782c7aacbd62b31ed0702",
+    "0x6f8c9966db528014c8552b5eee22df0689752aa7",
+    "0x6fa0bfc6e1df913d744c61aef25f300d7de41111",
+    "0x6ff85838c380f29976b3bddd0a1169f7d38d54e3",
+    "0x70360a7cff304faac2aa280ac63b15679d486013",
+    "0x705dcd7b3ef686a79d1e9282f5984d050f0bf6ec",
+    "0x717c84aaf99e17928d8c10277f444ecfe34f679b",
+    "0x730ba144716575c853f0c5deb05df9c5adde8e8a",
+    "0x73be83a05e4de932c9c1095939a35a61eabd869c",
+    "0x748de2f3c16a1a6c2588ed147bf2c5d9a6ad2831",
+    "0x76913cf50476bb10a03dffc22751f33fcf378975",
+    "0x769f5118cea6eed60dce994cf1e85db7b75ae14a",
+    "0x79f3d1faf40072732a71319476fa59b087361ef4",
+    "0x7d4341d2445c27569d803d84d687410d3e8e8859",
+    "0x7d8aaa17a40e081781a1ca787e2c91b5dd69e96f",
+    "0x7e8efb4b399c4c084c108798d9c258911395c98d",
+    "0x7e926a2b1ad7adbb92bcdce591bd2fd5af8bed42",
+    "0x7f69592d57212c8d3cf08b42a1ed509960d85a4e",
+    "0x7f7a3daa21095e13050b1eb92dcb5e462458fd0e",
+    "0x7f7d3aa54f0bba7cca6c4f89219490629aab57b2",
+    "0x7ff00b44792da39726507edb4ab7126cb3b11b4c",
+    "0x84023cac73539039af38ea82a260d298f7efa4bd",
+    "0x85039556b65394b943b50d83d95abe9f7255c867",
+    "0x857ecbb7c32666adbedd9b545ebb34ae42bad2d1",
+    "0x859b20b83e336cdbd274a2e680ddd978f2ce90a9",
+    "0x85d0d8278f2a3458571359d3e6931057edfe35d9",
+    "0x86dab8f57e80c4b6e0f7797b62728aca18fb323e",
+    "0x87c84adaa288b0772b1cc00d80f271bba127d310",
+    "0x88783f36e8033a03f5e5dc4bb292c9be67f16872",
+    "0x8d5cc77e6d135fd0700986e9d5b02ba538f582e6",
+    "0x8fb326ae9a1702b3b6eabe43e57761ebc1a2ecaa",
+    "0x90f985a072d03471eb7caaa25692cc9b1b776041",
+    "0x9160f060106c8097b8b2e16f803279f8233948ca",
+    "0x91bebd28792c2167e0bc7740a7b89ac126678f5d",
+    "0x9400d96518b97fefc52fa0950e153da9309631fe",
+    "0x9575bd6713e0da9413d910d012a608234db315f7",
+    "0x9640188a29fed5cc1106a8df6616a6e97365de82",
+    "0x96dac317576fde80714df171b7dd220d47c0e235",
+    "0x97761209b727178a668279d2ac2618227bb5f7d0",
+    "0x98dc274323aaec7c1a2710b72bbce23fa7123ed2",
+    "0x99bec69186c0a908e76f06703189d3c727dc2611",
+    "0x9d730c93d6d9d6cd0129d13448096cf32b2861f1",
+    "0x9ec0e2bbea4ec3712ca730d38e6e812d20da0bd1",
+    "0xa13be2e6969fd4d1da6a89fefea70e0f827a52fc",
+    "0xa1cbca07c26de13a3140b69acd3e48e2538cdbf2",
+    "0xa352658d02db51432ba75aa4bca560ab4fb7d246",
+    "0xa534ecf497946e30e9aabea8408b21076cfb4cd7",
+    "0xa6f60c7ee80b2644b751a2c2dcc8079a1e9202ff",
+    "0xa71b216d962a6c3feb76f848ca9dd8a5cfdf6cee",
+    "0xa7e64dd68cd978ca4833c2fb5116c418945d5fb0",
+    "0xa9449d69a0cbac12b3a4497b4346f7838afb8d33",
+    "0xaa23dc9df59e75b26a6abcd8653c233eb56a94fa",
+    "0xaa3449b24c55f428e3a919352973438fd8a8ee74",
+    "0xacf0825e0f5ac71c2c4382360628f9780408a37e",
+    "0xade16707cf2d6456dc5b55fc527dad37632314f0",
+    "0xaef7d6b553c11e6a9d30878d47996ffbe71e17d8",
+    "0xaf60387d75bbf8ef1e50df9e73365626b8e730f6",
+    "0xafc436ca20739fe4d2e575f5c5a25ae9bae124a4",
+    "0xb0f19bb36841a1418f3261d87c4623f9289dbb8e",
+    "0xb280971d67e0ac8e9fc644df08651d66ba1155db",
+    "0xb7568c02c6c1901f9a0553a70021d67a5654ff31",
+    "0xb91714e2132df28de1b0b40fce389db1562da14d",
+    "0xb9fe7381355336bb304c6d9671541fae72ecf9c6",
+    "0xba0aa737d1e246fc1575bdef39eb6bf534234965",
+    "0xbc9ab095118c8485c5692fa0d86f9cd552a82376",
+    "0xbd5ac229323e4780746e9d1aa3a36a0bebef52d6",
+    "0xbda42621f415c1249daa2b6adf19668b23bccc6e",
+    "0xbdc3a09a5322b9f13a47dde838da292531566ca8",
+    "0xbe16c42b237d5486478a06e8d04090093018db60",
+    "0xbff0562c3eec1855d6104437afda9608d60fe389",
+    "0xc08dd884bd3f96f02a706c779b8b9d508a0c2dde",
+    "0xc1a335d53e2492b309771f0b00afcbc6035069d8",
+    "0xc318790c6411011d2f32066df82dbc975200df58",
+    "0xc456e33ddf99c48e26e31120f32eae470e040ebd",
+    "0xc4629579f98d0fcae1a21e36f6a29b668a56c95e",
+    "0xc47cef344241cf3fc6f7c138b2662e1af0cf9b17",
+    "0xc53cd3378474cbae84cf162b10b79d0020760007",
+    "0xc7212773edd8d4aa36347c7cb5b1c33d67238dc4",
+    "0xc9a0081d7285adef324605b0de32f1d028ee1007",
+    "0xc9b0866aedca125b954b9960882de2c2de59abe4",
+    "0xc9f3b27308b55e14092a3e64c590bd4b237b1894",
+    "0xcae35e657fe52adbad8954c93331080c5bce68a6",
+    "0xccda453ab1355d9109a255186d6eef6bbfd01a6f",
+    "0xcfa456bafbe78749f8ff7be77b4f432750662047",
+    "0xcfb4863408c45cbd60ca0a5e9d5a7d6787066454",
+    "0xd02c35cf24bc8a42b1cd5ec030d0766197a49352",
+    "0xd0d2261efa8e41549aeee6a7a3453d9a1bb730b8",
+    "0xd140892d1f94c6b01271e8c007e5bd21e4b82312",
+    "0xd22b831bd2044f29a4fb36b33f333ec5f08e756d",
+    "0xd30da95d2c8142e3781f39aca189208e5e35da5e",
+    "0xd3c56027ea70f290663b947256508fbb90d88e54",
+    "0xd65bf1066b18f9e7f53b9b106de0889ad9d0e06c",
+    "0xd95f965faa2eaa92ebf145507c41bb21a7f2f141",
+    "0xdcd2eedf0470bd7c1fcd3a7dd0872faf16754f5c",
+    "0xde555f6a3c805d39531b451ebae97769bc8998ce",
+    "0xdf8a924ae294643bcba29e98bab1eac88b8737fa",
+    "0xe0ddfde08d02a5d89062faff61db0d11440863e9",
+    "0xe14a46ddc6ffb793793637352ea10d37bae5a607",
+    "0xe1964441f5ea9cbbadc83df9f8f682ebdcf539da",
+    "0xe1e0798b7bbeb3bf80542a53c15ab3b9fce2fbaf",
+    "0xe2fda3705e485cba1802cfde5de7dff221b7a717",
+    "0xe40d7f9ca3d1cf3a4f6f64659c3a7341b5d59455",
+    "0xe46bdec3db961cbcec83854572c168cb2a3c4b83",
+    "0xe56610a3b0260e0e62a2464f2cca56bf73bbab7c",
+    "0xe74cfb525218bf34e0dbcca91adb1f7a64441a5e",
+    "0xeb1314be218275669bd1c833c0f9563cd1330778",
+    "0xec1b9f89c516937ef1b7e43f455f05a264d3a859",
+    "0xeff28f8e02cf2a8b06cbbd118b4e7e0c4706c705",
+    "0xf185ea1123145cbae6eac5d72bdc28f42ad9203f",
+    "0xf1df6d60537ec355a94bbfcaa4a40bab308e978b",
+    "0xf200d1adaf9b9bd841420e4ecfc70c10998ee9d1",
+    "0xf37594875f33a004df690bcbb65ee432b0959d59",
+    "0xf4ca14d05e915ad3f2d9789e4088cf429b83a42a",
+    "0xf5c3df62b7f41c3959135175ce6f54ed7bbb37aa",
+    "0xf64191c91a7726ffd36cb8a41a111a992da11ca2",
+    "0xf979316bdda9e877f89633f4d05553262dc9df03",
+    "0xf9898d0dca460f6003e9f61d98305e03d748044a",
+    "0xf9cfc1c91a5931b84dbbad3c24750cacb749c18a",
+    "0xfb701cbdec27f6a0fcfeb0370557e10f71fc6914",
+    "0xfbec96179bf86c5692be30e2b8571e5181efa4e1",
+    "0xfcb94e6c7b986a42417779bfe78905422a40d612",
+    "0xfd1d7361ae1336ba5b06bb0270c3eb9585d5c387",
+    "0xff1e07286a29bf09dd896d99d5009a7030cadfb2",
+]
+
+[[group]]
+entity = "Upbit"
+role = "wallet that collects customers' deposits"
+note = "168 of the 172 payments into the wallet Etherscan tags Upbit in six days come from these six wallets."
+ethereum = [
+    "0x1549554e76f97d79d5183cfba8efcc528cc300ba",
+    "0x44ccac16089d74609b9dfa2d9fb9a707e28dd329",
+    "0x58f25fa92926a512848567848f7624f449939cff",
+    "0xa5a56777ceba34662b6f56ceb477fa31a10aaef2",
+    "0xf2d60a67f64863b0109e564c1979e7e1b0fe3c51",
+    "0xfeb43f43448c695138f4ae4cb5d64e0c780d51dc",
+]
+
+[[group]]
+entity = "Wallex.ir"
+confidence = "low"
+role = "wallet"
+note = "One investigator's account names it; both paid the same address on 2026-03-25, and one of them was a busy wallet two weeks before."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x6926408f55c4f322ebe1a3cc7e4fff380c5543df",
+    "0x6d5b47519bdbac75b53a946b9ff76d470b7025e5",
+]
+
+[[group]]
+entity = "WazirX"
+confidence = "low"
+role = "wallet"
+note = "30 coins it deals in are on WazirX's public coin list and 0 are not, a better fit than any other exchange's list; the coins alone often mislead."
+caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0xf6fc530369cbe3ce503ffe986ac5c0828d831a9c",
+]
+
+[[group]]
+entity = "WEEX"
+role = "wallet that collects customers' deposits"
+note = "Shares 10 or more deposit addresses with a collecting wallet the built-in packs name WEEX (USDT and USDC, the year to 2026-12-23); of 54 labelled pairs joined this way, 53 were one company's."
+ethereum = [
+    "0x3367d16fc9adba20e5a077320f65d25a66b676f9",
+    "0xc1db9e0589f19bbb4ce73cd3c65ec7a7a2b63c5f",
+    "0xe0ba374305e774ccb0c5f16efd686f1f565c3a88",
+]
+
+[[group]]
+entity = "WhiteBIT"
+role = "customer deposit address"
+note = "Emptied into the wallet the built-in packs name WhiteBIT."
+ethereum = [
+    "0x047050a2a09dc27f23df519df7d19074a6a3343f",
+    "0x15a8130d8f8acd4744867b3d51491d1e0189f908",
+    "0x65a7437f2f6ef3c203b19af8f1787db03f1fb20b",
+    "0x6d5f108e94718e346c5ec1c52ce7edd5cdd1a89a",
+    "0x954f0df9b7555a755cfd855bf4809c4e15b732b0",
+]
+
+[[group]]
+entity = "WhiteBIT"
+role = "hot wallet"
+note = "All 23,383 collecting payments of the wallet a published trace of a ransom ends in at WhiteBIT go to this address; 110 of the 170 addresses that pay into it are in that wallet."
+bitcoin = [
+    "bc1qng0keqn7cq6p8qdt4rjnzdxrygnzq7nd0pju8q",
+]
+
+[[group]]
+entity = "XT.com"
+role = "wallet that collects customers' deposits"
+note = "11 of 11 Ethereum deposit addresses of XT.com that run on Tron with the same key are emptied into it."
+tron = [
+    "TVxTAshZdDT12sEP4fhJhJJBc5T2nLcYjK",
+]
+
+[[group]]
+entity = "XT.com"
+role = "wallet that collects customers' deposits"
+note = "Shares 10 or more deposit addresses with a collecting wallet the built-in packs name XT.com (USDT and USDC, the year to 2026-12-23); of 54 labelled pairs joined this way, 53 were one company's."
+ethereum = [
+    "0xcead9b0b02dfdc457c5d7e09cce303f1e86d7ce1",
+]

@@ -38,11 +38,15 @@ ADR-0136, which waits for the owner.
      public event (a theft notice, a closing), read against the paying addresses;
    - the group empties 90% or more of its gathering payments into a wallet already named (the sister
      rule; Medium at most: 166 right, 0 wrong on independent labels, but three services carry it).
-3. **Confidence follows our own evidence, never the page's.** Medium where a test on the ledger backs
-   the name (who it pays and is paid by, a second source, a published address, a dated event). Low
-   where the name is only reported: these never end a trace (ADR-0063). Darknet markets and other
-   crime names are Low until a published address or an official document names them. Never High: the
-   wallet's other addresses follow by shared spending, which is an inference.
+3. **Confidence follows our own evidence, and a third party's name is said as that party's.** Medium
+   where a test on the ledger backs the name (who it pays and is paid by, a second source, a published
+   address, a dated event). A name read on Arkham Intelligence's public page is Medium on the measured
+   agreement of such names with our own (below), and it is never worded as ours or the service's: it
+   stands in packs of its own with the basis `third_party` and `named_by`, so every answer that uses
+   the name says whose it is and asks the service to confirm. Low where our own test of a name showed
+   nothing either way, or one weak row carries it: these never end a trace (ADR-0063). Darknet markets
+   and other crime names are Low until a published address or an official document names them. Never
+   High: the wallet's other addresses follow by shared spending, which is an inference.
 4. **Refused.** A group that holds two services' names (Mt. Gox's two groups, AnxPro with
    LocalBitcoins) is named by nobody. A name resting on one weak row needs a second source (a single
    Codatta row called a Gate wallet BKEX and a CoinEx wallet ZB.com). A name that rests only on a
@@ -50,21 +54,29 @@ ADR-0136, which waits for the owner.
    wallet holds its miners' own addresses.
 5. **Only services.** A label names a company's wallet. No person, no customer and no trading
    partner is named; a customer's post is cited by its page, never by who wrote it.
-6. **A short list is built in, not the wallets.** The named groups hold about 95 million addresses
+6. **A short list is built in, not the wallets.** The newly named groups hold about 95 million addresses
    (about 600 MB installed with the known companies' unlabelled ones). Built in is the smallest part of
    each wallet, picked greedily, that puts at least one listed address into every shared spend the
    wallet ever made: about 2.05 million addresses, each kept as its first 8 bytes (ADR-0062 point 9;
    never fewer: with 6 bytes a look-alike of a listed address is found in seconds). An address another
-   built-in pack labels is left to that pack. Pack `ledger-wallets`, basis `derived`, written by
-   `tools/import_ledger_wallets.py` from the study's export.
+   built-in pack labels is left to that pack. Two packs, by whose the name is: `ledger-wallets`
+   (basis `derived`: 1,188,745 addresses of 82 services) and `ledger-wallets-reported` (`third_party`,
+   `named_by`: 864,368 addresses of 71 services), both written by `tools/import_ledger_wallets.py`
+   from the study's export. A service more than one in 50 of whose listed addresses carry another
+   service's label is left out whole by the tool. The full address of each listed key was read back
+   from the same ledger copy (a set states its address form and three sample addresses).
 7. **How the rest of a wallet gets its name.** By ADR-0105's reading, widened in ADR-0136: an address
    spent together with a listed address of one service, in a payment `joint` does not flag, is that
    service's. Until ADR-0136 is accepted the listed addresses name themselves and the sweeps and
    payouts the engine already reads (`label.same_wallet`).
 8. **Wallets named one by one** (hot wallets that never spend with another address, Ethereum and
-   Tron wallets, deposit addresses) are ordinary groups in `named-wallets.toml`, each with its proof
-   and basis `derived`; addresses services publish themselves are in `service-published-wallets.toml`,
-   basis `entity_published`. The rules behind them, each tested before use:
+   Tron wallets, deposit addresses) are ordinary groups, each with what its name rests on in its note:
+   `named-wallets.toml` (basis `derived`, 738 addresses of 61 services), `named-wallets-reported.toml`
+   (`third_party`, `named_by`: 78 addresses of 33 services whose name, or the name of the deposit
+   addresses emptied into them, is the third party's) and `service-published-wallets.toml`
+   (`entity_published`: 142 addresses that 15 services print in their own documentation). The three
+   are kept by hand; the script that first wrote them is with the study. The rules behind them, each
+   tested before use:
    - the wallet a named collecting wallet empties into is the same company's, unless the payee only
      forwards (then it is a customer's deposit address at another service): 37 of 37;
    - an Ethereum and a Tron account with the same 20 bytes are run by one key (plain accounts only):
@@ -93,10 +105,15 @@ ADR-0136, which waits for the owner.
 - **A name read on a third party's page:** of 16 Bitcoin names we already had, 14 agree, one showed
   our own mistake and one shows a customer's name instead of the operator's; on Tron 242 of 242
   deposit addresses agree with the name where the money goes.
+- **This build against the labels already built in:** of the listed addresses another pack already
+  labels (left to that pack), 33 carry the same service's name and 0 another's. Among the wallets
+  named one by one, the same check found one wrong name before it was built: an Ethereum address one
+  account called an exchange's wallet is a contract its operator lists in its own documentation.
+- **`named_ends`** (sampled payments, no error rate): 39 of 64 before, 45 of 66 with these packs.
+  The measured error rates (`tests/error_rates`) are unchanged.
 
 ## Consequences
-- The installer grows by the address sets of `ledger-wallets` (see the pack's description for the
-  count of this run).
+- The installer grows by about 16 MB: the address sets of the two `ledger-wallets` packs.
 - A wrong name on one listed address reaches every address spent with it once ADR-0136 is in. The
   guards are points 3 and 4, the caution on every label, and Medium at most.
 - The study's working data is not in the repository. Making the lists again means reading the ledger
