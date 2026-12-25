@@ -14,12 +14,13 @@ the first sign is ready and waits for the owner).
 1. **Tron deposit addresses by who pays their fees.** A deposit address on Tron holds no TRX: the
    service that gave it out lends it the energy for its payments or sends it the TRX for the fee. An
    address is listed where every wallet that did so serves one service only and it paid no other
-   service's wallet. 1,084,874 addresses of 38 services, seen on 10 to 12 and 20 to 22 December 2026,
+   service's wallet. 1,084,874 addresses of 38 services (1,084,296 since the correction below), seen on 10 to 12 and 20 to 22 December 2026,
    as address sets of 8-byte keys (ADR-0062), written by `tools/import_tron_deposits.py`.
-2. **Company wallets**, kept by hand in `matched-company-wallets.toml` (1,785 addresses of 75 services),
-   each group with its sign in its note:
+2. **Company wallets**, kept by hand in `matched-company-wallets.toml` (1,785 addresses of 75 services, 1,763 of 74
+   since the correction below), each group with its sign in its note:
    - the lenders, fee payers and collecting wallets the first rule finds;
-   - wallets whose payments carry fee settings that, among wallets with a name, only one service uses,
+   - wallets whose payments carry fee settings that, among wallets with a name, only one service uses
+     (on Ethereum no longer enough by itself: see the correction below),
      and deposit addresses with that mark that pay mainly that service;
    - paying wallets that get half or more of their money from a labelled wallet of the service that
      itself pays 60 addresses or fewer: Medium when seen in two or more periods, Low in one. HTX
@@ -54,3 +55,42 @@ the first sign is ready and waits for the owner).
 - The installer grows by about 6 MB.
 - The list is a photograph of six days: an address used at other times is not in it, and the study has
   to be run again to add more. `tools/refresh_labels.py` leaves it out for that reason.
+
+## Correction of 2026-12-25: one sign alone names nobody
+Among wallets with a name, one service alone may use a setting that thousands of wallets without a name
+use too. The study found that for the setting nine wallets were called Relay's by: 13,803 different
+wallets pay with it, a common library's default. It then read all 91 Ethereum wallets again whose name
+rested on their settings and nothing else, for a second sign: whose deposit addresses they feed or
+collect from, and which labelled wallets they and their payers trade with.
+
+- **16 are taken out**: the nine of Relay, five of CoinW (the addresses they feed empty into separate
+  small businesses), and one each of Binance and Bybit, which look like customers' wallets.
+- **20 are now Low**, so they never end a trace: 18 of Upbit without a second sign in the 20 days read,
+  one of Coinbase that may be a large customer's, and one of Nexo with signs for and against: labelled
+  Nexo wallets gave it its first ether, and what it feeds empties into a wallet that pays Binance.
+- **55 stay Medium**, each with its second sign in its note.
+
+The doubtful ones were checked a second time in their own histories, up to 1,000 payments each way. That
+kept Nexo's at Low, and three of Upbit's at Medium: wallets other sources call Upbit's paid them 24 times
+or more, and no other exchange's did.
+
+From now on a wallet on Ethereum is named by its settings only where a second sign agrees. The
+1,331 Ethereum deposit addresses with that mark were read again too and all hold: each sends 80% or more to
+the service's labelled wallets.
+
+**On Tron** the same question was asked of all 224 company wallets, over 21 periods from June 2023 to December
+2026: do deposit addresses emptied into the wallet also pay one with a label from elsewhere? 1,257 did, over 67
+wallets, always the same service.
+
+- **12 wallets are taken out**, named only by an energy lender that serves others too: six called Wallet in
+  Telegram's, three WEEX's, two WhiteBIT's, one Cryptomus's. With them go the **578 deposit addresses** that
+  rested on them alone (342, 11, 3 and 222).
+- **11 wallets are now Low** (Gate, OKX and WazirX two each, AlphaPo, Bitget, Mixin, Upbit and WhiteBIT one),
+  and **283 deposit addresses** with them (WazirX 161, Mixin 64, AlphaPo 57, Gate 1).
+- Upbit's collecting wallets on Tron have no such match. They hold by their lender, which carries one tag,
+  Tronscan's; their notes say so.
+
+The deposit addresses taken back stand in `tools/tron_deposit_corrections.json`, which the tool reads, so a later
+run does not bring them back. `data/label-corrections.toml` names the packs: the next day's label file (ADR-0130)
+carries the two lists of company wallets as corrected; the deposit addresses are sets, and change with the next
+version of the program.

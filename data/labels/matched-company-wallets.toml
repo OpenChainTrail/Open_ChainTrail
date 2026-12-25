@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "ChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
 as_of = "2026-12-24"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 299,472 of 299,510 by who pays the fees. 1,785 addresses of 75 services."
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 299,472 of 299,510 by who pays the fees. 1,763 addresses of 74 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -580,14 +580,6 @@ ethereum = [
 
 [[group]]
 entity = "Binance"
-role = "hot wallet"
-note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
-ethereum = [
-    "0xf42599c3a58661e06dc8c3b5ad6bd9509385a306",
-]
-
-[[group]]
-entity = "Binance"
 category = "dex"
 role = "swap router of Binance Wallet"
 note = "Revoke.cash's open list names it Binance: DEX Router, and DefiLlama reads Binance Wallet's trades from it."
@@ -663,7 +655,8 @@ ethereum = [
 [[group]]
 entity = "Bitget"
 role = "wallet that collects customers' deposits"
-note = "Its deposit addresses are emptied with the settings (fee limit and life time) only this service's own payment program uses."
+confidence = "low"
+note = "Its deposit addresses are emptied with the settings (fee limit and life time) only this service's own payment program uses. Low: a second look found nothing else that names it."
 tron = [
     "TGGHXwH5MakCyQyWGtf7FdDsFsiSKjVaQt",
 ]
@@ -1143,23 +1136,22 @@ ethereum = [
 
 [[group]]
 entity = "Bybit"
-role = "customer deposit address"
-note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
-ethereum = [
-    "0xbf162ffb022122d85392c75da805f9b1d75d87f4",
-]
-
-[[group]]
-entity = "Bybit"
 role = "hot wallet"
-note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use. That alone does not carry a name; a second sign agrees: it feeds deposit addresses with gas, and nearly all of them empty into labelled Bybit wallets."
 ethereum = [
     "0x1a9c84d4e2ccb96b260415bd4afa893609bca46a",
     "0x584f44d4fdcaf2326b9b1d03ed3097de619c1d35",
     "0x80b7ef87ad636b9aee5850709106a877125f299b",
     "0x8bbafc8834800eb5e0572e6f41000f4ac60e09f7",
-    "0xf37f7d2ba92d635e78340ab4785597ef4bb9a9f9",
     "0xfc74ef61d00d7e1d41f9c7780ae83f011c1b5062",
+]
+
+[[group]]
+entity = "Bybit"
+role = "hot wallet"
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use. That alone does not carry a name; a second sign agrees: the 87 addresses it feeds with gas empty into 0xe57eab76..., which pays labelled Bybit wallets."
+ethereum = [
+    "0xf37f7d2ba92d635e78340ab4785597ef4bb9a9f9",
 ]
 
 [[group]]
@@ -1178,10 +1170,17 @@ tron = [
 [[group]]
 entity = "Bybit"
 role = "wallet that collects customers' deposits"
-note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use. That alone does not carry a name; a second sign agrees: addresses fed with gas by a confirmed Bybit wallet empty into it, and its senders also pay labelled Bybit wallets."
 ethereum = [
     "0x1d8cdd9eed7e50ced0961b0eb184c3fa6854bb1d",
     "0xe1b2fd7fc19f80e6651a7ebc131642b19ac25aeb",
+]
+
+[[group]]
+entity = "Bybit"
+role = "wallet that collects customers' deposits"
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use. That alone does not carry a name; a second sign agrees: it trades straight with labelled Bybit wallets, 56 payments."
+ethereum = [
     "0xe57eab76256312bcf4e742efac762e6b14359a0c",
 ]
 
@@ -1416,7 +1415,8 @@ ethereum = [
 [[group]]
 entity = "Coinbase"
 role = "hot wallet"
-note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
+confidence = "low"
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use. That alone does not carry a name, so Low: three quarters of its money goes into Coinbase through 10 of its 173 larger payees; it may be a large customer."
 ethereum = [
     "0x7c876bdaa5c038e19f633714f622f6def949b102",
 ]
@@ -1453,18 +1453,6 @@ role = "hot wallet"
 note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, in 3 separate periods."
 ethereum = [
     "0xaa8b7ab3461586f91b9e82c16a2ab5da9c482019",
-]
-
-[[group]]
-entity = "CoinW"
-role = "hot wallet"
-note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
-ethereum = [
-    "0x171cd3c62d11c30e9a6a02c879497ad506eee80f",
-    "0x471c1df19607a69d8049a00a537f17e1423a513f",
-    "0x698f7ec34eba5e5438cd5ac95fc88e0b97f282be",
-    "0x969d227e6909333ed598c9735e8a362e2f88260a",
-    "0x9bdec7fee0a44d9dccb0807aed932227a0fba110",
 ]
 
 [[group]]
@@ -1534,7 +1522,6 @@ tron = [
     "TNoB7urvWQfyYdXD71WDL74ZknsR3vTrUE",
     "TQeQd9L4UxfN2txNDkYFXHG6q5dAa5QdPP",
     "TVDjTP3LxJtZvCBfb6ebyYiLnyPXKHnqYR",
-    "TXmnxq5xQ8RYcjjfy39DSRAa7v34Er4DS1",
     "TYz3tjpPeZi4dkTJBerYmNC9saFuTYfB3C",
 ]
 
@@ -1632,9 +1619,18 @@ ethereum = [
 [[group]]
 entity = "Gate"
 role = "wallet that collects customers' deposits"
-note = "Its deposit addresses are emptied with the settings (fee limit and life time) only this service's own payment program uses."
+confidence = "low"
+note = "Its deposit addresses are emptied with the settings (fee limit and life time) only this service's own payment program uses. Low: a second look found nothing else that names it."
 tron = [
     "TCS4aefVcziy39hho2mkyQvycowvkqfZKv",
+]
+
+[[group]]
+entity = "Gate"
+role = "wallet that collects customers' deposits"
+confidence = "low"
+note = "Its deposit addresses are emptied with the settings (fee limit and life time) only this service's own payment program uses. Low: a second look found nothing else that names it."
+tron = [
     "TYCBsKvJSrLoj6pudJCLFNFYdBcntNP1gU",
 ]
 
@@ -2087,7 +2083,7 @@ ethereum = [
 [[group]]
 entity = "Kraken"
 role = "hot wallet"
-note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use. That alone does not carry a name; a second sign agrees: it feeds deposit addresses with gas, and what those send goes to a labelled Kraken wallet."
 ethereum = [
     "0x082597099797a14e843921d356ef98f6ad83128b",
     "0x3643c6ea1b752da80ede14bd9b55715049ce00fd",
@@ -2246,6 +2242,16 @@ ethereum = [
 entity = "Nexo"
 category = "wallet_service"
 role = "hot wallet"
+confidence = "low"
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use. That alone does not carry a name, so Low: labelled Nexo wallets gave it its first ether and it pays small sums back to one, but the addresses it feeds empty into one unnamed wallet whose money goes on to Binance."
+ethereum = [
+    "0x525d37696eb0b64049fb68f41c7bebbbbda92fc9",
+]
+
+[[group]]
+entity = "Nexo"
+category = "wallet_service"
+role = "hot wallet"
 note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, in 2 separate periods."
 ethereum = [
     "0xb731821cd97188809e6dad3aa82b52a5d54a52a8",
@@ -2255,9 +2261,8 @@ ethereum = [
 entity = "Nexo"
 category = "wallet_service"
 role = "hot wallet"
-note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use. That alone does not carry a name; a second sign agrees: filled only by a wallet that trades 66 million dollars with labelled Nexo wallets."
 ethereum = [
-    "0x525d37696eb0b64049fb68f41c7bebbbbda92fc9",
     "0x982e9d9023d6d4cf85b381b1a321e0dc17dd4c95",
 ]
 
@@ -2522,16 +2527,25 @@ ethereum = [
 [[group]]
 entity = "OKX"
 role = "wallet that collects customers' deposits"
-note = "Its deposit addresses are emptied with the settings (fee limit and life time) only this service's own payment program uses."
+confidence = "low"
+note = "Its deposit addresses are emptied with the settings (fee limit and life time) only this service's own payment program uses. Low: a second look found nothing else that names it."
 tron = [
     "TPeriwPSLiPguepyKJr7Jky97Raj91eo53",
+]
+
+[[group]]
+entity = "OKX"
+role = "wallet that collects customers' deposits"
+confidence = "low"
+note = "Its deposit addresses are emptied with the settings (fee limit and life time) only this service's own payment program uses. Low: a second look found nothing else that names it."
+tron = [
     "TSRBKm1oKVgvnHvHoaoP79L7jV6251poMm",
 ]
 
 [[group]]
 entity = "OKX"
 role = "wallet that collects customers' deposits"
-note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use. That alone does not carry a name; a second sign agrees: 46 of the 247 addresses that pay into it also pay labelled OKX wallets."
 ethereum = [
     "0xd4c7a1b18af484a2fbd2e164365c81e861467e9d",
 ]
@@ -2624,31 +2638,6 @@ role = "wallet that lends energy to the service's deposit addresses"
 note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
 tron = [
     "TNQKXEB7ExvxGXoE2gue2w42q2bscTGwGH",
-]
-
-[[group]]
-entity = "Relay"
-category = "bridge"
-role = "customer deposit address"
-note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
-ethereum = [
-    "0x9c4d96ec42aa6794a0b4becdb624f9f8bceff5fe",
-    "0xcb1c274dff9c866575b57c97c21abef861f123e4",
-]
-
-[[group]]
-entity = "Relay"
-category = "bridge"
-role = "hot wallet"
-note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
-ethereum = [
-    "0x0425837359c1ed456307220d0194895463dbb3d6",
-    "0x2dd3b7228c32ba1e3f68d41685a09e7b890d8cd7",
-    "0x39fe1a92a50d50980870cfb51fe566a9312e2f02",
-    "0x5a5bfd23bbb252f12a8072eab5ea1bb913bfcd59",
-    "0x7eb5ff7aa913b6ab5082df4adf95de6900457b1d",
-    "0xa07e8e2a8042c0d7b32b93509c0903d87f1d341d",
-    "0xdc104e6ec6ab6018307c8fa356d3015a681a3129",
 ]
 
 [[group]]
@@ -2817,7 +2806,8 @@ ethereum = [
 [[group]]
 entity = "Upbit"
 role = "customer deposit address"
-note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
+confidence = "low"
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use. That alone does not carry a name, so Low: no second sign of its own in the 20 days read, and nothing that speaks against it."
 ethereum = [
     "0xc424ac631af59167d2ffa384aef3fbf4a494d604",
     "0xdc3339007f5f83f257b53d4b906ade37051e9f0a",
@@ -2836,57 +2826,38 @@ tron = [
 [[group]]
 entity = "Upbit"
 role = "hot wallet"
-note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use."
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use. That alone does not carry a name; a second sign agrees: addresses that pay into it also pay labelled Upbit wallets (2 or more), or it trades straight with one."
 ethereum = [
-    "0x07171d933cc9cf71753a1bdce236ccfd8d469430",
     "0x08e0261212d660c95037fce8e53dec7cb1e97088",
-    "0x0e0ff38791123c967258bb1af8c5ab3f75c1bb97",
     "0x0f69ba1c26b31a30af681121571d25f8877d6f19",
     "0x12f26ad0329205f5e4047887c7c9103cde5c787e",
     "0x15cb7ad51513cd5f9b39f85a0fb20afb612423f5",
     "0x22db9fbcb8071e9d26d030ad1b551cfb6e44e8eb",
-    "0x266094f330c150797dfc8a27fa71fd481097ed70",
     "0x28336f23bf20f5ed6735407465639e0a4e97d593",
     "0x29b38ad668faadbec5f70649a00ea907c4476f5b",
-    "0x2a50831b45316c7d61668552ab41b874c31cf108",
     "0x30d8f4508b27d730ef26cee36f33b06a5549317d",
-    "0x32fa3844764e44dc1ed28290170a2ed36d5c04e6",
     "0x358bee9198e48e9be0eac8da955a3bdbf59110eb",
     "0x364cabbe42169b5c879a46bb563c3d17a95d2bc6",
-    "0x3c3c5959bead1d7a68b9c555e0735a4a37d9af12",
     "0x3ce0d3d5c53be436effac3ce8424275d05814e49",
-    "0x3ecd2434d7894cdeac2a2eb54ae5484d406c4c82",
     "0x46948afe248039d589e8c5cb5242fb872ddd0e6b",
     "0x4785a8c4022e99161d608fbb6230ea901c9b2328",
     "0x49a5833b407f24d858b823ee87783dd3e7904731",
     "0x4a3126eda4f6c693548f1afcb1be1d61ffa48ee4",
     "0x50d792864b04cf806b61c1479be4660bc5cfee0f",
-    "0x540151797f065f5fb9afe174975f3aea8ae64562",
-    "0x590786099aa22daf23fd20d30915a9ef9bb93b75",
-    "0x59d33f720e17b8f9acd3287ff4403d0c0555ff30",
     "0x661b127899448e1fadcc2f8e4e62c6f3b5f964b4",
     "0x6bdb99371386816f34b12a51b88cd5621e37a411",
     "0x6eb650b1216bacb7d70b84975be3534b3926c22a",
     "0x72aa798642df9866923d864c87b7a8d52b4e5d79",
     "0x78e2716838a2e3e45c78e08d40a4eb4cc069016f",
-    "0x7f67d0bc7837c79ecac77fb5e8fb90036d635646",
-    "0x85cf651b3ce8e67e6fb40a85179943e11ca4a885",
     "0x8deee4112f5ee78e8f2bceccdb2e69a22d6fe4a7",
-    "0x903384ef96a878193b6c85546133b318fcdb9ec2",
-    "0x982dde419583ac8f28a67a2ee79c4fd03ed8635a",
-    "0x989445032f3b9484e92dc0b65371907f8e54611a",
-    "0x9fba3c34bced4a67296bb49e6d0c004a97528115",
     "0xa2682cc3bcaa4ba337c18b86f71f6d218a43e917",
     "0xa45465100f2b480dae4f476f44173b1d34555fd2",
-    "0xa618d33154fd42013f845b2a118cd5585e4edbc4",
     "0xaac3b0dbcabd8986e05276e4248ff7d5447af6b8",
     "0xbbdda4c8a260782e7f65533c621a55ff3d2b3745",
     "0xc02e3e222ecddeadd9f0abd4f76620a51dcde869",
     "0xc7a89c2d51a18dd5691e885a98f4051577d1866a",
     "0xc970eb89bea2c714c630ba82ce5dc2489cfd238e",
-    "0xdbe77a8f37b6c96e62136fe3af80306fd679add6",
     "0xe445a5c830c7b080c716919cc42a546c755e6ee0",
-    "0xe5f3063323b6fbd6cafaf3293c392c5374f8c61c",
     "0xf797ea7b5104e1adfe163f9163d405cea889821e",
     "0xfa254271e57fdf79fb637e7bc2c7d43659a43ab7",
     "0xfc5ac41fdf2b5283e3ca42b73894a593a97f9bf1",
@@ -2895,8 +2866,42 @@ ethereum = [
 
 [[group]]
 entity = "Upbit"
+role = "hot wallet"
+confidence = "low"
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use. That alone does not carry a name, so Low: no second sign of its own in the 20 days read, and nothing that speaks against it."
+ethereum = [
+    "0x07171d933cc9cf71753a1bdce236ccfd8d469430",
+    "0x0e0ff38791123c967258bb1af8c5ab3f75c1bb97",
+    "0x2a50831b45316c7d61668552ab41b874c31cf108",
+    "0x32fa3844764e44dc1ed28290170a2ed36d5c04e6",
+    "0x3c3c5959bead1d7a68b9c555e0735a4a37d9af12",
+    "0x3ecd2434d7894cdeac2a2eb54ae5484d406c4c82",
+    "0x540151797f065f5fb9afe174975f3aea8ae64562",
+    "0x59d33f720e17b8f9acd3287ff4403d0c0555ff30",
+    "0x7f67d0bc7837c79ecac77fb5e8fb90036d635646",
+    "0x85cf651b3ce8e67e6fb40a85179943e11ca4a885",
+    "0x903384ef96a878193b6c85546133b318fcdb9ec2",
+    "0x982dde419583ac8f28a67a2ee79c4fd03ed8635a",
+    "0x989445032f3b9484e92dc0b65371907f8e54611a",
+    "0x9fba3c34bced4a67296bb49e6d0c004a97528115",
+    "0xa618d33154fd42013f845b2a118cd5585e4edbc4",
+    "0xe5f3063323b6fbd6cafaf3293c392c5374f8c61c",
+]
+
+[[group]]
+entity = "Upbit"
+role = "hot wallet"
+note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use. That alone does not carry a name; a second sign agrees: wallets labelled Upbit by other sources paid it 24 times or more, and no other exchange's labelled wallet did."
+ethereum = [
+    "0x266094f330c150797dfc8a27fa71fd481097ed70",
+    "0x590786099aa22daf23fd20d30915a9ef9bb93b75",
+    "0xdbe77a8f37b6c96e62136fe3af80306fd679add6",
+]
+
+[[group]]
+entity = "Upbit"
 role = "wallet that collects customers' deposits"
-note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with 20 or more such addresses)."
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with 20 or more such addresses). The lender TASUAUKXCqvwYjesEWv22pFjRsCeF4NKot carries one tag, Tronscan's, and serves nobody else."
 tron = [
     "TATu34PFUE2vpnnNTt1HH8jc8DJX2ceA9G",
     "TBEZczH6BeiGU41ApgtHq8oVQ2ryEcWTrR",
@@ -2909,7 +2914,7 @@ tron = [
 [[group]]
 entity = "Upbit"
 role = "wallet that collects customers' deposits"
-note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with more than 100 such addresses)."
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with more than 100 such addresses). The lender TASUAUKXCqvwYjesEWv22pFjRsCeF4NKot carries one tag, Tronscan's, and serves nobody else."
 tron = [
     "TA7QedgJuTtSkJfMDFcpnUXd3fkyHGQyZd",
     "TAXsttYwxaj825HHaqPgpUogeb9ugaLhmv",
@@ -2966,8 +2971,16 @@ entity = "Upbit"
 role = "wallet that pays the fees of the service's deposit addresses"
 note = "It pays the fees of deposit addresses that are all emptied into this service's wallets (seen with 20 or more such addresses)."
 tron = [
-    "TELXkmEp4GKSydvkY6MVsj9NFsZyQSjjzJ",
     "TKu6NoyarasVG9VeADwqJjHGJXRtosHrch",
+]
+
+[[group]]
+entity = "Upbit"
+role = "wallet that pays the fees of the service's deposit addresses"
+confidence = "low"
+note = "It pays the fees of deposit addresses that are all emptied into this service's wallets (seen with 20 or more such addresses). Low: 3 of 47 such addresses pay Binance."
+tron = [
+    "TELXkmEp4GKSydvkY6MVsj9NFsZyQSjjzJ",
 ]
 
 [[group]]
@@ -2981,7 +2994,8 @@ ethereum = [
 [[group]]
 entity = "WazirX"
 role = "wallet that collects customers' deposits"
-note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with more than 100 such addresses)."
+confidence = "low"
+note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with more than 100 such addresses). Low: only the lender ties it to the service, and no address emptied into it paid a labelled wallet."
 tron = [
     "TGY79JnyQju14GkuFsfsGZi3MHrzincTSB",
 ]
@@ -2989,18 +3003,10 @@ tron = [
 [[group]]
 entity = "WazirX"
 role = "wallet that lends energy to the service's deposit addresses"
-note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
+confidence = "low"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses). Low: 46 of 214 such addresses are emptied into labelled wallets, the rest into one wallet without a label."
 tron = [
     "TAviysJgApDQUteUryi6nNkQWuZZo3HRMx",
-]
-
-[[group]]
-entity = "WEEX"
-role = "wallet that collects customers' deposits"
-note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with 20 or more such addresses)."
-tron = [
-    "TATSSgT436F8wroNsGo1G91azV2RY9vSo4",
-    "TGGfCniM5ADAdZ7PjzxPrJrjJyYoUjyVJB",
 ]
 
 [[group]]
@@ -3009,7 +3015,6 @@ role = "wallet that lends energy to the service's deposit addresses"
 note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
 tron = [
     "TKTuXCannxQWsuH1tDNGdmHo7U3p7hUGsT",
-    "TLvg8p7dE6txHh3MBZW6zhfEHVeo99kor5",
 ]
 
 [[group]]
@@ -3022,27 +3027,19 @@ ethereum = [
 
 [[group]]
 entity = "WhiteBIT"
-role = "wallet that collects customers' deposits"
-note = "The deposit addresses emptied into it are lent energy, or have their fees paid, by wallets that serve this service only (seen with 20 or more such addresses)."
-tron = [
-    "TX9854YjxmWTqPYvtRxHe3JR8wgMTdUwj7",
-]
-
-[[group]]
-entity = "WhiteBIT"
-role = "wallet that lends energy to the service's deposit addresses"
-note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with 20 or more such addresses)."
-tron = [
-    "THKNDTugo4ggXGS6TZ2cEmq18oMasrk5RL",
-]
-
-[[group]]
-entity = "WhiteBIT"
 role = "wallet that lends energy to the service's deposit addresses"
 note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses)."
 tron = [
-    "TGjfsZJ8qvLKB69PGixGYqAHcvAQ9kjhAZ",
     "TL67ShMzVQkeQKq3PTVpEmDeaN2F2vahUa",
+]
+
+[[group]]
+entity = "WhiteBIT"
+role = "wallet that lends energy to the service's deposit addresses"
+confidence = "low"
+note = "It lends energy to deposit addresses that are all emptied into this service's wallets (seen with more than 100 such addresses). Low: 163 of 179 such addresses are emptied into labelled wallets, 14 into unknown ones."
+tron = [
+    "TGjfsZJ8qvLKB69PGixGYqAHcvAQ9kjhAZ",
 ]
 
 [[group]]
