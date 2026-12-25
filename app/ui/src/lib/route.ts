@@ -361,6 +361,13 @@ export function ownHref(hash: string): string | null {
   return href(ownRoute(r, true));
 }
 
+/** Text escaped for a link, the few marks included that `encodeURIComponent` leaves and a chat program may take for its own. */
+const escaped = (text: string) => encodeURIComponent(text).replace(/[!'()~]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+
+/** The words after a link's "?": every name and value escaped here, so that no text a link carries can
+ * be read as anything but text. */
+const queryText = (q: URLSearchParams): string => [...q].map(([name, value]) => `${escaped(name)}=${escaped(value)}`).join("&");
+
 export function href(route: Route): string {
   switch (route.page) {
     case "home":
@@ -370,9 +377,9 @@ export function href(route: Route): string {
     case "tx":
       return `#/tx/${encodeURIComponent(route.txid)}${route.own ? "?own=1" : ""}`;
     case "labels":
-      if (route.withdrawal) return `#/labels?withdrawal=${route.withdrawal}`;
+      if (route.withdrawal) return `#/labels?withdrawal=${encodeURIComponent(route.withdrawal)}`;
       return route.address
-        ? `#/labels?address=${encodeURIComponent(route.address)}${route.chain ? `&chain=${route.chain}` : ""}`
+        ? `#/labels?address=${encodeURIComponent(route.address)}${route.chain ? `&chain=${encodeURIComponent(route.chain)}` : ""}`
         : "#/labels";
     case "settings":
       return route.section ? `#/settings/${encodeURIComponent(route.section)}` : "#/settings";
@@ -382,7 +389,7 @@ export function href(route: Route): string {
       return route.row ? `#/accuracy/${encodeURIComponent(route.row)}` : "#/accuracy";
     case "connect":
       return route.addresses?.length
-        ? `#/connect?a=${route.addresses.map(encodeURIComponent).join(",")}${route.wallets !== undefined ? `&wallets=${route.wallets}` : ""}${route.steps !== undefined ? `&steps=${route.steps}` : ""}${route.chain ? `&chain=${route.chain}` : ""}${route.run ? "&run=1" : ""}`
+        ? `#/connect?a=${route.addresses.map(encodeURIComponent).join(",")}${route.wallets !== undefined ? `&wallets=${route.wallets}` : ""}${route.steps !== undefined ? `&steps=${route.steps}` : ""}${route.chain ? `&chain=${encodeURIComponent(route.chain)}` : ""}${route.run ? "&run=1" : ""}`
         : "#/connect";
     case "cases":
       return "#/cases";
@@ -412,15 +419,15 @@ export function href(route: Route): string {
       if (p.through) q.set("via", "service");
       if (p.own) q.set("own", "1");
       if (p.run) q.set("run", "1");
-      return `#/trace?${q.toString()}`;
+      return `#/trace?${queryText(q)}`;
     }
     case "atx":
-      return `#/${route.chain}/tx/${encodeURIComponent(route.hash)}${route.own ? "?own=1" : ""}`;
+      return `#/${encodeURIComponent(route.chain)}/tx/${encodeURIComponent(route.hash)}${route.own ? "?own=1" : ""}`;
     case "aaddress":
-      return `#/${route.chain}/address/${encodeURIComponent(route.address)}${route.own ? "?own=1" : ""}`;
+      return `#/${encodeURIComponent(route.chain)}/address/${encodeURIComponent(route.address)}${route.own ? "?own=1" : ""}`;
     case "atrace": {
       const p = route.params;
-      if (!p) return `#/trace?chain=${route.chain}`;
+      if (!p) return `#/trace?chain=${encodeURIComponent(route.chain)}`;
       const q = new URLSearchParams({ chain: p.chain, hash: p.hash, to: p.to, dir: p.direction });
       if (p.token) q.set("token", p.token);
       const more = encodeAccountMore(p.more);
@@ -439,7 +446,7 @@ export function href(route: Route): string {
       if (p.through) q.set("via", "service");
       if (p.own) q.set("own", "1");
       if (p.run) q.set("run", "1");
-      return `#/trace?${q.toString()}`;
+      return `#/trace?${queryText(q)}`;
     }
   }
 }
