@@ -516,7 +516,7 @@ cargo run -p ct-cli -- labels from-withdrawal <chain> <hash> --to ADDR --exchang
 # then, with no request, the addresses emptied together with those labelled addresses (ADR-0112; a few minutes):
 #   python3 -B tools/import_swept_together.py data/labels --from DIR && python3 -B tools/test_import_swept_together.py
 # the codes of deposit contracts on Ethereum (no request; the two files are the linking study's count, ADR-0127):
-#   python3 -B tools/import_deposit_contracts.py families.json families-unnamed.json data/labels --as-of 2026-12-22 && python3 -B tools/test_import_deposit_contracts.py
+#   python3 -B tools/import_deposit_contracts.py families.json families-unnamed.json tools/fixtures/deposit_contracts/seen-since.json data/labels --as-of 2026-12-22 && python3 -B tools/test_import_deposit_contracts.py
 # the keys companies put into shared-signature Bitcoin addresses (no request; the file is the linking study's count, ADR-0132):
 #   python3 -B tools/import_company_keys.py company-keys.json data/labels --as-of 2026-12-24 && python3 -B tools/test_import_company_keys.py
 # write the whole-ledger packs again from the study's export (no request; ADR-0135): python3 -B tools/import_ledger_wallets.py EXPORT data/labels && python3 -B tools/test_import_ledger_wallets.py
