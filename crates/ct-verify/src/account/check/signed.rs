@@ -89,7 +89,7 @@ mod tests {
     async fn who_signed_is_read_again() {
         let v = checked(Some(A)).await;
         assert_eq!((v.addresses.checked, v.addresses.agreed), (1, 1));
-        assert!(v.findings.is_empty(), "{:?}", v.findings);
+        assert!(v.findings.is_empty());
 
         let v = checked(Some(B)).await;
         assert_eq!(v.addresses.mismatched, 1);
