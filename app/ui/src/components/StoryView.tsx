@@ -43,6 +43,7 @@ import {
   LOOK_PAST_SHORT,
   LookPastBox,
   NextStepsBlock,
+  SuggestName,
   ThroughServiceBox,
   lookPastRoute,
   pastService,
@@ -500,6 +501,7 @@ export function StoryView({
               Have an account at the exchange you think it is?{" "}
               <a href={href({ page: "labels", withdrawal: offer.chain })}>Name it from your own withdrawal</a>
             </p>
+            {offer.suggest && <SuggestName form={offer.suggest} />}
           </div>
         )}
         {more && (
@@ -689,7 +691,7 @@ export function StoryView({
                   <details className="fold" open>
                     <summary>What this end means and what you can do</summary>
                     <p>{advanced ? story.end.meaning : story.end.meaningPlain}</p>
-                    <NextStepsBlock trace={t} lead={lead} node={node} lookShown={!!look} copyShown={asks !== null} />
+                    <NextStepsBlock trace={t} lead={lead} node={node} lookShown={!!look} copyShown={asks !== null} suggestShown={offer?.suggest} />
                   </details>
                 </div>
               </li>

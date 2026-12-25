@@ -7,6 +7,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+aws-lc-rs = { version = "1.19.0", default-features = false, features = ["aws-lc-sys"] }
 ct-core = { version = "0.1.0", path = "../ct-core" }
 ct-heuristics = { version = "0.1.0", path = "../ct-heuristics" }
 ct-labels = { version = "0.1.0", path = "../ct-labels" }
@@ -14,12 +15,13 @@ ct-providers = { version = "0.1.0", path = "../ct-providers" }
 ct-store = { version = "0.1.0", path = "../ct-store" }
 ct-trace = { version = "0.1.0", path = "../ct-trace" }
 ct-verify = { version = "0.1.0", path = "../ct-verify" }
+flate2 = "1.1.11"
 futures-util = { version = "0.3.34", default-features = false, features = ["std"] }
 memchr = "2.8.3"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["raw_value"] }
 thiserror = "2.0.21"
-tokio = { version = "1.54.1", features = ["rt-multi-thread", "time"] }
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "sync", "time"] }
 sha2 = "0.10.9"
 tracing = "0.1.44"
 

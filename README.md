@@ -99,11 +99,13 @@ unless you set a proxy in Settings. A service you use with your own key can tie 
 - **Tron:** api.trongrid.io, apilist.tronscanapi.com, tron-rpc.publicnode.com.
 - **Only when a forward trace pays into THORChain** (a network that swaps coins across chains): gateway.liquify.com,
   and the hosts above of the chain it paid out on.
+- **By itself, once a week, unless you switch it off in Settings:** github.com, which sends on to
+  release-assets.githubusercontent.com (new address labels; nothing about you is sent).
 - **Only when you press it:** api.github.com (is there a newer version); sanctionslistservice.ofac.treas.gov, which
   sends on to wc2h-sls-prod-public-published.s3.us-gov-west-1.amazonaws.com (the OFAC list);
   a.pool.opentimestamps.org and b.pool.opentimestamps.org (a timestamp: one hash).
 - **Links that open in your browser:** www.blockchain.com, etherscan.io, arbiscan.io, optimistic.etherscan.io,
-  basescan.org, tronscan.org, github.com.
+  basescan.org, tronscan.org, github.com (a wrong label or a name you suggest: a public page).
 
 ## Disclaimer
 

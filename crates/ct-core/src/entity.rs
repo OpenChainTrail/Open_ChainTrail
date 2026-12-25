@@ -121,6 +121,30 @@ pub struct CodeFamily {
     pub as_of: Option<String>,
 }
 
+/// Addresses on Bitcoin that several keys share, some of which are the same in all of them
+/// (ADR-0132): a company that gives each customer a shared-signature address puts its own keys
+/// into every one. It names nobody: the name is the label of one such address or of the wallet
+/// they are emptied into.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct KeyFamily {
+    /// The keys every such address has: their x coordinates, 64 lowercase hex digits each.
+    pub keys: Vec<String>,
+    /// How many of an address's keys must sign.
+    pub needs: usize,
+    /// How many keys an address has.
+    pub of: usize,
+    /// The address whose label is the company's name.
+    pub named_by: Address,
+    /// Addresses seen with these keys when they were counted.
+    pub addresses: u64,
+    /// How many of those had a name already, all the same one.
+    pub named: u64,
+    /// The pack that lists the keys, and its date.
+    pub source: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub as_of: Option<String>,
+}
+
 /// Something that can say who an address belongs to. Implemented by the label index
 /// (`ct-labels`) and by test doubles.
 pub trait LabelLookup: Send + Sync {
@@ -130,6 +154,12 @@ pub trait LabelLookup: Send + Sync {
     /// What is known of the contracts on `chain` whose code has this keccak-256 hash
     /// (`AccountSummary::code_hash`), if anything (ADR-0127).
     fn by_code(&self, _chain: Chain, _code_hash: &str) -> Option<CodeFamily> {
+        None
+    }
+
+    /// The shared-signature addresses that all have the key with this x coordinate (64
+    /// lowercase hex digits), if such are listed (ADR-0132).
+    fn by_key(&self, _x: &str) -> Option<KeyFamily> {
         None
     }
 

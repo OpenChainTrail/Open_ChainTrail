@@ -43,6 +43,9 @@ The first release will be 0.1.0. These are the changes for it since the build of
   13 others, and no longer at "a contract (not identified)": services make their customers' deposit contracts with one
   code, so the code tells whose they are. Six more companies are said as a possibility. The contract's own page says it
   too, with what was counted (ADR-0127).
+- Money paid into a Bitcoin address that several keys share ends at the company whose key is always among them, as
+  "Likely" BitMEX for example, one step earlier than before and before it is mixed with other people's. The address's
+  own page says it too, with what the name rests on (ADR-0132).
 - USDC sent to another chain through Circle's bridge (CCTP), also by way of another app's contract, is followed between
   Ethereum, Arbitrum One, OP Mainnet and Base, and the trace carries on there by itself (ADR-0117).
 - A payment into THORChain, a network that swaps coins across chains, is followed to the other chain: what the
@@ -72,6 +75,10 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A trace that meets a wallet too busy to read is a finished result: it is kept and opens again, its limit said once.
 
 **Labels**
+- Once a week the installed app fetches new address labels by itself, signed and checked before they are used. The start
+  page says so before the first time, Settings switches it off, and all labels stay built in as before (ADR-0130).
+- The same look says when a newer version of ChainTrail is out; nothing is installed by itself (ADR-0130).
+- "Update the OFAC list now" no longer keeps an older list over a newer one that came with the app (ADR-0130).
 - Marketplaces and bridges are no longer called "Darknet market", nor 1inch's and Etherscan's own addresses a scam: the
   kind of service in every built-in list was read again (ADR-0063).
 - Wanchain's bridge is named as a bridge on every chain the app reads. On Ethereum one research list had wrongly shown it
@@ -99,6 +106,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A sanctions label says when the address was listed, and whether each transfer was before or after.
 - At an end without a name, the page offers a free explorer's page and "Name the exchange from your own withdrawal"
   (ADR-0050, ADR-0086).
+- Where a trace ends at a likely service that nothing names, "Suggest a name" opens a public form with the address and
+  its chain filled in. A name is built in only once the project has checked the proof (ADR-0129).
 - The published lists behind the labels are read again every week, so each new version carries current names (ADR-0106).
 - A label you added yourself can be removed again, and labels that say the same are shown as one line.
 

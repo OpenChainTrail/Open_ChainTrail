@@ -93,3 +93,9 @@ says so in its issue, and a person presses the button. `labels/weekly-review` is
 it needs the owner's approval, and GitHub lets nobody approve a pull request of their own.
 Every run tries the key without making anything, and the job's issue says when GitHub refuses it or it ends
 within 30 days.
+
+## Addendum, 2026-12-24: what is merged reaches installed copies
+A refresh used to reach people with the next version only. Now a daily job publishes the packs of `main`, three days after
+their checks passed, as a signed file that installed copies fetch once a week ([ADR-0130](0130-weekly-label-file.md)). Nothing
+changes in what merges by itself and what waits for a reader; the three days are the time in which a wrong label merged on
+Sunday can still be taken back before anybody has it.

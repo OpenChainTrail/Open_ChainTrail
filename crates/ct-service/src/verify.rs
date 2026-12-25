@@ -1695,7 +1695,7 @@ mod tests {
                 alchemy_key: Some("alch_ABCDEFGHIJKLMNOPQRSTUVWXYZ9876".into()),
                 trongrid_key: Some("0b2c4d6e-1a3b-4c5d-8e9f-0a1b2c3dAAAA".into()),
                 tronscan_key: Some("9f8e7d6c-5b4a-4c3d-8e2f-1a0b9c8dBBBB".into()),
-                proxy: None,
+                ..Default::default()
             })
             .unwrap();
         let v = s.settings_get();

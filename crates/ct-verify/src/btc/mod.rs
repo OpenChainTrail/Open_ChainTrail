@@ -2,6 +2,7 @@
 
 mod check;
 pub mod header;
+mod keys;
 mod plan;
 pub mod raw;
 pub mod script;

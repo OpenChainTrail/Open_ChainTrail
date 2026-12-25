@@ -3,7 +3,8 @@
 // each chain on the start page links to its part of "Who sees your lookups",
 // which lists the hosts; a proxy of the wrong shape is refused and a saved one applies from the
 // next start; "Forget my data" asks in the page first, then clears the recent list and says
-// the case files are kept. Run after `npm run build`:  npm run e2e
+// the case files are kept; the weekly look for new labels (ADR-0130) is said on the start page before
+// its first time, and Settings switches it off. Run after `npm run build`:  npm run e2e
 
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
@@ -136,8 +137,73 @@ try {
   check((await version.getByRole("status").count()) === 0, "Settings shows no version answer before it is asked for");
   await version.getByRole("button", { name: "Check for a newer version" }).click();
   await version.getByText("You have the latest published version").waitFor({ timeout: 5000 });
-  check(((await version.textContent()) ?? "").includes("never looks for updates on its own"), "the version check answers on its button and says it never runs on its own");
+  check(((await version.textContent()) ?? "").includes("Its weekly look for new address labels also says whether a newer version is out"), "the version check answers on its button, and Settings says the weekly look names a newer version too");
   check(((await page.locator('section[aria-labelledby="who-sees"]').textContent()) ?? "").includes("api.github.com"), "its host is listed under Who sees your lookups");
+
+  // The weekly look for new address labels (ADR-0130), in the demo's states (`&labels=`).
+  const demo = async (state, hash) => {
+    await page.goto("about:blank");
+    await page.goto(`${BASE}/?mock=1${state ? `&labels=${state}` : ""}${hash}`);
+  };
+  const line = page.getByRole("region", { name: "New address labels" });
+  const panel = page.locator("section#address-labels");
+  const look = panel.getByRole("button", { name: "Look for new labels now" });
+  const weekly = panel.getByRole("checkbox", { name: "Look for new labels once a week" });
+  const words = async (l) => (await l.textContent()) ?? "";
+
+  await demo("", "#/");
+  await page.waitForSelector(".readiness-list");
+  await page.waitForTimeout(300);
+  check((await line.count()) === 0, "the start page says nothing of the weekly look once one has happened");
+  await demo("first", "#/");
+  await line.waitFor({ timeout: 5000 });
+  check(/Once a week ChainTrail fetches new address labels.*from the project's page on GitHub, the first time in about an hour.*nothing about you or your lookups/.test(await words(line)), "before the first look the start page says what will be fetched, when, and what is sent");
+  const search = await page.getByPlaceholder("Transaction id or address").boundingBox();
+  check(search.y < (await line.boundingBox()).y, "the line stands below the search box");
+  await line.getByRole("button", { name: "Turn this off" }).click();
+  await line.getByText("Switched off").waitFor({ timeout: 5000 });
+  check((await line.getByRole("button").count()) === 0, "either button answers the line for good");
+  await line.getByRole("link", { name: "Address labels in Settings" }).click();
+  await weekly.waitFor({ timeout: 5000 });
+  check(!(await weekly.isChecked()) && (await words(panel)).includes("Switched off: it looks only when you ask."), "its link opens the switch in Settings, now off");
+  check((await words(version)).includes("The weekly look for new address labels, which also says so, is switched off."), "Version then says nothing is asked without a press");
+  await weekly.check();
+  await panel.getByText(/It looks (again|for the first time)/).waitFor({ timeout: 5000 });
+  check((await words(version)).includes("Its weekly look for new address labels"), "switching it on again is said at once, under Version too");
+  await page.goto(`${BASE}/?mock=1&labels=first#/`);
+  check((await line.count()) === 0, "the start page does not ask again");
+  await demo("first", "#/");
+  await line.getByRole("button", { name: "Get them now" }).click();
+  await line.getByText("nothing was asked of GitHub").waitFor({ timeout: 5000 });
+  check((await words(line)).includes("no newer address labels"), "Get them now says what came of it, and that the demo asked nobody");
+
+  await demo("failed", "#/settings/address-labels");
+  await look.waitFor({ timeout: 5000 });
+  check(/it did not work this time\. The labels in use stay\. Reason: GitHub has no file/.test(await words(panel)) && (await panel.getByRole("alert").count()) === 0, "a failed look is said calmly, with its reason");
+  await look.click();
+  await panel.getByText("there was nothing newer").first().waitFor({ timeout: 5000 });
+  check((await words(panel.getByRole("status"))).includes("there was nothing newer"), "the button's result is spoken");
+  await demo("failed", "#/");
+  await page.waitForSelector(".readiness-list");
+  check((await line.count()) === 0 && !(await words(page.locator("main, .home").first())).includes("did not work"), "a failure is not said on the start page");
+
+  await demo("version", "#/");
+  const newer = page.locator("[data-newer-version]");
+  await newer.waitFor({ timeout: 5000 });
+  check(/ChainTrail 0\.9\.0 is out, published on \d{4}-\d\d-\d\d\./.test(await words(newer)) && (await page.locator("[data-old-copy]").count()) === 0, "a newer version is said on the start page, in place of this version's age");
+  await demo("version", "#/settings/version");
+  await newer.waitFor({ timeout: 5000 });
+  check((await words(panel)).includes("2 of the fetched label packs can be read only by a newer version"), "Settings says which packs stay as built in, and names the newer version");
+
+  await demo("served", "#/settings/address-labels");
+  await look.waitFor({ timeout: 5000 });
+  check((await weekly.count()) === 0 && (await words(panel)).includes("runs in your browser and looks only when you ask"), "a copy in a browser has the button and no switch");
+  await demo("none", "#/settings/address-labels");
+  await panel.getByText("fetches no new labels").waitFor({ timeout: 5000 });
+  check((await panel.getByRole("button").count()) === 0 && (await weekly.count()) === 0, "a build without the key has neither");
+  check((await words(version)).includes("only when you press the button") && !(await words(version)).includes("weekly"), "and its Version promises no weekly look");
+  await demo("", "#/settings");
+  await version.waitFor({ timeout: 5000 });
 
   // The theme: the system's until chosen; River follows it, the night look being the dark one.
   const theme = () => page.evaluate(() => document.documentElement.dataset.theme);

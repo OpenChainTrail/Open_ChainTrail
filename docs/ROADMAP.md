@@ -66,8 +66,7 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-2-labels).
 - [ ] "Possibly an address at a named exchange" (ADR-0100) on the rollups, and for ether on Ethereum once a busy
       wallet's first payments can be read without a request per transaction
 - [ ] Labels, next stages (ADR-0044 point 6; sources in `docs/LABEL_SOURCES.md`): official acts beyond OFAC and
-      an OFAC refresh, the court-record reader, incident packs from open datasets; a label update channel
-      (scheduled regeneration, signed set, fetched by the app); an entity register; time-aware endpoint decisions for ended listings
+      an OFAC refresh, the court-record reader, incident packs from open datasets; an entity register; time-aware endpoint decisions for ended listings
 - [ ] An exchange's wallet on Ethereum named on the rollups where the same key holds it: the same step for every
       other pack's labels of accounts (ADR-0103)
 - [ ] Rule 15 on ether: a sweep that leaves a fixed fee reserve fails the 1% test (36 of 37 tagged Binance deposit

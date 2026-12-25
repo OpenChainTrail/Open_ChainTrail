@@ -2,7 +2,7 @@
 
 <!-- Written by `cargo run --release -p ct-verify --example most_wanted -- --write` (ADR-0106); do not edit. What is known of an address goes in crates/ct-verify/examples/most_wanted/notes.toml. -->
 
-Services that ChainTrail's own test traces end at, or come from when traced backward, and that no built-in label names. The first of each list is where one name helps most. A place here says only that nobody is named: not who holds the address, and nothing bad about it. To propose a name, bring a source for it ([label corrections](LABEL_CORRECTIONS.md)).
+Services that ChainTrail's own test traces end at, or come from when traced backward, and that no built-in label names. The first of each list is where one name helps most. A place here says only that nobody is named: not who holds the address, and nothing bad about it. Know one of them? [Suggest a name](LABEL_CORRECTIONS.md#suggesting-a-name), with proof the project can check.
 
 Read from 261 public payments kept in this repository for tests, never from a user's trace. 115 more are left aside to measure naming on (`named_ends`), and 14 could not be replayed with today's labels.
 

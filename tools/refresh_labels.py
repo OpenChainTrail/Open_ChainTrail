@@ -70,6 +70,7 @@ LEFT_OUT = [
     ("Bitcoin addresses emptied together with labelled exchange addresses", "made from the read above, no request of its own: after that read"),
     ("WalletExplorer's unnamed wallets named from published addresses", "a read of about three hours, one request an address: before a release"),
     ("The codes of deposit contracts on Ethereum", "a count over every contract of the open copy of the ledger: by hand"),
+    ("The keys companies put into shared-signature Bitcoin addresses", "a count over the open copy of the ledger: by hand"),
     ("Codatta's public sample", "a fixed file of 2025-12-08: nothing to read again"),
     ("ShapeShift's deposit addresses of 2019 and 2020", "a fixed file of 2021: nothing to read again"),
     ("Mining pools read from the chain", "tens of thousands of requests: before a release"),

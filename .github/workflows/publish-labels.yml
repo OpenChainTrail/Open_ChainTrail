@@ -1,0 +1,117 @@
+name: Publish labels
+
+# Every day: the file of address labels that installed copies of ChainTrail fetch once a week (ADR-0130),
+# in the release tagged "labels". `tools/publish_labels.py` decides. The labels are main's of three days
+# earlier, a pack named in data/label-corrections.toml as it is now. Nothing goes out where nothing
+# changed, where ChainTrail itself does not read the file, or where a quarter of the labels would be gone.
+#
+# The job that runs the build holds a read-only token and no secret. The one that signs makes the file
+# again from the repository and runs nothing but the tool, git and openssl. Its password is the secret
+# LABELS_SIGNING_KEY of the environment "labels", which is for the branch main only; until it is there,
+# nothing is published. LABELS_SIGNING_KEY_NEXT is a second one, while a key is changed.
+on:
+  schedule:
+    - cron: "17 9 * * *" # every day, 09:17 UTC
+  workflow_dispatch:
+    inputs:
+      allow_shrink:
+        description: "Publish although more than a quarter of the labels is gone, on purpose"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-labels
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: make the file and read it with ChainTrail
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      new: ${{ steps.plan.outputs.new }}
+      plan: ${{ steps.check.outputs.plan }}
+    steps:
+      # Every commit, but only the files the tool needs: a day without a change is done in a minute.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          sparse-checkout: |
+            /tools/
+            /data/labels/*.toml
+            /data/label-corrections.toml
+            /crates/ct-service/src/label_update.rs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Which labels, and whether they changed
+        id: plan
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 -B tools/publish_labels.py plan "$RUNNER_TEMP/labels"
+      - name: The rest of the files, for the build
+        if: steps.plan.outputs.new == 'true'
+        run: git sparse-checkout disable
+      - uses: ./.github/actions/rust
+        if: steps.plan.outputs.new == 'true'
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        if: steps.plan.outputs.new == 'true'
+      - name: ChainTrail reads them
+        id: check
+        if: steps.plan.outputs.new == 'true'
+        env:
+          ALLOW_SHRINK: ${{ inputs.allow_shrink && 'yes' || '' }}
+        run: |
+          cargo build --locked -p ct-service --example check_label_file
+          python3 -B tools/publish_labels.py check "$RUNNER_TEMP/labels" \
+            --program target/debug/examples/check_label_file ${ALLOW_SHRINK:+--allow-shrink}
+
+  publish:
+    name: sign it and publish it
+    needs: check
+    if: needs.check.outputs.new == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: labels
+      deployment: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          sparse-checkout: |
+            /tools/
+            /data/labels/*.toml
+            /data/label-corrections.toml
+            /crates/ct-service/src/label_update.rs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Make it again from the repository and sign it
+        id: sign
+        env:
+          PLAN: ${{ needs.check.outputs.plan }}
+          LABELS_SIGNING_KEY: ${{ secrets.LABELS_SIGNING_KEY }}
+          LABELS_SIGNING_KEY_NEXT: ${{ secrets.LABELS_SIGNING_KEY_NEXT }}
+        run: python3 -B tools/publish_labels.py sign "$RUNNER_TEMP/labels"
+      - name: Publish it
+        if: steps.sign.outputs.signed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 -B tools/publish_labels.py publish "$RUNNER_TEMP/labels"
