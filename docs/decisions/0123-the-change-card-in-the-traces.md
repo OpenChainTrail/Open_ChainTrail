@@ -103,6 +103,29 @@ blind reference has a card of its own, written from TRACING.md alone. It agrees 
 them with the card on, and catches every one of its 59 planted mistakes. It found three gaps in the text (`DISAGREEMENTS.md` D6 to D8), now filled.
 "Verify facts" reads the two facts about signatures the card uses from each transaction's own bytes; until now nothing checked them.
 
+## Addendum, 2026-12-25: the card asks for less
+With the card on, a long trace had become nearly three times slower: 463 seconds where the version before it took 166 (five runs each,
+302 transactions followed). Nothing in its answers needed that. The card asked for the list of what spent a payment before the
+address's page could show it, read both spending transactions where one or none could still matter, and some answers were
+asked for twice because reading ahead dropped them once used.
+
+Now, before each question, the card works out which unread facts could still change the guess (`hangs_on`, tried against every
+value the others could have), takes one that was already read if there is one, and else the page that shows the most. Answers read ahead are kept.
+Two rules of the text changed with it (TRACING.md §3.2):
+- **A fact that cannot be read** silences the card only where the guess depends on it. Before, an unreadable spend always did. So no
+  answer hangs on the order of asking, and a source that fails takes away no more than it must.
+- **A spend the card read** does not count as known to the trace once its budget is used up. Otherwise the end of a trace would have depended on
+  which facts the card happened to need.
+
+| The slow trace, live | Before the card | With it, before | Now |
+|---|---|---|---|
+| Time | 166 s | 463 s | @TIME@ |
+| Requests | not counted | not counted | @REQ@ |
+| Spend lists asked for | 68 | 296 | 44 |
+
+Its leads are the same as with the card before. The corpus with known change (`card_eval`) gives the same numbers: 803 right, 2 wrong.
+The reference follows the new text; it was changed in the same session, so on this point it is not blind (`DISAGREEMENTS.md` D6).
+
 ## Not covered
 - The transaction page and `btc tx` still show the signals' guess alone, so a page can mark change where a trace no longer does.
 - Whether an address is new can only be told as of today. An address used often since then counts as used, and the card is silent.

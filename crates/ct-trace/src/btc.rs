@@ -166,6 +166,7 @@ pub async fn trace_bitcoin(
     }
 
     t.note_start(&parts);
+    t.followed_from = min_amount;
     match config.direction {
         Direction::Forward => {
             let mut coins = Vec::new();
@@ -665,6 +666,8 @@ struct Tracer<'a> {
     split: Splits,
     /// The change found per transaction (`btc/change.rs`).
     changes: HashMap<String, Option<ChangeGuess>>,
+    /// The smallest amount this trace follows: which question the card asks first goes by it.
+    followed_from: u64,
     /// How transactions were put together that are only compared with a payment (`btc/change.rs`).
     compared: HashMap<String, TxHabits>,
     /// The keys seen in the transactions read, which can name an address (ADR-0132).
@@ -1015,6 +1018,7 @@ impl<'a> Tracer<'a> {
             start_coins: HashSet::new(),
             split: Splits::default(),
             changes: HashMap::new(),
+            followed_from: 0,
             compared: HashMap::new(),
             keys: keys::KeyNames::default(),
         }
@@ -1172,7 +1176,15 @@ impl<'a> Tracer<'a> {
         self.config.max_chain_steps.unwrap_or(MAX_CHAIN_TXS)
     }
 
+    /// Where a coin of the walk went. That the walk read it counts where the budget is used up
+    /// ([`Self::cut_by_budget`]); what the change card reads for itself does not.
     async fn outspend(&mut self, txid: &str, vout: u32) -> Result<OutputSpend, ProviderError> {
+        let s = self.spend_of(txid, vout).await?;
+        self.spends_read.insert(txid.to_string());
+        Ok(s)
+    }
+
+    async fn spend_of(&mut self, txid: &str, vout: u32) -> Result<OutputSpend, ProviderError> {
         let as_of = self.config.as_of_height;
         // As of a block: a spend in a later block (or not yet confirmed) had not happened.
         let by_then = |s: OutputSpend| match as_of {
@@ -1187,13 +1199,11 @@ impl<'a> Tracer<'a> {
         if !self.spends.contains_key(txid) {
             // The address's page, read just before, often holds the spending transaction.
             if let Some(s) = self.provider.known_spend(txid, vout).await {
-                self.spends_read.insert(txid.to_string());
                 return Ok(by_then(s));
             }
             let s = self.provider.outspends(txid).await?;
             let s: Vec<OutputSpend> = s.into_iter().map(by_then).collect();
             self.spends.insert(txid.to_string(), s);
-            self.spends_read.insert(txid.to_string());
         }
         self.spends[txid]
             .get(vout as usize)

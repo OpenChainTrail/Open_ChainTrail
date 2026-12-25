@@ -553,6 +553,7 @@ function Board({
           graph={{
             display,
             path: drawing.path,
+            pathKept: drawing.keptPath,
             focusId: drawing.focusId,
             viewTarget,
             selected: drawing.graphSelection,

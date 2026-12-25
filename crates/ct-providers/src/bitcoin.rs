@@ -16,6 +16,16 @@ pub struct AddressStart {
     pub txs: Vec<UtxoTx>,
 }
 
+/// One answer of a [`BitcoinProvider`], for [`BitcoinProvider::held`].
+#[derive(Debug, Clone, Copy)]
+pub enum Held<'a> {
+    Activity(&'a Address),
+    /// [`BitcoinProvider::address_uses`].
+    Uses(&'a Address),
+    Tx(&'a str),
+    Outspends(&'a str),
+}
+
 /// Everything the Bitcoin tracer needs from a data source.
 #[async_trait]
 pub trait BitcoinProvider: Send + Sync {
@@ -71,6 +81,12 @@ pub trait BitcoinProvider: Send + Sync {
     /// nothing is asked. `None` when none does, which says nothing about the output.
     async fn known_spend(&self, _txid: &str, _vout: u32) -> Option<OutputSpend> {
         None
+    }
+
+    /// Whether this answer was read already, so that asking for it sends nothing: a caller that
+    /// can use one of several facts takes that one first. `false` where it is not known.
+    async fn held(&self, _what: Held<'_>) -> bool {
+        false
     }
 
     /// What the caller expects to ask for next, the most likely first; each call replaces the
@@ -340,6 +356,10 @@ impl BitcoinProvider for Stoppable<'_> {
 
     async fn known_spend(&self, txid: &str, vout: u32) -> Option<OutputSpend> {
         self.inner.known_spend(txid, vout).await
+    }
+
+    async fn held(&self, what: Held<'_>) -> bool {
+        self.inner.held(what).await
     }
 }
 

@@ -355,8 +355,10 @@ counts above; every synthetic case that differed only as D3 now agrees.
 
 ## D6. Whether a spend the guess no longer depends on must be readable
 
-RESOLVED (DOC GAP; the engine kept). It reads both spends always, which costs one read at most and gives the
-more cautious answer where a source fails. §3.2 now says that the two spends are read first, both.
+RESOLVED, and since ADR-0123's addendum of 2026-12-25 the reading taken below is the rule, for addresses and spends alike: a fact that
+cannot be read silences the card only where the guess depends on it. Then (DOC GAP) the engine was kept, which read both
+spends always; that made a long trace nearly three times slower. The old reading is the mutation `card_reads_all`. That
+addendum's text, the engine's part and the reference's were written in one session, so this part is no longer blind.
 
 As found: §3.2: "Both are read only while the guess still depends on them, the address of the output with
 more points first (of equal ones the last output's). Where something cannot be read the card is silent
@@ -371,7 +373,7 @@ output 1's spend it leads by 6 + 33 + 34 - 8 = 65 before the addresses' points, 
 spend are only ever taken from output 1. That spend's transaction cannot be read. The reference names
 output 0; the engine names nothing.
 
-The reference with one change, both spends always read (now what it does; the old reading is the mutation `card_spends_lazy`), gives the engine's
+The reference with one change, both spends always read, gave the engine's
 report in every case that differs. The effect is only ever a guess not used, and only where the data
 source fails.
 
@@ -577,9 +579,9 @@ The score card (§3.2, ADR-0123), written blind from §3.2 and §3.5:
     of the endpoint checks; the card still reads its two addresses. Agrees.
 34. **The card's reads and what the trace knows** (§3.2: "None of it uses the transaction or address
     budget"; §2 "Limits limit requests too": "where an output of its transaction went was already
-    read"): the spends the card read count as read, so with the budget used up an unspent output
-    of that payment is at rest, not "not followed: budget". A transaction the card read counts
-    neither as fetched nor as a sample. Mutation "its spends not known to the trace". Agrees.
+    read"): since 2026-12-25 the spends the card read do not count as read, so what a trace says at its
+    budget does not hang on which facts the card needed. Until then they did. A transaction the card read counts
+    neither as fetched nor as a sample. Mutation "its spends known to the trace". Agrees.
 35. **Not a service's address** (§3.5: "and is not a service's (by label, activity or the way it is
     emptied)"; §3.2 names only a new address): not applied in a trace. The case
     "emptied-like-a-deposit" (paid first by the payment, then by three others, each payment swept
@@ -593,9 +595,8 @@ The score card (§3.2, ADR-0123), written blind from §3.2 and §3.5:
 39. **An unconfirmed spend without its transaction**: unconfirmed first, so it counts as none.
     Agrees.
 40. **One transaction spending both outputs**: the four rows give both the same points, so the guess
-    does not depend on it. (Under D6's other reading it is read.)
-41. **"Of equal ones the last output's"** decides nothing: with equal points the lead is at most the 18
-    of a new address, so the guess depends on neither address and neither is read.
+    does not depend on it.
+41. *(Gone with the sentence it was about: the order of reading changes nothing.)*
 
 Adjudication: ENGINE BUG, with a DOC GAP. The lead is at the seed output, one more lead at a coin, and a
 reader of a report expects `via` to mean the same at every such lead. The engine stamped the address of

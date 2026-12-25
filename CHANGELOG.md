@@ -19,6 +19,9 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A wallet known only by how busy it is reads "Busy wallet, owner unknown" and is no longer counted as a service (ADR-0138).
 - A report's answer stays whole on page one where it has room, and the demo compares Tron wallets as Tron wallets.
 - "Mixed money" is said only where money was mixed, and nearly certain amounts are called certain first (ADR-0138).
+- Following Bitcoin along many payments is about as fast as before change was checked twice (ADR-0123).
+- Clicking a point of the lit route leaves the graph where it is, a hidden branch says its amount again, and a report's
+  picture draws the flag of a crime label, so it can be told apart in a grey print.
 - One trace can start from several payments and count the money once (ADR-0095).
 - A Bitcoin transaction with likely change asks which address you paid, so your payment is traced and not the
   change (ADR-0081).

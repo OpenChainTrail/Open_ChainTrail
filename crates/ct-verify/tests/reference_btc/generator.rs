@@ -3151,7 +3151,17 @@ fn honest(case: &mut Case) {
     for (a, (paid, spent, all)) in &counts {
         rec.histories
             .insert(a.as_str().to_string(), history_page(&case.txs, a));
-        if case.summaries.contains_key(a) {
+        if let Some((said, _)) = case.summaries.get(a) {
+            // The transactions it is said to have beyond these lie in later blocks, so that its
+            // page never contradicts its counts.
+            let mut page = ct_providers::bitcoin::uses(&history_page(&case.txs, a));
+            while page.len() < 25 && (page.len() as u64) < *said {
+                page.insert(0, (format!("later {}", page.len()), u64::MAX));
+            }
+            rec.uses.insert(a.as_str().to_string(), page);
+            if let Some(s) = rec.summaries.get_mut(a.as_str()) {
+                s.received_outputs = s.received_outputs.max(*paid);
+            }
             continue;
         }
         if let Some(s) = rec.summaries.get_mut(a.as_str()) {

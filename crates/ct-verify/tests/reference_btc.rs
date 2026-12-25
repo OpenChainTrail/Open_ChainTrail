@@ -125,9 +125,26 @@ impl Data for RecordingData<'_> {
             .ok_or_else(|| self.miss(format!("address transactions {a}")))
     }
 
+    // The score card's reads: the trace asks only for what its guess hangs on, so an answer the
+    // recording lacks is not a miss. Were it needed, the card would be silent here and not there.
+
+    fn card_spend(&self, txid: &str, vout: usize) -> Result<Option<OutputSpend>, String> {
+        if let Some(s) = self.rec.outspends.get(txid) {
+            return Ok(s.get(vout).cloned());
+        }
+        let shown = self.rec.shown_spends.get(&format!("{txid}:{vout}"));
+        shown.cloned().map(Some).ok_or_else(|| "not read".into())
+    }
+
+    fn card_counts(&self, a: &Address) -> Result<AddressSummary, String> {
+        let s = self.rec.summaries.get(a.as_str());
+        s.cloned().ok_or_else(|| "not read".into())
+    }
+
     fn compared(&self, txid: &str) -> Result<UtxoTx, String> {
         let Some(h) = self.rec.habits.get(txid) else {
-            return self.tx(txid);
+            let t = self.rec.txs.get(txid);
+            return t.cloned().ok_or_else(|| "not read".into());
         };
         let inputs = h.inputs.iter().map(|(sequence, signature)| TxInput {
             sequence: *sequence,
@@ -142,16 +159,10 @@ impl Data for RecordingData<'_> {
         })
     }
 
-    fn used(&self, a: &Address, pay: &UtxoTx) -> Result<Vec<UtxoTx>, String> {
+    fn used(&self, a: &Address) -> Result<Vec<UtxoTx>, String> {
         let Some(rows) = self.rec.uses.get(a.as_str()) else {
-            return self.history(a);
-        };
-        // What spent an output of `pay`, as its spend list says: the rows do not.
-        let spends = self.outspends(&pay.txid)?;
-        let spends_it = |id: &str| {
-            spends
-                .iter()
-                .any(|s| s.spent && s.spending_txid.as_deref() == Some(id))
+            let page = self.rec.histories.get(a.as_str());
+            return page.cloned().ok_or_else(|| "not read".into());
         };
         let row = |(id, height): &(String, u64)| {
             let block = BlockRef {
@@ -159,14 +170,7 @@ impl Data for RecordingData<'_> {
                 hash: String::new(),
                 time: 0,
             };
-            let input = TxInput {
-                prev_txid: spends_it(id).then(|| pay.txid.clone()),
-                ..blank_input()
-            };
-            UtxoTx {
-                inputs: vec![input],
-                ..blank(id, Some(block))
-            }
+            blank(id, Some(block))
         };
         Ok(rows.iter().map(row).collect())
     }
@@ -240,10 +244,11 @@ impl Data for MemoryData<'_> {
         Ok(AddressSummary {
             address: a.clone(),
             tx_count,
-            received_outputs: if self.summaries.contains_key(a) {
-                tx_count
-            } else {
-                1
+            // Never less than the transactions show, so that the page and the counts agree.
+            received_outputs: {
+                let paid = ct_trace::testing::paid(self.txs.values(), a);
+                let said = self.summaries.contains_key(a).then_some(tx_count);
+                said.map_or(paid, |n| n.max(paid))
             },
             received: 0,
             spent_outputs: spent,
@@ -755,7 +760,7 @@ const RULES: &[&str] = &[
     "card: spending transaction not readable",
     "card: an address not readable",
     "card: an address history not readable",
-    "card: an address the guess does not depend on",
+    "card: settled without a fact that could not be read",
 ];
 
 /// Rules the default run must reach at least [`OFTEN`] times: the boundaries (each counts the
@@ -1061,7 +1066,8 @@ fn d5_smallest_case() {
 }
 
 /// DISAGREEMENTS.md D6 to D8 at their smallest (resolved, TRACING.md §3.2 and §3.5 now say which
-/// reading is meant): no change is named, and the reference and the engine agree.
+/// reading is meant): the reference and the engine agree, and a change is named only in D6, whose
+/// guess does not hang on the transaction that cannot be read.
 #[test]
 fn d6_to_d8_smallest_cases() {
     let rt = tokio::runtime::Builder::new_current_thread()
@@ -1074,7 +1080,7 @@ fn d6_to_d8_smallest_cases() {
             .0
             .expect("the reference traces it");
         let named = |f: &ct_trace::Flow| matches!(f.role, ct_trace::FlowRole::Change { .. });
-        assert!(!ours.flows.iter().any(named), "D{}: a change named", n + 6);
+        assert_eq!(ours.flows.iter().any(named), n == 0, "D{}", n + 6);
         let d = compare::differences(&engine, &ours);
         assert!(d.is_empty(), "D{}: {}", n + 6, show(&d, 10));
     }
