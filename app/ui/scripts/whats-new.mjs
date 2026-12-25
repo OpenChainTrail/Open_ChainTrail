@@ -247,7 +247,7 @@ function labels(root) {
     packs.map((file) => {
       const text = readFileSync(join(folder, file), "utf8");
       const sets = [...text.matchAll(/^count = (\d+)$/gm)].reduce((n, m) => n + Number(m[1]), 0);
-      const listed = new Set([...text.matchAll(/"([A-Za-z0-9]{26,90})"/g)].map((m) => m[1]).filter((a) => !/^[0-9a-f]{64}$/.test(a)));
+      const listed = new Set([...text.matchAll(/"([A-Za-z0-9]{26,90})"/g)].map((m) => m[1]).filter((a) => !/^(0[23])?[0-9a-f]{64}$/.test(a)));
       const title = /^title = "(.*)"$/m.exec(text)?.[1] ?? file;
       return [file.replace(".toml", ""), { value: `${title}, ${listed.size + sets} addresses`, text, listed }];
     }),
