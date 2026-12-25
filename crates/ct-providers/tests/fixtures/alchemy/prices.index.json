@@ -1,0 +1,11 @@
+{
+  "POST https://eth-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_blockNumber\",\"params\":[]}": "prices-000.json",
+  "POST https://eth-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_call\",\"params\":[{\"data\":\"0x3850c7bd\",\"to\":\"0x11b815efb8f581194ae79006d24e0d814b7697f6\"},\"0x1974d56\"]}": "prices-007.json",
+  "POST https://eth-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_call\",\"params\":[{\"data\":\"0x3850c7bd\",\"to\":\"0x56534741cd8b152df6d48adf7ac51f75169a83b2\"},\"0x1974d56\"]}": "prices-008.json",
+  "POST https://eth-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_getBlockByNumber\",\"params\":[\"0x1\",false]}": "prices-002.json",
+  "POST https://eth-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_getBlockByNumber\",\"params\":[\"0x1974d52\",false]}": "prices-006.json",
+  "POST https://eth-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_getBlockByNumber\",\"params\":[\"0x1974d5e\",false]}": "prices-005.json",
+  "POST https://eth-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_getBlockByNumber\",\"params\":[\"0x1974dca\",false]}": "prices-004.json",
+  "POST https://eth-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_getBlockByNumber\",\"params\":[\"0x197520d\",false]}": "prices-003.json",
+  "POST https://eth-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_getBlockByNumber\",\"params\":[\"0x1977b7b\",false]}": "prices-001.json"
+}

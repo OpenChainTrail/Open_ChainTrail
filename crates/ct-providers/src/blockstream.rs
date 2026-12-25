@@ -100,6 +100,11 @@ impl Transport for BlockstreamKeyed {
         let token = self.token(source_name).await?;
         self.http.get_text_bearer(source_name, url, &token).await
     }
+
+    async fn get_bytes(&self, source_name: &str, url: &str) -> Result<Vec<u8>> {
+        let token = self.token(source_name).await?;
+        self.http.get_bytes_bearer(source_name, url, &token).await
+    }
 }
 
 #[cfg(test)]

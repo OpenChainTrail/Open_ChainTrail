@@ -55,6 +55,16 @@ const SWAP_NODE: HostUse = {
   what: "only when a forward trace pays into THORChain: the id of that payment, to read the network's own record of what it paid out for it. The transaction that paid it out is then asked of the host of the chain it is on (Bitcoin, Ethereum, Base or Tron, as listed for that chain)",
 };
 
+/** What a payment into FixedFloat or SideShift has read on the other chains (ADR-0134). */
+const PAYOUT_WHAT =
+  "only when a forward trace pays into FixedFloat or SideShift: what that service paid out in the hours around the payment, and what the coins were worth. The service's wallets and those times are asked for, never your transaction or address";
+const PAYOUT_ETHEREUM: HostUse = { host: "eth-mainnet.g.alchemy.com", what: PAYOUT_WHAT, key: "required" };
+const PAYOUT_TRON: HostUse = { host: "api.trongrid.io", what: PAYOUT_WHAT, key: "optional" };
+const PAYOUT_BITCOIN: HostUse[] = [
+  { host: "mempool.space", what: PAYOUT_WHAT },
+  { host: "blockstream.info", what: "the same, when mempool.space does not answer" },
+];
+
 /** NEAR's public ledger, where NEAR Intents keeps its customers' balances (`ct_providers::near`,
  * ADR-0125). */
 const SWAP_LEDGER: HostUse[] = [
@@ -81,6 +91,8 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
       { host: "mempool.space", what: "transactions, addresses and their histories" },
       { host: "blockstream.info", what: "the same, when mempool.space does not answer" },
       SWAP_NODE,
+      PAYOUT_ETHEREUM,
+      PAYOUT_TRON,
       ...SWAP_LEDGER,
       SWAP_BRIDGE,
     ],
@@ -121,6 +133,8 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
       { host: "ethereum-rpc.publicnode.com", what: "the freeze lists asked again, when no Infura key is saved" },
       ...SOURCIFY,
       SWAP_NODE,
+      PAYOUT_TRON,
+      ...PAYOUT_BITCOIN,
       ...SWAP_LEDGER,
     ],
   },
@@ -190,6 +204,8 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
       { host: "apilist.tronscanapi.com", what: "address details and block heights", key: "optional" },
       { host: "tron-rpc.publicnode.com", what: "an address page's USDT freeze list, asked again" },
       SWAP_NODE,
+      PAYOUT_ETHEREUM,
+      ...PAYOUT_BITCOIN,
       ...SWAP_LEDGER,
     ],
   },

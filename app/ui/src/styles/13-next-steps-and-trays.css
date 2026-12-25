@@ -437,6 +437,11 @@ table.ledger td.tick-cell input {
   flex-wrap: wrap;
   gap: 8px;
 }
+/* Whole transaction ids stand in its sentences: they break rather than widen the column. */
+.payout-match {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .swap-note .busy-start-basis {
   font-size: var(--text-s);
   font-weight: 400;

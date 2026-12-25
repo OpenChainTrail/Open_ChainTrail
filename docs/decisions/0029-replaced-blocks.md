@@ -36,7 +36,10 @@ ten times for token histories (which read no receipts). The owner chose the chea
      page is an error;
    - a copy of an internal transfer makes the page an error: what calls moved depends on the
      block's state, and internal transfers are in no receipt (no trace API on the free plan);
-   - a row of a transaction the block does not hold makes the page an error: where the
+   - a transaction's own row in a block that does not hold it is dropped where its own row in a
+     block that does is listed too (added 2026-12-25: one payment of 23 December stood in the
+     replaced block 26,692,002 and in 26,692,046, and a day of its sender could not be read);
+   - any other row of a transaction the block does not hold makes the page an error: where the
      transaction went is not listed.
    Errors say why; a history is never padded or short.
 3. **Everywhere rows are read**: token, WETH and ether histories and recent activity; a

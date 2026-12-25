@@ -13,7 +13,7 @@ use ct_core::{
     HistoryPage, Label, LabelLookup, Transfer, TransferKind,
 };
 use ct_providers::{
-    AccountProvider, Payment, Payments, PaymentsAsked, ProviderError, TransfersPast,
+    AccountProvider, Payment, Payments, PaymentsAsked, Prices, ProviderError, TransfersPast,
 };
 
 /// Deterministic Ethereum address number `n`.
@@ -126,6 +126,8 @@ pub struct MemoryAccount {
     pub lists_from_an_offset: bool,
     /// The transactions an address sent, by the key that signed them (Tron).
     pub signed: HashMap<Address, Vec<ct_core::SignedTx>>,
+    /// What the chain's coin was worth, at any time ([`AccountProvider::prices_at`]).
+    pub prices: Option<Prices>,
     pub calls: Mutex<HashMap<&'static str, u32>>,
 }
 
@@ -477,6 +479,12 @@ impl AccountProvider for MemoryAccount {
         })
     }
 
+    async fn prices_at(&self, _time: u64) -> Result<Prices, ProviderError> {
+        self.count("prices_at");
+        let none = || ProviderError::Unsupported("no prices".into());
+        self.prices.ok_or_else(none)
+    }
+
     async fn tx(&self, hash: &str) -> Result<AccountTx, ProviderError> {
         self.count("tx");
         self.txs
@@ -794,6 +802,10 @@ impl AccountProvider for AccountRecorder<'_> {
     /// Not part of a trace: passed on, never recorded.
     async fn payments_between(&self, asked: &PaymentsAsked) -> Result<Payments, ProviderError> {
         self.inner.payments_between(asked).await
+    }
+
+    async fn prices_at(&self, time: u64) -> Result<Prices, ProviderError> {
+        self.inner.prices_at(time).await
     }
 
     async fn tx(&self, hash: &str) -> Result<AccountTx, ProviderError> {

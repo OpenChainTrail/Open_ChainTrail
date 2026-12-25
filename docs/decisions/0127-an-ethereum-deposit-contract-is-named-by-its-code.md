@@ -41,6 +41,12 @@ The 27: Bittrex, Bitso, Kraken (2), Gemini, Bitpanda (2), CoinEx (3), SideShift,
 with fewer than 20 contracts seen paying (Mercatox, Kraken, TradeOgre, Bitcoin Suisse, Bitget) or a Low label on the wallet they pay (Tip.cc). For five more codes no payment was found to try.
 The stored short traces hold no such contract, so their reports do not change.
 
+## Addendum of 2026-12-25: a code that came after the count
+SideShift gives its customers a new contract now, whose code the count of 2023 to 2025 could not hold: traces ended there at "Sent to a contract (not identified)" again. It was
+found while ADR-0134 was tried on real swaps. Of the 1,220 addresses that sent USDT or USDC to SideShift's wallet in the 14 days to 2026-12-22, 1,195 held this one code (4 the old one,
+11 none), and the code names that wallet itself as the only one it pays. Such rows are kept in `tools/fixtures/deposit_contracts/seen-since.json` and given to the tool beside the count's
+files; their `contracts` are those seen. The pack has 155 codes now. All 24 real deposits into such contracts that were tried end at SideShift, "Likely", Medium.
+
 ## Not decided here
 - The rollups, and codes with a part that differs from contract to contract: only codes that are the same byte for byte are one kind.
 - Naming a contract before it exists: some services' deposit addresses can be computed in advance (BitGo publishes how).

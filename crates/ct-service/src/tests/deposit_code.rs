@@ -144,6 +144,7 @@ async fn the_demo_trace_into_a_deposit_contract_is_what_the_service_gives() {
         busy_start: None,
         pays_into: Vec::new(),
         swaps: Vec::new(),
+        payout_matches: Vec::new(),
         start_payers: Vec::new(),
     };
     let text = serde_json::to_string_pretty(&view).unwrap() + "\n";

@@ -23,6 +23,7 @@ pub mod labels;
 pub mod logfile;
 mod lookalike;
 mod payout_chain;
+mod payout_match;
 mod pays_into;
 mod privacy;
 pub mod progress;
@@ -327,6 +328,18 @@ impl AppService {
             near: &records.near,
             bitcoin: self.provider.as_ref(),
             accounts: &self.accounts,
+        }
+    }
+
+    /// The readers a payout match needs (ADR-0134): the same ones.
+    fn payout_readers<'a>(
+        &'a self,
+        stopped: &'a (dyn Fn() -> bool + Sync),
+    ) -> payout_match::Readers<'a> {
+        payout_match::Readers {
+            bitcoin: self.provider.as_ref(),
+            accounts: &self.accounts,
+            stopped,
         }
     }
 
