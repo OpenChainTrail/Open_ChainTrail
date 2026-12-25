@@ -3269,19 +3269,19 @@
       "id": "045-consolidation-forward",
       "commit": "2866e466f706",
       "date": "2026-12-25",
-      "why": "ADR-0137: a coin spent by a wallet a trace stops at ends there"
+      "why": "ADR-0139: a coin spent by a wallet a trace stops at ends there"
     },
     {
       "id": "118-consolidation-forward",
       "commit": "2866e466f706",
       "date": "2026-12-25",
-      "why": "ADR-0137: a coin spent by a wallet a trace stops at ends there"
+      "why": "ADR-0139: a coin spent by a wallet a trace stops at ends there"
     },
     {
       "id": "148-equal-backward",
       "commit": "2866e466f706",
       "date": "2026-12-25",
-      "why": "ADR-0137: a coin spent by a wallet a trace stops at ends there"
+      "why": "ADR-0139: a coin spent by a wallet a trace stops at ends there"
     }
   ],
   "carded": [

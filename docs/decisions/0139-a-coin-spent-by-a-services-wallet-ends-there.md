@@ -1,4 +1,4 @@
-# 0137: A coin spent by a service's wallet ends there, not at whoever that wallet pays
+# 0139: A coin spent by a service's wallet ends there, not at whoever that wallet pays
 
 **Status:** Accepted (2026-12-25).
 

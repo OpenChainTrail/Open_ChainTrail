@@ -9,12 +9,11 @@ and one while the Mac's test installers fail. `--dry-run` prints what it would d
 Needs GH_TOKEN and GITHUB_REPOSITORY (owner/name), and the `gh` command."""
 
 import datetime
-import json
 import os
-import subprocess
 import sys
 
-LABEL = "agents"
+from watch_shared import gh, keep_issue
+
 LOOK_BACK = 20
 UNRUN_HOURS = 12
 # GitHub refuses a run's 51st attempt.
@@ -90,16 +89,6 @@ def decide(seen, now, watched=TESTS):
     return again, None
 
 
-def gh(*args, body=None):
-    command = ["gh", "api", *args] + (["--input", "-"] if body is not None else [])
-    done = subprocess.run(
-        command, input=json.dumps(body) if body is not None else None, capture_output=True, text=True
-    )
-    if done.returncode != 0:
-        raise SystemExit(f"::error::gh api {' '.join(args)}: {done.stderr.strip()}")
-    return json.loads(done.stdout) if done.stdout.strip() else None
-
-
 def read_runs(repo, watched):
     path = f"repos/{repo}/actions/workflows/{watched['workflow']}/runs?branch=main&per_page={LOOK_BACK}"
     runs = gh(path)["workflow_runs"]
@@ -115,30 +104,6 @@ def read_runs(repo, watched):
         if what in ("passed", "failed"):
             break
     return seen
-
-
-def find_issue(repo, title):
-    """The open issue of that title a workflow made, or None."""
-    found = gh(f"repos/{repo}/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100")
-    return next((one for one in found if one["title"] == title), None)
-
-
-def keep_issue(repo, title, text, dry):
-    """Opens the issue `title`, or brings its text up to date; closes it when `text` is None."""
-    issue = find_issue(repo, title)
-    if text is None:
-        if issue:
-            print(f"closing issue #{issue['number']}")
-            if not dry:
-                gh("-X", "PATCH", f"repos/{repo}/issues/{issue['number']}", body={"state": "closed"})
-    elif issue is None:
-        print(f"opening an issue: {text}")
-        if not dry:
-            gh("-X", "POST", f"repos/{repo}/issues", body={"title": title, "body": text, "labels": [LABEL]})
-    elif issue["body"] != text:
-        print(f"updating issue #{issue['number']}: {text}")
-        if not dry:
-            gh("-X", "PATCH", f"repos/{repo}/issues/{issue['number']}", body={"body": text})
 
 
 def look(repo, watched, dry):

@@ -14,7 +14,7 @@
 //! (`cospend-published-txs-2026-12-22.jsonl`: `{"anchor", "spends": [{"txid", "ins", "outs"}]}` a
 //! line; `--spends` may be given a file made by joining several such files).
 //!
-//! `--pages FILE` asks a second rule (ADR-0137, "the wallet that spent the coin") of whole
+//! `--pages FILE` asks a second rule (ADR-0139, "the wallet that spent the coin") of whole
 //! transactions: a line per address, `{"address", "txs": [{"txid", "ins": [[address, sats]],
 //! "outs": [[address, sats]]}]}`. One input address is hidden and named by another one the same
 //! transaction pays back to; beside it, the same count for one or two labelled addresses that

@@ -3673,7 +3673,7 @@ async fn a_backward_trace_does_not_stop_at_its_starts_sweep_for_labels_on_its_in
     );
 }
 
-/// TRACING.md §3.3b (ADR-0137): the coin at address 9 is spent together with a coin of address
+/// TRACING.md §3.3b (ADR-0139): the coin at address 9 is spent together with a coin of address
 /// 50, 0.6 BTC go to address 60 and the rest back to address `back`.
 fn paid_with_another(back: u8) -> MemoryBitcoin {
     let t2 = tx(

@@ -713,7 +713,7 @@ not treated as services.
 A trace that reaches an address nobody names looks at how the coin there was spent. Addresses
 spent together belong to one wallet (§3.1). So where the coin is spent together with a wallet the
 trace would stop at, it was that wallet's before the payment was made: whoever the payment goes to
-is that wallet's payee, and an exchange paid by it is the wrong place to ask (ADR-0137). The trace
+is that wallet's payee, and an exchange paid by it is the wrong place to ask (ADR-0139). The trace
 ends there, at the address that held the coin: "Likely ‹service›: spent from the same wallet"
 (`label.same_wallet`) or, where only its activity shows it, "Likely service: spent from the same
 wallet as a busy address" (`service.same_wallet`).

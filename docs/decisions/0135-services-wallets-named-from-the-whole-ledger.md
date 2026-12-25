@@ -3,7 +3,7 @@
 **Status:** Accepted (2026-12-24). The owner approved the build on 2026-12-24 ("labels can go in on
 their own once they are deemed suitable and good"). The label data of this record is built in; the
 wider same-wallet rule it leans on (point 7) changes what a trace says and is a decision of its own,
-ADR-0136, which waits for the owner.
+ADR-0138, which waits for the owner.
 
 ## Context
 - The owner's goal for labels (2026-12-23): commercial grade, and the theory that one known wallet
@@ -65,9 +65,9 @@ ADR-0136, which waits for the owner.
    from the study's export. A service more than one in 50 of whose listed addresses carry another
    service's label is left out whole by the tool. The full address of each listed key was read back
    from the same ledger copy (a set states its address form and three sample addresses).
-7. **How the rest of a wallet gets its name.** By ADR-0105's reading, widened in ADR-0136: an address
+7. **How the rest of a wallet gets its name.** By ADR-0105's reading, widened in ADR-0138: an address
    spent together with a listed address of one service, in a payment `joint` does not flag, is that
-   service's. Until ADR-0136 is accepted the listed addresses name themselves and the sweeps and
+   service's. Until ADR-0138 is accepted the listed addresses name themselves and the sweeps and
    payouts the engine already reads (`label.same_wallet`).
 8. **Wallets named one by one** (hot wallets that never spend with another address, Ethereum and
    Tron wallets, deposit addresses) are ordinary groups, each with what its name rests on in its note:
@@ -114,7 +114,7 @@ ADR-0136, which waits for the owner.
 
 ## Consequences
 - The installer grows by about 16 MB: the address sets of the two `ledger-wallets` packs.
-- A wrong name on one listed address reaches every address spent with it once ADR-0136 is in. The
+- A wrong name on one listed address reaches every address spent with it once ADR-0138 is in. The
   guards are points 3 and 4, the caution on every label, and Medium at most.
 - The study's working data is not in the repository. Making the lists again means reading the ledger
   copy again (about 2.5 hours for the shared spends); a repeatable tool for that is an open item.

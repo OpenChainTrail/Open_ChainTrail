@@ -1432,7 +1432,7 @@ impl<'a> Tracer<'a> {
     }
 
     /// Whether the wallet that made an ordinary transaction is one a trace stops at, told by
-    /// an address it pays back to (TRACING.md §3.3b, ADR-0137): among the addresses it was
+    /// an address it pays back to (TRACING.md §3.3b, ADR-0139): among the addresses it was
     /// spent from, one that the transaction also pays, and that a label names as a service or
     /// whose activity shows a busy wallet. Addresses spent together belong to one wallet, so
     /// the coin was already that wallet's before this payment, and whoever it pays is that
