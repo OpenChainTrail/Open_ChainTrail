@@ -20,6 +20,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A report's answer stays whole on page one where it has room, and the demo compares Tron wallets as Tron wallets.
 - "Mixed money" is said only where money was mixed, and nearly certain amounts are called certain first (ADR-0138).
 - Following Bitcoin along many payments is about as fast as before change was checked twice (ADR-0123).
+- "Are these wallets connected?" no longer takes a buyer and the seller of a token order (`SHORD`) for one owner (ADR-0115).
 - Clicking a point of the lit route leaves the graph where it is, a hidden branch says its amount again, and a report's
   picture draws the flag of a crime label, so it can be told apart in a grey print.
 - One trace can start from several payments and count the money once (ADR-0095).

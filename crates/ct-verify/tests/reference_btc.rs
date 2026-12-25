@@ -772,6 +772,7 @@ const OFTEN_RULES: &[&str] = &[
     "own wallet: an address could not be read",
     "own wallet: below the stop level",
     "own wallet: a signature leaving inputs open",
+    "own wallet: an order taken by a buyer",
     "own wallet: a coin handed on",
     "own wallet: a small CoinJoin",
     "own wallet: a CoinJoin of two",

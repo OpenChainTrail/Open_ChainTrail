@@ -613,3 +613,6 @@ An outside reader has since read §3.3b alone and compared it with every stored 
 points in the text (now settled there: backward too, "at the start", which labels count, a failed read) and one fault in the rule
 itself, sales (ADR-0139, addendum). The signs of several parties are written here a second time, whole, in
 `rules::built_by_several`, from §3.5. Mutations "in a transaction several parties built" and "a larger payment back as a sale".
+
+The sign added on 2026-12-25, a data output that begins with `SHORD` (§3.5), was written on both sides in one session too, and so was
+its mutation "an order trade taken for one wallet".

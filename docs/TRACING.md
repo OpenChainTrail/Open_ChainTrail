@@ -855,7 +855,8 @@ comparison. What was not read is said.
   with several coins each: two equal outputs to separate addresses, exactly two others, and at most 12 input addresses that
   can be shared out so that each side's coins make one of each, less at most the fee;
 - a purchase, told by an input with a signature that leaves the other inputs open (`SIGHASH_ANYONECANPAY`), as a
-  marketplace's listing has for a stranger to complete; by an input address that gets back more than it put in (the seller's price), or, from block 767,430
+  marketplace's listing has for a stranger to complete; by an input address that gets back more than it put in (the seller's price); by a data output (`OP_RETURN`) whose data
+  begins with `SHORD`, an order-book trade in tokens where the buyer spends the seller's one-time order coin; or, from block 767,430
   (the first inscription), by a coin of at most 10,000 sats from one input address handed on at exactly its own value to
   another address, or a larger one where the transaction has at least 3 outputs with a value, room for the price and
   change. The last also drops an owner's own transfer of a collectible: a link lost, never one made up;

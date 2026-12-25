@@ -163,6 +163,8 @@ mutations! {
     own_high => "the wallet that spent the coin: at the activity's level",
     /// §3.3b: a transaction several parties built counts as one wallet's.
     own_several => "the wallet that spent the coin: in a transaction several parties built",
+    /// §3.5: a data output beginning with SHORD is no sign of a trade.
+    own_order_none => "the wallet that spent the coin: an order trade taken for one wallet",
     /// §3.3b: an input address that gets back more than it put in as a sign of several parties.
     own_price => "the wallet that spent the coin: a larger payment back as a sale",
     /// §3.5 card: no points for the inputs' script type.
@@ -873,6 +875,26 @@ pub fn built_by_several(tx: &UtxoTx, m: &Muts) -> Option<&'static str> {
 
     if tx.inputs.iter().any(|i| i.signed_alone == Some(true)) {
         return Some("own wallet: a signature leaving inputs open");
+    }
+
+    // "by a data output (OP_RETURN) whose data begins with SHORD": the bytes after 6a and the
+    // push, which is one length byte, or 4c with one, or 4d with two.
+    let order = |script: &str| {
+        script.strip_prefix("6a").is_some_and(|push| {
+            let length = match &push[..push.len().min(2)] {
+                "4c" => 4,
+                "4d" => 6,
+                _ => 2,
+            };
+            push.char_indices()
+                .skip(length)
+                .map(|(_, c)| c)
+                .take(10)
+                .eq("53484f5244".chars())
+        })
+    };
+    if !m.own_order_none && tx.outputs.iter().any(|o| order(&o.script_pubkey)) {
+        return Some("own wallet: an order taken by a buyer");
     }
 
     // "exactly two input addresses, version 1, lock time 0 and every sequence number final, and
