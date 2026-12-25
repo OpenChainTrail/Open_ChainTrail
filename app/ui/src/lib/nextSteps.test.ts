@@ -165,7 +165,7 @@ describe("what you can do now", () => {
     expect(stopReasonText(stop)).not.toContain("data error");
     const n = nextSteps(t, l);
     expect(n.kind).toBe("stopped");
-    expect(n.steps.join(" ")).toContain("gives the same result");
+    expect(n.steps.join(" ")).not.toMatch(/again|retry/);
     expect(n.steps.join(" ")).toContain("as busy as a service's wallet");
     expect(n.steps.join(" ")).toContain("If it is a service's");
     // The short look past that took no step says why, and never "no labelled exchange was reached".

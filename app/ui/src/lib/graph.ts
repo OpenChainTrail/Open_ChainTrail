@@ -52,7 +52,9 @@ export interface Palette {
 export const NODE_SHAPES: Record<NodeStyleKey, string> = {
   seed: "diamond",
   sanctioned: "octagon",
-  crime: "triangle",
+  // Not the triangle of a danger sign: the label is a source's word, mostly Medium or Low, and the
+  // picture may not claim more than it does. Its colour and the flag inside tell it apart.
+  crime: "ellipse",
   mixer: "hexagon",
   exchange: "round-rectangle",
   mining: "barrel",
@@ -357,6 +359,8 @@ export interface DisplayOptions {
   /** Only that route point by point, with the ends right beside it; what else leaves it is gathered
    * where it leaves and opens one route at a time (`routeBundles`). Only with `simplify` and `main`. */
   mainOnly?: boolean;
+  /** Draw who paid beside a trace of one point (the board; a report prints the payment in words). */
+  payer?: boolean;
   /** Group, chain and bundle ids the user expanded. */
   expanded: ReadonlySet<string>;
   /** Report node ids that must stay visible and ungrouped (revealed lead routes). */
@@ -963,8 +967,10 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     const text = on.asset
       ? `${formatUnitsShort(on.amount - d.amount, on.asset.decimals)} ${on.asset.symbol}`
       : `${formatUnitsShort(on.equiv - d.equiv, t.seedAsset.decimals)} ${t.seedAsset.symbol} equivalent`;
-    // A branch the investigator hid says so: it comes back from the point's menu.
-    el.data.label = `${el.data.label}\n+${text} hidden${cut.has(id) ? " by you" : ""}`;
+    // A branch the investigator hid says so: it comes back from the point's menu. Where all of it is
+    // hidden the amount is on the point already, and the one short line keeps the caption off the
+    // amounts under it (the points stay where they stood).
+    el.data.label = `${el.data.label}\n+${cut.has(id) && d.equiv === 0n ? "" : text} hidden${cut.has(id) ? " by you" : ""}`;
   }
 
   // Edges inside a chain highlight as the chain's incoming edge.
@@ -973,6 +979,13 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     const c = nodeOf.get(e.source)!;
     const incoming = [...merged.values()].find((m) => m.target === c || m.source === c);
     if (incoming) edgeOf.set(e.id, edgeOf.get(incoming.members[0]!.id)!);
+  }
+
+  const paid = o.payer ? payerElements(t) : [];
+  if (paid.length > 0) {
+    // Straight across, the start at the right (as a main route traced back stands).
+    elements[0]!.data.main = -1;
+    elements.push(...paid);
   }
 
   return {
@@ -990,6 +1003,33 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     total: t.graph.nodes.length,
   };
 }
+
+/** Who made the payment, beside a trace that got no further than the address paid: one point alone
+ * is no picture of a payment. Display only: outside the traced graph, so it cannot be chosen. A
+ * Bitcoin payment spent from several addresses says how many, never one picked from them. */
+function payerElements(t: Trace): ElementDefinition[] {
+  const start = t.starts[0];
+  const at = t.graph.nodes[0];
+  if (t.direction !== "forward" || t.graph.nodes.length !== 1 || t.starts.length !== 1 || !start || !at) return [];
+  const p = start.payers;
+  const count = p ? p.count : start.from ? 1 : 0;
+  const one = p?.addresses[0] ?? start.from;
+  if (count === 0 || !one) return [];
+  const label = count === 1 ? `Paid by\n${shortId(one, 4, 4)}` : `Paid by\n${count} addresses`;
+  const size = nodeSize(start.traced, start.traced);
+  const words = `${formatUnitsShort(start.amount, t.seedAsset.decimals)} ${t.seedAsset.symbol}${start.time === null ? "" : `\n${formatUtcDate(start.time)}`}`;
+  const width = edgeWidth(start.traced, start.traced);
+  const drawn = { label: words, labelDy: -Math.round(6 + 1.6 * width + (labelHeight(words) - labelHeight("")) / 2) };
+  return [
+    { group: "nodes", data: { id: PAYER_ID, label, short: label, said: label.replace("\n", " "), size, named: 0, isLead: 0, main: -1 }, classes: "address payer" },
+    {
+      group: "edges",
+      data: { id: `${PAYER_ID}-line`, source: PAYER_ID, target: at.id, ...drawn, full: words, fuller: drawn, leaner: LEAN.slice(1).map(() => drawn), width, arrowScale: arrowScale(width), weight: 100, amount: Number(start.traced), count: 1, main: 1 },
+      classes: "payment payer",
+    },
+  ];
+}
+const PAYER_ID = "payer";
 
 /** The points drawn beside a route when only it is drawn: every start, the route, the ends right
  * beside it with a share to speak of, and the whole way to every point a warning is about and to
@@ -1188,6 +1228,8 @@ export function graphStyle(p: Palette, still = false, captions = true, zoom = 1)
       selector: "node.at_rest",
       style: { "border-style": "double", "border-width": 5, "border-color": p.nodes.at_rest, "background-opacity": 0.35 },
     },
+    // Outside the trace: drawn, never chosen (`payerElements`).
+    { selector: ".payer", style: { events: "no" } },
     { selector: "node.unexplored", style: { "border-style": "dotted", "background-opacity": 0.35, "border-color": p.muted } },
     {
       // Its own colour, a name tag inside and a dotted ink outline: never told by colour alone.

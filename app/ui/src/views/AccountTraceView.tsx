@@ -35,6 +35,7 @@ import { type HistorySeen, historyLeft, historySeen, readingNow } from "../lib/p
 import { type AccountField, DEFAULT_LIMITS, type FormState, customLimits, filledRows, fromParams, toAccountRequest } from "../lib/accountForm";
 import { MoreAccountPayments } from "../components/MorePayments";
 import { useTraceRun } from "../components/traceRun";
+import { addressPage } from "../lib/addressTyped";
 import { invalidProps, showFieldError } from "../lib/formError";
 import { RULE_HELP, RULE_NAMES, toTrace, traceTokens } from "../lib/model";
 import {
@@ -495,6 +496,12 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         {formError && (
           <p className="form-error" role="alert" id={errorId}>
             {formError}
+            {errorField === "hash" && addressPage(form.hash, chain) && (
+              <>
+                {" "}
+                <a href={addressPage(form.hash, chain)!}>Look up this address</a>
+              </>
+            )}
           </p>
         )}
       </form>

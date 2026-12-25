@@ -528,8 +528,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
     case "stopped":
       if (l.kind.kind === "unexplored" && historyLimit(l.kind.stop))
         steps.push(
-          "This address has more movements than the trace reads, so the funds were not followed through it.",
-          "It is as busy as a service's wallet: if money was stolen, include this address and the payment into it when you report it. If it is a service's, only its own records say whose account was credited.",
+          "This address is as busy as a service's wallet: if money was stolen, include this address and the payment into it when you report it. If it is a service's, only its own records say whose account was credited.",
         );
       else steps.push("The trail could not be followed past here. Include this point when you hand over the report: others may have more sources.");
       break;

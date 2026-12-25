@@ -54,9 +54,6 @@ export function ShapeIcon({ k }: { k: NodeStyleKey }) {
     case "octagon":
       el = <polygon points={points(8, 7, Math.PI / 8)} {...common} />;
       break;
-    case "triangle":
-      el = <polygon points="8,1.5 15,14.5 1,14.5" {...common} />;
-      break;
     case "hexagon":
       el = <polygon points={points(6, 7, 0)} {...common} />;
       break;

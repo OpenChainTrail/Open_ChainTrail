@@ -37,8 +37,9 @@ ChainTrail **fetches on demand** and **analyses locally**, caching what it fetch
    Bitcoin: mempool.space, blockstream.info · Ethereum, Arbitrum, OP Mainnet, Base: Alchemy (user's key)
    Tron: TronGrid, Tronscan · contract names: Sourcify
 
- ct-verify (not in the app's path): checks facts against second sources, Infura (user's key) and
- publicnode for the account chains, both Esplora hosts for Bitcoin; also the accuracy gate's tests.
+ ct-verify: "Verify facts" in the app (ct-service runs it) and the accuracy gate's tests. It checks facts
+ against second sources, Infura (user's key) and publicnode for the account chains, both Esplora hosts for
+ Bitcoin. No trace reads through it, and it shares no request or parsing code with what the traces read.
  ct-cli: the same crates on the command line (`chaintrail`), including `serve`.
 ```
 

@@ -205,6 +205,9 @@ and at how many addresses the result depends on the receipt traced. Shape alone 
 bound on the engine's stops: the dormancy, post-mix and regathering rules, which need more
 reads, can only follow a sweep on.
 
+Two activities the rule of ADR-0137 asks for were added on 2026-12-25, read from both hosts, which agreed: `398EnY3X…`
+(DP33) and `1LAnF8h3…` (DP69).
+
 **Why it is independent of the heuristic.** The complaints rest on the investigation
 (exchange account information, the path of the stolen funds); the service rules read only an
 address's activity and the shape of the transaction that spent the coin.
