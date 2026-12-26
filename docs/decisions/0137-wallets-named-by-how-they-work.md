@@ -213,3 +213,11 @@ spent alone or with the same company only in 80 of 100 spends.
    used for in one case, not its owner, so each address's newest payments were read first: 32 pay only into wallets of
    Binance, OKX, Huobi (HTX) or Bybit and are labelled as deposit addresses there, Medium, our match. 658 carry the role,
    Low, since the set does not say which judgment (`court-taiwan-roles`); they never end a trace. Eleven are left out.
+5. **Vaults back to April 2021.** The rule for THORChain's and Maya Protocol's vaults was run over every Bitcoin day since
+   13 April 2021: 2,051 more vaults, so `thorchain-past-vaults` holds 2,140. The networks had to be told apart more surely
+   for the older ones: a vault's `MIGRATE:` note states the network's own block number, and the two networks' numbers lie
+   about 10 million apart. On days not read before, all 1,417 vaults that already had a name agreed with it (1,411 THORChain,
+   6 Maya: fewer Maya ones than the 30 the test had asked for). Two signs that do not use the notes carry Maya: the orders
+   paid in (101 of 103), and the chains a key was used on (870 checks, none against). Test networks write the same notes on
+   Bitcoin; their numbers give them away, and they are left out. For 14 vaults drawn at random the key, the note and the
+   address on the other chains were worked out again apart from the study: all 14 agreed.
