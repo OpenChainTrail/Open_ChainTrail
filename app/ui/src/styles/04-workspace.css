@@ -283,7 +283,7 @@ form.trace-form > details[open] > summary {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 6px 10px;
+  gap: 6px;
   align-items: center;
   padding: 6px 12px;
   background: var(--surface);
@@ -300,7 +300,7 @@ form.trace-form > details[open] > summary {
 }
 
 .canvas-tools input[type="range"] {
-  width: 90px;
+  width: 76px;
 }
 
 .legend {
@@ -586,4 +586,16 @@ form.trace-form > details[open] > summary {
 }
 .zoom-pair {
   display: inline-flex;
+}
+/* The tools keep to one line under the graph, + and − among them. */
+.canvas-tools > .btn.subtle,
+.zoom-pair > .btn.subtle {
+  padding-left: 7px;
+  padding-right: 7px;
+}
+.zoom-pair > .btn.subtle {
+  min-width: 28px;
+}
+.canvas-tools .find input {
+  width: 128px;
 }
