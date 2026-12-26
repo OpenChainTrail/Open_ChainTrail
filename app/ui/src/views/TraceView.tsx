@@ -18,6 +18,7 @@ import {
   DEFAULT_MAX_TXS,
   type TraceParams,
   href,
+  bareSeed,
   paramsForSeed,
   parseRoute,
   sameTrace,
@@ -26,6 +27,7 @@ import {
 import { type BitcoinField, DEFAULT_LIMITS, type FormState, customLimits, filledRows, fromParams, toRequest } from "../lib/btcForm";
 import { MoreBitcoinPayments } from "../components/MorePayments";
 import { useTraceRun } from "../components/traceRun";
+import { readingNow } from "../lib/progress";
 
 export function TraceView({ params }: { params: TraceParams | null }) {
   const [form, setForm] = useState<FormState>(() => fromParams(params));
@@ -71,6 +73,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
         asOf: f.asOf,
         look: f.look,
         through: f.through,
+        chained: f.chained,
         matched: f.matched,
         own: f.own,
         run: true,
@@ -139,7 +142,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
         ...f,
         ...(reset ? { ...DEFAULT_LIMITS, linkLimits: false } : {}),
         [k]: v,
-        ...(seedChanged ? { share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined, through: undefined, matched: undefined } : {}),
+        ...(seedChanged ? { share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined, through: undefined, chained: undefined, matched: undefined } : {}),
         ...(limit ? { linkLimits: false } : {}),
       };
     });
@@ -147,7 +150,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
   const custom = customLimits(form);
   const trace = useMemo(() => (view ? toTrace(view) : null), [view]);
   const trail = form.from ? form.from.split(" > ") : [];
-  const firstTrace = trail.length > 1 ? paramsForSeed(trail[0]!, form.direction) : null;
+  const firstTrace = trail.length > 1 ? paramsForSeed(bareSeed(trail[0]!), form.direction) : null;
   const elapsed = (now - started) / 1000;
   const pace =
     progress && elapsed >= 5 && progress.txs_examined >= 5 ? progress.txs_examined / elapsed : null;
@@ -364,7 +367,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
                 <details className="fold">
                   <summary>How it works</summary>
                   <p>
-                    To follow one payment, add the output number or the address it paid. ChainTrail follows the money until it
+                    To follow one payment, add the output number or the address it paid. OpenChainTrail follows the money until it
                     reaches an exchange, a mixer or another service, or until the limits you set.
                   </p>
                 </details>
@@ -380,6 +383,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
             <div className="progress">
               <div className="track" />
               <strong>Following the funds… {formatElapsed(now - started)}</strong>
+              {readingNow(progress) && <span className="small">{readingNow(progress)}</span>}
               <span className="muted small">
                 {runningText(
                   "bitcoin",

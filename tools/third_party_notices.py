@@ -131,7 +131,7 @@ def label_data_section(w):
     w(
         "The app includes the address label packs of data/labels. Each label names its source; "
         "a label is that source's attribution, not proof. The data is used under the licences below; "
-        "packs were filtered to the supported chains and converted to ChainTrail's format. "
+        "packs were filtered to the supported chains and converted to OpenChainTrail's format. "
         "Details per source: data/labels/SOURCES.md.\n\n"
     )
     w(
@@ -206,7 +206,7 @@ def main():
     w = sys.stdout.write
     w("# Third-party notices\n\n")
     w(
-        "ChainTrail is licensed under the Apache License 2.0 (see LICENSE). It includes the "
+        "OpenChainTrail is licensed under the Apache License 2.0 (see LICENSE). It includes the "
         "third-party software below, each under its own licence. Every component is used "
         "unmodified; its source is available at the address given.\n\n"
     )

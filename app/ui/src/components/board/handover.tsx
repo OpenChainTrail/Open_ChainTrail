@@ -8,6 +8,9 @@ import type { CaseAbout } from "../../api/types";
 import { aboutAsked, aboutEmpty, asksAboutFirst } from "../../lib/reportAbout";
 import { type FactCheck, checkKeyOf } from "../../lib/factCheck";
 import type { Trace } from "../../lib/model";
+import { isMock } from "../../api/client";
+import { readsOnFirst } from "../../lib/goOn";
+import { pastService } from "../NextSteps";
 import { HANDOVER_TITLE, type ReportCheck, SAVE_NOW_AFTER, WAITING_TEXT, handoverReports, handoverText, saveNowFirst } from "../../lib/handoverReport";
 import { bandText } from "../../lib/verification";
 import type { Exports } from "./exports";
@@ -88,12 +91,14 @@ export function useHandoverReport(trace: Trace, check: FactCheck, ex: Exports, s
     /** Checks every fact, where the report saved printed the check of the answer's facts only. */
     checkAll: check.start,
     forget: () => handoverReports.forget(key),
+    /** Reading on is the page's main button here (never in the demo, which cannot). */
+    second: !isMock && (pastService(trace) ?? "chain") === "chain" && readsOnFirst(trace),
   };
 }
 
 export type Handover = ReturnType<typeof useHandoverReport>;
 
-export function HandoverButton({ handover, className = "btn primary", short = false }: { handover: Handover; className?: string; short?: boolean }) {
+export function HandoverButton({ handover, className = handover.second ? "btn" : "btn primary", short = false }: { handover: Handover; className?: string; short?: boolean }) {
   const busy = handover.state.kind === "checking" || handover.state.kind === "saving";
   return (
     // Greyed, never `disabled`: that would drop a keyboard's focus to the top of the page.

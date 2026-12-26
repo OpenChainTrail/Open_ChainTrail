@@ -179,6 +179,8 @@ enum Check {
     Busy(Confidence),
     /// §3.3a deposit forwarding held at the address; the label its spends name it by.
     Deposit(Option<Box<Label>>),
+    /// §3.8: a swap network's vault, and which network's where its payments say so.
+    Vault(Option<&'static str>),
     /// §2 "Labels during a trace": the address has a label the trace stops at.
     Label(Box<Label>),
     Plain,
@@ -1114,6 +1116,15 @@ impl St<'_> {
                 return Check::Failed(format!("address history could not be read: {e}"));
             }
         };
+        // "It is asked before the deposit rule, of the same page."
+        let listed = |x: &Address| self.labels.get(x).map(|l| l.entity.clone());
+        if let Some(network) = rules::vault(a, &page, listed, self.m) {
+            self.hit(match network {
+                Some(_) => "a swap network's vault, named",
+                None => "a swap network's vault without a name",
+            });
+            return Check::Vault(network);
+        }
         let found = rules::deposit(a, &page, self.m);
         let real = found.is_some();
         let alts: [Alt; 4] = [
@@ -1150,9 +1161,27 @@ impl St<'_> {
         match c {
             Check::Busy(level) => self.busy_lead(at, amount, level),
             Check::Deposit(l) => self.deposit_lead(at, amount, l.map(|l| *l)),
+            Check::Vault(network) => self.vault_lead(at, amount, network),
             Check::Label(l) => self.label_lead(at, amount, &l),
             _ => unreachable!("not an endpoint"),
         }
+    }
+
+    fn vault_lead(&mut self, at: &At, amount: u64, network: Option<&str>) {
+        let mut at = at.clone();
+        at.vout = None;
+        let title = match network {
+            Some(n) => format!("Likely {n} (bridge): vault"),
+            None => "Likely a swap network's vault, built like THORChain".into(),
+        };
+        self.at_lead(
+            &at,
+            amount,
+            LeadKind::Endpoint,
+            title,
+            Some(EntityCategory::Bridge),
+            inference("service.swap_vault", Confidence::Medium),
+        );
     }
 
     fn deposit_lead(&mut self, at: &At, amount: u64, l: Option<Label>) {
@@ -1237,6 +1266,7 @@ impl St<'_> {
         match self.checks.get(a) {
             Some(Check::Busy(level)) if *level >= self.stop => Some(Check::Busy(*level)),
             Some(Check::Deposit(l)) => Some(Check::Deposit(l.clone())),
+            Some(Check::Vault(n)) => Some(Check::Vault(*n)),
             _ => None,
         }
     }
@@ -2389,7 +2419,7 @@ impl St<'_> {
             self.hit("exempt coin not checked");
         } else if let Some(a) = &addr {
             match self.check(a) {
-                k @ (Check::Busy(_) | Check::Deposit(_) | Check::Label(_)) => {
+                k @ (Check::Busy(_) | Check::Deposit(_) | Check::Vault(_) | Check::Label(_)) => {
                     self.end_lead(&at, c.amount, k);
                     return;
                 }
@@ -3740,7 +3770,7 @@ impl St<'_> {
         }
         if !self.small_amount(share) {
             match self.check(a) {
-                k @ (Check::Busy(_) | Check::Deposit(_) | Check::Label(_)) => {
+                k @ (Check::Busy(_) | Check::Deposit(_) | Check::Vault(_) | Check::Label(_)) => {
                     self.end_lead(at, share, k);
                     true
                 }

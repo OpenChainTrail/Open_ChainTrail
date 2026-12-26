@@ -159,4 +159,4 @@ export function asksBeforeRetrace(askedHere: boolean, held: boolean, demo: boole
 
 /** Said where an opened trace link waits for "Trace". */
 export const RETRACE_ASK =
-  "This link names a trace, and its result is not held here (the link was opened in a new window or from outside, ChainTrail was restarted, or many traces were made since). Nothing has been read yet: pressing Trace sends the trace's lookups and can take as long as the first time.";
+  "This link names a trace, and its result is not held here (the link was opened in a new window or from outside, OpenChainTrail was restarted, or many traces were made since). Nothing has been read yet: pressing Trace sends the trace's lookups and can take as long as the first time.";

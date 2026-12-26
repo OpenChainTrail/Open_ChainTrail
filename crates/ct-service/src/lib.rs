@@ -33,11 +33,13 @@ mod requests;
 pub mod settings;
 mod splits;
 mod start_payment;
+mod swap_vault;
 mod swaps;
 mod timestamp;
 pub mod update;
 mod verify;
 pub mod views;
+mod waits;
 pub mod withdrawal;
 
 #[cfg(test)]
@@ -142,7 +144,7 @@ pub struct AppService {
 }
 
 /// Said when what was pasted is neither a transaction id nor an address of a chain read here.
-pub const NOT_AN_ID: &str = "This is not a transaction id or an address ChainTrail can read. Check that you copied all of it, with nothing added or cut off. ChainTrail reads Bitcoin, Ethereum (with Arbitrum, OP Mainnet and Base) and Tron.";
+pub const NOT_AN_ID: &str = "This is not a transaction id or an address OpenChainTrail can read. Check that you copied all of it, with nothing added or cut off. OpenChainTrail reads Bitcoin, Ethereum (with Arbitrum, OP Mainnet and Base) and Tron.";
 
 impl AppService {
     pub fn new(config: ServiceConfig) -> Result<Self> {
@@ -162,7 +164,7 @@ impl AppService {
             Err(reason) => {
                 ct_providers::set_proxy(None);
                 warnings.push(format!(
-                    "ChainTrail is not connecting to anything: {reason}. Until this is put right no lookup is sent (so none goes around a proxy you asked for)."
+                    "OpenChainTrail is not connecting to anything: {reason}. Until this is put right no lookup is sent (so none goes around a proxy you asked for)."
                 ));
                 ct_providers::set_proxy_error(Some(reason));
             }
@@ -532,7 +534,7 @@ fn startup_proxy(
     match saved.proxy {
         None => Ok(None),
         Some(p) => ct_providers::parse_proxy(&p).map(Some).map_err(|why| {
-            format!("the proxy saved in Settings cannot be used ({why}); save it again in Settings, or remove it, then start ChainTrail again")
+            format!("the proxy saved in Settings cannot be used ({why}); save it again in Settings, or remove it, then start OpenChainTrail again")
         }),
     }
 }
@@ -547,7 +549,7 @@ fn open_cache(path: &std::path::Path, warnings: &mut Vec<String>) -> Option<ct_s
         // version still needs it); this one runs without a cache.
         Err(e @ ct_store::StoreError::SchemaTooNew { .. }) => {
             warnings.push(format!(
-                "The cache was written by a newer version of ChainTrail ({e}); running without it. Update ChainTrail to use it again."
+                "The cache was written by a newer version of OpenChainTrail ({e}); running without it. Update OpenChainTrail to use it again."
             ));
             return None;
         }

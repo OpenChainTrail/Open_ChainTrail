@@ -50,7 +50,7 @@ export const REPORT_SECTIONS: { id: ReportSection; name: string; what: string }[
   {
     id: "accuracy",
     name: "How accurate the method is",
-    what: "How the facts are checked, and how the rules this report used did where they were tested (counts from ChainTrail's own measurements)",
+    what: "How the facts are checked, and how the rules this report used did where they were tested (counts from OpenChainTrail's own measurements)",
   },
   { id: "packs", name: "Label pack digests", what: "An appendix table of every label pack the traces were made with and the start of each pack's digest" },
 ];

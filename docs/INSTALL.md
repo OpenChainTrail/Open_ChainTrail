@@ -1,14 +1,15 @@
-# Installing and running ChainTrail
+# Installing and running OpenChainTrail
 
 The [README](../README.md#download) has the short way: download, check, open. This page has the rest.
 
 ## Checking a download in more detail
 
-- **Checksums.** Every release carries `SHA256SUMS`; the README says how to compare it on each system.
+- **Checksums.** Every release carries `SHA256SUMS`; the README says how to compare it on each system. It shows that
+  the download arrived whole, not who made it.
 - **Where it was built.** With the GitHub CLI, `gh attestation verify <installer> --repo <owner>/<repo>` shows that
   the file was built in this repository by the [release workflow](../.github/workflows/release.yml). The release
   notes give the command in full. Delete a file that fails either check.
-- **macOS says the app is damaged.** `xattr -dr com.apple.quarantine /Applications/ChainTrail.app` takes macOS's
+- **macOS says the app is damaged.** `xattr -dr com.apple.quarantine /Applications/OpenChainTrail.app` takes macOS's
   download mark off that one app, so macOS stops checking it. Do this only for an app from a checked download.
 - **Which installer.** Macs with an Intel processor take the `x64` `.dmg`, Apple Silicon Macs the `aarch64` one.
 - **A build with a higher number is already installed.** Development builds made before the first release had higher
@@ -68,7 +69,7 @@ repeats come from the cache.
 
 To trace your own transaction, paste its id into the search box. On Bitcoin, use *Trace this output*, or trace the
 whole transaction. On Ethereum and Tron, use *Where it went* or *Where it came from* on the transfer you care about.
-Click a lead to see its path and why ChainTrail believes it.
+Click a lead to see its path and why OpenChainTrail believes it.
 
 *Verify facts* checks the on-chain facts the trace read against independent sources, live, and lists what it could
 not check as not verified. Labels and inferences are not facts, and the check does not raise their confidence.
@@ -99,7 +100,7 @@ every user of the computer can read it in the process list. To look around witho
 
 The large lists of labelled addresses are one file, `chaintrail-address-sets.bin`, that the build writes beside its
 output and the program checks before use; the installers put it beside the app. If you copy the `chaintrail` program
-somewhere else, copy that file from `target/release/build/ct-labels-*/out/` beside it.
+somewhere else, copy that file from `target/release/build/ct-labels/*/out/` beside it.
 
 ## Command line
 

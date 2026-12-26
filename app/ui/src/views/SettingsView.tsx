@@ -32,7 +32,9 @@ export function SettingsView({ section, version = null }: { section?: string; ve
   // Once more when both are read: their lines above the part move it down.
   const ready = !loaded.loading && labels.view !== null;
   useEffect(() => {
-    if (section) document.getElementById(section)?.scrollIntoView({ block: "start" });
+    const part = section ? document.getElementById(section) : null;
+    if (part instanceof HTMLDetailsElement) part.open = true;
+    part?.scrollIntoView({ block: "start" });
   }, [section, ready]);
 
   return (
@@ -44,14 +46,15 @@ export function SettingsView({ section, version = null }: { section?: string; ve
             Kept on this computer only.
           </p>
           <p className="small">
-            API keys, further down:{" "}
+            API keys:{" "}
             {[["alchemy-key", "Alchemy"], ["infura-key", "Infura"], ["trongrid-key", "TronGrid"], ["tronscan-key", "Tronscan"], ["fastnear-key", "FastNEAR"]].map(([id, name], i) => (
               <Fragment key={id}>
                 {i > 0 && " · "}
                 <a href={href({ page: "settings", section: id })}>{name}</a>
               </Fragment>
             ))}
-            . Also: <a href={href({ page: "settings", section: ADDRESS_LABELS })}>Address labels</a> ·{" "}
+            . Also: <a href={href({ page: "settings", section: "who-sees" })}>Who sees your lookups</a> ·{" "}
+            <a href={href({ page: "settings", section: ADDRESS_LABELS })}>Address labels</a> ·{" "}
             <a href={href({ page: "settings", section: "version" })}>Version</a>
           </p>
         </header>
@@ -59,7 +62,6 @@ export function SettingsView({ section, version = null }: { section?: string; ve
         <ErrorBox error={loaded.error} />
 
         <ThemeSection />
-        <WhoSees weekly={looksByItself(labels.view)} />
 
         <KeySection
           open={section === "alchemy-key"}
@@ -77,7 +79,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           intro={
             <>
               <p className="small" style={{ maxWidth: "75ch" }}>
-                ChainTrail reads Ethereum and its rollups Arbitrum One, OP Mainnet and Base from Alchemy: transactions,
+                OpenChainTrail reads Ethereum and its rollups Arbitrum One, OP Mainnet and Base from Alchemy: transactions,
                 address details, balances and address histories. Alchemy needs a free API key, so{" "}
                 <strong>traces and lookups on these chains need your own key</strong> (one key serves all four).
                 Bitcoin and Tron need none.
@@ -87,12 +89,12 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           }
           privacy={
             <>
-              The key is saved as plain text on this computer (in a settings file in your ChainTrail data folder, readable
+              The key is saved as plain text on this computer (in a settings file in your OpenChainTrail data folder, readable
               by your account only). It is sent only to Alchemy's hosts (eth-, arb-, opt- and base-mainnet.g.alchemy.com): in a request
               header when traces read these chains, and
-              in the request address when Verify facts checks traces made before ChainTrail read Ethereum from Alchemy.
+              in the request address when Verify facts checks traces made before OpenChainTrail read Ethereum from Alchemy.
               It is never shown again, and never goes into reports, exports or logs. Alchemy's free plan allows 30
-              million compute units a month; ChainTrail keeps under its per-second limit, and a trace of 20 addresses
+              million compute units a month; OpenChainTrail keeps under its per-second limit, and a trace of 20 addresses
               uses a few tens of thousands.
             </>
           }
@@ -128,7 +130,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
             <>
               The key is saved as plain text on this computer, like the others. It is sent only to Infura (mainnet.infura.io, and the
               arbitrum-, optimism- and base-mainnet.infura.io nodes for those traces), in the address of the requests Verify facts makes, which is the only way Infura reads keys. It is never shown again, and
-              never goes into reports, exports or logs. Infura's free plan allows 3 million credits a day; ChainTrail
+              never goes into reports, exports or logs. Infura's free plan allows 3 million credits a day; OpenChainTrail
               keeps under its per-second limit, and verifying a trace of 100 transactions uses a few tens of thousands.
             </>
           }
@@ -169,7 +171,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
               </ol>
               <p className="small" style={{ maxWidth: "75ch" }}>
                 On the key's own settings page, leave the User-Agent, API and contract-address allowlists and JWT off:
-                with any of them on, TronGrid refuses ChainTrail's requests.
+                with any of them on, TronGrid refuses OpenChainTrail's requests.
               </p>
             </>
           }
@@ -249,7 +251,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
             <>
               <p className="small" style={{ maxWidth: "75ch" }}>
                 Where a trace pays into <strong>NEAR Intents</strong>, a service that swaps coins across chains, NEAR's
-                public ledger says what was paid out for it. ChainTrail reads that ledger through FastNEAR. Without a key
+                public ledger says what was paid out for it. OpenChainTrail reads that ledger through FastNEAR. Without a key
                 FastNEAR answers about ten requests and then none for some minutes: enough for a trace or two. With a free
                 key it does not stop there.
               </p>
@@ -275,6 +277,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           }
         />
 
+        <WhoSees weekly={looksByItself(labels.view)} />
         <ProxySection settings={current ?? null} onSaved={setSettings} />
         <ForgetSection />
         <LabelSection labels={labels} />

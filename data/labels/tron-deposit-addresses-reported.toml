@@ -3,15 +3,27 @@
 id = "tron-deposit-addresses-reported"
 title = "Tron deposit addresses of services a third party's public pages name, matched by who pays their fees"
 source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md"
-publisher = "ChainTrail (read from the Tron ledger; the services' names are Arkham Intelligence's, read from its public pages by a person)"
+publisher = "OpenChainTrail (read from the Tron ledger; the services' names are Arkham Intelligence's, read from its public pages by a person)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it for the wallets that pay the fees (facts, attributed to it; opened one at a time by a person)"
 as_of = "2026-12-23"
-description = "A deposit address on Tron holds no TRX: the service that gave it out lends it the energy for its payments or sends it the TRX for the fee. Listed is every address seen in 10 to 12 and 20 to 22 December 2026 whose lenders and fee payers all serve one service and that paid no other service's wallet: 26,073 addresses of 4 services. Counted in this run: of the addresses another built-in pack already labels (left to that pack), 0 carry the same service's name and 1 another's. Each address is kept as its first 8 bytes, one set per service (ADR-0062, ADR-0137)."
+description = "A deposit address on Tron holds no TRX: the service that gave it out lends it the energy for its payments or sends it the TRX for the fee. Listed is every address seen in 10 to 12 and 20 to 22 December 2026 (for ten services also on sampled days since June 2023) whose lenders and fee payers all serve one service and that paid no other service's wallet: 69,038 addresses of 11 services. Counted in this run: of the addresses another built-in pack already labels (left to that pack), 5 carry the same service's name and 1 another's. Each address is kept as its first 8 bytes, one set per service (ADR-0062, ADR-0137)."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
-caution = "The service's name is Arkham Intelligence's, a third party's, for the wallets that pay this address's fees; the service has not confirmed it. A deposit address belongs to whichever customer was given it: the service holds the coins, and only the service can say whose the address is. That this address is one is ChainTrail's own match: every wallet that lent it energy or paid its fee serves this one service, and it paid no other service's wallet. On days not used to make the rule, 299,472 such matches were right and 38 wrong."
+caution = "The service's name is Arkham Intelligence's, a third party's, for the wallets that pay this address's fees; the service has not confirmed it. A deposit address belongs to whichever customer was given it: the service holds the coins, and only the service can say whose the address is. That this address is one is OpenChainTrail's own match: every wallet that lent it energy or paid its fee serves this one service, and it paid no other service's wallet. On days not used to make the rule, 299,472 such matches were right and 38 wrong."
 named_by = "Arkham Intelligence"
+
+[[set]]
+entity = "1win"
+category = "gambling"
+role = "customer deposit address"
+note = "The wallets that lend this address energy or pay its fees serve one group of addresses only, and it was emptied into a hot wallet which Arkham Intelligence's public pages name 1win (pack named-wallets-reported)."
+chain = "tron"
+file = "tron-deposit-addresses-reported.1win.tron.bin"
+count = 1048
+sha3_256 = "4f4d0735006aebec1377bd507f9ca2ddbab47bb083cfaab57c63409521f0000b"
+key_bytes = 8
+sample = ["T9ypWUGynV6vxskEFT2xtAmH8u9sNnQJF6", "TMRTjFvJP6puJjFJtAv6Dr9o3AHicuFamY", "TZHVZP8bm35sXRYE2LPaNftMZJWqs7rPEL"]
 
 [[set]]
 entity = "AlphaPo"
@@ -37,6 +49,66 @@ count = 57
 sha3_256 = "3ac93eee007f8b449621f8b74cee3449e0df5b6c5750d978632a40f0eea3824c"
 key_bytes = 8
 sample = ["TAbnfPifRFf18NQYxZeWkaNHSJpptu5tfd", "TMfuDDXgbttMzzCNs2mwU3fCH5Ai5BYNk2", "TYbJa71VWuoogiBSD1nnGeovkeA8zikMiV"]
+
+[[set]]
+entity = "BVNK"
+category = "payment_processor"
+role = "customer deposit address"
+note = "The wallets that lend this address energy or pay its fees serve one group of addresses only, and it was emptied into a hot wallet which Arkham Intelligence's public pages name BVNK (pack named-wallets-reported). BVNK serves other businesses: the address may be one a business gave its own customer through BVNK."
+chain = "tron"
+file = "tron-deposit-addresses-reported.bvnk.tron.bin"
+count = 5017
+sha3_256 = "d158b859a509fef163efc44f2e4a61c4eb8c5d51ca6f8aca2486981e72080f9e"
+key_bytes = 8
+sample = ["T9yHY1dLho8n6kA1TK8C51Mp1rvYaK9eHz", "TMh2Q4G2pF7odvSiG1Lmw9FV8TezDN7jyA", "TZJgnScmrgNbWpe8kmhmUskFiuvDJ9e41Q"]
+
+[[set]]
+entity = "ChangeNOW"
+category = "swap_service"
+role = "customer deposit address"
+note = "The wallets that lend this address energy or pay its fees serve one group of addresses only, and it was emptied into a hot wallet which Arkham Intelligence's public pages name ChangeNOW (pack named-wallets-reported). ChangeNOW swaps what it receives and pays out from another wallet, often on another chain."
+chain = "tron"
+file = "tron-deposit-addresses-reported.changenow.tron.bin"
+count = 26159
+sha3_256 = "9f16e6fad5bd6c44402d5413d4988ffb8a3f1e265c321e3d4251509d95be18e9"
+key_bytes = 8
+sample = ["T9yFoFzHadHjY4RD41Eiu1ovb43zoHegGR", "TMhQoMVcYcFc33r1CwR4ou3BMFwuDWv3N4", "TZJoPc4HEfvFLPW2Ks6hKKVtHcrdd9xtkj"]
+
+[[set]]
+entity = "HitBTC"
+category = "exchange"
+role = "customer deposit address"
+note = "The wallets that lend this address energy or pay its fees serve one group of addresses only, and it was emptied into a hot wallet which Arkham Intelligence's public pages name HitBTC (pack named-wallets-reported)."
+chain = "tron"
+file = "tron-deposit-addresses-reported.hitbtc.tron.bin"
+count = 9054
+sha3_256 = "67f38201ed2864641206548c3915ed8d247ec92be10d0053efabc3af0a1ff685"
+key_bytes = 8
+sample = ["T9yEbLEkksXpxKZGb7ypp2WNzFFXms6oey", "TMs35Ry4ArSk35xxQ5SN5eW4hzCCu7zL56", "TZJkjFgyhGrcgefRVtdJVYbf2jHkEAnDQg"]
+
+[[set]]
+entity = "Kyrrex"
+category = "exchange"
+role = "customer deposit address"
+note = "The wallets that lend this address energy or pay its fees serve one group of addresses only, and it was emptied into a collecting wallet which Arkham Intelligence's public pages name Kyrrex (pack named-wallets-reported)."
+chain = "tron"
+file = "tron-deposit-addresses-reported.kyrrex.tron.bin"
+count = 592
+sha3_256 = "a3d5ca42d17fff0fb232bf3d38058a1ca9fd02c022d09b8138e0ff4c63c8e4c8"
+key_bytes = 8
+sample = ["TA4gxpotiPAjN3DJS4HMt1YiotD5RQVp3w", "TMxEasUWgrFYRe4UUiJt9aC3MZvVK7DuwY", "TZHmrwdWxvjxLXUtnwCHxHDpRzkeHe9oa9"]
+
+[[set]]
+entity = "LBank"
+category = "exchange"
+role = "customer deposit address"
+note = "The wallet that pays its fees serves one group of addresses only, and all 22 of the group read on 2026-12-26 were emptied into wallets named LBank (packs named-wallets-reported, whose name is from Arkham Intelligence's public pages, and tronscan-tags)."
+chain = "tron"
+file = "tron-deposit-addresses-reported.lbank.tron.bin"
+count = 839
+sha3_256 = "07abf0e962e674c34b6f5c66087e2b794dcff870ba8b54022c42577b0214a2ec"
+key_bytes = 8
+sample = ["TA1KcPcEgW2t2NZhFZBacensyGdnaBo92M", "TMiPz74qqMD9egs5aPktSxaNKhFnPxGe5P", "TZGvmnQ5i2YhE4sksYny1pWUZ4AKyra9Us"]
 
 [[set]]
 entity = "Lucky.fun"
@@ -74,6 +146,18 @@ count = 64
 sha3_256 = "157ed534337fbcf7acc563293ce259bf1dfcc2c85080e738a75158831a01dc96"
 key_bytes = 8
 sample = ["TA88amzmsUrKddj2jXbdgS6Gdi54E6AEZD", "TNgfLsW4sNbhkYASWNwZocVEwtspNUtxZJ", "TYuLsymfaPdyLF6uwixcufguAHpuMvgxcx"]
+
+[[set]]
+entity = "Triple-A"
+category = "payment_processor"
+role = "customer deposit address"
+note = "The wallet that pays its fees serves one group of addresses only, and all 22 of the group read on 2026-12-26 were emptied into wallets named Triple-A (pack named-wallets-reported; the name is from Arkham Intelligence's public pages). Triple-A serves other businesses: the address may be one a business gave its own customer through Triple-A."
+chain = "tron"
+file = "tron-deposit-addresses-reported.triple-a.tron.bin"
+count = 256
+sha3_256 = "ca2590607785b4108c7973bda7a405987346c58d4281dd8b483b982182c6401b"
+key_bytes = 8
+sample = ["TA9E1PAhEBV6Dh6eVnxmfiCFR1L4jTLWeh", "TLdh9ojDHvsFdsWxDZsGueVzMUhYRa8Xfw", "TZD9Tef6aoZdonr1S6k75CaBCbzwepViEB"]
 
 [[set]]
 entity = "Wallet in Telegram"

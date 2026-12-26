@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import chain from "../../fixtures/btc_trace_payout_chain.json";
+import chain from "../../fixtures/earlier/btc_trace_payout_chain.json";
 import plain from "../../fixtures/btc_trace_forward.json";
 import type { TraceView } from "../api/types";
 import { fromBtc } from "./model";
@@ -7,6 +7,10 @@ import { behindPayoutChain, payoutChainNotes } from "./payoutChain";
 import { payoutChainBlocks, traceBlocks } from "./report";
 import { shortReport } from "./reportShort";
 import { storyAnswer } from "./story";
+import { nextTrace } from "../components/DetailsPanel";
+import { nodeForLead } from "./graph";
+import { PAST_CHAIN_TEXT, nextSteps, pastByTrail, recordsFrom } from "./nextSteps";
+import { href } from "./route";
 
 // The WannaCry cash-out of 3 August 2017 as traced on 2026-12-21: 1.8376 BTC paid to one
 // address, then a run of four quick payments at one fee rate.
@@ -113,5 +117,49 @@ describe("money sent from a labelled perpetrator's address is never \"your\" mon
     expect(sentFromFlagged({ ...sentBy("ransomware"), direction: "backward" })).toBe(false);
     // A label on an address that was paid (a lead's) is not the sender's.
     expect(sentFromFlagged(t)).toBe(false);
+  });
+});
+
+describe("a trace taken on from an end behind the chain", () => {
+  const n = payoutChainNotes(t)[0]!;
+  // A way on from an end that is no service, behind the chain and not behind it.
+  const open = (behind: boolean) => t.leads.findIndex((l, i) => n.leads.includes(i) === behind && l.kind.kind === "unexplored" && nextTrace(t, nodeForLead(t, i)!, l) !== null);
+  const params = (i: number) => {
+    const r = nextTrace(t, nodeForLead(t, i)!, t.leads[i])!.route;
+    if (r.page !== "trace" || !r.params) throw new Error("no way on");
+    return r.params;
+  };
+
+  it("carries the doubt in its link and its trail; one not behind the chain does not", () => {
+    const p = params(open(true));
+    expect(p.chained).toBe(true);
+    expect(href({ page: "trace", params: p })).toContain("via=chain");
+    expect(p.from).toMatch(/ \[past a possible payout chain\]$/);
+    const other = open(false);
+    if (other >= 0) expect(params(other).chained).toBeUndefined();
+  });
+
+  it("says so first in its story and in both reports, saved without its link too, and asks no one there to hold funds", () => {
+    const v = plain as unknown as TraceView;
+    const on: TraceView = { ...v, report: { ...v.report, config: { ...v.report.config, continued_from: params(open(true)).from! } } };
+    const next = fromBtc(on);
+    expect(pastByTrail(next)).toBe("chain");
+    for (const blocks of [traceBlocks(on), shortReport(on).blocks]) {
+      const text = JSON.stringify(blocks);
+      expect(text).toContain(PAST_CHAIN_TEXT);
+      expect(text.indexOf(PAST_CHAIN_TEXT)).toBeLessThan(text.indexOf(storyAnswer(next).headline.slice(0, 30)));
+    }
+    expect(JSON.stringify(traceBlocks(v))).not.toContain(PAST_CHAIN_TEXT);
+    for (const l of next.leads.filter((x) => x.kind.kind === "endpoint")) {
+      expect(nextSteps(next, l, "chain").steps[0]).toContain("possibly a service paying its customers");
+      expect(recordsFrom(l, "chain")).toBeNull();
+    }
+  });
+
+  it("the first trace's own ends behind the chain are no one to ask for a hold either", () => {
+    for (const i of n.leads.filter((x) => t.leads[x]!.kind.kind === "endpoint")) {
+      expect(nextSteps(t, t.leads[i]!).steps.join(" ")).not.toMatch(/\bhold\b|compliance team/);
+      expect(recordsFrom(t.leads[i]!)).toBeNull();
+    }
   });
 });

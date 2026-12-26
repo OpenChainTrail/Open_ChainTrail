@@ -79,3 +79,7 @@ is rounded). Shares (a fraction with 6 decimals) and hop counts are numbers.
   spreadsheet does not always size them when it opens a file); a row can be a little taller
   or shorter than its text.
 - The graph is not in the workbook: the PNG export stays its picture.
+
+## Addendum (2026-12-26): a number beside each exact amount
+Reporters could not sort or add the amounts. Beside each amount column of the data sheets stands the same amount as a number, "rounded" in
+its heading; the exact text stays as it was, and the CSV has no such column.

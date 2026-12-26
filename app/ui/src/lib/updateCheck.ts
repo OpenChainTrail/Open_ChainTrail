@@ -26,6 +26,6 @@ export function updateText(v: UpdateView): string {
   if (v.latest === null) return "No version has been published on the releases page yet.";
   const when = v.published ? `, published on ${v.published}` : "";
   const pre = v.prerelease ? " The releases page marks it a pre-release (an early version)." : "";
-  if (v.newer) return `A newer version is published: ${v.latest}${when}. You have ${v.current}. ChainTrail does not install it for you.${pre}`;
+  if (v.newer) return `A newer version is published: ${v.latest}${when}. You have ${v.current}. OpenChainTrail does not install it for you.${pre}`;
   return `You have the latest published version (${v.latest}${when}).${pre}`;
 }

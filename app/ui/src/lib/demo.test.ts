@@ -54,9 +54,9 @@ describe("the other files saved in the demo", () => {
     expect(baseName(t, false)).toMatch(/^chaintrail-forward-/);
     vi.stubGlobal("window", { location: { search: "?mock=1" } });
     expect(baseName(t)).toMatch(/^DEMO-chaintrail-forward-/);
-    const parts = { app: "ChainTrail", subject: "x", made: when, pdf: new Uint8Array(), html: "", json: "{}", leads: "", facts: null, traceRequests: null, check: null };
+    const parts = { app: "OpenChainTrail", subject: "x", made: when, pdf: new Uint8Array(), html: "", json: "{}", leads: "", facts: null, traceRequests: null, check: null };
     const readme = bundleReadme({ ...parts, demo: true } as never);
-    expect(readme.split("\n")[3]).toMatch(/^DEMO, not a real trace\. This bundle was made in ChainTrail's demo/);
+    expect(readme.split("\n")[3]).toMatch(/^DEMO, not a real trace\. This bundle was made in OpenChainTrail's demo/);
     expect(bundleReadme(parts as never)).not.toContain("DEMO");
   });
 });
@@ -155,7 +155,7 @@ describe("the short report's two pages", () => {
     };
     vi.stubGlobal("window", { location: { search: "?mock=1" } });
     // The closing guide in its short form is the last thing given up: it made three pages.
-    const made = await shortPdf(eth as never, { about, freeze: "not_read", own: true }, when);
+    const made = await shortPdf(eth as never, { about, freeze: "not_read" }, when);
     expect(made.pages).toBe(2);
   }, 120_000);
   it("keep both outcomes of the answer on page one, one of them nearly nothing, with all four details", async () => {
@@ -174,7 +174,7 @@ describe("the short report's two pages", () => {
     const busy = { ...eth, busy_start: { address: eth.report.seed_to.value, tx_count: 2002, token_transfer_count: 1874, claim } };
     expect((await shortPdf(busy as never, {}, when)).pages).toBe(2);
     // The person's own payment, its token still freezable: the route drawn, not told in one line over an empty foot.
-    expect(await shortPdf(eth as never, { own: true, freeze: "not_read" }, when)).toMatchObject({ pages: 2, steps: 1, cut: false });
+    expect(await shortPdf(eth as never, { freeze: "not_read" }, when)).toMatchObject({ pages: 2, steps: 1, cut: false });
     // Before: a third of the second page stood empty and the graph was left out.
     expect((await shortPdf(stopped as never, {}, when)).picture).not.toBe("none");
     // The same of the example as it is recorded now, its four steps kept.

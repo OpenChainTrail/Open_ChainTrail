@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Claim, Confidence, EntityCategory, LabelView } from "../api/types";
 import { ApiError } from "../api/client";
-import { btcParts, shortId, unitsParts } from "../lib/format";
+import { btcParts, shortId, tokenSymbol, unitsParts } from "../lib/format";
 import { safeHref } from "../lib/route";
 import { shortMessage } from "../lib/errorText";
 import {
@@ -61,7 +61,7 @@ export function Amount({
   const cls = signed ? (positive ? "btc pos" : negative ? "btc neg" : "btc") : "btc";
   const cut = asset.decimals > 8 ? FINE_AFTER : p.decimals.length;
   const more = p.decimals.length > cut;
-  const exact = `${p.sign}${p.whole}${p.decimals ? `.${p.decimals}` : ""} ${asset.symbol}`;
+  const exact = `${p.sign}${p.whole}${p.decimals ? `.${p.decimals}` : ""} ${tokenSymbol(asset.symbol)}`;
   return (
     <span className={cls} title={more ? exact : undefined}>
       {signed && positive ? "+" : ""}
@@ -77,7 +77,7 @@ export function Amount({
         </>
       )}
       {asset.decimals <= 8 && <span className="zeros">{p.zeros}</span>}
-      {unit && <> <span className="unit">{asset.symbol}</span></>}
+      {unit && <> <span className="unit">{tokenSymbol(asset.symbol)}</span></>}
     </span>
   );
 }
@@ -225,7 +225,7 @@ function friendlyError(message: string): string {
   if (/invalid character|invalid checksum|unknown address format|not a valid address/i.test(message))
     return "That is not a valid address or transaction id. Check for missing or extra characters.";
   if (/unknown command|command \S+ not found/i.test(message))
-    return "This version of ChainTrail cannot do that yet (the app is older than this page). Update ChainTrail and try again.";
+    return "This version of OpenChainTrail cannot do that yet (the app is older than this page). Update OpenChainTrail and try again.";
   return message;
 }
 

@@ -466,6 +466,24 @@ async fn wrong_spends_are_caught() {
     assert_eq!(v.count(Severity::Note), 1);
 }
 
+/// The right spender in the wrong block: one block off either way is a wrong fact (the time a route's
+/// step is given comes from it).
+#[tokio::test]
+async fn a_spend_in_another_block_is_caught() {
+    for off in [-1i64, 1] {
+        let mut rec = colonial();
+        let s = &mut rec.outspends.get_mut(HOP_1).unwrap()[0];
+        let b = s.block.as_mut().unwrap();
+        b.height = b.height.checked_add_signed(off).unwrap();
+        let v = verify(&rec, None).await;
+        assert!(
+            mismatch_on(&v, &format!("{HOP_1}:0"))[0].starts_with("spent in block "),
+            "{:#?}",
+            v.findings
+        );
+    }
+}
+
 #[tokio::test]
 async fn inflated_activity_counts_are_caught() {
     let mut rec = colonial();

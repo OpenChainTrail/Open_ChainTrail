@@ -10,7 +10,7 @@ use std::collections::{BinaryHeap, HashMap, HashSet};
 
 use ct_core::{
     Address, AddressSummary, Claim, Confidence, EntityCategory, Label, OutputSpend, TxHabits,
-    UtxoTx,
+    TxOutput, UtxoTx,
 };
 use ct_heuristics::btc::coinjoin::is_standard_denomination;
 use ct_heuristics::btc::connect::{joint, joint_but_for_price};
@@ -18,11 +18,13 @@ use ct_heuristics::btc::deposit::{DEPOSIT_MIN_TXS, page_used};
 use ct_heuristics::btc::dormancy::SAMPLE_INPUTS;
 use ct_heuristics::btc::lightning::ChannelClose;
 use ct_heuristics::btc::{
-    ChangeGuess, DepositForwarding, Dormancy, TxShape, classify, deposit_forwarding, dormancy,
-    service_from_summary,
+    ChangeGuess, DepositForwarding, Dormancy, SwapVault, TxShape, VaultNetwork, classify,
+    deposit_forwarding, dormancy, service_from_summary, swap_vault,
 };
 use ct_providers::{BitcoinProvider, ProviderError};
 use serde::{Deserialize, Serialize};
+
+use ct_core::entity::CHANGE_COMES_BACK;
 
 use crate::labels::LabelLookup;
 use crate::report::{
@@ -614,6 +616,8 @@ struct Tracer<'a> {
     /// The deposit-forwarding rule's answer per address whose history page was read, with
     /// that page's spends (to name the service they paid).
     deposits: HashMap<Address, Option<(DepositForwarding, Vec<UtxoTx>)>>,
+    /// Swap networks' vaults the same page showed (§3.8).
+    vaults: HashMap<Address, SwapVault>,
     /// Address checks that failed in this trace, so the same address fails the same way.
     failed_checks: HashMap<Address, StopReason>,
     /// Branches cut by the transaction budget so far.
@@ -848,12 +852,41 @@ fn change_address(label: &Label) -> bool {
     })
 }
 
+/// A label of an address the ledger shows a wallet's change coming back to (ADR-0149).
+fn change_comes_back(label: &Label) -> bool {
+    label
+        .note
+        .as_deref()
+        .is_some_and(|n| n.split(';').any(|p| p.trim() == CHANGE_COMES_BACK))
+}
+
+/// Whether `sats` is what a payment of one amount left over: several addresses' coins were spent
+/// and each is worth more, so nobody who meant to pay `sats` needed more than one of them.
+fn left_over(tx: &UtxoTx, sats: u64) -> bool {
+    tx.outputs.len() == 2
+        && tx.input_addresses().len() >= 2
+        && tx.inputs.iter().all(|i| i.value > sats)
+}
+
 pub(crate) fn label_title(label: &Label) -> String {
     if label.entity.is_empty() {
         label.category.as_str().to_string()
     } else {
         format!("{} ({})", label.entity, label.category.as_str())
     }
+}
+
+/// The end at an address whose own payments show it is a swap network's vault (TRACING.md §3.8, ADR-0148).
+pub fn vault_end(vault: &SwapVault) -> (String, EntityCategory, Claim) {
+    (
+        vault.title(),
+        EntityCategory::Bridge,
+        Claim::Inference {
+            heuristic: "service.swap_vault".into(),
+            confidence: Confidence::Medium,
+            evidence: vault.evidence(),
+        },
+    )
 }
 
 /// The title of a lead at an address with this label, which says so where the name is worked
@@ -1011,6 +1044,7 @@ impl<'a> Tracer<'a> {
             spends_read: HashSet::new(),
             summaries: HashMap::new(),
             deposits: HashMap::new(),
+            vaults: HashMap::new(),
             failed_checks: HashMap::new(),
             budget_branches: 0,
             pure: HashSet::new(),
@@ -1248,6 +1282,7 @@ impl<'a> Tracer<'a> {
         }
         self.summaries.get(address)?;
         self.busy_wallet(address)
+            .or_else(|| self.vault_endpoint(address))
             .or_else(|| self.deposit_endpoint(address))
     }
 
@@ -1263,6 +1298,17 @@ impl<'a> Tracer<'a> {
                 .get(address)
                 .and_then(|s| s.as_ref())
                 .is_some_and(|s| s.tx_count >= DEPOSIT_MIN_TXS)
+    }
+
+    /// The network whose vault a label says `address` is.
+    fn vault_listed(&self, address: &Address) -> Option<VaultNetwork> {
+        self.label_of(address)
+            .and_then(|l| VaultNetwork::of_label(&l.entity))
+    }
+
+    /// The end at a swap network's vault, from a history page already read.
+    fn vault_endpoint(&self, address: &Address) -> Option<Endpoint> {
+        self.vaults.get(address).map(vault_end)
     }
 
     /// The deposit-forwarding endpoint from a history page already read.
@@ -1378,6 +1424,10 @@ impl<'a> Tracer<'a> {
                 match self.provider.address_txs(address, None).await {
                     Ok(page) => {
                         page.iter().for_each(|t| self.keys.note(t));
+                        let listed = |a: &Address| self.vault_listed(a);
+                        if let Some(v) = swap_vault(address, &page, &listed) {
+                            self.vaults.insert(address.clone(), v);
+                        }
                         let found = deposit_forwarding(address, &page).map(|d| {
                             let spends = page_used(&page)
                                 .into_iter()
@@ -1403,7 +1453,9 @@ impl<'a> Tracer<'a> {
             // The page shows the address's own payments out, and with them its keys.
             return Ok(match self.label_by_key(address) {
                 Some(l) if self.stops_at(&l) => Some(named_end(l)),
-                _ => self.deposit_endpoint(address),
+                _ => self
+                    .vault_endpoint(address)
+                    .or_else(|| self.deposit_endpoint(address)),
             });
         };
         Ok(Some(busy))
@@ -1966,12 +2018,24 @@ impl<'a> Tracer<'a> {
     /// input addresses are a perpetrator's or a listed person's own.
     fn change_to_service(&self, tx: &UtxoTx) -> Option<NamedService> {
         let mut best: Option<Label> = None;
+        // Where only counting says so, a payment to the address must have the form that was
+        // counted, not look like several people's transaction, and spend nothing that a label
+        // gives another name (ADR-0149).
+        let counted = |o: &TxOutput, l: &Label| {
+            change_comes_back(l)
+                && l.category != EntityCategory::Sanctioned
+                && left_over(tx, o.value)
+                && joint_but_for_price(tx).is_none()
+                && !(tx.input_addresses().into_iter())
+                    .filter_map(|a| self.labels.lookup(a))
+                    .any(|i| self.stops_at(&i) && !i.entity.eq_ignore_ascii_case(&l.entity))
+        };
         for l in tx
             .outputs
             .iter()
-            .filter_map(|o| o.address.as_ref())
-            .filter_map(|a| self.labels.lookup(a))
-            .filter(|l| change_address(l) && self.stops_at(l))
+            .filter_map(|o| Some((o, self.labels.lookup(o.address.as_ref()?)?)))
+            .filter(|(o, l)| (change_address(l) || counted(o, l)) && self.stops_at(l))
+            .map(|(_, l)| l)
         {
             match &best {
                 Some(b) if !b.entity.eq_ignore_ascii_case(&l.entity) => return None,
@@ -1997,6 +2061,15 @@ impl<'a> Tracer<'a> {
             label_evidence(&label),
         ];
         let mut confidence = label.claim.confidence();
+        if !change_address(&label) {
+            evidence.push(
+                "counted on the ledger: what the service's own payments leave over goes to that \
+                 address, and no payer of another name was seen leaving anything there; this one \
+                 left it less than any coin it spent, as change does"
+                    .into(),
+            );
+            confidence = confidence.min(Confidence::Medium);
+        }
         if spent_too {
             evidence.push("a coin of that address was spent in it too".into());
         } else {

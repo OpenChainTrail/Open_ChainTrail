@@ -179,7 +179,7 @@ fn a_file_that_is_not_a_case_export_says_so_first() {
     let zeros = format!("[{}0]", "0,".repeat(200_000));
     let e = s.import(zeros.as_str()).unwrap_err();
     assert!(
-        e.message.contains("not a ChainTrail case export file"),
+        e.message.contains("not an OpenChainTrail case export file"),
         "{}",
         e.message
     );
@@ -429,4 +429,33 @@ fn an_imported_picture_is_cleaned_unless_its_record_says_they_were_kept_by_choic
     assert!(file == clean);
     let log = last_log(&other, &imported.id);
     assert!(log.contains("taken out of picture p2"), "{log}");
+}
+
+/// Megabytes in a field no trace has are refused in words, at any depth; a large real trace and
+/// a small unknown field, as another version may write, are not.
+#[test]
+fn a_trace_that_carries_megabytes_of_something_else_is_refused() {
+    let bundle = one_trace_export();
+    let try_with = |change: &dyn Fn(&mut Value)| {
+        let mut b = bundle.clone();
+        change(&mut b);
+        let (_d, s) = store();
+        let r = s.import(as_sent(&b)).map(|_| ()).map_err(|e| e.message);
+        (r, s.list().cases.len())
+    };
+    let junk = || json!("x".repeat(6 * 1024 * 1024));
+    let deep: [&dyn Fn(&mut Value); 3] = [
+        &|b| b["traces"][0]["view"]["filler"] = junk(),
+        &|b| b["traces"][0]["view"]["report"]["filler"] = json!([junk()]),
+        &|b| b["traces"][0]["request"]["filler"] = junk(),
+    ];
+    for change in deep {
+        let (r, kept) = try_with(change);
+        let e = r.unwrap_err();
+        assert!(e.contains("unusually large"), "{e}");
+        assert!(e.contains("its trace t1"), "{e}");
+        assert_eq!(kept, 0);
+    }
+    let (r, _) = try_with(&|b| b["traces"][0]["view"]["newer"] = json!("x".repeat(1000)));
+    assert_eq!(r, Ok(()));
 }

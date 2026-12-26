@@ -11,10 +11,10 @@ import { useId, useState } from "react";
 import { opensPublicForm } from "../lib/demo";
 import type { MLead, MNode, Trace } from "../lib/model";
 import { useLookShown } from "./AutoLook";
-import { type BackwardSummary, type Lookup, type NextSteps, type PastService, BEHIND_SERVICE_TEXT, LOOK_STEP, THROUGH_SERVICE_TEXT, lookPastResult, nextSteps, pastServiceOf, recordsFrom, requestLetter } from "../lib/nextSteps";
+import { type BackwardSummary, type Lookup, type NextSteps, type PastService, BEHIND_SERVICE_TEXT, LOOK_STEP, PAST_CHAIN_TEXT, PAST_CHAIN_TITLE, pastByTrail, THROUGH_SERVICE_TEXT, lookPastResult, nextSteps, pastServiceOf, recordsFrom, requestLetter } from "../lib/nextSteps";
 import { sessionAbout } from "../lib/reportAbout";
 import { traceKey } from "../lib/snips";
-import { type Route, href, parseRoute } from "../lib/route";
+import { type Route, href, parseRoute, markTrail } from "../lib/route";
 import { nextTrace } from "./DetailsPanel";
 
 /** The short trace one step past a sweep: from the payment into the deposit address, one hop
@@ -23,12 +23,12 @@ import { nextTrace } from "./DetailsPanel";
 export const LOOK_PAST_HOPS = 1;
 
 export function lookPastRoute(t: Trace, node: MNode | undefined, lead: MLead): Route | null {
-  if (!node || pastService() !== null || !nextSteps(t, lead).lookPast) return null;
+  if (!node || pastService(t) !== null || !nextSteps(t, lead).lookPast) return null;
   const next = nextTrace(t, node, lead);
   if (!next) return null;
   const r = next.route;
-  if (r.page === "trace" && r.params) return { ...r, params: { ...r.params, maxHops: LOOK_PAST_HOPS, look: true } };
-  if (r.page === "atrace" && r.params) return { ...r, params: { ...r.params, maxHops: LOOK_PAST_HOPS, look: true } };
+  if (r.page === "trace" && r.params) return { ...r, params: { ...r.params, maxHops: LOOK_PAST_HOPS, look: true, from: markTrail(r.params.from, "sweep") } };
+  if (r.page === "atrace" && r.params) return { ...r, params: { ...r.params, maxHops: LOOK_PAST_HOPS, look: true, from: markTrail(r.params.from, "sweep") } };
   return null;
 }
 
@@ -56,7 +56,7 @@ export function CopyText({ text, className, label, title }: { text: () => string
 }
 
 export function CopyDetails({ trace, lead, next: n, className, label, first = [] }: { trace: Trace; lead: MLead; next: NextSteps; className: string; label: string; first?: readonly string[] }) {
-  const asked = recordsFrom(lead, pastService());
+  const asked = recordsFrom(lead, pastService(trace));
   if (asked) return <CopyText text={() => requestLetter(trace, lead, n, asked, first, sessionAbout(traceKey(trace))?.what_happened)} className={className} label={label} title={`Copies a message to the ${asked} with the details below, to paste and send`} />;
   const text = () => [...(first.length > 0 ? [...first, ""] : []), ...n.steps, "", ...n.give.map((d) => `${d.label}: ${d.value}`)].join("\n");
   return <CopyText text={text} className={className} label={label} title="Copies the steps and the details below, to paste into a message" />;
@@ -78,8 +78,8 @@ export function NextStepsBlock({
   copyShown?: boolean;
   suggestShown?: string | null;
 }) {
-  const n = nextSteps(trace, lead, pastService());
-  const paysInto = pastService() === null ? paysIntoAt(paysIntoNotes(trace), trace.leads.indexOf(lead)) : null;
+  const n = nextSteps(trace, lead, pastService(trace));
+  const paysInto = pastService(trace) === null ? paysIntoAt(paysIntoNotes(trace), trace.leads.indexOf(lead)) : null;
   const lookMade = useLookShown(trace, lead.address);
   const look = lookShown || lookMade ? null : lookPastRoute(trace, node, lead);
   const swap = swapAt(swapNotes(trace), trace.leads.indexOf(lead));
@@ -211,9 +211,11 @@ export function SuggestName({ form }: { form: string }) {
   );
 }
 
-/** Whether the page shows a trace past a service (ADR-0077), from its address. */
-export function pastService(): PastService {
-  if (typeof window === "undefined") return null;
+/** Whether a trace is past a service (ADR-0077) or what is possibly one (ADR-0098): from the trail
+ * it carries, saved or followed on a board too, else from the page's address (older links). */
+export function pastService(t: Trace): PastService {
+  const carried = pastByTrail(t);
+  if (carried || typeof window === "undefined") return carried;
   const r = parseRoute(window.location.hash);
   return r.page === "trace" || r.page === "atrace" ? pastServiceOf(r.params) : null;
 }
@@ -227,8 +229,8 @@ export function startsAtMatch(): boolean {
 }
 
 /** True when the page shows a trace one step past a sweep. */
-export function lookingPast(): boolean {
-  return pastService() === "sweep";
+export function lookingPast(t: Trace): boolean {
+  return pastService(t) === "sweep";
 }
 
 export function LookPastBox({ trace }: { trace: Trace }) {
@@ -240,7 +242,13 @@ export function LookPastBox({ trace }: { trace: Trace }) {
   );
 }
 
-export function ThroughServiceBox({ backward }: { backward?: boolean }) {
+export function ThroughServiceBox({ backward, chain }: { backward?: boolean; chain?: boolean }) {
+  if (chain)
+    return (
+      <p className="callout look-past" role="note">
+        <strong>{PAST_CHAIN_TITLE}</strong> {PAST_CHAIN_TEXT}
+      </p>
+    );
   return (
     <p className="callout look-past" role="note">
       {backward ? (

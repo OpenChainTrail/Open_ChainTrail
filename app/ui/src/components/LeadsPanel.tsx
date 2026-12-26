@@ -83,7 +83,9 @@ function LeadRow({
           ? "var(--n-unexplored)"
           : isPlainContract(lead)
             ? "var(--n-contract)"
-            : categoryColor(lead.category);
+            : lead.category === null && (lead.kind.kind === "mined" || lead.kind.kind === "burned")
+              ? originColour(trace)
+              : categoryColor(lead.category);
   const account = trace.chain !== "bitcoin";
   const advanced = useAdvanced();
   const dragProps = useFindingDrag();
@@ -335,6 +337,9 @@ interface Bucket {
   leads: readonly number[];
 }
 
+/** Where money was made: mined, or issued on an account chain. One colour in lists, bars and views. */
+const originColour = (t: Trace) => (t.chain === "bitcoin" ? "var(--n-mining)" : "var(--n-origin)");
+
 /** A bar's colour: its label's where it is a stop at a labelled address, its category's where
  * the bar is one category, else its group's. The words beside it always say what it is. */
 export function labelColour(category: MLead["category"]): string {
@@ -356,7 +361,7 @@ export function outcomeColour(t: Trace, o: Outcome): string {
     case "mixer":
       return categoryColor("mixer");
     case "origin":
-      return t.chain === "bitcoin" ? "var(--n-mining)" : "var(--n-origin)";
+      return originColour(t);
     // A contract and a busy wallet are two outcomes: each has its own colour.
     case "contract":
       return "var(--n-contract)";

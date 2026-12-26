@@ -105,7 +105,7 @@ fn index(shared_with: usize) -> LabelIndex {
 }
 
 /// `app/ui/fixtures/<name>` must be what this code gives; `CT_WRITE_UI_FIXTURES=1` writes it.
-fn same_as_the_uis(name: &str, view: &impl serde::Serialize) {
+pub(super) fn same_as_the_uis(name: &str, view: &impl serde::Serialize) {
     let text = serde_json::to_string_pretty(view).unwrap() + "\n";
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../app/ui/fixtures")
@@ -191,6 +191,7 @@ async fn the_demo_trace_into_a_companys_shared_address_is_what_the_service_gives
         generated_at: 1_797_950_000,
         data: None,
         payout_chains: Vec::new(),
+        swap_vaults: Vec::new(),
         splits: Vec::new(),
         pays_into: Vec::new(),
         swaps: Vec::new(),

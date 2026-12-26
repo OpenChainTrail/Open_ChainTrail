@@ -442,6 +442,8 @@ order. It is a record: an item is added when it is finished and not changed afte
       (`ct-heuristics/src/payout_match.rs`, `ct-service/src/payout_match.rs`), said beside the trace as "possibly"
       and followed only by "Follow it" (`lib/payoutMatch.ts`, `components/PayoutMatch.tsx`)
 - [x] A payment through SideShift followed by its exact amounts in the saved public list (ADR-0128)
+- [x] Swaps through Bridgers followed both ways by the note the payment carries (ADR-0147)
+- [x] THORChain's and Maya's Bitcoin vaults told by the notes in their own payments (ADR-0148)
 - [x] A payment into NEAR Intents followed to the other chain (ADR-0125): the payment in, the swap and the address
       paid from NEAR's public ledger (`ct-providers/src/near.rs`, `ct-core/src/intents.rs`), the payment itself from
       the chain it is on; a Bitcoin trace ends where the service spends the coin in another customer's payout
@@ -1276,6 +1278,8 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       this list apart from the open work, TRACING.md's long parts in `docs/tracing/`, every threshold in one table
       written from the constants (`crates/ct-trace/src/thresholds.rs`), and links and lengths checked in CI
       (`tools/check_architecture.py`)
+- [x] Easier work on large traces (the owner's ask of 2026-12-26, ADR-0146): "Find and filter", a list of every place the money ended beside the
+      graph, ticked to draw routes, opened by a click on a group; several points boxed to hide, mark or gather in one step
 
 ## Working with more than one AI (ADR-0097)
 - [x] Rules for Claude sessions and GitHub Copilot CLI on one repository: `AGENTS.md`, `.github/copilot-instructions.md`,

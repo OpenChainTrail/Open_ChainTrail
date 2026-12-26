@@ -45,3 +45,48 @@ async fn a_real_payment_into_near_intents_ends_there_with_the_built_in_labels() 
         (220_000, Confidence::High, &made_for_it)
     );
 }
+
+/// The WannaCry payment of 3 August 2017 (ADR-0149): a wallet spent the coin beside other
+/// deposits, paid HitBTC for somebody and left 0.41 BTC at an address labelled as Changelly's.
+/// The money was deposited at Changelly; what HitBTC got was somebody else's.
+#[tokio::test]
+async fn the_wannacry_payment_ends_at_the_service_whose_change_comes_back() {
+    #[derive(serde::Deserialize)]
+    struct Saved {
+        txs: std::collections::BTreeMap<String, UtxoTx>,
+    }
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../ct-service/tests/fixtures/payout_chain/wannacry-2017.json"
+    );
+    let saved: Saved = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    let paid = saved
+        .txs
+        .values()
+        .find(|t| t.txid.starts_with("409803bb"))
+        .unwrap()
+        .clone();
+    let seed = Seed::Tx {
+        txid: paid.txid.clone(),
+    };
+    let p = MemoryBitcoin::new(saved.txs.into_values());
+    let labels = LabelIndex::with_builtin().unwrap();
+    let r = trace_bitcoin(&p, &labels, seed, TraceConfig::default(), &mut |_| {})
+        .await
+        .unwrap();
+    let largest = r.leads.iter().max_by_key(|l| l.amount).unwrap();
+    assert_eq!(
+        largest.title,
+        "Likely Changelly (swap service): deposit spent in one of its own payouts"
+    );
+    assert_eq!(largest.confidence, Confidence::Medium);
+    assert!(largest.amount * 2 > r.seed_amount, "{largest:?}");
+    let hitbtc = "1ETWkyQUY9nRpVMyGwha4vRhwKgMbomMQe";
+    assert!(
+        r.leads
+            .iter()
+            .all(|l| l.address.as_ref().is_none_or(|a| a.as_str() != hitbtc)),
+        "{:?}",
+        r.leads
+    );
+}

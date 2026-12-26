@@ -1,8 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["react"],
-  // Every rule of the correctness category (code that is wrong or useless), as review 5 asked
-  // (engineering F7). The other categories are style and taste, or flag on purpose what this
+  // Every rule of the correctness category (code that is wrong or useless). The other categories are style and taste, or flag on purpose what this
   // code does (a progress poll awaited in a loop, a flag another task clears).
   "categories": { "correctness": "error", "suspicious": "off", "pedantic": "off", "style": "off", "nursery": "off", "perf": "off", "restriction": "off" },
   "rules": {

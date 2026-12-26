@@ -254,6 +254,10 @@ Observed:
   17 s`). Without a key, short bursts passed at 3 a second (TronGrid, some refusals at 5)
   and 8 a second (Tronscan), but long keyless traces were refused often (below 2 a second
   is what held). With a key the client waits 400 ms (TronGrid) and 250 ms (Tronscan).
+  TronGrid's own lists (`/v1/`) have a tighter limit than its node's requests, with a key too (measured
+  2026-12-26): refused within six requests at 0.4 to 0.45 s, never at 0.6 to 0.7 s; what an address is
+  (`/v1/accounts/{address}`) refused at 0.5 to 0.65 s, never at 1.1 s. They keep gaps of 650 ms and 1.1 s
+  (`KIND_GAPS` in `ct-providers`), and hold up nothing else.
   A refusal that states its suspension is waited out once, for the time it states and a second
   more, with every request to that host held until then (`suspended_for` in `http.rs`; tried
   six times with growing waits before, which cost about 48 s for a 30 s suspension; measured

@@ -266,6 +266,12 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   list `ct-providers/src/saved_swaps.rs` (raw.githubusercontent.com, the day of the payment only), the note
   `ct-service/src/payout_match/listed.rs` (`PayoutFound::Listed`), `listedNote` in `lib/payoutMatch.ts`; the demo's
   `fixtures/synthetic-eth_trace_payout_listed.json` is written by the same test
+- A payment through Bridgers (ADR-0147, TRACING.md §4.12): `ct-core/src/bridgers.rs` the notes and addresses, `ct-heuristics/src/bridgers.rs` the lines,
+  `ct-service/src/swaps/bridgers.rs` the note both ways (`SwapView::back`), UI `lib/bridgers.ts` in the same `components/Swaps.tsx`; the demo's
+  `fixtures/synthetic-btc_trace_bridgers{,_back}.json` are written by its tests with `CT_WRITE_UI_FIXTURES=1`
+- A swap network's vault by its own notes (ADR-0148, §3.8, `service.swap_vault`): `ct-heuristics/src/btc/swap_vault.rs`, `vault_end` in `ct-trace/src/btc.rs`;
+  at a busy end and on the address page `ct-service/src/swap_vault.rs` (`TraceView::swap_vaults`, laid over the busy end by `asVault` in `lib/model.ts`), UI
+  `VaultNote` in `components/KeyName.tsx`; the demo's `fixtures/synthetic-btc_trace_swap_vault.json` likewise
 - A payment into NEAR Intents (ADR-0125): `ct-core/src/intents.rs` (the record's types, `follow_intents`),
   `ct-providers/src/near.rs` (NEAR's public ledger through FastNEAR: about 10 requests a host without a key, then minutes
   of refusal, so one refusal ends the lookup; optional free key in Settings, `CT_FASTNEAR_KEY`; never the service's own
@@ -312,6 +318,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   the address's own label), the keys' rows recorded in `Recording::keys`; checked by `ct-verify/src/btc/keys.rs`; UI
   `lib/keyName.ts`, `components/KeyName.tsx`; the demo's `fixtures/synthetic-btc_{trace,address}_company_key.json` are
   written by `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service company_key`; `e2e/names.e2e.mjs`
+- A company's payment known by where its change comes back (ADR-0149, TRACING.md §2): the pack `change-addresses.toml` (`[[change]]` rows, which name
+  nobody; `tools/import_change_addresses.py` from `tools/fixtures/change_addresses/counts.json`), the words the index adds to the label's note
+  (`ct_core::entity::CHANGE_COMES_BACK`), the engine's stricter reading in `change_to_service` (`ct-trace/src/btc.rs`); `ct-verify/tests/built_in_change_address.rs`
 - One key on several chains (ADR-0133, TRACING.md §3.7, `label.same_key`): the recipes `ct-heuristics/src/one_key.rs`, the name
   `ct-trace/src/same_key.rs` (`account_twins`, `bitcoin_twins`, `AccountTwin::proved`; the labels asked by `LabelLookup::of_twin`, never `lookup`), the proof on
   account chains `AccountProvider::own_signature`, kept as `twins` and `own_keys`, checked by `ct-verify`'s `account/check/signed.rs`; "connected?" `LinkKind::OneKey`; UI
@@ -466,6 +475,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   movements" (the same trace, higher limits; the demo says it cannot), `stoppedAtStart` and `BusyStartNote.large` in
   `lib/busyStart.ts`, `oneExchange` in `lib/story.ts`, `sameDocumentNote` in `lib/documented.ts`; `&busy=stopped` in
   the demo is a trace stopped at the address paid
+- "Find and filter" and several points at once (ADR-0146): `lib/ends.ts` what is listed and the routes of what is ticked (pure, tested on every demo
+  trace), `components/board/ends.tsx` the list, `board/several.ts` its state and what is done with points chosen, `board/severalBar.tsx` the tabs and
+  buttons; the picture's part is `these`, `gone` and `gather` in `lib/workspace.ts`, drawn by `lib/graph.ts` (`gather:` ids); `e2e/ends.e2e.mjs`
 - The payment a report opens with: `ct-service/src/start_payment.rs`, `lib/reportPayment.ts`; the build that made it,
   `lib/madeWith.ts`; a saved trace's facts check kept beside it, `ct-service/src/cases/kept_check.rs` (bound to the result and
   the facts by SHA-256, never exported or imported)
@@ -550,6 +562,8 @@ cargo run -p ct-cli -- labels from-withdrawal <chain> <hash> --to ADDR --exchang
 #   python3 -B tools/import_deposit_contracts.py families.json families-unnamed.json tools/fixtures/deposit_contracts/seen-since.json data/labels --as-of 2026-12-22 && python3 -B tools/test_import_deposit_contracts.py
 # the keys companies put into shared-signature Bitcoin addresses (no request; the file is the linking study's count, ADR-0132):
 #   python3 -B tools/import_company_keys.py company-keys.json data/labels --as-of 2026-12-24 && python3 -B tools/test_import_company_keys.py
+# the addresses companies' change comes back to (no request; the counts are in the repository, ADR-0149):
+#   python3 -B tools/import_change_addresses.py tools/fixtures/change_addresses/counts.json data/labels --as-of 2026-12-26 && python3 -B tools/test_import_change_addresses.py
 # write the whole-ledger packs again from the study's export (no request; ADR-0135): python3 -B tools/import_ledger_wallets.py EXPORT data/labels && python3 -B tools/test_import_ledger_wallets.py
 # write the Tron deposit packs again from the linking study's export (no request; ADR-0137): python3 -B tools/import_tron_deposits.py EXPORT data/labels && python3 -B tools/test_import_tron_deposits.py
 # regenerate the ShapeShift DAO treasury pack (no request without --check-chain; clone commands in the tool's first lines): python3 -B tools/import_shapeshift.py <clone of shapeshift/web> data/labels [--check-chain] && python3 -B tools/test_import_shapeshift.py
@@ -590,6 +604,8 @@ Linux GUI testing: `xvfb-run` + `import -window root` screenshots; Playwright is
 - Wording (owner, 2026-12-21): the program is not tied to any public body. A report is one "to hand over", a theft is
   "reported", an issuer or exchange acts "on an official request"; never name who receives it, in the app, the docs,
   code names or commits.
+- The name a person reads is "OpenChainTrail", one word (owner, 2026-12-26): screens, messages, reports, label notes, the installed app and its files; checked by
+  `lib/appName.test.ts`. Code names, file names, the data folder and comments keep `chaintrail` / ChainTrail.
 - The owner is "the owner" everywhere (owner, 2026-12-24): never their name, initial or address, in files, commits, branch
   names or texts on GitHub; a pull request leaves out any "Requested by" line.
 - Rust 2024 edition, the one version `rust-toolchain.toml` names on every machine (ADR-0126). Errors via `thiserror` in libraries, `anyhow` in the CLI.

@@ -37,6 +37,7 @@ impl AppService {
                 labels: p.labels,
                 codes: p.codes,
                 keys: p.keys,
+                changes: p.changes,
                 origin: p.origin.clone(),
                 category: p.meta.category,
                 confidence: p.meta.confidence,

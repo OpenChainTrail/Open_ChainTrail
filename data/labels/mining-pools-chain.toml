@@ -3,7 +3,7 @@
 id = "mining-pools-chain"
 title = "Bitcoin mining pools: payout addresses read from the chain"
 source = "https://github.com/bitcoin-data/mining-pools/tree/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools"
-publisher = "ChainTrail, from the Bitcoin ledger; pool tags from bitcoin-data/mining-pools"
+publisher = "OpenChainTrail, from the Bitcoin ledger; pool tags from bitcoin-data/mining-pools"
 licence = "MIT (pool tags, bitcoin-data/mining-pools); the payouts are read from the ledger"
 as_of = "2026-06-30"
 description = "Addresses paid the block reward in blocks whose coinbase carries a mining pool's name, blocks 0 to 980048. The name is the miner's own text in the block."

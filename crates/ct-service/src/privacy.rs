@@ -6,7 +6,7 @@ use crate::views::{ForgetView, SetProxyRequest, SettingsView};
 use crate::{AppService, logfile};
 
 /// Said by every lookup refused because a proxy was saved that this run does not use yet.
-pub const PROXY_PENDING: &str = "the proxy in Settings was set or changed since ChainTrail started, and it applies when ChainTrail starts again. Start ChainTrail again to go on (or put the proxy back as it was); until then no lookup is sent, so none goes around the proxy you asked for";
+pub const PROXY_PENDING: &str = "the proxy in Settings was set or changed since OpenChainTrail started, and it applies when OpenChainTrail starts again. Start OpenChainTrail again to go on (or put the proxy back as it was); until then no lookup is sent, so none goes around the proxy you asked for";
 
 impl AppService {
     /// Save the proxy every request goes through (an empty one removes it). It is checked
@@ -170,7 +170,7 @@ mod tests {
         assert!(v.proxy_pending);
         assert!(
             ct_providers::proxy_pending()
-                .is_some_and(|r| r.contains("applies when ChainTrail starts again"))
+                .is_some_and(|r| r.contains("applies when OpenChainTrail starts again"))
         );
         let v = svc
             .settings_set_proxy(SetProxyRequest { proxy: " ".into() })

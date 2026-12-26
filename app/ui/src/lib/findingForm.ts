@@ -33,12 +33,12 @@ export function writtenSimply(f: Fields): boolean {
 
 /** Its title in a case report. */
 export const SIMPLE_REPORT_TITLE =
-  "What happened: the account of the person who wrote this finding, in their words; not checked by ChainTrail";
+  "What happened: the account of the person who wrote this finding, in their words; not checked by OpenChainTrail";
 
 /** The simple way's text box, and its hint. */
 export const SIMPLE_WHAT = "What happened, in your words";
 export const SIMPLE_WHAT_HINT =
-  "What you saw or were told, and when: how the money was sent or taken, to whom, and what you were promised. It is kept as your own account; ChainTrail does not check it or add to it.";
+  "What you saw or were told, and when: how the money was sent or taken, to whom, and what you were promised. It is kept as your own account; OpenChainTrail does not check it or add to it.";
 export const SIMPLE_ATTACH = "Attach a saved trace";
 export const SIMPLE_MORE = "All fields (assessment, confidence, limitations, other records)";
 

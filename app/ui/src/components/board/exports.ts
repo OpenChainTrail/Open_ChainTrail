@@ -25,7 +25,6 @@ import { pastService, startsAtMatch } from "../NextSteps";
 
 export function useExports(o: {
   trace: Trace;
-  own?: boolean;
   /** For the reports: the saved trace's case title, note and when it was saved. */
   report?: TraceContext;
   caseCtx: CaseCtx | null;
@@ -71,7 +70,7 @@ export function useExports(o: {
   const notes = withNotes
     ? { caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined, annotations: caseCtx?.file.annotations ?? [] }
     : { caseNotes: undefined, annotations: [], traceNote: undefined };
-  const hasNotes = !!((report?.caseTitle && caseCtx?.file.notes.trim()) || report?.traceNote?.trim() || caseCtx?.file.annotations.some((a) => a.chain === trace.chain));
+  const notesCount = (report?.caseTitle && caseCtx?.file.notes.trim() ? 1 : 0) + (report?.traceNote?.trim() ? 1 : 0) + (caseCtx?.file.annotations.filter((a) => a.chain === trace.chain).length ?? 0);
   const keepAbout = async (a: CaseAbout) => {
     if (aboutCase) {
       caseChanged(await call("case_update_trace", { id: aboutCase.file.id, trace: aboutCase.trace, about: a }));
@@ -111,8 +110,7 @@ export function useExports(o: {
   /** What a report prints beside the trace: the case's notes, the check, page one, the pictures. */
   const reportContextWith = async (checked: Verification | null): Promise<TraceContext> => ({
     ...report,
-    own: o.own,
-    past: report?.past ?? pastService(),
+    past: report?.past ?? pastService(trace),
     matched: report?.matched ?? startsAtMatch(),
     look: lookFound(trace.source.view),
     ...notes,
@@ -159,8 +157,8 @@ export function useExports(o: {
     setWithAnswers,
     withStamp,
     setWithStamp,
-    /** The case, this trace or its addresses carry notes of the person's. */
-    hasNotes,
+    /** How many notes of the person's the case, this trace and its addresses carry. */
+    notesCount,
     withNotes,
     setWithNotes,
     /** The full report as a PDF: in the Export menu, and beside "Save to case" at the top of the results. */
@@ -202,7 +200,7 @@ export function useExports(o: {
             trace,
             {
               ...report,
-              past: report?.past ?? pastService(),
+              past: report?.past ?? pastService(trace),
               matched: report?.matched ?? startsAtMatch(),
               look: lookFound(trace.source.view),
               ...notes,

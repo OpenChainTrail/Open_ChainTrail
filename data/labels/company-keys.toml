@@ -3,7 +3,7 @@
 id = "company-keys"
 title = "Shared-signature Bitcoin addresses, known by a company key"
 source = "https://registry.opendata.aws/aws-public-blockchain/"
-publisher = "Counted on the Bitcoin ledger by the ChainTrail project"
+publisher = "Counted on the Bitcoin ledger by the OpenChainTrail project"
 licence = "Ledger facts"
 as_of = "2026-12-24"
 description = "Keys that a company puts into every shared-signature Bitcoin address it gives a customer: each address that has them is another of that company's. 9 keys of 6 companies, seen in 60526 addresses. No row names anyone: the name is the label of the address in named_by."

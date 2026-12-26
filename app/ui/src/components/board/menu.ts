@@ -32,6 +32,7 @@ export function usePointMenu({
   own,
   change,
   said,
+  untick,
   selectedLead,
   setSelectedLead,
   expand,
@@ -53,6 +54,8 @@ export function usePointMenu({
   own: (id: string) => { n: number; t: Trace; id: string; node: MNode | undefined } | null;
   change: (c: WorkspaceChange) => void;
   said: (text: string) => void;
+  /** Takes the ticks of "Find and filter" off these points. */
+  untick: (ids: Iterable<string>) => void;
   selectedLead: number | null;
   setSelectedLead: Dispatch<SetStateAction<number | null>>;
   /** Opens a group or run of addresses. */
@@ -136,6 +139,7 @@ export function usePointMenu({
         // A chosen lead in the branch is let go: its route would otherwise stay drawn.
         const end = selectedLead !== null ? nodeForLead(bt, selectedLead) : undefined;
         if (item.action === "cut" && end && onwardOf(bt, id).has(end.id)) setSelectedLead(null);
+        if (item.action === "cut") untick(onwardOf(bt, id));
         change({ kind: "cut", id, on: item.action === "cut" });
         said(item.action === "cut" ? "What follows it is hidden; the amount is written on it." : "What follows it is shown again.");
         break;

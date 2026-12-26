@@ -29,6 +29,7 @@ import {
   isAccountTxHash,
   shortId,
   shortSeed,
+  tokenSymbol,
 } from "../lib/format";
 import { useAdvanced } from "../lib/level";
 import { type HistorySeen, historyLeft, historySeen, readingNow } from "../lib/progress";
@@ -42,6 +43,7 @@ import {
   type AccountTraceParams,
   DEFAULT_MAX_ADDRESSES,
   href,
+  bareSeed,
   paramsForAccountSeed,
   parseRoute,
   sameAccountTrace,
@@ -143,6 +145,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         asOf: f.asOf,
         look: f.look,
         through: f.through,
+        chained: f.chained,
         matched: f.matched,
         own: f.own,
         run: true,
@@ -222,7 +225,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         ...(reset ? { ...DEFAULT_LIMITS, linkLimits: false } : {}),
         [k]: v,
         // The other payments of a continuation lose their shares with it: every start is whole again.
-        ...(seedChanged ? { share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined, through: undefined, matched: undefined } : {}),
+        ...(seedChanged ? { share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined, through: undefined, chained: undefined, matched: undefined } : {}),
         ...(seedChanged && f.more ? { more: f.more.map((m) => ({ hash: m.hash, to: m.to })) } : {}),
         ...(limit ? { linkLimits: false } : {}),
       };
@@ -245,7 +248,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
   const custom = customLimits(form, symbol);
   const trail = form.from ? form.from.split(" > ") : [];
   const tokens = trace ? traceTokens(trace) : [];
-  const firstTrace = trail.length > 1 ? paramsForAccountSeed(trail[0]!, chain, form.direction, tokens) : null;
+  const firstTrace = trail.length > 1 ? paramsForAccountSeed(bareSeed(trail[0]!), chain, form.direction, tokens) : null;
   const elapsed = (now - started) / 1000;
   const pace = progress && elapsed >= 5 && progress.txs_examined >= 2 ? progress.txs_examined / elapsed : null;
   const left = pace && progress ? Math.max(0, page.budget - progress.txs_examined) / pace : null;
@@ -312,7 +315,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
                 const t = picks.find((x) => pickKey(x.to, x.asset.contract) === e.target.value);
                 if (!t) return;
                 setFormError("");
-                setForm((f) => ({ ...f, to: t.to, token: t.asset.contract ?? "", share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined, through: undefined, matched: undefined }));
+                setForm((f) => ({ ...f, to: t.to, token: t.asset.contract ?? "", share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined, through: undefined, chained: undefined, matched: undefined }));
               }}
             >
               <option value="" disabled>
@@ -320,7 +323,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
               </option>
               {[...new Map(picks.map((t) => [pickKey(t.to, t.asset.contract), t])).values()].map((t) => (
                 <option key={pickKey(t.to, t.asset.contract)} value={pickKey(t.to, t.asset.contract)}>
-                  {formatUnits(t.amount, t.asset.decimals)} {t.asset.symbol} → {shortId(t.to, 8, 6)}
+                  {formatUnits(t.amount, t.asset.decimals)} {tokenSymbol(t.asset.symbol)} → {shortId(t.to, 8, 6)}
                   {t.to_label ? ` (${t.to_label.entity})` : ""}
                 </option>
               ))}
@@ -527,7 +530,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
                 <details className="fold">
                   <summary>How it works</summary>
                   <p>
-                    Choose the address the transfer paid, and the token if it was not {NATIVE[chain].symbol}. ChainTrail replays
+                    Choose the address the transfer paid, and the token if it was not {NATIVE[chain].symbol}. OpenChainTrail replays
                     each address's history in order and follows the money until it reaches an exchange, a contract or another
                     service, or until the limits you set. Swaps continue in the asset received.
                   </p>

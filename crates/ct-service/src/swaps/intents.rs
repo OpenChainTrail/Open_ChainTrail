@@ -410,6 +410,8 @@ async fn on_account(
         matched: Some(SwapMatch {
             payer: payer.to_string(),
             seconds: time.saturating_sub(o.at),
+            before: false,
+            payee: None,
         }),
     };
     (Some(paid.tx_hash.clone()), seen)
@@ -494,6 +496,8 @@ async fn on_bitcoin(
             let matched = SwapMatch {
                 payer: payer.to_string(),
                 seconds: time - o.at,
+                before: false,
+                payee: None,
             };
             (Some(tx.txid.clone()), paid(tx, amount, Some(matched)))
         }
@@ -550,7 +554,7 @@ async fn out_view(
             ),
             None => (
                 None,
-                unread(format!("ChainTrail does not read {chain_name}")),
+                unread(format!("OpenChainTrail does not read {chain_name}")),
             ),
             Some(Chain::Bitcoin) => on_bitcoin(readers, o, &to, &p.paid).await,
             Some(chain) => on_account(readers, o, &to, chain, &p.paid).await,

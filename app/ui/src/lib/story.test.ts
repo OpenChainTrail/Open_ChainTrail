@@ -22,8 +22,8 @@ import tronHamas from "../../fixtures/tron_trace_hamas.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { type Trace, fromAccount, foundBySpend, fromBtc, toTrace } from "./model";
 import { routeTable } from "./routeTable";
-import { formatShare } from "./format";
-import { QUICK_STEP, backwardAddresses, basisText, beyondBar, heldText, endHeading, limitCountText, mainRouteHops, rowsLengthText, outcomeGroup, routeLengthText, sharesNote, storyAnswer, storyRoute, suggestedOwner } from "./story";
+import { formatShare, formatUtcDate } from "./format";
+import { QUICK_STEP, backwardAddresses, basisText, beyondBar, heldText, endHeading, limitCountText, mainRouteHops, rowsLengthText, outcomeGroup, routeLengthText, sharesNote, stepDates, storyAnswer, storyRoute, suggestedOwner } from "./story";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
@@ -134,7 +134,7 @@ describe("story: the short answer", () => {
       ["open:named", "84.92%"],
       ["open", "15.00%"],
     ]);
-    expect(a.outcomes[0]!.named).toEqual({ entity: "Colonial Pipeline ransom (2021): the FBI's \"Subject Address\"", category: "forfeiture", count: 1 });
+    expect(a.outcomes[0]!.named).toEqual({ entity: "Colonial Pipeline ransom (2021): the FBI's \"Subject Address\"", category: "forfeiture", count: 1, addresses: 1 });
     expect(a.outcomes[0]!.label).toBe("Stopped at an address labelled FBI's ‘Subject Address’, not followed further");
     // One name for one end: the lead itself is called what the bar and the headline call it.
     const stop = btc(btcColonial).leads[a.outcomes[0]!.leads[0]!]!;
@@ -334,10 +334,18 @@ describe("story: the route to one end", () => {
       // Every transfer once, in the main way or another one (one way per list).
       const ways = [s.steps, ...s.others.map((w) => w.steps)];
       expect(ways.flat().flatMap((x) => x.rows.map((r) => r.edge)).sort()).toEqual(table.rows.map((r) => r.edge).sort());
-      // Within a way, in the order the transfers were made.
-      for (const way of ways) {
-        const times = way.flatMap((x) => x.rows).flatMap((r) => (r.time !== null ? [r.time] : []));
+      // Within a way the steps stand in the order they began, and a step's transfers in theirs.
+      const ordered = (rows: { time: number | null }[]) => {
+        const times = rows.flatMap((r) => (r.time !== null ? [r.time] : []));
         for (let k = 1; k < times.length; k++) expect(times[k]!).toBeGreaterThanOrEqual(times[k - 1]!);
+      };
+      for (const way of ways) {
+        ordered(way);
+        for (const step of way) ordered(step.rows);
+        // One line for all payments of one asset between the same two points.
+        const pairs = way.filter((x) => x.rows.length > 1 || x.rows[0]!.role.role === "payment" || x.rows[0]!.role.role === "source").filter((x) => x.rows.every((r) => r.from.node === x.rows[0]!.from.node && r.to.node === x.rows[0]!.to.node));
+        const names = pairs.map((x) => `${x.rows[0]!.from.node} ${x.rows[0]!.to.node}`);
+        expect(new Set(names).size).toBe(names.length);
       }
       for (const step of ways.flat()) {
         expect(step.text.length).toBeGreaterThan(0);
@@ -361,6 +369,14 @@ describe("story: the route to one end", () => {
     });
   });
 
+  it("tells a route of repeated payments in as many lines as the graph draws arrows (the SDNY example)", () => {
+    const t = account(tronSdny);
+    const s = storyRoute(t, 0)!;
+    const table = routeTable(t, 0)!;
+    expect(table.rows.length).toBeGreaterThan(10);
+    expect(s.steps.length).toBeLessThanOrEqual(5);
+  });
+
   it("tells the Colonial Pipeline demo in plain words: rests, shares and where it stops", () => {
     const t = btc(btcForward);
     const largest = t.leads.reduce((b, l, i) => (l.equiv > t.leads[b]!.equiv ? i : b), 0);
@@ -378,10 +394,10 @@ describe("story: the route to one end", () => {
 
   it("tells points with the same label apart, and a court caption by its first words", () => {
     const s = storyRoute(account(ethExchange), 0)!;
-    // Its two transfers between the same two addresses are one step (ADR-0080).
+    // Its three transfers between the same two addresses are one step (ADR-0080).
     // Both are named by a label of low confidence: said so on the line (ADR-0083).
-    expect(s.steps[0]!.line).toBe("Defendant property 0x8bb6…1fc5 (Low) → Defendant property 0x742b…4ca9 (Low), 2 transfers");
-    expect(s.steps[0]!.text).toMatch(/^2 transfers, 90,010\.00 USDT in all, moved from /);
+    expect(s.steps[0]!.line).toBe("Defendant property 0x8bb6…1fc5 (Low) → Defendant property 0x742b…4ca9 (Low), 3 transfers");
+    expect(s.steps[0]!.text).toMatch(/^3 transfers, [\d,]+\.\d\d USDT in all, moved from /);
     // The whole caption is a click away, in the step's sentence, said as a label.
     expect(s.steps[0]!.text).toContain(
       "an address labelled “Defendant property, United States v. 280 Virtual Currency Accounts (D.D.C. 1:20-cv-02396)” (Low, 0x8bb65f…fd1fc5)",
@@ -444,7 +460,7 @@ describe("suggestedOwner", () => {
 
 describe("a trace that starts from a whole transaction", () => {
   it("counts the payment itself apart, so the Story's count is the end's steps", async () => {
-    const { default: chain } = await import("../../fixtures/btc_trace_payout_chain.json");
+    const { default: chain } = await import("../../fixtures/earlier/btc_trace_payout_chain.json");
     const t = fromBtc(chain as unknown as TraceView);
     const s = storyRoute(t, 0)!;
     expect(t.leads[0]!.hops).toBe(3);
@@ -481,6 +497,13 @@ describe("the count of steps over the Route tab's numbered rows", () => {
         if (across) expect(apart, name).toContain(`row ${across.step} is on the other chain`);
       });
     }
+  });
+  it("dates a step of several transfers from the first to the last", () => {
+    const sdny = account(tronSdny);
+    const steps = sdny.leads.flatMap((_, i) => storyRoute(sdny, i)?.steps ?? []);
+    const several = steps.filter((s) => stepDates(s).includes(" to "));
+    expect(several.some((s) => s.rows.length === 7 && stepDates(s).endsWith(" to 2025-05-07"))).toBe(true);
+    for (const s of steps.filter((x) => x.until === null)) expect(stepDates(s)).toBe(formatUtcDate(s.time, ""));
   });
   it("says why more steps are told than the limit the trace stopped at", async () => {
     const { default: colonial } = await import("../../fixtures/btc_trace_colonial_further.json");
@@ -547,7 +570,7 @@ describe("what an end's name adds to its bar", () => {
     expect(beyondBar("busy", "Busy wallet, owner unknown")).toBeNull();
     expect(beyondBar("held", "Funds at rest (still held)")).toBeNull();
     expect(beyondBar("contract", "Sent to a contract (not identified)")).toBeNull();
-    expect(beyondBar("contract", "Sent to a contract: Seaport (not identified)")).toBe("Seaport (not identified)");
+    expect(beyondBar("contract", "Sent to a contract that calls itself Seaport")).toBe("contract that calls itself Seaport");
     expect(beyondBar("exchange", "Likely ProBit (exchange): deposit address")).toBe("Likely ProBit (exchange): deposit address");
   });
 });

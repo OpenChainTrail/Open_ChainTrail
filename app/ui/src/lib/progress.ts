@@ -3,7 +3,7 @@
 // `TraceProgress.reading`), so the page says what it waits on while a slow source answers,
 // beside the counts: whose history and which page of it, which transaction, which address.
 
-import type { Reading, TraceProgress } from "../api/types";
+import type { Reading, TraceProgress, Waiting } from "../api/types";
 import { formatInt, looksLikeAccountAddress, shortId, plural } from "./format";
 
 /** A token's name as the trace knows it: its symbol, or its contract (shortened). */
@@ -31,7 +31,14 @@ export function readingText(r: Reading): string {
 /** The running trace's reading line, or null when it says none (Bitcoin, before the first
  * answer, a facts check). */
 export function readingNow(p: TraceProgress | null): string | null {
+  if (p?.waiting) return `${p.reading && p.reading.kind !== "finishing" ? `${readingText(p.reading)}. ` : ""}${waitingForSource(p.waiting)}`;
   return p?.reading ? readingText(p.reading) : null;
+}
+
+/** Said while a source has not answered for a while: a free source that has had enough requests
+ * refuses for about half a minute, and the trace goes on by itself. Never "nothing is left". */
+export function waitingForSource(w: Waiting): string {
+  return `Waiting for ${w.source}, ${formatInt(w.seconds)} s so far. Free sources ask for a pause after many requests, often half a minute; the trace goes on by itself.`;
 }
 
 /** When a page first saw the history being read now: whose, and at what time (ms). */
@@ -87,5 +94,6 @@ export function readingShort(r: Reading): string {
 /** A running trace in the strip of running work: what it reads, then its counts. */
 export function traceTaskText(p: TraceProgress): string {
   const counts = `${formatInt(p.txs_examined)} read, ${plural(p.leads, "lead")} so far`;
+  if (p.waiting) return `waiting for ${p.waiting.source}, ${formatInt(p.waiting.seconds)} s · ${counts}`;
   return p.reading ? `${readingShort(p.reading)} · ${counts}` : counts;
 }

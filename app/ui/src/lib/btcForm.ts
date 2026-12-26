@@ -37,6 +37,8 @@ export interface FormState {
   look?: boolean;
   /** Traced on through a service (route `through`, ADR-0077). */
   through?: boolean;
+  /** Past a possible payout chain (route `chained`). */
+  chained?: boolean;
   /** Starts at a payment out possibly made for the money traced before (route `matched`, ADR-0134). */
   matched?: boolean;
   /** Limits came with a link (an example, a shared trace): a new transaction id starts
@@ -82,6 +84,7 @@ export function fromParams(p: TraceParams | null): FormState {
     asOf: p?.asOf,
     look: p?.look,
     through: p?.through,
+    chained: p?.chained,
     matched: p?.matched,
     own: p?.own,
     linkLimits:

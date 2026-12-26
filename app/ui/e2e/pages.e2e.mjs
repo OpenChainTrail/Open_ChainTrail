@@ -118,6 +118,11 @@ try {
       for (const [name, [path, ready]] of Object.entries(PAGES)) {
         await page.goto("about:blank");
         await page.goto(`${BASE}/?mock=1#${path}`);
+        // The lists of hosts are folded: opened, so that their tables are measured.
+        if (name === "settings") {
+          await page.locator("table").first().waitFor({ state: "attached", timeout: 15000 }).catch(() => undefined);
+          await page.locator("details").evaluateAll((all) => all.forEach((d) => (d.open = true)));
+        }
         const there = await page.locator(`${ready}:visible`).first().waitFor({ timeout: 15000 }).then(() => true, () => false);
         await page.waitForTimeout(150);
         const wide = await page.evaluate(wideTables);

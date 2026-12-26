@@ -11,6 +11,12 @@ import { ErrorBox } from "./bits";
 
 const AREAS: PrivacyArea[] = ["bitcoin", "ethereum", "rollups", "tron", "labels", "app"];
 
+/** How many services an area's table names. */
+function hostCount(area: PrivacyArea): string {
+  const n = new Set(rowsFor(area).flatMap((r) => r.hosts.map((h) => h.host))).size;
+  return n === 1 ? "1 service" : `${n} services`;
+}
+
 /** Who sees your lookups: every host ChainTrail asks, per chain and action (`lib/privacy.ts`).
  * `weekly`: this copy fetches new address labels by itself (ADR-0130). */
 export function WhoSees({ weekly = false }: { weekly?: boolean }) {
@@ -18,13 +24,13 @@ export function WhoSees({ weekly = false }: { weekly?: boolean }) {
     <section className="panel" style={{ display: "grid", gap: 12 }} aria-labelledby="who-sees">
       <h2 id="who-sees">Who sees your lookups</h2>
       <p className="small" style={{ maxWidth: "75ch" }}>
-        ChainTrail has no server of its own and sends no usage data anywhere. To read a chain it asks the public
+        OpenChainTrail has no server of its own and sends no usage data anywhere. To read a chain it asks the public
         services below. Each one sees the addresses and transactions it is asked about and your internet address (or
         your proxy's, below), and never your cases, notes, findings or labels.
       </p>
       {weekly && (
         <p className="small" style={{ maxWidth: "75ch" }}>
-          Once a week ChainTrail also fetches new address labels from GitHub, by itself; nothing about you or your lookups is
+          Once a week OpenChainTrail also fetches new address labels from GitHub, by itself; nothing about you or your lookups is
           sent. <a href={href({ page: "settings", section: ADDRESS_LABELS })}>Switch it off under Address labels</a>
         </p>
       )}
@@ -38,7 +44,7 @@ export function WhoSees({ weekly = false }: { weekly?: boolean }) {
           <p>Two short lookups start by themselves:</p>
           <ul>
             <li>
-              When a trace ends at a deposit address that a service empties and no label names, ChainTrail reads one step
+              When a trace ends at a deposit address that a service empties and no label names, OpenChainTrail reads one step
               further, from the services the trace itself asks. It is listed with the running work, where you can stop it.
             </li>
             <li>
@@ -49,8 +55,11 @@ export function WhoSees({ weekly = false }: { weekly?: boolean }) {
         </div>
       </details>
       {AREAS.map((area) => (
-        <div key={area} id={privacyAnchor(area)} style={{ display: "grid", gap: 4 }}>
-          <h3>{AREA_NAMES[area]}</h3>
+        // One line each until opened; a link to a part opens it (views/SettingsView.tsx).
+        <details key={area} id={privacyAnchor(area)} className="fold">
+          <summary>
+            <h3>{AREA_NAMES[area]}</h3> <span className="muted small">{hostCount(area)}</span>
+          </summary>
           <table className="ledger">
             <thead>
               <tr>
@@ -75,11 +84,11 @@ export function WhoSees({ weekly = false }: { weekly?: boolean }) {
               )}
             </tbody>
           </table>
-        </div>
+        </details>
       ))}
       <p className="muted small" style={{ maxWidth: "75ch" }}>
         Other links you open yourself (documentation, a provider's sign-up page) go to those sites in your browser.
-        Case files, the cache and the log stay in your ChainTrail data folder on this computer; full-disk encryption
+        Case files, the cache and the log stay in your OpenChainTrail data folder on this computer; full-disk encryption
         (FileVault, BitLocker, LUKS) protects them if the computer is lost. The same list is in PRIVACY.md.
       </p>
     </section>
@@ -123,8 +132,8 @@ export function ProxySection({ settings, onSaved }: { settings: SettingsView | n
         <p className="small" role="status">
           {settings.proxy_pending ? (
             <strong data-proxy-pending>
-              Nothing is sent until ChainTrail starts again: the proxy you saved applies from the next start, and no lookup goes out around
-              it meanwhile. Close ChainTrail and open it again to go on.
+              Nothing is sent until OpenChainTrail starts again: the proxy you saved applies from the next start, and no lookup goes out around
+              it meanwhile. Close OpenChainTrail and open it again to go on.
             </strong>
           ) : settings.proxy_unusable ? (
             // Never "connects directly": a proxy that cannot be used stops every request.
@@ -139,10 +148,10 @@ export function ProxySection({ settings, onSaved }: { settings: SettingsView | n
           {saved !== inUse &&
             (saved ? (
               <>
-                <strong className="mono">{saved}</strong> is saved and applies when ChainTrail starts again.
+                <strong className="mono">{saved}</strong> is saved and applies when OpenChainTrail starts again.
               </>
             ) : (
-              <>The proxy was removed: direct connections apply when ChainTrail starts again.</>
+              <>The proxy was removed: direct connections apply when OpenChainTrail starts again.</>
             ))}
         </p>
       )}
@@ -202,7 +211,7 @@ export function ForgetSection() {
     <section className="panel" style={{ display: "grid", gap: 12 }} aria-labelledby="forget">
       <h2 id="forget">Forget my data</h2>
       <p className="small" style={{ maxWidth: "75ch" }}>
-        Deletes what ChainTrail keeps on its own: the cache of everything read from the chains, the log file, the
+        Deletes what OpenChainTrail keeps on its own: the cache of everything read from the chains, the log file, the
         last finished traces it keeps to show again, the list of recent lookups, and which case you were working in. In a web browser, the pages you
         opened stay in the browser's own history: clear that there, or use a private window. Your API keys, the proxy, your case files and your own labels are kept,
         and so are the address labels fetched from this project, which say nothing about you.

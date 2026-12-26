@@ -17,7 +17,7 @@ import { onThemeChange } from "../lib/theme";
 import { glide } from "./graph/arrange";
 import { makeControls } from "./graph/controls";
 import { DEBUG, MARK_CLASSES, draw, drawnFor } from "./graph/draw";
-import { createGraph } from "./graph/events";
+import { coarsePointer, createGraph } from "./graph/events";
 import { fontsAreIn, graphFonts } from "./graph/fonts";
 import { onGraphKey } from "./graph/keys";
 import { Captions } from "./graph/Captions";
@@ -92,16 +92,20 @@ function useGraph(g: Shared, host: RefObject<HTMLDivElement | null>, controls: R
   );
 }
 
+/** An end that took at least this part (a quarter) of the chosen one keeps its full colour. */
+const NOTABLE_END = 4;
+
 /** Highlight the selected lead's path and dim everything else; bring it into view. */
 function markPath(g: Shared, cy: Core, path: GraphCanvasProps["path"], focusId: string | null, kept: boolean) {
   cy.batch(() => {
     cy.elements().removeClass("path dim");
     if (!path) return;
     // A group of ends that together hold more than the chosen one stays as strong as it is, and so do
-    // the lines to it: 59% stood pale beside a bright route of 3.60%.
+    // the lines to it: 59% stood pale beside a bright route of 3.60%. An end that took a good part of
+    // what the chosen one did stays as strong too: pale reads as "does not count" (45.78% beside 54.02%).
     const end = focusId === null ? null : cy.getElementById(focusId);
     const carried = end?.nonempty() ? Math.max(0, ...end.connectedEdges().toArray().map((e) => (path.edges.has(e.id()) ? Number(e.data("amount") ?? 0) : 0))) : 0;
-    const larger = (n: { data: (k: string) => unknown }) => carried > 0 && Number(n.data("mass") ?? 0) > carried;
+    const larger = (n: { data: (k: string) => unknown }) => carried > 0 && (Number(n.data("mass") ?? 0) > carried || Number(n.data("ended") ?? 0) >= carried / NOTABLE_END);
     cy.elements().forEach((el) => {
       const id: string = el.id();
       const on = el.group() === "nodes" ? path.nodes.has(id) : path.edges.has(id);
@@ -140,7 +144,7 @@ function markPath(g: Shared, cy: Core, path: GraphCanvasProps["path"], focusId: 
 }
 
 /** What is lit, in view, chosen and marked on it, in this order after each drawing. */
-function useChoice(g: Shared, { display, path, pathKept = false, focusId, viewTarget, selected, marks }: GraphCanvasProps) {
+function useChoice(g: Shared, { display, path, pathKept = false, focusId, viewTarget, selected, marks, several }: GraphCanvasProps) {
   useEffect(() => {
     if (g.cy) markPath(g, g.cy, path, focusId, pathKept);
   }, [g, display, path, focusId, pathKept]);
@@ -179,6 +183,16 @@ function useChoice(g: Shared, { display, path, pathKept = false, focusId, viewTa
     });
   }, [g, display, marks]);
 
+  // Several points chosen together (ADR-0146).
+  useEffect(() => {
+    const cy = g.cy;
+    if (!cy) return;
+    cy.batch(() => {
+      cy.nodes().removeClass("several");
+      for (const id of several ?? []) cy.getElementById(id).addClass("several");
+    });
+  }, [g, display, several]);
+
   // Last: once the view has been worked out on the new layout, let nodes glide there.
   useEffect(() => {
     const from = g.glideFrom;
@@ -189,16 +203,18 @@ function useChoice(g: Shared, { display, path, pathKept = false, focusId, viewTa
 
 /** Touch screens: the graph starts locked so a swipe scrolls the page; "Move graph" unlocks
  * panning, zooming and dragging. */
-function useLock(g: Shared) {
-  const coarse = typeof window !== "undefined" && (window.matchMedia?.("(pointer: coarse)").matches ?? false);
+function useLock(g: Shared, choosing: boolean) {
+  const coarse = typeof window !== "undefined" && coarsePointer();
   const [locked, setLocked] = useState(coarse);
   useEffect(() => {
     const cy = g.cy;
     if (!cy) return;
-    cy.userPanningEnabled(!locked);
+    // While points are being chosen a drag draws a box: it moves neither the view nor a point.
+    cy.userPanningEnabled(!locked && !choosing);
     cy.userZoomingEnabled(!locked);
-    cy.autoungrabify(locked);
-  }, [g, locked]);
+    cy.autoungrabify(locked || choosing);
+    cy.boxSelectionEnabled(choosing || !coarse);
+  }, [g, locked, choosing, coarse]);
   return { coarse, locked, setLocked };
 }
 
@@ -215,7 +231,7 @@ function Canvas(props: GraphCanvasProps) {
   const [g] = useState(() => newShared(props, { setPeek, setNamed, setPointed, setArranging, setCyNow }));
   g.now = props;
   useGraph(g, host, controls, display);
-  const { coarse, locked, setLocked } = useLock(g);
+  const { coarse, locked, setLocked } = useLock(g, props.choosing === true);
   useChoice(g, props);
   const [said, setSaid] = useState("");
 
@@ -227,11 +243,11 @@ function Canvas(props: GraphCanvasProps) {
     <>
       <div
         ref={host}
-        className={locked ? "canvas locked" : "canvas"}
+        className={`canvas${locked ? " locked" : ""}${props.choosing ? " choosing" : ""}`}
         role="application"
         tabIndex={0}
         aria-roledescription="trace graph"
-        aria-label="Trace graph. Arrow keys move between addresses: right follows the funds onward, left goes back towards the start, up and down move within a column. Escape clears the selection. F brings the selection into view, or the whole graph when nothing is selected. R lays the graph out again. Tab goes to what can be done with the selected point. The menu key or Shift+F10 opens its whole menu."
+        aria-label="Trace graph. Arrow keys move between addresses: right follows the funds onward, left goes back towards the start, up and down move within a column. Escape clears the selection. Space takes the selected point among several to hide, mark or gather together. F brings the selection into view, or the whole graph when nothing is selected. R lays the graph out again. Tab goes to what can be done with the selected point. The menu key or Shift+F10 opens its whole menu."
         onKeyDown={(e) => onGraphKey(g, controls.current, e, setSaid)}
       />
       {point && cyNow && barId !== null && (

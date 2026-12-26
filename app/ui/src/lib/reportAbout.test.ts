@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { CaseAbout, CaseFile, TraceView } from "../api/types";
 import colonial from "../../fixtures/btc_trace_colonial.json";
+import { type Trace, toTrace } from "./model";
 import { fontFiles } from "./fonts";
 import { renderHtml } from "./html";
 import { renderPdfCounted } from "./pdf";
 import { type Block, caseReport, traceReport } from "./report";
 import { PAYMENT_HEADING } from "./reportPayment";
-import { ABOUT_GUIDE, EMPTY_ABOUT, aboutBlocks, aboutEmpty, sameAbout, sessionAbout, setSessionAbout, aboutStart, carriedOver, savedCopies, aboutAsked, asksAboutFirst, carryAbout, forgetAboutState, noteSavedTo, aboutPayment, ownAddressNote, rememberPerson, savedAbout, savedAboutStart, traceAboutBlocks } from "./reportAbout";
+import { ABOUT_GUIDE, EMPTY_ABOUT, aboutBlocks, aboutEmpty, sameAbout, sessionAbout, setSessionAbout, aboutStart, carriedOver, savedCopies, aboutAsked, asksAboutFirst, carryAbout, forgetAboutState, noteSavedTo, aboutPayment, ownAddressNote, addNotesText, senderOffer, rememberPerson, savedAbout, savedAboutStart, traceAboutBlocks } from "./reportAbout";
 import { SHORT_FITS, SHORT_PAGES, shortReport } from "./reportShort";
 import { summarySheet } from "./workbook";
 
@@ -240,5 +241,26 @@ describe("a second report's form", () => {
     expect(carriedOver(about, about)).toBe(false);
     expect(carriedOver(EMPTY_ABOUT, null)).toBe(false);
     expect(carriedOver({ ...EMPTY_ABOUT, what_happened: "x" }, null)).toBe(false);
+  });
+});
+
+describe("the sender offered as the person's own address", () => {
+  const t = toTrace(colonial as unknown as TraceView);
+  const paid = (addresses: string[], count = addresses.length): Trace => ({
+    ...t,
+    startLabels: [],
+    starts: [{ ...t.starts[0]!, payers: { tx: t.starts[0]!.txid, addresses, count, unnamed_inputs: 0, newly_mined: false } }],
+  });
+  it("is asked only where one address paid, and no label names it", () => {
+    expect(senderOffer(paid(["bc1qown"]))).toBe("bc1qown");
+    // Several addresses paid together: which one is not picked from them.
+    expect(senderOffer(paid(["bc1qown", "bc1qtwo"]))).toBeNull();
+    const labelled = { ...paid(["bc1qown"]), startLabels: [{ address: "bc1qown" } as Trace["startLabels"][number]] };
+    expect(senderOffer(labelled)).toBeNull();
+    expect(senderOffer({ ...paid(["bc1qown"]), direction: "backward" })).toBeNull();
+  });
+  it("counts the person's notes in the choice to print them", () => {
+    expect(addNotesText(1)).toBe("You wrote 1 note: print it in the report");
+    expect(addNotesText(3)).toBe("You wrote 3 notes: print them in the report");
   });
 });

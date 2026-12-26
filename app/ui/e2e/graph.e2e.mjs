@@ -395,8 +395,8 @@ try {
       // reported below
     }
     const heading = await page.$eval(".details h2", (h) => h.textContent);
-    // The record keeps the engine's own words; the heading says a step as the rest of the app does.
-    if (!rawLead || rawLead.title.replace("hop limit reached", "step limit reached") !== heading) fail("Advanced view does not show the selected lead's raw fields");
+    // The record keeps the engine's own words; the heading says a step, and a contract's own name, as the rest of the app does.
+    if (!rawLead || rawLead.title.replace("hop limit reached", "step limit reached").replace(/^Sent to a contract: (.+) \(not identified\)$/, "Sent to a contract that calls itself $1") !== heading) fail("Advanced view does not show the selected lead's raw fields");
     // Standard: no Advanced details, the graph still shown (ADR-0048); the leads, the accounting
     // and the graph stay as they were.
     await page.click(".level-switch");

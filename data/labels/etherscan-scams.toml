@@ -1,0 +1,788 @@
+# Written by write_scams.py from an open copy of Etherscan's label pages and kept by hand since (ADR-0137, addendum of 2026-12-26).
+[pack]
+id = "etherscan-scams"
+title = "Etherscan: tags of phishing addresses and of wallets behind known exploits (2026 copy)"
+source = "https://etherscan.io/labelcloud"
+publisher = "Etherscan"
+licence = "MIT (the copy, dawsbot/eth-labels); the tags are Etherscan's, whose terms of service restrict reuse of its content (built in by the owner's decision, ADR-0063)"
+as_of = "2026-09-25"
+via = "eth-labels (MIT licence), https://github.com/dawsbot/eth-labels"
+description = "454 addresses that Etherscan or its sister explorers for Arbitrum One, OP Mainnet and Base tag as phishing (225) or as an exploit's (229) and that no other built-in pack names. Addresses tagged as hacked or compromised, which are victims, are left out."
+category = "scam"
+confidence = "low"
+basis = "third_party"
+caution = "Etherscan, or its sister explorer for this chain, showed this tag by 2026-09-25, when an open copy of its label pages was made. It does not say how it knows. The address can be a contract, and money it paid on can have reached people who had no part in it."
+
+[[group]]
+entity = "BNB Bridge Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+arbitrum = [
+    "0x489a8756c18c0b8b24ec2a2b9ff3d4d447f79bec",
+]
+optimism = [
+    "0x489a8756c18c0b8b24ec2a2b9ff3d4d447f79bec",
+]
+
+[[group]]
+entity = "BingX Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+ethereum = [
+    "0x63dc352ddfc17aa04edac47ce36e186c1e54b02c",
+]
+
+[[group]]
+entity = "Bybit Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+ethereum = [
+    "0x0a3b4bde9116a950a036204bf0d7a16d285f8995",
+    "0x0c014567daff377c36e032a2593f9f1177f77750",
+    "0x0fa09c3a328792253f8dee7116848723b72a6d2e",
+    "0x2de2a4bb7daa74b826ddfb091c05352446a32776",
+    "0x36ed3c0213565530c35115d93a80f9c04d94e4cb",
+    "0x4571bd67d14280e40bf3910bd39fbf60834f900a",
+    "0x70ea8c85608bee0b18fb5c547b95f28335d63eea",
+    "0x7cbb94041c0f04bb90edbe6901c00cd0051e8e9b",
+    "0x7f1defe8358148ff42b368706cb3d18e35317268",
+    "0x8a4f03ca00400795119934c2ed458d8dd74a1dad",
+    "0xa89ee8022661dfe8ba65e2fcbc3502d306e295e6",
+    "0xac5b4e1d9c2f6c103cb381d5b8f02dda3ad3342f",
+    "0xb21e59b3d4e4d6c5247325dc5fbedbc89afc69f4",
+    "0xb61693a2f1f3f788d0f4b7ddf03321028dee5bb1",
+    "0xbdd077f651ebe7f7b3ce16fe5f2b025be2969516",
+    "0xc9bac54b55a3b2c6b4bc85d1117024cbe081cfdc",
+    "0xca4803f32f7002ea4ddd2cecfd6705ec68d05c9c",
+    "0xd508be16c347aeeaee0522e1350b7b7daf7e9bcc",
+    "0xe9ea707243148dcd48585250825f3de9c9feb5b2",
+    "0xec6da742f2266ec7365a331400a7dcacdcd5d984",
+    "0xf58841b8ce569bfd1ad73aaf43d93c834855d7e4",
+    "0xf68182c44779cff96e8a670c4e64a2b6c778586d",
+    "0xfbc6b16b9d982e2832a1edc37b624ca0cd50dee4",
+    "0xfce3fea9a4d532320f78a0704d72d1f42ce3b92b",
+]
+
+[[group]]
+entity = "CoinEx Fund Drainer"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+optimism = [
+    "0x964c192e54e5ef4176626875bb53071956579fca",
+]
+
+[[group]]
+entity = "Deus DEI Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+arbitrum = [
+    "0x189cf534de3097c08b6beaf6eb2b9179dab122d1",
+]
+
+[[group]]
+entity = "Dexible Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+arbitrum = [
+    "0x684083f312ac50f538cc4b634d85a2feafaab77a",
+]
+
+[[group]]
+entity = "Exactly Protocol Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+optimism = [
+    "0x000000000000be0ab658f92dddac29d6df19a3be",
+    "0x00000000002088951336d7972746a135f2956417",
+    "0xe4f34a72d7c18b6f666d6ca53fbc3790bc9da042",
+]
+
+[[group]]
+entity = "Filament Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+ethereum = [
+    "0x00768bc9f9a2347579ad331e80e9b80c76f4c891",
+    "0x0083a444502df7e3bb6516c0cfd92a60b6bfecd8",
+    "0x057a3b930702c30e73c309b38a39fd54b468fd83",
+    "0x05d3db345dd039673e2d0ce57e3da9ae4ce8e131",
+    "0x1462680f21eb29df32d1eb14b02ff94b3a018142",
+    "0x17fa60e290166c3ad9ac426aa0502ba5ebc6f830",
+    "0x1840de53f22b6e23affb9b4a52261bd7daaf88d4",
+    "0x1f639bea22de3e9760cca0db5925b8b5da4e2d70",
+    "0x2147921681116d2459b5bb105036791cbb0ff58f",
+    "0x22a99dd23530b2e587af6e251d950ae7a1d92900",
+    "0x230f038b2157b378f890d417ec25ed5154bc7419",
+    "0x23747df75c01dd9aac224f7b7fd1e4dae2969c35",
+    "0x246065f42c50d443cb54fca19e14c2c27ebb0866",
+    "0x24c0774663809147e93fe6660554587d475349b4",
+    "0x274011ae1a0fc9b6349ff753f8e2e00367d8dcc6",
+    "0x28c14e2e0d00862b9201e4773975e002d94e7bd6",
+    "0x28d990a4374aecaaf3db200c1b96d68215c3fc1f",
+    "0x29eb1561d21d6a6609a092ee3ce742062c9745dd",
+    "0x2f508f882b2473d794ad4a11ed06420eec1ccdf0",
+    "0x2fd2924698cab9fc94838a96d60b14aa1497afd0",
+    "0x31255053776558098885c5be809cd6f38dc2e6c2",
+    "0x325a4fb13d568b025c7deb17bb0fec5f49b9029a",
+    "0x33a53bb5cff9f5fc3aac3d05af068e979779834b",
+    "0x33ddb7c2f24409409a6ca025b04fdfa3ed9e27a3",
+    "0x35de4f239ff55f9877f51a463ae56d879ec210c2",
+    "0x36ada97f1e06b8f4677a81ebfe319c82524c301f",
+    "0x378966338f04e4264aa521841c59406138e86fe9",
+    "0x3cea2c22be01ee8a55152d03c1c6d4dff1b3c1ac",
+    "0x3fd6f93bf9988ddcbbda974fa70f5bb8cc029bc0",
+    "0x4066cad8fde97a6182ca24841615955a2c7f9362",
+    "0x40ede0a8cd9ed24c731aca7bd687ac4757292216",
+    "0x41df876ee930a76c8145758dcc9b6f53d4c153df",
+    "0x43c05e6b70184d7757d281ee514ab2b1b90e0cfb",
+    "0x4483b0ed13043282774233076fe4c621dd18ce6d",
+    "0x44ace81073fa9fe453925a9c47a80873a3b047a0",
+    "0x45fd10b4f41d17fc0a129575d59b1542a682d05e",
+    "0x465685cd787a23ada65b2d7438f2e22915350376",
+    "0x4cd567d76da9acb592ff3ed847fb6905b7368473",
+    "0x4fbc89a8afba721d921df4e91a7560dd6217f16d",
+    "0x51dd8238ff9ef19a9895f8f531154d7cc8c507ab",
+    "0x540f4fd6bc148b13943a8e157c3200eb52fa696a",
+    "0x543a4b451c25e6e94b11374dc5d530d81f3e6aee",
+    "0x5751481492793868efbce0ebb82728a706a2c8fb",
+    "0x57ee1b8ed82191eb73a4fd923e33a71ecf2a552a",
+    "0x5b97513c050508bf589156bdef71d3f5022052aa",
+    "0x5f35187ba2568618eca75b6e8a0de643edd29d9f",
+    "0x5f665476fc7760f176df764a56765bf6cae8ed31",
+    "0x5fe5040f062d03b6a1fe336c895bda4cad965bb5",
+    "0x62691caa76ee5c8e40ae9149aa59b25ebbd4fd65",
+    "0x62ec5ae5caf35667cc624e3843426ddb5a877bab",
+    "0x64771ef81ab417d8213be90f1e16871b8a335032",
+    "0x6863869b9d138e5bbef0ab565228648718d0b6c4",
+    "0x6aa5214abb24cf06591900ffc00f5f50dc5fa892",
+    "0x70077ce9ff7e775fb2899450fe5f155526f53104",
+    "0x72c498c4b0e4609207bd9a8f459a17642910c2f1",
+    "0x72f9fe195642d7c84bad64b5c5f489459eeb8eb4",
+    "0x7657b5ef25bff52499807e75248c9022420e078a",
+    "0x77dfa3c3704e689e4db5c4999d8568f7560ef221",
+    "0x7c734d35846aa8255461907eeeed1306397173c1",
+    "0x8c71c9eb13d0a9c0a12c0e11047eaa06a563995d",
+    "0x8efee6b09c0a71b1a23ecba7837783c5814ed6d0",
+    "0x8f8ab407c1dc380c8302976df184ab3e78ec1c0f",
+    "0x96ee86ca3a9c8eda008a4a52ee0ff2a9e0a9190c",
+    "0x9bd3961c300ffd5c96a835b88a3c8a401d96ff17",
+    "0x9c7db0dfe1a8a8b4ba2a10ecaf3b257448e45cc7",
+    "0x9d1e4d4959a61124feeae0b34a9ae0e311b43790",
+    "0x9f232a0c25794d0a3a9bf7d4f7637f4093aaba59",
+    "0x9f57c879a8c856edee3a47c344f15ac5a8da3c69",
+    "0x9f66ef51787d9554ae08d1745bd1043321546d2b",
+    "0xa24337982db36036ac30be25aefdbbb3e2473f64",
+    "0xa38106bed4de4bc75950cfe76beb84ddcd238534",
+    "0xa9cd063e2cd138a989e0ed10c150fc36eca7e9f6",
+    "0xaa5e9ece5aec8cbbfbacfd0fdcf146ad6ee4f647",
+    "0xab41f13320e9755692089c21049c57a0a0a8e23b",
+    "0xaba5f29874731253c1ed99c0f3266c384e392370",
+    "0xb1b2d7b8a308fa85954bfba419400fe52c9ffe9b",
+    "0xbbd4ddb53ea2796f3fd7d9d79740fa28402f73da",
+    "0xc3d088dc15a3b01277f301f8b42427bdc3a8ecb7",
+    "0xc407fe2b691dd9b7c3dc6f4ef34c9ceb084d136b",
+    "0xc81931a0d29d1f85bf3796ee9017333657fe23d0",
+    "0xcaecf0ac70044a5fa5d55dba147eb5dded1dc80b",
+    "0xce643d9e0a743e12a30c011c072d5161575c82dd",
+    "0xce7e3adc799d6959578123df69836badbdb1b988",
+    "0xd16003fcf72b41925957ecb8934c8d8b36c293d7",
+    "0xd3088ba055aec9067c7871135849397d0415f937",
+    "0xd34bf257a94237d8a4abaa16e724e86ea8a43742",
+    "0xd43360749ca17d9eace1119ac0835d3d66f40f1d",
+    "0xd5140c82d5b4edce7c27e602df6fea4738b91838",
+    "0xd584294f1bc019c0b1d9af4d9082e74f71b5f2e6",
+    "0xdb0fd4ee668277ce1e12a13022cd3e253005b86f",
+    "0xdf0fbc9fe94f756cbf3dcfd67c4c7677b56a4a15",
+    "0xe055be47b19a01186fe6aa2c53cda7cac332eb01",
+    "0xe4dadea7ee1ff98582d8aab499639275008535f5",
+    "0xe60925c0adab7eb8c93686fe162f1a9e450a8d86",
+    "0xe9c2d7ff6bcc307a229907bb923d1679121b381e",
+    "0xec6ffb13d763d11ae7b8a2075ddb42097d1206a4",
+    "0xee1abcaf6ebea80c65fa585377c00023a3467f02",
+    "0xf03f3a23d20adf2a5117080d728430d6ae46d169",
+    "0xf454622c6d4184c246b7164f69784691ced57987",
+    "0xfda9415dc40886c9029dc5a892f3d106d76b2dd4",
+    "0xff4e34e8ff21b30f82c0b46389064801e49997ab",
+]
+
+[[group]]
+entity = "Gamma Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+arbitrum = [
+    "0x0aa75b9dd8e40147000e13cfa5d52ab91807b000",
+    "0x0d4b9e2029f0b13f49c57cbf08d74177fb851626",
+    "0x204e99673d9b35138171b07f062daf3bcece5085",
+    "0x21b831ddd9e04d3a1f48b7bfc07b596f1e3d782f",
+    "0x2ee5663ceac6bac7b75d255c870f9e3cd45af1a5",
+    "0x30af0cfc3acd3dae86330944a710bd933e6303c1",
+    "0x3f2d6fd71c1c0604b66e26fdb8aa5cd3e22b0605",
+    "0x43e37d0453eb10be7fcfe4ed43cc0dd30c12873f",
+    "0x4b57adc00ac38f74506d29fc4080e3dc65b78a69",
+    "0x4fa2abc50f0f7dfb6210baf33eb9dda2e688a33d",
+    "0x514f50da6fa9d4b863cf290392e8b2df118f27ee",
+    "0x5351536145610aa448a8bf85ba97c71caf31909c",
+    "0x5e33d7c6d823af30243f5df44a5d17f4e48b82d1",
+    "0x6320967ee97d1f1a339f8db5edb1a203ea05d931",
+    "0x6fac129837f964b438d73a2793724e311c51c9a6",
+    "0x7210336f9a3ce03b8eceed9cc6ca8761f22abb2c",
+    "0x83c702cce70c5faa2acd9224d61dcd55c8caaa04",
+    "0x8884a0dc40cbe1c7686139c48e5895d9f26a08cd",
+    "0xaf2f960e5dc64e0ecef54ab2a35508ffd296deec",
+    "0xc22126c6b0c126bbdc13b28c0ac457d1bcdf0337",
+    "0xc38d5165c846945aa05777ee79db2c876144f570",
+    "0xc8d2220bc451b4dd6c3fa737fa422d11ae5d46ef",
+    "0xd1526b59d11622edd5e471b815d571f88075a971",
+    "0xd52bf843a60e8d8fbe8b64223ac7c611588e0e09",
+    "0xecbc6933896ac59e606b9995dbe651126099a171",
+    "0xedbbd7c093a45460f486b96d4a80142db2f3863e",
+    "0xf7f8a53a244bbe0690f2b917a17ce70115c0cc80",
+]
+
+[[group]]
+entity = "HundredFinance Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+optimism = [
+    "0x155da45d374a286d383839b1ef27567a15e67528",
+]
+
+[[group]]
+entity = "Jimbos Protocol Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+arbitrum = [
+    "0x102be4bccc2696c35fd5f5bfe54c1dfba416a741",
+]
+
+[[group]]
+entity = "KyberSwap Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+arbitrum = [
+    "0x50275e0b7261559ce1644014d4b78d4aa63be836",
+    "0xc9b826bad20872eb29f9b1d8af4befe8460b50c6",
+]
+optimism = [
+    "0xc9b826bad20872eb29f9b1d8af4befe8460b50c6",
+]
+base = [
+    "0x50275e0b7261559ce1644014d4b78d4aa63be836",
+    "0xc9b826bad20872eb29f9b1d8af4befe8460b50c6",
+]
+
+[[group]]
+entity = "LeetSwap Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+base = [
+    "0x5b030f90db67190373dbf3422436df4c62f60a60",
+]
+
+[[group]]
+entity = "Lodestar Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+arbitrum = [
+    "0xc29d94386ff784006ff8461c170d1953cc9e2b5c",
+]
+
+[[group]]
+entity = "Radiant Capital Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+ethereum = [
+    "0x0629b1048298ae9deff0f4100a31967fb3f98962",
+    "0x8b75e47976c3c500d0148463931717001f620887",
+    "0x961a19d16db31add5e257bc3d73b403ee0d3680e",
+    "0x97a05becc2e7891d07f382457cd5d57fd242e4e8",
+]
+
+[[group]]
+entity = "Radiant Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+arbitrum = [
+    "0x27c13a6f0aa017a926a6ba9333fc094a47610d56",
+    "0x39519c027b503f40867548fb0c890b11728faa8f",
+    "0x826d5f4d8084980366f975e10db6c4cf1f9dde6d",
+]
+
+[[group]]
+entity = "Rari Capital Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+arbitrum = [
+    "0x65760288f19cff476b80a36a61f9dedab16bab49",
+]
+
+[[group]]
+entity = "Sentimentxyz Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+arbitrum = [
+    "0xdd0cdb4c3b887bc533957bc32463977e432e49c3",
+]
+
+[[group]]
+entity = "SperaxUSD Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+arbitrum = [
+    "0x4afcd19bb978eaf4f993814298504ed285df1181",
+]
+
+[[group]]
+entity = "SperaxUSD Exploiter MultiSig"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+arbitrum = [
+    "0x5c978df5f8af72298fe1c2c8c2c05476a10f2539",
+]
+
+[[group]]
+entity = "Steadefi Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+arbitrum = [
+    "0x9cf71f2ff126b9743319b60d2d873f0e508810dc",
+    "0xe10d4a5bd440775226c7e1858f573e379d0aca36",
+]
+
+[[group]]
+entity = "TreasureDAO Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+ethereum = [
+    "0x9b1acd4336ebf7656f49224d14a892566fd48e68",
+]
+arbitrum = [
+    "0x9b1acd4336ebf7656f49224d14a892566fd48e68",
+]
+
+[[group]]
+entity = "Truebit Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+ethereum = [
+    "0x273589ca3713e7becf42069f9fb3f0c164ce850a",
+    "0x3b58192943ee6f9ae92d54dd1ef378cfd519862a",
+    "0x62afdd1bd84f6b152572404be90679ae58eb4862",
+    "0xd12f6e0fa7fbf4e3a1c7996e3f0dd26ab9031a60",
+]
+
+[[group]]
+entity = "WazirX Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+ethereum = [
+    "0x0cffef1c95e280abc2ff1c44693eee19de921093",
+    "0x1957a4c3d2edcb893c9b85833a417ea035d3aed7",
+    "0x231e2547ca75b8f9e22be1b45845db07300cf9b4",
+    "0x252bdaaee67e3a94d80c98b22b6e85c2e4a86e56",
+    "0x2d8231e7cb5d21887f0b007878a4bdd8b1a9c0e4",
+    "0x313f7c62b4ac4377ebd69fcebbb484a26faef678",
+    "0x35febc10112302e0d69f35f42cce85816f8745ca",
+    "0x361384e2761150170d349924a28d965f0dd3f092",
+    "0x57949b506d895d9ededdd9883bc301a820fdd063",
+    "0x62b4daa783bb22cf45b6524c63c0477ee10b215f",
+    "0x668399a6604c41d46c81430e4dff71443d44efe6",
+    "0x6ad4486edfbceafc170c3dd7762e8be1ddae12c2",
+    "0x6ea4cd20a0930eaf5b0bc097238ceaf9008703d5",
+    "0x6eedf92fb92dd68a270c3205e96dccc527728066",
+    "0x6febb3debfcaea0a58fb8a648d5689e691fcf558",
+    "0x7189c049e5b5e07ea5bb70c90880bffdb65c6d9b",
+    "0x8f5376c6eddc246d7e57040b1b0647fd3cbaff89",
+    "0x90ca792206ed7ee9bc9da0d0df981fc5619f91fd",
+    "0x9652e54fd0fc60f198e2c0310f2edfd508ffa1c8",
+    "0xb822ae96ca67ddc4129b254d46c5cd904bc1c33e",
+    "0xb8343bcc0256aa2d11022f12941c40c9822b6afb",
+    "0xba19fa8e1ebab926a13ebe35ad595d2a4e2c7081",
+    "0xc5265fb6ebe88d62626e2212234c7d3b8b7ef912",
+    "0xc63dd6d4efe063807a521ebcbff6c61cd786b2e9",
+    "0xcfbd2326234ddb5f0eaea69313b864c3dff00008",
+    "0xfae288c79c337e7f55db70abe85d39b59ed130ea",
+]
+
+[[group]]
+entity = "Wintermute Exploiter Multisig"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+optimism = [
+    "0x4f3a120e72c76c22ae802d129f599bfdbc31cb81",
+]
+
+[[group]]
+entity = "Wintermute/OP Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+optimism = [
+    "0x60b28637879b5a09d21b68040020ffbf7dba5107",
+]
+
+[[group]]
+entity = "WooFi Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+arbitrum = [
+    "0xb59d04d9957c9e266dff5c4173d4d2324eb029ad",
+]
+
+[[group]]
+entity = "ZKSwap Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+ethereum = [
+    "0x0a652decf9caca373e2b50607ecb7b069d71a7ba",
+    "0x2d3103c8fdd9d9411e24f555fdad6b22f29f613a",
+    "0x3aa199a8362e399ce47e7d12467f8c5034f2713b",
+    "0xc6751e605869a06f91fee6039ae806d089e4c32e",
+    "0xf0628ce987b7cf5d3687e1a7656fe37b556742de",
+    "0xf7fd39cbdc12d5002975d3f16ed67583e6243d68",
+]
+
+[[group]]
+entity = "uniBTC Exploiter"
+category = "hack"
+confidence = "medium"
+role = "tagged so by Etherscan or its sister explorer"
+ethereum = [
+    "0x0290445d5f6f78452d4d70b49c267bd856fda636",
+    "0x0cc4bed1190019cb4be95e81fd4c4fc7cee600a4",
+    "0x1e1d02d663228e5d47f1de64030b39632a3b787d",
+    "0x4d0f57689843c32a53668c8d69ddd65f7a490965",
+    "0x5f2f99f21181d8668ec6e2e761704d9c383f989a",
+    "0x7d522f67268f1c46d888fe083aaa86f784b9d082",
+    "0x959a90a6b88d19184ac7c46dfe43ff2968b12bd2",
+    "0xbc0842230c10066c47711342608ffeed26661884",
+    "0xef15b99d9d748bd7021906429565027eb5fb5169",
+    "0xf1809f69e33a81796651d3dd14abdb3652d9625b",
+]
+
+[[group]]
+entity = "Phishing address"
+role = "tagged \"Fake_Phishing\" with a number by Etherscan or its sister explorer"
+ethereum = [
+    "0x363908df2b0890e7e5c1e403935133094287d7d1",
+    "0xa57eda20be51ae07df3c8b92494c974a92cf8956",
+]
+arbitrum = [
+    "0x0000000000d67e5d5f991a40f04ed40fa3b150df",
+    "0x0000028989b636b15f5e164e039814ff61000000",
+    "0x00000734f1ba0bd1d0317a6dd519ca712ce00000",
+    "0x00000952c5165e391ed0f8adffcfaf45f3b80000",
+    "0x00000cad74214b2771b692b1065f9d0ad7b00000",
+    "0x00000f312c54d0dd25888ee9cdc3dee988700000",
+    "0x000037bb05b2cef17c6469f4bcdb198826ce0000",
+    "0x00003ffa7857408ab714c28b1451914330240000",
+    "0x0000553f880ffa3728b290e04e819053a3590000",
+    "0x000067464bdcbec51051ddcce8551e702f130000",
+    "0x000069bb406c6f9502ee308d9df576765bd70000",
+    "0x000082cc936dbb9d995d5a83bfcd38fa15b20000",
+    "0x000098d9ab3552a0871adfd0289d575e6a360000",
+    "0x0000ac6fcf8c237eb2596c91f893b1fa39a30000",
+    "0x0000bc6e85ec6e512b2ded1e4621734240600000",
+    "0x0000db5c8b030ae20308ac975898e09741e70000",
+    "0x00f33cdb318e16d59d365089e31b778221878763",
+    "0x0170584f47a7977b9099da67df39082df8610d88",
+    "0x04699818bf27f27262c0b466f91499fbafca249f",
+    "0x063939b68b26727c91a92575fd814b16aac36971",
+    "0x08d21dfbfa2049506296eb7b05c9683614752e13",
+    "0x0a2759b4714ddceed3746110d99d524e696f34de",
+    "0x0d7a0f89f7a3842f1a0abe985456dd8812723346",
+    "0x0fc12b510e67ec7e9b5166fd023a195f7bb860d8",
+    "0x0ff66318a190440ed3d450f665584dba29a5e208",
+    "0x1016c4dd270944373ffcf40071604b7f553e6c93",
+    "0x11030703514ee2d6deb2c3775cc0aef05d38f8e3",
+    "0x11fc5f8a81a8b1b7b778815ca86185a67e571efe",
+    "0x1335ea32f41ac445ecdf2bc384f3f45d83d2e2a2",
+    "0x13b670fcfcb38e1089da6545c74d232e52bc9c22",
+    "0x1986e7c4176ec29e339f5d31b9cf23913cf39a5f",
+    "0x1a5ba4038ec7463f1caaa50000baf240372d060c",
+    "0x1aa5f86f86ac85635dc81c69d43282ae6f889238",
+    "0x1e287a73b713fbb3cd92221a658ad25bdb66f228",
+    "0x1e9700f76ad0a6faa1bc468c40ce88f545deeb84",
+    "0x22eebd01e9d9a7d2bcd0a6a7ce2710e433f96ab0",
+    "0x230d119bb0bc603050fca253e1d4d926eb92c967",
+    "0x232e2fd91c88f8e2a06acdaa0ed199516ba31efa",
+    "0x244c55fa91d035e8bcad1e9b7fb907fde0983abf",
+    "0x245fa834de8322033e26d3bef11ac16d0c68f3c1",
+    "0x247a26ac939c5c4e926d049e0d9adc1b237bdd92",
+    "0x248799204cb0e053f83027cf930791853049beda",
+    "0x24b6f12286d53c3fe2e9264485cf20b59be12162",
+    "0x24bdce7e6e526586047ad557d1146772fa3051e4",
+    "0x2574eb53b821cb7c52d57dd887c65200854f406d",
+    "0x29488e5fd6bf9b3cc98a9d06a25204947cccbe4d",
+    "0x29881b5850f3137a7d8fdc9af46a09ef458c1ac0",
+    "0x299f0086fc5bbf1d361a17745dd07b6a8072f489",
+    "0x2d1a4d28f7a2bc17b3c27832dd50912ef44f582d",
+    "0x2dfc6c3aae5d8bd9e61a886df055f55083448a6e",
+    "0x2f456ee4a5893261f0cb2fb9b2fa555dce8890ad",
+    "0x309b2e48dcd784c4111f310c64d9bd790feeed6f",
+    "0x3350748459411d148e9c9e2cb3dcb3b4bdc509cb",
+    "0x33567e90505edde4c6331e12e01860301115ba84",
+    "0x342d66fa1971fb16521aa98831fe3ac9d9513d3f",
+    "0x3448872bba4b87ca48cae98602795a9ceb9c57c1",
+    "0x3681ea485afea4463edd099f2fa263a162779820",
+    "0x391342b4bc9516d3f377b17ad265875b7d0c1cce",
+    "0x394a5a96ccc9796ca11b96d3072f05203c8df3d2",
+    "0x3c92161ff7a7605e13470295faef3111ad7bc425",
+    "0x3ccf31a2eabb2b83f4f0c05169c222911dbf09f8",
+    "0x3dbbe761ca91f4fa8f9c0211e785bcd6154b9b7e",
+    "0x403c5a92b243b117cc5f2db4c85033649275c446",
+    "0x406b2be1db02c4149355e2bc5dd53616723397b7",
+    "0x407bb61bc5ae36deb53330665196213f9270f5a6",
+    "0x40c84bc8412b94caca1624f67242d0bb3d4cb54a",
+    "0x417c3a83fe2ac3a60af333f1ffe691a9d1dfb4a6",
+    "0x41c02ddd0a2eba21775689d52135b125799a915a",
+    "0x43104243e0650a796246032678c0bf23eda518eb",
+    "0x443bc9db8577cdfa0fc47716eef1b6fdec855ac3",
+    "0x459e70f66425e1396b956b3ba24f69954affe3c0",
+    "0x48e8362a5e8713e25ebc8922ce8ff8a745e0373d",
+    "0x490ce4616672e93b1c8f5e43aa80312fd73dee8c",
+    "0x490f55a94b9584f861ba29c674ed87b98fdfa9ad",
+    "0x492fe5a1b7a8d91e6b83f19f02ad095b7f44e73c",
+    "0x4db05b529ed32017d455c920d3da5420dc19c05d",
+    "0x530156ab0b5e7f5435badaa6c7189c199ee1553d",
+    "0x5b9aabe3f7b43e08b99384997ea153bbe8c46d46",
+    "0x5bb5b6d41c3e5e41d9b9ed33d12f1537a1293d5f",
+    "0x5cb0be4e41c87c42e293a9a462e5d6d4e24a3693",
+    "0x5f032fc15185d839ee426d40d00bb9083ae760ca",
+    "0x5f43fea4c8a8fefa07f50c5e9704ca27aecb988d",
+    "0x5fd5b45bbeefea6ebefe34ebd25618fc1bd50097",
+    "0x618437b3a94596c3e3e733ca4fc0d7b3a34361ab",
+    "0x64120adbf1524bc1cc919afdaeb6fc76bcd42432",
+    "0x658729879fca881d9526480b82ae00efc54b5c2d",
+    "0x6734a9f000af1901f50010429e83b91285c26c9b",
+    "0x67acf0d2292264a27df2c8643c696387f956a773",
+    "0x686fc609cdfb11be74baa3d6b410b8e30c8f1a03",
+    "0x6895a3558b765d8bd60a0c1617c0eab99e5c8574",
+    "0x6ccb8031717637a00a1bfeb6a6f2946052c2baa4",
+    "0x6dfb636c6274fb1824ccdd8fc1ef91629a163a75",
+    "0x6e09449f1b52ef4215c9615243f1fb95956d258f",
+    "0x6f250c769001617aff9bdf4b9fd878062e94af83",
+    "0x74aa98396980fa90554aaace551955f67be1e4ad",
+    "0x7615c9de1618b7feb2f6de30352b10ec137e8365",
+    "0x77918ebd23fdbf4232eef4811a016f4fec1db546",
+    "0x7c170aea5b43adecfbe8b14f998ecbcc423a9edd",
+    "0x7e2d35a00d73a534d4d5508e557e0b1c6e60c977",
+    "0x8138dd7d6a8818e77a0e5ab4c70d09304aa5f4cc",
+    "0x82242f63946c6198ec5bdf765bb013995195a586",
+    "0x826b180cd3d6fd0a646875f920bb2cf52b7f0b0b",
+    "0x8500a5b492a26ee1128dfdf28af4ee44b8dd2987",
+    "0x851aa754c39bf23cdaac2025367514dfd7530418",
+    "0x859cab215b9e1557b948f5293ced560eb291ea5f",
+    "0x85b1e7558f4c1bef6c85c86bf8745c6557eda468",
+    "0x864bcb833c66d2ed28b81b5af21d86d7c8dacdbc",
+    "0x87e86782f372f967c720af0d56fab884eb891b5a",
+    "0x89b8eeea71d3fdd3767f02f3677dd55ba7254b69",
+    "0x8bf1a0eea991f2183340960fce479279c26ad150",
+    "0x8c8b69a8350cda44889f10c983c19aec709b7eff",
+    "0x8f696eb2d38e20722ced74559a6abf65fbd9e9eb",
+    "0x912cf6f255a62e9ca3ffd0aea738511d53406548",
+    "0x9233a9996936e097f736494bae2582a9b64b07f4",
+    "0x94546e31a8eca3da6143eff3a0012be3af1ba7b8",
+    "0x972506269ab19fcd560aff672d37985d5ae56858",
+    "0x9856080cf370f0b5f0349b3ca61cec43e56435df",
+    "0x9b01beda33746f017ed2044056ece017ff840160",
+    "0x9bd9fcb56c9c47643e3ee881ff7709bbd3b8a0db",
+    "0x9c335c350d70822ec0057100a646cb7c37db5e7e",
+    "0x9fd0641757e2a5d0d30e415a6f87b0480cc061af",
+    "0xa14ff753beae1bb4ba425b2409ed4eca09f7aef5",
+    "0xa192fc457b14f91d6cb1da47df5b1a980e5d29b5",
+    "0xa1fabec9027ae4438ddfd70e508d6008d2c29dc1",
+    "0xa2304712bfcdcaca8c3fc8af39efd0ee3bc24b48",
+    "0xa2ed92d129845540c90b4b14500ee7907627e413",
+    "0xa4d6ee83c069157afa85867d9476040054f1ec66",
+    "0xa4fe92532e5e9244fc0a3731b245f74516bfdf33",
+    "0xa7d3097e5c9edf64033c4b40b3c49b936ddbe6f4",
+    "0xa7ecd1d4abf977e895ad9aa46c4cc2236cbde6b8",
+    "0xa8b6d2c439d1efd1f56bdb28386ed5337418647b",
+    "0xa94f69aee7099d007cd8a8d97f54f9a1f361cefd",
+    "0xabb6c925846981cd23a8cd51f92433faac1ec1e9",
+    "0xabd75cd4117fa7bfaa096f581abcec69b8d68f50",
+    "0xadd166ccc856aea8be7093f1aaea28846cd99ca1",
+    "0xae9e4a95eddc1fb566927637ed92f4f2cd707182",
+    "0xb1e6462a2340fb6ef08a221a0bad6ed036d302c8",
+    "0xb370a34e81588cb047c19015b1b05e3399c3fd56",
+    "0xb5b665f457f285d2adbc8067e25acdffd0980470",
+    "0xb9684e01575e8a0e10993b52b4cb168bcbeb6cb8",
+    "0xb987f83a8068c6f4167f7942e82d8f8dc1581c36",
+    "0xbcd2ef59005d063f551d3748e7efb11e00233b67",
+    "0xbd2fccc6b57b5c765e1afeb5b73d585f7f8f5fa3",
+    "0xbeb8e9ca482a42b45bcd935e16f8f999c2897fcd",
+    "0xc0a509054888a4821b9bce0b80a0cdc7c7c67f3a",
+    "0xc1c2fc9b313a39c5a355b70c09c7d20efd93a24f",
+    "0xc2a1593bf9ec283614622e2c2eae851c073ae274",
+    "0xc3ff91c488daf71c4bfb7d6246decc06c82e810b",
+    "0xc46b8168ce647f825ce72429dd65a2e99a415927",
+    "0xcb4848aab09e7d6b557b371f784c66d67622d5be",
+    "0xcc8ef070df61071bfb98a2e027617dca28fd61ac",
+    "0xcca518184bd2bd194e0ca804f4c6c1faf2ecf2bd",
+    "0xcdb94376e0330b13f5becaece169602cbb14399c",
+    "0xcf305c0be6d1214f7c6adaf5c47b15f971506968",
+    "0xcf53ec5bf6a77e26fd6e85597a3bab0bf013d6e3",
+    "0xd1890b53771590a39178c5c5bd95dab5846627b1",
+    "0xd45bb937b51148279367c540c4081fd85c2ca708",
+    "0xd7031e2b1850340cc668ffae5f11e6f9e2046c2f",
+    "0xd9048c1c192b96dc889a6c8d0c423a68ad592ce8",
+    "0xd9c515d273bb8fd792dfa125612216a69340d139",
+    "0xda3a26705e6d082a6aef80e62c8f30d70fa0936c",
+    "0xda70e916e26cd68140b1e0ff12672bbd478b81f5",
+    "0xdb125c32be3a183e3e447e3eb15c06103d4d7b3c",
+    "0xdb2ebafd44b63968edcf15e11ba4a5df0be95e9b",
+    "0xde1ac2696edc7315b7123a1007b62dd2f23c8844",
+    "0xdead055450137b92f7f77ccbc2b91ad5bb4298f7",
+    "0xdf86b09ac88bf718d8180f661c82d031c105670f",
+    "0xe5d27c9678f7bd597060dc42b26385f879d46871",
+    "0xe6e83f9dbc454205322c43c861ed5e8745e4e572",
+    "0xe87502b8efb8d4c17fdf70ac60bb8eb1bfedd47d",
+    "0xe8e9520a363746b2eb25f1819d2b011419f087fb",
+    "0xe98488a301557cd0196c5bc570e08e29f79a1787",
+    "0xea59d61040dc83c0688fc2eabe3538085eabb31b",
+    "0xf00ed4eca393a8c09fe496c01725e19d0c33b5d0",
+    "0xf156cfd6c91cfe9c4bd0858798a2127e53813aba",
+    "0xf29eb1bcc4b778e4b44904e575753c5c492c4d11",
+    "0xf4c8bd0cbb1cdedb6cc2a76adf1c78c3bb13b9d6",
+    "0xf5d160b841747fcf749779a6a8439b5478dfa95e",
+    "0xf6d7a91774ac81af5b18c11b73806e4d559216ae",
+    "0xf6ec630b0e2bcfd3eebf01c7c61ac72283eb04c3",
+    "0xf939ea34b8bed7efdee0b1c020f9ebdf335a5e34",
+    "0xfb4d3eb37bde8fa4b52c60aabe55b3cd9908ec73",
+    "0xfc2f1d7479829ddcc53308399caf43fa92234910",
+    "0xff97b7ac673d150879be81edd40d8881fb756dce",
+    "0xffaf69a535333d3067c1a67e9f260817a56b7e85",
+]
+optimism = [
+    "0x0000000000d67e5d5f991a40f04ed40fa3b150df",
+    "0x0000028989b636b15f5e164e039814ff61000000",
+    "0x00000734f1ba0bd1d0317a6dd519ca712ce00000",
+    "0x00000952c5165e391ed0f8adffcfaf45f3b80000",
+    "0x00000cad74214b2771b692b1065f9d0ad7b00000",
+    "0x000037bb05b2cef17c6469f4bcdb198826ce0000",
+    "0x00003ffa7857408ab714c28b1451914330240000",
+    "0x000067464bdcbec51051ddcce8551e702f130000",
+    "0x000082cc936dbb9d995d5a83bfcd38fa15b20000",
+    "0x0000ac6fcf8c237eb2596c91f893b1fa39a30000",
+    "0x0000db5c8b030ae20308ac975898e09741e70000",
+    "0x1395b37cc69f1d1bc5c03c4a6bd1b677d7e193d8",
+    "0x1986e7c4176ec29e339f5d31b9cf23913cf39a5f",
+    "0x1fd0a6a5e232eeba8020a40535ad07013ec4ef12",
+    "0x230d119bb0bc603050fca253e1d4d926eb92c967",
+    "0x245fa834de8322033e26d3bef11ac16d0c68f3c1",
+    "0x2f48e4cf013f8a8e5e1245f629100e6c6aeb2ba2",
+    "0x3448872bba4b87ca48cae98602795a9ceb9c57c1",
+    "0x3769e3cee6100ef07123e229d8c6610871b1aada",
+    "0x394a5a96ccc9796ca11b96d3072f05203c8df3d2",
+    "0x47e3d9c821a8444e3b7394447d2377ba992eb8e6",
+    "0x490ce4616672e93b1c8f5e43aa80312fd73dee8c",
+    "0x5b9aabe3f7b43e08b99384997ea153bbe8c46d46",
+    "0x658729879fca881d9526480b82ae00efc54b5c2d",
+    "0x65d496ca33ad571424c4d73a2f6972ef7216398f",
+    "0x67acf0d2292264a27df2c8643c696387f956a773",
+    "0x6ccb8031717637a00a1bfeb6a6f2946052c2baa4",
+    "0x6e09449f1b52ef4215c9615243f1fb95956d258f",
+    "0x7615c9de1618b7feb2f6de30352b10ec137e8365",
+    "0x77918ebd23fdbf4232eef4811a016f4fec1db546",
+    "0x7e2d35a00d73a534d4d5508e557e0b1c6e60c977",
+    "0x8138dd7d6a8818e77a0e5ab4c70d09304aa5f4cc",
+    "0x82242f63946c6198ec5bdf765bb013995195a586",
+    "0x8500a5b492a26ee1128dfdf28af4ee44b8dd2987",
+    "0x89b8eeea71d3fdd3767f02f3677dd55ba7254b69",
+    "0x8b292645c31924c63279d0e24bc710def0ddbf95",
+    "0x8c8b69a8350cda44889f10c983c19aec709b7eff",
+    "0x9760446d99f9b16afe5a475129edd593fc32cd72",
+    "0x9d00d4c16c7751e4f82dba1432d8a77813812157",
+    "0xa069a0ec5d506d788ed0c1a0e9e202598c702deb",
+    "0xa192fc457b14f91d6cb1da47df5b1a980e5d29b5",
+    "0xa8b6d2c439d1efd1f56bdb28386ed5337418647b",
+    "0xabd75cd4117fa7bfaa096f581abcec69b8d68f50",
+    "0xadd166ccc856aea8be7093f1aaea28846cd99ca1",
+    "0xb2686d5f22198987ad4f915ad677cadeaae82e00",
+    "0xbcd2ef59005d063f551d3748e7efb11e00233b67",
+    "0xd7031e2b1850340cc668ffae5f11e6f9e2046c2f",
+    "0xd9048c1c192b96dc889a6c8d0c423a68ad592ce8",
+    "0xdf86b09ac88bf718d8180f661c82d031c105670f",
+    "0xe6e83f9dbc454205322c43c861ed5e8745e4e572",
+    "0xe8e9520a363746b2eb25f1819d2b011419f087fb",
+    "0xea59d61040dc83c0688fc2eabe3538085eabb31b",
+    "0xf156cfd6c91cfe9c4bd0858798a2127e53813aba",
+    "0xf29eb1bcc4b778e4b44904e575753c5c492c4d11",
+    "0xf51e2c4174a3406f469f993850b33e80c470eef3",
+    "0xf6d7a91774ac81af5b18c11b73806e4d559216ae",
+    "0xfb4d3eb37bde8fa4b52c60aabe55b3cd9908ec73",
+    "0xffbb557de61eb22b72f4dce0fc7dd9cc2c36c12e",
+]
+base = [
+    "0x0000028989b636b15f5e164e039814ff61000000",
+    "0x00000734f1ba0bd1d0317a6dd519ca712ce00000",
+    "0x00000952c5165e391ed0f8adffcfaf45f3b80000",
+    "0x00000cad74214b2771b692b1065f9d0ad7b00000",
+    "0x000037bb05b2cef17c6469f4bcdb198826ce0000",
+    "0x00003ffa7857408ab714c28b1451914330240000",
+    "0x000067464bdcbec51051ddcce8551e702f130000",
+    "0x00007c1b03497405f082c160cccff2dba1b30000",
+    "0x0000db5c8b030ae20308ac975898e09741e70000",
+    "0x13aa917d12cc4b2195308ebb3dd95e0332d64433",
+    "0x1986e7c4176ec29e339f5d31b9cf23913cf39a5f",
+    "0x245fa834de8322033e26d3bef11ac16d0c68f3c1",
+    "0x299f0086fc5bbf1d361a17745dd07b6a8072f489",
+    "0x29fca06b2398b2f6092c4725d735bc39e7fdf0ba",
+    "0x340509fee1005cce6ec075c53f7a7b2c7b769f9d",
+    "0x34cfd929b553963fc1fbf3c6185fe17ccd719397",
+    "0x51cd449e70350ad0f0fe648327196274b5b643ff",
+    "0x55165f94eda59baa27fad1d97cc2d0607fdc4800",
+    "0x563c770e1dddada7bd0f1dd14a020b6511388b8b",
+    "0x5714a4ba668f22283050d1f75c511b601e9e5310",
+    "0x5f41ddc103d4bf07aec45c3eebeef47520b98fd2",
+    "0x658729879fca881d9526480b82ae00efc54b5c2d",
+    "0x67acf0d2292264a27df2c8643c696387f956a773",
+    "0x7f2f2b0439c03405666a9ae754761d86e8a8f764",
+    "0x80f9867e96804e09f8a284e4533c8a1282ed07fe",
+    "0x88cbe19d072c4cea4778c532a5d9d72ee01f4fbb",
+    "0x8955f4a520015b701803aa3bcf070dbc8fb9134d",
+    "0x89b8eeea71d3fdd3767f02f3677dd55ba7254b69",
+    "0x96da450beed178228ab916750a16833393d4aea1",
+    "0xa0ec2733e8aef26dab0be9abfbacd9ef337740e3",
+    "0xa146dffe1c304a8a3de74c460ffe8dc73e5ce6e1",
+    "0xb00fcbb7e95809fa8c0d6133b054bb2848981745",
+    "0xb078612c065be941ddaa49c9fd782cfbd8148f4f",
+    "0xd9048c1c192b96dc889a6c8d0c423a68ad592ce8",
+    "0xddea56e56aef4cff2f2d3ffed8ba317f70f3a113",
+    "0xdeaeb3de3efb7133400c8a9c636a1434a22263bf",
+    "0xe6e83f9dbc454205322c43c861ed5e8745e4e572",
+    "0xe9e742f9dc9335c10f856f48e405c38dea77f30a",
+    "0xea500c43992c6755a84b30172cf7ff51d7850ba8",
+    "0xf29eb1bcc4b778e4b44904e575753c5c492c4d11",
+    "0xf68e63b08906c7709a870de9f2d0392986df6dee",
+    "0xf6d7a91774ac81af5b18c11b73806e4d559216ae",
+    "0xfb4d71c55642aa8169ac64a14e8b34f9676bc596",
+]

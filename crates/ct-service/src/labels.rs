@@ -82,7 +82,7 @@ fn write_user_pack(path: &Path, pack: &PackFile) -> Result<()> {
 fn lock_labels(path: &Path) -> Result<FileLock> {
     FileLock::acquire(
         path.with_extension("toml.lock"),
-        "the labels file is busy (another ChainTrail window is saving); try again",
+        "the labels file is busy (another OpenChainTrail window is saving); try again",
     )
 }
 
@@ -170,6 +170,7 @@ pub fn add_user_label(
             sets: Vec::new(),
             codes: Vec::new(),
             keys: Vec::new(),
+            changes: Vec::new(),
         },
         Err(e) => return Err(e.into()),
     };

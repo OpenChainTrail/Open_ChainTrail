@@ -3,13 +3,16 @@
 
 use ct_providers::TransfersPast;
 use ct_trace::CheckStep;
-use ct_trace::account::SELF_TRANSFER_ROOM;
 
 use crate::report::Severity;
 
 use super::plan::long_work;
 use super::run::{AccountRun, Asked, Fact};
 use super::sources::{FactKind, same_service};
+
+/// Transfers an address may make to itself in such a history: a source lists them, the trace leaves
+/// them out (TRACING.md §4). The checker's own number; a test holds it to the engine's.
+const TO_ITSELF: u32 = 100;
 
 impl<'p> AccountRun<'_, 'p> {
     /// Each history said to be too long, counted. Address facts.
@@ -41,7 +44,7 @@ impl<'p> AccountRun<'_, 'p> {
             self.note(Severity::Mismatch, key, what.into());
             return;
         };
-        let limit = past.listed.saturating_sub(SELF_TRANSFER_ROOM);
+        let limit = past.listed.saturating_sub(TO_ITSELF);
         let n = u64::from(limit) + 1;
         let (mut fewer, mut why) = (Vec::new(), Vec::new());
         for s in asked.fact_sources {
@@ -79,5 +82,13 @@ impl<'p> AccountRun<'_, 'p> {
             )
         };
         self.note(Severity::Unverified, address, detail);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_room_for_transfers_to_itself_is_the_engines() {
+        assert_eq!(super::TO_ITSELF, ct_trace::account::SELF_TRANSFER_ROOM);
     }
 }

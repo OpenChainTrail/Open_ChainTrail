@@ -357,6 +357,18 @@ mutations! {
     label_person_back => "label: a sanctioned person's deposit raised backward too",
     /// §3.3a deposit forwarding: the label at its own level, not at most Medium.
     label_deposit_high => "label: a deposit address at the label's own level",
+    /// §3.8: nine noted payments are enough.
+    vault_nine => "vault: told by nine noted payments",
+    /// §3.8: a noted payment that spends another address too is passed over, not a sign against it.
+    vault_beside => "vault: a noted payment that also spends another address passed over",
+    /// §3.8: two orders name the network.
+    vault_orders_two => "vault: named by two orders",
+    /// §3.8: orders name the network with an account of the other among them.
+    vault_orders_mixed => "vault: named by orders for both networks",
+    /// §3.8: a payment to or from a listed vault names nothing.
+    vault_migrate_none => "label: a vault not named by a listed one",
+    /// §3.8: of two signs that disagree, the listed vault's names the network.
+    vault_disagree => "label: a vault named though its signs disagree",
 }
 
 /// §3.3 "Exact rules": the outputs that are not OP_RETURN, in output order.
@@ -1577,6 +1589,93 @@ pub struct Deposit {
     pub spends: usize,
     /// The addresses every spend on the page paid.
     pub paid: BTreeSet<Address>,
+}
+
+/// §3.8: `None` when the address is no swap network's vault; else the network's name, where one is told.
+pub fn vault(
+    a: &Address,
+    page: &[UtxoTx],
+    listed: impl Fn(&Address) -> Option<String>,
+    m: &Muts,
+) -> Option<Option<&'static str>> {
+    const NETWORKS: [(&str, &str); 2] = [("THORChain", "thor1"), ("Maya Protocol", "maya1")];
+    let mut seen = HashSet::new();
+    let confirmed = page.iter().filter(|t| t.block.is_some());
+    let mut txs: Vec<&UtxoTx> = confirmed.filter(|t| seen.insert(&t.txid)).collect();
+    if page.len() >= 25 {
+        let height = |t: &UtxoTx| t.block.as_ref().unwrap().height;
+        let oldest = txs.iter().map(|t| height(t)).min();
+        txs.retain(|t| Some(height(t)) != oldest);
+    }
+    let mut noted = 0;
+    let mut told = [false; 2];
+    let mut accounts = [0; 2];
+    for t in txs {
+        // "the text of its first OP_RETURN output that holds one"
+        let texts = t
+            .outputs
+            .iter()
+            .map(|o| ct_core::op_return_text(&o.script_pubkey));
+        let Some(text) = texts.flatten().next() else {
+            continue;
+        };
+        let mine = t
+            .inputs
+            .iter()
+            .filter(|i| i.address.as_ref() == Some(a))
+            .count();
+        let (head, tail) = text.split_once(':').unwrap_or((&text, ""));
+        let id = tail.chars().next().is_some_and(|c| c.is_ascii_hexdigit());
+        if mine > 0 && matches!(head, "OUT" | "REFUND") && id {
+            if mine == t.inputs.len() {
+                noted += 1;
+            } else if !m.vault_beside {
+                return None;
+            }
+        } else if head == "MIGRATE" && text.contains(':') {
+            let paid = t.outputs.iter().filter(|o| o.value > 0);
+            let paid: Vec<&Address> = paid.filter_map(|o| o.address.as_ref()).collect();
+            let others: Vec<&Address> = if mine > 0 {
+                paid
+            } else if paid.contains(&a) {
+                t.inputs.iter().filter_map(|i| i.address.as_ref()).collect()
+            } else {
+                Vec::new()
+            };
+            for name in others.into_iter().filter(|x| *x != a).filter_map(&listed) {
+                for (k, n) in NETWORKS.iter().enumerate() {
+                    told[k] |= n.0 == name && !m.vault_migrate_none;
+                }
+            }
+        } else if mine == 0 && text.len() >= 8 && text.contains(':') {
+            let order =
+                "= s swap + add a - wd withdraw $+ $- loan+ loan- donate d bond ~ trade+ trade- \
+                         secure+ secure- r =< m=<"
+                    .split(' ')
+                    .any(|v| v == head.to_lowercase());
+            let first = t.outputs.iter().find_map(|o| o.address.as_ref());
+            if order && first == Some(a) {
+                for (k, n) in NETWORKS.iter().enumerate() {
+                    accounts[k] += usize::from(text.to_lowercase().contains(n.1));
+                }
+            }
+        }
+    }
+    if noted < if m.vault_nine { 9 } else { 10 } {
+        return None;
+    }
+    let least = if m.vault_orders_two { 2 } else { 3 };
+    let ordered = |k: usize| accounts[k] >= least && (accounts[1 - k] == 0 || m.vault_orders_mixed);
+    if m.vault_disagree
+        && let Some(k) = told.iter().position(|t| *t)
+    {
+        return Some(Some(NETWORKS[k].0));
+    }
+    let named: Vec<usize> = (0..2).filter(|k| told[*k] || ordered(*k)).collect();
+    Some(match named[..] {
+        [k] => Some(NETWORKS[k].0),
+        _ => None,
+    })
 }
 
 /// §3.3a "Deposit forwarding": `None` when the rule does not hold on `page`.

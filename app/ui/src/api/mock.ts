@@ -230,7 +230,7 @@ function mockVerification(req: { evidence?: string | null; case?: string | null 
     histories: { checked: 0, proved: 0, agreed: 0, mismatched: 0, unverified: 0 },
     findings: [],
     gaps: [
-      `demo mode: the facts of this ${req.case ? "saved " : ""}trace were not checked (open ChainTrail itself to verify them)`,
+      `demo mode: the facts of this ${req.case ? "saved " : ""}trace were not checked (open OpenChainTrail itself to verify them)`,
     ],
   };
 }
@@ -370,7 +370,7 @@ export async function mockCall<K extends keyof Commands>(
       // Only what has a Bitcoin address's form: an id one character short is refused, as the
       // app refuses it (the demo opened it as an address page).
       if (/^(bc1[02-9ac-hj-np-z]{11,71}|[13][1-9A-HJ-NP-Za-km-z]{25,34})$/i.test(q)) return { ...resolveAddress, address: q };
-      throw { kind: "invalid_input", message: "This is not a transaction id or an address ChainTrail can read. Check that you copied all of it, with nothing added or cut off. ChainTrail reads Bitcoin, Ethereum (with Arbitrum, OP Mainnet and Base) and Tron." };
+      throw { kind: "invalid_input", message: "This is not a transaction id or an address OpenChainTrail can read. Check that you copied all of it, with nothing added or cut off. OpenChainTrail reads Bitcoin, Ethereum (with Arbitrum, OP Mainnet and Base) and Tron." };
     }
     case "account_tx": {
       const r = req as { chain: string; hash: string };
@@ -516,6 +516,12 @@ export async function mockCall<K extends keyof Commands>(
         // A real payment into NEAR Intents, its coin still unspent when the service had paid out
         // on Tron, and the note the service gives for it from saved answers (ADR-0125).
         f0ba067b: () => import("../../fixtures/synthetic-btc_trace_near_intents.json"),
+        // Made-up payments into Bridgers and, backward, out of it, with the notes the service
+        // gives for them (ADR-0147).
+        b41d6e0b: () => import("../../fixtures/synthetic-btc_trace_bridgers.json"),
+        b41d6e15: () => import("../../fixtures/synthetic-btc_trace_bridgers_back.json"),
+        // A made-up payment into a busy address whose own payments show a swap network's vault (ADR-0148).
+        "7e0b52c9": () => import("../../fixtures/synthetic-btc_trace_swap_vault.json"),
         // Made-up payments into an address that holds an exchange's key (ADR-0132).
         "5d0c7ea9": () => import("../../fixtures/synthetic-btc_trace_company_key.json"),
       };

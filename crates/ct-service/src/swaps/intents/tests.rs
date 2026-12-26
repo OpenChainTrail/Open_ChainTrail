@@ -314,6 +314,7 @@ async fn the_demo_traces_are_what_the_service_gives() {
         data: None,
         label_notes: None,
         payout_chains: Vec::new(),
+        swap_vaults: Vec::new(),
         splits: Vec::new(),
         pays_into: Vec::new(),
         payout_matches: Vec::new(),

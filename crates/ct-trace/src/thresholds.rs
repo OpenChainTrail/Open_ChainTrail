@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use ct_core::claim::{HIGH_SCORE, MEDIUM_SCORE};
 use ct_heuristics::account::connect::{CONNECT_GIVER_MAX_PER_DAY, CONNECT_GIVER_MAX_TXS};
 use ct_heuristics::account::*;
+use ct_heuristics::bridgers::*;
 use ct_heuristics::btc::change::*;
 use ct_heuristics::btc::change_card::*;
 use ct_heuristics::btc::coinjoin::*;
@@ -22,6 +23,7 @@ use ct_heuristics::btc::payout_chain::*;
 use ct_heuristics::btc::service::*;
 use ct_heuristics::btc::shape::*;
 use ct_heuristics::btc::split::*;
+use ct_heuristics::btc::swap_vault::*;
 use ct_heuristics::listed_swap::*;
 use ct_heuristics::lookalike::*;
 use ct_heuristics::payout_match::*;
@@ -455,6 +457,16 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     |v| format!("{v}%"),
                     "3.3a"
                 ),
+                row!(
+                    "Swap network's vault: noted payments out, at least",
+                    VAULT_MIN_NOTED,
+                    "3.8"
+                ),
+                row!(
+                    "Swap network's vault: orders that name one network, at least",
+                    VAULT_MIN_ORDERS,
+                    "3.8"
+                ),
             ],
         ),
         (
@@ -718,6 +730,48 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     PAYOUT_LISTED_TRON_OVER,
                     |v| format!("{v} base units"),
                     "4.11"
+                ),
+                row!(
+                    "Bridgers: payment out before the payment's block, at most",
+                    BRIDGERS_BEFORE,
+                    |v| format!("{} hour", v / 3_600),
+                    "4.12"
+                ),
+                row!(
+                    "Bridgers: payment out after it, at most",
+                    BRIDGERS_AFTER,
+                    |v| format!("{} hours", v / 3_600),
+                    "4.12"
+                ),
+                row!(
+                    "Bridgers: payment out worth less than the bitcoin, at most",
+                    BRIDGERS_LESS_PER_MILLE,
+                    |v| format!("{}%", pct(f64::from(v) / 10.0)),
+                    "4.12"
+                ),
+                row!(
+                    "Bridgers: payment out worth more than the bitcoin, at most",
+                    BRIDGERS_MORE_PER_MILLE,
+                    |v| format!("{}%", pct(f64::from(v) / 10.0)),
+                    "4.12"
+                ),
+                row!(
+                    "Bridgers, backward: payment in before the payout's block, at most",
+                    BRIDGERS_BACK_BEFORE,
+                    |v| format!("{} hours", v / 3_600),
+                    "4.12"
+                ),
+                row!(
+                    "Bridgers, backward: payment in after it, at most",
+                    BRIDGERS_BACK_AFTER,
+                    |v| format!("{} minutes", v / 60),
+                    "4.12"
+                ),
+                row!(
+                    "Bridgers, backward: the stated amount, to one part in",
+                    BRIDGERS_BACK_PART,
+                    |v| n(v as u64),
+                    "4.12"
                 ),
             ],
         ),

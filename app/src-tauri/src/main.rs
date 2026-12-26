@@ -683,7 +683,7 @@ fn main() {
     let log = start_log();
     let context = tauri::generate_context!();
     // The built-in address sets are a file among the installer's resources (ADR-0092): in the
-    // program's folder on Windows, `Contents/Resources` on macOS, `/usr/lib/ChainTrail` from a
+    // program's folder on Windows, `Contents/Resources` on macOS, `/usr/lib/OpenChainTrail` from a
     // .deb or .rpm, inside the AppImage. Without a resource folder the labels look beside the
     // program, and say so plainly where they find nothing.
     if let Ok(dir) =
@@ -803,12 +803,12 @@ fn main() {
 /// there is one, and in a message box, because an installed app has no terminal and would
 /// otherwise just not appear. Then the program ends.
 fn could_not_start(why: &str, log: Option<&std::path::Path>) -> ! {
-    tracing::error!("ChainTrail could not start: {why}");
+    tracing::error!("OpenChainTrail could not start: {why}");
     let text = could_not_start_text(why, log);
     eprintln!("{text}");
     rfd::MessageDialog::new()
         .set_level(rfd::MessageLevel::Error)
-        .set_title("ChainTrail")
+        .set_title("OpenChainTrail")
         .set_description(text)
         .set_buttons(rfd::MessageButtons::Ok)
         .show();
@@ -817,7 +817,7 @@ fn could_not_start(why: &str, log: Option<&std::path::Path>) -> ! {
 
 fn could_not_start_text(why: &str, log: Option<&std::path::Path>) -> String {
     format!(
-        "ChainTrail could not start: {why}{}",
+        "OpenChainTrail could not start: {why}{}",
         log.map(|p| format!("\n\nDetails are in {}", ct_service::home_path(p)))
             .unwrap_or_default()
     )
@@ -831,11 +831,11 @@ mod tests {
             "no user data folder found",
             Some(std::path::Path::new("/data/chaintrail.log")),
         );
-        assert!(text.starts_with("ChainTrail could not start: no user data folder found"));
+        assert!(text.starts_with("OpenChainTrail could not start: no user data folder found"));
         assert!(text.ends_with("Details are in /data/chaintrail.log"));
         assert_eq!(
             super::could_not_start_text("x", None),
-            "ChainTrail could not start: x"
+            "OpenChainTrail could not start: x"
         );
     }
 }

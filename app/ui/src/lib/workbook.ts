@@ -29,7 +29,7 @@ import { fetchedPacks, packFrom } from "./labelUpdate";
 /** Said under the title of every workbook. */
 export const WORKBOOK_GUIDE = [
   "This workbook holds the report's answer and key figures (this sheet) and the trace data as tables on the next sheets: Leads, Transfers, Small branches and Labels. The rest of the report (what was traced, the record of what it was made with, the verification of the facts, the accounting, every lead's details and path, the method and the notes) is in the PDF and the HTML report, made from the same trace.",
-  "Every amount is exact decimal text in its asset (spreadsheet numbers keep only 15 significant digits, so an amount is never stored as one). To add amounts up, convert a copy with VALUE() and keep in mind that the result is rounded. Shares and counts of steps are numbers.",
+  "Every amount is exact decimal text in its asset (spreadsheet numbers keep only 15 significant digits, so an amount is never stored as one). The column after it, \"rounded\", holds it as a number, to sort and add up: a sum of it is rounded too. Shares and counts of steps are numbers.",
 ];
 
 /** Said where the PDF and the HTML report have a picture. */
@@ -256,6 +256,9 @@ function joinTables(parts: { id: string | null; table: Table }[], numeric: Reado
 /** Titles that are not just the column's id with spaces. */
 const COLUMN_TITLES: Readonly<Record<string, string>> = {
   amount_btc: "Amount (BTC)",
+  amount_btc_rounded: "Amount (BTC), rounded",
+  amount_rounded: "Amount, rounded",
+  traced_rounded: "Traced, rounded",
   whole_transfer: "Whole transfer on chain",
   time_utc: "Time (UTC)",
   first_seen_utc: "First seen (UTC)",
@@ -276,8 +279,23 @@ export function columnTitle(id: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+/** Amount columns followed by the same amount as a number. */
+const ROUNDED = new Set(["amount", "amount_btc", "traced"]);
+
+/** The table with a number beside each amount, to sort and to add up; the exact text stays. */
+function withNumbers(t: Table): Table {
+  const at = new Set(t.header.flatMap((h, i) => (ROUNDED.has(h) ? [i] : [])));
+  if (at.size === 0) return t;
+  const number = (v: Cell): Cell => (typeof v === "string" && /^\d+(\.\d+)?$/.test(v) ? Number(v) : "");
+  return {
+    header: t.header.flatMap((h, i) => (at.has(i) ? [h, `${h}_rounded`] : [h])),
+    rows: t.rows.map((r) => r.flatMap((v, i) => (at.has(i) ? [v, number(v)] : [v]))),
+  };
+}
+
 /** A data sheet: header row frozen and filtered, widths from the content. */
-function dataSheet(name: string, t: Table): Sheet {
+function dataSheet(name: string, exact: Table): Sheet {
+  const t = withNumbers(exact);
   const titles = t.header.map(columnTitle);
   const widths = titles.map((h, i) => {
     let w = h.length + 2;
@@ -307,7 +325,7 @@ export function picturesSheet(doc: ReportDoc): Sheet | null {
       rows.push([
         x.id,
         x.part,
-        x.supplied ? "supplied by the person making this report" : "taken in ChainTrail",
+        x.supplied ? "supplied by the person making this report" : "taken in OpenChainTrail",
         x.shows,
         x.taken,
         x.words,
@@ -349,7 +367,7 @@ export function transfersTable(view: AnyTrace): Table {
     f.to ?? "",
     ...(account
       ? [
-          f.asset.symbol,
+          f.asset.full ?? f.asset.symbol,
           f.asset.contract ?? "",
           plainUnits(f.amount, f.asset.decimals),
           plainUnits(f.equiv, t.seedAsset.decimals),

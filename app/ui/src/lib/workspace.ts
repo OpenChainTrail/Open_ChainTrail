@@ -16,18 +16,28 @@ export interface Workspace {
   cut: readonly string[];
   /** The point whose routes alone are drawn ("Show only its routes"), or null. */
   only: string | null;
+  /** Several points whose routes alone are drawn ("Show only these routes", ADR-0146); empty for none. */
+  these: readonly string[];
+  /** Points hidden themselves, with what was reached only through them ("Hide", ADR-0146). */
+  gone: readonly string[];
+  /** Points drawn as one ("Gather into one", ADR-0146), each a list of at least two. */
+  gather: readonly (readonly string[])[];
   /** The point whose routes from the start are highlighted, or null. */
   lit: string | null;
   /** The investigator's marks. */
   marks: Readonly<Record<string, MarkColour>>;
 }
 
-export const EMPTY_WORKSPACE: Workspace = { cut: [], only: null, lit: null, marks: {} };
+export const EMPTY_WORKSPACE: Workspace = { cut: [], only: null, these: [], gone: [], gather: [], lit: null, marks: {} };
 
 /** Most points a saved workspace keeps marked or cut (a saved screen state has a size limit). */
 export const WORKSPACE_MAX_IDS = 500;
 
-export const isEmptyWorkspace = (w: Workspace) => w.cut.length === 0 && w.only === null && w.lit === null && Object.keys(w.marks).length === 0;
+/** Whether anything is hidden, gathered or lit: what "Show everything" takes back. */
+export const isChanged = (w: Workspace) =>
+  w.cut.length > 0 || w.only !== null || w.these.length > 0 || w.gone.length > 0 || w.gather.length > 0 || w.lit !== null;
+
+export const isEmptyWorkspace = (w: Workspace) => !isChanged(w) && Object.keys(w.marks).length === 0;
 
 /** A workspace read back from a saved screen state, or null where it has not that shape. Ids of
  * points the trace does not have are dropped. */
@@ -35,11 +45,20 @@ export function parseWorkspace(v: unknown, has: (id: string) => boolean = () => 
   if (!v || typeof v !== "object") return null;
   const s = v as Record<string, unknown>;
   const id = (x: unknown): x is string => typeof x === "string" && x.length > 0 && x.length < 300 && has(x);
-  const cut = Array.isArray(s.cut) ? [...new Set(s.cut.filter(id))].slice(0, WORKSPACE_MAX_IDS) : [];
+  const ids = (x: unknown): string[] => (Array.isArray(x) ? [...new Set(x.filter(id))].slice(0, WORKSPACE_MAX_IDS) : []);
+  const gather: string[][] = [];
+  // Each point is in one gathering at most.
+  const taken = new Set<string>();
+  for (const g of Array.isArray(s.gather) ? s.gather : []) {
+    const own = ids(g).filter((x) => !taken.has(x));
+    if (own.length < 2 || taken.size + own.length > WORKSPACE_MAX_IDS) continue;
+    own.forEach((x) => taken.add(x));
+    gather.push(own);
+  }
   const marks: Record<string, MarkColour> = {};
   if (s.marks && typeof s.marks === "object" && !Array.isArray(s.marks))
     for (const [k, c] of Object.entries(s.marks as Record<string, unknown>).slice(0, WORKSPACE_MAX_IDS)) if (id(k) && isMarkColour(c)) marks[k] = c;
-  return { cut, only: id(s.only) ? s.only : null, lit: id(s.lit) ? s.lit : null, marks };
+  return { cut: ids(s.cut), only: id(s.only) ? s.only : null, these: ids(s.these), gone: ids(s.gone), gather, lit: id(s.lit) ? s.lit : null, marks };
 }
 
 /** Where the person put points on the graph (dragged, or "Pin it here"), by drawn point. */
@@ -118,17 +137,38 @@ export function routesThrough(t: Trace, id: string): { nodes: Set<string>; edges
   return { nodes: new Set([id, ...before, ...after]), edges };
 }
 
-/** The points the workspace leaves out of the picture: those reached only through a point whose
- * onward branch is hidden, and, with "Show only its routes", those off its routes. The start is
+/** The routes through any of these points, together. */
+function routesThroughAny(t: Trace, ids: readonly string[]): Set<string> {
+  const s = sides(t);
+  const nodes = new Set<string>();
+  for (const [next, end] of [[s.back, s.toward], [s.onward, s.away]] as const) {
+    const seen = new Set(ids);
+    const queue = [...ids];
+    while (queue.length)
+      for (const e of next.get(queue.pop()!) ?? [])
+        if (!seen.has(end(e))) {
+          seen.add(end(e));
+          queue.push(end(e));
+        }
+    seen.forEach((id) => nodes.add(id));
+  }
+  return nodes;
+}
+
+/** The points the workspace leaves out of the picture: those hidden themselves, those reached only
+ * through one or through a point whose onward branch is hidden, and, with "Show only its routes" or
+ * "Show only these routes", those off the routes. The start is
  * never left out, nor are the points in `keep` (the chosen lead's route). */
 export function leftOut(t: Trace, w: Workspace, keep: ReadonlySet<string> = new Set()): Set<string> {
   const out = new Set<string>();
-  if (w.cut.length === 0 && w.only === null) return out;
+  if (w.cut.length === 0 && w.gone.length === 0 && w.only === null && w.these.length === 0) return out;
   const s = sides(t);
   const starts = t.graph.nodes.filter((n) => n.seed).map((n) => n.id);
   let reach: Set<string> | null = null;
-  if (w.cut.length > 0) {
-    // What is still reached from the start without going on from a hidden branch's point.
+  if (w.cut.length > 0 || w.gone.length > 0) {
+    // What is still reached from the start without going on from a hidden branch's point, or
+    // through a hidden one.
+    const gone = new Set(w.gone);
     const cut = new Set(w.cut);
     reach = new Set(starts);
     const queue = [...starts];
@@ -137,14 +177,14 @@ export function leftOut(t: Trace, w: Workspace, keep: ReadonlySet<string> = new 
       if (cut.has(id)) continue;
       for (const e of s.onward.get(id) ?? []) {
         const n = s.away(e);
-        if (!reach.has(n)) {
+        if (!reach.has(n) && !gone.has(n)) {
           reach.add(n);
           queue.push(n);
         }
       }
     }
   }
-  const through = w.only !== null ? routesThrough(t, w.only).nodes : null;
+  const through = w.only !== null ? routesThrough(t, w.only).nodes : w.these.length > 0 ? routesThroughAny(t, w.these) : null;
   for (const n of t.graph.nodes) {
     if (n.seed || keep.has(n.id)) continue;
     if ((reach && !reach.has(n.id)) || (through && !through.has(n.id))) out.add(n.id);
@@ -154,7 +194,7 @@ export function leftOut(t: Trace, w: Workspace, keep: ReadonlySet<string> = new 
 
 /** How many points a hidden branch leaves out (for its menu line and the note). */
 export function cutCount(t: Trace, w: Workspace, keep: ReadonlySet<string> = new Set()): number {
-  return w.cut.length === 0 ? 0 : leftOut(t, { ...w, only: null }, keep).size;
+  return w.cut.length === 0 ? 0 : leftOut(t, { ...w, only: null, these: [], gone: [] }, keep).size;
 }
 
 // ---- changes, each one step of the undo list ----
@@ -162,9 +202,19 @@ export function cutCount(t: Trace, w: Workspace, keep: ReadonlySet<string> = new
 export type WorkspaceChange =
   | { kind: "cut"; id: string; on: boolean }
   | { kind: "only"; id: string | null }
+  | { kind: "these"; ids: readonly string[] }
+  | { kind: "gone"; ids: readonly string[] }
+  | { kind: "gather"; ids: readonly string[] }
+  /** The points gathered with this one, each on its own again. */
+  | { kind: "ungather"; id: string }
+  | { kind: "marks"; ids: readonly string[]; colour: MarkColour | null }
   | { kind: "lit"; id: string | null }
   | { kind: "mark"; id: string; colour: MarkColour | null }
   | { kind: "clear" };
+
+const once = (ids: readonly string[]) => [...new Set(ids)];
+/** No more than a saved workspace keeps: a change over it is not made, rather than made in part. */
+const fits = (ids: readonly string[]) => once(ids).length <= WORKSPACE_MAX_IDS;
 
 export function changed(w: Workspace, c: WorkspaceChange): Workspace {
   switch (c.kind) {
@@ -174,7 +224,29 @@ export function changed(w: Workspace, c: WorkspaceChange): Workspace {
       return { ...w, cut: c.on ? [...w.cut, c.id].slice(-WORKSPACE_MAX_IDS) : w.cut.filter((x) => x !== c.id) };
     }
     case "only":
-      return w.only === c.id ? w : { ...w, only: c.id };
+      return w.only === c.id && w.these.length === 0 ? w : { ...w, only: c.id, these: [] };
+    case "these":
+      return fits(c.ids) ? { ...w, only: null, these: once(c.ids) } : w;
+    case "gone":
+      return fits([...w.gone, ...c.ids]) ? { ...w, gone: once([...w.gone, ...c.ids]) } : w;
+    case "gather": {
+      // A point gathered before goes into the new one.
+      const ids = once(c.ids);
+      if (ids.length < 2 || !fits([...w.gather.flat(), ...ids])) return w;
+      const now = new Set(ids);
+      const others = w.gather.map((g) => g.filter((x) => !now.has(x))).filter((g) => g.length > 1);
+      return { ...w, gather: [...others, ids] };
+    }
+    case "ungather":
+      return w.gather.some((g) => g.includes(c.id)) ? { ...w, gather: w.gather.filter((g) => !g.includes(c.id)) } : w;
+    case "marks": {
+      const marks = { ...w.marks };
+      for (const id of c.ids) {
+        if (c.colour) marks[id] = c.colour;
+        else delete marks[id];
+      }
+      return Object.keys(marks).length > WORKSPACE_MAX_IDS ? w : { ...w, marks };
+    }
     case "lit":
       return w.lit === c.id ? w : { ...w, lit: c.id };
     case "mark": {
@@ -187,7 +259,7 @@ export function changed(w: Workspace, c: WorkspaceChange): Workspace {
     }
     case "clear":
       // "Show everything": the picture is whole again; marks are the investigator's notes and stay.
-      return w.cut.length === 0 && w.only === null && w.lit === null ? w : { ...w, cut: [], only: null, lit: null };
+      return isChanged(w) ? { ...EMPTY_WORKSPACE, marks: w.marks } : w;
   }
 }
 
@@ -246,9 +318,12 @@ export function stepWords(before: Snapshot, after: Snapshot): string {
   const a = before.ws;
   const b = after.ws;
   if (a.cut.length !== b.cut.length) return b.cut.length > a.cut.length ? "hide what follows a point" : "show what follows a point";
+  if (a.gone.length !== b.gone.length) return b.gone.length > a.gone.length ? "hide the points you chose" : "show the points you hid";
+  if (JSON.stringify(a.gather) !== JSON.stringify(b.gather)) return b.gather.flat().length > a.gather.flat().length ? "gather points into one" : "draw gathered points apart";
+  if (JSON.stringify(a.these) !== JSON.stringify(b.these)) return b.these.length > 0 ? "show only the routes you chose" : "show everything";
   if (a.only !== b.only) return b.only ? "show only a point's routes" : "show everything";
   if (a.lit !== b.lit) return b.lit ? "highlight a route" : "stop highlighting a route";
-  if (JSON.stringify(a.marks) !== JSON.stringify(b.marks)) return "a mark";
+  if (JSON.stringify(a.marks) !== JSON.stringify(b.marks)) return Math.abs(Object.keys(a.marks).length - Object.keys(b.marks).length) > 1 ? "your marks" : "a mark";
   if (before.expanded.length !== after.expanded.length) return after.expanded.length > before.expanded.length ? "open a group" : "close a group";
   if (before.followed.length !== after.followed.length) return after.followed.length > before.followed.length ? "follow a trace from a point" : "close a followed trace";
   return "the last change";

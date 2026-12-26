@@ -1,0 +1,86 @@
+// A payment into Bridgers, a swap service, or on a backward trace out of it (ADR-0147). The service's
+// Bitcoin payments carry a note of their own: on the way in the coin and the address to pay on the other
+// chain, on the way out what was paid in and by whom. Kinds of knowledge are kept apart: that the payment
+// carries the note is a fact of the ledger, what the note says is its writer's statement, the payment on
+// the other chain is a fact there, and that it is the one meant is an inference, said as one.
+
+import type { SwapOutView, SwapView } from "../api/types";
+import { formatUnits, formatUnitsShort, formatUtcDate, shortId } from "./format";
+import type { Trace } from "./model";
+import { chainName, paidIn, swapRoute, timeSpan, type SwapNote, type SwapOutLine } from "./swaps";
+
+export const BRIDGERS = "Bridgers";
+const NOTE = "the payment's own note";
+const WHAT = "a service that swaps coins across chains";
+
+/** "3,050.25 USDT on Tron", or without an amount where the note names none. */
+function wanted(o: SwapOutView): string {
+  const amount = o.recorded && typeof o.decimals === "number" ? `${formatUnitsShort(o.recorded, o.decimals)} ` : "";
+  return `${amount}${o.symbol} on ${chainName(o)}`;
+}
+
+function says(s: SwapView, o: SwapOutView): string {
+  return s.back ? `says it was made for ${wanted(o)}, paid in by ${shortId(o.recipient)}` : `asks for ${wanted(o)} to ${shortId(o.recipient)}`;
+}
+
+function line(s: SwapView, o: SwapOutView): SwapOutLine {
+  const where = chainName(o);
+  const note = `The payment's own note ${says(s, o)}.`;
+  const open = (text: string): SwapOutLine => ({ out: o, text, state: "open", inferred: false, next: null });
+  const seen = o.shown;
+  if (o.chain === null) return open(`${note} This app does not read ${where}: look the address up in an explorer of that chain.`);
+  if (seen.seen === "not_read") return open(`${note} The payment on ${where} was not looked for: ${seen.reason}.`);
+  if (seen.seen === "unclear") return open(`${note} Which payment there that was is not known: ${seen.reason}.`);
+  if (seen.seen === "differs") return { ...open(`${note} ${where} does not show that payment: ${seen.reason}.`), state: "differs" };
+  const m = seen.matched;
+  const paid = `${formatUnitsShort(seen.amount, seen.asset.decimals)} ${seen.asset.symbol}`;
+  const when = `${seen.time !== null ? ` on ${formatUtcDate(seen.time)}` : ""}${m ? `, ${timeSpan(m.seconds)} ${m.before ? "before" : "after"} the Bitcoin payment's block` : ""}`;
+  const who = s.back ? `from that address to ${shortId(m?.payee ?? "")}` : `from the service's wallet ${shortId(m?.payer ?? "")} to that address`;
+  const why = s.back ? "the address, the coin, the exact amount and the time" : "the wallet, the address, the coin, the time and what the bitcoin was worth then";
+  const route = swapRoute(s, o);
+  return {
+    out: o,
+    text: `${note} ${where} shows a payment that fits: ${paid} ${who}${when}. The note does not name the transaction: that it is this one is inferred from ${why}.`,
+    state: "shown",
+    inferred: true,
+    next: route ? { route, label: `Continue ${s.back ? "back " : ""}on ${where}` } : null,
+  };
+}
+
+export function bridgersNote(t: Trace, found: SwapView): SwapNote[] {
+  const r = found.record;
+  if (r.status !== "recorded") return [];
+  const back = found.back === true;
+  const outs = r.outs.map((o) => line(found, o));
+  const first = outs[0];
+  if (!first) return [];
+  const o = first.out;
+  const fits = first.state === "shown" ? `, and ${chainName(o)} shows a payment that fits` : "";
+  const moved = `${paidIn(found)} ${back ? "came out of" : "went into"} ${BRIDGERS}, ${WHAT}`;
+  const means = [
+    `What was read: the note in the Bitcoin payment ${shortId(found.deposit_tx)}, which reads “${r.memo}”. That the payment carries it is a fact of the Bitcoin ledger. What it says is the word of whoever wrote it.`,
+    ...(first.inferred
+      ? ["This app read the payment on the other chain from that chain itself, and it is a fact there. That it belongs to this one is an inference: it is the only payment in the hours looked at that fits."]
+      : []),
+    back
+      ? "The service pays out from money it holds: what was paid in is what this payment was made for, not the same coins. The ledgers do not say who holds the address that paid in."
+      : "The service pays out from money it holds: the payment out is what it paid for this payment, not the same coins. The address paid is the one the note asks for; the ledgers do not say who holds it.",
+    ...(first.next && BigInt(found.traced) < BigInt(found.amount)
+      ? [
+          `This trace followed ${formatUnits(found.traced, found.asset.decimals)} of the ${formatUnits(found.amount, found.asset.decimals)} ${found.asset.symbol} paid ${back ? "out" : "in"}; “${first.next.label}” follows the same part of the payment there.`,
+        ]
+      : []),
+    `The payment on the other chain is not among the facts "Verify facts" checks here. No amount and no end in this result was changed by this note.`,
+  ];
+  return [
+    {
+      found,
+      short: `${moved}. The payment's own note ${says(found, o)}${fits}.`,
+      cell: `${BRIDGERS}: its note ${says(found, o)}`,
+      basis: NOTE,
+      outs,
+      means,
+      leads: found.leads.filter((i) => i < t.leads.length),
+    },
+  ];
+}

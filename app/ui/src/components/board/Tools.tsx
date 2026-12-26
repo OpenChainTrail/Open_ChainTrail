@@ -4,12 +4,12 @@
 
 import { type ReactNode, type RefObject, useRef, useState } from "react";
 import type { BoardView } from "../../lib/boardView";
-import { formatInt } from "../../lib/format";
+import { formatInt, plural } from "../../lib/format";
 import { amountQuery, findNodes, routeToNode } from "../../lib/graph";
 import type { Layout, UnderView } from "../../lib/layout";
 import type { Trace } from "../../lib/model";
 import { shortLabel } from "../../lib/names";
-import { MARK_COLOURS, MARK_WORDS, type WorkspaceChange, isEmptyWorkspace } from "../../lib/workspace";
+import { MARK_COLOURS, MARK_WORDS, type WorkspaceChange, isChanged, isEmptyWorkspace } from "../../lib/workspace";
 import type { GraphControls } from "../GraphCanvas";
 import type { Drawing, GraphSettings } from "./drawing";
 import type { BoardSteps } from "./steps";
@@ -22,6 +22,7 @@ export function useFind({
   drawing,
   steps,
   onFound,
+  onList,
 }: {
   trace: Trace;
   /** The trace on the board, with the traces followed on from it. */
@@ -29,13 +30,17 @@ export function useFind({
   drawing: Drawing;
   steps: BoardSteps;
   onFound: (id: string) => void;
+  /** Lists everything that matches ("Find and filter"); null where the trace has no such list. */
+  onList: ((text: string) => void) | null;
 }) {
   const [text, setText] = useState("");
   const [note, setNote] = useState("");
+  const [several, setSeveral] = useState(false);
   const findIndex = useRef<{ q: string; i: number }>({ q: "", i: 0 });
   const find = () => {
     const q = text.trim();
     const matches = findNodes(bt, q);
+    setSeveral(matches.length > 1);
     if (matches.length === 0) {
       setNote(q.length < 4 && !amountQuery(q, trace.seedAsset.decimals) ? "Type at least 4 characters, or an amount." : "Not in this trace.");
       return;
@@ -59,8 +64,11 @@ export function useFind({
     edit: (value: string) => {
       setText(value);
       setNote("");
+      setSeveral(false);
     },
     find,
+    /** Several match: they can be listed. */
+    list: several && onList ? () => onList(text.trim()) : null,
   };
 }
 
@@ -90,6 +98,11 @@ export function FindForm({ view, finder }: { view: BoardView; finder: Finder }) 
           {finder.note}
         </span>
       )}
+      {finder.list && (
+        <button type="button" className="linklike small" onClick={finder.list}>
+          List them
+        </button>
+      )}
     </form>
   );
 }
@@ -112,6 +125,9 @@ export function WorkspaceBar({ steps, bt, change }: { steps: Omit<BoardSteps, "u
         Redo
       </button>
       {onlyName && <span>Only the routes through {onlyName}</span>}
+      {ws.these.length > 0 && <span>Only the routes through {ws.these.length === 1 ? nameOf(ws.these[0]!) : `${formatInt(ws.these.length)} points`}</span>}
+      {ws.gone.length > 0 && <span>{plural(ws.gone.length, "point")} hidden</span>}
+      {ws.gather.length > 0 && <span>{formatInt(ws.gather.flat().length)} gathered</span>}
       {ws.cut.length > 0 && (
         <span>
           {formatInt(ws.cut.length)} {ws.cut.length === 1 ? "branch" : "branches"} hidden
@@ -128,7 +144,7 @@ export function WorkspaceBar({ steps, bt, change }: { steps: Omit<BoardSteps, "u
           ))}
         </span>
       )}
-      {(ws.cut.length > 0 || ws.only !== null || ws.lit !== null) && (
+      {isChanged(ws) && (
         <button type="button" className="btn small subtle" onClick={() => change({ kind: "clear" })} title="Draw every point again and stop the highlight (your marks stay)">
           Show everything
         </button>
@@ -149,6 +165,9 @@ export function CanvasTools({
   advanced,
   onStart,
   controls,
+  choosing,
+  onChoose,
+  covered,
 }: {
   hidden: boolean;
   settings: GraphSettings;
@@ -160,10 +179,15 @@ export function CanvasTools({
   advanced: boolean;
   onStart: () => void;
   controls: RefObject<GraphControls | null>;
+  /** Several points are being chosen: a drag draws a box round them (ADR-0146). */
+  choosing: boolean;
+  onChoose: ((on: boolean) => void) | null;
+  /** The bar of the points chosen lies over the tools. */
+  covered: boolean;
 }) {
   const { sliderBp, setSliderBp, simplifyBox, setSimplifyBox, heavy, setSimplify } = settings;
   return (
-    <div className="canvas-tools" role="toolbar" aria-label="Graph tools" hidden={hidden}>
+    <div className={`canvas-tools${covered ? " covered" : ""}`} role="toolbar" aria-label="Graph tools" hidden={hidden}>
       {onMainOnly && (
         <label title="Draw the main route point by point, and what leaves it gathered in groups that open one route at a time. Unticked, every route is drawn">
           <input type="checkbox" checked={settings.mainOnly} onChange={(e) => onMainOnly(e.target.checked)} />
@@ -199,6 +223,17 @@ export function CanvasTools({
         <input type="checkbox" checked={layout.minimap} onChange={(e) => setLayout({ minimap: e.target.checked })} />
         Overview
       </label>
+      {onChoose && (
+        <button
+          type="button"
+          className="btn subtle"
+          aria-pressed={choosing}
+          onClick={() => onChoose(!choosing)}
+          title="Drag a box round points, or click them one by one, to hide, mark or gather them together. Holding Shift does the same at any time"
+        >
+          Select several
+        </button>
+      )}
       <button type="button" className="btn subtle" onClick={onStart} title="Show where the trace starts">
         Start
       </button>

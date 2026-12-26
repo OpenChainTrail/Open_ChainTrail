@@ -29,7 +29,7 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: write
+  contents: read
 
 # One release run at a time: two runs would both make or fill the draft and race on SHA256SUMS.
 # The tag push that publishing makes waits here, then stops at "already published".
@@ -113,6 +113,8 @@ jobs:
       id: ${{ steps.draft.outputs.id }}
       tag: ${{ steps.draft.outputs.tag }}
       skip: ${{ steps.draft.outputs.skip }}
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -152,7 +154,7 @@ jobs:
           # This version's draft: the one with its tag, or one this workflow named for it whose
           # tag GitHub renamed to "untagged-…" (an update that left the tag out, below).
           ids=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-            --jq "[.[] | select(.draft and (.tag_name == \"$tag\" or (.name == \"ChainTrail $tag\" and (.tag_name | startswith(\"untagged-\"))))) | .id] | sort | map(tostring) | join(\" \")")
+            --jq "[.[] | select(.draft and (.tag_name == \"$tag\" or (.name == \"OpenChainTrail $tag\" and (.tag_name | startswith(\"untagged-\"))))) | .id] | sort | map(tostring) | join(\" \")")
           if [ -n "$ids" ]; then
             id=${ids%% *}
             if [ "$id" != "$ids" ]; then
@@ -177,7 +179,7 @@ jobs:
             echo "Filling the existing draft release $id for $tag (now at $GITHUB_SHA)."
           else
             got=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" \
-              -f tag_name="$tag" -f target_commitish="$GITHUB_SHA" -f name="ChainTrail $tag" \
+              -f tag_name="$tag" -f target_commitish="$GITHUB_SHA" -f name="OpenChainTrail $tag" \
               -F draft=true -F prerelease=true -f body="$BODY" \
               --jq '"\(.id) \(.draft) \(.tag_name) \(.target_commitish)"')
             id=${got%% *}
@@ -234,8 +236,8 @@ jobs:
           BEFORE: ${{ steps.before.outputs.tag }}
         run: |
           set -euo pipefail
-          title="ChainTrail $TAG: what is in it"
-          [ -z "$BEFORE" ] || title="ChainTrail $TAG: what is new, changed and gone since $BEFORE"
+          title="OpenChainTrail $TAG: what is in it"
+          [ -z "$BEFORE" ] || title="OpenChainTrail $TAG: what is new, changed and gone since $BEFORE"
           node app/ui/scripts/whats-new.mjs . ${BEFORE:+before} --title "$title" > WHATS-NEW.md
           # A run's page takes 1 MB; the whole list is on the draft.
           head -c 900000 WHATS-NEW.md >> "$GITHUB_STEP_SUMMARY"
@@ -330,11 +332,11 @@ jobs:
             Linux)
               # Listed to a file first: grep -q ending the pipe early would fail it (pipefail).
               dpkg-deb -c "$OUT"/bundle/deb/*.deb > "$RUNNER_TEMP/deb.txt"
-              grep -q 'usr/lib/ChainTrail/chaintrail-address-sets.bin$' "$RUNNER_TEMP/deb.txt" \
+              grep -q 'usr/lib/OpenChainTrail/chaintrail-address-sets.bin$' "$RUNNER_TEMP/deb.txt" \
                 || { echo "::error::the .deb does not install chaintrail-address-sets.bin"; exit 1; } ;;
             macOS)
-              cmp "$sets" "$OUT/bundle/macos/ChainTrail.app/Contents/Resources/chaintrail-address-sets.bin" \
-                || { echo "::error::ChainTrail.app does not hold the address sets the build made"; exit 1; } ;;
+              cmp "$sets" "$OUT/bundle/macos/OpenChainTrail.app/Contents/Resources/chaintrail-address-sets.bin" \
+                || { echo "::error::OpenChainTrail.app does not hold the address sets the build made"; exit 1; } ;;
           esac
           echo "$(wc -c < "$sets") bytes of address sets beside the program and in the installer"
       # The Intel build is made on an Apple Silicon runner: check it is Intel code.
@@ -425,6 +427,8 @@ jobs:
     if: needs.draft.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

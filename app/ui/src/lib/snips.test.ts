@@ -73,21 +73,21 @@ describe("a snip's caption (ADR-0075 point 3)", () => {
 
   it("prints the investigator's words as theirs, and a supplied picture as supplied", () => {
     const own = pictureCaption(snip({ shows: "Graph, lead 1", words: "the sweep" }));
-    expect(own[0]).toMatch(/^Graph, lead 1, taken .* UTC\. Taken in ChainTrail; the caption is written from what was chosen on screen, not read from the picture\.$/);
+    expect(own[0]).toMatch(/^Graph, lead 1, taken .* UTC\. Taken in OpenChainTrail; the caption is written from what was chosen on screen, not read from the picture\.$/);
     expect(own).toContain("In the words of the person who took it: the sweep");
     expect(own.at(-1)).toBe(`SHA-256 of the picture as taken: ${"ab".repeat(32)}`);
     expect(pictureCaption(snip({ crop: { x: 0, y: 0, width: 10, height: 10 } }))[0]).toContain("; a part of the picture as taken.");
     const supplied = pictureCaption(snip({ kind: "supplied", trace: undefined, view: undefined, shows: "", words: "the exchange's reply" }));
     expect(supplied[0]).toBe("What it shows, in the words of the person making this report: the exchange's reply");
     expect(supplied).toContain(SUPPLIED_NOTE);
-    expect(SUPPLIED_NOTE).toContain("ChainTrail did not make or check it");
+    expect(SUPPLIED_NOTE).toContain("OpenChainTrail did not make or check it");
   });
 
   it("gives a supplied picture's fingerprints: of the file as kept, and as added where details were taken out (ADR-0090)", () => {
     const base = { kind: "supplied" as const, trace: undefined, view: undefined, shows: "", words: "photo" };
     expect(pictureCaption(snip(base)).at(-1)).toBe(`SHA-256 of the file as added: ${"ab".repeat(32)}`);
     const cleaned = pictureCaption(snip({ ...base, hidden: { found: ["location"], added_sha256: "cd".repeat(32) } }));
-    expect(cleaned.at(-2)).toMatch(/^SHA-256 of the file as kept: (ab){32}\. ChainTrail took out the details a camera or phone hides in a file/);
+    expect(cleaned.at(-2)).toMatch(/^SHA-256 of the file as kept: (ab){32}\. OpenChainTrail took out the details a camera or phone hides in a file/);
     expect(cleaned.at(-1)).toBe(`SHA-256 of the file as added: ${"cd".repeat(32)}`);
     const kept = pictureCaption(snip({ ...base, hidden: { found: ["location", "camera"], kept: true } }));
     expect(kept.at(-1)).toBe(`SHA-256 of the file as added: ${"ab".repeat(32)}. The file keeps the details a camera or phone hides in it, as the person making this report chose.`);

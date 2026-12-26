@@ -1,10 +1,10 @@
 # Third-party notices
 
-ChainTrail is licensed under the Apache License 2.0 (see LICENSE). It includes the third-party software below, each under its own licence. Every component is used unmodified; its source is available at the address given.
+OpenChainTrail is licensed under the Apache License 2.0 (see LICENSE). It includes the third-party software below, each under its own licence. Every component is used unmodified; its source is available at the address given.
 
 ## Address label data
 
-The app includes the address label packs of data/labels. Each label names its source; a label is that source's attribution, not proof. The data is used under the licences below; packs were filtered to the supported chains and converted to ChainTrail's format. Details per source: data/labels/SOURCES.md.
+The app includes the address label packs of data/labels. Each label names its source; a label is that source's attribution, not proof. The data is used under the licences below; packs were filtered to the supported chains and converted to OpenChainTrail's format. Details per source: data/labels/SOURCES.md.
 
 - Contains public sector information licensed under the Open Government Licence v3.0 (UK sanctions list, https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
 - Consolidated list of persons, groups and entities subject to EU financial sanctions: © European Union, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
@@ -28,6 +28,7 @@ The app includes the address label packs of data/labels. Each label names its so
 | bttc-bridge | https://github.com/bttcprotocol/bttc-docs/blob/2acf905929f55a267898198035923d9194138704/docs/smartcontract/genesis-contracts.md | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from bttcprotocol/bttc-docs (no licence file) |
 | chainflip | https://github.com/chainflip-io/chainflip-backend/blob/c21270385eb00a6af828b584ba930f8842b7741f/state-chain/node/src/chain_spec/berghain.rs | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from chainflip-io/chainflip-backend (Apache-2.0) |
 | chainlink-ccip | https://github.com/smartcontractkit/documentation/blob/2cc4d91812fb7ce1815be063479092ac7d785aed/src/config/data/ccip/v1_2_0/mainnet/chains.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from smartcontractkit/documentation (MIT) |
+| change-addresses | https://registry.opendata.aws/aws-public-blockchain/ | Ledger facts |
 | circle-cctp | https://developers.circle.com/cctp/references/contract-addresses | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from Circle's developer documentation, the minter and transmitter confirmed on the ledger |
 | codatta-sample | https://huggingface.co/datasets/Humanbased-AI/Crypto-Address-Annotation-10K | OpenRAIL as tagged on the data set's page; only addresses, entity names and categories are taken; built in by the owner's decision of 2026-12-22 |
 | coinbase-cbbtc-reserves | https://web.archive.org/web/20261012142232/https://www.coinbase.com/cbBTC/proof-of-reserves | Published by the company so that anyone can verify its reserves; only the addresses and the company's own description of them are taken (facts). Read once from the Internet Archive's copy of the page; built in by the owner's decision of 2026-12-18 (docs/LABEL_SOURCES.md) |
@@ -41,12 +42,15 @@ The app includes the address label packs of data/labels. Each label names its so
 | court-order-deposits-unconfirmed | https://www.govinfo.gov/app/collection/uscourts | US court opinions (public record, published by the US Government Publishing Office); addresses and what the order says about them only |
 | court-order-deposits | https://www.govinfo.gov/app/collection/uscourts | US court records (public record: opinions published by the US Government Publishing Office, filings from CourtListener's RECAP archive); addresses and what the document says about them only |
 | court-redacted-addresses | https://www.justice.gov/ | US government work (public domain); the match to the ledger is this project's |
+| court-taiwan-roles | https://data.mendeley.com/datasets/62dmsngtfb/3 | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/): Judicially Grounded Virtual Asset Address Labels, https://doi.org/10.17632/62dmsngtfb.3; addresses another pack names left out, exchanges' deposit addresses told apart on the ledger, converted |
 | cow-protocol | https://github.com/cowprotocol/docs/blob/54d4395dcb7e3b2f78835f64b7a8aa131c5122b5/docs/cow-protocol/reference/contracts/core/README.mdx | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from cowprotocol/docs (LGPL-3.0; the source of docs.cow.fi) |
 | curve | https://github.com/CurveDocs/curve-docs/blob/dbe555e1baba1cc78645c24d860c16e87d0dab58/docs/deployments/deployment-data.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from CurveDocs/curve-docs (no licence file) |
 | debridge | https://docs.debridge.com/ | Stated by the service so that anyone can pay into it; only the addresses and what the service calls them are taken (facts) |
 | defihacklabs-attackers | https://github.com/SunWeb3Sec/DeFiHackLabs/tree/e2bcc1b5f04c024059cf2bdf6477fff54bfe5651/src/test | Apache-2.0 |
 | defillama-cex-wallets | https://github.com/DefiLlama/DefiLlama-Adapters | The repository states no licence; only addresses and the exchange each is listed under are taken (facts). Built in under ADR-0110; kept by the owner's decision of 2026-12-23 |
 | deposit-contracts | https://registry.opendata.aws/aws-public-blockchain/ | Ledger facts |
+| deribit-deposits | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md | MIT (the copy, dawsbot/eth-labels) and ledger facts; the page is Etherscan's, whose terms of service restrict reuse of its content (built in by the owner's decision, ADR-0063) |
+| etherscan-scams | https://etherscan.io/labelcloud | MIT (the copy, dawsbot/eth-labels); the tags are Etherscan's, whose terms of service restrict reuse of its content (built in by the owner's decision, ADR-0063) |
 | etherscan-tags | https://etherscan.io/labelcloud | MIT (the copy, dawsbot/eth-labels); the tags are Etherscan's, whose terms of service restrict reuse of its content (built in by the owner's decision, ADR-0063, ADR-0101) |
 | eu-sanctions | https://webgate.ec.europa.eu/fsd/fsf | © European Union; reuse allowed with the source named (CC BY 4.0). Only addresses, names and reference numbers are taken |
 | ex-binance | https://www.binance.com/en/proof-of-reserves | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
@@ -149,6 +153,7 @@ The app includes the address label packs of data/labels. Each label names its so
 | tayvano-service-deposits | https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265 | CC0-1.0 |
 | tayvano-thefts | https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts | CC0-1.0 |
 | tether-usdt-issuer | https://etherscan.io/address/0xdac17f958d2ee523a2206206994597c13d831ec7#readContract | Ledger data (public): owner() of the USDT token contracts |
+| thorchain-past-vaults | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md | Ledger facts; found by the project's own test (ADR-0137, addendum) |
 | thorchain | https://docs.thorchain.org/ | Stated by the network so that anyone can pay into it; only the addresses and what the network calls them are taken (facts) |
 | tornado-cash-pools | https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from tornadocash/tornado-cli (ISC (package.json)) |
 | tron-deposit-addresses-reported | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md | Ledger facts and the name of a service, as a third party's public page states it for the wallets that pay the fees (facts, attributed to it; opened one at a time by a person) |
@@ -158,7 +163,7 @@ The app includes the address label packs of data/labels. Each label names its so
 | uk-sanctions | https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml | Open Government Licence v3.0 (contains public sector information licensed under it) |
 | uniswap | https://github.com/Uniswap/docs/blob/5de2d36057d29ad7d5323787f9cc62208daed652/content/protocols/v2/deployments.mdx | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from Uniswap/docs (MIT) |
 | velora | https://github.com/VeloraDEX/docs/blob/246ad6d464f835e7ecec1693aecdab75bf02ad24/resources/contracts.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from VeloraDEX/docs (MIT) |
-| walletexplorer-published-groups | https://www.walletexplorer.com/info | Addresses only, read from the site's own CSV export (facts, attributed to the site); the name is ChainTrail's own match (ADR-0107) |
+| walletexplorer-published-groups | https://www.walletexplorer.com/info | Addresses only, read from the site's own CSV export (facts, attributed to the site); the name is OpenChainTrail's own match (ADR-0107) |
 | walletexplorer-wallets | https://www.walletexplorer.com/info | Addresses and the wallet's name only, read from the site's own CSV export (facts, attributed to the site); built in by the owner's decisions (ADR-0063 addenda of 2026-12-19) |
 | wanchain | https://docs.wanchain.org/ | Stated by the service so that anyone can pay into it; only the addresses and what the service calls them are taken (facts) |
 | wbtc-custody | https://etherscan.io/address/0xe5a5f138005e19a3e6d0fe68b039397eeef2322b#readContract | Read from the Ethereum ledger (public facts) |

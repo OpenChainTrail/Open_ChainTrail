@@ -2,10 +2,10 @@
 // with its level; what it rests on and the rule open in place. Under it the other addresses of the
 // same key, which is arithmetic and no name.
 
-import type { Chain, KeyNameView, SameKeyView } from "../api/types";
+import type { Chain, KeyNameView, SameKeyView, SwapVaultView } from "../api/types";
 import { CHAIN_NAMES } from "../lib/assets";
 import { keyNameWords } from "../lib/keyName";
-import { reasons, ruleById } from "../lib/rules";
+import { claimRule, reasons, ruleById } from "../lib/rules";
 import { href } from "../lib/route";
 import { CategoryTag, Meter } from "./bits";
 import { Why } from "./Why";
@@ -29,6 +29,32 @@ export function KeyNameNote({ found }: { found: KeyNameView }) {
           </p>
         ))}
         <Why reasons={reasons(ruleById(found.rule))} />
+      </details>
+    </section>
+  );
+}
+
+/** A swap network's vault, told by the notes in its own payments (ADR-0148). */
+export function VaultNote({ found }: { found: SwapVaultView }) {
+  if (found.claim.kind !== "inference") return null;
+  return (
+    <section className="key-name" aria-label={found.title} style={{ display: "grid", gap: 4, padding: "8px 0" }}>
+      <div className="lead-meta" style={{ color: "var(--ink)", fontSize: "var(--text-m)" }}>
+        <strong>{found.title}</strong>
+        <CategoryTag category="bridge" />
+        <Meter confidence={found.claim.confidence} />
+        <span className="basis inference">Inferred</span>
+      </div>
+      <p className="small">Its own payments carry the notes that THORChain, and networks built like it, write into every payment.</p>
+      <details className="fold">
+        <summary>What this rests on, and what it means</summary>
+        {found.claim.evidence.map((e) => (
+          <p key={e} className="small" style={{ overflowWrap: "anywhere" }}>
+            {`${e.charAt(0).toUpperCase()}${e.slice(1)}.`}
+          </p>
+        ))}
+        <p className="small">A vault pools what everybody pays in, so it belongs to no customer. Where a payment went is in the network's own record of the swap. This is a lead, not proof.</p>
+        <Why reasons={reasons(claimRule(found.claim))} />
       </details>
     </section>
   );

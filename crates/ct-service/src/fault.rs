@@ -11,7 +11,7 @@ use std::task::Poll;
 use crate::error::ServiceError;
 
 /// What the person reads. The place in the program is in the log ([`log_faults`]).
-const MESSAGE: &str = "ChainTrail hit a fault of its own and stopped this request. The rest of the program goes on. Please try again. If it happens every time, report it as a problem.";
+const MESSAGE: &str = "OpenChainTrail hit a fault of its own and stopped this request. The rest of the program goes on. Please try again. If it happens every time, report it as a problem.";
 
 fn fault(_: Box<dyn Any + Send>) -> ServiceError {
     ServiceError::internal(MESSAGE)

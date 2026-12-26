@@ -1,4 +1,4 @@
-# ChainTrail
+# OpenChainTrail
 
 **Free, open-source cryptocurrency tracing.** Follow a payment forwards or backwards on Bitcoin, Ethereum, Tron,
 Arbitrum One, OP Mainnet and Base, see where the money ended up (an exchange, a mixer, a bridge, a sanctioned
@@ -30,13 +30,21 @@ source. Once it is out, take the installer for your system from there: `.msi` or
 | macOS | `shasum -a 256 -c SHA256SUMS --ignore-missing` | your installer's line ends in `OK` |
 | Linux | `sha256sum -c SHA256SUMS --ignore-missing` | your installer's line ends in `OK` |
 
-Delete a file that fails the check.
+Delete a file that fails the check. A matching hash says the download arrived whole, and nothing more: whoever could
+swap the installer on the release page could swap `SHA256SUMS` beside it. The stronger check says where the file was
+built. With the [GitHub CLI](https://cli.github.com), on any system:
+
+```sh
+gh attestation verify <installer> --repo OpenChainTrail/Open_ChainTrail
+```
+
+It passes only for a file that this repository's own release workflow built, as GitHub's signed record says.
 
 **Your system will warn you**, because the installers are not code-signed yet. Only for a file that passed:
 
 - Windows: on "Windows protected your PC", choose *More info*, then *Run anyway*.
 - macOS: open the app once, then *System Settings → Privacy & Security → Open Anyway*.
-- Linux AppImage: `chmod +x ChainTrail_*.AppImage` first.
+- Linux AppImage: `chmod +x OpenChainTrail_*.AppImage` first.
 
 More on checking a download, macOS saying the app "is damaged", test builds, and running from source or in your
 browser: [docs/INSTALL.md](docs/INSTALL.md).
@@ -115,7 +123,7 @@ unless you set a proxy in Settings. A service you use with your own key can tie 
 
 ## Disclaimer
 
-ChainTrail is provided as is, without warranty of any kind (see the Apache License 2.0). It reads public blockchain
+OpenChainTrail is provided as is, without warranty of any kind (see the Apache License 2.0). It reads public blockchain
 data; what it infers is marked as inferred, with its confidence. **A label is an attribution by the source it
 names, not proof** of who controls an address or that anyone did wrong: labels from court filings are allegations,
 research and community lists can be wrong, and an old exchange list may be out of date. Names of exchanges and other

@@ -21,9 +21,6 @@ import { AccountTraceView } from "./views/AccountTraceView";
 import { AccountTxView } from "./views/AccountTxView";
 import { AddressView } from "./views/AddressView";
 import { CaseTraceView } from "./views/CaseTraceView";
-import { CasesView } from "./views/CasesView";
-import { CaseView } from "./views/CaseView";
-import { GlossaryView } from "./views/GlossaryView";
 import { Home } from "./views/Home";
 import { TraceView } from "./views/TraceView";
 import { TxView } from "./views/TxView";
@@ -34,7 +31,10 @@ const Accuracy = laterPage(() => import("./views/AccuracyView").then((m) => m.Ac
 const Labels = laterPage(() => import("./views/LabelsView").then((m) => m.LabelsView));
 const Connect = laterPage(() => import("./views/ConnectView").then((m) => m.ConnectView));
 const Settings = laterPage<{ section?: string; version: string | null }>(() => import("./views/SettingsView").then((m) => m.SettingsView));
-const LATER = [Labels, Settings, Accuracy, Connect];
+const Glossary = laterPage<{ term?: string }>(() => import("./views/GlossaryView").then((m) => m.GlossaryView));
+const Cases = laterPage(() => import("./views/CasesView").then((m) => m.CasesView));
+const Case = laterPage<{ id: string }>(() => import("./views/CaseView").then((m) => m.CaseView));
+const LATER = [Labels, Settings, Accuracy, Connect, Glossary, Cases, Case];
 
 function Logo() {
   return (
@@ -259,7 +259,7 @@ export function App() {
       page = <Settings.Page section={route.section} version={status?.version ?? null} />;
       break;
     case "glossary":
-      page = <GlossaryView key={route.term ?? ""} term={route.term} />;
+      page = <Glossary.Page key={route.term ?? ""} term={route.term} />;
       break;
     case "accuracy":
       page = <Accuracy.Page key={route.row ?? ""} row={route.row} />;
@@ -268,10 +268,10 @@ export function App() {
       page = <Connect.Page addresses={route.addresses ?? []} run={route.run === true} wallets={route.wallets} steps={route.steps} chain={route.chain} />;
       break;
     case "cases":
-      page = <CasesView />;
+      page = <Cases.Page />;
       break;
     case "case":
-      page = <CaseView key={route.id} id={route.id} />;
+      page = <Case.Page key={route.id} id={route.id} />;
       break;
     case "ctrace":
       page = <CaseTraceView key={`${route.id}/${route.trace}/${route.lead ?? ""}`} id={route.id} trace={route.trace} lead={route.lead} />;
@@ -304,7 +304,7 @@ export function App() {
         <div className="topbar">
           <a className="brand" href={href({ page: "home" })}>
             <Logo />
-            ChainTrail
+            OpenChainTrail
           </a>
           {/* The start page's big box is its search: one box there, not two. */}
           {route.page === "home" ? <span className="topbar-fill" aria-hidden="true" /> : <Search onLookup={(q) => void lookup(q)} page={href(route)} />}

@@ -182,7 +182,7 @@ describe("the build a report names", () => {
     expect(versionText("0.1.0", "")).toBe("0.1.0");
     expect(statusVersion(null)).toBeNull();
     for (const doc of [shortReport(btc, { app: "0.1.0, build 67e3288" }, when), traceReport(btc, { app: "0.1.0, build 67e3288" }, when)])
-      expect(said(doc.blocks)).toContain("ChainTrail 0.1.0, build 67e3288");
+      expect(said(doc.blocks)).toContain("OpenChainTrail 0.1.0, build 67e3288");
   });
 });
 

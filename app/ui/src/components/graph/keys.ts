@@ -48,6 +48,22 @@ export function onGraphKey(g: Shared, controls: GraphControls | null, e: Keyboar
   const cy = g.cy;
   if (!cy) return;
   const selected = g.now.selected;
+  if (e.key === "Escape" && ((g.now.several?.length ?? 0) > 0 || g.now.choosing)) {
+    g.now.onSeveralDone?.();
+    say("No points are chosen together any more");
+    return;
+  }
+  // Space takes the selected point among several, or out of them (ADR-0146).
+  if (e.key === " " && selected?.type === "node" && g.now.onSeveral) {
+    e.preventDefault();
+    const n = cy.getElementById(selected.id);
+    if (n.empty() || n.hasClass("payer") || n.hasClass("seed")) say("The start is always drawn");
+    else {
+      say(g.now.several?.includes(selected.id) ? "Taken out" : "Chosen together with the others");
+      g.now.onSeveral([selected.id], false);
+    }
+    return;
+  }
   if (e.key === "Escape") {
     g.now.onSelect(null);
     say("Selection cleared");

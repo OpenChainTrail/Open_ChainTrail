@@ -1,7 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { continuationTrail, externalHref, href, ownRoute, pageKey, pageTitle, paramsForAccountSeed, paramsForSeed, parseRoute, safeHref, sameAccountTrace, sameTrace } from "./route";
+import { bareSeed, markTrail, trailMark, continuationTrail, externalHref, href, ownRoute, pageKey, pageTitle, paramsForAccountSeed, paramsForSeed, parseRoute, safeHref, sameAccountTrace, sameTrace } from "./route";
+import { shortSeed } from "./format";
 
 const T = "fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264";
+
+describe("how a trace went on is kept in its trail", () => {
+  const A = `${"a".repeat(64)}:1`;
+  it("marks the last seed once, the stronger word kept, and reads it back", () => {
+    const chain = markTrail(A, "chain")!;
+    expect(chain).toBe(`${A} [past a possible payout chain]`);
+    expect(markTrail(chain, "chain")).toBe(chain);
+    const service = markTrail(chain, "service")!;
+    expect(service).toBe(`${A} [through a service]`);
+    expect(markTrail(service, "chain")).toBe(service);
+    expect([A, null, undefined, ""].map(trailMark)).toEqual([null, null, null, null]);
+    expect(trailMark(`${chain} > ${A}`)).toBe("chain");
+    expect(trailMark(`${chain} > ${service} > ${A}`)).toBe("service");
+    // A look past a sweep is one trace; a trace on from it is past the service.
+    const look = markTrail(A, "sweep")!;
+    expect(trailMark(look)).toBe("sweep");
+    expect(trailMark(`${look} > ${A}`)).toBe("service");
+    expect(bareSeed(chain)).toBe(A);
+    expect(paramsForSeed(bareSeed(chain), "forward")).toMatchObject({ vout: 1 });
+    expect(shortSeed(chain)).toBe(shortSeed(A));
+  });
+});
 
 describe("the person's word that a payment is theirs", () => {
   it("is carried by look-up pages and added to a trace link only when said", () => {
@@ -203,12 +226,12 @@ describe("malformed links", () => {
 
 describe("page titles and page changes", () => {
   it("name the page, never an address, hash or case", () => {
-    expect(pageTitle(parseRoute("#/"))).toBe("ChainTrail");
-    expect(pageTitle(parseRoute("#/cases"))).toBe("Cases · ChainTrail");
-    expect(pageTitle(parseRoute("#/case/abc"))).toBe("Case · ChainTrail");
-    expect(pageTitle(parseRoute(`#/tx/${T}`))).toBe("Bitcoin transaction · ChainTrail");
-    expect(pageTitle(parseRoute(`#/tron/tx/${T}`))).toBe("Tron transaction · ChainTrail");
-    expect(pageTitle(parseRoute(`#/trace?chain=ethereum&hash=0x${T}&to=0x${"1".repeat(40)}`))).toBe("Ethereum trace · ChainTrail");
+    expect(pageTitle(parseRoute("#/"))).toBe("OpenChainTrail");
+    expect(pageTitle(parseRoute("#/cases"))).toBe("Cases · OpenChainTrail");
+    expect(pageTitle(parseRoute("#/case/abc"))).toBe("Case · OpenChainTrail");
+    expect(pageTitle(parseRoute(`#/tx/${T}`))).toBe("Bitcoin transaction · OpenChainTrail");
+    expect(pageTitle(parseRoute(`#/tron/tx/${T}`))).toBe("Tron transaction · OpenChainTrail");
+    expect(pageTitle(parseRoute(`#/trace?chain=ethereum&hash=0x${T}&to=0x${"1".repeat(40)}`))).toBe("Ethereum trace · OpenChainTrail");
     for (const h of [`#/tx/${T}`, "#/case/abc/trace/t1", "#/address/bc1qxyz"]) expect(pageTitle(parseRoute(h))).not.toMatch(/abc|t1|bc1|fc78/);
   });
 
@@ -250,6 +273,8 @@ describe("traces past a service (ADR-0077)", () => {
     };
     const a = parseRoute(href(acc));
     expect(a.page === "atrace" && a.params?.through && !a.params.look).toBe(true);
+    const chained = parseRoute(href({ ...btc, params: { ...btc.params, look: undefined, through: undefined, chained: true } }));
+    expect(chained).toMatchObject({ params: { chained: true, through: undefined, matched: undefined } });
     const plain = parseRoute(href({ ...btc, params: { ...btc.params, look: undefined, through: undefined } }));
     expect(plain.page === "trace" && (plain.params?.look ?? plain.params?.through)).toBeFalsy();
   });

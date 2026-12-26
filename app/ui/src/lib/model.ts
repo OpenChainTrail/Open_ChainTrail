@@ -44,11 +44,12 @@ import type {
   ListingView,
   NodeKind,
   StartPayersView,
+  SwapVaultView,
   TraceView,
 } from "../api/types";
 import { NATIVE } from "./assets";
 import { type CrossFacts, type CrossStatus, bridgedAmount, crossFacts, crossLabel, sentAcross } from "./cross";
-import { formatShare, formatUnitsShort, shortId } from "./format";
+import { formatShare, formatUnitsShort, shortId, tokenSymbol } from "./format";
 import { leadKindExplanation, leadKindName, leadTitle } from "./meaning";
 import { labelledStopKind, labelledStopTitle, plainStopTitle, busyTitle, isBusyOnly, isPlainContract, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
 import { quoted } from "./names";
@@ -56,10 +57,13 @@ import { categoryName } from "./meaning";
 import { href } from "./route";
 
 export interface MAsset {
+  /** As shown (`tokenSymbol`). */
   symbol: string;
   decimals: number;
   /** Token contract; null for the native coin. */
   contract: string | null;
+  /** The symbol as the token's contract gives it, where the one shown is cut or changed. */
+  full?: string;
 }
 
 export const BTC: MAsset = { symbol: "BTC", decimals: 8, contract: null };
@@ -542,6 +546,14 @@ function withoutAtStart(lead: MNodeLead | null, leads: MLead[]): MNodeLead | nul
 
 const big = (n: number | string | null | undefined): bigint => BigInt(n ?? 0);
 
+/** An end the trace knew only as a busy wallet, as the vault its own payments show it to be. The payments were
+ * read beside the trace, so its record, and with it "Verify facts", knows nothing of them: said in the evidence. */
+function asVault(l: MLead, v: SwapVaultView): MLead {
+  if (v.claim.kind !== "inference") return l;
+  const evidence = [...v.claim.evidence, "those payments were read beside the trace: “Verify facts” does not check them"];
+  return { ...l, title: v.title, category: "bridge", confidence: v.claim.confidence, claim: { ...v.claim, evidence } };
+}
+
 export function fromBtc(view: TraceView): Trace {
   const r = view.report;
   const labelsSeen: MLabelSeen[] = r.labels_seen.map((l) => ({ address: l.address.value, entity: l.entity, category: l.category, claim: l.claim }));
@@ -565,6 +577,9 @@ export function fromBtc(view: TraceView): Trace {
     path: l.path,
   }));
   const leads = nameLeads(r.direction, r.config.max_hops, unnamed, labelsSeen, view.label_notes?.labels ?? []);
+  // A busy end whose own payments show a swap network's vault is said as that everywhere (ADR-0148).
+  for (const v of view.swap_vaults ?? []) for (const i of v.leads ?? []) if (leads[i]) leads[i] = asVault(leads[i], v);
+  const vaultAt = (address: string | null) => view.swap_vaults?.find((v) => v.address === address);
   const splits = new Map((view.splits ?? []).map((s) => [s.txid, s.percent]));
   const roleOf = (txid: string, role: FlowRole): MRole => (role.role === "change" && splits.has(txid) ? { ...role, split: splits.get(txid)! } : role);
   if (r.direction === "forward")
@@ -578,8 +593,8 @@ export function fromBtc(view: TraceView): Trace {
     label: n.label,
     seed: n.seed,
     hop: n.hop,
-    entity: n.entity,
-    category: n.category,
+    entity: vaultAt(n.address)?.title ?? n.entity,
+    category: vaultAt(n.address) ? "bridge" : n.category,
     confidence: n.confidence,
     lead: withoutAtStart(
       n.lead
@@ -587,7 +602,7 @@ export function fromBtc(view: TraceView): Trace {
             index: n.lead.index,
             kind: n.lead.kind,
             title: leads[n.lead.index]?.title ?? n.lead.title,
-            confidence: n.lead.confidence,
+            confidence: leads[n.lead.index]?.confidence ?? n.lead.confidence,
             equiv: big(n.lead.amount),
             others: n.lead.others,
           }
@@ -679,7 +694,8 @@ export function fromBtc(view: TraceView): Trace {
 // ---- Ethereum and Tron ---------------------------------------------------------------------
 
 export function asset(a: Asset): MAsset {
-  return { symbol: a.symbol, decimals: a.decimals, contract: a.contract?.value ?? null };
+  const symbol = tokenSymbol(a.symbol);
+  return { symbol, decimals: a.decimals, contract: a.contract?.value ?? null, ...(symbol === a.symbol ? {} : { full: a.symbol }) };
 }
 
 /** Same asset (native coins have no contract). */
@@ -1455,7 +1471,7 @@ export function traceTokens(t: Trace): { symbol: string; contract: string | null
     { asset: t.seedAsset, amount: 0n },
     ...t.flows.map((f) => ({ asset: f.asset, amount: 0n })),
     ...t.leads.map((l) => ({ asset: l.asset, amount: 0n })),
-  ]).map((x) => ({ symbol: x.asset.symbol, contract: x.asset.contract }));
+  ]).map((x) => ({ symbol: x.asset.full ?? x.asset.symbol, contract: x.asset.contract }));
 }
 
 /** When the seed transaction (or a transaction on a route) happened, if the report says. */

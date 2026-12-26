@@ -8,7 +8,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { call } from "../api/client";
 import type { FreezeView, LabelView } from "../api/types";
 import { isEvm, knownToken } from "../lib/assets";
-import { formatShare, formatUnits, formatUtc } from "../lib/format";
+import { formatShare, formatUnits, formatUtc, tokenSymbol } from "../lib/format";
 import { freezeSummaryLines } from "../lib/freezes";
 import { labelLookupRequest } from "../lib/labelLookup";
 import { categoryName, describeClaim } from "../lib/meaning";
@@ -19,13 +19,13 @@ import { Amount, Id } from "./bits";
 import { FreezeLists } from "./FreezeLists";
 
 function amountText(a: MAsset, units: bigint): string {
-  return `${formatUnits(units, a.decimals)} ${a.symbol}`;
+  return `${formatUnits(units, a.decimals)} ${tokenSymbol(a.symbol)}`;
 }
 
 function assetLine(t: Trace, a: MAsset): string {
   if (!a.contract) return `${a.symbol} (the native coin)`;
   const known = t.chain !== "bitcoin" ? knownToken(t.chain, a.contract) : undefined;
-  return `${a.symbol}, token contract ${a.contract}${known ? ` (${known.issuer}'s official contract)` : " (check this is the token you expect: anyone can name a token)"}`;
+  return `${tokenSymbol(a.symbol)}, token contract ${a.contract}${known ? ` (${known.issuer}'s official contract)` : " (check this is the token you expect: anyone can name a token)"}`;
 }
 
 /** One transfer into the endpoint (forward) or out of the source (backward). */
@@ -96,7 +96,7 @@ export function AccountRequestBlock({ trace: t, node, lead }: { trace: Trace; no
       ? `${paid.toLowerCase()} this address ${amountText(a, d.onChain)}, traced share ${amountText(a, d.traced)} (${formatShare(d.traced, d.onChain)})`
       : `traced share ${amountText(a, d.traced)}`;
   const text = [
-    "ChainTrail trace summary. This is a lead, not proof: check it before acting on it.",
+    "OpenChainTrail trace summary. This is a lead, not proof: check it before acting on it.",
     `Generated: ${formatUtc(Date.now() / 1000)}`,
     `Trace: ${forward ? "forward" : "backward"} on ${t.chain} from ${t.seed} (${amountText(t.seedAsset, t.seedAmount)}); allocation rule ${RULE_NAMES[t.rule]}`,
     `Lead: ${lead.title}${lead.category ? ` (${leadCategory(lead)})` : ""}`,
@@ -309,7 +309,7 @@ export function AccountFreezeBlock({ trace: t, node, leads }: { trace: Trace; no
   const moved = balance !== null && balance < held;
   const allocated = leads.some((l) => isAllocated(t, l));
   const text = [
-    "ChainTrail summary for a freeze request. This is a lead, not proof: check it before acting on it.",
+    "OpenChainTrail summary for a freeze request. This is a lead, not proof: check it before acting on it.",
     `Generated: ${formatUtc(Date.now() / 1000)}`,
     `Trace: ${t.direction} on ${t.chain} from ${t.seed} (${amountText(t.seedAsset, t.seedAmount)})${t.generatedAt ? `, run ${formatUtc(t.generatedAt)}` : ""}; allocation rule ${RULE_NAMES[t.rule]}`,
     `Address: ${address}`,
