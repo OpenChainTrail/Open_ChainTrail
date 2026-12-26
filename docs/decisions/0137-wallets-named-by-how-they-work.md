@@ -236,5 +236,10 @@ spent alone or with the same company only in 80 of 100 spends.
    107 days, because small businesses move their own collecting address from one exchange to another. With the second sign, the address is itself emptied
    whole into the company's named wallets, 47 were right and 1 wrong on days not opened before (test 45, line: 1 in 25; the one is
    WazirX called Binance). So the label says "at the service", and the note that it may be a business customer's account. Of 36
-   found, seven already had the same name, ten were left out after their payments were read, two of those because their newest
-   money goes to another exchange, and 19 are built in, Medium.
+   found, seven already had the same name and ten were left out after their payments were read. Of the 19 left, seven more were
+   taken back the same day: on 60 more days they look like small services' own wallets that pay into an account at Binance or
+   Bybit (one so called was Quidax's own hot wallet). So the second sign is weaker than the test said, and a third is asked:
+   the address is spent together with others of the exchange, or is paid by its named wallets. 12 are built in, Medium.
+8. **Eleven names read on Arkham Intelligence's public pages** the same day are in `named-wallets-reported`, each with what the
+   ledger shows beside it. For Crypto.com, Belqi.net and Quidax's two wallets the ledger supports the name; for the others
+   (Okpay, Crypto Bot, Lemon Cash, YoBit, Robinhood, Cobo, B2C2) it only fits the kind of wallet, and the note says so.
