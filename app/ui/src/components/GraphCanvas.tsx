@@ -17,7 +17,7 @@ import { onThemeChange } from "../lib/theme";
 import { glide } from "./graph/arrange";
 import { makeControls } from "./graph/controls";
 import { DEBUG, MARK_CLASSES, draw, drawnFor } from "./graph/draw";
-import { createGraph } from "./graph/events";
+import { coarsePointer, createGraph } from "./graph/events";
 import { fontsAreIn, graphFonts } from "./graph/fonts";
 import { onGraphKey } from "./graph/keys";
 import { Captions } from "./graph/Captions";
@@ -140,7 +140,7 @@ function markPath(g: Shared, cy: Core, path: GraphCanvasProps["path"], focusId: 
 }
 
 /** What is lit, in view, chosen and marked on it, in this order after each drawing. */
-function useChoice(g: Shared, { display, path, pathKept = false, focusId, viewTarget, selected, marks }: GraphCanvasProps) {
+function useChoice(g: Shared, { display, path, pathKept = false, focusId, viewTarget, selected, marks, several }: GraphCanvasProps) {
   useEffect(() => {
     if (g.cy) markPath(g, g.cy, path, focusId, pathKept);
   }, [g, display, path, focusId, pathKept]);
@@ -179,6 +179,16 @@ function useChoice(g: Shared, { display, path, pathKept = false, focusId, viewTa
     });
   }, [g, display, marks]);
 
+  // Several points chosen together (ADR-0146).
+  useEffect(() => {
+    const cy = g.cy;
+    if (!cy) return;
+    cy.batch(() => {
+      cy.nodes().removeClass("several");
+      for (const id of several ?? []) cy.getElementById(id).addClass("several");
+    });
+  }, [g, display, several]);
+
   // Last: once the view has been worked out on the new layout, let nodes glide there.
   useEffect(() => {
     const from = g.glideFrom;
@@ -189,16 +199,18 @@ function useChoice(g: Shared, { display, path, pathKept = false, focusId, viewTa
 
 /** Touch screens: the graph starts locked so a swipe scrolls the page; "Move graph" unlocks
  * panning, zooming and dragging. */
-function useLock(g: Shared) {
-  const coarse = typeof window !== "undefined" && (window.matchMedia?.("(pointer: coarse)").matches ?? false);
+function useLock(g: Shared, choosing: boolean) {
+  const coarse = typeof window !== "undefined" && coarsePointer();
   const [locked, setLocked] = useState(coarse);
   useEffect(() => {
     const cy = g.cy;
     if (!cy) return;
-    cy.userPanningEnabled(!locked);
+    // While points are being chosen a drag draws a box: it moves neither the view nor a point.
+    cy.userPanningEnabled(!locked && !choosing);
     cy.userZoomingEnabled(!locked);
-    cy.autoungrabify(locked);
-  }, [g, locked]);
+    cy.autoungrabify(locked || choosing);
+    cy.boxSelectionEnabled(choosing || !coarse);
+  }, [g, locked, choosing, coarse]);
   return { coarse, locked, setLocked };
 }
 
@@ -215,7 +227,7 @@ function Canvas(props: GraphCanvasProps) {
   const [g] = useState(() => newShared(props, { setPeek, setNamed, setPointed, setArranging, setCyNow }));
   g.now = props;
   useGraph(g, host, controls, display);
-  const { coarse, locked, setLocked } = useLock(g);
+  const { coarse, locked, setLocked } = useLock(g, props.choosing === true);
   useChoice(g, props);
   const [said, setSaid] = useState("");
 
@@ -227,11 +239,11 @@ function Canvas(props: GraphCanvasProps) {
     <>
       <div
         ref={host}
-        className={locked ? "canvas locked" : "canvas"}
+        className={`canvas${locked ? " locked" : ""}${props.choosing ? " choosing" : ""}`}
         role="application"
         tabIndex={0}
         aria-roledescription="trace graph"
-        aria-label="Trace graph. Arrow keys move between addresses: right follows the funds onward, left goes back towards the start, up and down move within a column. Escape clears the selection. F brings the selection into view, or the whole graph when nothing is selected. R lays the graph out again. Tab goes to what can be done with the selected point. The menu key or Shift+F10 opens its whole menu."
+        aria-label="Trace graph. Arrow keys move between addresses: right follows the funds onward, left goes back towards the start, up and down move within a column. Escape clears the selection. Space takes the selected point among several to hide, mark or gather together. F brings the selection into view, or the whole graph when nothing is selected. R lays the graph out again. Tab goes to what can be done with the selected point. The menu key or Shift+F10 opens its whole menu."
         onKeyDown={(e) => onGraphKey(g, controls.current, e, setSaid)}
       />
       {point && cyNow && barId !== null && (

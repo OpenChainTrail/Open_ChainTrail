@@ -207,6 +207,9 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - PDF reports are tagged for a screen reader: headings, lists, tables and pictures are read in order (ADR-0014).
 
 **Views**
+- Beside the graph of a large trace, "Find and filter" lists every place the money ended: search it, filter it by kind, and tick places to draw their
+  routes. A click on a group opens the list on what is in it (ADR-0146).
+- Several points can be hidden, marked or gathered into one at once: drag a box round them with Shift held, or press "Select several" (ADR-0146).
 - A trace that got no further than the address paid draws who paid it, so the graph shows the payment and not one lone point.
 - An address a label ties to a crime is drawn with a flag, no longer as a danger sign: a label is a lead, not proof.
 - Choosing a point on the lit route leaves the route lit, and hiding what follows a point no longer covers an amount beside it.

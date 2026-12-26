@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildDisplay, defaultMinShareBp, displayPath, everyRouteBp, isGroupId, leadPath, leadSpine, nodeForLead } from "../../lib/graph";
 import type { Trace } from "../../lib/model";
+import { routesOf } from "../../lib/ends";
 import { routeLines } from "../../lib/routeTable";
 import { EMPTY_WORKSPACE, type Workspace, leftOut, routesTo } from "../../lib/workspace";
 import { answerLead } from "../../lib/story";
@@ -74,14 +75,21 @@ export type GraphSettings = ReturnType<typeof useGraphSettings>;
 /** The graph as drawn, from the trace on the board (`bt`: the board's own, `first`, and those followed on from it) and what is chosen on it. */
 export function useDrawing(
   bt: Trace,
-  o: { selectedLead: number | null; selection: Selection; ws: Workspace; expanded: ReadonlySet<string>; hideBp: number; simplify: boolean; mainOnly: boolean; first: Trace },
+  o: { selectedLead: number | null; selection: Selection; ws: Workspace; expanded: ReadonlySet<string>; hideBp: number; simplify: boolean; mainOnly: boolean; first: Trace; /** Places ticked in "Find and filter" (ADR-0146): their routes are drawn and lit. */ ticked: ReadonlySet<string> },
 ) {
-  const { first, selectedLead, selection, ws, expanded, hideBp, simplify, mainOnly } = o;
+  const { first, selectedLead, selection, ws, expanded, hideBp, simplify, mainOnly, ticked } = o;
   /** Nodes found with "Find in graph", drawn with their route from the start. */
   const [found, setFound] = useState<Ids>({
     nodes: new Set(),
     edges: new Set(),
   });
+  const tickedRoutes = useMemo(() => (ticked.size > 0 ? routesOf(bt, ticked) : null), [bt, ticked]);
+  // With "Show only these routes", those routes are drawn point by point too.
+  const wsThese = ws.these;
+  const asked = useMemo<Ids>(() => {
+    const more = [tickedRoutes, wsThese.length > 0 ? routesOf(bt, wsThese) : null].filter((x) => x !== null);
+    return more.length === 0 ? found : { nodes: new Set([...found.nodes, ...more.flatMap((x) => [...x.nodes])]), edges: new Set([...found.edges, ...more.flatMap((x) => [...x.edges])]) };
+  }, [bt, found, tickedRoutes, wsThese]);
   // What is drawn: small flows hidden, small branches grouped. The main route to every lead
   // selected so far is revealed and stays revealed, so selecting leads does not reshuffle
   // the graph (it only changes when a route that was hidden has to be drawn).
@@ -103,15 +111,20 @@ export function useDrawing(
   // What the workspace leaves out (ADR-0073): never the chosen lead's own route, nor a point
   // just found.
   const kept = useMemo(() => {
-    const k = new Set<string>(found.nodes);
+    const k = new Set<string>([...found.nodes, ...(tickedRoutes?.nodes ?? [])]);
     if (selectedLead !== null && selectedLead < bt.leads.length)
       for (const id of (wholeRoute === selectedLead ? routeLines(bt, selectedLead) : leadSpine(bt, selectedLead)).nodes) k.add(id);
     return k;
-  }, [bt, selectedLead, wholeRoute, found]);
+  }, [bt, selectedLead, wholeRoute, found, tickedRoutes]);
   // Only what hides points redraws the graph: a mark or a highlight leaves it as it is.
   const wsCut = ws.cut;
   const wsOnly = ws.only;
-  const out = useMemo(() => leftOut(bt, { ...EMPTY_WORKSPACE, cut: wsCut, only: wsOnly }, kept), [bt, wsCut, wsOnly, kept]);
+  const wsGone = ws.gone;
+  const out = useMemo(() => leftOut(bt, { ...EMPTY_WORKSPACE, cut: wsCut, only: wsOnly, these: wsThese, gone: wsGone }, kept), [bt, wsCut, wsOnly, wsThese, wsGone, kept]);
+  const goneSet = useMemo(() => new Set(wsGone), [wsGone]);
+  // A point just found is drawn on its own, whatever it was gathered with.
+  const wsGather = ws.gather;
+  const gather = useMemo(() => (wsGather.length === 0 ? wsGather : wsGather.map((g) => g.filter((id) => !found.nodes.has(id)))), [wsGather, found]);
   const cutSet = useMemo(() => new Set(ws.cut), [ws.cut]);
   // The answer's own route: straight across, whatever lead is chosen (ADR-0116).
   const main = useMemo(() => {
@@ -126,13 +139,15 @@ export function useDrawing(
         main,
         mainOnly,
         expanded,
-        keep: found.nodes.size ? new Set([...revealed.nodes, ...found.nodes]) : revealed.nodes,
-        keepEdges: found.edges.size ? new Set([...revealed.edges, ...found.edges]) : revealed.edges,
+        keep: asked.nodes.size ? new Set([...revealed.nodes, ...asked.nodes]) : revealed.nodes,
+        keepEdges: asked.edges.size ? new Set([...revealed.edges, ...asked.edges]) : revealed.edges,
         leftOut: out,
         cut: cutSet,
+        gone: goneSet,
+        gather,
         payer: true,
       }),
-    [bt, hideBp, simplify, main, mainOnly, expanded, revealed, found, out, cutSet],
+    [bt, hideBp, simplify, main, mainOnly, expanded, revealed, asked, out, cutSet, goneSet, gather],
   );
   // "Highlight its route" takes the place of the chosen lead's route while it is on.
   const litPath = useMemo(() => (ws.lit !== null ? routesTo(bt, ws.lit) : null), [bt, ws.lit]);
@@ -146,7 +161,12 @@ export function useDrawing(
     const on = displayPath(display, route);
     return on.nodes.has(selection.id) || on.edges.has(selection.id) ? route : null;
   }, [bt, display, selection, selectedLead, lastLead]);
-  const shownPath = litPath ?? reportPath ?? keptPath;
+  // Ticked places light their routes together, and the lead chosen after them its own.
+  const tickedPath = useMemo(() => {
+    if (!tickedRoutes) return null;
+    return { nodes: new Set([...tickedRoutes.nodes, ...(reportPath?.nodes ?? [])]), edges: new Set([...tickedRoutes.edges, ...(reportPath?.edges ?? [])]) };
+  }, [tickedRoutes, reportPath]);
+  const shownPath = litPath ?? tickedPath ?? reportPath ?? keptPath;
   const path = useMemo(() => (shownPath ? displayPath(display, shownPath) : null), [display, shownPath]);
   // The marks of the points drawn one by one (a group or run has none of its own).
   const drawnMarks = useMemo(() => {
@@ -184,6 +204,7 @@ export function useDrawing(
         keepEdges: revealed.edges,
         leftOut: out,
         cut: cutSet,
+        gather,
       });
       if (d.nodeOf.get(id) === g) return g;
     }
@@ -218,7 +239,7 @@ export function useDrawing(
     out,
     display,
     shownPath,
-    keptPath: litPath === null && reportPath === null && keptPath !== null,
+    keptPath: litPath === null && tickedPath === null && reportPath === null && keptPath !== null,
     path,
     drawnMarks,
     focusId,
