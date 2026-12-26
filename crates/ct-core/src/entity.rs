@@ -145,6 +145,11 @@ pub struct KeyFamily {
     pub as_of: Option<String>,
 }
 
+/// The part of a label's note that says the ledger shows a wallet's change coming back to this
+/// address (ADR-0149): counted payments, not the service's own word, so a trace asks more of a
+/// payment than where a note says `change address`.
+pub const CHANGE_COMES_BACK: &str = "its wallet's change comes back here";
+
 /// Something that can say who an address belongs to. Implemented by the label index
 /// (`ct-labels`) and by test doubles.
 pub trait LabelLookup: Send + Sync {

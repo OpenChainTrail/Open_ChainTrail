@@ -36,7 +36,7 @@ import {
   pastServiceBlocks,
 } from "./report";
 import { aboutBlocks } from "./reportAbout";
-import { RECOVERY_SCAM, warnsOfRecovery } from "./nextSteps";
+import { RECOVERY_SCAM, warnsOfRecovery, pastByTrail } from "./nextSteps";
 import { answerBlocks, askedService, busyStartAsk, busyStartRows, graphBlocks, listingBlocks, routeChanges, routeSteps, routeTitle, statBlocks } from "./reportParts";
 import type { Tone } from "./reportStyle";
 import { namedByCell } from "./namedBy";
@@ -283,6 +283,9 @@ export function shortReport(
 ): ReportDoc {
   const t = toTrace(view);
   const title = "Short trace report";
+  // A saved or followed trace knows it from the trail it carries (ADR-0098).
+  const past = ctx.past ?? pastByTrail(t);
+  const known = past === null || past === "chain";
   const blocks: Block[] = [
     {
       kind: "cover",
@@ -307,7 +310,7 @@ export function shortReport(
   blocks.push(...importedBlocks(ctx.imported));
   for (const n of partialNotes(t)) blocks.push({ kind: "text", text: n, style: "warn" });
   for (const n of otherLimitNotes(t)) blocks.push({ kind: "text", text: n });
-  blocks.push(...pastServiceBlocks(t, ctx.past ?? null));
+  blocks.push(...pastServiceBlocks(t, past));
   blocks.push(...matchedStartBlocks(ctx.matched));
   blocks.push(...statBlocks(t, factsFigure(ctx), !amountAbove(t)));
   // The urgent part, on page one: a token that can still be frozen (ADR-0084).
@@ -316,7 +319,7 @@ export function shortReport(
   // the full report.
   blocks.push(...busyStartBlocks(t).filter((b) => !(b.kind === "text" && b.style === "small")));
   // Where the answer has no room to stay on one page, what to report first is said once, right above.
-  blocks.push(...answerBlocks(t, { level: 2, text: "The answer" }, SHORT_ANSWER_GUIDE, ctx.own === true, ctx.past ?? null, flow === false));
+  blocks.push(...answerBlocks(t, { level: 2, text: "The answer" }, SHORT_ANSWER_GUIDE, past, flow === false));
   const graph = picture === "none" ? [] : graphBlocks(t, null, true).map((b): Block => (b.kind === "graph" ? { ...b, caption: [shortGraphCaption(t.direction === "forward")], ...(small ? { small } : {}) } : b));
   if (picture === "answer") blocks.push(...graph);
   // The look one step past a sweep is a lead beside the answer: after it, never in its place on page one.
@@ -324,13 +327,13 @@ export function shortReport(
   // ADR-0098: possibly a service on the way, in its one sentence; the full report has the rest.
   blocks.push(...payoutChainBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
   // ADR-0100: possibly an address at a named exchange, in its one sentence.
-  if (!ctx.past) blocks.push(...paysIntoBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
+  if (known) blocks.push(...paysIntoBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
   // ADR-0150: possibly a deposit address, by who pays its fees: its short words, the lender and the loan.
-  if (!ctx.past) blocks.push(...feePayerBlocks(t).filter((b) => b.kind !== "text" || b.style === "warn"));
+  if (known) blocks.push(...feePayerBlocks(t).filter((b) => b.kind !== "text" || b.style === "warn"));
   // ADR-0104, ADR-0125: a payment into a swap service, in its one sentence.
   blocks.push(...swapBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
   // ADR-0134: the payment out possibly made for a payment into a swap service, in its one sentence and its ids.
-  if (!ctx.past) blocks.push(...payoutMatchBlocks(t).filter((b) => b.kind !== "text" || b.style === "warn"));
+  if (known) blocks.push(...payoutMatchBlocks(t).filter((b) => b.kind !== "text" || b.style === "warn"));
   // Sanctions labels' listing dates, as in the full report.
   blocks.push(...listingBlocks(t));
   // The traces followed on from it are in the full report only (ADR-0074): said, never left out unsaid.
@@ -351,11 +354,11 @@ export function shortReport(
     });
   // Who to ask comes before the route: it is what the reader does next, and its table fills the
   // first page where a route, kept whole, would leave it half empty.
-  if (ctx.past !== "service") blocks.push(...shortRequestBlocks(t, fit.services, fit.one));
+  if (past !== "service" && past !== "chain") blocks.push(...shortRequestBlocks(t, fit.services, fit.one));
   const guide: Block[] = [
     { kind: "heading", level: 2, text: "How to read this" },
     shortFactsBlock(t, ctx),
-    ...(warnsOfRecovery(t, ctx.past ?? null) ? [{ kind: "text", style: "small", text: RECOVERY_SCAM } as Block] : []),
+    ...(warnsOfRecovery(t, past) ? [{ kind: "text", style: "small", text: RECOVERY_SCAM } as Block] : []),
     ...(fit.brief ? SHORT_GUIDE_BRIEF : SHORT_GUIDE).map((text): Block => ({ kind: "text", style: "small", text })),
   ];
   if (fit.guideFirst) blocks.push(...guide);

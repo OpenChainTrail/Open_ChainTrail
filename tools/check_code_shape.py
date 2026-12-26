@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Checks that the fact checker stays apart from the reader whose work it checks (ADR-0015).
 
+Of the engine and its rules it may name, outside its tests, only what ENGINE_ALLOWED lists: the shape
+of a recording, never a rule or a threshold, which it would then agree with instead of checking.
+
 crates/ct-verify/src may name only the items of `ct_providers` in ALLOWED: how a request is sent and
 what can go wrong with it, never a parser, a decoder or a reader. An item that parses an answer would
 let one mistake pass on both sides.
@@ -35,6 +38,18 @@ ALLOWED = {
     "blockstream::blockstream_key_from_env",
 }
 
+# The recording to check and the step a check is at.
+ENGINE_ALLOWED = {
+    "ct_trace": {
+        "CheckStep",
+        "testing::Recording",
+        "account::testing::AccountRecording",
+        # A field of that recording (ADR-0150): the lender and the receiver to check, no parser.
+        "account::testing::FeeLoanFact",
+    },
+    "ct_heuristics": set(),
+}
+
 # A comment or a literal: what they say names nothing. A raw string before a plain one, a
 # character before a lifetime (which stays).
 SKIPPED = re.compile(
@@ -66,11 +81,11 @@ def expand(path):
     return [item for p in parts + [part] if p.strip() for item in expand(head.strip() + p.strip())]
 
 
-def named(text):
-    """(line, item) of everything `text` names in ct_providers; the crate itself is ''."""
+def named(text, crate="ct_providers"):
+    """(line, item) of everything `text` names in `crate`; the crate itself is ''."""
     code = code_only(text)
     found = []
-    for m in re.finditer(r"\bct_providers\b", code):
+    for m in re.finditer(rf"\b{crate}\b", code):
         line = code.count("\n", 0, m.start()) + 1
         rest = code[m.end():]
         sep = re.match(r"\s*::\s*", rest)
@@ -95,11 +110,24 @@ def named(text):
 def refused(text):
     """What `text` names in ct_providers that the checker may not. A variant or method of an allowed
     item (`ProviderError::NotHeld`) is that item's."""
-    def ok(item):
-        parts = item.split("::")
-        return any("::".join(parts[:n]) in ALLOWED for n in range(1, len(parts) + 1))
+    return [(line, item) for line, item in named(text) if not allowed(item, ALLOWED)]
 
-    return [(line, item) for line, item in named(text) if not ok(item)]
+
+def allowed(item, names):
+    parts = item.split("::")
+    return any("::".join(parts[:n]) in names for n in range(1, len(parts) + 1))
+
+
+def borrowed(text):
+    """(line, what) of the engine's rules and numbers `text` names outside its tests, which stand last
+    in a file and may hold the checker's own copy to the engine's."""
+    code = text.split("#[cfg(test)]\nmod ", 1)[0]
+    return [
+        (line, f"{crate}::{item}")
+        for crate, names in ENGINE_ALLOWED.items()
+        for line, item in named(code, crate)
+        if not allowed(item, names)
+    ]
 
 
 def main():
@@ -111,6 +139,9 @@ def main():
         for line, item in refused(f.read_text(encoding="utf-8")):
             what = f"ct_providers::{item}" if item else "the crate ct_providers itself"
             print(f"{f.relative_to(ROOT)}:{line}: the fact checker names {what}")
+            bad += 1
+        for line, what in borrowed(f.read_text(encoding="utf-8")):
+            print(f"{f.relative_to(ROOT)}:{line}: the fact checker borrows {what} from what it checks")
             bad += 1
     if bad:
         sys.exit(

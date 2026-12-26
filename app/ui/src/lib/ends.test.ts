@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AccountTraceView, TraceView } from "../api/types";
-import { LIST_FROM, type End, type EndFilter, endsOf, filterEnds, onTheWay, routesOf } from "./ends";
+import { LIST_FROM, type End, type EndFilter, endsOf, filterEnds, behind, onTheWay, routesOf } from "./ends";
 import { buildDisplay, gatheredWith, isGathered, isGroupId, leadSpine, nodeForLead } from "./graph";
 import { type Trace, isAtStart, leadName, toTrace } from "./model";
 import { answerLead, storyAnswer } from "./story";
@@ -41,6 +41,17 @@ it("the demo's traces are all looked at", () => {
 
 describe.each(traces)("the list of ends of %s", (_, t) => {
   const ends = endsOf(t);
+
+  it("lets go of a ticked end with every point its route goes through, and of no other", () => {
+    const ids = ends.list.map((e) => e.node);
+    const inner = ids.map((id) => [...routesOf(t, [id]).nodes].find((n) => n !== id && !t.graph.nodes.find((x) => x.id === n)!.seed)).find((n) => n !== undefined);
+    if (inner === undefined) return;
+    const gone = behind(t, ids, [inner]);
+    expect(gone.length).toBeGreaterThan(0);
+    const left = ids.filter((id) => !gone.includes(id));
+    expect(routesOf(t, left).nodes.has(inner)).toBe(false);
+    for (const id of gone) expect(routesOf(t, [id]).nodes.has(inner)).toBe(true);
+  });
 
   it("holds every lead once, under the Story's kinds and with their sums", () => {
     const at = ends.list.flatMap((e) => e.leads).sort((a, b) => a - b);

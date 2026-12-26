@@ -288,6 +288,25 @@ async fn tx_and_trace_views() {
     assert_eq!(kept.len(), MAX_TRAIL);
     assert_eq!(kept[0], long[0]);
     assert_eq!(kept[MAX_TRAIL - 1], long[19]);
+    // How the trace went on from a seed is kept with it, and is not lost with a seed left out.
+    let chain = " [past a possible payout chain]";
+    let on = format!("{}:1{chain} > {}", txid(5), txid(7));
+    assert_eq!(normalize_trail(&on).unwrap(), on);
+    let mut far = long.clone();
+    far[2].push_str(chain);
+    let kept = normalize_trail(&far.join(" > ")).unwrap();
+    assert!(
+        kept.starts_with(&format!("{}{chain} > ", long[0])),
+        "{kept}"
+    );
+    // The stronger one is kept where both went, and only known words are taken.
+    far[3].push_str(" [through a service]");
+    let kept = normalize_trail(&far.join(" > ")).unwrap();
+    assert!(
+        kept.starts_with(&format!("{} [through a service] > ", long[0])),
+        "{kept}"
+    );
+    assert!(normalize_trail(&format!("{} [something]", txid(5))).is_err());
     let bad = s
         .btc_trace(
             TraceRequest {

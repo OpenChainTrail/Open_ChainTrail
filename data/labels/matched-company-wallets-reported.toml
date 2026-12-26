@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are Arkham Intelligence's, read from its public pages by a person)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it (facts, attributed to it; ADR-0135, ADR-0137)"
 as_of = "2026-12-26"
-description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 91 addresses of 16 services."
+description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 110 addresses of 20 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -329,9 +329,9 @@ tron = [
 ]
 
 [[group]]
-entity = "HitBTC"
-role = "collecting wallet"
-note = "Read on 2026-12-26: of its newest 200 USDT payments, 95 in 100 dollars or more go to HitBTC's hot wallet TJbZXZR9Hru126DiYevDiwVeP1sGoigvU9 and all the rest to HitBTC's paying wallet TJtEySoVuAkk3xwXghLgrUFVKSMq9JkE18."
+entity = "HitBTC or Changelly"
+role = "collecting wallet of an instant-swap service that uses HitBTC's treasury"
+note = "Read on 2026-12-26: of its newest 200 USDT payments, 95 in 100 dollars or more go to HitBTC's hot wallet TJbZXZR9Hru126DiYevDiwVeP1sGoigvU9 and all the rest to HitBTC's paying wallet TJtEySoVuAkk3xwXghLgrUFVKSMq9JkE18. Payers are sent another coin at the day's price within five minutes, 1,387 of 6,784 at these five wallets (5 by chance), as an instant-swap service does; HitBTC's hot wallet never does so, 0 of 8,363. That the service is Changelly follows from public sources, not from the ledger."
 tron = [
     "TSc4Bc4CNuDJZYwzgZhueqXbmyT89xCYqD",
     "TSG3Ae3MVXVr4n8kHT5JSBdwBnBYQyhkRK",
@@ -341,9 +341,179 @@ tron = [
 ]
 
 [[group]]
-entity = "HitBTC"
+entity = "HitBTC or Changelly"
 role = "paying wallet"
-note = "Read on 2026-12-26: HitBTC's hot wallet TJbZXZR9Hru126DiYevDiwVeP1sGoigvU9 sent 197 of the newest 200 USDT payments into it, 68 million, and it pays 158 different wallets in its newest 200 payments."
+note = "Read on 2026-12-26: HitBTC's hot wallet TJbZXZR9Hru126DiYevDiwVeP1sGoigvU9 sent 197 of the newest 200 USDT payments into it, 68 million, and it pays 158 different wallets in its newest 200 payments. The swaps of an instant-swap service that uses HitBTC's treasury are paid out from here, so either of the two may have paid."
 tron = [
     "TJtEySoVuAkk3xwXghLgrUFVKSMq9JkE18",
+]
+
+[[group]]
+entity = "BC.Game"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "273 deposit addresses emptied into it are also emptied into this service's labelled wallets, 261 of them into no other service's (71 single days, January 2023 to December 2026). It shares 30 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0xe983fd1798689eee00c0fb77e79b8f372df41060",
+]
+
+[[group]]
+entity = "BC.Game"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "78 deposit addresses emptied into it are also emptied into this service's labelled wallets, 73 of them into no other service's (71 single days, January 2023 to December 2026). It shares 7 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0xb280fcfab101872e7216b7090f51d1ee0f685ddd",
+]
+
+[[group]]
+entity = "BC.Game"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "161 deposit addresses emptied into it are also emptied into this service's labelled wallets, 145 of them into no other service's (71 single days, January 2023 to December 2026). It shares 28 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0x3ba9ea0ffeff9efdd7cb7eafb3ac6788a21b5aa7",
+]
+
+[[group]]
+entity = "BC.Game"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "31 deposit addresses emptied into it are also emptied into this service's labelled wallets, 28 of them into no other service's (71 single days, January 2023 to December 2026). It shares 3 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0x8ffcc8863c590674544b1bbe0d194c2aa5111127",
+]
+
+[[group]]
+entity = "Gamdom"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "2629 deposit addresses emptied into it are also emptied into this service's labelled wallets, 2337 of them into no other service's (71 single days, January 2023 to December 2026). It shares 352 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0xb70f98e53bee56a2e18a15bcd826579f495076f0",
+]
+
+[[group]]
+entity = "Independent Reserve"
+role = "wallet that collects customers' deposits"
+note = "57 deposit addresses emptied into it are also emptied into this service's labelled wallets, 53 of them into no other service's (71 single days, January 2023 to December 2026). It shares 50 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0x02c6b2a3a11e95b609d0bdb4e74b04ff48dba819",
+]
+
+[[group]]
+entity = "Lucky.fun"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "Deposit addresses emptied into it are also emptied into this service's labelled wallets. A second sign agrees: part of what it received came straight from this service's labelled wallets."
+tron = [
+    "THwTYqoVfEiphTyzxkntMnWBpTf9R2J5Uw",
+]
+
+[[group]]
+entity = "Moon Roll"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "196 deposit addresses emptied into it are also emptied into this service's labelled wallets, 180 of them into no other service's (71 single days, January 2023 to December 2026). It shares 26 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0x369e3b2642a9643f6c3956010716ca33fdd2b469",
+]
+
+[[group]]
+entity = "Moon Roll"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "46 deposit addresses emptied into it are also emptied into this service's labelled wallets, 44 of them into no other service's (71 single days, January 2023 to December 2026). It shares 15 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0x66d4104f99f6a3df367d9ec702ccdbd3c4c52cd1",
+]
+
+[[group]]
+entity = "Rainbet"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "133 deposit addresses emptied into it are also emptied into this service's labelled wallets, 132 of them into no other service's (71 single days, January 2023 to December 2026). It shares 9 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0x7160014e989cf39c9a5c07217e9b87bc36034339",
+]
+
+[[group]]
+entity = "Rainbet"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "81 deposit addresses emptied into it are also emptied into this service's labelled wallets, 79 of them into no other service's (71 single days, January 2023 to December 2026). Of what it paid on those days, 95 in 100 dollars went straight to this service's labelled wallets."
+ethereum = [
+    "0x7cb027917b27bcb5963c548657a008bf45b25bdc",
+]
+
+[[group]]
+entity = "RedotPay"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "117 deposit addresses emptied into it are also emptied into this service's labelled wallets, 98 of them into no other service's (71 single days, January 2023 to December 2026). It shares 4 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0xc8622c47939b45149ac8c0ef5f68e1cc30b55d66",
+]
+
+[[group]]
+entity = "RedotPay"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "44 deposit addresses emptied into it are also emptied into this service's labelled wallets, 36 of them into no other service's (71 single days, January 2023 to December 2026). It shares 3 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0x52f21bcaff74d50bf500a87aebab0536c3d29730",
+]
+
+[[group]]
+entity = "BC.Game"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "65 deposit addresses emptied into it are also emptied into this service's labelled wallets, 63 of them into no other service's (71 single days, January 2023 to December 2026). On 95 further days it shares 28 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0x9d2a0e32633d9be838bfde19d510e6aa6eb202dd",
+]
+
+[[group]]
+entity = "BC.Game"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "43 deposit addresses emptied into it are also emptied into this service's labelled wallets, 39 of them into no other service's (71 single days, January 2023 to December 2026). On 95 further days it shares 25 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0x788529118f2a28c60b9de2ba0353f5ee4293e044",
+]
+
+[[group]]
+entity = "Gamdom"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "59 deposit addresses emptied into it are also emptied into this service's labelled wallets, 90 in 100 of them into no other service's (95 single days, January 2023 to December 2026). It shares 5 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0x5dad7c0421d1d55c299a522fd802f72c6db4affe",
+]
+
+[[group]]
+entity = "Gamdom"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "78 deposit addresses emptied into it are also emptied into this service's labelled wallets, 69 of them into no other service's (71 single days, January 2023 to December 2026). On 95 further days it shares 8 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0xffdfbb97b208915023067796c6a160a57ab2a5f1",
+]
+
+[[group]]
+entity = "RedotPay"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "1902 deposit addresses emptied into it are also emptied into this service's labelled wallets, 87 in 100 of them into no other service's (95 single days, January 2023 to December 2026). It shares 172 quiet addresses, used by 20 wallets or fewer, with them. An open list of card companies' receiving wallets names it too (paymentRecipients of RedotPay in helpers/crypto-card.ts)."
+ethereum = [
+    "0x3ba1be1619e9c93c861a6eb252974274f75b72aa",
+]
+
+[[group]]
+entity = "RedotPay"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "581 deposit addresses emptied into it are also emptied into this service's labelled wallets, 87 in 100 of them into no other service's (95 single days, January 2023 to December 2026). It shares 81 quiet addresses, used by 20 wallets or fewer, with them. An open list of card companies' receiving wallets names it too (paymentRecipients of RedotPay in helpers/crypto-card.ts)."
+ethereum = [
+    "0x84c0e85a8aeb537c5b12cc5d9cd168bfe3390673",
 ]

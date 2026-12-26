@@ -115,7 +115,22 @@ export interface LabelView {
   /** The third party whose grouping of addresses into wallets gave the name
    * ("WalletExplorer.com"); absent for every other label. */
   named_by?: string | null;
+  /** Companies that have to do with the one named (ADR-0151); absent for most. */
+  links?: CompanyLinkView[];
 }
+
+/** One connection between companies, as said at a label's name. */
+export interface CompanyLinkView {
+  kind: CompanyLinkKind;
+  text: string;
+  /** Who is to be asked where that is not the named company alone; empty otherwise. */
+  ask: string[];
+  sources: string[];
+  /** The day the sources were read. */
+  checked: string;
+}
+
+export type CompanyLinkKind = "trades_through" | "shares_wallet" | "one_company" | "renamed" | "taken_over" | "holds_for" | "separate";
 
 export type LabelBasis = "entity_published" | "official_act" | "ledger" | "research" | "third_party" | "user" | "derived";
 
@@ -132,6 +147,8 @@ export interface PackView {
   keys?: number;
   /** Wallets the pack lists as paying a company's deposit addresses' fees (ADR-0150). */
   lenders?: number;
+  /** Addresses the pack says a wallet's change comes back to (ADR-0149); it names none of them. */
+  changes?: number;
   origin: string;
   category: EntityCategory;
   confidence: Confidence;
@@ -1024,7 +1041,7 @@ export interface TraceProgress {
   seconds_left?: number | null;
   /** "Verify facts" only: how much of the work is done, 0 to 99. */
   percent?: number | null;
-  /** "Verify facts" only: the source it waits for, when nothing has moved for a while. */
+  /** The source a trace or a check waits for, when it has not answered for a while. */
   waiting?: Waiting | null;
   /** Bitcoin traces only: the most transactions still to read. */
   to_read?: StillToRead | null;

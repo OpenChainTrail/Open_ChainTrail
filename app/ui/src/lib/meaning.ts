@@ -118,6 +118,9 @@ export function leadTitle(title: string, kind: LeadKind): string {
   if (kind.kind === "unexplored" && kind.stop.reason === "at_start") return AT_START_NAME;
   const busy = kind.kind === "unexplored" ? historyLimit(kind.stop) : null;
   if (busy) return `Not followed: too busy to follow (more than ${formatInt(busy.limit)} movements of ${busy.symbol})`;
+  // The name is the contract's own word for itself, so "not identified" beside it reads as a contradiction.
+  const own = /^Sent to a contract: (.+) \(not identified\)$/.exec(title)?.[1];
+  if (own) return `Sent to a contract that calls itself ${own}`;
   // One word for a step, on screen and in reports: the engine's "hop limit" stays in its record.
   return kind.kind === "unexplored" && kind.stop.reason === "hop_limit" ? title.replace("hop limit reached", "step limit reached") : title;
 }

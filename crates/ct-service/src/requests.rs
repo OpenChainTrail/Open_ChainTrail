@@ -21,16 +21,50 @@ pub(crate) fn check_as_of(height: u64, tip: Option<u64>) -> Result<()> {
     }
 }
 
+/// What a trail says beside a seed: how the trace went on from there. The words are the reader's
+/// too: a saved trace and a report still know that its ends lie past a service, or past what is
+/// possibly one, when the link that said so is gone (`TRAIL_MARKS` in the UI's `lib/route.ts`).
+const TRAIL_MARKS: [&str; 3] = [
+    " [through a service]",
+    " [past a possible payout chain]",
+    " [one step past a sweep]",
+];
+
+/// A trail's part without its mark, and the mark.
+fn marked(part: &str) -> (&str, &'static str) {
+    TRAIL_MARKS
+        .iter()
+        .find_map(|m| part.strip_suffix(m).map(|p| (p, *m)))
+        .unwrap_or((part, ""))
+}
+
+/// The trail's parts as one text, the first and the latest kept past `MAX_TRAIL`. A mark on a part
+/// left out moves to the first one: everything after it is still past that point.
+fn joined(mut parts: Vec<(String, &'static str)>) -> String {
+    if parts.len() > MAX_TRAIL {
+        let out: Vec<_> = parts.drain(1..parts.len() - (MAX_TRAIL - 1)).collect();
+        if parts[0].1.is_empty() {
+            // Going through a service says more than going past what may be one.
+            parts[0].1 = TRAIL_MARKS
+                .into_iter()
+                .find(|m| out.iter().any(|(_, o)| o == m))
+                .unwrap_or("");
+        }
+    }
+    let parts: Vec<String> = parts.into_iter().map(|(p, m)| p + m).collect();
+    parts.join(" > ")
+}
+
 /// A chain of trace seeds separated by " > ", each normalised.
 pub(crate) fn normalize_trail(text: &str) -> Result<String> {
-    let mut parts: Vec<String> = text
+    let parts = text
         .split(" > ")
-        .map(normalize_seed)
+        .map(|part| {
+            let (seed, mark) = marked(part);
+            Ok((normalize_seed(seed)?, mark))
+        })
         .collect::<Result<_>>()?;
-    if parts.len() > MAX_TRAIL {
-        parts.drain(1..parts.len() - (MAX_TRAIL - 1));
-    }
-    Ok(parts.join(" > "))
+    Ok(joined(parts))
 }
 
 /// The longest token symbol kept in a continuation's trail, in characters.
@@ -39,9 +73,10 @@ pub(crate) const MAX_SEED_SYMBOL: usize = 64;
 /// A chain of account-trace seeds ("hash → address (SYMBOL)", as reports write them)
 /// separated by " > ", each checked and normalised, at most `MAX_TRAIL` long.
 pub(crate) fn normalize_account_trail(chain: Chain, text: &str) -> Result<String> {
-    let mut parts: Vec<String> = text
+    let parts = text
         .split(" > ")
         .map(|part| {
+            let (part, mark) = marked(part);
             let bad = || ServiceError::invalid(format!("not a trace seed: {part}"));
             // A trace from several starts (ADR-0095): its count, first start and symbol.
             let (count, one) = several_starts(part);
@@ -61,7 +96,7 @@ pub(crate) fn normalize_account_trail(chain: Chain, text: &str) -> Result<String
                 Some(n) => format!("{n} starts: {hash} → {address}; …"),
                 None => format!("{hash} → {address}"),
             };
-            Ok(match symbol {
+            let seed = match symbol {
                 None => start,
                 // The symbol is the token contract's own text, as the trace wrote it in its
                 // seed (`UNI-V2`, `USD₮0`, `?` for none): kept as it is, bounded and plain.
@@ -79,13 +114,11 @@ pub(crate) fn normalize_account_trail(chain: Chain, text: &str) -> Result<String
                         .ok_or_else(bad)?;
                     format!("{start} ({sym})")
                 }
-            })
+            };
+            Ok((seed, mark))
         })
         .collect::<Result<_>>()?;
-    if parts.len() > MAX_TRAIL {
-        parts.drain(1..parts.len() - (MAX_TRAIL - 1));
-    }
-    Ok(parts.join(" > "))
+    Ok(joined(parts))
 }
 
 /// A seed text of a trace from several starts ("N starts: first; second; …", ADR-0095): the

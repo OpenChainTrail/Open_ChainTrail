@@ -56,7 +56,9 @@ use ct_heuristics::btc::shape::{
     CONSOLIDATION_SERVICE_INPUTS, PEEL_CHANGE_MULTIPLE, PEEL_MAX_INPUTS,
     SPEND_INPUTS_PER_RECIPIENT,
 };
-use ct_heuristics::btc::swap_vault::{VAULT_MIN_NOTED, VAULT_MIN_ORDERS};
+use ct_heuristics::btc::swap_vault::{
+    VAULT_CLOCK_WITHIN, VAULT_MAYA_ORDERS_PERCENT, VAULT_MIN_NOTED, VAULT_MIN_ORDERS,
+};
 use ct_heuristics::fee_payer::{
     FEE_LENDER_GRACE_DAYS, FEE_LENDER_HIGH_PERIODS, FEE_PAYER_HEURISTIC, FEE_PAYER_MAX_PAYEES,
 };
@@ -484,8 +486,11 @@ fn services() -> Vec<Rule> {
                 ),
                 format!(
                     "The network is named where a payment noted MIGRATE: links the address to a vault a label \
-                     names, or where at least {VAULT_MIN_ORDERS} swap orders it received name an account of one \
-                     network and none of the other; not where the two disagree."
+                     names; where such a payment states a block number within {} of the network's own at that time; \
+                     or by the swap orders it received: THORChain where at least {VAULT_MIN_ORDERS} name its accounts \
+                     and none Maya's, Maya where at least {VAULT_MIN_ORDERS}, and {VAULT_MAYA_ORDERS_PERCENT}% of \
+                     those that name either, name Maya's. Not where two of these disagree.",
+                    n(VAULT_CLOCK_WITHIN)
                 ),
                 "Read on the page the deposit-address rule reads, without a request of its own; at a busy \
                  wallet on the page read beside the trace, and then said beside it."
@@ -702,6 +707,11 @@ fn named_by_others() -> Vec<Rule> {
                     .into(),
                 "Confidence: the label's where a coin of the change address was spent in the transaction too, \
                  otherwise at most Medium."
+                    .into(),
+                "Where no label says so but the ledger was counted (27 addresses): the payment must spend the coins \
+                 of two addresses or more, pay two outputs, and leave that address less than each coin spent; at \
+                 most Medium. Not where it looks like several people's transaction, nor where a coin spent carries \
+                 another service's name."
                     .into(),
                 "Not where such labels name two services in one transaction, not for a coin at the change address \
                  itself, and, where no coin of that address was spent in it, not where at least half of the input \

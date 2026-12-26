@@ -36,6 +36,21 @@ export function groupedNamesNote(t: Trace): string | null {
   return `${said.join(" ")} Ask the service to confirm the address is its own.`;
 }
 
+/** How good the name of the answer's largest end is, in one sentence of its own source's caution, where that
+ * source is neither the service itself, an official record nor the ledger: the headline says the name as
+ * plainly as a good one ("Gemini" from a dashboard's list, "ProBit" from another chain's page). */
+export function nameQualityNote(t: Trace): string | null {
+  const grouped = groupedNamesNote(t);
+  if (grouped) return grouped;
+  const l = [...t.leads].filter((x) => canBeAsked(outcomeGroup(x)) && !x.pastChain && x.equiv * 10n >= t.shareBase).sort((a, b) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0))[0];
+  const r = l ? nameRecord(t, l) : null;
+  if (!r || (r.label.basis && !["third_party", "derived", "research"].includes(r.label.basis))) return null;
+  const caution = labelCaution(r.label);
+  if (!caution) return null;
+  const first = /^.*?\.(?=\s+[A-Z]|$)/.exec(caution)?.[0] ?? caution;
+  return `Where the name “${shortLabel(r.label.entity)}” comes from${r.from ? " (its label is on another address)" : ""}: ${first} A lead, not proof.`;
+}
+
 /** What an inferred name rests on, for a report's details and the lead's own card: the address that carries
  * the label, who says so and what it does not establish. Null for an end with a label of its own. */
 export function nameFromText(t: Trace, l: Pick<MLead, "address" | "claim">): { address: string; says: string; caution: string | null } | null {

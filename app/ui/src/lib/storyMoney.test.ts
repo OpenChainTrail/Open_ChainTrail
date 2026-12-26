@@ -48,6 +48,15 @@ describe("the answer in the person's money", () => {
     });
   });
 
+  it("names the one mixer or sanctioned party the money reached, as its label says it", () => {
+    const at = (category: string, entity: string) => {
+      const t = trace(JSON.parse(JSON.stringify(tronForward).replaceAll("Example Exchange", entity)));
+      return { ...t, leads: t.leads.map((l) => (l.category === "exchange" ? { ...l, category: category as typeof l.category } : l)) };
+    };
+    expect(money(at("mixer", "Tornado Cash"), false)?.headline).toMatch(/^About 30,000 of the 50,000 USDT paid reached an address labelled “Tornado Cash” \(.*mixer/);
+    expect(money(at("sanctioned", "LAZARUS GROUP"), false)?.headline).toMatch(/^About 30,000 of the 50,000 USDT paid reached an address labelled “LAZARUS GROUP” \(.*sanction/i);
+  });
+
   it("says every amount as an upper bound under the Poison rule", () => {
     const a = money(trace(ethForwardPoison))!;
     expect(a.headline).toMatch(/^Up to (all|[\d,.]+) of your [\d,.]+ USDT /);

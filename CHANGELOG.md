@@ -15,8 +15,23 @@ The first release will be 0.1.0. These are the changes for it since the build of
 **Tracing**
 - Money still lying at an unnamed Tron address: the app says when it is possibly an exchange's deposit address, by who pays its fees, and to
   ask that exchange soon (ADR-0150).
+- Where the money ended at a company that has to do with another, the answer says so with its source: Changelly trades at HitBTC, Bitbuy and
+  Coinsquare are one company, Huobi is HTX today. Where two share a wallet the advice is to ask both (ADR-0151).
+- A payment that a company made out of a deposit is known by the address its change comes back to, for 27 addresses of 16 companies counted
+  on the ledger: the WannaCry payment of 3 August 2017 now ends at Changelly, where it was deposited, no longer at HitBTC (ADR-0149).
+- A trace taken on past a possible payout chain keeps the warning that the money may be another customer's (ADR-0098).
+- A Tron trace with your key saved no longer runs into TronGrid's half-minute pause in its last lookups: each kind of request keeps the
+  distance TronGrid accepts (ADR-0118).
+- Hiding a wallet on the graph hides the ticked ends behind it too, and a step of several payments shows its first and last date (ADR-0146, ADR-0080).
+- While a trace waits for a data source that asked for a pause, it says so and that it goes on by itself (ADR-0118).
+- Headlines name the end, its amount and whose word the name is; the letter for a service gives amounts to the last digit (ADR-0080, ADR-0068).
+- The Story is shorter: several payments between the same two points are one step, and an end shows one main action with the rest folded.
+- Excel files have a number beside each exact amount, to sort and add up; tiny services no longer fill the records request.
+- A token's name is cut short beside amounts and never shown as a web address; a case file stuffed with megabytes of filler is refused.
+- Settings open with the API keys; the lists of hosts are folded. A case report holds what the look one step past a sweep found.
 - Bitcoin swapped through Bridgers is followed to the payment on Ethereum or Tron, and back from one it paid out (ADR-0147).
 - A THORChain or Maya vault too new for the label list is recognised by the notes in its own payments, and named as likely theirs (ADR-0148).
+- Whose vault it is, THORChain's or Maya's, is told in nearly every case now, and a test network's vault is no longer called THORChain's (ADR-0148).
 - A single large end is said before a sum of small branches that were not followed, and the look one step past a sweep is made at up to
   three of the largest ends, not only the first (ADR-0145).
 - Where the money of a labelled crime was divided by a round share, such as 85% to 15%, the step says that both parts may be shares, and no
@@ -148,8 +163,12 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - About 1.1 million Tron deposit addresses of 48 services are named by who pays their fees, and some 1,800 wallets of 80 services by
   how they work, each rule tested on days not used to make it (ADR-0137).
 - 251 Ethereum and 14 Tron wallets that run copied addresses (address poisoning) are labelled as such, by what they did (ADR-0137).
-- Money paid into THORChain or Maya Protocol since September 2026 is recognised at 89 more vaults, on Bitcoin, Ethereum, Arbitrum One, Base and Tron (ADR-0137).
+- Money paid into THORChain or Maya Protocol since April 2021 is recognised at 2,145 more vaults, on Bitcoin, Ethereum, Arbitrum One, Base and Tron (ADR-0137).
+- 132 more collecting wallets and addresses of 27 services are named on Ethereum, Tron and Bitcoin, found by the deposit addresses that moved to them: Huobi (HTX), Cryptomus, Heleket, BC.Game and others (ADR-0137).
+- Eleven more wallets carry the name a public page gives them, among them Quidax, Okpay, Crypto Bot, YoBit, Robinhood and Crypto.com (ADR-0137).
 - 6,052 deposit addresses at Deribit are named on Ethereum, and 454 addresses tagged as phishing or an exploit's carry a warning (ADR-0137).
+- 658 addresses from Taiwanese fraud and money laundering judgments carry a warning with the role the case gave them, and 32 more are
+  named as deposit addresses at Binance, OKX, Huobi (HTX) and Bybit (ADR-0137).
 - 477 more wallets of services are named: 39 main wallets on Bitcoin (ChangeNOW, BtcTurk, KuCoin, Bithumb, GMO Coin and others),
   and 438 deposit, collecting and payout wallets on Ethereum and Tron, most of them at Bybit, Binance and OKX (ADR-0137).
 - ShapeShift is named on Bitcoin for the first time: 6,306 of its deposit addresses of 2019 and 2020, from a

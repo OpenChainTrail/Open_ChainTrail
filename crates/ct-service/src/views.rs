@@ -83,6 +83,34 @@ pub struct LabelView {
     /// ("WalletExplorer.com"); absent for every other label.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub named_by: Option<String>,
+    /// Companies that have to do with the one named (ADR-0151): what to know when the money
+    /// ended there, with its source. Empty for most.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub links: Vec<CompanyLinkView>,
+}
+
+/// One connection between companies, as said at a label's name (`data/linked-services.toml`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CompanyLinkView {
+    pub kind: ct_labels::CompanyLinkKind,
+    pub text: String,
+    /// Who is to be asked where that is not the named company alone; empty otherwise.
+    pub ask: Vec<String>,
+    pub sources: Vec<String>,
+    /// The day the sources were read.
+    pub checked: String,
+}
+
+impl From<&ct_labels::CompanyLink> for CompanyLinkView {
+    fn from(l: &ct_labels::CompanyLink) -> Self {
+        Self {
+            kind: l.kind,
+            text: l.text.clone(),
+            ask: l.ask.clone(),
+            sources: l.sources.clone(),
+            checked: l.checked.clone(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -531,7 +559,7 @@ pub struct TraceProgress {
     /// "Verify facts" only: how much of the work is done, 0 to 99.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub percent: Option<u8>,
-    /// "Verify facts" only: the source it waits for, when nothing has moved for a while.
+    /// The source a trace or a check waits for, when it has not answered for a while.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub waiting: Option<ct_trace::Waiting>,
     /// Bitcoin traces only: the most transactions still to read.
@@ -795,6 +823,8 @@ pub struct PackView {
     pub keys: usize,
     /// Wallets the pack lists as paying a company's deposit addresses' fees (ADR-0150).
     pub lenders: usize,
+    /// Addresses the pack says a wallet's change comes back to (ADR-0149); it names none.
+    pub changes: usize,
     pub origin: String,
     pub category: EntityCategory,
     pub confidence: Confidence,

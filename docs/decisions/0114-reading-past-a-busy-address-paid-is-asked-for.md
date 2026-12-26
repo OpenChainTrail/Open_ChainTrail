@@ -38,3 +38,7 @@ wallet are estimates; whoever wants them can ask, knowing the price.
 - `long_histories_are_busy_wallets` in `crates/ct-trace/tests/account_trace.rs`, and the blind reference's
   "busy.seed_forward" rule.
 - `app/ui/src/lib/goOn.test.ts` and `e2e/story.e2e.mjs` (the button and its words).
+
+## Addendum (2026-12-26): reading on is the main button where nothing else is
+Where a trace stopped at the address paid because its history is just over the limit, nothing but "Read all of its movements" gets the
+person further, so it stands first and is the main button there (`readsOnFirst` in `lib/goOn.ts`); the report to hand over comes second.

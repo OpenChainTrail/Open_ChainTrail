@@ -167,6 +167,7 @@ jobs:
       - run: python3 -B tools/test_import_swept_together.py
       - run: python3 -B tools/test_import_deposit_contracts.py
       - run: python3 -B tools/test_import_company_keys.py
+      - run: python3 -B tools/test_import_change_addresses.py
       - run: python3 -B tools/test_import_ledger_wallets.py
       - run: python3 -B tools/test_import_tron_deposits.py
       - run: python3 -B tools/test_import_energy_lenders.py

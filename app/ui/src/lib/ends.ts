@@ -102,6 +102,15 @@ export function onTheWay(t: Trace, ends: Ends, text: string) {
   return findNodes(t, text).filter((n) => !at.has(n.id) && !n.lead);
 }
 
+/** The ticked points that hiding `off` hides too: those themselves and every one whose drawn route
+ * goes through them. Left ticked, they stayed in the graph with no line to them. */
+export function behind(t: Trace, ticked: Iterable<string>, off: readonly string[]): string[] {
+  return [...ticked].filter((id) => {
+    const way = routesOf(t, [id]).nodes;
+    return off.some((x) => way.has(x));
+  });
+}
+
 /** The largest route from the start to each of these points, together: what ticking them draws. */
 export function routesOf(t: Trace, ids: Iterable<string>): { nodes: Set<string>; edges: Set<string> } {
   const fwd = t.direction === "forward";

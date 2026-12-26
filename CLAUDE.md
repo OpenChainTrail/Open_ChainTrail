@@ -324,6 +324,11 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   the address's own label), the keys' rows recorded in `Recording::keys`; checked by `ct-verify/src/btc/keys.rs`; UI
   `lib/keyName.ts`, `components/KeyName.tsx`; the demo's `fixtures/synthetic-btc_{trace,address}_company_key.json` are
   written by `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service company_key`; `e2e/names.e2e.mjs`
+- A company's payment known by where its change comes back (ADR-0149, TRACING.md §2): the pack `change-addresses.toml` (`[[change]]` rows, which name
+  nobody; `tools/import_change_addresses.py` from `tools/fixtures/change_addresses/counts.json`), the words the index adds to the label's note
+  (`ct_core::entity::CHANGE_COMES_BACK`), the engine's stricter reading in `change_to_service` (`ct-trace/src/btc.rs`); `ct-verify/tests/built_in_change_address.rs`
+- Linked companies (ADR-0151): the hand-written list `data/linked-services.toml` (a row needs a source; names as the packs spell them), `links_of` in
+  `ct-labels/src/links.rs`, `LabelView::links`; UI `lib/links.ts`, `LinkedCompanies` in `components/bits.tsx`; it changes no name, share or confidence; read again monthly
 - One key on several chains (ADR-0133, TRACING.md §3.7, `label.same_key`): the recipes `ct-heuristics/src/one_key.rs`, the name
   `ct-trace/src/same_key.rs` (`account_twins`, `bitcoin_twins`, `AccountTwin::proved`; the labels asked by `LabelLookup::of_twin`, never `lookup`), the proof on
   account chains `AccountProvider::own_signature`, kept as `twins` and `own_keys`, checked by `ct-verify`'s `account/check/signed.rs`; "connected?" `LinkKind::OneKey`; UI
@@ -566,6 +571,8 @@ cargo run -p ct-cli -- labels from-withdrawal <chain> <hash> --to ADDR --exchang
 # the keys companies put into shared-signature Bitcoin addresses (no request; the file is the linking study's count, ADR-0132):
 #   python3 -B tools/import_company_keys.py company-keys.json data/labels --as-of 2026-12-24 && python3 -B tools/test_import_company_keys.py
 # write the list of wallets that pay one company's fees again from the linking study's table (no request; ADR-0150): python3 -B tools/import_energy_lenders.py lenders-judged-again.json data/labels && python3 -B tools/test_import_energy_lenders.py
+# the addresses companies' change comes back to (no request; the counts are in the repository, ADR-0149):
+#   python3 -B tools/import_change_addresses.py tools/fixtures/change_addresses/counts.json data/labels --as-of 2026-12-26 && python3 -B tools/test_import_change_addresses.py
 # write the whole-ledger packs again from the study's export (no request; ADR-0135): python3 -B tools/import_ledger_wallets.py EXPORT data/labels && python3 -B tools/test_import_ledger_wallets.py
 # write the Tron deposit packs again from the linking study's export (no request; ADR-0137): python3 -B tools/import_tron_deposits.py EXPORT data/labels && python3 -B tools/test_import_tron_deposits.py
 # regenerate the ShapeShift DAO treasury pack (no request without --check-chain; clone commands in the tool's first lines): python3 -B tools/import_shapeshift.py <clone of shapeshift/web> data/labels [--check-chain] && python3 -B tools/test_import_shapeshift.py

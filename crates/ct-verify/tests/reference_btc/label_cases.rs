@@ -997,7 +997,7 @@ fn deposit(w: &mut World, turn: usize) -> Case {
 fn vault(w: &mut World, turn: usize) -> Case {
     const THOR: Put = ("THORChain", EntityCategory::Bridge, High);
     const MAYA: Put = ("Maya Protocol", EntityCategory::Bridge, High);
-    let variant = turn % 8;
+    let variant = turn % 12;
     let (d, next) = (w.addr(), w.addr());
     let noted = |text: &str| {
         let hex: String = text.bytes().map(|b| format!("{b:02x}")).collect();
@@ -1039,6 +1039,8 @@ fn vault(w: &mut World, turn: usize) -> Case {
         4 | 6 => &["=:r:thor1aa", "SWAP:r:thor1aa", "+:BTC.BTC:thor1aa"],
         5 => &["=:r:thor1aa", "SWAP:r:thor1aa", "hello:thor1aa"],
         7 => &["=:r:maya1aa", "=:c:MAYA1aa", "s:c:maya1aa", "=:r:thor1aa"],
+        8 => &["=:r:sthor1aa", "=:r:sthor1ab", "=:r:sthor1ac:0:sthor1ad"],
+        9 => &["=:r:thor1aa", "=:r:thor1ab", "=:r:thor1ac/maya1aa"],
         _ => &[],
     };
     for text in orders {
@@ -1050,27 +1052,28 @@ fn vault(w: &mut World, turn: usize) -> Case {
         txs += 1;
     }
     let mut put = Vec::new();
-    if matches!(variant, 3 | 6) {
+    if matches!(variant, 3 | 6 | 10 | 11) {
         h += 2;
-        let (from, to) = if variant == 3 {
-            (&d, &next)
-        } else {
-            (&next, &d)
+        // The two networks' own counts in November 2023, when these blocks were made: 10 states Maya's, 11 a
+        // number 500,000 past THORChain's.
+        let text = match variant {
+            10 => "MIGRATE:3712000",
+            11 => "MIGRATE:13967000",
+            _ => "MIGRATE:27000000",
         };
-        let c = if variant == 3 {
+        let out_of_it = matches!(variant, 3 | 11);
+        let (from, to) = if out_of_it { (&d, &next) } else { (&next, &d) };
+        let c = if out_of_it {
             coin
         } else {
             boundaries::pay_to(w, from, 60_000, h)
         };
         let v = c.value - 1_000;
-        w.make(
-            &[c],
-            vec![out(to, v)],
-            Some(h + 1),
-            noted("MIGRATE:27000000"),
-        );
+        w.make(&[c], vec![out(to, v)], Some(h + 1), noted(text));
         txs += 1;
-        put.push((next.clone(), if variant == 3 { THOR } else { MAYA }));
+        if matches!(variant, 3 | 6) {
+            put.push((next.clone(), if variant == 3 { THOR } else { MAYA }));
+        }
     }
     w.busy.push((d, (txs, count as u64)));
     let cfg = config(w, Direction::Forward);

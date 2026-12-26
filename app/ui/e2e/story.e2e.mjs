@@ -910,6 +910,21 @@ try {
       `${BASE}/?mock=1#/trace?chain=tron&hash=80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6&to=TVmYFoST9AGCoxryWJCfMSa6wB2fzkqm2d&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&dir=backward&hops=3&run=1`,
     );
     await p.waitForSelector("button.story-outcome", { timeout: 20000 });
+    // A step of several payments has two dates: each stays whole, on two rows at most, in its column.
+    for (const width of [1440, 1280, 1024]) {
+      await p.setViewportSize({ width, height: 900 });
+      await p.waitForTimeout(200);
+      const dates = await p.locator(".story-line-date").evaluateAll((all) =>
+        all.map((d) => {
+          const row = parseFloat(getComputedStyle(d).lineHeight);
+          const days = [...d.querySelectorAll(".story-line-day")].map((x) => x.getBoundingClientRect());
+          const box = d.getBoundingClientRect();
+          return { days: days.length, whole: days.every((r) => r.height < row * 1.5 && r.right <= box.right + 1), rows: Math.round(box.height / row) };
+        }),
+      );
+      check(dates.some((d) => d.days === 2) && dates.every((d) => d.whole && d.rows <= 2), `dates of a step stay whole at ${width} px (${JSON.stringify(dates)})`);
+    }
+    await p.setViewportSize({ width: 1440, height: 900 });
     const ends = p.locator("button.story-outcome");
     let part = null;
     for (let i = 0; i < (await ends.count()) && !part; i++) {

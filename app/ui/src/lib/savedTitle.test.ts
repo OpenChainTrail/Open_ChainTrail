@@ -7,6 +7,7 @@ import silkroad from "../../fixtures/btc_trace_silkroad.json";
 import whole from "../../fixtures/synthetic-eth_trace_deposit_code.json";
 import poison from "../../fixtures/synthetic-eth_trace_forward_poison.json";
 import tron from "../../fixtures/synthetic-tron_trace_forward.json";
+import hamas from "../../fixtures/tron_trace_hamas.json";
 import sdny from "../../fixtures/tron_trace_sdny.json";
 import { toTrace } from "./model";
 import { savedTitle } from "./savedTitle";
@@ -17,6 +18,10 @@ describe("the name a trace is saved under", () => {
     expect(savedTitle(t)).toBe("194,591.33 USDT paid 25 Sep 2019, 99.95% reached likely ProBit");
     const labelled = { ...t, leads: t.leads.map((l) => ({ ...l, title: "ProBit (exchange)", claim: { kind: "attribution", source: "p", confidence: "medium" } as never })) };
     expect(savedTitle(labelled)).toBe("194,591.33 USDT paid 25 Sep 2019, all reached an address labelled ProBit");
+  });
+  it("counts every end of the one name, said as likely where one of them is only that", () => {
+    // Two ends at Binance, 54.02% by a label and 45.78% inferred: the answer says 99.80%, so does the title.
+    expect(savedTitle(toTrace(hamas as never))).toMatch(/, 99\.80% reached likely Binance$/);
   });
   it("never says all of it went where a part did", () => {
     expect(savedTitle(toTrace(tron as never))).toBe("50,000.00 USDT paid 2 Dec 2024, 60.00% reached an address labelled Example Exchange");

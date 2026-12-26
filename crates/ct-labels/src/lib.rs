@@ -7,6 +7,8 @@
 
 mod builtin;
 #[cfg(test)]
+mod changes_tests;
+#[cfg(test)]
 mod codes_tests;
 mod compact;
 mod error;
@@ -17,6 +19,7 @@ mod keys_tests;
 mod kinds_tests;
 #[cfg(test)]
 mod lenders_tests;
+mod links;
 pub mod ofac;
 pub mod pack;
 mod sets_file;
@@ -27,6 +30,7 @@ pub use error::LabelError;
 pub use index::{
     BUILT_IN, FROM_LABEL_FILE, FeeLender, LabelIndex, LabelRecord, PackSummary, sha3_hex,
 };
+pub use links::{CompanyLink, CompanyLinkKind, company_links, links_of};
 pub use pack::{
     AddressSet, Basis, CodeRow, Group, KeyRow, LenderRow, PackFile, PackMeta, SET_RECORD,
 };

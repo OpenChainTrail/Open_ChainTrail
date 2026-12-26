@@ -158,6 +158,8 @@ writes this table from the code and fails when a constant has no row here.
 | Payments swept soon, at least | 80% | `DEPOSIT_SWEPT_PERCENT` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Swap network's vault: noted payments out, at least | 10 | `VAULT_MIN_NOTED` | [ct-heuristics/btc/swap_vault.rs](../crates/ct-heuristics/src/btc/swap_vault.rs) | [§3.8](#38-a-swap-networks-vault-by-the-notes-in-its-own-payments) |
 | Swap network's vault: orders that name one network, at least | 3 | `VAULT_MIN_ORDERS` | [ct-heuristics/btc/swap_vault.rs](../crates/ct-heuristics/src/btc/swap_vault.rs) | [§3.8](#38-a-swap-networks-vault-by-the-notes-in-its-own-payments) |
+| Swap network's vault: Maya's among the orders that name either network, at least | 5% | `VAULT_MAYA_ORDERS_PERCENT` | [ct-heuristics/btc/swap_vault.rs](../crates/ct-heuristics/src/btc/swap_vault.rs) | [§3.8](#38-a-swap-networks-vault-by-the-notes-in-its-own-payments) |
+| Swap network's vault: a stated block number and the network's own, apart at most | 150,000 blocks | `VAULT_CLOCK_WITHIN` | [ct-heuristics/btc/swap_vault.rs](../crates/ct-heuristics/src/btc/swap_vault.rs) | [§3.8](#38-a-swap-networks-vault-by-the-notes-in-its-own-payments) |
 | **Bitcoin: round shares, peel and payout chains** | | | | |
 | Round share of the coins spent: the output is within | 1 millionth of them | `SPLIT_TOLERANCE_MILLIONTHS` | [ct-heuristics/btc/split.rs](../crates/ct-heuristics/src/btc/split.rs) | [§3.2](#32-change-detection) |
 | Round share: a multiple of | 5% | `SPLIT_STEP_PERCENT` | [ct-heuristics/btc/split.rs](../crates/ct-heuristics/src/btc/split.rs) | [§3.2](#32-change-detection) |
@@ -397,6 +399,12 @@ labels name ends there, as "Likely" that service (ADR-0105). The order of work, 
   is itself at the change address (a trace somebody started there); where such labels name two
   services in one transaction; or, unless a coin of the change address was spent too, where at
   least half of the input addresses carry a perpetrator's or a sanctioned individual's label.
+  For some labelled addresses no source says it but the **ledger was counted** (ADR-0149, the pack
+  `change-addresses`, whose rows name nobody): what a company's payments leave over goes there again
+  and again. There the rule asks more of the transaction: exactly two outputs, coins of two addresses
+  or more, that address getting less than each coin spent, no sign of several parties
+  (`joint_but_for_price`), and no coin spent at an address whose label, one the trace stops at, has
+  another name. Medium at most, whatever the label's own level.
 - An address spent together with a labelled address in a payment that is **not** a service's by shape is
   in that service's wallet (forward, ADR-0140): the trace ends there, Medium at most, also where the payment
   pays nothing back to an address it spends from. When, exactly, is in [§3.3b](#33b-the-wallet-that-spent-the-coin).
@@ -1136,22 +1144,45 @@ transaction's *note* is the text of its first `OP_RETURN` output that holds one.
 1. A *noted payment* spends from the address, and its note is `OUT:` or `REFUND:` (capitals) and then an id, whose first
    character is a hexadecimal digit. There are at least 10 (`VAULT_MIN_NOTED`), and every one spends from this address alone: one
    with any other input, or an input without an address, and the rule does not hold.
-2. The network is told by two signs. *A listed vault*: a payment whose note begins `MIGRATE:`, from the address to
+2. The network is told by three signs. *A listed vault*: a payment whose note begins `MIGRATE:`, from the address to
    another (outputs worth more than 0) or paying it from another, where that other address has a label with the name THORChain or
-   Maya Protocol. *Its orders*: of the transactions that do not spend from it, pay it in their first output that has an address, and whose
+   Maya Protocol. *The number it states*: such a payment's note, `MIGRATE:` and then digits only, gives the network's own block number at
+   that moment. Where it lies within 150,000 (`VAULT_CLOCK_WITHIN`) of one network's count at the payment's block time, by the table below,
+   it is that network's; further from both, it says nothing. *Its orders*: of the transactions that do not spend from it, pay it in their first output that has an address, and whose
    note is an order (at least 8 characters; before the first colon, in any letter case, one of `=`, `s`, `swap`, `+`, `add`, `a`, `-`, `wd`, `withdraw`,
-   `$+`, `$-`, `loan+`, `loan-`, `donate`, `d`, `bond`, `~`, `trade+`, `trade-`, `secure+`, `secure-`, `r`, `=<`, `m=<`), at least 3
-   (`VAULT_MIN_ORDERS`) hold `thor1`, in any letter case, and none `maya1`, or the other way round.
+   `$+`, `$-`, `loan+`, `loan-`, `donate`, `d`, `bond`, `~`, `trade+`, `trade-`, `secure+`, `secure-`, `r`, `=<`, `m=<`), those that name
+   an account of a network: `thor1` or `maya1`, in any letter case, right after a colon, a slash or a comma (a test network's `sthor1` is
+   none). THORChain: at least 3 (`VAULT_MIN_ORDERS`) name its accounts and none Maya's. Maya: at least 3 name its accounts, and they are at
+   least 5% (`VAULT_MAYA_ORDERS_PERCENT`) of the orders that name either's, for Maya's vaults take orders for THORChain accounts too.
 3. Where the signs there are name one network, the end is "Likely THORChain (bridge): vault" or "Likely Maya Protocol (bridge): vault". Where there is none, or two
    disagree, it is "Likely a swap network's vault, built like THORChain". Category bridge, Medium, always.
+
+**The networks' counts**, at noon UTC, read from their vaults' own notes. Between two days the count runs evenly (of 8,360 numbers seen
+7,474 lay within 60,000 of it and the others, test networks', a million or more away); before the first day there is none; after the last it grows by the daily number for each whole day.
+
+| THORChain | Block | Maya | Block |
+|---|---|---|---|
+| 2021-04-14 | 67,401 | 2023-04-15 | 528,100 |
+| 2021-07-15 | 1,475,802 | 2023-10-07 | 3,183,803 |
+| 2021-11-23 | 3,018,254 | 2025-03-01 | 10,069,361 |
+| 2023-09-21 | 12,694,848 | 2026-11-15 | 19,283,612 |
+| 2025-10-04 | 23,116,966 | | |
+| 2026-12-17 | 29,129,192 | | |
+| a day after that | 13,700 | a day after that | 14,800 |
 
 **Measured** (test 34 of the linking study; the rule was fixed before December 2026 was read, and judged once on 1 to 24
 December over whole days of payments, not single pages): of the 18 vaults the two networks' own nodes listed on 13 and 20
 December, 14 were found and given the right network, none the wrong one; the other 4 had closed. On one page of the newest 25
 transactions the ten payments stand there about four times in five, so about one vault in five stays unnamed. A line of 5 was not tested and is not used.
 
+The number a vault states was judged in test 40, fixed first, on 984 days not read before: it agreed with the name known from other signs for 1,417 vaults and with none it
+disagreed (1,411 of them THORChain's; the test had asked for 30 of Maya's and had 6). On 26 December 2026 the rule read the newest page of all
+94 vaults of Maya in the study's list and of 100 drawn from THORChain's, without any label: 104 kept the ten payments, 100 were given the right network,
+none the wrong one, 4 none. Of four vaults of test networks none was given a name.
+
 **What it cannot tell**: that nobody wrote such notes on purpose. None was seen in 115 days, but anyone can. A vault opened a short time ago
-has made too few payments.
+has made too few payments. The table ends in December 2026: a network's pace changes, and after a year or two its numbers may lie
+outside the line, which then says nothing until the table is carried on.
 
 ## 4. Ethereum and Tron (account) heuristics
 

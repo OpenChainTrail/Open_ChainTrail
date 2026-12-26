@@ -1,10 +1,11 @@
 // Small building blocks used everywhere: amounts, trust markers, ids, errors.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Claim, Confidence, EntityCategory, LabelView } from "../api/types";
+import type { Claim, CompanyLinkView, Confidence, EntityCategory, LabelView } from "../api/types";
 import { ApiError } from "../api/client";
-import { btcParts, shortId, unitsParts } from "../lib/format";
-import { safeHref } from "../lib/route";
+import { btcParts, shortId, tokenSymbol, unitsParts } from "../lib/format";
+import { externalHref, safeHref } from "../lib/route";
+import { sourceName } from "../lib/links";
 import { shortMessage } from "../lib/errorText";
 import {
   CONFIDENCE_MEANING,
@@ -61,7 +62,7 @@ export function Amount({
   const cls = signed ? (positive ? "btc pos" : negative ? "btc neg" : "btc") : "btc";
   const cut = asset.decimals > 8 ? FINE_AFTER : p.decimals.length;
   const more = p.decimals.length > cut;
-  const exact = `${p.sign}${p.whole}${p.decimals ? `.${p.decimals}` : ""} ${asset.symbol}`;
+  const exact = `${p.sign}${p.whole}${p.decimals ? `.${p.decimals}` : ""} ${tokenSymbol(asset.symbol)}`;
   return (
     <span className={cls} title={more ? exact : undefined}>
       {signed && positive ? "+" : ""}
@@ -77,7 +78,7 @@ export function Amount({
         </>
       )}
       {asset.decimals <= 8 && <span className="zeros">{p.zeros}</span>}
-      {unit && <> <span className="unit">{asset.symbol}</span></>}
+      {unit && <> <span className="unit">{tokenSymbol(asset.symbol)}</span></>}
     </span>
   );
 }
@@ -153,6 +154,36 @@ export function LabelInline({ label }: { label: LabelView }) {
       <CautionTag label={label} />
       <LabelPer label={label} />
     </div>
+  );
+}
+
+/** What is on record about companies linked to the one a label names, each with its sources (ADR-0151). */
+export function LinkedCompanies({ links }: { links: readonly CompanyLinkView[] | undefined }) {
+  return (
+    <>
+      {(links ?? []).map((x) => (
+        <p className="small linked-company" key={x.text}>
+          {x.text} <LinkSources link={x} />
+        </p>
+      ))}
+    </>
+  );
+}
+
+export function LinkSources({ link }: { link: CompanyLinkView }) {
+  return (
+    <span className="muted small">
+      (
+      {link.sources.map((s, i) => (
+        <span key={s}>
+          {i > 0 && ", "}
+          <a href={externalHref(s)} target="_blank" rel="noreferrer noopener">
+            {sourceName(s)}
+          </a>
+        </span>
+      ))}
+      )
+    </span>
   );
 }
 

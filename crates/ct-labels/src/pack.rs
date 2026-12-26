@@ -30,6 +30,7 @@
 //!
 //! [[lender]]                             # wallets that pay a company's deposit addresses' fees, see [`LenderRow`]
 //! [[key]]                                # shared-signature addresses known by their keys, see [`KeyRow`]
+//! [[change]]                             # addresses a wallet's change comes back to, see [`ChangeRow`]
 //! [[code]]                               # contracts known by their code alone, see [`CodeRow`]
 //! keccak256 = "0x…"
 //! pays = "0x…"
@@ -101,6 +102,9 @@ pub struct PackFile {
     /// Wallets that pay the fees of one company's deposit addresses only (ADR-0150).
     #[serde(default, rename = "lender", skip_serializing_if = "Vec::is_empty")]
     pub lenders: Vec<LenderRow>,
+    /// Addresses a wallet's change comes back to, as the ledger shows (ADR-0149).
+    #[serde(default, rename = "change", skip_serializing_if = "Vec::is_empty")]
+    pub changes: Vec<ChangeRow>,
 }
 
 /// A Tron wallet that lends energy to the deposit addresses of one company and to nobody else's
@@ -135,6 +139,39 @@ impl LenderRow {
             ));
         }
         Ok((a, first, last))
+    }
+}
+
+/// A Bitcoin address that a wallet's change comes back to, known by how it was paid (ADR-0149).
+/// The row holds what was counted on the ledger and no name, as a [`CodeRow`]: whose wallet it
+/// is, the address's own label says.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ChangeRow {
+    pub address: String,
+    /// Payments counted that spend coins of two addresses or more, none of this one's, and pay
+    /// it and one other address.
+    pub paid: u64,
+    /// How many of them pay it less than each coin they spend: it got what was left over.
+    pub left_over: u64,
+    /// Payments of the same form that do spend a coin of it and pay it back.
+    pub paid_back: u64,
+    /// How many of those left over come from addresses that a label gives the address's own name.
+    pub named: u64,
+}
+
+impl ChangeRow {
+    fn check(&self) -> Result<Address, String> {
+        if self.named == 0
+            || self.named > self.left_over
+            || self.left_over > self.paid
+            || self.paid_back == 0
+        {
+            return Err(format!(
+                "{}: {} of {} payments left over, {} of them from its own wallet, {} paid back",
+                self.address, self.left_over, self.paid, self.named, self.paid_back
+            ));
+        }
+        Address::parse(Chain::Bitcoin, &self.address).map_err(|e| format!("{}: {e}", self.address))
     }
 }
 
@@ -747,6 +784,21 @@ impl PackFile {
                 return Err(self.invalid(format!("lender {address} is listed twice")));
             }
             out.push((row, address, first, last));
+        }
+        Ok(out)
+    }
+
+    /// The pack's change rows, each with its address; any that is not in form, or that repeats
+    /// an address, fails the whole pack.
+    pub fn change_rows(&self) -> Result<Vec<(&ChangeRow, Address)>, LabelError> {
+        let mut out: Vec<(&ChangeRow, Address)> = Vec::with_capacity(self.changes.len());
+        let mut seen = std::collections::HashSet::new();
+        for row in &self.changes {
+            let address = row.check().map_err(|e| self.invalid(e))?;
+            if !seen.insert(address.clone()) {
+                return Err(self.invalid(format!("{} is listed twice", row.address)));
+            }
+            out.push((row, address));
         }
         Ok(out)
     }

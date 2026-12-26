@@ -922,6 +922,45 @@ async fn swaps_continue_in_the_asset_received() {
     assert!(r.leads.iter().all(|l| l.address != Some(eth(7))));
 }
 
+/// Half of what is swapped is traced: half of what came back is, and the rest is nobody's here.
+#[tokio::test]
+async fn a_swap_of_partly_traced_funds_gives_the_traced_part_of_what_came_back() {
+    // 2 holds 100 other tokens, gets the traced 100, swaps the 200 for 1 ETH and pays the ETH to 6.
+    let p = MemoryAccount::new([
+        atx(
+            9,
+            90,
+            0,
+            &eth(8),
+            0,
+            &[(eth(8), eth(2), tok(), 100_000_000)],
+        ),
+        victim_pays(),
+        atx(
+            2,
+            101,
+            0,
+            &eth(2),
+            0,
+            &[
+                (eth(2), eth(7), tok(), 200_000_000),
+                (eth(7), eth(2), ether(), ETH),
+            ],
+        ),
+        atx(3, 102, 0, &eth(2), 0, &[(eth(2), eth(6), ether(), ETH)]),
+    ])
+    .with_contract(&eth(7), Some("SwapRouter"));
+    let r = run(&p, seed_to(2, 1), fwd()).await;
+    let back = r
+        .flows
+        .iter()
+        .find(|f| f.role == AccountFlowRole::Swap)
+        .unwrap();
+    assert_eq!((back.amount, back.transfer_amount), (ETH / 2, ETH));
+    let l = r.leads.iter().find(|l| l.address == Some(eth(6))).unwrap();
+    assert_eq!((l.amount, l.seed_equivalent), (ETH / 2, 100_000_000));
+}
+
 #[tokio::test]
 async fn funds_reaching_an_address_twice_are_counted_once_each() {
     // 2 sends 60 to 3 directly and 40 via 4; 3 sends everything to 5 later.

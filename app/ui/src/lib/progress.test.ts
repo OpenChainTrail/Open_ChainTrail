@@ -75,4 +75,14 @@ describe("a running trace in the strip", () => {
   it("keeps the counts alone without it (Bitcoin), as before", () => {
     expect(traceTaskText(progress({ txs_examined: 12, leads: 2 }))).toBe("12 read, 2 leads so far");
   });
+  it("says which source it waits for, and never that nothing is left to do meanwhile", () => {
+    const waiting = { source: "TronGrid", seconds: 14 };
+    const last = readingNow(progress({ reading: { kind: "finishing" }, waiting }))!;
+    expect(last).toMatch(/^Waiting for TronGrid, 14 s so far\. .*goes on by itself\.$/);
+    expect(last).not.toContain("Nothing is left");
+    expect(readingNow(progress({ reading: { kind: "transaction", hash: "a".repeat(64) }, waiting }))).toMatch(/^Reading transaction .*\. Waiting for TronGrid/);
+    // Bitcoin says no reading line, but the wait.
+    expect(readingNow(progress({ waiting }))).toBe(last);
+    expect(traceTaskText(progress({ txs_examined: 3, leads: 1, waiting }))).toBe("waiting for TronGrid, 14 s · 3 read, 1 lead so far");
+  });
 });

@@ -16,7 +16,7 @@ const follow = vi.hoisted(() => ({
 }));
 vi.mock("./follow", () => ({ recallFollow: follow.recall, startFollow: follow.start }));
 
-import { LOOKS_MAX, atPlace, autoLookLead, autoLookLine, autoLookPlaces, beginLook, beginLooks, lookFound, lookLine, lookOf, looksOf, restoreLook } from "./autoLook";
+import { LOOKS_MAX, atPlace, autoLookLead, autoLookLine, autoLookPlaces, beginLook, beginLooks, lookFound, lookLine, lookOf, looksOf, restoreLook, savedLook } from "./autoLook";
 import { lookBlocks } from "./report";
 
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
@@ -181,6 +181,9 @@ describe("starting the look", () => {
     const saved = {};
     restoreLook(saved, JSON.parse(JSON.stringify(kept)));
     expect(lookFound(saved)).toEqual(kept);
+    // The case report reads the same from the saved trace's own state.
+    expect(savedLook(JSON.parse(JSON.stringify({ look: kept })))).toEqual(kept);
+    expect(savedLook(null)).toBeNull();
     // Stopped at the first: the second is never read.
     follow.start.mockClear();
     const b = {};

@@ -14,6 +14,7 @@ use crate::error::{Result, ServiceError};
 use crate::label_commands::label_view;
 use crate::requests::{check_as_of, normalize_account_trail};
 use crate::views::*;
+use crate::waits::Waits;
 use crate::{AppService, app_build, app_version, now_secs, off_the_async_workers};
 use crate::{
     answers, busy_start, evidence, fee_payer, label_notes, lookalike, payout_match, pays_into,
@@ -302,8 +303,12 @@ impl AppService {
         // answers as received, of which those naming the report's transactions are held
         // (ADR-0072).
         let log = ct_providers::RequestLog::keeping_answers();
-        let run = self.account_trace_run(provider, tip, req, progress);
-        let mut view = ct_providers::with_request_log(&log, run).await?;
+        let waits = Waits::new(&log, progress);
+        let mut on_progress = |p: Progress| waits.report(p);
+        let run = self.account_trace_run(provider, tip, req, &mut on_progress);
+        let mut view = waits
+            .during(ct_providers::with_request_log(&log, run))
+            .await?;
         if let Some(data) = &mut view.data {
             data.requests = Some(log.list());
             self.hold_answers(&log, data.evidence.as_deref(), &view.report);

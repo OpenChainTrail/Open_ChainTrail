@@ -12,7 +12,7 @@ import { foldSummary } from "./formFold";
 import type { FieldError } from "./formError";
 import { nodeForLead } from "./graph";
 import { leadKindExplanation, leadKindName, stopReasonText } from "./meaning";
-import { MAX_STARTS, countedTwice, fromBtc, isAtStart, leadShare, severalStarts, toTrace } from "./model";
+import { MAX_STARTS, countedTwice, fromBtc, isAtStart, leadShare, seedAmountAt, severalStarts, toTrace } from "./model";
 import { backwardSummary, endingKind, nextSteps } from "./nextSteps";
 import { recentEntry } from "./recent";
 import { continuationTrail, href, moreUnreadable, paramsForAccountSeed, paramsForSeed, parseRoute, sameAccountTrace, sameTrace, trailSeed } from "./route";
@@ -32,6 +32,18 @@ const USD = 1_000_000n;
 const H = (c: string) => c.repeat(64);
 
 describe("a trace from several starts (ADR-0095): the model", () => {
+  it("a start point stands for its own payments only, not for all the starts together", () => {
+    const b = toTrace(btcOne as unknown as TraceView);
+    const s = b.starts[0]!;
+    const two = { ...b, seedAmount: 100n, starts: [{ ...s, txid: H("a"), address: "bc1qone", traced: 60n }, { ...s, txid: H("b"), address: "bc1qtwo", traced: 40n }] };
+    const at = (address: string | null, txid: string | null) => seedAmountAt(two, { kind: "address", address, txid });
+    expect([at("bc1qone", null), at("bc1qtwo", null)]).toEqual([60n, 40n]);
+    // A point drawn for the transaction itself.
+    expect([at(null, H("a")), at(null, H("b"))]).toEqual([60n, 40n]);
+    expect(at("bc1qelse", null)).toBe(0n);
+    expect(seedAmountAt(b, { kind: "address", address: s.address, txid: null })).toBe(b.seedAmount);
+  });
+
   it("knows its starts, what they count twice, and what shares are of", () => {
     const t = fwd();
     expect(severalStarts(t)).toBe(true);

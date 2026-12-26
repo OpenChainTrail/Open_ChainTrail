@@ -1,7 +1,5 @@
 //! How active an address is, by the bands the engine's verdicts turn on.
 
-use ct_heuristics::account::contract_wallet;
-
 use crate::account::facts::{Activity, FactSource};
 
 use super::plan::{COUNT_ROWS, COUNT_STEP};
@@ -10,6 +8,29 @@ use super::plan::{COUNT_ROWS, COUNT_STEP};
 /// numbers, so a wrong one in the engine is found and not agreed with. A test holds the two
 /// and the document together.
 const BUSY_MEDIUM: u64 = 1_000;
+
+/// The code of the Safe multisig's proxies (v1.0.0, v1.1.1, v1.3.0, v1.4.1) and, for a trace recorded
+/// before codes were kept, their verified names, as TRACING.md §4 says: the checker's own copy.
+const SAFE_CODES: [&str; 4] = [
+    "0xf8fffcb9b9c73fbc4ffb6dc52f0001fa998951e0d4177894b1b899f7732b6eaf",
+    "0xaea7d4252f6245f301e540cfbee27d3a88de543af8e49c5c62405d5499fab7e5",
+    "0xb89c1b3bdf2cf8827818646bce9a8f6e372885f8c55e5c07acbd307cb133b000",
+    "0xd7d408ebcd99b2b70be43e20253d6d92a8ea8fab29bd3be7f55b10032331fb4c",
+];
+const SAFE_NAMES: [&str; 2] = ["GnosisSafeProxy", "SafeProxy"];
+
+/// Whether a contract holds one owner's funds as a plain address does (a Safe multisig).
+fn owners_wallet(a: &ct_core::AccountSummary) -> bool {
+    let by_code = a
+        .code_hash
+        .as_deref()
+        .is_some_and(|h| SAFE_CODES.iter().any(|c| c.eq_ignore_ascii_case(h)));
+    let by_name = a.contract_name_source.is_none()
+        && a.contract_name
+            .as_deref()
+            .is_some_and(|n| SAFE_NAMES.contains(&n.trim()));
+    a.is_contract && (by_code || by_name)
+}
 
 pub(super) const BUSY_HIGH: u64 = 10_000;
 
@@ -148,7 +169,7 @@ pub(super) async fn activity_bands(
         // rests on its code hash, read again below (`code_checks`): a contract recorded
         // without one (before ADR-0024, or on Tron) is a wallet or not by a name nothing
         // checks, so its counts stay needed.
-        out.moot = a.code_hash.is_some() && !contract_wallet(a);
+        out.moot = a.code_hash.is_some() && !owners_wallet(a);
         if recorded == 0 {
             return out;
         }
@@ -271,6 +292,43 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// A contract's counts are nobody's to check: said as moot where it is a plain contract, and as not
+    /// checked where it is a multisig wallet, which a trace follows by them. The list of such wallets
+    /// is the checker's own and names what the engine's does.
+    #[tokio::test]
+    async fn a_multisig_wallets_unchecked_activity_matters() {
+        use ct_heuristics::account::{
+            CONTRACT_WALLET_NAMES, SAFE_PROXY_CODE_HASHES, contract_wallet,
+        };
+        assert_eq!(SAFE_CODES, SAFE_PROXY_CODE_HASHES);
+        assert_eq!(SAFE_NAMES, CONTRACT_WALLET_NAMES);
+        let contract = |code: &str| ct_core::AccountSummary {
+            is_contract: true,
+            code_hash: Some(code.into()),
+            ..summary(1_500, 0)
+        };
+        let ledger = Ledger::default().nonce(0, 1);
+        for code in SAFE_CODES {
+            let a = contract(code);
+            assert!(owners_wallet(&a) && contract_wallet(&a));
+            let b = activity_bands(A, &a, &[&ledger], 20, &mut |_| {}).await;
+            assert!(!b.moot && b.notes.is_empty(), "{:?}", b.notes);
+            assert!(b.problems[0].contains("not checked"), "{:?}", b.problems);
+        }
+        let a = contract("0x00");
+        assert!(!owners_wallet(&a) && !contract_wallet(&a));
+        let b = activity_bands(A, &a, &[&ledger], 20, &mut |_| {}).await;
+        assert!(b.moot && b.problems.is_empty(), "{:?}", b.problems);
+        assert!(b.notes[0].contains("nothing rests on it"));
+        // By its name only where the trace says no source of it (before ADR-0024).
+        let named = ct_core::AccountSummary {
+            is_contract: true,
+            contract_name: Some("GnosisSafeProxy".into()),
+            ..summary(0, 0)
+        };
+        assert!(owners_wallet(&named) && contract_wallet(&named));
     }
 
     /// Where no source counts, what the address sent is a lower bound: above the band recorded

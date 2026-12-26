@@ -137,7 +137,7 @@
       "section": "3.8",
       "thresholds": [
         "At least 10 payments out noted OUT: or REFUND: on one page of the address's newest confirmed history, and each of them spends from this address alone. Medium.",
-        "The network is named where a payment noted MIGRATE: links the address to a vault a label names, or where at least 3 swap orders it received name an account of one network and none of the other; not where the two disagree.",
+        "The network is named where a payment noted MIGRATE: links the address to a vault a label names; where such a payment states a block number within 150,000 of the network's own at that time; or by the swap orders it received: THORChain where at least 3 name its accounts and none Maya's, Maya where at least 3, and 5% of those that name either, name Maya's. Not where two of these disagree.",
         "Read on the page the deposit-address rule reads, without a request of its own; at a busy wallet on the page read beside the trace, and then said beside it."
       ]
     },
@@ -249,6 +249,7 @@
       "thresholds": [
         "Forward the trace ends at the deposit address, also where it started there; backward it ends at the payout. What the payout pays belongs to its customer, so it is never followed.",
         "Confidence: the label's where a coin of the change address was spent in the transaction too, otherwise at most Medium.",
+        "Where no label says so but the ledger was counted (27 addresses): the payment must spend the coins of two addresses or more, pay two outputs, and leave that address less than each coin spent; at most Medium. Not where it looks like several people's transaction, nor where a coin spent carries another service's name.",
         "Not where such labels name two services in one transaction, not for a coin at the change address itself, and, where no coin of that address was spent in it, not where at least half of the input addresses carry a perpetrator's or a sanctioned person's label."
       ]
     },

@@ -128,6 +128,11 @@ fn account_trails_are_checked_and_normalised() {
     for symbol in ["UNI-V2", "?", "USD₮0", "Wrapped Ether", "$PEPE (v2)"] {
         let t = format!("0x{lower} → 0x0000000000000000000000000000000000000002 ({symbol})");
         assert_eq!(normalize_account_trail(Chain::Ethereum, &t).unwrap(), t);
+        let through = format!("{t} [through a service]");
+        assert_eq!(
+            normalize_account_trail(Chain::Ethereum, &through).unwrap(),
+            through
+        );
     }
     for bad in [
         "nonsense".to_string(),

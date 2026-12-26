@@ -161,6 +161,10 @@ fn source_lines(out: &mut String, r: &ct_labels::LabelRecord, indent: &str) -> R
         (None, None) => {}
     }
     writeln!(out, "{indent}source {}", r.source)?;
+    for l in ct_labels::links_of(&r.entity) {
+        writeln!(out, "{indent}linked {}", l.text)?;
+        writeln!(out, "{indent}       {}", l.sources.join(" "))?;
+    }
     Ok(())
 }
 
@@ -173,9 +177,10 @@ pub fn packs(index: &LabelIndex) -> Result<String> {
         index.packs().len()
     )?;
     for p in index.packs() {
-        // A list of contract codes or of keys labels no address by itself, nor does one of
-        // the wallets that pay fees (ADR-0127, ADR-0132, ADR-0150).
+        // A list of contract codes, of keys, of change addresses or of wallets that pay fees
+        // names no address (ADR-0127, ADR-0132, ADR-0149, ADR-0150).
         let (count, what) = match (p.labels, p.codes, p.keys) {
+            (0, 0, 0) if p.changes > 0 => (p.changes, "change"),
             (0, codes, _) if codes > 0 => (codes, "codes "),
             (0, _, keys) if keys > 0 => (keys, "keys  "),
             (0, ..) if p.lenders > 0 => (p.lenders, "payers"),

@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 
+use ct_core::entity::CHANGE_COMES_BACK;
 use ct_core::{
     Address, Chain, Claim, CodeFamily, Confidence, EntityCategory, KeyFamily, Label, LabelLookup,
 };
@@ -102,6 +103,9 @@ pub struct PackSummary {
     /// Wallets the pack lists as paying a company's deposit addresses' fees (ADR-0150), none of
     /// them counted among `labels`.
     pub lenders: usize,
+    /// Addresses the pack says a wallet's change comes back to (ADR-0149): it names none of
+    /// them, and they are not counted among `labels`.
+    pub changes: usize,
     /// Where it was loaded from: [`BUILT_IN`], [`FROM_LABEL_FILE`] or a file path.
     pub origin: String,
     /// The pack's file name, never its folder (built-in packs: their file in `data/labels`);
@@ -139,6 +143,8 @@ pub struct LabelIndex {
     keys: HashMap<String, Vec<KeyFamily>>,
     /// Wallets that pay the fees of one company's deposit addresses only (ADR-0150).
     lenders: HashMap<Address, Vec<FeeLender>>,
+    /// Addresses a wallet's change comes back to (ADR-0149), each with the pack that says so.
+    changes: HashMap<Address, Vec<String>>,
 }
 
 /// A wallet a pack lists as paying the fees of one company's deposit addresses only (ADR-0150):
@@ -382,6 +388,7 @@ impl LabelIndex {
                 (address, lender)
             })
             .collect();
+        let changes: Vec<Address> = pack.change_rows()?.into_iter().map(|(_, a)| a).collect();
         let id = pack.pack.id.clone();
         if self.packs.iter().any(|p| p.meta.id == id) {
             self.packs.retain(|p| p.meta.id != id);
@@ -402,6 +409,10 @@ impl LabelIndex {
                 list.retain(|l| l.source != id);
             }
             self.lenders.retain(|_, list| !list.is_empty());
+            for list in self.changes.values_mut() {
+                list.retain(|pack| *pack != id);
+            }
+            self.changes.retain(|_, list| !list.is_empty());
         }
         let mut count = sets.iter().map(IndexedSet::count).sum::<usize>();
         self.sets.extend(sets);
@@ -430,12 +441,17 @@ impl LabelIndex {
         for (address, lender) in lenders {
             self.lenders.entry(address).or_default().push(lender);
         }
+        let change_count = changes.len();
+        for address in changes {
+            self.changes.entry(address).or_default().push(id.clone());
+        }
         self.packs.push(PackSummary {
             meta: pack.pack,
             labels: count,
             codes: code_count,
             keys: key_count,
             lenders: lender_count,
+            changes: change_count,
             origin: origin.to_string(),
             file,
             digest,
@@ -710,7 +726,17 @@ impl LabelIndex {
 
 impl LabelLookup for LabelIndex {
     fn lookup(&self, address: &Address) -> Option<Label> {
-        self.all(address).first().map(|r| r.to_label())
+        let mut label = self.all(address).first()?.to_label();
+        // Said in the note, as a pack that knows it from the service itself says it: what a
+        // trace was told is then whole in the labels it keeps.
+        if self.changes.contains_key(address) {
+            let note = label.note.take();
+            label.note = Some(match note {
+                Some(n) => format!("{}; {CHANGE_COMES_BACK}", n.trim_end_matches('.')),
+                None => CHANGE_COMES_BACK.to_string(),
+            });
+        }
+        Some(label)
     }
 
     fn by_code(&self, chain: Chain, code_hash: &str) -> Option<CodeFamily> {

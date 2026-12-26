@@ -98,17 +98,20 @@ describe("a trace's workbook", () => {
       // The leads: the CSV's columns and cells, amounts exact text, shares and hops numbers.
       const table = leadsTable(t, meta);
       const leads = book.get("Leads")!;
-      expect(leads[0]).toEqual(table.header.map(columnTitle));
+      // Beside each amount the same as a number, to sort and to add up.
+      const amount = table.header.findIndex((h) => h === "amount" || h === "amount_btc");
+      const title = columnTitle(table.header[amount]!);
+      expect(leads[0]).toEqual(table.header.map(columnTitle).flatMap((h, i) => (i === amount ? [h, `${title}, rounded`] : [h])));
+      const place = (c: number) => (c > amount ? c + 1 : c);
       expect(leads).toHaveLength(table.rows.length + 1);
       const share = table.header.indexOf("share_of_traced");
-      const hops = table.header.indexOf("hops");
       table.rows.forEach((r, i) => {
         const row = leads[i + 1]!;
         r.forEach((v, c) => {
-          if (c === share) expect(row[c]).toBe(Number(v));
-          else if (c === hops) expect(row[c] ?? "").toBe(v);
-          else expect(row[c] ?? "").toBe(v);
+          if (c === share) expect(row[place(c)]).toBe(Number(v));
+          else expect(row[place(c)] ?? "").toBe(v);
         });
+        expect(row[amount + 1]).toBe(Number(r[amount]));
       });
       expect(book.get("Transfers")).toHaveLength(t.flows.length + 1);
       expect(book.get("Small branches")).toHaveLength(t.smallBranches.length + 1);

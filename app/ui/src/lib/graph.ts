@@ -735,6 +735,8 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
         // Whether a label names it, a warning first: its caption goes before a plain address's.
         named: DANGER.has(styleKey) ? 2 : n.entity && n.category !== "unknown_service" ? 1 : 0,
         isLead: n.lead ? 1 : 0,
+        // What ended here: a large end is never drawn pale beside the route chosen (`markPath`).
+        ...(n.lead ? { ended: Number(n.lead.equiv) } : {}),
         ...(o.main?.nodes.has(id) ? { main: fwd ? 1 : -1 } : {}),
       },
       classes: [

@@ -25,6 +25,8 @@ export const GLYPHS: Partial<Record<NodeStyleKey, string>> = {
   crime: "M7 4v17M7 5h11l-3 4 3 4H7",
   // A mined block.
   mining: "M5 8h14v11H5zM5 13.5h14M12 8v11M8 5h8",
+  // A coin with a plus: issued here.
+  origin: "M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16M12 8.5v7M8.5 12h7",
   // Two arrows: one asset for another.
   swap: "M4 9h15l-3.5-3.5M20 15H5l3.5 3.5",
   // A chain link: on another chain.
