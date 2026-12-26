@@ -1,0 +1,144 @@
+# Written by write_vaults.py from the linking study's list and kept by hand since (ADR-0137, addendum of 2026-12-26).
+[pack]
+id = "thorchain-past-vaults"
+title = "Vaults of THORChain and Maya Protocol on Bitcoin, found by the notes in their payments"
+source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md"
+publisher = "ChainTrail (read from the ledger)"
+licence = "Ledger facts; found by the project's own test (ADR-0137, addendum)"
+as_of = "2026-12-24"
+description = "89 Bitcoin addresses (50 THORChain, 39 Maya Protocol) that were vaults between 2026-09-01 and 2026-12-24 and that the packs thorchain and mayachain lack, because no refresh of theirs fell on a day the networks' nodes listed them. Found by the notes the networks write into every payment out of a vault; tested on December 2026, not read before: 14 of 14 active vaults that the nodes listed were found, each with the right network."
+category = "bridge"
+confidence = "medium"
+basis = "derived"
+caution = "ChainTrail's own match from the notes in the address's payments, not the network's statement. A vault passes swaps on: whoever was paid in the end stands in the network's own record of the swap."
+
+[[group]]
+entity = "Maya Protocol"
+role = "past vault address (funds of the network's pools, held by its nodes together)"
+note = "In the days read, first seen in 2026-10. Ten or more payments out carry the network's own note for a swap paid out or paid back, and the address is the only one spent in each. The network follows from where a vault's funds moved on, or from the orders paid into it."
+bitcoin = [
+    "bc1q0tawnsajzd907uagmh6mrvk286k0rj9njv0v8n",
+    "bc1q2q6ap36m0h9p8dj9ehucm75a7jtp8xqmtfcc8c",
+    "bc1q2s8ktuwspdfv44g8a2t330d8x283fe0luraqsq",
+    "bc1q2x4acceyvqp0hyztyrqtfe0fzvppjcm945d4e7",
+    "bc1q33khkvnhd7vlskt40aajwp6q9lcekan420cz86",
+    "bc1q4d68xdknqmw4pqwfphvyfkd988474ugzlfa4nu",
+    "bc1q5w20xf3nfu9djvcfykxxdn55f3vxf82r0cc458",
+    "bc1q7e84h3y3aazcdy2r508qyp7mzh6yw0s845w0t0",
+    "bc1q7qv4mgv4eyzewdes8w4n2huaehwrcwq4jxja0p",
+    "bc1qc85whsxvm3z8ahjwclcux8utcnateek80wyal4",
+    "bc1qcax77x9p3sm7hgdg2e0hpr55dx2cyt6mh3cwks",
+    "bc1qczzxr9ppk2fw4aswphujuk5leamev4vr5f22gk",
+    "bc1qd2w0uutfz5ckfrhlwneyrpg0t56lfzax4swg3m",
+    "bc1qeswdjanzcyn8nkkmzkesdu0zgs45aheszs5ug4",
+    "bc1qgctuwa5us3t0z30dd4ddl8jqchcvur00nttzau",
+    "bc1qhq6sdcdf7wwetaq80ay29m2s57qkhjwckheqly",
+    "bc1qhr7k4wzd83dwgl65kc6s5fc0lzl0z8wpkvjaue",
+    "bc1qhwm9srjdut0j4xlaxuhl8yvyzmt0m6crwv6q8x",
+    "bc1qk25l0t4t3pcm2lwv662wv6gmymr0fyufq7gpt0",
+    "bc1qqxd8ptwtcqgf5fn8xsl38w4gpf5q9tnwjr07q0",
+    "bc1qs0dw6qhqqwxfu6ls9gwc4kc9was7z5zpjh9ngf",
+    "bc1qs9tsnelt288txkap90t2nppp7kt6t2jhdva53g",
+    "bc1qw9xy9k0cv4jf4hyqmw58u46janph3gdyj2zl9n",
+    "bc1qxg9npmgdhpl6r5zaplaa400yzlgwjysushnsgs",
+    "bc1qy2hzxyyvjdg5r5w8xfcf58qx6tmefdcj2l9jut",
+    "bc1qyz2ee89qxktfpzj2z8jzlykk2pjdahlwwsdx35",
+    "bc1qz7ec09q3tk6nt77uadp9gtaknfkglpazxv005y",
+]
+
+[[group]]
+entity = "Maya Protocol"
+role = "past vault address (funds of the network's pools, held by its nodes together)"
+note = "In the days read, first seen in 2026-11. Ten or more payments out carry the network's own note for a swap paid out or paid back, and the address is the only one spent in each. The network follows from where a vault's funds moved on, or from the orders paid into it."
+bitcoin = [
+    "bc1q0vt8p2ygl34ggdu30wll8dleceqfrm7w57hch0",
+    "bc1q0ys0mp5knhhxda5u8ug204ry5vznkr3yhukp6x",
+    "bc1q48qutx2ag485l4z45c9qsuagvyp39tqvmw7ak9",
+    "bc1q4fagdd3e5hs26kzlemt8yt50xj4csftc9dgfl8",
+    "bc1q69py0rxsllzamn7e7vk3tf0ex9xhls3c60nx4k",
+    "bc1q8ntxcl3fsr30va4cq2sn3z7um6xu5s3fk4mvk9",
+    "bc1qdhfaxg7kdfdn9rasepe3kv9egfpy6nc24n7ael",
+    "bc1qfjhe57rrecmu9s72dhacsuwe39gtr8qnfp0ucj",
+    "bc1qhrha60dkwm6vtdptzlxle2mlrkplejw8u9z46k",
+    "bc1qj7hrr4t3vu7lfg9xxgrdul22u25xvjzkwjna75",
+    "bc1qjx59xeuuxeeg5uce3md6zjalvyn6v58vf82h2a",
+    "bc1qp5cqaagkez9p3kvnekwpwhu9wmy0heredzat59",
+]
+
+[[group]]
+entity = "THORChain"
+role = "past vault address (funds of the network's pools, held by its nodes together)"
+note = "In the days read, first seen in 2026-09. Ten or more payments out carry the network's own note for a swap paid out or paid back, and the address is the only one spent in each. The network follows from where a vault's funds moved on, or from the orders paid into it."
+bitcoin = [
+    "bc1q0h3h0t48v60rx9cg88fq0gckmhh2mxu5lh6dcs",
+    "bc1q0prvcrfrydhy3ezwnht5f3f7nlv0e8dq2dxy6y",
+    "bc1q2rm7lnunmepxnntuqpnhk44nm8kdk88cmw263e",
+    "bc1q3taf77uw57eaarephnxzryelc0dslz3tpdky25",
+    "bc1q4r2cn7f5ztntkm3w07z3xmre6yay2zrvagsuvh",
+    "bc1q6c7kc9fkv2aadnpae4ty2dr4kfgd20fug904c7",
+    "bc1q7k7877sdc2kvlpy7ywnj5jh3yvuyj3hadkp3kn",
+    "bc1qa4249387kk7vmjd4qma6x0zy99mf8grpjnvc4v",
+    "bc1qcwvkwtlvufe4w8w3zrrl4g4mlvh8twqhwcz479",
+    "bc1qeay5x2ap5cycqgje4s9y973eh3faaz9yw3zwph",
+    "bc1qfkcz2ncvc3rskuktx8c8xd5shmq99ej45gq8wu",
+    "bc1qglq9q40kph0hg4fr6cj2qn3fejqfvtevfgh373",
+    "bc1qkpljhacarzyvalnfynqux6xy83v9j2rcqqq44z",
+    "bc1qndj2usw755aytj2jdnrqz0a2w3w2sc3g3herjw",
+    "bc1qp0jus87dalh7xku22tx3uhyhlf8cjuc0vvkhjz",
+    "bc1qsl7zc0jn6qq45jxg7qdgm7zqn20w7v8yqxq74y",
+    "bc1qtky6p43dq79rwnjszq8892mvxqdjdvam0tz7k5",
+    "bc1qx28wunvj03uthp54dkeamp8mqdzw5qtzz6gssu",
+    "bc1qx9j6lrpfrlvwu6ymt8pup8lfv0y0utkc4suund",
+    "bc1qxmatfxczp5v4dhtpfk6t97kt5vjvl2rf084r49",
+]
+
+[[group]]
+entity = "THORChain"
+role = "past vault address (funds of the network's pools, held by its nodes together)"
+note = "In the days read, first seen in 2026-10. Ten or more payments out carry the network's own note for a swap paid out or paid back, and the address is the only one spent in each. The network follows from where a vault's funds moved on, or from the orders paid into it."
+bitcoin = [
+    "bc1q574p38lve2lkfafxymhdxq0t99fqm5x8v8zspq",
+    "bc1q704ak5tqw547nql6m65rjyaqgryq6h54d6ks2s",
+    "bc1q7z94yaf5ac8uw5l0etswfe26ph0c0yrjxmqpur",
+    "bc1qc46u38ra220rwgtd6lvda9vudskynzl6cvfjuv",
+    "bc1qd5gsu875lekewcel0p6wvuev25ynn7ee79g3lf",
+    "bc1qfh0ze362dd6878wsrysrw8twqv4g92ad5da8v6",
+    "bc1qfygze8pwg3y2n9xqr27tnjwahqsc583uf3d7e2",
+    "bc1qgc0fj4artn85ccmyxc0da67da4vsrvvz7tg3r2",
+    "bc1qgfstmgqjsn0d23m8wf8n0wnucrw9uupnz7jr5k",
+    "bc1qghejl6tasu04dxg5v9zz44gx4fuy3l7jvdpmrv",
+    "bc1qh2aq97wafs7px4jnajnpleu0njaqmque8dku3p",
+    "bc1qh55z0mdpnaxjxqs39sht9659ztnjk32rdx3l0z",
+    "bc1qjenqvxfl7r9gs0ts39g7e0jch60gchtf3lx2fq",
+    "bc1qkex98j0dtju7q75rvx69ad28ujja5xrv3z4dcf",
+    "bc1qnyfspsu4vaxnn025gv754njwckzm8dyucs2k6z",
+    "bc1qrqrefwzvtv50r539hn7umufj84gm2xx9vz7ykw",
+    "bc1qup236qj2mr87ml9388ydm33tuhtdckk33j68qx",
+    "bc1qvx2krgnwyehcrjmz25t9vyt39fvxkthz38uuy8",
+    "bc1qwl06hez6vvhaj7f5pwv47kf2yz0htc0nfcvttj",
+    "bc1qxmhqk7jdvx7wcvxnwqgdk6unv5tuyxqqxg33k7",
+    "bc1qyfxkv4yrvxwaqredmsepcxwda2c46kfxg9chc2",
+    "bc1qz0lk8z50a39hyplthvh373yn303ga0cn7rneyt",
+    "bc1qz8e8k9jg5xh28ny8ctek2dwpnc6qd9qdmwv0hj",
+    "bc1qzclnr35llscdedzrwdmemm70es05ngg904l66z",
+]
+
+[[group]]
+entity = "THORChain"
+role = "past vault address (funds of the network's pools, held by its nodes together)"
+note = "In the days read, first seen in 2026-11. Ten or more payments out carry the network's own note for a swap paid out or paid back, and the address is the only one spent in each. The network follows from where a vault's funds moved on, or from the orders paid into it."
+bitcoin = [
+    "bc1q44rcj8yrh554g4q78p7gn0xk9rwut33mekek63",
+    "bc1qhlw8m0vc88c5tw5sz0ckkp2w6zsgf462fd7a2w",
+]
+
+[[group]]
+entity = "THORChain"
+role = "past vault address (funds of the network's pools, held by its nodes together)"
+note = "In the days read, first seen in 2026-12. Ten or more payments out carry the network's own note for a swap paid out or paid back, and the address is the only one spent in each. The network follows from where a vault's funds moved on, or from the orders paid into it."
+bitcoin = [
+    "bc1q270tdrdl3p6utzd9chstx5dvnk0q3v2a39v3cj",
+    "bc1q8t6v9t3qu6j0snxy3f0k4xp9mdy4z03xu4y4pq",
+    "bc1qf4ahcw020s5032hraf4nnv5m4m3fsdv3375lvp",
+    "bc1qle75uqrs66sw07v52z5au9gvz5qkcncxsr3959",
+]
