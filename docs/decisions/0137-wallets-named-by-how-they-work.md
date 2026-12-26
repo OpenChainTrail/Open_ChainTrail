@@ -224,10 +224,10 @@ spent alone or with the same company only in 80 of 100 spends.
 6. **Collecting wallets that changed.** Companies move to a new collecting wallet and their customers' deposit addresses move
    with them, so a wallet that many of one company's deposit addresses are emptied into is that company's. The rule (test 41,
    written down first) asks that most of the shared addresses pay this company only. On 47 Ethereum days not used to make it: 211
-   names right, none wrong. The same rule on 62 Tron days: 114 right, none wrong, but only 40 of those names are independent
+   names right, none wrong; on 95 further days, unchanged, 293 right, none wrong. The same rule on 62 Tron days: 114 right, none wrong, but only 40 of those names are independent
    of our own matches and it was no test written down beforehand. A second sign had to agree for each wallet: quiet addresses
-   shared with the company, its fee payer, or money straight between them. Each wallet's newest payments were then read, and none spoke against
-   its name. Built in: 28 on Ethereum and 72 on Tron, Medium, two of them (NoOnes) Low because the wallet they follow from is.
+   shared with the company, its fee payer, or money straight between them. Each wallet's newest payments were then read. That took out two on Ethereum: one
+   pays Binance only, so it is an address at Binance that CoinEx uses; one pays mostly Bitget Wallet, a service of its own name. Built in: 45 on Ethereum and 72 on Tron, Medium, three of them (NoOnes) Low because the wallet they follow from is.
    Huobi (HTX) changes its Tron wallet about every day, so its 57 carry the day they were read in use; such a list never keeps up.
-   Two pairs share their wallets and are named together: "HitBTC or Changelly" and "AlphaPo or CoinsPaid". Held back: 22 on the
-   study's own list and three more on Tron whose second sign was thin.
+   Two pairs share their wallets and are named together: "HitBTC or Changelly" and "AlphaPo or CoinsPaid". Held back: those on the
+   study's own lists and three more on Tron whose second sign was thin.

@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are Arkham Intelligence's, read from its public pages by a person)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it (facts, attributed to it; ADR-0135, ADR-0137)"
 as_of = "2026-12-26"
-description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 104 addresses of 20 services."
+description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 110 addresses of 20 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -462,4 +462,58 @@ role = "wallet that collects customers' deposits"
 note = "44 deposit addresses emptied into it are also emptied into this service's labelled wallets, 36 of them into no other service's (71 single days, January 2023 to December 2026). It shares 3 quiet addresses, used by 20 wallets or fewer, with them."
 ethereum = [
     "0x52f21bcaff74d50bf500a87aebab0536c3d29730",
+]
+
+[[group]]
+entity = "BC.Game"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "65 deposit addresses emptied into it are also emptied into this service's labelled wallets, 63 of them into no other service's (71 single days, January 2023 to December 2026). On 95 further days it shares 28 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0x9d2a0e32633d9be838bfde19d510e6aa6eb202dd",
+]
+
+[[group]]
+entity = "BC.Game"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "43 deposit addresses emptied into it are also emptied into this service's labelled wallets, 39 of them into no other service's (71 single days, January 2023 to December 2026). On 95 further days it shares 25 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0x788529118f2a28c60b9de2ba0353f5ee4293e044",
+]
+
+[[group]]
+entity = "Gamdom"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "59 deposit addresses emptied into it are also emptied into this service's labelled wallets, 90 in 100 of them into no other service's (95 single days, January 2023 to December 2026). It shares 5 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0x5dad7c0421d1d55c299a522fd802f72c6db4affe",
+]
+
+[[group]]
+entity = "Gamdom"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "78 deposit addresses emptied into it are also emptied into this service's labelled wallets, 69 of them into no other service's (71 single days, January 2023 to December 2026). On 95 further days it shares 8 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0xffdfbb97b208915023067796c6a160a57ab2a5f1",
+]
+
+[[group]]
+entity = "RedotPay"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "1902 deposit addresses emptied into it are also emptied into this service's labelled wallets, 87 in 100 of them into no other service's (95 single days, January 2023 to December 2026). It shares 172 quiet addresses, used by 20 wallets or fewer, with them. An open list of card companies' receiving wallets names it too (paymentRecipients of RedotPay in helpers/crypto-card.ts)."
+ethereum = [
+    "0x3ba1be1619e9c93c861a6eb252974274f75b72aa",
+]
+
+[[group]]
+entity = "RedotPay"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "581 deposit addresses emptied into it are also emptied into this service's labelled wallets, 87 in 100 of them into no other service's (95 single days, January 2023 to December 2026). It shares 81 quiet addresses, used by 20 wallets or fewer, with them. An open list of card companies' receiving wallets names it too (paymentRecipients of RedotPay in helpers/crypto-card.ts)."
+ethereum = [
+    "0x84c0e85a8aeb537c5b12cc5d9cd168bfe3390673",
 ]
