@@ -254,6 +254,32 @@ mod tests {
         ));
     }
 
+    /// A likely service from exactly `CONSOLIDATION_SERVICE_INPUTS` distinct addresses on, not one fewer.
+    #[test]
+    fn a_consolidation_is_likely_a_service_from_exactly_fifty_addresses() {
+        let whole = fixtures::tx("consolidation_85in");
+        let of = |n: usize| {
+            let mut seen = HashSet::new();
+            let mut tx = whole.clone();
+            tx.inputs.retain(|i| {
+                i.address
+                    .as_ref()
+                    .is_some_and(|a| seen.contains(a) || (seen.len() < n && seen.insert(a.clone())))
+            });
+            match classify(&tx) {
+                TxShape::Consolidation {
+                    distinct_inputs,
+                    confidence,
+                    ..
+                } => (distinct_inputs, confidence),
+                other => panic!("{other:?}"),
+            }
+        };
+        let least = CONSOLIDATION_SERVICE_INPUTS;
+        assert_eq!(of(least), (least, Confidence::Medium));
+        assert_eq!(of(least - 1), (least - 1, Confidence::Low));
+    }
+
     #[test]
     fn peel_step_requires_large_confident_change() {
         // 0.2 BTC payment, 0.38 BTC change: change is not 5x larger.

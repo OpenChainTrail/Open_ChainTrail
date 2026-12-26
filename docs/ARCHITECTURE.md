@@ -39,7 +39,8 @@ ChainTrail **fetches on demand** and **analyses locally**, caching what it fetch
 
  ct-verify: "Verify facts" in the app (ct-service runs it) and the accuracy gate's tests. It checks facts
  against second sources, Infura (user's key) and publicnode for the account chains, both Esplora hosts for
- Bitcoin. No trace reads through it, and it shares no request or parsing code with what the traces read.
+ Bitcoin. No trace reads through it, and it has its own
+ requests, parsers and rules; only the HTTP client (pacing, proxy, list of requests) is the readers'.
  ct-cli: the same crates on the command line (`chaintrail`), including `serve`.
 ```
 

@@ -31,9 +31,10 @@ import { CHAIN_NAMES } from "./assets";
 import { ALWAYS_IN_REPORT, REPORT_SECTIONS, type ReportSection, routeLeads } from "./reportSections";
 import { ANSWER_GUIDE, answerBlocks, graphBlocks, listingBlocks, requestBlocks, routeBlocks, statBlocks, transferBlocks } from "./reportParts";
 import { startLabelText } from "./labelNotes";
-import { type PastService, RECOVERY_SCAM, pastServiceNote, warnsOfRecovery } from "./nextSteps";
+import { type PastService, RECOVERY_SCAM, pastServiceNote, warnsOfRecovery, pastByTrail } from "./nextSteps";
 import type { GraphPicture } from "./reportGraph";
 import type { BarTone, Tone } from "./reportStyle";
+import { savedLook } from "./autoLook";
 import { type ImportedMark, importedMark, importedReportText } from "./imported";
 import { type CaseCheck, type CaseVerifications, CHECKED, LEVEL_NAMES, type VerificationRecord, byLevel, checkLine, verificationText } from "./caseChecks";
 import { amountBasis, exactAmount, otherLimitNotes, partialNotes, settingsText } from "./export";
@@ -222,8 +223,6 @@ function noteTitle(a: Annotation): string {
 }
 
 export interface TraceContext {
-  /** The person marked this as their own payment (display only). */
-  own?: boolean;
   /** Heading of the trace's section (default: direction and seed). */
   heading?: string;
   /** The case it is saved in, and the investigator's notes on the case. */
@@ -555,6 +554,9 @@ export function payoutMatchBlocks(t: Trace): Block[] {
  * path, and the investigator's notes. */
 export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   const t = toTrace(view);
+  // A saved or followed trace knows it from the trail it carries (ADR-0098).
+  const past = ctx.past ?? pastByTrail(t);
+  const known = past === null || past === "chain";
   const account = t.chain !== "bitcoin";
   const out: Block[] = [];
   const has = (part: ReportSection) => !ctx.sections || ctx.sections.has(part);
@@ -565,7 +567,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   out.push(...importedBlocks(ctx.imported));
   for (const n of partialNotes(t)) out.push({ kind: "text", text: n, style: "warn" });
   for (const n of otherLimitNotes(t)) out.push({ kind: "text", text: n });
-  out.push(...pastServiceBlocks(t, ctx.past ?? null));
+  out.push(...pastServiceBlocks(t, past));
   out.push(...matchedStartBlocks(ctx.matched));
 
   // The key figures, the answer, then the pictures: the route that carries most of the funds,
@@ -577,13 +579,13 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   // In a case report it stands beside the trace's answer, on the first pages.
   if (!ctx.answered) out.push(...freezeRouteBlocks(t, ctx.freeze));
   out.push(...busyStartBlocks(t));
-  if (!ctx.answered) out.push(...answerBlocks(t, { level: 2, text: "The answer" }, true, ctx.own === true, ctx.past ?? null));
+  if (!ctx.answered) out.push(...answerBlocks(t, { level: 2, text: "The answer" }, true, past));
   // The look one step past a sweep is a lead beside the answer: after it, never before it.
   out.push(...lookBlocks(ctx.look));
   out.push(...payoutChainBlocks(t));
-  if (!ctx.past) out.push(...paysIntoBlocks(t));
+  if (known) out.push(...paysIntoBlocks(t));
   out.push(...swapBlocks(t));
-  if (!ctx.past) out.push(...payoutMatchBlocks(t));
+  if (known) out.push(...payoutMatchBlocks(t));
   out.push(...listingBlocks(t));
   // The investigator's pictures, by what they show (ADR-0075): a main route's after it, the 3D
   // view's after the scene, a lead's in its details, the rest under "Your pictures".
@@ -593,8 +595,8 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   out.push(...graphBlocks(t, ctx.scene ?? null, false, has("transfers")));
   out.push(...placed.space.flatMap((p) => pictureBlocks(p, `${partName}: the 3D view`)));
   out.push(...(ctx.guide ?? []));
-  if (has("request") && ctx.past !== "service") out.push(...requestBlocks(t));
-  if (warnsOfRecovery(t, ctx.past ?? null)) out.push({ kind: "text", text: RECOVERY_SCAM });
+  if (has("request") && past !== "service") out.push(...requestBlocks(t, past));
+  if (warnsOfRecovery(t, past)) out.push({ kind: "text", text: RECOVERY_SCAM });
 
   out.push(...lookalikeBlocks(t));
 
@@ -1357,7 +1359,10 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
     answers.push(
       { kind: "heading", level: 3, text: `Trace ${e.id}: ${e.title}` },
       ...paymentBlocks(t, { heading: false, short: true }),
-      ...answerBlocks(t, null, false),
+      ...pastServiceBlocks(t, pastByTrail(t)),
+      ...answerBlocks(t, null, false, pastByTrail(t)),
+      // The look past a sweep kept with the saved trace, as its own report prints it.
+      ...(importedMark(e) === undefined ? lookBlocks(savedLook(saved.view_state)) : []),
       // The urgent part of a case, on its first pages as on a trace's own report (ADR-0084).
       ...freezeRouteBlocks(t, options.freezes?.get(e.id)),
       ...traceAboutBlocks(e.about),

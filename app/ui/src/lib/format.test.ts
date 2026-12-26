@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { btcParts, formatBtc, formatShare, formatUnitsShort, looksLikeAddress, parseBtc, shortId, shortSeed, distinctShortIds, csvCell, formatCount, describeMethod, formatUtcTime, whose } from "./format";
+import { btcParts, formatBtc, formatShare, formatUnitsShort, looksLikeAddress, parseBtc, shortId, shortSeed, distinctShortIds, csvCell, formatCount, describeMethod, formatUtcTime, tokenSymbol, whose } from "./format";
 
 describe("BTC formatting (integer maths only)", () => {
   it("formats sats exactly", () => {
@@ -410,4 +410,17 @@ describe("edges found by mutation testing", async () => {
 it("says what belongs to a name, one that ends in s too", () => {
   expect(whose("Binance")).toBe("Binance's");
   expect(whose("NEAR Intents")).toBe("NEAR Intents'");
+});
+
+describe("a token's symbol beside amounts", () => {
+  it("is cut where it is long, and no web address is left in it", () => {
+    for (const s of ["USDT", "TRX", "BTC", "aEthWETH", "USD.E"]) expect(tokenSymbol(s)).toBe(s);
+    expect(tokenSymbol("variableDebtEthUSDC")).toBe("variableDebt…");
+    expect(tokenSymbol("bit.ly/x")).toBe("bit[.]ly/x");
+    expect(tokenSymbol("Claim at some-site.com")).toBe("Claim at som…");
+    expect(tokenSymbol("t.me/abc")).toBe("t[.]me/abc");
+    expect(tokenSymbol("http://a.io")).toBe("http[:]//a[.…");
+    // Counted in characters, never cut inside one.
+    expect(tokenSymbol("😀".repeat(13))).toBe(`${"😀".repeat(12)}…`);
+  });
 });

@@ -91,6 +91,15 @@ export function tronReadOnWait(movements: number, keys = false): string {
   return `On Tron that takes ${band(4, 10)}, or ${band(0.8, 2.5)} with its two free keys (Settings). “Verify facts” on every fact can then take over half an hour without them.`;
 }
 
+/** The trace is stopped at the address paid by so little that reading on is the thing to do: the count
+ * is known and at most twice what the trace read. Then that button is the page's main one, and the
+ * report to hand over a plain one: it could only say that nothing was followed. */
+export function readsOnFirst(t: Trace): boolean {
+  if (t.direction !== "forward" || t.source.kind !== "account" || !stoppedAtStart(t, busyStartNote(t))) return false;
+  const all = historyToRead(t);
+  return all !== null && all <= 2 * t.source.view.report.config.max_history;
+}
+
 /** Where the trace got no further than the address paid because it is a little past what a trace reads: the
  * same trace, reading all of it. */
 export function readOn(t: Trace, here: Route, keys = false): GoOn | null {

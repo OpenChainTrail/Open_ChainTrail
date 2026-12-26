@@ -13,6 +13,18 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
+- A payment that a company made out of a deposit is known by the address its change comes back to, for 27 addresses of 16 companies counted
+  on the ledger: the WannaCry payment of 3 August 2017 now ends at Changelly, where it was deposited, no longer at HitBTC (ADR-0149).
+- A trace taken on past a possible payout chain keeps the warning that the money may be another customer's (ADR-0098).
+- A Tron trace with your key saved no longer runs into TronGrid's half-minute pause in its last lookups: each kind of request keeps the
+  distance TronGrid accepts (ADR-0118).
+- Hiding a wallet on the graph hides the ticked ends behind it too, and a step of several payments shows its first and last date (ADR-0146, ADR-0080).
+- While a trace waits for a data source that asked for a pause, it says so and that it goes on by itself (ADR-0118).
+- Headlines name the end, its amount and whose word the name is; the letter for a service gives amounts to the last digit (ADR-0080, ADR-0068).
+- The Story is shorter: several payments between the same two points are one step, and an end shows one main action with the rest folded.
+- Excel files have a number beside each exact amount, to sort and add up; tiny services no longer fill the records request.
+- A token's name is cut short beside amounts and never shown as a web address; a case file stuffed with megabytes of filler is refused.
+- Settings open with the API keys; the lists of hosts are folded. A case report holds what the look one step past a sweep found.
 - Bitcoin swapped through Bridgers is followed to the payment on Ethereum or Tron, and back from one it paid out (ADR-0147).
 - A THORChain or Maya vault too new for the label list is recognised by the notes in its own payments, and named as likely theirs (ADR-0148).
 - A single large end is said before a sum of small branches that were not followed, and the look one step past a sweep is made at up to

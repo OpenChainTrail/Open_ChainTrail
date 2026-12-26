@@ -63,11 +63,12 @@ These follow in later changes where a route exists.
   not change.
 
 ## Addendum, 2026-12-19: WalletExplorer's named wallets with all their addresses
-The fifth independent review found the WannaCry trace's largest end (79.63%,
-`1ETWkyQUY9nRpVMyGwha4vRhwKgMbomMQe`) unnamed, although WalletExplorer.com shows it in the wallet it
+The WannaCry trace's largest end (79.63%,
+`1ETWkyQUY9nRpVMyGwha4vRhwKgMbomMQe`) had no name, although WalletExplorer.com shows it in the wallet it
 names HitBtc.com: `gs-walletexplorer` holds only the one address per wallet that GraphSense took from
 the site, not the wallet's other addresses. The owner asked for every set, with its source shown, so
-the wallet's address list is copied from the site.
+the wallet's address list is copied from the site. (Since 2026-12-26 the address is no longer that trace's
+end: the money was deposited at Changelly, which paid somebody at HitBTC out of it, ADR-0149.)
 
 1. **What is built in.** `walletexplorer-wallets`: every address of the wallets named in
    `WE_WALLETS` of `tools/import_address_sets.py` (since the second addendum: every wallet of the
@@ -172,7 +173,7 @@ confidence that says so, and the weekly refresh adds and removes as we see fit.
    one address at a time (docs/LABEL_SOURCES.md).
 
 ## Addendum, 2026-12-23: the kind of service each imported label gives
-A review found the Ronin Bridge shown as "Darknet market". GraphSense's category "market" was mapped to it
+The Ronin Bridge was shown as "Darknet market". GraphSense's category "market" was mapped to it
 everywhere, and in its copy of Etherscan's page "market" is marketplaces for collectibles and their tokens.
 Every built-in pack's categories were then read, against each other and against a 2026 copy of Etherscan's tags.
 

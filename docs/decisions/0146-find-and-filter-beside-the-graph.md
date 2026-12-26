@@ -31,3 +31,7 @@ slow. Tried on the demo's traces of 117, 270 and 355 addresses:
 - A trace with fewer places keeps its panel. One the graph opens whole keeps its shorter toolbar too: there Shift and a drag do what "Select several" does.
 - The list is loaded when it is first opened.
 - Not taken: starting on kinds of ends alone, which the River tab nearly does.
+
+## Addendum (2026-12-26): a tick behind something hidden goes with it
+Hiding a wallet, or what follows it, takes the ticks off every end whose drawn route goes through it (`behind` in `lib/ends.ts`): they
+stayed in the graph with no line to them.

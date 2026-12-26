@@ -149,7 +149,7 @@ the name its keys give it where the trace has read a payment out of it (`label.c
 a label (`label.same_key`, [§3.7](../TRACING.md#37-named-by-the-same-key-on-another-chain)):
 the title is then "Likely ‹service› (‹category›)". With labels, one step also comes between a CoinJoin
 and a service's shape (forward between steps 9 and 10, backward between 6 and 7, at the start
-too): a transaction that returned its change to a labelled service's change address ends the
+too): a transaction that returned its change to a labelled service's change address (said by the label, or counted, ADR-0149) ends the
 coin, or the whole branch, as "Labels during a trace" says; its lead's place is that of a
 service's, and no sample is read for it. The heuristics are in §3, the arithmetic in §5,
 facts and mixing in §6. Titles are given exactly because leads are told apart by them;

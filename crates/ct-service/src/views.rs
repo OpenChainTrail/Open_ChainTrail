@@ -531,7 +531,7 @@ pub struct TraceProgress {
     /// "Verify facts" only: how much of the work is done, 0 to 99.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub percent: Option<u8>,
-    /// "Verify facts" only: the source it waits for, when nothing has moved for a while.
+    /// The source a trace or a check waits for, when it has not answered for a while.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub waiting: Option<ct_trace::Waiting>,
     /// Bitcoin traces only: the most transactions still to read.
@@ -793,6 +793,8 @@ pub struct PackView {
     pub codes: usize,
     /// Company keys the pack lists (ADR-0132), each naming every address that holds it.
     pub keys: usize,
+    /// Addresses the pack says a wallet's change comes back to (ADR-0149); it names none.
+    pub changes: usize,
     pub origin: String,
     pub category: EntityCategory,
     pub confidence: Confidence,

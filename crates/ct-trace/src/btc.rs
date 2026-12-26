@@ -10,7 +10,7 @@ use std::collections::{BinaryHeap, HashMap, HashSet};
 
 use ct_core::{
     Address, AddressSummary, Claim, Confidence, EntityCategory, Label, OutputSpend, TxHabits,
-    UtxoTx,
+    TxOutput, UtxoTx,
 };
 use ct_heuristics::btc::coinjoin::is_standard_denomination;
 use ct_heuristics::btc::connect::{joint, joint_but_for_price};
@@ -23,6 +23,8 @@ use ct_heuristics::btc::{
 };
 use ct_providers::{BitcoinProvider, ProviderError};
 use serde::{Deserialize, Serialize};
+
+use ct_core::entity::CHANGE_COMES_BACK;
 
 use crate::labels::LabelLookup;
 use crate::report::{
@@ -848,6 +850,22 @@ fn change_address(label: &Label) -> bool {
         n.split(';')
             .any(|p| p.trim().trim_end_matches('.') == "change address")
     })
+}
+
+/// A label of an address the ledger shows a wallet's change coming back to (ADR-0149).
+fn change_comes_back(label: &Label) -> bool {
+    label
+        .note
+        .as_deref()
+        .is_some_and(|n| n.split(';').any(|p| p.trim() == CHANGE_COMES_BACK))
+}
+
+/// Whether `sats` is what a payment of one amount left over: several addresses' coins were spent
+/// and each is worth more, so nobody who meant to pay `sats` needed more than one of them.
+fn left_over(tx: &UtxoTx, sats: u64) -> bool {
+    tx.outputs.len() == 2
+        && tx.input_addresses().len() >= 2
+        && tx.inputs.iter().all(|i| i.value > sats)
 }
 
 pub(crate) fn label_title(label: &Label) -> String {
@@ -2000,12 +2018,24 @@ impl<'a> Tracer<'a> {
     /// input addresses are a perpetrator's or a listed person's own.
     fn change_to_service(&self, tx: &UtxoTx) -> Option<NamedService> {
         let mut best: Option<Label> = None;
+        // Where only counting says so, a payment to the address must have the form that was
+        // counted, not look like several people's transaction, and spend nothing that a label
+        // gives another name (ADR-0149).
+        let counted = |o: &TxOutput, l: &Label| {
+            change_comes_back(l)
+                && l.category != EntityCategory::Sanctioned
+                && left_over(tx, o.value)
+                && joint_but_for_price(tx).is_none()
+                && !(tx.input_addresses().into_iter())
+                    .filter_map(|a| self.labels.lookup(a))
+                    .any(|i| self.stops_at(&i) && !i.entity.eq_ignore_ascii_case(&l.entity))
+        };
         for l in tx
             .outputs
             .iter()
-            .filter_map(|o| o.address.as_ref())
-            .filter_map(|a| self.labels.lookup(a))
-            .filter(|l| change_address(l) && self.stops_at(l))
+            .filter_map(|o| Some((o, self.labels.lookup(o.address.as_ref()?)?)))
+            .filter(|(o, l)| (change_address(l) || counted(o, l)) && self.stops_at(l))
+            .map(|(_, l)| l)
         {
             match &best {
                 Some(b) if !b.entity.eq_ignore_ascii_case(&l.entity) => return None,
@@ -2031,6 +2061,15 @@ impl<'a> Tracer<'a> {
             label_evidence(&label),
         ];
         let mut confidence = label.claim.confidence();
+        if !change_address(&label) {
+            evidence.push(
+                "counted on the ledger: what the service's own payments leave over goes to that \
+                 address, and no payer of another name was seen leaving anything there; this one \
+                 left it less than any coin it spent, as change does"
+                    .into(),
+            );
+            confidence = confidence.min(Confidence::Medium);
+        }
         if spent_too {
             evidence.push("a coin of that address was spent in it too".into());
         } else {

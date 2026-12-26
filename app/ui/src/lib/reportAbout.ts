@@ -8,7 +8,8 @@
 
 import type { CaseAbout, CaseFile, Chain, TraceAbout } from "../api/types";
 import { CHAIN_NAMES } from "./assets";
-import { looksLikeAccountAddress, looksLikeAddress } from "./format";
+import { formatInt, looksLikeAccountAddress, looksLikeAddress } from "./format";
+import type { Trace } from "./model";
 import type { Block } from "./report";
 
 export const EMPTY_ABOUT: CaseAbout = { name: "", reference: "", own_address: "", what_happened: "" };
@@ -83,6 +84,24 @@ export function ownAddressNote(address: string, chain: Chain): string | null {
   const name = CHAIN_NAMES[chain];
   if (is === null) return `This does not read as a ${name} address. The payment traced here was made on ${name}.`;
   return `This reads as ${is === "evm" ? "an Ethereum" : `a ${CHAIN_NAMES[is]}`} address, but the payment traced here was made on ${name}. Is it from another payment?`;
+}
+
+/** The address the traced payment came from, to ask "Is this your wallet?" beside the empty field:
+ * a question, never filled in by itself, because a payment out of an exchange account comes from the
+ * exchange's own wallet. Null where there is no one sender, or a label already names it. */
+export function senderOffer(t: Trace): string | null {
+  const s = t.starts.length === 1 ? t.starts[0]! : null;
+  if (!s || t.direction !== "forward") return null;
+  const p = s.payers;
+  if (p && (p.newly_mined || p.count !== 1 || p.unnamed_inputs > 0)) return null;
+  const from = p ? p.addresses[0] : s.from;
+  return !from || t.startLabels.some((l) => l.address === from) ? null : from;
+}
+
+/** The choice to print the person's own notes, saying how many there are: a note is written to be
+ * read, and a report that left it out said so only once it was made. */
+export function addNotesText(count: number): string {
+  return `You wrote ${formatInt(count)} note${count === 1 ? "" : "s"}: print ${count === 1 ? "it" : "them"} in the report`;
 }
 
 /** Not for a trace in a case: the details typed for a trace, by the trace (`traceKey`), kept

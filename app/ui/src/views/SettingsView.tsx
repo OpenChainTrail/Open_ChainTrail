@@ -32,7 +32,9 @@ export function SettingsView({ section, version = null }: { section?: string; ve
   // Once more when both are read: their lines above the part move it down.
   const ready = !loaded.loading && labels.view !== null;
   useEffect(() => {
-    if (section) document.getElementById(section)?.scrollIntoView({ block: "start" });
+    const part = section ? document.getElementById(section) : null;
+    if (part instanceof HTMLDetailsElement) part.open = true;
+    part?.scrollIntoView({ block: "start" });
   }, [section, ready]);
 
   return (
@@ -44,14 +46,15 @@ export function SettingsView({ section, version = null }: { section?: string; ve
             Kept on this computer only.
           </p>
           <p className="small">
-            API keys, further down:{" "}
+            API keys:{" "}
             {[["alchemy-key", "Alchemy"], ["infura-key", "Infura"], ["trongrid-key", "TronGrid"], ["tronscan-key", "Tronscan"], ["fastnear-key", "FastNEAR"]].map(([id, name], i) => (
               <Fragment key={id}>
                 {i > 0 && " · "}
                 <a href={href({ page: "settings", section: id })}>{name}</a>
               </Fragment>
             ))}
-            . Also: <a href={href({ page: "settings", section: ADDRESS_LABELS })}>Address labels</a> ·{" "}
+            . Also: <a href={href({ page: "settings", section: "who-sees" })}>Who sees your lookups</a> ·{" "}
+            <a href={href({ page: "settings", section: ADDRESS_LABELS })}>Address labels</a> ·{" "}
             <a href={href({ page: "settings", section: "version" })}>Version</a>
           </p>
         </header>
@@ -59,7 +62,6 @@ export function SettingsView({ section, version = null }: { section?: string; ve
         <ErrorBox error={loaded.error} />
 
         <ThemeSection />
-        <WhoSees weekly={looksByItself(labels.view)} />
 
         <KeySection
           open={section === "alchemy-key"}
@@ -275,6 +277,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           }
         />
 
+        <WhoSees weekly={looksByItself(labels.view)} />
         <ProxySection settings={current ?? null} onSaved={setSettings} />
         <ForgetSection />
         <LabelSection labels={labels} />

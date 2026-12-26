@@ -62,9 +62,21 @@ export function formatUnits(value: number | bigint | string, decimals: number, m
   return `${p.sign}${p.whole}${p.decimals ? "." + p.decimals : ""}`;
 }
 
+/** The most characters of a token's symbol shown beside an amount. */
+export const SYMBOL_SHOWN = 12;
+
+/** A token's symbol as it stands beside amounts. Whoever deployed the token wrote it: a long one is
+ * cut (whole where the token's contract is named), and a web address in it can no longer be read or
+ * pasted as one ("claim at some-site.com" must not read as this program's advice). */
+export function tokenSymbol(symbol: string): string {
+  const safe = symbol.replace(/:\/\//g, "[:]//").replace(/([\p{L}\p{N}-])\.(?=\p{L}{2,})/gu, "$1[.]");
+  const letters = [...safe];
+  return letters.length > SYMBOL_SHOWN ? `${letters.slice(0, SYMBOL_SHOWN).join("").trimEnd()}…` : safe;
+}
+
 /** An amount with its symbol: "250,000.00 USDT". */
 export function formatAmount(value: number | bigint | string, asset: { symbol: string; decimals: number }): string {
-  return `${formatUnits(value, asset.decimals)} ${asset.symbol}`;
+  return `${formatUnits(value, asset.decimals)} ${tokenSymbol(asset.symbol)}`;
 }
 
 /**
@@ -265,6 +277,8 @@ export function looksLikeAddress(text: string): boolean {
 /** A trace seed ("txid", "txid:vout", "txid → address", account chains "hash → address
  * (USDT)") with its ids shortened. */
 export function shortSeed(seed: string): string {
+  // How the trace went on from it ("[through a service]") is said by the page's own notice.
+  seed = seed.replace(/ \[[a-z ]+\]$/, "");
   // A trace from several starts ("3 starts: first; second; …"): the first one and how many more.
   const several = /^(\d+) starts: ([^;]+)(?:; (.*))?$/.exec(seed);
   if (several) {

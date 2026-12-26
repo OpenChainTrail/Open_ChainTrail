@@ -11,6 +11,12 @@ import { ErrorBox } from "./bits";
 
 const AREAS: PrivacyArea[] = ["bitcoin", "ethereum", "rollups", "tron", "labels", "app"];
 
+/** How many services an area's table names. */
+function hostCount(area: PrivacyArea): string {
+  const n = new Set(rowsFor(area).flatMap((r) => r.hosts.map((h) => h.host))).size;
+  return n === 1 ? "1 service" : `${n} services`;
+}
+
 /** Who sees your lookups: every host ChainTrail asks, per chain and action (`lib/privacy.ts`).
  * `weekly`: this copy fetches new address labels by itself (ADR-0130). */
 export function WhoSees({ weekly = false }: { weekly?: boolean }) {
@@ -49,8 +55,11 @@ export function WhoSees({ weekly = false }: { weekly?: boolean }) {
         </div>
       </details>
       {AREAS.map((area) => (
-        <div key={area} id={privacyAnchor(area)} style={{ display: "grid", gap: 4 }}>
-          <h3>{AREA_NAMES[area]}</h3>
+        // One line each until opened; a link to a part opens it (views/SettingsView.tsx).
+        <details key={area} id={privacyAnchor(area)} className="fold">
+          <summary>
+            <h3>{AREA_NAMES[area]}</h3> <span className="muted small">{hostCount(area)}</span>
+          </summary>
           <table className="ledger">
             <thead>
               <tr>
@@ -75,7 +84,7 @@ export function WhoSees({ weekly = false }: { weekly?: boolean }) {
               )}
             </tbody>
           </table>
-        </div>
+        </details>
       ))}
       <p className="muted small" style={{ maxWidth: "75ch" }}>
         Other links you open yourself (documentation, a provider's sign-up page) go to those sites in your browser.

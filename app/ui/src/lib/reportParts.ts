@@ -3,7 +3,7 @@
 // Built only from what the trace says (`storyAnswer`, `routeTable`, the flows), in the same
 // words as the Story and Route tabs; nothing here decides anything the trace does not.
 
-import { groupedNamesNote, namedByCell } from "./namedBy";
+import { nameQualityNote, namedByCell } from "./namedBy";
 import { CRIME_CATEGORIES, categoryName, categoryStyle, describeClaim, roleText } from "./meaning";
 import { leadCategory } from "./leadNames";
 import { exactAmount } from "./export";
@@ -14,11 +14,10 @@ import { paysIntoAt, paysIntoNotes } from "./paysInto";
 import { byEquivDesc, routeLeads } from "./reportSections";
 import { printsWhole, wholeAmount, wholeGuide, wholeLine, wholeWords } from "./reportPayment";
 import { type RouteEnd, type RouteRow, paidFrom, routeTable, rowWhat, serviceTransfers } from "./routeTable";
-import { type Outcome, answerDocumentNote, beyondBar, leadCanBeAsked, routeWays, storyAnswer, wayLabel, wayTransfers } from "./story";
+import { type Outcome, answerDocumentNote, beyondBar, leadCanBeAsked, limitSaid, routeWays, storyAnswer, wayLabel, wayTransfers } from "./story";
 import { moneyAnswer } from "./storyMoney";
 import { heldAfterSwap, swapAt, swapNotes } from "./swaps";
 import type { PastService } from "./nextSteps";
-import { isDocumentedCase, sentFromFlagged } from "./documented";
 import type { Block, RouteStep, ScenePicture } from "./report";
 import { CHAIN_NAMES } from "./assets";
 import { graphCaption, graphPicture } from "./reportGraph";
@@ -32,6 +31,9 @@ export const ROUTE_STEPS = 24;
 export const TRANSFER_ROWS = 60;
 /** Services listed for a records request. */
 export const REQUEST_LEADS = 12;
+/** A service that got less than one part in this many of the traced amount is left to the leads table,
+ * where a larger one is listed. */
+export const REQUEST_LEAST = 10_000n;
 
 /** How a role reads in a table cell. */
 export function flowRoleText(role: MRole): string {
@@ -68,20 +70,21 @@ export function trifleRows(blocks: Block[]): Block[] {
 
 /** The answer first: the Story's headline sentence and a bar for each outcome. `reportFirst`: at a busy
  * address paid, its box opens with what to report. */
-export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } | null = { level: 2, text: "The answer" }, guide: boolean | string = true, own = false, past: PastService = null, reportFirst = true): Block[] {
+export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } | null = { level: 2, text: "The answer" }, guide: boolean | string = true, past: PastService = null, reportFirst = true): Block[] {
   const a = storyAnswer(t);
-  const ownPayment = own && !isDocumentedCase(t.seed) && !sentFromFlagged(t);
-  const money = ownPayment ? moneyAnswer(t, a, { past, own: true }) : null;
+  // In money wherever the trace starts from one whole payment, as the Story is; never "your", also
+  // where the person said it is theirs: whoever gets the report did not make the payment.
+  const money = moneyAnswer(t, a, { past, own: false });
   // Nothing was followed past a busy address paid: one sentence says what to report and why, as the
   // Story does, in place of "not followed" said by a headline, a bar and a guide.
   const busy = busyStartNote(t);
   if (busy && past === null && stoppedAtStart(t, busy))
     return [
       ...(heading ? [{ kind: "heading", ...heading } as Block] : []),
-      { kind: "callout", tone: "info", text: `${busyHeadline(busy, ownPayment)} ${busyStoppedText(t, ownPayment)}` },
+      { kind: "callout", tone: "info", text: `${busyHeadline(busy, false)} ${busyStoppedText(t, false)}` },
     ];
   const sameDocument = answerDocumentNote(t, a);
-  const grouped = past === null ? groupedNamesNote(t) : null;
+  const grouped = past === null || past === "chain" ? nameQualityNote(t) : null;
   const rows = a.outcomes.map((o) => ({
     label: o.label,
     share: formatShare(o.equiv, a.total),
@@ -99,7 +102,7 @@ export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } |
     });
   return [
     ...(heading ? [{ kind: "heading", ...heading } as Block] : []),
-    { kind: "callout", tone: "info", text: `${busy && past === null && reportFirst ? `${busyFirst(busy, ownPayment)} ` : ""}${money?.headline ?? a.headline}` },
+    { kind: "callout", tone: "info", text: `${busy && past === null && reportFirst ? `${busyFirst(busy, false)} ` : ""}${money ? [money.headline, a.outcomes[0]?.group === "open" ? limitSaid(t) : null].filter((x) => x !== null).join(" ") : a.headline}` },
     ...(rows.length > 0 ? [{ kind: "bars", rows } as Block] : []),
     ...(grouped ? [{ kind: "text", style: "small", text: grouped } as Block] : []),
     ...(sameDocument ? [{ kind: "text", style: "small", text: sameDocument } as Block] : []),
@@ -480,7 +483,7 @@ export function askedService(t: Trace, leadIndex: number): { title: string; know
 
 /** What to ask which service for: for each exchange or service the trace reached, its address
  * and each transfer into it (a backward trace: out of it) (transaction, time, traced amount), with the basis of the name. */
-export function requestBlocks(t: Trace): Block[] {
+export function requestBlocks(t: Trace, past: PastService = null): Block[] {
   const leads = t.leads
     .map((l, i) => ({ l, i }))
     .filter((x) => leadCanBeAsked(t, x.i))
@@ -504,10 +507,12 @@ export function requestBlocks(t: Trace): Block[] {
   const rows: string[][] = [...busy];
   // ADR-0100: beside a busy wallet no label names, the exchange its own payments went to.
   const paysInto = paysIntoNotes(t);
-  for (const { l, i } of leads.slice(0, REQUEST_LEADS)) {
+  const shares = leads.filter((x) => x.l.equiv * REQUEST_LEAST >= t.shareBase);
+  const listed = (shares.length > 0 ? shares : leads).slice(0, REQUEST_LEADS);
+  for (const { l, i } of listed) {
     const asked = askedService(t, i);
     const possibly = paysIntoAt(paysInto, i);
-    const who = `${asked.title}${l.category ? `\n${leadCategory(l)}` : ""}\n${asked.known}${namedByCell(t, l)}${l.pastChain ? "\nPast a possible payout chain: may be another person's payment" : ""}${possibly ? `\n${possibly.cell}` : ""}`;
+    const who = `${asked.title}${l.category ? `\n${leadCategory(l)}` : ""}\n${asked.known}${namedByCell(t, l)}${l.pastChain || past === "chain" ? "\nPast a possible payout chain: may be another person's payment" : ""}${possibly ? `\n${possibly.cell}` : ""}`;
     const into = serviceTransfers(t, i);
     const basis = isAllocated(t, l) ? "allocated" : "on-chain";
     if (into.length === 0) {
@@ -542,8 +547,8 @@ export function requestBlocks(t: Trace): Block[] {
     columns: REQUEST_COLUMNS,
     rows,
   });
-  if (leads.length > REQUEST_LEADS)
-    out.push({ kind: "text", style: "small", text: `${formatInt(leads.length - REQUEST_LEADS)} smaller services are in the leads table.` });
+  const left = leads.length - listed.length;
+  if (left > 0) out.push({ kind: "text", style: "small", text: `${formatInt(left)} smaller ${left === 1 ? "service is" : "services are"} in the leads table.` });
   return out;
 }
 

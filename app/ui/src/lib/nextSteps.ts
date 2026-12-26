@@ -19,7 +19,7 @@ import { goesOn } from "./goesOn";
 import { byItsCode } from "./depositCode";
 import { isDocumentedCase } from "./documented";
 import { type ExplorerLink, explorerLink } from "./explorer";
-import { formatShare, formatUnits, formatUnitsShort, formatUtc, shortId, whose } from "./format";
+import { formatShare, formatUnits, formatUtc, shortId, whose } from "./format";
 import { suggestNameHref } from "./labelBasis";
 import { byItsKey, keyTie } from "./keyName";
 import { CRIME_CATEGORIES, categoryName, historyLimit } from "./meaning";
@@ -28,7 +28,7 @@ import { type RouteRow, duration, paidFrom, serviceTransfers } from "./routeTabl
 import { wholeAmount } from "./reportPayment";
 import { nameInTitle, quoted, shortLabel } from "./names";
 import { heldAfterSwap, swapAt, swapNotes } from "./swaps";
-import { DEFAULT_MAX_HISTORY } from "./route";
+import { DEFAULT_MAX_HISTORY, trailMark } from "./route";
 import { isBusyOnly } from "./leadNames";
 
 /** The kinds of end, for the advice. */
@@ -59,7 +59,7 @@ const SERVICE_ENDS: ReadonlySet<EndingKind> = new Set<EndingKind>(["exchange_nam
  * 2026-12-21). Null anywhere else, and past a service, whose payments are its own (ADR-0077). */
 export function recordsFrom(l: MLead, past: PastService = null): "exchange" | "service" | null {
   const kind = endingKind(l);
-  if (past === "service" || !SERVICE_ENDS.has(kind)) return null;
+  if (past === "service" || past === "chain" || l.pastChain || !SERVICE_ENDS.has(kind)) return null;
   return kind === "exchange_named" ? "exchange" : "service";
 }
 
@@ -68,7 +68,7 @@ export const RECOVERY_SCAM = "Nobody can reverse a payment. Anyone who asks for 
 
 /** Where it is said: to a person following their payment, never in a documented case or past a service. */
 export function warnsOfRecovery(t: Trace, past: PastService = null): boolean {
-  return t.direction === "forward" && past === null && !isDocumentedCase(t.seed);
+  return t.direction === "forward" && (past === null || past === "chain") && !isDocumentedCase(t.seed);
 }
 
 /** A message to whoever runs the address, to paste and send. The copied text was the steps
@@ -239,12 +239,18 @@ export function suggestName(t: Trace, l: MLead, past: PastService = null): strin
 
 /** Where a trace is past a service (ADR-0077): "sweep", one step past a deposit address's
  * sweep ("Look one step past the sweep"); "service", taken on through a service ("Trace onward
- * through this service", or onward from such a trace). Null: neither. */
-export type PastService = "sweep" | "service" | null;
+ * through this service", or onward from such a trace); "chain", taken on from an end reached through
+ * what is possibly a service's payout chain (ADR-0098). Null: none. */
+export type PastService = "sweep" | "service" | "chain" | null;
 
 /** The route's flags for it: a look past a sweep wins (it is also through the service). */
-export function pastServiceOf(p: { look?: boolean; through?: boolean } | null | undefined): PastService {
-  return p?.look ? "sweep" : p?.through ? "service" : null;
+export function pastServiceOf(p: { look?: boolean; through?: boolean; chained?: boolean } | null | undefined): PastService {
+  return p?.look ? "sweep" : p?.through ? "service" : p?.chained ? "chain" : null;
+}
+
+/** The same from the trail a trace carries, which a saved one keeps without its link. */
+export function pastByTrail(t: Trace): PastService {
+  return trailMark(t.config.continuedFrom);
 }
 
 /** The rules that find a deposit address the service sweeps (ADR-0077: the only places a look
@@ -345,6 +351,12 @@ function pastServiceSteps(t: Trace, l: MLead, kind: EndingKind, past: PastServic
   if (kind === "limit" || kind === "stopped" || kind === "origin" || kind === "at_start") return null;
   const name = l.title;
   const labelled = l.claim.kind === "attribution";
+  if (past === "chain")
+    return [
+      "This end was reached through a run of payments that is possibly a service paying its customers. If it is, the payment here went to somebody else: ask first about the address the run started from.",
+      reportIt,
+      ...(labelled ? [`“${name}” is a label: a lead, not proof.`] : []),
+    ];
   // One step past a sweep: the wallet the deposit address was swept into is the service's own,
   // so its label likely names the service that runs the deposit address.
   // Only where it took nearly all of it (`lookPastResult`): one of several places paid is no holder.
@@ -369,8 +381,9 @@ function pastServiceSteps(t: Trace, l: MLead, kind: EndingKind, past: PastServic
   ];
 }
 
+/** The amount in full, as an explorer shows it: whoever gets the text searches for it. */
 function amountText(t: Trace, l: MLead): string {
-  const amount = `${formatUnitsShort(l.amount, l.asset.decimals)} ${l.asset.symbol}`;
+  const amount = `${formatUnits(l.amount, l.asset.decimals)} ${l.asset.symbol}`;
   return isAllocated(t, l) ? `${amount} (a share counted by the allocation rule, not an exact on-chain amount)` : amount;
 }
 
@@ -440,7 +453,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
   const steps: string[] = [];
   // Not every trace is about a theft (a sanction, a ransom, a seizure): said for the reader whose it is.
   const reportIt = "If these funds were stolen or taken in a scam, report the theft and include a report of this trace (“Report to hand over (PDF)” above the trace) with the details below.";
-  const beyond = pastServiceSteps(t, l, kind, past, reportIt);
+  const beyond = pastServiceSteps(t, l, kind, past ?? (l.pastChain ? "chain" : null), reportIt);
   if (beyond) {
     const give = details(t, l, t.leads.indexOf(l));
     return { kind, steps: beyond, busyNote: null, give, lookPast: false, lookups: [], suggest: null };
@@ -704,10 +717,17 @@ export const BEHIND_SERVICE_TEXT =
 export const BEHIND_SERVICE_CAUTION =
   "A service pools many customers' funds: behind its wallet, which payments in carried these funds is an allocation, not a link. The result shows the wallet's own sources. Records from the service are more reliable. ";
 
+/** Said first on a trace taken on from an end behind a possible payout chain (ADR-0098): the new
+ * trace starts after the chain, so nothing in it shows the doubt any more. */
+export const PAST_CHAIN_TITLE = "Possibly somebody else's payment.";
+export const PAST_CHAIN_TEXT =
+  "The trace before this one reached its start through a run of quick payments that looks like a service paying its customers (inferred). If it is one, the ends below belong to one of those customers, not to where this money went: ask about the address the run started from. If one holder paid out in parts, the ends stand as they are.";
+
 /** The heading and words said first on a trace past a service, or null. */
 export function pastServiceNote(t: Trace, past: PastService): { title: string; text: string } | null {
   if (!past) return null;
   if (t.direction !== "forward") return past === "service" ? { title: "Traced further back past a service.", text: BEHIND_SERVICE_TEXT } : null;
+  if (past === "chain") return { title: PAST_CHAIN_TITLE, text: PAST_CHAIN_TEXT };
   return past === "sweep"
     ? { title: "One step past the sweep.", text: lookPastResult(t).text }
     : { title: "Traced on past a service.", text: THROUGH_SERVICE_TEXT };

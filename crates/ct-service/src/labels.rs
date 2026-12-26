@@ -170,6 +170,7 @@ pub fn add_user_label(
             sets: Vec::new(),
             codes: Vec::new(),
             keys: Vec::new(),
+            changes: Vec::new(),
         },
         Err(e) => return Err(e.into()),
     };

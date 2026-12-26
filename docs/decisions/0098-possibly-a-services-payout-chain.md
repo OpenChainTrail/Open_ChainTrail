@@ -61,3 +61,8 @@ of such chains, whose they are, so a stop could not be measured either (ADR-0035
 ## Addendum, 2026-12-21
 ADR-0099 changes one point of "Not decided here": the ends past a run are a group of their own
 in the answer, so the headline's other shares no longer count them. The leads are unchanged.
+
+## Addendum (2026-12-26): the warning goes with the trace onward
+"Trace onward" from an end past a possible payout chain opened a trace that said nothing of the chain, so a stranger's payment could be
+handed over as the person's. The link and the request now carry the mark (`via=chain`), and the new trace says first that it may follow
+another customer's money, on the page and in every report, as a trace past a service does (ADR-0077).

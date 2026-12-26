@@ -13,6 +13,7 @@ use std::collections::HashSet;
 
 use serde::Deserialize;
 use serde_json::Value;
+use serde_json::value::RawValue;
 
 use super::TraceKind;
 use crate::views::{AccountTraceView, TraceView};
@@ -80,6 +81,32 @@ pub(crate) fn damage(view: &Value) -> Option<&'static str> {
         }
     }
     None
+}
+
+/// How much of a trace's text may be nothing a trace has: fields of another version, spaces.
+const SPARE_BYTES: usize = 1024 * 1024;
+
+/// Whether an imported trace carries far more text than the trace in it: megabytes in fields no
+/// trace has, which would be held in memory and kept on disk without a word. Read here without
+/// keeping such a field; what cannot be read as a trace is refused by the check after this one.
+pub(super) fn carries_more(kind: TraceKind, request: &RawValue, view: &RawValue) -> bool {
+    if request.get().len() > SPARE_BYTES {
+        return true;
+    }
+    fn own_size<'a, T: serde::Deserialize<'a> + serde::Serialize>(raw: &'a str) -> Option<usize> {
+        let read: T = serde_json::from_str(raw).ok()?;
+        serde_json::to_vec(&read).ok().map(|v| v.len())
+    }
+    let raw = view.get();
+    if raw.len() <= SPARE_BYTES {
+        return false;
+    }
+    let own = match kind {
+        TraceKind::Bitcoin => own_size::<TraceView>(raw),
+        TraceKind::Account => own_size::<AccountTraceView>(raw),
+    };
+    // An export is written with spaces and line ends, up to about three times the bare text.
+    own.is_some_and(|own| raw.len() > SPARE_BYTES + 4 * own)
 }
 
 #[cfg(test)]

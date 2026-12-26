@@ -392,6 +392,12 @@ labels name ends there, as "Likely" that service (ADR-0105). The order of work, 
   is itself at the change address (a trace somebody started there); where such labels name two
   services in one transaction; or, unless a coin of the change address was spent too, where at
   least half of the input addresses carry a perpetrator's or a sanctioned individual's label.
+  For some labelled addresses no source says it but the **ledger was counted** (ADR-0149, the pack
+  `change-addresses`, whose rows name nobody): what a company's payments leave over goes there again
+  and again. There the rule asks more of the transaction: exactly two outputs, coins of two addresses
+  or more, that address getting less than each coin spent, no sign of several parties
+  (`joint_but_for_price`), and no coin spent at an address whose label, one the trace stops at, has
+  another name. Medium at most, whatever the label's own level.
 - An address spent together with a labelled address in a payment that is **not** a service's by shape is
   in that service's wallet (forward, ADR-0140): the trace ends there, Medium at most, also where the payment
   pays nothing back to an address it spends from. When, exactly, is in [§3.3b](#33b-the-wallet-that-spent-the-coin).

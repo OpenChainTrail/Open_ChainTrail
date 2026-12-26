@@ -130,6 +130,8 @@ export interface PackView {
   codes?: number;
   /** Company keys the pack lists (ADR-0132), each naming every address that holds it. */
   keys?: number;
+  /** Addresses the pack says a wallet's change comes back to (ADR-0149); it names none of them. */
+  changes?: number;
   origin: string;
   category: EntityCategory;
   confidence: Confidence;
@@ -1022,7 +1024,7 @@ export interface TraceProgress {
   seconds_left?: number | null;
   /** "Verify facts" only: how much of the work is done, 0 to 99. */
   percent?: number | null;
-  /** "Verify facts" only: the source it waits for, when nothing has moved for a while. */
+  /** The source a trace or a check waits for, when it has not answered for a while. */
   waiting?: Waiting | null;
   /** Bitcoin traces only: the most transactions still to read. */
   to_read?: StillToRead | null;

@@ -4,6 +4,7 @@
 
 import type { AccountChain, AccountTxView } from "../api/types";
 import { knownToken } from "./assets";
+import { tokenSymbol } from "./format";
 
 /** The token standard's methods by their id (ERC-20, which TRC-20 copies): the id is the first
  * bytes of the hash of the method's signature, so it names the method; that the contract does
@@ -40,7 +41,7 @@ export function calledText(chain: AccountChain, tx: Pick<AccountTxView, "to" | "
   const what = known
     ? `This is ${known.issuer}'s own ${known.symbol} contract (known by its address). `
     : own
-      ? `This is the contract of the token that calls itself ${own.asset.symbol} (a name any token can take). `
+      ? `This is the contract of the token that calls itself ${tokenSymbol(own.asset.symbol)} (a name any token can take). `
       : "";
   // The transfers below are the chain's own record: where the token called moved in one, "probably" would doubt it.
   const guess = advanced ? standardMethod(tx.method ?? "") : (PLAIN_METHODS[(tx.method ?? "").toLowerCase()] ?? null);
