@@ -261,6 +261,11 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   itself: "Follow it" starts a trace marked `via=payout` (`matched` in `lib/route.ts`), which says so first; the demo trace
   `fixtures/synthetic-eth_trace_payout_match.json` is written by `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service
   payout_match`; `e2e/payout.e2e.mjs`. Test data holds no customer's address or transaction id
+- A payment into SideShift in the service's own list of swaps (ADR-0143, TRACING.md §4.11), asked before the arithmetic above:
+  the rule and the list's coin names `ct-heuristics/src/listed_swap.rs`, the row's types `ct-core/src/swap_list.rs`, the saved
+  list `ct-providers/src/saved_swaps.rs` (raw.githubusercontent.com, the day of the payment only), the note
+  `ct-service/src/payout_match/listed.rs` (`PayoutFound::Listed`), `listedNote` in `lib/payoutMatch.ts`; the demo's
+  `fixtures/synthetic-eth_trace_payout_listed.json` is written by the same test
 - A payment into NEAR Intents (ADR-0125): `ct-core/src/intents.rs` (the record's types, `follow_intents`),
   `ct-providers/src/near.rs` (NEAR's public ledger through FastNEAR: about 10 requests a host without a key, then minutes
   of refusal, so one refusal ends the lookup; optional free key in Settings, `CT_FASTNEAR_KEY`; never the service's own

@@ -552,7 +552,7 @@ and 4-byte selectors are sent, never a key.
   day, an indemnity (its terms of 2026-12-09; ADR-0125).
 - Whom the service pays from is published at docs.near-intents.org, "Treasury Addresses".
 
-### SideShift: sideshift.ai (saved by a scheduled job, not asked by the app; ADR-0128, checked 2026-12-24)
+### SideShift: sideshift.ai (saved by a scheduled job, the app reads the saved copy; ADR-0128, ADR-0143, checked 2026-12-25)
 
 - What: `GET /api/v2/recent-shifts?limit=100`, the latest 100 finished swaps, the one that finished last
   on top: `createdAt`, `depositCoin`, `depositNetwork`, `depositAmount`, `settleCoin`, `settleNetwork`,
@@ -562,6 +562,14 @@ and 4-byte selectors are sent, never a key.
 - `createdAt` is when the swap was ordered, before the coins came in; the list's order is that of finishing.
 - The saved rows are on the branch `data/sideshift-swaps`, a file per day
   (`2026/2026-12-24.csv`), with the stretches without a hole in `periods.csv`.
+- The app reads them as plain files from raw.githubusercontent.com, without a key (`ct-providers/src/saved_swaps.rs`):
+  `periods.csv` and the table of the payment's day (two where it is near midnight), about 100 KB a day. GitHub keeps a
+  copy for five minutes and limits callers without an account by internet address; an answer that does not come leaves
+  the trace as it was.
+- Compared with the chains on 2026-12-25: every one of the 248 swaps paid out in ether, USDT, USDC or TRX on Ethereum and
+  Tron in 14 hours has a payment of exactly the listed amount from SideShift's wallet, and so have the 43 in ether
+  and USDC on Base and Arbitrum in 18 hours. USDT0 on Arbitrum comes from another wallet. In bitcoin SideShift pays from the
+  coins its customers paid in, from no fixed address.
 
 ### Not supported (yet), and why
 

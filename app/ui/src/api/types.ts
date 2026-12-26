@@ -2384,7 +2384,14 @@ export interface PayoutMatchView {
   amount: string;
   traced: string;
   found: PayoutFound;
+  /** Why the service's own list of swaps did not say what was paid out, where it was asked
+   * (ADR-0143): `found` then rests on amount and time alone. Missing: it said so, or was not asked. */
+  list_silent?: ListSilent;
 }
+
+/** Why SideShift's saved list does not tell: several swaps of exactly that amount, none though the
+ * list is whole for that time, a gap in the saved list, or it could not be read. */
+export type ListSilent = "several" | "absent" | "hole" | "not_read";
 
 export type PayoutFound =
   /** One stands out. That it was made is a fact of its chain; that it was made for this payment is
@@ -2404,12 +2411,40 @@ export type PayoutFound =
       percent: number;
       claim: Claim;
     }
+  /** The service's own public list of swaps has one of exactly this amount at that time
+   * (ADR-0143): `coin`, `network` and `amount` (whole coins) are what it says was paid out, in its
+   * words. That the row is this payment's is `claim`, an inference. `created`: when it was ordered. `over`: base
+   * units the listed amount paid in lies above the payment, a unit or two on Tron that lay at the address
+   * before; missing: exactly the payment. */
+  | { status: "listed"; coin: string; network: string; amount: string; created: number; over?: string; paid: ListedPaid; claim: Claim }
   /** None fits well enough to be named, or the payment was too small to look. */
   | { status: "nothing" }
+  /** A coin only the service's list could tell about, and the list does not (`list_silent`). */
+  | { status: "not_listed" }
   /** Made too short a time ago: the service may still pay. `from`: when to look. */
   | { status: "too_soon"; from: number }
   /** None was named, and a chain it may have been paid on could not be read. */
   | { status: "not_read"; reason: string };
+
+/** The payment out that a row of the service's list speaks of. */
+export type ListedPaid =
+  /** The one payment of exactly that amount from the service's wallet: a fact of its chain. */
+  | {
+      seen: "found";
+      chain: Chain;
+      tx: string;
+      recipient: string;
+      asset: AssetView;
+      amount: string;
+      traced: string;
+      time: number;
+      after: number;
+    }
+  /** This many payments of exactly that amount (0: none). */
+  | { seen: "unclear"; chain: Chain; payments: number }
+  /** A chain or coin this app does not read, or one the service pays from no wallet known here. */
+  | { seen: "not_looked_for" }
+  | { seen: "not_read"; reason: string };
 
 /** A busy wallet a forward trace ended at whose first payments out went to wallets one exchange
  * lists as its own (TRACING.md §4.7). The payments and counts are facts; `claim` is the reading

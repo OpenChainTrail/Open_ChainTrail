@@ -5,19 +5,36 @@
 // from its worth and its time, said as "possibly" with its chance wherever it is shown. The trace
 // ends at the service as before, and goes on at the payment out only when the person presses
 // "Follow it": never by itself, because no ledger joins the two payments.
+//
+// SideShift publishes its finished swaps with their exact amounts. Where one of them has exactly
+// this payment's amount at that time, what came out is said in the list's words (ADR-0143, §4.11).
 
-import type { PayoutFound, PayoutMatchView } from "../api/types";
+import type { AssetView, Chain, Claim, ListSilent, ListedPaid, PayoutFound, PayoutMatchView } from "../api/types";
 import { CHAIN_NAMES } from "./assets";
 import { formatInt, formatUnits, formatUnitsShort, formatUtc, shortId } from "./format";
 import type { Trace } from "./model";
 import type { Route } from "./route";
 
-type Named = Extract<PayoutFound, { status: "named" }>;
+type Listed = Extract<PayoutFound, { status: "listed" }>;
+
+/** A payment out of the service, as its chain shows it. */
+export interface PaidOut {
+  chain: Chain;
+  tx: string;
+  recipient: string;
+  asset: AssetView;
+  amount: string;
+  traced: string;
+  time: number;
+  after: number;
+}
 
 export interface PayoutMatchNote {
   found: PayoutMatchView;
   /** The payment out, where one was named. */
-  named: Named | null;
+  paid: PaidOut | null;
+  /** The inference that this is what was paid out for it; null where nothing was found. */
+  claim: Claim | null;
   /** One short sentence or two for the screen. */
   short: string;
   /** For a table cell beside the end. */
@@ -46,11 +63,64 @@ function later(seconds: number): string {
   return `${formatInt(Math.round(seconds / 60))} minutes later`;
 }
 
+/** The networks SideShift's list names most, by their usual names. */
+const NETWORKS: Record<string, string> = {
+  ...CHAIN_NAMES,
+  bsc: "BNB Smart Chain",
+  solana: "Solana",
+  liquid: "Liquid",
+  polygon: "Polygon",
+  litecoin: "Litecoin",
+  ton: "TON",
+  bitcoincash: "Bitcoin Cash",
+  doge: "Dogecoin",
+  ripple: "the XRP Ledger",
+  avax: "Avalanche",
+  hyperevm: "HyperEVM",
+  cardano: "Cardano",
+  sui: "Sui",
+};
+
+/** "12.5 SOL on Solana", "1,436.546048 USDT on Tron": what the list says was paid out, exact where
+ * that is up to 8 decimals, because it is what to look for on that network. */
+export function listedText(o: { coin: string; network: string; amount: string }): string {
+  const [whole = "0", part = ""] = o.amount.split(".");
+  const units = whole + part;
+  const amount = part.length > 8 ? formatUnitsShort(units, part.length) : formatUnits(units, part.length, part.length);
+  return `${amount} ${o.coin} on ${NETWORKS[o.network] ?? o.network}`;
+}
+
+/** Why the service's own list did not tell, in one sentence. */
+function silentText(why: ListSilent, s: string): string {
+  const list = `${s}'s own list of finished swaps`;
+  if (why === "several") return `${list} has more than one of this amount at that time, so it cannot tell which one this was.`;
+  if (why === "absent") return `${list} has none of this amount at that time.`;
+  if (why === "hole") return `${list} was not saved without a gap at that time, so it was not used. It has been saved since 24 December 2026.`;
+  return `The saved copy of ${list} could not be read just now: trace again later to look there too.`;
+}
+
+/** The payment out of a note, where one was named. */
+function paidOut(o: PayoutFound): PaidOut | null {
+  if (o.status === "named") return o;
+  return o.status === "listed" && o.paid.seen === "found" ? o.paid : null;
+}
+
+/** Why the payment itself is not named though the list says what it was. */
+function notSeen(p: ListedPaid, s: string): string | null {
+  if (p.seen === "found") return null;
+  if (p.seen === "not_read") return `The payment itself could not be looked up: ${p.reason}`;
+  if (p.seen === "not_looked_for") return `The payment itself was not looked for: ChainTrail does not read that coin there, or knows no fixed wallet ${s} pays it from. An explorer of that network may show it by its exact amount and time.`;
+  const where = CHAIN_NAMES[p.chain];
+  return p.payments === 0
+    ? `${s}'s known wallet on ${where} made no payment of exactly that amount in that time: it may have been paid from another one.`
+    : `${s}'s wallet on ${where} made ${formatInt(p.payments)} payments of exactly that amount in that time, so which one it was cannot be told.`;
+}
+
 /** The trace that starts at the payment out, with the traced part of the payment in as the same
  * part of it. */
 export function followRoute(m: PayoutMatchView): Route | null {
-  const o = m.found;
-  if (o.status !== "named") return null;
+  const o = paidOut(m.found);
+  if (o === null) return null;
   const part = BigInt(m.traced) < BigInt(m.amount) ? o.traced : undefined;
   if (part !== undefined && BigInt(part) <= 0n) return null;
   if (o.chain === "bitcoin") {
@@ -81,9 +151,11 @@ export function payoutMatchNotes(t: Trace): PayoutMatchNote[] {
     });
     const into = `${paidIn} ${byCode ? "likely " : ""}went into ${s}, which swaps one coin for another`;
     const ask = `Only ${s}'s records say where it paid out. Give it the payment into it: ${found.deposit_tx}.`;
+    const silent = found.list_silent ? silentText(found.list_silent, s) : null;
     const note = (short: string, cell: string, means: string[]): PayoutMatchNote => ({
       found,
-      named: o.status === "named" ? o : null,
+      paid: paidOut(o),
+      claim: o.status === "named" || o.status === "listed" ? o.claim : null,
       short,
       cell,
       means,
@@ -93,7 +165,7 @@ export function payoutMatchNotes(t: Trace): PayoutMatchNote[] {
     if (o.status === "too_soon") {
       return [
         note(
-          `${into}. It may not have paid out yet: trace again after ${formatUtc(o.from)} to look for the payment out.`,
+          `${into}. It is too soon to tell what it paid out: trace again after ${formatUtc(o.from)} to look for the payment out.`,
           `${s}: too soon to look for its payment out`,
           [ask, UNCHANGED],
         ),
@@ -104,8 +176,17 @@ export function payoutMatchNotes(t: Trace): PayoutMatchNote[] {
         note(
           `${into}. Which of its payments out was made for this one could not be told: ${o.reason}`,
           `${s}: its payments out could not all be read`,
-          [ask, UNCHANGED],
+          [...(silent ? [silent] : []), ask, UNCHANGED],
         ),
+      ];
+    }
+    if (o.status === "not_listed") {
+      return [
+        note(`${into}. What it paid out could not be told.`, `${s}: what it paid out could not be told`, [
+          ...(silent ? [silent] : []),
+          ask,
+          UNCHANGED,
+        ]),
       ];
     }
     if (o.status === "nothing") {
@@ -114,6 +195,7 @@ export function payoutMatchNotes(t: Trace): PayoutMatchNote[] {
           `${into}. None of its payments out stands out as the one made for it.`,
           `${s}: no payment out stands out`,
           [
+            ...(silent ? [silent] : []),
             `What was compared: where the payment in was large enough, ${s}'s payments out on Bitcoin, Ethereum and Tron around that time, by their worth and by how soon they followed. Several fit about as well, or none does. It may also have paid on another chain or in another coin.`,
             ask,
             UNCHANGED,
@@ -121,6 +203,7 @@ export function payoutMatchNotes(t: Trace): PayoutMatchNote[] {
         ),
       ];
     }
+    if (o.status === "listed") return [listedNote(o, note, into, ask, found)];
     const where = CHAIN_NAMES[o.chain];
     const paid = `${formatUnitsShort(o.amount, o.asset.decimals)} ${o.asset.symbol}`;
     const reading = `possibly paid out as ${paid} on ${where}, ${later(o.after)}`;
@@ -133,6 +216,7 @@ export function payoutMatchNotes(t: Trace): PayoutMatchNote[] {
         [
           `What the ledgers show: ${formatUnits(found.amount, found.asset.decimals)} ${found.asset.symbol} went in on ${formatUtc(found.time)}, and ${s} paid ${formatUnits(o.amount, o.asset.decimals)} ${o.asset.symbol} on ${where} on ${formatUtc(o.time)}. That the second was paid for the first is worked out, not recorded.`,
           ...evidence.map((e) => `${e.charAt(0).toUpperCase()}${e.slice(1)}.`),
+          ...(silent ? [`${silent} The payment out was singled out by amount and time instead.`] : []),
           `The ${o.percent}% is the chance that this is the right payment, by how well it fits against how many payments of that size ${s} makes anyway. It can be another customer's.`,
           `${ask} The payment out to ask about is ${o.tx}.`,
           ...(BigInt(found.traced) < BigInt(found.amount)
@@ -143,6 +227,34 @@ export function payoutMatchNotes(t: Trace): PayoutMatchNote[] {
       ),
     ];
   });
+}
+
+type MakeNote = (short: string, cell: string, means: string[]) => PayoutMatchNote;
+
+/** The note where the service's own list has one swap of exactly this amount at that time. */
+function listedNote(o: Listed, note: MakeNote, into: string, ask: string, found: PayoutMatchView): PayoutMatchNote {
+  const s = found.service;
+  const p = o.paid.seen === "found" ? o.paid : null;
+  const reading = `possibly paid out as ${listedText(o)}${p ? `, ${later(p.after)}, to ${shortId(p.recipient)}` : ""}`;
+  const seen = notSeen(o.paid, s);
+  const evidence = o.claim.kind === "inference" ? o.claim.evidence : [];
+  const amount = o.over ? `this amount, give or take ${formatUnits(o.over, found.asset.decimals)} ${found.asset.symbol},` : "exactly this amount";
+  return note(
+    `${into}. It was ${reading} (inferred): ${s}'s own list of swaps has one of ${amount} at that time.`,
+    `${reading} (inferred from ${s}'s own list)`,
+    [
+      ...(seen ? [seen] : []),
+      ...(p
+        ? [`What the ledgers show: ${formatUnits(found.amount, found.asset.decimals)} ${found.asset.symbol} went in on ${formatUtc(found.time)}, and ${s} paid ${formatUnits(p.amount, p.asset.decimals)} ${p.asset.symbol} on ${CHAIN_NAMES[p.chain]} on ${formatUtc(p.time)}. That the second was paid for the first is worked out, not recorded.`]
+        : []),
+      ...evidence.map((e) => `${e.charAt(0).toUpperCase()}${e.slice(1)}.`),
+      p ? `${ask} The payment out to ask about is ${p.tx}.` : ask,
+      ...(BigInt(found.traced) < BigInt(found.amount)
+        ? [`This trace followed ${formatUnits(found.traced, found.asset.decimals)} of the ${formatUnits(found.amount, found.asset.decimals)} ${found.asset.symbol} paid in: only that part of what came out stands for the traced money.`]
+        : []),
+      `What was read for this note is not among the facts "Verify facts" checks.`,
+    ],
+  );
 }
 
 /** The note at a lead's address, if any. */

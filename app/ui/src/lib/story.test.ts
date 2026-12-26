@@ -483,7 +483,7 @@ describe("the count of steps over the Route tab's numbered rows", () => {
     }
   });
   it("says why more steps are told than the limit the trace stopped at", async () => {
-    const { default: colonial } = await import("../../fixtures/btc_trace_colonial.json");
+    const { default: colonial } = await import("../../fixtures/btc_trace_colonial_further.json");
     const { default: sdny } = await import("../../fixtures/tron_trace_sdny.json");
     const btc = fromBtc(colonial as unknown as TraceView);
     const at = btc.leads.findIndex((l) => l.hops === 4);

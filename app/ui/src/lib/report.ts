@@ -523,10 +523,10 @@ export function swapBlocks(t: Trace): Block[] {
  * step. */
 export function payoutMatchBlocks(t: Trace): Block[] {
   return payoutMatchNotes(t).flatMap((n): Block[] => {
-    const o = n.named;
+    const o = n.paid;
     const where = o ? CHAIN_NAMES[o.chain] : "";
     return [
-      { kind: "heading", level: 2, text: o ? `Possibly paid out by ${n.found.service}` : `Swapped through ${n.found.service}` },
+      { kind: "heading", level: 2, text: n.claim ? `Possibly paid out by ${n.found.service}` : `Swapped through ${n.found.service}` },
       { kind: "text", text: n.short, style: "warn" },
       ...n.means.map((text): Block => ({ kind: "text", text })),
       {

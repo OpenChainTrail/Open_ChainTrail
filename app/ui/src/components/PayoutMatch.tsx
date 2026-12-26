@@ -10,20 +10,20 @@ import { Basis, Meter } from "./bits";
 import { Why } from "./Why";
 
 export function FollowPayout({ note }: { note: PayoutMatchNote }) {
-  if (!note.follow || !note.named) return null;
+  if (!note.follow || !note.paid) return null;
   return (
-    <a className="btn follow-payout" href={href(note.follow)} title={`A new trace from ${note.named.tx} to ${note.named.recipient}`}>
+    <a className="btn follow-payout" href={href(note.follow)} title={`A new trace from ${note.paid.tx} to ${note.paid.recipient}`}>
       Follow it
     </a>
   );
 }
 
 export function PayoutMatchNotice({ note }: { note: PayoutMatchNote }) {
-  const c = note.named?.claim;
+  const c = note.claim;
   return (
     <section className="callout busy-start swap-note payout-match" aria-label={`Swapped through ${note.found.service}`}>
       <h3>
-        {note.named ? `Possibly paid out by ${note.found.service}` : `Swapped through ${note.found.service}`}
+        {c ? `Possibly paid out by ${note.found.service}` : `Swapped through ${note.found.service}`}
         {c && (
           <span className="busy-start-basis">
             <Basis claim={c} term /> <Meter confidence={c.kind === "fact" ? "certain" : c.confidence} term />
@@ -37,7 +37,7 @@ export function PayoutMatchNotice({ note }: { note: PayoutMatchNote }) {
         </p>
       )}
       <details className="fold">
-        <summary>{note.named ? "What fits, and what it does not show" : "What to ask"}</summary>
+        <summary>{c ? "What fits, and what it does not show" : "What to ask"}</summary>
         {note.means.map((p) => (
           <p key={p}>{p}</p>
         ))}

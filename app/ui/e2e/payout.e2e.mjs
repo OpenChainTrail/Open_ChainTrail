@@ -16,6 +16,9 @@ const PORT = e2ePort(4220); // its own port: none of the other scripts uses it
 const BASE = `http://127.0.0.1:${PORT}`;
 const PAID_IN = "0x22562bfa644a259de9060763a78817b0ea33460c5618374845ba30d5c20e8784";
 const GIVEN = "0x6e2a305fff53e5bdbe8734b77feee88535f2c5e5";
+// Another payment into SideShift, with a made-up row of its own list of swaps for it (ADR-0143).
+const LISTED_IN = "0x84cd7e30f2c1b0d452aeb8075d814baa6c813447461715b37ffba0eee423ac40";
+const LISTED_AT = "0x3015fb4516e49b56bbc96cf374fe021aa11cab9a";
 const OUT = "7bedb688ea7f5cfeacce01d54498f8de2880fdf4c2c191b1eba062bea30c51d2";
 
 async function waitForServer() {
@@ -92,6 +95,15 @@ try {
   await page.locator(".story-headline").waitFor({ timeout: 30000 });
   check(/^\s*Starts at a payment only possibly made for this money\./.test(await text(".story-view .look-past")), "the new trace says first where it comes from");
   await shot(page, "payout-followed.png");
+
+  await page.goto(`${BASE}/?mock=1&debug=1&carry=1&listed=1#/trace?chain=ethereum&hash=${LISTED_IN}&to=${LISTED_AT}&dir=forward&run=1`);
+  await page.locator(".payout-match").waitFor({ timeout: 30000 });
+  const listed = await text(".payout-match");
+  check(/It was possibly paid out as 260 USDT on Ethereum, 84 seconds later, to \S+ \(inferred\): SideShift's own list of swaps has one of exactly this amount at that time\./.test(listed), "a swap in the service's own list is said as possible, inferred and on whose word");
+  check((await page.locator(".payout-match .follow-payout").count()) === 1, "and can be followed from there");
+  await page.locator(".payout-match summary").first().click();
+  check(/names no address and no transaction/.test(await text(".payout-match")), "the rest on click says what the list does not hold");
+  await shot(page, "payout-listed.png");
 
   check(errors.length === 0, `no errors in the page${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
   await browser.close();

@@ -14,8 +14,9 @@ import { paysIntoAt, paysIntoNotes } from "./paysInto";
 import { byEquivDesc, routeLeads } from "./reportSections";
 import { printsWhole, wholeAmount, wholeGuide, wholeLine, wholeWords } from "./reportPayment";
 import { type RouteEnd, type RouteRow, paidFrom, routeTable, rowWhat, serviceTransfers } from "./routeTable";
-import { type Outcome, answerDocumentNote, outcomeGroup, canBeAsked, routeWays, storyAnswer, wayLabel, wayTransfers } from "./story";
+import { type Outcome, answerDocumentNote, leadCanBeAsked, routeWays, storyAnswer, wayLabel, wayTransfers } from "./story";
 import { moneyAnswer } from "./storyMoney";
+import { heldAfterSwap, swapAt, swapNotes } from "./swaps";
 import type { PastService } from "./nextSteps";
 import { isDocumentedCase, sentFromFlagged } from "./documented";
 import type { Block, RouteStep, ScenePicture } from "./report";
@@ -300,13 +301,15 @@ export function routeSteps(t: Trace, leadIndex: number, max = ROUTE_STEPS, short
   const all = waySteps(main);
   if (all.length === 0) return null;
   const where = elsewhere(t, short, printed);
-  const head = all.length > max ? Math.ceil(max / 2) : all.length;
+  // The last step matters most: a route cut to one step keeps that one, with the start before it.
+  const head = all.length > max ? Math.floor(max / 2) : all.length;
   const tail = all.length > max ? max - head : 0;
   const shown = [...all.slice(0, head), ...all.slice(all.length - tail)];
   // Counted in transfers: "step" is the trace's own count, on the Route tab and in the tables.
   const between = betweenText(all.slice(head, all.length - tail).reduce((n, r) => n + r.length, 0), where);
   const steps: RouteStep[] = [];
   let at: string | null = null;
+  if (head === 0) steps.push({ point: point(all[0]![0]!.from), link: null });
   shown.forEach((rows, k) => {
     const r = rows[0]!;
     // A step that does not start where the last ended: the steps left out are between.
@@ -436,14 +439,22 @@ export function busyStartAsk(t: Trace, others: boolean): string {
   return `${others ? "Ask about the address paid first" : "The address paid is the one to ask about; the trace reached no exchange or other service past it"}. No name is known for it, so find out who runs it before a request is sent (an explorer's page for the address, or the place the address was given). Whoever runs it can say whose account ${paid} went to.`;
 }
 
+/** The service at a lead's end as "who to ask" names it, and how it is known: a coin a swap service
+ * holds has no label there, the service's record says whose it is (ADR-0104, ADR-0125). */
+export function askedService(t: Trace, leadIndex: number): { title: string; known: string } {
+  const l = t.leads[leadIndex]!;
+  const swap = heldAfterSwap(t, [leadIndex]) ? swapAt(swapNotes(t), leadIndex) : null;
+  if (swap) return { title: swap.found.service, known: `Swap service, known from ${swap.basis}` };
+  const unknown = l.category === "unknown_service" || l.category === null;
+  return { title: l.title, known: `${describeClaim(l.claim).kind}${unknown ? "; owner not named: identify it first" : ""}` };
+}
+
 /** What to ask which service for: for each exchange or service the trace reached, its address
  * and each transfer into it (a backward trace: out of it) (transaction, time, traced amount), with the basis of the name. */
 export function requestBlocks(t: Trace): Block[] {
   const leads = t.leads
     .map((l, i) => ({ l, i }))
-    .filter((x) => {
-      return canBeAsked(outcomeGroup(x.l));
-    })
+    .filter((x) => leadCanBeAsked(t, x.i))
     .sort((a, b) => byEquivDesc(a.l, b.l));
   const out: Block[] = [{ kind: "heading", level: 2, text: "For a records request" }];
   const busy = busyStartRows(t);
@@ -465,10 +476,9 @@ export function requestBlocks(t: Trace): Block[] {
   // ADR-0100: beside a busy wallet no label names, the exchange its own payments went to.
   const paysInto = paysIntoNotes(t);
   for (const { l, i } of leads.slice(0, REQUEST_LEADS)) {
-    const c = describeClaim(l.claim);
-    const unknown = l.category === "unknown_service" || l.category === null;
+    const asked = askedService(t, i);
     const possibly = paysIntoAt(paysInto, i);
-    const who = `${l.title}${l.category ? `\n${leadCategory(l)}` : ""}\n${c.kind}${unknown ? "; owner not named: identify it first" : ""}${namedByCell(t, l)}${l.pastChain ? "\nPast a possible payout chain: may be another person's payment" : ""}${possibly ? `\n${possibly.cell}` : ""}`;
+    const who = `${asked.title}${l.category ? `\n${leadCategory(l)}` : ""}\n${asked.known}${namedByCell(t, l)}${l.pastChain ? "\nPast a possible payout chain: may be another person's payment" : ""}${possibly ? `\n${possibly.cell}` : ""}`;
     const into = serviceTransfers(t, i);
     const basis = isAllocated(t, l) ? "allocated" : "on-chain";
     if (into.length === 0) {

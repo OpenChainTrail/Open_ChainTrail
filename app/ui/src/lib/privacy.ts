@@ -65,6 +65,18 @@ const PAYOUT_BITCOIN: HostUse[] = [
   { host: "blockstream.info", what: "the same, when mempool.space does not answer" },
 ];
 
+/** SideShift's public list of swaps as this project saved it (`ct_providers::saved_swaps`, ADR-0143). */
+const SAVED_SWAPS: HostUse = {
+  host: "raw.githubusercontent.com",
+  what: "only when a forward trace pays into SideShift: the day of that payment, to read SideShift's public list of that day's swaps from this project's page; never the transaction, the address or the amount",
+};
+/** What SideShift paid out on the rollups, by that list. */
+const PAYOUT_ROLLUPS: HostUse[] = ["arb-mainnet.g.alchemy.com", "opt-mainnet.g.alchemy.com", "base-mainnet.g.alchemy.com"].map((host) => ({
+  host,
+  what: "only when a forward trace pays into SideShift and its list says it paid out there: what its wallet paid in the hours after",
+  key: "required",
+}));
+
 /** NEAR's public ledger, where NEAR Intents keeps its customers' balances (`ct_providers::near`,
  * ADR-0125). */
 const SWAP_LEDGER: HostUse[] = [
@@ -93,6 +105,8 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
       SWAP_NODE,
       PAYOUT_ETHEREUM,
       PAYOUT_TRON,
+      SAVED_SWAPS,
+      ...PAYOUT_ROLLUPS,
       ...SWAP_LEDGER,
       SWAP_BRIDGE,
     ],
@@ -135,6 +149,8 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
       SWAP_NODE,
       PAYOUT_TRON,
       ...PAYOUT_BITCOIN,
+      SAVED_SWAPS,
+      ...PAYOUT_ROLLUPS,
       ...SWAP_LEDGER,
     ],
   },
@@ -175,6 +191,9 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
       },
       ...SOURCIFY,
       SWAP_NODE,
+      SAVED_SWAPS,
+      PAYOUT_ETHEREUM,
+      PAYOUT_TRON,
       ...SWAP_LEDGER,
     ],
   },
@@ -206,6 +225,8 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
       SWAP_NODE,
       PAYOUT_ETHEREUM,
       ...PAYOUT_BITCOIN,
+      SAVED_SWAPS,
+      ...PAYOUT_ROLLUPS,
       ...SWAP_LEDGER,
     ],
   },
