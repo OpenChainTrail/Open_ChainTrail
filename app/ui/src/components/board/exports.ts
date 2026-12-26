@@ -190,8 +190,8 @@ export function useExports(o: {
           return exportTraceXlsx(trace, await reportContext(), logIn());
         })(),
       ),
-    saveJson: () => exporting(exportJson(trace, verification)),
-    saveCsv: () => exporting(exportCsv(trace)),
+    saveJson: () => exporting(exportJson(trace, verification, report?.imported)),
+    saveCsv: () => exporting(exportCsv(trace, report?.imported)),
     saveBundle: () =>
       exporting(
         (async () => {
@@ -217,7 +217,7 @@ export function useExports(o: {
       ),
     savePng: () => {
       const png = graph.controls.current?.png() ?? "";
-      exporting(exportPng(trace, png, pngNote(trace, graph.display, graph.hideBp, followed.length)));
+      exporting(exportPng(trace, png, pngNote(trace, graph.display, graph.hideBp, followed.length), report?.imported));
     },
   };
 }

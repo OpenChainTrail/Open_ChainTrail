@@ -73,7 +73,7 @@ export const BTC: MAsset = { symbol: "BTC", decimals: 8, contract: null };
  * cross-chain link, not a transfer of this chain. */
 /** Likely change that may be one of two shares instead: `split`, the shares in percent (ADR-0144). */
 export type SplitRole = Extract<FlowRole, { role: "change" }> & { split?: [number, number] };
-export type MRole = SplitRole | Exclude<FlowRole, { role: "change" }> | { role: "swap" } | { role: "seed" } | { role: "bridge"; status: CrossStatus };
+export type MRole = SplitRole | Exclude<FlowRole, { role: "change" }> | { role: "swap"; equal?: number } | { role: "seed" } | { role: "bridge"; status: CrossStatus };
 
 /** One transfer into a bridge: the lead at the bridge (index into `Trace.leads`) and which of
  * its `bridgeExits`. */
@@ -164,6 +164,9 @@ export interface MEdge {
   peel: boolean;
   note: string | null;
   mixed_in: string | null;
+  /** The payment the trace starts from, taken over from an earlier trace that counted only a share of
+   * it: `amount` is that share, never what the transaction moved. */
+  carried?: boolean;
   /** A cross-chain link (`role.role === "bridge"`): the transfer into the bridge it stands for. */
   cross?: MCrossRef;
   /** Drawn from a trace the person followed on from a point (ADR-0074): its number on the board. */
@@ -765,6 +768,12 @@ function findSwaps(view: AccountTraceView): SwapParts[] {
   return out;
 }
 
+/** Where the money of a start was mixed in the earlier trace it was carried over from: the settings
+ * say it for the first start only (`AccountTraceConfig::mixed_in`). */
+function startMixing(r: AccountTraceView["report"], x: MStart): string | null {
+  return x.txid === (r.seed_tx ?? x.txid) ? (r.config.mixed_in ?? null) : null;
+}
+
 const nativeOf = (chain: AccountChain): MAsset => ({ ...NATIVE[chain], contract: null });
 
 export function fromAccount(view: AccountTraceView): Trace {
@@ -992,7 +1001,7 @@ export function fromAccount(view: AccountTraceView): Trace {
       amount,
       equiv,
       certain: certainOf(e.certain),
-      role: s ? { role: "swap" } : e.role,
+      role: s ? { role: "swap", ...(e.swap?.equal ? { equal: e.swap.equal } : {}) } : e.role,
       peel: false,
       note: e.note,
       mixed_in: e.mixed_in,
@@ -1022,7 +1031,8 @@ export function fromAccount(view: AccountTraceView): Trace {
         role: { role: "seed" },
         peel: false,
         note: "One of the payments traced back",
-        mixed_in: null,
+        mixed_in: startMixing(r, x),
+        ...(x.traced < x.amount ? { carried: true } : {}),
       });
     }
   } else if (!forward && recipient) {
@@ -1051,7 +1061,8 @@ export function fromAccount(view: AccountTraceView): Trace {
         role: { role: "seed" },
         peel: false,
         note: "The payment traced back",
-        mixed_in: null,
+        mixed_in: startMixing(r, starts[0]!),
+        ...(starts[0]!.traced < starts[0]!.amount ? { carried: true } : {}),
       });
     }
   }
@@ -1398,8 +1409,10 @@ export function traceLabels(t: Trace): MLabelSeen[] {
  * Bitcoin since ADR-0046) is a fact. */
 export function isAllocated(
   t: Trace,
-  l: { mixed_in: string | null; asset: MAsset; amount?: bigint; certain?: bigint | null },
+  l: { mixed_in: string | null; asset: MAsset; amount?: bigint; certain?: bigint | null; carried?: boolean },
 ): boolean {
+  // A payment the trace took over only a share of is a share here too, whatever is known of the mixing.
+  if (l.carried) return true;
   if (isCertain(l)) return false;
   if (t.rule === "poison" && t.chain !== "bitcoin") return true;
   return l.mixed_in !== null || assetKey(l.asset) !== assetKey(t.seedAsset);

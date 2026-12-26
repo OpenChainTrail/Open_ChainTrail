@@ -252,6 +252,8 @@ export interface TxBrief {
   fee: number;
   inputs: number;
   outputs: number;
+  /** Of a payment out: which outputs went to another address (its change may be among them). */
+  paid_to?: number[];
 }
 
 export interface AddressView {
@@ -2178,6 +2180,8 @@ export interface SwapVia {
   contract: Address;
   /** Its label, or its verified contract name, when known. */
   name: string | null;
+  /** This transfer stands for an equal share between so many assets, whose worth beside each other is not known (ADR-0152). */
+  equal?: number | null;
 }
 
 export interface AccountTraceStats {

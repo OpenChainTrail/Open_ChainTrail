@@ -7,9 +7,11 @@ CT_WRITE_LABEL_FIXTURE=1 writes the label file a Rust test reads (ct-service, `l
 import base64
 import datetime
 import functools
+import glob
 import gzip
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -217,7 +219,7 @@ class Assemble(Case):
         base = self.repo.commit(5, {"data/labels/a.toml": text, "data/labels/SOURCES.md": "x",
                                     "data/labels/sets/s.bin": "x", "data/other.toml": "x"})
         self.repo.commit(1, {"data/labels/a.toml": pack("a", self.B), "data/labels/b.toml": pack("b", self.C)})
-        self.assertEqual(pl.assemble(self.repo, base, base), ({"a.toml": text}, []))
+        self.assertEqual(pl.assemble(self.repo, base, base), ({"a.toml": text}, [], 0))
         made = json.loads(pl.packs_text({"b.toml": "2", "a.toml": text}))
         self.assertEqual(made, {"format": 1, "packs": [{"file": "a.toml", "text": text}, {"file": "b.toml", "text": "2"}]})
 
@@ -226,18 +228,51 @@ class Assemble(Case):
                                     pl.CORRECTIONS: "# none yet\n"})
         newest = self.repo.commit(1, {"data/labels/a.toml": pack("a", self.A), "data/labels/b.toml": pack("b"),
                                       pl.CORRECTIONS: correction("a")})
-        files, corrected = pl.assemble(self.repo, base, newest)
-        self.assertEqual((files, corrected), ({"a.toml": pack("a", self.A), "b.toml": pack("b", self.C)}, ["a"]))
+        files, corrected, waits = pl.assemble(self.repo, base, newest)
+        self.assertEqual((files, corrected, waits), ({"a.toml": pack("a", self.A), "b.toml": pack("b", self.C)}, ["a"], 0))
         # Three days later the base holds the correction itself.
         self.assertEqual(pl.assemble(self.repo, newest, newest)[1], [])
         # Corrected a second time: another day, another entry.
         again = self.repo.commit(0, {pl.CORRECTIONS: correction("a") + correction("a", on="2026-12-27")})
         self.assertEqual(pl.assemble(self.repo, newest, again)[1], ["a"])
 
+    def test_a_correction_adds_nothing_before_its_time(self):
+        """Named in the corrections, a pack skipped the three days as a whole, whatever else had changed in it."""
+        def at(sure, *addresses):
+            return pack("a", *addresses).replace('confidence = "high"', f'confidence = "{sure}"')
+
+        old = at("medium", self.A, self.B)
+        base = self.repo.commit(5, {"data/labels/a.toml": old})
+        for text, left, waits in [
+            (at("medium", self.A, self.C), {self.A}, 1),  # one out, another in
+            (old.replace('"Example"', '"Another"'), set(), 2),  # called something else
+            (at("high", self.A, self.B), set(), 2),  # said with more certainty
+            (at("low", self.A, self.B), {self.A, self.B}, 0),  # with less
+        ]:
+            made, n = pl.only_less(old, text)
+            self.assertEqual(({a for _, a in pl.labels_in(made)}, n), (left, waits), text)
+        # A pack that is itself new waits whole.
+        newest = self.repo.commit(1, {"data/labels/n.toml": pack("n", self.C), pl.CORRECTIONS: correction("n")})
+        self.assertEqual(pl.assemble(self.repo, base, newest), ({"a.toml": old}, [], 0))
+
+    def test_every_real_pack_can_be_cut(self):
+        """Against itself nothing waits; against a pack with one label less, exactly that one does."""
+        for path in sorted(glob.glob(os.path.join(ROOT, "data", "labels", "*.toml"))):
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+            self.assertEqual(pl.only_less(text, text), (text, 0))
+            first = next(iter(pl.labels_in(text)), None)
+            if first and len(text) < 200_000:
+                less = re.sub(rf'^ *"{re.escape(first[1])}",?\n', "", text, flags=re.M)
+                if less != text:
+                    made, n = pl.only_less(less, text)
+                    self.assertGreaterEqual(n, 1, path)
+                    self.assertNotIn(first, pl.labels_in(made), path)
+
     def test_a_whole_pack_can_be_taken_out(self):
         base = self.repo.commit(5, {"data/labels/a.toml": pack("a", self.A), "data/labels/b.toml": pack("b", self.C)})
         newest = self.repo.commit(1, {"data/labels/b.toml": None, pl.CORRECTIONS: correction("b")})
-        self.assertEqual(pl.assemble(self.repo, base, newest), ({"a.toml": pack("a", self.A)}, []))
+        self.assertEqual(pl.assemble(self.repo, base, newest), ({"a.toml": pack("a", self.A)}, [], 0))
         wrong = self.repo.commit(0, {pl.CORRECTIONS: correction("c")})
         self.stops("no such pack", pl.assemble, self.repo, base, wrong)
 
@@ -360,9 +395,9 @@ else:
 class Sign(Case):
     def setUp(self):
         super().setUp()
-        self.base = self.repo.commit(5, {"data/labels/a.toml": pack("a", Assemble.A), "data/labels/b.toml": pack("b")})
+        self.base = self.repo.commit(5, {"data/labels/a.toml": pack("a", Assemble.A), "data/labels/b.toml": pack("b", Assemble.B, Assemble.C)})
         self.newest = self.repo.commit(1, {"data/labels/b.toml": pack("b", Assemble.B), pl.CORRECTIONS: correction("b")})
-        files, _ = pl.assemble(self.repo, self.base, self.newest)
+        files, _, _ = pl.assemble(self.repo, self.base, self.newest)
         self.made = {"base": self.base, "newest": self.newest, "digest": pl.digest(pl.packs_text(files)),
                      "app": {"version": "0.1.0", "published": "2026-12-20"}, "labels": 2, "may_go": ["b"]}
         self.key = pl.Key(PASSWORD)
@@ -383,7 +418,9 @@ class Sign(Case):
             "corrected": {"commit": self.newest, "packs": ["b"]}, "file": "labels-20261227-091700.json.gz",
             "bytes": len(data), "sha256": pl.digest(data), "packs": 2, "labels": 2, "app": self.made["app"],
         })
-        self.assertIn(Assemble.B, json.loads(gzip.decompress(data))["packs"][1]["text"])
+        text = json.loads(gzip.decompress(data))["packs"][1]["text"]
+        self.assertIn(Assemble.B, text)
+        self.assertNotIn(Assemble.C, text)
         self.assertEqual(envelope["signatures"], [self.key.sign(envelope["signed"].encode())])
         self.assertEqual(len(base64.b64decode(envelope["signatures"][0])), 64)
 

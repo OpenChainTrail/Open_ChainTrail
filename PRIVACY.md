@@ -1,6 +1,6 @@
 # Privacy
 
-ChainTrail is a desktop app with no server of its own. **The project collects nothing**: no
+OpenChainTrail is a desktop app with no server of its own. **The project collects nothing**: no
 account, no analytics, no telemetry and no crash reports.
 
 One thing the installed app does by itself, once a week while it is open: it fetches new address labels (the
@@ -8,7 +8,7 @@ names of exchanges and other services) from this project's page on GitHub. GitHu
 address (or your proxy's) and the app's name and version, as with any download; nothing about you, your
 lookups or your cases is sent. The first time is an hour or more after the first start, and the start page
 says so before. Settings → *Address labels* switches it off. The files also name the newest version of
-ChainTrail, so the app can say that one is out; it never installs one. ChainTrail in a browser and the
+OpenChainTrail, so the app can say that one is out; it never installs one. OpenChainTrail in a browser and the
 command line fetch labels only when you ask.
 
 Two short lookups start by themselves. The first goes to the services the trace itself asks; the second also
@@ -26,7 +26,8 @@ asks the freeze list's second source (listed below under an address page's freez
 
 ## What stays on your computer
 
-- Your case files, notes, findings, bookmarks, activity log, saved traces and their evidence,
+- Your case files, notes, findings, bookmarks, activity log (it keeps earlier versions of a note, so
+  one you deleted can be put back: they go only with the case), saved traces and their evidence,
   the details you give for a report's first page (a name, a reference, your own address, what
   happened: in the case file, or for a trace outside a case only until the app closes),
   your own labels, the cache of chain data and the last finished traces with the facts they read
@@ -68,10 +69,10 @@ app (kept in `app/ui/src/lib/privacy.ts`; a test checks that this file names eve
 | Ethereum, rollups, Tron | address pages and freeze requests | mainnet.infura.io, arbitrum-mainnet.infura.io, optimism-mainnet.infura.io, base-mainnet.infura.io (your key), ethereum-rpc.publicnode.com (no key), tron-rpc.publicnode.com | whether the address is on Tether's or Circle's freeze list, asked again of a second source |
 | Labels | by itself, once a week while the app is open, unless you switch it off in Settings → *Address labels*; and when you press "Look for new labels now" there | github.com, which sends the download on to release-assets.githubusercontent.com | the newest address labels: one or two files, the same for everyone; nothing about you or your lookups is sent |
 | Labels | only when you press "Update the OFAC list now" | sanctionslistservice.ofac.treas.gov, which sends the download on to OFAC's store at Amazon Web Services, wc2h-sls-prod-public-published.s3.us-gov-west-1.amazonaws.com | the US sanctions list |
-| Bitcoin, Ethereum, rollups, Tron | only when you open an explorer's link at an end no label names | www.blockchain.com, etherscan.io, arbiscan.io, optimistic.etherscan.io, basescan.org, tronscan.org, in your browser | the address's page (your browser sends the explorer the address; ChainTrail never reads the page) |
+| Bitcoin, Ethereum, rollups, Tron | only when you open an explorer's link at an end no label names | www.blockchain.com, etherscan.io, arbiscan.io, optimistic.etherscan.io, basescan.org, tronscan.org, in your browser | the address's page (your browser sends the explorer the address; OpenChainTrail never reads the page) |
 | Labels | only when you open "Report this label as wrong" or "Suggest a name" | github.com, in your browser | the address and the label pack, or the address and its chain, in a public issue under your GitHub account |
-| ChainTrail itself | only when you press "Check for a newer version" in Settings | api.github.com | the number of the latest published version; nothing about you or your lookups is sent |
-| ChainTrail itself | only when you tick "add a timestamp" and save an evidence bundle | a.pool.opentimestamps.org, b.pool.opentimestamps.org | one hash of 32 bytes: the bundle's fingerprint hashed with 16 random bytes, so neither the fingerprint nor anything about the trace is sent |
+| OpenChainTrail itself | only when you press "Check for a newer version" in Settings | api.github.com | the number of the latest published version; nothing about you or your lookups is sent |
+| OpenChainTrail itself | only when you tick "add a timestamp" and save an evidence bundle | a.pool.opentimestamps.org, b.pool.opentimestamps.org | one hash of 32 bytes: the bundle's fingerprint hashed with 16 random bytes, so neither the fingerprint nor anything about the trace is sent |
 
 A forward trace whose money a bridge delivered on another chain, or went through a THORChain or NEAR
 Intents swap whose payment out that chain shows, carries on there by itself: up to two traces on the other chain start
@@ -88,12 +89,12 @@ the app sent for it: the time, the host and a checksum of the answer, never the 
 key. Whoever you give such a file to sees which services the trace used and when. An evidence
 bundle made with "add the answers as received" also holds the answers that name the main route's
 transactions, as the services sent them: they show the addresses and transactions asked about,
-never a key (an answer that holds one is left out). ChainTrail keeps those answers in memory only,
+never a key (an answer that holds one is left out). OpenChainTrail keeps those answers in memory only,
 for the newest four traces of a run, and never writes them anywhere but into a bundle you save.
 
 A timestamp in a bundle names the calendar that answered. `ots upgrade`, run later by you with the
 OpenTimestamps client, asks that calendar (for example alice.btc.calendar.opentimestamps.org) for
-the rest of the proof: ChainTrail itself never does.
+the rest of the proof: OpenChainTrail itself never does.
 
 Nothing else is sent: not your cases, notes, findings or labels. Other links you open yourself
 (documentation, a provider's sign-up page) go to those sites in your browser. Each service's own privacy policy
@@ -105,29 +106,29 @@ and terms apply to what it receives. The app identifies itself to these services
 Settings → *Proxy* sends every request through an HTTP, HTTPS or SOCKS5 proxy (for
 Tor, `socks5h://127.0.0.1:9050`). The proxy looks up host names too; an address typed as `socks5://`
 is kept as `socks5h://`, which says so. It is saved in
-`settings.json`, a password in it is never shown again, and it applies when ChainTrail starts
+`settings.json`, a password in it is never shown again, and it applies when OpenChainTrail starts
 again. Until then nothing is sent at all: a proxy you set or change stops every lookup, so none goes out
-around it (removing the proxy does not stop them). A proxy hides your internet address, not what you look up, nor that ChainTrail is asking (the
-User-Agent above). If the saved proxy cannot be read or used when ChainTrail starts, nothing is
+around it (removing the proxy does not stop them). A proxy hides your internet address, not what you look up, nor that OpenChainTrail is asking (the
+User-Agent above). If the saved proxy cannot be read or used when OpenChainTrail starts, nothing is
 sent until it is put right (Settings then says "Nothing is sent: the proxy in Settings cannot be
-used."); ChainTrail never connects directly instead. Running your own node is
+used."); OpenChainTrail never connects directly instead. Running your own node is
 planned.
 
 ## Forget my data
 
 Settings → *Forget my data* deletes the cache of chain data (with any copy of a damaged cache
-that ChainTrail moved aside, `cache.broken-…`), empties the log file (and its one older copy),
+that OpenChainTrail moved aside, `cache.broken-…`), empties the log file (and its one older copy),
 deletes the last finished traces kept to be shown again (the `recent` folder), and clears the list of recent lookups and the answers held in memory for evidence bundles. Your keys, the proxy, your case files and
 your own labels are kept, and so are the address labels fetched from this project, which say nothing about you: delete a case from its page, or delete its file from the `cases` folder the app names, and remove one of
 your labels on the Labels page. A label you remove is gone from the disk: your labels file is written without a backup copy.
 The log file holds no addresses or transaction hashes in its warnings, and is kept under 2 MiB
-with one older copy. A second copy of ChainTrail still running can write its lookups back into the
+with one older copy. A second copy of OpenChainTrail still running can write its lookups back into the
 cache after this: close every other copy of the app first.
 
 ## Pictures you add to a case
 
 A phone or camera writes details into a picture's file, often without saying so: where it was
-taken (a GPS position), the camera or phone, a name, the time and the software. ChainTrail takes
+taken (a GPS position), the camera or phone, a name, the time and the software. OpenChainTrail takes
 them out of every picture you add, so they never reach a report or an exported case file; what the
 picture shows does not change. The sheet says what the file holds before you add it, and a box,
 unticked to begin with, keeps the original file instead. A picture's fingerprint is of the file as
@@ -153,9 +154,9 @@ Case files, the cache and the log are ordinary files in the app's data folder. F
 encryption (FileVault on macOS, BitLocker on Windows, LUKS on Linux) protects them if the
 computer is lost or stolen.
 
-## ChainTrail in a browser
+## OpenChainTrail in a browser
 
-The desktop app keeps no browsing history. Started with `chaintrail serve`, ChainTrail is a page
+The desktop app keeps no browsing history. Started with `chaintrail serve`, OpenChainTrail is a page
 in your own browser, and the browser keeps its own record: each lookup is part of the page's
 address (a transaction hash, an address), so it goes into the browser's history, and into synced
 history where browser sync is on. The list of recent lookups and the title of the case you are in
@@ -163,14 +164,14 @@ are kept in the browser's storage for that local address. *Forget my data* clear
 it cannot clear the browser's history: clear it in the browser, or use a private window. For
 sensitive work, use the desktop app.
 
-The page reaches ChainTrail only with the access token in its link, and only under this
+The page reaches OpenChainTrail only with the access token in its link, and only under this
 computer's own name (`127.0.0.1` or `localhost`). A token given with `--token` can be read by
-every user of the computer in its list of running programs: on a shared computer, let ChainTrail
+every user of the computer in its list of running programs: on a shared computer, let OpenChainTrail
 make one, or give it in a file (`--token-file`) or in `CT_SERVE_TOKEN`.
 
 ## Personal data in the label packs
 
-The labels that come with ChainTrail, built in or fetched, name organisations and services. Names of people appear only where an
+The labels that come with OpenChainTrail, built in or fetched, name organisations and services. Names of people appear only where an
 official sanctions list names a person (OFAC, UK) together with an address; they are kept to
 screen addresses against those lists, as published. Court and forfeiture packs keep the case
 number and the address, never the names of the people in the filings; victims are never named.

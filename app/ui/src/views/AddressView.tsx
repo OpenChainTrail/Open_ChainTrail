@@ -234,7 +234,7 @@ export function AddressView({ address, own = false }: { address: string; own?: b
               </div>
               <p className="muted small" role="status">
                 {listNote(rows.length, data.summary.tx_count, more, outOnly, shown.length)}
-                {rows.some(bitcoinTickable) ? " Tick payments in to trace several together." : ""}
+                {rows.some(bitcoinTickable) ? " Tick payments to trace several together." : ""}
               </p>
               {outOnly && more && shown.length === 0 && (
                 <div className="actions" style={{ marginTop: 8 }}>
@@ -284,7 +284,7 @@ export function AddressView({ address, own = false }: { address: string; own?: b
                             type="checkbox"
                             checked={ticked.has(t.txid)}
                             onChange={(e) => tick(t.txid, e.target.checked)}
-                            aria-label={`Trace together: the payment in of ${formatUtc(t.time, "an unconfirmed transaction")}, transaction ${shortId(t.txid, 8, 6)}`}
+                            aria-label={`Trace together: the payment ${t.net > 0 ? "in" : "out"} of ${formatUtc(t.time, "an unconfirmed transaction")}, transaction ${shortId(t.txid, 8, 6)}`}
                           />
                         )}
                       </td>

@@ -15,9 +15,16 @@ import {
   rateText,
   unknownRules,
 } from "./accuracy";
+import { LESS_TESTED } from "./assets";
 import { RULES } from "./rules";
 
 describe("accuracy (ADR-0040)", () => {
+  it("the trace form calls a chain less tested exactly where no drawn sample of its traces is checked", () => {
+    const sampled = new Set(FACT_CHECKS.filter((s) => s.sampled).map((s) => s.chain));
+    const chains = [...new Set(FACT_CHECKS.map((s) => s.chain))];
+    expect(chains.filter((c) => !sampled.has(c)).sort()).toEqual([...LESS_TESTED].sort());
+  });
+
   it("words every measured row, and names only rules the engine has", () => {
     for (const row of MEASURED) expect(PLAIN[row.id], `no wording for measured row ${row.id}`).toBeDefined();
     expect(unknownRules()).toEqual([]);

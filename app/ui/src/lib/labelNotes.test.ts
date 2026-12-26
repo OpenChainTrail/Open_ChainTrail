@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { AccountTraceView, Claim } from "../api/types";
+import type { AccountTraceView, Claim, TraceView } from "../api/types";
+import payoutChain from "../../fixtures/btc_trace_payout_chain.json";
 import ethBackward from "../../fixtures/synthetic-eth_trace_backward.json";
 import { againstListing, listingNotes, listingSentence, startLabelText, timesAt } from "./labelNotes";
 import { fromAccount } from "./model";
 import { listingBlocks, routeSteps } from "./reportParts";
-import { traceBlocks } from "./report";
+import { traceBlocks, usedPacks } from "./report";
 import { storyRoute } from "./story";
 
 const RECIPIENT = "0x57efff6c3ef1891662c04adfd0fb92aeda736456";
@@ -83,5 +84,17 @@ describe("a sanctions label's listing dates beside the transfers'", () => {
     expect(againstListing(["2022-07-02"], both)).toMatch(/after the date the source stopped listing the address\.$/);
     expect(againstListing(["2022-06-01", "2022-07-02"], both)).toMatch(/some while the source listed the address, some after it stopped\.$/);
     expect(againstListing([], from)).toMatch(/no time for its transfers/);
+  });
+});
+
+describe("the sender's label", () => {
+  it("counts its pack among those that name an address the trace shows, as the report prints it", () => {
+    const v = structuredClone(payoutChain) as unknown as TraceView;
+    const sender = v.label_notes!.senders![0]!;
+    if (sender.claim.kind !== "attribution") throw new Error("the sender's label has a source");
+    expect(usedPacks(v).has(sender.claim.source)).toBe(true);
+    // Nothing else of this trace is from that pack: the sender's label alone carries it.
+    const without = { ...v, label_notes: { ...v.label_notes!, senders: [] } };
+    expect(usedPacks(without).has(sender.claim.source)).toBe(false);
   });
 });

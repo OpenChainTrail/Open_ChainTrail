@@ -53,6 +53,8 @@ describe("the shortcut sheet (ADR-0036 stage 6)", () => {
     expect(graphKey(key("r", { ctrlKey: true }))).toBeNull();
     expect(graphKey(key("f", { metaKey: true }))).toBeNull();
     expect(graphKey(key("f", { altKey: true }))).toBeNull();
+    expect([graphKey(key("+")), graphKey(key("=")), graphKey(key("-"))]).toEqual(["closer", "closer", "further"]);
+    expect(graphKey(key("-", { ctrlKey: true }))).toBeNull();
     expect(graphKey(key("x"))).toBeNull();
   });
 });

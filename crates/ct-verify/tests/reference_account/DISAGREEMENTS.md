@@ -216,6 +216,22 @@ part reached a seed transfer 702 times (554 ended whole, 68 joined whole, 80 wer
 by both) differed in two before D6's fix and in none after it. Every rule in `RULES` is reached and every mutation is caught. Nothing is OPEN;
 interpretations 58 to 66 record the readings taken, and 58 is one the comparison never decides.
 
+Round 10: sharing out a swap (TRACING.md §4.5 rule 16a, with rules 16 and 17 as they now read).
+The reference shares a swap's seed equivalent by kinds (coin, dollar, each other token), leaves
+specks out, takes what is of the other side's kind for what it is, and says where a share is an
+equal one. `generator.rs` adds `generate_swap` (one graph for every three generated ones, a series
+of its own, so no earlier graph changed: all five account chains with their real contracts, one to
+three assets given and one to four transfers back; specks, the line and just beside it; the kind
+given coming back as less, exactly as much and more; a token that calls itself USDT, another
+chain's dollar contract, a dollar whose lookups name other decimals) and 18 fixed cases, among them
+every listed contract of every chain in both directions. 14 mutations replace "swap equivalent
+shared by amounts"; the rules `share.*` and `budget.steps_swap_key` went into `RULES`. Result: the
+112 listed recordings agree with today's engine. The comparison found D7 and D8, both settled by a
+sentence added to TRACING.md, which the reference now follows; then the default run (12,855 graphs,
+1,666 of them swap graphs) has 12,206 the same, 649 refused by both, none differ, and a run of
+60,000 swap graphs alone has none that differ. Every rule in `RULES` is reached and every mutation
+is caught. Nothing is OPEN. Interpretations 67 to 72 record the readings taken.
+
 ## D1: the time of an ended key's lead when traced funds reach it later (RESOLVED)
 
 **Smallest case** (fixed case "fixed D1", `generator.rs` `d1_case`; Ethereum token, 6
@@ -543,6 +559,55 @@ right and is unchanged. The two fixed cases pin both halves (with a minimum of 1
 the reference and the engine); rule `starts.piece_of_another_amount`; the mutation "at_start
 lead held to the piece's own transfer" is caught on the fixed case.
 
+## D7: `budget_exhausted` when a swap key is taken after the last work step (RESOLVED)
+
+**Smallest case** (swap graph #38122 cut down; Tron backward, LIBR, `max-hops` 2,
+`max-addresses` 2, minimum 1; every number in base units): one transaction in block 710, in which
+A pays the contract C 1 TRX and 1,484,000,001 TOK, and C pays A 3,277,000,001 TRX and
+6,238,000,001 TOK. The seed is that transaction, to A, in TOK. C's TOK key is a swap key traced
+back through A's TRX, C's TRX key one traced back through A's TOK, and so on round: the money
+goes in a circle until the 16 work steps are taken, and the next key taken is a swap key that has
+ended and holds an increase its swap test has not seen. In the default run: swap graph #1604
+(`CT_REF_SHOW=sw1604`), the only field that differs being `budget_exhausted`.
+
+**TRACING.md**, §4.5 rule 3, as it read:
+> a key taken after the last of them ends "Not followed: budget used up" (rule 9) without a step
+> (one that had already ended keeps its lead, recomputed). A key whose history would be read
+> after `max-addresses` histories were read ends the same way. Either sets `budget_exhausted`.
+
+**Reference** (as first written): false. No key ended for the budget; the key taken had ended, and
+only its lead was recomputed (interpretations 5 and 32). **Engine**: true. Of 60,000 swap graphs 22
+took such a swap key past the budget; 8 differed, all in this field alone.
+
+**Resolution**: what was missing was a word on keys that had already ended. Rule 3 now says:
+"every key taken after the last step sets it, one that had already ended and a swap key too, since
+what reached it last was not worked through." The reference sets it for every such key; the
+engine was right and is unchanged. Pinned by the fixed case "rule 3, an ended swap key past the
+budget" and the mutation "an ended key past the budget not said". Both cases that catch it in the
+default run are swap keys': for a key ended in another way no graph makes this field hang on it
+alone (another key had set it already), so that half of the sentence is written from the text and
+**not decided by the comparison**.
+
+## D8: a whole unit past 2^128 − 1 in a swap (RESOLVED)
+
+**Smallest case** (`generator.rs` `swap_share_cases`, now the fixed case "40
+decimals, a product that stops"): S swaps its TOK for 10^35 base units of a token of 40 decimals and 1 whole unit
+of another unlisted token.
+
+**TRACING.md**, §4.5 rule 16a step 2, as it read: a kind is a speck when its worth × 1,000,000 "(the product
+too stops at 2¹²⁸ − 1) is less than one whole unit: … 10^(the decimals of the kind's first
+transfer's asset)". Nothing was said of a whole unit that itself passes 2^128 − 1 (39 decimals and
+more).
+
+**Reference** (as first written): 10^40 is what the text says it is, and a product that stops below
+it is always less: the token is a speck and gets nothing. **Engine**: both share equally, as if the
+whole unit stopped at 2^128 − 1 too.
+
+**Resolution**: step 2 now says of the whole unit that it "stops at 2¹²⁸ − 1 like the worth". The
+reference follows it; the engine was right and is unchanged (10^35 units are 0.00001 of a whole
+one, above the line of 0.000001). The case is in the compared run, with the mutation "a swap's
+whole unit past the most an amount holds".
+
 ## Interpretations
 
 Places where the text admits more than one reading. Unless marked, the comparison shows the
@@ -570,8 +635,9 @@ one the engine took. Marked *never reached*: no recording or synthetic graph has
    change hands (a traced inflow arriving while other funds held are 0 absorbs nothing).
 5. **`budget_exhausted` and keys that had already ended** (rule 3, "a key taken after the last
    of them ends … without a step (one that had already ended keeps its lead, recomputed). …
-   Either sets `budget_exhausted`"): a key that had already ended before the step budget ran out
-   only has its lead recomputed; that alone does not set `budget_exhausted`.
+   Either sets `budget_exhausted`"): no longer a reading; rule 3 now says that every key taken
+   after the last step sets it, one that had already ended too (D7). The first reading was that
+   it does not.
 6. **The forward hop-limit lead's route** (rule 6): no longer a reading; rule 6 now states it
    (D3): when the lead is made and at every update, its route (hop count, path, transaction,
    other side and time) is that of the inflow with the fewest hops among those it holds then
@@ -695,8 +761,8 @@ one the engine took. Marked *never reached*: no recording or synthetic graph has
     meet in one trace.
 32. **A swap key taken after the work-step budget** (rule 3, "without a step … keeps its lead,
     recomputed"): its lead is recomputed without the swap test of rule 10 step 0.
-    *Unobservable* in the corpus: no graph takes a swap key past the budget with an untested
-    increase.
+    *Unobservable* until round 10, when swap graphs took such a key past the budget (key
+    `budget.steps_swap_key`): the leads agree, `budget_exhausted` did not until D7.
 33. **The deposit check's outcome at later steps** (rule 15, "at every step that reaches this
     point"): computed again at each such step from the same history and facts (the collector's
     facts read at most once); a budget that ran out between steps cannot change it, since an
@@ -841,3 +907,22 @@ Round 7 (the rollups and unlisted ether, TRACING.md c560b63):
 66. **Rule 23's seed entries** (step 1: "if *B* is a seed address and *X* is the seed asset:
     each seed transfer to *B* whose share is above 0, in seed order"): of every start whose
     recipient is *B*, in the order of the starts.
+
+Round 10 (sharing out a swap, TRACING.md §4.5 rule 16a):
+
+67. **A whole unit past 2^128 − 1** (step 2): no longer a reading; it stops there (D8).
+68. **"One of the remaining kinds is that kind"** (step 3): a part in the other side's kind that is
+    itself a speck was left out in step 2, so step 3 does not apply for it; where every kind is a
+    speck all remain, and step 3 can apply.
+69. **Left out by step 3 or a share of 0**: only a kind the rule names as left out (specks; the
+    others where *W* is at least *T*) has no flow. A kind whose part rounds to 0 is still a flow
+    and a traced transfer with seed equivalent 0.
+70. **Equal shares after a known part** (steps 3 and 4): *n* counts the kinds that share what is
+    left, not the known one, and the known one's transfers say nothing. One kind left takes all
+    of what is left and is not an equal share.
+71. **The other side's several assets** (rule 16 step 6, rule 17 step 3): by the lookup's
+    transfers from (to) the address, to (from) anyone, itself included; assets are told apart by
+    contract, so ether and WETH given together are two assets and there is no other side, though
+    they are one kind.
+72. **Decimals** (step 1): each transfer's own asset's, as the lookup names them; the other side's
+    are the key's asset's (Terms, "key").

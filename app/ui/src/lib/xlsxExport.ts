@@ -3,6 +3,7 @@
 
 import { statusVersion } from "./madeWith";
 import type { CaseFile } from "../api/types";
+import { isDemo } from "./demo";
 import { type CaseReportData, loadCaseReportData, logReport, recordedFor, reportFileName, reportLogText } from "./caseReportData";
 import { download, provenance, status } from "./export";
 import type { AnyTrace } from "./graph";
@@ -20,7 +21,7 @@ export async function exportTraceXlsx(view: AnyTrace, ctx: TraceContext = {}, lo
   const generatedAt = new Date();
   const st = await status();
   const followedMeta = new Map((ctx.followed ?? []).map((f) => [f.n, provenance(f.trace, st, generatedAt)] as const));
-  const { doc, sheets } = traceWorkbook(t, { ...ctx, ...recorded, app: statusVersion(st) ?? undefined }, provenance(t, st, generatedAt), generatedAt, followedMeta);
+  const { doc, sheets } = traceWorkbook(t, { ...ctx, ...recorded, app: statusVersion(st) ?? undefined }, provenance(t, st, generatedAt, isDemo(), ctx.imported), generatedAt, followedMeta);
   const seed = fileSeed(t).split(/[^0-9a-zA-Z]+/).filter(Boolean);
   const name = reportFileName(["chaintrail-report", ...(t.chain === "bitcoin" ? [] : [t.chain]), t.direction, seed[0]?.slice(0, 16) ?? "trace"], "xlsx");
   const result = await download(name, writeXlsx(sheets, { title: doc.title, created: generatedAt }), XLSX_TYPE);

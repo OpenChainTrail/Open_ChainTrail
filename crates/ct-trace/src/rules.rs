@@ -76,6 +76,7 @@ use ct_heuristics::payout_match::{
 use ct_heuristics::pays_into::{PAYS_INTO_ELSEWHERE_DIVISOR, PAYS_INTO_MIN_PAYMENTS};
 use serde::Serialize;
 
+use crate::account::SWAP_DUST_PER_WHOLE;
 use crate::account::report::AccountTraceConfig;
 use crate::btc::change::CHANGE_PAGE;
 use crate::btc::{
@@ -806,6 +807,13 @@ fn amounts_and_accounts() -> Vec<Rule> {
             thresholds: vec![
                 "The traced share of what was sent is applied to what came back (an allocation, Medium)."
                     .into(),
+                format!(
+                    "Several assets on one side share the money by worth where that is known without a price: one \
+                     asset by amount, the coin and its wrapped form as one, known dollar tokens as a dollar each. \
+                     Less than one part in {} of a whole unit gets nothing.",
+                    n(SWAP_DUST_PER_WHOLE as u64)
+                ),
+                "Assets whose worth beside each other is not known share equally; the step says so.".into(),
                 "A swap that pays a different address (swap and send) ends at the contract. Wrapping ether \
                  into WETH and unwrapping it are swaps at the WETH contract."
                     .into(),

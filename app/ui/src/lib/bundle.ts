@@ -52,6 +52,8 @@ export interface BundleParts {
   subject: string;
   /** Made in the demo, from recorded example data: the README says so first. */
   demo?: boolean;
+  /** Of a trace from an imported case file: its mark in words (ADR-0088), first in the README. */
+  imported?: string;
   made: Date;
   /** `report.pdf`: the report as "Save report (PDF)" makes it. */
   pdf: Uint8Array;
@@ -239,6 +241,7 @@ export function bundleReadme(p: BundleParts): string {
     "==========================",
     "",
     ...(p.demo ? [`DEMO, not a real trace. ${DEMO_TEXT.replace("This report was", "This bundle was")}`, ""] : []),
+    ...(p.imported ? [...wrapped(p.imported).map((l) => l.trim()), ""] : []),
     `Trace:   ${p.subject}`,
     `Made:    ${iso(p.made)} (this computer's clock) with ${p.app}`,
     "",

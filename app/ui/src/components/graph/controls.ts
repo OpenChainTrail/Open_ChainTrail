@@ -19,6 +19,10 @@ export function makeControls(g: Shared, cy: Core): GraphControls {
       view(cy, cy.elements(), null, true, true);
       g.refit = () => view(cy, cy.elements(), null, false, true);
     },
+    zoom: (by) => {
+      leftOpening(g);
+      cy.zoom({ level: Math.min(cy.maxZoom(), Math.max(cy.minZoom(), cy.zoom() * by)), renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
+    },
     relayout: () => relayoutGraph(g, cy),
     png: () => pngOf(g, cy),
     snap: () => snapOf(g, cy),

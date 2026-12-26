@@ -36,7 +36,10 @@
       "net": -41996000,
       "fee": 2500,
       "inputs": 1,
-      "outputs": 1
+      "outputs": 1,
+      "paid_to": [
+        0
+      ]
     },
     {
       "txid": "7a94e1c0d35b628f9ae07c41b6d2503f8e19ca7b40d6f25839ce1b07a2f4d865",

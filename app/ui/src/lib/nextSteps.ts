@@ -14,7 +14,10 @@
 // hold them.
 
 import type { Chain } from "../api/types";
+import { busyStartNote } from "./busyStart";
 import { crossFacts } from "./cross";
+import { readsOnFirst } from "./goOn";
+import { storyAnswer } from "./story";
 import { goesOn } from "./goesOn";
 import { byItsCode } from "./depositCode";
 import { isDocumentedCase } from "./documented";
@@ -62,6 +65,17 @@ export function recordsFrom(l: MLead, past: PastService = null): "exchange" | "s
   const kind = endingKind(l);
   if (past === "service" || past === "chain" || l.pastChain || !SERVICE_ENDS.has(kind)) return null;
   return kind === "exchange_named" ? "exchange" : "service";
+}
+
+/** Whether the Story opens with words to copy and send: to report a busy address paid, or to whoever runs the
+ * answer's own end. That is then the page's main button and the report to hand over the second one; not where
+ * reading on is the thing to do. */
+export function copyFirst(t: Trace, past: PastService = null): boolean {
+  if (readsOnFirst(t)) return false;
+  if (past === null && t.chain !== "bitcoin" && busyStartNote(t) !== null) return true;
+  const i = storyAnswer(t).outcomes[0]?.leads[0];
+  const l = i === undefined ? undefined : t.leads[i];
+  return l !== undefined && (nameOffer(t, l, past) !== null || recordsFrom(l, past) !== null) && nextSteps(t, l, past).give.length > 0;
 }
 
 /** Said on the start page, under the answer and in the reports: who paid a scammer once is asked to pay again. */
@@ -140,7 +154,7 @@ export function lookups(t: Trace, l: MLead, kind: EndingKind): Lookup[] {
     out.push({
       kind: "explorer",
       link,
-      text: `${link.name} may show a name tag for this address that OpenChainTrail's labels do not have. A tag there is ${link.name}'s own, a lead and not proof; opening the link tells ${link.name} this address.`,
+      text: `${link.name} may show a name tag for this address that OpenChainTrail's labels do not have. A tag there is ${link.name}'s own, a lead and not proof: contact that company with this address and the transaction, and put both in your report. Opening the link tells ${link.name} this address.`,
     });
   if (t.direction === "forward") {
     const who = kind === "exchange_likely" ? nameInTitle(l.title) : null;
@@ -455,7 +469,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
   const asked = askedFor(t, l, called);
   const steps: string[] = [];
   // Not every trace is about a theft (a sanction, a ransom, a seizure): said for the reader whose it is.
-  const reportIt = "If these funds were stolen or taken in a scam, report the theft and include a report of this trace (“Report to hand over (PDF)” above the trace) with the details below.";
+  const reportIt = "If these funds were stolen or taken in a scam, report the theft and include a report of this trace (“Report to hand over (PDF)” on this page) with the details below.";
   const beyond = pastServiceSteps(t, l, kind, past ?? (l.pastChain ? "chain" : null), reportIt);
   if (beyond) {
     const give = details(t, l, t.leads.indexOf(l));

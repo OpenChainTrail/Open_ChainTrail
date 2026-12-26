@@ -362,6 +362,10 @@ pub struct SwapVia {
     pub contract: Address,
     /// Its label, or its verified contract name, when known.
     pub name: Option<String>,
+    /// On a transfer that stands for an equal share between this many assets, whose worth beside
+    /// each other is not known (ADR-0152).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub equal: Option<u32>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

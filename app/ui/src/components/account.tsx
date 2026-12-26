@@ -2,7 +2,7 @@
 // is known about their contract, transfer kinds.
 
 import type { AccountChain, AssetView, Chain, LabelView, TransferKind } from "../api/types";
-import { CHAIN_NAMES, isEvm, knownToken, NATIVE, tokenStatus } from "../lib/assets";
+import { LESS_TESTED, CHAIN_NAMES, isEvm, knownToken, NATIVE, tokenStatus } from "../lib/assets";
 import { shortId, tokenSymbol } from "../lib/format";
 import { href } from "../lib/route";
 import { LabelInline } from "./bits";
@@ -119,6 +119,11 @@ export function ChainSwitch({ chain }: { chain: Chain }) {
           </a>
         ))}
       </nav>
+      {LESS_TESTED.has(chain) && (
+        <p className="muted small">
+          Less tested than Bitcoin, Ethereum and Tron: only a few recorded traces check it so far (<a href={href({ page: "accuracy" })}>Accuracy</a>).
+        </p>
+      )}
     </div>
   );
 }

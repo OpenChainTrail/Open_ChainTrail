@@ -185,6 +185,16 @@ try {
   );
   await page.locator(".tick-bar").scrollIntoViewIfNeeded();
   await shot(page, "address-ticked.png");
+
+  // On Bitcoin a payment out can be ticked too: its outputs to other addresses are the starts.
+  await page.goto(`${BASE}/?mock=1#/address/bc1qq2euq8pw950klpjcawuy4uj39ym43hs6cfsegq`);
+  const outs = page.getByRole("checkbox", { name: /^Trace together: the payment out/ });
+  await outs.first().waitFor({ timeout: 10000 });
+  await outs.nth(0).check();
+  await outs.nth(1).check();
+  check(/paid other addresses, change to a new address included/.test((await page.locator(".tick-bar").textContent()) ?? ""), "two payments out of a Bitcoin address can be traced together, and the line says what that follows");
+  await page.getByRole("checkbox", { name: /^Trace together: the payment in/ }).first().check();
+  check(/payments in or payments out, not both/.test((await page.locator(".tick-bar").textContent()) ?? ""), "a payment in beside them is refused with the reason");
   const wide = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
   check(wide, "the page does not scroll sideways with the bar shown");
 

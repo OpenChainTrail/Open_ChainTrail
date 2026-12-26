@@ -962,6 +962,8 @@ export function usedPacks(view: AnyTrace): Set<string> {
     for (const p of keyPacks(l.claim)) out.add(p);
   }
   for (const r of t.labelRecords ?? []) out.add(r.label.pack);
+  // Who sent the payment is said by its label too (`senderText`).
+  for (const l of t.source.view.label_notes?.senders ?? []) if (l.claim.kind === "attribution") out.add(l.claim.source);
   return out;
 }
 

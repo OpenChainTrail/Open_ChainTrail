@@ -196,22 +196,99 @@ def choose(repository, github, version, now):
     return base, newest_of([base, *github.passed()])
 
 
+CHAINS = ("bitcoin", "ethereum", "tron", "arbitrum", "optimism", "base")
+SURE = {"low": 0, "medium": 1, "high": 2}
+
+
+def said(pack, row):
+    """What a row of a pack says of its addresses: (name, kind) and how sure that is."""
+    return (row["entity"], row.get("category", pack["category"])), SURE[row.get("confidence", pack["confidence"])]
+
+
+def labels_in(text):
+    """Every label a pack states of a single address: {(chain, address): {(name, kind): how sure}}."""
+    data, labels = tomllib.loads(text), {}
+    for group in data.get("group", []):
+        what, sure = said(data["pack"], group)
+        for chain in CHAINS:
+            for address in group.get(chain, []):
+                held = labels.setdefault((chain, address), {})
+                held[what] = max(sure, held.get(what, -1))
+    return labels
+
+
+def only_less(old, new):
+    """The pack `new` without what it adds to `old`: a correction takes a wrong label out, or lowers it, the same
+    day; an address, a name or a kind that was not there, or a surer word for one, waits its three days like any
+    other label. So a line in the corrections is no way round the wait. Returns the text and how many labels (a list
+    kept in a file of its own counts as one) wait."""
+    held, was, now = labels_in(old), tomllib.loads(old), tomllib.loads(new)
+    waits, kept = 0, []
+
+    def stays(row, chain, address):
+        what, sure = said(now["pack"], row)
+        return sure <= held.get((chain, address), {}).get(what, -1)
+
+    def narrowed(row, block):
+        nonlocal waits
+        for chain in CHAINS:
+            mine = row.get(chain, [])
+            left = [a for a in mine if stays(row, chain, a)]
+            waits += len(mine) - len(left)
+            if len(left) < len(mine):
+                written = f"{chain} = [\n" + "".join(f'    "{a}",\n' for a in left) + "]"
+                block = re.sub(rf"^{chain} = \[[^\]]*\]", written if left else "", block, count=1, flags=re.M)
+        return block
+
+    head, *blocks = re.split(r"^(?=\[\[\w+\]\][ \t]*$)", new, flags=re.M)
+    rows = {kind: iter(now.get(kind, [])) for kind in now if kind != "pack"}
+    for block in blocks:
+        kind = re.match(r"\[\[(\w+)\]\]", block)[1]
+        row = next(rows[kind])
+        if kind == "group":
+            block = narrowed(row, block)
+            if not any(stays(row, chain, a) for chain in CHAINS for a in row.get(chain, [])):
+                continue
+        elif kind == "set":
+            # Its addresses are in a file of the program: a copy that has another passes the pack over.
+            what, sure = said(now["pack"], row)
+            if not any(s["chain"] == row["chain"] and row["count"] <= s["count"] and said(was["pack"], s)[0] == what
+                       and sure <= said(was["pack"], s)[1] for s in was.get("set", [])):
+                waits += 1
+                continue
+        elif row not in was.get(kind, []):
+            waits += 1
+            continue
+        kept.append(block)
+    text = head + "".join(kept)
+    if not waits:
+        return new, 0
+    # The text was cut by its lines: what is left must be exactly the labels meant.
+    left = {(at, what, sure) for at, names in labels_in(new).items() for what, sure in names.items()
+            if sure <= held.get(at, {}).get(what, -1)}
+    if {(at, what, sure) for at, names in labels_in(text).items() for what, sure in names.items()} != left:
+        raise Stop(f"the correction to {now['pack']['id']} also adds labels, and they could not be told apart")
+    return text, waits
+
+
 def assemble(repository, base, newest):
-    """The packs of `base`, those with a correction since then as they are in `newest`: {file name: text}, and
-    the ids of the corrected ones."""
+    """The packs of `base`, those with a correction since then without what it took out: {file name: text}, the ids
+    of the corrected ones, and how many labels those packs added since, which wait like any other."""
     files = repository.packs(base)
     known = repository.corrections(base)
     since = sorted({c["pack"] for c in repository.corrections(newest) if c not in known})
+    waits = 0
     if since:
         now = repository.packs(newest)
         for pack in since:
             file = f"{pack}.toml"
             if file not in now and file not in files:
                 raise Stop(f"{CORRECTIONS} names {pack}, and there is no such pack")
-            files.pop(file, None)
-            if file in now:
-                files[file] = now[file]
-    return files, [pack for pack in since if f"{pack}.toml" in files]
+            old = files.pop(file, None)
+            if file in now and old is not None:
+                files[file], more = only_less(old, now[file])
+                waits += more
+    return files, [pack for pack in since if f"{pack}.toml" in files], waits
 
 
 def packs_text(files):
@@ -243,7 +320,7 @@ def plan(folder, repository, github, now):
     """What to publish, as plan.json, with the packs beside it and those of the last file."""
     version = newest_version(github.releases())
     base, newest = choose(repository, github, version, now)
-    files, corrected = assemble(repository, base, newest)
+    files, corrected, waits = assemble(repository, base, newest)
     text = packs_text(files)
     app = version and {"version": version["version"], "published": version["published"]}
     description, last = last_published(github)
@@ -256,7 +333,8 @@ def plan(folder, repository, github, now):
     if last is not None:
         write(folder, "last.json.gz", last)
     summary(f"Labels of {day(repository.time_of(base))}, commit `{base}`: {len(files)} packs"
-            + (f", corrected since: {', '.join(corrected)}" if corrected else "") + ". "
+            + (f", corrected since: {', '.join(corrected)}" if corrected else "")
+            + (f" ({waits} labels added or renamed there wait their three days)" if waits else "") + ". "
             + ("They go out if they pass." if new else "The last file holds the same: nothing to publish."))
     output("new", "true" if new else "false")
     return new
@@ -419,7 +497,7 @@ def sign(folder, made, passwords, repository, trusted, now):
     line = repository.main_line()
     if not all(made[c] in line for c in ("base", "newest")):
         raise Stop("the labels are not of a commit main has been at")
-    files, corrected = assemble(repository, made["base"], made["newest"])
+    files, corrected, _ = assemble(repository, made["base"], made["newest"])
     text = packs_text(files)
     if digest(text) != made["digest"]:
         raise Stop("the packs made here are not the ones that were checked")
