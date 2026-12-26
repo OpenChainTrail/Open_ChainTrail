@@ -248,5 +248,8 @@ pub(crate) fn label_view(r: &LabelRecord) -> LabelView {
         listed_to: r.listed_to.clone(),
         caution: r.caution.clone(),
         named_by: r.named_by.clone(),
+        links: ct_labels::links_of(&r.entity)
+            .map(CompanyLinkView::from)
+            .collect(),
     }
 }

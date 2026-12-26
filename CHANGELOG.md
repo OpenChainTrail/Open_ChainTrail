@@ -23,6 +23,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - The graph has + and − buttons, Escape closes the details of a point, and saving and checking stay in view beside them.
 - The case page lists the saved traces first.
 - A correction to the labels can only take away or lower at once; anything it adds waits three days (ADR-0130).
+- Where the money ended at a company that has to do with another, the answer says so with its source: Changelly trades at HitBTC, Bitbuy and
+  Coinsquare are one company, Huobi is HTX today. Where two share a wallet the advice is to ask both (ADR-0151).
 - A payment that a company made out of a deposit is known by the address its change comes back to, for 27 addresses of 16 companies counted
   on the ledger: the WannaCry payment of 3 August 2017 now ends at Changelly, where it was deposited, no longer at HitBTC (ADR-0149).
 - A trace taken on past a possible payout chain keeps the warning that the money may be another customer's (ADR-0098).

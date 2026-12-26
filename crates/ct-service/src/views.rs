@@ -83,6 +83,34 @@ pub struct LabelView {
     /// ("WalletExplorer.com"); absent for every other label.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub named_by: Option<String>,
+    /// Companies that have to do with the one named (ADR-0151): what to know when the money
+    /// ended there, with its source. Empty for most.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub links: Vec<CompanyLinkView>,
+}
+
+/// One connection between companies, as said at a label's name (`data/linked-services.toml`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CompanyLinkView {
+    pub kind: ct_labels::CompanyLinkKind,
+    pub text: String,
+    /// Who is to be asked where that is not the named company alone; empty otherwise.
+    pub ask: Vec<String>,
+    pub sources: Vec<String>,
+    /// The day the sources were read.
+    pub checked: String,
+}
+
+impl From<&ct_labels::CompanyLink> for CompanyLinkView {
+    fn from(l: &ct_labels::CompanyLink) -> Self {
+        Self {
+            kind: l.kind,
+            text: l.text.clone(),
+            ask: l.ask.clone(),
+            sources: l.sources.clone(),
+            checked: l.checked.clone(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]

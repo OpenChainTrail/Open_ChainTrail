@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { call } from "../api/client";
 import type { LabelView, TxBrief } from "../api/types";
 import { SourceLine } from "../components/Advanced";
-import { Btc, CategoryTag, ErrorBox, Id, Loading, Meter, useLoad } from "../components/bits";
+import { Btc, CategoryTag, ErrorBox, Id, LinkedCompanies, Loading, Meter, useLoad } from "../components/bits";
 import { KeyNameNote, SameKeyNote, VaultNote } from "../components/KeyName";
 import { Why } from "../components/Why";
 import { findOlderPayments, listNote, mergeRows, shownRows } from "../lib/addressPage";
@@ -66,6 +66,7 @@ function LabelSource({ l, address }: { l: LabelView; address?: string }) {
   return (
     <>
       <p className="small">{labelStatement(l)}</p>
+      <LinkedCompanies links={l.links} />
       <p className="small muted">
         From the “{l.pack}” pack{l.as_of ? `, as of ${l.as_of}` : ""}.{" "}
         {externalHref(l.source) ? (
