@@ -213,3 +213,36 @@ spent alone or with the same company only in 80 of 100 spends.
    used for in one case, not its owner, so each address's newest payments were read first: 32 pay only into wallets of
    Binance, OKX, Huobi (HTX) or Bybit and are labelled as deposit addresses there, Medium, our match. 658 carry the role,
    Low, since the set does not say which judgment (`court-taiwan-roles`); they never end a trace. Eleven are left out.
+5. **Vaults back to April 2021.** The rule for THORChain's and Maya Protocol's vaults was run over every Bitcoin day since
+   13 April 2021: 2,056 more vaults, so `thorchain-past-vaults` holds 2,145. The networks had to be told apart more surely
+   for the older ones: a vault's `MIGRATE:` note states the network's own block number, and the two networks' numbers lie
+   about 10 million apart. On days not read before, all 1,417 vaults that already had a name agreed with it (1,411 THORChain,
+   6 Maya: fewer Maya ones than the 30 the test had asked for). Two signs that do not use the notes carry Maya: the orders
+   paid in (101 of 103), and the chains a key was used on (870 checks, none against). Test networks write the same notes on
+   Bitcoin; their numbers give them away, and they are left out. For 14 vaults drawn at random the key, the note and the
+   address on the other chains were worked out again apart from the study: all 14 agreed. Five of the 2,056 came in later, after
+   numbers of a test network had been taken out of the table; each was read by itself, and its Ethereum address used the router of the network it is named for.
+6. **Collecting wallets that changed.** Companies move to a new collecting wallet and their customers' deposit addresses move
+   with them, so a wallet that many of one company's deposit addresses are emptied into is that company's. The rule (test 41,
+   written down first) asks that most of the shared addresses pay this company only. On 47 Ethereum days not used to make it: 211
+   names right, none wrong; on 188 further days, unchanged, 579 right, none wrong. The same rule on 62 Tron days: 114 right, none wrong, but only 40 of those names are independent
+   of our own matches and it was no test written down beforehand. A second sign had to agree for each wallet: quiet addresses
+   shared with the company, its fee payer, or money straight between them. Each wallet's newest payments were then read. That took out three on Ethereum: one trades like a customer; one
+   pays Binance only, so it is an address at Binance that CoinEx uses; one pays mostly Bitget Wallet, a service of its own name. Built in: 48 on Ethereum and 72 on Tron, Medium, three of them (NoOnes) Low because the wallet they follow from is.
+   Huobi (HTX) changes its Tron wallet about every day, so its 57 carry the day they were read in use; such a list never keeps up.
+   Two pairs share their wallets and are named together: "HitBTC or Changelly" and "AlphaPo or CoinsPaid". Held back: those on the
+   study's own lists and three more on Tron whose second sign was thin.
+7. **The same on Bitcoin, with a harder second sign.** There, shared deposit addresses alone are not enough: 153 right, 15 wrong on
+   107 days, because small businesses move their own collecting address from one exchange to another. With the second sign, the address is itself emptied
+   whole into the company's named wallets, 47 were right and 1 wrong on days not opened before (test 45, line: 1 in 25; the one is
+   WazirX called Binance). So the label says "at the service", and the note that it may be a business customer's account. Of 36
+   found, seven already had the same name and ten were left out after their payments were read. Of the 19 left, seven more were
+   taken back the same day: on 60 more days they look like small services' own wallets that pay into an account at Binance or
+   Bybit (one so called was Quidax's own hot wallet). So the second sign is weaker than the test said, and a third is asked:
+   the address is spent in one transaction together with three or more other addresses of the exchange and of no other company
+   (test 46, 83 days not opened before: 777 right, none wrong, silent on all 108 wallets of other services that pay into the
+   exchange). Being paid by an exchange's named wallets is no such sign: 38 right, 23 wrong. 12 are built in: six with the third
+   sign, Medium, and six without it, Low, so they never end a trace.
+8. **Eleven names read on Arkham Intelligence's public pages** the same day are in `named-wallets-reported`, each with what the
+   ledger shows beside it. For Crypto.com, Belqi.net and Quidax's two wallets the ledger supports the name; for the others
+   (Okpay, Crypto Bot, Lemon Cash, YoBit, Robinhood, Cobo, B2C2) it only fits the kind of wallet, and the note says so.

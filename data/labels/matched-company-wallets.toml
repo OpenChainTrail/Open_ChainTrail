@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
 as_of = "2026-12-26"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 2,129 addresses of 79 services."
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 2,242 addresses of 86 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -3665,4 +3665,563 @@ role = "deposit address or collecting wallet"
 note = "Read on 2026-12-26: all of its newest 200 payments, 1.1 million USDT, go to Kraken's hot wallet TG2CMGxnTPgQ6V58kiKd7wbyN8ewtAmY76, and 175 different wallets paid the newest 200 payments into it."
 tron = [
     "TUEB3vjcMx7mPvc9DmeDLevZU4wEnkZ8zs",
+]
+
+[[group]]
+entity = "AlphaPo or CoinsPaid"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "919 deposit addresses emptied into it are also emptied into this service's labelled wallets, 765 of them into no other service's (71 single days, January 2023 to December 2026). It shares 187 quiet addresses, used by 20 wallets or fewer, with them. The two companies are one group: 72 deposit addresses went over from one to the other in 2026."
+ethereum = [
+    "0x09f96d8da0ac189a1ead263e1ebeb25c76fcb0bc",
+]
+
+[[group]]
+entity = "AlphaPo or CoinsPaid"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "All of the 23.7 million dollars it paid on 2026-07-08 went to AlphaPo's labelled wallet TH2d4zYQkQhmKkVaKPc8ViqL2zuGaoCM3C; its newest payments do the same. The two companies are one group."
+tron = [
+    "TKXyjCbLCkd6iT2J6XdQU8YwhuEtZBNMcJ",
+]
+
+[[group]]
+entity = "BingX"
+role = "wallet that collects customers' deposits"
+note = "79 deposit addresses emptied into it are also emptied into this service's labelled wallets, 73 of them into no other service's (71 single days, January 2023 to December 2026). It shares 8 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0x480fb612d001f7a7759bade904c1bdcdd4d22996",
+]
+
+[[group]]
+entity = "Bitcoin Suisse"
+role = "wallet that collects customers' deposits"
+note = "37 deposit addresses emptied into it are also emptied into this service's labelled wallets, 32 of them into no other service's (71 single days, January 2023 to December 2026). Of what it paid on those days, 23 in 100 dollars went straight to this service's labelled wallets."
+ethereum = [
+    "0x0a4f6ecb214dc1d9acdd99743b4dcc58ccc088b9",
+]
+
+[[group]]
+entity = "BitoPro"
+role = "wallet that collects customers' deposits"
+note = "Deposit addresses emptied into it are also emptied into this service's labelled wallets. A second sign agrees: the wallet that pays the fees of this service's deposit addresses serves them too."
+tron = [
+    "TDZmNAhbGrrSzZZ8JJx1E3YhnSQ9TZQtYy",
+]
+
+[[group]]
+entity = "Bitrefill"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "151 deposit addresses emptied into it are also emptied into this service's labelled wallets, 151 of them into no other service's (71 single days, January 2023 to December 2026). It also pays into one address each at Kraken and Binance that no labelled wallet but Bitrefill's uses."
+ethereum = [
+    "0x4945ce2d1b5bd904cac839b7fdabafd19cab982b",
+]
+
+[[group]]
+entity = "CoinW"
+role = "wallet that collects customers' deposits"
+note = "Deposit addresses emptied into it are also emptied into this service's labelled wallets. A second sign agrees: the wallet that pays the fees of this service's deposit addresses serves them too."
+tron = [
+    "TWGktZy1WdEJqUrV8T8hcqzUPRmz1goowB",
+]
+
+[[group]]
+entity = "Cryptomus"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "31 deposit addresses emptied into it are also emptied into this service's labelled wallets, 25 of them into no other service's (71 single days, January 2023 to December 2026). It shares 13 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0xb875703cb0fb17a1468b834432dcab9eec4e8c73",
+]
+
+[[group]]
+entity = "Cryptomus"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "358 deposit addresses emptied into it are also emptied into this service's labelled wallets, 355 of them into no other service's (71 single days, January 2023 to December 2026). Of what it paid on those days, 40 in 100 dollars went straight to this service's labelled wallets."
+ethereum = [
+    "0x061be0bc209a27588b7e85c0032ac8a0cdfd12a5",
+]
+
+[[group]]
+entity = "Cryptomus"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "Deposit addresses emptied into it are also emptied into this service's labelled wallets. A second sign agrees: the wallet that pays the fees of this service's deposit addresses serves them too."
+tron = [
+    "TXmnxq5xQ8RYcjjfy39DSRAa7v34Er4DS1",
+    "TG4LiJak5GiKBGkhiGKb8p71fFU43dBbZf",
+    "TDYTXiN9nR4kzozBvZHDnpT6gyC67fxMEE",
+]
+
+[[group]]
+entity = "Heleket"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "Deposit addresses emptied into it are also emptied into this service's labelled wallets. A second sign agrees: the wallet that pays the fees of this service's deposit addresses serves them too."
+tron = [
+    "TTEHeaacgRZyCVSGiyjVhEPku3ZJCpxFpa",
+    "TNatLZhNHHkr5iyFuPkFySwZHVM3NfQ1a7",
+    "TQRBqr4YWseCmzwEERcYLDvBfPEJYCyCG9",
+    "TFgh93h51uSc5uvALq26TREEzmZ3P68CQd",
+]
+
+[[group]]
+entity = "Heleket"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "Deposit addresses emptied into it are also emptied into this service's labelled wallets. A second sign agrees: part of what it received came straight from this service's labelled wallets."
+tron = [
+    "TA1jRZSSmZjvftgwbgJK2k7KYzCMn8xBtE",
+]
+
+[[group]]
+entity = "HitBTC or Changelly"
+role = "wallet that collects customers' deposits"
+note = "Read on 2026-12-26: its newest payments go to three wallets only, HitBTC's main and paying wallets. 257 deposit addresses emptied into it are also emptied into labelled wallets of the two. They use these main wallets together, so the ledger does not say which of the two it serves."
+ethereum = [
+    "0x59861265f201088607e691dc3e4e317197cc99d7",
+]
+
+[[group]]
+entity = "HitBTC or Changelly"
+role = "wallet that collects customers' deposits"
+note = "Read on 2026-12-26: its newest payments go to three wallets only, HitBTC's main and paying wallets. 113 deposit addresses emptied into it are also emptied into labelled wallets of the two. They use these main wallets together, so the ledger does not say which of the two it serves."
+ethereum = [
+    "0xacb5df98948c18f864f1d538514626b5372e646e",
+]
+
+[[group]]
+entity = "HitBTC or Changelly"
+role = "wallet that collects customers' deposits"
+note = "Read on 2026-12-26: its newest payments go to three wallets only, HitBTC's main and paying wallets. 59 deposit addresses emptied into it are also emptied into labelled wallets of the two. They use these main wallets together, so the ledger does not say which of the two it serves."
+ethereum = [
+    "0xf517f7defe0bbfb237359b0ca2597ae8ea01f23b",
+]
+
+[[group]]
+entity = "HitBTC or Changelly"
+role = "wallet that collects customers' deposits"
+note = "Read on 2026-12-26: its newest payments go to three wallets only, HitBTC's main and paying wallets. 11 deposit addresses emptied into it are also emptied into labelled wallets of the two. They use these main wallets together, so the ledger does not say which of the two it serves."
+ethereum = [
+    "0x8235e093e8ec7417c8e238d4047d4a8b17ece62e",
+    "0xe81de36559d4a30846467e51cec11383c6ec1ea3",
+]
+
+[[group]]
+entity = "HitBTC or Changelly"
+role = "wallet that collects customers' deposits"
+note = "Read on 2026-12-26: its newest payments go to three wallets only, HitBTC's main and paying wallets. 44 deposit addresses emptied into it are also emptied into labelled wallets of the two. They use these main wallets together, so the ledger does not say which of the two it serves."
+ethereum = [
+    "0x057477f76919c0a05166e9b85d91e999b83bda9a",
+]
+
+[[group]]
+entity = "HitBTC or Changelly"
+role = "wallet that collects customers' deposits"
+note = "Read on 2026-12-26: its newest payments go to three wallets only, HitBTC's main and paying wallets. 19 deposit addresses emptied into it are also emptied into labelled wallets of the two. They use these main wallets together, so the ledger does not say which of the two it serves."
+ethereum = [
+    "0x780e2ac81e6d2222caa57d223130431582d1156c",
+]
+
+[[group]]
+entity = "Hotcoin"
+role = "wallet that collects customers' deposits"
+note = "On seven days read, 49 in 100 dollars it paid went to Hotcoin's labelled wallet TDZu7rwKeMrcXQRfmzA2fQUb1bCYUoJfPw, and deposit addresses are emptied into both."
+tron = [
+    "TMfcjMdLZQZf8tGybTdbtHKUfSCcd5TrDK",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "Deposit addresses emptied into it are also emptied into this service's labelled wallets. A second sign agrees: the wallet that pays the fees of this service's deposit addresses serves them too. The service changes this wallet about every day; the date is the day it was read in use."
+listed_from = "2026-06-10"
+listed_to = "2026-06-10"
+tron = [
+    "TREnSaSMQxxsa7Cr8GWN2QuLmYqfF1vDtJ",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "Deposit addresses emptied into it are also emptied into this service's labelled wallets. A second sign agrees: part of what it received came straight from this service's labelled wallets. The service changes this wallet about every day; the date is the day it was read in use."
+listed_from = "2026-06-24"
+listed_to = "2026-06-24"
+tron = [
+    "TDXcAig3WX4yPfDaXPsJqGMeosznAbsmcz",
+    "TXhtrZrHs9XMAfnTtoSVeUqJATNLcoJU45",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "Deposit addresses emptied into it are also emptied into this service's labelled wallets. A second sign agrees: the wallet that pays the fees of this service's deposit addresses serves them too. The service changes this wallet about every day; the date is the day it was read in use."
+listed_from = "2026-07-08"
+listed_to = "2026-07-08"
+tron = [
+    "TYLWyaLmuVM28QdRdc12CM2mW8v1KyaVSQ",
+    "TFVs1rmUaNqN6Lnpn4eQVtkVmi52xhrBjo",
+    "TRUNBEDDDTcffk5NG2hjcDRhmTaWyEVDdY",
+    "TW9aGXGzo83XgLdiEJw3gcYYbVVbFBXmzE",
+    "TUWk6C3gHn6Umc3bg5tz6DhmQsJnpr3WtL",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "Deposit addresses emptied into it are also emptied into this service's labelled wallets. A second sign agrees: part of what it received came straight from this service's labelled wallets. The service changes this wallet about every day; the date is the day it was read in use."
+listed_from = "2026-07-22"
+listed_to = "2026-07-22"
+tron = [
+    "TWLV2kkBUixhFA6ieJPpe2zB9nxbMohfep",
+    "TN48G7jGMkNVhvotbRWwPJ1TBaiUeDmiKo",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "Deposit addresses emptied into it are also emptied into this service's labelled wallets. A second sign agrees: the wallet that pays the fees of this service's deposit addresses serves them too. The service changes this wallet about every day; the date is the day it was read in use."
+listed_from = "2026-08-05"
+listed_to = "2026-08-05"
+tron = [
+    "TVpC75bm4YFpWQfSJVjMza4VGZR8At38jB",
+    "TA5MtCtvgrFAHpqsxrgbdCGzrW4zdSZVdR",
+    "TH7cjkLrwPzB8m1avXXokHg1EMrCPHesWS",
+    "TPwBPP9KDV8SXvuKpf4Qu84FmZMLW28Zs8",
+    "TNHt2tZesRnKJhEbpT7KGCoCKoZfzLPGfD",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "Deposit addresses emptied into it are also emptied into this service's labelled wallets. A second sign agrees: part of what it received came straight from this service's labelled wallets. The service changes this wallet about every day; the date is the day it was read in use."
+listed_from = "2026-08-19"
+listed_to = "2026-08-19"
+tron = [
+    "TK3D2FnHLoEurVbkVE8aL2Rivxtt25XUQa",
+    "TLsMJNUVs9tfP9cW83w6cXb6NJpopmSYQx",
+    "TD8mWV4SqMNJjQw72WP4Hk3z4xcBC9WVhc",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "Deposit addresses emptied into it are also emptied into this service's labelled wallets. A second sign agrees: the wallet that pays the fees of this service's deposit addresses serves them too. The service changes this wallet about every day; the date is the day it was read in use."
+listed_from = "2026-09-02"
+listed_to = "2026-09-02"
+tron = [
+    "TSgVUKLma86vzSvuiGaebmwJXTWGSxQ4pW",
+    "TXU8zXRdDMA6cCbDvjQ7zTFCsvMr8gzcKt",
+    "TR1EG3p9j34BLEwJHDg1KZvv8Qx56v1swR",
+    "TBrFGr4qdL4SQx6E5YvSoebF2ShDjD13DK",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "Deposit addresses emptied into it are also emptied into this service's labelled wallets. A second sign agrees: the wallet that pays the fees of this service's deposit addresses serves them too. The service changes this wallet about every day; the date is the day it was read in use."
+listed_from = "2026-09-16"
+listed_to = "2026-09-16"
+tron = [
+    "TN5K3fF5iuZxLHuMxjJXDoaQp4nhqNC8En",
+    "TDFySrn2jkCZ7a95E4C6bVxyqyTsne2doq",
+    "TExyhHjcC8nPAL1qvV6Aaz4yf96ypXfez1",
+    "TL2cELHS1Zye5Kug3froGaKFZRMSdZjEhT",
+    "TVNX2qBFsxRRwyXE6AUbWdHcUzGH44RwHS",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "Deposit addresses emptied into it are also emptied into this service's labelled wallets. A second sign agrees: the wallet that pays the fees of this service's deposit addresses serves them too. The service changes this wallet about every day; the date is the day it was read in use."
+listed_from = "2026-09-30"
+listed_to = "2026-09-30"
+tron = [
+    "TRZWVFoZiCgJ2naR6F1Mn9Uh4LvzqdbSSY",
+    "TG53CQzf9pnp1z8RUUfTd1KtgJ95hqXxuf",
+    "TLgUTQpnoexiiv1pGijyoDxnTez6UrG3ZG",
+    "TR8WyQkoD2ZMJJUK4WEELupgLAAPXSFo3M",
+    "TCvAEivQWhN6jp7aJazjSHMkU7jscpsGBx",
+    "TDpPKDBehLH3XPYb4CbdXXVnBLPjsVoGwe",
+    "TK1qZpuhwbJJTXRcSoM364B2UVD59ADFBi",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "Deposit addresses emptied into it are also emptied into this service's labelled wallets. A second sign agrees: the wallet that pays the fees of this service's deposit addresses serves them too. The service changes this wallet about every day; the date is the day it was read in use."
+listed_from = "2026-10-14"
+listed_to = "2026-10-14"
+tron = [
+    "TPRsjPRXjsSYB4qaLxoH4zDgN7ZQZZGkYw",
+    "TMfcwSe4YkVwmvENLzzU5Ya2kHUZc4Wvhp",
+    "TY2ryx1woKTYsSb2yzGmzwwTjHpkGpHqyx",
+    "TLBan7FuCGwiozfgH8KZSz7oHFqWgRuH6w",
+    "TUDFT1msWBmrLEmrit5Xg2354VW1n34A2b",
+    "THkfVuAYHQwBqgaFEko9FfKbkReJQjNL9a",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "Deposit addresses emptied into it are also emptied into this service's labelled wallets. A second sign agrees: the wallet that pays the fees of this service's deposit addresses serves them too. The service changes this wallet about every day; the date is the day it was read in use."
+listed_from = "2026-10-28"
+listed_to = "2026-10-28"
+tron = [
+    "TVqngaJPbkhkqy6ryfNu9Ew5fzP6jpmmeP",
+    "TKfiWgibB96FpymGd5VwsQuLK3My3SfUsH",
+    "TM4CeqvGhrKkAdEGp2BNQwHoMDMm4weZi4",
+    "TFGyCFJog5RwXyunMSZojoYzbTjcKoGPiM",
+    "TJ73SejMNxhCc3ATHPhvKmar32jX7xwHqS",
+    "TQS48FggpN97qzwP3zjA1QxDmk1GKyfTXx",
+    "TQRBBVLhv7US2M2SScVaW1CVToVnFNqcZL",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "Deposit addresses emptied into it are also emptied into this service's labelled wallets. A second sign agrees: the wallet that pays the fees of this service's deposit addresses serves them too. The service changes this wallet about every day; the date is the day it was read in use."
+listed_from = "2026-11-11"
+listed_to = "2026-11-11"
+tron = [
+    "TJgHDnbtHDQeTDYSaGTXLn3tMVgjaiHgUU",
+    "TFjEVhRifQvchFFfzGxywnn6mK91Aob8Dq",
+    "TLUxn7UuUsg6Wdv8PDBfTcSqx6umakcwU5",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "Deposit addresses emptied into it are also emptied into this service's labelled wallets. A second sign agrees: the wallet that pays the fees of this service's deposit addresses serves them too. The service changes this wallet about every day; the date is the day it was read in use."
+listed_from = "2026-11-25"
+listed_to = "2026-11-25"
+tron = [
+    "TEmDzUCkmZe9tPVfor2yi93cMsTTUvFBh1",
+    "TJsFT11U8G3JdXjZnzRyVzRVLQMFybNLSS",
+    "TPHu5GSA4epHf1q62EfiG8KDFLH2HFEUvc",
+    "THCaiNiWJ34yryk9Enaj6HKYQJT5QPpzZk",
+    "TDukkqDeCqFEk1EQdf7LAg5vTbSQPYaKvK",
+    "TA1sKC5nV2BnL6ZAScpx45yMtLBNMUL4yr",
+    "THhVnEsR3eB1oXskW543RKfptzkeB8z6QB",
+]
+
+[[group]]
+entity = "NoOnes"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+note = "70 deposit addresses emptied into it are also emptied into this service's labelled wallets, 67 of them into no other service's (71 single days, January 2023 to December 2026). Of what it paid on those days, 32 in 100 dollars went straight to this service's labelled wallets."
+caution = "OpenChainTrail's own match, not the service's statement: it rests on another wallet whose name is itself uncertain. The service has not confirmed it. Low, so this name never ends a trace."
+ethereum = [
+    "0xe86c9677fcc6936b0f6a71a19738dd0911396961",
+]
+
+[[group]]
+entity = "NoOnes"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+note = "34 deposit addresses emptied into it are also emptied into this service's labelled wallets, 33 of them into no other service's (71 single days, January 2023 to December 2026). It shares 2 quiet addresses, used by 20 wallets or fewer, with them."
+caution = "OpenChainTrail's own match, not the service's statement: it rests on another wallet whose name is itself uncertain. The service has not confirmed it. Low, so this name never ends a trace."
+ethereum = [
+    "0xc13d1b6407442d75a656e11f17f661554e042a50",
+]
+
+[[group]]
+entity = "Remitano"
+role = "wallet that collects customers' deposits"
+note = "25 deposit addresses emptied into it are also emptied into this service's labelled wallets, 21 of them into no other service's (71 single days, January 2023 to December 2026). It shares 6 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0x951585733f0302630af2cb1ff021565352a86659",
+]
+
+[[group]]
+entity = "XT.com"
+role = "wallet that collects customers' deposits"
+note = "On four days read, 86 in 100 dollars it paid went to XT.com's labelled wallet TVxTAshZdDT12sEP4fhJhJJBc5T2nLcYjK; its newest payments still go there."
+tron = [
+    "TBWZnDYvVetB8VEoCsGEiQ3D3rHgUep5yh",
+]
+
+[[group]]
+entity = "XT.com"
+role = "wallet that collects customers' deposits"
+note = "Deposit addresses emptied into it are also emptied into this service's labelled wallets. A second sign agrees: the wallet that pays the fees of this service's deposit addresses serves them too."
+tron = [
+    "TS7k2zraBAHhSyDcnxkJAgEgNTUPPWtMRB",
+]
+
+[[group]]
+entity = "AlphaPo or CoinsPaid"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "788 deposit addresses emptied into it are also emptied into this service's labelled wallets, 79 in 100 of them into no other service's (95 single days, January 2023 to December 2026). It shares 259 quiet addresses, used by 20 wallets or fewer, with them. The two companies are one group: 72 deposit addresses went over from one to the other in 2026."
+ethereum = [
+    "0x20ff49ea3385b6488946430ed1d4de6d91b43cad",
+]
+
+[[group]]
+entity = "AlphaPo or CoinsPaid"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "10 deposit addresses emptied into it are also emptied into this service's labelled wallets, 80 in 100 of them into no other service's (95 single days, January 2023 to December 2026). It shares 27 quiet addresses, used by 20 wallets or fewer, with them. The two companies are one group: 72 deposit addresses went over from one to the other in 2026."
+ethereum = [
+    "0x30238b895c21fb98d8f776ebbfa7a149d6d1d01e",
+]
+
+[[group]]
+entity = "BingX"
+role = "wallet that collects customers' deposits"
+note = "48 deposit addresses emptied into it are also emptied into this service's labelled wallets, 96 in 100 of them into no other service's (95 single days, January 2023 to December 2026). It shares 4 quiet addresses, used by 20 wallets or fewer, with them. BingX's labelled wallets fill it, and its newest payments go to them."
+ethereum = [
+    "0xbd19c1af254953188ed78ee35904b6d26b18e5ee",
+]
+
+[[group]]
+entity = "Bitcoin Suisse"
+role = "wallet that collects customers' deposits"
+note = "84 deposit addresses emptied into it are also emptied into this service's labelled wallets, 75 in 100 of them into no other service's (95 single days, January 2023 to December 2026). It shares 27 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0x2dcbc69ca4d13c232f39fc65d1aa568567c1c1c3",
+]
+
+[[group]]
+entity = "Coinjar"
+role = "wallet that collects customers' deposits"
+note = "113 deposit addresses emptied into it are also emptied into this service's labelled wallets, 74 in 100 of them into no other service's (95 single days, January 2023 to December 2026). It shares 41 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0x249fe486b4b2f6d85c6d26a10882b15cd8b69d88",
+]
+
+[[group]]
+entity = "HitBTC or Changelly"
+role = "wallet that collects customers' deposits"
+note = "Read on 2026-12-26: its newest payments go only to HitBTC's main and paying wallets and one more labelled HitBTC wallet. 73 deposit addresses emptied into it are also emptied into labelled wallets of the two. They use these main wallets together, so the ledger does not say which of the two it serves."
+ethereum = [
+    "0xe5c69ffdbd275b53684e06b44ab5abb2bae9c233",
+]
+
+[[group]]
+entity = "HitBTC or Changelly"
+role = "wallet that collects customers' deposits"
+note = "Read on 2026-12-26: its newest payments go only to HitBTC's main and paying wallets and one more labelled HitBTC wallet. 44 deposit addresses emptied into it are also emptied into labelled wallets of the two. They use these main wallets together, so the ledger does not say which of the two it serves."
+ethereum = [
+    "0x0b4b0e21a96b39f0df60245ae5ce696bf54201ce",
+]
+
+[[group]]
+entity = "HitBTC or Changelly"
+role = "wallet that collects customers' deposits"
+note = "Read on 2026-12-26: its newest payments go only to HitBTC's main and paying wallets and one more labelled HitBTC wallet. 12 deposit addresses emptied into it are also emptied into labelled wallets of the two. They use these main wallets together, so the ledger does not say which of the two it serves."
+ethereum = [
+    "0x1c834ad33dbc858213bd692cbc926d54b04a5976",
+]
+
+[[group]]
+entity = "NoOnes"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+note = "60 deposit addresses emptied into it are also emptied into this service's labelled wallets, 77 in 100 of them into no other service's (95 single days, January 2023 to December 2026). It shares 6 quiet addresses, used by 20 wallets or fewer, with them."
+caution = "OpenChainTrail's own match, not the service's statement: it rests on another wallet whose name is itself uncertain. The service has not confirmed it. Low, so this name never ends a trace."
+ethereum = [
+    "0xb0fcbf058cbfb75accfea14aa0227ede6c67c362",
+]
+
+[[group]]
+entity = "Remitano"
+role = "wallet that collects customers' deposits"
+note = "569 deposit addresses emptied into it are also emptied into this service's labelled wallets, 76 in 100 of them into no other service's (95 single days, January 2023 to December 2026). It shares 35 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0x29919d426030263ce69e6ac9b08d3f31ec07225e",
+]
+
+[[group]]
+entity = "Remitano"
+role = "wallet that collects customers' deposits"
+note = "240 deposit addresses emptied into it are also emptied into this service's labelled wallets, 85 in 100 of them into no other service's (95 single days, January 2023 to December 2026). It shares 6 quiet addresses, used by 20 wallets or fewer, with them."
+ethereum = [
+    "0x63cfe9606e73d051b3f4e737373caa61f50b6fb2",
+]
+
+[[group]]
+entity = "HitBTC or Changelly"
+role = "wallet that collects customers' deposits"
+note = "Read on 2026-12-26: its newest payments go only to HitBTC's main and paying wallets and one more labelled HitBTC wallet, and a labelled HitBTC wallet fills it too. 16 deposit addresses emptied into it are also emptied into labelled wallets of the two. They use these main wallets together, so the ledger does not say which of the two it serves."
+ethereum = [
+    "0xbff7d6ba1201304af302f12265cfa435539d5502",
+]
+
+[[group]]
+entity = "HitBTC or Changelly"
+role = "wallet that collects customers' deposits"
+note = "Read on 2026-12-26: its newest payments go only to HitBTC's main and paying wallets and one more labelled HitBTC wallet, and a labelled HitBTC wallet fills it too. 11 deposit addresses emptied into it are also emptied into labelled wallets of the two. They use these main wallets together, so the ledger does not say which of the two it serves."
+ethereum = [
+    "0x86dc4f0a7477f5a82c119a3f102ed5d8e7d709df",
+]
+
+[[group]]
+entity = "Remitano"
+role = "wallet that collects customers' deposits"
+note = "10 deposit addresses emptied into it are also emptied into this service's labelled wallets, none into another service's (93 single days, 2023 to 2026). Remitano's labelled wallet 0xb8356a14e2610315f4d6604c71738c7f2ef7aa2a fills it, and it pays Remitano's labelled wallets. A small contract, last seen collecting in February 2025."
+ethereum = [
+    "0xfe80804d2e3ab78a13ce90f45b2803cf9bbd1f51",
+]
+
+[[group]]
+entity = "Binance"
+role = "collecting address at the service"
+note = "It took over 5 or more addresses that had paid this service's labelled wallets before, and is itself emptied whole into those wallets; its newest payments, read on 2026-12-26, do the same. It may be a business customer's own account there rather than a wallet the service runs. It is also spent in one transaction together with three or more other addresses of this service and of no other company, a sign that was right 777 of 777 times on days not used to make it."
+bitcoin = [
+    "1AoR7escCNSZ6be5LpZDsYoyh6JcCrKt91",
+    "16v7HgW2NtFRnVBMMSDxKs79dmFTcMFcwe",
+    "1AHxptK2VVJwPMApaYkJn7Nn6v6hub8AgL",
+    "16hRVAHZzYgpa3x8TAMcbqATdHkKq4BU5D",
+    "15sHW4drzR8Bvz7DtNUMwY3BFAJDktR46D",
+    "1ND44geuAb1P1XQCzuPEUd86NF6NpeSmYv",
+]
+
+[[group]]
+entity = "Binance"
+role = "collecting address at the service"
+confidence = "low"
+note = "It took over 5 or more addresses that had paid this service's labelled wallets before, and is itself emptied whole into those wallets; its newest payments, read on 2026-12-26, do the same. It may be a business customer's own account there rather than a wallet the service runs. Low: it was never seen spent together with other addresses of the service, the sign that tells such an address from another company's own wallet."
+bitcoin = [
+    "1Bnk2rCceEqoteKojjSZKeCJxUd1y2j51R",
+    "1HxgfMZ8TtWxueEynqcQbFmKK4FtLM5qmQ",
+]
+
+[[group]]
+entity = "BtcTurk"
+role = "collecting address at the service"
+confidence = "low"
+note = "It took over 5 or more addresses that had paid this service's labelled wallets before, and is itself emptied whole into those wallets; its newest payments, read on 2026-12-26, do the same. It may be a business customer's own account there rather than a wallet the service runs. Low: it was never seen spent together with other addresses of the service, the sign that tells such an address from another company's own wallet."
+bitcoin = [
+    "bc1qaz39ya2tv43jrsy048yq0pdj3mxa6yumq4xmt4",
+]
+
+[[group]]
+entity = "Bybit"
+role = "collecting address at the service"
+confidence = "low"
+note = "It took over 5 or more addresses that had paid this service's labelled wallets before, and is itself emptied whole into those wallets; its newest payments, read on 2026-12-26, do the same. It may be a business customer's own account there rather than a wallet the service runs. Low: it was never seen spent together with other addresses of the service, the sign that tells such an address from another company's own wallet."
+bitcoin = [
+    "bc1qqnt4td9a8xqrqtswvf6n27x0p8n948l2fgye3r6f3yk2d9838scs77ptr3",
+]
+
+[[group]]
+entity = "Crypto.com"
+role = "collecting address at the service"
+confidence = "low"
+note = "It took over 5 or more addresses that had paid this service's labelled wallets before, and is itself emptied whole into those wallets; its newest payments, read on 2026-12-26, do the same. It may be a business customer's own account there rather than a wallet the service runs. Low: it was never seen spent together with other addresses of the service, the sign that tells such an address from another company's own wallet."
+bitcoin = [
+    "12xjTvg1aqK9Jc46N4cxTLiKnCWnDwD4S9",
+]
+
+[[group]]
+entity = "KuCoin"
+role = "collecting address at the service"
+confidence = "low"
+note = "It took over 5 or more addresses that had paid this service's labelled wallets before, and is itself emptied whole into those wallets; its newest payments, read on 2026-12-26, do the same. It may be a business customer's own account there rather than a wallet the service runs. Low: it was never seen spent together with other addresses of the service, the sign that tells such an address from another company's own wallet."
+bitcoin = [
+    "bc1qx65xcxz6dfsge2g4eaerercslh83y66wrpm79r",
 ]
