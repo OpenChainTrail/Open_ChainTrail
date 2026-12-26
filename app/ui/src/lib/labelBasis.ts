@@ -55,7 +55,7 @@ export function labelStatement(label: Stated): string {
     case "user":
       return `You labelled this address as ${label.entity}${role}.`;
     case "derived":
-      return `ChainTrail matched this address to ${label.entity}${role} by reading on the ledger the transactions a document names. It is the app's own inference, not the document's or ${label.entity}'s statement: a lead, not proof.`;
+      return `OpenChainTrail matched this address to ${label.entity}${role} by reading on the ledger the transactions a document names. It is the app's own inference, not the document's or ${label.entity}'s statement: a lead, not proof.`;
     default:
       return `A third-party label names this address as ${label.entity}${role}: a lead, not proof.`;
   }

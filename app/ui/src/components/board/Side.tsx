@@ -163,7 +163,7 @@ export function KeepActions({ save, handover, check, onVerify, className = "" }:
         title={
           target
             ? "Check every fact this trace read (transactions, amounts, addresses, blocks, spends) against independent sources, live"
-            : "This trace has no record of the facts it read (saved before ChainTrail kept them): run it again to verify it"
+            : "This trace has no record of the facts it read (saved before OpenChainTrail kept them): run it again to verify it"
         }
       >
         {verification ? (className ? "Verify again" : "Verify facts again") : "Verify facts"}

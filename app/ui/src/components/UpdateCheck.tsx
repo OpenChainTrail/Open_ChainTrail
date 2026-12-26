@@ -48,10 +48,10 @@ export function UpdateSection({ version, labels }: { version: string | null; lab
       <p className="small">
         {version ? (
           <>
-            This is ChainTrail <strong>{version}</strong>.
+            This is OpenChainTrail <strong>{version}</strong>.
           </>
         ) : (
-          "ChainTrail"
+          "OpenChainTrail"
         )}{" "}
         {versionLookText(labels)}
       </p>

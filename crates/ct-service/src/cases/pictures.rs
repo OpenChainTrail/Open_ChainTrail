@@ -894,7 +894,7 @@ impl CaseStore {
 
 fn read_checked(path: &Path, p: &CasePicture) -> std::result::Result<Vec<u8>, String> {
     let bytes = std::fs::read(path).map_err(|_| {
-        "Its file is missing: it was moved or deleted outside ChainTrail.".to_string()
+        "Its file is missing: it was moved or deleted outside OpenChainTrail.".to_string()
     })?;
     if ct_providers::requests::sha256_hex(&bytes) != p.sha256 {
         return Err(

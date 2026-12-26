@@ -175,9 +175,9 @@ impl From<std::io::Error> for ServiceError {
 fn io_text(e: &std::io::Error) -> String {
     use std::io::ErrorKind as K;
     match e.kind() {
-        K::NotFound => "a file or folder ChainTrail needs is not there".into(),
+        K::NotFound => "a file or folder OpenChainTrail needs is not there".into(),
         K::PermissionDenied => {
-            "this computer does not let ChainTrail read or write one of its files; check the folder's permissions".into()
+            "this computer does not let OpenChainTrail read or write one of its files; check the folder's permissions".into()
         }
         K::StorageFull => "the disk is full: free some space and try again".into(),
         _ => {

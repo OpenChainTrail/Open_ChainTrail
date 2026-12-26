@@ -273,7 +273,7 @@ impl LabelUpdates {
             detail,
         };
         if !self.available() {
-            let why = "this build of ChainTrail holds no key to check new labels with";
+            let why = "this build of OpenChainTrail holds no key to check new labels with";
             return done(LabelLookOutcome::Failed, Some(why.into()));
         }
         // Written before anything is sent: a folder that cannot be written to fetches nothing

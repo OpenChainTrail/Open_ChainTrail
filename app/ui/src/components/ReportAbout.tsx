@@ -12,12 +12,12 @@ import { FormSheet } from "./Sheet";
 /** Where the details are kept, said beside the form. */
 export function aboutKeptText(where: "case" | "trace in case" | "saved copy" | "window"): string {
   if (where === "case")
-    return "Kept in this case's file on this computer only, never sent anywhere. The first page of the case report prints them as your words; ChainTrail checks none of them. What belongs to one payment goes in that saved trace's own details (its Export menu) and is printed under its answer.";
+    return "Kept in this case's file on this computer only, never sent anywhere. The first page of the case report prints them as your words; OpenChainTrail checks none of them. What belongs to one payment goes in that saved trace's own details (its Export menu) and is printed under its answer.";
   if (where === "saved copy")
-    return "Kept in the case this trace was saved to, on this computer only, never sent anywhere. Every report you save prints them on its first page as your words; ChainTrail checks none of them.";
+    return "Kept in the case this trace was saved to, on this computer only, never sent anywhere. Every report you save prints them on its first page as your words; OpenChainTrail checks none of them.";
   return where === "trace in case"
-    ? "Kept in this case's file on this computer only, never sent anywhere. The name and the reference are the whole case's; the address and what happened are printed only in this trace's reports. ChainTrail checks none of them."
-    : "Kept only until ChainTrail closes, never sent anywhere (save the trace to a case to keep them with it). Every report you save prints them on its first page as your words; ChainTrail checks none of them.";
+    ? "Kept in this case's file on this computer only, never sent anywhere. The name and the reference are the whole case's; the address and what happened are printed only in this trace's reports. OpenChainTrail checks none of them."
+    : "Kept only until OpenChainTrail closes, never sent anywhere (save the trace to a case to keep them with it). Every report you save prints them on its first page as your words; OpenChainTrail checks none of them.";
 }
 
 /** The four fields, every one optional. `chain`: the traced payment's, to notice an address of

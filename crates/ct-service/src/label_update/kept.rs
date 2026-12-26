@@ -39,7 +39,7 @@ impl State {
             (Some(at), last) if last.as_ref().is_none_or(|l| l.at <= at) => Some(LabelLookView {
                 at,
                 outcome: LabelLookOutcome::Failed,
-                detail: Some("ChainTrail was closed before it was done".into()),
+                detail: Some("OpenChainTrail was closed before it was done".into()),
             }),
             (_, last) => last.clone(),
         }
@@ -78,7 +78,7 @@ impl Kept {
     fn lock(folder: &Path) -> Result<FileLock> {
         FileLock::acquire(
             folder.join("label-update.lock"),
-            "another ChainTrail window is saving new labels; try again",
+            "another OpenChainTrail window is saving new labels; try again",
         )
     }
 

@@ -54,9 +54,9 @@ describe("the other files saved in the demo", () => {
     expect(baseName(t, false)).toMatch(/^chaintrail-forward-/);
     vi.stubGlobal("window", { location: { search: "?mock=1" } });
     expect(baseName(t)).toMatch(/^DEMO-chaintrail-forward-/);
-    const parts = { app: "ChainTrail", subject: "x", made: when, pdf: new Uint8Array(), html: "", json: "{}", leads: "", facts: null, traceRequests: null, check: null };
+    const parts = { app: "OpenChainTrail", subject: "x", made: when, pdf: new Uint8Array(), html: "", json: "{}", leads: "", facts: null, traceRequests: null, check: null };
     const readme = bundleReadme({ ...parts, demo: true } as never);
-    expect(readme.split("\n")[3]).toMatch(/^DEMO, not a real trace\. This bundle was made in ChainTrail's demo/);
+    expect(readme.split("\n")[3]).toMatch(/^DEMO, not a real trace\. This bundle was made in OpenChainTrail's demo/);
     expect(bundleReadme(parts as never)).not.toContain("DEMO");
   });
 });

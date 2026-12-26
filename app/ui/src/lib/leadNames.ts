@@ -78,7 +78,7 @@ function sourceKind(record: Pick<LabelView, "basis"> | null): string {
     case "research":
       return "published research";
     case "derived":
-      return "ChainTrail's own match";
+      return "OpenChainTrail's own match";
     case "user":
       return "your own label";
     case "ledger":

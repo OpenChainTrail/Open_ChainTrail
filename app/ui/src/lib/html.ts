@@ -355,7 +355,7 @@ export function renderHtml(doc: ReportDoc): string {
     `<meta charset="utf-8">`,
     `<meta http-equiv="Content-Security-Policy" content="${HTML_POLICY}">`,
     `<meta name="viewport" content="width=device-width, initial-scale=1">`,
-    `<meta name="generator" content="ChainTrail${doc.appVersion ? ` ${escapeHtml(doc.appVersion)}` : ""}">`,
+    `<meta name="generator" content="OpenChainTrail${doc.appVersion ? ` ${escapeHtml(doc.appVersion)}` : ""}">`,
     `<meta name="date" content="${escapeHtml(made)}">`,
     `<title>${escapeHtml(doc.title)}</title>`,
     `<style>${STYLE}</style>`,

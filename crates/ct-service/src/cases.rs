@@ -746,7 +746,7 @@ fn read_json<T: serde::de::DeserializeOwned>(path: &Path, format: &str) -> Resul
 fn damaged_trace_text(trace: &str, what: &str) -> String {
     format!(
         "The saved trace {trace} cannot be opened: its file is damaged or was changed outside \
-         ChainTrail ({what}). Run it again from the case page (“Run again with current data”), or \
+         OpenChainTrail ({what}). Run it again from the case page (“Run again with current data”), or \
          remove it there; the rest of the case is not affected."
     )
 }
@@ -762,7 +762,7 @@ fn check_format(value: &Value, format: &str, name: &str) -> Result<()> {
 fn check_head(f: Option<&str>, v: u64, format: &str, name: &str) -> Result<()> {
     if f != Some(format) {
         return Err(ServiceError::invalid(format!(
-            "{name} is not a ChainTrail {} file",
+            "{name} is not an OpenChainTrail {} file",
             match format {
                 CASE_FORMAT => "case",
                 TRACE_FORMAT => "saved trace",
@@ -777,7 +777,7 @@ fn check_head(f: Option<&str>, v: u64, format: &str, name: &str) -> Result<()> {
     };
     if v > u64::from(max) {
         return Err(ServiceError::invalid(format!(
-            "{name} was written by a newer version of ChainTrail (format version {v}); update ChainTrail to open it"
+            "{name} was written by a newer version of OpenChainTrail (format version {v}); update OpenChainTrail to open it"
         )));
     }
     Ok(())
@@ -788,7 +788,7 @@ fn check_head(f: Option<&str>, v: u64, format: &str, name: &str) -> Result<()> {
 fn summarize(id: String, kind: TraceKind, request: &Value, view: &Value) -> Result<CaseTraceEntry> {
     let bad = |what: &str, e: serde_json::Error| {
         ServiceError::invalid(format!(
-            "its {what} cannot be read as a ChainTrail trace's ({})",
+            "its {what} cannot be read as an OpenChainTrail trace's ({})",
             short_reason(e)
         ))
     };
@@ -987,7 +987,7 @@ impl CaseStore {
         }
         FileLock::acquire(
             dir.join("case.lock"),
-            "the case is busy (another ChainTrail window is saving it); try again",
+            "the case is busy (another OpenChainTrail window is saving it); try again",
         )
     }
 
@@ -1824,7 +1824,7 @@ impl CaseStore {
                 ActivityKind::CaseImported,
                 "case",
                 format!(
-                    "Case imported from a case file exported {} (ChainTrail {}){}{}{}",
+                    "Case imported from a case file exported {} (OpenChainTrail {}){}{}{}",
                     ct_core::time::format_utc(export.exported_at),
                     export
                         .app_version
@@ -1850,9 +1850,9 @@ fn read_import(text: &str) -> Result<ImportBody<'_>> {
     // What it is, and its version, before anything else is read into memory.
     let head: ImportHead = serde_json::from_str(text).map_err(|e| {
         ServiceError::invalid(if e.is_syntax() || e.is_eof() {
-            "This file is not a ChainTrail case file (it is not JSON)."
+            "This file is not an OpenChainTrail case file (it is not JSON)."
         } else {
-            "This file is not a ChainTrail case export file"
+            "This file is not an OpenChainTrail case export file"
         })
     })?;
     check_head(
@@ -2032,10 +2032,10 @@ fn dropped_evidence_note(dropped: &[String]) -> String {
     match dropped {
         [] => String::new(),
         [one] => format!(
-            "; the record of facts of trace {one} was damaged or written by a newer ChainTrail and was not kept: run it again to check it"
+            "; the record of facts of trace {one} was damaged or written by a newer OpenChainTrail and was not kept: run it again to check it"
         ),
         many => format!(
-            "; the records of facts of traces {} were damaged or written by a newer ChainTrail and were not kept: run them again to check them",
+            "; the records of facts of traces {} were damaged or written by a newer OpenChainTrail and were not kept: run them again to check them",
             many.join(", ")
         ),
     }

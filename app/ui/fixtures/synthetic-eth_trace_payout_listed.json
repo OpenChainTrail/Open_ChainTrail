@@ -292,7 +292,7 @@
           "heuristic": "service.payout_listed",
           "confidence": "medium",
           "evidence": [
-            "SideShift's own public list of finished swaps has one of exactly 0.17388254 ETH on Ethereum from around that time, ordered on 2026-12-23 13:09:40 UTC, and none that finished in the hour after the payment is missing from the list as ChainTrail's project saved it",
+            "SideShift's own public list of finished swaps has one of exactly 0.17388254 ETH on Ethereum from around that time, ordered on 2026-12-23 13:09:40 UTC, and none that finished in the hour after the payment is missing from the list as OpenChainTrail's project saved it",
             "that list says 260 USDT on Ethereum was paid out for it",
             "SideShift's wallet on Ethereum made one payment of exactly that amount in the 2 hours after, and it is this one",
             "the list names no address and no transaction: that this swap is this payment's follows from the exact amount and the time only",

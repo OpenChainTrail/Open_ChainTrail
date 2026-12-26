@@ -110,7 +110,7 @@ function SuppliedSheet({ file, draft, onClose, opener }: { file: CaseFile; draft
         {draft.hidden.length > 0 && (
           <div className="hidden-details" data-act="hidden-details">
             <p className="small">
-              <strong>This file also holds {hiddenWords(draft.hidden)}.</strong> ChainTrail takes these out when it adds the picture; what the picture shows does
+              <strong>This file also holds {hiddenWords(draft.hidden)}.</strong> OpenChainTrail takes these out when it adds the picture; what the picture shows does
               not change.
             </p>
             <details className="fold">

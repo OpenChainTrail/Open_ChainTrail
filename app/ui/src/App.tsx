@@ -304,7 +304,7 @@ export function App() {
         <div className="topbar">
           <a className="brand" href={href({ page: "home" })}>
             <Logo />
-            ChainTrail
+            OpenChainTrail
           </a>
           {/* The start page's big box is its search: one box there, not two. */}
           {route.page === "home" ? <span className="topbar-fill" aria-hidden="true" /> : <Search onLookup={(q) => void lookup(q)} page={href(route)} />}

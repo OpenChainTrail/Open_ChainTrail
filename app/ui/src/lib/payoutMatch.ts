@@ -109,7 +109,7 @@ function paidOut(o: PayoutFound): PaidOut | null {
 function notSeen(p: ListedPaid, s: string): string | null {
   if (p.seen === "found") return null;
   if (p.seen === "not_read") return `The payment itself could not be looked up: ${p.reason}`;
-  if (p.seen === "not_looked_for") return `The payment itself was not looked for: ChainTrail does not read that coin there, or knows no fixed wallet ${s} pays it from. An explorer of that network may show it by its exact amount and time.`;
+  if (p.seen === "not_looked_for") return `The payment itself was not looked for: OpenChainTrail does not read that coin there, or knows no fixed wallet ${s} pays it from. An explorer of that network may show it by its exact amount and time.`;
   const where = CHAIN_NAMES[p.chain];
   return p.payments === 0
     ? `${s}'s known wallet on ${where} made no payment of exactly that amount in that time: it may have been paid from another one.`
