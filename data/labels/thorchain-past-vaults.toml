@@ -3,14 +3,14 @@
 id = "thorchain-past-vaults"
 title = "Vaults of THORChain and Maya Protocol found by the notes in their Bitcoin payments"
 source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md"
-publisher = "ChainTrail (read from the ledger)"
+publisher = "OpenChainTrail (read from the ledger)"
 licence = "Ledger facts; found by the project's own test (ADR-0137, addendum)"
 as_of = "2026-12-24"
 description = "89 vaults (50 THORChain, 39 Maya Protocol) that were open between 2026-09-01 and 2026-12-24 and that the packs thorchain and mayachain lack, because no refresh of theirs fell on a day the networks' nodes listed them. Found by the notes the networks write into every payment out of a vault; tested on December 2026, not read before: 14 of 14 active vaults that the nodes listed were found, each with the right network. Their addresses on Ethereum, Arbitrum One, Base and Tron are worked out from the same public key, which a payment on Bitcoin shows; each has been used on its chain, and those the nodes also listed came out right (17 of 17 on Ethereum, 14 of 14 on Tron)."
 category = "bridge"
 confidence = "medium"
 basis = "derived"
-caution = "ChainTrail's own match from the notes in the address's payments, not the network's statement. A vault passes swaps on: whoever was paid in the end stands in the network's own record of the swap."
+caution = "OpenChainTrail's own match from the notes in the address's payments, not the network's statement. A vault passes swaps on: whoever was paid in the end stands in the network's own record of the swap."
 
 [[group]]
 entity = "Maya Protocol"
