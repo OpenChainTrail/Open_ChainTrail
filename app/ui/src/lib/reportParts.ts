@@ -3,6 +3,7 @@
 // Built only from what the trace says (`storyAnswer`, `routeTable`, the flows), in the same
 // words as the Story and Route tabs; nothing here decides anything the trace does not.
 
+import { linkedNotes, linksText } from "./links";
 import { nameQualityNote, namedByCell } from "./namedBy";
 import { CRIME_CATEGORIES, categoryName, categoryStyle, describeClaim, roleText } from "./meaning";
 import { leadCategory } from "./leadNames";
@@ -85,6 +86,7 @@ export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } |
     ];
   const sameDocument = answerDocumentNote(t, a);
   const grouped = past === null || past === "chain" ? nameQualityNote(t) : null;
+  const linked = past === null || past === "chain" ? linkedNotes(t) : [];
   const rows = a.outcomes.map((o) => ({
     label: o.label,
     share: formatShare(o.equiv, a.total),
@@ -105,6 +107,7 @@ export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } |
     { kind: "callout", tone: "info", text: `${busy && past === null && reportFirst ? `${busyFirst(busy, false)} ` : ""}${money ? [money.headline, a.outcomes[0]?.group === "open" ? limitSaid(t) : null].filter((x) => x !== null).join(" ") : a.headline}` },
     ...(rows.length > 0 ? [{ kind: "bars", rows } as Block] : []),
     ...(grouped ? [{ kind: "text", style: "small", text: grouped } as Block] : []),
+    ...linked.map((x) => ({ kind: "text", style: "small", text: linksText([x]) }) as Block),
     ...(sameDocument ? [{ kind: "text", style: "small", text: sameDocument } as Block] : []),
     ...(guide ? [{ kind: "text", style: "small", text: guide === true ? ANSWER_GUIDE : guide } as Block] : []),
   ];

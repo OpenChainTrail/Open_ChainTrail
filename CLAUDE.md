@@ -321,6 +321,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
 - A company's payment known by where its change comes back (ADR-0149, TRACING.md §2): the pack `change-addresses.toml` (`[[change]]` rows, which name
   nobody; `tools/import_change_addresses.py` from `tools/fixtures/change_addresses/counts.json`), the words the index adds to the label's note
   (`ct_core::entity::CHANGE_COMES_BACK`), the engine's stricter reading in `change_to_service` (`ct-trace/src/btc.rs`); `ct-verify/tests/built_in_change_address.rs`
+- Linked companies (ADR-0151): the hand-written list `data/linked-services.toml` (a row needs a source; names as the packs spell them), `links_of` in
+  `ct-labels/src/links.rs`, `LabelView::links`; UI `lib/links.ts`, `LinkedCompanies` in `components/bits.tsx`; it changes no name, share or confidence; read again monthly
 - One key on several chains (ADR-0133, TRACING.md §3.7, `label.same_key`): the recipes `ct-heuristics/src/one_key.rs`, the name
   `ct-trace/src/same_key.rs` (`account_twins`, `bitcoin_twins`, `AccountTwin::proved`; the labels asked by `LabelLookup::of_twin`, never `lookup`), the proof on
   account chains `AccountProvider::own_signature`, kept as `twins` and `own_keys`, checked by `ct-verify`'s `account/check/signed.rs`; "connected?" `LinkKind::OneKey`; UI

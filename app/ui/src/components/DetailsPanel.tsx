@@ -7,7 +7,7 @@
 import { routeTable } from "../lib/routeTable";
 import { mainRouteHops, routeLengthText } from "../lib/story";
 import { useEffect, useRef } from "react";
-import type { AccountChain, Claim, LabelView, LeadKind } from "../api/types";
+import type { AccountChain, Claim, CompanyLinkView, LabelView, LeadKind } from "../api/types";
 import { rawEdge, rawLead, rawNode } from "../lib/advanced";
 import { formatInt, formatShare, formatUnitsShort, formatUtc, shortId, plural } from "../lib/format";
 import { type Display, edgeById, isGroupId, leadPath, nodeById, nodeForLead } from "../lib/graph";
@@ -45,7 +45,7 @@ import { claimRule, combinedReasons, edgeMixed, edgeReasons, leadReasons, leadRe
 import { AccountFreezeBlock, AccountRequestBlock } from "./AccountBlocks";
 import { ListingNotice } from "./LabelNotes";
 import { RawFields } from "./Advanced";
-import { Amount, Basis, CategoryTag, CautionTag, Id, Meter } from "./bits";
+import { Amount, Basis, CategoryTag, CautionTag, Id, LinkedCompanies, Meter } from "./bits";
 import { basisTag, labelStatement } from "../lib/labelBasis";
 import { MemoryActions } from "./CaseMemory";
 import { ItemNote } from "./CaseNotes";
@@ -60,6 +60,7 @@ import { RequestBlock, useOnChainAmount } from "./RequestBlock";
 import type { Selection } from "./GraphCanvas";
 import { Glossed, Term } from "./Term";
 import { nameFromText } from "../lib/namedBy";
+import { linksAt } from "../lib/links";
 import { Why } from "./Why";
 import { MARK_WORDS, type MarkColour } from "../lib/workspace";
 import { ownPageLabel } from "../lib/pointMenu";
@@ -83,7 +84,7 @@ function leadKindTerm(kind: LeadKind, bitcoin: boolean): string {
 /** Words a lead's explanation can use that the glossary explains. */
 const EXPLANATION_TERMS = ["coinjoin", "deposit-address", "contract", "token-issuer", "sanctioned", "unexplained-credit", "mining", "utxo", "allocation"];
 
-function ClaimExplained({ claim, record, from }: { claim: Claim; record?: LabelView | null; from?: ReturnType<typeof nameFromText> }) {
+function ClaimExplained({ claim, record, from, links }: { claim: Claim; record?: LabelView | null; from?: ReturnType<typeof nameFromText>; links?: readonly CompanyLinkView[] }) {
   const t = describeClaim(claim);
   return (
     <div>
@@ -95,6 +96,7 @@ function ClaimExplained({ claim, record, from }: { claim: Claim; record?: LabelV
       {/* An inferred name: the label it rests on is on another address, with its own namer and caution. */}
       {from && <p className="small">{from.says}</p>}
       {from?.caution && <p className="small">Caution: {from.caution}</p>}
+      <LinkedCompanies links={links} />
       {t.evidence.length > 0 && (
         <ul className="evidence">
           {t.evidence.map((e, i) => (
@@ -1411,7 +1413,7 @@ function NodeDetails({
               <Term id="category">Category</Term>: {leadCategory(lead)}
             </p>
           )}
-          <ClaimExplained claim={lead.claim} record={record} from={nameFromText(t, lead)} />
+          <ClaimExplained claim={lead.claim} record={record} from={nameFromText(t, lead)} links={linksAt(t, lead)} />
           {certainPart(lead) !== null && (
             <p className="small">
               <Term id="lower-bound">Whatever the rule</Term>, at least <Amount units={certainPart(lead)!} asset={lead.asset} /> of

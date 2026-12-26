@@ -161,6 +161,10 @@ fn source_lines(out: &mut String, r: &ct_labels::LabelRecord, indent: &str) -> R
         (None, None) => {}
     }
     writeln!(out, "{indent}source {}", r.source)?;
+    for l in ct_labels::links_of(&r.entity) {
+        writeln!(out, "{indent}linked {}", l.text)?;
+        writeln!(out, "{indent}       {}", l.sources.join(" "))?;
+    }
     Ok(())
 }
 
