@@ -7,7 +7,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "ChainTrail (the names are Arkham Intelligence's, read from its public pages by a person; the tests are read from the ledgers)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it for an address (facts, attributed to it; opened one at a time by a person, nothing fetched by a program; ADR-0135)"
 as_of = "2026-12-26"
-description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what ChainTrail read on the ledger beside the name. Where ChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 112 addresses of 53 services."
+description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what ChainTrail read on the ledger beside the name. Where ChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 114 addresses of 53 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -736,10 +736,28 @@ bitcoin = [
 entity = "Bridgers"
 category = "bridge"
 role = "swap wallet"
-note = "Arkham Intelligence's public page names this address so. On the ledger 596 wallets paid both addresses here. Read on 2026-12-26: nearly every payment into them carries a note that orders a swap to another chain, such as to:USDT(TRON), which is how a bridge is paid. The ledger does not say which bridge."
+note = "Arkham Intelligence's public page names this address so. On the ledger 596 wallets paid both addresses here. Read on 2026-12-26: nearly every payment into them carries a note that orders a swap to another chain, such as to:USDT(TRON), which is how a bridge is paid. Swaps ordered into Ethereum were paid out by the contract SwftSwap, listed for SWFT, the company behind Bridgers, which bears the name out."
 bitcoin = [
     "bc1qjn7e2xk99m4g4d4j3hszxqfh4uk585jq5m6dt7",
     "bc1q0fycgp9sta5a2m9weh4y4nc8u257l33p5tzykc",
+]
+
+[[group]]
+entity = "Bridgers"
+category = "bridge"
+role = "wallet that pays out swaps into Bitcoin"
+note = "ChainTrail's own match to the two Bitcoin wallets Arkham Intelligence's public page names so. On 2026-12-24 it was spent in one transaction together with both of them, and they refill it. Its payments out carry a note such as from:695USDT(TRON), with the address the swap was paid from."
+bitcoin = [
+    "bc1q8kaht9suldvmhpn9vcmtepsh53ne9q4fdcjrhy",
+]
+
+[[group]]
+entity = "Bridgers"
+category = "bridge"
+role = "wallet that pays out swaps into USDT on Tron"
+note = "ChainTrail's own match to the Bitcoin wallets Arkham Intelligence's public page names so. In all 110 swaps into USDT on Tron tested, from three days of October and December 2026, it paid the address named in the note of the customer's Bitcoin payment; in 4 of them two payments fitted."
+tron = [
+    "TJ4KeiGTvTX4wRUgLARiwr8rGLaurmVkdZ",
 ]
 
 [[group]]

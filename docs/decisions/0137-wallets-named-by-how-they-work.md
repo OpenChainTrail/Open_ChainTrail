@@ -194,4 +194,5 @@ spent alone or with the same company only in 80 of 100 spends.
 3. **Names read by the owner**, one page at a time, each wallet's own newest payments read again first. ChangeNOW's main
    Bitcoin wallet is our own match (`named-wallets`); BtcTurk's three new wallets, Bridgers, GMO Coin, CoinDCX, Harbor,
    TeleportDAO, 1win and Kyrrex are the page's (`named-wallets-reported`), Medium. Where the ledger only shows what kind of
-   wallet it is, the note says so. Two GMO Coin wallets that no page was read for are Low.
+   wallet it is, the note says so. Bridgers' payout wallets on Bitcoin and Tron are added by the ledger alone: spent together
+   with the two named wallets, and paying the address a customer's note names in 110 of 110 swaps. Two GMO Coin wallets that no page was read for are Low.
