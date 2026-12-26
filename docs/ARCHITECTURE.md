@@ -138,7 +138,8 @@ payment alone, and `change_card.rs` by what its addresses did before and after (
 `shape.rs` sweeps and batch payouts; `service.rs` wallets as busy as a service's; `deposit.rs` addresses that only forward to a service (ADR-0045); `payout_chain.rs` a
 run of payouts that may be a service's (ADR-0098); `split.rs` a round share of a crime's money (ADR-0144); `lightning.rs` the closing of a
 Lightning channel; `dormancy.rs` long-held coins gathered by their owner, which are no deposit sweep. On every chain: `lookalike.rs` addresses made to look like another (ADR-0059);
-`pays_into.rs` a busy wallet that pays into one exchange (ADR-0100). The account chains' deposit and busy-wallet rules are in `account.rs`.
+`pays_into.rs` a busy wallet that pays into one exchange (ADR-0100),
+`fee_payer.rs` a Tron address whose fees one company's wallet pays (ADR-0150). The account chains' deposit and busy-wallet rules are in `account.rs`.
 
 ## What is said beyond the route
 
@@ -153,6 +154,7 @@ source and confidence, and each has its decision record.
 | A payment known by the address its change comes back to | `data/labels/change-addresses.toml` | `change_to_service` in `ct-trace/src/btc.rs` | ADR-0149 |
 | A swap network's vault known by its own notes | `ct-heuristics/src/btc/swap_vault.rs` | `ct-service/src/swap_vault.rs` | ADR-0148 |
 | Swaps through THORChain, NEAR Intents and Bridgers, from their public records | `ct-core/src/{swap,intents,bridgers}.rs`, `ct-heuristics/src/bridgers.rs` | `ct-service/src/swaps.rs`, `swaps/` | ADR-0104, 0125, 0147 |
+| Whose deposit address an unnamed end on Tron possibly is, by who pays its fees | `ct-heuristics/src/fee_payer.rs` | `ct-service/src/fee_payer.rs` | ADR-0150 |
 | The payout FixedFloat or SideShift possibly made for a payment | `ct-heuristics/src/{payout_match,listed_swap}.rs` | `ct-service/src/payout_match.rs` | ADR-0134, 0143 |
 | "Are these wallets connected?" | `ct-heuristics/src/btc/connect.rs`, `account/connect.rs` | `ct-service/src/connect.rs` | ADR-0115 |
 
