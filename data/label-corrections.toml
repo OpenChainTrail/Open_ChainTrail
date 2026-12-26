@@ -33,3 +33,8 @@ why = "342 deposit addresses that rested on those wallets alone taken out, 121 l
 pack = "gs-ransomware-2019"
 on = "2026-12-25"
 why = "Two Bitcoin addresses of the 2019 research data set taken out: one paid 25 to 72 people a day in 2014 and was filled from addresses labelled Bitcoin Fog, as a mixer's payout wallet is; the other took in payments of hundreds of addresses at a time in 2013, as a service that gathers its customers' payments does."
+
+[[correction]]
+pack = "matched-company-wallets"
+on = "2026-12-26"
+why = "Seven names that rested on payment settings alone taken out (Gate 2, OKX 2, Bitget, Coinbase, Nexo); one of them, called Gate, is Okpay's payout wallet (ADR-0137)."

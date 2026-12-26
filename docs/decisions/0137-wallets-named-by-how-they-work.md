@@ -246,3 +246,19 @@ spent alone or with the same company only in 80 of 100 spends.
 8. **Eleven names read on Arkham Intelligence's public pages** the same day are in `named-wallets-reported`, each with what the
    ledger shows beside it. For Crypto.com, Belqi.net and Quidax's two wallets the ledger supports the name; for the others
    (Okpay, Crypto Bot, Lemon Cash, YoBit, Robinhood, Cobo, B2C2) it only fits the kind of wallet, and the note says so.
+9. **Payment settings alone name nobody, not even at Low.** A Tron wallet called Gate for its settings was Okpay's payout wallet:
+   337 of the last 338 million dollars it received came from Okpay's collecting wallets. Gate pays withdrawals out of its
+   customers' deposit addresses, so a company that receives them looks like Gate. All 25 names with that one ground were read
+   again on 2026-12-26. Seven are out (Gate two, OKX two, Bitget, Coinbase and Nexo one each). Eighteen of Upbit's stay and
+   become Medium, because point 10 gives them a second sign.
+10. **Upbit's ether paying wallets come in groups.** One wallet of the old group opens 20 to 100 new ones within minutes, each with
+   the same tiny sum for fees. The new group takes over within a day, and the old one falls silent. Followed back by the openers:
+   2023-04-10, 2023-09-06, 2024-01-04, 2024-06-01, 2024-10-01, 2025-11-27 and 2026-10-31. Why Upbit: the last two groups fill
+   Upbit's one-coin wallets (one member paid 293 of them and no other company's kind); three members already carried Upbit's
+   name, one of them by Etherscan's tag, and none another company's; one reserve wallet sent about 97 in 100 of its 1.24 million
+   ether to the groups; and 97 of the 100 wallets of October 2024 paid for the last time on 2025-11-26, the day of Upbit's theft.
+   342 wallets and the reserve wallet are named, Medium. A wallet with fewer than 60 payees was left out (one). Whether the
+   same way of opening wallets names other exchanges' is not measured yet, so it is no rule.
+11. **Thirty-nine more moved Tron wallets**, by point 6's rule: HTX 26 (each with the day it was read in use), Okpay 7, BitoPro and
+   Crypto Bot 2 each, WestWallet and MaskEX 1 each; Crypto Bot's and MaskEX's Low. On 98 weekly days the rule was right 194
+   times and never wrong.

@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are Arkham Intelligence's, read from its public pages by a person)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it (facts, attributed to it; ADR-0135, ADR-0137)"
 as_of = "2026-12-26"
-description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 110 addresses of 20 services."
+description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 119 addresses of 22 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -516,4 +516,87 @@ role = "wallet that collects customers' deposits"
 note = "581 deposit addresses emptied into it are also emptied into this service's labelled wallets, 87 in 100 of them into no other service's (95 single days, January 2023 to December 2026). It shares 81 quiet addresses, used by 20 wallets or fewer, with them. An open list of card companies' receiving wallets names it too (paymentRecipients of RedotPay in helpers/crypto-card.ts)."
 ethereum = [
     "0x84c0e85a8aeb537c5b12cc5d9cd168bfe3390673",
+]
+
+[[group]]
+entity = "Okpay"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "The name rests on Arkham Intelligence's public page for Okpay's wallet TKEMiZStBLnCq5ru1a3r7WTKVzfaSu3Mak; the rest is read from the ledger. Since August 2026 it collects from the same deposit addresses as that wallet, got 275 million dollars from it in its first weeks, and sends all it gathers to Okpay's payout wallet."
+tron = [
+    "TFDUbKniPoo9Aoq3HivkZrwQsyy7aiW1W5",
+]
+
+[[group]]
+entity = "Okpay"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "The name rests on Arkham Intelligence's public page for Okpay's wallet TKEMiZStBLnCq5ru1a3r7WTKVzfaSu3Mak; the rest is read from the ledger. It collects from the same deposit addresses as that wallet and fills the same payout wallets."
+tron = [
+    "TYYJyhn4HUfETH9STe1JyKXHjjUKQrZus5",
+]
+
+[[group]]
+entity = "Okpay"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "The name rests on Arkham Intelligence's public page for Okpay's wallet TKEMiZStBLnCq5ru1a3r7WTKVzfaSu3Mak; the rest is read from the ledger. It collected from the same deposit addresses and handed its last 2.07 million dollars to that wallet on 2025-03-12, the hour that one opened."
+tron = [
+    "TPwMZrZNKZt8rNmPNjrRHBt7U82bzSSSSs",
+]
+
+[[group]]
+entity = "Okpay"
+category = "payment_processor"
+role = "payout wallet"
+note = "The name rests on Arkham Intelligence's public page for Okpay's wallet TKEMiZStBLnCq5ru1a3r7WTKVzfaSu3Mak; the rest is read from the ledger. 263.6 of the last 264 million dollars it got came from Okpay's collecting wallet of the time; in use from 2024-08-07 to 2025-03-12, when it handed over to the next payout wallet."
+tron = [
+    "TUFdgdFjCoQefqNfamYPuyDsRkv471hs54",
+]
+
+[[group]]
+entity = "Okpay"
+category = "payment_processor"
+role = "payout wallet"
+note = "The name rests on Arkham Intelligence's public page for Okpay's wallet TKEMiZStBLnCq5ru1a3r7WTKVzfaSu3Mak; the rest is read from the ledger. 110.66 of the last 110.69 million dollars it got came from that wallet; in use from 2025-03-12 to 2025-12-01."
+tron = [
+    "TVud6AQ4nMQsVXUm4CvPQQ8Ygj9LUyhHyV",
+]
+
+[[group]]
+entity = "Okpay"
+category = "payment_processor"
+role = "payout wallet"
+note = "The name rests on Arkham Intelligence's public page for Okpay's wallet TKEMiZStBLnCq5ru1a3r7WTKVzfaSu3Mak; the rest is read from the ledger. 337 of the last 338 million dollars it got came from Okpay's collecting wallets; in use from 2026-03-26 to 2026-11-07, when it handed over to the next payout wallet. Until 2026-12-26 it was wrongly called Gate here."
+tron = [
+    "TYCBsKvJSrLoj6pudJCLFNFYdBcntNP1gU",
+]
+
+[[group]]
+entity = "Okpay"
+category = "payment_processor"
+role = "payout wallet"
+note = "The name rests on Arkham Intelligence's public page for Okpay's wallet TKEMiZStBLnCq5ru1a3r7WTKVzfaSu3Mak; the rest is read from the ledger. 391 of the last 391.5 million dollars it got came from Okpay's collecting wallets; in use since 2026-11-07."
+tron = [
+    "TSXWz7AHpAmyZMiads8MqYpN4VgEfF8wCo",
+]
+
+[[group]]
+entity = "Crypto Bot"
+category = "wallet_service"
+confidence = "low"
+role = "main wallet"
+note = "2,452 of its 3,131 depositors also pay the wallet Arkham Intelligence's public page names Crypto Bot, which opened on 2024-12-20, the week this one fell silent. Low: almost no money went straight between the two."
+tron = [
+    "TXeLzi1AV2XKaa3fRrT4vt7jEsg7ZJeWAU",
+]
+
+[[group]]
+entity = "Crypto Bot"
+category = "wallet_service"
+confidence = "low"
+role = "main wallet"
+note = "632 of its depositors also pay the wallet Arkham Intelligence's public page names Crypto Bot, and it handed its last 861,678 dollars to TXeLzi1AV2XKaa3fRrT4vt7jEsg7ZJeWAU on 2023-10-02, the hour that one opened. Low: it rests on that wallet's own uncertain name."
+tron = [
+    "TVM5iVGCP5K6moy7SV3qk8hQ5soEJTGikC",
 ]
