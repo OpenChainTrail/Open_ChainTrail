@@ -187,7 +187,10 @@ spent alone or with the same company only in 80 of 100 spends.
    before December 2026 was read: of 18 vaults the nodes listed that month 14 were active, and all 14 were found, each with
    the right network. No address carried another company's label.
 2. **Built in:** the 89 of 107 vaults since 1 September that the packs read from the nodes lack (`thorchain-past-vaults`,
-   Medium). Those packs are read once a week, and a vault can open and close in between: four did in December.
+   Medium). Those packs are read once a week, and a vault can open and close in between: four did in December. The same
+   vaults' addresses on Ethereum, Arbitrum One, Base and Tron (228) are worked out from the vault's public key, which every
+   payment out on Bitcoin shows: of the vaults the nodes list, 17 of 17 on Ethereum and 14 of 14 on Tron came out right,
+   and each address taken has been used on its chain.
 3. **Names read by the owner**, one page at a time, each wallet's own newest payments read again first. ChangeNOW's main
    Bitcoin wallet is our own match (`named-wallets`); BtcTurk's three new wallets, Bridgers, GMO Coin, CoinDCX, Harbor,
    TeleportDAO, 1win and Kyrrex are the page's (`named-wallets-reported`), Medium. Where the ledger only shows what kind of

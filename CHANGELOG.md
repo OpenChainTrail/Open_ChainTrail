@@ -144,7 +144,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - About 1.1 million Tron deposit addresses of 38 services are named by who pays their fees, and some 1,800 wallets of 80 services by
   how they work, each rule tested on days not used to make it (ADR-0137).
 - 251 Ethereum and 14 Tron wallets that run copied addresses (address poisoning) are labelled as such, by what they did (ADR-0137).
-- Bitcoin paid into THORChain or Maya Protocol since September 2026 is recognised at 89 vaults that were already closed (ADR-0137).
+- Money paid into THORChain or Maya Protocol since September 2026 is recognised at 89 more vaults, on Bitcoin, Ethereum, Arbitrum One, Base and Tron (ADR-0137).
 - 466 more wallets of services are named: 36 main wallets on Bitcoin (ChangeNOW, BtcTurk, KuCoin, Bithumb, GMO Coin and others),
   and 430 deposit and collecting wallets on Ethereum and Tron, most of them at Bybit, Binance and OKX (ADR-0137).
 - ShapeShift is named on Bitcoin for the first time: 6,306 of its deposit addresses of 2019 and 2020, from a
