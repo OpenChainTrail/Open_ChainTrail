@@ -2161,6 +2161,8 @@ export interface SwapVia {
   contract: Address;
   /** Its label, or its verified contract name, when known. */
   name: string | null;
+  /** This transfer stands for an equal share between so many assets, whose worth beside each other is not known (ADR-0152). */
+  equal?: number | null;
 }
 
 export interface AccountTraceStats {

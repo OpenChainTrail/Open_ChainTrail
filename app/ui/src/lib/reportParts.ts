@@ -310,7 +310,7 @@ export function routeSteps(t: Trace, leadIndex: number, max = ROUTE_STEPS, short
   const tail = all.length > max ? max - head : 0;
   const shown = [...all.slice(0, head), ...all.slice(all.length - tail)];
   // Counted in transfers: "step" is the trace's own count, on the Route tab and in the tables.
-  const between = betweenText(all.slice(head, all.length - tail).reduce((n, r) => n + r.length, 0), where, changesText(all, (k) => k >= head && k < all.length - tail));
+  const between = betweenText(all.slice(head, all.length - tail).reduce((n, r) => n + r.length, 0), where, changesText(all, (k) => k >= head && k < all.length - tail), inferredText(all, (k) => k >= head && k < all.length - tail));
   const steps: RouteStep[] = [];
   let at: string | null = null;
   if (head === 0) steps.push({ point: point(all[0]![0]!.from), link: null });
@@ -374,9 +374,17 @@ export function routeTitle(t: Trace, i: number): string {
   return `Route ${back ? "from" : "to"} the lead “${l.title}” (${there.length > 1 ? `${share} by this way; ${formatShare(all, t.shareBase)} ${back ? "came from" : "reached"} this address in all` : share})`;
 }
 
-function betweenText(n: number, where: string, changed: string[]): string {
+function betweenText(n: number, where: string, changed: string[], inferred: string): string {
   const became = changed.length > 0 ? `. On the way ${changed.join("; then ")}` : "";
-  return `(${formatInt(n)} more transfer${n === 1 ? "" : "s"} of this path between these two points${became}: ${where})`;
+  return `(${formatInt(n)} more transfer${n === 1 ? "" : "s"} of this path between these two points${became}${inferred ? `. ${inferred}` : ""}: ${where})`;
+}
+
+/** Whether a guess stands among the steps `left` says are left out: a payment followed as likely change is an
+ * inference the whole rest of the route hangs on, so a route printed without it says that it is there. */
+function inferredText(all: RouteRow[][], left: (k: number) => boolean): string {
+  const guessed = all.filter((rows, k) => left(k) && rows.some((r) => r.role.role === "change")).length;
+  if (guessed === 0) return "";
+  return `${guessed === 1 ? "One of these steps is" : `${formatInt(guessed)} of these steps are`} inferred, not an on-chain fact: the likely change of a payment, which its payer keeps`;
 }
 
 const wrapped = (a: MAsset, b: MAsset) => a.decimals === b.decimals && (`W${a.symbol}` === b.symbol || a.symbol === `W${b.symbol}`);
@@ -404,6 +412,12 @@ function changesText(all: RouteRow[][], left: (k: number) => boolean): string[] 
 export function routeChanges(t: Trace, leadIndex: number): string[] {
   const table = routeTable(t, leadIndex);
   return table ? changesText(waySteps(routeWays(table.rows)[0] ?? []), () => true) : [];
+}
+
+/** Likewise the guesses on it: empty where every step is on-chain. */
+export function routeInferred(t: Trace, leadIndex: number): string {
+  const table = routeTable(t, leadIndex);
+  return table ? inferredText(waySteps(routeWays(table.rows)[0] ?? []), () => true) : "";
 }
 
 /** A picture of the main route(s). `table`: the report has its transfers part. */

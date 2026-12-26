@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 import type { AccountTraceView } from "../api/types";
 import sdny from "../../fixtures/tron_trace_sdny.json";
 import several from "../../fixtures/synthetic-eth_trace_several_backward.json";
+import { equalSwapWords } from "./meaning";
 import { isAllocated, toTrace } from "./model";
 import { routeSteps } from "./reportParts";
 import { routeTable } from "./routeTable";
 import { storyRoute } from "./story";
 
-// Review 19, suggestion 1: a trace taken further back from an end that was itself a share said "5,939,240.67
+// A trace taken further back from an end that was itself a share said "5,939,240.67
 // USDT moved", "On-chain fact", of a transaction that moved 49,900,000.
 
 type View = AccountTraceView;
@@ -58,5 +59,11 @@ describe("a share carried over from an earlier trace is never called a fact", ()
       const t = toTrace(view as unknown as View);
       for (const e of t.graph.edges.filter((x) => x.role.role === "seed")) expect(isAllocated(t, e)).toBe(false);
     }
+  });
+});
+
+describe("a swap that paid out assets that cannot be compared (ADR-0152)", () => {
+  it("is said as an equal share, and why", () => {
+    expect(equalSwapWords(2)).toMatch(/one of 2 equal shares: .* not known/);
   });
 });

@@ -8,6 +8,7 @@ import type { CalendarAnswerView, Verification, VerifyRequest } from "../api/typ
 import { type BundleAnswers, type BundleParts, bundleAnswers, bundleFiles, groupedFingerprint, timestampFiles } from "./bundle";
 import { logReport } from "./caseReportData";
 import { isDemo } from "./demo";
+import { importedBundleText } from "./imported";
 import { download, exportBaseName, jsonExportText, leadsCsvWithProvenance, provenance, status } from "./export";
 import type { AnyTrace } from "./graph";
 import { toTrace } from "./model";
@@ -39,7 +40,7 @@ export async function exportBundle(
   const t = toTrace(view);
   const made = new Date();
   const s = await status();
-  const meta = provenance(t, s, made);
+  const meta = provenance(t, s, made, isDemo(), ctx.imported);
   // No record kept (or it cannot be read): the bundle is made without it and says so.
   const facts = target ? await call("trace_evidence", target).then((e) => e.text, () => null) : null;
   const traceRequests = t.source.view.data?.requests ?? null;
@@ -56,10 +57,11 @@ export async function exportBundle(
     app: `OpenChainTrail${s ? ` ${statusVersion(s)}` : meta.app_version ? ` ${meta.app_version}` : ""}`,
     subject: meta.settings,
     demo: isDemo(),
+    imported: ctx.imported ? importedBundleText(ctx.imported) : undefined,
     made,
     pdf: await traceReportPdf(view, { ...ctx, verification: verification ?? undefined }, log),
     html: await traceReportHtml(view, { ...ctx, verification: verification ?? undefined }, log),
-    json: jsonExportText(t, verification, s, made),
+    json: jsonExportText(t, verification, s, made, ctx.imported),
     labelFile: t.source.view.data ? fetchedPacksText(t.source.view.data.labels) : null,
     leads: leadsCsvWithProvenance(t, meta),
     facts,

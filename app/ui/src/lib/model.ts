@@ -73,7 +73,7 @@ export const BTC: MAsset = { symbol: "BTC", decimals: 8, contract: null };
  * cross-chain link, not a transfer of this chain. */
 /** Likely change that may be one of two shares instead: `split`, the shares in percent (ADR-0144). */
 export type SplitRole = Extract<FlowRole, { role: "change" }> & { split?: [number, number] };
-export type MRole = SplitRole | Exclude<FlowRole, { role: "change" }> | { role: "swap" } | { role: "seed" } | { role: "bridge"; status: CrossStatus };
+export type MRole = SplitRole | Exclude<FlowRole, { role: "change" }> | { role: "swap"; equal?: number } | { role: "seed" } | { role: "bridge"; status: CrossStatus };
 
 /** One transfer into a bridge: the lead at the bridge (index into `Trace.leads`) and which of
  * its `bridgeExits`. */
@@ -1001,7 +1001,7 @@ export function fromAccount(view: AccountTraceView): Trace {
       amount,
       equiv,
       certain: certainOf(e.certain),
-      role: s ? { role: "swap" } : e.role,
+      role: s ? { role: "swap", ...(e.swap?.equal ? { equal: e.swap.equal } : {}) } : e.role,
       peel: false,
       note: e.note,
       mixed_in: e.mixed_in,

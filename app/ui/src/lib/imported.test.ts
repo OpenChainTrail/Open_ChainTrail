@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { TraceView, Verification } from "../api/types";
 import colonial from "../../fixtures/btc_trace_colonial.json";
-import { provenance } from "./export";
+import { jsonExportText, leadsCsvWithProvenance, provenance } from "./export";
+import { type BundleParts, bundleReadme } from "./bundle";
 import { renderHtml } from "./html";
-import { IMPORTED_BADGE, IMPORTED_CHECKED_BADGE, clearsImported, importedMark, isImported, isImportedChecked } from "./imported";
+import { IMPORTED_BADGE, IMPORTED_CHECKED_BADGE, clearsImported, importedBundleText, importedMark, isImported, isImportedChecked } from "./imported";
 import { toTrace } from "./model";
 import { type Block, traceReport } from "./report";
 import { shortReport } from "./reportShort";
@@ -60,5 +61,22 @@ describe("the mark in every report (ADR-0088 part B)", () => {
     }
     // A trace made on this computer carries none.
     expect(text(traceReport(t, {}, when).blocks)).not.toContain("Imported from another case file");
+  });
+
+  it("is in the data files too: JSON, every row of the CSV, the bundle's README", () => {
+    for (const [mark, words] of [
+      ["not_checked", IMPORTED_BADGE],
+      ["checked", IMPORTED_CHECKED_BADGE],
+    ] as const) {
+      expect(JSON.parse(jsonExportText(t, null, null, when, mark)).chaintrail_export.imported).toContain(words);
+      const rows = leadsCsvWithProvenance(t, provenance(t, null, when, false, mark)).trim().split("\r\n").slice(1);
+      expect(rows.length).toBeGreaterThan(0);
+      for (const row of rows) expect(row).toContain(words);
+      const parts = { app: "", subject: "", made: when, facts: null, traceRequests: null, check: null, imported: importedBundleText(mark) } as unknown as BundleParts;
+      expect(bundleReadme(parts).replace(/\s+/g, " ")).toContain(words);
+      expect(bundleReadme(parts).indexOf("Imported")).toBeLessThan(bundleReadme(parts).indexOf("What is in this bundle"));
+    }
+    expect(jsonExportText(t, null, null, when)).not.toContain("Imported from another case file");
+    expect(leadsCsvWithProvenance(t, provenance(t, null, when, false))).not.toContain("Imported");
   });
 });

@@ -11,7 +11,7 @@ import { sentAcross } from "./cross";
 import type { Claim, Confidence, EntityCategory, LabelView } from "../api/types";
 import { knownToken } from "./assets";
 import { formatShare, formatUnitsShort, formatUtcDate, shortId } from "./format";
-import { CONFIDENCE_NAMES, CRIME_CATEGORIES, categoryName, describeClaim, historyLimit, splitWords } from "./meaning";
+import { CONFIDENCE_NAMES, CRIME_CATEGORIES, categoryName, describeClaim, equalSwapWords, historyLimit, splitWords } from "./meaning";
 import { type MAsset, type MLead, type Trace, RULE_NAMES, assetKey, foundBySpend, isAllocated, isAtStart, mostlyCertain, leadKind, leadMeaning, leadName, leadShare, severalStarts } from "./model";
 import { formatInt, plural } from "./format";
 import { type StartsAnswer, startsAnswer } from "./starts";
@@ -433,6 +433,13 @@ export function heldText(t: Trace, share: string, leads: number[] = []): string 
  * saying why). Null when every lead's amount is an on-chain amount. */
 export function sharesNote(t: Trace): string | null {
   if (!t.leads.some((l) => isAllocated(t, l))) return null;
+  const equal = Math.max(0, ...t.graph.edges.map((e) => (e.role.role === "swap" ? (e.role.equal ?? 0) : 0)));
+  return equal > 0
+    ? `${mixedNote(t)} A swap on the way ${t.direction === "forward" ? "paid out" : "took in"} ${equal} assets whose worth beside each other is not known, so each is counted as an equal share: check that swap before relying on the shares after it.`
+    : mixedNote(t);
+}
+
+function mixedNote(t: Trace): string {
   const who = t.direction === "forward" ? "On the way, these funds were mixed with other money" : "On the way back, these funds were mixed with other money";
   const certain = mostlyCertain(t);
   if (certain)
@@ -1260,7 +1267,7 @@ function rowText(r: RouteRow, bitcoin: boolean): string {
     case "bridge":
       return `${amount} was sent into a bridge to another chain.`;
     case "swap":
-      return r.to.kind === "swap" ? `${amount} was given in a swap.` : `${amount} came out of a swap.`;
+      return `${amount} ${r.to.kind === "swap" ? "was given in a swap" : "came out of a swap"}${r.role.equal ? `, ${equalSwapWords(r.role.equal)}` : ""}.`;
     case "change":
       if (r.role.split) return `${amount} moved from ${endName(r.from)} to ${endName(r.to)}. ${splitWords(r.role.split)} The trace's own rule reads this part as the sender's change (inferred, ${CONFIDENCE_NAMES[r.role.confidence].toLowerCase()} confidence).`;
       return `${amount} went back to the sender, likely as change (inferred, ${CONFIDENCE_NAMES[r.role.confidence].toLowerCase()} confidence).`;

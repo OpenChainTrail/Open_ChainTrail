@@ -9,7 +9,7 @@
 
 import type { CrossStatus } from "./cross";
 import { leadPath, nodeForLead } from "./graph";
-import { CONFIDENCE_NAMES } from "./meaning";
+import { CONFIDENCE_NAMES, equalSwapWords } from "./meaning";
 import { traceNames } from "./names";
 import {
   type MAsset,
@@ -339,7 +339,7 @@ export function rowWhat(r: RouteRow): string {
     case "seed":
       return "The payment traced back";
     case "swap":
-      return r.to.kind === "swap" ? "Given in a swap" : "Received from a swap";
+      return `${r.to.kind === "swap" ? "Given in a swap" : "Received from a swap"}${r.role.equal ? ` (${equalSwapWords(r.role.equal)})` : ""}`;
     case "change":
       return r.role.split
         ? `Change back to the sender, or one share of ${/^8/.test(String(r.role.split[0])) ? "an" : "a"} ${r.role.split[0]}/${r.role.split[1]} split (inferred, ${CONFIDENCE_NAMES[r.role.confidence].toLowerCase()} confidence)`
