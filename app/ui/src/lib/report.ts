@@ -567,7 +567,6 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   for (const n of otherLimitNotes(t)) out.push({ kind: "text", text: n });
   out.push(...pastServiceBlocks(t, ctx.past ?? null));
   out.push(...matchedStartBlocks(ctx.matched));
-  out.push(...lookBlocks(ctx.look));
 
   // The key figures, the answer, then the pictures: the route that carries most of the funds,
   // the whole graph and the scene (ADR-0047, ADR-0058).
@@ -579,6 +578,8 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   if (!ctx.answered) out.push(...freezeRouteBlocks(t, ctx.freeze));
   out.push(...busyStartBlocks(t));
   if (!ctx.answered) out.push(...answerBlocks(t, { level: 2, text: "The answer" }, true, ctx.own === true, ctx.past ?? null));
+  // The look one step past a sweep is a lead beside the answer: after it, never before it.
+  out.push(...lookBlocks(ctx.look));
   out.push(...payoutChainBlocks(t));
   if (!ctx.past) out.push(...paysIntoBlocks(t));
   out.push(...swapBlocks(t));
