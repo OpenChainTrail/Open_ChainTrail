@@ -38,7 +38,7 @@ export function shortLabel(name: string): string {
   }
   // "Sent to a contract that calls itself Seaport": the whole sentence is in the details.
   const contract = /^Sent to a contract that calls itself (.+)$/.exec(name)?.[1];
-  if (contract) return shortLabel(`Contract ${contract}`);
+  if (contract) return `Contract “${clipName(contract, LINE_MAX - 11)}”`;
   // "Colonial Pipeline ransom (2021): the FBI's "Subject Address"": the case's own words for
   // the address, which tell two addresses of one case apart.
   const year = /^.{3,80}? \(\d{4}\): (.{3,})$/.exec(name);
@@ -98,6 +98,8 @@ const LOW = " (Low)";
 
 /** A name as the 2D and 3D views draw it; `low`: from a label of low confidence, said so (ADR-0083). */
 export function drawnName(name: string, low: boolean): string {
+  // What a contract calls itself names nobody and takes a line more: the details say it.
+  if (/^Contract “/.test(name)) return "Sent to a contract";
   return low ? `${clipName(name, 26)}${LOW}` : clipName(name);
 }
 
