@@ -5,8 +5,8 @@ title = "Services' wallets matched by how they work, under a third party's name"
 source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md"
 publisher = "ChainTrail (read from the ledgers; the services' names are Arkham Intelligence's, read from its public pages by a person)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it (facts, attributed to it; ADR-0135, ADR-0137)"
-as_of = "2026-12-25"
-description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 85 addresses of 15 services."
+as_of = "2026-12-26"
+description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 91 addresses of 16 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -326,4 +326,24 @@ role = "wallet that collects customers' deposits"
 note = "The deposit addresses emptied into it are lent energy by a wallet that serves this service only, over all periods read together. A second sign agrees: two or more of the addresses that pay into it also pay this service's labelled wallets."
 tron = [
     "TCqK3jDKHkvN2kVpxWMSxhFJYTFDEVo7SU",
+]
+
+[[group]]
+entity = "HitBTC"
+role = "collecting wallet"
+note = "Read on 2026-12-26: of its newest 200 USDT payments, 95 in 100 dollars or more go to HitBTC's hot wallet TJbZXZR9Hru126DiYevDiwVeP1sGoigvU9 and all the rest to HitBTC's paying wallet TJtEySoVuAkk3xwXghLgrUFVKSMq9JkE18."
+tron = [
+    "TSc4Bc4CNuDJZYwzgZhueqXbmyT89xCYqD",
+    "TSG3Ae3MVXVr4n8kHT5JSBdwBnBYQyhkRK",
+    "TRLWnRCwWyJ76WdwNKvawVq3x6k2Y4EuEg",
+    "TD64NDwZfQB6UASW2Xz6hWrz1T12p1pxL7",
+    "TBtfrdjXumsQ9Kxm2Zbvvu14ER16regLxX",
+]
+
+[[group]]
+entity = "HitBTC"
+role = "paying wallet"
+note = "Read on 2026-12-26: HitBTC's hot wallet TJbZXZR9Hru126DiYevDiwVeP1sGoigvU9 sent 197 of the newest 200 USDT payments into it, 68 million, and it pays 158 different wallets in its newest 200 payments."
+tron = [
+    "TJtEySoVuAkk3xwXghLgrUFVKSMq9JkE18",
 ]
