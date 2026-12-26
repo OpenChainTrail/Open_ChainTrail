@@ -375,10 +375,14 @@ const MOVING_CONTRACTS: [(&str, JsonField, JsonField); 3] = [
     ),
 ];
 
+/// The contract type of a loan of energy or bandwidth (ADR-0150).
+const LOAN: &str = "DelegateResourceContract";
+
 /// Whether the node's JSON rendering of a transaction's first contract says what its raw
 /// bytes (already hashed to the id) say: the contract type, and for the types of
 /// [`MOVING_CONTRACTS`] the owner, the address paid and the amount. `Err`: what differs.
-/// For every other type only the type is compared.
+/// For a loan of energy ([`LOAN`]) the lender and the receiver; for every other type only the
+/// type is compared.
 fn json_matches_raw(raw: &[u8], contract: &Value) -> std::result::Result<(), String> {
     let not_read = || "the raw transaction could not be read".to_string();
     // Transaction.raw: field 11 `contract` (the first); Contract: field 2 `parameter`, an
@@ -394,14 +398,16 @@ fn json_matches_raw(raw: &[u8], contract: &Value) -> std::result::Result<(), Str
             "contract type {kind:?} (the raw transaction: {url})"
         ));
     }
-    let Some((_, (paid, paid_at), (amount, amount_at))) =
-        MOVING_CONTRACTS.iter().find(|m| m.0 == kind)
-    else {
-        return Ok(());
+    let moving = MOVING_CONTRACTS.iter().find(|m| m.0 == kind);
+    let (paid, paid_at) = match moving {
+        Some((_, paid, _)) => *paid,
+        // DelegateResourceContract: 1 owner_address, 2 resource, 3 balance, 4 receiver_address.
+        None if kind == LOAN => ("receiver_address", 4),
+        None => return Ok(()),
     };
     let message = pb_fields(pb_bytes(&any, 2).unwrap_or_default()).ok_or_else(not_read)?;
     let value = &contract["parameter"]["value"];
-    for (name, at) in [("owner_address", 1), (*paid, *paid_at)] {
+    for (name, at) in [("owner_address", 1), (paid, paid_at)] {
         let stated = value[name]
             .as_str()
             .unwrap_or_default()
@@ -411,6 +417,9 @@ fn json_matches_raw(raw: &[u8], contract: &Value) -> std::result::Result<(), Str
             return Err(format!("{name} {stated:?} (the raw transaction: {held:?})"));
         }
     }
+    let Some((_, _, (amount, amount_at))) = moving else {
+        return Ok(());
+    };
     let stated = match &value[*amount] {
         Value::Null => Some(0),
         v => v.as_i64(),
@@ -756,6 +765,35 @@ impl FactSource for TronNode {
         signed_by(hash, one)
             .map(Some)
             .ok_or_else(|| bad(&self.name, format!("{hash}: its signature gives no key")))
+    }
+
+    /// The two addresses of a loan, read against the transaction's raw bytes; that it took
+    /// effect is the node's word.
+    async fn fee_loan(&self, hash: &str) -> Result<Option<(String, String)>> {
+        let hash = check_hash(hash)?;
+        let Some((t, raw)) = self.transaction(hash).await? else {
+            return Ok(None);
+        };
+        let contract = &t["raw_data"]["contract"][0];
+        json_matches_raw(&raw, contract).map_err(|why| {
+            bad(
+                &self.name,
+                format!("{hash}: the transaction as the node renders it differs from its raw bytes: {why}"),
+            )
+        })?;
+        let done = executed(&self.name, hash, t["ret"][0]["contractRet"].as_str(), false)?;
+        if contract["type"].as_str() != Some(LOAN) || !done {
+            return Ok(None);
+        }
+        let value = &contract["parameter"]["value"];
+        let at = |field: &str| value[field].as_str().and_then(tron_from_hex41);
+        match (at("owner_address"), at("receiver_address")) {
+            (Some(lender), Some(receiver)) => Ok(Some((lender, receiver))),
+            _ => Err(bad(
+                &self.name,
+                format!("{hash}: a loan without its addresses"),
+            )),
+        }
     }
 
     async fn tx(&self, hash: &str, _block: Option<u64>) -> Result<Option<TxFacts>> {
@@ -1750,7 +1788,7 @@ impl FactSource for Tronscan {
 mod raw_bytes {
     //! The node's JSON against the raw bytes, on one real transaction of each contract type
     //! whose fields make a movement (`/wallet/gettransactionbyid`, saved under
-    //! `ct-providers/tests/fixtures/trongrid`: `early`, `tx_usdt`, `participate`).
+    //! `ct-providers/tests/fixtures/trongrid`: `early`, `tx_usdt`, `participate`, `between`).
 
     use super::json_matches_raw;
     use serde_json::{Value, json};
@@ -1758,6 +1796,17 @@ mod raw_bytes {
     const TRANSFER: &str = "0a029e4f22088aa09b07623e134b40a8f6a1dfc32c5a69080112650a2d747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e5472616e73666572436f6e747261637412340a15410d0707963952f2fba59dd06f2b425ace40b492fe1215415e2cc2903c1b9718ad073bbd868a51ad6c85e21d18a0a7d68c58";
     const TRIGGER: &str = "0a02d1512208d3f5df3d20d53baa40e8e38fcba22d5aae01081f12a9010a31747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e54726967676572536d617274436f6e747261637412740a15412e1934759faf93497d6742208e2e521f7043e2ff121541a614f803b6fd780986a42c78ec9c7f77e6ded13c2244a9059cbb000000000000000000000041e35aad402cd9c6c27fc0ed26cf3a3c2af4973b6e000000000000000000000000000000000000000000000000000000000000000a70fba18ccba22d900180c2d72f";
     const PARTICIPATE: &str = "0a02aa04220890e28de05e85435c40b087c7e3c32c5a7a080912760a3a747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e506172746963697061746541737365744973737565436f6e747261637412380a154124a3c8d93af4f2a4317359b4d19f88a9e0c4d49e1215414d1ef8673f916debb7e2515a8f3ecaf2611034aa1a045345454420c0843d7080b0edff9ae1ee9d15";
+
+    const LOAN: &str = "0a024385220846b5c3dfe061b6bd40a8ddbfbfaa345a730839126f0a35747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e44656c65676174655265736f75726365436f6e747261637412360a15412a0bc323d8654fb825e303852b97b1ab1a17c04d10011880b095e4202215411458684fd958dd8375bb00003a158e573ff58c7e70fa90bcbfaa34";
+
+    fn loan() -> Value {
+        json!({"parameter": {"value": {
+            "balance": 8800000000u64,
+            "resource": "ENERGY",
+            "receiver_address": "411458684fd958dd8375bb00003a158e573ff58c7e",
+            "owner_address": "412a0bc323d8654fb825e303852b97b1ab1a17c04d"
+        }, "type_url": "type.googleapis.com/protocol.DelegateResourceContract"}, "type": "DelegateResourceContract"})
+    }
 
     fn transfer() -> Value {
         json!({"parameter": {"value": {
@@ -1793,6 +1842,7 @@ mod raw_bytes {
         assert_eq!(check(TRANSFER, &transfer()), Ok(()));
         assert_eq!(check(TRIGGER, &trigger()), Ok(()));
         assert_eq!(check(PARTICIPATE, &participate()), Ok(()));
+        assert_eq!(check(LOAN, &loan()), Ok(()));
     }
 
     #[test]
@@ -1821,6 +1871,16 @@ mod raw_bytes {
             (
                 TRANSFER,
                 changed(transfer(), "owner_address", other.clone()),
+                "owner_address",
+            ),
+            (
+                LOAN,
+                changed(loan(), "receiver_address", other.clone()),
+                "receiver_address",
+            ),
+            (
+                LOAN,
+                changed(loan(), "owner_address", other.clone()),
                 "owner_address",
             ),
             // A call that sends no TRX has no `call_value` in its bytes.

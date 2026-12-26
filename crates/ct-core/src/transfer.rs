@@ -34,6 +34,27 @@ pub struct SignedTx {
     pub key: Address,
 }
 
+/// A loan of energy or bandwidth to a Tron account, which pays the network's fees with it
+/// (ADR-0150).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FeeLoan {
+    pub tx_hash: String,
+    pub block_height: u64,
+    pub time: u64,
+    pub lender: Address,
+}
+
+/// The newest page of a Tron account's transactions, read for who pays its fees (ADR-0150).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FeePage {
+    /// Loans to the account, in the page's order (newest first).
+    pub loans: Vec<FeeLoan>,
+    /// Payments of USDT the account made there: the block and who was paid.
+    pub paid: Vec<(u64, Address)>,
+    /// The account has older transactions than these.
+    pub more: bool,
+}
+
 /// Who holds the owner's right over a Tron account: the right that moves everything and changes
 /// who may (ADR-0142). A signature counts by the weight of its key, and the right takes `threshold`.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -793,6 +793,8 @@ pub struct PackView {
     pub codes: usize,
     /// Company keys the pack lists (ADR-0132), each naming every address that holds it.
     pub keys: usize,
+    /// Wallets the pack lists as paying a company's deposit addresses' fees (ADR-0150).
+    pub lenders: usize,
     pub origin: String,
     pub category: EntityCategory,
     pub confidence: Confidence,
@@ -1103,6 +1105,11 @@ pub struct AccountTraceView {
     /// among the ends looked at, or not looked for (another chain, a backward trace).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pays_into: Vec<PaysIntoView>,
+    /// Ends no label names whose fees are paid by a wallet that serves one company's addresses
+    /// only (Tron, ADR-0150): said beside the trace, they change no lead. Empty: none found among
+    /// the ends looked at, or not looked for.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fee_payer: Vec<FeePayerView>,
     /// As [`TraceView::swaps`].
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub swaps: Vec<SwapView>,
@@ -1411,6 +1418,35 @@ pub struct PaysIntoView {
     /// The wallet's history goes on after the page read.
     pub more: bool,
     /// The trace's leads at this wallet (indexes into the report's leads).
+    pub leads: Vec<u32>,
+    pub claim: ct_core::Claim,
+}
+
+/// An end of a forward Tron trace that a wallet lent energy to which lends to the deposit
+/// addresses of one company only (TRACING.md §4.13, ADR-0150). The loan and the counts are facts
+/// read from the ledger; `claim` is the reading "possibly a deposit address of that company", an
+/// inference never surer than the lender's own label.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FeePayerView {
+    pub address: String,
+    /// The company the lender's label names, and what kind it is.
+    pub entity: String,
+    pub category: ct_core::EntityCategory,
+    /// The wallet that lent, and the loan shown ("Verify facts" reads it again).
+    pub lender: String,
+    pub loan_tx: String,
+    pub loan_time: u64,
+    /// Loans by that company's lenders on the page read, and the addresses paid USDT there.
+    pub loans: u32,
+    pub payees: u32,
+    /// What the list says of the lender: the periods it was seen in, how many addresses it
+    /// served there, its first and last day (Unix seconds), and the list's id.
+    pub periods: u32,
+    pub served: u64,
+    pub first_time: u64,
+    pub last_time: u64,
+    pub list: String,
+    /// The trace's leads at this address (indexes into the report's leads).
     pub leads: Vec<u32>,
     pub claim: ct_core::Claim,
 }

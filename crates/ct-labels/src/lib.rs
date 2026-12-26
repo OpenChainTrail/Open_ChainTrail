@@ -15,6 +15,8 @@ mod index;
 mod keys_tests;
 #[cfg(test)]
 mod kinds_tests;
+#[cfg(test)]
+mod lenders_tests;
 pub mod ofac;
 pub mod pack;
 mod sets_file;
@@ -22,8 +24,12 @@ mod update;
 
 pub use builtin::{builtin_packs, builtin_sets};
 pub use error::LabelError;
-pub use index::{BUILT_IN, FROM_LABEL_FILE, LabelIndex, LabelRecord, PackSummary, sha3_hex};
-pub use pack::{AddressSet, Basis, CodeRow, Group, KeyRow, PackFile, PackMeta, SET_RECORD};
+pub use index::{
+    BUILT_IN, FROM_LABEL_FILE, FeeLender, LabelIndex, LabelRecord, PackSummary, sha3_hex,
+};
+pub use pack::{
+    AddressSet, Basis, CodeRow, Group, KeyRow, LenderRow, PackFile, PackMeta, SET_RECORD,
+};
 pub use sets_file::{set_sets_folder, sets_file_name, sets_file_path, sets_file_sha256};
 pub use update::{PassedOver, UpdatePack};
 

@@ -4,6 +4,7 @@
 // (`reportParts.ts`, `report.ts`): the short report leaves things out and says so, and it
 // states nothing the full report does not. Made of the block kinds the writers already know.
 
+import { feePayerAt, feePayerNotes } from "./feePayer";
 import { paysIntoAt, paysIntoNotes } from "./paysInto";
 import { CHAIN_NAMES } from "./assets";
 import { isDemo } from "./demo";
@@ -20,6 +21,7 @@ import {
   type TraceContext,
   busyStartBlocks,
   payoutChainBlocks,
+  feePayerBlocks,
   paysIntoBlocks,
   swapBlocks,
   matchedStartBlocks,
@@ -217,9 +219,10 @@ export function shortRequestBlocks(t: Trace, services: number, one = false): Blo
     text: `An exchange or service can say who holds the account behind an address, usually only on an official request or a court order. How each is known is stated: a label is a third party's statement and an inferred service is a guess from behaviour, so confirm who runs it before a request is sent.${leads.slice(0, services).some(({ i }) => paidFrom(t, i)) ? " “Paid from” is the address one step before a service's wallet: the deposit address, if the service gathered it into that wallet." : ""}${t.direction === "backward" ? " In a backward trace these are the services the funds came from." : ""}`,
   });
   const paysInto = paysIntoNotes(t);
+  const feePayer = feePayerNotes(t);
   const rows = [...busy, ...leads.slice(0, services).map(({ l, i }) => {
     const asked = askedService(t, i);
-    const possibly = paysIntoAt(paysInto, i);
+    const possibly = feePayerAt(feePayer, i) ?? paysIntoAt(paysInto, i);
     const who = `${asked.title}${l.category ? `\n${leadCategory(l)}` : ""}\n${asked.known}${namedByCell(t, l)}${possibly ? `\n${possibly.cell}` : ""}`;
     const into = serviceTransfers(t, i);
     const first = into[0];
@@ -322,6 +325,8 @@ export function shortReport(
   blocks.push(...payoutChainBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
   // ADR-0100: possibly an address at a named exchange, in its one sentence.
   if (!ctx.past) blocks.push(...paysIntoBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
+  // ADR-0150: possibly a deposit address, by who pays its fees: its short words, the lender and the loan.
+  if (!ctx.past) blocks.push(...feePayerBlocks(t).filter((b) => b.kind !== "text" || b.style === "warn"));
   // ADR-0104, ADR-0125: a payment into a swap service, in its one sentence.
   blocks.push(...swapBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
   // ADR-0134: the payment out possibly made for a payment into a swap service, in its one sentence and its ids.

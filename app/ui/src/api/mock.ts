@@ -75,6 +75,9 @@ const REAL_TRACES: Record<string, () => Promise<{ default: unknown }>> = {
   // Made-up payments to a Tron address whose key also runs a labelled one on Ethereum (ADR-0133).
   "4f0c9ad2e7b1683d5ca47e20f9381bb6d57e0a9c24f8163be0d97a5c18e362f4|forward|pro_rata": () =>
     import("../../fixtures/synthetic-tron_trace_same_key.json"),
+  // A made-up payment that still lies at an address one company's wallet lent energy to (ADR-0150).
+  "5c08b1f7e92da346701bce58d3f94a6207e1bd85c6ea3f1940572bd86cf0a913|forward|pro_rata": () =>
+    import("../../fixtures/synthetic-tron_trace_fee_payer.json"),
 };
 
 /** That address, for its page. */

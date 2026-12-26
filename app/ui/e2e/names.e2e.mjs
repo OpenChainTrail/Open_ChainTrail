@@ -24,6 +24,9 @@ const SAME_KEY_PAID = "4f0c9ad2e7b1683d5ca47e20f9381bb6d57e0a9c24f8163be0d97a5c1
 const SAME_KEY_WALLET = "TPB2MpMMsN5n3qsXBKDC9duMfaCdMqQeSg";
 const SAME_KEY_ADDRESS = "TMCEEC2ozPtHbzbJ53LaPMcuQQw8YAszo4";
 const SAME_KEY_TWIN = "0x7b1fd09c36ea2584c0d35fa1962eb74d80c3e95f";
+const LENT_PAID = "5c08b1f7e92da346701bce58d3f94a6207e1bd85c6ea3f1940572bd86cf0a913";
+const LENT_TO = "TFmSAxJXpHdHrB1GD3BGEefyctzSJ7LxJ1";
+const LENDER = "TVA7UmNNMK3tSHtvTxHZbWxnH2sx53EmRD";
 const TRON_USDT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
 const USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7";
 
@@ -123,6 +126,22 @@ try {
   await others.locator("summary").click();
   check((await others.locator("a").first().getAttribute("href"))?.includes(SAME_KEY_TWIN), "and links the same key's address on Ethereum");
   await shot(page, "same-key-address.png");
+
+  // ---- Money that still lies at an address one company's wallet lent energy to (ADR-0150) --------------
+  await page.goto("about:blank");
+  await page.goto(`${BASE}/?mock=1&debug=1#/trace?chain=tron&hash=${LENT_PAID}&to=${LENT_TO}&token=${TRON_USDT}&dir=forward&run=1`);
+  const lent = page.locator("section.fee-payer");
+  await lent.waitFor({ timeout: 30000 });
+  const lentSaid = await text("section.fee-payer");
+  check(/Possibly a deposit address of Example Exchange/.test(lentSaid) && /Medium/.test(lentSaid) && (await lent.locator(".basis.inference").count()) === 1, "an address lent energy by one company's wallet is possibly that company's, inferred, with its level");
+  check(/It has not been moved on yet. Ask Example Exchange soon./.test(lentSaid), "it says the money is still there and to ask soon");
+  check(!/Example Exchange/.test(await text(".story-headline")), "the answer itself names no company");
+  await shot(page, "lent-story.png");
+  await lent.locator("details.fold > summary").first().click();
+  const lentMore = await text("section.fee-payer details.fold");
+  check(lentMore.includes(LENDER) && /does not say which customer/.test(lentMore), "the fold gives the lender and says the customer is not known");
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "nothing runs off the page's side");
+  await shot(page, "lent-fold.png");
 
   check(errors.length === 0, `no errors in the page${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
   await browser.close();

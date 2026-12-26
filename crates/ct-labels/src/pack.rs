@@ -28,6 +28,7 @@
 //! tron = ["T…"]
 //! arbitrum = ["0x…"]                     # also optimism = […], base = […] (ADR-0026)
 //!
+//! [[lender]]                             # wallets that pay a company's deposit addresses' fees, see [`LenderRow`]
 //! [[key]]                                # shared-signature addresses known by their keys, see [`KeyRow`]
 //! [[code]]                               # contracts known by their code alone, see [`CodeRow`]
 //! keccak256 = "0x…"
@@ -97,6 +98,44 @@ pub struct PackFile {
     /// Shared-signature addresses known by their keys (ADR-0132).
     #[serde(default, rename = "key", skip_serializing_if = "Vec::is_empty")]
     pub keys: Vec<KeyRow>,
+    /// Wallets that pay the fees of one company's deposit addresses only (ADR-0150).
+    #[serde(default, rename = "lender", skip_serializing_if = "Vec::is_empty")]
+    pub lenders: Vec<LenderRow>,
+}
+
+/// A Tron wallet that lends energy to the deposit addresses of one company and to nobody else's
+/// (ADR-0150). The row holds when it was seen doing so and no name, as a [`CodeRow`]: the company
+/// is the one the wallet's own label names.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct LenderRow {
+    pub address: String,
+    /// First and last day it was seen lending to that company's addresses only (YYYY-MM-DD).
+    pub first: String,
+    pub last: String,
+    /// In how many of the periods read.
+    pub periods: u32,
+    /// How many addresses it lent to that pay USDT, over all of them.
+    pub addresses: u64,
+}
+
+impl LenderRow {
+    /// The wallet, and its first and last day as Unix seconds (both at 0:00 UTC).
+    fn check(&self) -> Result<(Address, u64, u64), String> {
+        let a = Address::parse(Chain::Tron, &self.address)
+            .map_err(|e| format!("lender {}: {e}", self.address))?;
+        let day = |d: &str| {
+            ct_core::time::parse_day(d)
+                .ok_or_else(|| format!("lender {}: {d:?} is not a date (YYYY-MM-DD)", self.address))
+        };
+        let (first, last) = (day(&self.first)?, day(&self.last)?);
+        if first > last || self.periods == 0 || self.addresses == 0 {
+            return Err(format!(
+                "lender {}: seen from {} to {} in {} periods with {} addresses",
+                self.address, self.first, self.last, self.periods, self.addresses
+            ));
+        }
+        Ok((a, first, last))
+    }
 }
 
 /// Shared-signature addresses on Bitcoin that all have some keys in common (ADR-0132): how a
@@ -694,6 +733,20 @@ impl PackFile {
                 return Err(self.invalid(format!("key {k} is listed twice")));
             }
             out.push((row, named_by));
+        }
+        Ok(out)
+    }
+
+    /// The pack's lenders, each with its first and last day in Unix seconds; any that is not in
+    /// form, or listed twice, fails the whole pack.
+    pub fn lender_rows(&self) -> Result<Vec<(&LenderRow, Address, u64, u64)>, LabelError> {
+        let mut out: Vec<(&LenderRow, Address, u64, u64)> = Vec::with_capacity(self.lenders.len());
+        for row in &self.lenders {
+            let (address, first, last) = row.check().map_err(|e| self.invalid(e))?;
+            if out.iter().any(|(_, a, ..)| *a == address) {
+                return Err(self.invalid(format!("lender {address} is listed twice")));
+            }
+            out.push((row, address, first, last));
         }
         Ok(out)
     }

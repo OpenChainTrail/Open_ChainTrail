@@ -7,8 +7,8 @@
 
 use async_trait::async_trait;
 use ct_core::{
-    AccountSummary, AccountTx, Address, Chain, FreezeList, FreezeState, HistoryPage, OwnerRight,
-    SignedTx, TokenBalance,
+    AccountSummary, AccountTx, Address, Chain, FeePage, FreezeList, FreezeState, HistoryPage,
+    OwnerRight, SignedTx, TokenBalance,
 };
 
 use crate::between::{Payments, PaymentsAsked};
@@ -127,6 +127,15 @@ pub trait AccountProvider: Send + Sync {
     async fn signed_by(&self, address: &Address) -> Result<Vec<SignedTx>> {
         Err(ProviderError::Unsupported(format!(
             "{} does not give the signatures of {address}",
+            self.name()
+        )))
+    }
+
+    /// Who lent the address energy or bandwidth and whom it paid USDT, from the newest page of
+    /// its transactions (Tron, ADR-0150). Sources without such loans answer `Unsupported`.
+    async fn fee_page(&self, address: &Address) -> Result<FeePage> {
+        Err(ProviderError::Unsupported(format!(
+            "{} does not say who pays the fees of {address}",
             self.name()
         )))
     }
@@ -258,6 +267,10 @@ impl<P: AccountProvider + ?Sized> AccountProvider for Box<P> {
 
     async fn owner_right(&self, address: &Address) -> Result<Option<OwnerRight>> {
         (**self).owner_right(address).await
+    }
+
+    async fn fee_page(&self, address: &Address) -> Result<FeePage> {
+        (**self).fee_page(address).await
     }
 
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
@@ -505,6 +518,10 @@ impl AccountProvider for FallbackAccount {
         try_each_account!(self, self.default_order(), |p| p.owner_right(address))
     }
 
+    async fn fee_page(&self, address: &Address) -> Result<FeePage> {
+        try_each_account!(self, self.default_order(), |p| p.fee_page(address))
+    }
+
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
         try_each_account!(self, self.default_order(), |p| p.own_signature(address))
     }
@@ -640,6 +657,10 @@ impl AccountProvider for Stoppable<'_> {
 
     async fn owner_right(&self, address: &Address) -> Result<Option<OwnerRight>> {
         self.guard(self.inner.owner_right(address)).await
+    }
+
+    async fn fee_page(&self, address: &Address) -> Result<FeePage> {
+        self.guard(self.inner.fee_page(address)).await
     }
 
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {

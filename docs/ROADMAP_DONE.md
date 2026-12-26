@@ -63,6 +63,8 @@ order. It is a record: an item is added when it is finished and not changed afte
       and `ledger-wallets-reported` (2,619,054 listed addresses of wallets holding about 186 million,
       `tools/import_ledger_wallets.py`), `named-wallets`, `named-wallets-reported` and `service-published-wallets`
       (958 addresses on Bitcoin, Ethereum, Tron and the rollups)
+- [x] An unnamed end on Tron said as possibly a company's deposit address by who pays its fees, before the money is moved on (the owner's yes
+      of 2026-12-26, ADR-0150): 47 lenders of 29 companies, the loan checked by "Verify facts"
 - [x] Wallets named by how they work (ADR-0137, 2026-12-25): 1,084,874 Tron deposit addresses by who pays their fees
       (`tools/import_tron_deposits.py`), and company wallets on Ethereum and Tron by fee payer, payment program and
       treasury (`matched-company-wallets`)

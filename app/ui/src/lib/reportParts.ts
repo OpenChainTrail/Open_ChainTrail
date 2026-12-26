@@ -10,6 +10,7 @@ import { exactAmount } from "./export";
 import { formatInt, formatShare, formatUnitsShort, formatUtc, formatUtcDate } from "./format";
 import { type MAsset, type MLead, type MRole, type Trace, changeAlsoEnd, isAllocated, isAtStart, severalStarts, traceHops } from "./model";
 import { busyFirst, busyHeadline, busyStartNote, busyStoppedText, stoppedAtStart } from "./busyStart";
+import { feePayerAt, feePayerNotes } from "./feePayer";
 import { paysIntoAt, paysIntoNotes } from "./paysInto";
 import { byEquivDesc, routeLeads } from "./reportSections";
 import { printsWhole, wholeAmount, wholeGuide, wholeLine, wholeWords } from "./reportPayment";
@@ -504,9 +505,10 @@ export function requestBlocks(t: Trace): Block[] {
   const rows: string[][] = [...busy];
   // ADR-0100: beside a busy wallet no label names, the exchange its own payments went to.
   const paysInto = paysIntoNotes(t);
+  const feePayer = feePayerNotes(t);
   for (const { l, i } of leads.slice(0, REQUEST_LEADS)) {
     const asked = askedService(t, i);
-    const possibly = paysIntoAt(paysInto, i);
+    const possibly = feePayerAt(feePayer, i) ?? paysIntoAt(paysInto, i);
     const who = `${asked.title}${l.category ? `\n${leadCategory(l)}` : ""}\n${asked.known}${namedByCell(t, l)}${l.pastChain ? "\nPast a possible payout chain: may be another person's payment" : ""}${possibly ? `\n${possibly.cell}` : ""}`;
     const into = serviceTransfers(t, i);
     const basis = isAllocated(t, l) ? "allocated" : "on-chain";

@@ -130,6 +130,8 @@ pub struct MemoryAccount {
     pub signed: HashMap<Address, Vec<ct_core::SignedTx>>,
     /// Who holds the owner's right over an address (Tron).
     pub owners: HashMap<Address, ct_core::OwnerRight>,
+    /// Who lent an address energy, and whom it paid (Tron, ADR-0150).
+    pub fee_pages: HashMap<Address, ct_core::FeePage>,
     /// What the chain's coin was worth, at any time ([`AccountProvider::prices_at`]).
     pub prices: Option<Prices>,
     pub calls: Mutex<HashMap<&'static str, u32>>,
@@ -310,6 +312,12 @@ impl AccountProvider for MemoryAccount {
     async fn signed_by(&self, address: &Address) -> Result<Vec<ct_core::SignedTx>, ProviderError> {
         self.fail(address)?;
         Ok(self.signed.get(address).cloned().unwrap_or_default())
+    }
+
+    async fn fee_page(&self, address: &Address) -> Result<ct_core::FeePage, ProviderError> {
+        self.fail(address)?;
+        *self.calls.lock().unwrap().entry("fee_page").or_default() += 1;
+        Ok(self.fee_pages.get(address).cloned().unwrap_or_default())
     }
 
     async fn owner_right(
@@ -627,6 +635,17 @@ pub struct AccountRecording {
     /// account. "Verify facts" reads each again and looks who signed it.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub own_keys: std::collections::BTreeMap<String, String>,
+    /// The loans a name for an end rests on (ADR-0150), by transaction. "Verify facts" reads
+    /// each again.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub fee_loans: std::collections::BTreeMap<String, FeeLoanFact>,
+}
+
+/// A loan of energy or bandwidth that a name rests on: who lent, and to whom.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct FeeLoanFact {
+    pub lender: String,
+    pub receiver: String,
 }
 
 /// The key of a balance in [`AccountRecording::balances`].
@@ -861,6 +880,11 @@ impl AccountProvider for AccountRecorder<'_> {
             r.own_keys.insert(address.to_string(), tx.clone());
         }
         Ok(tx)
+    }
+
+    /// Beside the trace: a note keeps the loan it rests on itself ([`AccountRecording::fee_loans`]).
+    async fn fee_page(&self, address: &Address) -> Result<ct_core::FeePage, ProviderError> {
+        self.inner.fee_page(address).await
     }
 
     /// Not part of a trace: passed on, never recorded.
@@ -1132,6 +1156,11 @@ impl AccountProvider for UpTo<'_> {
         cursor: Option<&str>,
     ) -> Result<HistoryPage, ProviderError> {
         self.inner.recent(address, cursor).await
+    }
+
+    /// Who reads the page leaves out what is later than its block.
+    async fn fee_page(&self, address: &Address) -> Result<ct_core::FeePage, ProviderError> {
+        self.inner.fee_page(address).await
     }
 
     /// Which key runs an account does not change with time.

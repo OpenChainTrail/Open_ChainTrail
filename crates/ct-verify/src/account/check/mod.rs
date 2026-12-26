@@ -23,6 +23,7 @@ mod history_check;
 #[cfg(test)]
 mod ledger;
 mod lists;
+mod loans;
 mod long;
 mod missing;
 mod plan;
@@ -100,6 +101,7 @@ pub async fn verify_account_recording_with(
         balances,
         long,
         own_keys,
+        fee_loans,
         tip,
         floor,
         ..
@@ -111,7 +113,8 @@ pub async fn verify_account_recording_with(
         + checked_histories.len()
         + balances.len()
         + long.len()
-        + own_keys.len();
+        + own_keys.len()
+        + fee_loans.len();
     let mut run = AccountRun {
         rec,
         progress,
@@ -206,6 +209,7 @@ pub async fn verify_account_recording_with(
     run.check_balances(balances, &asked).await;
     run.check_long_histories(long, &asked).await;
     run.check_own_keys(own_keys, &asked).await;
+    run.check_fee_loans(fee_loans, &asked).await;
     run.check_histories(checked_histories, &asked, lists).await;
     run.second_try(&asked).await;
     run.gaps(!balances.is_empty(), checked_histories.len());

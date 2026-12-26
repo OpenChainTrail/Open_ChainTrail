@@ -99,6 +99,9 @@ pub struct PackSummary {
     /// Keys the pack lists (ADR-0132): each names every shared-signature address that has it,
     /// none of them counted among `labels`.
     pub keys: usize,
+    /// Wallets the pack lists as paying a company's deposit addresses' fees (ADR-0150), none of
+    /// them counted among `labels`.
+    pub lenders: usize,
     /// Where it was loaded from: [`BUILT_IN`], [`FROM_LABEL_FILE`] or a file path.
     pub origin: String,
     /// The pack's file name, never its folder (built-in packs: their file in `data/labels`);
@@ -134,6 +137,23 @@ pub struct LabelIndex {
     codes: HashMap<(Chain, String), Vec<CodeFamily>>,
     /// Shared-signature addresses known by their keys (ADR-0132), by each key.
     keys: HashMap<String, Vec<KeyFamily>>,
+    /// Wallets that pay the fees of one company's deposit addresses only (ADR-0150).
+    lenders: HashMap<Address, Vec<FeeLender>>,
+}
+
+/// A wallet a pack lists as paying the fees of one company's deposit addresses only (ADR-0150):
+/// when it was seen doing so. Whose it is, is what its own label says.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FeeLender {
+    /// First and last day it was seen so, as Unix seconds (0:00 UTC).
+    pub first: u64,
+    pub last: u64,
+    /// In how many of the periods read, and the addresses it lent to over all of them.
+    pub periods: u32,
+    pub addresses: u64,
+    /// The pack that lists it, and its date.
+    pub source: String,
+    pub as_of: Option<String>,
 }
 
 /// One address set of a pack: what its addresses are, and the sorted records.
@@ -347,6 +367,21 @@ impl LabelIndex {
                 as_of: pack.pack.as_of.clone(),
             })
             .collect();
+        let lenders: Vec<(Address, FeeLender)> = pack
+            .lender_rows()?
+            .into_iter()
+            .map(|(row, address, first, last)| {
+                let lender = FeeLender {
+                    first,
+                    last,
+                    periods: row.periods,
+                    addresses: row.addresses,
+                    source: pack.pack.id.clone(),
+                    as_of: pack.pack.as_of.clone(),
+                };
+                (address, lender)
+            })
+            .collect();
         let id = pack.pack.id.clone();
         if self.packs.iter().any(|p| p.meta.id == id) {
             self.packs.retain(|p| p.meta.id != id);
@@ -363,6 +398,10 @@ impl LabelIndex {
                 list.retain(|f| f.source != id);
             }
             self.keys.retain(|_, list| !list.is_empty());
+            for list in self.lenders.values_mut() {
+                list.retain(|l| l.source != id);
+            }
+            self.lenders.retain(|_, list| !list.is_empty());
         }
         let mut count = sets.iter().map(IndexedSet::count).sum::<usize>();
         self.sets.extend(sets);
@@ -387,11 +426,16 @@ impl LabelIndex {
                 list.push(family.clone());
             }
         }
+        let lender_count = lenders.len();
+        for (address, lender) in lenders {
+            self.lenders.entry(address).or_default().push(lender);
+        }
         self.packs.push(PackSummary {
             meta: pack.pack,
             labels: count,
             codes: code_count,
             keys: key_count,
+            lenders: lender_count,
             origin: origin.to_string(),
             file,
             digest,
@@ -654,6 +698,14 @@ fn rank(r: &LabelRecord) -> (std::cmp::Reverse<Confidence>, bool, bool, bool) {
         r.pack_id != USER_PACK_ID,
         r.basis != Some(Basis::EntityPublished),
     )
+}
+
+impl LabelIndex {
+    /// The wallet as a payer of one company's deposit addresses' fees, where a pack lists it so
+    /// (the pack loaded last).
+    pub fn fee_lender(&self, address: &Address) -> Option<&FeeLender> {
+        self.lenders.get(address).and_then(|list| list.last())
+    }
 }
 
 impl LabelLookup for LabelIndex {

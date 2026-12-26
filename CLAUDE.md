@@ -284,6 +284,12 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   the contract a lead ends at, read after the trace and reapplied by `remake.rs`; checked by `ct-verify`'s
   `account/eth/cctp.rs` and `arrivals.rs`; UI `bridgedAmount`, `sentAcross` and `continueRoute` in `lib/cross.ts`; demo
   traces `fixtures/{eth,arb}_trace_cctp.json`, `lib/cctp.test.ts`, `e2e/swaps.e2e.mjs`; labels `circle-cctp.toml`
+- An end on Tron whose fees one company's wallet pays (ADR-0150, TRACING.md §4.13, `service.fee_payer`): the rule `ct-heuristics/src/fee_payer.rs`, the list
+  `energy-lenders.toml` (`[[lender]]` rows that name nobody, `LabelIndex::fee_lender`; `tools/import_energy_lenders.py`), the page
+  `AccountProvider::fee_page` (`trongrid/loans.rs`), the note `ct-service/src/fee_payer.rs` (`AccountTraceView::fee_payer`; dropped where `pays_into` names
+  another), its loan kept as `AccountRecording::fee_loans` and checked by `ct-verify`'s `account/check/loans.rs`; UI `lib/feePayer.ts`,
+  `components/FeePayer.tsx`, `feePayerBlocks` in `lib/report.ts`; the demo's `fixtures/synthetic-tron_trace_fee_payer.json` is written by
+  `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service fee_payer`; `e2e/names.e2e.mjs`
 - A busy end that pays into one exchange (ADR-0100): `ct_heuristics::pays_into`, said by `ct-service/src/pays_into.rs`,
   UI `lib/paysInto.ts` and `components/PaysInto.tsx`; "possibly an address at", always Low, never the end's name;
   forward traces on Tron, on Ethereum where a token reached the end (addendum: an entity's name is compared without a
@@ -559,6 +565,7 @@ cargo run -p ct-cli -- labels from-withdrawal <chain> <hash> --to ADDR --exchang
 #   python3 -B tools/import_deposit_contracts.py families.json families-unnamed.json tools/fixtures/deposit_contracts/seen-since.json data/labels --as-of 2026-12-22 && python3 -B tools/test_import_deposit_contracts.py
 # the keys companies put into shared-signature Bitcoin addresses (no request; the file is the linking study's count, ADR-0132):
 #   python3 -B tools/import_company_keys.py company-keys.json data/labels --as-of 2026-12-24 && python3 -B tools/test_import_company_keys.py
+# write the list of wallets that pay one company's fees again from the linking study's table (no request; ADR-0150): python3 -B tools/import_energy_lenders.py lenders-judged-again.json data/labels && python3 -B tools/test_import_energy_lenders.py
 # write the whole-ledger packs again from the study's export (no request; ADR-0135): python3 -B tools/import_ledger_wallets.py EXPORT data/labels && python3 -B tools/test_import_ledger_wallets.py
 # write the Tron deposit packs again from the linking study's export (no request; ADR-0137): python3 -B tools/import_tron_deposits.py EXPORT data/labels && python3 -B tools/test_import_tron_deposits.py
 # regenerate the ShapeShift DAO treasury pack (no request without --check-chain; clone commands in the tool's first lines): python3 -B tools/import_shapeshift.py <clone of shapeshift/web> data/labels [--check-chain] && python3 -B tools/test_import_shapeshift.py

@@ -14,6 +14,7 @@
 
 import { busyStartNote, busyStartReportLines } from "./busyStart";
 import { payoutChainNotes } from "./payoutChain";
+import { feePayerNotes } from "./feePayer";
 import { paysIntoNotes } from "./paysInto";
 import { swapNotes } from "./swaps";
 import { MATCHED_START_TEXT, MATCHED_START_TITLE, payoutMatchNotes } from "./payoutMatch";
@@ -500,6 +501,29 @@ export function paysIntoBlocks(t: Trace): Block[] {
   });
 }
 
+/** ADR-0150: an unnamed end on Tron whose fees a wallet pays that serves one company only. The loan is
+ * read from the ledger; whose address it is, is not. After the answer, whose end it speaks of. */
+export function feePayerBlocks(t: Trace): Block[] {
+  return feePayerNotes(t).flatMap((n): Block[] => [
+    { kind: "heading", level: 2, text: n.title },
+    { kind: "text", text: n.short, style: "warn" },
+    ...n.means.map((text): Block => ({ kind: "text", text })),
+    {
+      kind: "fields",
+      rows: [
+        { label: "Address", value: n.found.address, mono: true },
+        { label: "The lender", value: n.found.lender, mono: true },
+        { label: "The loan", value: n.found.loan_tx, mono: true },
+      ],
+    },
+    {
+      kind: "text",
+      text: n.found.claim.kind === "inference" ? `Inferred, confidence ${n.found.claim.confidence}: no label names this address, and this is not a finding about who owns it.` : "",
+      style: "small",
+    },
+  ]);
+}
+
 /** ADR-0104, ADR-0125: a payment of the trace into a service that swaps coins across chains, the
  * record of what it paid out for it (its own, or NEAR's public ledger), and what the chain paid
  * out on shows. The record is the service's statement and is said as such; the trace's own ends and amounts are as they were. */
@@ -581,7 +605,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   // The look one step past a sweep is a lead beside the answer: after it, never before it.
   out.push(...lookBlocks(ctx.look));
   out.push(...payoutChainBlocks(t));
-  if (!ctx.past) out.push(...paysIntoBlocks(t));
+  if (!ctx.past) out.push(...feePayerBlocks(t), ...paysIntoBlocks(t));
   out.push(...swapBlocks(t));
   if (!ctx.past) out.push(...payoutMatchBlocks(t));
   out.push(...listingBlocks(t));

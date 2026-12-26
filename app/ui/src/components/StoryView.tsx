@@ -14,12 +14,14 @@ import { isMock } from "../api/client";
 import { BusyStartNotice } from "./BusyStart";
 import { PayoutChainNotice } from "./PayoutChain";
 import { payoutChainNotes } from "../lib/payoutChain";
+import { FeePayerNotice } from "./FeePayer";
 import { PaysIntoNotice } from "./PaysInto";
 import { SwapNotice } from "./Swaps";
 import { MatchedStartBox, PayoutMatchNotice } from "./PayoutMatch";
 import { CarryOnLines } from "./CarryOn";
 import { swapNotes } from "../lib/swaps";
 import { payoutMatchNotes } from "../lib/payoutMatch";
+import { feePayerNotes } from "../lib/feePayer";
 import { paysIntoNotes } from "../lib/paysInto";
 import { SavedTraceContext } from "./CaseMemory";
 import { ListingNotice, StartLabelLine } from "./LabelNotes";
@@ -246,6 +248,8 @@ export function StoryView({
   const chains = useMemo(() => payoutChainNotes(t), [t]);
   // ADR-0100: a busy end that is possibly an address at a named exchange; said under the answer.
   const paysInto = useMemo(() => paysIntoNotes(t), [t]);
+  // ADR-0150: an unnamed end that is possibly a company's deposit address, by who pays its fees.
+  const feePayer = useMemo(() => feePayerNotes(t), [t]);
   const swaps = useMemo(() => swapNotes(t), [t]);
   const payouts = useMemo(() => payoutMatchNotes(t), [t]);
   const grouped = useMemo(() => (pastService() === null ? groupedNamesNote(t) : null), [t]);
@@ -389,6 +393,7 @@ export function StoryView({
           </p>
         ))}
         {past === null && chains.map((n) => <PayoutChainNotice key={n.found.first} note={n} />)}
+        {past === null && feePayer.map((n) => <FeePayerNotice key={n.found.address} note={n} />)}
         {past === null && paysInto.map((n) => <PaysIntoNotice key={n.found.address} chain={t.chain} note={n} />)}
         {/* ADR-0104, ADR-0125: a payment into a swap service, its record and what the other chain shows. */}
         {past === null && swaps.map((n) => <SwapNotice key={n.found.deposit_tx} note={n} />)}

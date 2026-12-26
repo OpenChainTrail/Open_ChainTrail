@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use ct_providers::TransfersPast;
 use ct_trace::CheckStep;
-use ct_trace::account::testing::AccountRecording;
+use ct_trace::account::testing::{AccountRecording, FeeLoanFact};
 
 use crate::account::facts::{FactSource, Span};
 use crate::report::{Finding, Progress, Severity, Tally, Verification};
@@ -15,7 +15,7 @@ use super::claims::{Claim, block_of};
 use super::histories::History;
 use super::history_check::{ListAnswer, history_span, list_history};
 use super::plan::{
-    BALANCE_WORK, SIGNER_WORK, TX_WORK, account_work, block_times, list_work, long_work,
+    BALANCE_WORK, LOAN_WORK, SIGNER_WORK, TX_WORK, account_work, block_times, list_work, long_work,
 };
 use super::sources::no_source_gap;
 use super::transactions::tx_checkers;
@@ -74,6 +74,7 @@ pub(super) enum Fact<'p> {
     History(&'p History),
     Long(&'p str, &'p TransfersPast),
     OwnKey(&'p str, &'p str),
+    FeeLoan(&'p str, &'p FeeLoanFact),
 }
 
 impl Fact<'_> {
@@ -85,6 +86,7 @@ impl Fact<'_> {
             Fact::History(h) => list_work(h),
             Fact::Long(_, p) => long_work(p),
             Fact::OwnKey(..) => SIGNER_WORK,
+            Fact::FeeLoan(..) => LOAN_WORK,
         }
     }
 }
@@ -223,6 +225,7 @@ impl<'p> AccountRun<'_, 'p> {
                     }
                     Fact::Long(key, past) => self.check_long(key, past, asked).await,
                     Fact::OwnKey(address, tx) => self.check_own_key(address, tx, asked).await,
+                    Fact::FeeLoan(tx, loan) => self.check_fee_loan(tx, loan, asked).await,
                     Fact::History(h) => {
                         let span = history_span(h, asked.tip, &block_times(self.rec));
                         let listed = list_history(h, asked.listers, span).await;

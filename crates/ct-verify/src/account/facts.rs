@@ -420,6 +420,16 @@ pub trait FactSource: Send + Sync {
             self.name()
         )))
     }
+    /// Who lent energy or bandwidth to whom in transaction `hash` (Tron, ADR-0150): the lender
+    /// and the receiver. `None`: no such transaction, it failed, or it is no loan.
+    /// `Unsupported` from a source that does not show it.
+    async fn fee_loan(&self, hash: &str) -> Result<Option<(String, String)>> {
+        let _ = hash;
+        Err(ProviderError::Unsupported(format!(
+            "{}: loans of energy",
+            self.name()
+        )))
+    }
     /// Whether `address` had at least `n` movements of this kind up to block `to_block`
     /// (included). `Unsupported` from a source that cannot count.
     async fn activity_at_least(

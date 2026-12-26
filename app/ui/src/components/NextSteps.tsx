@@ -3,6 +3,7 @@
 // trace found; what a trace past a service is (ADR-0077); and the backward summary of main
 // sources and pass-throughs.
 
+import { feePayerAt, feePayerNotes } from "../lib/feePayer";
 import { paysIntoAt, paysIntoNotes } from "../lib/paysInto";
 import { swapAt, swapNotes } from "../lib/swaps";
 import { payoutMatchAt, payoutMatchNotes } from "../lib/payoutMatch";
@@ -80,6 +81,7 @@ export function NextStepsBlock({
 }) {
   const n = nextSteps(trace, lead, pastService());
   const paysInto = pastService() === null ? paysIntoAt(paysIntoNotes(trace), trace.leads.indexOf(lead)) : null;
+  const feePayer = pastService() === null ? feePayerAt(feePayerNotes(trace), trace.leads.indexOf(lead)) : null;
   const lookMade = useLookShown(trace, lead.address);
   const look = lookShown || lookMade ? null : lookPastRoute(trace, node, lead);
   const swap = swapAt(swapNotes(trace), trace.leads.indexOf(lead));
@@ -90,6 +92,8 @@ export function NextStepsBlock({
       {n.busyNote && <p className="small">{n.busyNote}</p>}
       {/* ADR-0100: this busy wallet is possibly an address at a named exchange (inferred, Low). */}
       {paysInto && <p className="small pays-into-line">{paysInto.short}</p>}
+      {/* ADR-0150: possibly a company's deposit address, by who pays its fees (inferred). */}
+      {feePayer && <p className="small pays-into-line">{feePayer.short}</p>}
       {/* ADR-0104, ADR-0125: where the swap service's record says this payment went on. */}
       {swap && (
         <p className="small swap-line">
