@@ -203,7 +203,8 @@ backward). The trace ends when nothing is pending. Budgets: at most `max-address
 steps; a key taken after the last of them ends "Not followed: budget used up" (rule 9) without
 a step (one that had already ended keeps its lead, recomputed). A key whose history would be
 read after `max-addresses` histories were read ends the same way. Either sets
-`budget_exhausted`. Every key reads its own history: a swap into another asset reads the
+`budget_exhausted`: every key taken after the last step sets it, one that had already ended and a swap
+key too, since what reached it last was not worked through. Every key reads its own history: a swap into another asset reads the
 address's history of that asset, which counts toward `max-addresses` and the report's histories
 like any other.
 
@@ -706,7 +707,7 @@ the **other side**: one asset with an amount *O*, or none.
    for a coin or a dollar times 10^(18 − the asset's decimals) (times 1 from 18 decimals on); a kind's worth is the sum of its
    transfers'. All of these stop at 2¹²⁸ − 1 (§5.1). The kinds are in the order their first transfers have in the list.
 2. A kind is a **speck** when its worth × `SWAP_DUST_PER_WHOLE` (1,000,000) (the product too stops at 2¹²⁸ − 1) is less than one
-   whole unit: 10^18 for a coin or a dollar, else 10^(the decimals of the kind's first transfer's asset). Specks are left out,
+   whole unit: 10^18 for a coin or a dollar, else 10^(the decimals of the kind's first transfer's asset), which stops at 2¹²⁸ − 1 like the worth. Specks are left out,
    unless every kind is one: then none is.
 3. If two or more kinds remain, the other side is given, *O* is above 0, its asset is a coin or a dollar, and one of the
    remaining kinds is that kind: with *W* that kind's worth and *T* the worth of *O*, the kind's part is *E* when *W* is at least
