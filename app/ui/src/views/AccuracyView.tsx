@@ -125,9 +125,9 @@ export function AccuracyView({ row }: { row?: string }) {
     <div className="page">
       <div className="page-inner accuracy">
         <header className="acc-head">
-          <h1>How accurate is ChainTrail?</h1>
+          <h1>How accurate is OpenChainTrail?</h1>
           <p className="muted">
-            A tracing tool is only useful if you can tell what it knows from what it guesses. ChainTrail keeps the two
+            A tracing tool is only useful if you can tell what it knows from what it guesses. OpenChainTrail keeps the two
             apart, checks its facts against independent sources, and publishes how often its guesses matched the truth,
             including where they did not.
           </p>
@@ -228,7 +228,7 @@ export function AccuracyView({ row }: { row?: string }) {
         </section>
 
         <p className="small muted">
-          The full method and every case are in the ChainTrail source: docs/tracing/ERROR_RATES.md, and the
+          The full method and every case are in the OpenChainTrail source: docs/tracing/ERROR_RATES.md, and the
           data behind it in crates/ct-verify/tests/error_rates/. The numbers on this page are generated from the same
           tests, so they cannot drift from what was measured.
         </p>

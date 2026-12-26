@@ -547,7 +547,7 @@ describe("what an end's name adds to its bar", () => {
     expect(beyondBar("busy", "Busy wallet, owner unknown")).toBeNull();
     expect(beyondBar("held", "Funds at rest (still held)")).toBeNull();
     expect(beyondBar("contract", "Sent to a contract (not identified)")).toBeNull();
-    expect(beyondBar("contract", "Sent to a contract: Seaport (not identified)")).toBe("Seaport");
+    expect(beyondBar("contract", "Sent to a contract: Seaport (not identified)")).toBe("Seaport (not identified)");
     expect(beyondBar("exchange", "Likely ProBit (exchange): deposit address")).toBe("Likely ProBit (exchange): deposit address");
   });
 });

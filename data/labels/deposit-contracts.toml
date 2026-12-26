@@ -3,7 +3,7 @@
 id = "deposit-contracts"
 title = "Deposit contracts on Ethereum, known by their code"
 source = "https://registry.opendata.aws/aws-public-blockchain/"
-publisher = "Counted on the Ethereum ledger by the ChainTrail project"
+publisher = "Counted on the Ethereum ledger by the OpenChainTrail project"
 licence = "Ledger facts"
 as_of = "2026-12-22"
 description = "Codes that a service makes its customers' deposit contracts with: each contract that holds one is another of that service's deposit addresses. 39 codes of 23 companies, held by 5725011 contracts, and 116 codes whose wallet no label named when they were counted. No row names anyone: the name is the label of the wallet the contracts pay."

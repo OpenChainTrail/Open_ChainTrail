@@ -382,12 +382,6 @@ export function StoryView({
             <StoryText text={grouped} />
           </p>
         )}
-        {/* The engine follows the payment and never looks its sender up: what a label says of them is said here. */}
-        {sender && (
-          <p className="story-sub story-sender">
-            <span className="basis attribution">Label</span> <StoryText text={sender} />
-          </p>
-        )}
         {/* The addresses the headline speaks of, to copy. */}
         {backAt.map((x) => (
           <p className="story-sub story-back-at" key={x.address}>
@@ -422,6 +416,13 @@ export function StoryView({
               </a>
             )}
           </div>
+        )}
+        {/* The engine follows the payment and never looks its sender up: what a label says of them is said here,
+            after the sentence that goes on from the headline ("That is 99.80% of the payment"). */}
+        {sender && (
+          <p className="story-sub story-sender">
+            <span className="basis attribution">Label</span> <StoryText text={sender} />
+          </p>
         )}
         {/* The look one step past a swept deposit address, made when the trace finished (ADR-0077 addendum). */}
         {past === null && <AutoLookLine trace={t} />}

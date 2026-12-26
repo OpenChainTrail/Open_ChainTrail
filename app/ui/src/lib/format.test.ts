@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { btcParts, formatBtc, formatShare, formatUnitsShort, looksLikeAddress, parseBtc, shortId, shortSeed, distinctShortIds, csvCell, formatCount, describeMethod, formatUtcTime } from "./format";
+import { btcParts, formatBtc, formatShare, formatUnitsShort, looksLikeAddress, parseBtc, shortId, shortSeed, distinctShortIds, csvCell, formatCount, describeMethod, formatUtcTime, whose } from "./format";
 
 describe("BTC formatting (integer maths only)", () => {
   it("formats sats exactly", () => {
@@ -405,4 +405,9 @@ describe("edges found by mutation testing", async () => {
     expect([41, 599, 600, 3_700, 7_300, 35_999].map(f.formatWait)).toEqual(["0:41", "9:59", "10 minutes", "62 minutes", "3 hours", "10 hours"]);
     for (const s of [36_000, 1_198_664_160, Infinity, NaN]) expect(f.formatWait(s)).toBe("many hours");
   });
+});
+
+it("says what belongs to a name, one that ends in s too", () => {
+  expect(whose("Binance")).toBe("Binance's");
+  expect(whose("NEAR Intents")).toBe("NEAR Intents'");
 });

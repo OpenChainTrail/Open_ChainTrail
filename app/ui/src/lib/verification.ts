@@ -48,7 +48,7 @@ export function verdict(v: Verification, demo: boolean = isDemo()): Verdict {
     return {
       kind: "differs",
       title: "Its result is not the one its facts give",
-      text: `Made again from the facts kept with it by this version of ChainTrail, the result differs (first in ${v.remade.at}). The result shown was changed after the trace was made, or made otherwise: do not rely on it. Run the trace again and verify the new one.`,
+      text: `Made again from the facts kept with it by this version of OpenChainTrail, the result differs (first in ${v.remade.at}). The result shown was changed after the trace was made, or made otherwise: do not rely on it. Run the trace again and verify the new one.`,
     };
   if (confirmed(v) === 0 && (unverified > 0 || v.gaps.length > 0))
     return {
@@ -127,7 +127,7 @@ export const QUICK_ONLY =
 
 /** Said beside a pass when the saved result was made again from its facts (ADR-0088 part B). */
 export const REMADE_SAME =
-  "Its result was also made again from these facts by this version of ChainTrail, and is the same.";
+  "Its result was also made again from these facts by this version of OpenChainTrail, and is the same.";
 
 /** Why a saved result was not made again from its facts, in a sentence; null where it was, or
  * where it was not tried (a trace of this app run). */

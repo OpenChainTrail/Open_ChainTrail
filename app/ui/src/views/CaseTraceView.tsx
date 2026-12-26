@@ -53,9 +53,9 @@ export function recordText(view: TraceView | AccountTraceView): string {
   const d: TraceData | null | undefined = view.data;
   const when = view.generated_at ? `on ${formatUtc(view.generated_at)}` : "at a time that was not recorded";
   const fetched = d ? fetchedPacks(d.labels) : null;
-  if (!d) return `Found ${when}, by a version of ChainTrail that did not yet record the chain height and label data`;
+  if (!d) return `Found ${when}, by a version of OpenChainTrail that did not yet record the chain height and label data`;
   return [
-    `Found ${when} with ChainTrail ${d.app_version}, from ${d.source}${d.cached ? " (through the local cache)" : ""}`,
+    `Found ${when} with OpenChainTrail ${d.app_version}, from ${d.source}${d.cached ? " (through the local cache)" : ""}`,
     ...(d.as_of_height !== null && d.as_of_height !== undefined
       ? [
           `traced as the chain stood at block ${formatInt(d.as_of_height)}: later transactions were ignored (address activity, contract checks and labels were those current when it ran)`,
@@ -119,7 +119,7 @@ export function CaseTraceView({ id, trace: traceId, lead }: { id: string; trace:
 }
 
 export const DAMAGED_TRACE =
-  "This saved trace cannot be shown: its file is damaged or was changed outside ChainTrail. The rest of the case is not affected.";
+  "This saved trace cannot be shown: its file is damaged or was changed outside OpenChainTrail. The rest of the case is not affected.";
 
 /** Where to go from a saved trace that cannot be shown: run it again, or back to the case. */
 export function DamagedWays({ id, saved }: { id: string; saved: Saved }) {

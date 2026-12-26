@@ -788,7 +788,7 @@ export const SECOND_SHARE = 10n;
 export function beyondBar(group: OutcomeGroup, name: string): string | null {
   if (group === "busy" && name.startsWith("Busy wallet")) return null;
   if (group === "held" && name.startsWith("Funds at rest")) return null;
-  if (group === "contract" && name.startsWith("Sent to a contract")) return /^Sent to a contract: (.+?)(?: \(not identified\))?$/.exec(name)?.[1] ?? null;
+  if (group === "contract" && name.startsWith("Sent to a contract")) return /^Sent to a contract: (.+)$/.exec(name)?.[1] ?? null;
   if (group === "service") return name.replace(/^Likely service: /, "");
   return name;
 }

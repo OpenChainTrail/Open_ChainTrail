@@ -62,7 +62,7 @@ export function FreezeBlock({ view, node, leads }: { view: TraceView; node: Grap
   const label = r.labels_seen.find((l) => l.address.value === node.address);
   const custodian = node.entity ?? label?.entity ?? null;
   const text = [
-    "ChainTrail summary for a freeze request. This is a lead, not proof: check it before acting on it.",
+    "OpenChainTrail summary for a freeze request. This is a lead, not proof: check it before acting on it.",
     `Generated: ${formatUtc(Date.now() / 1000)}`,
     `Trace: ${r.direction} from ${r.seed} (${formatBtc(r.seed_amount, 8)} BTC)${view.generated_at ? `, run ${formatUtc(view.generated_at)}` : ""}`,
     ...(node.address ? [`Address: ${node.address}`] : []),

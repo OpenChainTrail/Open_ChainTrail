@@ -607,7 +607,7 @@ class Layout {
     dots.forEach(([dx, dy, r], i) => this.page.drawCircle({ x: mx + dx, y: my + dy, size: r, color: i === 2 ? rgb(0.94, 0.65, 0.24) : rgb(0.44, 0.69, 0.82) }));
     let y = top - 28;
     y -= lineHeight(STYLES.coverKicker);
-    this.drawLine(this.type.wrap("CHAINTRAIL", "bold", STYLES.coverKicker.size, inner)[0]!, MARGIN.left, y + 3, STYLES.coverKicker);
+    this.drawLine(this.type.wrap("OpenChainTrail", "bold", STYLES.coverKicker.size, inner)[0]!, MARGIN.left, y + 3, STYLES.coverKicker);
     this.tags.leaf("H1", () => {
       for (const l of titles) {
         y -= size * 1.2;
@@ -1283,7 +1283,7 @@ class Layout {
       this.page = page;
       if (!(i === 0 && this.covered)) {
         const y = ph - 30;
-        const brand = this.type.wrap("ChainTrail", "bold", STYLES.running.size, w)[0]!;
+        const brand = this.type.wrap("OpenChainTrail", "bold", STYLES.running.size, w)[0]!;
         this.page.drawCircle({ x: MARGIN.left + 3, y: y + 2.6, size: 3, color: TRAIL });
         this.drawLine(brand, MARGIN.left + 10, y, STYLES.running);
         const name = this.type.wrap(title, "regular", STYLES.running.size, w - brand.width - 30)[0];
@@ -1355,9 +1355,9 @@ export async function renderPdfCounted(
   if (doc.blocks.some((b) => b.kind === "contents")) made = await pass(doc, files, made.headingPages);
   const { pdf, escaped } = made;
   pdf.setTitle(doc.title);
-  pdf.setSubject("ChainTrail report: leads are leads, not proof");
-  pdf.setCreator("ChainTrail");
-  pdf.setProducer(`ChainTrail${doc.appVersion ? ` ${doc.appVersion}` : ""} (pdf-lib)`);
+  pdf.setSubject("OpenChainTrail report: leads are leads, not proof");
+  pdf.setCreator("OpenChainTrail");
+  pdf.setProducer(`OpenChainTrail${doc.appVersion ? ` ${doc.appVersion}` : ""} (pdf-lib)`);
   pdf.setLanguage("en");
   pdf.setCreationDate(doc.generatedAt);
   pdf.setModificationDate(doc.generatedAt);

@@ -18,13 +18,13 @@ export function WhoSees({ weekly = false }: { weekly?: boolean }) {
     <section className="panel" style={{ display: "grid", gap: 12 }} aria-labelledby="who-sees">
       <h2 id="who-sees">Who sees your lookups</h2>
       <p className="small" style={{ maxWidth: "75ch" }}>
-        ChainTrail has no server of its own and sends no usage data anywhere. To read a chain it asks the public
+        OpenChainTrail has no server of its own and sends no usage data anywhere. To read a chain it asks the public
         services below. Each one sees the addresses and transactions it is asked about and your internet address (or
         your proxy's, below), and never your cases, notes, findings or labels.
       </p>
       {weekly && (
         <p className="small" style={{ maxWidth: "75ch" }}>
-          Once a week ChainTrail also fetches new address labels from GitHub, by itself; nothing about you or your lookups is
+          Once a week OpenChainTrail also fetches new address labels from GitHub, by itself; nothing about you or your lookups is
           sent. <a href={href({ page: "settings", section: ADDRESS_LABELS })}>Switch it off under Address labels</a>
         </p>
       )}
@@ -38,7 +38,7 @@ export function WhoSees({ weekly = false }: { weekly?: boolean }) {
           <p>Two short lookups start by themselves:</p>
           <ul>
             <li>
-              When a trace ends at a deposit address that a service empties and no label names, ChainTrail reads one step
+              When a trace ends at a deposit address that a service empties and no label names, OpenChainTrail reads one step
               further, from the services the trace itself asks. It is listed with the running work, where you can stop it.
             </li>
             <li>
@@ -79,7 +79,7 @@ export function WhoSees({ weekly = false }: { weekly?: boolean }) {
       ))}
       <p className="muted small" style={{ maxWidth: "75ch" }}>
         Other links you open yourself (documentation, a provider's sign-up page) go to those sites in your browser.
-        Case files, the cache and the log stay in your ChainTrail data folder on this computer; full-disk encryption
+        Case files, the cache and the log stay in your OpenChainTrail data folder on this computer; full-disk encryption
         (FileVault, BitLocker, LUKS) protects them if the computer is lost. The same list is in PRIVACY.md.
       </p>
     </section>
@@ -123,8 +123,8 @@ export function ProxySection({ settings, onSaved }: { settings: SettingsView | n
         <p className="small" role="status">
           {settings.proxy_pending ? (
             <strong data-proxy-pending>
-              Nothing is sent until ChainTrail starts again: the proxy you saved applies from the next start, and no lookup goes out around
-              it meanwhile. Close ChainTrail and open it again to go on.
+              Nothing is sent until OpenChainTrail starts again: the proxy you saved applies from the next start, and no lookup goes out around
+              it meanwhile. Close OpenChainTrail and open it again to go on.
             </strong>
           ) : settings.proxy_unusable ? (
             // Never "connects directly": a proxy that cannot be used stops every request.
@@ -139,10 +139,10 @@ export function ProxySection({ settings, onSaved }: { settings: SettingsView | n
           {saved !== inUse &&
             (saved ? (
               <>
-                <strong className="mono">{saved}</strong> is saved and applies when ChainTrail starts again.
+                <strong className="mono">{saved}</strong> is saved and applies when OpenChainTrail starts again.
               </>
             ) : (
-              <>The proxy was removed: direct connections apply when ChainTrail starts again.</>
+              <>The proxy was removed: direct connections apply when OpenChainTrail starts again.</>
             ))}
         </p>
       )}
@@ -202,7 +202,7 @@ export function ForgetSection() {
     <section className="panel" style={{ display: "grid", gap: 12 }} aria-labelledby="forget">
       <h2 id="forget">Forget my data</h2>
       <p className="small" style={{ maxWidth: "75ch" }}>
-        Deletes what ChainTrail keeps on its own: the cache of everything read from the chains, the log file, the
+        Deletes what OpenChainTrail keeps on its own: the cache of everything read from the chains, the log file, the
         last finished traces it keeps to show again, the list of recent lookups, and which case you were working in. In a web browser, the pages you
         opened stay in the browser's own history: clear that there, or use a private window. Your API keys, the proxy, your case files and your own labels are kept,
         and so are the address labels fetched from this project, which say nothing about you.

@@ -50,7 +50,7 @@ describe("one name for one end (lib/leadNames.ts)", () => {
     expect(possiblyWords(label("Coinbase"), null)).toBe("one low-confidence source (a third-party label) calls it Coinbase");
     expect(possiblyWords(label("Coinbase"), { basis: "research" })).toBe("one low-confidence source (published research) calls it Coinbase");
     expect(possiblyTitle("Likely service (busy wallet)", label("Upbit"), { basis: "derived" })).toBe(
-      "Likely service (busy wallet); one low-confidence source (ChainTrail's own match) calls it Upbit",
+      "Likely service (busy wallet); one low-confidence source (OpenChainTrail's own match) calls it Upbit",
     );
   });
 

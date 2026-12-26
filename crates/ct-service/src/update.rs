@@ -179,7 +179,7 @@ mod tests {
     /// One release in GitHub's shape.
     fn release(tag: &str, draft: bool, prerelease: bool, published: Option<&str>) -> String {
         serde_json::json!({
-            "tag_name": tag, "name": format!("ChainTrail {tag}"), "draft": draft,
+            "tag_name": tag, "name": format!("OpenChainTrail {tag}"), "draft": draft,
             "prerelease": prerelease, "created_at": "2027-01-04T09:00:00Z",
             "published_at": published, "assets": [], "body": "notes"
         })

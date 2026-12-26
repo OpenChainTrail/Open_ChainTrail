@@ -128,9 +128,9 @@ describe("the version a trace's rules are printed from", () => {
 
   it("says which version made the trace when it is another, or not recorded", () => {
     expect(rulesVersionNote("0.2.0", "0.3.0")).toBe(
-      "This trace was made by ChainTrail 0.2.0; the rules are printed as ChainTrail 0.3.0 applies them. A threshold can have been different when the trace was made.",
+      "This trace was made by OpenChainTrail 0.2.0; the rules are printed as OpenChainTrail 0.3.0 applies them. A threshold can have been different when the trace was made.",
     );
-    expect(rulesVersionNote(null, "0.3.0")).toContain("by a version of ChainTrail that did not record its number");
+    expect(rulesVersionNote(null, "0.3.0")).toContain("by a version of OpenChainTrail that did not record its number");
     expect(rulesVersionNote(undefined, "0.3.0")).not.toBeNull();
   });
 

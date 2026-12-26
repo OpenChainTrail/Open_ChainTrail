@@ -32,7 +32,7 @@ describe("wallets compared (ADR-0115)", () => {
   it("joins nobody on Ethereum, and says why", () => {
     const v = dealings as unknown as ConnectView;
     expect(headline(v)).toBe("Only weak links: nothing here shows one owner.");
-    expect(underHeadline(v)).toMatch(/On Ethereum ChainTrail has no tested sign that proves one owner/);
+    expect(underHeadline(v)).toMatch(/On Ethereum OpenChainTrail has no tested sign that proves one owner/);
     expect(underHeadline({ ...v, answer: "none_found" })).toMatch(/does not mean they are unconnected\. On Ethereum/);
     expect(limits(v).join()).toMatch(/USDT and USDC/);
     expect(connectMap(v).arcs.every((a) => !a.strong)).toBe(true);
@@ -154,7 +154,7 @@ describe("wallets compared (ADR-0115)", () => {
 
   it("says how far it looked and which other wallets it found for each", () => {
     const s = { read: 60, max_wallets: 60, max_steps: 3, end: "limit" as const, others: [] };
-    expect(searchText({ ...s, end: "nothing_left", read: 1 })).toBe("ChainTrail also read 1 wallet you did not paste. No strong sign leads further.");
+    expect(searchText({ ...s, end: "nothing_left", read: 1 })).toBe("OpenChainTrail also read 1 wallet you did not paste. No strong sign leads further.");
     expect(searchText(s)).toMatch(/60 wallets .* the most you allowed, so a longer way between yours can be missing/);
     expect(searchText({ ...s, end: "stopped" })).toMatch(/before you stopped it/);
     // The group's others are those between them, which have their own place.

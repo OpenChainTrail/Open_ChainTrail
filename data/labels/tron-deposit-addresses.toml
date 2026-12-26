@@ -3,14 +3,14 @@
 id = "tron-deposit-addresses"
 title = "Tron deposit addresses of services, matched by who pays their fees"
 source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md"
-publisher = "ChainTrail (read from the Tron ledger; the services' names are the built-in packs')"
+publisher = "OpenChainTrail (read from the Tron ledger; the services' names are the built-in packs')"
 licence = "Ledger facts; the names are those the built-in packs hold for the wallets that pay the fees"
 as_of = "2026-12-23"
 description = "A deposit address on Tron holds no TRX: the service that gave it out lends it the energy for its payments or sends it the TRX for the fee. Listed is every address seen in 10 to 12 and 20 to 22 December 2026 (for ten services also on sampled days since June 2023) whose lenders and fee payers all serve one service and that paid no other service's wallet: 1,063,615 addresses of 37 services. Counted in this run: of the addresses another built-in pack already labels (left to that pack), 76,020 carry the same service's name and 2 another's. Each address is kept as its first 8 bytes, one set per service (ADR-0062, ADR-0137)."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
-caution = "ChainTrail's own match, not the service's statement. A deposit address belongs to whichever customer was given it: the service holds the coins, and only the service can say whose the address is. That this address is one is ChainTrail's own match: every wallet that lent it energy or paid its fee serves this one service, and it paid no other service's wallet. On days not used to make the rule, 299,472 such matches were right and 38 wrong."
+caution = "OpenChainTrail's own match, not the service's statement. A deposit address belongs to whichever customer was given it: the service holds the coins, and only the service can say whose the address is. That this address is one is OpenChainTrail's own match: every wallet that lent it energy or paid its fee serves this one service, and it paid no other service's wallet. On days not used to make the rule, 299,472 such matches were right and 38 wrong."
 
 [[set]]
 entity = "001k.bot"

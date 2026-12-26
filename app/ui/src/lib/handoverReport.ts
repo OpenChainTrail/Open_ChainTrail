@@ -55,7 +55,7 @@ const IDLE: HandoverState = { kind: "idle" };
 /** A check that may take longer than this (seconds) is asked about before it starts. */
 export const ASK_OVER = 180;
 
-const NO_RECORD = "this trace kept no record of the facts it read (it was saved before ChainTrail kept them): trace it again to check them";
+const NO_RECORD = "this trace kept no record of the facts it read (it was saved before OpenChainTrail kept them): trace it again to check them";
 const NOT_WAITED = "it was saved without waiting for the check";
 
 function reasonOf(e: unknown): string {

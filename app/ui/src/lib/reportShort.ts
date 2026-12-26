@@ -121,17 +121,17 @@ export function shortFactsBlock(t: Trace, ctx: TraceContext, demo = isDemo()): B
   const detail = name ? `${f.detail} ${name}` : f.detail;
   const said: Record<string, { tone: Tone; then: string }> = {
     Checked: { tone: "good", then: "" },
-    "Wrong facts": { tone: "bad", then: " Run the trace again in ChainTrail before handing anything over." },
+    "Wrong facts": { tone: "bad", then: " Run the trace again in OpenChainTrail before handing anything over." },
     "Partly checked": { tone: "caution", then: " The full report lists what could not be checked." },
     // Every fact of the answer checked, the rest not: said as that, and what a full check adds.
-    "Answer's facts checked": { tone: "info", then: " “Verify facts” in ChainTrail checks every fact the trace read." },
+    "Answer's facts checked": { tone: "info", then: " “Verify facts” in OpenChainTrail checks every fact the trace read." },
     // Both ways of it: no check was run, or one that could check nothing.
     "Not checked": {
       tone: "caution",
-      then: " Press “Verify facts” in ChainTrail and save the report again before handing this over.",
+      then: " Press “Verify facts” in OpenChainTrail and save the report again before handing this over.",
     },
   };
-  const s = said[f.value] ?? { tone: "caution" as Tone, then: " Run “Verify facts” in ChainTrail and save the report again." };
+  const s = said[f.value] ?? { tone: "caution" as Tone, then: " Run “Verify facts” in OpenChainTrail and save the report again." };
   // The demo's report is not to be handed over at all (its first page says so): no advice on
   // what to do before handing it over.
   if (demo) return { kind: "callout", tone: s.tone, text: `Were the facts checked? ${f.value}. ${detail}` };
@@ -306,7 +306,6 @@ export function shortReport(
   for (const n of otherLimitNotes(t)) blocks.push({ kind: "text", text: n });
   blocks.push(...pastServiceBlocks(t, ctx.past ?? null));
   blocks.push(...matchedStartBlocks(ctx.matched));
-  blocks.push(...lookBlocks(ctx.look));
   blocks.push(...statBlocks(t, factsFigure(ctx), !amountAbove(t)));
   // The urgent part, on page one: a token that can still be frozen (ADR-0084).
   blocks.push(...freezeRouteBlocks(t, ctx.freeze));
@@ -317,6 +316,8 @@ export function shortReport(
   blocks.push(...answerBlocks(t, { level: 2, text: "The answer" }, SHORT_ANSWER_GUIDE, ctx.own === true, ctx.past ?? null, flow === false));
   const graph = picture === "none" ? [] : graphBlocks(t, null, true).map((b): Block => (b.kind === "graph" ? { ...b, caption: [shortGraphCaption(t.direction === "forward")], ...(small ? { small } : {}) } : b));
   if (picture === "answer") blocks.push(...graph);
+  // The look one step past a sweep is a lead beside the answer: after it, never in its place on page one.
+  blocks.push(...lookBlocks(ctx.look));
   // ADR-0098: possibly a service on the way, in its one sentence; the full report has the rest.
   blocks.push(...payoutChainBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
   // ADR-0100: possibly an address at a named exchange, in its one sentence.

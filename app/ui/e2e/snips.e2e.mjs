@@ -250,7 +250,7 @@ try {
   const hiding = jpegs.filter((b) => b.includes("FixtureCam") || b.includes("Fixture Artist") || b.includes("FixturePhone"));
   check(jpegs.length === 2 && hiding.length === 1, `the report's photos: the one added without its details hides nothing, the original kept by choice still does (${jpegs.length} photos, ${hiding.length} with details)`);
   check(
-    html.includes("ChainTrail took out the details a camera or phone hides in a file") && html.includes(`SHA-256 of the file as added: ${createHash("sha256").update(phone).digest("hex")}`),
+    html.includes("OpenChainTrail took out the details a camera or phone hides in a file") && html.includes(`SHA-256 of the file as added: ${createHash("sha256").update(phone).digest("hex")}`),
     "the report says the details were taken out, and gives the fingerprint of the file as added too",
   );
   check(html.includes("as the person making this report chose"), "and that the other kept them, as chosen");

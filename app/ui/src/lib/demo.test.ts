@@ -54,9 +54,9 @@ describe("the other files saved in the demo", () => {
     expect(baseName(t, false)).toMatch(/^chaintrail-forward-/);
     vi.stubGlobal("window", { location: { search: "?mock=1" } });
     expect(baseName(t)).toMatch(/^DEMO-chaintrail-forward-/);
-    const parts = { app: "ChainTrail", subject: "x", made: when, pdf: new Uint8Array(), html: "", json: "{}", leads: "", facts: null, traceRequests: null, check: null };
+    const parts = { app: "OpenChainTrail", subject: "x", made: when, pdf: new Uint8Array(), html: "", json: "{}", leads: "", facts: null, traceRequests: null, check: null };
     const readme = bundleReadme({ ...parts, demo: true } as never);
-    expect(readme.split("\n")[3]).toMatch(/^DEMO, not a real trace\. This bundle was made in ChainTrail's demo/);
+    expect(readme.split("\n")[3]).toMatch(/^DEMO, not a real trace\. This bundle was made in OpenChainTrail's demo/);
     expect(bundleReadme(parts as never)).not.toContain("DEMO");
   });
 });
@@ -205,6 +205,26 @@ describe("the short report's two pages", () => {
     // With no room for the wide table, the services are still rows, the address paid above them.
     const words = JSON.stringify(shortReport(busy as never, { freeze }, when, { steps: 0, services: 0 }).blocks);
     expect(words).toContain("Example Exchange (exchange)\\n");
+  }, 120_000);
+  it("starts the answer on page one where the look past a sweep is said too, details typed or skipped (ADR-0145)", async () => {
+    vi.stubGlobal("window", { location: { search: "?mock=1" } });
+    const { default: forward } = await import("../../fixtures/synthetic-tron_trace_forward.json");
+    const to = forward.report.seed_to.value;
+    const freeze = { address: to, symbol: "USDT", decimals: 6, issuer: "Tether", amount: 21_836_000_000n, state: "not_frozen", readAt: 1_797_256_800, source: "api.trongrid.io" } as const;
+    const about = { name: "Ana Test", reference: "REF-77", own_address: "TWjU8fMH748gdQdWXNduQHkuLmK1wqHyqY", what_happened: "A person on the phone deceived me." };
+    const look = {
+      address: null,
+      at: { address: "TMLSo2fQ4mjHtLkeyqdAps7fWymL1M8LwG", share: "39.98%" },
+      text: "The payment into the deposit address was paid on 5 minutes after it arrived to several places, among them an address labelled Example Exchange (exchange) (60.00%). This says who was paid, not who runs the deposit address: no one party took nearly all of it, as a sweep into a service's own wallet would show, and a service paying its customers looks like this. The service stays unnamed here; the service's own records may still identify it.",
+    };
+    for (const typed of [about, undefined]) {
+      const made = await shortPdf(forward as never, { about: typed, freeze, look } as never, when);
+      expect(made).toMatchObject({ pages: 2, answerPage: 1 });
+    }
+    for (const { blocks } of [shortReport(forward as never, { look } as never, when), traceReport(forward as never, { look } as never, when)]) {
+      const said = blocks.findIndex((b) => b.kind === "text" && b.text.startsWith("One step further past"));
+      expect(said).toBeGreaterThan(blocks.findIndex((b) => b.kind === "bars"));
+    }
   }, 120_000);
   it("does not tell a demo's reader to check the facts and hand it over", () => {
     const real = shortFactsBlock(toTrace(btc as never), {}, false);

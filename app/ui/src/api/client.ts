@@ -97,7 +97,7 @@ async function send<K extends keyof Commands>(name: K, req: Req<K>): Promise<Res
       throw new ApiError({
         kind: "invalid_input",
         message:
-          "This page is not connected to ChainTrail. Open the link that `chaintrail serve` printed (it ends with #token=…).",
+          "This page is not connected to OpenChainTrail. Open the link that `chaintrail serve` printed (it ends with #token=…).",
       });
     }
     if (!res.ok) {
@@ -109,7 +109,7 @@ async function send<K extends keyof Commands>(name: K, req: Req<K>): Promise<Res
     if (e instanceof TypeError && !isDesktop && !isMock) {
       throw new ApiError({
         kind: "unavailable",
-        message: "Cannot reach ChainTrail. Is `chaintrail serve` still running?",
+        message: "Cannot reach OpenChainTrail. Is `chaintrail serve` still running?",
       });
     }
     throw asServiceError(e);
@@ -183,7 +183,7 @@ export function startTrace<K extends TraceCommand>(
         throw new ApiError({
           kind: "invalid_input",
           message:
-            "This page is not connected to ChainTrail. Open the link that `chaintrail serve` printed (it ends with #token=…).",
+            "This page is not connected to OpenChainTrail. Open the link that `chaintrail serve` printed (it ends with #token=…).",
         });
       }
       if (!res.ok) {
@@ -193,7 +193,7 @@ export function startTrace<K extends TraceCommand>(
       return (await res.json()) as Res<K>;
     } catch (e) {
       if (e instanceof TypeError) {
-        throw new ApiError({ kind: "unavailable", message: "Cannot reach ChainTrail. Is `chaintrail serve` still running?" });
+        throw new ApiError({ kind: "unavailable", message: "Cannot reach OpenChainTrail. Is `chaintrail serve` still running?" });
       }
       throw asServiceError(e);
     } finally {

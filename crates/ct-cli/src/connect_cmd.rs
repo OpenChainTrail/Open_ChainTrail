@@ -61,7 +61,7 @@ pub async fn run_account(
                 "On Tron only one key that signed for two accounts joins them: proof of control, not of one person.".into()
             } else {
                 format!(
-                    "On {} ChainTrail has no tested sign that proves one owner: it lists only who dealt with whom.",
+                    "On {} OpenChainTrail has no tested sign that proves one owner: it lists only who dealt with whom.",
                     v.chain.display_name()
                 )
             }

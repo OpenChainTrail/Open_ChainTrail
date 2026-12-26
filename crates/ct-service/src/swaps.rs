@@ -372,7 +372,10 @@ fn seen_on_account(tx: &ct_core::AccountTx, out: &SwapOut, d: &Deposit) -> SwapS
 async fn seen(readers: &Readers<'_>, record: &SwapRecord, out: &SwapOut, d: &Deposit) -> SwapSeen {
     let Some(chain) = swap_chain(&out.chain) else {
         return SwapSeen::NotRead {
-            reason: format!("ChainTrail does not read {}", swap_chain_name(&out.chain)),
+            reason: format!(
+                "OpenChainTrail does not read {}",
+                swap_chain_name(&out.chain)
+            ),
         };
     };
     let Some(tx) = &out.tx else {

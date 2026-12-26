@@ -138,7 +138,7 @@ describe("pictures in the evidence bundle", () => {
   it("are each file as taken, listed in pictures.csv, and summed in SHA256SUMS", () => {
     const a = pic({ crop: { x: 1, y: 2, width: 30, height: 10 }, words: 'a "quoted" word' });
     const parts = {
-      app: "ChainTrail test",
+      app: "OpenChainTrail test",
       subject: "forward",
       made: new Date(Date.UTC(2026, 11, 19)),
       pdf: new Uint8Array([37, 80, 68, 70]),

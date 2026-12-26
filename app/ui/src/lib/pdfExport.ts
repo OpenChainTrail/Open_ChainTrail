@@ -49,9 +49,9 @@ const ROUTE_STEPS_KEPT = 2;
 /** The short report as a PDF of `SHORT_PAGES` pages: with as much of the route and as many services as
  * fit, and with the trace's graph where there is room for it, on the first page or at the end. `cut`:
  * the answer's bars were let go over the page break. */
-export async function shortPdf(view: AnyTrace, ctx: TraceContext = {}, when = new Date()): Promise<{ bytes: Uint8Array; pages: number; steps: number; services: number; picture: ShortPicture; cut: boolean }> {
+export async function shortPdf(view: AnyTrace, ctx: TraceContext = {}, when = new Date()): Promise<{ bytes: Uint8Array; pages: number; steps: number; services: number; picture: ShortPicture; cut: boolean; answerPage: number | null }> {
   const t = toTrace(view);
-  let made = { bytes: new Uint8Array() as Uint8Array, pages: 0, steps: 0, services: 0, picture: "none" as ShortPicture, cut: false };
+  let made = { bytes: new Uint8Array() as Uint8Array, pages: 0, steps: 0, services: 0, picture: "none" as ShortPicture, cut: false, answerPage: null as number | null };
   // Per fit: with the picture, without it, and last with the answer's bars free to end a page
   // between two rows, before the next fit leaves out steps of the route.
   // The graph is worth the closing guide's longer form, which says nothing more than the brief one.
@@ -82,9 +82,10 @@ export async function shortPdf(view: AnyTrace, ctx: TraceContext = {}, when = ne
     const ordinal = doc.blocks.slice(0, at).filter((b) => b.kind === "heading" || b.kind === "graph").length;
     const answer = doc.blocks.findIndex((b) => b.kind === "bars");
     const heads = doc.blocks.slice(0, Math.max(0, answer)).filter((b) => b.kind === "heading" || b.kind === "graph").length;
-    const early = answer < 0 || m.headingPages[heads - 1] === 1;
+    const answerPage = answer < 0 ? null : (m.headingPages[heads - 1] ?? null);
+    const early = answerPage === null || answerPage === 1;
     const placed = (picture !== "first" && picture !== "answer") || m.headingPages[ordinal] === 1;
-    return { made: { bytes: m.bytes, pages: m.pages, steps: fit.steps, services: fit.services, picture, cut: flow !== false }, fits: m.pages <= SHORT_PAGES && early && placed, early, twoPages: m.pages <= SHORT_PAGES };
+    return { made: { bytes: m.bytes, pages: m.pages, steps: fit.steps, services: fit.services, picture, cut: flow !== false, answerPage }, fits: m.pages <= SHORT_PAGES && early && placed, early, twoPages: m.pages <= SHORT_PAGES };
   };
   // What does not fit bare and brief does not fit with a picture either: one layout says it.
   const bare = new Map<ShortFit, boolean>();

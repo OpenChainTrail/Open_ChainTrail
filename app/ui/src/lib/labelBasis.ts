@@ -1,6 +1,7 @@
 // What a label says, in words that name who says it (ADR-0044). A label is never a fact of the
 // ledger: "OKX lists this address as its own" is the exchange's statement, and it is worded so.
 
+import { whose } from "./format";
 import type { Chain, LabelView } from "../api/types";
 import { CHAIN_NAMES } from "./assets";
 import { isAddressOf } from "./explorer";
@@ -55,7 +56,7 @@ export function labelStatement(label: Stated): string {
     case "user":
       return `You labelled this address as ${label.entity}${role}.`;
     case "derived":
-      return `ChainTrail matched this address to ${label.entity}${role} by reading on the ledger the transactions a document names. It is the app's own inference, not the document's or ${label.entity}'s statement: a lead, not proof.`;
+      return `OpenChainTrail matched this address to ${label.entity}${role} by reading on the ledger the transactions a document names. It is the app's own inference, not the document's or ${whose(label.entity)} statement: a lead, not proof.`;
     default:
       return `A third-party label names this address as ${label.entity}${role}: a lead, not proof.`;
   }

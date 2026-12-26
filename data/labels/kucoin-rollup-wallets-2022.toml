@@ -16,7 +16,7 @@ description = "The wallets on Arbitrum One and OP Mainnet in the list of \"our h
 category = "exchange"
 confidence = "medium"
 basis = "entity_published"
-caution = "KuCoin listed this address among its hot and cold wallets on 11 November 2022. That held then; KuCoin has published no list since, and may have retired the wallet. The post names no chain: ChainTrail read it from the block height beside the address, and the balance at that block agrees."
+caution = "KuCoin listed this address among its hot and cold wallets on 11 November 2022. That held then; KuCoin has published no list since, and may have retired the wallet. The post names no chain: OpenChainTrail read it from the block height beside the address, and the balance at that block agrees."
 
 [[group]]
 entity = "KuCoin"
