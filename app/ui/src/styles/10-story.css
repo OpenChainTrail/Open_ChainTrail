@@ -395,6 +395,10 @@ details[open] > .story-line .story-line-text::after {
   text-align: right;
 }
 
+.story-line-day {
+  white-space: nowrap;
+}
+
 details.story-step-body[open] > .story-line {
   margin-bottom: 4px;
 }
@@ -483,7 +487,7 @@ details.story-step-body[open] > .story-line {
     grid-column: 1;
   }
   .story-line {
-    grid-template-columns: minmax(0, 1fr) auto 6rem 3.6rem;
+    grid-template-columns: minmax(0, 1fr) auto 6.6rem 3.6rem;
     gap: 4px 10px;
   }
   .story-view > .story-route {

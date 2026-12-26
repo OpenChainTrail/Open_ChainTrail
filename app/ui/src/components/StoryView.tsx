@@ -112,7 +112,17 @@ function Step({ trace, step, index }: { trace: Trace; step: StoryStep; index: nu
           <span className="story-line-amount" title={`Exact amount: ${exact}`}>
             {formatUnitsShort(step.amount, step.asset.decimals)} {step.asset.symbol}
           </span>
-          <span className="story-line-date muted small">{stepDates(step)}</span>
+          <span className="story-line-date muted small">
+            {/* A date never breaks: at most the first over "to" the last. */}
+            {stepDates(step)
+              .split(/ (?=to )/)
+              .map((d, i) => (
+                <span key={d}>
+                  {i > 0 && " "}
+                  <span className="story-line-day">{d}</span>
+                </span>
+              ))}
+          </span>
           {word && (
             <span className="story-line-basis small" title={basisText(step.basis)}>
               {word}
