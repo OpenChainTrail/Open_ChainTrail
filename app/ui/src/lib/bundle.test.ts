@@ -26,7 +26,7 @@ const list: RequestList = {
   ],
 };
 const parts = (over: Partial<BundleParts> = {}): BundleParts => ({
-  app: "ChainTrail 0.1.0",
+  app: "OpenChainTrail 0.1.0",
   subject: "forward from abc:0",
   made: new Date(Date.UTC(2026, 11, 18, 21, 0, 0)),
   pdf: new Uint8Array([37, 80, 68, 70]),

@@ -3,14 +3,14 @@
 id = "matched-company-wallets-reported"
 title = "Services' wallets matched by how they work, under a third party's name"
 source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md"
-publisher = "ChainTrail (read from the ledgers; the services' names are Arkham Intelligence's, read from its public pages by a person)"
+publisher = "OpenChainTrail (read from the ledgers; the services' names are Arkham Intelligence's, read from its public pages by a person)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it (facts, attributed to it; ADR-0135, ADR-0137)"
 as_of = "2026-12-26"
 description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 91 addresses of 16 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
-caution = "Arkham Intelligence, a third party, gives this name on its public pages for wallets this address works with; the service has not confirmed it. That the address is the same service's is ChainTrail's own match, by the test in the note."
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for wallets this address works with; the service has not confirmed it. That the address is the same service's is OpenChainTrail's own match, by the test in the note."
 named_by = "Arkham Intelligence"
 
 [[group]]

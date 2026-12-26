@@ -225,7 +225,7 @@ function friendlyError(message: string): string {
   if (/invalid character|invalid checksum|unknown address format|not a valid address/i.test(message))
     return "That is not a valid address or transaction id. Check for missing or extra characters.";
   if (/unknown command|command \S+ not found/i.test(message))
-    return "This version of ChainTrail cannot do that yet (the app is older than this page). Update ChainTrail and try again.";
+    return "This version of OpenChainTrail cannot do that yet (the app is older than this page). Update OpenChainTrail and try again.";
   return message;
 }
 

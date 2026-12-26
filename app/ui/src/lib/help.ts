@@ -12,15 +12,15 @@ export interface HelpStep {
 export const HELP_STEPS: HelpStep[] = [
   {
     title: "Paste what you have",
-    text: "Paste a transaction id or an address into the search box at the top. ChainTrail reads Bitcoin, Ethereum (with Arbitrum, OP Mainnet and Base) and Tron. Ethereum needs a free key; the app asks for it when it is needed and shows how to get one.",
+    text: "Paste a transaction id or an address into the search box at the top. OpenChainTrail reads Bitcoin, Ethereum (with Arbitrum, OP Mainnet and Base) and Tron. Ethereum needs a free key; the app asks for it when it is needed and shows how to get one.",
   },
   {
     title: "Choose your payment and press Follow (or Trace)",
-    text: "ChainTrail follows the money step by step until it reaches a service a label names, such as an exchange, or a point where it cannot honestly say more. A long trace goes on while you look at other pages. Paid in several payments? Add them under the Trace button, or tick them on an address page, to trace them together.",
+    text: "OpenChainTrail follows the money step by step until it reaches a service a label names, such as an exchange, or a point where it cannot honestly say more. A long trace goes on while you look at other pages. Paid in several payments? Add them under the Trace button, or tick them on an address page, to trace them together.",
   },
   {
     title: "Read the Story first",
-    text: "The Story tab says in plain words where the money went. Words such as “labelled”, “possibly”, “likely” and “share” tell you how sure ChainTrail is: a label is what a source says about an address, not proof of who owns it.",
+    text: "The Story tab says in plain words where the money went. Words such as “labelled”, “possibly”, “likely” and “share” tell you how sure OpenChainTrail is: a label is what a source says about an address, not proof of who owns it.",
   },
   {
     title: "Shape the picture",

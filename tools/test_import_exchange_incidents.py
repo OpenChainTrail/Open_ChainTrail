@@ -148,7 +148,7 @@ class Pack(unittest.TestCase):
                 self.assertEqual(g["listed_to"], "2020-09-26")
                 self.assertIn("matched", g["role"])
                 self.assertTrue(g["source"].startswith("https://www.kucoin.com/"))
-                self.assertIn("ChainTrail's match", g["caution"])
+                self.assertIn("OpenChainTrail's match", g["caution"])
                 self.assertIn(KUCOIN["attackers"][0], g["note"])
             self.assertEqual(sorted(a for g in d["group"] for a in g["ethereum"]), [HOT_1, HOT_2])
             self.assertIn(KUCOIN["transactions"][0][:12], d["group"][0]["note"])

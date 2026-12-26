@@ -82,7 +82,7 @@ function StepPicture({ step }: { step: 1 | 2 | 3 }) {
             paste it
           </text>
           <text x="14" y="86" className="kp-small">
-            into ChainTrail
+            into OpenChainTrail
           </text>
         </>
       )}

@@ -75,7 +75,7 @@ pub fn describe(c: char) -> String {
 /// character (…). Such a character can make text read as something it is not, …".
 pub fn refusal(what: &str, c: char) -> String {
     format!(
-        "{what} holds {}. Such a character can make text read as something it is not (another name, or letters in another order), so ChainTrail does not take it.",
+        "{what} holds {}. Such a character can make text read as something it is not (another name, or letters in another order), so OpenChainTrail does not take it.",
         describe(c)
     )
 }

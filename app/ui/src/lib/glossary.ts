@@ -240,7 +240,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     group: "trace",
     short: "The list of addresses a stablecoin's issuer has frozen in its token contract (Tether for USDT, Circle for USDC). A listed address cannot send that token from the official contract.",
     long: [
-      "ChainTrail asks the official contract itself when the address page or a freeze request is opened, names the block it read, and has a second source ask again. Where the chain keeps its history it also finds the transaction that put the address on the list.",
+      "OpenChainTrail asks the official contract itself when the address page or a freeze request is opened, names the block it read, and has a second source ask again. Where the chain keeps its history it also finds the transaction that put the address on the list.",
       "A freeze is a fact about the contract, not a label: issuers freeze victims', exchanges' and thieves' addresses alike, and a listed address can be taken off again. It never stops a trace.",
     ],
     see: ["at-rest", "fact", "label"],
@@ -469,7 +469,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     id: "connected-wallets",
     term: "Connected wallets",
     group: "bitcoin",
-    short: "Addresses that one person or service probably holds, told from what they did together on the chain. It is ChainTrail's own conclusion, never a fact, and it names nobody.",
+    short: "Addresses that one person or service probably holds, told from what they did together on the chain. It is OpenChainTrail's own conclusion, never a fact, and it names nobody.",
     long: [
       "The page “Are these wallets connected?” compares addresses you paste. Addresses spent together, or handed back to each other in one block, are joined into a group, and so is a wallet with the address that took the change of its payment. On Tron, accounts are joined where one key signed for them, which is proof of control and not of one person; where one account has full control over another, the page states it as a fact. A payment between two wallets, the first ether of a wallet, wallets emptied into one address in one go, or an address both paid, is a weak sign and joins nobody alone.",
       "No link found does not mean the wallets are unconnected: one person can keep wallets apart so that no payment shows it.",
@@ -762,7 +762,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     group: "cases",
     short: "A statement you record in a case, linked to the records it rests on. The observation says what the records show; the assessment is your conclusion from them.",
     long: [
-      "ChainTrail never writes an assessment for you and never presents one as a fact. A finding also has room for its limitations and for open questions.",
+      "OpenChainTrail never writes an assessment for you and never presents one as a fact. A finding also has room for its limitations and for open questions.",
     ],
     see: ["case", "bookmark"],
     words: ["finding", "findings"],

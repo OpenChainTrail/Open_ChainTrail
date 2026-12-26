@@ -167,7 +167,7 @@ export function verificationText(r: VerificationRecord | null): string {
     case "nothing":
       return `A check of its facts was started ${formatUtc(r.at)}, but no fact could be checked against an independent source: its facts are not checked.`;
     case "unclear":
-      return `A check of its facts is recorded ${formatUtc(r.at)}, but this version of ChainTrail cannot read how it came out. Treat its facts as not verified.`;
+      return `A check of its facts is recorded ${formatUtc(r.at)}, but this version of OpenChainTrail cannot read how it came out. Treat its facts as not verified.`;
   }
 }
 
@@ -216,7 +216,7 @@ export function caseChecks(file: CaseFile, traces: CaseTraceView[], verification
         level: "note",
         subject,
         about,
-        text: "has no record of the data source, chain height and label data it was made with (made by an older ChainTrail).",
+        text: "has no record of the data source, chain height and label data it was made with (made by an older OpenChainTrail).",
       });
     if (!verifications) continue;
     if (!verifications.byTrace.has(e.id)) continue;

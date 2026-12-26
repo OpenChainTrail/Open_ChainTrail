@@ -106,7 +106,7 @@ export function BoardPictures({
   return (
     <FormSheet title="Your pictures of this trace" onClose={onClose} opener={opener} className="pictures-sheet">
       <p className="small muted">
-        In the order the reports print them, each where it belongs by what it shows. {source.inCase ? "Kept in this case." : "Kept until ChainTrail closes; save the trace to a case to keep them with it."} To take one, choose
+        In the order the reports print them, each where it belongs by what it shows. {source.inCase ? "Kept in this case." : "Kept until OpenChainTrail closes; save the trace to a case to keep them with it."} To take one, choose
         a tab and press Snip (Ctrl+Shift+S, ⌘⇧S on a Mac).
       </p>
       <PictureTray source={source} parts={parts} empty="No pictures yet." />

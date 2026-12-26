@@ -37,25 +37,25 @@ function inAbout(at: number, now: number): string {
 /** Before the first look: what the app is going to do by itself. */
 export function beforeFirstLook(v: LabelUpdateView, now: number): string {
   const first = v.next_look === null ? "" : `, the first time ${inAbout(v.next_look, now)}`;
-  return `Once a week ChainTrail fetches new address labels (the names of exchanges and other services) from the project's page on GitHub${first}. It sends nothing about you or your lookups.`;
+  return `Once a week OpenChainTrail fetches new address labels (the names of exchanges and other services) from the project's page on GitHub${first}. It sends nothing about you or your lookups.`;
 }
 
 /** The same for a screen reader, once: without the time, which changes while the page is open. */
 export const BEFORE_FIRST_LOOK_SPOKEN =
-  "Once a week ChainTrail fetches new address labels by itself. Below the search box you can get them now or turn this off.";
+  "Once a week OpenChainTrail fetches new address labels by itself. Below the search box you can get them now or turn this off.";
 
 /** In its place once one of its two buttons was pressed. Why a look failed is said in Settings. */
 export function afterAnswer(v: LabelUpdateView): string {
-  if (!v.automatic) return "Switched off: ChainTrail fetches no labels by itself.";
+  if (!v.automatic) return "Switched off: OpenChainTrail fetches no labels by itself.";
   switch (v.last_look?.outcome) {
     case "new":
-      return `New address labels${v.in_use ? ` of ${formatUtcDate(v.in_use.labels_of)}` : ""} are in use now. ChainTrail looks again once a week.`;
+      return `New address labels${v.in_use ? ` of ${formatUtcDate(v.in_use.labels_of)}` : ""} are in use now. OpenChainTrail looks again once a week.`;
     case "no_newer":
-      return "There are no newer address labels than the ones in use. ChainTrail looks again once a week.";
+      return "There are no newer address labels than the ones in use. OpenChainTrail looks again once a week.";
     case "needs_newer_version":
-      return "There are newer address labels, but only a newer version of ChainTrail can read them. The ones in use stay.";
+      return "There are newer address labels, but only a newer version of OpenChainTrail can read them. The ones in use stay.";
     default:
-      return "No new address labels this time: the ones in use stay, and ChainTrail tries again later. Settings says why.";
+      return "No new address labels this time: the ones in use stay, and OpenChainTrail tries again later. Settings says why.";
   }
 }
 
@@ -72,19 +72,19 @@ export function inUseText(v: LabelUpdateView): string {
 export function notReadText(v: LabelUpdateView): string | null {
   const n = v.in_use?.kept_built_in ?? 0;
   if (n === 0) return null;
-  return `${n === 1 ? "One" : formatInt(n)} of the fetched label packs can be read only by a newer version of ChainTrail. The ${n === 1 ? "one" : "ones"} built into this version ${n === 1 ? "stays" : "stay"} in use for ${n === 1 ? "it" : "them"}.`;
+  return `${n === 1 ? "One" : formatInt(n)} of the fetched label packs can be read only by a newer version of OpenChainTrail. The ${n === 1 ? "one" : "ones"} built into this version ${n === 1 ? "stays" : "stay"} in use for ${n === 1 ? "it" : "them"}.`;
 }
 
 /** What the last look came to, and when. */
 export function lastLookText(v: LabelUpdateView, now: number): string {
   const look = v.last_look;
-  if (!look) return "ChainTrail has not looked for newer ones yet.";
+  if (!look) return "OpenChainTrail has not looked for newer ones yet.";
   const ago = formatAgo(look.at * 1000, now * 1000);
   const cameTo = {
     new: "newer labels were fetched.",
     no_newer: "there was nothing newer.",
     failed: `it did not work this time. The labels in use stay.${look.detail ? ` Reason: ${look.detail.replace(/\.$/, "")}.` : ""}`,
-    needs_newer_version: "there are newer labels, but only a newer version of ChainTrail can read them. The labels in use stay.",
+    needs_newer_version: "there are newer labels, but only a newer version of OpenChainTrail can read them. The labels in use stay.",
   }[look.outcome];
   return `Last looked ${/^\d{4}-/.test(ago) ? `on ${ago}` : ago}: ${cameTo}`;
 }
@@ -96,19 +96,19 @@ export function nextLookText(v: LabelUpdateView, now: number): string {
   const left = v.next_look - now;
   const when = left > DAY ? `on ${formatUtcDate(v.next_look)}` : inAbout(v.next_look, now);
   // Nothing runs while the app is closed.
-  const later = left >= HOUR / 2 ? ", or when you next open ChainTrail after that" : "";
+  const later = left >= HOUR / 2 ? ", or when you next open OpenChainTrail after that" : "";
   return `It looks ${v.last_look ? "again" : "for the first time"} ${when}${later}.`;
 }
 
 /** A build without the key that checks a label file: there is nothing to set and nothing to press. */
 export const NOT_AVAILABLE =
-  "This copy of ChainTrail fetches no new labels: it was made without the key that checks them. A newer version brings newer labels.";
+  "This copy of OpenChainTrail fetches no new labels: it was made without the key that checks them. A newer version brings newer labels.";
 
 /** Under "What this sends". */
 export const WHAT_IT_SENDS: readonly string[] = [
   "One or two downloads from github.com: a short description of the newest labels, then the labels themselves (about 5 MB) where they are newer than the ones in use.",
   "GitHub sees your internet address (or your proxy's) and the app's name and version, as with any download. Nothing about your lookups, your cases or your own labels is sent.",
-  "The labels carry a signature, a mark only this project can make. ChainTrail checks it before it uses them and at every start; labels that do not pass are not used.",
+  "The labels carry a signature, a mark only this project can make. OpenChainTrail checks it before it uses them and at every start; labels that do not pass are not used.",
   "GitHub shows everyone how often each file was downloaded, never by whom.",
 ];
 
@@ -125,7 +125,7 @@ export function versionLookText(v: LabelUpdateView | null): string {
 /** The newest published version, where the label file names one newer than this. It stands in the
  * place of the line on this version's age (`ageText`) and gives the same advice. */
 export function newerVersionText(n: NewerVersionView): string {
-  return `ChainTrail ${n.version} is out${n.published ? `, published on ${n.published}` : ""}. It may have fixes: get it before you rely on a result. ChainTrail does not install it for you.`;
+  return `OpenChainTrail ${n.version} is out${n.published ? `, published on ${n.published}` : ""}. It may have fixes: get it before you rely on a result. OpenChainTrail does not install it for you.`;
 }
 
 // ---- the record of a trace: which text of each label pack it used ------------------------
@@ -167,7 +167,7 @@ export function fetchedPacks(d: LabelData): FetchedPacks | null {
 export function fetchedPacksText(d: LabelData): string | null {
   const f = fetchedPacks(d);
   if (!f) return null;
-  return `${formatInt(f.packs)} of the ${formatInt(d.packs.length)} packs came with the label file of ${f.labels_of}, fetched after this version of ChainTrail was built. The text of each is in ${PACK_FILES} at commit ${f.commit}${f.corrected ? `; corrected since, at commit ${f.corrected.commit}: ${f.corrected.packs.join(", ")}` : ""}.`;
+  return `${formatInt(f.packs)} of the ${formatInt(d.packs.length)} packs came with the label file of ${f.labels_of}, fetched after this version of OpenChainTrail was built. The text of each is in ${PACK_FILES} at commit ${f.commit}${f.corrected ? `; corrected since, at commit ${f.corrected.commit}: ${f.corrected.packs.join(", ")}` : ""}.`;
 }
 
 /** The same in a few words, for a cell or a line of an export. `short`: the commit cut. */

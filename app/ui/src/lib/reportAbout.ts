@@ -45,7 +45,7 @@ export const ABOUT_FIELDS: { key: keyof CaseAbout; label: string; hint: string }
 export const ABOUT_HEADING = "About this report";
 
 export const ABOUT_GUIDE =
-  "Given by the person who made this report, in their own words. ChainTrail did not check any of it; the trace below does not rest on it.";
+  "Given by the person who made this report, in their own words. OpenChainTrail did not check any of it; the trace below does not rest on it.";
 
 type AboutFile = Pick<CaseFile, "about"> & { traces: Pick<CaseFile["traces"][number], "id" | "about">[] };
 

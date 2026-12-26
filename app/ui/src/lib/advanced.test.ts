@@ -39,7 +39,7 @@ describe("the data record in Advanced view", () => {
   it("lists what the trace was made with, value by value", () => {
     const rows = dataRecordRows(eth);
     expect(row(rows, "Traced at")).toMatch(/^\d{4}-\d\d-\d\d \d\d:\d\d UTC$/);
-    expect(row(rows, "ChainTrail version")).toBe(eth.data!.app_version);
+    expect(row(rows, "OpenChainTrail version")).toBe(eth.data!.app_version);
     expect(row(rows, "Data source")).toContain(eth.data!.source);
     expect(row(rows, "Data source")).toContain("through the local cache");
     expect(row(rows, "Chain tip when it finished")).toBe(`Ethereum block ${eth.data!.tip_height!.toLocaleString("en-US")}`);

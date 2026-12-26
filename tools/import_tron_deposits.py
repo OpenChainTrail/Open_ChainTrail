@@ -65,22 +65,22 @@ LOW_NOTE = (" Low: the wallets this rests on were named by a lender of energy al
             "else that ties them to the service.")
 
 SHARED = ("A deposit address belongs to whichever customer was given it: the service holds the coins, and "
-          "only the service can say whose the address is. That this address is one is ChainTrail's own "
+          "only the service can say whose the address is. That this address is one is OpenChainTrail's own "
           "match: every wallet that lent it energy or paid its fee serves this one service, and it paid no "
           "other service's wallet. On days not used to make the rule, 299,472 such matches were right and "
           "38 wrong.")
 PACKS = {
     "tron-deposit-addresses": {
         "title": "Tron deposit addresses of services, matched by who pays their fees",
-        "publisher": "ChainTrail (read from the Tron ledger; the services' names are the built-in packs')",
+        "publisher": "OpenChainTrail (read from the Tron ledger; the services' names are the built-in packs')",
         "licence": "Ledger facts; the names are those the built-in packs hold for the wallets that pay the fees",
         "basis": "derived",
         "named_by": None,
-        "caution": "ChainTrail's own match, not the service's statement. " + SHARED,
+        "caution": "OpenChainTrail's own match, not the service's statement. " + SHARED,
     },
     "tron-deposit-addresses-reported": {
         "title": "Tron deposit addresses of services a third party's public pages name, matched by who pays their fees",
-        "publisher": "ChainTrail (read from the Tron ledger; the services' names are Arkham Intelligence's, read "
+        "publisher": "OpenChainTrail (read from the Tron ledger; the services' names are Arkham Intelligence's, read "
                      "from its public pages by a person)",
         "licence": "Ledger facts and the name of a service, as a third party's public page states it for the "
                    "wallets that pay the fees (facts, attributed to it; opened one at a time by a person)",

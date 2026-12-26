@@ -149,7 +149,7 @@ function Sheet({ mac, onClose, opener }: { mac: boolean; onClose: () => void; op
           <section aria-label="Motion">
             <h3>Motion</h3>
             <p className="small">
-              ChainTrail follows your system’s “reduce motion” setting. With it on, the graph jumps to its new view instead of gliding there, and nothing
+              OpenChainTrail follows your system’s “reduce motion” setting. With it on, the graph jumps to its new view instead of gliding there, and nothing
               fades or sweeps.
             </p>
           </section>

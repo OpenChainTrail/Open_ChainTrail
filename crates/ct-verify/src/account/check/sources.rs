@@ -3,7 +3,7 @@
 use ct_trace::account::testing::AccountRecording;
 
 /// A gap for a Tron recording made before the source of each fact was kept (audit LA-5).
-pub(super) const UNRECORDED_ANSWERERS: &str = "this recording does not say which source answered each transaction and address (it was made before ChainTrail kept that): where TronGrid or Tronscan failed during the trace and the other answered, that answer was checked like the rest, possibly against the source that gave it";
+pub(super) const UNRECORDED_ANSWERERS: &str = "this recording does not say which source answered each transaction and address (it was made before OpenChainTrail kept that): where TronGrid or Tronscan failed during the trace and the other answered, that answer was checked like the rest, possibly against the source that gave it";
 
 /// Kinds of fact whose sources are compared by [`same_service`].
 #[derive(Clone, Copy, PartialEq, Eq)]
