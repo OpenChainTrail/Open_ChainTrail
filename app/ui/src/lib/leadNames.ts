@@ -16,6 +16,7 @@
 //   "steps" on one page read as two things.
 
 import type { Claim, Direction, EntityCategory, LabelView, LeadKind, StopReason } from "../api/types";
+import { formatInt } from "./format";
 import { CONFIDENCE_NAMES, categoryName, historyLimit } from "./meaning";
 import { shortLabel } from "./names";
 
@@ -111,6 +112,17 @@ type BusyEnd = { claim: Claim; category: EntityCategory | null; possiblySays?: u
  * or one very active person, so it is never counted or named as a service. */
 export function isBusyOnly(l: BusyEnd): boolean {
   return busyTitle(l) !== null && !l.possiblySays;
+}
+
+/** How busy such an end is, as the engine's evidence counts it: "It has made 41,716 transactions." An end with
+ * no name is easier to look into when its size is said. Null where the count was not read. */
+export function busySize(l: BusyEnd): string | null {
+  if (!isBusyOnly(l) || l.claim.kind !== "inference") return null;
+  for (const e of l.claim.evidence) {
+    const m = /^address has (at least )?(\d+) transactions\b/.exec(e);
+    if (m) return `The wallet has ${m[1] ?? ""}${formatInt(Number(m[2]))} transactions in all.`;
+  }
+  return null;
 }
 
 /** What such an end is called, without what a label adds; null at any other end. */

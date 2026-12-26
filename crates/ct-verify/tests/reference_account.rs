@@ -14,7 +14,8 @@
 //!   rules 19 to 22), one per [`CHECKED_PER`] generated graphs; and bridge graphs
 //!   (`generate_bridge`: labels on, forward, transfers into a labelled bridge with its records;
 //!   rules 23 to 25), one per [`BRIDGE_PER`]; and graphs traced from several starts
-//!   (`generate_several`, rule 1a, ADR-0095), one per [`SEVERAL_PER`]. The engine runs in a task of its own: a panic is a
+//!   (`generate_several`, rule 1a, ADR-0095), one per [`SEVERAL_PER`]; and swap graphs
+//!   (`generate_swap`: several assets on a side of a swap, rule 16a), one per [`SWAP_PER`]. The engine runs in a task of its own: a panic is a
 //!   difference, not a crash.
 //!
 //! Where both refuse a seed, the refusal must be of the same kind: the reference's is one of
@@ -127,6 +128,7 @@ const RULES: &[&str] = &[
     "over_allocated",
     "hop.lead_emptied",
     "budget.steps_ended_key",
+    "budget.steps_swap_key",
     // Rule 1 seeds and refusals (`refused.*`: both refuse, the engine the caller's input).
     "seed.self_transfer",
     "seed.other_assets",
@@ -311,6 +313,30 @@ const RULES: &[&str] = &[
     "swap.backward_again",
     "swap.backward_at_hop_limit",
     "swap.backward_no_tests",
+    // Sharing out a swap (rule 16a).
+    "share.all_specks",
+    "share.at_the_line",
+    "share.backward_coin_and_wrapped",
+    "share.backward_dollars_6_and_18",
+    "share.backward_equal",
+    "share.backward_no_other_side",
+    "share.backward_one_asset_twice",
+    "share.backward_same_kind_all",
+    "share.backward_same_kind_part_more_left",
+    "share.backward_same_kind_part_one_left",
+    "share.backward_speck",
+    "share.coin_and_wrapped",
+    "share.dollars_6_and_18",
+    "share.equal",
+    "share.no_other_side",
+    "share.one_asset_twice",
+    "share.same_kind_all",
+    "share.same_kind_equal",
+    "share.same_kind_part_more_left",
+    "share.same_kind_part_one_left",
+    "share.speck",
+    "share.whole_past_max",
+    "share.worth_stopped",
     "starts.several_forward",
     "starts.several_backward",
     "starts.several_recipients",
@@ -447,6 +473,7 @@ fn synthetic_cases(n: u64) -> impl Iterator<Item = (generator::Case, bool)> {
         .chain((0..checked_count(n)).map(|i| (generator::generate_checked(i), true)))
         .chain((0..n / BRIDGE_PER).map(|i| (generator::generate_bridge(i), true)))
         .chain((0..n / ROLLUP_PER).map(|i| (generator::generate_rollup(i), true)))
+        .chain((0..n / SWAP_PER).map(|i| (generator::generate_swap(i), true)))
         .chain(
             generator::several_fixed_cases()
                 .into_iter()
@@ -468,6 +495,9 @@ const BRIDGE_PER: u64 = 5;
 
 /// Rollup graphs (rules 26 to 29: unlisted ether placed by balance) per generated graph.
 const ROLLUP_PER: u64 = 4;
+
+/// Swap graphs (rule 16a: swaps with several assets on a side) per generated graph.
+const SWAP_PER: u64 = 3;
 
 fn checked_count(n: u64) -> u64 {
     n / CHECKED_PER
@@ -764,7 +794,8 @@ async fn every_mutation_is_caught_by_a_difference() {
 }
 
 /// The synthetic case `CT_REF_SHOW` names: `<n>` a generated graph, `w<n>` a wide one, `c<n>`
-/// a checked one, `b<n>` a bridge graph, `r<n>` a rollup graph, `s<n>` a graph from several
+/// a checked one, `b<n>` a bridge graph, `r<n>` a rollup graph, `sw<n>` a swap graph
+///, `s<n>` a graph from several
 /// starts (`sf<n>` fixed case n of `generator::several_fixed_cases`), `f<n>` fixed case n (counted
 /// from 0 in `generator::fixed_cases`); rule 28's budget case with `u<pairs>`, rule 27's hop-limit
 /// case with `h<hops>`, and `k0`..`k4` the other unlisted-ether fixed cases.
@@ -799,6 +830,9 @@ fn named_case() -> Option<generator::Case> {
             .parse::<usize>()
             .ok()
             .and_then(|i| generator::several_fixed_cases().into_iter().nth(i));
+    }
+    if let Some(c) = v.strip_prefix("sw") {
+        return c.parse().ok().map(generator::generate_swap);
     }
     if let Some(c) = v.strip_prefix('s') {
         return c.parse().ok().map(generator::generate_several);

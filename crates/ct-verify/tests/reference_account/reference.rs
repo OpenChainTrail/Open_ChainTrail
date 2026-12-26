@@ -387,8 +387,35 @@ pub struct Mutations {
     pub several_keeps_high: bool,
     /// Rule 15 step 5b: the fee payer's label names the deposit address.
     pub fee_hint_names: bool,
-    /// Rule 16 step 6: the seed equivalent apportioned by the received amounts (the rule: equal weights).
-    pub swap_shares_by_amount: bool,
+    /// Rule 16a: every transfer of a side an equal share, none left out (the rule before ADR-0152).
+    pub swap_equal_shares: bool,
+    /// Rule 16a step 2: no speck is left out.
+    pub swap_specks_kept: bool,
+    /// Rule 16a step 2: the speck threshold ten times larger.
+    pub swap_speck_tenfold: bool,
+    /// Rule 16a step 2: a kind exactly at the line is a speck (the rule: less than the line).
+    pub swap_speck_at_line: bool,
+    /// Rule 16a step 2: a whole unit past 2^128 − 1 not stopped there (D8's first reading).
+    pub swap_whole_not_stopped: bool,
+    /// Rule 3: an ended key taken after the last work step does not set `budget_exhausted`
+    /// (D7's first reading).
+    pub budget_ended_key_silent: bool,
+    /// Rule 16a step 3: what came back in the other side's kind is not taken as known.
+    pub swap_same_kind_ignored: bool,
+    /// Rule 16a step 3: the other side known although it had more than one asset.
+    pub swap_other_side_always: bool,
+    /// Rule 16a step 1: worths are raw amounts, decimals ignored.
+    pub swap_worth_raw: bool,
+    /// Rule 16a step 1: the wrapped coin a kind of its own.
+    pub swap_wrapped_apart: bool,
+    /// Rule 16a step 1: a dollar token known by its symbol.
+    pub swap_dollar_by_symbol: bool,
+    /// Rule 16a step 4: kinds weighed by their worths (the rule: equal weights).
+    pub swap_kinds_by_worth: bool,
+    /// Rule 16a step 5: a kind's transfers with equal weights (the rule: their worths).
+    pub swap_kind_split_equal: bool,
+    /// Rule 16a: the note says nothing of an equal share.
+    pub swap_equal_unsaid: bool,
     /// Rule 16 step 1: sent is the transfer's own amount (the rule: the lookup's sum, if larger).
     pub swap_sent_own: bool,
     /// Rule 16 step 2: a swap counted again at every replay that raises its increase.
@@ -739,9 +766,100 @@ impl Mutations {
                 },
             ),
             (
-                "swap equivalent shared by amounts",
+                "a swap shared equally over its transfers",
                 Mutations {
-                    swap_shares_by_amount: true,
+                    swap_equal_shares: true,
+                    ..base
+                },
+            ),
+            (
+                "a swap's specks not left out",
+                Mutations {
+                    swap_specks_kept: true,
+                    ..base
+                },
+            ),
+            (
+                "a swap's speck ten times larger",
+                Mutations {
+                    swap_speck_tenfold: true,
+                    ..base
+                },
+            ),
+            (
+                "a swap's kind exactly at the line a speck",
+                Mutations {
+                    swap_speck_at_line: true,
+                    ..base
+                },
+            ),
+            (
+                "a swap's whole unit past the most an amount holds",
+                Mutations {
+                    swap_whole_not_stopped: true,
+                    ..base
+                },
+            ),
+            (
+                "an ended key past the budget not said",
+                Mutations {
+                    budget_ended_key_silent: true,
+                    ..base
+                },
+            ),
+            (
+                "a swap's part in the kind given ignored",
+                Mutations {
+                    swap_same_kind_ignored: true,
+                    ..base
+                },
+            ),
+            (
+                "a swap's other side known with several assets",
+                Mutations {
+                    swap_other_side_always: true,
+                    ..base
+                },
+            ),
+            (
+                "a swap's worths without decimals",
+                Mutations {
+                    swap_worth_raw: true,
+                    ..base
+                },
+            ),
+            (
+                "the wrapped coin a kind of its own",
+                Mutations {
+                    swap_wrapped_apart: true,
+                    ..base
+                },
+            ),
+            (
+                "a dollar token known by its symbol",
+                Mutations {
+                    swap_dollar_by_symbol: true,
+                    ..base
+                },
+            ),
+            (
+                "a swap's kinds weighed by worth",
+                Mutations {
+                    swap_kinds_by_worth: true,
+                    ..base
+                },
+            ),
+            (
+                "a kind's transfers with equal weights",
+                Mutations {
+                    swap_kind_split_equal: true,
+                    ..base
+                },
+            ),
+            (
+                "a swap's equal shares not said",
+                Mutations {
+                    swap_equal_unsaid: true,
                     ..base
                 },
             ),
@@ -1761,6 +1879,76 @@ struct Trace<'a> {
     place_facts: BTreeMap<Address, FactRead>,
     /// Rule 29: the backward unlisted-source leads, by key and title.
     unlisted_leads: BTreeMap<(usize, String), usize>,
+}
+
+/// Rule 16a step 2: a speck is worth less than one part in this many of a whole unit.
+const SWAP_DUST_PER_WHOLE: u128 = 1_000_000;
+
+/// Rule 16a step 1: the wrapped coin's contract and the dollar tokens of a chain.
+fn listed_kinds(chain: Chain) -> (&'static str, &'static [&'static str]) {
+    match chain {
+        Chain::Ethereum => (
+            "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+            &[
+                "0xdac17f958d2ee523a2206206994597c13d831ec7",
+                "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+                "0x6b175474e89094c44da98b954eedeac495271d0f",
+            ],
+        ),
+        Chain::Arbitrum => (
+            "0x82af49447d8a07e3bd95bd0d56f35241523fbab1",
+            &[
+                "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
+                "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+                "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8",
+                "0xda10009cbd5d07dd0cecc66161fc93d7c9000da1",
+            ],
+        ),
+        Chain::Optimism => (
+            "0x4200000000000000000000000000000000000006",
+            &[
+                "0x94b008aa00579c1307b0ef2c499ad98a8ce58e58",
+                "0x0b2c639c533813f4aa9d7837caf62653d097ff85",
+                "0x7f5c764cbc14f9669b88837ca1490cca17c31607",
+                "0xda10009cbd5d07dd0cecc66161fc93d7c9000da1",
+            ],
+        ),
+        Chain::Base => (
+            "0x4200000000000000000000000000000000000006",
+            &[
+                "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+                "0xd9aaec86b65d86f6a7b5b1b0c42ffa531710b6ca",
+                "0x50c5725949a6f0c72e6c4a641f24049a917db0cb",
+            ],
+        ),
+        Chain::Tron => (
+            "TNUC9Qb1rRpS5CbWLmNMxXBjyFoydXjWFR",
+            &["TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"],
+        ),
+        _ => ("", &[]),
+    }
+}
+
+/// Rule 16a step 1: what a transfer's asset is of.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum WorthKind {
+    Coin,
+    Dollar,
+    Token(Address),
+}
+
+/// One kind on a side of a swap: its transfers (positions in the list) and their worth.
+struct KindPart {
+    kind: WorthKind,
+    of: Vec<usize>,
+    worth: u128,
+    speck: bool,
+}
+
+/// A transfer's share of a swap (rule 16a) and what its note adds.
+struct SwapShare {
+    share: u128,
+    said: String,
 }
 
 /// A followed outflow's increase and route (rule 7), for the swap test (rule 16).
@@ -2819,7 +3007,20 @@ impl Trace<'_> {
             if self.steps >= budget {
                 if self.keys[k].ended.is_some() {
                     hit(self.cov, "budget.steps_ended_key");
+                    if self.keys[k].swap_key
+                        && self.keys[k]
+                            .traced
+                            .iter()
+                            .any(|t| t.amount > t.back_a || t.equiv > t.back_e)
+                    {
+                        hit(self.cov, "budget.steps_swap_key");
+                    }
                     self.recompute(k);
+                    // "every key taken after the last step sets it, one that had already
+                    // ended and a swap key too".
+                    if !self.m.budget_ended_key_silent {
+                        self.budget_exhausted = true;
+                    }
                 } else {
                     hit(self.cov, "budget.steps");
                     self.end(
@@ -5294,16 +5495,19 @@ impl Trace<'_> {
             swap: marker.clone(),
             note: Note::Is(Some(format!("swapped via {via}"))),
         });
-        // Step 6: the seed equivalent shared with equal weights.
-        let w: Vec<u128> = if self.m.swap_shares_by_amount {
-            received.iter().map(|r| r.amount.raw).collect()
-        } else {
-            vec![1; received.len()]
-        };
-        let shares = apportion(sw.de, &w, self.m);
+        // Step 6: the seed equivalent shared out by rule 16a.
+        let several_sent = tx
+            .transfers
+            .iter()
+            .any(|x| x.from == addr && x.amount.raw > 0 && x.asset.contract != key_asset.contract);
+        let other_side = self.other_side(&key_asset, sent, several_sent);
+        let shares = self.share_out(sw.de, &received, other_side);
         // Step 7: each received transfer.
         let block = tx.block.as_ref().expect("in a block");
         for (r, share) in received.iter().zip(shares) {
+            let Some(SwapShare { share, said }) = share else {
+                continue;
+            };
             let amount = if sent == 0 {
                 0
             } else {
@@ -5325,7 +5529,7 @@ impl Trace<'_> {
                 mixed_in: m.clone(),
                 swap: marker.clone(),
                 note: Note::Is(Some(format!(
-                    "{} funds swapped for {} via {via}: the traced share of what was sent, applied to what came back",
+                    "{} funds swapped for {} via {via}: the traced share of what was sent, applied to what came back{said}",
                     key_asset.symbol, r.asset.symbol
                 ))),
             });
@@ -5356,6 +5560,257 @@ impl Trace<'_> {
             }
         }
         Ok(true)
+    }
+
+    /// Rules 16 step 6 and 17 step 3: the other side of a swap, none where it had several
+    /// assets.
+    fn other_side(&mut self, key: &Asset, amount: u128, several: bool) -> Option<(Asset, u128)> {
+        if several {
+            hit(
+                self.cov,
+                if self.forward {
+                    "share.no_other_side"
+                } else {
+                    "share.backward_no_other_side"
+                },
+            );
+            if !self.m.swap_other_side_always {
+                return None;
+            }
+        }
+        Some((key.clone(), amount))
+    }
+
+    /// Rule 16a step 1: the kind of an asset.
+    fn kind(&self, a: &Asset) -> WorthKind {
+        let Some(c) = &a.contract else {
+            return WorthKind::Coin;
+        };
+        let (wrapped, dollars) = listed_kinds(self.chain);
+        if c.as_str() == wrapped && !self.m.swap_wrapped_apart {
+            WorthKind::Coin
+        } else if dollars.contains(&c.as_str())
+            || (self.m.swap_dollar_by_symbol && ["USDT", "USDC", "DAI"].contains(&&a.symbol[..]))
+        {
+            WorthKind::Dollar
+        } else {
+            WorthKind::Token(c.clone())
+        }
+    }
+
+    /// Rule 16a step 1: the worth of `raw` base units of an asset of kind `k`.
+    fn worth(&self, k: &WorthKind, a: &Asset, raw: u128) -> u128 {
+        match k {
+            WorthKind::Token(_) => raw,
+            _ if self.m.swap_worth_raw => raw,
+            _ => raw.saturating_mul(10u128.pow(18u32.saturating_sub(a.decimals.into()))),
+        }
+    }
+
+    /// Rule 16a: `e` shared out over one side of a swap; none for a transfer left out.
+    fn share_out(
+        &mut self,
+        e: u128,
+        side: &[ct_core::Transfer],
+        other: Option<(Asset, u128)>,
+    ) -> Vec<Option<SwapShare>> {
+        let fwd = self.forward;
+        if self.m.swap_equal_shares {
+            return apportion(e, &vec![1; side.len()], self.m)
+                .into_iter()
+                .map(|share| {
+                    Some(SwapShare {
+                        share,
+                        said: String::new(),
+                    })
+                })
+                .collect();
+        }
+        // Step 1: the kinds, in the order their first transfers have, each with its transfers.
+        let mut kinds: Vec<(WorthKind, Vec<usize>)> = Vec::new();
+        for (i, t) in side.iter().enumerate() {
+            let k = self.kind(&t.asset);
+            match kinds.iter_mut().find(|x| x.0 == k) {
+                Some(x) => x.1.push(i),
+                None => kinds.push((k, vec![i])),
+            }
+        }
+        let each: Vec<u128> = side
+            .iter()
+            .map(|t| self.worth(&self.kind(&t.asset), &t.asset, t.amount.raw))
+            .collect();
+        let mut parts: Vec<KindPart> = Vec::new();
+        for (kind, of) in kinds {
+            let (worth, stopped) = sat_sum(&of.iter().map(|&i| each[i]).collect::<Vec<_>>());
+            if stopped || of.iter().any(|&i| each[i] == u128::MAX) {
+                hit(self.cov, "share.worth_stopped");
+            }
+            let differ = of
+                .iter()
+                .any(|&i| side[i].asset.contract != side[of[0]].asset.contract);
+            let decimals = of
+                .iter()
+                .any(|&i| side[i].asset.decimals != side[of[0]].asset.decimals);
+            match (&kind, fwd) {
+                (WorthKind::Coin, true) if differ => hit(self.cov, "share.coin_and_wrapped"),
+                (WorthKind::Coin, false) if differ => {
+                    hit(self.cov, "share.backward_coin_and_wrapped")
+                }
+                (WorthKind::Dollar, true) if decimals => hit(self.cov, "share.dollars_6_and_18"),
+                (WorthKind::Dollar, false) if decimals => {
+                    hit(self.cov, "share.backward_dollars_6_and_18")
+                }
+                (WorthKind::Token(_), true) if of.len() > 1 => {
+                    hit(self.cov, "share.one_asset_twice")
+                }
+                (WorthKind::Token(_), false) if of.len() > 1 => {
+                    hit(self.cov, "share.backward_one_asset_twice")
+                }
+                _ => {}
+            }
+            // Step 2: a speck. The product and the whole unit both stop at 2^128 − 1.
+            let places = match &kind {
+                WorthKind::Coin | WorthKind::Dollar if !self.m.swap_worth_raw => 18,
+                _ => u32::from(side[of[0]].asset.decimals),
+            };
+            let per_whole = if self.m.swap_speck_tenfold {
+                SWAP_DUST_PER_WHOLE / 10
+            } else {
+                SWAP_DUST_PER_WHOLE
+            };
+            let whole = 10u128.saturating_pow(places);
+            let past_max = 10u128.checked_pow(places).is_none();
+            if past_max {
+                hit(self.cov, "share.whole_past_max");
+            }
+            let p = worth.saturating_mul(per_whole);
+            if p == whole {
+                hit(self.cov, "share.at_the_line");
+            }
+            let speck = p < whole
+                || (p == whole && self.m.swap_speck_at_line)
+                || (past_max && self.m.swap_whole_not_stopped);
+            parts.push(KindPart {
+                kind,
+                of,
+                worth,
+                speck: speck && !self.m.swap_specks_kept,
+            });
+        }
+        let mut out: Vec<Option<SwapShare>> = side.iter().map(|_| None).collect();
+        if parts.iter().all(|p| p.speck) {
+            hit(self.cov, "share.all_specks");
+        } else {
+            if parts.iter().any(|p| p.speck) {
+                hit(
+                    self.cov,
+                    if fwd {
+                        "share.speck"
+                    } else {
+                        "share.backward_speck"
+                    },
+                );
+            }
+            parts.retain(|p| !p.speck);
+        }
+        // Step 3: the part known because it is of the other side's kind.
+        let mut left = e;
+        if parts.len() >= 2
+            && !self.m.swap_same_kind_ignored
+            && let Some((asset, o)) = other.filter(|x| x.1 > 0)
+        {
+            let k = self.kind(&asset);
+            let same = parts.iter().position(|p| p.kind == k);
+            if !matches!(k, WorthKind::Token(_))
+                && let Some(j) = same
+            {
+                let t = self.worth(&k, &asset, o);
+                let known = parts.remove(j);
+                let part = if known.worth >= t {
+                    hit(
+                        self.cov,
+                        match (known.worth == t, fwd) {
+                            (true, _) => "share.same_kind_equal",
+                            (false, true) => "share.same_kind_all",
+                            (false, false) => "share.backward_same_kind_all",
+                        },
+                    );
+                    parts.clear();
+                    e
+                } else {
+                    hit(
+                        self.cov,
+                        match (parts.len(), fwd) {
+                            (1, true) => "share.same_kind_part_one_left",
+                            (_, true) => "share.same_kind_part_more_left",
+                            (1, false) => "share.backward_same_kind_part_one_left",
+                            (_, false) => "share.backward_same_kind_part_more_left",
+                        },
+                    );
+                    mul_div(e, known.worth, t)
+                };
+                left = e - part;
+                self.share_kind(&known, part, "", &each, &mut out);
+            }
+        }
+        // Step 4: the remaining kinds, equal weights.
+        let n = parts.len();
+        let said = if n >= 2 && !self.m.swap_equal_unsaid {
+            hit(
+                self.cov,
+                if fwd {
+                    "share.equal"
+                } else {
+                    "share.backward_equal"
+                },
+            );
+            format!(
+                "; shared equally between {n} assets, whose worth beside each other is not known"
+            )
+        } else {
+            String::new()
+        };
+        let w: Vec<u128> = parts
+            .iter()
+            .map(|p| {
+                if self.m.swap_kinds_by_worth {
+                    p.worth
+                } else {
+                    1
+                }
+            })
+            .collect();
+        for (p, part) in parts.iter().zip(apportion(left, &w, self.m)) {
+            self.share_kind(p, part, &said, &each, &mut out);
+        }
+        out
+    }
+
+    /// Rule 16a step 5: a kind's part over its transfers, by worth.
+    fn share_kind(
+        &self,
+        p: &KindPart,
+        part: u128,
+        said: &str,
+        each: &[u128],
+        out: &mut [Option<SwapShare>],
+    ) {
+        let w: Vec<u128> =
+            p.of.iter()
+                .map(|&i| {
+                    if self.m.swap_kind_split_equal {
+                        1
+                    } else {
+                        each[i]
+                    }
+                })
+                .collect();
+        for (&i, share) in p.of.iter().zip(apportion(part, &w, self.m)) {
+            out[i] = Some(SwapShare {
+                share,
+                said: said.to_string(),
+            });
+        }
     }
 
     /// Rule 17: a swap key's swap test, on its traced outflows in target order.
@@ -5418,12 +5873,12 @@ impl Trace<'_> {
             )
             .0
             .max(a);
-            let w: Vec<u128> = if self.m.swap_shares_by_amount {
-                given.iter().map(|g| g.amount.raw).collect()
-            } else {
-                vec![1; given.len()]
-            };
-            let shares = apportion(e, &w, self.m);
+            let several_got = tx
+                .transfers
+                .iter()
+                .any(|x| x.to == r && x.amount.raw > 0 && x.asset.contract != key_asset.contract);
+            let other_side = self.other_side(&key_asset, received, several_got);
+            let shares = self.share_out(e, &given, other_side);
             let mixed = if self.m.swap_no_own_mixing {
                 t.mixed.clone()
             } else {
@@ -5437,6 +5892,9 @@ impl Trace<'_> {
             let block = tx.block.as_ref().expect("in a block");
             // Step 4.
             for (g, share) in given.iter().zip(shares) {
+                let Some(SwapShare { share, said }) = share else {
+                    continue;
+                };
                 if self.at_limit(t.hop) || self.is_small(share) {
                     hit(self.cov, "swap.backward_no_tests");
                 }
@@ -5462,7 +5920,7 @@ impl Trace<'_> {
                     mixed_in: mixed.clone(),
                     swap: marker,
                     note: Note::Is(Some(format!(
-                        "{} came out of a swap: traced back through the {} given for it",
+                        "{} came out of a swap: traced back through the {} given for it{said}",
                         key_asset.symbol, g.asset.symbol
                     ))),
                 });

@@ -2,6 +2,7 @@
 //! swaps and unlisted ether (TRACING.md §5).
 
 use super::*;
+use crate::account::swap_split::{Part, equal_note, split_swap};
 
 impl AccountTracer<'_> {
     /// One key going back: it ends here, or its traced outflows are traced to the inflows
@@ -350,8 +351,18 @@ impl AccountTracer<'_> {
                 // lowers the amount traced back through what was given (never above it).
                 .fold(0u128, |acc, t| acc.saturating_add(t.amount.raw))
                 .max(target.amount);
-            let shares = apportion(target.equiv, &vec![1; gave.len()]);
-            for (g, share) in gave.iter().zip(shares) {
+            let one = !tx.transfers.iter().any(|t| {
+                t.to == recipient && t.asset.contract != asset.contract && t.amount.raw > 0
+            });
+            let shares = split_swap(target.equiv, &gave, one.then_some((&asset, received)));
+            for (g, part) in gave.iter().zip(shares) {
+                let Some(Part {
+                    equiv: share,
+                    equal,
+                }) = part
+                else {
+                    continue;
+                };
                 let amount = given_share(g.amount.raw, target.amount, received);
                 let mixed_at = target.mixed_at.clone().or_else(|| Some(tx.hash.clone()));
                 self.push_flow(
@@ -368,8 +379,10 @@ impl AccountTracer<'_> {
                         certain: 0,
                         role: AccountFlowRole::Swap,
                         note: Some(format!(
-                            "{} came out of a swap: traced back through the {} given for it",
-                            asset.symbol, g.asset.symbol
+                            "{} came out of a swap: traced back through the {} given for it{}",
+                            asset.symbol,
+                            g.asset.symbol,
+                            equal_note(equal)
                         )),
                         mixed_in: mixed_at.clone(),
                         swap: Some(SwapVia {
@@ -382,6 +395,7 @@ impl AccountTracer<'_> {
                                         .and_then(|s| s.contract_name.clone())
                                 },
                             ),
+                            equal,
                         }),
                     },
                     g.position().index,

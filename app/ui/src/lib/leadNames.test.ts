@@ -6,7 +6,7 @@ import tronHamas from "../../fixtures/tron_trace_hamas.json";
 import ethExchange from "../../fixtures/earlier/eth_trace_exchange10.json";
 import type { AccountTraceView, Claim, TraceView } from "../api/types";
 import { plural } from "./format";
-import { isBusyOnly, labelledStopTitle, leadCategory, plainStopTitle, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
+import { busySize, isBusyOnly, labelledStopTitle, leadCategory, plainStopTitle, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
 import { changeAlsoEnd, fromAccount, fromBtc, leadKind, leadMeaning, leadName } from "./model";
 import { nextSteps } from "./nextSteps";
 import { moneyAnswer } from "./storyMoney";
@@ -237,5 +237,10 @@ describe("an end known only by its activity (ADR-0138)", () => {
     expect(busy).toHaveLength(1);
     expect(leadMeaning(t, busy[0]!)).toMatch(/reached a busy wallet\..*Nobody has named its owner/);
     expect(leadMeaning(t, busy[0]!)).not.toContain("detected service");
+    // Its size is said, from the count the engine read; never at an end that has a name.
+    expect(busySize(busy[0]!)).toBe("The wallet has at least 10,000 transactions in all.");
+    expect(t.leads.filter((l) => !isBusyOnly(l)).every((l) => busySize(l) === null)).toBe(true);
+    const counted = { ...busy[0]!, claim: { ...busy[0]!.claim, evidence: ["address has 41716 transactions and has spent 41639 outputs (busy wallet)"] } as Claim };
+    expect(busySize(counted)).toBe("The wallet has 41,716 transactions in all.");
   });
 });

@@ -107,6 +107,15 @@ impl AppService {
                     fee: t.fee,
                     inputs: t.inputs.len(),
                     outputs: t.outputs.len(),
+                    paid_to: if sent > received {
+                        (0u32..)
+                            .zip(&t.outputs)
+                            .filter(|(_, o)| o.value > 0 && o.address.as_ref() != Some(&address))
+                            .map(|(vout, _)| vout)
+                            .collect()
+                    } else {
+                        Vec::new()
+                    },
                 }
             })
             .collect::<Vec<_>>();

@@ -477,3 +477,9 @@ export function nodeStyleKey(n: StyledNode): NodeStyleKey {
   if (n.kind === "transaction") return "transaction";
   return "address";
 }
+
+/** Said of a swap's transfer that stands for an equal share, because what the assets are worth beside each other is not
+ * known (ADR-0152): a guess, and a token sent along on purpose takes a part of it too. */
+export function equalSwapWords(equal: number): string {
+  return `counted as one of ${equal} equal shares: what the ${equal} assets of this swap are worth beside each other is not known`;
+}

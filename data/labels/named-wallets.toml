@@ -7,7 +7,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; what each name rests on is in its note)"
 licence = "Ledger facts; each name rests on what its note says: a theft the service confirmed, a document, the service's own published sales or coin list, or labels the built-in packs hold (ADR-0135)"
 as_of = "2026-12-26"
-description = "Hot wallets, collecting wallets and deposit addresses of services that OpenChainTrail matched to the service one at a time from 2026-12-23 to 2026-12-26, each with the test it passed in its note: the wallet a confirmed theft emptied, the wallet that pays the sales a service publishes, a wallet that collects the deposit addresses of a labelled one, one hot wallet per coin beside an exchange's tagged wallets. 757 addresses of 69 services."
+description = "Hot wallets, collecting wallets and deposit addresses of services that OpenChainTrail matched to the service one at a time from 2026-12-23 to 2026-12-26, each with the test it passed in its note: the wallet a confirmed theft emptied, the wallet that pays the sales a service publishes, a wallet that collects the deposit addresses of a labelled one, one hot wallet per coin beside an exchange's tagged wallets. 758 addresses of 69 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -272,6 +272,14 @@ role = "hot wallet"
 note = "Collects from the wallet the built-in packs name Bittrex: 4,943 collecting payments, 100% of all it receives that way, and it paid 24,843 different addresses; it never spends together with another address."
 bitcoin = [
     "13vHWR3iLsHeYwT42RnuKYNBoVPrKKZgRv",
+]
+
+[[group]]
+entity = "Bittrex"
+role = "cold wallet"
+note = "All its 141 transactions read on 2026-12-26 (2018-12-21 to 2023-12-22): each of its 57 payments out, 3,517,764 BTC counted with what came back to it, goes to the wallet the built-in packs name Bittrex and to nobody else."
+bitcoin = [
+    "385cR5DM96n1HvBDMzLHPYcw89fZAXULJP",
 ]
 
 [[group]]

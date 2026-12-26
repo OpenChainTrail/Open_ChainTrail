@@ -53,6 +53,8 @@ import { useDrawing, useGraphSettings } from "./board/drawing";
 import { ExportMenu } from "./board/ExportMenu";
 import { useExports } from "./board/exports";
 import { useHandoverReport } from "./board/handover";
+import { copyFirst } from "../lib/nextSteps";
+import { pastService } from "./NextSteps";
 import { useBoardFollows } from "./board/follows";
 import { useCarryOn } from "./CarryOn";
 import { boardKeys, useKeysWithoutFocus } from "./board/keys";
@@ -273,7 +275,10 @@ function Board({
   const pictures = useBoardPictures(trace, savedTrace, caseCtx);
   const ex = useExports({ trace, report, caseCtx, savedTrace, check, verifyTarget, pictures, followed: fl.parts, said: setSaid, graph: { controls, display, hideBp } });
   // "Report to hand over" (ADR-0089): the short report, its facts checked first.
-  const handover = useHandoverReport(trace, check, ex, setSaid);
+  const made = useHandoverReport(trace, check, ex, setSaid);
+  // On the Story the words to copy and send come first, the report second.
+  const copies = useMemo(() => copyFirst(trace, pastService(trace)), [trace]);
+  const handover = copies && view === "story" ? { ...made, second: true } : made;
   const snip = useSnip({ view, notDrawn: small !== null, tabs, controls, trace, fl, selectedLead, firstLead, out: drawing.out, savedTrace, pictures });
 
   /** Enough points for the main route alone to be another picture. */
@@ -516,7 +521,7 @@ function Board({
   ]
     .filter((x) => x !== null)
     .join("; ");
-  const keys = boardKeys({ undo: undoStep, redo: redoStep, snip: snip.now, escape: view === "graph" && (several.choosing || several.chosen.length > 0) ? several.done : null });
+  const keys = boardKeys({ undo: undoStep, redo: redoStep, snip: snip.now, escape: view === "graph" && (several.choosing || several.chosen.length > 0) ? several.done : shownHere && (selection || selectedLead !== null) ? closeDetails : null });
   useKeysWithoutFocus(keys);
   const actionFocus = useActionFocus();
   // Read before anything else, said over the details while they stand in place of the list.
@@ -531,6 +536,8 @@ function Board({
           : null;
   const tabbed = listed && !actionsOnly && (view === "graph" || view === "space");
   const finding = tabbed && board.tab === "find";
+  // Always the same one, a point chosen or not: what it says after saving stays with it.
+  const actionsPinned = !sideHidden && !actionsOnly;
   const opener = ex.ref.current?.querySelector("summary") ?? null;
   return (
     <div
@@ -722,6 +729,8 @@ function Board({
       )}
 
       <aside id={sideId} ref={sideRef} className={`side${detailsFull && !actionsOnly && !finding ? " details-full" : ""}${advanced ? " one-at-a-time" : ""}${finding ? " listing" : ""}`} aria-label="Results">
+        {/* Keeping the result stays in view, also while a point's details stand over the list. */}
+        {actionsPinned && <KeepActions className="side-actions" save={save} handover={handover} check={check} onVerify={check.start} />}
         {tabbed && <SideTabs board={board} sideId={sideId} />}
         {finding && (
           <ErrorBoundary>
@@ -783,7 +792,7 @@ function Board({
           save={save}
           handover={handover}
           actionsOnly={actionsOnly}
-          actionsAbove={sideHidden}
+          actionsAbove={sideHidden || actionsPinned}
           listOpen={listOpen}
           onList={setListOpen}
           saved={ex.saved}

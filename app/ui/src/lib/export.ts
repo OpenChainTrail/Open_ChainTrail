@@ -9,6 +9,7 @@ import { busyStartNote } from "./busyStart";
 import { call, isDesktop } from "../api/client";
 import type { StatusView, Verification } from "../api/types";
 import { DEMO_TEXT, isDemo } from "./demo";
+import { type ImportedMark, importedFileText } from "./imported";
 import { csvCell, formatShare, formatUnits, formatUtc, plainUnits } from "./format";
 import type { AnyTrace } from "./graph";
 import { categoryName, describeClaim, historyLimit } from "./meaning";
@@ -153,6 +154,9 @@ export const DEMO_FILE = `DEMO, not a real trace. ${DEMO_TEXT.replace("This repo
 export interface Provenance {
   /** Only in a file saved in the demo: that it is not a real trace, as the reports say. */
   demo?: string;
+  /** Only of a trace that came in with an imported case file: that this computer did not make it, and
+   * whether its facts were checked here (ADR-0088), as the reports say. */
+  imported?: string;
   generated_at: string;
   app: string;
   app_version: string | null;
@@ -225,7 +229,7 @@ export function settingsText(view: AnyTrace): string {
   return parts.join("; ");
 }
 
-export function provenance(view: AnyTrace, s: StatusView | null, generated = new Date(), demo: boolean = isDemo()): Provenance {
+export function provenance(view: AnyTrace, s: StatusView | null, generated = new Date(), demo: boolean = isDemo(), mark?: ImportedMark): Provenance {
   const t = toTrace(view);
   // The trace's own record says what it was made with; traces from before it existed fall
   // back to what the app uses now.
@@ -234,6 +238,7 @@ export function provenance(view: AnyTrace, s: StatusView | null, generated = new
   const fetched = d ? fetchedPacks(d.labels) : null;
   return {
     ...(demo ? { demo: DEMO_FILE } : {}),
+    ...(mark ? { imported: importedFileText(mark) } : {}),
     generated_at: formatUtc(generated.getTime() / 1000),
     app: "OpenChainTrail",
     app_version: d?.app_version ?? s?.version ?? null,
@@ -260,16 +265,16 @@ export function provenance(view: AnyTrace, s: StatusView | null, generated = new
   };
 }
 
-export async function exportJson(view: AnyTrace, verification?: Verification | null): Promise<string> {
+export async function exportJson(view: AnyTrace, verification?: Verification | null, mark?: ImportedMark): Promise<string> {
   const t = toTrace(view);
-  return download(`${baseName(t)}.json`, jsonExportText(t, verification, await status()), "application/json");
+  return download(`${baseName(t)}.json`, jsonExportText(t, verification, await status(), new Date(), mark), "application/json");
 }
 
 /** The JSON export's text: who made it and with what, the trace as found, and a facts check
  * of it when one is given. */
-export function jsonExportText(view: AnyTrace, verification: Verification | null | undefined, s: StatusView | null, generated = new Date()): string {
+export function jsonExportText(view: AnyTrace, verification: Verification | null | undefined, s: StatusView | null, generated = new Date(), mark?: ImportedMark): string {
   const t = toTrace(view);
-  const body = { chaintrail_export: provenance(t, s, generated), ...t.source.view, ...(verification ? { verification } : {}) };
+  const body = { chaintrail_export: provenance(t, s, generated, isDemo(), mark), ...t.source.view, ...(verification ? { verification } : {}) };
   return JSON.stringify(body, null, 2);
 }
 
@@ -477,7 +482,7 @@ function metaCells(meta: Provenance, status: string): string[] {
     meta.chain_tip !== null ? String(meta.chain_tip) : "",
     meta.label_data?.digest ?? "",
     meta.settings,
-    meta.demo ? `${meta.demo} ${status}` : status,
+    [meta.demo, meta.imported, status].filter(Boolean).join(" "),
   ];
 }
 
@@ -486,11 +491,11 @@ export function leadsCsvWithProvenance(view: AnyTrace, meta: Provenance): string
   return leadsCsv(view, meta);
 }
 
-export async function exportCsv(view: AnyTrace): Promise<string> {
+export async function exportCsv(view: AnyTrace, mark?: ImportedMark): Promise<string> {
   const t = toTrace(view);
   const s = await status();
   // A byte-order mark so spreadsheet programs read the file as UTF-8 ("Zürich").
-  const csv = leadsCsvWithProvenance(t, provenance(t, s));
+  const csv = leadsCsvWithProvenance(t, provenance(t, s, new Date(), isDemo(), mark));
   return download(`${baseName(t)}-leads.csv`, "\uFEFF" + csv, "text/csv;charset=utf-8");
 }
 
@@ -499,12 +504,12 @@ const PNG_LEADS = 15;
 
 /** Saves the graph image with a header (what was traced, when, what is hidden, whether it
  * is complete) and the largest leads; `null` if there is nothing to save. */
-export function exportPng(view: AnyTrace, dataUrl: string, drawnNote: string): Promise<string> | null {
+export function exportPng(view: AnyTrace, dataUrl: string, drawnNote: string, mark?: ImportedMark): Promise<string> | null {
   const data = dataUrl.split(",")[1] ?? "";
   if (!data) return null;
   const t = toTrace(view);
   return (async () => {
-    const meta = provenance(t, await status());
+    const meta = provenance(t, await status(), new Date(), isDemo(), mark);
     const img = new Image();
     img.src = dataUrl;
     await img.decode();
@@ -516,6 +521,7 @@ export function exportPng(view: AnyTrace, dataUrl: string, drawnNote: string): P
     const lines = [
       `OpenChainTrail trace${account ? ` (${t.chain})` : ""}: ${t.direction} from ${t.seed}`,
       `Traced amount ${exact(t, t.seedAmount)}. ${meta.traced_at ? `Traced ${meta.traced_at}` : `Generated ${meta.generated_at}`}${meta.app_version ? ` with OpenChainTrail ${meta.app_version}` : ""}${meta.data_source ? ` from ${meta.data_source}` : ""}${meta.chain_tip !== null ? `, chain tip block ${meta.chain_tip}` : ""}${meta.label_data?.digest ? `, label data SHA3 ${meta.label_data.digest.slice(0, 16)}…${meta.label_data.label_file ? ` (${fetchedPacksNote(meta.label_data.label_file, true)})` : ""}` : ""}. Settings: ${meta.settings}.`,
+      meta.imported ?? "",
       ...partialNotes(t),
       ...limitNotes(t),
       drawnNote,
@@ -541,7 +547,7 @@ export function exportPng(view: AnyTrace, dataUrl: string, drawnNote: string): P
     const measure = document.createElement("canvas").getContext("2d");
     if (!measure) return "The image could not be made in this window.";
     const wrapped: { text: string; bold: boolean }[] = [];
-    const partial = new Set(partialNotes(t));
+    const partial = new Set([...partialNotes(t), ...(meta.imported ? [meta.imported] : [])]);
     lines.forEach((t, k) => {
       const bold = k === 0 || partial.has(t);
       measure.font = font(bold);

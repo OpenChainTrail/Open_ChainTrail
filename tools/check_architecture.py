@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Checks that the docs say what the code does (run in CI).
 
-- Every crate of the workspace has its paragraph in docs/ARCHITECTURE.md.
+- Every crate of the workspace has its paragraph in docs/ARCHITECTURE.md, every rule file of ct-heuristics its
+  name there, and every .rs file named there exists.
 - The tabs each level of the trace board shows are written into the docs from
   app/ui/src/lib/boardView.ts, between <!-- tabs:standard --> and <!-- /tabs --> (and the same
   for standard-more, the Standard level's "More views", and advanced). `--write` rewrites them;
@@ -26,6 +27,21 @@ if missing:
     failed = True
 else:
     print(f"docs/ARCHITECTURE.md describes all {len(parts)} parts")
+
+# Every rule has its place on the map (before: the page fell behind the newest ones and nothing said so), and
+# every file the map names is there.
+heuristics = root / "crates" / "ct-heuristics" / "src"
+rules = sorted({p.name for p in [*heuristics.glob("*.rs"), *(heuristics / "btc").glob("*.rs"), *(heuristics / "account").glob("*.rs")]} - {"lib.rs", "mod.rs", "account.rs"})
+# `{a,b}.rs` names a.rs and b.rs; a comma beside them stands for the next name in the same folder.
+named = {f"{n}.rs" for group in re.findall(r"\{([a-z_,]+)\}\.rs", text) for n in group.split(",")} | {m.split("/")[-1] for m in re.findall(r"[\w/-]+\.rs", text)}
+unmapped = [r for r in rules if r not in named]
+sources = {p.name for part in ("crates", "app/src-tauri/src") for p in (root / part).rglob("*.rs") if "target" not in p.parts}
+gone = sorted(n for n in named if n not in sources)
+if unmapped or gone:
+    print("docs/ARCHITECTURE.md " + "; ".join([f"does not name the rule in {r}" for r in unmapped] + [f"names {n}, which is not there" for n in gone]))
+    failed = True
+else:
+    print(f"docs/ARCHITECTURE.md names all {len(rules)} rule files, and every file it names is there")
 
 # The tab names the board shows (app/ui components/board/Tabs.tsx), by view id.
 TAB_NAMES = {"story": "Story", "river": "River", "space": "3D", "graph": "Graph", "route": "Route", "timeline": "Timeline"}

@@ -1,7 +1,7 @@
 # Label corrections
 
 Every built-in label names its source and is an attribution by that source, never a finding by
-ChainTrail. Still, a source can be wrong, out of date or withdrawn, and a wrong label can harm
+OpenChainTrail. Still, a source can be wrong, out of date or withdrawn, and a wrong label can harm
 someone. This is how a wrong label is reported and handled, and how a missing name is
 [suggested](#suggesting-a-name).
 
@@ -27,7 +27,9 @@ may ask the maintainer for a private channel in an issue that holds no details.
    `tools/forfeiture_outcomes.toml` for forfeiture notices, and the equivalent in each importer),
    and listed in `data/labels/SOURCES.md`.
 5. **Ship**: the pull request that corrects a pack also names it in `data/label-corrections.toml`, so that it goes
-   into the next label file at once instead of after three days. Installed copies fetch that file once a week
+   into the next label file at once instead of after three days. Only what the correction takes out or lowers goes
+   at once: an address, a name or a kind that the pack did not have, or a surer word for one, waits the three days
+   like any other label, so a wrong name is gone the next day and the right one follows. Installed copies fetch that file once a week
    ([ADR-0130](decisions/0130-weekly-label-file.md)). A copy whose weekly look is switched off, and an address set
    (a list too long for a pack file), get the correction with the next version. The issue says when it went out.
 

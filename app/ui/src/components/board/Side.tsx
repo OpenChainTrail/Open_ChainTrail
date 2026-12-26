@@ -146,10 +146,12 @@ export function SelectionDetails({
  * a window where the panel folds away by itself they were behind its narrow strip). */
 export function KeepActions({ save, handover, check, onVerify, className = "" }: { save?: Saveable | null; handover: Handover; check: FactCheck; onVerify: () => void; className?: string }) {
   const { target, verification, verifying } = check;
+  // The bar above the view has no room for the longer words; the results panel has.
+  const short = className === "bar-actions";
   return (
     <div className={`actions keep-actions${className ? ` ${className}` : ""}`}>
       {save && <SaveToCase save={save} />}
-      <HandoverButton handover={handover} short={className !== ""} />
+      <HandoverButton handover={handover} short={short} />
       {/* The check was under every lead, found only by those told it exists. Its progress
           is under it; its result stays below the list. */}
       <button
@@ -166,7 +168,7 @@ export function KeepActions({ save, handover, check, onVerify, className = "" }:
             : "This trace has no record of the facts it read (saved before OpenChainTrail kept them): run it again to verify it"
         }
       >
-        {verification ? (className ? "Verify again" : "Verify facts again") : "Verify facts"}
+        {verification ? (short ? "Verify again" : "Verify facts again") : "Verify facts"}
       </button>
     </div>
   );

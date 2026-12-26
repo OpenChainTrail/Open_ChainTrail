@@ -37,6 +37,17 @@ export function importedReportText(mark: ImportedMark): string {
     : `${IMPORTED_CHECKED_BADGE}.`;
 }
 
+/** The same inside a file of data (JSON, CSV, picture), which can be handed on without any
+ * report beside it. */
+export function importedFileText(mark: ImportedMark): string {
+  return importedReportText(mark).replaceAll("this report", "this file");
+}
+
+/** The same in an evidence bundle's README. */
+export function importedBundleText(mark: ImportedMark): string {
+  return importedReportText(mark).replaceAll("this report", "this bundle");
+}
+
 /** Whether this check takes the mark off: only a full pass, as the service decides. */
 export function clearsImported(v: Verification): boolean {
   return verdict(v).kind === "passed";

@@ -190,7 +190,7 @@ describe("what you can do now", () => {
     const ex = n.lookups[0]!;
     expect(ex.kind === "explorer" && ex.link.url).toBe(`https://etherscan.io/address/${busy.address}`);
     expect(ex.text).toContain("a lead and not proof");
-    expect(ex.text).toContain("opening the link tells Etherscan this address");
+    expect(ex.text).toMatch(/[Oo]pening the link tells Etherscan this address/);
     const w = n.lookups[1]!;
     expect(w.kind === "withdrawal" && w.chain).toBe("ethereum");
     expect(w.text).toContain("as your statement");

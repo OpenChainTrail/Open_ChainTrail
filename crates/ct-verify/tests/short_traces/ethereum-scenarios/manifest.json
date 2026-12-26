@@ -12,7 +12,7 @@
       "direction": "forward",
       "block": 20000021,
       "as_of": 20216021,
-      "sha256": "65f0a02d81b266a1ba1eb6c51b439fb3ea760cb710c7cf9ccc640a4357daa4e7",
+      "sha256": "2c53915fae4e8c8a18183a5643689033290c7fc16772747981422d9232b5e4ce",
       "check_secs": 86.5
     },
     {
@@ -1311,5 +1311,13 @@
   "retired": [],
   "made_with": [
     "37ea8266f55c"
+  ],
+  "refreshed": [
+    {
+      "id": "001-swap-ether-token-forward",
+      "commit": "b303b5f23f54",
+      "date": "2026-12-26",
+      "why": "a14ea84: a swap of two assets with no known worth says why it is shared equally"
+    }
   ]
 }

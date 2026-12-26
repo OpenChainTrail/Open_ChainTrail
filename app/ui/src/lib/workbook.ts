@@ -10,6 +10,8 @@
 
 import type { CaseFile } from "../api/types";
 import { type CaseReportData } from "./caseReportData";
+import { isDemo } from "./demo";
+import { importedMark } from "./imported";
 import { caseReportDoc } from "./caseReportDoc";
 import { type Provenance, leadsTable, provenance } from "./export";
 import { formatUtc, plainUnits } from "./format";
@@ -513,7 +515,7 @@ export function caseWorkbook(
     const saved = data.traces.find((x) => x.entry.id === e.id);
     if (!saved) continue;
     const t = toTrace(saved.view);
-    traces.push({ id: e.id, trace: t, meta: provenance(t, null, generatedAt) });
+    traces.push({ id: e.id, trace: t, meta: provenance(t, null, generatedAt, isDemo(), importedMark(e)) });
   }
   const has = (s: ReportSection) => !sections || sections.has(s);
   const pictures = picturesSheet(doc);

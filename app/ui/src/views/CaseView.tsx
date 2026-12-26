@@ -307,27 +307,6 @@ function CaseBody({ file, reload, readError }: { file: CaseFile; reload: () => P
         <ResumeCard file={file} />
 
         <section className="panel" style={{ display: "grid", gap: 12 }}>
-          <h2>Case notes</h2>
-          <NoteEditor
-            label="What the case is about, what was asked of whom, what is still open"
-            value={file.notes}
-            rows={8}
-            onSave={async (text, previous) => {
-              const next = await call("case_update", { id: file.id, notes: text, previous_notes: previous });
-              caseChanged(next);
-            }}
-            onReload={async () => (await reload())?.notes ?? null}
-          />
-          <Earlier
-            caseId={file.id}
-            subject="notes"
-            onRestore={async (old) => caseChanged(await call("case_update", { id: file.id, notes: old, previous_notes: file.notes }))}
-          />
-        </section>
-
-        <FindingsSection file={file} />
-
-        <section className="panel" style={{ display: "grid", gap: 12 }}>
           <div className="panel-head" style={{ marginBottom: 0 }}>
             <h2>
               <Term id="saved-trace">Saved traces</Term>
@@ -347,6 +326,27 @@ function CaseBody({ file, reload, readError }: { file: CaseFile; reload: () => P
             </ul>
           )}
         </section>
+
+        <section className="panel" style={{ display: "grid", gap: 12 }}>
+          <h2>Case notes</h2>
+          <NoteEditor
+            label="What the case is about, what was asked of whom, what is still open"
+            value={file.notes}
+            rows={8}
+            onSave={async (text, previous) => {
+              const next = await call("case_update", { id: file.id, notes: text, previous_notes: previous });
+              caseChanged(next);
+            }}
+            onReload={async () => (await reload())?.notes ?? null}
+          />
+          <Earlier
+            caseId={file.id}
+            subject="notes"
+            onRestore={async (old) => caseChanged(await call("case_update", { id: file.id, notes: old, previous_notes: file.notes }))}
+          />
+        </section>
+
+        <FindingsSection file={file} />
 
         <CasePictures file={file} />
 

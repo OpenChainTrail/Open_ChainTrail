@@ -118,8 +118,8 @@ export function NextStepsBlock({
       {n.lookups.length > 0 && <Lookups lookups={n.lookups} />}
       {n.suggest && n.suggest !== suggestShown && <SuggestName form={n.suggest} />}
       {n.give.length > 0 && (
-        <>
-          <p className="small muted">What to give them:</p>
+        <details className="fold" open={!copyShown}>
+          <summary>What to give them</summary>
           <dl className="request-list">
             {n.give.map((d) => (
               <div key={d.label} style={{ display: "contents" }}>
@@ -128,7 +128,7 @@ export function NextStepsBlock({
               </div>
             ))}
           </dl>
-        </>
+        </details>
       )}
       <div className="request-actions">
         {n.give.length > 0 && !copyShown && <CopyDetails trace={trace} lead={lead} next={n} className="btn subtle" label="Copy what to report" />}

@@ -8,7 +8,7 @@ import { isGroupId } from "../../lib/graph";
 import { graphKey } from "../../lib/shortcuts";
 import { MARK_WORDS } from "../../lib/workspace";
 import { placeOf } from "./draw";
-import { type GraphControls, type Shared, leadOrStart } from "./shared";
+import { type GraphControls, type Shared, ZOOM_STEP, leadOrStart } from "./shared";
 
 /** The point an arrow key goes to: along the largest amount, or the nearest in the same column. */
 function neighbour(g: Shared, cy: Core, key: string): cytoscape.NodeSingular | undefined {
@@ -87,6 +87,12 @@ export function onGraphKey(g: Shared, controls: GraphControls | null, e: Keyboar
       controls?.fit();
       say("The whole graph is in view");
     }
+    return;
+  }
+  if (letter === "closer" || letter === "further") {
+    e.preventDefault();
+    controls?.zoom(letter === "closer" ? ZOOM_STEP : 1 / ZOOM_STEP);
+    say(letter === "closer" ? "Closer" : "Further away");
     return;
   }
   // The menu key or Shift+F10: the selected point's menu (ADR-0073).

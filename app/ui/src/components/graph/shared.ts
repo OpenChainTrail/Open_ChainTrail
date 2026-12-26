@@ -15,8 +15,13 @@ import type { OpeningFit } from "./view";
 
 export type Selection = { type: "node" | "edge"; id: string } | null;
 
+/** How much one press of + or − zooms. */
+export const ZOOM_STEP = 1.3;
+
 export interface GraphControls {
   fit: () => void;
+  /** Closer (above 1) or further away, about the middle of the view. */
+  zoom: (by: number) => void;
   relayout: () => void;
   png: () => string;
   /** A snip (ADR-0075): the part of the graph in the window as it is drawn now (the route lit,

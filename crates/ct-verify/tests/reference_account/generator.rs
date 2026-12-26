@@ -2399,6 +2399,483 @@ pub fn generate_checked(n: u64) -> Case {
     }
 }
 
+/// The wrapped coin of a chain, by its real contract (§4.5 rule 16a step 1).
+fn wrapped_coin(chain: Chain) -> Asset {
+    let (c, symbol, decimals) = match chain {
+        Chain::Tron => ("TNUC9Qb1rRpS5CbWLmNMxXBjyFoydXjWFR", "WTRX", 6),
+        Chain::Arbitrum => ("0x82af49447d8a07e3bd95bd0d56f35241523fbab1", "WETH", 18),
+        Chain::Optimism | Chain::Base => ("0x4200000000000000000000000000000000000006", "WETH", 18),
+        _ => ("0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2", "WETH", 18),
+    };
+    real_token(chain, c, symbol, decimals)
+}
+
+/// The dollar tokens of a chain, by their real contracts and decimals (rule 16a step 1).
+fn dollar_tokens(chain: Chain) -> Vec<Asset> {
+    let list: &[(&str, &str, u8)] = match chain {
+        Chain::Tron => &[("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t", "USDT", 6)],
+        Chain::Arbitrum => &[
+            ("0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9", "USDT", 6),
+            ("0xaf88d065e77c8cc2239327c5edb3a432268e5831", "USDC", 6),
+            ("0xff970a61a04b1ca14834a43f5de4533ebddb5cc8", "USDC.e", 6),
+            ("0xda10009cbd5d07dd0cecc66161fc93d7c9000da1", "DAI", 18),
+        ],
+        Chain::Optimism => &[
+            ("0x94b008aa00579c1307b0ef2c499ad98a8ce58e58", "USDT", 6),
+            ("0x0b2c639c533813f4aa9d7837caf62653d097ff85", "USDC", 6),
+            ("0x7f5c764cbc14f9669b88837ca1490cca17c31607", "USDC.e", 6),
+            ("0xda10009cbd5d07dd0cecc66161fc93d7c9000da1", "DAI", 18),
+        ],
+        Chain::Base => &[
+            ("0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", "USDC", 6),
+            ("0xd9aaec86b65d86f6a7b5b1b0c42ffa531710b6ca", "USDbC", 6),
+            ("0x50c5725949a6f0c72e6c4a641f24049a917db0cb", "DAI", 18),
+        ],
+        _ => &[
+            ("0xdac17f958d2ee523a2206206994597c13d831ec7", "USDT", 6),
+            ("0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "USDC", 6),
+            ("0x6b175474e89094c44da98b954eedeac495271d0f", "DAI", 18),
+        ],
+    };
+    list.iter()
+        .map(|(c, s, d)| real_token(chain, c, s, *d))
+        .collect()
+}
+
+fn real_token(chain: Chain, contract: &str, symbol: &str, decimals: u8) -> Asset {
+    let c = Address::parse(chain, contract).expect("a real contract");
+    Asset::token(chain, c, symbol, decimals)
+}
+
+/// Tokens rule 16a does not list: two of 6 and 18 decimals, one without decimals, one that
+/// calls itself USDT and one at the address another chain's dollar token has.
+fn unlisted_tokens(chain: Chain) -> Vec<Asset> {
+    let mut v = vec![
+        Asset::token(chain, address(chain, 0xC0FFEE), "TOK", 6),
+        Asset::token(chain, address(chain, 0xBEEF), "OTH", 18),
+        Asset::token(chain, address(chain, 0xCAFE), "NFTY", 0),
+        Asset::token(chain, address(chain, 0xFADE), "USDT", 6),
+    ];
+    let foreign = match chain {
+        Chain::Tron => None,
+        Chain::Base => Some(dollar_tokens(Chain::Arbitrum).remove(1)),
+        _ => Some(dollar_tokens(Chain::Base).remove(0)),
+    };
+    v.extend(foreign.map(|f| real_token(chain, f.contract.expect("a token").as_str(), "USDX", 6)));
+    v
+}
+
+/// Whether two assets are of one kind that rule 16a prices beside each other.
+fn same_priced_kind(chain: Chain, a: &Asset, b: &Asset) -> bool {
+    let coin = |x: &Asset| x.contract.is_none() || x.contract == wrapped_coin(chain).contract;
+    let dollar = |x: &Asset| {
+        dollar_tokens(chain)
+            .iter()
+            .any(|d| d.contract == x.contract)
+    };
+    (coin(a) && coin(b)) || (dollar(a) && dollar(b))
+}
+
+/// Swap graph number `n` (deterministic; rule 16a): people who are funded in a few assets, swap
+/// at a contract with one to three assets given and one to four transfers back, and pay on, on
+/// every account chain with its real contracts. Amounts are ordinary ones, specks, the line
+/// itself and just beside it, and, where something of the kind given comes back, less than was
+/// given, exactly as much and more.
+pub fn generate_swap(n: u64) -> Case {
+    let mut rng = Rng::new(n + 29 + (1 << 48));
+    let chain = rng.pick(&[
+        Chain::Ethereum,
+        Chain::Ethereum,
+        Chain::Tron,
+        Chain::Arbitrum,
+        Chain::Optimism,
+        Chain::Base,
+    ]);
+    let a = |x: u64| address(chain, x);
+    let coins = [Asset::native(chain), wrapped_coin(chain)];
+    let dollars = dollar_tokens(chain);
+    let tokens = unlisted_tokens(chain);
+    let people: Vec<Address> = (0..3).map(|i| a(0x100 + i)).collect();
+    let (f0, dex1, dex2, pool) = (a(0xF0), a(DEX1), a(DEX2), a(POOL));
+    let mut b = Multi::new(chain, 700 + rng.below(20));
+    let mut fwd: Vec<(String, Address, Option<Address>)> = Vec::new();
+    let mut back: Vec<(String, Address, Option<Address>)> = Vec::new();
+    let any = |rng: &mut Rng| match rng.below(10) {
+        0..=2 => rng.pick(&coins),
+        3..=5 => rng.pick(&dollars),
+        _ => rng.pick(&tokens),
+    };
+    let whole = |x: &Asset| 10u128.pow(x.decimals.into());
+    for _ in 0..rng.range(1, 3) {
+        let s = rng.pick(&people);
+        // What is given, the first asset paid for by the money traced (forward).
+        let x = any(&mut rng);
+        let mut given: Vec<(Asset, u128)> = vec![(
+            x.clone(),
+            rng.range(1, 5_000) as u128 * whole(&x) / rng.pick(&[1, 7, 10]) + 1,
+        )];
+        // Another asset back: of the kind given in about a third.
+        let got: Vec<Asset> = (0..rng.pick(&[1, 2, 2, 3, 3, 4]))
+            .map(|_| {
+                if rng.chance(35) {
+                    let mut same: Vec<Asset> = coins.iter().chain(&dollars).cloned().collect();
+                    same.retain(|y| y.contract != x.contract && same_priced_kind(chain, &x, y));
+                    if !same.is_empty() {
+                        return rng.pick(&same);
+                    }
+                }
+                any(&mut rng)
+            })
+            .collect();
+        let odd = |rng: &mut Rng, y: &Asset| -> u128 {
+            let line = whole(y) / 1_000_000;
+            match rng.below(8) {
+                0 => line,
+                1 => line.saturating_sub(1),
+                2 => line * rng.range(2, 9) as u128,
+                3 => line / rng.range(2, 1_000) as u128,
+                _ => rng.range(1, 9_000) as u128 * whole(y) / rng.pick(&[1, 3, 10]) + 1,
+            }
+            .max(1)
+        };
+        if rng.chance(45) {
+            for _ in 0..rng.range(1, 2) {
+                let y = if rng.chance(25) {
+                    x.clone()
+                } else {
+                    any(&mut rng)
+                };
+                let v = odd(&mut rng, &y);
+                given.push((y, v));
+            }
+        }
+        let mut returned: Vec<(Asset, u128)> = Vec::new();
+        for y in got {
+            // Beside what was given, in the decimals of what came back.
+            let v = if same_priced_kind(chain, &x, &y) && rng.chance(70) {
+                let as_much = if y.decimals >= x.decimals {
+                    given[0].1 * 10u128.pow((y.decimals - x.decimals).into())
+                } else {
+                    given[0].1 / 10u128.pow((x.decimals - y.decimals).into())
+                };
+                match rng.below(5) {
+                    0 => as_much,
+                    1 => as_much + rng.range(1, 1_000) as u128,
+                    2 => as_much.saturating_sub(1),
+                    _ => as_much / 1_000 * rng.range(1, 999) as u128,
+                }
+                .max(1)
+            } else {
+                odd(&mut rng, &y)
+            };
+            returned.push((y, v));
+        }
+        // Funding: the money traced, other funds beside it, and what else is given.
+        for (i, (y, v)) in given.iter().enumerate() {
+            let from = if i == 0 && rng.chance(20) {
+                rng.pick(&people)
+            } else {
+                f0.clone()
+            };
+            if from == s || rng.chance(10) {
+                continue;
+            }
+            let pay = match rng.below(4) {
+                0 => (v / 2).max(1),
+                1 => v + v / 3,
+                _ => *v,
+            };
+            let h = b.tx(
+                &mut rng,
+                &from,
+                &[(from.clone(), s.clone(), y.clone(), pay)],
+                0,
+            );
+            if i == 0 || rng.chance(30) {
+                fwd.push((h, s.clone(), y.contract.clone()));
+            }
+            if rng.chance(25) {
+                let more = (v / 5).max(1);
+                b.tx(
+                    &mut rng,
+                    &f0,
+                    &[(f0.clone(), s.clone(), y.clone(), more)],
+                    0,
+                );
+            }
+            b.new_block(&mut rng);
+        }
+        let c = rng.pick(&[dex1.clone(), dex2.clone()]);
+        let mut moves: Vec<AMove> = given
+            .into_iter()
+            .map(|(y, v)| {
+                let to = if y.contract != x.contract && rng.chance(20) {
+                    pool.clone()
+                } else {
+                    c.clone()
+                };
+                (s.clone(), to, y, v)
+            })
+            .collect();
+        for (y, v) in &returned {
+            let from = if rng.chance(25) {
+                pool.clone()
+            } else {
+                c.clone()
+            };
+            moves.push((from, s.clone(), y.clone(), *v));
+        }
+        let h = b.tx(&mut rng, &s, &moves, 0);
+        back.extend(
+            returned
+                .iter()
+                .map(|(y, _)| (h.clone(), s.clone(), y.contract.clone())),
+        );
+        b.new_block(&mut rng);
+        // Paid on.
+        for (y, _) in &returned {
+            let to = rng.pick(&people);
+            let bal = b.balance(&s, y);
+            if to == s || bal == 0 || rng.chance(50) {
+                continue;
+            }
+            let v = (bal / rng.pick(&[1, 1, 2, 3])).max(1);
+            let h = b.tx(&mut rng, &s, &[(s.clone(), to.clone(), y.clone(), v)], 0);
+            back.push((h, to, y.contract.clone()));
+            b.new_block(&mut rng);
+        }
+    }
+    let direction = if fwd.is_empty() || rng.chance(50) {
+        Direction::Backward
+    } else {
+        Direction::Forward
+    };
+    let (seed, to, token) = rng.pick(match direction {
+        Direction::Forward => &fwd,
+        Direction::Backward => &back,
+    });
+    let rule = rng.pick(&[
+        AllocationRule::ProRata,
+        AllocationRule::ProRata,
+        AllocationRule::Fifo,
+        AllocationRule::Lifo,
+        AllocationRule::Libr,
+        AllocationRule::Poison,
+    ]);
+    let max_hops = rng.range(2, 5) as u32;
+    let config = AccountTraceConfig {
+        min_amount: rng.chance(75).then_some(1),
+        ..checked_config(direction, rule, max_hops)
+    };
+    let mut facts = dex_facts(chain, Some("SwapRouter"));
+    for c in [dex2, pool] {
+        facts.insert(
+            c,
+            FactPatch {
+                contract: true,
+                ..Default::default()
+            },
+        );
+    }
+    let mut case = checked_fixed("", b, seed, to, token, config, facts);
+    case.name = format!("swap #{n} ({chain:?} {direction:?} {rule:?})");
+    if rng.chance(8) {
+        // A dollar token whose lookups give other decimals than its histories.
+        let d = rng.pick(&dollars);
+        case.rename = d.contract.map(|c| (c, "USD".to_string(), 8));
+    }
+    case
+}
+
+/// Rule 16a, both directions on every chain: S gives 100 TOK and gets 1 unit of each listed
+/// dollar token but the first, 5 of the first, 2 of the wrapped coin, 3 of the coin and 7 OTH
+/// (three kinds; each contract of the list decides an amount and the number of the note), or
+/// gives those for 100 TOK.
+fn swap_every_contract_case(chain: Chain, direction: Direction) -> Case {
+    let mut rng = Rng::new(1_600);
+    let mut b = Multi::new(chain, 100);
+    let a = |n| address(chain, n);
+    let (f, s, dex) = (a(0xF), a(0x5), a(DEX1));
+    let unlisted = unlisted_tokens(chain);
+    let (tok, oth) = (unlisted[0].clone(), unlisted[1].clone());
+    let one = |x: &Asset| 10u128.pow(x.decimals.into());
+    let mut many: Vec<(Asset, u128)> = Vec::new();
+    for (i, d) in dollar_tokens(chain).into_iter().enumerate() {
+        let v = one(&d) * if i == 0 { 5 } else { 1 };
+        many.push((d, v));
+    }
+    for (x, k) in [
+        (wrapped_coin(chain), 2),
+        (Asset::native(chain), 3),
+        (oth, 7),
+    ] {
+        let v = one(&x) * k;
+        many.push((x, v));
+    }
+    let hundred = 100 * one(&tok);
+    let forward = direction == Direction::Forward;
+    let seed = b.tx(
+        &mut rng,
+        &f,
+        &[(f.clone(), s.clone(), tok.clone(), hundred)],
+        0,
+    );
+    b.block += 1;
+    let (out, into) = if forward {
+        (dex.clone(), s.clone())
+    } else {
+        (s.clone(), dex.clone())
+    };
+    let mut moves = vec![(into.clone(), out.clone(), tok.clone(), hundred)];
+    moves.extend(
+        many.into_iter()
+            .map(|(x, v)| (out.clone(), into.clone(), x, v)),
+    );
+    let swap = b.tx(&mut rng, &s, &moves, 0);
+    checked_fixed(
+        &format!("rule 16a, every listed contract ({chain:?} {direction:?})"),
+        b,
+        if forward { seed } else { swap },
+        s,
+        tok.contract.clone(),
+        checked_config(direction, AllocationRule::ProRata, 3),
+        dex_facts(chain, Some("Router")),
+    )
+}
+
+/// Rule 16a's ends: S gives 100 TOK for the assets given.
+fn swap_shares_case(name: &str, back: &[(Asset, u128)]) -> Case {
+    let chain = Chain::Ethereum;
+    let mut rng = Rng::new(1_601);
+    let mut b = Multi::new(chain, 100);
+    let a = |n| address(chain, n);
+    let (f, s, dex) = (a(0xF), a(0x5), a(DEX1));
+    let tok = unlisted_tokens(chain).remove(0);
+    let seed = b.tx(&mut rng, &f, &[(f.clone(), s.clone(), tok.clone(), 100)], 0);
+    b.block += 1;
+    let mut moves = vec![(s.clone(), dex.clone(), tok.clone(), 100)];
+    moves.extend(
+        back.iter()
+            .map(|(x, v)| (dex.clone(), s.clone(), x.clone(), *v)),
+    );
+    b.tx(&mut rng, &s, &moves, 0);
+    checked_fixed(
+        &format!("rule 16a, {name}"),
+        b,
+        seed,
+        s,
+        tok.contract.clone(),
+        checked_config(Direction::Forward, AllocationRule::ProRata, 3),
+        dex_facts(chain, Some("Router")),
+    )
+}
+
+/// The fixed cases of rule 16a, and rule 3's that swaps reach.
+fn swap_share_cases() -> Vec<Case> {
+    let mut v = vec![swap_round_budget_case()];
+    for chain in [
+        Chain::Ethereum,
+        Chain::Tron,
+        Chain::Arbitrum,
+        Chain::Optimism,
+        Chain::Base,
+    ] {
+        for direction in [Direction::Forward, Direction::Backward] {
+            v.push(swap_every_contract_case(chain, direction));
+        }
+    }
+    let chain = Chain::Ethereum;
+    let t = unlisted_tokens(chain);
+    let d = dollar_tokens(chain);
+    let odd = |n: u64, decimals: u8| {
+        Asset::token(
+            chain,
+            address(chain, 0xDEC0 + n),
+            &format!("D{decimals}"),
+            decimals,
+        )
+    };
+    // Every kind a speck: none is left out.
+    v.push(swap_shares_case(
+        "every kind a speck",
+        &[(t[1].clone(), 5), (d[2].clone(), 7)],
+    ));
+    // Worths that stop at 2^128 − 1: two amounts of a 6-decimal dollar.
+    v.push(swap_shares_case(
+        "worths past the most an amount holds",
+        &[
+            (d[0].clone(), u128::MAX / 3),
+            (d[1].clone(), u128::MAX / 5),
+            (t[1].clone(), u128::MAX / 7),
+        ],
+    ));
+    // A token of 38 decimals (the last whole unit an amount holds), at the line and below it.
+    for (what, less) in [("at the line", 0), ("below the line", 1)] {
+        v.push(swap_shares_case(
+            &format!("38 decimals, {what}"),
+            &[
+                (odd(0, 38), 10u128.pow(32) - less),
+                (t[3].clone(), 1_000_000),
+            ],
+        ));
+    }
+    // 40 decimals: a whole unit stops at 2^128 − 1, as the product does (DISAGREEMENTS.md, D8).
+    // Below the stop a speck; where the product stops too, none.
+    v.push(swap_shares_case(
+        "40 decimals, a product that stops",
+        &[(odd(1, 40), 10u128.pow(35)), (t[3].clone(), 1_000_000)],
+    ));
+    v.push(swap_shares_case(
+        "40 decimals",
+        &[(odd(1, 40), 10u128.pow(30)), (t[3].clone(), 1_000_000)],
+    ));
+    // More than 18 decimals in a dollar's kind cannot be had from the list; the same token
+    // twice, unequal, with a remainder.
+    v.push(swap_shares_case(
+        "one token three times",
+        &[
+            (t[1].clone(), 3 * 10u128.pow(18)),
+            (t[1].clone(), 10u128.pow(18)),
+            (t[1].clone(), 3 * 10u128.pow(18)),
+        ],
+    ));
+    v
+}
+
+/// Rule 3, a swap key that had ended taken after the last work step (D7): in one transaction A
+/// pays C TRX and TOK and C pays A TRX and TOK back; backward the money goes round between A's
+/// and C's keys in both assets until the 16 work steps are taken.
+fn swap_round_budget_case() -> Case {
+    let chain = Chain::Tron;
+    let mut rng = Rng::new(1_602);
+    let mut b = Multi::new(chain, 710);
+    let (aa, c) = (address(chain, 0xA), address(chain, DEX1));
+    let trx = Asset::native(chain);
+    let tok = unlisted_tokens(chain).remove(0);
+    let seed = b.tx(
+        &mut rng,
+        &aa,
+        &[
+            (aa.clone(), c.clone(), trx.clone(), 1),
+            (c.clone(), aa.clone(), trx, 3_277_000_001),
+            (aa.clone(), c.clone(), tok.clone(), 1_484_000_001),
+            (c, aa.clone(), tok.clone(), 6_238_000_001),
+        ],
+        0,
+    );
+    let mut config = checked_config(Direction::Backward, AllocationRule::Libr, 2);
+    config.max_addresses = 2;
+    checked_fixed(
+        "rule 3, an ended swap key past the budget",
+        b,
+        seed,
+        aa,
+        tok.contract.clone(),
+        config,
+        dex_facts(chain, Some("Router")),
+    )
+}
+
 /// Rule 19: every category, from the packs' list.
 fn random_category(rng: &mut Rng) -> EntityCategory {
     use EntityCategory::*;
@@ -2536,7 +3013,7 @@ fn dex_facts(chain: Chain, name: Option<&str>) -> BTreeMap<Address, FactPatch> {
 /// The fixed cases with address checks on, each making a rarely reached rule of 13 to 18
 /// decisive.
 pub fn checked_fixed_cases() -> Vec<Case> {
-    vec![
+    let mut v = vec![
         swap_raised_case(),
         swap_back_raised_case(),
         deposit_case(DepositKind::Boundary),
@@ -2570,7 +3047,9 @@ pub fn checked_fixed_cases() -> Vec<Case> {
         renamed_swap_case(),
         spam_case(),
         spam_poison_case(),
-    ]
+    ];
+    v.extend(swap_share_cases());
+    v
 }
 
 /// Rule 16, a swap made again by a later replay (`swap.raised`; mutation "a swap counted at

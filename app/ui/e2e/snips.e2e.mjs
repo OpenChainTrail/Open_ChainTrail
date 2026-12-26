@@ -161,16 +161,11 @@ try {
   } else check(/3D view cannot be drawn/.test((await page.locator(".snip-note").textContent()) ?? ""), "the 3D view says it has no picture where it cannot be drawn");
   await tab("Story").click();
   await page.waitForTimeout(300);
-  // Greyed on the Story with its reason in sight and tied to the button, not only in a hover title.
-  const whyShown = await page.locator("[data-snip-why]").isVisible().catch(() => false);
-  const tied = await page.evaluate(() => {
-    const b = document.querySelector("[data-act=snip]");
-    const d = b?.getAttribute("aria-describedby");
-    return !!d && (document.getElementById(d)?.textContent ?? "").includes("The Story is words");
-  });
-  check(whyShown && tied, "Snip, greyed on the Story, shows why beside it and says so to a screen reader");
-  // Marked as not available (aria-disabled), it still answers a press with why.
-  await page.locator("[data-act=snip]").click({ force: true });
+  // The Story is words: no button for a picture there; the shortcut still answers with why.
+  check((await page.locator("[data-act=snip]").count()) === 0, "the Story has no Snip button");
+  await page.locator(".story-line").first().focus();
+  await page.keyboard.press("Control+Shift+S");
+  await page.locator(".snip-note").waitFor({ timeout: 5000 });
   await shot("story");
   check(/^The Story is words/.test((await page.locator(".snip-note").textContent()) ?? "") && !(await sheet.isVisible()), "the Story says why it has no picture");
   const kept = space ? 3 : 2;

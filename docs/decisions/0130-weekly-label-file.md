@@ -121,3 +121,9 @@ meaning in every later format, so that an old version still learns that a newer 
   version with their record instead (ADR-0131).
 - A label's name, source and licence are in its pack, so the Labels page shows them for a fetched pack as for a
   built-in one (docs/LEGAL_REVIEW.md).
+
+## Addendum, 2026-12-26: a correction can only take away
+A pull request that names a pack in `data/label-corrections.toml` used to skip the three-day wait for the whole pack, so the same change could also
+add or rename labels unseen. Now `only_less` in `tools/publish_labels.py` compares the named pack with the one people have: it goes out at once
+only if every label it holds is one they have already, with the same name and category and no more confidence. Anything added, renamed or raised
+sends the pack through the three days like the rest, and the job's summary says how many packs wait and why.

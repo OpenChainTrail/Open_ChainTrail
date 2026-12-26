@@ -310,6 +310,21 @@ try {
     await small.close();
   }
 
+  // ---- Backward, the origin stands above the first step ------------------------------------------
+  {
+    const p = await fresh();
+    await p.goto(
+      `${BASE}/?mock=1#/trace?chain=tron&hash=80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6&to=TVmYFoST9AGCoxryWJCfMSa6wB2fzkqm2d&dir=backward&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&hops=3&addrs=20&run=1`,
+    );
+    await p.locator(".story-headline").waitFor({ timeout: 30000 });
+    const lines = await p.locator(".story-route-main > .story-steps > li").evaluateAll((els) => els.map((e) => e.className));
+    check(/story-origin/.test(lines[0]) && /story-asked/.test(lines.at(-1)) && lines.filter((c) => /story-origin|story-asked/.test(c)).length === 2, `a backward route opens with where the money came from and ends with the payment asked about (${lines.join(" | ")})`);
+    // The picture of the shares stands over the lines that say them, a part for each.
+    const parts = await p.locator(".story-answer .exposure-bar > span").count();
+    check(parts >= (await p.locator("button.story-outcome").count()), "the share bar has a part for each line of the answer");
+    await p.close();
+  }
+
   // ---- Names on the Route map: ends called the same are told apart by their short address ----------
   {
     const alike = await fresh();
@@ -546,22 +561,18 @@ try {
   const offer = unnamed.locator(".story-answer .story-name-offer");
   await offer.waitFor({ timeout: 30000 });
   const offerAt = await offer.evaluate((el) => {
-    const link = el.querySelector("a[href*='withdrawal=']");
-    const box = link.getBoundingClientRect();
-    return { text: el.querySelector("p").textContent, link: link.textContent.trim(), href: link.getAttribute("href"), bottom: box.bottom, win: innerHeight, fold: !!link.closest("details"), buttons: document.querySelectorAll(".story-view a.btn[href*='withdrawal=']").length, first: el.querySelector(".btn")?.textContent.trim() };
+    const copy = el.querySelector(".btn");
+    return { text: el.querySelector("p").textContent, first: copy.textContent.trim(), main: copy.classList.contains("primary"), bottom: copy.getBoundingClientRect().bottom, win: innerHeight, withdrawals: document.querySelectorAll(".story-view a[href*='withdrawal=']").length };
   });
   check(
-    /^No label is on this address itself: a label names another address ProBit, and how the money moved ties this one to it/.test(offerAt.text) && offerAt.link === "Name it from your own withdrawal" && offerAt.href === "#/labels?withdrawal=ethereum",
-    `the unnamed answer says in one line what the person can do, with its button (${JSON.stringify(offerAt)})`,
+    /^No label is on this address itself: a label names another address ProBit, and how the money moved ties this one to it/.test(offerAt.text),
+    `the unnamed answer says in one line how its name is known (${JSON.stringify(offerAt)})`,
   );
-  check(
-    (await offer.locator("a", { hasText: "Look it up on Etherscan" }).getAttribute("href")) === "https://etherscan.io/address/0x742b115424ccda93d9228ca9aa56ec2442b94ca9" &&
-      /contact that company/.test(await offer.textContent()),
-    "beside the unnamed answer: where to look the name up, and what to do with one",
-  );
-  check(offerAt.bottom < offerAt.win && !offerAt.fold, "the button is in the first screen and in no fold");
-  // What anyone can do is the button; the withdrawal, which needs an account there, is a link.
-  check(offerAt.buttons === 0 && offerAt.first === "Copy what to report", `the first button copies what to report (${offerAt.first}, ${offerAt.buttons})`);
+  // One list of what to do: the words to send are the main button, the report the second one, and the ways to
+  // a name stand once, with the end itself.
+  check(offerAt.first === "Copy what to report" && offerAt.main && offerAt.bottom < offerAt.win, "the first and main button copies what to report, in the first screen");
+  check(offerAt.withdrawals === 1, `naming it from a withdrawal is offered once (${offerAt.withdrawals})`);
+  check((await unnamed.locator(".board .btn.primary:visible").count()) === 1, "one main button on the screen");
   const lookups = unnamed.locator(".next-steps .lookups").first();
   await lookups.waitFor({ timeout: 30000 });
   const explorer = lookups.locator("a", { hasText: "Look it up on Etherscan" });
@@ -597,7 +608,7 @@ try {
     };
     const filled = (address) =>
       JSON.stringify(["https://github.com/OpenChainTrail/Open_ChainTrail/issues/new", ["template", "suggest-a-name.yml"], ["address", address], ["chain", "Bitcoin"]]);
-    const line = suggest.locator(".story-name-offer .suggest-name");
+    const line = suggest.locator(".story-end .suggest-name");
     const link = line.locator("a");
     check((await suggest.locator(`.story-view ${forms}`).count()) === 1 && (await link.textContent())?.trim() === "Suggest a name", "the unnamed answer offers once to suggest a name");
     const gives = await handed(link);
@@ -607,10 +618,10 @@ try {
     check(/a public form on GitHub: anybody can read this address there/.test(warns), `the line says before the press that the form is public (${warns})`);
     check(await link.evaluate((a) => /anybody can read/.test(document.getElementById(a.getAttribute("aria-describedby"))?.textContent ?? "")), "to a screen reader with the link");
     // A quiet line after the other offers, reached with the keyboard after them; the main button stays the main button.
-    check((await suggest.locator(".story-name-offer .btn").first().textContent())?.trim() === "Copy what to report" && (await suggest.locator(".story-view .btn.primary:visible").count()) === 0, "what to report comes first, and no dark button stands beside it");
-    await suggest.locator(".story-name-offer a[href*='withdrawal=']").focus();
+    check((await suggest.locator(".story-name-offer .btn").first().textContent())?.trim() === "Copy what to report" && (await suggest.locator(".story-view .btn.primary:visible").count()) === 1, "what to report comes first, the one dark button");
+    await suggest.locator(".story-end .lookups summary").last().focus();
     await suggest.keyboard.press("Tab");
-    check(await link.evaluate((a) => a === document.activeElement), "the Tab key goes on to it from the withdrawal link");
+    check(await link.evaluate((a) => a === document.activeElement), "the Tab key goes on to it after the withdrawal line");
     // Another unnamed end's own card has its own link; an end where the money rests has none.
     const pick = async (text) => {
       const o = suggest.locator(".story-route-for option", { hasText: text }).first();
@@ -730,7 +741,7 @@ try {
   if (process.env.CT_E2E_PDF_DIR) await busy.screenshot({ path: join(process.env.CT_E2E_PDF_DIR, "busy-start-story.png") });
 
   // The headline says to report the address paid, so its button copies that address, not the details of an
-  // end past it. The one dark button on the screen is the report to hand over (ADR-0145).
+  // end past it. It is the one dark button on the screen; the report to hand over is the second (ADR-0153).
   const buttonsOf = async (p) => {
     const primary = await p.locator(".board .btn.primary:visible").allTextContents();
     await p.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: (s) => ((window.__copied = s), Promise.resolve()) }, configurable: true }));
@@ -739,14 +750,14 @@ try {
   };
   {
     const b = await buttonsOf(busy);
-    check(b.primary.length === 1 && /^Report to hand over/.test(b.primary[0]), `one main button at a busy address paid (${b.primary.join(" | ")})`);
+    check(b.primary.length === 1 && /^Copy what to report/.test(b.primary[0]), `one main button at a busy address paid (${b.primary.join(" | ")})`);
     check(/^The payment traced/.test(b.copied) && /Report first: the address paid, T\w{33}/.test(b.copied) && !/Example Exchange/.test(b.copied), "it copies the payment and the address paid, no other end");
     const eth = await fresh();
     await eth.goto(`${BASE}/?mock=1&busy=1#/`);
     await eth.locator("a.example-link", { hasText: /^Ethereum:/ }).first().click();
     await eth.locator(".story-headline").waitFor();
     const e = await buttonsOf(eth);
-    check(e.primary.length === 1 && /^Report to hand over/.test(e.primary[0]) && /Report first: the address paid, 0x/i.test(e.copied), `the same on Ethereum (${e.primary.join(" | ")})`);
+    check(e.primary.length === 1 && /^Copy what to report/.test(e.primary[0]) && /Report first: the address paid, 0x/i.test(e.copied), `the same on Ethereum (${e.primary.join(" | ")})`);
     await eth.close();
   }
 
@@ -936,9 +947,9 @@ try {
       part !== null && /hash=bdf55993/.test(part) && (new URLSearchParams(part.split("?")[1] ?? "").get("more") ?? "").split(",").length === 6,
       "a lead of 7 transfers is traced further back whole: the largest first, the other 6 as more starts, said as “all 7 transfers”",
     );
-    const said = (await p.locator(".story-step-body").last().textContent()) ?? "";
+    const said = (await p.locator(".story-end").last().textContent()) ?? "";
     check(/Follows all 7 transfers together: 8,963,326\.\d\d USDT\./.test(said), "the Story says plainly that the trace takes the whole lead");
-    const others = p.locator(".story-step-body details.other-transfers");
+    const others = p.locator(".story-end details.other-transfers");
     await others.locator("summary").click();
     check((await others.locator("summary").textContent()) === "One transfer on its own", "a single transfer is still offered, in a fold");
     check((await others.locator("a").count()) === 7, "each transfer can be traced on its own (7 links)");

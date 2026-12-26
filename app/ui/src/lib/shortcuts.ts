@@ -45,7 +45,8 @@ export const SHORTCUTS: ShortcutGroup[] = [
       { keys: [["Space"]], does: "Takes the selected point among several, or out of them, to hide, mark or gather them together (Shift and a click, or Shift and a drag round them, does the same)." },
       { keys: [["F"]], does: "Brings what is selected into view (an address, a transfer, or where the selected lead ends); the whole graph when nothing is selected." },
       { keys: [["R"]], does: "Lays the graph out again (addresses you moved go back), as “Reset layout” does." },
-      { keys: [["Esc"]], does: "Clears the selection." },
+      { keys: [["+"], ["-"]], does: "Closer, or further away." },
+      { keys: [["Esc"]], does: "Clears the selection and closes its details." },
     ],
   },
   {
@@ -136,8 +137,8 @@ export function opensSheet(e: { key: string; code?: string; ctrlKey: boolean; me
 }
 
 /** What the graph does for a bare letter key while it has the focus (null: nothing). */
-export function graphKey(e: { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean }): "frame" | "relayout" | null {
+export function graphKey(e: { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean }): "frame" | "relayout" | "closer" | "further" | null {
   if (e.ctrlKey || e.metaKey || e.altKey) return null;
   const k = e.key.toLowerCase();
-  return k === "f" ? "frame" : k === "r" ? "relayout" : null;
+  return k === "f" ? "frame" : k === "r" ? "relayout" : k === "+" || k === "=" ? "closer" : k === "-" ? "further" : null;
 }

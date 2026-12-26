@@ -3,8 +3,8 @@
 // (`views/AddressView.tsx`, `views/AccountAddressView.tsx`) and `components/TickBar.tsx` lay it out.
 //
 // A ticked row is a start of one forward trace with one accounting:
-// - Bitcoin: what the transaction paid this address (`{txid, to: address}`); only rows where
-//   the address received.
+// - Bitcoin: what the transaction paid this address (`{txid, to: address}`), or, for payments
+//   out, each output that went to another address (`{txid, vout}`); all in or all out.
 // - Account chains: a payment in is what the transaction paid this address, a payment out
 //   what it paid the recipient; all ticked rows in one asset, and all in or all out. A payment
 //   out may carry the money of a payment in: such a set is for the trace form, where each
@@ -32,9 +32,9 @@ function tooMany(count: number): string {
   return `A trace takes at most ${formatInt(MAX_STARTS)} payments: untick ${formatInt(count - MAX_STARTS)}.`;
 }
 
-/** A Bitcoin row that can be ticked: the address received in it. */
+/** A Bitcoin row that can be ticked: the address received in it, or paid another one. */
 export function bitcoinTickable(t: TxBrief): boolean {
-  return t.net > 0;
+  return t.net > 0 || (t.paid_to?.length ?? 0) > 0;
 }
 
 /** The ticked Bitcoin rows as one trace, the earliest payment first. `rows`: newest first. */
@@ -43,15 +43,18 @@ export function bitcoinPlan(address: string, rows: readonly TxBrief[], ticked: R
   const count = chosen.length;
   if (count === 0) return NONE;
   if (count < 2) return { count, route: null, line: "", refusal: null };
-  if (count > MAX_STARTS) return { count, route: null, line: "", refusal: tooMany(count) };
-  const [first, ...rest] = chosen;
+  const out = chosen[0]!.net <= 0;
+  if (chosen.some((t) => t.net <= 0 !== out)) return { count, route: null, line: "", refusal: "Tick payments in or payments out, not both: the money of one may be in the other." };
+  const starts = chosen.flatMap((t): { txid: string; to?: string; vout?: number }[] => (out ? t.paid_to!.map((vout) => ({ txid: t.txid, vout })) : [{ txid: t.txid, to: address }]));
+  if (starts.length > MAX_STARTS)
+    return { count, route: null, line: "", refusal: out ? `These payments went to ${formatInt(starts.length)} addresses and a trace takes at most ${formatInt(MAX_STARTS)}: untick some.` : tooMany(count) };
+  const [first, ...more] = starts;
   return {
     count,
-    route: {
-      page: "trace",
-      params: { txid: first!.txid, to: address, more: rest.map((t) => ({ txid: t.txid, to: address })), direction: "forward", run: true },
-    },
-    line: `Follows what these ${formatInt(count)} transactions paid this address, as one trace.`,
+    route: { page: "trace", params: { ...first!, more, direction: "forward", run: true } },
+    line: out
+      ? `Follows what these ${formatInt(count)} transactions paid other addresses, change to a new address included, as one trace.`
+      : `Follows what these ${formatInt(count)} transactions paid this address, as one trace.`,
     refusal: null,
   };
 }

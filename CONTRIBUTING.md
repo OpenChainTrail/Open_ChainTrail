@@ -1,6 +1,6 @@
-# Contributing to ChainTrail
+# Contributing to OpenChainTrail
 
-Thank you for helping. ChainTrail is a free, open-source app for tracing Bitcoin, Ethereum and Tron
+Thank you for helping. OpenChainTrail is a free, open-source app for tracing Bitcoin, Ethereum and Tron
 to the services where funds end. It must stay accurate, free to run and honest about what it knows.
 
 ## Before you start
@@ -30,7 +30,9 @@ you get the version the checks use, named in `rust-toolchain.toml`, by itself.
 cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace                       # offline; about 15 minutes the first time, build included
-(cd app/ui && npm ci && npm test && npm run build && npm run e2e)
+(cd app/ui && npm ci && npm test && npm run build)
+(cd app/ui && npx playwright install --with-deps chromium)   # once: the browser the next line starts
+(cd app/ui && npm run e2e)                    # 20 minutes or more; `npm run e2e -- story graph` runs only those
 ```
 
 A workspace test build needs about 5 GB of disk (less without incremental builds). The built-in address

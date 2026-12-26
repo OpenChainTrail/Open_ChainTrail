@@ -126,6 +126,13 @@ export const SNIP_WHY_SHORT = "Snip takes a picture on the other tabs";
 export function SnipButton({ snip, view, notDrawn }: { snip: BoardSnip; view: BoardView; notDrawn: boolean }) {
   const why = snipUnavailable(view, notDrawn);
   const whyId = useId();
+  // The Story is words, with no picture to take: no button there, only the answer to its shortcut.
+  if (view === "story")
+    return snip.note ? (
+      <span className="snip-note small" role="status">
+        {snip.note}
+      </span>
+    ) : null;
   return (
     <>
       <button

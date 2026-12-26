@@ -2,6 +2,7 @@
 //! part of each outflow sent on (TRACING.md §4.5).
 
 use super::*;
+use crate::account::swap_split::{Part, equal_note, split_swap};
 
 impl AccountTracer<'_> {
     pub(super) async fn forward(&mut self, key: &Held) {
@@ -483,6 +484,7 @@ impl AccountTracer<'_> {
                         .lookup(to)
                         .map(|l| label_title(&l))
                         .or_else(|| s.contract_name.clone()),
+                    equal: None,
                 };
                 self.push_flow(
                     AccountFlow {
@@ -504,8 +506,19 @@ impl AccountTracer<'_> {
                     event.pos.index,
                     false,
                 );
-                let shares = apportion(equiv, &vec![1; received.len()]);
-                for (r, share) in received.iter().zip(shares) {
+                // What was given is known as one amount only where nothing else was given.
+                let one = !tx.transfers.iter().any(|t| {
+                    &t.from == address && t.asset.contract != asset.contract && t.amount.raw > 0
+                });
+                let shares = split_swap(equiv, &received, one.then_some((asset, sent)));
+                for (r, part) in received.iter().zip(shares) {
+                    let Some(Part {
+                        equiv: share,
+                        equal,
+                    }) = part
+                    else {
+                        continue;
+                    };
                     let got = mul_div(r.amount.raw, amount, sent);
                     self.push_flow(
                         AccountFlow {
@@ -522,11 +535,11 @@ impl AccountTracer<'_> {
                         certain: 0,
                         role: AccountFlowRole::Swap,
                         note: Some(format!(
-                            "{} {} swapped for {} via {via}: the traced share of what was sent, applied to what came back",
-                            asset.symbol, "funds", r.asset.symbol
+                            "{} {} swapped for {} via {via}: the traced share of what was sent, applied to what came back{}",
+                            asset.symbol, "funds", r.asset.symbol, equal_note(equal)
                         )),
                         mixed_in: mixed.clone(),
-                        swap: Some(swap_via.clone()),
+                        swap: Some(SwapVia { equal, ..swap_via.clone() }),
                     },
                         r.position().index, true,
                     );

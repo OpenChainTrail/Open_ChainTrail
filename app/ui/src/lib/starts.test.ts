@@ -25,7 +25,7 @@ import { startsTable, summaryBlocks, traceWorkbook } from "./workbook";
 import { leadsTable, provenance } from "./export";
 import { storyAnswer, storyRoute } from "./story";
 import { fromOwnPayment, moneyAnswer } from "./storyMoney";
-import { accountKey, accountPlan, bitcoinPlan } from "./tickStarts";
+import { accountKey, accountPlan, bitcoinPlan, bitcoinTickable } from "./tickStarts";
 
 const fwd = () => toTrace(several as unknown as AccountTraceView);
 const USD = 1_000_000n;
@@ -310,11 +310,29 @@ describe("ticking payments on an address page", () => {
     expect(bitcoinPlan(A, rows, new Set()).count).toBe(0);
     const one = bitcoinPlan(A, rows, new Set([H("4")]));
     expect([one.count, one.route, one.refusal]).toEqual([1, null, null]);
-    // A payment out is never a start here, even if its id is in the set.
-    const p = bitcoinPlan(A, rows, new Set([H("4"), H("3"), H("1")]));
+    const p = bitcoinPlan(A, rows, new Set([H("4"), H("1")]));
     expect(p.count).toBe(2);
     expect(p.route).toEqual({ page: "trace", params: { txid: H("1"), to: A, more: [{ txid: H("4"), to: A }], direction: "forward", run: true } });
     expect(p.line).toBe("Follows what these 2 transactions paid this address, as one trace.");
+  });
+
+  it("Bitcoin: payments out start at every output that went to another address", () => {
+    const outs = [
+      { ...rows[1]!, paid_to: [0, 2] },
+      { ...rows[1]!, txid: H("0"), time: 50, paid_to: [1] },
+    ];
+    const all = [rows[0]!, ...outs];
+    expect(bitcoinTickable(outs[0]!)).toBe(true);
+    // A row whose outputs all came back, or whose outputs were not read, cannot be ticked.
+    expect(bitcoinTickable(rows[1]!)).toBe(false);
+    const p = bitcoinPlan(A, all, new Set([H("3"), H("0")]));
+    expect(p.route).toEqual({ page: "trace", params: { txid: H("0"), vout: 1, more: [{ txid: H("3"), vout: 0 }, { txid: H("3"), vout: 2 }], direction: "forward", run: true } });
+    expect(p.line).toContain("paid other addresses, change to a new address included");
+    const mixed = bitcoinPlan(A, all, new Set([H("4"), H("3")]));
+    expect([mixed.route, mixed.refusal]).toEqual([null, "Tick payments in or payments out, not both: the money of one may be in the other."]);
+    const many = bitcoinPlan(A, [outs[1]!, { ...outs[0]!, paid_to: Array.from({ length: 300 }, (_, i) => i) }], new Set([H("3"), H("0")]));
+    expect(many.route).toBeNull();
+    expect(many.refusal).toMatch(/^These payments went to 301 addresses/);
   });
 
   const X = `0x${"a".repeat(40)}`;
