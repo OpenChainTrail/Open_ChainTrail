@@ -306,7 +306,6 @@ export function shortReport(
   for (const n of otherLimitNotes(t)) blocks.push({ kind: "text", text: n });
   blocks.push(...pastServiceBlocks(t, ctx.past ?? null));
   blocks.push(...matchedStartBlocks(ctx.matched));
-  blocks.push(...lookBlocks(ctx.look));
   blocks.push(...statBlocks(t, factsFigure(ctx), !amountAbove(t)));
   // The urgent part, on page one: a token that can still be frozen (ADR-0084).
   blocks.push(...freezeRouteBlocks(t, ctx.freeze));
@@ -317,6 +316,8 @@ export function shortReport(
   blocks.push(...answerBlocks(t, { level: 2, text: "The answer" }, SHORT_ANSWER_GUIDE, ctx.own === true, ctx.past ?? null, flow === false));
   const graph = picture === "none" ? [] : graphBlocks(t, null, true).map((b): Block => (b.kind === "graph" ? { ...b, caption: [shortGraphCaption(t.direction === "forward")], ...(small ? { small } : {}) } : b));
   if (picture === "answer") blocks.push(...graph);
+  // The look one step past a sweep is a lead beside the answer: after it, never in its place on page one.
+  blocks.push(...lookBlocks(ctx.look));
   // ADR-0098: possibly a service on the way, in its one sentence; the full report has the rest.
   blocks.push(...payoutChainBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
   // ADR-0100: possibly an address at a named exchange, in its one sentence.

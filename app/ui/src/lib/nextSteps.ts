@@ -19,7 +19,7 @@ import { goesOn } from "./goesOn";
 import { byItsCode } from "./depositCode";
 import { isDocumentedCase } from "./documented";
 import { type ExplorerLink, explorerLink } from "./explorer";
-import { formatShare, formatUnits, formatUnitsShort, formatUtc, shortId } from "./format";
+import { formatShare, formatUnits, formatUnitsShort, formatUtc, shortId, whose } from "./format";
 import { suggestNameHref } from "./labelBasis";
 import { byItsKey, keyTie } from "./keyName";
 import { CRIME_CATEGORIES, categoryName, historyLimit } from "./meaning";
@@ -76,7 +76,7 @@ export function warnsOfRecovery(t: Trace, past: PastService = null): boolean {
 export function requestLetter(t: Trace, l: MLead, n: NextSteps, asked: "exchange" | "service", first: readonly string[] = [], happened = ""): string {
   const forward = t.direction === "forward";
   const name = nameInTitle(l.title);
-  const known = name === null ? `an address that behaves like a ${asked}'s` : l.claim.kind === "attribution" ? `an address labelled ${name}` : `an address that is likely ${name}'s`;
+  const known = name === null ? `an address that behaves like a ${asked}'s` : l.claim.kind === "attribution" ? `an address labelled ${name}` : `an address that is likely ${whose(name)}`;
   return [
     `To ${name ?? `the ${asked} that runs this address`}:`,
     "",
@@ -353,9 +353,9 @@ function pastServiceSteps(t: Trace, l: MLead, kind: EndingKind, past: PastServic
     const who = kind === "exchange_likely" ? (nameInTitle(name) ?? "the exchange") : (nameInTitle(name) ?? name);
     const deposit = startAddress(t);
     return [
-      `The deposit address${deposit ? ` ${deposit}` : ""} was swept${gapWords(t)} into this address, ${labelled ? "labelled" : "found to be"} ${who}: ${who} likely runs that deposit address. Contact ${who}'s compliance team and ask whose account the payment into it was credited to.`,
+      `The deposit address${deposit ? ` ${deposit}` : ""} was swept${gapWords(t)} into this address, ${labelled ? "labelled" : "found to be"} ${who}: ${who} likely runs that deposit address. Contact ${whose(who)} compliance team and ask whose account the payment into it was credited to.`,
       reportIt + " The exchange knows who holds the account and usually says so only on an official request.",
-      `${labelled ? "The name is a label" : "The name is inferred"} and the deposit address is ${who}'s only by its sweep: a lead, not proof.`,
+      `${labelled ? "The name is a label" : "The name is inferred"} and the deposit address is ${whose(who)} only by its sweep: a lead, not proof.`,
     ];
   }
   const what =
@@ -449,7 +449,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
     case "exchange_named":
       if (forward) {
         steps.push(
-          `Contact ${called}'s compliance team (exchanges list a contact for this on their website) and ask them to look at this deposit and, if they can, hold the funds.`,
+          `Contact ${whose(called)} compliance team (exchanges list a contact for this on their website) and ask them to look at this deposit and, if they can, hold the funds.`,
           reportIt + " The exchange knows who holds the account and usually says so only on an official request.",
           `The name is a label (${l.claim.kind === "attribution" ? l.claim.source : "a label pack"}), a lead and not proof: the exchange can confirm whether the address is theirs.`,
         );
@@ -464,10 +464,10 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
       const who = nameInTitle(name) ?? (l.category === "exchange" ? "the exchange" : "the service");
       const conf = l.claim.kind === "inference" ? ` (inferred, ${l.claim.confidence} confidence)` : "";
       const tie = tieOf(l, "how it moved the funds");
-      const itIs = byItsKey(l.claim) ? `likely one of ${who}'s addresses` : `likely ${who}'s deposit address`;
+      const itIs = byItsKey(l.claim) ? `likely one of ${whose(who)} addresses` : `likely ${whose(who)} deposit address`;
       steps.push(
         forward
-          ? `The address is not labelled itself, but ${tie} ties it to an address labelled ${who}${conf}: it is ${itIs}. Contact ${who}'s compliance team and ask them to look at this deposit.`
+          ? `The address is not labelled itself, but ${tie} ties it to an address labelled ${who}${conf}: it is ${itIs}. Contact ${whose(who)} compliance team and ask them to look at this deposit.`
           : `The funds likely came from ${who}${conf}: the address is tied to one labelled ${who} by ${tieOf(l, "how it moved funds")}. Its records may show who sent them.`,
         reportIt,
         `This is a lead, not proof: ${l.category === "exchange" ? "the exchange" : who} can confirm whether the address is theirs.`,
@@ -483,7 +483,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
     case "service_named":
       steps.push(
         forward
-          ? `Contact ${called}'s support or compliance team and ask them to look at this transfer.`
+          ? `Contact ${whose(called)} support or compliance team and ask them to look at this transfer.`
           : `The funds came from an address labelled ${called}; its records may show who sent them.`,
         reportIt,
         "The name is a label, a lead and not proof.",

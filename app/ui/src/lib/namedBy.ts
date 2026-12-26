@@ -2,6 +2,7 @@
 // the answer uses it (before: "99.61% reached exchanges: HitBTC, Poloniex" read as the services'
 // own, and only a tooltip said that a website had named the wallets by addresses spent together).
 
+import { whose } from "./format";
 import type { MLead, Trace } from "./model";
 import { labelCaution, labelStatement } from "./labelBasis";
 import { nameRecord } from "./model";
@@ -42,7 +43,7 @@ export function nameFromText(t: Trace, l: Pick<MLead, "address" | "claim">): { a
   if (!r?.from) return null;
   const { label } = r;
   const who = label.named_by
-    ? ` The name is ${label.named_by}'s, given by grouping addresses; the link in the evidence is where the ledger was read, not a page that names the wallet.`
+    ? ` The name is ${whose(label.named_by)}, given by grouping addresses; the link in the evidence is where the ledger was read, not a page that names the wallet.`
     : "";
   return {
     address: r.from,
@@ -54,5 +55,5 @@ export function nameFromText(t: Trace, l: Pick<MLead, "address" | "claim">): { a
 /** Said beside a lead's basis in a records table; empty where the name is not of that kind. */
 export function namedByCell(t: Trace, l: MLead): string {
   const who = namedBy(t, l);
-  return who ? `; the name is ${who}'s, from grouping addresses: ask if it is theirs` : "";
+  return who ? `; the name is ${whose(who)}, from grouping addresses: ask if it is theirs` : "";
 }
