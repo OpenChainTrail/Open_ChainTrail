@@ -221,3 +221,13 @@ spent alone or with the same company only in 80 of 100 spends.
    paid in (101 of 103), and the chains a key was used on (870 checks, none against). Test networks write the same notes on
    Bitcoin; their numbers give them away, and they are left out. For 14 vaults drawn at random the key, the note and the
    address on the other chains were worked out again apart from the study: all 14 agreed.
+6. **Collecting wallets that changed.** Companies move to a new collecting wallet and their customers' deposit addresses move
+   with them, so a wallet that many of one company's deposit addresses are emptied into is that company's. The rule (test 41,
+   written down first) asks that most of the shared addresses pay this company only. On 47 Ethereum days not used to make it: 211
+   names right, none wrong. The same rule on 62 Tron days: 114 right, none wrong, but only 40 of those names are independent
+   of our own matches and it was no test written down beforehand. A second sign had to agree for each wallet: quiet addresses
+   shared with the company, its fee payer, or money straight between them. Each wallet's newest payments were then read, and none spoke against
+   its name. Built in: 28 on Ethereum and 72 on Tron, Medium, two of them (NoOnes) Low because the wallet they follow from is.
+   Huobi (HTX) changes its Tron wallet about every day, so its 57 carry the day they were read in use; such a list never keeps up.
+   Two pairs share their wallets and are named together: "HitBTC or Changelly" and "AlphaPo or CoinsPaid". Held back: 22 on the
+   study's own list and three more on Tron whose second sign was thin.
