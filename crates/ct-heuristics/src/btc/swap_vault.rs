@@ -3,8 +3,9 @@
 //!
 //! Such a network keeps its bitcoin at a few addresses, its vaults, which change every few days. Every payment
 //! it makes from one carries `OUT:<id>` or `REFUND:<id>` in an `OP_RETURN` output, the payment in it answers.
-//! When a vault is given up, its coins move to the next in payments noted `MIGRATE:<height>`. Read from one
-//! page of the address's confirmed history. Measured: test 34 of the linking study.
+//! When a vault is given up, its coins move to the next in payments noted `MIGRATE:<n>`, where `n` is the
+//! network's own block number that moment. Read from one page of the address's confirmed history. Measured:
+//! tests 34, 39 and 40 of the linking study.
 
 use std::collections::BTreeSet;
 
@@ -14,8 +15,13 @@ use super::deposit::page_used;
 
 /// Payments out noted `OUT:` or `REFUND:` on the page, at least.
 pub const VAULT_MIN_NOTED: usize = 10;
-/// Swap orders received that name an account of one network, at least, and none of the other.
+/// Swap orders received that name an account of one network, at least.
 pub const VAULT_MIN_ORDERS: usize = 3;
+/// Maya's vaults take orders that name THORChain accounts too: of the orders that name an account of either
+/// network, this share names Maya's, at least.
+pub const VAULT_MAYA_ORDERS_PERCENT: usize = 5;
+/// A `MIGRATE:` number is a network's own when it lies within this many blocks of that network's count.
+pub const VAULT_CLOCK_WITHIN: u64 = 150_000;
 /// The shortest text read as a swap order.
 const ORDER_SHORTEST: usize = 8;
 
@@ -41,12 +47,68 @@ impl VaultNetwork {
             .find(|n| n.name() == entity)
     }
 
+    /// The network's own block number at moments its vaults stated it (unix time, number), and the blocks it
+    /// adds a day after the last of them. Between two the count runs evenly, to within 60,000 blocks.
+    fn clock(self) -> (&'static [(i64, i64)], i64) {
+        match self {
+            VaultNetwork::ThorChain => (
+                &[
+                    (1_618_401_600, 67_401),     // 2021-04-14
+                    (1_626_350_400, 1_475_802),  // 2021-07-15
+                    (1_637_668_800, 3_018_254),  // 2021-11-23
+                    (1_695_297_600, 12_694_848), // 2023-09-21
+                    (1_759_579_200, 23_116_966), // 2025-10-04
+                    (1_797_508_800, 29_129_192), // 2026-12-17
+                ],
+                13_700,
+            ),
+            VaultNetwork::Maya => (
+                &[
+                    (1_681_560_000, 528_100),    // 2023-04-15
+                    (1_696_680_000, 3_183_803),  // 2023-10-07
+                    (1_740_830_400, 10_069_361), // 2025-03-01
+                    (1_794_744_000, 19_283_612), // 2026-11-15
+                ],
+                14_800,
+            ),
+        }
+    }
+
+    /// The network's block number at `time`; `None` before the first moment known.
+    fn block_at(self, time: i64) -> Option<i64> {
+        let (known, a_day) = self.clock();
+        let next = known.partition_point(|k| k.0 <= time);
+        let (t, n) = known[next.checked_sub(1)?];
+        Some(match known.get(next) {
+            Some((t2, n2)) => n + (n2 - n) * (time - t) / (t2 - t),
+            None => n + (time - t) / 86_400 * a_day,
+        })
+    }
+
+    /// The network whose count `number` was at `time`. The two counts are about ten million apart.
+    fn of_block(number: i64, time: i64) -> Option<Self> {
+        [VaultNetwork::ThorChain, VaultNetwork::Maya]
+            .into_iter()
+            .find(|n| {
+                n.block_at(time)
+                    .is_some_and(|b| (b - number).unsigned_abs() <= VAULT_CLOCK_WITHIN)
+            })
+    }
+
     /// How the network's own account addresses start.
     fn account(self) -> &'static str {
         match self {
             VaultNetwork::ThorChain => "thor1",
             VaultNetwork::Maya => "maya1",
         }
+    }
+
+    /// Whether an order (in lower case) names an account of this network. An account stands after a colon, a
+    /// slash or a comma: a test network's `sthor1…` holds `thor1` and is none.
+    fn named_in(self, order: &str) -> bool {
+        order
+            .split([':', '/', ','])
+            .any(|part| part.starts_with(self.account()))
     }
 }
 
@@ -61,6 +123,8 @@ pub struct SwapVault {
     pub network: Option<VaultNetwork>,
     /// The listed vaults it moved coins to or from in `MIGRATE:` payments, by address.
     pub migrated: Vec<(Address, VaultNetwork)>,
+    /// The block numbers its `MIGRATE:` payments state that were a network's own count that moment.
+    pub clock: Vec<(i64, VaultNetwork)>,
     /// Swap orders received that name an account of THORChain and of Maya.
     pub orders: (usize, usize),
 }
@@ -83,6 +147,12 @@ impl SwapVault {
             out.push(format!(
                 "a payment noted MIGRATE:, as a vault passes its coins on to the next, links it to {a}, which a \
                  label names as {}'s",
+                n.name()
+            ));
+        }
+        for (number, n) in &self.clock {
+            out.push(format!(
+                "a payment noted MIGRATE: states the block number {number}, which was {}'s own at that time",
                 n.name()
             ));
         }
@@ -121,6 +191,13 @@ fn answers_a_payment(note: &str) -> bool {
     })
 }
 
+/// The number after `MIGRATE:`, digits and nothing else.
+fn block_number(text: &str) -> Option<i64> {
+    text.bytes()
+        .all(|b| b.is_ascii_digit())
+        .then(|| text.parse().ok())?
+}
+
 /// Whether a note received is an order to such a network (a swap, a deposit into a pool, a loan …).
 fn is_order(note: &str) -> bool {
     const VERBS: [&str; 24] = [
@@ -142,6 +219,7 @@ pub fn swap_vault(
     let txs = page_used(page);
     let mut noted = 0;
     let mut beside: BTreeSet<&Address> = BTreeSet::new();
+    let mut clock: BTreeSet<(i64, VaultNetwork)> = BTreeSet::new();
     let mut orders = (0, 0);
     for t in &txs {
         let Some(note) = note(t) else { continue };
@@ -152,18 +230,26 @@ pub fn swap_vault(
                 return None;
             }
             noted += 1;
-        } else if note.starts_with("MIGRATE:") {
+        } else if let Some(number) = note.strip_prefix("MIGRATE:") {
             if spent {
                 beside.extend(pays().filter_map(|o| o.address.as_ref()));
             } else if pays().any(|o| o.address.as_ref() == Some(address)) {
                 beside.extend(t.inputs.iter().filter_map(|i| i.address.as_ref()));
+            } else {
+                continue;
+            }
+            let time = t.block.as_ref().and_then(|b| i64::try_from(b.time).ok());
+            if let (Some(n), Some(time)) = (block_number(number), time)
+                && let Some(network) = VaultNetwork::of_block(n, time)
+            {
+                clock.insert((n, network));
             }
         } else if !spent && is_order(&note) {
             let paid = t.outputs.iter().find_map(|o| o.address.as_ref());
             if paid == Some(address) {
                 let lower = note.to_ascii_lowercase();
-                orders.0 += usize::from(lower.contains(VaultNetwork::ThorChain.account()));
-                orders.1 += usize::from(lower.contains(VaultNetwork::Maya.account()));
+                orders.0 += usize::from(VaultNetwork::ThorChain.named_in(&lower));
+                orders.1 += usize::from(VaultNetwork::Maya.named_in(&lower));
             }
         }
     }
@@ -176,9 +262,12 @@ pub fn swap_vault(
         .filter_map(|a| listed(a).map(|n| (a.clone(), n)))
         .collect();
     let mut signs: BTreeSet<VaultNetwork> = migrated.iter().map(|m| m.1).collect();
+    signs.extend(clock.iter().map(|c| c.1));
     match orders {
         (t, 0) if t >= VAULT_MIN_ORDERS => signs.insert(VaultNetwork::ThorChain),
-        (0, m) if m >= VAULT_MIN_ORDERS => signs.insert(VaultNetwork::Maya),
+        (t, m) if m >= VAULT_MIN_ORDERS && m * 100 >= VAULT_MAYA_ORDERS_PERCENT * (t + m) => {
+            signs.insert(VaultNetwork::Maya)
+        }
         _ => false,
     };
     Some(SwapVault {
@@ -186,6 +275,7 @@ pub fn swap_vault(
         noted,
         network: signs.first().copied().filter(|_| signs.len() == 1),
         migrated,
+        clock: clock.into_iter().collect(),
         orders,
     })
 }
@@ -317,7 +407,7 @@ mod tests {
     #[test]
     fn the_orders_it_receives_name_the_network() {
         let order = |i: u64, to: &[u8], note: &str| tx(40 + i, &[7], to, note);
-        let mut page = paid(10);
+        let mut page = paid(11);
         page.push(order(0, &[1], "=:BTC.BTC:thor1aaaa"));
         page.push(order(1, &[1], "SWAP:r:THOR1bbbb"));
         assert_eq!(found(&page).unwrap().network, None);
@@ -326,9 +416,82 @@ mod tests {
         assert_eq!(found(&page).unwrap().network, None);
         page.push(order(3, &[1], "+:BTC.BTC:thor1dddd"));
         assert_eq!(found(&page).unwrap().network, Some(VaultNetwork::ThorChain));
-        // An account of the other network among them: no name.
+        // Accounts of Maya among them: no name from fewer than three orders, then Maya's, whose vaults take
+        // orders for THORChain accounts too.
         page.push(order(4, &[1], "=:c:maya1eeee"));
+        page.push(order(5, &[1], "=:c:maya1ffff/thor1cccc"));
         assert_eq!(found(&page).unwrap().network, None);
+        page.push(order(6, &[1], "=:c:MAYA1gggg"));
+        let v = found(&page).unwrap();
+        assert_eq!((v.network, v.orders), (Some(VaultNetwork::Maya), (4, 3)));
+        // Under one in twenty of the orders that name either: no name.
+        for i in 0..54 {
+            page.push(order(10 + i, &[1], "=:r:thor1aaaa"));
+        }
+        assert_eq!(found(&page).unwrap().orders, (58, 3));
+        assert_eq!(found(&page).unwrap().network, None);
+    }
+
+    #[test]
+    fn an_account_of_a_test_network_names_nothing() {
+        let mut page = paid(10);
+        for i in 0..4 {
+            page.push(tx(40 + i, &[7], &[1], "=:r:sthor1aaaa:0/1/0:smaya1bb"));
+        }
+        let v = found(&page).unwrap();
+        assert_eq!((v.network, v.orders), (None, (0, 0)));
+        // Its own count, far from both networks', says nothing either.
+        page.push(tx(50, &[1], &[8], "MIGRATE:9700000"));
+        assert_eq!(found(&page).unwrap().network, None);
+    }
+
+    #[test]
+    fn the_block_number_a_vault_states_names_the_network() {
+        let at = |note: &str, from, to| {
+            let mut page = paid(10);
+            page.push(tx(30, &[from], &[to], note));
+            found(&page).unwrap()
+        };
+        // The page's time is 11 December 2026: THORChain stood near 29,050,000 and Maya near 19,680,000.
+        let v = at("MIGRATE:29050000", 1, 8);
+        assert_eq!(v.network, Some(VaultNetwork::ThorChain));
+        assert!(v.evidence().iter().any(|e| e.contains("29050000")));
+        assert_eq!(
+            at("MIGRATE:19680000", 8, 1).network,
+            Some(VaultNetwork::Maya)
+        );
+        for none in ["MIGRATE:29300000", "MIGRATE:19680000x", "MIGRATE:"] {
+            assert_eq!(at(none, 1, 8).network, None, "{none}");
+        }
+        // Between two strangers' addresses it says nothing of this one.
+        assert_eq!(at("MIGRATE:29050000", 7, 8).network, None);
+        // Against a label it names neither.
+        assert_eq!(at("MIGRATE:29050000", 1, 3).network, None);
+    }
+
+    #[test]
+    fn the_networks_counts_run_from_one_known_moment_to_the_next() {
+        let day = 86_400;
+        for n in [VaultNetwork::ThorChain, VaultNetwork::Maya] {
+            let (known, a_day) = n.clock();
+            assert!(known.is_sorted());
+            assert_eq!(n.block_at(known[0].0 - 1), None);
+            for k in known {
+                assert_eq!(n.block_at(k.0), Some(k.1));
+            }
+            let last = known[known.len() - 1];
+            assert_eq!(n.block_at(last.0 + 10 * day), Some(last.1 + 10 * a_day));
+        }
+        // Stated by vaults of 18 November and 21 October 2026.
+        let of = VaultNetwork::of_block;
+        assert_eq!(of(28_730_079, 1_795_003_200), Some(VaultNetwork::ThorChain));
+        assert_eq!(of(18_918_658, 1_792_584_000), Some(VaultNetwork::Maya));
+        // The same number years apart is another network's.
+        assert_eq!(of(12_694_848, 1_792_584_000), None);
+        // The edge of the line.
+        let t = 1_797_508_800;
+        assert!(of(29_129_192 + VAULT_CLOCK_WITHIN as i64, t).is_some());
+        assert!(of(29_129_192 + VAULT_CLOCK_WITHIN as i64 + 1, t).is_none());
     }
 
     #[test]

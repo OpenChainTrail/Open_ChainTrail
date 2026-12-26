@@ -365,6 +365,14 @@ mutations! {
     vault_orders_two => "vault: named by two orders",
     /// §3.8: orders name the network with an account of the other among them.
     vault_orders_mixed => "vault: named by orders for both networks",
+    /// §3.8: Maya named by orders only where none names a THORChain account.
+    vault_maya_alone => "vault: Maya's orders with THORChain accounts among them name nothing",
+    /// §3.8: an account of a test network counts as the network's.
+    vault_test_network => "vault: a test network's accounts counted",
+    /// §3.8: the block number a vault states names nothing.
+    vault_clock_none => "vault: not named by the block number it states",
+    /// §3.8: a block number further off names the network too.
+    vault_clock_wide => "vault: named by a block number far from the network's",
     /// §3.8: a payment to or from a listed vault names nothing.
     vault_migrate_none => "label: a vault not named by a listed one",
     /// §3.8: of two signs that disagree, the listed vault's names the network.
@@ -1591,6 +1599,53 @@ pub struct Deposit {
     pub paid: BTreeSet<Address>,
 }
 
+fn paid_by_it(t: &UtxoTx, a: &Address) -> bool {
+    t.outputs
+        .iter()
+        .any(|o| o.value > 0 && o.address.as_ref() == Some(a))
+}
+
+/// §3.8 "The networks' counts": the block number of THORChain (0) or Maya (1) at a unix time, by the table.
+fn network_block(k: usize, time: f64) -> Option<f64> {
+    const NOON: f64 = 43_200.0;
+    // days since 1970-01-01, number
+    let (table, a_day): (&[(f64, f64)], f64) = if k == 0 {
+        (
+            &[
+                (18_731.0, 67_401.0),
+                (18_823.0, 1_475_802.0),
+                (18_954.0, 3_018_254.0),
+                (19_621.0, 12_694_848.0),
+                (20_365.0, 23_116_966.0),
+                (20_804.0, 29_129_192.0),
+            ],
+            13_700.0,
+        )
+    } else {
+        (
+            &[
+                (19_462.0, 528_100.0),
+                (19_637.0, 3_183_803.0),
+                (20_148.0, 10_069_361.0),
+                (20_772.0, 19_283_612.0),
+            ],
+            14_800.0,
+        )
+    };
+    let day = (time - NOON) / 86_400.0;
+    if day < table[0].0 {
+        return None;
+    }
+    for w in table.windows(2) {
+        if day < w[1].0 {
+            let part = (day - w[0].0) / (w[1].0 - w[0].0);
+            return Some(w[0].1 + part * (w[1].1 - w[0].1));
+        }
+    }
+    let last = table[table.len() - 1];
+    Some(last.1 + (day - last.0).floor() * a_day)
+}
+
 /// §3.8: `None` when the address is no swap network's vault; else the network's name, where one is told.
 pub fn vault(
     a: &Address,
@@ -1609,6 +1664,7 @@ pub fn vault(
     }
     let mut noted = 0;
     let mut told = [false; 2];
+    let mut counted = [false; 2];
     let mut accounts = [0; 2];
     for t in txs {
         // "the text of its first OP_RETURN output that holds one"
@@ -1647,6 +1703,18 @@ pub fn vault(
                     told[k] |= n.0 == name && !m.vault_migrate_none;
                 }
             }
+            if (mine > 0 || paid_by_it(t, a))
+                && !tail.is_empty()
+                && tail.chars().all(|c| c.is_ascii_digit())
+            {
+                for (k, count) in counted.iter_mut().enumerate() {
+                    let own = network_block(k, t.block.as_ref().unwrap().time as f64);
+                    let within = if m.vault_clock_wide { 1e6 } else { 150_000.0 };
+                    *count |= own
+                        .is_some_and(|o| (o - tail.parse::<f64>().unwrap()).abs() <= within)
+                        && !m.vault_clock_none;
+                }
+            }
         } else if mine == 0 && text.len() >= 8 && text.contains(':') {
             let order =
                 "= s swap + add a - wd withdraw $+ $- loan+ loan- donate d bond ~ trade+ trade- \
@@ -1656,7 +1724,12 @@ pub fn vault(
             let first = t.outputs.iter().find_map(|o| o.address.as_ref());
             if order && first == Some(a) {
                 for (k, n) in NETWORKS.iter().enumerate() {
-                    accounts[k] += usize::from(text.to_lowercase().contains(n.1));
+                    let low = text.to_lowercase();
+                    let stands = low.match_indices(n.1).any(|(i, _)| {
+                        m.vault_test_network
+                            || matches!(low[..i].chars().last(), Some(':' | '/' | ','))
+                    });
+                    accounts[k] += usize::from(stands);
                 }
             }
         }
@@ -1665,13 +1738,24 @@ pub fn vault(
         return None;
     }
     let least = if m.vault_orders_two { 2 } else { 3 };
-    let ordered = |k: usize| accounts[k] >= least && (accounts[1 - k] == 0 || m.vault_orders_mixed);
+    let [thor, maya] = accounts;
+    let ordered = |k: usize| {
+        accounts[k] >= least
+            && (m.vault_orders_mixed
+                || if k == 0 {
+                    maya == 0
+                } else {
+                    thor == 0 || (!m.vault_maya_alone && maya as f64 / (thor + maya) as f64 >= 0.05)
+                })
+    };
     if m.vault_disagree
         && let Some(k) = told.iter().position(|t| *t)
     {
         return Some(Some(NETWORKS[k].0));
     }
-    let named: Vec<usize> = (0..2).filter(|k| told[*k] || ordered(*k)).collect();
+    let named: Vec<usize> = (0..2)
+        .filter(|k| told[*k] || counted[*k] || ordered(*k))
+        .collect();
     Some(match named[..] {
         [k] => Some(NETWORKS[k].0),
         _ => None,
