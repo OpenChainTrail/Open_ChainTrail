@@ -245,8 +245,21 @@ export interface AddressView {
   by_key?: KeyNameView | null;
   /** The other addresses its key runs, once a payment out of it shows the key (ADR-0133). */
   same_key?: SameKeyView[];
+  /** A swap network's vault by the notes in its own payments, where no label names the address (ADR-0148). */
+  swap_vault?: SwapVaultView | null;
   transactions: TxBrief[];
   more: boolean;
+}
+
+/** A swap network's Bitcoin vault told by its own payments (views.rs `SwapVaultView`, ADR-0148): an inference. */
+export interface SwapVaultView {
+  address: string;
+  title: string;
+  /** The network, where its payments say which. */
+  network: string | null;
+  claim: Claim;
+  /** The trace's leads at it; missing on an address page. */
+  leads?: number[];
 }
 
 /** A name worked out from an address's keys (ADR-0132): an inference. */
@@ -567,6 +580,8 @@ export interface TraceView {
   payout_chains?: PayoutChainView[];
   /** Payments whose likely change may be one of two shares instead (views.rs `SplitView`, ADR-0144). Missing: none. */
   splits?: SplitView[];
+  /** Busy ends of a forward trace that are likely a swap network's vault (ADR-0148): beside the report. Missing: none. */
+  swap_vaults?: SwapVaultView[];
   /** As `AccountTraceView.pays_into`, on a forward Bitcoin trace (ADR-0100 addendum). */
   pays_into?: PaysIntoView[];
   /** Payments of a forward trace into THORChain and what the network paid out for each
@@ -2311,8 +2326,12 @@ export interface AccountTraceView {
  * shows (`shown`, a fact of that chain), and how the two belong together: the record names the
  * paying transaction, or `matched` says how it was found. It changes no lead and no amount. */
 export interface SwapView {
-  /** "THORChain" or "NEAR Intents". */
+  /** "THORChain", "NEAR Intents" or "Bridgers". */
   service: string;
+  /** A backward trace came to a payment the service made (Bridgers): `address` is the wallet it was
+   * paid from, `deposit_tx` that payment, and the record's one entry is the payment into the service
+   * on the other chain it was made for (`recipient`: the address that paid in). Missing: false. */
+  back?: boolean;
   /** Indexes into the report's leads: those at the address paid. */
   leads: number[];
   /** The address paid on the trace's chain (a vault of the network, or its router). */
@@ -2345,6 +2364,10 @@ export type SwapStatus =
 export interface SwapMatch {
   payer: string;
   seconds: number;
+  /** The payment there came before the Bitcoin payment's block (Bridgers). */
+  before?: boolean;
+  /** Backward: the address of the service that was paid. */
+  payee?: string;
 }
 
 /** One payment out as the network's record states it, and what the chain it names shows. */
@@ -2360,6 +2383,7 @@ export interface SwapOutView {
   /** The coin and the amount as the record states them, in units of `decimals` (missing: 8, the
    * hundred-millionths of THORChain; null: the record does not say). */
   symbol: string;
+  /** Empty where the record states no amount (a payment into Bridgers). */
   recorded: string;
   decimals?: number | null;
   /** The record's own transaction for this payment out (NEAR). */

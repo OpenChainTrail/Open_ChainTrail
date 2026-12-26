@@ -650,6 +650,7 @@ async fn the_demo_trace_of_a_swap_is_what_the_service_gives() {
         data: None,
         label_notes: None,
         payout_chains: Vec::new(),
+        swap_vaults: Vec::new(),
         splits: Vec::new(),
         pays_into: Vec::new(),
         swaps,

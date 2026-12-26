@@ -122,6 +122,7 @@ impl AppService {
                 .into_iter()
                 .map(|r| label_view(&r))
                 .collect(),
+            swap_vault: crate::swap_vault::on_page(&labels, &address, &txs, Vec::new()),
             by_key: key_label_in(&**labels, &address, &txs)
                 .and_then(|l| key_name_view(&labels, &address, l)),
             same_key: same_key_views(key_twins_in(&address, &txs)),
@@ -288,8 +289,8 @@ impl AppService {
         // A labelled crime's money divided by a round share (ADR-0144): beside the report.
         let splits = crate::splits::found(&labels.index, &report, &recording.txs);
         // Busy ends whose own payments go to one exchange's published wallets (ADR-0100):
-        // one page each, read beside the trace's facts, never among them.
-        let pays_into =
+        // one page each, which can also show a swap network's vault (ADR-0148), read beside the trace's facts, never among them.
+        let (pays_into, swap_vaults) =
             pays_into::at_busy_bitcoin_ends(&provider, &labels, &report, req.as_of_height).await;
         // Payments into a service that swaps across chains and what it paid out for them
         // (ADR-0104, ADR-0125): beside the report. Not for a trace as of an earlier block, nor
@@ -363,6 +364,7 @@ impl AppService {
             label_notes,
             payout_chains,
             splits,
+            swap_vaults,
             pays_into,
             swaps,
             payout_matches,

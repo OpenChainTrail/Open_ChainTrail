@@ -68,6 +68,7 @@ pub fn case(i: usize, base: u64) -> Case {
         5 => start_sweep(&mut w, turn),
         6 => ends(&mut w),
         7 if turn.is_multiple_of(4) => deposit(&mut w, turn / 4),
+        7 if turn % 4 == 1 => vault(&mut w, turn / 4),
         n => {
             let mut c = if n == 9 && w.rng.chance(40) {
                 several_case(turn, base)
@@ -989,6 +990,91 @@ fn deposit(w: &mut World, turn: usize) -> Case {
     c.labels.insert(e.clone(), label(e, l));
     c.name = "labels-deposit".into();
     c
+}
+
+/// §3.8: the seed pays an address that makes noted payments, its change back to it each time, with one
+/// condition deciding per variant.
+fn vault(w: &mut World, turn: usize) -> Case {
+    const THOR: Put = ("THORChain", EntityCategory::Bridge, High);
+    const MAYA: Put = ("Maya Protocol", EntityCategory::Bridge, High);
+    let variant = turn % 8;
+    let (d, next) = (w.addr(), w.addr());
+    let noted = |text: &str| {
+        let hex: String = text.bytes().map(|b| format!("{b:02x}")).collect();
+        let script = format!("6a{:02x}{hex}", text.len());
+        move |t: &mut UtxoTx| {
+            t.outputs.push(ct_core::TxOutput {
+                index: t.outputs.len() as u32,
+                address: None,
+                value: 0,
+                script_type: ScriptType::OpReturn,
+                script_pubkey: script,
+            });
+        }
+    };
+    let mut h = 100;
+    let cb = w.source(5_004_000, h, Src::Coinbase);
+    let (seed, coins) = w.make(&[cb], vec![out(&d, 5_000_000)], Some(h + 1), |_| {});
+    let mut coin = coins[0].clone();
+    let count = if variant == 1 { 9 } else { 10 };
+    let texts = ["OUT:0A1B2C3D", "REFUND:0A1B2C3D", "OUT:0A1B2C3D|d5"];
+    for i in 0..count {
+        h += 2;
+        let to = w.addr();
+        let outs = vec![out(&to, 100_000), out(&d, coin.value - 101_000)];
+        let (_, c) = w.make(&[coin], outs, Some(h), noted(texts[i % 3]));
+        coin = c[1].clone();
+    }
+    let mut txs = 1 + count as u64;
+    if variant == 2 {
+        h += 2;
+        let (a, to) = (w.addr(), w.addr());
+        let beside = boundaries::pay_to(w, &a, 50_000, h);
+        let total = coin.value + beside.value;
+        let outs = vec![out(&to, 100_000), out(&d, total - 101_000)];
+        w.make(&[coin.clone(), beside], outs, Some(h + 1), noted(texts[0]));
+        txs += 1;
+    }
+    let orders: &[&str] = match variant {
+        4 | 6 => &["=:r:thor1aa", "SWAP:r:thor1aa", "+:BTC.BTC:thor1aa"],
+        5 => &["=:r:thor1aa", "SWAP:r:thor1aa", "hello:thor1aa"],
+        7 => &["=:r:maya1aa", "=:c:MAYA1aa", "s:c:maya1aa", "=:r:thor1aa"],
+        _ => &[],
+    };
+    for text in orders {
+        h += 2;
+        let a = w.addr();
+        let c = boundaries::pay_to(w, &a, 60_000, h);
+        let v = c.value - 1_000;
+        w.make(&[c], vec![out(&d, v)], Some(h + 1), noted(text));
+        txs += 1;
+    }
+    let mut put = Vec::new();
+    if matches!(variant, 3 | 6) {
+        h += 2;
+        let (from, to) = if variant == 3 {
+            (&d, &next)
+        } else {
+            (&next, &d)
+        };
+        let c = if variant == 3 {
+            coin
+        } else {
+            boundaries::pay_to(w, from, 60_000, h)
+        };
+        let v = c.value - 1_000;
+        w.make(
+            &[c],
+            vec![out(to, v)],
+            Some(h + 1),
+            noted("MIGRATE:27000000"),
+        );
+        txs += 1;
+        put.push((next.clone(), if variant == 3 { THOR } else { MAYA }));
+    }
+    w.busy.push((d, (txs, count as u64)));
+    let cfg = config(w, Direction::Forward);
+    labelled(w, "vault", Seed::Tx { txid: seed }, cfg, &put)
 }
 
 // ---- labels strewn over a random graph ----

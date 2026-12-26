@@ -505,18 +505,18 @@ export function paysIntoBlocks(t: Trace): Block[] {
  * out on shows. The record is the service's statement and is said as such; the trace's own ends and amounts are as they were. */
 export function swapBlocks(t: Trace): Block[] {
   return swapNotes(t).flatMap((n): Block[] => [
-    { kind: "heading", level: 2, text: `Swapped through ${n.found.service}: where ${n.basis} says the payment went` },
+    { kind: "heading", level: 2, text: `Swapped through ${n.found.service}: where ${n.basis} says the ${n.found.back ? "money came from" : "payment went"}` },
     { kind: "text", text: n.short, style: "warn" },
     ...n.outs.map((o): Block => ({ kind: "text", text: o.text })),
     ...n.means.map((text): Block => ({ kind: "text", text })),
     {
       kind: "fields",
       rows: [
-        { label: "Paid in at", value: n.found.address, mono: true },
-        { label: "Payment in", value: n.found.deposit_tx, mono: true },
+        { label: n.found.back ? "Paid out from" : "Paid in at", value: n.found.address, mono: true },
+        { label: n.found.back ? "Payment out" : "Payment in", value: n.found.deposit_tx, mono: true },
         ...n.outs.flatMap((o) => [
-          ...(o.out.recipient ? [{ label: `Paid to (${o.out.chain_name})`, value: o.out.recipient, mono: true }] : []),
-          ...(o.out.tx ? [{ label: `Payment out (${o.out.chain_name})`, value: o.out.tx, mono: true }] : []),
+          ...(o.out.recipient ? [{ label: `${n.found.back ? "Paid in by" : "Paid to"} (${o.out.chain_name})`, value: o.out.recipient, mono: true }] : []),
+          ...(o.out.tx ? [{ label: `${n.found.back ? "Payment in" : "Payment out"} (${o.out.chain_name})`, value: o.out.tx, mono: true }] : []),
         ]),
       ],
     },

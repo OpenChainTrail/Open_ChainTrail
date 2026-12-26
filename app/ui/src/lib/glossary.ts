@@ -556,6 +556,19 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     words: ["possibly paid out"],
   },
   {
+    id: "swap-vault",
+    term: "Swap network's vault",
+    group: "bitcoin",
+    short: "An address a swap network such as THORChain keeps its bitcoin at. It pools what everybody pays in and pays out on other chains.",
+    long: [
+      "Such a network writes into every payment it makes which payment in it answers. An address whose own payments carry those notes is likely one of its vaults, which the app says as inferred.",
+      "The networks change their vaults every few days, so a list of them is always behind. One opened a short time ago has made too few payments to be told.",
+    ],
+    rules: ["service.swap_vault"],
+    see: ["swap", "endpoint", "inference"],
+    words: ["vault", "vaults"],
+  },
+  {
     id: "contract",
     term: "Contract",
     group: "account",

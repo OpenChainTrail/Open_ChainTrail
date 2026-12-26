@@ -13,6 +13,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
+- Bitcoin swapped through Bridgers is followed to the payment on Ethereum or Tron, and back from one it paid out (ADR-0147).
+- A THORChain or Maya vault too new for the label list is recognised by the notes in its own payments, and named as likely theirs (ADR-0148).
 - A single large end is said before a sum of small branches that were not followed, and the look one step past a sweep is made at up to
   three of the largest ends, not only the first (ADR-0145).
 - Where the money of a labelled crime was divided by a round share, such as 85% to 15%, the step says that both parts may be shares, and no

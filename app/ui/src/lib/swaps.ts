@@ -6,10 +6,12 @@
 // and how the two belong together: the record names the paying transaction, or one payment there
 // fits what the record says, which is an inference and said as one. Nothing here changes a lead,
 // an amount or an end of the trace: the trace still stops at the service, and "Continue on …"
-// starts a new trace on the other chain at the payment out.
+// starts a new trace on the other chain at the payment out. Of a third service, Bridgers, the Bitcoin
+// payment itself says where the money went or came from: lib/bridgers.ts (ADR-0147).
 
 import type { Chain, SwapOutView, SwapView } from "../api/types";
 import { CHAIN_NAMES } from "./assets";
+import { BRIDGERS, bridgersNote } from "./bridgers";
 import { formatUnits, formatUnitsShort, formatUtcDate, shortId } from "./format";
 import type { Trace } from "./model";
 import type { Route } from "./route";
@@ -83,7 +85,7 @@ export interface SwapNote {
   leads: number[];
 }
 
-function paidIn(s: SwapView): string {
+export function paidIn(s: SwapView): string {
   return `${formatUnitsShort(s.amount, s.asset.decimals)} ${s.asset.symbol}`;
 }
 
@@ -103,13 +105,14 @@ function shortOf(o: SwapOutView): string {
   return less > 0n ? `, ${formatUnits(less.toString(), o.decimals)} ${o.shown.asset.symbol} less than the record states` : "";
 }
 
-function later(seconds: number): string {
-  if (seconds < 120) return `${seconds} second${seconds === 1 ? "" : "s"} later`;
-  return seconds < 7_200 ? `${Math.round(seconds / 60)} minutes later` : `${Math.round(seconds / 3_600)} hours later`;
+export function timeSpan(seconds: number): string {
+  if (seconds < 120) return `${seconds} second${seconds === 1 ? "" : "s"}`;
+  return seconds < 7_200 ? `${Math.round(seconds / 60)} minutes` : `${Math.round(seconds / 3_600)} hours`;
 }
 
 /** The trace on the other chain: at the paying transaction and its recipient, with the traced
- * part of the payment as its share where the trace followed only a part of the payment in. */
+ * part of the payment as its share where the trace followed only a part of the payment in. From a
+ * payment the service made (`back`), the payment into it there, traced further back. */
 export function swapRoute(s: SwapView, o: SwapOutView): Route | null {
   if (o.shown.seen !== "paid" || o.chain === null || o.tx === null) return null;
   const part = BigInt(s.traced) < BigInt(s.amount) ? o.shown.traced : undefined;
@@ -120,14 +123,16 @@ export function swapRoute(s: SwapView, o: SwapOutView): Route | null {
     return { page: "trace", params: { txid: o.tx, to: o.recipient, direction: "forward", share, run: true } };
   }
   const chain = o.chain;
+  const to = s.back ? o.shown.matched?.payee : o.recipient;
+  if (!to) return null;
   return {
     page: "atrace",
     chain,
-    params: { chain, hash: o.tx, to: o.recipient, token: o.shown.asset.contract ?? undefined, direction: "forward", share: part, run: true },
+    params: { chain, hash: o.tx, to, token: o.shown.asset.contract ?? undefined, direction: s.back ? "backward" : "forward", share: part, run: true },
   };
 }
 
-function chainName(o: SwapOutView): string {
+export function chainName(o: SwapOutView): string {
   return o.chain === null ? o.chain_name : CHAIN_NAMES[o.chain as Chain];
 }
 
@@ -153,7 +158,7 @@ function outLine(s: SwapView, o: SwapOutView): SwapOutLine {
   if (seen.matched) {
     const m = seen.matched;
     return line(
-      `${says}. ${where} shows a payment that fits: ${paid} from the service's wallet ${shortId(m.payer)} to that address${when}${settled}, ${later(m.seconds)}${shortOf(o)}. The record does not name the transaction: that it is this one is inferred from the wallet, the address, the coin, the amount and the time.`,
+      `${says}. ${where} shows a payment that fits: ${paid} from the service's wallet ${shortId(m.payer)} to that address${when}${settled}, ${timeSpan(m.seconds)} later${shortOf(o)}. The record does not name the transaction: that it is this one is inferred from the wallet, the address, the coin, the amount and the time.`,
       "shown",
       true,
       next,
@@ -164,8 +169,10 @@ function outLine(s: SwapView, o: SwapOutView): SwapOutLine {
 }
 
 export function swapNotes(t: Trace): SwapNote[] {
-  if (t.direction !== "forward") return [];
+  const back = t.direction !== "forward";
   return (t.source.view.swaps ?? []).flatMap((found): SwapNote[] => {
+    if ((found.back ?? false) !== back) return [];
+    if (found.service === BRIDGERS) return bridgersNote(t, found);
     const leads = found.leads.filter((i) => i < t.leads.length);
     const e = found.service;
     const w = wordsOf(found);

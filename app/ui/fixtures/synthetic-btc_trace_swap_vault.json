@@ -1,0 +1,205 @@
+{
+  "report": {
+    "direction": "forward",
+    "seed": "7e0b52c94d1f86a3e95b07cd2814f6a07bd3915ce24f806a19c7d5e3b2084f61:0",
+    "seed_amount": 30000000,
+    "seed_outputs": [
+      {
+        "txid": "7e0b52c94d1f86a3e95b07cd2814f6a07bd3915ce24f806a19c7d5e3b2084f61",
+        "vout": 0,
+        "address": {
+          "chain": "bitcoin",
+          "value": "1F6UGcRKHE9GgLWDpFvX3Rs2AzUSz1iNto"
+        },
+        "amount": 30000000,
+        "time": 1797277211,
+        "traced": 30000000
+      }
+    ],
+    "allocation": "pro_rata",
+    "min_amount": 30000,
+    "config": {
+      "direction": "forward",
+      "max_hops": 8,
+      "max_txs": 100,
+      "min_amount": null,
+      "check_addresses": true,
+      "stop_confidence": "medium",
+      "seed_share": null,
+      "mixed_in": null,
+      "continued_from": null
+    },
+    "leads": [
+      {
+        "kind": {
+          "kind": "endpoint"
+        },
+        "title": "Likely service (busy wallet)",
+        "category": "unknown_service",
+        "address": {
+          "chain": "bitcoin",
+          "value": "1EpYdmu67sYqWueKDSZ8zNNBBvibuV745i"
+        },
+        "via": {
+          "chain": "bitcoin",
+          "value": "1EpYdmu67sYqWueKDSZ8zNNBBvibuV745i"
+        },
+        "txid": "c4918ef03a6d57b2f10c84e69d3b275aa8e60f14937cdb52e1487096bd3f5a2c",
+        "vout": null,
+        "mixed_in": null,
+        "amount": 29997000,
+        "certain": 29997000,
+        "first_time": 1797280811,
+        "hops": 1,
+        "confidence": "high",
+        "claim": {
+          "kind": "inference",
+          "heuristic": "service.busy_address",
+          "confidence": "high",
+          "evidence": [
+            "address has 21480 transactions and has spent 10315 outputs (busy wallet)",
+            "counted over the address's whole history to date, not only up to this transfer"
+          ]
+        },
+        "path": [
+          "7e0b52c94d1f86a3e95b07cd2814f6a07bd3915ce24f806a19c7d5e3b2084f61",
+          "c4918ef03a6d57b2f10c84e69d3b275aa8e60f14937cdb52e1487096bd3f5a2c"
+        ]
+      }
+    ],
+    "flows": [
+      {
+        "txid": "c4918ef03a6d57b2f10c84e69d3b275aa8e60f14937cdb52e1487096bd3f5a2c",
+        "hop": 1,
+        "time": 1797280811,
+        "from": {
+          "chain": "bitcoin",
+          "value": "1F6UGcRKHE9GgLWDpFvX3Rs2AzUSz1iNto"
+        },
+        "to": {
+          "chain": "bitcoin",
+          "value": "1EpYdmu67sYqWueKDSZ8zNNBBvibuV745i"
+        },
+        "from_coin": "7e0b52c94d1f86a3e95b07cd2814f6a07bd3915ce24f806a19c7d5e3b2084f61:0",
+        "to_coin": "c4918ef03a6d57b2f10c84e69d3b275aa8e60f14937cdb52e1487096bd3f5a2c:0",
+        "mixed_in": null,
+        "amount": 29997000,
+        "role": {
+          "role": "payment"
+        },
+        "peel": false,
+        "note": null
+      }
+    ],
+    "labels_seen": [],
+    "stats": {
+      "txs_examined": 2,
+      "addresses_checked": 1,
+      "fees": 3000,
+      "below_threshold": 0,
+      "peel_steps": 0,
+      "budget_exhausted": false,
+      "address_checks_failed": 0,
+      "address_checks_skipped": 0,
+      "start_input_checks_failed": 0,
+      "chain_txs": 0
+    },
+    "small_branches": []
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "1F6UGcRKHE9GgLWDpFvX3Rs2AzUSz1iNto",
+        "kind": "address",
+        "address": "1F6UGcRKHE9GgLWDpFvX3Rs2AzUSz1iNto",
+        "txid": null,
+        "label": "1F6UGcRK…z1iNto",
+        "seed": true,
+        "hop": 0,
+        "entity": null,
+        "category": null,
+        "confidence": null,
+        "lead": null,
+        "amount_in": 0,
+        "amount_out": 29997000
+      },
+      {
+        "id": "1EpYdmu67sYqWueKDSZ8zNNBBvibuV745i",
+        "kind": "address",
+        "address": "1EpYdmu67sYqWueKDSZ8zNNBBvibuV745i",
+        "txid": null,
+        "label": "Likely service (busy wallet)",
+        "seed": false,
+        "hop": 1,
+        "entity": "Likely service (busy wallet)",
+        "category": "unknown_service",
+        "confidence": "high",
+        "lead": {
+          "index": 0,
+          "kind": {
+            "kind": "endpoint"
+          },
+          "title": "Likely service (busy wallet)",
+          "amount": 29997000,
+          "confidence": "high",
+          "others": []
+        },
+        "amount_in": 29997000,
+        "amount_out": 0
+      }
+    ],
+    "edges": [
+      {
+        "id": "c4918ef03a6d57b2f10c84e69d3b275aa8e60f14937cdb52e1487096bd3f5a2c|1F6UGcRKHE9GgLWDpFvX3Rs2AzUSz1iNto|1EpYdmu67sYqWueKDSZ8zNNBBvibuV745i",
+        "source": "1F6UGcRKHE9GgLWDpFvX3Rs2AzUSz1iNto",
+        "target": "1EpYdmu67sYqWueKDSZ8zNNBBvibuV745i",
+        "txid": "c4918ef03a6d57b2f10c84e69d3b275aa8e60f14937cdb52e1487096bd3f5a2c",
+        "hop": 1,
+        "time": 1797280811,
+        "amount": 29997000,
+        "role": {
+          "role": "payment"
+        },
+        "peel": false,
+        "note": null
+      }
+    ]
+  },
+  "generated_at": 1797950000,
+  "data": null,
+  "swap_vaults": [
+    {
+      "address": "1EpYdmu67sYqWueKDSZ8zNNBBvibuV745i",
+      "title": "Likely THORChain (bridge): vault",
+      "network": "THORChain",
+      "claim": {
+        "kind": "inference",
+        "heuristic": "service.swap_vault",
+        "confidence": "medium",
+        "evidence": [
+          "12 payments this address made carry the note OUT: or REFUND: with the payment they answer, as THORChain and the networks built like it write, and each of them spent from this address alone",
+          "a payment noted MIGRATE:, as a vault passes its coins on to the next, links it to 1EurWijqAzQyuPGHR3gGLis8BcdtDMYSbk, which a label names as THORChain's",
+          "read from the address's newest 14 confirmed transactions to date",
+          "anyone can write such notes: this is their pattern, not a statement by the network"
+        ]
+      },
+      "leads": [
+        0
+      ]
+    }
+  ],
+  "start_payers": [
+    {
+      "tx": "7e0b52c94d1f86a3e95b07cd2814f6a07bd3915ce24f806a19c7d5e3b2084f61",
+      "addresses": [
+        "1F1APfaaE7H8HrtFceoPh5N5BJZAawtoGw"
+      ],
+      "count": 1,
+      "unnamed_inputs": 0,
+      "newly_mined": false
+    }
+  ],
+  "output_values": [
+    29997000
+  ]
+}
