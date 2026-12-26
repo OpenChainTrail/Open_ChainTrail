@@ -165,3 +165,17 @@ spent alone or with the same company only in 80 of 100 spends.
    behind it is Arkham's. Each one's newest payments were read again first; none came from another named company.
    Medium, but Coins.co.th's is Low: in its newest month nearly all the money came through one wallet nobody names.
 3. It needs whole days of the ledger, so it makes labels; it is not a rule of the app.
+
+## Addendum of 2026-12-26: money that goes straight on, and more payout wallets
+1. **Money that goes straight on.** An address belongs at a company when 95 of 100 dollars it pays go to that company's
+   own wallets, never counting a customer's deposit address as one. Measured on Tron (6 right, 0 wrong, 5 companies) and on
+   Ethereum, where the first count of 26 right, 0 wrong had let deposit addresses through; made again without them, 5 of
+   its 12 names were left.
+2. **Three days are too short.** Read further back, one wallet that had passed as Binance's paid 48% there and 23% to Bybit,
+   and four that had passed as Bybit's paid one customer's deposit address there and other wallets besides: one operator's
+   own. So a wallet goes in only when all of its newest payments, up to 3,000, go to the company's own wallets.
+3. **Built in, Medium:** two Paxos wallets, one each of HitBTC, Bitget and Kraken (`matched-company-wallets`); on Tron five
+   collecting wallets of HitBTC and the paying wallet they share (`matched-company-wallets-reported`: the name is Arkham's).
+4. **Six more payout wallets on Bitcoin** by the unchanged rule of the addendum before, seen on two agreeing days or more. That
+   condition was measured on 191 days not read before: 12 right, 0 wrong. Medium; ZB.com's is Low, because the payments that
+   filled it could not be read again.

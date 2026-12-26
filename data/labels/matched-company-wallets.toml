@@ -5,8 +5,8 @@ title = "Services' wallets matched by how they work"
 source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md"
 publisher = "ChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
-as_of = "2026-12-25"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 2,124 addresses of 79 services."
+as_of = "2026-12-26"
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 2,129 addresses of 79 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -3632,4 +3632,37 @@ role = "wallet that collected customers' deposits in 2021"
 note = "More than 2,000 payers; all it received went on to CoinW's main wallet TXWmdMZkLA45WPiKqTMeLvcHPeZSj1npdp, where 215 of 220 other payers are deposit addresses that CoinW's own wallet pays the fees of."
 tron = [
     "TLwCveYwnW9GdC159GzNprTNvTW6QiY54k",
+]
+
+[[group]]
+entity = "Paxos"
+role = "collecting wallet"
+note = "Read on 2026-12-26: all the money of its newest 2,800 payments in ether and the large dollar tokens goes to three or four wallets the built-in packs name so, and Paxos's own wallet for funding deposits sends it ether for fees."
+ethereum = [
+    "0x3a09c40f8f7b93c8c7e09a5422e56dfe7c7d2794",
+    "0x92164cd938aff4d97ea2111dc24720dc77bdf226",
+]
+
+[[group]]
+entity = "HitBTC"
+role = "collecting wallet"
+note = "Read on 2026-12-26: all the money it paid out since September 2026, 23.8 million dollars, goes to HitBTC's main wallet 0x80787af194c33b74a811f5e5c549316269d7ee1a (90%) and two more HitBTC wallets of this pack. 2,414 payments came in within a month."
+ethereum = [
+    "0xed4fb2e7ceff1e93bad685ae0c2c80c2d6e708c6",
+]
+
+[[group]]
+entity = "Bitget"
+role = "deposit address or collecting wallet"
+note = "Read on 2026-12-26: all the money of its newest 2,996 payments goes to two wallets the built-in packs name so. The sums are small, 31 dollars on average."
+ethereum = [
+    "0x9488457a7638ca5c4b8b81115de3503b1e713202",
+]
+
+[[group]]
+entity = "Kraken"
+role = "deposit address or collecting wallet"
+note = "Read on 2026-12-26: all of its newest 200 payments, 1.1 million USDT, go to Kraken's hot wallet TG2CMGxnTPgQ6V58kiKd7wbyN8ewtAmY76, and 175 different wallets paid the newest 200 payments into it."
+tron = [
+    "TUEB3vjcMx7mPvc9DmeDLevZU4wEnkZ8zs",
 ]

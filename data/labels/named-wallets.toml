@@ -6,8 +6,8 @@ title = "Services' wallets ChainTrail matched one by one"
 source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0135-services-wallets-named-from-the-whole-ledger.md"
 publisher = "ChainTrail (read from the ledgers; what each name rests on is in its note)"
 licence = "Ledger facts; each name rests on what its note says: a theft the service confirmed, a document, the service's own published sales or coin list, or labels the built-in packs hold (ADR-0135)"
-as_of = "2026-12-25"
-description = "Hot wallets, collecting wallets and deposit addresses of services that ChainTrail matched to the service one at a time from 2026-12-23 to 2026-12-25, each with the test it passed in its note: the wallet a confirmed theft emptied, the wallet that pays the sales a service publishes, a wallet that collects the deposit addresses of a labelled one, one hot wallet per coin beside an exchange's tagged wallets. 749 addresses of 65 services."
+as_of = "2026-12-26"
+description = "Hot wallets, collecting wallets and deposit addresses of services that ChainTrail matched to the service one at a time from 2026-12-23 to 2026-12-26, each with the test it passed in its note: the wallet a confirmed theft emptied, the wallet that pays the sales a service publishes, a wallet that collects the deposit addresses of a labelled one, one hot wallet per coin beside an exchange's tagged wallets. 755 addresses of 69 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -1622,4 +1622,53 @@ role = "payout wallet"
 note = "On 4 days read between 2024-11-20 and 2026-09-15, nine in ten payments into it came from addresses the built-in packs name so, and the change of those payments went on to this wallet too; it is spent alone or with the same company only. Read again on 2026-12-25: 7 of the 8 newest payments into it, all of the 147 BTC, come from such addresses."
 bitcoin = [
     "bc1q8pmuc2v0cku2ty0rfxp2jyvrhv6lpsjzq9y6s8",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "payout wallet"
+note = "On 5 of 11 days read between 2019-05-02 and 2019-07-09, nine in ten payments into it came from addresses the built-in packs name so, and the change of those payments went on to this wallet too; it is spent alone or with the same company only. Read again on 2026-12-26: 117 of the 132 newest payments into it, 598 of 608 BTC, come from such addresses, none from another company's."
+bitcoin = [
+    "3EaWcuNXQrW2JTGy5Cotm4pftovW8UfR2o",
+]
+
+[[group]]
+entity = "CoinSpot"
+role = "payout wallet"
+note = "On 3 of 3 days read between 2021-12-21 and 2021-12-23, nine in ten payments into it came from addresses the built-in packs name so, and the change of those payments went on to this wallet too; it is spent alone or with the same company only. Read again on 2026-12-26: it is in daily use, with 633,341 transactions; more than half of the money of its newest payments comes from such addresses, the rest from Bitstamp, Binance and addresses without a name."
+bitcoin = [
+    "1GQdrgqAbkeEPUef1UpiTc4X1mUHMcyuGW",
+]
+
+[[group]]
+entity = "Huobi"
+role = "payout wallet"
+note = "On 4 of 6 days read between 2014-03-12 and 2014-04-24, nine in ten payments into it came from addresses the built-in packs name so, and the change of those payments went on to this wallet too; it is spent alone or with the same company only. Read again on 2026-12-26: 322 of its 328 payments of late April 2014, 28,023 of 33,780 BTC, come from such addresses, none from another company's; from May 2014 on fewer than half do."
+bitcoin = [
+    "1N2f642sbgCMbNtXFajz9XDACDFnFzdXzV",
+]
+
+[[group]]
+entity = "Matbea"
+role = "payout wallet"
+note = "On 8 of 8 days read between 2017-03-15 and 2017-06-07, nine in ten payments into it came from addresses the built-in packs name so, and the change of those payments went on to this wallet too; it is spent alone or with the same company only. Read again on 2026-12-26: all 75 newest payments into it, 749 BTC, come from such addresses. The rule named it again on five days of a later test."
+bitcoin = [
+    "1QCocM6V7evfpSC1Ynvt56MNZuNC1FCywP",
+]
+
+[[group]]
+entity = "Matbea"
+role = "payout wallet"
+note = "On 4 of 4 days read between 2017-08-13 and 2017-08-19, nine in ten payments into it came from addresses the built-in packs name so, and the change of those payments went on to this wallet too; it is spent alone or with the same company only. Read again on 2026-12-26: 71 of the 76 newest payments into it, 212 of 229 BTC, come from such addresses, none from another company's."
+bitcoin = [
+    "1MXT1RYic7xRuFJUdSJYy6xQLzi1Jfg9s5",
+]
+
+[[group]]
+entity = "ZB.com"
+role = "payout wallet"
+confidence = "low"
+note = "On 7 of 7 days read between 2019-04-11 and 2019-05-14, nine in ten payments into it came from addresses the built-in packs name so, and the change of those payments went on to this wallet too; it is spent alone or with the same company only. Low: it is a busy paying wallet, but the reading of 2026-12-26 did not reach the payments that filled it, so the name rests on the study's days alone."
+bitcoin = [
+    "1x6YnuBVeeE65dQRZztRWgUPwyBjHCA5g",
 ]
