@@ -30,6 +30,8 @@ pub(super) struct Ledger {
     pub(super) txs: BTreeMap<String, TxFacts>,
     /// Who signed a transaction, by its hash.
     pub(super) signers: BTreeMap<String, String>,
+    /// Who lent energy to whom, by the loan's transaction.
+    pub(super) loans: BTreeMap<String, (String, String)>,
     /// What it answers when asked for a history.
     pub(super) listed: Option<HistoryFacts>,
 }
@@ -71,6 +73,9 @@ impl FactSource for Ledger {
     }
     async fn signer(&self, hash: &str) -> Result<Option<String>> {
         Ok(self.signers.get(hash).cloned())
+    }
+    async fn fee_loan(&self, hash: &str) -> Result<Option<(String, String)>> {
+        Ok(self.loans.get(hash).cloned())
     }
     async fn is_contract(&self, _: &str) -> Result<bool> {
         Ok(false)

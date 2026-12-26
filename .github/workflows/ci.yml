@@ -170,6 +170,7 @@ jobs:
       - run: python3 -B tools/test_import_change_addresses.py
       - run: python3 -B tools/test_import_ledger_wallets.py
       - run: python3 -B tools/test_import_tron_deposits.py
+      - run: python3 -B tools/test_import_energy_lenders.py
       - run: python3 -B tools/test_import_codatta.py
       - run: python3 -B tools/test_import_defillama_cex.py
       - run: python3 -B tools/test_import_shapeshift_deposits.py

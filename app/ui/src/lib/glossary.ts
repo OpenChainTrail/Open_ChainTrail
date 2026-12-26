@@ -543,6 +543,19 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     words: ["possibly an address at"],
   },
   {
+    id: "energy-lender",
+    term: "Energy lender",
+    group: "account",
+    short: "A wallet that pays the fees of other addresses on Tron, by lending them energy.",
+    long: [
+      "A new address on Tron cannot pay a fee by itself. Companies lend energy to the addresses they give to customers. A wallet seen lending to one company's addresses and to nobody else's shows that an address it lends to is possibly that company's too, even before the money there is moved on.",
+      "Two addresses with the same lender are not one person's: both may be customers of the same company.",
+    ],
+    rules: ["service.fee_payer"],
+    see: ["deposit-address", "pays-into", "inference"],
+    words: ["energy lender", "lent this address energy"],
+  },
+  {
     id: "payout-match",
     term: "Possibly paid out as",
     group: "trace",

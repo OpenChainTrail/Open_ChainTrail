@@ -74,6 +74,7 @@ LEFT_OUT = [
     ("The Bitcoin addresses that a wallet's change comes back to", "a count over the open copy of the ledger: by hand"),
     ("Services' Bitcoin wallets from the whole ledger", "made from a regrouping of the whole ledger, about 12 GB of working data: with each regrouping"),
     ("Tron deposit addresses by who pays their fees", "a photograph of six days read by the linking study: with each study"),
+    ("Tron wallets that pay one company's fees only", "judged over every period the linking study read: with each study"),
     ("Codatta's public sample", "a fixed file of 2025-12-08: nothing to read again"),
     ("ShapeShift's deposit addresses of 2019 and 2020", "a fixed file of 2021: nothing to read again"),
     ("Mining pools read from the chain", "tens of thousands of requests: before a release"),

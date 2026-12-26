@@ -194,6 +194,11 @@ writes this table from the code and fails when a constant has no row here.
 | Possibly at an exchange: paid to anyone else, at most | one part in 10 | `PAYS_INTO_ELSEWHERE_DIVISOR` | [ct-heuristics/pays_into.rs](../crates/ct-heuristics/src/pays_into.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
 | Possibly at an exchange: share of the traced amount, at least | 5% | `PAYS_INTO_MIN_SHARE_PERCENT` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
 | Possibly at an exchange: busy ends looked at, at most | 3 | `PAYS_INTO_MAX_READS` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
+| Fees paid by a company's wallet: days a loan may lie outside its sightings, at most | 180 | `FEE_LENDER_GRACE_DAYS` | [ct-heuristics/fee_payer.rs](../crates/ct-heuristics/src/fee_payer.rs) | [§4.13](#413-possibly-a-deposit-address-by-who-pays-its-fees-a-note-never-a-stop) |
+| Fees paid by a company's wallet: addresses the end paid, at most | 10 | `FEE_PAYER_MAX_PAYEES` | [ct-heuristics/fee_payer.rs](../crates/ct-heuristics/src/fee_payer.rs) | [§4.13](#413-possibly-a-deposit-address-by-who-pays-its-fees-a-note-never-a-stop) |
+| Fees paid by a company's wallet, High: periods it was seen in, at least | 2 | `FEE_LENDER_HIGH_PERIODS` | [ct-heuristics/fee_payer.rs](../crates/ct-heuristics/src/fee_payer.rs) | [§4.13](#413-possibly-a-deposit-address-by-who-pays-its-fees-a-note-never-a-stop) |
+| Fees paid by a company's wallet: share of the traced amount, at least | 5% | `FEE_PAYER_MIN_SHARE_PERCENT` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.13](#413-possibly-a-deposit-address-by-who-pays-its-fees-a-note-never-a-stop) |
+| Fees paid by a company's wallet: ends looked at, at most | 3 | `FEE_PAYER_MAX_READS` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.13](#413-possibly-a-deposit-address-by-who-pays-its-fees-a-note-never-a-stop) |
 | Swap service's payout: named at a chance of, at least | 95% | `PAYOUT_MATCH_CHANCE` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.10](#410-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
 | Swap service's payout: deposit worth, at least | $100 | `PAYOUT_MATCH_MIN_DOLLARS` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.10](#410-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
 | Swap service's payout: before the deposit, at most | 60 seconds | `PAYOUT_MATCH_BEFORE` | [ct-heuristics/payout_match.rs](../crates/ct-heuristics/src/payout_match.rs) | [§4.10](#410-a-payment-into-fixedfloat-or-sideshift-the-payment-out-possibly-made-for-it-a-note-never-a-step) |
@@ -1858,6 +1863,62 @@ service's own median price of the day in place of the market's: the payment foun
 2.5% above, was set afterwards on those same days and then tested on others: on 17 and 18 December exactly one payment fitted for 255 of 263, on 19 and
 20 December for 215 of 223. Payments that fit by chance were 0.3% on the second pair; the first pair missed its own line for chance, which was set wrongly (ADR-0147).
 **Since the evening of 24 December 2026** all three addresses are silent, and for the eleven payments tried from 15:43 UTC that day on, no payout by the known wallets exists.
+
+### 4.13 Possibly a deposit address, by who pays its fees (a note, never a stop)
+
+A new account on Tron holds no TRX and cannot pay for a transaction. A company that gives its
+customers deposit addresses therefore lends them energy, from a wallet of its own. Where that
+wallet lends to one company's addresses and to nobody else's, an address it lent to is possibly
+that company's too, **even before the money on it is moved on** (ADR-0150). Until then rule 15
+sees nothing: it needs the sweep.
+
+**The list** (`data/labels/energy-lenders.toml`, `tools/import_energy_lenders.py`). A lender is
+on it when, over all periods of blocks read together (39 periods, June 2023 to December 2026),
+at least 95% of the addresses it lent to that pay USDT paid that company's wallets and nobody
+else's. A row holds the wallet, its first and last day, the periods and the addresses, and **no
+name**: the company is the one the lender's own labels name, all of them at Medium or above
+naming one company (a wallet number after the name left out, §4.7). A lender without such a
+label says nothing, so a name taken back by a later label takes the note along. Wallets that
+send TRX for the fee instead are not on the list: an exchange's paying wallet sends TRX to
+strangers too, and that looks the same on one page.
+
+**Exact rule** (`ct_heuristics::fee_payer`). Of the newest page of the address's transactions
+(at most 200, blocks after the as-of block left out), the *loans* are the
+`DelegateResourceContract` transactions that succeeded, name the address as receiver and come
+from a listed lender, not more than `FEE_LENDER_GRACE_DAYS` (180) days before its first or after
+its last day. The *payees* are the addresses it paid USDT by a plain transfer of more than 0
+that succeeded. The note is given when there is a loan, and
+
+- all loans are by lenders of one company;
+- no payee has a label that names another company;
+- there are at most `FEE_PAYER_MAX_PAYEES` (10) payees: more is a paying wallet.
+
+The confidence is High where the lender was seen in at least `FEE_LENDER_HIGH_PERIODS` (2)
+periods, else Medium, and never above the lender's own label; of several loans the surest
+counts. A loan by a wallet that is not on the list (a market) neither helps nor harms.
+
+**When it is said** (`ct_service::fee_payer`): on a forward Tron trace, for the leads at an
+address without any label whose category is none or "unknown service", that are not burned and
+not at another start, taken together per address: those that hold at least
+`FEE_PAYER_MIN_SHARE_PERCENT` (5%) of the traced amount, the largest first, at most
+`FEE_PAYER_MAX_READS` (3), one request each. Where rule 15 or a label names the end, that name
+stands and nothing is read. Where §4.7 names another exchange for the same address, this note is
+dropped; where it names the same one, this note stands alone. A page that cannot be read gives
+no note, and **silence is no finding**: the lender may only be missing from the list.
+
+The claim is an inference (`service.fee_payer`), worded "possibly a deposit address of …". Where
+the lender's label is a payment processor's or a wallet service's, it is "possibly a payment
+address run with …": the shop behind it is not known. No lead, amount or end changes. The loan is
+kept with the trace's facts (`AccountRecording::fee_loans`), and "Verify facts" reads the
+transaction again: the lender, the receiver (both against the raw bytes) and that it took effect.
+"Same lender" is no sign that two addresses have one owner, and "Are these wallets connected?"
+does not use it.
+
+**Measured** by the linking study on days it had not opened before (10 to 12 December 2026, the
+lenders and the gas payers together): 299,472 addresses named as the company they then paid, 38
+otherwise. The corrected rule for the list (95% over all periods together) was tested on 18
+further periods: 26 lenders right, none wrong. The 180 days, the 10 payees and the 2 periods are
+choices that only make the rule quieter; they were not measured.
 
 ## 5. Allocation in mixed wallets
 

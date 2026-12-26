@@ -424,6 +424,24 @@
     },
     {
       "chains": [
+        "account"
+      ],
+      "detects": "A new address on Tron cannot pay fees by itself. Companies lend energy to the addresses they give to customers, from a wallet of their own. The wallet that lent to this address was seen lending to one company's addresses and to nobody else's.",
+      "id": "service.fee_payer",
+      "limits": "Which customer the address was given to: only the company's records say. A company that runs payments for shops (a payment processor) does the same for theirs, and the shop is not known. Two addresses with the same lender are not one owner's. An end without this note was not shown to be nobody's: the wallet that paid its fees may only be missing from the list.",
+      "name": "Fees paid by a wallet that serves one company",
+      "section": "4.13",
+      "thresholds": [
+        "The lender is on the built-in list: of the addresses it lent to that pay USDT, at least 95 of 100 paid that company's wallets and nobody else's, over all periods of Tron's blocks read from June 2023 to December 2026 together. The list holds no name: the company is the one the lender's own label names, at Medium or above.",
+        "The loan lies at most 180 days before the first or after the last day the lender was seen so: such wallets are replaced.",
+        "Nothing is said where lenders of two companies lent to the address, where it paid USDT to an address labelled as another company's, or where it paid more than 10 addresses.",
+        "High only where the lender was seen in at least 2 periods, and never surer than the lender's own label.",
+        "Looked for on a forward Tron trace only, at the 3 largest ends no label names that hold at least 5% of the traced amount, on the newest page of each one's transactions.",
+        "Shown as \"possibly\" beside the end: it stops no trace and changes no amount or end."
+      ]
+    },
+    {
+      "chains": [
         "bitcoin",
         "account"
       ],

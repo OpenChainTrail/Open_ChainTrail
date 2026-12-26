@@ -24,6 +24,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - The case page lists the saved traces first.
 - The trace form says that Arbitrum, OP Mainnet and Base are less tested than the other chains.
 - A correction to the labels can only take away or lower at once; anything it adds waits three days (ADR-0130).
+- Money still lying at an unnamed Tron address: the app says when it is possibly an exchange's deposit address, by who pays its fees, and to
+  ask that exchange soon (ADR-0150).
 - Where the money ended at a company that has to do with another, the answer says so with its source: Changelly trades at HitBTC, Bitbuy and
   Coinsquare are one company, Huobi is HTX today. Where two share a wallet the advice is to ask both (ADR-0151).
 - A payment that a company made out of a deposit is known by the address its change comes back to, for 27 addresses of 16 companies counted

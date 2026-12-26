@@ -143,6 +143,7 @@ async fn the_demo_trace_into_a_deposit_contract_is_what_the_service_gives() {
         lookalike: None,
         busy_start: None,
         pays_into: Vec::new(),
+        fee_payer: Vec::new(),
         swaps: Vec::new(),
         payout_matches: Vec::new(),
         start_payers: Vec::new(),
