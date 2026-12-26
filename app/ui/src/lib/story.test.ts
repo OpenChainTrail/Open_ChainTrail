@@ -460,7 +460,7 @@ describe("suggestedOwner", () => {
 
 describe("a trace that starts from a whole transaction", () => {
   it("counts the payment itself apart, so the Story's count is the end's steps", async () => {
-    const { default: chain } = await import("../../fixtures/btc_trace_payout_chain.json");
+    const { default: chain } = await import("../../fixtures/earlier/btc_trace_payout_chain.json");
     const t = fromBtc(chain as unknown as TraceView);
     const s = storyRoute(t, 0)!;
     expect(t.leads[0]!.hops).toBe(3);

@@ -4,7 +4,7 @@ import chain from "../../fixtures/btc_trace_chain.json";
 import colonial from "../../fixtures/btc_trace_colonial.json";
 import fanin from "../../fixtures/btc_trace_fanin.json";
 import large from "../../fixtures/btc_trace_large.json";
-import payout from "../../fixtures/btc_trace_payout_chain.json";
+import payout from "../../fixtures/earlier/btc_trace_payout_chain.json";
 import { isBundleId } from "./bundles";
 import { MIN_ROUTE_ZOOM, type Lean, buildDisplay, everyRouteBp, graphStyle, leanEdge, isGroupId, leadSpine, opensOnMainRoute } from "./graph";
 import { SMALL_GRAPH_NODES, overviewStep } from "./graphFit";

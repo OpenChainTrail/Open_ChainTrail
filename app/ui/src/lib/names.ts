@@ -36,6 +36,9 @@ export function shortLabel(name: string): string {
     const m = re.exec(name);
     if (m) return m[1]!;
   }
+  // "Sent to a contract that calls itself Seaport": the whole sentence is in the details.
+  const contract = /^Sent to a contract that calls itself (.+)$/.exec(name)?.[1];
+  if (contract) return shortLabel(`Contract ${contract}`);
   // "Colonial Pipeline ransom (2021): the FBI's "Subject Address"": the case's own words for
   // the address, which tell two addresses of one case apart.
   const year = /^.{3,80}? \(\d{4}\): (.{3,})$/.exec(name);

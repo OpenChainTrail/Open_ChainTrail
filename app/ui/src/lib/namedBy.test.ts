@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import payout from "../../fixtures/btc_trace_payout_chain.json";
+import payout from "../../fixtures/earlier/btc_trace_payout_chain.json";
 import exchange from "../../fixtures/eth_trace_exchange10.json";
 import type { AccountTraceView, TraceView } from "../api/types";
 import { toTrace } from "./model";

@@ -32,6 +32,7 @@ describe("names for lines", () => {
     expect(shortLabel("Likely service: deposit swept together with 342 other addresses")).toBe("Likely service");
     expect(shortLabel("Funds at rest (still held as of block 26588489)")).toBe("Funds at rest");
     expect(shortLabel("Sent to a contract: TokenVault (not identified)")).toBe("Sent to a contract: TokenVault");
+    expect(shortLabel("Sent to a contract that calls itself TokenVault")).toBe("Contract TokenVault");
     expect(shortLabel("OP Mainnet (canonical bridge, OP Stack) (bridge)")).toBe("OP Mainnet (canonical bridge, OP Stack)");
     // A web address by its host; past the limit, the first words; no spaces, head and tail.
     expect(shortLabel("https://docs.google.com/forms/d/e/1FAIpQLSdYUpUlj1mjvg9KkU/formResponse")).toBe("docs.google.com/…");
