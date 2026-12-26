@@ -112,7 +112,7 @@ try {
   check((await compare.isDisabled()) && /different chains/.test(await text(".connect-form")), "addresses of two chains are not compared, and the page says why");
   await page.locator(".connect-form textarea").fill(evm.join("\n"));
   await page.locator('[data-field="chain"]').selectOption("base");
-  check(/On Base ChainTrail has no tested sign that proves one owner/.test(await text(".connect-form")), "an 0x address is meant on the chain the person chooses");
+  check(/On Base OpenChainTrail has no tested sign that proves one owner/.test(await text(".connect-form")), "an 0x address is meant on the chain the person chooses");
   await page.locator('[data-field="chain"]').selectOption("ethereum");
   await compare.click();
   await page.getByRole("heading", { name: "Only weak links: nothing here shows one owner." }).waitFor({ timeout: 10000 });

@@ -70,6 +70,14 @@ export interface GraphCanvasProps {
   /** What a point offers, for the bar on the one chosen or pointed at and the + on every one that
    * can be followed further (components/PointBar.tsx): its menu's own actions. */
   point?: { actions: (id: string) => PointActions; onAct: (id: string, item: MenuItem) => void; followable: readonly string[]; busy: ReadonlyMap<string, string>; forward: boolean; menuOpen: boolean };
+  /** Several points chosen together (ADR-0146), by drawn point. */
+  several?: readonly string[];
+  /** A drag draws a box round points and a press adds one, without Shift too. */
+  choosing?: boolean;
+  /** Points boxed (`add`), or one pressed with Shift or while choosing. */
+  onSeveral?: (ids: string[], add: boolean) => void;
+  /** None of them any more. */
+  onSeveralDone?: () => void;
   /** The investigator's marks, by drawn point. */
   marks?: Readonly<Record<string, MarkColour>>;
   /** Points kept where the person put them, by drawn point (ADR-0073). Read once. */

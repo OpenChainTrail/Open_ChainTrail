@@ -331,7 +331,7 @@ try {
   check((await page.evaluate(() => document.activeElement?.textContent ?? "")) === "Edit", "after Save finding the focus is back on Edit");
   const findingText = (await finding.textContent()) ?? "";
   check(
-    findingText.includes("Observation") && findingText.includes("Assessment") && findingText.includes("yours, not computed by ChainTrail"),
+    findingText.includes("Observation") && findingText.includes("Assessment") && findingText.includes("yours, not computed by OpenChainTrail"),
     "the finding shows the observation apart from the assessment, which is marked as the investigator's",
   );
   await finding.getByRole("button", { name: "Earlier versions" }).click();
@@ -484,7 +484,7 @@ try {
   // The link went with the case page; the focus is in the new page's
   // content (not back at the start of the document), and the window's title names the page.
   check(await page.evaluate(() => !!document.activeElement && document.activeElement !== document.body && !!document.getElementById("main")?.contains(document.activeElement)), "after a link to another page the focus is in the page's content");
-  check((await page.title()) === "Saved trace · ChainTrail", "the window's title names the page");
+  check((await page.title()) === "Saved trace · OpenChainTrail", "the window's title names the page");
   await page.getByRole("button", { name: "Verify facts" }).click();
   await page.waitForSelector(".verify-panel", { timeout: 10000 });
   await page.locator(".current-case, .breadcrumbs a").filter({ hasText: /Colonial Pipeline ransom/ }).first().click();

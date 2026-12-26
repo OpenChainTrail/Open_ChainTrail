@@ -137,7 +137,7 @@ function block(b: Block, next: () => number, h: Heading): string {
     case "title":
       return `<h1>${escapeHtml(b.text)}</h1>`;
     case "cover":
-      return `<header class="cover">\n<div class="band">\n<p class="kicker">CHAINTRAIL</p>\n<h1>${escapeHtml(b.title)}</h1>\n<p class="subtitle">${escapeHtml(b.subtitle)}</p>\n</div>\n<dl class="meta">\n${b.meta.map((m) => `<div><dt>${escapeHtml(m.label)}</dt><dd>${escapeHtml(m.value)}</dd></div>`).join("\n")}\n</dl>\n</header>`;
+      return `<header class="cover">\n<div class="band">\n<p class="kicker">OpenChainTrail</p>\n<h1>${escapeHtml(b.title)}</h1>\n<p class="subtitle">${escapeHtml(b.subtitle)}</p>\n</div>\n<dl class="meta">\n${b.meta.map((m) => `<div><dt>${escapeHtml(m.label)}</dt><dd>${escapeHtml(m.value)}</dd></div>`).join("\n")}\n</dl>\n</header>`;
     case "heading": {
       // The title is the page's h1; the report's levels follow it. The id is the contents list's target.
       const x = h(b.level);
@@ -355,7 +355,7 @@ export function renderHtml(doc: ReportDoc): string {
     `<meta charset="utf-8">`,
     `<meta http-equiv="Content-Security-Policy" content="${HTML_POLICY}">`,
     `<meta name="viewport" content="width=device-width, initial-scale=1">`,
-    `<meta name="generator" content="ChainTrail${doc.appVersion ? ` ${escapeHtml(doc.appVersion)}` : ""}">`,
+    `<meta name="generator" content="OpenChainTrail${doc.appVersion ? ` ${escapeHtml(doc.appVersion)}` : ""}">`,
     `<meta name="date" content="${escapeHtml(made)}">`,
     `<title>${escapeHtml(doc.title)}</title>`,
     `<style>${STYLE}</style>`,

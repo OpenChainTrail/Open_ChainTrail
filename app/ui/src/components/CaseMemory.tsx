@@ -457,7 +457,7 @@ function FindingCard({ file, finding: f }: { file: CaseFile; finding: CaseFindin
         )}
       </div>
       {account ? (
-        <Part title="What happened" note="in your words; ChainTrail does not check it" text={f.observation} />
+        <Part title="What happened" note="in your words; OpenChainTrail does not check it" text={f.observation} />
       ) : (
         <Part title="Observation" note="your summary of the records" text={f.observation} />
       )}
@@ -465,7 +465,7 @@ function FindingCard({ file, finding: f }: { file: CaseFile; finding: CaseFindin
         <strong className="small">Records it rests on</strong>
         <RecordList file={file} records={f.records} />
       </div>
-      <Part title="Assessment" note="yours, not computed by ChainTrail" text={f.assessment} />
+      <Part title="Assessment" note="yours, not computed by OpenChainTrail" text={f.assessment} />
       <Part title="Limitations" note="what the records do not establish" text={f.limitations} />
       <Part title="Open questions" note="still to find out" text={f.questions} />
       <p className="muted small">
@@ -571,7 +571,7 @@ export function FindingsSection({ file }: { file: CaseFile }) {
       </div>
       <p className="muted small">
         Your findings: what the records show (with the records linked, so a reader can check them), kept apart from what
-        you conclude. ChainTrail does not write or score them.
+        you conclude. OpenChainTrail does not write or score them.
       </p>
       {file.findings.map((f) => (
         <FindingCard key={f.id} file={file} finding={f} />

@@ -1,6 +1,6 @@
 # Changelog
 
-What changed for people who use ChainTrail, newest first. The [ROADMAP](docs/ROADMAP.md) says what is still open,
+What changed for people who use OpenChainTrail, newest first. The [ROADMAP](docs/ROADMAP.md) says what is still open,
 and the [decision records](docs/decisions) say why things are as they are. Each release's notes on GitHub also say
 what the accuracy gate checked on that commit.
 
@@ -143,11 +143,13 @@ The first release will be 0.1.0. These are the changes for it since the build of
   collecting wallets, one wallet per coin of Kraken, Upbit and Bithumb, and addresses services publish themselves (ADR-0135).
 - A Bitcoin trace also ends at a named service where the money's address was spent together with one of its labelled
   addresses, in a payment that does not look built by several people (ADR-0140).
-- About 1.1 million Tron deposit addresses of 38 services are named by who pays their fees, and some 1,800 wallets of 80 services by
+- About 1.1 million Tron deposit addresses of 48 services are named by who pays their fees, and some 1,800 wallets of 80 services by
   how they work, each rule tested on days not used to make it (ADR-0137).
 - 251 Ethereum and 14 Tron wallets that run copied addresses (address poisoning) are labelled as such, by what they did (ADR-0137).
-- 450 more wallets of services are named: 22 main wallets on Bitcoin (Celsius Network, OKCoin, KuCoin, Bithumb, Coincheck and others),
-  and 428 deposit and collecting wallets on Ethereum and Tron, most of them at Bybit, Binance and OKX (ADR-0137).
+- Money paid into THORChain or Maya Protocol since September 2026 is recognised at 89 more vaults, on Bitcoin, Ethereum, Arbitrum One, Base and Tron (ADR-0137).
+- 6,052 deposit addresses at Deribit are named on Ethereum, and 454 addresses tagged as phishing or an exploit's carry a warning (ADR-0137).
+- 477 more wallets of services are named: 39 main wallets on Bitcoin (ChangeNOW, BtcTurk, KuCoin, Bithumb, GMO Coin and others),
+  and 438 deposit, collecting and payout wallets on Ethereum and Tron, most of them at Bybit, Binance and OKX (ADR-0137).
 - ShapeShift is named on Bitcoin for the first time: 6,306 of its deposit addresses of 2019 and 2020, from a
   research paper's data set (ADR-0111).
 - Wallets named in exchanges' own theft notices, in Kraken's court filing and in HTX's and Bybit's earlier lists are
@@ -209,6 +211,11 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - PDF reports are tagged for a screen reader: headings, lists, tables and pictures are read in order (ADR-0014).
 
 **Views**
+- Beside the graph of a large trace, "Find and filter" lists every place the money ended: search it, filter it by kind, and tick places to draw their
+  routes. A click on a group opens the list on what is in it (ADR-0146).
+- Several points can be hidden, marked or gathered into one at once: drag a box round them with Shift held, or press "Select several" (ADR-0146).
+- The app calls itself OpenChainTrail on every screen, in its window titles and messages, in every report and label note, and as the installed
+  program and its installer files. A test build installed before is a separate program: uninstall it. Saved cases stay.
 - A trace that got no further than the address paid draws who paid it, so the graph shows the payment and not one lone point.
 - An address a label ties to a crime is drawn with a flag, no longer as a danger sign: a label is a lead, not proof.
 - Choosing a point on the lit route leaves the route lit, and hiding what follows a point no longer covers an amount beside it.

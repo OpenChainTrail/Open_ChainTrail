@@ -189,7 +189,7 @@ async fn look(readers: &Readers<'_>, p: &Payment, now: u64) -> (Option<String>, 
         }
     };
     let Some(chain) = coin.chain else {
-        let why = format!("ChainTrail does not read {}", coin.chain_name);
+        let why = format!("OpenChainTrail does not read {}", coin.chain_name);
         return (None, unread(why));
     };
     let (Some((contract, decimals)), Some(payer)) = (coin.tested, bridgers_payer(chain)) else {

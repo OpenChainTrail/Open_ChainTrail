@@ -554,7 +554,7 @@ async fn out_view(
             ),
             None => (
                 None,
-                unread(format!("ChainTrail does not read {chain_name}")),
+                unread(format!("OpenChainTrail does not read {chain_name}")),
             ),
             Some(Chain::Bitcoin) => on_bitcoin(readers, o, &to, &p.paid).await,
             Some(chain) => on_account(readers, o, &to, chain, &p.paid).await,

@@ -101,9 +101,33 @@ describe("workspace changes", () => {
     w = changed(w, { kind: "mark", id: "e", colour: "blue" });
     // "Show everything" makes the picture whole and keeps the marks (the investigator's notes).
     const all = changed(w, { kind: "clear" });
-    expect(all).toEqual({ cut: [], only: null, lit: null, marks: { e: "blue" } });
+    expect(all).toEqual({ ...EMPTY_WORKSPACE, marks: { e: "blue" } });
     expect(isEmptyWorkspace(all)).toBe(false);
     expect(isEmptyWorkspace(EMPTY_WORKSPACE)).toBe(true);
+  });
+
+  it("several points at once are one step each, and Show everything takes back all but the marks", () => {
+    let w = changed({ ...EMPTY_WORKSPACE, only: "z" }, { kind: "these", ids: ["a", "b", "a"] });
+    expect(w).toMatchObject({ only: null, these: ["a", "b"] });
+    expect(changed(w, { kind: "only", id: "c" })).toMatchObject({ only: "c", these: [] });
+    w = changed(changed(w, { kind: "gone", ids: ["c"] }), { kind: "gone", ids: ["c", "d"] });
+    expect(w.gone).toEqual(["c", "d"]);
+    w = changed(changed(w, { kind: "gather", ids: ["e", "f", "g"] }), { kind: "gather", ids: ["g", "h"] });
+    // A point goes into the newest gathering only.
+    expect(w.gather).toEqual([["e", "f"], ["g", "h"]]);
+    expect(changed(w, { kind: "gather", ids: ["x"] })).toBe(w);
+    expect(changed(w, { kind: "ungather", id: "f" }).gather).toEqual([["g", "h"]]);
+    w = changed(w, { kind: "marks", ids: ["a", "b"], colour: "green" });
+    expect(w.marks).toEqual({ a: "green", b: "green" });
+    expect(changed(w, { kind: "clear" })).toEqual({ ...EMPTY_WORKSPACE, marks: w.marks });
+    expect(changed(w, { kind: "marks", ids: ["a", "b"], colour: null }).marks).toEqual({});
+    // More than can be kept is refused whole, never made in part.
+    const many = Array.from({ length: WORKSPACE_MAX_IDS + 1 }, (_, i) => `n${i}`);
+    for (const c of [{ kind: "these", ids: many }, { kind: "gone", ids: many }, { kind: "gather", ids: many }] as const) expect(changed(w, c)).toBe(w);
+    const at = (ws: typeof w) => ({ ws, expanded: [], followed: [] });
+    expect(stepWords(at(EMPTY_WORKSPACE), at({ ...EMPTY_WORKSPACE, gone: ["a"] }))).toBe("hide the points you chose");
+    expect(stepWords(at({ ...EMPTY_WORKSPACE, gather: [["a", "b"]] }), at(EMPTY_WORKSPACE))).toBe("draw gathered points apart");
+    expect(stepWords(at(EMPTY_WORKSPACE), at({ ...EMPTY_WORKSPACE, these: ["a"] }))).toBe("show only the routes you chose");
   });
 
   it("undo and redo walk the steps back and forth; a new step drops what was undone", () => {
@@ -153,8 +177,18 @@ describe("workspace changes", () => {
     expect(parseWorkspace({ cut: ["a", "a", 3, "gone"], only: "b", lit: 7, marks: { c: "red", d: "pink", gone: "blue" } }, has)).toEqual({
       cut: ["a"],
       only: "b",
+      these: [],
+      gone: [],
+      gather: [],
       lit: null,
       marks: { c: "red" },
+    });
+    // Several points (ADR-0146): a point is in one gathering at most, and one alone is none.
+    expect(parseWorkspace({ these: ["a", "gone"], gone: ["b", "b"], gather: [["c", "d"], ["d", "e"], ["d", "e", "f"], "x"] }, has)).toEqual({
+      ...EMPTY_WORKSPACE,
+      these: ["a"],
+      gone: ["b"],
+      gather: [["c", "d"], ["e", "f"]],
     });
   });
 });

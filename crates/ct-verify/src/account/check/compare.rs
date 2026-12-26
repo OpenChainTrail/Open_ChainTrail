@@ -69,7 +69,7 @@ fn lacking<'v>(
 /// Words for what an older recording's history lacks after the last block it holds.
 fn unsure_text(h: &History, what: &str, block: u64) -> String {
     format!(
-        "the history of {} read by the trace lacks {what}, in block {block}: after the last movement it holds (block {}) and before the tip the trace recorded as it ended; this recording was made before ChainTrail kept how far each history was read, so whether it arrived before the trace read the address cannot be told",
+        "the history of {} read by the trace lacks {what}, in block {block}: after the last movement it holds (block {}) and before the tip the trace recorded as it ended; this recording was made before OpenChainTrail kept how far each history was read, so whether it arrived before the trace read the address cannot be told",
         h.address, h.reach
     )
 }

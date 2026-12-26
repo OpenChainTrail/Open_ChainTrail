@@ -42,11 +42,11 @@ export function dataRecordRows(view: TraceView | AccountTraceView): RecordRow[] 
   const d = view.data;
   const rows: RecordRow[] = [{ label: "Traced at", value: view.generated_at ? formatUtc(view.generated_at) : "not recorded" }];
   if (!d) {
-    rows.push({ label: "Data record", value: "not recorded: made by a version of ChainTrail that did not yet keep it" });
+    rows.push({ label: "Data record", value: "not recorded: made by a version of OpenChainTrail that did not yet keep it" });
     return rows;
   }
   rows.push(
-    { label: "ChainTrail version", value: d.app_version },
+    { label: "OpenChainTrail version", value: d.app_version },
     { label: "Data source", value: `${d.source}${d.cached ? " (through the local cache: spend status and address activity can be up to its lifetime older)" : ""}` },
     {
       label: "Chain tip when it finished",

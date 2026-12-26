@@ -462,7 +462,7 @@ function SavedTraceItem({ file, entry: t, onError }: { file: CaseFile; entry: Ca
         Traced {formatUtc(t.generated_at)}
         {t.tip_height !== null ? `; chain tip block ${formatInt(t.tip_height)}` : ""}
         {t.label_digest ? `; label data ${shortDigest(t.label_digest)}` : ""}
-        {t.app_version ? `; ChainTrail ${t.app_version}` : "; made before ChainTrail recorded the chain height and label data"}.
+        {t.app_version ? `; OpenChainTrail ${t.app_version}` : "; made before OpenChainTrail recorded the chain height and label data"}.
       </p>
       {t.note && <p className="own-note-text small">{t.note}</p>}
       <Earlier

@@ -40,7 +40,7 @@ export interface PictureSource {
 }
 
 const CASE_WHERE = "It is kept in this case, with its fingerprint.";
-const HELD_WHERE = "It is kept until ChainTrail closes; save the trace to a case to keep it with the trace.";
+const HELD_WHERE = "It is kept until OpenChainTrail closes; save the trace to a case to keep it with the trace.";
 
 /** The pictures of one saved trace of a case (`trace`), or all the case's (`null`). */
 export function caseSource(file: CaseFile, trace: string | null, update: (f: CaseFile) => void): PictureSource {

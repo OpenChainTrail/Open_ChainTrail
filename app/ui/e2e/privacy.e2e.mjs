@@ -91,10 +91,10 @@ try {
   check(((await proxy.locator(".error").textContent()) ?? "").includes("not a proxy address"), "a proxy of the wrong shape is refused");
   await proxy.getByLabel("Proxy address").fill("socks5h://me:secret@127.0.0.1:9050");
   await proxy.getByRole("button", { name: "Save", exact: true }).click();
-  await proxy.getByText("applies when ChainTrail starts again").waitFor({ timeout: 5000 });
+  await proxy.getByText("applies when OpenChainTrail starts again").waitFor({ timeout: 5000 });
   check(
-    ((await proxy.locator("[data-proxy-pending]").textContent()) ?? "").startsWith("Nothing is sent until ChainTrail starts again"),
-    "a proxy saved while ChainTrail runs: the page says nothing is sent until the next start",
+    ((await proxy.locator("[data-proxy-pending]").textContent()) ?? "").startsWith("Nothing is sent until OpenChainTrail starts again"),
+    "a proxy saved while OpenChainTrail runs: the page says nothing is sent until the next start",
   );
   const proxyText = (await proxy.textContent()) ?? "";
   check(proxyText.includes("socks5h://me:(password hidden)@127.0.0.1:9050") && !proxyText.includes("secret"), "a saved proxy is shown without its password");
@@ -157,7 +157,7 @@ try {
   check((await line.count()) === 0, "the start page says nothing of the weekly look once one has happened");
   await demo("first", "#/");
   await line.waitFor({ timeout: 5000 });
-  check(/Once a week ChainTrail fetches new address labels.*from the project's page on GitHub, the first time in about an hour.*nothing about you or your lookups/.test(await words(line)), "before the first look the start page says what will be fetched, when, and what is sent");
+  check(/Once a week OpenChainTrail fetches new address labels.*from the project's page on GitHub, the first time in about an hour.*nothing about you or your lookups/.test(await words(line)), "before the first look the start page says what will be fetched, when, and what is sent");
   const search = await page.getByPlaceholder("Transaction id or address").boundingBox();
   check(search.y < (await line.boundingBox()).y, "the line stands below the search box");
   await line.getByRole("button", { name: "Turn this off" }).click();
@@ -190,7 +190,7 @@ try {
   await demo("version", "#/");
   const newer = page.locator("[data-newer-version]");
   await newer.waitFor({ timeout: 5000 });
-  check(/ChainTrail 0\.9\.0 is out, published on \d{4}-\d\d-\d\d\./.test(await words(newer)) && (await page.locator("[data-old-copy]").count()) === 0, "a newer version is said on the start page, in place of this version's age");
+  check(/OpenChainTrail 0\.9\.0 is out, published on \d{4}-\d\d-\d\d\./.test(await words(newer)) && (await page.locator("[data-old-copy]").count()) === 0, "a newer version is said on the start page, in place of this version's age");
   await demo("version", "#/settings/version");
   await newer.waitFor({ timeout: 5000 });
   check((await words(panel)).includes("2 of the fetched label packs can be read only by a newer version"), "Settings says which packs stay as built in, and names the newer version");

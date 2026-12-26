@@ -2,16 +2,16 @@
 # Each group's note says what the name rests on; docs/LABEL_SOURCES.md has the register.
 [pack]
 id = "named-wallets"
-title = "Services' wallets ChainTrail matched one by one"
+title = "Services' wallets OpenChainTrail matched one by one"
 source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0135-services-wallets-named-from-the-whole-ledger.md"
-publisher = "ChainTrail (read from the ledgers; what each name rests on is in its note)"
+publisher = "OpenChainTrail (read from the ledgers; what each name rests on is in its note)"
 licence = "Ledger facts; each name rests on what its note says: a theft the service confirmed, a document, the service's own published sales or coin list, or labels the built-in packs hold (ADR-0135)"
 as_of = "2026-12-26"
-description = "Hot wallets, collecting wallets and deposit addresses of services that ChainTrail matched to the service one at a time from 2026-12-23 to 2026-12-26, each with the test it passed in its note: the wallet a confirmed theft emptied, the wallet that pays the sales a service publishes, a wallet that collects the deposit addresses of a labelled one, one hot wallet per coin beside an exchange's tagged wallets. 755 addresses of 69 services."
+description = "Hot wallets, collecting wallets and deposit addresses of services that OpenChainTrail matched to the service one at a time from 2026-12-23 to 2026-12-26, each with the test it passed in its note: the wallet a confirmed theft emptied, the wallet that pays the sales a service publishes, a wallet that collects the deposit addresses of a labelled one, one hot wallet per coin beside an exchange's tagged wallets. 757 addresses of 69 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
-caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it."
+caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it."
 
 [[group]]
 entity = "AltCoinTrader"
@@ -71,7 +71,7 @@ entity = "Bit2Me"
 confidence = "low"
 role = "wallet that collects customers' deposits"
 note = "Collects from about 3,700 deposit addresses, and 91% of its coins are on Bit2Me's public coin list. One sign only."
-caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0x4637ac1282a183dcc2e254543437fb6f95bf959e",
 ]
@@ -155,7 +155,7 @@ entity = "Bithumb"
 confidence = "low"
 role = "hot wallet for one coin"
 note = "Holds one coin Bithumb lists and has the customers of Bithumb's one-coin wallets; not paid by a labelled wallet."
-caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0x0f13c62141b00ba8e207c3b665e08e0d90faae0a",
     "0x1192d9f030327da9e68c6b55a8e8d19fd41338de",
@@ -235,7 +235,7 @@ entity = "BitoPro"
 confidence = "low"
 role = "hot wallet"
 note = "Robbed in the theft of 2025-05-08 that BitoPro confirmed; few payments of its own before it."
-caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 tron = [
     "TSUUVjysXV8YqHytSNjfkNXnnB49QDvZpx",
 ]
@@ -296,7 +296,7 @@ entity = "BtcTurk"
 confidence = "low"
 role = "wallet"
 note = "Named for BtcTurk by one customer's public post of a withdrawal; no second sign."
-caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 bitcoin = [
     "33DXQevnUhv3MMhKaeNV7uagxdtrwmyoQV",
 ]
@@ -358,7 +358,7 @@ entity = "Coinbase"
 confidence = "low"
 role = "wallet"
 note = "137 coins it deals in are on Coinbase's public coin list and 2 are not, a better fit than any other exchange's list; the coins alone often mislead."
-caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0xf6648278849f3615c93e712521cd2562464383d6",
 ]
@@ -399,7 +399,7 @@ entity = "Coinone"
 confidence = "low"
 role = "wallet"
 note = "108 coins it deals in are on Coinone's public coin list and 0 are not, a better fit than any other exchange's list; the coins alone often mislead."
-caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0x687c802162e79ad95309df8eedcb8e814c7f459e",
 ]
@@ -481,7 +481,7 @@ category = "swap_service"
 confidence = "low"
 role = "wallet that collects customers' deposits"
 note = "Seven deposit addresses of orders of 2024-11-16 were emptied into it within the hour, and 101 to 180 addresses pay it a day; that the orders were eXch's rests on one investigator's account."
-caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0xf1da173228fcf015f43f3ea15abbb51f0d8f1123",
 ]
@@ -501,7 +501,7 @@ category = "darknet"
 confidence = "low"
 role = "hot wallet"
 note = "Collects from the wallet the built-in packs name GermanPlazaMarket: 217 collecting payments, 100% of all it receives that way, and it paid 345 different addresses; it never spends together with another address."
-caution = "The name of a market for illegal goods says nothing about who was given this address or why they paid. ChainTrail's own match."
+caution = "The name of a market for illegal goods says nothing about who was given this address or why they paid. OpenChainTrail's own match."
 bitcoin = [
     "1LttZCMpcvAGw67JKXzj3rLnsq4dViLD1a",
 ]
@@ -533,7 +533,7 @@ entity = "Huobi (HTX)"
 confidence = "low"
 role = "wallet that collects customers' deposits"
 note = "Five of its six payments in six days go to wallets the built-in packs name Huobi (HTX); few payments."
-caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0x13a1af162ad63748e86373077310ed80a759bac9",
 ]
@@ -571,7 +571,7 @@ entity = "Kraken"
 confidence = "low"
 role = "hot wallet for one coin"
 note = "Holds one coin and deals with two unlabelled accounts that work beside Kraken's tagged wallets; not with a tagged wallet itself."
-caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0x9ea0f72eeaeb2c7ca6c12c03574d66d8a2d57a45",
 ]
@@ -950,7 +950,7 @@ entity = "Mercado Bitcoin"
 confidence = "low"
 role = "wallet"
 note = "Named for Mercado Bitcoin by one customer's public post of a withdrawal; no second sign."
-caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 bitcoin = [
     "1HUmcKLR1jwh8f27yELeku1tqCwUtVFBJx",
 ]
@@ -980,7 +980,7 @@ confidence = "low"
 role = "wallet that refills the payout wallet"
 source = "https://www.moonpay.com/legal/transaction_information"
 note = "Refills the wallet that pays the sales MoonPay publishes; one sign."
-caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 bitcoin = [
     "1J31w6PsZiMYKmfpL6cKmmqDXhgCVBrpAw",
 ]
@@ -1031,7 +1031,7 @@ entity = "NoOnes"
 confidence = "low"
 role = "hot wallet"
 note = "Made 509 token payments towards the thief on 2025-01-01, the day of the theft NoOnes confirmed, and is an ordinary busy wallet on other days; one investigator's account names it."
-caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0x055d9a4dc18687872d95e2324335aaa4fbd29f05",
 ]
@@ -1092,7 +1092,7 @@ bitcoin = [
 entity = "Rapira"
 role = "wallet that collects customers' deposits"
 note = "99.1% of its 1,811 collecting payments go into the address the UK sanctions list prints for Rapira Group LLC (listed 2026-05-26); Arkham Intelligence's public page names it the same way."
-caution = "The United Kingdom listed Rapira Group LLC for an asset freeze on 2026-05-26 (UK sanctions list, RUS3605). ChainTrail matched this address to Rapira; the list does not print it. A deposit address at an exchange belongs to whichever customer was given it."
+caution = "The United Kingdom listed Rapira Group LLC for an asset freeze on 2026-05-26 (UK sanctions list, RUS3605). OpenChainTrail matched this address to Rapira; the list does not print it. A deposit address at an exchange belongs to whichever customer was given it."
 bitcoin = [
     "bc1q00e0cx9wslj7473048097kfp8398kuh67vuyt5",
 ]
@@ -1138,7 +1138,7 @@ confidence = "low"
 role = "reserve wallet"
 source = "https://blog.unocoin.com/unocoins-proof-of-reserves-audit-june-2023/"
 note = "Unocoin's audit page of June 2023 gives it as its address for ether and tokens (the page's text as a search engine shows it); not checked on the ledger."
-caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0x6cc38b3f8cbf2b78996801d1b8d5fa441c33270d",
 ]
@@ -1168,7 +1168,7 @@ entity = "Upbit"
 confidence = "low"
 role = "hot wallet for one coin"
 note = "Holds one coin on Upbit's list and is found from one side only: by the accounts that pay into Upbit's one-coin wallets or by those they pay."
-caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0x07a5eb5aac60947f6e0a8302132133b4a9d256cb",
     "0x08e0261212d660c95037fce8e53dec7cb1e97088",
@@ -1471,7 +1471,7 @@ entity = "Wallex.ir"
 confidence = "low"
 role = "wallet"
 note = "One investigator's account names it; both paid the same address on 2026-03-25, and one of them was a busy wallet two weeks before."
-caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0x6926408f55c4f322ebe1a3cc7e4fff380c5543df",
     "0x6d5b47519bdbac75b53a946b9ff76d470b7025e5",
@@ -1482,7 +1482,7 @@ entity = "WazirX"
 confidence = "low"
 role = "wallet"
 note = "30 coins it deals in are on WazirX's public coin list and 0 are not, a better fit than any other exchange's list; the coins alone often mislead."
-caution = "ChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0xf6fc530369cbe3ce503ffe986ac5c0828d831a9c",
 ]
@@ -1671,4 +1671,21 @@ confidence = "low"
 note = "On 7 of 7 days read between 2019-04-11 and 2019-05-14, nine in ten payments into it came from addresses the built-in packs name so, and the change of those payments went on to this wallet too; it is spent alone or with the same company only. Low: it is a busy paying wallet, but the reading of 2026-12-26 did not reach the payments that filled it, so the name rests on the study's days alone."
 bitcoin = [
     "1x6YnuBVeeE65dQRZztRWgUPwyBjHCA5g",
+]
+
+[[group]]
+entity = "ChangeNOW"
+category = "exchange"
+role = "main wallet"
+note = "In October 2026 all 166 spends of 147 addresses the built-in packs name ChangeNOW went into it and nowhere else, and 353 more did in November; Arkham Intelligence's public page names it so too. Read again on 2026-12-26: it is in daily use, with 255,794 transactions."
+bitcoin = [
+    "3KMmeqPeQcngyTehdfSwsGqvxfU7J7qtc8",
+]
+
+[[group]]
+entity = "Bitget"
+role = "customer deposit address"
+note = "Read on 2026-12-26: only the swap service Bridgers pays into it, and all it pays goes to a wallet named Bitget's here. So the customer is Bridgers, and the coins are at Bitget."
+bitcoin = [
+    "1NQhfsdqoV9B6Gf2bCbcFqHVyWtjFkwjYu",
 ]

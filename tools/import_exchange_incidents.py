@@ -123,7 +123,7 @@ INCIDENTS = [
     },
 ]
 
-CAUTION = ("ChainTrail's match, not the exchange's list: {entity}'s own notice of its theft of {date} says "
+CAUTION = ("OpenChainTrail's match, not the exchange's list: {entity}'s own notice of its theft of {date} says "
            "funds left its wallets for the {named}, and this wallet paid {that} during the incident (read "
            "from the ledger). {after}")
 
@@ -332,14 +332,14 @@ def write(results, out_dir):
         f"id = {q(PACK_ID)}",
         f"title = {q('Exchange wallets an exchange named in its own incident notice, read with the ledger')}",
         f"source = {q(first['notice'])}",
-        f"publisher = {q('The exchange named in each group, in its own public notice; the wallet read from the ledger by ChainTrail')}",
+        f"publisher = {q('The exchange named in each group, in its own public notice; the wallet read from the ledger by OpenChainTrail')}",
         f"licence = {q('Facts: the transactions and the address an exchange publicly names, and the ledger')}",
         f"as_of = {q(newest)}",
-        f"description = {q('Wallets that paid the address an exchange named in its notice of a theft, during the hours the notice describes, each with a long history before it: by the notice, the exchange' + chr(39) + 's own wallets until that day. ChainTrail' + chr(39) + 's match (ADR-0091).')}",
+        f"description = {q('Wallets that paid the address an exchange named in its notice of a theft, during the hours the notice describes, each with a long history before it: by the notice, the exchange' + chr(39) + 's own wallets until that day. OpenChainTrail' + chr(39) + 's match (ADR-0091).')}",
         'category = "exchange"',
         'confidence = "medium"',
         'basis = "derived"',
-        f"caution = {q('ChainTrail' + chr(39) + 's match, not the exchange' + chr(39) + 's list: the wallet paid the address an exchange named in its own notice of a theft. Each exchange said it stopped using such wallets after the theft.')}",
+        f"caution = {q('OpenChainTrail' + chr(39) + 's match, not the exchange' + chr(39) + 's list: the wallet paid the address an exchange named in its own notice of a theft. Each exchange said it stopped using such wallets after the theft.')}",
     ]
     n = 0
     for inc, kept in results:

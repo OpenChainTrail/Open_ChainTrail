@@ -268,7 +268,7 @@ async fn this_computer_only(req: axum::extract::Request, next: axum::middleware:
     if !local_host(req.headers()) {
         return (
             StatusCode::FORBIDDEN,
-            "only this computer may use ChainTrail",
+            "only this computer may use OpenChainTrail",
         )
             .into_response();
     }
@@ -370,9 +370,11 @@ pub async fn run(
     ct_service::fault::log_faults();
     let app = router(service, token.clone(), ui_dir);
     if has_ui {
-        eprintln!("ChainTrail is running. Open: http://{addr}/#token={token}");
+        eprintln!("OpenChainTrail is running. Open: http://{addr}/#token={token}");
     } else {
-        eprintln!("ChainTrail API on http://{addr}/api/<command> (header {TOKEN_HEADER}: {token})");
+        eprintln!(
+            "OpenChainTrail API on http://{addr}/api/<command> (header {TOKEN_HEADER}: {token})"
+        );
         eprintln!("No UI folder found; build it with `npm run build` in app/ui or pass --ui DIR.");
     }
     eprintln!("Only this computer can connect. Press Ctrl+C to stop.");
@@ -485,7 +487,7 @@ async fn guard(
     if !local_origin(headers) {
         return (
             StatusCode::FORBIDDEN,
-            "only a page on this computer may use ChainTrail",
+            "only a page on this computer may use OpenChainTrail",
         )
             .into_response();
     }
@@ -870,7 +872,7 @@ mod tests {
         std::fs::create_dir_all(&page).unwrap();
         std::fs::write(
             page.join("index.html"),
-            "<!doctype html><title>ChainTrail</title>",
+            "<!doctype html><title>OpenChainTrail</title>",
         )
         .unwrap();
         let service = AppService::with_provider(

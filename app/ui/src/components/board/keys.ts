@@ -6,8 +6,10 @@ import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useRef } from "rea
 
 type Pressed = KeyboardEvent | ReactKeyboardEvent<HTMLDivElement>;
 
-export function boardKeys(act: { undo: () => void; redo: () => void; snip: () => void }) {
+export function boardKeys(act: { undo: () => void; redo: () => void; snip: () => void; escape: (() => void) | null }) {
   return (e: Pressed) => {
+    // A box drawn leaves the focus on the page, not on the graph: Escape lets the points go from there too.
+    if (e.key === "Escape" && e.target === document.body) return act.escape?.();
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const k = e.key.toLowerCase();
     const t = e.target as HTMLElement;

@@ -162,7 +162,7 @@ def build(rows, commit, date, out_dir):
         f"publisher = {q('Ledger and the projects that describe their contracts there')}",
         f"licence = {q('CC0-1.0')}",
         f"as_of = {q(date)}",
-        f"description = {q('Contract addresses with the name and owner their registry entry states. Entries are proposed by the projects and reviewed by Ledger; the category is ChainTrail' + chr(39) + 's.')}",
+        f"description = {q('Contract addresses with the name and owner their registry entry states. Entries are proposed by the projects and reviewed by Ledger; the category is OpenChainTrail' + chr(39) + 's.')}",
         'category = "defi"',
         'confidence = "medium"',
         'basis = "third_party"',

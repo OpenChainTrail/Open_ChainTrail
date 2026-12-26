@@ -199,7 +199,7 @@ impl CaseStore {
     pub fn log(&self, req: CaseLogRequest) -> Result<()> {
         if !UI_LOGGED.contains(&req.kind) {
             return Err(ServiceError::invalid(
-                "this kind of action is logged by ChainTrail itself",
+                "this kind of action is logged by OpenChainTrail itself",
             ));
         }
         let text = super::check_text("log entry", req.text.trim(), super::MAX_TITLE, false)?;

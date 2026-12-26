@@ -122,7 +122,7 @@ const capital = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 // and a token's symbol is left as the chain wrote it.
 const REORDERS = /[\u202A-\u202E\u2066-\u2069]/u;
 const INVISIBLE = /[\u200B-\u200F\u2060-\u2064\uFEFF\u00AD\u061C\u180E]/u;
-const HIDDEN_WHY = "Such a character can make text read as something it is not (another name, or letters in another order), so ChainTrail does not take it.";
+const HIDDEN_WHY = "Such a character can make text read as something it is not (another name, or letters in another order), so OpenChainTrail does not take it.";
 
 function hiddenIn(v: unknown, all: boolean, at = "its top"): { at: string; what: string } | null {
   const said = (s: string) => {
@@ -591,11 +591,11 @@ export function mockCaseCall(name: keyof Commands, req: unknown): unknown {
         try {
           bundle = JSON.parse(bundle);
         } catch {
-          fail("invalid_input", "This file is not a ChainTrail case file (it is not JSON).");
+          fail("invalid_input", "This file is not an OpenChainTrail case file (it is not JSON).");
         }
       }
       const b = bundle as { format?: string; case?: CaseFile; traces?: (Saved & { id: string })[]; pictures?: Record<string, string> };
-      if (b?.format !== "chaintrail-case-export" || !b.case) fail("invalid_input", "This file is not a ChainTrail case export file");
+      if (b?.format !== "chaintrail-case-export" || !b.case) fail("invalid_input", "This file is not an OpenChainTrail case export file");
       // Text that reads as something it is not is refused (`imported_text.rs`): anywhere in a
       // trace's result, and text-direction characters in the case's own words.
       const where = hiddenIn(b.case, false);

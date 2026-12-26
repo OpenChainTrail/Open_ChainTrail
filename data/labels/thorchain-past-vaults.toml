@@ -1,0 +1,404 @@
+# Written by write_vaults.py from the linking study's list and kept by hand since (ADR-0137, addendum of 2026-12-26).
+[pack]
+id = "thorchain-past-vaults"
+title = "Vaults of THORChain and Maya Protocol found by the notes in their Bitcoin payments"
+source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md"
+publisher = "OpenChainTrail (read from the ledger)"
+licence = "Ledger facts; found by the project's own test (ADR-0137, addendum)"
+as_of = "2026-12-24"
+description = "89 vaults (50 THORChain, 39 Maya Protocol) that were open between 2026-09-01 and 2026-12-24 and that the packs thorchain and mayachain lack, because no refresh of theirs fell on a day the networks' nodes listed them. Found by the notes the networks write into every payment out of a vault; tested on December 2026, not read before: 14 of 14 active vaults that the nodes listed were found, each with the right network. Their addresses on Ethereum, Arbitrum One, Base and Tron are worked out from the same public key, which a payment on Bitcoin shows; each has been used on its chain, and those the nodes also listed came out right (17 of 17 on Ethereum, 14 of 14 on Tron)."
+category = "bridge"
+confidence = "medium"
+basis = "derived"
+caution = "OpenChainTrail's own match from the notes in the address's payments, not the network's statement. A vault passes swaps on: whoever was paid in the end stands in the network's own record of the swap."
+
+[[group]]
+entity = "Maya Protocol"
+role = "past vault address (funds of the network's pools, held by its nodes together)"
+note = "In the days read, first seen in 2026-10. Ten or more payments out on Bitcoin carry the network's own note for a swap paid out or paid back, and the vault's Bitcoin address is the only one spent in each. The network follows from where a vault's funds moved on, or from the orders paid into it."
+bitcoin = [
+    "bc1q0tawnsajzd907uagmh6mrvk286k0rj9njv0v8n",
+    "bc1q2q6ap36m0h9p8dj9ehucm75a7jtp8xqmtfcc8c",
+    "bc1q2s8ktuwspdfv44g8a2t330d8x283fe0luraqsq",
+    "bc1q2x4acceyvqp0hyztyrqtfe0fzvppjcm945d4e7",
+    "bc1q33khkvnhd7vlskt40aajwp6q9lcekan420cz86",
+    "bc1q4d68xdknqmw4pqwfphvyfkd988474ugzlfa4nu",
+    "bc1q5w20xf3nfu9djvcfykxxdn55f3vxf82r0cc458",
+    "bc1q7e84h3y3aazcdy2r508qyp7mzh6yw0s845w0t0",
+    "bc1q7qv4mgv4eyzewdes8w4n2huaehwrcwq4jxja0p",
+    "bc1qc85whsxvm3z8ahjwclcux8utcnateek80wyal4",
+    "bc1qcax77x9p3sm7hgdg2e0hpr55dx2cyt6mh3cwks",
+    "bc1qczzxr9ppk2fw4aswphujuk5leamev4vr5f22gk",
+    "bc1qd2w0uutfz5ckfrhlwneyrpg0t56lfzax4swg3m",
+    "bc1qeswdjanzcyn8nkkmzkesdu0zgs45aheszs5ug4",
+    "bc1qgctuwa5us3t0z30dd4ddl8jqchcvur00nttzau",
+    "bc1qhq6sdcdf7wwetaq80ay29m2s57qkhjwckheqly",
+    "bc1qhr7k4wzd83dwgl65kc6s5fc0lzl0z8wpkvjaue",
+    "bc1qhwm9srjdut0j4xlaxuhl8yvyzmt0m6crwv6q8x",
+    "bc1qk25l0t4t3pcm2lwv662wv6gmymr0fyufq7gpt0",
+    "bc1qqxd8ptwtcqgf5fn8xsl38w4gpf5q9tnwjr07q0",
+    "bc1qs0dw6qhqqwxfu6ls9gwc4kc9was7z5zpjh9ngf",
+    "bc1qs9tsnelt288txkap90t2nppp7kt6t2jhdva53g",
+    "bc1qw9xy9k0cv4jf4hyqmw58u46janph3gdyj2zl9n",
+    "bc1qxg9npmgdhpl6r5zaplaa400yzlgwjysushnsgs",
+    "bc1qy2hzxyyvjdg5r5w8xfcf58qx6tmefdcj2l9jut",
+    "bc1qyz2ee89qxktfpzj2z8jzlykk2pjdahlwwsdx35",
+    "bc1qz7ec09q3tk6nt77uadp9gtaknfkglpazxv005y",
+]
+ethereum = [
+    "0x056c3a2124413d23433a4d2af5458dbd0437a4b2",
+    "0x4022ee4e0bef1747cb8c9234e13b157d7fd10f2a",
+    "0x40b20444a4a28f134b0932848f7abefb6ca093d9",
+    "0x468557332c4fa27c726eda6af4928278a280493e",
+    "0x490d14c5d8210514e1516c8dfeefcd419defb8d4",
+    "0x4d92c35ecdf88448a5e330488be2f83b3e6b278c",
+    "0x522c1f808051d6864385f7c1bc44f038e84eb10f",
+    "0x527a0dacd67e028825fe75dfd273068a77625f89",
+    "0x56c8725aa84f9b2f634bd6c1c3bd61273f515359",
+    "0x58bf867be7960d55d34cb96898530918f5ee2737",
+    "0x694d9572e24022bcef2e7d9c5a14c52251ddb07f",
+    "0x728ac02dbfe50554a1ad7a9e5a1cbd4937e5cbfb",
+    "0x74f904cdf788681980aa5aaf1b7d754966b3ca0f",
+    "0x82ca74f048b166a0c65a977db45565ef512721da",
+    "0x8c92a5bc08f91a4f8b8a723acab1ed0393c0e79f",
+    "0xa7c5948cc3dc7b36fbfdafcbf841b75017d47f95",
+    "0xaaa8600f4a69c745a8d8a77c882b8962914d0d90",
+    "0xb369e55641166a5f6117ffdfb99f08353621a47f",
+    "0xb8bd8a763dc2e5a96e7a7ee3e38721c497191332",
+    "0xc361fce3f5be675da662633b7ec15d62f65dd90a",
+    "0xcb849fe5f3f9a10f96c270ef26af71da1e5da239",
+    "0xd978d31701290079d440805541d0a0538b8dddd4",
+    "0xdc795fa8fe08a16277efb667f0e7789c9fcff98d",
+    "0xe2fc6a2d1b903494a3bd0a6acb72d46c878b413f",
+    "0xf304f3e0e598350fe9d674c92f9a0373c21343f3",
+    "0xf99f78a530e36b856064dfb4bc2ea58626632d37",
+    "0xffe34eb4575c8ced78f34d74595696d3dca6f81b",
+]
+arbitrum = [
+    "0x056c3a2124413d23433a4d2af5458dbd0437a4b2",
+    "0x4022ee4e0bef1747cb8c9234e13b157d7fd10f2a",
+    "0x40b20444a4a28f134b0932848f7abefb6ca093d9",
+    "0x468557332c4fa27c726eda6af4928278a280493e",
+    "0x490d14c5d8210514e1516c8dfeefcd419defb8d4",
+    "0x4d92c35ecdf88448a5e330488be2f83b3e6b278c",
+    "0x522c1f808051d6864385f7c1bc44f038e84eb10f",
+    "0x527a0dacd67e028825fe75dfd273068a77625f89",
+    "0x56c8725aa84f9b2f634bd6c1c3bd61273f515359",
+    "0x58bf867be7960d55d34cb96898530918f5ee2737",
+    "0x694d9572e24022bcef2e7d9c5a14c52251ddb07f",
+    "0x728ac02dbfe50554a1ad7a9e5a1cbd4937e5cbfb",
+    "0x74f904cdf788681980aa5aaf1b7d754966b3ca0f",
+    "0x82ca74f048b166a0c65a977db45565ef512721da",
+    "0x8c92a5bc08f91a4f8b8a723acab1ed0393c0e79f",
+    "0xa7c5948cc3dc7b36fbfdafcbf841b75017d47f95",
+    "0xaaa8600f4a69c745a8d8a77c882b8962914d0d90",
+    "0xb369e55641166a5f6117ffdfb99f08353621a47f",
+    "0xb8bd8a763dc2e5a96e7a7ee3e38721c497191332",
+    "0xc361fce3f5be675da662633b7ec15d62f65dd90a",
+    "0xcb849fe5f3f9a10f96c270ef26af71da1e5da239",
+    "0xd978d31701290079d440805541d0a0538b8dddd4",
+    "0xdc795fa8fe08a16277efb667f0e7789c9fcff98d",
+    "0xe2fc6a2d1b903494a3bd0a6acb72d46c878b413f",
+    "0xf304f3e0e598350fe9d674c92f9a0373c21343f3",
+    "0xf99f78a530e36b856064dfb4bc2ea58626632d37",
+    "0xffe34eb4575c8ced78f34d74595696d3dca6f81b",
+]
+
+[[group]]
+entity = "Maya Protocol"
+role = "past vault address (funds of the network's pools, held by its nodes together)"
+note = "In the days read, first seen in 2026-11. Ten or more payments out on Bitcoin carry the network's own note for a swap paid out or paid back, and the vault's Bitcoin address is the only one spent in each. The network follows from where a vault's funds moved on, or from the orders paid into it."
+bitcoin = [
+    "bc1q0vt8p2ygl34ggdu30wll8dleceqfrm7w57hch0",
+    "bc1q0ys0mp5knhhxda5u8ug204ry5vznkr3yhukp6x",
+    "bc1q48qutx2ag485l4z45c9qsuagvyp39tqvmw7ak9",
+    "bc1q4fagdd3e5hs26kzlemt8yt50xj4csftc9dgfl8",
+    "bc1q69py0rxsllzamn7e7vk3tf0ex9xhls3c60nx4k",
+    "bc1q8ntxcl3fsr30va4cq2sn3z7um6xu5s3fk4mvk9",
+    "bc1qdhfaxg7kdfdn9rasepe3kv9egfpy6nc24n7ael",
+    "bc1qfjhe57rrecmu9s72dhacsuwe39gtr8qnfp0ucj",
+    "bc1qhrha60dkwm6vtdptzlxle2mlrkplejw8u9z46k",
+    "bc1qj7hrr4t3vu7lfg9xxgrdul22u25xvjzkwjna75",
+    "bc1qjx59xeuuxeeg5uce3md6zjalvyn6v58vf82h2a",
+    "bc1qp5cqaagkez9p3kvnekwpwhu9wmy0heredzat59",
+]
+ethereum = [
+    "0x056b3af2c09c9903d9c1a04cdb15e2669ac724fb",
+    "0x1fc70a95ad8c3fd983b339d842642a0f20113e9e",
+    "0x4f4a4a8b83d72697cb2d9b300c5f2661a495a865",
+    "0x5118cc6fc521e1a4d0d2b6fe9cb34be1f3ff29e4",
+    "0x5e84bf32d6e6038f1859b9ca9291972c745c412b",
+    "0x7df885869ac7933a7c841faf419ed4978d3b4f04",
+    "0x98a01077fb6ff14e3f7b177c390704191389c5f0",
+    "0xa2b78492dbcef0a99b11fa70a7746daf587eed2c",
+    "0xd84379da1bcf7db871313cab1d93dd23ab3a076f",
+    "0xdf940e5400b34f14b25f66b4cbfffb6c29b36d22",
+    "0xf0bfb4044dd3c0886fa062e18a52e2b005c0be15",
+    "0xfd5c70558c232852b0e8c309ac035028b3ffc243",
+]
+arbitrum = [
+    "0x056b3af2c09c9903d9c1a04cdb15e2669ac724fb",
+    "0x1fc70a95ad8c3fd983b339d842642a0f20113e9e",
+    "0x4f4a4a8b83d72697cb2d9b300c5f2661a495a865",
+    "0x5118cc6fc521e1a4d0d2b6fe9cb34be1f3ff29e4",
+    "0x5e84bf32d6e6038f1859b9ca9291972c745c412b",
+    "0x7df885869ac7933a7c841faf419ed4978d3b4f04",
+    "0x98a01077fb6ff14e3f7b177c390704191389c5f0",
+    "0xa2b78492dbcef0a99b11fa70a7746daf587eed2c",
+    "0xd84379da1bcf7db871313cab1d93dd23ab3a076f",
+    "0xdf940e5400b34f14b25f66b4cbfffb6c29b36d22",
+    "0xf0bfb4044dd3c0886fa062e18a52e2b005c0be15",
+    "0xfd5c70558c232852b0e8c309ac035028b3ffc243",
+]
+
+[[group]]
+entity = "THORChain"
+role = "past vault address (funds of the network's pools, held by its nodes together)"
+note = "In the days read, first seen in 2026-09. Ten or more payments out on Bitcoin carry the network's own note for a swap paid out or paid back, and the vault's Bitcoin address is the only one spent in each. The network follows from where a vault's funds moved on, or from the orders paid into it."
+bitcoin = [
+    "bc1q0h3h0t48v60rx9cg88fq0gckmhh2mxu5lh6dcs",
+    "bc1q0prvcrfrydhy3ezwnht5f3f7nlv0e8dq2dxy6y",
+    "bc1q2rm7lnunmepxnntuqpnhk44nm8kdk88cmw263e",
+    "bc1q3taf77uw57eaarephnxzryelc0dslz3tpdky25",
+    "bc1q4r2cn7f5ztntkm3w07z3xmre6yay2zrvagsuvh",
+    "bc1q6c7kc9fkv2aadnpae4ty2dr4kfgd20fug904c7",
+    "bc1q7k7877sdc2kvlpy7ywnj5jh3yvuyj3hadkp3kn",
+    "bc1qa4249387kk7vmjd4qma6x0zy99mf8grpjnvc4v",
+    "bc1qcwvkwtlvufe4w8w3zrrl4g4mlvh8twqhwcz479",
+    "bc1qeay5x2ap5cycqgje4s9y973eh3faaz9yw3zwph",
+    "bc1qfkcz2ncvc3rskuktx8c8xd5shmq99ej45gq8wu",
+    "bc1qglq9q40kph0hg4fr6cj2qn3fejqfvtevfgh373",
+    "bc1qkpljhacarzyvalnfynqux6xy83v9j2rcqqq44z",
+    "bc1qndj2usw755aytj2jdnrqz0a2w3w2sc3g3herjw",
+    "bc1qp0jus87dalh7xku22tx3uhyhlf8cjuc0vvkhjz",
+    "bc1qsl7zc0jn6qq45jxg7qdgm7zqn20w7v8yqxq74y",
+    "bc1qtky6p43dq79rwnjszq8892mvxqdjdvam0tz7k5",
+    "bc1qx28wunvj03uthp54dkeamp8mqdzw5qtzz6gssu",
+    "bc1qx9j6lrpfrlvwu6ymt8pup8lfv0y0utkc4suund",
+    "bc1qxmatfxczp5v4dhtpfk6t97kt5vjvl2rf084r49",
+]
+ethereum = [
+    "0x0783d063ce40479c2921c1b5c432b739083f01f8",
+    "0x0dac1fb302bc428d8dc272a511e7c2f0d2a1c128",
+    "0x0db14a0288f4637f60b46690f1971b756c58a47e",
+    "0x10392ff6fa5dc86e78501515e59f01dd41f64dbc",
+    "0x243202498ab0f22bbe866d1f7a6b74f359d96107",
+    "0x328763072e3ce351ec29318df971b534ca45a0f7",
+    "0x350f03605ae6a04ae32fa5674ea10e938da017dd",
+    "0x41c88d3c0eda3f4df0bb4e5d0f4c81cc0232902c",
+    "0x4feb8dd18f442ff67b521b5a5bc4c3824e3288ab",
+    "0x63601bded74d96822409df986689f3caf0a3af03",
+    "0x70ea3187a45e83d540c4f54158c3dcacfd03f677",
+    "0x770544401b68bf03f6d00b04608e0b6c15685268",
+    "0x7c8819046b0785f4d1e1f114c24e18563477ae1b",
+    "0x91c78270162aa4c894a207538f8e2f7b4e39e48c",
+    "0x9bf432de925a039567b4ec376d5906349c10ef51",
+    "0xa7338c226df558fe2a478d59212a124ba6cbf6b9",
+    "0xb4e6afda6df6feccc5395a1da77de1b3d0d71145",
+    "0xbf1b3f4929840439612c73a6a5664604be499a6b",
+    "0xe320e9c57eb73d739df1ab8ca04ec6508915289d",
+    "0xec25ad1ed3cbda93d5e6a07d6e97504d16c9d03c",
+]
+base = [
+    "0x0783d063ce40479c2921c1b5c432b739083f01f8",
+    "0x0dac1fb302bc428d8dc272a511e7c2f0d2a1c128",
+    "0x0db14a0288f4637f60b46690f1971b756c58a47e",
+    "0x10392ff6fa5dc86e78501515e59f01dd41f64dbc",
+    "0x243202498ab0f22bbe866d1f7a6b74f359d96107",
+    "0x328763072e3ce351ec29318df971b534ca45a0f7",
+    "0x350f03605ae6a04ae32fa5674ea10e938da017dd",
+    "0x41c88d3c0eda3f4df0bb4e5d0f4c81cc0232902c",
+    "0x4feb8dd18f442ff67b521b5a5bc4c3824e3288ab",
+    "0x63601bded74d96822409df986689f3caf0a3af03",
+    "0x70ea3187a45e83d540c4f54158c3dcacfd03f677",
+    "0x770544401b68bf03f6d00b04608e0b6c15685268",
+    "0x7c8819046b0785f4d1e1f114c24e18563477ae1b",
+    "0x91c78270162aa4c894a207538f8e2f7b4e39e48c",
+    "0x9bf432de925a039567b4ec376d5906349c10ef51",
+    "0xa7338c226df558fe2a478d59212a124ba6cbf6b9",
+    "0xb4e6afda6df6feccc5395a1da77de1b3d0d71145",
+    "0xbf1b3f4929840439612c73a6a5664604be499a6b",
+    "0xe320e9c57eb73d739df1ab8ca04ec6508915289d",
+    "0xec25ad1ed3cbda93d5e6a07d6e97504d16c9d03c",
+]
+tron = [
+    "TAewdzzZPbA8bUUoDqo1Ygh5CbCuq2hrLD",
+    "TBDVyvem1tApHbhtV9tvHTDbkPsQWw3JRM",
+    "TBDcApFbDFR4Xgwg3fvGf4xA8nkYeHCQP1",
+    "TBSzKaMWqBxyzfjpKmv8HcWugdke8BqyW8",
+    "TDGbEeTP6QQ1iCJ6twP5FNCDrbHTBme44f",
+    "TEaNyVWESyvyFtxi1kKpJtAf37LfcB7zTX",
+    "TEokoMsZ1Zjcx8wzCdYJxiVcDEpNRQtih5",
+    "TFy3B6zrCHBQnhXRk3hWjdbRvDc73CteCM",
+    "THFnZnq7Q5CjSNxwyv6rzo1KjQaw5Sr1NL",
+    "TK2f2p298z5scKKkWNqfWhWvLHJuEA6JHf",
+    "TLGFEbHhDS1wHYX4SQwHhdukPKZYtJ4xzt",
+    "TLpXipL3wVq4RPz1CwLeqSdBi841vvGJWU",
+    "TMKfq5gixvpSavgqXhe4yfAbnAzW1a1UeL",
+    "TPG1z3Dhdf674HRUxvskVk5z919GhPxqMD",
+    "TQBpH1uayFpLcqZ4Twx5YMroLXDLNjewMD",
+    "TRDHbfrycmf7aUw8X9jvdXv7WSWmuk79zK",
+    "TSTiyzndi2dXGeM6NNmTnebn2m52rJQGwL",
+    "TTPghsJ4fSNym1iAedgZFHEEKie79S95oC",
+    "TWg9pT9YZRcwjTcg1gJwJPBXaQYUNKPi1a",
+    "TXVqc85UHGE3rNW4W7UEHgB7xSmGWvcqWg",
+]
+
+[[group]]
+entity = "THORChain"
+role = "past vault address (funds of the network's pools, held by its nodes together)"
+note = "In the days read, first seen in 2026-10. Ten or more payments out on Bitcoin carry the network's own note for a swap paid out or paid back, and the vault's Bitcoin address is the only one spent in each. The network follows from where a vault's funds moved on, or from the orders paid into it."
+bitcoin = [
+    "bc1q574p38lve2lkfafxymhdxq0t99fqm5x8v8zspq",
+    "bc1q704ak5tqw547nql6m65rjyaqgryq6h54d6ks2s",
+    "bc1q7z94yaf5ac8uw5l0etswfe26ph0c0yrjxmqpur",
+    "bc1qc46u38ra220rwgtd6lvda9vudskynzl6cvfjuv",
+    "bc1qd5gsu875lekewcel0p6wvuev25ynn7ee79g3lf",
+    "bc1qfh0ze362dd6878wsrysrw8twqv4g92ad5da8v6",
+    "bc1qfygze8pwg3y2n9xqr27tnjwahqsc583uf3d7e2",
+    "bc1qgc0fj4artn85ccmyxc0da67da4vsrvvz7tg3r2",
+    "bc1qgfstmgqjsn0d23m8wf8n0wnucrw9uupnz7jr5k",
+    "bc1qghejl6tasu04dxg5v9zz44gx4fuy3l7jvdpmrv",
+    "bc1qh2aq97wafs7px4jnajnpleu0njaqmque8dku3p",
+    "bc1qh55z0mdpnaxjxqs39sht9659ztnjk32rdx3l0z",
+    "bc1qjenqvxfl7r9gs0ts39g7e0jch60gchtf3lx2fq",
+    "bc1qkex98j0dtju7q75rvx69ad28ujja5xrv3z4dcf",
+    "bc1qnyfspsu4vaxnn025gv754njwckzm8dyucs2k6z",
+    "bc1qrqrefwzvtv50r539hn7umufj84gm2xx9vz7ykw",
+    "bc1qup236qj2mr87ml9388ydm33tuhtdckk33j68qx",
+    "bc1qvx2krgnwyehcrjmz25t9vyt39fvxkthz38uuy8",
+    "bc1qwl06hez6vvhaj7f5pwv47kf2yz0htc0nfcvttj",
+    "bc1qxmhqk7jdvx7wcvxnwqgdk6unv5tuyxqqxg33k7",
+    "bc1qyfxkv4yrvxwaqredmsepcxwda2c46kfxg9chc2",
+    "bc1qz0lk8z50a39hyplthvh373yn303ga0cn7rneyt",
+    "bc1qz8e8k9jg5xh28ny8ctek2dwpnc6qd9qdmwv0hj",
+    "bc1qzclnr35llscdedzrwdmemm70es05ngg904l66z",
+]
+ethereum = [
+    "0x0d15b57a5ba0a31a4774c03ddfacf79b289db9ce",
+    "0x1caaf10debe9e005080672d9f46fa7a3005e271e",
+    "0x3dc79a363c9ad17060a53e0cbe4b9efd69b08fe6",
+    "0x46f3fb8c14006268d153b18000495c8ee858e94b",
+    "0x4d39d5c55cfeb48f44d680fcac20493635dafdee",
+    "0x5014fd9199be2aabc6f191ffb92be6e198c32ad0",
+    "0x51649cf810ea9f1f61165044b7149070c67f79c8",
+    "0x5847b46f10720c7b1960b796c0ee7110887361ba",
+    "0x587c7c3ba9e47b1afd9da9a79c127ade753ac53a",
+    "0x63d1fb5c0b55e1e017cffa21717b075ed1bba211",
+    "0x6b4068070d95d87b321909bb21c8979fba2b8876",
+    "0x718f6c9df785bc4e323086de024ca822efbe8ab9",
+    "0x755e7849e47cbbfaf0efe8c76a2def21dd4a85bb",
+    "0x8bc06a69246a8bb8884fc97618abbaf1ce40d185",
+    "0x9ca9dde177ce3d2dfaf2cf5d6b1e8b8ffad8f723",
+    "0xc5cb144cd60921760af412d99f1c189ef02537f6",
+    "0xcde86cb0b4c1e7ac70bbf7fe095c857b471dfa50",
+    "0xd16e79edc37cae2019ae049bbc37587a94405960",
+    "0xd41610aaf6c3370ad3127a7f150fc70eca5cc3a8",
+    "0xdddc2f591e4e1698c58b231228c911c308281a6e",
+    "0xec67bbd617e9c57df58522690c33aa0cb5129341",
+    "0xec826107668fb0b2f6741d90c1d6a558fad3a7d0",
+    "0xf8ee2858c8baca4baad427d0d47fd61a25e6a0fd",
+    "0xfe1295ab2adcb37c372694e1b2a3485e9e3b31d8",
+]
+base = [
+    "0x0d15b57a5ba0a31a4774c03ddfacf79b289db9ce",
+    "0x1caaf10debe9e005080672d9f46fa7a3005e271e",
+    "0x3dc79a363c9ad17060a53e0cbe4b9efd69b08fe6",
+    "0x46f3fb8c14006268d153b18000495c8ee858e94b",
+    "0x4d39d5c55cfeb48f44d680fcac20493635dafdee",
+    "0x5014fd9199be2aabc6f191ffb92be6e198c32ad0",
+    "0x51649cf810ea9f1f61165044b7149070c67f79c8",
+    "0x5847b46f10720c7b1960b796c0ee7110887361ba",
+    "0x587c7c3ba9e47b1afd9da9a79c127ade753ac53a",
+    "0x63d1fb5c0b55e1e017cffa21717b075ed1bba211",
+    "0x6b4068070d95d87b321909bb21c8979fba2b8876",
+    "0x718f6c9df785bc4e323086de024ca822efbe8ab9",
+    "0x755e7849e47cbbfaf0efe8c76a2def21dd4a85bb",
+    "0x8bc06a69246a8bb8884fc97618abbaf1ce40d185",
+    "0x9ca9dde177ce3d2dfaf2cf5d6b1e8b8ffad8f723",
+    "0xc5cb144cd60921760af412d99f1c189ef02537f6",
+    "0xcde86cb0b4c1e7ac70bbf7fe095c857b471dfa50",
+    "0xd16e79edc37cae2019ae049bbc37587a94405960",
+    "0xd41610aaf6c3370ad3127a7f150fc70eca5cc3a8",
+    "0xdddc2f591e4e1698c58b231228c911c308281a6e",
+    "0xec67bbd617e9c57df58522690c33aa0cb5129341",
+    "0xec826107668fb0b2f6741d90c1d6a558fad3a7d0",
+    "0xf8ee2858c8baca4baad427d0d47fd61a25e6a0fd",
+    "0xfe1295ab2adcb37c372694e1b2a3485e9e3b31d8",
+]
+tron = [
+    "TBAPnuwEht65McDbxDvDYs2XLRSSbYQMUM",
+    "TCanhfMgr9RsFRoxkJ8YkJD8Faha85a14p",
+    "TFbsLNsM1SkyzjJQVgqvvGRvc8hohDrp52",
+    "TGSNahJvAdh86aR5pdcxiep1mBWSRK3HHL",
+    "TH1YKH9MUuJtDmekPia4x9fZXAcpPrMv8B",
+    "THGeCrKWLdYz5ojPzWhkU61C5wXvkEoGrh",
+    "THPaGKe6aZkUcNht24hcscZPLwtcJAbpun",
+    "TJ1zN5VdR3urQTokxZPSVnFLmpS9jERQtv",
+    "TJ35bL49kvnQLCXW5wioEN5a6ZGw78Z6ET",
+    "TK51Sr41guqzPaio91SbpjDURAyENgi4E7",
+    "TKkJTcjxUhSnd5tW8kUKnSyUx9oYi8RwcE",
+    "TLKfB2goHRY1SykEpVbiGdsesACrkCxCeW",
+    "TLfoEPJUKH3GSUMvMhV5p9yb6CukCe8s3k",
+    "TNi9RzrfcBWQx41WhXwQ6uxYjGzVgkxHSR",
+    "TQFZuXmTssrCoAPU4bMTEBz5sNBSS1hxnP",
+    "TU13Q3eqFuFn3aDCh5Tbw76YXEJ1mQJVVM",
+    "TUjwxXVcfqVtmqVxovZrCKAXJcUbyPvKq1",
+    "TV4aaBJExyUPC6WV27NnXpWLJ3fWWFLFZf",
+    "TVJcgqYCjf7AwwtUiQtij3cL92QSLGkTA7",
+    "TWCJ7AwsrU38HdNCsQcPijDNPeogSc7hQL",
+    "TXXCjsqRqa3WdjUMiesyAG72pSFfjhX8Th",
+    "TXXkfDwwHUrHnTAx1Sfn1Kp7b3qZ35kcQj",
+    "TYfRt7XnmfLKPVepzVkDD2hw2QesJ6PdTY",
+    "TZ8cu4sY5kFkHrvFKe7qdEwdeXzCYcieD8",
+]
+
+[[group]]
+entity = "THORChain"
+role = "past vault address (funds of the network's pools, held by its nodes together)"
+note = "In the days read, first seen in 2026-11. Ten or more payments out on Bitcoin carry the network's own note for a swap paid out or paid back, and the vault's Bitcoin address is the only one spent in each. The network follows from where a vault's funds moved on, or from the orders paid into it."
+bitcoin = [
+    "bc1q44rcj8yrh554g4q78p7gn0xk9rwut33mekek63",
+    "bc1qhlw8m0vc88c5tw5sz0ckkp2w6zsgf462fd7a2w",
+]
+ethereum = [
+    "0xe1bc36b88b523684ce49f6ca83e90aab5c39e814",
+    "0xf577a1669eafca8c4de5226d7e28c1a41f7d4d57",
+]
+base = [
+    "0xe1bc36b88b523684ce49f6ca83e90aab5c39e814",
+    "0xf577a1669eafca8c4de5226d7e28c1a41f7d4d57",
+]
+tron = [
+    "TWYnWYNWLnpmCwcvpzyjNVQ8hC9kRXZ7hd",
+    "TYM7s8Q74Fbr8vQ6BWcB3GasYhWbiX2r6c",
+]
+
+[[group]]
+entity = "THORChain"
+role = "past vault address (funds of the network's pools, held by its nodes together)"
+note = "In the days read, first seen in 2026-12. Ten or more payments out on Bitcoin carry the network's own note for a swap paid out or paid back, and the vault's Bitcoin address is the only one spent in each. The network follows from where a vault's funds moved on, or from the orders paid into it."
+bitcoin = [
+    "bc1q270tdrdl3p6utzd9chstx5dvnk0q3v2a39v3cj",
+    "bc1q8t6v9t3qu6j0snxy3f0k4xp9mdy4z03xu4y4pq",
+    "bc1qf4ahcw020s5032hraf4nnv5m4m3fsdv3375lvp",
+    "bc1qle75uqrs66sw07v52z5au9gvz5qkcncxsr3959",
+]
+ethereum = [
+    "0x28073ba1a03b4d9076b96a8a99bac39e7bdb3577",
+    "0x6d8a0a63aa2f7bd813d2aa8d21875d7fefbb4d9d",
+    "0xdea62e5c510aeafce69775505221989ad41759b6",
+    "0xecfaf66a71bba5aa20b8156d95551fcc91c42ce7",
+]
+base = [
+    "0x28073ba1a03b4d9076b96a8a99bac39e7bdb3577",
+    "0x6d8a0a63aa2f7bd813d2aa8d21875d7fefbb4d9d",
+    "0xdea62e5c510aeafce69775505221989ad41759b6",
+    "0xecfaf66a71bba5aa20b8156d95551fcc91c42ce7",
+]
+tron = [
+    "TDcrhHWAU78nBy85BVEZXCrME5ZhUSV3RH",
+    "TKxQ2CLttppXxvJYpZSouiEEFMrat2xpix",
+    "TWGU67MRRk2uM41nzJHqYc8xR3JCmQcrwc",
+    "TXaF7WrGBb6QaVrEDrzrsP2dfBx8fc6NBs",
+]

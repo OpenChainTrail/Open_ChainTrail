@@ -320,7 +320,7 @@ impl AppService {
                 let bytes = self.case_store()?.read_evidence(case, trace)?.ok_or_else(|| {
                     ServiceError::new(
                         ErrorKind::NotFound,
-                        "This saved trace has no record of the facts it read (it was saved before ChainTrail kept them, or after the app was restarted). Run it again to verify it.",
+                        "This saved trace has no record of the facts it read (it was saved before OpenChainTrail kept them, or after the app was restarted). Run it again to verify it.",
                     )
                 })?;
                 Ok(std::sync::Arc::new(
@@ -911,7 +911,7 @@ fn unreadable_record(why: &str) -> ServiceError {
         format!("The record of the facts this trace read was {why}.")
     } else {
         format!(
-            "The record of the facts this trace read is damaged or was changed outside ChainTrail ({why}), so its facts cannot be checked from it. Run the trace again and verify the new run; the saved result is not changed."
+            "The record of the facts this trace read is damaged or was changed outside OpenChainTrail ({why}), so its facts cannot be checked from it. Run the trace again and verify the new run; the saved result is not changed."
         )
     })
 }
@@ -983,7 +983,7 @@ mod tests {
             Evidence::from_file(b"{\"format\":\"chaintrail-evidence\",\"version\":1,").unwrap_err();
         let m = unreadable_record(&e).message;
         assert!(
-            m.starts_with("The record of the facts this trace read is damaged or was changed outside ChainTrail (")
+            m.starts_with("The record of the facts this trace read is damaged or was changed outside OpenChainTrail (")
                 && m.ends_with("Run the trace again and verify the new run; the saved result is not changed."),
             "{m}"
         );
@@ -994,7 +994,7 @@ mod tests {
         let m = unreadable_record(&Evidence::from_file(newer.as_bytes()).unwrap_err()).message;
         assert_eq!(
             m,
-            "The record of the facts this trace read was written by a newer version of ChainTrail (format version 999); update ChainTrail to read it."
+            "The record of the facts this trace read was written by a newer version of OpenChainTrail (format version 999); update OpenChainTrail to read it."
         );
     }
 
@@ -1208,7 +1208,7 @@ mod tests {
             panic!("not made again");
         };
         assert!(
-            why.starts_with("it was made by ChainTrail 0.0.1, whose rules"),
+            why.starts_with("it was made by OpenChainTrail 0.0.1, whose rules"),
             "{why}"
         );
         // A check whose result differs never passes, and its log line says so.

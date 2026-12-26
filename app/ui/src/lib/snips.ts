@@ -35,15 +35,15 @@ export const VIEW_NAMES: Record<BoardView, string> = {
 
 /** Said beside every picture the investigator supplied. */
 export const SUPPLIED_NOTE =
-  "Supplied by the person making this report. ChainTrail did not make or check it; its fingerprint shows only that it is the file they added.";
+  "Supplied by the person making this report. OpenChainTrail did not make or check it; its fingerprint shows only that it is the file they added.";
 /** The heading of the part of a trace's report with the pictures placed nowhere else. */
 export const OWN_HEADING = "Your pictures";
 /** Said under "Your pictures" in a report. */
 export const OWN_GUIDE =
-  "Pictures the person making this report took of this trace's views in ChainTrail. Each caption is written by ChainTrail from what was chosen on screen when it was taken; the words under it are theirs. A picture shows a view of the trace: it states nothing the trace above does not.";
+  "Pictures the person making this report took of this trace's views in OpenChainTrail. Each caption is written by OpenChainTrail from what was chosen on screen when it was taken; the words under it are theirs. A picture shows a view of the trace: it states nothing the trace above does not.";
 /** Said at the start of a case report's part with the supplied pictures. */
 export const SUPPLIED_GUIDE =
-  "Pictures the person making this report added to the case from elsewhere, for example a service's reply. ChainTrail did not make or check them: what each shows is in their words.";
+  "Pictures the person making this report added to the case from elsewhere, for example a service's reply. OpenChainTrail did not make or check them: what each shows is in their words.";
 /** The heading of a case report's part with the supplied pictures. */
 export const SUPPLIED_HEADING = "Pictures supplied by the person making this report";
 /** The heading above a lead's pictures in its details. */
@@ -91,7 +91,7 @@ export function pictureTitle(p: CasePicture): string {
  * words as theirs, and its fingerprint. */
 export function pictureCaption(p: CasePicture): string[] {
   if (p.kind === "supplied") return [`What it shows, in the words of the person making this report: ${p.words}`, SUPPLIED_NOTE, ...suppliedFingerprint(p)];
-  const out = [`${capital(p.shows)}, ${takenText(p.taken_at, true)}${p.crop ? "; a part of the picture as taken" : ""}. Taken in ChainTrail; the caption is written from what was chosen on screen, not read from the picture.`];
+  const out = [`${capital(p.shows)}, ${takenText(p.taken_at, true)}${p.crop ? "; a part of the picture as taken" : ""}. Taken in OpenChainTrail; the caption is written from what was chosen on screen, not read from the picture.`];
   if (p.words) out.push(`In the words of the person who took it: ${p.words}`);
   out.push(`SHA-256 of the picture as taken: ${p.sha256}`);
   return out;
@@ -105,7 +105,7 @@ function suppliedFingerprint(p: CasePicture): string[] {
   if (h.kept)
     return [`SHA-256 of the file as added: ${p.sha256}. The file keeps the details a camera or phone hides in it, as the person making this report chose.`];
   return [
-    `SHA-256 of the file as kept: ${p.sha256}. ChainTrail took out the details a camera or phone hides in a file (it may say where and with what a picture was taken); what the picture shows is as added.`,
+    `SHA-256 of the file as kept: ${p.sha256}. OpenChainTrail took out the details a camera or phone hides in a file (it may say where and with what a picture was taken); what the picture shows is as added.`,
     ...(h.added_sha256 ? [`SHA-256 of the file as added: ${h.added_sha256}`] : []),
   ];
 }

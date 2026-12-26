@@ -346,7 +346,7 @@ async fn a_part_given_back_is_said_as_given_back_and_a_chain_not_read_is_named()
     assert_eq!(zcash.chain_name, "Zcash");
     assert_eq!(zcash.symbol, "ZEC");
     assert!(
-        matches!(&zcash.shown, SwapSeen::NotRead { reason } if reason == "ChainTrail does not read Zcash")
+        matches!(&zcash.shown, SwapSeen::NotRead { reason } if reason == "OpenChainTrail does not read Zcash")
     );
     let back = outs.iter().find(|o| o.refund).unwrap();
     assert_eq!(back.chain, Some(Chain::Bitcoin));

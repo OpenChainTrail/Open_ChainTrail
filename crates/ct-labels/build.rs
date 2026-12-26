@@ -106,7 +106,7 @@ fn write_sets_file(
     } else {
         std::fs::rename(&new, dest).unwrap_or_else(|e| {
             panic!(
-                "{} could not be replaced ({e}): close every ChainTrail program and test run that uses it",
+                "{} could not be replaced ({e}): close every OpenChainTrail program and test run that uses it",
                 dest.display()
             )
         });

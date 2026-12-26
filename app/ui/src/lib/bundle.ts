@@ -94,7 +94,7 @@ export function picturesCsv(list: { p: CasePicture }[]): string {
     rows.push([
       pictureFileName(p),
       p.id,
-      p.kind === "supplied" ? "supplied by the person making the report" : "taken in ChainTrail",
+      p.kind === "supplied" ? "supplied by the person making the report" : "taken in OpenChainTrail",
       p.kind === "supplied" ? "" : p.shows,
       p.kind === "supplied" ? "" : new Date(p.taken_at * 1000).toISOString().replace(/\.\d+Z$/, "Z"),
       p.words,
@@ -178,7 +178,7 @@ function answersMissing(a: BundleAnswers): string[] {
   const out: string[] = [];
   if (!a.held)
     out.push(
-      "answers/: you chose to include the answers as received, but they are no longer held for this trace. ChainTrail keeps them in memory only, for the newest four traces of this run of the app, never in a case file. Trace it again to include them.",
+      "answers/: you chose to include the answers as received, but they are no longer held for this trace. OpenChainTrail keeps them in memory only, for the newest four traces of this run of the app, never in a case file. Trace it again to include them.",
     );
   else if (a.answers.length === 0)
     out.push(
@@ -211,7 +211,7 @@ function requestsLine(name: string, what: string, list: RequestList): string[] {
   const hosts = [...new Set(list.requests.map((r) => r.host))].sort();
   const out = [
     `  ${name}`,
-    `      Every request ChainTrail sent ${what}: ${formatInt(list.requests.length)} request${list.requests.length === 1 ? "" : "s"}${hosts.length > 0 ? ` to ${hosts.join(", ")}` : ""}.`,
+    `      Every request OpenChainTrail sent ${what}: ${formatInt(list.requests.length)} request${list.requests.length === 1 ? "" : "s"}${hosts.length > 0 ? ` to ${hosts.join(", ")}` : ""}.`,
     "      Each row: when the answer came (UTC, this computer's clock), the host, the method,",
     "      the HTTP status, and the size and SHA-256 of the answer as received.",
   ];
@@ -235,7 +235,7 @@ function wrapped(text: string): string[] {
 export function bundleReadme(p: BundleParts): string {
   const iso = (d: Date) => d.toISOString().replace(/\.\d+Z$/, "Z");
   const lines = [
-    "ChainTrail evidence bundle",
+    "OpenChainTrail evidence bundle",
     "==========================",
     "",
     ...(p.demo ? [`DEMO, not a real trace. ${DEMO_TEXT.replace("This report was", "This bundle was")}`, ""] : []),
@@ -278,8 +278,8 @@ export function bundleReadme(p: BundleParts): string {
     );
   const missing: string[] = [];
   if (p.facts === null)
-    missing.push("facts.json: the facts this trace read are no longer held (a trace saved before ChainTrail kept them, or made in an earlier run of the app and not saved in a case).");
-  if (!p.traceRequests) missing.push("requests-trace.csv: this trace was made before ChainTrail kept a list of its requests.");
+    missing.push("facts.json: the facts this trace read are no longer held (a trace saved before OpenChainTrail kept them, or made in an earlier run of the app and not saved in a case).");
+  if (!p.traceRequests) missing.push("requests-trace.csv: this trace was made before OpenChainTrail kept a list of its requests.");
   if (!p.check) missing.push("requests-check.csv: no \"Verify facts\" check of this trace was run in this session before the bundle was made. trace.json then holds no check either.");
   else if (!p.check.requests) missing.push("requests-check.csv: the facts check included did not keep a list of its requests.");
   if (p.answers) missing.push(...answersMissing(p.answers));
@@ -289,7 +289,7 @@ export function bundleReadme(p: BundleParts): string {
     "What the checksums show",
     "-----------------------",
     "  That a file is byte for byte the one this bundle was made with. The bundle's fingerprint",
-    `  is the SHA-256 of the file ${SUMS_NAME}. ChainTrail showed it when the bundle was saved, put`,
+    `  is the SHA-256 of the file ${SUMS_NAME}. OpenChainTrail showed it when the bundle was saved, put`,
     "  its first 16 characters in the bundle's file name and, for a trace saved in a case, wrote",
     "  it into the case's activity log. A fingerprint noted somewhere else at the time (an",
     "  e-mail, a case note, a printed page) is what lets someone later see that nothing in the",

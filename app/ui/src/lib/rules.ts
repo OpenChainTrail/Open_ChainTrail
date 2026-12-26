@@ -164,7 +164,7 @@ export function sectionText(rule: Rule): string {
  * different when the trace was made: this says so. Null when the two are the same version. */
 export function rulesVersionNote(made: string | null | undefined, now: string | null | undefined): string | null {
   if (made && now && made === now) return null;
-  const by = made ? `by ChainTrail ${made}` : "by a version of ChainTrail that did not record its number";
-  const as = now ? `as ChainTrail ${now} applies them` : "as the version now running applies them";
+  const by = made ? `by OpenChainTrail ${made}` : "by a version of OpenChainTrail that did not record its number";
+  const as = now ? `as OpenChainTrail ${now} applies them` : "as the version now running applies them";
   return `This trace was made ${by}; the rules are printed ${as}. A threshold can have been different when the trace was made.`;
 }

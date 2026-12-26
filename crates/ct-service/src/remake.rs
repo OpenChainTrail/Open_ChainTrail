@@ -36,11 +36,11 @@ pub(crate) async fn remake(
         .pointer("/data/app_version")
         .and_then(Value::as_str);
     match made_by {
-        None => return not("it was saved before ChainTrail kept which version made a result"),
+        None => return not("it was saved before OpenChainTrail kept which version made a result"),
         Some(v) if v != crate::app_version() => {
             return Remade::NotRemade {
                 why: format!(
-                    "it was made by ChainTrail {v}, whose rules may differ from this version's \
+                    "it was made by OpenChainTrail {v}, whose rules may differ from this version's \
                      ({})",
                     crate::app_version()
                 ),

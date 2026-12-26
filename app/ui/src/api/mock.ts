@@ -230,7 +230,7 @@ function mockVerification(req: { evidence?: string | null; case?: string | null 
     histories: { checked: 0, proved: 0, agreed: 0, mismatched: 0, unverified: 0 },
     findings: [],
     gaps: [
-      `demo mode: the facts of this ${req.case ? "saved " : ""}trace were not checked (open ChainTrail itself to verify them)`,
+      `demo mode: the facts of this ${req.case ? "saved " : ""}trace were not checked (open OpenChainTrail itself to verify them)`,
     ],
   };
 }
@@ -370,7 +370,7 @@ export async function mockCall<K extends keyof Commands>(
       // Only what has a Bitcoin address's form: an id one character short is refused, as the
       // app refuses it (the demo opened it as an address page).
       if (/^(bc1[02-9ac-hj-np-z]{11,71}|[13][1-9A-HJ-NP-Za-km-z]{25,34})$/i.test(q)) return { ...resolveAddress, address: q };
-      throw { kind: "invalid_input", message: "This is not a transaction id or an address ChainTrail can read. Check that you copied all of it, with nothing added or cut off. ChainTrail reads Bitcoin, Ethereum (with Arbitrum, OP Mainnet and Base) and Tron." };
+      throw { kind: "invalid_input", message: "This is not a transaction id or an address OpenChainTrail can read. Check that you copied all of it, with nothing added or cut off. OpenChainTrail reads Bitcoin, Ethereum (with Arbitrum, OP Mainnet and Base) and Tron." };
     }
     case "account_tx": {
       const r = req as { chain: string; hash: string };
