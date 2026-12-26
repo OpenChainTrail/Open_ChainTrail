@@ -72,3 +72,9 @@ name `sideshift-timer`, wait timer 30 minutes, for the branch `main` only.
   begins it again.
 - **After a failed reading too,** because the next one may still close the hole. SideShift still gets at most one request in five minutes.
 - The second job may start workflows (`actions: write`) and nothing else; `tools/locks.json` says so.
+
+## Addendum, 2026-12-26: only CI runs of `main` start it as well
+The chain ran from its first start for more than eight hours without a break and without a hole. Beside it, every CI run of a pull request still
+started the workflow: 11 starts in 37 minutes on a busy evening. They did no harm (a second waiting run is never made, and SideShift was asked at most
+once in five minutes), but they were of no more use. A CI run of `main` and the schedule stay, to begin the chain again should it break. The
+request that starts the next run is made up to four times, because the chain hangs on it.

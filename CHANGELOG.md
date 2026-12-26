@@ -161,6 +161,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - 251 Ethereum and 14 Tron wallets that run copied addresses (address poisoning) are labelled as such, by what they did (ADR-0137).
 - Money paid into THORChain or Maya Protocol since September 2026 is recognised at 89 more vaults, on Bitcoin, Ethereum, Arbitrum One, Base and Tron (ADR-0137).
 - 6,052 deposit addresses at Deribit are named on Ethereum, and 454 addresses tagged as phishing or an exploit's carry a warning (ADR-0137).
+- 658 addresses from Taiwanese fraud and money laundering judgments carry a warning with the role the case gave them, and 32 more are
+  named as deposit addresses at Binance, OKX, Huobi (HTX) and Bybit (ADR-0137).
 - 477 more wallets of services are named: 39 main wallets on Bitcoin (ChangeNOW, BtcTurk, KuCoin, Bithumb, GMO Coin and others),
   and 438 deposit, collecting and payout wallets on Ethereum and Tron, most of them at Bybit, Binance and OKX (ADR-0137).
 - ShapeShift is named on Bitcoin for the first time: 6,306 of its deposit addresses of 2019 and 2020, from a
