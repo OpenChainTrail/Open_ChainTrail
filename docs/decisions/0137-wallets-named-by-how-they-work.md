@@ -239,7 +239,10 @@ spent alone or with the same company only in 80 of 100 spends.
    found, seven already had the same name and ten were left out after their payments were read. Of the 19 left, seven more were
    taken back the same day: on 60 more days they look like small services' own wallets that pay into an account at Binance or
    Bybit (one so called was Quidax's own hot wallet). So the second sign is weaker than the test said, and a third is asked:
-   the address is spent together with others of the exchange, or is paid by its named wallets. 12 are built in, Medium.
+   the address is spent in one transaction together with three or more other addresses of the exchange and of no other company
+   (test 46, 83 days not opened before: 777 right, none wrong, silent on all 108 wallets of other services that pay into the
+   exchange). Being paid by an exchange's named wallets is no such sign: 38 right, 23 wrong. 12 are built in: six with the third
+   sign, Medium, and six without it, Low, so they never end a trace.
 8. **Eleven names read on Arkham Intelligence's public pages** the same day are in `named-wallets-reported`, each with what the
    ledger shows beside it. For Crypto.com, Belqi.net and Quidax's two wallets the ledger supports the name; for the others
    (Okpay, Crypto Bot, Lemon Cash, YoBit, Robinhood, Cobo, B2C2) it only fits the kind of wallet, and the note says so.

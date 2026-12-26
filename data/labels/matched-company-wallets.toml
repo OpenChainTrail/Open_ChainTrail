@@ -4170,22 +4170,31 @@ ethereum = [
 [[group]]
 entity = "Binance"
 role = "collecting address at the service"
-note = "It took over 5 or more addresses that had paid this service's labelled wallets before, and is itself emptied whole into those wallets; its newest payments, read on 2026-12-26, do the same. It may be a business customer's own account there rather than a wallet the service runs."
+note = "It took over 5 or more addresses that had paid this service's labelled wallets before, and is itself emptied whole into those wallets; its newest payments, read on 2026-12-26, do the same. It may be a business customer's own account there rather than a wallet the service runs. It is also spent in one transaction together with three or more other addresses of this service and of no other company, a sign that was right 777 of 777 times on days not used to make it."
 bitcoin = [
-    "1Bnk2rCceEqoteKojjSZKeCJxUd1y2j51R",
     "1AoR7escCNSZ6be5LpZDsYoyh6JcCrKt91",
     "16v7HgW2NtFRnVBMMSDxKs79dmFTcMFcwe",
     "1AHxptK2VVJwPMApaYkJn7Nn6v6hub8AgL",
     "16hRVAHZzYgpa3x8TAMcbqATdHkKq4BU5D",
     "15sHW4drzR8Bvz7DtNUMwY3BFAJDktR46D",
     "1ND44geuAb1P1XQCzuPEUd86NF6NpeSmYv",
+]
+
+[[group]]
+entity = "Binance"
+role = "collecting address at the service"
+confidence = "low"
+note = "It took over 5 or more addresses that had paid this service's labelled wallets before, and is itself emptied whole into those wallets; its newest payments, read on 2026-12-26, do the same. It may be a business customer's own account there rather than a wallet the service runs. Low: it was never seen spent together with other addresses of the service, the sign that tells such an address from another company's own wallet."
+bitcoin = [
+    "1Bnk2rCceEqoteKojjSZKeCJxUd1y2j51R",
     "1HxgfMZ8TtWxueEynqcQbFmKK4FtLM5qmQ",
 ]
 
 [[group]]
 entity = "BtcTurk"
 role = "collecting address at the service"
-note = "It took over 5 or more addresses that had paid this service's labelled wallets before, and is itself emptied whole into those wallets; its newest payments, read on 2026-12-26, do the same. It may be a business customer's own account there rather than a wallet the service runs."
+confidence = "low"
+note = "It took over 5 or more addresses that had paid this service's labelled wallets before, and is itself emptied whole into those wallets; its newest payments, read on 2026-12-26, do the same. It may be a business customer's own account there rather than a wallet the service runs. Low: it was never seen spent together with other addresses of the service, the sign that tells such an address from another company's own wallet."
 bitcoin = [
     "bc1qaz39ya2tv43jrsy048yq0pdj3mxa6yumq4xmt4",
 ]
@@ -4193,7 +4202,8 @@ bitcoin = [
 [[group]]
 entity = "Bybit"
 role = "collecting address at the service"
-note = "It took over 5 or more addresses that had paid this service's labelled wallets before, and is itself emptied whole into those wallets; its newest payments, read on 2026-12-26, do the same. It may be a business customer's own account there rather than a wallet the service runs."
+confidence = "low"
+note = "It took over 5 or more addresses that had paid this service's labelled wallets before, and is itself emptied whole into those wallets; its newest payments, read on 2026-12-26, do the same. It may be a business customer's own account there rather than a wallet the service runs. Low: it was never seen spent together with other addresses of the service, the sign that tells such an address from another company's own wallet."
 bitcoin = [
     "bc1qqnt4td9a8xqrqtswvf6n27x0p8n948l2fgye3r6f3yk2d9838scs77ptr3",
 ]
@@ -4201,7 +4211,8 @@ bitcoin = [
 [[group]]
 entity = "Crypto.com"
 role = "collecting address at the service"
-note = "It took over 5 or more addresses that had paid this service's labelled wallets before, and is itself emptied whole into those wallets; its newest payments, read on 2026-12-26, do the same. It may be a business customer's own account there rather than a wallet the service runs."
+confidence = "low"
+note = "It took over 5 or more addresses that had paid this service's labelled wallets before, and is itself emptied whole into those wallets; its newest payments, read on 2026-12-26, do the same. It may be a business customer's own account there rather than a wallet the service runs. Low: it was never seen spent together with other addresses of the service, the sign that tells such an address from another company's own wallet."
 bitcoin = [
     "12xjTvg1aqK9Jc46N4cxTLiKnCWnDwD4S9",
 ]
@@ -4209,7 +4220,8 @@ bitcoin = [
 [[group]]
 entity = "KuCoin"
 role = "collecting address at the service"
-note = "It took over 5 or more addresses that had paid this service's labelled wallets before, and is itself emptied whole into those wallets; its newest payments, read on 2026-12-26, do the same. It may be a business customer's own account there rather than a wallet the service runs."
+confidence = "low"
+note = "It took over 5 or more addresses that had paid this service's labelled wallets before, and is itself emptied whole into those wallets; its newest payments, read on 2026-12-26, do the same. It may be a business customer's own account there rather than a wallet the service runs. Low: it was never seen spent together with other addresses of the service, the sign that tells such an address from another company's own wallet."
 bitcoin = [
     "bc1qx65xcxz6dfsge2g4eaerercslh83y66wrpm79r",
 ]
