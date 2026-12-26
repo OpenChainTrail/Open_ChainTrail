@@ -158,7 +158,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - About 1.1 million Tron deposit addresses of 48 services are named by who pays their fees, and some 1,800 wallets of 80 services by
   how they work, each rule tested on days not used to make it (ADR-0137).
 - 251 Ethereum and 14 Tron wallets that run copied addresses (address poisoning) are labelled as such, by what they did (ADR-0137).
-- Money paid into THORChain or Maya Protocol since April 2021 is recognised at 2,140 more vaults, on Bitcoin, Ethereum, Arbitrum One, Base and Tron (ADR-0137).
+- Money paid into THORChain or Maya Protocol since April 2021 is recognised at 2,145 more vaults, on Bitcoin, Ethereum, Arbitrum One, Base and Tron (ADR-0137).
 - 117 more collecting wallets of 22 services are named on Ethereum and Tron, found by the deposit addresses that moved to them: Huobi (HTX), Cryptomus, Heleket, BC.Game and others (ADR-0137).
 - 6,052 deposit addresses at Deribit are named on Ethereum, and 454 addresses tagged as phishing or an exploit's carry a warning (ADR-0137).
 - 658 addresses from Taiwanese fraud and money laundering judgments carry a warning with the role the case gave them, and 32 more are

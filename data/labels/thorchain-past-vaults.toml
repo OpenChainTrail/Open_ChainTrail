@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledger)"
 licence = "Ledger facts; found by the project's own test (ADR-0137, addendum)"
 as_of = "2026-12-24"
-description = "2140 vaults (2007 THORChain, 133 Maya Protocol) that were open between 2021-04-13 and 2026-12-24 and that the packs thorchain and mayachain lack, because no refresh of theirs fell on a day the networks' nodes listed them. Found by the notes the networks write into every payment out of a vault. The network is named by the block number of its own that a vault's notes state, by the vaults its funds moved to or from, or by the orders paid into it: on days not read before, 1,417 of 1,417 vaults that already had a name agreed with that number. Their addresses on Ethereum, Arbitrum One, Base and Tron are worked out from the same public key, which a payment on Bitcoin shows; each has been used on its chain, and those the nodes also listed came out right (17 of 17 on Ethereum, 14 of 14 on Tron)."
+description = "2145 vaults (2009 THORChain, 136 Maya Protocol) that were open between 2021-04-13 and 2026-12-24 and that the packs thorchain and mayachain lack, because no refresh of theirs fell on a day the networks' nodes listed them. Found by the notes the networks write into every payment out of a vault. The network is named by the block number of its own that a vault's notes state, by the vaults its funds moved to or from, or by the orders paid into it: on days not read before, 1,417 of 1,417 vaults that already had a name agreed with that number. Their addresses on Ethereum, Arbitrum One, Base and Tron are worked out from the same public key, which a payment on Bitcoin shows; each has been used on its chain, and those the nodes also listed came out right (17 of 17 on Ethereum, 14 of 14 on Tron)."
 category = "bridge"
 confidence = "medium"
 basis = "derived"
@@ -26,6 +26,17 @@ ethereum = [
 [[group]]
 entity = "Maya Protocol"
 role = "past vault address (funds of the network's pools, held by its nodes together)"
+note = "In the days read, first seen in 2023-04. Ten or more payments out on Bitcoin carry the network's own note for a swap paid out or paid back, and the vault's Bitcoin address is the only one spent in each. The network follows from its block number in those notes, from the vaults its funds moved to or from, or from the orders paid into it."
+bitcoin = [
+    "bc1qvl9tf7dsc82f6g76hmdtjzdn73pw5w3wtcwsvj",
+]
+ethereum = [
+    "0x2d4e89304fe516ec7c93784f9e38131d9e6af541",
+]
+
+[[group]]
+entity = "Maya Protocol"
+role = "past vault address (funds of the network's pools, held by its nodes together)"
 note = "In the days read, first seen in 2023-07. Ten or more payments out on Bitcoin carry the network's own note for a swap paid out or paid back, and the vault's Bitcoin address is the only one spent in each. The network follows from its block number in those notes, from the vaults its funds moved to or from, or from the orders paid into it."
 bitcoin = [
     "bc1qqz6935u0kj9ghplqv77q6ast542y6p0yqcd8ej",
@@ -40,11 +51,15 @@ role = "past vault address (funds of the network's pools, held by its nodes toge
 note = "In the days read, first seen in 2023-08. Ten or more payments out on Bitcoin carry the network's own note for a swap paid out or paid back, and the vault's Bitcoin address is the only one spent in each. The network follows from its block number in those notes, from the vaults its funds moved to or from, or from the orders paid into it."
 bitcoin = [
     "bc1q24mca3tnyfr87kn9ceuyltaaqh40fr6rsp32un",
+    "bc1qcnkad5lzktx358qdcuayhe7xhyp9jmvgcmad8v",
     "bc1qhc4ydgsq8vhrnj88ahkl7d07xwrv39pvmkzcld",
+    "bc1qyuqjj98awr7mwwerdvhtfv8srmqt9lhj0zxqjr",
     "bc1qzz4mgm2yl5cfhwp5rhgvdyy62z737sm8rc25ac",
 ]
 ethereum = [
     "0x42b515137b44993a63418e69415e5acbb6176af2",
+    "0xa43c68a3495a3d431857c7a312aab5044cefa6d7",
+    "0xad38777b5297010fe6c719ef15fddf86987c6f95",
     "0xaf4ae9e256d2e625f5d7f66653afc5a35713ffd3",
     "0xe499e7b91d1349a861d09d847551dd9ce9508146",
 ]
@@ -2717,11 +2732,15 @@ note = "In the days read, first seen in 2024-03. Ten or more payments out on Bit
 bitcoin = [
     "bc1qfaprhnsvxmv586zwuyv3dugtegsa8yqzndjuk5",
     "bc1qhal0a2ywtd5qt97zfc2mmjwelxwlshgj85lpc6",
+    "bc1qpg8zcjzrjjnknzkqh2eenyeaxj7qlax6hpy62p",
     "bc1qrca9ta0x2znmqahnwwsfpkddjlg73sn79pcq02",
+    "bc1qtdrfuq4my89fk39lq8u9zp3x8zh9qnk7y3d09l",
     "bc1qwy9467ppep0z8sdmzd5nc3xtt0ygu092tmuz5l",
 ]
 ethereum = [
+    "0x4f2f271e58e94a8e888573c811e626e86b113167",
     "0x65c2036a5606179f9eb52ff97ff474e5d24891e5",
+    "0x7af8607f7f9cba85ea9ae15367e5b21cb9ac4a13",
     "0xbf9e8074438e552bafc7ea8e23854f970aa4a6ea",
     "0xd2cc1bbbb9ab48adb99f6d5bc6cc8ef11d99d25f",
     "0xfc7a552fb07e83fe74b91638505a0b5bdb3e1d00",
