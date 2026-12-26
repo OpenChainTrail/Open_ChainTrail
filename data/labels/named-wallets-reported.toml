@@ -7,7 +7,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (the names are Arkham Intelligence's, read from its public pages by a person; the tests are read from the ledgers)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it for an address (facts, attributed to it; opened one at a time by a person, nothing fetched by a program; ADR-0135)"
 as_of = "2026-12-26"
-description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 122 addresses of 56 services."
+description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 133 addresses of 66 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -888,4 +888,96 @@ role = "wallet of the exchange"
 note = "Arkham Intelligence's public page names this address so. BIT.com belongs to Matrixport. Read on 2026-12-26: it takes in from dozens of addresses and pays OKX and Deribit large sums, as a company's wallet does. The ledger does not say whose it is."
 bitcoin = [
     "bc1q39u0yxprsz6ucq93pgtxksk7ncr4900ypvkwcw",
+]
+
+[[group]]
+entity = "Okpay"
+category = "payment_processor"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. Read on 2026-12-26: its 597 newest payments in came from 582 addresses, and 433 of the 516 million USDT it sent went to one address at Gate, as a payment company's wallet does that keeps its money there. The ledger does not say whose it is."
+tron = [
+    "TKEMiZStBLnCq5ru1a3r7WTKVzfaSu3Mak",
+]
+
+[[group]]
+entity = "Crypto Bot"
+category = "wallet_service"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. Read on 2026-12-26: within days 600 addresses paid it and it paid 518, small sums, as a service's wallet does. The ledger does not say whose it is."
+tron = [
+    "TUeapnPqxRyQB2hePL2mSsm5HEZc7aSiwE",
+]
+
+[[group]]
+entity = "Lemon Cash"
+role = "wallet that collects customers' deposits"
+note = "Arkham Intelligence's public page names this address so. Read on 2026-12-26: 528 addresses paid it, and nearly all goes on to one wallet without a name; it collects and does not pay customers. The ledger does not say whose it is."
+tron = [
+    "TE7RYLrzMFQ73CAmpMq5EUfqa1nj8ZxBq7",
+]
+
+[[group]]
+entity = "YoBit"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. Read on 2026-12-26: 597 addresses paid it and it paid 176, as an exchange's main wallet does. The ledger does not say whose it is."
+tron = [
+    "TQ1yfrDCxqN3VXtxrrK3F1tQdbzYESFUYY",
+]
+
+[[group]]
+entity = "Quidax"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. Read on 2026-12-26: up to 3,000 addresses pay it in a day, and Quidax's collecting wallet named here empties into it. It sends large sums whole to Binance and KuCoin, so Quidax keeps money there."
+bitcoin = [
+    "bc1qus9vl6gs00rk5828feyehrsuc3ujhe9z36ykmz",
+]
+
+[[group]]
+entity = "Quidax"
+role = "wallet that collects customers' deposits"
+note = "Arkham Intelligence's public page names this address a deposit address of Quidax. Read on 2026-12-26: 712 and 1,048 addresses paid it on two days and it sends what it gathers to Quidax's hot wallet named here, so it is the wallet that collects, not one customer's address."
+bitcoin = [
+    "bc1qcgjnpnsnsyklteqmsunv2vm7ww4zs02q9jtdt7",
+]
+
+[[group]]
+entity = "Robinhood"
+role = "wallet of the exchange"
+note = "Arkham Intelligence's public page names this address so. Read on 2026-12-26: 1,136 addresses paid it 786 bitcoin in a day, and it paid 100 bitcoin to Bitstamp, which Robinhood owns."
+bitcoin = [
+    "bc1qjcm02r55a90v88xwe4alew4y4uyft2htvnywv2",
+]
+
+[[group]]
+entity = "Belqi.net"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. Read on 2026-12-26: on two days 216 and 122 of the addresses that paid it already carry Belqi.net's name in the built-in packs."
+bitcoin = [
+    "bc1qhewmcqdzjpmr8ycxcaudpk9s3g49glp7en4uy9",
+]
+
+[[group]]
+entity = "Cobo"
+category = "wallet_service"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. Cobo keeps coins for other companies, so the coins may belong to one of its customers, who is not known. Read on 2026-12-26: 493 addresses paid it in a day and it paid 372. The ledger does not say whose it is."
+bitcoin = [
+    "bc1q0qfzuge7vr5s2xkczrjkccmxemlyyn8mhx298v",
+]
+
+[[group]]
+entity = "B2C2"
+category = "unknown_service"
+role = "wallet of the trading firm"
+note = "Arkham Intelligence's public page names this address so. B2C2 trades with other companies and has no private customers. Read on 2026-12-26: few payments, all large; it withdraws from OKX and paid out 151 and 89 bitcoin in one day. The ledger does not say whose it is."
+bitcoin = [
+    "1PUGTMAwZqt5CG2cgGXD2Jf57kUaGzjrpz",
+]
+
+[[group]]
+entity = "Crypto.com"
+role = "cold wallet"
+note = "Arkham Intelligence's public page names this address so. OpenChainTrail had matched it to Crypto.com before the page was read: 245 of the 534 addresses emptied into it had paid Crypto.com's labelled wallets, and it paid 10 bitcoin to an address Crypto.com publishes as its reserve (7616ab5069fd24591beae1d7a84ee556a0a264572297c07ba88ec7bdcf8eff30, 2025-03-12)."
+bitcoin = [
+    "bc1qlt5nm3kflne7rht4alsnzdzad878ld5rcu4na0",
 ]
