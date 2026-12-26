@@ -56,6 +56,7 @@ use ct_heuristics::btc::shape::{
     CONSOLIDATION_SERVICE_INPUTS, PEEL_CHANGE_MULTIPLE, PEEL_MAX_INPUTS,
     SPEND_INPUTS_PER_RECIPIENT,
 };
+use ct_heuristics::btc::swap_vault::{VAULT_MIN_NOTED, VAULT_MIN_ORDERS};
 use ct_heuristics::listed_swap::{
     PAYOUT_LISTED_AFTER, PAYOUT_LISTED_BEFORE, PAYOUT_LISTED_DONE, PAYOUT_LISTED_HEURISTIC,
     PAYOUT_LISTED_PAID_WITHIN, PAYOUT_LISTED_TRON_OVER,
@@ -457,6 +458,34 @@ fn services() -> Vec<Rule> {
                 .into(),
         },
         Rule {
+            id: "service.swap_vault",
+            name: "Swap network's vault",
+            chains: BITCOIN,
+            section: "3.8",
+            detects: "An address whose own payments carry the notes THORChain, and the networks built like it, \
+                      write into every payment they make: which payment in it answers. Such a network keeps its \
+                      bitcoin at a few addresses, its vaults, and changes them every few days. The trace stops \
+                      there."
+                .into(),
+            thresholds: vec![
+                format!(
+                    "At least {VAULT_MIN_NOTED} payments out noted OUT: or REFUND: on one page of the address's \
+                     newest confirmed history, and each of them spends from this address alone. Medium."
+                ),
+                format!(
+                    "The network is named where a payment noted MIGRATE: links the address to a vault a label \
+                     names, or where at least {VAULT_MIN_ORDERS} swap orders it received name an account of one \
+                     network and none of the other; not where the two disagree."
+                ),
+                "Read on the page the deposit-address rule reads, without a request of its own; at a busy \
+                 wallet on the page read beside the trace, and then said beside it."
+                    .into(),
+            ],
+            limits: "Anyone could write such notes on purpose. A vault opened a short time ago has made too few \
+                     such payments and is not recognised."
+                .into(),
+        },
+        Rule {
             id: "service.busy_wallet",
             name: "Busy wallet",
             chains: ACCOUNT,
@@ -663,6 +692,11 @@ fn named_by_others() -> Vec<Rule> {
                     .into(),
                 "Confidence: the label's where a coin of the change address was spent in the transaction too, \
                  otherwise at most Medium."
+                    .into(),
+                "Where no label says so but the ledger was counted (27 addresses): the payment must spend the coins \
+                 of two addresses or more, pay two outputs, and leave that address less than each coin spent; at \
+                 most Medium. Not where it looks like several people's transaction, nor where a coin spent carries \
+                 another service's name."
                     .into(),
                 "Not where such labels name two services in one transaction, not for a coin at the change address \
                  itself, and, where no coin of that address was spent in it, not where at least half of the input \

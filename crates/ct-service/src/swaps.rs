@@ -1,7 +1,8 @@
 //! Where a forward trace paid into a service that swaps coins across chains, what the service
 //! paid out for that payment, and on which chain. Two services keep a public record that says
 //! so: THORChain, below (ADR-0104, TRACING.md §4.8), and NEAR Intents, in [`intents`] (ADR-0125,
-//! §4.9).
+//! §4.9). Of a third, Bridgers, the Bitcoin payments themselves say it, in both directions, in
+//! [`bridgers`] (ADR-0147, §4.12).
 //!
 //! Three kinds of knowledge, kept apart in the view:
 //! - the network's own record of the payment (one request to a THORChain node): a statement
@@ -33,6 +34,7 @@ use futures_util::future::join;
 use crate::error::short_reason;
 use crate::views::{AssetView, SwapOutView, SwapSeen, SwapStatus, SwapView};
 
+mod bridgers;
 mod intents;
 
 /// The name the label data gives the network's vaults and routers.
@@ -90,8 +92,8 @@ fn memo_of(tx: &UtxoTx) -> Option<String> {
         .find_map(|o| op_return_text(&o.script_pubkey))
 }
 
-/// The notes of a finished Bitcoin trace, `now` in unix time: both services at once, whose
-/// records are kept by different hosts.
+/// The notes of a finished Bitcoin trace, `now` in unix time: the two services with a record at
+/// once, whose records are kept by different hosts.
 pub(crate) async fn of_bitcoin(
     readers: &Readers<'_>,
     labels: &LabelIndex,
@@ -103,6 +105,8 @@ pub(crate) async fn of_bitcoin(
     let near = intents::bitcoin_payments(labels, report, txs, now);
     let (mut all, more) = join(thor, intents::notes(readers, near)).await;
     all.extend(more);
+    // After them: it asks the readers of the same chains.
+    all.extend(bridgers::notes(readers, bridgers::payments(report, txs), now).await);
     all
 }
 
@@ -420,6 +424,7 @@ fn view(service: &str, d: &Deposit, status: SwapStatus) -> SwapView {
         leads: d.leads.clone(),
         address: d.address.to_string(),
         deposit_tx: d.tx.clone(),
+        back: false,
         unspent: false,
         asset: AssetView::from(&d.asset),
         amount: d.whole.to_string(),

@@ -91,6 +91,15 @@ export function CaseReportPanel({ file, onClose }: { file: CaseFile; onClose: ()
     setPicked(next);
     rememberSections(next);
   };
+  const toggleAll = (ids: ReadonlySet<ReportSection>) => {
+    const next = new Set([...picked, ...ids]);
+    setPicked(next);
+    rememberSections(next);
+  };
+  /** The person's own notes that no ticked part prints. */
+  const unprinted =
+    (picked.has("notes") || !file.notes.trim() ? 0 : 1) +
+    (picked.has("item_notes") ? 0 : file.traces.filter((t) => t.note.trim()).length + file.annotations.length);
   const save = async (format: "pdf" | "html" | "xlsx") => {
     if (!data.data) return;
     setError(null);
@@ -198,6 +207,14 @@ export function CaseReportPanel({ file, onClose }: { file: CaseFile; onClose: ()
             <span>{s.name}</span>
           </label>
         ))}
+        {unprinted > 0 && (
+          <p className="small report-notes-offer" role="status">
+            You wrote {formatInt(unprinted)} note{unprinted === 1 ? "" : "s"} that the report would leave out.{" "}
+            <button type="button" className="linklike small" onClick={() => toggleAll(OWN_NOTES)} data-include-notes>
+              Include {unprinted === 1 ? "it" : "them"}
+            </button>
+          </p>
+        )}
         <details className="fold report-parts-what">
           <summary>What each part holds</summary>
           <dl className="small">

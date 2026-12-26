@@ -5,7 +5,7 @@ import ethForward from "../../fixtures/synthetic-eth_trace_forward.json";
 import type { AccountTraceView, TraceView } from "../api/types";
 import { stoppedAtSeed } from "../api/mock";
 import { busyStoppedText } from "./busyStart";
-import { goOn, historyToRead, limitLeads, readOn, tronReadOnWait } from "./goOn";
+import { goOn, historyToRead, limitLeads, readOn, readsOnFirst, tronReadOnWait } from "./goOn";
 import { fromAccount, fromBtc } from "./model";
 import { type Route, href, parseRoute } from "./route";
 
@@ -80,6 +80,14 @@ describe("the address paid is just past what a trace reads", () => {
     expect(busyStoppedText(t, true)).toBe(
       "Where your 250,000 USDT went from there is not known: the address has more than the 2,000 movements this trace reads of one address.",
     );
+  });
+
+  it("is the page's main button only where the address is a little past the limit", () => {
+    expect(readsOnFirst(fromAccount(at(2310)))).toBe(true);
+    expect(readsOnFirst(fromAccount(at(3_600)))).toBe(true);
+    expect(readsOnFirst(fromAccount(at(3_700)))).toBe(false);
+    expect(readsOnFirst(fromAccount(at(250_000)))).toBe(false);
+    expect(readsOnFirst(fromAccount({ ...at(2310), report: view.report }))).toBe(false);
   });
 
   it("says the wait on Tron, with and without its free keys, longer for a longer history", () => {

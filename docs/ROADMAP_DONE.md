@@ -442,6 +442,8 @@ order. It is a record: an item is added when it is finished and not changed afte
       (`ct-heuristics/src/payout_match.rs`, `ct-service/src/payout_match.rs`), said beside the trace as "possibly"
       and followed only by "Follow it" (`lib/payoutMatch.ts`, `components/PayoutMatch.tsx`)
 - [x] A payment through SideShift followed by its exact amounts in the saved public list (ADR-0128)
+- [x] Swaps through Bridgers followed both ways by the note the payment carries (ADR-0147)
+- [x] THORChain's and Maya's Bitcoin vaults told by the notes in their own payments (ADR-0148)
 - [x] A payment into NEAR Intents followed to the other chain (ADR-0125): the payment in, the swap and the address
       paid from NEAR's public ledger (`ct-providers/src/near.rs`, `ct-core/src/intents.rs`), the payment itself from
       the chain it is on; a Bitcoin trace ends where the service spends the coin in another customer's payout

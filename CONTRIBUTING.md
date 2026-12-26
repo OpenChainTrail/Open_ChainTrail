@@ -79,9 +79,9 @@ review as any other change. An AI's pull request is held to every rule on this p
   every test still passing is a gap: add the test that fails without it. A mutation tool does this
   at scale, e.g. `cargo install cargo-mutants` then
   `cargo mutants -p ct-verify --file crates/ct-verify/src/btc/check.rs -- --lib --test btc_verify`;
-  23 such gaps were found there by hand in December 2026. The fact checker, the readers' parsers, the
-  label index, the heuristics and the trace engines get one every week, and the UI's amount, model,
-  route-table and report code a StrykerJS run (`.github/workflows/mutants.yml`; locally
+  23 such gaps were found there by hand in December 2026. A job set for every
+  Sunday does it for the fact checker, the readers' parsers, the label index, the heuristics and the
+  trace engines, and with StrykerJS for the UI's amount, model, route-table and report code (`.github/workflows/mutants.yml`; locally
   `npx stryker run --mutate src/lib/format.ts` in `app/ui`): reading their missed mutants is a good
   first contribution too. A weekly coverage report (`coverage.yml`, `npm run coverage` in `app/ui`)
   shows which lines no test runs; it is a place to look, never a target.

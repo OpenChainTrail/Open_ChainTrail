@@ -6,6 +6,7 @@
 // timestamp) and Picture (the graph as a PNG; your pictures). What each saves is in exports.ts.
 
 import { formatInt } from "../../lib/format";
+import { addNotesText } from "../../lib/reportAbout";
 import { SCENE_CHOICE, SCENE_CHOICE_WHY } from "../../lib/scenePref";
 import type { Exports } from "./exports";
 import { type Handover, HandoverButton } from "./handover";
@@ -92,14 +93,14 @@ export function ExportMenu({
               <input type="checkbox" checked={ex.scene} onChange={(e) => ex.chooseScene(e.target.checked)} />
               {SCENE_CHOICE}
             </label>
-            {ex.hasNotes && (
+            {ex.notesCount > 0 && (
               <label
                 className="export-check"
                 title="Your notes on the case, on this trace and on its addresses and transactions. They were written for you, so a report prints them only when this is ticked; it goes for the full reports, the report to hand over and the evidence bundle"
                 onClick={(e) => e.stopPropagation()}
               >
                 <input type="checkbox" checked={ex.withNotes} onChange={(e) => ex.setWithNotes(e.target.checked)} data-with-notes />
-                Add my notes
+                {addNotesText(ex.notesCount)}
               </label>
             )}
           </div>

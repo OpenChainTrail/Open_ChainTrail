@@ -47,6 +47,9 @@ pub struct HttpConfig {
     /// once, since trying again within seconds only prolongs it. A key set for the host lifts
     /// this.
     pub refused_rests: HashMap<String, Duration>,
+    /// Least time between two requests of one kind, beside the host's own gap: a host can hold
+    /// one of its questions to a limit of its own.
+    pub kind_gaps: &'static [KindGap],
     /// The proxy every request goes through (`http://`, `https://` or `socks5h://`, the last
     /// for Tor; as [`parse_proxy`] gives it), from Settings; `None` connects directly (the system's
     /// proxy variables still apply). Defaults to the one set with [`set_proxy`].
@@ -260,6 +263,7 @@ impl Default for HttpConfig {
             keyed_intervals: HashMap::new(),
             unreachable_rest: None,
             refused_rests: HashMap::new(),
+            kind_gaps: &[],
             proxy: configured_proxy(),
             proxy_error: configured_proxy_error(),
             max_body: MAX_BODY_BYTES,
@@ -351,6 +355,28 @@ pub struct HttpClient {
     inner: reqwest::Client,
     config: Arc<HttpConfig>,
     hosts: Arc<Mutex<HashMap<String, HostPace>>>,
+    /// When the next request of each of `HttpConfig::kind_gaps` may start.
+    kinds: Arc<Vec<Mutex<Option<Instant>>>>,
+}
+
+/// One kind of request with a gap of its own: every path of `host` that begins with `path`, or
+/// with `last_part` only those with one more part after it. A request of two kinds keeps both.
+#[derive(Debug, Clone, Copy)]
+pub struct KindGap {
+    pub host: &'static str,
+    pub path: &'static str,
+    pub last_part: bool,
+    pub gap: Duration,
+}
+
+impl KindGap {
+    fn is(&self, url: &reqwest::Url) -> bool {
+        url.host_str() == Some(self.host)
+            && url
+                .path()
+                .strip_prefix(self.path)
+                .is_some_and(|rest| !self.last_part || !(rest.is_empty() || rest.contains('/')))
+    }
 }
 
 /// Longest extra gap a refusing host gets between requests.
@@ -479,10 +505,12 @@ impl HttpClient {
             source_name: "http client".into(),
             detail: e.to_string(),
         })?;
+        let kinds = config.kind_gaps.iter().map(|_| Mutex::default()).collect();
         Ok(HttpClient {
             inner,
             config: Arc::new(config),
             hosts: Arc::new(Mutex::new(HashMap::new())),
+            kinds: Arc::new(kinds),
         })
     }
 
@@ -677,10 +705,14 @@ impl HttpClient {
         bearer: Option<&str>,
     ) -> Result<Vec<u8>> {
         self.proxy_usable(source_name)?;
-        let host = reqwest::Url::parse(url)
-            .ok()
+        let parsed = reqwest::Url::parse(url).ok();
+        let host = (parsed.as_ref())
             .and_then(|u| u.host_str().map(str::to_string))
             .ok_or_else(|| ProviderError::InvalidInput(format!("bad url: {url}")))?;
+        let kinds: Vec<usize> = (self.config.kind_gaps.iter().enumerate())
+            .filter(|(_, k)| parsed.as_ref().is_some_and(|u| k.is(u)))
+            .map(|(i, _)| i)
+            .collect();
         // Under way until this returns, its retries included: what a check says it waits for.
         let _under_way = crate::requests::asking(source_name);
 
@@ -695,7 +727,7 @@ impl HttpClient {
             // A resting host is not asked, and takes no slot (checked again after the wait,
             // in case another request put it to rest meanwhile).
             self.may_ask(source_name, &host, key.is_some()).await?;
-            self.wait_for_slot(&host).await;
+            self.wait_for_turn(&host, &kinds).await;
             self.may_ask(source_name, &host, key.is_some()).await?;
             let mut request = match body {
                 Some(b) => self
@@ -890,6 +922,24 @@ impl HttpClient {
             .filter_map(|p| p.rest_left(now))
             .max()
             .unwrap_or(Duration::ZERO)
+    }
+
+    /// Waits for the host's slot, and first for the gap of each kind the request is of
+    /// (ascending, so that two requests never wait for each other). They are held through every
+    /// wait, so a gap is counted from when the last such request really went out.
+    async fn wait_for_turn(&self, host: &str, kinds: &[usize]) {
+        let mut held = Vec::with_capacity(kinds.len());
+        for &k in kinds {
+            let next = self.kinds[k].lock().await;
+            if let Some(at) = *next {
+                sleep_until(at).await;
+            }
+            held.push((next, self.config.kind_gaps[k].gap));
+        }
+        self.wait_for_slot(host).await;
+        for (mut next, gap) in held {
+            *next = Some(Instant::now() + gap);
+        }
     }
 
     async fn wait_for_slot(&self, host: &str) {
@@ -1871,6 +1921,49 @@ mod tests {
         let seen = http.get_text("t", &url).await.unwrap();
         h.await.unwrap();
         assert!(!seen.contains("k-123"));
+    }
+
+    /// TronGrid suspends a caller sooner for its account requests than for its node's: those keep
+    /// a gap of their own, and hold up nothing else (the node's requests, other hosts).
+    #[tokio::test]
+    async fn one_kind_of_request_keeps_its_own_gap() {
+        let config = crate::public_http_config();
+        // How long after the last such request each may go out.
+        let gap = |rest: &str| {
+            let u = reqwest::Url::parse(&format!("https://{rest}")).unwrap();
+            let kinds = config.kind_gaps.iter().filter(|k| k.is(&u));
+            kinds.map(|k| k.gap.as_millis()).max().unwrap_or(0)
+        };
+        assert_eq!(gap("api.trongrid.io/v1/accounts/TAddr"), 1100);
+        let list = "api.trongrid.io/v1/accounts/TAddr/transactions/trc20?limit=200";
+        assert_eq!(gap(list), 650);
+        assert_eq!(gap("api.trongrid.io/wallet/getblock"), 0);
+        assert_eq!(gap("localhost/v1/accounts/TAddr"), 0);
+
+        const GAP: Duration = Duration::from_millis(300);
+        let http = HttpClient::new(HttpConfig {
+            min_interval: Duration::ZERO,
+            kind_gaps: &[KindGap {
+                host: "h",
+                path: "/a/",
+                last_part: false,
+                gap: GAP,
+            }],
+            ..HttpConfig::default()
+        })
+        .unwrap();
+        let start = Instant::now();
+        let clone = http.clone();
+        let ((), (), after) = tokio::join!(
+            http.wait_for_turn("h", &[0]),
+            clone.wait_for_turn("h", &[0]),
+            async {
+                http.wait_for_turn("h", &[]).await;
+                start.elapsed()
+            }
+        );
+        assert!(after < GAP, "{after:?}");
+        assert!(start.elapsed() >= GAP);
     }
 
     /// A host that refuses for minutes (`HttpConfig::refused_rests`): one refusal ends the

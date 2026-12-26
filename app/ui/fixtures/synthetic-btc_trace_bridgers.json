@@ -1,0 +1,324 @@
+{
+  "report": {
+    "direction": "forward",
+    "seed": "b41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0b:0",
+    "seed_amount": 5000000,
+    "seed_outputs": [
+      {
+        "txid": "b41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0b",
+        "vout": 0,
+        "address": {
+          "chain": "bitcoin",
+          "value": "1BcktgV7EjHmxEwQDFFhhztzNqZkd5gdm"
+        },
+        "amount": 5000000,
+        "time": 1797017000,
+        "traced": 5000000
+      }
+    ],
+    "allocation": "pro_rata",
+    "min_amount": 5000,
+    "config": {
+      "direction": "forward",
+      "max_hops": 8,
+      "max_txs": 100,
+      "min_amount": null,
+      "check_addresses": true,
+      "stop_confidence": "medium",
+      "seed_share": null,
+      "mixed_in": null,
+      "continued_from": null
+    },
+    "leads": [
+      {
+        "kind": {
+          "kind": "endpoint"
+        },
+        "title": "Bridgers (swap service)",
+        "category": "swap_service",
+        "address": {
+          "chain": "bitcoin",
+          "value": "bc1qjn7e2xk99m4g4d4j3hszxqfh4uk585jq5m6dt7"
+        },
+        "via": {
+          "chain": "bitcoin",
+          "value": "bc1qjn7e2xk99m4g4d4j3hszxqfh4uk585jq5m6dt7"
+        },
+        "txid": "b41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0c",
+        "vout": null,
+        "mixed_in": null,
+        "amount": 4000000,
+        "certain": 4000000,
+        "first_time": 1797020000,
+        "hops": 1,
+        "confidence": "high",
+        "claim": {
+          "kind": "attribution",
+          "source": "b",
+          "confidence": "high",
+          "as_of": null,
+          "url": "https://example.org"
+        },
+        "path": [
+          "b41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0b",
+          "b41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0c"
+        ]
+      },
+      {
+        "kind": {
+          "kind": "at_rest"
+        },
+        "title": "Funds at rest (unspent)",
+        "category": null,
+        "address": {
+          "chain": "bitcoin",
+          "value": "1GvdqXEAMbSARrubpNP44Vqz4kr6TDPgC"
+        },
+        "via": {
+          "chain": "bitcoin",
+          "value": "1GvdqXEAMbSARrubpNP44Vqz4kr6TDPgC"
+        },
+        "txid": "b41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0c",
+        "vout": 1,
+        "mixed_in": null,
+        "amount": 990000,
+        "certain": 990000,
+        "first_time": 1797020000,
+        "hops": 1,
+        "confidence": "certain",
+        "claim": {
+          "kind": "fact"
+        },
+        "path": [
+          "b41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0b",
+          "b41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0c"
+        ]
+      }
+    ],
+    "flows": [
+      {
+        "txid": "b41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0c",
+        "hop": 1,
+        "time": 1797020000,
+        "from": {
+          "chain": "bitcoin",
+          "value": "1BcktgV7EjHmxEwQDFFhhztzNqZkd5gdm"
+        },
+        "to": {
+          "chain": "bitcoin",
+          "value": "bc1qjn7e2xk99m4g4d4j3hszxqfh4uk585jq5m6dt7"
+        },
+        "from_coin": "b41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0b:0",
+        "to_coin": "b41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0c:0",
+        "mixed_in": null,
+        "amount": 4000000,
+        "role": {
+          "role": "payment"
+        },
+        "peel": false,
+        "note": null
+      },
+      {
+        "txid": "b41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0c",
+        "hop": 1,
+        "time": 1797020000,
+        "from": {
+          "chain": "bitcoin",
+          "value": "1BcktgV7EjHmxEwQDFFhhztzNqZkd5gdm"
+        },
+        "to": {
+          "chain": "bitcoin",
+          "value": "1GvdqXEAMbSARrubpNP44Vqz4kr6TDPgC"
+        },
+        "from_coin": "b41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0b:0",
+        "to_coin": "b41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0c:1",
+        "mixed_in": null,
+        "amount": 990000,
+        "role": {
+          "role": "payment"
+        },
+        "peel": false,
+        "note": null
+      }
+    ],
+    "labels_seen": [],
+    "stats": {
+      "txs_examined": 2,
+      "addresses_checked": 1,
+      "fees": 10000,
+      "below_threshold": 0,
+      "peel_steps": 0,
+      "budget_exhausted": false,
+      "address_checks_failed": 0,
+      "address_checks_skipped": 0,
+      "start_input_checks_failed": 0,
+      "chain_txs": 0
+    },
+    "small_branches": []
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "1BcktgV7EjHmxEwQDFFhhztzNqZkd5gdm",
+        "kind": "address",
+        "address": "1BcktgV7EjHmxEwQDFFhhztzNqZkd5gdm",
+        "txid": null,
+        "label": "1BcktgV7…kd5gdm",
+        "seed": true,
+        "hop": 0,
+        "entity": null,
+        "category": null,
+        "confidence": null,
+        "lead": null,
+        "amount_in": 0,
+        "amount_out": 4990000
+      },
+      {
+        "id": "bc1qjn7e2xk99m4g4d4j3hszxqfh4uk585jq5m6dt7",
+        "kind": "address",
+        "address": "bc1qjn7e2xk99m4g4d4j3hszxqfh4uk585jq5m6dt7",
+        "txid": null,
+        "label": "Bridgers (swap service)",
+        "seed": false,
+        "hop": 1,
+        "entity": "Bridgers (swap service)",
+        "category": "swap_service",
+        "confidence": "high",
+        "lead": {
+          "index": 0,
+          "kind": {
+            "kind": "endpoint"
+          },
+          "title": "Bridgers (swap service)",
+          "amount": 4000000,
+          "confidence": "high",
+          "others": []
+        },
+        "amount_in": 4000000,
+        "amount_out": 0
+      },
+      {
+        "id": "1GvdqXEAMbSARrubpNP44Vqz4kr6TDPgC",
+        "kind": "address",
+        "address": "1GvdqXEAMbSARrubpNP44Vqz4kr6TDPgC",
+        "txid": null,
+        "label": "1GvdqXEA…6TDPgC",
+        "seed": false,
+        "hop": 1,
+        "entity": null,
+        "category": null,
+        "confidence": "certain",
+        "lead": {
+          "index": 1,
+          "kind": {
+            "kind": "at_rest"
+          },
+          "title": "Funds at rest (unspent)",
+          "amount": 990000,
+          "confidence": "certain",
+          "others": []
+        },
+        "amount_in": 990000,
+        "amount_out": 0
+      }
+    ],
+    "edges": [
+      {
+        "id": "b41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0c|1BcktgV7EjHmxEwQDFFhhztzNqZkd5gdm|bc1qjn7e2xk99m4g4d4j3hszxqfh4uk585jq5m6dt7",
+        "source": "1BcktgV7EjHmxEwQDFFhhztzNqZkd5gdm",
+        "target": "bc1qjn7e2xk99m4g4d4j3hszxqfh4uk585jq5m6dt7",
+        "txid": "b41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0c",
+        "hop": 1,
+        "time": 1797020000,
+        "amount": 4000000,
+        "role": {
+          "role": "payment"
+        },
+        "peel": false,
+        "note": null
+      },
+      {
+        "id": "b41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0c|1BcktgV7EjHmxEwQDFFhhztzNqZkd5gdm|1GvdqXEAMbSARrubpNP44Vqz4kr6TDPgC",
+        "source": "1BcktgV7EjHmxEwQDFFhhztzNqZkd5gdm",
+        "target": "1GvdqXEAMbSARrubpNP44Vqz4kr6TDPgC",
+        "txid": "b41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0c",
+        "hop": 1,
+        "time": 1797020000,
+        "amount": 990000,
+        "role": {
+          "role": "payment"
+        },
+        "peel": false,
+        "note": null
+      }
+    ]
+  },
+  "generated_at": 1797106400,
+  "data": null,
+  "swaps": [
+    {
+      "service": "Bridgers",
+      "leads": [
+        0
+      ],
+      "address": "bc1qjn7e2xk99m4g4d4j3hszxqfh4uk585jq5m6dt7",
+      "deposit_tx": "b41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0cb41d6e0c",
+      "asset": {
+        "symbol": "BTC",
+        "decimals": 8,
+        "contract": null
+      },
+      "amount": "4000000",
+      "traced": "4000000",
+      "record": {
+        "status": "recorded",
+        "memo": "aB3:to:USDT(TRON):TAcN9gFvXZAxsWQQzWWbydBmscBHnEi5nZ",
+        "pending": false,
+        "outs": [
+          {
+            "chain": "tron",
+            "chain_name": "Tron",
+            "recipient": "TAcN9gFvXZAxsWQQzWWbydBmscBHnEi5nZ",
+            "tx": "7c0de5017c0de5017c0de5017c0de5017c0de5017c0de5017c0de5017c0de501",
+            "refund": false,
+            "symbol": "USDT",
+            "recorded": "",
+            "decimals": null,
+            "shown": {
+              "seen": "paid",
+              "asset": {
+                "symbol": "USDT",
+                "decimals": 6,
+                "contract": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+              },
+              "amount": "3940000000",
+              "traced": "3940000000",
+              "time": 1797020095,
+              "confirmed": true,
+              "names_deposit": null,
+              "matched": {
+                "payer": "TJ4KeiGTvTX4wRUgLARiwr8rGLaurmVkdZ",
+                "seconds": 95
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "start_payers": [
+    {
+      "tx": "b41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0bb41d6e0b",
+      "addresses": [
+        "16Jswqk47s9PUcyCc88MMVwzgvHPvtEpf"
+      ],
+      "count": 1,
+      "unnamed_inputs": 0,
+      "newly_mined": false
+    }
+  ],
+  "output_values": [
+    4000000,
+    990000
+  ]
+}

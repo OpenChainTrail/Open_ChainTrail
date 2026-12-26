@@ -1,7 +1,8 @@
-// A payment into a service that swaps coins across chains (ADR-0104, ADR-0125): one sentence, each payment
+// A payment into a service that swaps coins across chains (ADR-0104, ADR-0125, ADR-0147): one sentence, each payment
 // out with what the other chain shows and "Continue on …", the rest on click (ADR-0055). The
 // report prints the same words. The trace's own end keeps its name: this is said beside it.
 
+import { BRIDGERS } from "../lib/bridgers";
 import type { SwapNote } from "../lib/swaps";
 import { href } from "../lib/route";
 
@@ -26,7 +27,7 @@ export function SwapNotice({ note }: { note: SwapNote }) {
         </p>
       )}
       <details className="fold">
-        <summary>What the record says, and what was checked</summary>
+        <summary>What the {note.found.service === BRIDGERS ? "note" : "record"} says, and what was checked</summary>
         {note.outs.map((o) => (
           <p key={`${o.out.chain_name}:${o.out.tx ?? o.out.recipient}`} className={o.state === "differs" ? "warn" : undefined}>
             {o.text}

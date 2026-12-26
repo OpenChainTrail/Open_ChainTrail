@@ -22,7 +22,7 @@ import { type ReactNode, Suspense, lazy, useCallback, useContext, useEffect, use
 import type { Verification, VerifyRequest } from "../api/types";
 import { type BoardView, levelViews, moreViews, shownView, storeBoardView } from "../lib/boardView";
 import { type Camera, sameCamera } from "../lib/camera";
-import { LIST_FROM, endsOf, routesOf } from "../lib/ends";
+import { LIST_FROM, behind, endsOf, routesOf } from "../lib/ends";
 import { partialNotes } from "../lib/export";
 import { useFactCheck } from "../lib/factCheck";
 import { formatInt } from "../lib/format";
@@ -44,6 +44,7 @@ import { useSavedTraceInCase } from "./FindingsTray";
 import { parseFollows, useFollows } from "./Follows";
 import type { GraphControls, OpeningFit, Selection } from "./GraphCanvas";
 import { PointMenu } from "./PointMenu";
+import { senderOffer } from "../lib/reportAbout";
 import { AboutSheet } from "./ReportAbout";
 import type { Saveable } from "./SaveToCase";
 import { SnipSheet } from "./SnipSheet";
@@ -270,7 +271,7 @@ function Board({
   useKeepViewState({ lead: selectedLead, hideBp, simplify, mainOnly, expanded, view: chosenView, camera, picked, ws, pins, follows: fl.kept }, onViewState);
   // Snips (ADR-0075) and the reports: the board's pictures.
   const pictures = useBoardPictures(trace, savedTrace, caseCtx);
-  const ex = useExports({ trace, own, report, caseCtx, savedTrace, check, verifyTarget, pictures, followed: fl.parts, said: setSaid, graph: { controls, display, hideBp } });
+  const ex = useExports({ trace, report, caseCtx, savedTrace, check, verifyTarget, pictures, followed: fl.parts, said: setSaid, graph: { controls, display, hideBp } });
   // "Report to hand over" (ADR-0089): the short report, its facts checked first.
   const handover = useHandoverReport(trace, check, ex, setSaid);
   const snip = useSnip({ view, notDrawn: small !== null, tabs, controls, trace, fl, selectedLead, firstLead, out: drawing.out, savedTrace, pictures });
@@ -375,7 +376,7 @@ function Board({
     said: setSaid,
     letGo: ({ off, keep, from }) => {
       drawing.setFound({ nodes: new Set(), edges: new Set() });
-      if (off) board.untick(off);
+      if (off) board.untick(behind(bt, board.ticked, off));
       else if (from !== "list") board.clear();
       const end = selectedLead === null ? undefined : nodeForLead(bt, selectedLead);
       if (selectedLead !== null && (off ? off.some((id) => leadPath(bt, selectedLead).nodes.has(id)) : keep ? !(end && keep.includes(end.id)) : false)) setSelectedLead(null);
@@ -449,6 +450,7 @@ function Board({
     change,
     said: setSaid,
     selectedLead,
+    untick: board.untick,
     setSelectedLead,
     expand,
     setExpanded,
@@ -571,10 +573,10 @@ function Board({
             />
           )}
           {handover.asking !== false && (
-            <AboutSheet chain={trace.chain} initial={ex.aboutStart} carried={ex.aboutCarried} inCase={ex.inCase} savedCopy={ex.savedCopy} save={handover.keepAndMake} onSkip={handover.skip} onClose={handover.cancel} opener={handover.asking ?? opener} />
+            <AboutSheet chain={trace.chain} sender={senderOffer(trace)} notes={ex.notesCount > 0 ? { count: ex.notesCount, on: ex.withNotes, set: ex.setWithNotes } : undefined} initial={ex.aboutStart} carried={ex.aboutCarried} inCase={ex.inCase} savedCopy={ex.savedCopy} save={handover.keepAndMake} onSkip={handover.skip} onClose={handover.cancel} opener={handover.asking ?? opener} />
           )}
           {ex.aboutOpen && (
-            <AboutSheet chain={trace.chain} initial={ex.aboutStart} carried={ex.aboutCarried} inCase={ex.inCase} savedCopy={ex.savedCopy} save={ex.keepAbout} onClose={() => ex.setAboutOpen(false)} opener={opener} />
+            <AboutSheet chain={trace.chain} sender={senderOffer(trace)} notes={ex.notesCount > 0 ? { count: ex.notesCount, on: ex.withNotes, set: ex.setWithNotes } : undefined} initial={ex.aboutStart} carried={ex.aboutCarried} inCase={ex.inCase} savedCopy={ex.savedCopy} save={ex.keepAbout} onClose={() => ex.setAboutOpen(false)} opener={opener} />
           )}
         </div>
         {partial.length > 0 && (

@@ -8,6 +8,7 @@ mod label_commands;
 mod queries;
 mod recall;
 mod same_key;
+mod swap_vault;
 
 use super::*;
 use ct_core::LabelLookup;

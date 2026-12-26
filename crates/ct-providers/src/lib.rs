@@ -146,6 +146,27 @@ pub const KEYED_HOST_INTERVALS: &[(&str, std::time::Duration)] = &[
     (NEAR_RPC_HOST, std::time::Duration::from_millis(200)),
 ];
 
+/// TronGrid holds its own lists (`/v1/`) to a tighter limit than its node's requests, and what an
+/// address is (`/v1/accounts/{address}`) to a tighter one still; going over suspends every request
+/// for 30 seconds. Measured with a key on 2026-12-26: the lists were refused within six requests
+/// 0.4 and 0.45 seconds apart and never at 0.6 to 0.7 (74 requests); the look-up of an address was
+/// refused at the second or third 0.5 and 0.65 seconds apart and never at 1.1 (28 requests); the
+/// two in turn, 0.65 seconds apart, passed (24). The node took 12 at 0.4.
+const KIND_GAPS: &[http::KindGap] = &[
+    http::KindGap {
+        host: TRONGRID_HOST,
+        path: "/v1/accounts/",
+        last_part: true,
+        gap: std::time::Duration::from_millis(1100),
+    },
+    http::KindGap {
+        host: TRONGRID_HOST,
+        path: "/v1/",
+        last_part: false,
+        gap: std::time::Duration::from_millis(650),
+    },
+];
+
 /// How long FastNEAR is left alone after it refuses this client without a key (ADR-0125).
 /// Measured on 2026-12-24: the list of transfers answers 10 requests of one internet address,
 /// 0.4 or 1.5 seconds apart alike, and then none for more than 7 minutes.
@@ -186,7 +207,10 @@ pub fn is_tron_key(key: &str) -> bool {
 /// The shared HTTP settings with [`PUBLIC_HOST_INTERVALS`] and [`PUBLIC_HOST_TIMEOUTS`]
 /// applied.
 pub fn public_http_config() -> HttpConfig {
-    let mut config = HttpConfig::default();
+    let mut config = HttpConfig {
+        kind_gaps: KIND_GAPS,
+        ..HttpConfig::default()
+    };
     for (host, gap) in KEYED_HOST_INTERVALS {
         config.keyed_intervals.insert((*host).to_string(), *gap);
     }

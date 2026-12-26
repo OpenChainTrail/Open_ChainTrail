@@ -118,6 +118,9 @@ export function leadTitle(title: string, kind: LeadKind): string {
   if (kind.kind === "unexplored" && kind.stop.reason === "at_start") return AT_START_NAME;
   const busy = kind.kind === "unexplored" ? historyLimit(kind.stop) : null;
   if (busy) return `Not followed: too busy to follow (more than ${formatInt(busy.limit)} movements of ${busy.symbol})`;
+  // The name is the contract's own word for itself, so "not identified" beside it reads as a contradiction.
+  const own = /^Sent to a contract: (.+) \(not identified\)$/.exec(title)?.[1];
+  if (own) return `Sent to a contract that calls itself ${own}`;
   // One word for a step, on screen and in reports: the engine's "hop limit" stays in its record.
   return kind.kind === "unexplored" && kind.stop.reason === "hop_limit" ? title.replace("hop limit reached", "step limit reached") : title;
 }
@@ -237,6 +240,8 @@ export function leadKindExplanation(
         return `The funds ${back ? "came from" : "reached"} an address whose script holds a key that a service puts into all its shared-signature addresses. The service can be asked whose account it belongs to.`;
       if (claim?.kind === "inference" && claim.heuristic === "label.same_key")
         return `The funds ${back ? "came from" : "reached"} an address without a label of its own. The private key that runs it also runs an address labelled as a service's on another chain, so whoever holds the one holds the other.`;
+      if (claim?.kind === "inference" && claim.heuristic === "service.swap_vault")
+        return "The funds reached an address whose own payments carry the notes a swap network like THORChain writes: likely one of its vaults, which pools what it is paid and pays out on another chain. It has no customer accounts to ask about: where the money went is in the network's own record of the swap.";
       if (category === "bridge")
         return back
           ? "The funds came out of a bridge or a swap network, which pays out from pooled funds on this chain what was paid in on another. It usually has no customer accounts to ask about: where the money came from is on the other chain."
@@ -296,6 +301,7 @@ const HEURISTIC_NAMES: Record<string, string> = {
   "service.tx_shape": "transaction shape (service behaviour)",
   "label.same_wallet": "a label on the same wallet",
   "label.change_address": "where the transaction returned its change (an address labelled as the service's own)",
+  "service.swap_vault": "the notes in the address's own payments",
   "service.same_wallet": "a busy address of the same wallet",
   "label.same_key": "the private key it shares with a labelled address",
   "label.company_key": "a key in its script (one a service puts into all its shared-signature addresses)",

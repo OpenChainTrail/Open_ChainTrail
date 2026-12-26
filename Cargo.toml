@@ -18,7 +18,7 @@ all = { level = "warn", priority = -1 }
 too_many_lines = "warn"
 
 # `cargo run --release -p ct-cli` (README): a smaller, faster binary, as the desktop shell's own
-# profile builds (review 5, engineering F6). Tests and the accuracy gate build without it.
+# profile builds. Tests and the accuracy gate build without it.
 [profile.release]
 lto = "thin"
 # A sum that runs over stops its request (ADR-0118) instead of giving a wrong amount.

@@ -210,6 +210,7 @@ pub fn pack_from_sdn_xml(xml: &str) -> Result<(PackFile, OfacStats), LabelError>
         sets: Vec::new(),
         codes: Vec::new(),
         keys: Vec::new(),
+        changes: Vec::new(),
     };
     Ok((pack, stats))
 }

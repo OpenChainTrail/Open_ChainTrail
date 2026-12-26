@@ -169,6 +169,22 @@ try {
   await settled();
   check(!/hidden by you/.test(await page.evaluate(() => window.__chaintrailCy.nodes().map((n) => n.data("label")).join("\n"))), "Undo brings them back");
 
+  // A wallet on their way hidden takes the ticked ends behind it along: before, they stayed drawn
+  // with no line to them.
+  await list.locator(".ends-all input").check();
+  await settled();
+  const wallet = await page.evaluate(() => window.__chaintrailCy.edges(".path").targets().filter((n) => n.outgoers("edge.path").length > 0)[0]?.id() ?? null);
+  check(wallet !== null, "the ticked routes go through a wallet on the way");
+  const boxes = await rows.locator("input:checked").count();
+  await page.getByRole("button", { name: "Select several" }).click();
+  await page.mouse.click((await at(wallet)).x, (await at(wallet)).y);
+  check((await several()) === 1, "that wallet is chosen on the graph");
+  await bar.getByRole("button", { name: "Hide" }).click();
+  await settled();
+  const cutLoose = await page.evaluate(() => window.__chaintrailCy.nodes().filter((n) => n.connectedEdges().length === 0 && !n.isParent()).map((n) => n.id()));
+  check(!(await ids()).includes(wallet) && cutLoose.length === 0, `no ticked end is left with no line to it (${cutLoose.length} are)`);
+  check(boxes === 3, "three ends had been ticked");
+
   // ---- "Find in graph" hands its matches over ------------------------------------------------
   await open(WIDE);
   await page.getByRole("textbox", { name: /Find an address/ }).fill("bybit");

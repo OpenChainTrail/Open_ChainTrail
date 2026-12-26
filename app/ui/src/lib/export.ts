@@ -389,7 +389,7 @@ export function leadsTable(view: AnyTrace, meta?: Provenance): { header: string[
       paid.txid ?? "",
       paid.identifiedBy ?? "",
       ...(account
-        ? [l.asset.symbol, l.asset.contract ?? "", plainUnits(l.amount, l.asset.decimals), plainUnits(l.equiv, t.seedAsset.decimals), t.seedAsset.symbol]
+        ? [l.asset.full ?? l.asset.symbol, l.asset.contract ?? "", plainUnits(l.amount, l.asset.decimals), plainUnits(l.equiv, t.seedAsset.decimals), t.seedAsset.symbol]
         : [plainUnits(l.amount, 8)]),
       // Money counted at another start is no share of anything (ADR-0095).
       isAtStart(l) ? "" : plainShare(l.equiv, t.shareBase),

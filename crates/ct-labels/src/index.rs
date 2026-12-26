@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 
+use ct_core::entity::CHANGE_COMES_BACK;
 use ct_core::{
     Address, Chain, Claim, CodeFamily, Confidence, EntityCategory, KeyFamily, Label, LabelLookup,
 };
@@ -99,6 +100,9 @@ pub struct PackSummary {
     /// Keys the pack lists (ADR-0132): each names every shared-signature address that has it,
     /// none of them counted among `labels`.
     pub keys: usize,
+    /// Addresses the pack says a wallet's change comes back to (ADR-0149): it names none of
+    /// them, and they are not counted among `labels`.
+    pub changes: usize,
     /// Where it was loaded from: [`BUILT_IN`], [`FROM_LABEL_FILE`] or a file path.
     pub origin: String,
     /// The pack's file name, never its folder (built-in packs: their file in `data/labels`);
@@ -134,6 +138,8 @@ pub struct LabelIndex {
     codes: HashMap<(Chain, String), Vec<CodeFamily>>,
     /// Shared-signature addresses known by their keys (ADR-0132), by each key.
     keys: HashMap<String, Vec<KeyFamily>>,
+    /// Addresses a wallet's change comes back to (ADR-0149), each with the pack that says so.
+    changes: HashMap<Address, Vec<String>>,
 }
 
 /// One address set of a pack: what its addresses are, and the sorted records.
@@ -347,6 +353,7 @@ impl LabelIndex {
                 as_of: pack.pack.as_of.clone(),
             })
             .collect();
+        let changes: Vec<Address> = pack.change_rows()?.into_iter().map(|(_, a)| a).collect();
         let id = pack.pack.id.clone();
         if self.packs.iter().any(|p| p.meta.id == id) {
             self.packs.retain(|p| p.meta.id != id);
@@ -363,6 +370,10 @@ impl LabelIndex {
                 list.retain(|f| f.source != id);
             }
             self.keys.retain(|_, list| !list.is_empty());
+            for list in self.changes.values_mut() {
+                list.retain(|pack| *pack != id);
+            }
+            self.changes.retain(|_, list| !list.is_empty());
         }
         let mut count = sets.iter().map(IndexedSet::count).sum::<usize>();
         self.sets.extend(sets);
@@ -387,11 +398,16 @@ impl LabelIndex {
                 list.push(family.clone());
             }
         }
+        let change_count = changes.len();
+        for address in changes {
+            self.changes.entry(address).or_default().push(id.clone());
+        }
         self.packs.push(PackSummary {
             meta: pack.pack,
             labels: count,
             codes: code_count,
             keys: key_count,
+            changes: change_count,
             origin: origin.to_string(),
             file,
             digest,
@@ -658,7 +674,17 @@ fn rank(r: &LabelRecord) -> (std::cmp::Reverse<Confidence>, bool, bool, bool) {
 
 impl LabelLookup for LabelIndex {
     fn lookup(&self, address: &Address) -> Option<Label> {
-        self.all(address).first().map(|r| r.to_label())
+        let mut label = self.all(address).first()?.to_label();
+        // Said in the note, as a pack that knows it from the service itself says it: what a
+        // trace was told is then whole in the labels it keeps.
+        if self.changes.contains_key(address) {
+            let note = label.note.take();
+            label.note = Some(match note {
+                Some(n) => format!("{}; {CHANGE_COMES_BACK}", n.trim_end_matches('.')),
+                None => CHANGE_COMES_BACK.to_string(),
+            });
+        }
+        Some(label)
     }
 
     fn by_code(&self, chain: Chain, code_hash: &str) -> Option<CodeFamily> {

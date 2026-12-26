@@ -122,6 +122,9 @@ pub struct AddressView {
     /// The name its keys give it (ADR-0132), from a payment out of it among `transactions`;
     /// `None` too where a label of its own says as much.
     pub by_key: Option<KeyNameView>,
+    /// Bitcoin: no label names it, and its own payments show a swap network's vault (ADR-0148).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub swap_vault: Option<SwapVaultView>,
     /// The other addresses its key runs, on every chain (ADR-0133): a fact of how addresses are
     /// made. Empty until a payment out of it among `transactions` shows its one key.
     pub same_key: Vec<SameKeyView>,
@@ -295,6 +298,10 @@ pub struct TraceView {
     /// trace made before.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub splits: Vec<SplitView>,
+    /// Busy ends whose own payments show that they are a swap network's vault (ADR-0148): beside the
+    /// report, whose end stays "busy wallet". Missing: none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub swap_vaults: Vec<SwapVaultView>,
     /// As [`AccountTraceView::pays_into`], on a forward Bitcoin trace (ADR-0100 addendum).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pays_into: Vec<PaysIntoView>,
@@ -524,7 +531,7 @@ pub struct TraceProgress {
     /// "Verify facts" only: how much of the work is done, 0 to 99.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub percent: Option<u8>,
-    /// "Verify facts" only: the source it waits for, when nothing has moved for a while.
+    /// The source a trace or a check waits for, when it has not answered for a while.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub waiting: Option<ct_trace::Waiting>,
     /// Bitcoin traces only: the most transactions still to read.
@@ -786,6 +793,8 @@ pub struct PackView {
     pub codes: usize,
     /// Company keys the pack lists (ADR-0132), each naming every address that holds it.
     pub keys: usize,
+    /// Addresses the pack says a wallet's change comes back to (ADR-0149); it names none.
+    pub changes: usize,
     pub origin: String,
     pub category: EntityCategory,
     pub confidence: Confidence,
@@ -1109,12 +1118,17 @@ pub struct AccountTraceView {
 }
 
 /// A payment of a forward trace into a service that swaps coins across chains, and what it paid
-/// out for it: THORChain (ADR-0104) or NEAR Intents (ADR-0125). Said beside the trace: it
-/// changes no lead, no amount and no end.
+/// out for it: THORChain (ADR-0104), NEAR Intents (ADR-0125) or Bridgers (ADR-0147). Said beside
+/// the trace: it changes no lead, no amount and no end.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SwapView {
     /// The service's name.
     pub service: String,
+    /// A backward trace came to a payment the service made (Bridgers): `address` is the wallet it
+    /// was paid from, `deposit_tx` that payment, and what `record` lists is the payment in on the
+    /// other chain it was made for (`SwapOutView::recipient`: the address that paid in).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub back: bool,
     /// The leads the payment ended in: at the address paid, or at the service's own wallet that
     /// gathered it from there.
     pub leads: Vec<u32>,
@@ -1135,7 +1149,8 @@ pub struct SwapView {
 }
 
 /// What the service's own record says of the payment: for THORChain the network's, read from
-/// one of its nodes; for NEAR Intents the NEAR ledger's, on which it keeps its balances.
+/// one of its nodes; for NEAR Intents the NEAR ledger's, on which it keeps its balances; for
+/// Bridgers the Bitcoin payment's own note (always `Recorded`, the note as `memo`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "status", rename_all = "snake_case")]
 pub enum SwapStatus {
@@ -1175,7 +1190,8 @@ pub struct SwapOutView {
     pub tx: Option<String>,
     /// The payment was given back to the address that sent it instead of being swapped.
     pub refund: bool,
-    /// The coin and amount as the record states them.
+    /// The coin and amount as the record states them; the amount is empty where it states none (a
+    /// payment into Bridgers).
     pub symbol: String,
     pub recorded: String,
     /// The decimals `recorded` is written with: 8 at THORChain whatever the coin, the coin's own
@@ -1334,15 +1350,37 @@ pub enum ListedPaid {
     NotRead { reason: String },
 }
 
-/// How a payment out was found that the record states without its transaction (NEAR Intents,
-/// except on Bitcoin): the first payment of the service's published wallet to that address in
+/// How a payment out was found that the record states without its transaction (Bridgers; NEAR
+/// Intents, except on Bitcoin). For NEAR Intents: the first payment of the service's published wallet to that address in
 /// that coin that fits the amount stated, with no later one as near to it. An inference.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SwapMatch {
     /// The service's wallet that paid.
     pub payer: String,
-    /// Seconds between the record's withdrawal and the payment.
+    /// Seconds between the record's withdrawal and the payment (Bridgers: between the Bitcoin
+    /// payment's block and the payment on the other chain).
     pub seconds: u64,
+    /// The payment on the other chain came first.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub before: bool,
+    /// Backward: the address of the service that was paid.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub payee: Option<String>,
+}
+
+/// A Bitcoin address that is likely a vault of THORChain, or of a network built like it, by the notes in
+/// its own payments (ADR-0148, TRACING.md §3.8): an inference, never a label.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SwapVaultView {
+    pub address: String,
+    /// "Likely THORChain (bridge): vault".
+    pub title: String,
+    /// The network, where its payments say which.
+    pub network: Option<String>,
+    pub claim: ct_core::Claim,
+    /// The trace's leads at it (indexes into the report's leads); none on an address page.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub leads: Vec<u32>,
 }
 
 /// A busy wallet a forward trace ended at whose first payments out went to wallets one

@@ -33,11 +33,13 @@ mod requests;
 pub mod settings;
 mod splits;
 mod start_payment;
+mod swap_vault;
 mod swaps;
 mod timestamp;
 pub mod update;
 mod verify;
 pub mod views;
+mod waits;
 pub mod withdrawal;
 
 #[cfg(test)]

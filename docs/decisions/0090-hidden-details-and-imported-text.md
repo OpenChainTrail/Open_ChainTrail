@@ -123,3 +123,8 @@ An outside security review of the case files found five things to put right.
   field named; the person asks for the file again without it. The built-in packs hold none (checked when
   they load, in every test run).
 - An import holds the file's text and one trace at a time, not the whole file as a tree.
+
+## Addendum (2026-12-26): a trace that carries megabytes of something else is refused
+Fields no trace has were ignored on import, so a file could bring 30 MB of filler that was held in memory and kept on disk without a word.
+A trace whose text is more than 1 MB and over four times what the trace in it needs is refused as unusually large, before it is read as a
+whole (`integrity::carries_more`).

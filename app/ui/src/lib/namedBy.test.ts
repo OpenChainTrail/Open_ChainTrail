@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import payout from "../../fixtures/btc_trace_payout_chain.json";
+import payout from "../../fixtures/earlier/btc_trace_payout_chain.json";
 import exchange from "../../fixtures/eth_trace_exchange10.json";
 import type { AccountTraceView, TraceView } from "../api/types";
 import { toTrace } from "./model";
 import hamas from "../../fixtures/tron_trace_hamas.json";
 import { leadsTable } from "./export";
-import { groupedNamesNote, nameFromText, namedBy, namedByCell } from "./namedBy";
+import { groupedNamesNote, nameQualityNote, nameFromText, namedBy, namedByCell } from "./namedBy";
 import { senderText } from "./labelNotes";
 import { nameOffer } from "./nextSteps";
 import { traceReport } from "./report";
@@ -85,6 +85,16 @@ describe("a name from a third party's grouping of addresses", () => {
     expect(short.some((b) => b.kind === "text" && b.text === said)).toBe(true);
     const rows = short.flatMap((b) => (b.kind === "table" ? b.rows : []));
     expect(rows.some((r) => String(r[0]).includes("the name is WalletExplorer.com's, from grouping addresses"))).toBe(true);
+  });
+
+  it("a third party's name on the largest end is said with the first line of its caution", () => {
+    // The same trace with names of a third party that did not group addresses.
+    const plain = (basis: string) =>
+      toTrace(JSON.parse(JSON.stringify(payout), (k, v) => (k === "named_by" ? null : k === "basis" && v ? basis : v)) as TraceView);
+    const said = nameQualityNote(plain("third_party"));
+    expect(said).toMatch(/^Where the name “HitBTC” comes from.*: .+ A lead, not proof\.$/);
+    // The service's own published address needs no such line.
+    expect(nameQualityNote(plain("entity_published"))).toBeNull();
   });
 
   it("is not said of a small part, nor of a name from any other source", () => {

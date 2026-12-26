@@ -149,7 +149,7 @@ the name its keys give it where the trace has read a payment out of it (`label.c
 a label (`label.same_key`, [§3.7](../TRACING.md#37-named-by-the-same-key-on-another-chain)):
 the title is then "Likely ‹service› (‹category›)". With labels, one step also comes between a CoinJoin
 and a service's shape (forward between steps 9 and 10, backward between 6 and 7, at the start
-too): a transaction that returned its change to a labelled service's change address ends the
+too): a transaction that returned its change to a labelled service's change address (said by the label, or counted, ADR-0149) ends the
 coin, or the whole branch, as "Labels during a trace" says; its lead's place is that of a
 service's, and no sample is read for it. The heuristics are in §3, the arithmetic in §5,
 facts and mixing in §6. Titles are given exactly because leads are told apart by them;
@@ -356,6 +356,7 @@ for a part that reached a seed output, see "Order of work").
 | Lead | Kind | Title | Category | Address | Transaction; output | Hops; path | Claim before mixing |
 |---|---|---|---|---|---|---|---|
 | Busy wallet (forward at a coin, backward at an input) | endpoint | Likely service (busy wallet) | unknown service | the address | forward the coin's transaction, backward the input's funding transaction; none | forward the coin's; backward the branch's + 1, path + funding transaction | inference, Medium or High (§3.3a) |
+| Swap network's vault (forward at a coin, §3.8) | endpoint | Likely THORChain (bridge): vault; Likely Maya Protocol (bridge): vault; without a network: Likely a swap network's vault, built like THORChain | bridge | the address | the coin's transaction; none | the coin's | inference, Medium |
 | Deposit address (forward at a coin, §3.3a) | endpoint | Likely service: deposit address; with a label every spend on the page paid: Likely ‹label title›: deposit address | unknown service; with that label, its category | the address | the coin's transaction; none | the coin's | inference, Medium (with a label, at most the label's level) |
 | Funds at rest | at_rest | Funds at rest (unspent); as of a block: Funds at rest (unspent as of block N); a coin not confirmed: Funds at rest (unconfirmed) | none | the coin's | the coin | the coin's | fact; not confirmed: Medium inference |
 | Not followed at a coin (forward) or an input (backward) | unexplored | Not followed: hop limit reached / transaction budget used up / data error (reason) / trace stopped by you | none | the coin's | the coin | forward the coin's; at an input as a busy wallet there | fact |
@@ -385,7 +386,7 @@ BTC without trailing zeros (0.001, 0.01, 0.05, 0.5).
   response from ‹the data source's name›: no spend record for ‹txid›:‹output›"). A stop by
   you is never a data error.
 - *Claims.* A fact is `Fact`. An inference names its heuristic, fixed per lead: a busy wallet
-  `service.busy_address`; a deposit address `service.deposit_address`; a CoinJoin `coinjoin`; a High Tx0 `coinjoin.whirlpool_tx0`; a service
+  `service.busy_address`; a deposit address `service.deposit_address`; a swap network's vault `service.swap_vault`; a CoinJoin `coinjoin`; a High Tx0 `coinjoin.whirlpool_tx0`; a service
   by shape `service.tx_shape`; a mining pool payout `service.mining_payout`; funds at rest in
   an unconfirmed coin, or a fact made an inference by an unconfirmed route, `unconfirmed`; a
   fact made an inference by mixing `allocation.pro_rata` (§6). (With labels, a label's own

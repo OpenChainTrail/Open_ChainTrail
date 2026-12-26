@@ -173,8 +173,9 @@ pub fn packs(index: &LabelIndex) -> Result<String> {
         index.packs().len()
     )?;
     for p in index.packs() {
-        // A list of contract codes or of keys labels no address by itself (ADR-0127, ADR-0132).
+        // A list of contract codes, of keys or of change addresses names no address (ADR-0127, ADR-0132, ADR-0149).
         let (count, what) = match (p.labels, p.codes, p.keys) {
+            (0, 0, 0) if p.changes > 0 => (p.changes, "change"),
             (0, codes, _) if codes > 0 => (codes, "codes "),
             (0, _, keys) if keys > 0 => (keys, "keys  "),
             (labels, ..) => (labels, "labels"),

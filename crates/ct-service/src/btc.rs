@@ -11,6 +11,7 @@ use crate::error::Result;
 use crate::label_commands::label_view;
 use crate::requests::{check_as_of, normalize_trail};
 use crate::views::*;
+use crate::waits::Waits;
 use crate::{AppService, app_build, app_version, now_secs};
 use crate::{
     evidence, label_notes, payout_chain, payout_match, pays_into, recent, remake, start_payment,
@@ -122,6 +123,7 @@ impl AppService {
                 .into_iter()
                 .map(|r| label_view(&r))
                 .collect(),
+            swap_vault: crate::swap_vault::on_page(&labels, &address, &txs, Vec::new()),
             by_key: key_label_in(&**labels, &address, &txs)
                 .and_then(|l| key_name_view(&labels, &address, l)),
             same_key: same_key_views(key_twins_in(&address, &txs)),
@@ -211,8 +213,12 @@ impl AppService {
         // answers as received, of which those naming the report's transactions are held
         // (ADR-0072).
         let log = ct_providers::RequestLog::keeping_answers();
-        let mut view =
-            ct_providers::with_request_log(&log, self.btc_trace_run(req, progress, stop)).await?;
+        let waits = Waits::new(&log, progress);
+        let mut on_progress = |p: Progress| waits.report(p);
+        let run = self.btc_trace_run(req, &mut on_progress, stop);
+        let mut view = waits
+            .during(ct_providers::with_request_log(&log, run))
+            .await?;
         if let Some(data) = &mut view.data {
             data.requests = Some(log.list());
             self.hold_answers(&log, data.evidence.as_deref(), &view.report);
@@ -288,8 +294,8 @@ impl AppService {
         // A labelled crime's money divided by a round share (ADR-0144): beside the report.
         let splits = crate::splits::found(&labels.index, &report, &recording.txs);
         // Busy ends whose own payments go to one exchange's published wallets (ADR-0100):
-        // one page each, read beside the trace's facts, never among them.
-        let pays_into =
+        // one page each, which can also show a swap network's vault (ADR-0148), read beside the trace's facts, never among them.
+        let (pays_into, swap_vaults) =
             pays_into::at_busy_bitcoin_ends(&provider, &labels, &report, req.as_of_height).await;
         // Payments into a service that swaps across chains and what it paid out for them
         // (ADR-0104, ADR-0125): beside the report. Not for a trace as of an earlier block, nor
@@ -363,6 +369,7 @@ impl AppService {
             label_notes,
             payout_chains,
             splits,
+            swap_vaults,
             pays_into,
             swaps,
             payout_matches,
