@@ -257,6 +257,9 @@ spent alone or with the same company only in 80 of 100 spends.
    Upbit's one-coin wallets (one member paid 293 of them and no other company's kind); three members already carried Upbit's
    name, one of them by Etherscan's tag, and none another company's; one reserve wallet sent about 97 in 100 of its 1.24 million
    ether to the groups; and 97 of the 100 wallets of October 2024 paid for the last time on 2025-11-26, the day of Upbit's theft.
+   A second check, made from other days and by another reading: of 9,414 addresses that paid 0.02 ether or more into the groups,
+   25 had also paid a named company's wallet on another day, and all 25 paid Upbit's. That check took the groups as a whole; each
+   wallet by itself was opened on its group's day and moved ether with others of its group.
    342 wallets and the reserve wallet are named, Medium. A wallet with fewer than 60 payees was left out (one). Whether the
    same way of opening wallets names other exchanges' is not measured yet, so it is no rule.
 11. **Thirty-nine more moved Tron wallets**, by point 6's rule: HTX 26 (each with the day it was read in use), Okpay 7, BitoPro and
