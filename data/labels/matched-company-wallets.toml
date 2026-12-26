@@ -1741,17 +1741,17 @@ ethereum = [
 ]
 
 [[group]]
-entity = "HitBTC"
-role = "collecting wallet"
-note = "It pays HitBTC's main wallet 0x80787af194c33b74a811f5e5c549316269d7ee1a (1,206 times, and another labelled HitBTC wallet 184 times) and HitBTC's paying wallet 0xa3222357a0eccf60c73606170be6c99adecb59b3 (450 times). Nothing of size goes anywhere else. 16,053 payers."
+entity = "HitBTC or Changelly"
+role = "collecting wallet of an instant-swap service that uses HitBTC's treasury"
+note = "It pays HitBTC's main wallet 0x80787af194c33b74a811f5e5c549316269d7ee1a (1,206 times, and another labelled HitBTC wallet 184 times) and HitBTC's paying wallet 0xa3222357a0eccf60c73606170be6c99adecb59b3 (450 times). Nothing of size goes anywhere else. 16,053 payers. Payers are sent another coin at the day's price within five minutes, 115 of 3,278 of them (0 by chance), as an instant-swap service does; HitBTC's main wallet never does so, 0 of 9,919. That the service is Changelly follows from public sources, not from the ledger."
 ethereum = [
     "0x187fe1a8b76c60b85c00a2819152ff00ff642386",
 ]
 
 [[group]]
-entity = "HitBTC"
-role = "collecting wallet"
-note = "It pays HitBTC's main wallet 0x80787af194c33b74a811f5e5c549316269d7ee1a (134 times) and HitBTC's paying wallet 0xa3222357a0eccf60c73606170be6c99adecb59b3 (108 times). Nothing of size goes anywhere else. 1,459 payers."
+entity = "HitBTC or Changelly"
+role = "collecting wallet of an instant-swap service that uses HitBTC's treasury"
+note = "It pays HitBTC's main wallet 0x80787af194c33b74a811f5e5c549316269d7ee1a (134 times) and HitBTC's paying wallet 0xa3222357a0eccf60c73606170be6c99adecb59b3 (108 times). Nothing of size goes anywhere else. 1,459 payers. Payers are sent another coin at the day's price within five minutes, 72 of 3,069 of them (0 by chance), as an instant-swap service does; HitBTC's main wallet never does so, 0 of 9,919. That the service is Changelly follows from public sources, not from the ledger."
 ethereum = [
     "0xf7e98e419c387815a00c7ae1ccb348925023e2ab",
 ]
@@ -1765,41 +1765,41 @@ ethereum = [
 ]
 
 [[group]]
-entity = "HitBTC"
-role = "collecting wallet"
-note = "It pays HitBTC's main wallet 0x80787af194c33b74a811f5e5c549316269d7ee1a (613 times, and another labelled HitBTC wallet 107 times) and HitBTC's paying wallet 0xa3222357a0eccf60c73606170be6c99adecb59b3 (150 times). Nothing of size goes anywhere else. 4,118 payers."
+entity = "HitBTC or Changelly"
+role = "collecting wallet of an instant-swap service that uses HitBTC's treasury"
+note = "It pays HitBTC's main wallet 0x80787af194c33b74a811f5e5c549316269d7ee1a (613 times, and another labelled HitBTC wallet 107 times) and HitBTC's paying wallet 0xa3222357a0eccf60c73606170be6c99adecb59b3 (150 times). Nothing of size goes anywhere else. 4,118 payers. Payers are sent another coin at the day's price within five minutes, 20 of 662 of them (0 by chance), as an instant-swap service does; HitBTC's main wallet never does so, 0 of 9,919. That the service is Changelly follows from public sources, not from the ledger."
 ethereum = [
     "0x9bf81cc31d0f1fa7ade83058509a4db154a182a2",
 ]
 
 [[group]]
-entity = "HitBTC"
-role = "collecting wallet"
-note = "It pays HitBTC's main wallet 0x80787af194c33b74a811f5e5c549316269d7ee1a (631 times, and another labelled HitBTC wallet 66 times) and HitBTC's paying wallet 0xa3222357a0eccf60c73606170be6c99adecb59b3 (208 times). Nothing of size goes anywhere else. 3,850 payers."
+entity = "HitBTC or Changelly"
+role = "collecting wallet of an instant-swap service that uses HitBTC's treasury"
+note = "It pays HitBTC's main wallet 0x80787af194c33b74a811f5e5c549316269d7ee1a (631 times, and another labelled HitBTC wallet 66 times) and HitBTC's paying wallet 0xa3222357a0eccf60c73606170be6c99adecb59b3 (208 times). Nothing of size goes anywhere else. 3,850 payers. Payers are sent another coin at the day's price within five minutes, 36 of 769 of them (1 by chance), as an instant-swap service does; HitBTC's main wallet never does so, 0 of 9,919. That the service is Changelly follows from public sources, not from the ledger."
 ethereum = [
     "0x4b5f834ede79c52bd33d952c719a0b641a0310ea",
 ]
 
 [[group]]
-entity = "HitBTC"
-role = "collecting wallet"
-note = "It pays straight into HitBTC's main wallet 0x80787af194c33b74a811f5e5c549316269d7ee1a (162 times on 10 days). Its other payee is HitBTC's paying wallet 0xa3222357a0eccf60c73606170be6c99adecb59b3 (142 times)."
+entity = "HitBTC or Changelly"
+role = "collecting wallet of an instant-swap service that uses HitBTC's treasury"
+note = "It pays straight into HitBTC's main wallet 0x80787af194c33b74a811f5e5c549316269d7ee1a (162 times on 10 days). Its other payee is HitBTC's paying wallet 0xa3222357a0eccf60c73606170be6c99adecb59b3 (142 times). Payers are sent another coin at the day's price within five minutes, 58 of 1,406 of them (4 by chance), as an instant-swap service does; HitBTC's main wallet never does so, 0 of 9,919. That the service is Changelly follows from public sources, not from the ledger."
 ethereum = [
     "0x7e8e348f33c332ee6527f0f43f3b569cb0279aa5",
 ]
 
 [[group]]
-entity = "HitBTC"
-role = "collecting wallet"
-note = "It pays straight into HitBTC's main wallet 0x80787af194c33b74a811f5e5c549316269d7ee1a (168 times on 10 days). Its other payee, 0xa3222357a0eccf60c73606170be6c99adecb59b3 (305 times), is HitBTC's paying wallet: HitBTC's main wallet fills it on 35 of 35 days (2,990 times) and it pays 38,631 different wallets. Everything else it sends are tiny payments to look-alike addresses."
+entity = "HitBTC or Changelly"
+role = "collecting wallet of an instant-swap service that uses HitBTC's treasury"
+note = "It pays straight into HitBTC's main wallet 0x80787af194c33b74a811f5e5c549316269d7ee1a (168 times on 10 days). Its other payee, 0xa3222357a0eccf60c73606170be6c99adecb59b3 (305 times), is HitBTC's paying wallet: HitBTC's main wallet fills it on 35 of 35 days (2,990 times) and it pays 38,631 different wallets. Everything else it sends are tiny payments to look-alike addresses. Payers are sent another coin at the day's price within five minutes, 199 of 6,909 of them (4 by chance), as an instant-swap service does; HitBTC's main wallet never does so, 0 of 9,919. That the service is Changelly follows from public sources, not from the ledger."
 ethereum = [
     "0x7005b45de07e1b70dcd38ee3a708cfd88a6c7f8e",
 ]
 
 [[group]]
-entity = "HitBTC"
+entity = "HitBTC or Changelly"
 role = "hot wallet"
-note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, in 5 separate periods."
+note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, in 5 separate periods. The swaps of an instant-swap service that uses HitBTC's treasury are paid out from here, so either of the two may have paid."
 ethereum = [
     "0x963737c550e70ffe4d59464542a28604edb2ef9a",
 ]
@@ -3644,9 +3644,9 @@ ethereum = [
 ]
 
 [[group]]
-entity = "HitBTC"
-role = "collecting wallet"
-note = "Read on 2026-12-26: all the money it paid out since September 2026, 23.8 million dollars, goes to HitBTC's main wallet 0x80787af194c33b74a811f5e5c549316269d7ee1a (90%) and two more HitBTC wallets of this pack. 2,414 payments came in within a month."
+entity = "HitBTC or Changelly"
+role = "collecting wallet of an instant-swap service that uses HitBTC's treasury"
+note = "Read on 2026-12-26: all the money it paid out since September 2026, 23.8 million dollars, goes to HitBTC's main wallet 0x80787af194c33b74a811f5e5c549316269d7ee1a (90%) and two more HitBTC wallets of this pack. 2,414 payments came in within a month. Payers are sent another coin at the day's price within five minutes, 24 of 504 of them (1 by chance), as an instant-swap service does; HitBTC's main wallet never does so, 0 of 9,919. That the service is Changelly follows from public sources, not from the ledger."
 ethereum = [
     "0xed4fb2e7ceff1e93bad685ae0c2c80c2d6e708c6",
 ]

@@ -1,0 +1,409 @@
+# Companies the labels name that have to do with each other (ADR-0151): what a person should know when the money
+# ended at one of them. Facts about companies, never labels: nothing here names an address or moves a trace.
+#
+# A `[[link]]` holds one connection and the pages it rests on. Each `[[link.side]]` is what is said at the names it
+# lists (as the label packs spell them; a wallet's number, "Bitstamp 3", is left out of the comparison). `ask` is set
+# only where somebody else than the named company is to be asked, or more than one. A side that would tell a person
+# nothing they need (Coinbase owns Deribit, said at Coinbase) is left out.
+#
+# kind: trades_through  the first trades its customers' coins at the others
+#       shares_wallet   the ledger does not tell the two apart at this wallet
+#       one_company     one company or group stands behind the names
+#       renamed         one business under a later name
+#       taken_over      closed; another company took its customers or bought it
+#       holds_for       holds coins for customers of other companies
+#       separate        a like name or a common past, but its own company
+#
+# read = "page": the page itself was read on `checked`. read = "search": the page refused our reader and its text was
+# read as a search engine quotes it. Every row needs a source of its own; what was looked at and left out is in
+# docs/LABEL_SOURCES.md, section 8.
+
+[[link]]
+id = "changelly-hitbtc"
+kind = "trades_through"
+between = ["Changelly", "HitBTC", "Poloniex", "Bittrex"]
+sources = ["https://changelly.com", "https://en.bitcoinwiki.org/wiki/Changelly"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["Changelly"]
+text = "Changelly has traded its customers' coins at HitBTC, Poloniex and Bittrex, so these coins may show up there next. Ask Changelly first."
+[[link.side]]
+names = ["HitBTC", "HitBtc.com"]
+text = "The swap service Changelly has traded its customers' coins at HitBTC, so the account at HitBTC may be Changelly's. If HitBTC says so, ask Changelly next."
+
+[[link]]
+id = "hitbtc-or-changelly"
+kind = "shares_wallet"
+between = ["HitBTC", "Changelly"]
+sources = ["https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0151-linked-companies-are-said-beside-the-name.md", "https://en.bitcoinwiki.org/wiki/Changelly"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["HitBTC or Changelly"]
+ask = ["HitBTC", "Changelly"]
+text = "HitBTC and Changelly appear to use this wallet together, and the blockchain does not show which of the two was paid. Ask both."
+
+[[link]]
+id = "alphapo-coinspaid"
+kind = "shares_wallet"
+between = ["AlphaPo", "CoinsPaid"]
+sources = ["https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0151-linked-companies-are-said-beside-the-name.md", "https://www.theblock.co/post/241607/lazarus-group-suspected-by-coinspaid-of-37-million-hack"]
+checked = "2026-12-26"
+read = "search"
+[[link.side]]
+names = ["AlphaPo", "CoinsPaid", "AlphaPo or CoinsPaid"]
+ask = ["CoinsPaid", "AlphaPo"]
+text = "AlphaPo and CoinsPaid appear to be run together: customers' deposit addresses that emptied into CoinsPaid's wallets empty into AlphaPo's since August 2026. CoinsPaid denied a link in 2023. Ask both."
+
+[[link]]
+id = "betchain-jetwin"
+kind = "shares_wallet"
+between = ["BetChain", "JetWin"]
+sources = ["https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0151-linked-companies-are-said-beside-the-name.md"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["BetChain.com", "JetWin.com"]
+ask = ["BetChain", "JetWin"]
+text = "The casinos BetChain and JetWin appear to have used one Bitcoin wallet in 2014 and 2015, so the payment may have been to either. Ask both."
+
+[[link]]
+id = "bitbuy-coinsquare"
+kind = "one_company"
+between = ["Bitbuy", "Coinsquare", "Robinhood"]
+sources = ["https://www.wonder.fi/press-release/robinhood-completes-acquisition-of-wonderfi"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["Bitbuy"]
+text = "Bitbuy and Coinsquare are run by one company, WonderFi, which belongs to Robinhood since June 2026. If Bitbuy cannot find the account, ask about Coinsquare too."
+[[link.side]]
+names = ["Coinsquare"]
+text = "Coinsquare and Bitbuy are run by one company, WonderFi, which belongs to Robinhood since June 2026. If Coinsquare cannot find the account, ask about Bitbuy too."
+
+[[link]]
+id = "max-maicoin"
+kind = "one_company"
+between = ["MAX Exchange", "MaiCoin"]
+sources = ["https://group.maicoin.com/about", "https://group.maicoin.com/group"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["MAX Exchange", "MAX"]
+text = "MAX, the MaiCoin Asset Exchange, and MaiCoin belong to one group in Taiwan. If MAX cannot find the account, ask about MaiCoin too."
+[[link.side]]
+names = ["MaiCoin", "MaiCoin.com"]
+text = "MaiCoin and MAX, the MaiCoin Asset Exchange, belong to one group in Taiwan. If MaiCoin cannot find the account, ask about MAX too."
+
+[[link]]
+id = "bitstamp-robinhood"
+kind = "one_company"
+between = ["Bitstamp", "Robinhood"]
+sources = ["https://robinhood.com/us/en/newsroom/robinhood-completes-acquisition-of-bitstamp/"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["Bitstamp", "Bitstamp.net"]
+text = "Bitstamp belongs to Robinhood since June 2025. Ask Bitstamp: it keeps its own accounts."
+
+[[link]]
+id = "deribit-coinbase"
+kind = "one_company"
+between = ["Deribit", "Coinbase"]
+sources = ["https://www.nasdaq.com/press-release/deribit-joins-coinbase-unlocking-future-global-crypto-derivatives-2025-08-14"]
+checked = "2026-12-26"
+read = "search"
+[[link.side]]
+names = ["Deribit"]
+text = "Deribit belongs to Coinbase since August 2025. Ask Deribit first; Coinbase may handle its requests."
+
+[[link]]
+id = "cryptomus-heleket"
+kind = "one_company"
+between = ["Cryptomus", "Heleket"]
+sources = [
+    "https://cryptoslate.com/cryptomus-and-heleket-share-one-uk-sanctions-target-raising-the-stakes-of-switching-payment-providers/",
+    "https://www.trmlabs.com/resources/blog/russia-linked-payment-processor-cryptomus-likely-behind-launch-of-parallel-service-heleket",
+]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["Cryptomus"]
+text = "The UK's sanctions notice of 8 October 2026 gives Cryptomus and Heleket as names of one company, Xeltox Enterprises Ltd. The payment may be on record under either name."
+[[link.side]]
+names = ["Heleket"]
+text = "The UK's sanctions notice of 8 October 2026 gives Heleket and Cryptomus as names of one company, Xeltox Enterprises Ltd. The payment may be on record under either name."
+
+[[link]]
+id = "banxa-osl"
+kind = "one_company"
+between = ["Banxa", "OSL"]
+sources = ["https://www.newsfilecorp.com/release/279359"]
+checked = "2026-12-26"
+read = "search"
+[[link.side]]
+names = ["Banxa"]
+text = "Banxa belongs to the exchange group OSL since January 2026. Ask Banxa: it keeps its own records."
+
+[[link]]
+id = "bitcointrade-ripio"
+kind = "one_company"
+between = ["BitcoinTrade", "Ripio"]
+sources = ["https://www.coindesk.com/business/2021/01/05/argentinas-ripio-acquires-second-largest-crypto-exchange-in-brazil/"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["BitcoinTrade"]
+ask = ["Ripio"]
+text = "The Brazilian exchange BitcoinTrade was bought by Ripio in January 2021: ask Ripio."
+
+[[link]]
+id = "tokocrypto-binance"
+kind = "one_company"
+between = ["Tokocrypto", "Binance"]
+sources = ["https://www.coindesk.com/business/2022/12/19/binance-finalizes-acquisition-of-indonesian-crypto-trading-firm-tokocrypto/"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["Tokocrypto"]
+text = "The Indonesian exchange Tokocrypto belongs to Binance, which finished buying it in December 2022. Ask Tokocrypto first; its coins may lie in Binance's wallets."
+
+[[link]]
+id = "bitget-wallet-bitget"
+kind = "one_company"
+between = ["Bitget Wallet", "Bitget"]
+sources = ["https://cointelegraph.com/news/cross-chain-wallet-bitkeep-changes-name-bitget-wallet-after-acquisition"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["Bitget Wallet"]
+text = "Bitget Wallet, called BitKeep until August 2023, belongs to the exchange Bitget. It is an app people hold their own coins in, not an account at the exchange."
+
+[[link]]
+id = "ghash-cex"
+kind = "one_company"
+between = ["GHash.IO", "CEX.IO"]
+sources = ["https://en.bitcoin.it/wiki/Ghash.io"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["GHash.IO"]
+ask = ["CEX.IO"]
+text = "The mining pool GHash.IO closed in October 2016. It was run together with the exchange CEX.IO and shared its accounts: ask CEX.IO."
+
+[[link]]
+id = "bitvc-huobi"
+kind = "one_company"
+between = ["BitVC", "Huobi (HTX)"]
+sources = ["https://www.coindesk.com/markets/2014/09/09/bitvc-kicks-off-bitcoin-futures-platform-with-trading-contest/"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["BitVC", "BitVC.com"]
+ask = ["HTX"]
+text = "BitVC was a subsidiary of the exchange Huobi, which is called HTX today: ask HTX."
+
+[[link]]
+id = "huobi-htx"
+kind = "renamed"
+between = ["Huobi", "HTX"]
+sources = ["https://www.theblock.co/post/250701/crypto-exchange-huobi-rebrands-to-htx-for-tenth-anniversary"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["Huobi", "Huobi.com"]
+ask = ["HTX"]
+text = "Huobi is called HTX since September 2023: ask HTX."
+
+[[link]]
+id = "okcoin-okx"
+kind = "renamed"
+between = ["OKCoin", "OKX"]
+sources = ["https://cointelegraph.com/news/crypto-ok-group-cancels-okcoin-brand"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["OKCoin", "OKCoin.com"]
+ask = ["OKX"]
+text = "OKCoin and OKX (before that OKEx) belong to one group, which gave up the name OKCoin from October 2023 on: ask OKX."
+
+[[link]]
+id = "bitbay-zonda"
+kind = "renamed"
+between = ["BitBay", "Zonda"]
+sources = ["https://www.cryptoninjas.net/2021/11/08/european-based-crypto-exchange-bitbay-rebrands-as-zonda/"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["BitBay", "BitBay.net"]
+ask = ["Zonda"]
+text = "BitBay is called Zonda since November 2021: ask Zonda."
+
+[[link]]
+id = "bitmax-ascendex"
+kind = "renamed"
+between = ["BitMax", "AscendEX"]
+sources = ["https://www.accessnewswire.com/newsroom/en/business-and-professional-services/bitmax-relaunches-as-ascendex-636776"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["BitMax"]
+ask = ["AscendEX"]
+text = "BitMax is called AscendEX since March 2021: ask AscendEX."
+
+[[link]]
+id = "nitrogen-nitro"
+kind = "one_company"
+between = ["NitrogenSports", "Nitro Betting"]
+sources = ["https://igamingbusiness.com/company-news/ultraplay-expands-footprint-via-nitrogen-group-partnership/"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["NitrogenSports.eu", "Nitrogen Sports"]
+text = "NitrogenSports and Nitro Betting are run by one operator, the Nitrogen Group. The payment may be on record under either name."
+[[link.side]]
+names = ["Nitro Betting"]
+text = "Nitro Betting and NitrogenSports are run by one operator, the Nitrogen Group. The payment may be on record under either name."
+
+[[link]]
+id = "cavirtex-kraken"
+kind = "taken_over"
+between = ["CAVIRTEX", "Kraken"]
+sources = ["https://en.wikipedia.org/wiki/Kraken_(company)", "https://blog.kraken.com/news/kraken-acquires-dutch-bitcoin-exchange-clevercoin"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["CAVIRTEX", "Cavirtex.com"]
+ask = ["Kraken"]
+text = "The Canadian exchange CAVIRTEX was bought by Kraken in January 2016 and its customers' accounts moved there: ask Kraken."
+
+[[link]]
+id = "clevercoin-kraken"
+kind = "taken_over"
+between = ["CleverCoin", "Kraken"]
+sources = ["https://blog.kraken.com/news/kraken-acquires-dutch-bitcoin-exchange-clevercoin"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["CleverCoin", "CleverCoin.com"]
+ask = ["Kraken"]
+text = "The Dutch exchange CleverCoin was bought by Kraken in June 2016: ask Kraken."
+
+[[link]]
+id = "litebit-bitvavo"
+kind = "taken_over"
+between = ["LiteBit", "Bitvavo"]
+sources = ["https://www.prnewswire.com/news-releases/acm-approves-acquisition-of-litebit-customer-base-by-bitvavo-301853105.html"]
+checked = "2026-12-26"
+read = "search"
+[[link.side]]
+names = ["LiteBit", "LiteBit.eu"]
+ask = ["Bitvavo"]
+text = "The Dutch exchange LiteBit stopped in 2023 and its customers could move to Bitvavo: ask Bitvavo."
+
+[[link]]
+id = "dmm-sbi"
+kind = "taken_over"
+between = ["DMM Bitcoin", "SBI VC Trade"]
+sources = ["https://cointelegraph.com/news/dmm-transfer-deal-sbi-accounts-open-march"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["DMM Bitcoin"]
+ask = ["SBI VC Trade"]
+text = "DMM Bitcoin agreed to hand its customers' accounts and coins to SBI VC Trade in March 2025: ask SBI VC Trade."
+
+[[link]]
+id = "garantex-grinex"
+kind = "taken_over"
+between = ["Garantex", "Grinex"]
+sources = ["https://home.treasury.gov/news/press-releases/sb0225"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["Garantex", "GARANTEX EUROPE OU"]
+text = "The U.S. Treasury says Garantex moved its customers and their funds to Grinex, its successor, in 2025. Both are under U.S. sanctions."
+[[link.side]]
+names = ["Grinex"]
+text = "The U.S. Treasury says Grinex is the successor of Garantex, which moved its customers and their funds there in 2025. Both are under U.S. sanctions."
+
+[[link]]
+id = "btce-wex"
+kind = "taken_over"
+between = ["BTC-e", "WEX"]
+sources = ["https://en.wikipedia.org/wiki/BTC-e"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["BTC-e", "BTC-e.com"]
+text = "BTC-e was shut down in 2017. WEX opened after it for its customers and closed in 2018, so neither can be asked today."
+[[link.side]]
+names = ["WEX", "WEX Exchange"]
+text = "WEX opened in 2017 for the customers of BTC-e, which had been shut down, and closed in 2018, so neither can be asked today."
+
+[[link]]
+id = "liquid-ftx"
+kind = "taken_over"
+between = ["Liquid (Quoine)", "FTX"]
+sources = ["https://www.coindesk.com/business/2022/05/02/ftx-closed-acquisition-of-liquid-exchange-a-few-days-late/"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["Liquid (Quoine)"]
+text = "The Japanese exchange Liquid was bought by FTX in April 2022, and FTX went bankrupt that November. Liquid itself may no longer answer."
+
+[[link]]
+id = "paxos-paypal"
+kind = "holds_for"
+between = ["Paxos", "PayPal"]
+sources = ["https://www.paypal.com/us/legalhub/cryptocurrencies-tnc", "https://en.wikipedia.org/wiki/Paxos_Trust_Company"]
+checked = "2026-12-26"
+read = "search"
+[[link.side]]
+names = ["Paxos"]
+text = "Paxos holds coins for customers of other companies, PayPal among them, so the account behind this payment may be at one of those. Ask Paxos which."
+
+[[link]]
+id = "bithumb-global"
+kind = "separate"
+between = ["Bithumb Global", "Bithumb"]
+sources = ["https://forkast.news/headlines/bithumb-cuts-ties-with-platforms-abroad/", "https://news.bitcoin.com/bithumb-terminates-trademark-agreements-with-2-foreign-based-exchanges"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["Bithumb Global"]
+text = "Bithumb Global only borrowed the name of the Korean exchange Bithumb, which says it was run as a company of its own. Bithumb has no records of its customers."
+
+[[link]]
+id = "gate-us"
+kind = "separate"
+between = ["Gate US", "Gate"]
+sources = ["https://www.theblock.co/press-releases/365246/"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["Gate US"]
+text = "Gate US belongs to the group behind Gate (Gate.io) but is a company of its own in the United States: ask Gate US."
+
+[[link]]
+id = "binance-us"
+kind = "separate"
+between = ["Binance US", "Binance"]
+sources = ["https://www.sec.gov/news/press-release/2023-101"]
+checked = "2026-12-26"
+read = "search"
+[[link.side]]
+names = ["Binance US"]
+text = "Binance US is run by a company of its own for customers in the United States: ask Binance US, not Binance.com."
+
+[[link]]
+id = "paxful-noones"
+kind = "separate"
+between = ["Paxful", "NoOnes"]
+sources = ["https://decrypt.co/125527/founders-fight-paxful-bitcoin-exchange-future-bitcoin", "https://innovation-village.com/paxful-to-wind-down-by-november-1-2025-what-it-means-for-p2p-crypto-users"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["Paxful", "Paxful.com"]
+text = "Paxful closed in November 2025. A founder of Paxful pointed its customers to NoOnes in 2023, but Paxful says the two are separate companies."

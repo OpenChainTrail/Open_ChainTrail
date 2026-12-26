@@ -48,6 +48,7 @@ import { answerLead } from "./story";
 import { nameInTitle } from "./names";
 import { amountAbove, PAYMENTS_HEADING, paymentBlocks } from "./reportPayment";
 import { leadPayment } from "./routeTable";
+import { linksAt, linksText } from "./links";
 import { nameFromText } from "./namedBy";
 import { startsNote } from "./starts";
 import {
@@ -827,6 +828,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
           { label: "Confidence", value: `${CONFIDENCE_NAMES[l.confidence]}: ${CONFIDENCE_MEANING[l.confidence]}` },
           { label: "How it is known", value: `${c.kind}. ${c.headline}${record ? ` ${labelStatement(record)}` : ""}` },
           ...(from ? [{ label: "Where the name is from", value: from.says }] : []),
+          ...(linksAt(t, l).length > 0 ? [{ label: "Linked company", value: linksText(linksAt(t, l)) }] : []),
           ...(caution ? [{ label: "Caution", value: caution }] : []),
           ...(c.evidence.length > 0 ? [{ label: "Evidence", value: c.evidence.map((e) => `- ${e}`).join("\n") }] : []),
           ...(c.url ? [{ label: "Source", value: `${c.url}${c.asOf ? ` (as of ${c.asOf})` : ""}` }] : []),

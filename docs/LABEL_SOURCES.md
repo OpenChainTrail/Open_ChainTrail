@@ -207,3 +207,24 @@ section above (THORChain, the UK and EU lists and forfeiture.gov have).
 | `support.deribit.com`, `insights.deribit.com` | Deribit's wallet list (retired 2026-09-01) |
 | `bitwiseinvestments.com` | the BITB and ETHW address lists |
 | `u24.gov.ua`, `keys-api.lido.fi` | donation addresses published by a state; Lido operators |
+
+## 8. Links between companies
+
+The links built in are `data/linked-services.toml`, each with its source ([ADR-0151](decisions/0151-linked-companies-are-said-beside-the-name.md)). Looked at on 2026-12-26 and left out:
+
+| Companies | Why |
+|---|---|
+| Changelly and HitBTC under one owner | no source says so; only that Changelly trades there |
+| Gate.io, earlier Bter | widely said; the pages that say it could not be read |
+| BTCC and Huobi | 410 payments of 2016 spend addresses of both names; not explained yet, a shared wallet or a wrong old label |
+| Gate with MEXC or KuCoin; ChangeNOW with HitBTC; services on Tron with one fee payer | looks linked on the ledger and is not (ADR-0151) |
+| WazirX and Binance | the ownership is disputed by both |
+| Stake.com and PrimeDice | the same founders; no source that one company runs both |
+| Betcoin.ag, Betcoin.tm and BetcoinDice.tm; BetOnline and SuperSlots | no source but advertising sites |
+| StealthEX, SimpleSwap, FixedFloat, ChangeNOW and the exchanges they trade at | no list of their own |
+| ShapeShift at Bittrex and Poloniex | only the explorer's tags of its deposit addresses there, which are labels already |
+| Huobi Korea and Huobi | closed, and its separation was read in search results only |
+| Sportsbet.io and its group; HashNest and AntPool, both once Bitmain's | true, but no other name in the labels, or nobody to ask |
+| Poloniex and Circle (2018 to 2019); Xapo's custody and Coinbase (2019) | over, or only a part of the business |
+| Korbit (Mirae), Independent Reserve (IG Group), Bitbank (SBI) | the new owner is no service the labels name |
+| Freewallet and Changelly | a swap button in a wallet app |
