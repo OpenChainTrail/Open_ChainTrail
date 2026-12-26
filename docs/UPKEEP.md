@@ -58,3 +58,5 @@ Numbers come from the jobs and the repository, never from memory. No number: say
 2. New payments in the test set, and every rule's error rate measured again on payments it has not seen
    ([ADR-0035](decisions/0035-short-traces-and-error-rates.md)). A rule that does worse is taken out.
 3. An independent review, by the same scoring rules as the ones before.
+4. THORChain's and Maya's block numbers: carry the table of [TRACING.md §3.8](TRACING.md#38-a-swap-networks-vault-by-the-notes-in-its-own-payments)
+   on from the `MIGRATE:` notes of vaults in the label list, in the code and in the reference implementation too.

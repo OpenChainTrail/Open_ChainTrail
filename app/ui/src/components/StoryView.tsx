@@ -35,9 +35,10 @@ import { href, ownHref, parseRoute, safeHref } from "../lib/route";
 import { busyReportLines, paymentLines } from "../lib/reportPayment";
 import { type Outcome, type StepBasis, type StoryStep, answerDocumentNote, backwardAddresses, basisText, beyondBar, endHeading, limitCountText, placesOf, plainKind, routeChoices, sharesNote, stepDates, storyAnswer, storyRoute, wayLabel, wayLeads } from "../lib/story";
 import { categoryName } from "../lib/meaning";
+import { linkedNotes } from "../lib/links";
 import { nameQualityNote } from "../lib/namedBy";
 import { shortAddressPieces, shortLabel } from "../lib/names";
-import { Amount, Basis, Id, Meter } from "./bits";
+import { Amount, Basis, Id, LinkSources, Meter } from "./bits";
 import { OtherTransfers, TooBusy, busyForm, nextTrace, tooBusyToFollow } from "./DetailsPanel";
 import { labelColour, outcomeColour } from "./LeadsPanel";
 import { LookalikeNotice } from "./Lookalike";
@@ -259,6 +260,7 @@ export function StoryView({
   const swaps = useMemo(() => swapNotes(t), [t]);
   const payouts = useMemo(() => payoutMatchNotes(t), [t]);
   const grouped = useMemo(() => ((pastService(t) ?? "chain") === "chain" ? nameQualityNote(t) : null), [t]);
+  const linked = useMemo(() => ((pastService(t) ?? "chain") === "chain" ? linkedNotes(t) : []), [t]);
   const sender = useMemo(() => senderText(t), [t]);
   // ADR-0077: a trace past a service says first that its ends are the service's own payments.
   const past = pastService(t);
@@ -425,6 +427,13 @@ export function StoryView({
             <StoryText text={grouped} />
           </p>
         )}
+        {/* ADR-0151: a company linked to the one named, where the person has to know of it. */}
+        {!atStart &&
+          linked.map((x) => (
+            <p className="story-sub story-linked" key={x.text}>
+              {x.text} <LinkSources link={x} />
+            </p>
+          ))}
         {/* The addresses the headline speaks of, to copy. */}
         {backAt.map((x) => (
           <p className="story-sub story-back-at" key={x.address}>

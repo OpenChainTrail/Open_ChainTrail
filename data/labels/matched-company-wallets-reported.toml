@@ -329,9 +329,9 @@ tron = [
 ]
 
 [[group]]
-entity = "HitBTC"
-role = "collecting wallet"
-note = "Read on 2026-12-26: of its newest 200 USDT payments, 95 in 100 dollars or more go to HitBTC's hot wallet TJbZXZR9Hru126DiYevDiwVeP1sGoigvU9 and all the rest to HitBTC's paying wallet TJtEySoVuAkk3xwXghLgrUFVKSMq9JkE18."
+entity = "HitBTC or Changelly"
+role = "collecting wallet of an instant-swap service that uses HitBTC's treasury"
+note = "Read on 2026-12-26: of its newest 200 USDT payments, 95 in 100 dollars or more go to HitBTC's hot wallet TJbZXZR9Hru126DiYevDiwVeP1sGoigvU9 and all the rest to HitBTC's paying wallet TJtEySoVuAkk3xwXghLgrUFVKSMq9JkE18. Payers are sent another coin at the day's price within five minutes, 1,387 of 6,784 at these five wallets (5 by chance), as an instant-swap service does; HitBTC's hot wallet never does so, 0 of 8,363. That the service is Changelly follows from public sources, not from the ledger."
 tron = [
     "TSc4Bc4CNuDJZYwzgZhueqXbmyT89xCYqD",
     "TSG3Ae3MVXVr4n8kHT5JSBdwBnBYQyhkRK",
@@ -341,9 +341,9 @@ tron = [
 ]
 
 [[group]]
-entity = "HitBTC"
+entity = "HitBTC or Changelly"
 role = "paying wallet"
-note = "Read on 2026-12-26: HitBTC's hot wallet TJbZXZR9Hru126DiYevDiwVeP1sGoigvU9 sent 197 of the newest 200 USDT payments into it, 68 million, and it pays 158 different wallets in its newest 200 payments."
+note = "Read on 2026-12-26: HitBTC's hot wallet TJbZXZR9Hru126DiYevDiwVeP1sGoigvU9 sent 197 of the newest 200 USDT payments into it, 68 million, and it pays 158 different wallets in its newest 200 payments. The swaps of an instant-swap service that uses HitBTC's treasury are paid out from here, so either of the two may have paid."
 tron = [
     "TJtEySoVuAkk3xwXghLgrUFVKSMq9JkE18",
 ]

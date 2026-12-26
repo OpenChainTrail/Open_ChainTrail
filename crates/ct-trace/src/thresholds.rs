@@ -467,6 +467,18 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     VAULT_MIN_ORDERS,
                     "3.8"
                 ),
+                row!(
+                    "Swap network's vault: Maya's among the orders that name either network, at least",
+                    VAULT_MAYA_ORDERS_PERCENT,
+                    |v| format!("{v}%"),
+                    "3.8"
+                ),
+                row!(
+                    "Swap network's vault: a stated block number and the network's own, apart at most",
+                    VAULT_CLOCK_WITHIN,
+                    |v| format!("{} blocks", n(v)),
+                    "3.8"
+                ),
             ],
         ),
         (

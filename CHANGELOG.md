@@ -13,6 +13,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
+- Where the money ended at a company that has to do with another, the answer says so with its source: Changelly trades at HitBTC, Bitbuy and
+  Coinsquare are one company, Huobi is HTX today. Where two share a wallet the advice is to ask both (ADR-0151).
 - A payment that a company made out of a deposit is known by the address its change comes back to, for 27 addresses of 16 companies counted
   on the ledger: the WannaCry payment of 3 August 2017 now ends at Changelly, where it was deposited, no longer at HitBTC (ADR-0149).
 - A trace taken on past a possible payout chain keeps the warning that the money may be another customer's (ADR-0098).
@@ -27,6 +29,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - Settings open with the API keys; the lists of hosts are folded. A case report holds what the look one step past a sweep found.
 - Bitcoin swapped through Bridgers is followed to the payment on Ethereum or Tron, and back from one it paid out (ADR-0147).
 - A THORChain or Maya vault too new for the label list is recognised by the notes in its own payments, and named as likely theirs (ADR-0148).
+- Whose vault it is, THORChain's or Maya's, is told in nearly every case now, and a test network's vault is no longer called THORChain's (ADR-0148).
 - A single large end is said before a sum of small branches that were not followed, and the look one step past a sweep is made at up to
   three of the largest ends, not only the first (ADR-0145).
 - Where the money of a labelled crime was divided by a round share, such as 85% to 15%, the step says that both parts may be shares, and no
