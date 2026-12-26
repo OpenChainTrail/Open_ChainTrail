@@ -48,6 +48,8 @@ stops at the kinds of place listed in [§2](#2-endpoints-where-tracing-stops).
   like a link ([§3.5](#35-are-these-wallets-connected)).
 - Bitcoin, named by a company's key: a shared-signature address whose script holds the key a company puts into all
   the addresses of this kind it gives out ([§3.6](#36-named-by-a-companys-key)).
+- Bitcoin, a swap network's vault: an address whose own payments carry the notes THORChain writes into every payment
+  it makes ([§3.8](#38-a-swap-networks-vault-by-the-notes-in-its-own-payments)).
 - Ethereum and Tron, the general rules: [§4](#4-ethereum-and-tron-account-heuristics); the exact rules that
   reproduce an account trace are in [§4.5](#45-exact-rules-for-reproducing-an-account-trace).
 - Deposit addresses: an address that receives and forwards its balance to one busy wallet
@@ -154,6 +156,8 @@ writes this table from the code and fails when a constant has no row here.
 | Shared spends among its spends, at least | 80% | `DEPOSIT_CO_SPENT_PERCENT` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Swept soon means within | 14 days | `DEPOSIT_SWEPT_WITHIN_DAYS` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Payments swept soon, at least | 80% | `DEPOSIT_SWEPT_PERCENT` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Swap network's vault: noted payments out, at least | 10 | `VAULT_MIN_NOTED` | [ct-heuristics/btc/swap_vault.rs](../crates/ct-heuristics/src/btc/swap_vault.rs) | [§3.8](#38-a-swap-networks-vault-by-the-notes-in-its-own-payments) |
+| Swap network's vault: orders that name one network, at least | 3 | `VAULT_MIN_ORDERS` | [ct-heuristics/btc/swap_vault.rs](../crates/ct-heuristics/src/btc/swap_vault.rs) | [§3.8](#38-a-swap-networks-vault-by-the-notes-in-its-own-payments) |
 | **Bitcoin: round shares, peel and payout chains** | | | | |
 | Round share of the coins spent: the output is within | 1 millionth of them | `SPLIT_TOLERANCE_MILLIONTHS` | [ct-heuristics/btc/split.rs](../crates/ct-heuristics/src/btc/split.rs) | [§3.2](#32-change-detection) |
 | Round share: a multiple of | 5% | `SPLIT_STEP_PERCENT` | [ct-heuristics/btc/split.rs](../crates/ct-heuristics/src/btc/split.rs) | [§3.2](#32-change-detection) |
@@ -201,6 +205,13 @@ writes this table from the code and fails when a constant has no row here.
 | SideShift's list: payment out looked for, within | 2 hours | `PAYOUT_LISTED_PAID_WITHIN` | [ct-heuristics/listed_swap.rs](../crates/ct-heuristics/src/listed_swap.rs) | [§4.11](#411-a-payment-into-sideshift-in-the-services-own-list-of-swaps-a-note-never-a-step) |
 | SideShift's list: payment out before the payment in, at most | 60 seconds | `PAYOUT_LISTED_CLOCKS` | [ct-heuristics/listed_swap.rs](../crates/ct-heuristics/src/listed_swap.rs) | [§4.11](#411-a-payment-into-sideshift-in-the-services-own-list-of-swaps-a-note-never-a-step) |
 | SideShift's list: a Tron amount above the payment, at most | 2 base units | `PAYOUT_LISTED_TRON_OVER` | [ct-heuristics/listed_swap.rs](../crates/ct-heuristics/src/listed_swap.rs) | [§4.11](#411-a-payment-into-sideshift-in-the-services-own-list-of-swaps-a-note-never-a-step) |
+| Bridgers: payment out before the payment's block, at most | 1 hour | `BRIDGERS_BEFORE` | [ct-heuristics/bridgers.rs](../crates/ct-heuristics/src/bridgers.rs) | [§4.12](#412-a-payment-into-bridgers-or-out-of-it-the-payments-own-note-and-what-the-other-chain-shows-a-note-never-a-step) |
+| Bridgers: payment out after it, at most | 3 hours | `BRIDGERS_AFTER` | [ct-heuristics/bridgers.rs](../crates/ct-heuristics/src/bridgers.rs) | [§4.12](#412-a-payment-into-bridgers-or-out-of-it-the-payments-own-note-and-what-the-other-chain-shows-a-note-never-a-step) |
+| Bridgers: payment out worth less than the bitcoin, at most | 10% | `BRIDGERS_LESS_PER_MILLE` | [ct-heuristics/bridgers.rs](../crates/ct-heuristics/src/bridgers.rs) | [§4.12](#412-a-payment-into-bridgers-or-out-of-it-the-payments-own-note-and-what-the-other-chain-shows-a-note-never-a-step) |
+| Bridgers: payment out worth more than the bitcoin, at most | 2.5% | `BRIDGERS_MORE_PER_MILLE` | [ct-heuristics/bridgers.rs](../crates/ct-heuristics/src/bridgers.rs) | [§4.12](#412-a-payment-into-bridgers-or-out-of-it-the-payments-own-note-and-what-the-other-chain-shows-a-note-never-a-step) |
+| Bridgers, backward: payment in before the payout's block, at most | 6 hours | `BRIDGERS_BACK_BEFORE` | [ct-heuristics/bridgers.rs](../crates/ct-heuristics/src/bridgers.rs) | [§4.12](#412-a-payment-into-bridgers-or-out-of-it-the-payments-own-note-and-what-the-other-chain-shows-a-note-never-a-step) |
+| Bridgers, backward: payment in after it, at most | 10 minutes | `BRIDGERS_BACK_AFTER` | [ct-heuristics/bridgers.rs](../crates/ct-heuristics/src/bridgers.rs) | [§4.12](#412-a-payment-into-bridgers-or-out-of-it-the-payments-own-note-and-what-the-other-chain-shows-a-note-never-a-step) |
+| Bridgers, backward: the stated amount, to one part in | 10,000 | `BRIDGERS_BACK_PART` | [ct-heuristics/bridgers.rs](../crates/ct-heuristics/src/bridgers.rs) | [§4.12](#412-a-payment-into-bridgers-or-out-of-it-the-payments-own-note-and-what-the-other-chain-shows-a-note-never-a-step) |
 | **Are these wallets connected?** | | | | |
 | Emptied together: into one address within, at most | 60 minutes | `CONNECT_WINDOW_SECS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Emptied together: the share of all payments into that address, at least | 50% | `CONNECT_WAVE_MIN_SHARE_PCT` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
@@ -1104,6 +1115,39 @@ transaction that shows the account's key: on Tron it recovers the key itself, on
 **What it cannot tell**: whether the label it comes from is right, who else has a copy of the key, or
 what the service uses the address for. Many services use another key on each chain, and then this rule says nothing.
 
+### 3.8 A swap network's vault, by the notes in its own payments
+THORChain and the networks built like it keep their bitcoin at a few addresses, their vaults, and change them every 3 to
+30 days, so a list read once a week is always behind. Every payment such a network makes says in its `OP_RETURN` output
+which payment in it answers. An address whose own payments carry those notes is a vault (`service.swap_vault`, ADR-0148).
+
+**Where it is asked.** In a forward trace, on the page the deposit rule reads (§3.3a "Deposit forwarding": the same
+conditions, the same one request, the same count), after a name by a company's key (§3.6) and before the deposit rule. The coin ends
+there, and the answer is kept for the trace like that rule's. At a **busy** address the trace ends as before, "Likely service (busy wallet)": the page is
+then read beside the trace (§4.7), for ends that hold at least 10% of the traced amount, at most three, and a vault found there is said beside the result. It
+is not in the trace's record, and "Verify facts" does not check it. The Bitcoin address page asks it of the payments it shows, where no label names the address.
+
+**Exact rule** (`ct_heuristics::btc::swap_vault`), on a page of the address's history, leaving out what the deposit rule leaves out. A
+transaction's *note* is the text of its first `OP_RETURN` output that holds one.
+1. A *noted payment* spends from the address, and its note is `OUT:` or `REFUND:` (capitals) and then an id, whose first
+   character is a hexadecimal digit. There are at least 10 (`VAULT_MIN_NOTED`), and every one spends from this address alone: one
+   with any other input, or an input without an address, and the rule does not hold.
+2. The network is told by two signs. *A listed vault*: a payment whose note begins `MIGRATE:`, from the address to
+   another (outputs worth more than 0) or paying it from another, where that other address has a label with the name THORChain or
+   Maya Protocol. *Its orders*: of the transactions that do not spend from it, pay it in their first output that has an address, and whose
+   note is an order (at least 8 characters; before the first colon, in any letter case, one of `=`, `s`, `swap`, `+`, `add`, `a`, `-`, `wd`, `withdraw`,
+   `$+`, `$-`, `loan+`, `loan-`, `donate`, `d`, `bond`, `~`, `trade+`, `trade-`, `secure+`, `secure-`, `r`, `=<`, `m=<`), at least 3
+   (`VAULT_MIN_ORDERS`) hold `thor1`, in any letter case, and none `maya1`, or the other way round.
+3. Where the signs there are name one network, the end is "Likely THORChain (bridge): vault" or "Likely Maya Protocol (bridge): vault". Where there is none, or two
+   disagree, it is "Likely a swap network's vault, built like THORChain". Category bridge, Medium, always.
+
+**Measured** (test 34 of the linking study; the rule was fixed before December 2026 was read, and judged once on 1 to 24
+December over whole days of payments, not single pages): of the 18 vaults the two networks' own nodes listed on 13 and 20
+December, 14 were found and given the right network, none the wrong one; the other 4 had closed. On one page of the newest 25
+transactions the ten payments stand there about four times in five, so about one vault in five stays unnamed. A line of 5 was not tested and is not used.
+
+**What it cannot tell**: that nobody wrote such notes on purpose. None was seen in 115 days, but anyone can. A vault opened a short time ago
+has made too few payments.
+
 ## 4. Ethereum and Tron (account) heuristics
 
 Arbitrum One, OP Mainnet and Base (ADR-0026) are traced like Ethereum, with the limit in §8
@@ -1751,6 +1795,34 @@ of §4.10:
 
 The row is SideShift's statement and the payment out a fact of its chain; that they belong to this payment is an inference
 (`service.payout_listed`, Medium, "possibly"), never a lead, an amount or an end, and followed only when the person asks.
+
+### 4.12 A payment into Bridgers, or out of it: the payment's own note, and what the other chain shows (a note, never a step)
+
+Bitcoin traces, forward and backward (ADR-0147). Bridgers, a swap service, takes bitcoin at two addresses and pays it from
+a third (`ct_core::bridgers`). Each payment in says in its `OP_RETURN` output `‹id›:to:‹coin›:‹address›`, what to pay and to whom; each payment
+out says `from:‹amount›‹coin›:‹address›`, what was paid in for it and by whom. The id comes again and again and is never used.
+
+1. **Which payments.** Forward, the trace's start or a transfer it followed, to one of the two addresses; backward, a payment out of the
+   third, not its change. Only with a note of that direction whose address can be one on its chain, at most four, the largest first. Without such a note nothing is said.
+2. **Which coins.** USDT on Tron and USDT, USDC and ether on Ethereum: only those were tested. For any other the note is
+   shown with the reason why nothing was looked for.
+3. **Forward.** The payments of that coin from Bridgers' wallet on that chain to the note's address, from `BRIDGERS_BEFORE` (1 hour) before the time of
+   the Bitcoin payment's block to `BRIDGERS_AFTER` (3 hours) after it, are read. One fits where it is worth at most 10% less
+   (`BRIDGERS_LESS_PER_MILLE`) and 2.5% more (`BRIDGERS_MORE_PER_MILLE`) than the bitcoin was in that block's minute. The
+   price is the one of §4.10; USDT and USDC count as one dollar. Until the three hours are over, a single one from before the block is not taken: it may be an earlier swap's.
+4. **Backward.** The payments of that coin **from** the note's address, from `BRIDGERS_BACK_BEFORE` (6 hours) before that time to `BRIDGERS_BACK_AFTER` (10 minutes) after
+   it. One fits where it is the note's amount to one part in `BRIDGERS_BACK_PART` (10,000).
+5. **Exactly one that fits is named**, and its transaction read to confirm it. With none, several, or a list that could not be read whole, the note says so and names none.
+
+That the payment carries the note is a fact of the Bitcoin ledger, what the note says its writer's word, the payment on the other chain a
+fact there. That it is the one meant is an inference and said as one. No lead, amount or end changes. A forward trace that has
+just finished goes on there by itself (ADR-0104); the way back starts only when it is pressed.
+
+**Measured** (linking study, both rules fixed before the days were read). Backward, the rule above: 113 of 115 payments out right. Forward, with the
+service's own median price of the day in place of the market's: the payment found for 279 of 289. The market's price is what this app can read, and its line, 10% below to
+2.5% above, was set afterwards on those same days and then tested on others: on 17 and 18 December exactly one payment fitted for 255 of 263, on 19 and
+20 December for 215 of 223. Payments that fit by chance were 0.3% on the second pair; the first pair missed its own line for chance, which was set wrongly (ADR-0147).
+**Since the evening of 24 December 2026** all three addresses are silent, and for the eleven payments tried from 15:43 UTC that day on, no payout by the known wallets exists.
 
 ## 5. Allocation in mixed wallets
 

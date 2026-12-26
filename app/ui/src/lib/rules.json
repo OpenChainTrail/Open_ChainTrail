@@ -128,6 +128,21 @@
     },
     {
       "chains": [
+        "bitcoin"
+      ],
+      "detects": "An address whose own payments carry the notes THORChain, and the networks built like it, write into every payment they make: which payment in it answers. Such a network keeps its bitcoin at a few addresses, its vaults, and changes them every few days. The trace stops there.",
+      "id": "service.swap_vault",
+      "limits": "Anyone could write such notes on purpose. A vault opened a short time ago has made too few such payments and is not recognised.",
+      "name": "Swap network's vault",
+      "section": "3.8",
+      "thresholds": [
+        "At least 10 payments out noted OUT: or REFUND: on one page of the address's newest confirmed history, and each of them spends from this address alone. Medium.",
+        "The network is named where a payment noted MIGRATE: links the address to a vault a label names, or where at least 3 swap orders it received name an account of one network and none of the other; not where the two disagree.",
+        "Read on the page the deposit-address rule reads, without a request of its own; at a busy wallet on the page read beside the trace, and then said beside it."
+      ]
+    },
+    {
+      "chains": [
         "account"
       ],
       "detects": "An address with a very long history, as an exchange's or another service's hot wallet has. The trace stops there.",

@@ -771,3 +771,8 @@ Not covered: names by the keys a spend shows (§3.6; the generated inputs show n
 **Not blind:** the same session wrote the text, the engine's part and this one. `label_rules::spent_with` and
 `fwd_spent_with`, with cases in `label_cases.rs` that turn one condition each (`AWAY`) and eight mutations
 ("label: spent with …"), all caught.
+
+## A swap network's vault (§3.8, ADR-0148, 2026-12-26)
+
+**Not blind:** the same session wrote the text, the engine's part and this one. `rules::vault` and `vault_lead` in `reference.rs`, with cases in
+`label_cases.rs` that turn one condition each and six mutations (four "vault: …", two "label: a vault …"), all caught.

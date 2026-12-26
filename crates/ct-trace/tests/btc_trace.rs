@@ -3185,6 +3185,87 @@ async fn the_deposit_rule_needs_its_conditions() {
     assert!(r.flows.iter().any(|f| f.txid == txid(3)));
 }
 
+/// The scammer (addr 2) pays address 30, a swap network's vault: each of its `noted` payments out carries
+/// the network's note, and its last payment is to the next vault (addr 61).
+fn vault_graph(noted: u32) -> Vec<ct_core::UtxoTx> {
+    let with_note = |mut t: ct_core::UtxoTx, note: &str| {
+        let hex: String = note.bytes().map(|b| format!("{b:02x}")).collect();
+        t.outputs.push(ct_core::TxOutput {
+            index: t.outputs.len() as u32,
+            address: None,
+            value: 0,
+            script_type: ct_core::ScriptType::OpReturn,
+            script_pubkey: format!("6a{:02x}{hex}", note.len()),
+        });
+        t
+    };
+    let mut txs = vec![
+        victim_payment(),
+        tx(
+            &txid(2),
+            200,
+            &[(&txid(1), 0, &addr(2), BTC)],
+            &[(&addr(30), BTC - 1_000)],
+        ),
+    ];
+    let (mut from, mut left) = ((txid(2), 0), BTC - 1_000);
+    for i in 0..noted {
+        let next = left - 1_001_000;
+        let paid = tx(
+            &txid(10 + i),
+            201 + u64::from(i),
+            &[(&from.0, from.1, &addr(30), left)],
+            &[(&addr(40 + i as u8), 1_000_000), (&addr(30), next)],
+        );
+        txs.push(with_note(paid, "OUT:0A1B2C"));
+        (from, left) = ((txid(10 + i), 1), next);
+    }
+    let on = tx(
+        &txid(90),
+        300,
+        &[(&from.0, from.1, &addr(30), left)],
+        &[(&addr(61), left - 1_000)],
+    );
+    txs.push(with_note(on, "MIGRATE:27000000"));
+    txs
+}
+
+#[tokio::test]
+async fn a_swap_networks_vault_ends_the_trace() {
+    let at = |r: &TraceReport| {
+        let at = |l: &&ct_trace::Lead| l.address == Some(addr(30));
+        r.leads.iter().find(at).cloned()
+    };
+    let p = MemoryBitcoin::new(vault_graph(10)).with_summary(&addr(30), 12, 11);
+    let lead = at(&run(&p, deposit_seed(), forward()).await).expect("a lead at the vault");
+    assert_eq!(lead.kind, LeadKind::Endpoint);
+    let unnamed = "Likely a swap network's vault, built like THORChain";
+    assert_eq!(lead.title, unnamed);
+    assert_eq!(lead.category, Some(EntityCategory::Bridge));
+    assert_eq!(lead.confidence, Confidence::Medium);
+    assert!(
+        matches!(&lead.claim, Claim::Inference { heuristic, .. } if heuristic == "service.swap_vault")
+    );
+    // The page the deposit rule reads, and no other request.
+    assert_eq!(p.call_count("address_txs"), 1);
+
+    // The next vault is listed: the network's name.
+    let labels = MemoryLabels::new([label(
+        61,
+        "THORChain",
+        EntityCategory::Bridge,
+        Confidence::High,
+    )]);
+    let r = run_with_labels(&p, &labels, deposit_seed(), forward()).await;
+    assert_eq!(at(&r).unwrap().title, "Likely THORChain (bridge): vault");
+
+    // One payment short of the line: followed on, as before.
+    let p = MemoryBitcoin::new(vault_graph(9)).with_summary(&addr(30), 11, 10);
+    let r = run(&p, deposit_seed(), forward()).await;
+    assert!(r.leads.iter().all(|l| l.title != unnamed));
+    assert!(r.flows.iter().any(|f| f.txid == txid(10)));
+}
+
 #[tokio::test]
 async fn a_failed_history_read_is_a_data_error() {
     let p = MemoryBitcoin::new(deposit_graph())

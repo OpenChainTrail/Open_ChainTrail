@@ -5,6 +5,7 @@
 //! against labelled data; change them only together with the tests and the docs.
 
 pub mod account;
+pub mod bridgers;
 pub mod btc;
 pub mod listed_swap;
 pub mod lookalike;

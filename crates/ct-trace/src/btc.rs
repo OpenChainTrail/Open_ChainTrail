@@ -18,8 +18,8 @@ use ct_heuristics::btc::deposit::{DEPOSIT_MIN_TXS, page_used};
 use ct_heuristics::btc::dormancy::SAMPLE_INPUTS;
 use ct_heuristics::btc::lightning::ChannelClose;
 use ct_heuristics::btc::{
-    ChangeGuess, DepositForwarding, Dormancy, TxShape, classify, deposit_forwarding, dormancy,
-    service_from_summary,
+    ChangeGuess, DepositForwarding, Dormancy, SwapVault, TxShape, VaultNetwork, classify,
+    deposit_forwarding, dormancy, service_from_summary, swap_vault,
 };
 use ct_providers::{BitcoinProvider, ProviderError};
 use serde::{Deserialize, Serialize};
@@ -614,6 +614,8 @@ struct Tracer<'a> {
     /// The deposit-forwarding rule's answer per address whose history page was read, with
     /// that page's spends (to name the service they paid).
     deposits: HashMap<Address, Option<(DepositForwarding, Vec<UtxoTx>)>>,
+    /// Swap networks' vaults the same page showed (§3.8).
+    vaults: HashMap<Address, SwapVault>,
     /// Address checks that failed in this trace, so the same address fails the same way.
     failed_checks: HashMap<Address, StopReason>,
     /// Branches cut by the transaction budget so far.
@@ -856,6 +858,19 @@ pub(crate) fn label_title(label: &Label) -> String {
     }
 }
 
+/// The end at an address whose own payments show it is a swap network's vault (TRACING.md §3.8, ADR-0148).
+pub fn vault_end(vault: &SwapVault) -> (String, EntityCategory, Claim) {
+    (
+        vault.title(),
+        EntityCategory::Bridge,
+        Claim::Inference {
+            heuristic: "service.swap_vault".into(),
+            confidence: Confidence::Medium,
+            evidence: vault.evidence(),
+        },
+    )
+}
+
 /// The title of a lead at an address with this label, which says so where the name is worked
 /// out (from the address's key) and not a source's.
 fn named_end(label: Label) -> (String, EntityCategory, Claim) {
@@ -1011,6 +1026,7 @@ impl<'a> Tracer<'a> {
             spends_read: HashSet::new(),
             summaries: HashMap::new(),
             deposits: HashMap::new(),
+            vaults: HashMap::new(),
             failed_checks: HashMap::new(),
             budget_branches: 0,
             pure: HashSet::new(),
@@ -1248,6 +1264,7 @@ impl<'a> Tracer<'a> {
         }
         self.summaries.get(address)?;
         self.busy_wallet(address)
+            .or_else(|| self.vault_endpoint(address))
             .or_else(|| self.deposit_endpoint(address))
     }
 
@@ -1263,6 +1280,17 @@ impl<'a> Tracer<'a> {
                 .get(address)
                 .and_then(|s| s.as_ref())
                 .is_some_and(|s| s.tx_count >= DEPOSIT_MIN_TXS)
+    }
+
+    /// The network whose vault a label says `address` is.
+    fn vault_listed(&self, address: &Address) -> Option<VaultNetwork> {
+        self.label_of(address)
+            .and_then(|l| VaultNetwork::of_label(&l.entity))
+    }
+
+    /// The end at a swap network's vault, from a history page already read.
+    fn vault_endpoint(&self, address: &Address) -> Option<Endpoint> {
+        self.vaults.get(address).map(vault_end)
     }
 
     /// The deposit-forwarding endpoint from a history page already read.
@@ -1378,6 +1406,10 @@ impl<'a> Tracer<'a> {
                 match self.provider.address_txs(address, None).await {
                     Ok(page) => {
                         page.iter().for_each(|t| self.keys.note(t));
+                        let listed = |a: &Address| self.vault_listed(a);
+                        if let Some(v) = swap_vault(address, &page, &listed) {
+                            self.vaults.insert(address.clone(), v);
+                        }
                         let found = deposit_forwarding(address, &page).map(|d| {
                             let spends = page_used(&page)
                                 .into_iter()
@@ -1403,7 +1435,9 @@ impl<'a> Tracer<'a> {
             // The page shows the address's own payments out, and with them its keys.
             return Ok(match self.label_by_key(address) {
                 Some(l) if self.stops_at(&l) => Some(named_end(l)),
-                _ => self.deposit_endpoint(address),
+                _ => self
+                    .vault_endpoint(address)
+                    .or_else(|| self.deposit_endpoint(address)),
             });
         };
         Ok(Some(busy))

@@ -516,6 +516,12 @@ export async function mockCall<K extends keyof Commands>(
         // A real payment into NEAR Intents, its coin still unspent when the service had paid out
         // on Tron, and the note the service gives for it from saved answers (ADR-0125).
         f0ba067b: () => import("../../fixtures/synthetic-btc_trace_near_intents.json"),
+        // Made-up payments into Bridgers and, backward, out of it, with the notes the service
+        // gives for them (ADR-0147).
+        b41d6e0b: () => import("../../fixtures/synthetic-btc_trace_bridgers.json"),
+        b41d6e15: () => import("../../fixtures/synthetic-btc_trace_bridgers_back.json"),
+        // A made-up payment into a busy address whose own payments show a swap network's vault (ADR-0148).
+        "7e0b52c9": () => import("../../fixtures/synthetic-btc_trace_swap_vault.json"),
         // Made-up payments into an address that holds an exchange's key (ADR-0132).
         "5d0c7ea9": () => import("../../fixtures/synthetic-btc_trace_company_key.json"),
       };

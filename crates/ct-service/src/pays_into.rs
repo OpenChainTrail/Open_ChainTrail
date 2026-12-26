@@ -23,7 +23,7 @@ use ct_trace::TraceReport;
 use ct_trace::account::AccountTraceReport;
 use ct_trace::rules::{PAYS_INTO_MAX_READS, PAYS_INTO_MIN_SHARE_PERCENT};
 
-use crate::views::{AssetView, PaysIntoView};
+use crate::views::{AssetView, PaysIntoView, SwapVaultView};
 
 /// The heuristic of the end the note is said at.
 const BUSY_WALLET_HEURISTIC: &str = "service.busy_wallet";
@@ -347,17 +347,18 @@ pub(crate) fn on_bitcoin_page(
     })
 }
 
-/// The notes of a finished forward Bitcoin trace, as [`at_busy_ends`].
+/// The notes of a finished forward Bitcoin trace, as [`at_busy_ends`], and the ends the same page shows to
+/// be a swap network's vault (ADR-0148): what such a one pays says nothing about an exchange.
 pub(crate) async fn at_busy_bitcoin_ends(
     provider: &dyn BitcoinProvider,
     labels: &LabelIndex,
     report: &TraceReport,
     as_of: Option<u64>,
-) -> Vec<PaysIntoView> {
+) -> (Vec<PaysIntoView>, Vec<SwapVaultView>) {
+    let (mut out, mut vaults) = (Vec::new(), Vec::new());
     if report.direction != ct_trace::Direction::Forward {
-        return Vec::new();
+        return (out, vaults);
     }
-    let mut out = Vec::new();
     for (address, leads) in bitcoin_candidates(report) {
         let page = match provider.address_txs(&address, None).await {
             Ok(p) => p,
@@ -369,9 +370,18 @@ pub(crate) async fn at_busy_bitcoin_ends(
                 continue;
             }
         };
-        out.extend(on_bitcoin_page(labels, &address, &page, as_of, leads));
+        let until = |t: &UtxoTx| {
+            t.block
+                .as_ref()
+                .is_some_and(|b| as_of.is_none_or(|h| b.height <= h))
+        };
+        let read: Vec<UtxoTx> = page.iter().filter(|t| until(t)).cloned().collect();
+        match crate::swap_vault::on_page(labels, &address, &read, leads.clone()) {
+            Some(v) => vaults.push(v),
+            None => out.extend(on_bitcoin_page(labels, &address, &page, as_of, leads)),
+        }
     }
-    out
+    (out, vaults)
 }
 
 #[cfg(test)]
@@ -736,5 +746,71 @@ mod bitcoin_tests {
         assert!(on_bitcoin_page(&labels, &addr(WALLET), &page, Some(103), vec![0]).is_some());
         page[0].block = None;
         assert!(on_bitcoin_page(&labels, &addr(WALLET), &page, None, vec![0]).is_none());
+    }
+
+    /// A busy address whose latest payments carry a swap network's notes is said to be its vault, and
+    /// nothing is said of the exchange its payments went to (ADR-0148).
+    #[tokio::test]
+    async fn a_busy_vault_is_said_beside_the_trace() {
+        use ct_trace::testing::{MemoryBitcoin, addr, tx, txid};
+        let (vault, start) = (addr(30), addr(2));
+        let mut txs = vec![
+            tx(
+                &txid(1),
+                100,
+                &[(&txid(99), 0, &addr(1), 60_001_000)],
+                &[(&start, 60_000_000)],
+            ),
+            tx(
+                &txid(2),
+                200,
+                &[(&txid(1), 0, &start, 60_000_000)],
+                &[(&vault, 59_999_000)],
+            ),
+        ];
+        let (mut from, mut left) = ((txid(2), 0), 59_999_000);
+        for i in 0..12u32 {
+            let next = left - 1_001_000;
+            let mut t = tx(
+                &txid(10 + i),
+                201 + u64::from(i),
+                &[(&from.0, from.1, &vault, left)],
+                &[(&addr(50), 1_000_000), (&vault, next)],
+            );
+            t.outputs.push(ct_core::TxOutput {
+                index: 2,
+                address: None,
+                value: 0,
+                script_type: ct_core::ScriptType::OpReturn,
+                // OUT:AB
+                script_pubkey: "6a064f55543a4142".into(),
+            });
+            txs.push(t);
+            (from, left) = ((txid(10 + i), 1), next);
+        }
+        let chain = MemoryBitcoin::new(txs).with_summary(&vault, 20_000, 9_000);
+        let seed = ct_trace::Seed::Output {
+            txid: txid(1),
+            vout: 0,
+        };
+        let labels = LabelIndex::new();
+        let config = ct_trace::TraceConfig::default();
+        let report = ct_trace::trace_bitcoin(&chain, &labels, seed, config, &mut |_| {})
+            .await
+            .unwrap();
+        // The trace's own end stays what its activity makes it.
+        assert_eq!(report.leads[0].title, "Likely service (busy wallet)");
+        let (pays, vaults) = at_busy_bitcoin_ends(&chain, &labels, &report, None).await;
+        assert!(pays.is_empty());
+        assert_eq!(vaults.len(), 1);
+        assert_eq!(vaults[0].leads, [0]);
+        assert_eq!(vaults[0].network, None);
+        assert_eq!(
+            vaults[0].title,
+            "Likely a swap network's vault, built like THORChain"
+        );
+        // As of a block before its tenth such payment: not told.
+        let (_, vaults) = at_busy_bitcoin_ends(&chain, &labels, &report, Some(205)).await;
+        assert!(vaults.is_empty());
     }
 }
