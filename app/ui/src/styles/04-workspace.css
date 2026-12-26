@@ -577,7 +577,7 @@ form.trace-form > details[open] > summary {
   gap: 6px;
 }
 
-/* Keeping the result, over the details of a chosen point. */
+/* Keeping the result, at the top of the panel whatever is under it. */
 .side > .side-actions {
   flex: none;
   margin: 0;

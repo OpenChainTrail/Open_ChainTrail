@@ -536,7 +536,8 @@ function Board({
           : null;
   const tabbed = listed && !actionsOnly && (view === "graph" || view === "space");
   const finding = tabbed && board.tab === "find";
-  const actionsPinned = !sideHidden && !actionsOnly && !finding && shownHere && (selection !== null || selectedLead !== null);
+  // Always the same one, a point chosen or not: what it says after saving stays with it.
+  const actionsPinned = !sideHidden && !actionsOnly;
   const opener = ex.ref.current?.querySelector("summary") ?? null;
   return (
     <div
@@ -728,7 +729,7 @@ function Board({
       )}
 
       <aside id={sideId} ref={sideRef} className={`side${detailsFull && !actionsOnly && !finding ? " details-full" : ""}${advanced ? " one-at-a-time" : ""}${finding ? " listing" : ""}`} aria-label="Results">
-        {/* Keeping the result stays in view while a point's details stand over the list. */}
+        {/* Keeping the result stays in view, also while a point's details stand over the list. */}
         {actionsPinned && <KeepActions className="side-actions" save={save} handover={handover} check={check} onVerify={check.start} />}
         {tabbed && <SideTabs board={board} sideId={sideId} />}
         {finding && (

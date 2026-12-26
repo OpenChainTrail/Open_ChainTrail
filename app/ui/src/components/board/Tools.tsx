@@ -242,10 +242,10 @@ export function CanvasTools({
         Fit
       </button>
       <span className="zoom-pair" role="group" aria-label="Zoom">
-        <button type="button" className="btn subtle" aria-label="Zoom out" title="Further away (−)" onClick={() => controls.current?.zoom(1 / ZOOM_STEP)}>
+        <button type="button" className="btn subtle" aria-label="− Zoom out" title="Further away (−)" onClick={() => controls.current?.zoom(1 / ZOOM_STEP)}>
           −
         </button>
-        <button type="button" className="btn subtle" aria-label="Zoom in" title="Closer (+)" onClick={() => controls.current?.zoom(ZOOM_STEP)}>
+        <button type="button" className="btn subtle" aria-label="+ Zoom in" title="Closer (+)" onClick={() => controls.current?.zoom(ZOOM_STEP)}>
           +
         </button>
       </span>
