@@ -22,6 +22,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - Payments out of a Bitcoin address can be ticked and traced together, as payments in could (ADR-0095).
 - The graph has + and − buttons, Escape closes the details of a point, and saving and checking stay in view beside them.
 - The case page lists the saved traces first.
+- The trace form says that Arbitrum, OP Mainnet and Base are less tested than the other chains.
 - A correction to the labels can only take away or lower at once; anything it adds waits three days (ADR-0130).
 - Where the money ended at a company that has to do with another, the answer says so with its source: Changelly trades at HitBTC, Bitbuy and
   Coinsquare are one company, Huobi is HTX today. Where two share a wallet the advice is to ask both (ADR-0151).

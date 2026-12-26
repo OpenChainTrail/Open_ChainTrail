@@ -84,3 +84,7 @@ export function knownDecimals(chain: AccountChain, contract: string | null | und
   if (!contract) return NATIVE[chain].decimals;
   return knownToken(chain, contract)?.decimals ?? null;
 }
+
+/** The chains whose traces no drawn sample checks yet, only a few chosen ones (a test holds this against
+ * `lib/factChecks.json`). */
+export const LESS_TESTED: ReadonlySet<Chain> = new Set<Chain>(["arbitrum", "optimism", "base"]);
