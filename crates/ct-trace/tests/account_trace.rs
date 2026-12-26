@@ -923,7 +923,7 @@ async fn swaps_continue_in_the_asset_received() {
 }
 
 /// A speck of a second token beside what a swap paid out took half of the money, and with it half
-/// of the answer (review 19, ADR-0152).
+/// of the answer (ADR-0152).
 #[tokio::test]
 async fn a_speck_beside_what_a_swap_paid_out_gets_no_share() {
     let speck = ct_core::Asset::token(ct_core::Chain::Ethereum, eth(41), "SPECK", 18);

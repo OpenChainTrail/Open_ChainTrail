@@ -237,7 +237,7 @@ mod tests {
 
     #[test]
     fn a_speck_gets_nothing() {
-        // One base unit of a second token took half of the money (review 19).
+        // One base unit of a second token took half of the money.
         assert_eq!(
             shares(&[(eth(), E18), (other(9), 1)], None),
             [Some(1_000), None]
