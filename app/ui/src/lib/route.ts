@@ -112,6 +112,9 @@ export interface TraceParams {
   /** Traced on through a service ("Trace onward through this service", or onward from a trace
    * that was): every payment from here is the service's own, from pooled funds (ADR-0077). */
   through?: boolean;
+  /** Taken on from an end reached through what is possibly a service's payout chain (ADR-0098):
+   * the money may be another person's payment from there on. */
+  chained?: boolean;
   /** Starts at a payment out a swap service only possibly made for the money traced before
    * ("Follow it", ADR-0134): said first on the page and in the reports. */
   matched?: boolean;
@@ -153,6 +156,8 @@ export interface AccountTraceParams {
   look?: boolean;
   /** As in `TraceParams`. */
   through?: boolean;
+  /** As in `TraceParams`. */
+  chained?: boolean;
   /** As in `TraceParams`. */
   matched?: boolean;
   run?: boolean;
@@ -247,6 +252,7 @@ export function parseRoute(hash: string): Route {
         asOf: num("asof"),
         look: q.get("look") === "sweep" ? true : undefined,
         through: q.get("via") === "service" ? true : undefined,
+        chained: q.get("via") === "chain" ? true : undefined,
         matched: q.get("via") === "payout" ? true : undefined,
         own: q.get("own") === "1" ? true : undefined,
         // More starts the link does not give whole: the form opens, nothing runs.
@@ -322,6 +328,7 @@ export function parseRoute(hash: string): Route {
           asOf: num("asof"),
           look: q.get("look") === "sweep" ? true : undefined,
           through: q.get("via") === "service" ? true : undefined,
+        chained: q.get("via") === "chain" ? true : undefined,
           matched: q.get("via") === "payout" ? true : undefined,
           own: q.get("own") === "1" ? true : undefined,
           run: q.get("run") === "1" && (more !== undefined || !q.get("more")),
@@ -424,6 +431,7 @@ export function href(route: Route): string {
       if (p.asOf !== undefined) q.set("asof", String(p.asOf));
       if (p.look) q.set("look", "sweep");
       if (p.through) q.set("via", "service");
+      else if (p.chained) q.set("via", "chain");
       else if (p.matched) q.set("via", "payout");
       if (p.own) q.set("own", "1");
       if (p.run) q.set("run", "1");
@@ -452,6 +460,7 @@ export function href(route: Route): string {
       if (p.asOf !== undefined) q.set("asof", String(p.asOf));
       if (p.look) q.set("look", "sweep");
       if (p.through) q.set("via", "service");
+      else if (p.chained) q.set("via", "chain");
       else if (p.matched) q.set("via", "payout");
       if (p.own) q.set("own", "1");
       if (p.run) q.set("run", "1");
@@ -534,6 +543,38 @@ export function paramsForAccountSeed(
 export function continuationTrail(report: { seed: string; config: { continued_from?: string | null } }): string {
   const seed = trailSeed(report.seed);
   return report.config.continued_from ? `${report.config.continued_from} > ${seed}` : seed;
+}
+
+/** What a trail says beside a seed: how the trace went on from there, in words a report prints as
+ * they stand (the service checks them: `TRAIL_MARKS` in `requests.rs`). A saved trace, a followed
+ * one and a case report know it from here, without the link that started the trace. */
+export const TRAIL_MARKS = {
+  service: " [through a service]",
+  chain: " [past a possible payout chain]",
+  sweep: " [one step past a sweep]",
+} as const;
+export type TrailMark = keyof typeof TRAIL_MARKS;
+
+/** A trail with its last seed marked; one marked already keeps the stronger word. */
+export function markTrail(trail: string | undefined, mark: TrailMark): string | undefined {
+  if (!trail) return trail;
+  const last = trailMark(trail.slice(trail.lastIndexOf(" > ") + 1));
+  if (last === "service" || last === mark) return trail;
+  return bareSeed(trail) + TRAIL_MARKS[mark];
+}
+
+/** The mark that counts for a trace with this trail: a look past a sweep only where it is the last
+ * step; else through a service anywhere on the way, else past a possible payout chain. */
+export function trailMark(trail: string | null | undefined): TrailMark | null {
+  if (!trail) return null;
+  if (trail.endsWith(TRAIL_MARKS.sweep)) return "sweep";
+  return trail.includes(TRAIL_MARKS.service) || trail.includes(TRAIL_MARKS.sweep) ? "service" : trail.includes(TRAIL_MARKS.chain) ? "chain" : null;
+}
+
+/** A trail's seed without its mark. */
+export function bareSeed(seed: string): string {
+  const m = Object.values(TRAIL_MARKS).find((x) => seed.endsWith(x));
+  return m ? seed.slice(0, -m.length) : seed;
 }
 
 /** A seed as a trail keeps it: a trace from several starts by its count and its first start

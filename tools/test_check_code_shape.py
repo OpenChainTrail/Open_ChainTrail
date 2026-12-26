@@ -43,6 +43,14 @@ class CheckerApart(unittest.TestCase):
     def test_the_checker_as_it_is_passes(self):
         for f in ccs.CHECKER.rglob("*.rs"):
             self.assertEqual(ccs.refused(f.read_text(encoding="utf-8")), [], f)
+            self.assertEqual(ccs.borrowed(f.read_text(encoding="utf-8")), [], f)
+
+    def test_a_rule_of_the_engine_is_refused_outside_tests(self):
+        rule = "use ct_heuristics::account::contract_wallet;"
+        self.assertEqual(ccs.borrowed(rule), [(1, "ct_heuristics::account::contract_wallet")])
+        self.assertEqual(ccs.borrowed("use ct_trace::account::SELF_TRANSFER_ROOM;"), [(1, "ct_trace::account::SELF_TRANSFER_ROOM")])
+        self.assertEqual(ccs.borrowed("use ct_trace::CheckStep;\nuse ct_trace::testing::Recording;"), [])
+        self.assertEqual(ccs.borrowed("fn f() {}\n#[cfg(test)]\nmod tests { " + rule + " }"), [])
 
 
 if __name__ == "__main__":

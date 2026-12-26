@@ -15,7 +15,7 @@ import { pastService } from "./NextSteps";
 /** Called by the board: starts the carry-ons of a fresh trace and keeps the Story told. */
 export function useCarryOn(trace: Trace, fl: Follows, followAt: (at: string, next: Next, leadIndex: number | null, unasked?: boolean) => void): void {
   const result = trace.source.view;
-  const carries = useMemo(() => carryOns(trace, pastService() !== null), [trace]);
+  const carries = useMemo(() => carryOns(trace, pastService(trace) !== null), [trace]);
   useEffect(() => {
     if (carries.length === 0 || !takeFresh(result)) return;
     for (const c of carries) {

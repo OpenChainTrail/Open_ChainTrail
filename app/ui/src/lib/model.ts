@@ -48,7 +48,7 @@ import type {
 } from "../api/types";
 import { NATIVE } from "./assets";
 import { type CrossFacts, type CrossStatus, bridgedAmount, crossFacts, crossLabel, sentAcross } from "./cross";
-import { formatShare, formatUnitsShort, shortId } from "./format";
+import { formatShare, formatUnitsShort, shortId, tokenSymbol } from "./format";
 import { leadKindExplanation, leadKindName, leadTitle } from "./meaning";
 import { labelledStopKind, labelledStopTitle, plainStopTitle, busyTitle, isBusyOnly, isPlainContract, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
 import { quoted } from "./names";
@@ -56,10 +56,13 @@ import { categoryName } from "./meaning";
 import { href } from "./route";
 
 export interface MAsset {
+  /** As shown (`tokenSymbol`). */
   symbol: string;
   decimals: number;
   /** Token contract; null for the native coin. */
   contract: string | null;
+  /** The symbol as the token's contract gives it, where the one shown is cut or changed. */
+  full?: string;
 }
 
 export const BTC: MAsset = { symbol: "BTC", decimals: 8, contract: null };
@@ -679,7 +682,8 @@ export function fromBtc(view: TraceView): Trace {
 // ---- Ethereum and Tron ---------------------------------------------------------------------
 
 export function asset(a: Asset): MAsset {
-  return { symbol: a.symbol, decimals: a.decimals, contract: a.contract?.value ?? null };
+  const symbol = tokenSymbol(a.symbol);
+  return { symbol, decimals: a.decimals, contract: a.contract?.value ?? null, ...(symbol === a.symbol ? {} : { full: a.symbol }) };
 }
 
 /** Same asset (native coins have no contract). */
@@ -1455,7 +1459,7 @@ export function traceTokens(t: Trace): { symbol: string; contract: string | null
     { asset: t.seedAsset, amount: 0n },
     ...t.flows.map((f) => ({ asset: f.asset, amount: 0n })),
     ...t.leads.map((l) => ({ asset: l.asset, amount: 0n })),
-  ]).map((x) => ({ symbol: x.asset.symbol, contract: x.asset.contract }));
+  ]).map((x) => ({ symbol: x.asset.full ?? x.asset.symbol, contract: x.asset.contract }));
 }
 
 /** When the seed transaction (or a transaction on a route) happened, if the report says. */

@@ -92,16 +92,20 @@ function useGraph(g: Shared, host: RefObject<HTMLDivElement | null>, controls: R
   );
 }
 
+/** An end that took at least this part (a quarter) of the chosen one keeps its full colour. */
+const NOTABLE_END = 4;
+
 /** Highlight the selected lead's path and dim everything else; bring it into view. */
 function markPath(g: Shared, cy: Core, path: GraphCanvasProps["path"], focusId: string | null, kept: boolean) {
   cy.batch(() => {
     cy.elements().removeClass("path dim");
     if (!path) return;
     // A group of ends that together hold more than the chosen one stays as strong as it is, and so do
-    // the lines to it: 59% stood pale beside a bright route of 3.60%.
+    // the lines to it: 59% stood pale beside a bright route of 3.60%. An end that took a good part of
+    // what the chosen one did stays as strong too: pale reads as "does not count" (45.78% beside 54.02%).
     const end = focusId === null ? null : cy.getElementById(focusId);
     const carried = end?.nonempty() ? Math.max(0, ...end.connectedEdges().toArray().map((e) => (path.edges.has(e.id()) ? Number(e.data("amount") ?? 0) : 0))) : 0;
-    const larger = (n: { data: (k: string) => unknown }) => carried > 0 && Number(n.data("mass") ?? 0) > carried;
+    const larger = (n: { data: (k: string) => unknown }) => carried > 0 && (Number(n.data("mass") ?? 0) > carried || Number(n.data("ended") ?? 0) >= carried / NOTABLE_END);
     cy.elements().forEach((el) => {
       const id: string = el.id();
       const on = el.group() === "nodes" ? path.nodes.has(id) : path.edges.has(id);

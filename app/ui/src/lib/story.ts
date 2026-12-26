@@ -41,7 +41,7 @@ export interface Outcome {
   /** The part of a "not followed" group that stopped at an address a label names, when the
    * headline leads with it (ADR-0068): its bar is drawn in the label's category colour, with
    * the label's words. Null for a whole group. */
-  named: { entity: string; category: MLead["category"]; count: number } | null;
+  named: { entity: string; category: MLead["category"]; count: number; addresses: number } | null;
   /** The leads in it (indexes into `Trace.leads`): the largest place first (an address's leads
    * together), and within a place the largest lead first, so the first is where most of it is. */
   leads: number[];
@@ -261,6 +261,34 @@ export function oneService(t: Trace, leads: readonly number[]): string | null {
   return oneNamed(t, leads, (l) => (l.category ? (SERVICE_KINDS[l.category] ?? null) : null));
 }
 
+/** What a mixer's or a flagged end's label says it is, for a sentence that names it. */
+function flaggedKind(l: MLead): string {
+  if (l.category === "mixer") return "a mixer";
+  return `${l.category === "sanctioned" ? "on a sanctions list" : categoryName(l.category).toLowerCase()}; a label, not a finding`;
+}
+
+/** Mixers and flagged ends by the names their labels give, the largest first: "went into a mixer" and
+ * "addresses on sanctions lists" left the reader to look for Tornado Cash and for the listed name.
+ * At most two names, the rest counted; null where one of them has none (a mixing transaction the trace
+ * recognised, which is no one's address). */
+export function namedEnds(t: Trace, leads: readonly number[]): string | null {
+  const one = oneNamed(t, leads, flaggedKind);
+  if (one) return one;
+  const by = new Map<string, bigint>();
+  for (const i of leads) {
+    const l = t.leads[i]!;
+    const name = l.claim.kind === "attribution" ? nameInTitle(l.title) : null;
+    if (!name) return null;
+    by.set(name, (by.get(name) ?? 0n) + l.equiv);
+  }
+  const names = [...by].sort((a, b) => (b[1] > a[1] ? 1 : b[1] < a[1] ? -1 : 0)).map(([n]) => labelName(n));
+  const kinds = [...new Set(leads.map((i) => flaggedKind(t.leads[i]!)))];
+  const what = kinds.length === 1 ? (kinds[0] === "a mixer" ? "mixers" : kinds[0]!) : "on sanctions lists or linked to crime by a named source; labels, not findings";
+  if (names.length === 1) return `addresses labelled ${names[0]} (${what})`;
+  const more = names.length - 2;
+  return `addresses labelled ${names[0]}${more > 0 ? "," : " and"} ${names[1]}${more > 0 ? ` and ${formatInt(more)} other name${more === 1 ? "" : "s"}` : ""} (${what})`;
+}
+
 /** `kind`: what the one place is, null for a lead that is not of the group's kind. */
 function oneNamed(t: Trace, leads: readonly number[], kind: (l: MLead) => string | null): string | null {
   const ls = leads.map((i) => t.leads[i]!);
@@ -308,10 +336,12 @@ function groupText(g: OutcomeGroup, share: string, forward: boolean, one: string
         ? `${share} was paid into a contract: a program on the blockchain that pools many people's funds, so it cannot be followed further reliably.`
         : `${share} came out of a contract: a program on the blockchain that pools many people's funds, so it cannot be traced further back reliably.`;
     case "mixer":
+      if (one) return forward ? `${share} reached ${one}, where it cannot be followed reliably.` : `${share} came from ${one}, which cannot be traced back reliably.`;
       return forward
         ? `${share} went into a mixer, where it cannot be followed reliably.`
         : `${share} came out of a mixer, which cannot be traced back reliably.`;
     case "flagged":
+      if (one) return `${share} ${forward ? "reached" : "came from"} ${one}.`;
       return forward
         ? `${share} reached addresses on sanctions lists or that a named source links to crime.`
         : `${share} came from addresses on sanctions lists or that a named source links to crime.`;
@@ -537,7 +567,7 @@ export function storyAnswer(t: Trace): StoryAnswer {
               ? `${share} ${forward ? "reached" : "came from"} addresses that behave like a service (an exchange or similar); a label on some of them is only a possibility.`
               : parts
               ? parts.full
-              : (group === "exchange" && mostlyOneText(t, leads, share, forward)) || groupText(group, share, forward, group === "exchange" ? oneExchange(t, leads) : group === "service" ? oneService(t, leads) : null, group === "contract" ? allAcross(t, leads) : null);
+              : (group === "exchange" && mostlyOneText(t, leads, share, forward)) || groupText(group, share, forward, group === "exchange" ? oneExchange(t, leads) : group === "service" ? oneService(t, leads) : group === "mixer" || group === "flagged" ? namedEnds(t, leads) : null, group === "contract" ? allAcross(t, leads) : null);
     const label = unnamed
       ? forward
         ? "Reached services no label names (an exchange or similar)"
@@ -579,7 +609,7 @@ export function storyAnswer(t: Trace): StoryAnswer {
     const part: Outcome = {
       group: "open",
       key: "open:named",
-      named: { entity: first.entity, category: categories.size === 1 ? first.category : null, count: entities.length },
+      named: { entity: first.entity, category: categories.size === 1 ? first.category : null, count: entities.length, addresses: new Set(stops.map((i) => t.leads[i]!.address)).size },
       leads: stops,
       equiv: stopEquiv,
       names: entities.map((e) => shortLabel(e)).slice(0, 5),
@@ -591,7 +621,7 @@ export function storyAnswer(t: Trace): StoryAnswer {
         : forward
           ? `${n.share} stopped at ${entities.length} addresses that labels name (labels, not findings), where the trace did not follow it further.`
           : `${n.share} came from ${entities.length} addresses that labels name (labels, not findings), where the trace did not trace it further back.`,
-      label: stopLabelWords(forward, entities),
+      label: stopLabelWords(forward, entities, new Set(stops.map((i) => t.leads[i]!.address)).size),
     };
     if (others.length === 0) return [part];
     const equiv = others.reduce((s, i) => s + t.leads[i]!.equiv, 0n);
@@ -625,11 +655,12 @@ export function storyAnswer(t: Trace): StoryAnswer {
 
 /** A bar's words for leads that stopped at addresses labels name: the Story's, the results
  * panel's and the money answer's (one name for one end). */
-export function stopLabelWords(forward: boolean, entities: string[]): string {
+export function stopLabelWords(forward: boolean, entities: string[], addresses = 1): string {
+  const at = addresses > 1 ? `${formatInt(addresses)} addresses` : "an address";
   if (entities.length === 1)
     return forward
-      ? `Stopped at an address labelled ${labelName(entities[0]!)}, not followed further`
-      : `Came from an address labelled ${labelName(entities[0]!)}, not traced further back`;
+      ? `Stopped at ${at} labelled ${labelName(entities[0]!)}, not followed further`
+      : `Came from ${at} labelled ${labelName(entities[0]!)}, not traced further back`;
   return forward
     ? `Stopped at ${entities.length} addresses that labels name, not followed further`
     : `Came from ${entities.length} addresses that labels name, not traced further back`;
@@ -788,7 +819,7 @@ export const SECOND_SHARE = 10n;
 export function beyondBar(group: OutcomeGroup, name: string): string | null {
   if (group === "busy" && name.startsWith("Busy wallet")) return null;
   if (group === "held" && name.startsWith("Funds at rest")) return null;
-  if (group === "contract" && name.startsWith("Sent to a contract")) return /^Sent to a contract: (.+)$/.exec(name)?.[1] ?? null;
+  if (group === "contract" && name.startsWith("Sent to a contract")) return /^Sent to a (contract that calls itself .+)$/.exec(name)?.[1] ?? null;
   if (group === "service") return name.replace(/^Likely service: /, "");
   return name;
 }
@@ -1018,6 +1049,12 @@ function outcomeShort(t: Trace, o: Outcome, share: string): string {
   return o.text;
 }
 
+/** "An address", or how many: one label can name several addresses the money came from. */
+function labelledPlace(t: Trace, leads: readonly number[]): string {
+  const n = new Set(leads.map((i) => t.leads[i]!.address)).size;
+  return n > 1 ? `${formatInt(n)} addresses` : "an address";
+}
+
 /** The labelled stop that leads the headline inside "not followed" (ADR-0068): where it is
  * and what stopped the trace there, the label still a label. */
 function namedLead(t: Trace, n: Named): { full: string; short: string; whys: string[] } {
@@ -1030,13 +1067,13 @@ function namedLead(t: Trace, n: Named): { full: string; short: string; whys: str
   // answer, its short name on screen.
   return forward
     ? {
-        full: `${n.share} stopped at an address labelled ${quoted(n.entity)} (${what}a label, not a finding), where the trace${why}.`,
-        short: `${n.share} stopped at an address labelled ${labelName(n.entity)} and was not followed further.`,
+        full: `${n.share} stopped at ${labelledPlace(t, n.leads)} labelled ${quoted(n.entity)} (${what}a label, not a finding), where the trace${why}.`,
+        short: `${n.share} stopped at ${labelledPlace(t, n.leads)} labelled ${labelName(n.entity)} and was not followed further.`,
         whys,
       }
     : {
-        full: `${n.share} came from an address labelled ${quoted(n.entity)} (${what}a label, not a finding), where the trace${why}.`,
-        short: `${n.share} came from an address labelled ${labelName(n.entity)} and was not traced further back.`,
+        full: `${n.share} came from ${labelledPlace(t, n.leads)} labelled ${quoted(n.entity)} (${what}a label, not a finding), where the trace${why}.`,
+        short: `${n.share} came from ${labelledPlace(t, n.leads)} labelled ${labelName(n.entity)} and was not traced further back.`,
         whys,
       };
 }
@@ -1055,8 +1092,8 @@ function namedShort(t: Trace, n: Named, within: boolean): string {
   }
   const of = within ? `Of that, ${n.share} of the traced amount` : n.share;
   return forward
-    ? `${of} stopped at an address labelled ${labelName(n.entity)}${within ? "" : " and was not followed further"}.`
-    : `${of} came from an address labelled ${labelName(n.entity)}${within ? "" : " and was not traced further back"}.`;
+    ? `${of} stopped at ${labelledPlace(t, n.leads)} labelled ${labelName(n.entity)}${within ? "" : " and was not followed further"}.`
+    : `${of} came from ${labelledPlace(t, n.leads)} labelled ${labelName(n.entity)}${within ? "" : " and was not traced further back"}.`;
 }
 
 /** A service end the trace found by its behaviour, with no label naming it. */
@@ -1087,8 +1124,8 @@ function namedEnd(t: Trace, n: Named, within: boolean): string {
   }
   const of = within ? `Of that, ${share} of the traced amount` : `${share} of the traced amount`;
   return t.direction === "forward"
-    ? `${of} stopped at an address labelled ${quoted(entity)} (${what}a label, not a finding)${within ? "" : "; the trace did not follow it further"}.`
-    : `${of} came from an address labelled ${quoted(entity)} (${what}a label, not a finding)${within ? "" : "; the trace did not trace it further back"}.`;
+    ? `${of} stopped at ${labelledPlace(t, n.leads)} labelled ${quoted(entity)} (${what}a label, not a finding)${within ? "" : "; the trace did not follow it further"}.`
+    : `${of} came from ${labelledPlace(t, n.leads)} labelled ${quoted(entity)} (${what}a label, not a finding)${within ? "" : "; the trace did not trace it further back"}.`;
 }
 
 /** A labelled entity at ends the label did not make: its share, and which group of ends it
@@ -1340,29 +1377,31 @@ export function routeWays(rows: RouteRow[]): RouteRow[][] {
 }
 
 /** The steps of one way: transfers that follow each other quickly are one step; a long rest
- * always starts a new one. Several transfers in a row between the same two points (twenty
- * deposits into one pool) are one step too, said as that many transfers (ADR-0080): told one
- * by one they read as a route of twenty hops. */
+ * always starts a new one. All transfers of one asset between the same two points are one step too,
+ * said as that many transfers (ADR-0080) and standing where the first was made, also where others
+ * were made between them: told one by one, a route the graph draws with four arrows read as
+ * thirteen steps. */
 function waySteps(t: Trace, rows: RouteRow[]): StoryStep[] {
   const groups: RouteRow[][] = [];
   const side = new Set<RouteRow[]>();
+  const pair = (r: RouteRow) => ((r.role.role === "payment" || r.role.role === "source") && r.from.node !== r.to.node ? `${r.from.node}\u0000${r.to.node}\u0000${assetKey(r.asset)}` : null);
+  const beside = new Map<string, RouteRow[]>();
   for (const r of rows) {
-    const last = groups[groups.length - 1];
-    const prev = last?.[last.length - 1];
-    const alongside =
-      prev !== undefined &&
-      (last!.length === 1 || side.has(last!)) &&
-      r.role.role === "payment" &&
-      prev.role.role === "payment" &&
-      prev.from.node === r.from.node &&
-      prev.to.node === r.to.node &&
-      r.from.node !== r.to.node &&
-      assetKey(prev.asset) === assetKey(r.asset);
-    if (alongside) {
-      last!.push(r);
-      side.add(last!);
+    const k = pair(r);
+    if (k !== null) (beside.get(k) ?? beside.set(k, []).get(k)!).push(r);
+  }
+  for (const r of rows) {
+    const k = pair(r);
+    const all = k === null ? undefined : beside.get(k);
+    if (all && all.length > 1) {
+      if (all[0] === r) {
+        groups.push(all);
+        side.add(all);
+      }
       continue;
     }
+    const last = groups[groups.length - 1];
+    const prev = last?.[last.length - 1];
     const quick =
       prev !== undefined &&
       r.role.role === "payment" &&

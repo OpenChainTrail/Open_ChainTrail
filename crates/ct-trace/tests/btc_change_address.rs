@@ -506,3 +506,110 @@ async fn a_real_payment_into_near_intents_no_longer_ends_at_a_stranger() {
     );
     assert_eq!(back.leads[0].amount, 203_263_155);
 }
+
+/// What counting on the ledger adds to a label's note (ADR-0149).
+fn counted(entity: &str) -> Label {
+    label(
+        CHANGE,
+        entity,
+        EntityCategory::SwapService,
+        Confidence::High,
+        &format!("named by a report; {}", ct_core::entity::CHANGE_COMES_BACK),
+    )
+}
+
+/// The person's coin and another customer's, spent to pay a stranger, with `left` for the
+/// change address and `more` outputs after it.
+fn paid_out_of(second: u64, left: u64, more: &[(u8, u64)]) -> MemoryBitcoin {
+    let deposit = |n: u32, from: u8, to: u8, sats: u64| {
+        tx(
+            &txid(n),
+            100,
+            &[(&txid(900 + n), 0, &addr(from), sats + 10_000)],
+            &[(&addr(to), sats)],
+        )
+    };
+    let given: u64 = more.iter().map(|m| m.1).sum();
+    let addresses: Vec<(Address, u64)> = more.iter().map(|&(n, v)| (addr(n), v)).collect();
+    let (stranger, change) = (addr(STRANGER), addr(CHANGE));
+    let mut outs = vec![
+        (&stranger, BTC + second - left - given - 1_000),
+        (&change, left),
+    ];
+    outs.extend(addresses.iter().map(|(a, v)| (a, *v)));
+    let payout = tx(
+        &txid(5),
+        110,
+        &[
+            (&txid(1), 0, &addr(DEPOSIT), BTC),
+            (&txid(2), 0, &addr(OTHER), second),
+        ],
+        &outs,
+    );
+    MemoryBitcoin::new(with_funding([
+        deposit(1, 1, DEPOSIT, BTC),
+        deposit(2, 40, OTHER, second),
+        payout,
+    ]))
+}
+
+/// Where only counting says that a wallet's change comes back to an address, a payment that
+/// leaves its change there is the service's, never surer than Medium.
+#[tokio::test]
+async fn an_address_counted_as_the_change_address_ends_a_payment_that_left_something_over() {
+    let labels = MemoryLabels::new([counted("Example Swap")]);
+    let left = 80_000_000;
+    let r = run(&paid_out_of(90_000_000, left, &[]), &labels, output(1, 0)).await;
+    assert_eq!(r.leads.len(), 1, "{:?}", r.leads);
+    let lead = &r.leads[0];
+    assert_eq!(
+        lead.title,
+        "Likely Example Swap (swap service): deposit spent in one of its own payouts"
+    );
+    assert_eq!(
+        (lead.confidence, &lead.address, lead.amount),
+        (Confidence::Medium, &Some(addr(DEPOSIT)), BTC)
+    );
+    let said = evidence(&lead.claim);
+    assert!(
+        said.iter().any(|e| e.contains("counted on the ledger")),
+        "{said:?}"
+    );
+    assert!(!reached(&r).contains(&addr(STRANGER)));
+}
+
+/// Anybody can pay such an address: what is not left over, or was not counted, is followed on.
+#[tokio::test]
+async fn a_payment_to_a_counted_address_that_is_no_change_is_followed() {
+    let labels = MemoryLabels::new([counted("Example Swap")]);
+    let followed = |r: &TraceReport| r.leads.iter().all(|l| !l.title.contains("own payouts"));
+    // Worth as much as a coin spent: somebody may have meant to pay it.
+    let r = run(
+        &paid_out_of(90_000_000, 90_000_000, &[]),
+        &labels,
+        output(1, 0),
+    )
+    .await;
+    assert!(followed(&r), "{:?}", r.leads);
+    // A third payment in it: not the form that was counted.
+    let three = paid_out_of(90_000_000, 80_000_000, &[(61, 5_000_000)]);
+    let r = run(&three, &labels, output(1, 0)).await;
+    assert!(followed(&r), "{:?}", r.leads);
+    // A coin of another service's was spent in it.
+    let other = Label {
+        address: addr(OTHER),
+        ..swap(OTHER, "its wallet")
+    };
+    let another = Label {
+        entity: "Another Swap".into(),
+        ..other.clone()
+    };
+    let p = paid_out_of(90_000_000, 80_000_000, &[]);
+    let r = run(
+        &p,
+        &MemoryLabels::new([counted("Example Swap"), another]),
+        output(1, 0),
+    )
+    .await;
+    assert!(followed(&r), "{:?}", r.leads);
+}

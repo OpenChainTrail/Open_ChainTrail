@@ -67,3 +67,7 @@ Overflow checks in a released build: 0.73 seconds against 0.71 for replaying the
   `ct-cli/src/serve.rs`.
 - `tests/damaged_answers.rs` in `ct-providers` and `ct-verify`; `damaged_case_files_are_refused_or_taken_never_a_fault`
   in `ct-service`. A failure names its seeds: `CT_DAMAGE_FROM=<seed> CT_DAMAGE_ROUNDS=1` runs one again.
+
+## Addendum (2026-12-26): a wait for the source is said while it lasts
+A trace held by a source that asked for a pause said "Nothing is left to follow". Its progress now names the host waited for and that the
+trace goes on by itself (`ct-service/src/waits.rs`, `lib/progress.ts`), as "Verify facts" does (ADR-0093 addendum).

@@ -29,7 +29,7 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: write
+  contents: read
 
 # One release run at a time: two runs would both make or fill the draft and race on SHA256SUMS.
 # The tag push that publishing makes waits here, then stops at "already published".
@@ -113,6 +113,8 @@ jobs:
       id: ${{ steps.draft.outputs.id }}
       tag: ${{ steps.draft.outputs.tag }}
       skip: ${{ steps.draft.outputs.skip }}
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -425,6 +427,8 @@ jobs:
     if: needs.draft.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

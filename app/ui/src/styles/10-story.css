@@ -1177,3 +1177,13 @@ details.story-step-body[open] > .story-line {
 .story-stopped-at {
   margin: 8px 0 4px;
 }
+
+/* A look-alike address can mean the money went to the wrong one: a caution, not a grey line. */
+.story-alike {
+  max-width: 90ch;
+  margin: 0;
+}
+.story-alike-head {
+  color: var(--amber-text);
+  font-weight: 600;
+}

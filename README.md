@@ -30,7 +30,15 @@ source. Once it is out, take the installer for your system from there: `.msi` or
 | macOS | `shasum -a 256 -c SHA256SUMS --ignore-missing` | your installer's line ends in `OK` |
 | Linux | `sha256sum -c SHA256SUMS --ignore-missing` | your installer's line ends in `OK` |
 
-Delete a file that fails the check.
+Delete a file that fails the check. A matching hash says the download arrived whole, and nothing more: whoever could
+swap the installer on the release page could swap `SHA256SUMS` beside it. The stronger check says where the file was
+built. With the [GitHub CLI](https://cli.github.com), on any system:
+
+```sh
+gh attestation verify <installer> --repo OpenChainTrail/Open_ChainTrail
+```
+
+It passes only for a file that this repository's own release workflow built, as GitHub's signed record says.
 
 **Your system will warn you**, because the installers are not code-signed yet. Only for a file that passed:
 

@@ -664,6 +664,11 @@ fn named_by_others() -> Vec<Rule> {
                 "Confidence: the label's where a coin of the change address was spent in the transaction too, \
                  otherwise at most Medium."
                     .into(),
+                "Where no label says so but the ledger was counted (27 addresses): the payment must spend the coins \
+                 of two addresses or more, pay two outputs, and leave that address less than each coin spent; at \
+                 most Medium. Not where it looks like several people's transaction, nor where a coin spent carries \
+                 another service's name."
+                    .into(),
                 "Not where such labels name two services in one transaction, not for a coin at the change address \
                  itself, and, where no coin of that address was spent in it, not where at least half of the input \
                  addresses carry a perpetrator's or a sanctioned person's label."

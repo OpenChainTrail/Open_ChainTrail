@@ -341,6 +341,59 @@ mod tests {
         assert!(deposit_forwarding(&addr(A), &page).is_none());
     }
 
+    /// Both shares are 80 in 100: 4 of 5 is the least that holds, 3 of 4 does not. (With 5 in every
+    /// page a limit of 75 in 100 gave the same answers.)
+    #[test]
+    fn three_of_four_is_too_few_swept_soon_or_with_others() {
+        let alone = |page: &mut Vec<UtxoTx>| {
+            for t in page.iter_mut().filter(|t| t.txid == "s0") {
+                t.inputs.truncate(1);
+            }
+        };
+        let late = |page: &mut Vec<UtxoTx>| {
+            for t in page.iter_mut().filter(|t| t.txid == "s0") {
+                t.block.as_mut().unwrap().time += 15 * DAY;
+            }
+        };
+        for spoil in [&alone as &dyn Fn(&mut Vec<UtxoTx>), &late] {
+            let (mut four, mut five) = (deposits(4, 3_600), deposits(5, 3_600));
+            spoil(&mut four);
+            spoil(&mut five);
+            assert!(deposit_forwarding(&addr(A), &four).is_none());
+            assert!(deposit_forwarding(&addr(A), &five).is_some());
+        }
+    }
+
+    /// Three spends for four receipts is the least; a spend takes three of its coins at most.
+    #[test]
+    fn spends_per_receipt_and_coins_per_spend_hold_at_their_limits() {
+        // Of five receipts one is never spent (4 of 5), then two (3 of 5, under 3 of 4).
+        let without = |n: usize| -> Vec<UtxoTx> {
+            deposits(5, 3_600)
+                .into_iter()
+                .filter(|t| (0..n).all(|k| t.txid != format!("s{k}")))
+                .collect()
+        };
+        assert!(deposit_forwarding(&addr(A), &without(1)).is_some());
+        assert!(deposit_forwarding(&addr(A), &without(2)).is_none());
+        let four: Vec<UtxoTx> = deposits(4, 3_600)
+            .into_iter()
+            .filter(|t| t.txid != "s0")
+            .collect();
+        assert!(deposit_forwarding(&addr(A), &four).is_some());
+        // The last sweep takes `coins` coins of the address in all.
+        let taking = |coins: usize| {
+            let mut page = deposits(4, 3_600);
+            let last = page.last_mut().unwrap();
+            last.inputs
+                .extend((1..coins).map(|k| input(&format!("older{k}"), A)));
+            page
+        };
+        let d = deposit_forwarding(&addr(A), &taking(DEPOSIT_MAX_COINS_PER_SPEND)).unwrap();
+        assert_eq!(d.max_coins, DEPOSIT_MAX_COINS_PER_SPEND);
+        assert!(deposit_forwarding(&addr(A), &taking(DEPOSIT_MAX_COINS_PER_SPEND + 1)).is_none());
+    }
+
     #[test]
     fn a_full_pages_oldest_block_is_left_out() {
         // 12 deposits and sweeps, then a 25th transaction: the oldest block (the first

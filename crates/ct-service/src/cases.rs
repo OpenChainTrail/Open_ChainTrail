@@ -1920,6 +1920,13 @@ fn import_trace<'a>(
         ))
     };
     let unreadable = |e: serde_json::Error| damaged(short_reason(e));
+    // Said before the whole of it is held in memory.
+    if integrity::carries_more(saved.kind, saved.request, saved.view) {
+        return Err(ServiceError::invalid(format!(
+            "This case file is unusually large, so nothing was imported: its trace {id} carries \
+             megabytes of something that is no part of a trace."
+        )));
+    }
     // One trace's request and result read whole at a time, and let go once checked.
     let request: Value = serde_json::from_str(saved.request.get()).map_err(unreadable)?;
     let view: Value = serde_json::from_str(saved.view.get()).map_err(unreadable)?;

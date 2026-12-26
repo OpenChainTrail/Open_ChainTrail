@@ -130,3 +130,8 @@ trace on screen" was decided outside a case and never inside one. Now:
 
 A form opened with the name and reference of the last report says so and clears both on one press. JSON and CSV files saved in
 the demo say inside that they are not a real trace.
+
+## Addendum (2026-12-26): the text to hand over
+The letter for a service writes each amount to the last digit, and never "my payment": a report is handed over by whoever makes it. The
+form for page one offers the payment's own sender as the own address, and says how many notes were written and that they are printed only
+when ticked; the case report says the same.

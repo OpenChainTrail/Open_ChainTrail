@@ -3,9 +3,9 @@
 // In a case they are kept in the case file; for a trace outside a case, until ChainTrail
 // closes. They are never sent anywhere, and ChainTrail checks none of them.
 
-import { useId, useState } from "react";
+import { Fragment, useId, useState } from "react";
 import type { CaseAbout, Chain } from "../api/types";
-import { ABOUT_FIELDS, ABOUT_LINE_MAX, ABOUT_TEXT_MAX, ownAddressNote } from "../lib/reportAbout";
+import { ABOUT_FIELDS, ABOUT_LINE_MAX, ABOUT_TEXT_MAX, addNotesText, ownAddressNote } from "../lib/reportAbout";
 import { ErrorBox } from "./bits";
 import { FormSheet } from "./Sheet";
 
@@ -21,14 +21,15 @@ export function aboutKeptText(where: "case" | "trace in case" | "saved copy" | "
 }
 
 /** The four fields, every one optional. `chain`: the traced payment's, to notice an address of
- * another one. */
-export function AboutFields({ value, onChange, disabled, chain }: { value: CaseAbout; onChange: (a: CaseAbout) => void; disabled?: boolean; chain?: Chain }) {
+ * another one. `sender`: the address it came from, asked about while the field is empty. */
+export function AboutFields({ value, onChange, disabled, chain, sender }: { value: CaseAbout; onChange: (a: CaseAbout) => void; disabled?: boolean; chain?: Chain; sender?: string | null }) {
   const id = useId();
   const odd = chain ? ownAddressNote(value.own_address, chain) : null;
   return (
     <div className="about-fields">
       {ABOUT_FIELDS.map((f) => (
-        <label key={f.key} className="field" htmlFor={`${id}-${f.key}`}>
+        <Fragment key={f.key}>
+        <label className="field" htmlFor={`${id}-${f.key}`}>
           <span>
             {f.label} (optional)
           </span>
@@ -62,6 +63,16 @@ export function AboutFields({ value, onChange, disabled, chain }: { value: CaseA
             </span>
           )}
         </label>
+        {f.key === "own_address" && sender && !value.own_address.trim() && (
+          <p className="small about-sender">
+            The payment came from <span className="mono">{sender}</span>. Is this your own wallet?{" "}
+            <button type="button" className="linklike small" disabled={disabled} onClick={() => onChange({ ...value, own_address: sender })} data-own-sender>
+              Yes, use it
+            </button>{" "}
+            <span className="muted">Not if you sent it from an account at an exchange: that wallet is the exchange's.</span>
+          </p>
+        )}
+        </Fragment>
       ))}
     </div>
   );
@@ -78,6 +89,8 @@ export function AboutSheet({
   opener,
   onSkip,
   chain,
+  sender = null,
+  notes,
   carried = false,
 }: {
   initial: CaseAbout;
@@ -91,6 +104,10 @@ export function AboutSheet({
    * makes it without them. `save` then keeps the details and makes the report. */
   onSkip?: () => void;
   chain: Chain;
+  /** The address the payment came from (`senderOffer`). */
+  sender?: string | null;
+  /** The person's own notes on the trace, printed only when ticked; absent: there are none. */
+  notes?: { count: number; on: boolean; set: (on: boolean) => void };
   /** The name and reference it opens with are the last report's (`carriedOver`). */
   carried?: boolean;
 }) {
@@ -138,7 +155,13 @@ export function AboutSheet({
           void submit();
         }}
       >
-        <AboutFields value={value} onChange={setValue} disabled={busy} chain={chain} />
+        <AboutFields value={value} onChange={setValue} disabled={busy} chain={chain} sender={sender} />
+        {notes && (
+          <label className="export-check about-notes">
+            <input type="checkbox" checked={notes.on} disabled={busy} onChange={(e) => notes.set(e.target.checked)} data-about-notes />
+            {addNotesText(notes.count)}
+          </label>
+        )}
         <div className="actions">
           <button type="submit" className="btn primary" disabled={busy}>
             {busy ? "Saving…" : onSkip ? "Keep these and make the report" : "Keep these details"}

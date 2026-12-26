@@ -8,7 +8,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { call } from "../api/client";
 import type { FreezeView, LabelView } from "../api/types";
 import { isEvm, knownToken } from "../lib/assets";
-import { formatShare, formatUnits, formatUtc } from "../lib/format";
+import { formatShare, formatUnits, formatUtc, tokenSymbol } from "../lib/format";
 import { freezeSummaryLines } from "../lib/freezes";
 import { labelLookupRequest } from "../lib/labelLookup";
 import { categoryName, describeClaim } from "../lib/meaning";
@@ -19,13 +19,13 @@ import { Amount, Id } from "./bits";
 import { FreezeLists } from "./FreezeLists";
 
 function amountText(a: MAsset, units: bigint): string {
-  return `${formatUnits(units, a.decimals)} ${a.symbol}`;
+  return `${formatUnits(units, a.decimals)} ${tokenSymbol(a.symbol)}`;
 }
 
 function assetLine(t: Trace, a: MAsset): string {
   if (!a.contract) return `${a.symbol} (the native coin)`;
   const known = t.chain !== "bitcoin" ? knownToken(t.chain, a.contract) : undefined;
-  return `${a.symbol}, token contract ${a.contract}${known ? ` (${known.issuer}'s official contract)` : " (check this is the token you expect: anyone can name a token)"}`;
+  return `${tokenSymbol(a.symbol)}, token contract ${a.contract}${known ? ` (${known.issuer}'s official contract)` : " (check this is the token you expect: anyone can name a token)"}`;
 }
 
 /** One transfer into the endpoint (forward) or out of the source (backward). */

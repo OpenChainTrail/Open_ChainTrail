@@ -16,6 +16,7 @@ import { ROUTE_STEPS, TRANSFER_ROWS, answerBlocks, mainRouteTxids, PAID_FROM_NOT
 import { routeLeads } from "./reportSections";
 import { routeTable } from "./routeTable";
 import { routeWays, storyAnswer } from "./story";
+import { moneyAnswer } from "./storyMoney";
 import { shortRouteLead } from "./reportShort";
 
 const btc = toTrace(forward as unknown as TraceView);
@@ -33,7 +34,7 @@ describe("a report opens with the answer (ADR-0047)", () => {
       expect(k.indexOf("h:The answer")).toBeLessThan(k.indexOf("h:What was traced"));
       expect(k.indexOf("h:The answer")).toBeLessThan(k.indexOf("h:Accounting"));
       const a = storyAnswer(t);
-      expect(blocks).toContainEqual({ kind: "callout", tone: "info", text: a.headline });
+      expect(blocks).toContainEqual({ kind: "callout", tone: "info", text: moneyAnswer(t, a, { past: null, own: false })?.headline ?? a.headline });
       const bars = blocks.find((b) => b.kind === "bars");
       expect(bars && bars.kind === "bars" && bars.rows.length).toBe(a.outcomes.length + (a.rest > 0n ? 1 : 0));
     }
@@ -128,7 +129,7 @@ describe("the route picture", () => {
   it("tells a way that leaves a point for a swap and comes back to it in the order it happened", () => {
     const t = toTrace(weth as unknown as AccountTraceView);
     const r = routeSteps(t, shortRouteLead(t)!, 6, true)!;
-    expect(r.steps.map((s) => s.point.name.replace(/^Start: /, ""))).toEqual(["0x646214…fb30f9", "Swap via 0x_EtherToken-v4 (DEX)", "0x646214…fb30f9", "Sent to a contract"]);
+    expect(r.steps.map((s) => s.point.name.replace(/^Start: /, ""))).toEqual(["0x646214…fb30f9", "Swap via 0x_EtherToken-v4 (DEX)", "0x646214…fb30f9", "Sent to a contract that calls itself Seaport"]);
     expect(r.steps.map((s) => s.link?.amount ?? null)).toEqual(["0.05697 WETH", "0.05697 ETH", "0.040213081218156673 ETH", null]);
     expect(r.notes).toEqual(["This is the largest single path to this lead. The traced funds also took 3 other paths (7 more transfers): in the full report."]);
   });
@@ -189,6 +190,17 @@ describe("for a records request", () => {
   });
 
   it("says so when the trace reached no service", () => {
+    // A service that got under a thousandth is left to the leads table, unless there is no other.
+    const got = (equiv: bigint) => {
+      const t = { ...eth, leads: eth.leads.map((l, i) => (i === 0 || l.kind.kind !== "endpoint" ? l : { ...l, equiv })) };
+      const b = requestBlocks(t);
+      const rows = b.find((x) => x.kind === "table");
+      return { rows: rows?.kind === "table" ? rows.rows.length : 0, said: b.some((x) => x.kind === "text" && /smaller services? (is|are) in the leads table/.test(x.text)) };
+    };
+    const least = eth.shareBase / 1000n;
+    expect(got(least + 1n).said).toBe(false);
+    expect(got(least - 1n).said).toBe(true);
+    expect(got(least - 1n).rows).toBeLessThan(got(least + 1n).rows);
     expect(requestBlocks(btc)).toContainEqual({ kind: "text", text: "The trace reached no exchange or other service that could be asked for records." });
   });
 });

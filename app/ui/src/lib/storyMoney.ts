@@ -18,7 +18,7 @@ import type { Trace } from "./model";
 import { labelName, quoted, shortLabel } from "./names";
 import type { PastService } from "./nextSteps";
 import { heldAfterSwap } from "./swaps";
-import { type Outcome, type StoryAnswer, allAcross, mostlyOneExchange, oneExchange, oneService, unnamedService } from "./story";
+import { type Outcome, type StoryAnswer, allAcross, mostlyOneExchange, namedEnds, oneExchange, oneService, unnamedService } from "./story";
 
 export interface MoneyAnswer {
   /** The largest end in the person's money: "About 1,685 of your 2,000 USDT reached …". */
@@ -99,8 +99,8 @@ function points(t: Trace, o: Outcome, labelled: Map<string, string>): Point[] {
           }
         : {
             equiv: o.equiv,
-            phrase: `stopped at an address labelled ${labelName(o.named.entity)} and was not followed further`,
-            brief: `stopped at an address labelled ${labelName(o.named.entity)}`,
+            phrase: `stopped at ${o.named.addresses > 1 ? `${o.named.addresses} addresses` : "an address"} labelled ${labelName(o.named.entity)} and was not followed further`,
+            brief: `stopped at ${o.named.addresses > 1 ? `${o.named.addresses} addresses` : "an address"} labelled ${labelName(o.named.entity)}`,
           },
     ];
   switch (o.group) {
@@ -136,16 +136,21 @@ function points(t: Trace, o: Outcome, labelled: Map<string, string>): Point[] {
         },
       ];
     }
-    case "mixer":
+    case "mixer": {
+      const one = namedEnds(t, o.leads);
+      if (one) return [{ equiv: o.equiv, phrase: `reached ${one}, where it cannot be followed reliably`, brief: `reached ${one}` }];
       return [{ equiv: o.equiv, phrase: "went into a mixer, where it cannot be followed reliably", brief: "went into a mixer" }];
-    case "flagged":
+    }
+    case "flagged": {
+      const one = namedEnds(t, o.leads);
       return [
         {
           equiv: o.equiv,
-          phrase: "reached addresses on sanctions lists or that a named source links to crime",
-          brief: "reached sanctioned or crime-linked addresses",
+          phrase: one ? `reached ${one}` : "reached addresses on sanctions lists or that a named source links to crime",
+          brief: one ? `reached ${one.replace("; a label, not a finding", "")}` : "reached sanctioned or crime-linked addresses",
         },
       ];
+    }
     case "held": {
       const phrase = heldAfterSwap(t, o.leads) ?? "is still held where it arrived";
       return [{ equiv: o.equiv, phrase, brief: phrase }];

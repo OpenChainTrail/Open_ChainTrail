@@ -197,7 +197,11 @@ async function oneLook(route: FollowRoute, start: boolean, running: (stop: () =>
 
 /** What a trace's look found, once it is finished: for the reports, and to keep with a saved trace. */
 export function lookFound(of: object): KeptLook | null {
-  const found = looksOf(of).flatMap(({ place, look }) => {
+  return joined(looksOf(of));
+}
+
+function joined(all: readonly LookAt[]): KeptLook | null {
+  const found = all.flatMap(({ place, look }) => {
     const f = foundBy(look);
     return f ? [place ? { ...f, at: { address: place.address, share: place.share } } : f] : [];
   });
@@ -217,15 +221,25 @@ function foundBy(l: Look): KeptLook | null {
  * again, and a report made from it left out the wallet the money was swept into). Nothing is read. */
 export function restoreLook(of: object, kept: unknown): void {
   if (looks.has(of)) return;
+  const all = keptLooks(kept);
+  // Before anything shows it, while the saved trace is first drawn: nobody to tell.
+  if (all.length > 0) looks.set(of, all);
+}
+
+/** The looks kept with a saved trace, read as untrusted text; what is not one is left out. */
+function keptLooks(kept: unknown): LookAt[] {
   const others = (kept as { others?: unknown } | null | undefined)?.others;
-  const all = [kept, ...(Array.isArray(others) ? others.slice(0, LOOKS_MAX - 1) : [])].flatMap((x): LookAt[] => {
+  return [kept, ...(Array.isArray(others) ? others.slice(0, LOOKS_MAX - 1) : [])].flatMap((x): LookAt[] => {
     const k = x as Partial<KeptLook> | null | undefined;
     if (typeof k?.line !== "string" || typeof k.text !== "string") return [];
     const place = typeof k.at?.address === "string" && typeof k.at.share === "string" ? { address: k.at.address, share: k.at.share } : null;
     return [{ place, look: { state: "kept", found: { reached: k.reached === true, line: k.line, text: k.text, address: typeof k.address === "string" ? k.address : null } } }];
   });
-  // Before anything shows it, while the saved trace is first drawn: nobody to tell.
-  if (all.length > 0) looks.set(of, all);
+}
+
+/** What the looks kept with a saved trace found, for a case report. */
+export function savedLook(viewState: unknown): KeptLook | null {
+  return joined(keptLooks((viewState as { look?: unknown } | null | undefined)?.look));
 }
 
 /** A finished look as the line under the headline. */

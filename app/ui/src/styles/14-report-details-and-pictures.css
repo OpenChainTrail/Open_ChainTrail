@@ -3,6 +3,16 @@
   color: var(--amber-text);
 }
 
+.about-sender {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.about-sheet .about-notes {
+  max-width: none;
+  padding-inline: 0;
+}
+
 .about-fields {
   display: grid;
   gap: 10px;

@@ -39,7 +39,7 @@ import {
 } from "../lib/model";
 import { useAdvanced } from "../lib/level";
 import { kindWords, sameplaceWords, shareTag } from "../lib/panelWords";
-import { DEFAULT_MAX_HISTORY, MAX_STARTS, type Route, continuationTrail, href } from "../lib/route";
+import { DEFAULT_MAX_HISTORY, MAX_STARTS, type Route, continuationTrail, href, markTrail } from "../lib/route";
 import { LONG_GAP, days } from "../lib/routeTable";
 import { claimRule, combinedReasons, edgeMixed, edgeReasons, leadReasons, leadRecords, reasons, ruleById } from "../lib/rules";
 import { AccountFreezeBlock, AccountRequestBlock } from "./AccountBlocks";
@@ -54,6 +54,7 @@ import { heldAfterSwap, heldMeaning } from "../lib/swaps";
 import { goesOn } from "../lib/goesOn";
 import { FreezeBlock } from "./FreezeBlock";
 import { BEHIND_SERVICE_CAUTION, recordsFrom } from "../lib/nextSteps";
+import { payoutChainNotes } from "../lib/payoutChain";
 import { NextStepsBlock, pastService } from "./NextSteps";
 import { RequestBlock, useOnChainAmount } from "./RequestBlock";
 import type { Selection } from "./GraphCanvas";
@@ -168,19 +169,46 @@ export function nextTrace(t: Trace, node: MNode, lead: MLead | undefined): Next 
   // Known to have gone on to another chain: that is the way on (`goesOn`), never through the pool.
   if (goesOn(t, lead).length > 0) return null;
   const n = t.source.kind === "bitcoin" ? nextBitcoin(t, node, lead) : nextAccount(t, node, lead);
-  // Onward from a trace past a service, the trace is still past it (ADR-0077).
-  return pastService() !== null ? throughService(n) : n;
+  // Onward from a trace past a service, the trace is still past it (ADR-0077); one through a
+  // service from here is marked by the way itself.
+  const past = pastService(t);
+  if (past === "service" || past === "sweep" || (n !== null && isThrough(n.route))) return onward(n, "service");
+  // From an end behind what is possibly a service's payout chain (ADR-0098) the same doubt holds:
+  // the new trace no longer sees the chain, so it carries the word with it.
+  return past === "chain" || (t.direction === "forward" && behindChain(t, node, lead)) ? onward(n, "chain") : n;
+}
+
+const isThrough = (r: Route) => (r.page === "trace" || r.page === "atrace") && r.params?.through === true;
+
+/** Whether what reached this point came through a possible payout chain: its lead did, or, for an
+ * address on the way, every lead it goes on to. The address the chain starts at is before it. */
+function behindChain(t: Trace, node: MNode, lead: MLead | undefined): boolean {
+  if (lead) return lead.pastChain === true;
+  if (!t.leads.some((l) => l.pastChain) || payoutChainNotes(t).some((n) => n.found.address === node.address)) return false;
+  const seen = new Set([node.id]);
+  const ends: MLead[] = [];
+  for (const id of seen) {
+    const at = t.graph.nodes.find((n) => n.id === id);
+    if (at?.lead) for (const i of [at.lead.index, ...at.lead.others]) ends.push(t.leads[i]!);
+    for (const e of t.graph.edges) if (e.source === id) seen.add(e.target);
+  }
+  return ends.length > 0 && ends.every((l) => l.pastChain);
 }
 
 /** The same continuation, marked as taken on through a service (ADR-0077): its story says that
- * every end is the service's own payment, and asks no one there to hold funds. */
-function throughService(n: Next | null): Next | null {
+ * every end is the service's own payment, and asks no one there to hold funds. Backward too:
+ * further back from a trace behind a service is still behind it. "chain": only possibly. The
+ * mark is in the link and in the trail, which a saved trace and its report keep. */
+function onward(n: Next | null, mark: "service" | "chain"): Next | null {
   if (!n) return n;
-  const r = n.route;
-  // Backward too: further back from a trace behind a service is still behind it.
-  if (r.page === "trace" && r.params) return { ...n, route: { ...r, params: { ...r.params, through: true } } };
-  if (r.page === "atrace" && r.params) return { ...n, route: { ...r, params: { ...r.params, through: true } } };
-  return n;
+  const say = mark === "service" ? { through: true } : { chained: true };
+  const as = (r: Route): Route =>
+    r.page === "trace" && r.params
+      ? { ...r, params: { ...r.params, ...say, from: markTrail(r.params.from, mark) } }
+      : r.page === "atrace" && r.params
+        ? { ...r, params: { ...r.params, ...say, from: markTrail(r.params.from, mark) } }
+        : r;
+  return { ...n, route: as(n.route), ...(n.others ? { others: n.others.map((o) => ({ ...o, route: as(o.route) })) } : {}) };
 }
 
 /** Going on past an address a label links to crime: whose wallet it is, a label says, and no pool of
@@ -1149,7 +1177,7 @@ function NodeDetails({
       : null;
   const here = twice !== null ? [twice] : node.lead ? [node.lead.index, ...node.lead.others] : [];
   // ADR-0077: a trace past a service, from the page's address.
-  const past = pastService();
+  const past = pastService(t);
   const leadIndex = selectedLead !== null && here.includes(selectedLead) ? selectedLead : here[0];
   const lead = leadIndex !== undefined ? t.leads[leadIndex] : undefined;
   const otherLeads = here.filter((i) => i !== leadIndex);

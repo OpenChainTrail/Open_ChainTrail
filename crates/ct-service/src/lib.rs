@@ -38,6 +38,7 @@ mod timestamp;
 pub mod update;
 mod verify;
 pub mod views;
+mod waits;
 pub mod withdrawal;
 
 #[cfg(test)]

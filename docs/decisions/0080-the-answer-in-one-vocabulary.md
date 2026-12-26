@@ -118,3 +118,14 @@ the end said "Not followed: hop limit reached" and "0 endpoints". Decisions:
    both findings in one line (`changeAlsoEnd`).
 
 Display only: no rule of the engine changed.
+
+## Addendum (2026-12-26): names, amounts and one step per pair of points
+1. A headline that said only a kind ("an exchange", "a flagged address") says the name, the amount and, for a name of a weaker source, whose
+   word it is (`lib/story.ts`, `lib/storyMoney.ts`, `lib/namedBy.ts`).
+2. Transfers of one asset between the same two points are one step of the Story, at the first one's place (`waySteps`).
+3. An end offers one leading action; the others open under "Other things you can do from this end".
+4. A contract's name is its own word: "Sent to a contract that calls itself Seaport", not "(not identified)".
+5. A saved trace's suggested title adds up the ends of one name, as the headline does.
+6. In a records request, a service that got under a thousandth of the traced amount is left to the leads table where a larger one is listed.
+7. A token's symbol is cut to 12 characters beside an amount and no web address in it can be followed (`tokenSymbol`): anybody can name a
+   token. The data columns keep it whole.

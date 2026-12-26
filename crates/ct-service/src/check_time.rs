@@ -114,8 +114,8 @@ impl Pace {
     }
 }
 
-/// Nothing moved for this long, and the oldest request under way is as old: the check waits.
-const WAITS_AFTER: Duration = Duration::from_secs(10);
+// Nothing moved for this long, and the oldest request under way is as old: the check waits.
+use crate::waits::WAITS_AFTER;
 
 /// Tells a running check's progress with its time left, also between two reports of the check.
 pub(crate) struct Clock<'p> {

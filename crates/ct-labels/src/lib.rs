@@ -7,6 +7,8 @@
 
 mod builtin;
 #[cfg(test)]
+mod changes_tests;
+#[cfg(test)]
 mod codes_tests;
 mod compact;
 mod error;

@@ -3,7 +3,7 @@
 
 import type { AccountChain, AssetView, Chain, LabelView, TransferKind } from "../api/types";
 import { CHAIN_NAMES, isEvm, knownToken, NATIVE, tokenStatus } from "../lib/assets";
-import { shortId } from "../lib/format";
+import { shortId, tokenSymbol } from "../lib/format";
 import { href } from "../lib/route";
 import { LabelInline } from "./bits";
 
@@ -42,7 +42,7 @@ export function AssetTag({ chain, asset }: { chain: AccountChain; asset: AssetVi
   const known = knownToken(chain, asset.contract);
   return (
     <span className="asset-tag">
-      <strong>{asset.symbol}</strong>
+      <strong title={tokenSymbol(asset.symbol) === asset.symbol ? undefined : `The token calls itself: ${asset.symbol}`}>{tokenSymbol(asset.symbol)}</strong>
       {status === "native" && <span className="muted small"> native coin</span>}
       {asset.contract && (
         <>
@@ -68,7 +68,7 @@ export function AssetTag({ chain, asset }: { chain: AccountChain; asset: AssetVi
           title={`Anyone can deploy a token called ${asset.symbol}. This contract is not the official one: the token may be worthless (look-alike tokens are used in address-poisoning scams).`}
         >
           {" "}
-          not the official {asset.symbol}
+          not the official {tokenSymbol(asset.symbol)}
         </span>
       )}
     </span>
