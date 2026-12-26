@@ -37,7 +37,8 @@ export function useSteps(initial: { ws: Workspace; expanded: ReadonlySet<string>
         // A route lit, or shown alone, by a point that goes with the trace is no longer one.
         const here = (id: string | null) => (id !== null && gone.has(originOf(id).n) ? null : id);
         const { ws, followed } = st.now;
-        return stepTo(st, { ...st.now, ws: { ...ws, only: here(ws.only), lit: here(ws.lit) }, followed: followed.filter((n) => !gone.has(n)) });
+        const kept = (ids: readonly string[]) => ids.filter((id) => here(id) !== null);
+        return stepTo(st, { ...st.now, ws: { ...ws, only: here(ws.only), these: kept(ws.these), gone: kept(ws.gone), gather: ws.gather.map(kept).filter((g) => g.length > 1), lit: here(ws.lit) }, followed: followed.filter((n) => !gone.has(n)) });
       }),
     [],
   );
