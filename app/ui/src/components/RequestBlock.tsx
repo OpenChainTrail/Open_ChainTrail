@@ -240,7 +240,7 @@ export function RequestBlock({ view, node, lead }: { view: TraceView; node: Grap
             )
           }
         >
-          {copied ? "Copied" : deposits.length > 1 ? `Copy summary (all ${deposits.length})` : "Copy summary"}
+          {copied ? "Copied" : deposits.length > 1 ? `Copy what to report (all ${deposits.length})` : "Copy what to report"}
         </button>
       </div>
       {depositAddresses.length > 0 && (

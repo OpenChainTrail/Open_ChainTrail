@@ -295,7 +295,9 @@ fn bitcoin_paths() -> Vec<Rule> {
                     n(CHANGE_MATCH_MIN_SATS)
                 ),
             ],
-            limits: "That the output is the sender's: the signals are common wallet habits, which a wallet that \
+            limits: "That the output is the sender's: where a label says the money spent is a crime's and one \
+                     of two outputs is a round share of it, such as 85%, both may be shares paid to two \
+                     parties, and the step says so. The signals are common wallet habits, which a wallet that \
                      avoids them, or a payment that happens to look like change, defeats. Nor who owns either \
                      output."
                 .into(),

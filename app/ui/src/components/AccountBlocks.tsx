@@ -174,7 +174,7 @@ export function AccountRequestBlock({ trace: t, node, lead }: { trace: Trace; no
             )
           }
         >
-          {copied ? "Copied" : deposits.length > 1 ? `Copy summary (all ${deposits.length})` : "Copy summary"}
+          {copied ? "Copied" : deposits.length > 1 ? `Copy what to report (all ${deposits.length})` : "Copy what to report"}
         </button>
       </div>
       <dl className="request-list">
@@ -336,7 +336,7 @@ export function AccountFreezeBlock({ trace: t, node, leads }: { trace: Trace; no
             )
           }
         >
-          {copied ? "Copied" : "Copy summary"}
+          {copied ? "Copied" : "Copy what to report"}
         </button>
       </div>
       {moved && (

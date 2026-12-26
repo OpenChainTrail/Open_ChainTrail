@@ -154,7 +154,10 @@ writes this table from the code and fails when a constant has no row here.
 | Shared spends among its spends, at least | 80% | `DEPOSIT_CO_SPENT_PERCENT` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Swept soon means within | 14 days | `DEPOSIT_SWEPT_WITHIN_DAYS` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Payments swept soon, at least | 80% | `DEPOSIT_SWEPT_PERCENT` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
-| **Bitcoin: peel and payout chains** | | | | |
+| **Bitcoin: round shares, peel and payout chains** | | | | |
+| Round share of the coins spent: the output is within | 1 millionth of them | `SPLIT_TOLERANCE_MILLIONTHS` | [ct-heuristics/btc/split.rs](../crates/ct-heuristics/src/btc/split.rs) | [§3.2](#32-change-detection) |
+| Round share: a multiple of | 5% | `SPLIT_STEP_PERCENT` | [ct-heuristics/btc/split.rs](../crates/ct-heuristics/src/btc/split.rs) | [§3.2](#32-change-detection) |
+| Round share: not said where an output is a multiple of | 0.001 BTC | `SPLIT_ROUND_SATS` | [ct-heuristics/btc/split.rs](../crates/ct-heuristics/src/btc/split.rs) | [§3.2](#32-change-detection) |
 | Peel step: inputs, at most | 2 | `PEEL_MAX_INPUTS` | [ct-heuristics/btc/shape.rs](../crates/ct-heuristics/src/btc/shape.rs) | [§3.4](#34-peel-chains) |
 | Peel step: change is at least this many times the payment | 5 | `PEEL_CHANGE_MULTIPLE` | [ct-heuristics/btc/shape.rs](../crates/ct-heuristics/src/btc/shape.rs) | [§3.4](#34-peel-chains) |
 | Payout chain: transactions in a row, at least | 4 | `PAYOUT_CHAIN_MIN_STEPS` | [ct-heuristics/btc/payout_chain.rs](../crates/ct-heuristics/src/btc/payout_chain.rs) | [§3.4a](#34a-possibly-a-services-payout-chain-a-note-never-a-stop) |
@@ -453,6 +456,16 @@ input's address known, that no several parties built (§3.5) and that is not new
 
 A trace follows every output of an ordinary transaction whatever the guess, so the card moves only which edge is named "change" and
 which steps are peel steps (§3.4): a peel chain whose change is no longer sure uses hops again and can end sooner.
+
+**A round share instead of change** (ADR-0144; `btc/split.rs`). Change is what is left of a payment, so
+its share of the coins spent is any number. Where a label says one of the coins' addresses is a
+crime's (ransomware, theft, scam, darknet market, terrorist financing), the payment has exactly two
+outputs, neither is a round amount and one of them is a multiple of 5% of the coins spent to within a
+millionth of them, the step that the change rule names "likely change" says both readings: the sender's
+change, or shares paid to two parties. The first payment of the Colonial Pipeline ransom divided 74.99998307
+BTC 85% to 15%. Nothing else moves: the output is followed, and the amounts and ends are the same. Of 481
+stored payments with two outputs in the test sets, none fits the rule by chance. The reading is a note on a
+rule's own guess, never a finding that two people were paid.
 
 Fresh-address and fiat-round signals were considered and not adopted (ADR-0038: fresh address
 measured on stored transactions with known change added no reliable guess; fiat-round is noise
@@ -1458,15 +1471,15 @@ stop depends on it.
   transfers that move nothing (a common bait on Ethereum) are not listed by the reader at all.
 
 ### 4.7 Possibly an address at a named exchange (a note, never a stop)
-A trace that ends at "Likely service (busy wallet)" (§4.5 rules 2 and 14) says a service is
-likely and not which. Where an exchange publishes its wallets, one kind of busy wallet shows
+A trace that ends at a busy wallet (§4.5 rules 2 and 14; the engine's title "Likely service (busy
+wallet)", shown as "Busy wallet, owner unknown", ADR-0138) says that many use it and not whose it is. Where an exchange publishes its wallets, one kind of busy wallet shows
 where it belongs by its own payments: a deposit address the exchange gave a customer forwards
 what it receives to the exchange's collecting wallets (§4.1; a much-used one passes the
 busy-wallet level before the deposit check of rule 15 is reached), and a wallet of the
 exchange's own that only moves funds among its wallets pays them too. A person who forwards
 everything to their own account at the exchange gives the same picture, and the ledger does
 not say whose account an address is. So the reading is **never a stop, never above Low and
-never the end's name** (ADR-0100): the end stays "Likely service (busy wallet)", no lead,
+never the end's name** (ADR-0100): the end stays a busy wallet, owner unknown, no lead,
 amount or count changes, and the note is said beside the result with what was seen and the
 other reading. What every reading has in common is what to do: the money went to that
 exchange next, and its records say for whom.

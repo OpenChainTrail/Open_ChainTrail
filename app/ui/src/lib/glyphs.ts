@@ -15,7 +15,9 @@ export const GLYPHS: Partial<Record<NodeStyleKey, string>> = {
   unidentified: "M8.5 9a3.5 3.5 0 1 1 5 3.2c-.9.4-1.5 1.1-1.5 2V15.5M12 19v.1",
   // Two lines crossing: funds shuffled with others'.
   mixer: "M3 7h4l10 10h4M3 17h4L17 7h4M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5",
-  // Code braces: a contract.
+  // Code braces: a contract nobody names.
+  contract: "M9 5 3.5 12 9 19M15 5l5.5 7-5.5 7",
+  // The same, another shape and colour around it: a contract whose service is named.
   defi: "M9 5 3.5 12 9 19M15 5l5.5 7-5.5 7",
   // A barred circle.
   sanctioned: "M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16M6.3 6.3l11.4 11.4",

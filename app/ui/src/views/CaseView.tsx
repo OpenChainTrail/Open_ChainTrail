@@ -18,6 +18,7 @@ import { currentCase, rerunRoute, setCurrentCase, shortDigest } from "../lib/cas
 import { download } from "../lib/export";
 import { formatInt, formatUtc, shortSeed, plural } from "../lib/format";
 import { noteSubject } from "../lib/memory";
+import { forgetRecentCase } from "../lib/recent";
 import { type Route, go, href } from "../lib/route";
 import { neighbourControl, useFocusLater } from "../lib/focus";
 
@@ -183,6 +184,7 @@ function CaseBody({ file, reload, readError }: { file: CaseFile; reload: () => P
     try {
       await call("case_delete", { id: file.id });
       if (currentCase()?.id === file.id) setCurrentCase(null);
+      forgetRecentCase(file.id);
       go({ page: "cases" });
     } catch (e) {
       setError(e);
@@ -424,6 +426,7 @@ function SavedTraceItem({ file, entry: t, onError }: { file: CaseFile; entry: Ca
     const next = neighbourControl(item.current, "a[href]");
     try {
       caseChanged(await call("case_remove_trace", { id: file.id, trace: t.id }));
+      forgetRecentCase(file.id, t.id);
       next?.focus();
     } catch (e) {
       onError(e);

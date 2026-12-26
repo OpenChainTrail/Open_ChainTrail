@@ -2432,4 +2432,43 @@ mod tests {
         let p2wsh = h("0020701a8d401c84fb13e6baf169d59684e17abd9fa216c8cc5b9fc63d622ff8c58d");
         assert_eq!(witness_script(&p2wsh, &w), Some(h(CONTROL).as_slice()));
     }
+
+    #[test]
+    fn one_count_too_high_at_every_source_is_wrong_whichever_it_is() {
+        let now = || Counts {
+            tx_count: 10,
+            funded_txo_count: 8,
+            spent_txo_count: 5,
+        };
+        let recorded = |tx_count, received_outputs, spent_outputs| ct_core::AddressSummary {
+            address: ct_core::Address::parse(
+                ct_core::Chain::Bitcoin,
+                "bc1qxu83k5qkj8kcqdqqenwzn7khcw4llfykeqwg45",
+            )
+            .unwrap(),
+            tx_count,
+            received_outputs,
+            received: 0,
+            spent_outputs,
+            spent: 0,
+            unconfirmed_tx_count: 0,
+            unconfirmed_delta: 0,
+        };
+        let ask = |s: &ct_core::AddressSummary| {
+            counts_outcome(
+                vec![
+                    ("a", Ok(Answer::Counts(now()))),
+                    ("b", Ok(Answer::Counts(now()))),
+                ],
+                s,
+            )
+        };
+        assert!(matches!(ask(&recorded(10, 8, 5)), Outcome::Agreed));
+        for one in [(11, 8, 5), (10, 9, 5), (10, 8, 6)] {
+            assert!(
+                matches!(ask(&recorded(one.0, one.1, one.2)), Outcome::Wrong(_)),
+                "{one:?}"
+            );
+        }
+    }
 }

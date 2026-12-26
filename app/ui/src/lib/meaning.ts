@@ -258,14 +258,21 @@ export function leadKindExplanation(
 
 // ---- flow roles -------------------------------------------------------------------------
 
-export function roleText(role: FlowRole): string {
+/** Said wherever a step is called likely change and it may be a share instead (ADR-0144). */
+export function splitWords(split: [number, number] | undefined): string {
+  return split ? `The money was divided ${split[0]}% to ${split[1]}%: both parts may be shares paid to two parties, neither of them the sender.` : "";
+}
+
+export function roleText(role: FlowRole & { split?: [number, number] }): string {
   switch (role.role) {
     case "payment":
       return "Payment (funds moved to another address)";
     case "source":
       return "Source (funds came from this input)";
     case "change":
-      return `Likely change returned to the sender (inferred, ${CONFIDENCE_NAMES[role.confidence].toLowerCase()} confidence)`;
+      return role.split
+        ? `Change returned to the sender, or a share of a split (inferred, ${CONFIDENCE_NAMES[role.confidence].toLowerCase()} confidence). ${splitWords(role.split)}`
+        : `Likely change returned to the sender (inferred, ${CONFIDENCE_NAMES[role.confidence].toLowerCase()} confidence)`;
   }
 }
 
@@ -349,6 +356,7 @@ export type NodeStyleKey =
   | "exchange"
   | "mining"
   | "defi"
+  | "contract"
   | "service"
   | "unidentified"
   | "at_rest"
@@ -375,10 +383,11 @@ export const NODE_STYLES: Record<NodeStyleKey, NodeStyleInfo> = {
   exchange: { name: "Exchange", description: "Custodial exchange" },
   mining: { name: "Mining", description: "Mining pool or newly mined coins" },
   defi: { name: "DeFi, DEX, bridge or swap", description: "Swap or cross-chain service" },
+  contract: { name: "Contract", description: "A program that pools many people's funds, and no label names it: the trace stops there" },
   service: { name: "Other known service", description: "Payment processor, wallet, gambling, token issuer" },
   unidentified: {
-    name: "Busy wallet, service or contract, not identified",
-    description: "Detected by behaviour, or a contract; owner unknown",
+    name: "Busy wallet or service, not identified",
+    description: "Detected by behaviour; owner unknown",
   },
   at_rest: { name: "Funds at rest", description: "Unspent: the funds are still here" },
   unexplored: { name: "Not followed", description: "The trace stopped at a limit" },
@@ -418,7 +427,7 @@ export interface StyledNode {
   seed: boolean;
   kind: NodeKind | "swap" | "remote";
   category: EntityCategory | null;
-  lead: { kind: LeadKind } | null;
+  lead: { kind: LeadKind; contract?: boolean } | null;
 }
 
 /** How a point is drawn, with the ends the trace stopped at, at an address a label names, apart. */
@@ -440,6 +449,7 @@ export function nodeStyleKey(n: StyledNode): NodeStyleKey {
   if (n.seed) return "seed";
   if (n.kind === "swap") return "swap";
   if (n.kind === "remote") return "remote";
+  if (n.lead?.contract) return "contract";
   if (n.category) {
     const s = categoryStyle(n.category);
     if (s) return s;

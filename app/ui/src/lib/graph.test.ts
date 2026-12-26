@@ -7,9 +7,12 @@ import fanin from "../../fixtures/btc_trace_fanin.json";
 import chain from "../../fixtures/btc_trace_chain.json";
 import alloutputs from "../../fixtures/btc_trace_alloutputs.json";
 import sdny from "../../fixtures/tron_trace_sdny.json";
-import { type DisplayOptions, NODE_SHAPES, amountQuery, arrowScale, arrowWidth, buildDisplay, defaultMinShareBp, displayPath, findNodes, labelWidth, leanEdge, leadPath, leadSpine, nodeForLead, routeToNode } from "./graph";
+import { type DisplayOptions, NODE_SHAPES, amountQuery, arrowScale, arrowWidth, buildDisplay, defaultMinShareBp, displayPath, findNodes, labelWidth, leanEdge, leadPath, leadSpine, nodeForLead, routeToNode, smallerThanGroup } from "./graph";
+import { nodeStyleKey } from "./meaning";
+import { BAR_COLOURS, NODE_COLOURS } from "./reportStyle";
+import synthetic from "../../fixtures/synthetic-eth_trace_forward.json";
 import { leadsCsv } from "./export";
-import { formatUnits } from "./format";
+import { formatShare, formatUnits } from "./format";
 import { toTrace as toTraceForTest } from "./model";
 
 const views: [string, TraceView][] = [
@@ -390,4 +393,27 @@ describe("who paid, beside a trace that got no further than the address paid", (
 it("a crime label is no danger sign: no triangle and no exclamation mark", () => {
   expect(NODE_SHAPES.crime).not.toBe("triangle");
   expect(Object.values(NODE_SHAPES)).not.toContain("triangle");
+});
+
+describe("a group that holds more than the route beside it", () => {
+  const t = toTraceForTest(fanin as unknown as TraceView);
+  const lead = t.leads.reduce((best, l, i) => (l.equiv > t.leads[best]!.equiv ? i : best), 0);
+  const path = leadPath(t, lead)!;
+  const display = (mainOnly: boolean) => buildDisplay(t, { minShareBp: 0, simplify: true, expanded: new Set(), keep: new Set(), keepEdges: new Set(), ...(mainOnly ? { main: path, mainOnly: true } : {}) } as Parameters<typeof buildDisplay>[1]);
+
+  it("is known by what it holds, and the picture's line says the route's own share", () => {
+    const d = display(true);
+    const largest = Math.max(...d.elements.map((e) => Number(e.data.mass ?? 0)));
+    expect(largest).toBeGreaterThan(Number(t.leads[lead]!.equiv));
+    expect(smallerThanGroup(t, d, lead)).toBe(formatShare(t.leads[lead]!.equiv, t.shareBase));
+    expect(smallerThanGroup(t, d, null)).toBeNull();
+  });
+});
+
+it("a contract no label names has a kind and a colour of its own, not a swap's and not a busy wallet's", () => {
+  const eth = toTraceForTest(synthetic as unknown as TraceView);
+  const at = eth.leads.findIndex((l) => l.title.startsWith("Sent to a contract"));
+  expect(nodeStyleKey(nodeForLead(eth, at)!)).toBe("contract");
+  expect(new Set([NODE_COLOURS.contract, NODE_COLOURS.swap, NODE_COLOURS.unidentified, NODE_COLOURS.defi]).size).toBe(3);
+  expect(BAR_COLOURS.contract).toBe(NODE_COLOURS.contract);
 });

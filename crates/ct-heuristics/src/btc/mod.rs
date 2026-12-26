@@ -12,6 +12,7 @@ pub mod lightning;
 pub mod payout_chain;
 pub mod service;
 pub mod shape;
+pub mod split;
 
 pub use change::{
     ChangeGuess, ChangeSignal, ChangeVote, change_votes, combine_votes, detect_change,
@@ -23,6 +24,7 @@ pub use dormancy::{Dormancy, dormancy};
 pub use payout_chain::{PayoutChain, payout_chains};
 pub use service::{ServiceHint, service_from_summary};
 pub use shape::{TxShape, classify, is_peel_step};
+pub use split::round_split;
 
 use ct_core::{TxOutput, UtxoTx};
 

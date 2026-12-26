@@ -204,5 +204,31 @@
     ]
   },
   "generated_at": 1797950000,
-  "data": null
+  "data": null,
+  "label_notes": {
+    "start": [],
+    "listings": [],
+    "labels": [],
+    "names": [
+      {
+        "of": "TMCEEC2ozPtHbzbJ53LaPMcuQQw8YAszo4",
+        "address": "0x7b1fd09c36ea2584c0d35fa1962eb74d80c3e95f",
+        "label": {
+          "entity": "Example Exchange",
+          "category": "exchange",
+          "category_name": "exchange",
+          "confidence": "high",
+          "pack": "synthetic-demo",
+          "source": "https://example.org",
+          "as_of": "2026-12-25",
+          "note": null,
+          "basis": null,
+          "role": null,
+          "listed_from": null,
+          "listed_to": null,
+          "caution": null
+        }
+      }
+    ]
+  }
 }

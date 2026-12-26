@@ -3,9 +3,70 @@ import payout from "../../fixtures/btc_trace_payout_chain.json";
 import exchange from "../../fixtures/eth_trace_exchange10.json";
 import type { AccountTraceView, TraceView } from "../api/types";
 import { toTrace } from "./model";
-import { groupedNamesNote, namedBy, namedByCell } from "./namedBy";
+import hamas from "../../fixtures/tron_trace_hamas.json";
+import { leadsTable } from "./export";
+import { groupedNamesNote, nameFromText, namedBy, namedByCell } from "./namedBy";
+import { senderText } from "./labelNotes";
+import { nameOffer } from "./nextSteps";
+import { traceReport } from "./report";
+import { payerField } from "./reportPayment";
 import { answerBlocks } from "./reportParts";
 import { shortReport } from "./reportShort";
+
+/** A deposit address named after the wallet it paid into, whose own name a third party's grouping gives: the
+ * record is on that other address, as the service sends it (`label_notes.names`). */
+const LABELLED = "TDqSquXBgUCLYvYC4XZgrprLK589dkhSCf";
+const viaNeighbour = (() => {
+  const v = structuredClone(hamas) as unknown as AccountTraceView;
+  const end = v.report.leads.find((l) => l.claim.kind === "inference" && l.category === "exchange")!;
+  v.label_notes = {
+    ...v.label_notes!,
+    names: [
+      {
+        of: end.address!.value,
+        address: LABELLED,
+        label: { entity: "Binance", category: "exchange", category_name: "exchange", confidence: "medium", pack: "grouped", source: "https://example.org/ledger", as_of: null, note: null, basis: "third_party", role: null, listed_from: null, listed_to: null, caution: "The service has not confirmed it.", named_by: "Example Intelligence" },
+      },
+    ],
+  };
+  return toTrace(v);
+})();
+
+describe("a name that rests on another address's label", () => {
+  const i = viaNeighbour.leads.findIndex((l) => l.claim.kind === "inference" && l.category === "exchange");
+  const l = viaNeighbour.leads[i]!;
+
+  it("says who gives it, where and what it does not establish, in every place that uses the name", () => {
+    expect(namedBy(viaNeighbour, l)).toBe("Example Intelligence");
+    expect(nameFromText(viaNeighbour, l)?.says).toContain(LABELLED);
+    const { blocks } = traceReport(viaNeighbour);
+    const rows = blocks.flatMap((b) => (b.kind === "fields" ? b.rows : []));
+    expect(rows.find((r) => r.label === "Where the name is from")?.value).toMatch(/Example Intelligence's.*not a page that names the wallet/);
+    expect(rows.some((r) => r.label === "Caution" && r.value.includes("has not confirmed"))).toBe(true);
+    const { header, rows: csv } = leadsTable(viaNeighbour);
+    expect(String(csv[i]![header.indexOf("label_stated_by")])).toMatch(new RegExp(`${LABELLED}.*Example Intelligence`));
+    expect(String(csv[i]![header.indexOf("label_caution")])).toContain("has not confirmed");
+    expect(shortReport(viaNeighbour).blocks.flatMap((b) => (b.kind === "table" ? b.rows : [])).some((r) => String(r[0]).includes("Example Intelligence's"))).toBe(true);
+  });
+
+  it("never calls the end itself unlabelled without saying where the name is from", () => {
+    expect(nameOffer(viaNeighbour, l)?.line).toMatch(/^No label is on this address itself: a label names another address Binance/);
+  });
+});
+
+describe("a sender a label names", () => {
+  const h = toTrace(hamas as unknown as AccountTraceView);
+  it("is said beside From in the reports and in one line for the Story", () => {
+    const said = senderText(h)!;
+    expect(said).toMatch(/^Sent from an address labelled “.*seizure warrant.*”.*A lead, not proof of who holds it\.$/);
+    for (const r of [traceReport(h), shortReport(h)]) expect(r.blocks.some((b) => b.kind === "text" && b.text.includes(said))).toBe(true);
+    expect(payerField(h, h.starts[0]!).field.label).toBe("From");
+  });
+  it("is not said backward, nor where no label names one", () => {
+    expect(senderText({ ...h, direction: "backward" })).toBeNull();
+    expect(senderText(toTrace(exchange as unknown as AccountTraceView))).toBeNull();
+  });
+});
 
 const t = toTrace(payout as unknown as TraceView);
 

@@ -242,9 +242,10 @@ try {
     "the handover report comes first, alone; then the full reports; Data the JSON and CSV",
   );
   check(
-    (await page.locator(".export-items .export-check").count()) === 3 && (await page.locator(".export-items .export-options .export-check").count()) === 3,
+    (await page.locator(".export-items .export-check").count()) === 4 && (await page.locator(".export-items .export-options .export-check").count()) === 4,
     "every option sits under its own group's actions, none between them",
   );
+  check(!(await page.locator(".export-items [data-with-notes]").isChecked()), "notes go into a report only once asked for");
   await page.keyboard.press("Escape");
   // The same report as one HTML file, for a screen reader (ADR-0085): it loads and runs nothing.
   const traceHtml = await saved("Save report (HTML)");

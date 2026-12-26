@@ -10,7 +10,7 @@ import { arrivalShort, bridgeExitText } from "../lib/bridge";
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 import { formatShare, formatUnits, formatUtcDate, shareBasisPoints, shortId } from "../lib/format";
 import { categoryName, categoryStyle, hopsBeyond } from "../lib/meaning";
-import { leadCategory } from "../lib/leadNames";
+import { isPlainContract, leadCategory } from "../lib/leadNames";
 import { barCount, kindWords, ruleWords, sameplaceWords, shareTag, stepsText } from "../lib/panelWords";
 import {
   type MLead,
@@ -28,6 +28,7 @@ import {
   leadName,
   severalStarts,
   traceLabels,
+  saysConfidence,
 } from "../lib/model";
 import { AT_START_NAME, atStartText, historyLimit } from "../lib/meaning";
 import { startsShort } from "../lib/starts";
@@ -77,10 +78,12 @@ function LeadRow({
     lead.kind.kind === "at_rest"
       ? "var(--n-at_rest)"
       : lead.stopLabel
-        ? categoryColor(lead.stopLabel.category)
+        ? labelColour(lead.stopLabel.category)
         : lead.kind.kind === "unexplored"
           ? "var(--n-unexplored)"
-          : categoryColor(lead.category);
+          : isPlainContract(lead)
+            ? "var(--n-contract)"
+            : categoryColor(lead.category);
   const account = trace.chain !== "bitcoin";
   const advanced = useAdvanced();
   const dragProps = useFindingDrag();
@@ -141,7 +144,7 @@ function LeadRow({
         <span>{kindWords(trace, lead, advanced)}</span>
         {lead.category && <span>{leadCategory(lead)}</span>}
         {lead.stopLabel && <span>Label: {categoryName(lead.stopLabel.category)}</span>}
-        <Meter confidence={lead.confidence} />
+        {saysConfidence(lead) && <Meter confidence={lead.confidence} />}
         <Basis claim={lead.claim} />
         {isAllocated(trace, lead) && (
           <span
@@ -356,7 +359,7 @@ export function outcomeColour(t: Trace, o: Outcome): string {
       return t.chain === "bitcoin" ? "var(--n-mining)" : "var(--n-origin)";
     // A contract and a busy wallet are two outcomes: each has its own colour.
     case "contract":
-      return categoryColor("defi");
+      return "var(--n-contract)";
     case "flagged":
     case "service":
     case "busy": {
@@ -876,7 +879,7 @@ export function LeadsPanel({
       <Exposure trace={t} filter={filter} onFilter={setFilter} onLowerMinimum={onLowerMinimum} />
 
       <section aria-label={advanced ? "Leads" : "Places"}>
-        <h2 style={{ marginBottom: 8 }}>{forward ? "Where the funds ended up" : "Where the funds came from"}</h2>
+        <h2 style={{ marginBottom: 8 }}>{!forward ? "Where the funds came from" : trace.leads.every((l) => l.kind.kind === "unexplored") ? "Where the trace stopped" : "Where the funds ended up"}</h2>
         {filter !== null && (
           <p className="small">
             Showing one kind only.{" "}

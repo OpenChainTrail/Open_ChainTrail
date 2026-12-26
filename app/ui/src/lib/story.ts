@@ -11,7 +11,7 @@ import { sentAcross } from "./cross";
 import type { Claim, Confidence, EntityCategory, LabelView } from "../api/types";
 import { knownToken } from "./assets";
 import { formatShare, formatUnitsShort, formatUtcDate, shortId } from "./format";
-import { CONFIDENCE_NAMES, CRIME_CATEGORIES, categoryName, describeClaim, historyLimit } from "./meaning";
+import { CONFIDENCE_NAMES, CRIME_CATEGORIES, categoryName, describeClaim, historyLimit, splitWords } from "./meaning";
 import { type MAsset, type MLead, type Trace, RULE_NAMES, assetKey, foundBySpend, isAllocated, isAtStart, mostlyCertain, leadKind, leadMeaning, leadName, leadShare, severalStarts } from "./model";
 import { formatInt, plural } from "./format";
 import { type StartsAnswer, startsAnswer } from "./starts";
@@ -558,7 +558,8 @@ export function storyAnswer(t: Trace): StoryAnswer {
   const inLeads = groups.reduce((s, o) => s + o.equiv, 0n);
   const rest = total > inLeads ? total - inLeads : 0n;
   const limited = t.leads.some(atLimit);
-  const said = headlinePoints(t, groups, shorts);
+  const led = endBeforeScraps(t, groups);
+  const said = headlinePoints(t, groups, shorts, led);
   // The leads that stopped at an address a label names are their own bar inside "not followed"
   // (ADR-0068, and one name for one end: the lists and the panel call them the same), right
   // beside the rest of that group: first where the headline leads with them, else the larger first.
@@ -783,6 +784,35 @@ export function namedStop(t: Trace): { label: string; share: string } | null {
  * low-confidence label was the headline of a trace whose 79% end stood two lines lower). */
 export const SECOND_SHARE = 10n;
 
+/** What an end's name says beyond the words of its bar: null where it says nothing more. */
+export function beyondBar(group: OutcomeGroup, name: string): string | null {
+  if (group === "busy" && name.startsWith("Busy wallet")) return null;
+  if (group === "held" && name.startsWith("Funds at rest")) return null;
+  if (group === "contract" && name.startsWith("Sent to a contract")) return /^Sent to a contract: (.+?)(?: \(not identified\))?$/.exec(name)?.[1] ?? null;
+  if (group === "service") return name.replace(/^Likely service: /, "");
+  return name;
+}
+
+/** The groups that are ends: somebody, or some contract, has the money there. */
+const REAL_ENDS: ReadonlySet<OutcomeGroup> = new Set<OutcomeGroup>(["exchange", "service", "busy", "contract", "mixer", "flagged", "held"]);
+
+/** ADR-0145: "46.75% was not followed further" was fifty-four scraps added up, while one address had taken 40.69%.
+ * Where "not followed" is the largest group of a forward trace but not most of it, no label names a stop in it nor an address on
+ * the way, and a single end is larger than every single place in it (and `SECOND_SHARE` percent or more), that
+ * end's group goes first, here and in the bars. Returns whether it did. */
+function endBeforeScraps(t: Trace, groups: Outcome[]): boolean {
+  const open = groups[0];
+  if (t.direction !== "forward" || open?.group !== "open" || open.equiv * 2n > t.shareBase || open.leads.some((i) => t.leads[i]!.stopLabel) || onTheWay(t)) return false;
+  const largest = (o: Outcome) => furthestBack(t, o.leads)[0]?.equiv ?? 0n;
+  const ends = groups
+    .map((o, at) => ({ at, equiv: REAL_ENDS.has(o.group) ? largest(o) : 0n }))
+    .sort((a, b) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : a.at - b.at));
+  const end = ends[0]!;
+  if (end.equiv <= largest(open) || end.equiv * 100n < t.shareBase * SECOND_SHARE) return false;
+  groups.unshift(...groups.splice(end.at, 1));
+  return true;
+}
+
 /** The groups of ends that say where a trace stopped, not whose the end is. */
 const NAMES_NO_END: ReadonlySet<OutcomeGroup> = new Set<OutcomeGroup>(["open", "busy", "held"]);
 
@@ -805,11 +835,14 @@ const NAMES_NO_END: ReadonlySet<OutcomeGroup> = new Set<OutcomeGroup>(["open", "
  *    it is what the trace does establish. A labelled address among them is said first
  *    (ADR-0068), and before the limit where the document of a documented case names one. The two shares answer different questions, and the words say which.
  * 5. A forward trace whose largest group names no end opens with the labelled address most of the money
- *    went through, where there is one (ADR-0141): the same order, for the same reason. */
+ *    went through, where there is one (ADR-0141): the same order, for the same reason.
+ * 6. Else, where that group is "not followed" and is a sum of scraps, an end that alone is larger than any of
+ *    them is said first and the sum second (ADR-0145, `endBeforeScraps`). */
 function headlinePoints(
   t: Trace,
   outcomes: Outcome[],
   shorts: Map<OutcomeGroup, string>,
+  beforeScraps = false,
 ): { full: string[]; short: string[]; named: string | null; split: Named | null; splitFirst: boolean; way: OnTheWay | null } {
   const forward = t.direction === "forward";
   const total = t.shareBase;
@@ -881,6 +914,12 @@ function headlinePoints(
     full.splice(named ? 0 : full.length, 0, through.full);
     const first = through.short.replace(/^On the way, /, "");
     short.splice(named ? 0 : short.length, 0, named ? first[0]!.toUpperCase() + first.slice(1) : through.short);
+  }
+  // The larger sum the end was said before: never left for the bars to say.
+  if (beforeScraps) {
+    const scraps = outcomes.find((o) => o.group === "open")!;
+    full.push(scraps.text);
+    short.push(outcomeShort(t, scraps, share(scraps.equiv)));
   }
   // One second point: the exchanges or a labelled stop elsewhere, the larger, when it is a
   // real share of the traced amount.
@@ -1114,7 +1153,7 @@ function amountText(amount: bigint, asset: MAsset): string {
 }
 
 function rowBasis(t: Trace, r: RouteRow): StepBasis {
-  if (r.role.role === "change") return { kind: "inferred", what: "likely change back to the sender", confidence: r.role.confidence };
+  if (r.role.role === "change") return { kind: "inferred", what: r.role.split ? "change back to the sender, or a share of a split" : "likely change back to the sender", confidence: r.role.confidence };
   if (r.basis === "allocation") return { kind: "allocation", rule: RULE_NAMES[t.rule].toLowerCase() };
   return { kind: "fact" };
 }
@@ -1141,6 +1180,7 @@ function rowLine(r: RouteRow): string {
     case "swap":
       return r.to.kind === "swap" ? `${lineName(r.from)} → a swap` : `A swap → ${lineName(r.to)}`;
     case "change":
+      if (r.role.split) return `${lineName(r.from)} → ${lineName(r.to)} (${r.role.split[0]}/${r.role.split[1]} split, or change)`;
       // An address with a name of its own is named: the next step starts there.
       return r.from.node !== r.to.node && r.to.address && r.to.name !== shortId(r.to.address, 8, 6) && r.to.name !== r.to.address
         ? `${lineName(r.from)} → ${lineName(r.to)} (likely change)`
@@ -1158,6 +1198,7 @@ function rowText(r: RouteRow): string {
     case "swap":
       return r.to.kind === "swap" ? `${amount} was given in a swap.` : `${amount} came out of a swap.`;
     case "change":
+      if (r.role.split) return `${amount} moved from ${endName(r.from)} to ${endName(r.to)}. ${splitWords(r.role.split)} The trace's own rule reads this part as the sender's change (inferred, ${CONFIDENCE_NAMES[r.role.confidence].toLowerCase()} confidence).`;
       return `${amount} went back to the sender, likely as change (inferred, ${CONFIDENCE_NAMES[r.role.confidence].toLowerCase()} confidence).`;
     default:
       return r.from.node === r.to.node

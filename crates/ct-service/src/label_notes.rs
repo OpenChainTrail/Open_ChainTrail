@@ -12,11 +12,11 @@
 //!   it (an exchange's own list, an official record, our match) and its caution, which the
 //!   trace's claim (pack, confidence, date) does not carry.
 
-use ct_core::{Address, Claim, EntityCategory, LabelLookup};
+use ct_core::{Address, Chain, Claim, EntityCategory, LabelLookup};
 use ct_labels::LabelIndex;
 use ct_trace::LabelSeen;
 
-use crate::views::{LabelNotesView, ListingView, TraceLabelView};
+use crate::views::{LabelNotesView, ListingView, NameFromView, TraceLabelView};
 
 /// The notes for a trace: `starts` are the addresses it starts at, `shown` the labelled
 /// points its record names (leads with a label and the labels it passed), each with the
@@ -125,7 +125,66 @@ pub(crate) fn notes<'a>(
             listings,
             labels: shown_labels,
             senders,
+            names: Vec::new(),
         })
+}
+
+/// The labels inferred names rest on. The engine writes them into the claim's evidence ("labelled
+/// Shakepay by ledger-wallets-reported …") beside the address that carries each; the record is taken from the
+/// label data only where that address has a label of that name from that pack, never from the text alone.
+fn names_from<'a>(
+    labels: &LabelIndex,
+    ends: impl IntoIterator<Item = (Option<&'a Address>, &'a Claim)>,
+) -> Vec<NameFromView> {
+    let mut out: Vec<NameFromView> = Vec::new();
+    for (of, claim) in ends {
+        let (Some(of), Claim::Inference { evidence, .. }) = (of, claim) else {
+            continue;
+        };
+        if !evidence.iter().any(|e| e.contains("labelled ")) {
+            continue;
+        }
+        let words = evidence
+            .iter()
+            .flat_map(|e| e.split(|c: char| !c.is_ascii_alphanumeric()))
+            .filter(|w| w.len() >= 26);
+        for word in words {
+            // One key runs addresses on several chains: the labelled one can be on another.
+            let chains = std::iter::once(of.chain()).chain(Chain::ALL);
+            let found = chains
+                .filter_map(|c| Address::parse(c, word).ok())
+                .find_map(|a| {
+                    let r = labels.all(&a).into_iter().find(|r| {
+                        let said = format!("labelled {} by {}", r.entity, r.pack_id);
+                        evidence.iter().any(|e| e.contains(&said))
+                    })?;
+                    Some((a, crate::label_commands::label_view(&r)))
+                });
+            let Some((address, label)) = found else {
+                continue;
+            };
+            if !out.iter().any(|n| {
+                n.of == of.as_str() && n.label.pack == label.pack && n.label.entity == label.entity
+            }) {
+                out.push(NameFromView {
+                    of: of.to_string(),
+                    address: address.to_string(),
+                    label,
+                });
+            }
+        }
+    }
+    out
+}
+
+fn with_names(notes: Option<LabelNotesView>, names: Vec<NameFromView>) -> Option<LabelNotesView> {
+    if names.is_empty() {
+        return notes;
+    }
+    Some(LabelNotesView {
+        names,
+        ..notes.unwrap_or_default()
+    })
 }
 
 /// [`notes`] for a Bitcoin trace: it starts at its seed outputs' addresses.
@@ -146,12 +205,14 @@ pub(crate) fn bitcoin<'a>(
             .iter()
             .map(|l| (&l.address, Some(l.category), &l.claim)),
     );
-    notes(
+    let found = notes(
         labels,
         r.seed_outputs.iter().filter_map(|o| o.address.as_ref()),
         &shown,
         paid_by,
-    )
+    );
+    let ends = r.leads.iter().map(|l| (l.address.as_ref(), &l.claim));
+    with_names(found, names_from(labels, ends))
 }
 
 /// [`notes`] for an account trace: it starts at the seed payment's recipient (forward, the
@@ -172,18 +233,20 @@ pub(crate) fn account(
             .map(|l| (&l.address, Some(l.category), &l.claim)),
     );
     let forward = r.direction == ct_trace::Direction::Forward;
-    notes(
+    let found = notes(
         labels,
         std::iter::once(&r.seed_to),
         &shown,
         forward.then_some(&r.seed_from),
-    )
+    );
+    let ends = r.leads.iter().map(|l| (l.address.as_ref(), &l.claim));
+    with_names(found, names_from(labels, ends))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ct_core::{Chain, Confidence};
+    use ct_core::Confidence;
 
     const POOL: &str = "0xd90e2f925da726b50c4ed8d0fb90ad053324f31b";
     const LAZARUS: &str = "0x098b716b8aaf21512996dc57eb0615e2383e2f96";
@@ -236,6 +299,45 @@ ethereum = ["0x098b716b8aaf21512996dc57eb0615e2383e2f96"]
 
     fn eth(a: &str) -> Address {
         Address::parse(Chain::Ethereum, a).unwrap()
+    }
+
+    /// "Shakepay" is a third party's name for a neighbouring address: who gave it, and its caution, go
+    /// with the end it names; a name only the text claims has no record.
+    #[test]
+    fn the_label_an_inferred_name_rests_on_goes_with_the_end() {
+        let index = index();
+        let end = eth("0x1111111111111111111111111111111111111111");
+        let claim = |entity: &str| Claim::Inference {
+            heuristic: "account.deposit_address".into(),
+            confidence: Confidence::Medium,
+            evidence: vec![
+                format!(
+                    "every payment from this address (3) forwarded its whole balance to {POOL}"
+                ),
+                format!(
+                    "labelled {entity} by test-mixers (as of 2026-01-01): https://example.org/mixers"
+                ),
+            ],
+        };
+        let named = claim("Tornado Cash: 100 ETH");
+        let found = names_from(&index, [(Some(&end), &named), (Some(&end), &named)]);
+        assert_eq!(found.len(), 1);
+        assert_eq!(
+            (found[0].of.as_str(), found[0].address.as_str()),
+            (end.as_str(), POOL)
+        );
+        assert!(
+            found[0]
+                .label
+                .caution
+                .as_deref()
+                .unwrap()
+                .starts_with("The pool's own")
+        );
+        assert!(names_from(&index, [(Some(&end), &claim("Somebody Else"))]).is_empty());
+        assert!(names_from(&index, [(None, &named)]).is_empty());
+        assert_eq!(with_names(None, found).unwrap().names.len(), 1);
+        assert!(with_names(None, Vec::new()).is_none());
     }
 
     #[test]

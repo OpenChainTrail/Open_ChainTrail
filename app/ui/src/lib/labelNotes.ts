@@ -21,12 +21,31 @@ export function startLabelText(t: Trace): string | null {
   return `${l.address}: ${labelWords(l)}`;
 }
 
-export function labelWords(l: MLabelSeen): string {
+/** Who sent a forward trace's payment, where a label names them (the engine follows the payment and never
+ * looks the payer up): one line for under the answer and beside "From" in every report. Of several labelled
+ * addresses a Bitcoin payment was spent from, each name once. Null where no label names one. */
+export function senderText(t: Trace): string | null {
+  if (t.direction !== "forward") return null;
+  const seen = new Set<string>();
+  const senders = (t.source.view.label_notes?.senders ?? []).filter((l) => {
+    const key = `${l.entity} ${l.category}`;
+    return !seen.has(key) && !!seen.add(key);
+  });
+  if (senders.length === 0) return null;
+  const said = senders.slice(0, SENDERS_SHOWN).map((l) => labelWords({ address: l.address.value, entity: l.entity, category: l.category, claim: l.claim }, false));
+  const more = senders.length - said.length;
+  return `Sent from an address ${said.join("; and from one ")}${more > 0 ? `; and from ${formatInt(more)} more with another label` : ""}. A lead, not proof of who holds it.`;
+}
+
+const SENDERS_SHOWN = 3;
+
+/** `proof`: with what a label is not, where nothing after it says so. */
+export function labelWords(l: MLabelSeen, proof = true): string {
   const where =
     l.claim.kind === "attribution"
       ? `, a label from the “${l.claim.source}” pack, ${CONFIDENCE_NAMES[l.claim.confidence].toLowerCase()} confidence`
       : "";
-  return `labelled “${l.entity || categoryName(l.category)}” (${categoryName(l.category)}${where}): a lead, not proof of who holds it`;
+  return `labelled “${l.entity || categoryName(l.category)}” (${categoryName(l.category)}${where})${proof ? ": a lead, not proof of who holds it" : ""}`;
 }
 
 /** The traced transfers' times at an address (Unix seconds), oldest first: the trace's flows

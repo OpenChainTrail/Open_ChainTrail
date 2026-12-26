@@ -14,6 +14,7 @@ export function ViewNote({
   openFit,
   captions = true,
   account,
+  beside = null,
   onFit,
   onEveryRoute,
   onShowAll,
@@ -27,6 +28,9 @@ export function ViewNote({
   captions?: boolean;
   /** An Ethereum, rollup or Tron trace: its graph has points, not addresses. */
   account: boolean;
+  /** The drawn route's own share, where a group of ends beside it holds more: the picture must not
+   * read as if most of the money went that way. */
+  beside?: string | null;
   /** Show the whole graph. */
   onFit: () => void;
   /** Draw every route, not the main one alone (ADR-0116). */
@@ -61,7 +65,7 @@ export function ViewNote({
         )}
         {countsNote && (
           <>
-            {display.mainOnly ? "The main route:" : "Showing"} {formatInt(display.shown)} of {formatInt(display.total)} {account ? "points" : "addresses"}
+            {display.mainOnly ? (beside ? `The largest single route (${beside}; a group beside it holds more):` : "The main route:") : "Showing"} {formatInt(display.shown)} of {formatInt(display.total)} {account ? "points" : "addresses"}
             {inGroups > 0 && (display.mainOnly ? ", the rest in groups that open on click" : ` (${formatInt(inGroups)} in groups that open on click)`)}
             {display.hidden > 0 && `; ${formatInt(display.hidden)} with smaller flows hidden (slider below)`}
             {display.unlinked > 0 && `; ${formatInt(display.unlinked)} not linked to the start`}

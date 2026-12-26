@@ -50,7 +50,7 @@ import { NATIVE } from "./assets";
 import { type CrossFacts, type CrossStatus, bridgedAmount, crossFacts, crossLabel, sentAcross } from "./cross";
 import { formatShare, formatUnitsShort, shortId } from "./format";
 import { leadKindExplanation, leadKindName, leadTitle } from "./meaning";
-import { labelledStopKind, labelledStopTitle, plainStopTitle, busyTitle, isBusyOnly, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
+import { labelledStopKind, labelledStopTitle, plainStopTitle, busyTitle, isBusyOnly, isPlainContract, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
 import { quoted } from "./names";
 import { categoryName } from "./meaning";
 import { href } from "./route";
@@ -67,7 +67,9 @@ export const BTC: MAsset = { symbol: "BTC", decimals: 8, contract: null };
 /** How a transfer relates to the trace. `swap`: value exchanged into another asset; `seed`:
  * the traced payment itself (drawn at the end of backward account traces); `bridge`: a
  * cross-chain link, not a transfer of this chain. */
-export type MRole = FlowRole | { role: "swap" } | { role: "seed" } | { role: "bridge"; status: CrossStatus };
+/** Likely change that may be one of two shares instead: `split`, the shares in percent (ADR-0144). */
+export type SplitRole = Extract<FlowRole, { role: "change" }> & { split?: [number, number] };
+export type MRole = SplitRole | Exclude<FlowRole, { role: "change" }> | { role: "swap" } | { role: "seed" } | { role: "bridge"; status: CrossStatus };
 
 /** One transfer into a bridge: the lead at the bridge (index into `Trace.leads`) and which of
  * its `bridgeExits`. */
@@ -92,6 +94,8 @@ export interface MNodeLead {
   equiv: bigint;
   /** Other leads at the same node. */
   others: number[];
+  /** It is a contract no label names (`isPlainContract`). */
+  contract?: boolean;
 }
 
 export interface MSwap {
@@ -561,6 +565,8 @@ export function fromBtc(view: TraceView): Trace {
     path: l.path,
   }));
   const leads = nameLeads(r.direction, r.config.max_hops, unnamed, labelsSeen, view.label_notes?.labels ?? []);
+  const splits = new Map((view.splits ?? []).map((s) => [s.txid, s.percent]));
+  const roleOf = (txid: string, role: FlowRole): MRole => (role.role === "change" && splits.has(txid) ? { ...role, split: splits.get(txid)! } : role);
   if (r.direction === "forward")
     for (const i of new Set((view.payout_chains ?? []).flatMap((c) => c.leads))) if (leads[i]) leads[i] = { ...leads[i], pastChain: true };
   const node = (n: GraphNode): MNode => ({
@@ -619,7 +625,7 @@ export function fromBtc(view: TraceView): Trace {
       amount: big(f.amount),
       equiv: big(f.amount),
       transfer: typeof view.output_values?.[i] === "number" ? big(view.output_values[i]) : null,
-      role: f.role,
+      role: roleOf(f.txid, f.role),
       peel: f.peel,
       note: f.note,
       mixed_in: f.mixed_in ?? null,
@@ -659,7 +665,7 @@ export function fromBtc(view: TraceView): Trace {
         asset: BTC,
         amount: big(e.amount),
         equiv: big(e.amount),
-        role: e.role,
+        role: roleOf(e.txid, e.role),
         peel: e.peel,
         note: e.note,
         mixed_in: null,
@@ -1062,6 +1068,7 @@ export function fromAccount(view: AccountTraceView): Trace {
     const n = nodeFor(l.address, l.asset);
     n.leadAmount += l.amount;
     n.hop = Math.min(n.hop, l.hops);
+    const plain = isPlainContract(l) ? { contract: true } : {};
     if (named(l) && !credited(l)) {
       n.entity = l.title;
       n.category = l.category;
@@ -1071,7 +1078,7 @@ export function fromAccount(view: AccountTraceView): Trace {
       n.label = (own.split(":")[0] ?? own).trim();
     }
     if (!n.lead) {
-      n.lead = { index: i, kind: l.kind, title: l.title, confidence: l.confidence, equiv: l.equiv, others: [] };
+      n.lead = { index: i, kind: l.kind, title: l.title, confidence: l.confidence, equiv: l.equiv, others: [], ...plain };
       return;
     }
     const prev = leads[n.lead.index]!;
@@ -1082,6 +1089,7 @@ export function fromAccount(view: AccountTraceView): Trace {
         title: l.title,
         confidence: l.confidence,
         equiv: n.lead.equiv + l.equiv,
+        ...plain,
         others: [...n.lead.others, n.lead.index].sort((a, b) => a - b),
       };
     } else {
@@ -1317,6 +1325,16 @@ export function labelRecord(t: Trace, address: string | null | undefined, claim:
   return (t.labelRecords ?? []).find((l) => l.address === address && l.label.pack === claim.source)?.label ?? null;
 }
 
+/** The label the name of an end rests on: its own, or, for a name worked out from how the funds moved,
+ * the one on the address that name was taken from (`from`). Null where neither is on record. */
+export function nameRecord(t: Trace, l: Pick<MLead, "address" | "claim">): { label: LabelView; from: string | null } | null {
+  const own = labelRecord(t, l.address, l.claim);
+  if (own) return { label: own, from: null };
+  if (!l.address || l.claim.kind !== "inference") return null;
+  const n = (t.source.view.label_notes?.names ?? []).find((x) => x.of === l.address);
+  return n ? { label: n.label, from: n.address } : null;
+}
+
 /** The addresses the trace has a low-confidence label for, with that label's names (ADR-0083). */
 export type WeakNames = ReadonlyMap<string, ReadonlySet<string>>;
 
@@ -1369,6 +1387,12 @@ export function isAllocated(
   if (isCertain(l)) return false;
   if (t.rule === "poison" && t.chain !== "bitcoin") return true;
   return l.mixed_in !== null || assetKey(l.asset) !== assetKey(t.seedAsset);
+}
+
+/** Whether how sure we are of an end is worth saying: that the trace stopped is certain, and "Certain"
+ * beside "Not followed" read as if the end were known. */
+export function saysConfidence(l: Pick<MLead, "kind" | "claim">): boolean {
+  return l.kind.kind !== "unexplored" || l.claim.kind !== "fact";
 }
 
 /** Whether all of an amount is traced funds whatever the rule. */

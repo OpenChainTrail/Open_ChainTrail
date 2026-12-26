@@ -134,7 +134,7 @@ try {
     await other.waitFor({ timeout: 15000 });
     const button = other.getByRole("button", { name: "Look it up on Tron" });
     check((await button.count()) === 1, "a Tron id not found on Bitcoin offers one button to look it up on Tron");
-    check(/This tells .*api\.trongrid\.io.* about the id/.test((await other.textContent()) ?? ""), "the button says which hosts the lookup tells");
+    check(/This tells the data services of Tron about the id.*api\.trongrid\.io/.test((await other.textContent()) ?? ""), "the button says which hosts the lookup tells");
     check(!(await p.evaluate(() => location.hash.startsWith("#/tx/") || location.hash.includes("/tron/"))), "nothing is looked up on another chain before the button is pressed");
     await button.click();
     await p.waitForFunction(() => location.hash.includes("tron") && location.hash.includes("tx"), null, { timeout: 15000 }).catch(() => {});
@@ -195,7 +195,7 @@ try {
   check(/^63\.75 BTC moved from DarkSide/.test((await page.locator(".story-text").first().textContent()) ?? ""), "the first step names the amount and both ends in words");
   check((await page.locator(".story-step .basis").first().textContent()) === "Share counted by the pro-rata rule", "each step says how its amount is known (here a share, not a fact)");
   check((await page.locator(".story-unknown li").allTextContents()).some((t) => /same coins/.test(t)), "what the trace does not establish is listed beside it");
-  check((await page.locator(".story-end .btn.primary").textContent()) === "Trace onward from here", "the end offers what to do next");
+  check((await page.locator(".story-end .btn").first().textContent()) === "Trace onward from here", "the end offers what to do next");
 
   // Choosing another end tells its route, and the results panel follows.
   check((await page.locator(".story-outcome").first().getAttribute("aria-pressed")) === "true", "the end being told is marked in the short answer");
@@ -551,7 +551,7 @@ try {
     return { text: el.querySelector("p").textContent, link: link.textContent.trim(), href: link.getAttribute("href"), bottom: box.bottom, win: innerHeight, fold: !!link.closest("details"), buttons: document.querySelectorAll(".story-view a.btn[href*='withdrawal=']").length, first: el.querySelector(".btn")?.textContent.trim() };
   });
   check(
-    /^No label names this address: ProBit is inferred from how it moved the money\./.test(offerAt.text) && offerAt.link === "Name it from your own withdrawal" && offerAt.href === "#/labels?withdrawal=ethereum",
+    /^No label is on this address itself: a label names another address ProBit, and how the money moved ties this one to it/.test(offerAt.text) && offerAt.link === "Name it from your own withdrawal" && offerAt.href === "#/labels?withdrawal=ethereum",
     `the unnamed answer says in one line what the person can do, with its button (${JSON.stringify(offerAt)})`,
   );
   check(
@@ -607,7 +607,7 @@ try {
     check(/a public form on GitHub: anybody can read this address there/.test(warns), `the line says before the press that the form is public (${warns})`);
     check(await link.evaluate((a) => /anybody can read/.test(document.getElementById(a.getAttribute("aria-describedby"))?.textContent ?? "")), "to a screen reader with the link");
     // A quiet line after the other offers, reached with the keyboard after them; the main button stays the main button.
-    check((await suggest.locator(".story-name-offer .btn").first().textContent())?.trim() === "Copy what to report" && (await suggest.locator(".story-name-offer .btn.primary").count()) === 1, "what to report stays the main button");
+    check((await suggest.locator(".story-name-offer .btn").first().textContent())?.trim() === "Copy what to report" && (await suggest.locator(".story-view .btn.primary:visible").count()) === 0, "what to report comes first, and no dark button stands beside it");
     await suggest.locator(".story-name-offer a[href*='withdrawal=']").focus();
     await suggest.keyboard.press("Tab");
     check(await link.evaluate((a) => a === document.activeElement), "the Tab key goes on to it from the withdrawal link");
@@ -729,24 +729,24 @@ try {
   );
   if (process.env.CT_E2E_PDF_DIR) await busy.screenshot({ path: join(process.env.CT_E2E_PDF_DIR, "busy-start-story.png") });
 
-  // The headline says to report the address paid, so the one main button copies that address, not
-  // the details of an end past it.
+  // The headline says to report the address paid, so its button copies that address, not the details of an
+  // end past it. The one dark button on the screen is the report to hand over (ADR-0145).
   const buttonsOf = async (p) => {
-    const primary = await p.locator(".story-view .btn.primary:visible").allTextContents();
+    const primary = await p.locator(".board .btn.primary:visible").allTextContents();
     await p.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: (s) => ((window.__copied = s), Promise.resolve()) }, configurable: true }));
-    await p.locator(".story-view .btn.primary:visible", { hasText: "Copy what to report" }).first().click();
+    await p.locator(".story-view .btn:visible", { hasText: "Copy what to report" }).first().click();
     return { primary, copied: (await p.evaluate(() => window.__copied)) ?? "" };
   };
   {
     const b = await buttonsOf(busy);
-    check(b.primary.length === 1 && b.primary[0] === "Copy what to report", `one main button at a busy address paid (${b.primary.join(" | ")})`);
+    check(b.primary.length === 1 && /^Report to hand over/.test(b.primary[0]), `one main button at a busy address paid (${b.primary.join(" | ")})`);
     check(/^The payment traced/.test(b.copied) && /Report first: the address paid, T\w{33}/.test(b.copied) && !/Example Exchange/.test(b.copied), "it copies the payment and the address paid, no other end");
     const eth = await fresh();
     await eth.goto(`${BASE}/?mock=1&busy=1#/`);
     await eth.locator("a.example-link", { hasText: /^Ethereum:/ }).first().click();
     await eth.locator(".story-headline").waitFor();
     const e = await buttonsOf(eth);
-    check(e.primary.length === 1 && /Report first: the address paid, 0x/i.test(e.copied), `the same on Ethereum (${e.primary.join(" | ")})`);
+    check(e.primary.length === 1 && /^Report to hand over/.test(e.primary[0]) && /Report first: the address paid, 0x/i.test(e.copied), `the same on Ethereum (${e.primary.join(" | ")})`);
     await eth.close();
   }
 
@@ -810,11 +810,11 @@ try {
     const sweep = p.locator(".lead", { hasText: "deposit swept together" }).first();
     await sweep.click();
     await p.waitForTimeout(300);
-    const look = p.locator(".story-actions a.primary", { hasText: "Look one step past the sweep" });
-    check((await look.count()) === 1 && (await look.isVisible()), "an end at a sweep of deposits shows “Look one step past the sweep” as the main button");
+    const look = p.locator(".story-actions a.btn", { hasText: "Look one step past the sweep" });
+    check((await look.count()) === 1 && (await look.isVisible()), "an end at a sweep of deposits shows “Look one step past the sweep” as a button");
     const link = (await look.first().getAttribute("href").catch(() => null)) ?? "";
     check(/look=sweep/.test(link) && /hops=1(&|$)/.test(link), "the button starts the short one-step trace marked look=sweep");
-    check((await p.locator(".story-actions a.primary").count()) === 1, "one main button at the end");
+    check((await p.locator(".story-actions .primary").count()) === 0, "no second dark button at the end");
     check((await p.locator(".story-view a", { hasText: "Look one step past the sweep" }).count()) === 1, "the Story shows the button once");
     await p.locator(".lead", { hasText: "batch payout" }).first().click();
     await p.waitForTimeout(300);

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { AccountHoldingsView, AccountTraceView, CaseTraceView } from "../api/types";
 import exchange10 from "../../fixtures/eth_trace_exchange10.json";
 import colonial from "../../fixtures/btc_trace_colonial.json";
-import { caseFreezes, forgetFreezeReads, keptReading, readingKept } from "./freezeRead";
+import { caseFreezes, forgetFreezeReads, freezeHeld, keptReading, readingKept } from "./freezeRead";
 import type { FreezeReading } from "./freezeRoute";
 import { toTrace } from "./model";
 
@@ -39,5 +39,20 @@ describe("the freeze status a case report prints", () => {
     expect(readingKept(t, k)).toEqual(reading);
     for (const bad of [null, {}, { ...k, address: "0x1" }, { ...k, symbol: "ABC" }, { ...k, readAt: "yesterday" }, { ...k, amount: "-5" }, { ...k, amount: 5 }, { ...k, state: "fine" }]) expect(readingKept(t, bad), JSON.stringify(bad)).toBeNull();
     expect(readingKept(toTrace(colonial as never), k)).toBeNull();
+  });
+
+  it("asks nothing by itself about an unchecked trace of an imported file, and prints what the person asked for", async () => {
+    forgetFreezeReads();
+    const asked: string[] = [];
+    const entry = { id: "t1", imported: true };
+    const ask = (_c: unknown, address: string) => {
+      asked.push(address);
+      return down();
+    };
+    const got = await caseFreezes([{ ...saved("t1", view, null), entry } as unknown as CaseTraceView], 1000, ask);
+    expect(asked).toEqual([]);
+    expect(got.get("t1")).toBe("not_read");
+    expect(freezeHeld(t)).toBe("not_read");
+    expect(freezeHeld(toTrace(colonial as never))).toBeNull();
   });
 });

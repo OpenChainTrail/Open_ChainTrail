@@ -285,6 +285,8 @@ impl AppService {
         recording.start_height = start_height;
         // Possibly a service's payout chain on the way (ADR-0098): beside the report.
         let payout_chains = payout_chain::found(&report, &recording.txs);
+        // A labelled crime's money divided by a round share (ADR-0144): beside the report.
+        let splits = crate::splits::found(&labels.index, &report, &recording.txs);
         // Busy ends whose own payments go to one exchange's published wallets (ADR-0100):
         // one page each, read beside the trace's facts, never among them.
         let pays_into =
@@ -360,6 +362,7 @@ impl AppService {
             data: Some(data),
             label_notes,
             payout_chains,
+            splits,
             pays_into,
             swaps,
             payout_matches,

@@ -11,6 +11,7 @@ import { type MLead, type Trace, toTrace } from "./model";
 import { lookPastResult, offersLookPast } from "./nextSteps";
 import { labelName } from "./names";
 import { partialNotes } from "./export";
+import { formatShare, shortId } from "./format";
 
 /** The answer's lead the look is made for: the first lead of the answer's first bar, and only
  * where the button itself is offered there (a sweep of deposits, never a busy wallet). */
@@ -18,6 +19,44 @@ export function autoLookLead(t: Trace, first: number | null | undefined): number
   if (first === null || first === undefined) return null;
   const l: MLead | undefined = t.leads[first];
   return l && offersLookPast(t, l) ? first : null;
+}
+
+/** A deposit address of the answer that no label names, and how much of the traced amount it took. */
+export interface LookPlace {
+  /** The lead the look is made for: the largest payment into the address. */
+  lead: number;
+  address: string;
+  share: string;
+}
+
+/** The smallest part of the traced amount, in percent, a look is made for by itself, and the most looks. */
+export const LOOK_MIN_PCT = 5n;
+export const LOOKS_MAX = 3;
+
+/** Every deposit address the look is made at: the answer's first lead (`first`), then every other one with a real
+ * part of the money, largest first. Before: only the first, so a wallet that took 40% of a trace stayed
+ * unnamed behind a sum of scraps, one click away from its name. */
+export function autoLookPlaces(t: Trace, first: number | null | undefined): LookPlace[] {
+  const by = new Map<string, { lead: number; equiv: bigint }>();
+  t.leads.forEach((l, i) => {
+    if (!l.address || !offersLookPast(t, l)) return;
+    const p = by.get(l.address);
+    if (!p) by.set(l.address, { lead: i, equiv: l.equiv });
+    else by.set(l.address, { lead: l.equiv > t.leads[p.lead]!.equiv ? i : p.lead, equiv: p.equiv + l.equiv });
+  });
+  const led = autoLookLead(t, first);
+  const at = led === null ? null : t.leads[led]!.address;
+  if (led !== null && at) by.set(at, { ...by.get(at)!, lead: led });
+  return [...by]
+    .filter(([address, p]) => address === at || p.equiv * 100n >= t.shareBase * LOOK_MIN_PCT)
+    .sort(([a, x], [b, y]) => (a === at ? -1 : b === at ? 1 : y.equiv > x.equiv ? 1 : y.equiv < x.equiv ? -1 : 0))
+    .slice(0, LOOKS_MAX)
+    .map(([address, p]) => ({ lead: p.lead, address, share: formatShare(p.equiv, t.shareBase) }));
+}
+
+/** A line about one of several places says which: the look's own words speak of "it". */
+export function atPlace(place: Pick<LookPlace, "address" | "share"> | null, line: string): string {
+  return place ? `The ${place.share} at ${shortId(place.address, 6, 4)}: ${line.charAt(0).toLowerCase()}${line.slice(1)}` : line;
 }
 
 /** What the look found, in one line for under the headline. A label is said as a label. */
@@ -44,6 +83,10 @@ export interface KeptLook {
   text: string;
   /** The wallet the deposit was swept into, where the sweep went to one place. */
   address: string | null;
+  /** The deposit address looked at and its share, where the trace has more than one. */
+  at?: { address: string; share: string };
+  /** The looks at the trace's other deposit addresses. */
+  others?: KeptLook[];
 }
 
 export type Look =
@@ -56,82 +99,133 @@ export type Look =
 
 // Kept by the trace's own result (the object the page shows), so a look belongs to one run of a
 // trace and goes when its result does.
-const looks = new WeakMap<object, Look>();
+export interface LookAt {
+  /** Null: the trace's only one, at the answer's own end. */
+  place: Pick<LookPlace, "address" | "share"> | null;
+  look: Look;
+}
+const NONE: readonly LookAt[] = [];
+const looks = new WeakMap<object, readonly LookAt[]>();
 const listeners = new Set<() => void>();
-const set = (of: object, l: Look) => {
-  looks.set(of, l);
+const set = (of: object, l: readonly LookAt[] | null) => {
+  if (l && l.length > 0) looks.set(of, l);
+  else looks.delete(of);
   for (const f of listeners) f();
 };
 
-export function lookOf(of: object): Look | null {
-  return looks.get(of) ?? null;
+export function looksOf(of: object): readonly LookAt[] {
+  return looks.get(of) ?? NONE;
 }
 
-/** The look of a trace's result, as it changes. */
-export function useLook(of: object): Look | null {
+/** The first of them: at the answer's own end, where a look is made there. */
+export function lookOf(of: object): Look | null {
+  return looksOf(of)[0]?.look ?? null;
+}
+
+/** The looks of a trace's result, as they change. */
+export function useLooks(of: object): readonly LookAt[] {
   return useSyncExternalStore(
     (f) => {
       listeners.add(f);
       return () => listeners.delete(f);
     },
-    () => lookOf(of),
+    () => looksOf(of),
   );
 }
 
-/** Starts the look for a trace that has just finished, once. A result already held (the same
- * look made before) is taken without a request. `start` false: only a held result is taken
- * (a trace shown again from memory reads nothing on its own). */
+/** Starts the looks for a trace that has just finished, once, one after another (never two at a time on
+ * the same services). A result already held (the same look made before) is taken without a request.
+ * `start` false: only a held result is taken (a trace shown again from memory reads nothing on its own). */
+export function beginLooks(of: object, at: readonly { route: FollowRoute; place: LookAt["place"] }[], start = true): void {
+  if (looks.has(of) || at.length === 0) return;
+  // Held while the recall is asked, so a second call starts nothing. "Stop" ends those not started too.
+  let stopped = false;
+  const states: (Look | null)[] = at.map(() => null);
+  const show = () => set(of, at.flatMap((x, i) => (states[i] ? [{ place: x.place, look: states[i]! }] : [])));
+  const put = (i: number, l: Look | null) => {
+    states[i] = l;
+    show();
+  };
+  put(0, { state: "running", stop: () => (stopped = true) });
+  void (async () => {
+    for (const [i, x] of at.entries()) {
+      if (stopped) {
+        if (states[i]) put(i, { state: "stopped" });
+        return;
+      }
+      put(i, await oneLook(x.route, start, (stop) =>
+        put(i, {
+          state: "running",
+          stop: () => {
+            stopped = true;
+            stop();
+          },
+        }),
+      ));
+    }
+  })();
+}
+
 export function beginLook(of: object, route: FollowRoute, start = true): void {
-  if (looks.has(of)) return;
-  // Held while the recall is asked, so a second call starts nothing.
-  set(of, { state: "running", stop: () => {} });
-  void recallFollow(route).then((held) => {
-    if (held) return set(of, { state: "done", view: held });
-    if (!start) {
-      looks.delete(of);
-      for (const f of listeners) f();
-      return;
-    }
-    let task;
-    try {
-      task = startFollow(route, "One step past the sweep");
-    } catch {
-      // As many as may run are running: the button stays, nothing is queued unseen.
-      return set(of, { state: "failed" });
-    }
-    if (!task) return set(of, { state: "failed" });
-    set(of, { state: "running", stop: task.stop });
-    const unwatch = task.watch();
-    task.result.then(
-      (v) => {
-        unwatch();
-        set(of, partialNotes(v).length === 0 ? { state: "done", view: v } : { state: "stopped" });
-      },
-      () => {
-        unwatch();
-        set(of, { state: "failed" });
-      },
-    );
-  });
+  beginLooks(of, [{ route, place: null }], start);
+}
+
+/** One look, to its end; null where nothing is held and none may be started. */
+async function oneLook(route: FollowRoute, start: boolean, running: (stop: () => void) => void): Promise<Look | null> {
+  const held = await recallFollow(route);
+  if (held) return { state: "done", view: held };
+  if (!start) return null;
+  let task;
+  try {
+    task = startFollow(route, "One step past the sweep");
+  } catch {
+    // As many as may run are running: the button stays, nothing is queued unseen.
+    return { state: "failed" };
+  }
+  if (!task) return { state: "failed" };
+  running(task.stop);
+  const unwatch = task.watch();
+  try {
+    const v = await task.result;
+    return partialNotes(v).length === 0 ? { state: "done", view: v } : { state: "stopped" };
+  } catch {
+    return { state: "failed" };
+  } finally {
+    unwatch();
+  }
 }
 
 /** What a trace's look found, once it is finished: for the reports, and to keep with a saved trace. */
 export function lookFound(of: object): KeptLook | null {
-  const l = lookOf(of);
-  if (l?.state === "kept") return l.found;
-  if (l?.state !== "done") return null;
+  const found = looksOf(of).flatMap(({ place, look }) => {
+    const f = foundBy(look);
+    return f ? [place ? { ...f, at: { address: place.address, share: place.share } } : f] : [];
+  });
+  const [first, ...others] = found;
+  return first ? (others.length > 0 ? { ...first, others } : first) : null;
+}
+
+function foundBy(l: Look): KeptLook | null {
+  if (l.state === "kept") return l.found;
+  if (l.state !== "done") return null;
   const result = toTrace(l.view);
   const paid = new Set(result.flows.filter((f) => f.hop <= 1).map((f) => f.to));
   return { ...autoLookLine(result), address: paid.size === 1 ? [...paid][0]! : null };
 }
 
-/** Shows a saved trace's look again as it was kept (before: the saved trace offered the same look
+/** Shows a saved trace's looks again as they were kept (before: the saved trace offered the same look
  * again, and a report made from it left out the wallet the money was swept into). Nothing is read. */
 export function restoreLook(of: object, kept: unknown): void {
-  const k = kept as Partial<KeptLook> | null | undefined;
-  if (looks.has(of) || typeof k?.line !== "string" || typeof k.text !== "string") return;
+  if (looks.has(of)) return;
+  const others = (kept as { others?: unknown } | null | undefined)?.others;
+  const all = [kept, ...(Array.isArray(others) ? others.slice(0, LOOKS_MAX - 1) : [])].flatMap((x): LookAt[] => {
+    const k = x as Partial<KeptLook> | null | undefined;
+    if (typeof k?.line !== "string" || typeof k.text !== "string") return [];
+    const place = typeof k.at?.address === "string" && typeof k.at.share === "string" ? { address: k.at.address, share: k.at.share } : null;
+    return [{ place, look: { state: "kept", found: { reached: k.reached === true, line: k.line, text: k.text, address: typeof k.address === "string" ? k.address : null } } }];
+  });
   // Before anything shows it, while the saved trace is first drawn: nobody to tell.
-  looks.set(of, { state: "kept", found: { reached: k.reached === true, line: k.line, text: k.text, address: typeof k.address === "string" ? k.address : null } });
+  if (all.length > 0) looks.set(of, all);
 }
 
 /** A finished look as the line under the headline. */

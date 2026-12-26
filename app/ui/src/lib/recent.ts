@@ -114,6 +114,14 @@ export function addRecent(item: Omit<RecentItem, "at">): void {
   store(withRecent(loadRecent(), { ...item, at: Date.now() }));
 }
 
+/** A case, or one trace of it, was deleted: it and its name leave the list too (each entry's label holds them). */
+export function forgetRecentCase(id: string, trace?: string): void {
+  const link = href(trace === undefined ? { page: "case", id } : { page: "ctrace", id, trace });
+  const gone = (h: string) => h === link || h.startsWith(`${link}/`) || h.startsWith(`${link}?`);
+  const kept = loadRecent().filter((r) => !gone(r.href));
+  if (kept.length !== loadRecent().length) store(kept);
+}
+
 export function clearRecent(): void {
   store([]);
 }

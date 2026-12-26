@@ -195,7 +195,7 @@ function SavedTrace({ saved, workspace, lead }: { saved: Saved; workspace: CaseW
     }
   };
   return (
-    <SavedTraceContext.Provider value={{ case: saved.case_id, trace: entry.id, again: rerun }}>
+    <SavedTraceContext.Provider value={{ case: saved.case_id, trace: entry.id, again: rerun, imported: isImported(entry) }}>
       <div className="workspace">
         <div className="trace-form saved-trace-bar" role="region" aria-label="Saved trace">
           <div style={{ display: "grid", gap: 4, flex: "1 1 420px" }}>

@@ -2804,8 +2804,12 @@ const NOT_MEASURED: &[(&str, &str)] = &[
     ),
     (
         "Label accuracy (§2)",
-        "whether a label names the real owner: no source independent of the label sources \
-         exists. Labels are off in every row above.",
+        "only the owner knows who controls an address, so there is no error rate for labels as a \
+         whole. Where two sources name the same address they nearly always agree: Tronscan's tags \
+         with the exchanges' own lists on 39 of 39 addresses, Etherscan's wallet tags on 79 of 79, \
+         DefiLlama's list with other sources on 929 of 933. That is an upper limit: such \
+         addresses are well-known wallets, and lists copy one another. The counts and what they \
+         leave out are in docs/tracing/LABEL_AGREEMENT.md. Labels are off in every row above.",
     ),
 ];
 

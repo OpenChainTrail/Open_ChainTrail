@@ -42,8 +42,7 @@ export function WhoSees({ weekly = false }: { weekly?: boolean }) {
               further, from the services the trace itself asks. It is listed with the running work, where you can stop it.
             </li>
             <li>
-              When a forward trace of a token its issuer can freeze is on screen, also a saved or imported one opened
-              again, it reads the address the payment went to once: what it holds now and whether it is frozen. This also
+              When a forward trace of a token its issuer can freeze is on screen, also a saved one opened again, it reads the address the payment went to once: what it holds now and whether it is frozen (not for a trace from an imported case file, until you ask or its facts are checked here). This also
               asks the freeze list's second source, listed below under an address page's freeze list.
             </li>
           </ul>

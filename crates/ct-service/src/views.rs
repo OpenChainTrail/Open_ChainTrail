@@ -291,6 +291,10 @@ pub struct TraceView {
     /// backward trace, or a trace made before.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub payout_chains: Vec<PayoutChainView>,
+    /// Payments whose likely change may be one of two shares instead (ADR-0144). Empty: none, or a
+    /// trace made before.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub splits: Vec<SplitView>,
     /// As [`AccountTraceView::pays_into`], on a forward Bitcoin trace (ADR-0100 addendum).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pays_into: Vec<PaysIntoView>,
@@ -352,6 +356,16 @@ pub struct PayoutChainView {
     pub claim: ct_core::Claim,
 }
 
+/// A payment that spends a labelled crime's money and gives one of its two outputs a round share of
+/// it (TRACING.md §3.2, ADR-0144). The shares are a fact; that two parties were paid is only the other
+/// reading of an output the change rule gives to the sender.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SplitView {
+    pub txid: String,
+    /// The two shares, the larger first.
+    pub percent: [u8; 2],
+}
+
 /// What the label data a trace used says about its points beyond what the trace's record
 /// carries, read when the trace ended. Display
 /// only: the report, its leads and what they state are unchanged.
@@ -377,6 +391,21 @@ pub struct LabelNotesView {
     /// address are never called "your" money. Labels, never findings.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub senders: Vec<ct_trace::LabelSeen>,
+    /// For each end a name was worked out for (a deposit address, a wallet spent together), the
+    /// label that name rests on: it is on another address, so without this its namer, its caution
+    /// and its source were lost on the way to the answer and every export.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub names: Vec<NameFromView>,
+}
+
+/// The label another address carries that an end's inferred name was taken from.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct NameFromView {
+    /// The end that was named.
+    pub of: String,
+    /// The address that carries the label.
+    pub address: String,
+    pub label: LabelView,
 }
 
 /// A label a trace shows, with the label data's whole record of it (ADR-0083).

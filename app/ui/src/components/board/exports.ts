@@ -9,7 +9,7 @@ import { call } from "../../api/client";
 import type { CaseAbout, Verification, VerifyRequest } from "../../api/types";
 import { exportCsv, exportJson, exportPng } from "../../lib/export";
 import type { FactCheck } from "../../lib/factCheck";
-import { freezeReadingFor } from "../../lib/freezeRead";
+import { freezeHeld, freezeReadingFor } from "../../lib/freezeRead";
 import type { Display } from "../../lib/graph";
 import type { Trace } from "../../lib/model";
 import type { PictureSource } from "../../lib/pictureSource";
@@ -66,6 +66,12 @@ export function useExports(o: {
   // The evidence bundle's two choices (ADR-0072): off each time, never remembered.
   const [withAnswers, setWithAnswers] = useState(false);
   const [withStamp, setWithStamp] = useState(false);
+  // Notes are written for oneself: like a case report, a trace's report prints them only when ticked.
+  const [withNotes, setWithNotes] = useState(false);
+  const notes = withNotes
+    ? { caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined, annotations: caseCtx?.file.annotations ?? [] }
+    : { caseNotes: undefined, annotations: [], traceNote: undefined };
+  const hasNotes = !!((report?.caseTitle && caseCtx?.file.notes.trim()) || report?.traceNote?.trim() || caseCtx?.file.annotations.some((a) => a.chain === trace.chain));
   const keepAbout = async (a: CaseAbout) => {
     if (aboutCase) {
       caseChanged(await call("case_update_trace", { id: aboutCase.file.id, trace: aboutCase.trace, about: a }));
@@ -109,13 +115,13 @@ export function useExports(o: {
     past: report?.past ?? pastService(),
     matched: report?.matched ?? startsAtMatch(),
     look: lookFound(trace.source.view),
-    caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
-    annotations: caseCtx?.file.annotations ?? [],
+    ...notes,
     verification: checked ?? undefined,
     about: aboutNow.current,
     // The balance and freeze state the screen read (ADR-0084): the report waits a short while
     // for a read not in yet, and says so plainly when it did not come.
-    freeze: await freezeReadingFor(trace),
+    // Of an imported trace nobody asked about, only what was read when they pressed for it.
+    freeze: report?.imported === "not_checked" ? freezeHeld(trace) : await freezeReadingFor(trace),
     ...(await reportPictures()),
   });
   const reportContext = () => reportContextWith(verification);
@@ -153,6 +159,10 @@ export function useExports(o: {
     setWithAnswers,
     withStamp,
     setWithStamp,
+    /** The case, this trace or its addresses carry notes of the person's. */
+    hasNotes,
+    withNotes,
+    setWithNotes,
     /** The full report as a PDF: in the Export menu, and beside "Save to case" at the top of the results. */
     savePdf: () =>
       exporting(
@@ -194,9 +204,8 @@ export function useExports(o: {
               ...report,
               past: report?.past ?? pastService(),
               matched: report?.matched ?? startsAtMatch(),
-    look: lookFound(trace.source.view),
-              caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
-              annotations: caseCtx?.file.annotations ?? [],
+              look: lookFound(trace.source.view),
+              ...notes,
               about,
               // The bundle is the trace's own (ADR-0074): its pictures, without the followed traces.
               pictures: (await reportPictures()).pictures,

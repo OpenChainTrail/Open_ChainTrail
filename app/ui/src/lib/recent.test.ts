@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { RECENT_MAX, addRecent, clearRecent, formatAgo, loadRecent, recentEntry, withRecent } from "./recent";
+import { href } from "./route";
 
 describe("recent items", () => {
   beforeEach(() => {
@@ -65,5 +66,22 @@ describe("recent items", () => {
     expect(formatAgo(now - 3 * 3_600_000, now)).toBe("3 h ago");
     expect(formatAgo(now - 30 * 3_600_000, now)).toBe("yesterday");
     expect(formatAgo(Date.UTC(2026, 11, 1, 23, 30), Date.UTC(2026, 11, 19))).toBe("2026-12-01");
+  });
+});
+
+describe("a deleted case", () => {
+  it("leaves the list with its traces, and nothing else does", async () => {
+    const { forgetRecentCase } = await import("./recent");
+    clearRecent();
+    const saved = (id: string, trace: string, label: string) => addRecent({ kind: "saved trace", chain: null, href: href({ page: "ctrace", id, trace }), label });
+    saved("c1", "t1", "One, in Case one");
+    saved("c1", "t2", "Two, in Case one");
+    saved("c12", "t1", "Another case's");
+    addRecent(recentEntry({ page: "address", address: "bc1qxyz" })!);
+    forgetRecentCase("c1", "t1");
+    expect(loadRecent().map((r) => r.label)).toEqual(["bc1qxyz", "Another case's", "Two, in Case one"]);
+    forgetRecentCase("c1");
+    expect(loadRecent()).toHaveLength(2);
+    expect(JSON.stringify(loadRecent())).not.toContain("Case one");
   });
 });

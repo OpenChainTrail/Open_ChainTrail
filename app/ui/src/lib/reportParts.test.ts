@@ -9,9 +9,10 @@ import large from "../../fixtures/btc_trace_large.json";
 import weth from "../../fixtures/eth_trace_weth.json";
 import ethBack from "../../fixtures/synthetic-eth_trace_backward.json";
 import tronBack from "../../fixtures/synthetic-tron_trace_backward.json";
-import { isAllocated, isCertain, toTrace } from "./model";
+import synthetic from "../../fixtures/synthetic-eth_trace_forward.json";
+import { fromAccount, isAllocated, isCertain, toTrace } from "./model";
 import { type Block, traceBlocks, traceReport } from "./report";
-import { ROUTE_STEPS, TRANSFER_ROWS, answerBlocks, mainRouteTxids, PAID_FROM_NOTE, requestBlocks, routeSteps, transferBlocks } from "./reportParts";
+import { ROUTE_STEPS, TRANSFER_ROWS, answerBlocks, mainRouteTxids, PAID_FROM_NOTE, requestBlocks, routeChanges, routeSteps, transferBlocks } from "./reportParts";
 import { routeLeads } from "./reportSections";
 import { routeTable } from "./routeTable";
 import { routeWays, storyAnswer } from "./story";
@@ -226,5 +227,17 @@ describe("the main route's transactions (ADR-0072)", () => {
       for (const i of routeLeads(t))
         for (const r of routeTable(t, i)?.rows ?? []) expect(txs).toContain(r.txid.replace(/^0x/, "").toLowerCase());
     }
+  });
+});
+
+describe("a swap on the way", () => {
+  const swapped = fromAccount(synthetic as unknown as AccountTraceView);
+  const lead = swapped.leads.findIndex((l) => l.title.startsWith("Likely Example Exchange"));
+  it("is said where the picture leaves its step out, and in the one-line route", () => {
+    expect(routeChanges(swapped, lead)).toEqual([expect.stringMatching(/^92,592\.59 USDT was swapped for 30\.83 ETH \(Swap via Example DEX/)]);
+    const short = routeSteps(swapped, lead, 2)!;
+    expect(short.steps.map((s) => s.gap ?? "").join(" ")).toContain("92,592.59 USDT was swapped for 30.83 ETH");
+    // Drawn, it is not said a second time.
+    expect(routeSteps(swapped, lead, 20)!.steps.map((s) => s.gap ?? "").join("")).toBe("");
   });
 });
