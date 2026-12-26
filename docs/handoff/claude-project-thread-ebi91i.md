@@ -1,7 +1,7 @@
 # An end on Tron named by who pays its fees (ADR-0150)
 
 - **Branch:** `claude/project-thread-ebi91i`
-- **State:** in progress by Claude; ready for review after the live traces are written down
+- **State:** in progress by Claude; finished, waits for main to be open
 - **Updated:** 2026-12-26
 - **Asked for by:** the owner's yes to the linking study's fee-payer rule
 
@@ -9,7 +9,7 @@
 The rule, its list, the note on screen and in reports, the check of the loan by "Verify facts", the tests and the documents.
 
 ## Next step
-A few whole live traces (TronGrid is shared: ask the other threads for a turn), their result into ADR-0150 "Measured". Merge only when the
+The live traces are done (ADR-0150 "Measured"). Merge only when the
 coordinator says main is open; bring in PR 260 first (it touches the Tron screens, the pack format and TRACING.md).
 
 ## Checks

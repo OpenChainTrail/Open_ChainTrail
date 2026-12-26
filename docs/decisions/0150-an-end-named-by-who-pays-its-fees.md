@@ -39,6 +39,9 @@ No new host, no key, no cost.
 - **The list's rule** passed on 18 new periods: 26 right, 0 wrong, 0 of 3,225 by chance.
 - **Live, 2026-12-26:** for 55 deposit addresses of 27 companies, taken from the labels the same study made, the newest page held the listed
   lender's loan every time, also for the 22 whose history is longer than a page. The names agreed too, which proves little: those labels come from the same lenders.
+  Then 13 payments of USDT were traced whole, one step on. Nine had moved on and ended at a labelled wallet: no note, as meant. Four, chosen because the
+  address had been lent energy by a listed wallet, were still held: three got the note (OKX High; Gate and AlphaPo Medium), one stayed silent because the
+  address has a label already. "Verify facts" read the loan again for the first two of the three and agreed. This shows the note works on live answers, not how often the name is right.
 
 ## Consequences
 - An end without the note was not shown to be nobody's: the lender may be missing from the list.
