@@ -11,6 +11,7 @@ import type { Trace } from "../../lib/model";
 import { shortLabel } from "../../lib/names";
 import { MARK_COLOURS, MARK_WORDS, type WorkspaceChange, isChanged, isEmptyWorkspace } from "../../lib/workspace";
 import type { GraphControls } from "../GraphCanvas";
+import { ZOOM_STEP } from "../graph/shared";
 import type { Drawing, GraphSettings } from "./drawing";
 import type { BoardSteps } from "./steps";
 
@@ -240,6 +241,14 @@ export function CanvasTools({
       <button type="button" className="btn subtle" onClick={() => controls.current?.fit()}>
         Fit
       </button>
+      <span className="zoom-pair" role="group" aria-label="Zoom">
+        <button type="button" className="btn subtle" aria-label="Zoom out" title="Further away (−)" onClick={() => controls.current?.zoom(1 / ZOOM_STEP)}>
+          −
+        </button>
+        <button type="button" className="btn subtle" aria-label="Zoom in" title="Closer (+)" onClick={() => controls.current?.zoom(ZOOM_STEP)}>
+          +
+        </button>
+      </span>
       <button
         type="button"
         className="btn subtle"

@@ -576,3 +576,14 @@ form.trace-form > details[open] > summary {
   align-items: center;
   gap: 6px;
 }
+
+/* Keeping the result, over the details of a chosen point. */
+.side > .side-actions {
+  flex: none;
+  margin: 0;
+  padding: 8px 18px;
+  border-bottom: 1px solid var(--rule);
+}
+.zoom-pair {
+  display: inline-flex;
+}

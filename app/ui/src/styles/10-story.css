@@ -216,7 +216,7 @@ details.fold > :not(summary) {
 
 .story-outcome {
   display: grid;
-  grid-template-columns: 5.5rem minmax(0, 1fr);
+  grid-template-columns: 6.25rem minmax(0, 1fr);
   align-items: baseline;
   gap: 12px;
   width: 100%;
@@ -256,6 +256,15 @@ li.story-outcome-rest {
   font-weight: 700;
   font-size: var(--text-l);
   font-variant-numeric: tabular-nums;
+}
+
+/* The line's part of the bar above it, by colour. */
+.story-share .swatch {
+  margin-right: 6px;
+}
+
+.swatch-rest {
+  background: repeating-linear-gradient(135deg, var(--muted) 0 2px, var(--surface-2) 2px 4px);
 }
 
 .story-outcome-text {
@@ -325,6 +334,21 @@ li.story-outcome-rest {
 .story-end .story-num {
   background: var(--route);
   color: var(--surface);
+}
+
+/* The payment asked about, where a backward route ends. */
+.story-asked .story-num {
+  border-style: dashed;
+}
+
+.story-origin-does {
+  display: grid;
+  gap: 8px;
+  padding-left: 44px;
+}
+
+.story-origin-does > h3 {
+  font-size: var(--text-m);
 }
 
 .story-step-body {

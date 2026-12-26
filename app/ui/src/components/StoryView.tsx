@@ -8,6 +8,7 @@
 // of the answer in a fold.
 
 import { AutoLookLine, AutoLookRead, useLookRead, useLookShown } from "./AutoLook";
+import { busySize } from "../lib/leadNames";
 import { busyAfter, busyHeadline, busyStartNote, busyStoppedText, stoppedAtStart } from "../lib/busyStart";
 import { goOn, readOn, readsOnFirst } from "../lib/goOn";
 import { isMock } from "../api/client";
@@ -39,7 +40,7 @@ import { nameQualityNote } from "../lib/namedBy";
 import { shortAddressPieces, shortLabel } from "../lib/names";
 import { Amount, Basis, Id, Meter } from "./bits";
 import { OtherTransfers, TooBusy, busyForm, nextTrace, tooBusyToFollow } from "./DetailsPanel";
-import { labelColour, outcomeColour } from "./LeadsPanel";
+import { ShareBar, labelColour, outcomeColour } from "./LeadsPanel";
 import { LookalikeNotice } from "./Lookalike";
 import { lookalikeReading } from "../lib/lookalike";
 import {
@@ -48,7 +49,6 @@ import {
   LOOK_PAST_SHORT,
   LookPastBox,
   NextStepsBlock,
-  SuggestName,
   ThroughServiceBox,
   lookPastRoute,
   pastService,
@@ -56,7 +56,7 @@ import {
   CopyDetails,
   CopyText,
 } from "./NextSteps";
-import { RECOVERY_SCAM, warnsOfRecovery, backwardSummary, nameOffer, nextSteps, recordsFrom } from "../lib/nextSteps";
+import { RECOVERY_SCAM, warnsOfRecovery, backwardSummary, copyFirst, nameOffer, nextSteps, recordsFrom } from "../lib/nextSteps";
 import { useAdvanced } from "../lib/level";
 import { otherLimitNotes } from "../lib/export";
 import { moneyAnswer } from "../lib/storyMoney";
@@ -246,8 +246,13 @@ export function StoryView({
   const answerIndex = answer.outcomes[0]?.leads[0];
   const offer = useMemo(() => nameOffer(t, answerIndex === undefined ? undefined : t.leads[answerIndex], pastService(t)), [t, answerIndex]);
   const sameDocument = useMemo(() => answerDocumentNote(t, answer), [t, answer]);
+  const size = lead ? busySize(lead) : null;
   const limitWhy = story && lead ? limitCountText(t, lead, story.steps.length) : null;
-  const offerSteps = useMemo(() => (offer && answerIndex !== undefined ? nextSteps(t, t.leads[answerIndex]!, pastService(t)) : null), [t, offer, answerIndex]);
+  // What to copy at the answer's own end: named or not, whoever runs it is asked with the same letter.
+  const offerSteps = useMemo(() => {
+    const l = answerIndex === undefined ? undefined : t.leads[answerIndex];
+    return l && (offer || recordsFrom(l, pastService(t))) ? nextSteps(t, l, pastService(t)) : null;
+  }, [t, offer, answerIndex]);
   // ADR-0059: the start looks like another address its payer dealt with (account traces).
   const lookalike = t.source.kind === "account" ? t.source.view.lookalike : null;
   const shares = useMemo(() => sharesNote(t), [t]);
@@ -283,15 +288,16 @@ export function StoryView({
   // under the bars does not repeat the button.
   const reportFirst = busy !== null && t.chain !== "bitcoin" && past === null;
   const offerIsPaid = offer !== null && answerIndex !== undefined && t.leads[answerIndex]?.address === busy?.found.address;
-  // One name for the copying everywhere, and one main button on the screen: the report to hand over,
-  // in the bar under the Story (three dark buttons at once said nothing about which to press).
+  // One name for the copying everywhere, and one main button on the screen: the words to send, where there is
+  // someone to send them to (the report to hand over, in the bar under the Story, is then the second one).
   const copyLabel = reportFirst ? "Copy this end's details" : "Copy what to report";
+  const main = copyFirst(t, past) ? "btn primary" : "btn";
   const offerCopies = offerSteps !== null && offerSteps.give.length > 0 && !(reportFirst && offerIsPaid);
   const copyPaid =
     reportFirst ? (
       <CopyText
         text={() => busyReportLines(t, busy).join("\n")}
-        className="btn"
+        className={main}
         label="Copy what to report"
         title="Copies the payment and the address paid, to paste into a message"
       />
@@ -368,6 +374,82 @@ export function StoryView({
           See every transfer in the Route table
         </button>
       )}
+    </>
+  );
+
+  // The end the route is told to (backward: where the money came from), in its two parts: what it is, and what
+  // can be done from it. Backward the first stands above the steps, which run oldest first: under the last of
+  // them it read as if the money had ended there.
+  const flag = (
+    <span className="story-num" aria-hidden="true">
+      <svg width="14" height="14" viewBox="0 0 14 14">
+        <path d="M3 2 V12 M3 2 H11 L9 5 L11 8 H3" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      </svg>
+    </span>
+  );
+  const endIs = story && lead && (
+    <>
+      <p className="story-text">
+        <strong>
+          <StoryText
+            text={endHeading({ kind: advanced ? story.end.kind : plainKind(story.end.kind, t.direction), title: advanced ? story.end.title : story.end.plain })}
+          />
+        </strong>
+      </p>
+      <p className="story-end-amount">
+        <Amount units={story.end.amount} asset={story.end.asset} /> {story.end.share !== null && <span className="muted">· {story.end.share} of the traced amount</span>}
+      </p>
+      {limitWhy && <p className="small muted story-end-limit">{limitWhy}</p>}
+      {size && <p className="small muted story-end-size">{size}</p>}
+      {story.end.place && (
+        // One of several leads at this address: what they are together (the share the
+        // answer and the "Route to" list say for the place).
+        <p className="small muted story-end-place">
+          One of {story.end.place.count} {t.chain === "bitcoin" ? "coins" : "leads"} at this address: together{" "}
+          <Amount units={story.end.place.amount} asset={story.end.asset} />, {story.end.place.share} of the traced amount.
+        </p>
+      )}
+      <div className="story-meta">
+        <Basis claim={lead.claim} term />
+        {saysConfidence(lead) && <Meter confidence={story.end.confidence} term />}
+      </div>
+    </>
+  );
+  const endDoes = story && lead && (
+    <>
+      <div className="story-actions">
+        {/* At a service's own address the records request comes first (ADR-0089,
+            addendum of 2026-12-21), once: not where the answer offers it for this end already. */}
+        {asks && !(offerCopies && leadIndex === answerIndex) && <CopyDetails trace={t} lead={lead!} next={steps!} className="btn" label={copyLabel} />}
+        {looking && (
+          <a className="btn" href={href(look)} title={LOOK_PAST_HINT}>
+            Look one step past the sweep
+          </a>
+        )}
+        {ways.map((w) => (
+          <a key={href(w.route)} className="btn continue-on" href={safeHref(href(w.route))}>
+            {w.label}
+          </a>
+        ))}
+        {!led && otherActions}
+      </div>
+      {led && (next || nameIt || onShowRoute) && (
+        <details className="fold story-more-actions">
+          <summary>Other things you can do from this end</summary>
+          <div className="story-actions">{otherActions}</div>
+        </details>
+      )}
+      {looking && <p className="small muted story-look">{LOOK_PAST_SHORT}</p>}
+      {/* A trace on from one of several transfers says so (ADR-0088 part C). */}
+      {next?.others?.length ? <p className="small muted">{next.caution}</p> : null}
+      {next && <OtherTransfers next={next} />}
+      {/* Under the answer already, with its own button, where that is offered. */}
+      {tooBusy && node && !(atStart && further) && <TooBusy text={tooBusy} form={busyForm(t, node, lead)} />}
+      <details className="fold" open={!(further && leadIndex === answerIndex)}>
+        <summary>{forward ? "What this end means and what you can do" : "What this means and what you can do"}</summary>
+        <p>{advanced ? story.end.meaning : story.end.meaningPlain}</p>
+        <NextStepsBlock trace={t} lead={lead} node={node} lookShown={!!look} copyShown={asks !== null || (offerCopies && leadIndex === answerIndex)} />
+      </details>
     </>
   );
 
@@ -503,6 +585,7 @@ export function StoryView({
         )}
         {/* The bars are the answer's picture: right under its words, before any offer or note, so
             they are on the first screen of a low window. */}
+        <ShareBar trace={t} />
         {answer.way && (
           // The address the answer opens with has the first bar (ADR-0141); the bars under it say where the
           // trace stopped, another question, so their shares do not add up with this one.
@@ -517,11 +600,13 @@ export function StoryView({
                   onClick={() => onChooseLead(throughWay[0]!)}
                   title="Tell the largest route through this address"
                 >
-                  <span className="story-share">{formatShare(answer.way.equiv, answer.total)}</span>
+                  <span className="story-share">
+                    <span className="swatch" style={{ background: labelColour(answer.way.category) }} aria-hidden="true" />
+                    {formatShare(answer.way.equiv, answer.total)}
+                  </span>
                   <span className="story-outcome-text">
                     {answer.way.category && (
                       <span className="tag story-outcome-tag">
-                        <span className="swatch" style={{ background: labelColour(answer.way.category) }} />
                         Label: {categoryName(answer.way.category)}
                       </span>
                     )}
@@ -547,13 +632,15 @@ export function StoryView({
                   onClick={() => onChooseLead(o.leads[0]!)}
                   title={o.leads.length === 1 ? "Tell the route to this end" : "Tell the route to the largest of these ends"}
                 >
-                  <span className="story-share">{formatShare(o.equiv, answer.total)}</span>
+                  <span className="story-share">
+                    <span className="swatch" style={{ background: outcomeColour(t, o) }} aria-hidden="true" />
+                    {formatShare(o.equiv, answer.total)}
+                  </span>
                   <span className="story-outcome-text">
                     {o.named?.category && (
                       // The labelled stop the headline leads with, in its label's colour; the
                       // words beside it say what the colour stands for (ADR-0068).
                       <span className="tag story-outcome-tag">
-                        <span className="swatch" style={{ background: outcomeColour(t, o) }} />
                         Label: {categoryName(o.named.category)}
                       </span>
                     )}
@@ -573,7 +660,10 @@ export function StoryView({
           })}
           {answer.rest > 0n && (
             <li className="story-outcome story-outcome-rest">
-              <span className="story-share">{formatShare(answer.rest, answer.total)}</span>
+              <span className="story-share">
+                <span className="swatch swatch-rest" aria-hidden="true" />
+                {formatShare(answer.rest, answer.total)}
+              </span>
               <span className="story-outcome-text muted">Fees and amounts too small to follow.</span>
             </li>
           )}
@@ -595,24 +685,17 @@ export function StoryView({
           </div>
         )}
         {back && <BackwardSummaryBox summary={back} />}
-        {offer && (
+        {(offer || offerCopies) && (
+          // One line of what to do: the words to send first, then where a name may be found. The other ways to a
+          // name are with this end, under "What you can do now".
           <div className="story-name-offer">
-            <p>{offer.line}</p>
-            {/* What anyone can do comes first; the withdrawal needs an account at that exchange, so it is a link. */}
-            {offerCopies && <CopyDetails trace={t} lead={t.leads[answerIndex!]!} next={offerSteps!} first={paymentLines(t)} className="btn" label={copyLabel} />}
-            {offer.explorer && (
-              <>
-                <a className="btn" href={offer.explorer.link.url} target="_blank" rel="noreferrer noopener">
-                  Look it up on {offer.explorer.link.name}
-                </a>
-                <p className="story-name-then">{offer.explorer.then}</p>
-              </>
+            {offer && <p>{offer.line}</p>}
+            {offerCopies && <CopyDetails trace={t} lead={t.leads[answerIndex!]!} next={offerSteps!} first={paymentLines(t)} className={reportFirst ? "btn" : main} label={copyLabel} />}
+            {offer?.explorer && !offer.who && (
+              <a className="btn" href={offer.explorer.link.url} target="_blank" rel="noreferrer noopener" title={offer.explorer.then}>
+                Look it up on {offer.explorer.link.name}
+              </a>
             )}
-            <p className="small muted">
-              Have an account at the exchange you think it is?{" "}
-              <a href={href({ page: "labels", withdrawal: offer.chain })}>Name it from your own withdrawal</a>
-            </p>
-            {offer.suggest && <SuggestName form={offer.suggest} />}
           </div>
         )}
         {warnsOfRecovery(t, past) && <p className="small muted">{RECOVERY_SCAM}</p>}
@@ -703,6 +786,12 @@ export function StoryView({
             )}
             <p className="muted small">{story.intro} Click a line for its details.</p>
             <ol className="story-steps">
+              {!forward && (
+                <li className="story-step story-end story-origin">
+                  {flag}
+                  <div className="story-step-body">{endIs}</div>
+                </li>
+              )}
               {story.steps.map((s, i) => (
                 <Step key={s.rows[0]!.edge} trace={t} step={s} index={i} />
               ))}
@@ -735,72 +824,34 @@ export function StoryView({
                   </details>
                 </li>
               )}
-              <li className="story-step story-end">
-                <span className="story-num" aria-hidden="true">
-                  <svg width="14" height="14" viewBox="0 0 14 14">
-                    <path d="M3 2 V12 M3 2 H11 L9 5 L11 8 H3" fill="none" stroke="currentColor" strokeWidth="1.6" />
-                  </svg>
-                </span>
-                <div className="story-step-body">
-                  <p className="story-text">
-                    <strong>
-                      <StoryText
-                        text={endHeading({ kind: advanced ? story.end.kind : plainKind(story.end.kind, t.direction), title: advanced ? story.end.title : story.end.plain })}
-                      />
-                    </strong>
-                  </p>
-                  <p className="story-end-amount">
-                    <Amount units={story.end.amount} asset={story.end.asset} /> {story.end.share !== null && <span className="muted">· {story.end.share} of the traced amount</span>}
-                  </p>
-                  {limitWhy && <p className="small muted story-end-limit">{limitWhy}</p>}
-                  {story.end.place && (
-                    // One of several leads at this address: what they are together (the share the
-                    // answer and the "Route to" list say for the place).
-                    <p className="small muted story-end-place">
-                      One of {story.end.place.count} {t.chain === "bitcoin" ? "coins" : "leads"} at this address: together{" "}
-                      <Amount units={story.end.place.amount} asset={story.end.asset} />, {story.end.place.share} of the traced amount.
+              {!forward && (
+                <li className="story-step story-asked">
+                  <span className="story-num" aria-hidden="true">
+                    ✓
+                  </span>
+                  <div className="story-step-body">
+                    <p className="story-text">
+                      <strong>{t.starts.length > 1 ? "The payments you asked about" : "The payment you asked about"}</strong>
                     </p>
-                  )}
-                  <div className="story-meta">
-                    <Basis claim={lead.claim} term />
-                    {saysConfidence(lead) && <Meter confidence={story.end.confidence} term />}
                   </div>
-                  <div className="story-actions">
-                    {/* At a service's own address the records request comes first (ADR-0089,
-                        addendum of 2026-12-21), once: not where the answer offers it for this end already. */}
-                    {asks && !(offerCopies && leadIndex === answerIndex) && <CopyDetails trace={t} lead={lead!} next={steps!} className="btn" label={copyLabel} />}
-                    {looking && (
-                      <a className="btn" href={href(look)} title={LOOK_PAST_HINT}>
-                        Look one step past the sweep
-                      </a>
-                    )}
-                    {ways.map((w) => (
-                      <a key={href(w.route)} className="btn continue-on" href={safeHref(href(w.route))}>
-                        {w.label}
-                      </a>
-                    ))}
-                    {!led && otherActions}
+                </li>
+              )}
+              {forward && (
+                <li className="story-step story-end">
+                  {flag}
+                  <div className="story-step-body">
+                    {endIs}
+                    {endDoes}
                   </div>
-                  {led && (next || nameIt || onShowRoute) && (
-                    <details className="fold story-more-actions">
-                      <summary>Other things you can do from this end</summary>
-                      <div className="story-actions">{otherActions}</div>
-                    </details>
-                  )}
-                  {looking && <p className="small muted story-look">{LOOK_PAST_SHORT}</p>}
-                  {/* A trace on from one of several transfers says so (ADR-0088 part C). */}
-                  {next?.others?.length ? <p className="small muted">{next.caution}</p> : null}
-                  {next && <OtherTransfers next={next} />}
-                  {/* Under the answer already, with its own button, where that is offered. */}
-                  {tooBusy && node && !(atStart && further) && <TooBusy text={tooBusy} form={busyForm(t, node, lead)} />}
-                  <details className="fold" open>
-                    <summary>What this end means and what you can do</summary>
-                    <p>{advanced ? story.end.meaning : story.end.meaningPlain}</p>
-                    <NextStepsBlock trace={t} lead={lead} node={node} lookShown={!!look} copyShown={asks !== null} suggestShown={offer?.suggest} />
-                  </details>
-                </div>
-              </li>
+                </li>
+              )}
             </ol>
+            {!forward && (
+              <div className="story-origin-does story-end">
+                <h3>About where the money came from</h3>
+                {endDoes}
+              </div>
+            )}
             <div className="story-knowledge" role="group" aria-label="What this establishes">
               <details className="story-known">
                 <summary>

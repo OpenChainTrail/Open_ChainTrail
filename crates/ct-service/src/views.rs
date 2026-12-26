@@ -109,6 +109,10 @@ pub struct TxBrief {
     pub fee: u64,
     pub inputs: usize,
     pub outputs: usize,
+    /// Of a payment out: which outputs went to another address, for a trace of several payments out at once
+    /// (ADR-0095). The change may be among them, where it went to a new address of the payer.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub paid_to: Vec<u32>,
 }
 
 #[derive(Debug, Clone, Serialize)]

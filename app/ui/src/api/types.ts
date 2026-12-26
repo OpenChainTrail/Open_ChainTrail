@@ -235,6 +235,8 @@ export interface TxBrief {
   fee: number;
   inputs: number;
   outputs: number;
+  /** Of a payment out: which outputs went to another address (its change may be among them). */
+  paid_to?: number[];
 }
 
 export interface AddressView {

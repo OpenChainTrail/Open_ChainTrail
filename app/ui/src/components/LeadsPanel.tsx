@@ -398,6 +398,27 @@ function buckets(t: Trace): Bucket[] {
   return list;
 }
 
+/** The traced amount as one bar, a part for each bar of the answer in its colour: a picture of what the lines
+ * under it say in words. */
+export function ShareBar({ trace }: { trace: Trace }) {
+  const total = trace.shareBase;
+  return (
+    <div className="exposure-bar" aria-hidden="true">
+      {buckets(trace).map((b) => (
+        <span
+          key={b.key}
+          title={`${b.name}: ${formatShare(b.amount, total)}`}
+          style={{
+            // Tiny parts stay visible; the bar as a whole never exceeds its width.
+            flex: `${Math.max(Number(shareBasisPoints(b.amount, total)), 60)} 1 0`,
+            background: b.colour,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 /** Where the traced amount went, by kind of endpoint, at a glance; rows filter the leads. */
 function Exposure({
   trace,
@@ -417,19 +438,7 @@ function Exposure({
   const advanced = useAdvanced();
   return (
     <section aria-label="Summary" className="exposure">
-      <div className="exposure-bar" aria-hidden="true">
-        {list.map((b) => (
-          <span
-            key={b.key}
-            title={`${b.name}: ${formatShare(b.amount, total)}`}
-            style={{
-              // Tiny parts stay visible; the bar as a whole never exceeds its width.
-              flex: `${Math.max(Number(shareBasisPoints(b.amount, total)), 60)} 1 0`,
-              background: b.colour,
-            }}
-          />
-        ))}
-      </div>
+      <ShareBar trace={trace} />
       {way && (
         <>
           <ul className="exposure-list">

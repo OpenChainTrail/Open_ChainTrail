@@ -13,6 +13,16 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
+- A swap that pays back several assets shares the money by worth, no longer equally by count: a speck of a second token takes nothing (ADR-0152).
+- A trace taken further back or onward says that its share was carried over from the first trace, never that it is a fact on the chain.
+- The Story says what to do once, with one dark button; going backward it opens with where the money came from; shares have bars (ADR-0153).
+- A busy wallet nobody has named says how many transactions it has made (ADR-0153).
+- The mark "imported, not checked here" stands in every file saved from an imported trace: CSV, JSON, PNG, Excel and the evidence bundle too.
+- The short report says so where a step it leaves out was a guess.
+- Payments out of a Bitcoin address can be ticked and traced together, as payments in could (ADR-0095).
+- The graph has + and − buttons, Escape closes the details of a point, and saving and checking stay in view beside them.
+- The case page lists the saved traces first.
+- A correction to the labels can only take away or lower at once; anything it adds waits three days (ADR-0130).
 - A payment that a company made out of a deposit is known by the address its change comes back to, for 27 addresses of 16 companies counted
   on the ledger: the WannaCry payment of 3 August 2017 now ends at Changelly, where it was deposited, no longer at HitBTC (ADR-0149).
 - A trace taken on past a possible payout chain keeps the warning that the money may be another customer's (ADR-0098).
