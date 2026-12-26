@@ -357,3 +357,8 @@ export function describeMethod(m: {
     }
   }
 }
+
+/** "Binance's", "NEAR Intents'": a name with what belongs to it. */
+export function whose(name: string): string {
+  return /s$/i.test(name) ? `${name}'` : `${name}'s`;
+}

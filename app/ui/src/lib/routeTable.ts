@@ -342,7 +342,7 @@ export function rowWhat(r: RouteRow): string {
       return r.to.kind === "swap" ? "Given in a swap" : "Received from a swap";
     case "change":
       return r.role.split
-        ? `Change back to the sender, or one share of a ${r.role.split[0]}/${r.role.split[1]} split (inferred, ${CONFIDENCE_NAMES[r.role.confidence].toLowerCase()} confidence)`
+        ? `Change back to the sender, or one share of ${/^8/.test(String(r.role.split[0])) ? "an" : "a"} ${r.role.split[0]}/${r.role.split[1]} split (inferred, ${CONFIDENCE_NAMES[r.role.confidence].toLowerCase()} confidence)`
         : `Likely change back to the sender (inferred, ${CONFIDENCE_NAMES[r.role.confidence].toLowerCase()} confidence)`;
     case "source":
       return "Source of the funds";

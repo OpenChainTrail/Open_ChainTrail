@@ -11,7 +11,7 @@
 
 import type { AssetView, Chain, Claim, ListSilent, ListedPaid, PayoutFound, PayoutMatchView } from "../api/types";
 import { CHAIN_NAMES } from "./assets";
-import { formatInt, formatUnits, formatUnitsShort, formatUtc, shortId } from "./format";
+import { formatInt, formatUnits, formatUnitsShort, formatUtc, shortId, whose } from "./format";
 import type { Trace } from "./model";
 import type { Route } from "./route";
 
@@ -92,7 +92,7 @@ export function listedText(o: { coin: string; network: string; amount: string })
 
 /** Why the service's own list did not tell, in one sentence. */
 function silentText(why: ListSilent, s: string): string {
-  const list = `${s}'s own list of finished swaps`;
+  const list = `${whose(s)} own list of finished swaps`;
   if (why === "several") return `${list} has more than one of this amount at that time, so it cannot tell which one this was.`;
   if (why === "absent") return `${list} has none of this amount at that time.`;
   if (why === "hole") return `${list} was not saved without a gap at that time, so it was not used. It has been saved since 24 December 2026.`;
@@ -112,8 +112,8 @@ function notSeen(p: ListedPaid, s: string): string | null {
   if (p.seen === "not_looked_for") return `The payment itself was not looked for: ChainTrail does not read that coin there, or knows no fixed wallet ${s} pays it from. An explorer of that network may show it by its exact amount and time.`;
   const where = CHAIN_NAMES[p.chain];
   return p.payments === 0
-    ? `${s}'s known wallet on ${where} made no payment of exactly that amount in that time: it may have been paid from another one.`
-    : `${s}'s wallet on ${where} made ${formatInt(p.payments)} payments of exactly that amount in that time, so which one it was cannot be told.`;
+    ? `${whose(s)} known wallet on ${where} made no payment of exactly that amount in that time: it may have been paid from another one.`
+    : `${whose(s)} wallet on ${where} made ${formatInt(p.payments)} payments of exactly that amount in that time, so which one it was cannot be told.`;
 }
 
 /** The trace that starts at the payment out, with the traced part of the payment in as the same
@@ -150,7 +150,7 @@ export function payoutMatchNotes(t: Trace): PayoutMatchNote[] {
       return c.kind === "inference" && c.heuristic === "account.deposit_code";
     });
     const into = `${paidIn} ${byCode ? "likely " : ""}went into ${s}, which swaps one coin for another`;
-    const ask = `Only ${s}'s records say where it paid out. Give it the payment into it: ${found.deposit_tx}.`;
+    const ask = `Only ${whose(s)} records say where it paid out. Give it the payment into it: ${found.deposit_tx}.`;
     const silent = found.list_silent ? silentText(found.list_silent, s) : null;
     const note = (short: string, cell: string, means: string[]): PayoutMatchNote => ({
       found,
@@ -196,7 +196,7 @@ export function payoutMatchNotes(t: Trace): PayoutMatchNote[] {
           `${s}: no payment out stands out`,
           [
             ...(silent ? [silent] : []),
-            `What was compared: where the payment in was large enough, ${s}'s payments out on Bitcoin, Ethereum and Tron around that time, by their worth and by how soon they followed. Several fit about as well, or none does. It may also have paid on another chain or in another coin.`,
+            `What was compared: where the payment in was large enough, ${whose(s)} payments out on Bitcoin, Ethereum and Tron around that time, by their worth and by how soon they followed. Several fit about as well, or none does. It may also have paid on another chain or in another coin.`,
             ask,
             UNCHANGED,
           ],
@@ -211,7 +211,7 @@ export function payoutMatchNotes(t: Trace): PayoutMatchNote[] {
     const evidence = claim.kind === "inference" ? claim.evidence : [];
     return [
       note(
-        `${into}. It was ${reading}, to ${shortId(o.recipient)} (inferred, ${o.percent}% likely): the amount, the time and ${s}'s fee fit.`,
+        `${into}. It was ${reading}, to ${shortId(o.recipient)} (inferred, ${o.percent}% likely): the amount, the time and ${whose(s)} fee fit.`,
         `${reading}, to ${shortId(o.recipient)} (inferred, ${o.percent}% likely)`,
         [
           `What the ledgers show: ${formatUnits(found.amount, found.asset.decimals)} ${found.asset.symbol} went in on ${formatUtc(found.time)}, and ${s} paid ${formatUnits(o.amount, o.asset.decimals)} ${o.asset.symbol} on ${where} on ${formatUtc(o.time)}. That the second was paid for the first is worked out, not recorded.`,
@@ -240,8 +240,8 @@ function listedNote(o: Listed, note: MakeNote, into: string, ask: string, found:
   const evidence = o.claim.kind === "inference" ? o.claim.evidence : [];
   const amount = o.over ? `this amount, give or take ${formatUnits(o.over, found.asset.decimals)} ${found.asset.symbol},` : "exactly this amount";
   return note(
-    `${into}. It was ${reading} (inferred): ${s}'s own list of swaps has one of ${amount} at that time.`,
-    `${reading} (inferred from ${s}'s own list)`,
+    `${into}. It was ${reading} (inferred): ${whose(s)} own list of swaps has one of ${amount} at that time.`,
+    `${reading} (inferred from ${whose(s)} own list)`,
     [
       ...(seen ? [seen] : []),
       ...(p

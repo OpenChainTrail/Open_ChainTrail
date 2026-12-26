@@ -5,7 +5,7 @@
 // the wallet such contracts pay.
 
 import type { Claim, DepositCodeView } from "../api/types";
-import { formatInt, formatUtcDate, shortId } from "./format";
+import { formatInt, formatUtcDate, shortId, whose } from "./format";
 
 export const DEPOSIT_CODE_RULE = "account.deposit_code";
 
@@ -45,10 +45,10 @@ export function depositCodeWords(d: DepositCodeView): DepositCodeWords {
     short: who
       ? d.confidence === "low"
         ? `Its contract code is the same as that of contracts that pay ${who}, but ${but}.`
-        : `Its contract code is the same as that of ${who}'s other deposit contracts.`
+        : `Its contract code is the same as that of ${whose(who)} other deposit contracts.`
       : `Its contract code is the same as that of many contracts that all pay one wallet, ${shortId(d.pays)}.`,
     more: [
-      `${formatInt(d.contracts)} contracts on Ethereum had exactly this code${when}. ${formatInt(d.paying)} of them were seen paying out, and nearly all of those paid ${who ? `${who}'s wallets` : "one wallet"}.`,
+      `${formatInt(d.contracts)} contracts on Ethereum had exactly this code${when}. ${formatInt(d.paying)} of them were seen paying out, and nearly all of those paid ${who ? `${whose(who)} wallets` : "one wallet"}.`,
       "A service makes such a contract for each customer, so what this one receives is one customer's, not many people's funds put together.",
       who
         ? `Whose account it is only ${who} can say: give them this address and the payment into it. Anyone can make a contract with the same code, so this is a lead, not proof.`

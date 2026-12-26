@@ -8,7 +8,7 @@
 // exchange gives the same picture, and only the exchange can say whose account it is.
 
 import type { PaysIntoView } from "../api/types";
-import { formatInt, formatShare, formatUnitsShort, formatUtcDate, shortId } from "./format";
+import { formatInt, formatShare, formatUnitsShort, formatUtcDate, shortId, whose } from "./format";
 import type { Trace } from "./model";
 
 export interface PaysIntoNote {
@@ -56,9 +56,9 @@ export function paysIntoNotes(t: Trace): PaysIntoNote[] {
       ...(found.newest
         ? ["A payment here is an output of a transaction that spends from this address, to an address that transaction does not spend from. Wallets only a third party names were not counted."]
         : []),
-      `What that usually is: a deposit address ${e} gave one of its customers, which forwards what it receives to ${e}'s wallets, or a wallet of ${e}'s own.`,
+      `What that usually is: a deposit address ${e} gave one of its customers, which forwards what it receives to ${whose(e)} wallets, or a wallet of ${whose(e)} own.`,
       `The other reading: a person's own wallet that forwards everything to their account at ${e} looks the same. The ledger does not say whose account it is, and no label names this address.`,
-      `What to do is the same in each case: the money went to ${e} next, and only ${e}'s records say whose account was credited. Ask ${e} first, with this address and the payment into it.`,
+      `What to do is the same in each case: the money went to ${e} next, and only ${whose(e)} records say whose account was credited. Ask ${e} first, with this address and the payment into it.`,
       "Payments this wallet received were not counted: an exchange pays its customers from its own wallets too, so they say nothing about whose wallet this is.",
       "This page of history is not among the facts \"Verify facts\" checks. No amount and no end in this result was changed by this note: the end is still a busy wallet whose owner is unknown.",
     ];
