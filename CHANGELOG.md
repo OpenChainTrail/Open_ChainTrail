@@ -150,11 +150,13 @@ The first release will be 0.1.0. These are the changes for it since the build of
   collecting wallets, one wallet per coin of Kraken, Upbit and Bithumb, and addresses services publish themselves (ADR-0135).
 - A Bitcoin trace also ends at a named service where the money's address was spent together with one of its labelled
   addresses, in a payment that does not look built by several people (ADR-0140).
-- About 1.1 million Tron deposit addresses of 38 services are named by who pays their fees, and some 1,800 wallets of 80 services by
+- About 1.1 million Tron deposit addresses of 48 services are named by who pays their fees, and some 1,800 wallets of 80 services by
   how they work, each rule tested on days not used to make it (ADR-0137).
 - 251 Ethereum and 14 Tron wallets that run copied addresses (address poisoning) are labelled as such, by what they did (ADR-0137).
-- 450 more wallets of services are named: 22 main wallets on Bitcoin (Celsius Network, OKCoin, KuCoin, Bithumb, Coincheck and others),
-  and 428 deposit and collecting wallets on Ethereum and Tron, most of them at Bybit, Binance and OKX (ADR-0137).
+- Money paid into THORChain or Maya Protocol since September 2026 is recognised at 89 more vaults, on Bitcoin, Ethereum, Arbitrum One, Base and Tron (ADR-0137).
+- 6,052 deposit addresses at Deribit are named on Ethereum, and 454 addresses tagged as phishing or an exploit's carry a warning (ADR-0137).
+- 477 more wallets of services are named: 39 main wallets on Bitcoin (ChangeNOW, BtcTurk, KuCoin, Bithumb, GMO Coin and others),
+  and 438 deposit, collecting and payout wallets on Ethereum and Tron, most of them at Bybit, Binance and OKX (ADR-0137).
 - ShapeShift is named on Bitcoin for the first time: 6,306 of its deposit addresses of 2019 and 2020, from a
   research paper's data set (ADR-0111).
 - Wallets named in exchanges' own theft notices, in Kraken's court filing and in HTX's and Bybit's earlier lists are

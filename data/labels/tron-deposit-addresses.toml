@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the Tron ledger; the services' names are the built-in packs')"
 licence = "Ledger facts; the names are those the built-in packs hold for the wallets that pay the fees"
 as_of = "2026-12-23"
-description = "A deposit address on Tron holds no TRX: the service that gave it out lends it the energy for its payments or sends it the TRX for the fee. Listed is every address seen in 10 to 12 and 20 to 22 December 2026 whose lenders and fee payers all serve one service and that paid no other service's wallet: 1,058,223 addresses of 34 services. Counted in this run: of the addresses another built-in pack already labels (left to that pack), 76,020 carry the same service's name and 2 another's. Each address is kept as its first 8 bytes, one set per service (ADR-0062, ADR-0137)."
+description = "A deposit address on Tron holds no TRX: the service that gave it out lends it the energy for its payments or sends it the TRX for the fee. Listed is every address seen in 10 to 12 and 20 to 22 December 2026 (for ten services also on sampled days since June 2023) whose lenders and fee payers all serve one service and that paid no other service's wallet: 1,063,615 addresses of 37 services. Counted in this run: of the addresses another built-in pack already labels (left to that pack), 76,020 carry the same service's name and 2 another's. Each address is kept as its first 8 bytes, one set per service (ADR-0062, ADR-0137)."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -107,6 +107,18 @@ count = 14980
 sha3_256 = "66e48b1ddb864a00395b8847867f5e14dc988b249c65c64909e5176d26356dcd"
 key_bytes = 8
 sample = ["T9yHG7Z238do2T6a1W6Gt3Lono6GNNiRkj", "TMexqmHfNuW4KKBFha3TvXikaJepzgq1F7", "TZJXnbKnr6qex7S22bHimUJL6RY3vzdJoL"]
+
+[[set]]
+entity = "CoinEx"
+category = "exchange"
+role = "customer deposit address"
+note = "The wallets that lend this address energy or pay its fees serve one group of addresses only, and it was emptied into a wallet the built-in packs name CoinEx (matched-company-wallets) when the study read it."
+chain = "tron"
+file = "tron-deposit-addresses.coinex.tron.bin"
+count = 385
+sha3_256 = "d03daadd6192f57cc0b86e7650d7a235b50df96337d135cac2e1693faa551b0a"
+key_bytes = 8
+sample = ["TA2V5WBj4kFq1XdBeaZfvjCJJuTaF1W1U1", "TMqhmuF89dvCFo9ryTX9CTNEtDk9u33EY3", "TZHfEP4mWEA6iWYVteGg4nBnbA7Er747sx"]
 
 [[set]]
 entity = "Coinone"
@@ -324,6 +336,30 @@ count = 962
 sha3_256 = "c0a597988ea0eb7f08009f9a4f992d6afcbb1b62ef74dd9feb14c6a9a5581a27"
 key_bytes = 8
 sample = ["TA2uAg7HGUqz5cq8Hx6zHDnmr8XWzeSbAY", "TMTF91rW4uUTcNfX4zPmizSjP2vGESquNg", "TZH5MheBTdY4rs2wqQFsuciDDQhJqae7ig"]
+
+[[set]]
+entity = "Relay"
+category = "bridge"
+role = "customer deposit address"
+note = "The wallets that lend this address energy or pay its fees serve one group of addresses only, and it was emptied into the depository Relay itself states (pack relay). Money sent to it goes on to another chain."
+chain = "tron"
+file = "tron-deposit-addresses.relay.tron.bin"
+count = 1004
+sha3_256 = "153dd4533ba0544a6042e7bd528031f15f21f5e208d9a8c4415af3712b093756"
+key_bytes = 8
+sample = ["T9zCkbJyRSnneMg1GDQAEXhZS2652mYnYD", "TLjPC8DuVuU3AcDAdb3uwQzJJK384rUcT5", "TZJjk8QAYfAtthESP1iphZZxdwZZhR3QBY"]
+
+[[set]]
+entity = "rhino.fi"
+category = "bridge"
+role = "customer deposit address"
+note = "The wallets that lend this address energy or pay its fees serve one group of addresses only, and it was emptied into the bridge contract rhino.fi itself states (pack rhino). Money sent to it goes on to another chain."
+chain = "tron"
+file = "tron-deposit-addresses.rhino-fi.tron.bin"
+count = 4003
+sha3_256 = "40cb50a1f65ebda43b5d2c0c0ccdc9d20eefe5d55f74702b5749d8a1eaa1a2ea"
+key_bytes = 8
+sample = ["T9yNx1CfqVh4tFX7Ty2hKovKZqP2edshct", "TMPEoV3Xa3sB3tE9mgtWDXQwnoQBJqyMqM", "TZJgDMKwMbbrtW2AuxxUG1njtYPFezaHBh"]
 
 [[set]]
 entity = "Swapster"

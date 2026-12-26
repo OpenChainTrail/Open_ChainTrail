@@ -48,6 +48,8 @@ The app includes the address label packs of data/labels. Each label names its so
 | defihacklabs-attackers | https://github.com/SunWeb3Sec/DeFiHackLabs/tree/e2bcc1b5f04c024059cf2bdf6477fff54bfe5651/src/test | Apache-2.0 |
 | defillama-cex-wallets | https://github.com/DefiLlama/DefiLlama-Adapters | The repository states no licence; only addresses and the exchange each is listed under are taken (facts). Built in under ADR-0110; kept by the owner's decision of 2026-12-23 |
 | deposit-contracts | https://registry.opendata.aws/aws-public-blockchain/ | Ledger facts |
+| deribit-deposits | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md | MIT (the copy, dawsbot/eth-labels) and ledger facts; the page is Etherscan's, whose terms of service restrict reuse of its content (built in by the owner's decision, ADR-0063) |
+| etherscan-scams | https://etherscan.io/labelcloud | MIT (the copy, dawsbot/eth-labels); the tags are Etherscan's, whose terms of service restrict reuse of its content (built in by the owner's decision, ADR-0063) |
 | etherscan-tags | https://etherscan.io/labelcloud | MIT (the copy, dawsbot/eth-labels); the tags are Etherscan's, whose terms of service restrict reuse of its content (built in by the owner's decision, ADR-0063, ADR-0101) |
 | eu-sanctions | https://webgate.ec.europa.eu/fsd/fsf | © European Union; reuse allowed with the source named (CC BY 4.0). Only addresses, names and reference numbers are taken |
 | ex-binance | https://www.binance.com/en/proof-of-reserves | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
@@ -150,6 +152,7 @@ The app includes the address label packs of data/labels. Each label names its so
 | tayvano-service-deposits | https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265 | CC0-1.0 |
 | tayvano-thefts | https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts | CC0-1.0 |
 | tether-usdt-issuer | https://etherscan.io/address/0xdac17f958d2ee523a2206206994597c13d831ec7#readContract | Ledger data (public): owner() of the USDT token contracts |
+| thorchain-past-vaults | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md | Ledger facts; found by the project's own test (ADR-0137, addendum) |
 | thorchain | https://docs.thorchain.org/ | Stated by the network so that anyone can pay into it; only the addresses and what the network calls them are taken (facts) |
 | tornado-cash-pools | https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from tornadocash/tornado-cli (ISC (package.json)) |
 | tron-deposit-addresses-reported | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md | Ledger facts and the name of a service, as a third party's public page states it for the wallets that pay the fees (facts, attributed to it; opened one at a time by a person) |
