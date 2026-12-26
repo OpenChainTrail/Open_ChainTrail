@@ -78,7 +78,7 @@ def write(found, as_of, out_dir):
         f"id = {q(PACK)}",
         f"title = {q('Bitcoin addresses that a wallet’s change comes back to')}",
         f"source = {q(SOURCE)}",
-        f"publisher = {q('Counted on the Bitcoin ledger by the ChainTrail project')}",
+        f"publisher = {q('Counted on the Bitcoin ledger by the OpenChainTrail project')}",
         f"licence = {q('Ledger facts')}",
         f"as_of = {q(as_of)}",
         "description = " + q(

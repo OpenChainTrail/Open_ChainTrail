@@ -3,7 +3,7 @@
 id = "change-addresses"
 title = "Bitcoin addresses that a wallet’s change comes back to"
 source = "https://registry.opendata.aws/aws-public-blockchain/"
-publisher = "Counted on the Bitcoin ledger by the ChainTrail project"
+publisher = "Counted on the Bitcoin ledger by the OpenChainTrail project"
 licence = "Ledger facts"
 as_of = "2026-12-26"
 description = "Addresses that companies send what is left over from their own payments to, counted on one day in six from 2013 to 2025: 27 addresses of 16 companies. No row names anyone: whose address it is, its own label says."
