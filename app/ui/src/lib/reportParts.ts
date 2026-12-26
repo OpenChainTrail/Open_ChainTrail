@@ -14,7 +14,7 @@ import { paysIntoAt, paysIntoNotes } from "./paysInto";
 import { byEquivDesc, routeLeads } from "./reportSections";
 import { printsWhole, wholeAmount, wholeGuide, wholeLine, wholeWords } from "./reportPayment";
 import { type RouteEnd, type RouteRow, paidFrom, routeTable, rowWhat, serviceTransfers } from "./routeTable";
-import { type Outcome, answerDocumentNote, beyondBar, leadCanBeAsked, routeWays, storyAnswer, wayLabel, wayTransfers } from "./story";
+import { type Outcome, answerDocumentNote, beyondBar, leadCanBeAsked, limitSaid, routeWays, storyAnswer, wayLabel, wayTransfers } from "./story";
 import { moneyAnswer } from "./storyMoney";
 import { heldAfterSwap, swapAt, swapNotes } from "./swaps";
 import type { PastService } from "./nextSteps";
@@ -33,7 +33,7 @@ export const TRANSFER_ROWS = 60;
 export const REQUEST_LEADS = 12;
 /** A service that got less than one part in this many of the traced amount is left to the leads table,
  * where a larger one is listed. */
-export const REQUEST_LEAST = 1000n;
+export const REQUEST_LEAST = 10_000n;
 
 /** How a role reads in a table cell. */
 export function flowRoleText(role: MRole): string {
@@ -102,7 +102,7 @@ export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } |
     });
   return [
     ...(heading ? [{ kind: "heading", ...heading } as Block] : []),
-    { kind: "callout", tone: "info", text: `${busy && past === null && reportFirst ? `${busyFirst(busy, false)} ` : ""}${money?.headline ?? a.headline}` },
+    { kind: "callout", tone: "info", text: `${busy && past === null && reportFirst ? `${busyFirst(busy, false)} ` : ""}${money ? [money.headline, a.outcomes[0]?.group === "open" ? limitSaid(t) : null].filter((x) => x !== null).join(" ") : a.headline}` },
     ...(rows.length > 0 ? [{ kind: "bars", rows } as Block] : []),
     ...(grouped ? [{ kind: "text", style: "small", text: grouped } as Block] : []),
     ...(sameDocument ? [{ kind: "text", style: "small", text: sameDocument } as Block] : []),

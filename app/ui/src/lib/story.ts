@@ -102,9 +102,20 @@ export interface StoryStep {
   /** Said before the step: how long the funds sat at the address it starts from. */
   rest: string | null;
   time: number | null;
+  /** The last transfer's time where the step tells several between the same two points: they can
+   * lie months apart, and the first date alone read as the date of all. */
+  until: number | null;
   amount: bigint;
   asset: MAsset;
   basis: StepBasis;
+}
+
+/** A step's date, or its first and last where it tells transfers of several days. */
+export function stepDates(s: StoryStep): string {
+  if (s.time === null) return "";
+  const from = formatUtcDate(s.time);
+  const to = s.until === null ? from : formatUtcDate(s.until);
+  return to === from ? from : `${from} to ${to}`;
 }
 
 export interface StoryEnd {
@@ -461,6 +472,14 @@ function stopWhy(t: Trace, l: MLead): string {
 /** Whether a lead stopped at a limit a higher setting or a new trace can pass. */
 function atLimit(l: MLead): boolean {
   return l.kind.kind === "unexplored" && (l.kind.stop.reason === "hop_limit" || l.kind.stop.reason === "budget");
+}
+
+/** Which of its own limits stopped the trace, for a report whose answer is said in money: that
+ * sentence says only "was not followed further", which read as if the trail ended there. */
+export function limitSaid(t: Trace): string | null {
+  const whys = [...new Set(t.leads.filter(atLimit).map((l) => stopWhy(t, l)))];
+  if (whys.length === 0) return null;
+  return `The trace ${whys.join(" and ")}, so some of the money may have ${t.direction === "forward" ? "gone further" : "come from further back"}.`;
 }
 
 const AS_FAR_BACK = "That is as far as this trace went.";
@@ -1430,6 +1449,7 @@ function waySteps(t: Trace, rows: RouteRow[]): StoryStep[] {
         text: `${g.length} transfers, ${amountText(sum, first.asset)} in all, moved from ${endName(first.from)} to ${endName(first.to)}${span !== null && span > 0 ? ` over ${duration(span)}` : ""}.`,
         rest: restText(first),
         time: first.time,
+        until: last.time,
         amount: sum,
         asset: first.asset,
         basis,
@@ -1440,7 +1460,7 @@ function waySteps(t: Trace, rows: RouteRow[]): StoryStep[] {
     else {
       text = `${amountText(last.amount, last.asset)} moved through ${g.length} addresses${span !== null ? ` in ${duration(span)}` : ""}, from ${endName(first.from)} to ${endName(last.to)}.`;
     }
-    return { rows: g, line, text, rest: restText(first), time: first.time, amount: last.amount, asset: last.asset, basis };
+    return { rows: g, line, text, rest: restText(first), time: first.time, until: null, amount: last.amount, asset: last.asset, basis };
   });
 }
 

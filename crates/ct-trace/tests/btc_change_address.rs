@@ -521,6 +521,17 @@ fn counted(entity: &str) -> Label {
 /// The person's coin and another customer's, spent to pay a stranger, with `left` for the
 /// change address and `more` outputs after it.
 fn paid_out_of(second: u64, left: u64, more: &[(u8, u64)]) -> MemoryBitcoin {
+    paid_by(OTHER, second, left, more, |_| {})
+}
+
+/// The same payment, its second coin from `with`, and `change` made to it.
+fn paid_by(
+    with: u8,
+    second: u64,
+    left: u64,
+    more: &[(u8, u64)],
+    change_it: impl Fn(&mut UtxoTx),
+) -> MemoryBitcoin {
     let deposit = |n: u32, from: u8, to: u8, sats: u64| {
         tx(
             &txid(n),
@@ -537,18 +548,19 @@ fn paid_out_of(second: u64, left: u64, more: &[(u8, u64)]) -> MemoryBitcoin {
         (&change, left),
     ];
     outs.extend(addresses.iter().map(|(a, v)| (a, *v)));
-    let payout = tx(
+    let mut payout = tx(
         &txid(5),
         110,
         &[
             (&txid(1), 0, &addr(DEPOSIT), BTC),
-            (&txid(2), 0, &addr(OTHER), second),
+            (&txid(2), 0, &addr(with), second),
         ],
         &outs,
     );
+    change_it(&mut payout);
     MemoryBitcoin::new(with_funding([
         deposit(1, 1, DEPOSIT, BTC),
-        deposit(2, 40, OTHER, second),
+        deposit(2, 40, with, second),
         payout,
     ]))
 }
@@ -594,6 +606,16 @@ async fn a_payment_to_a_counted_address_that_is_no_change_is_followed() {
     // A third payment in it: not the form that was counted.
     let three = paid_out_of(90_000_000, 80_000_000, &[(61, 5_000_000)]);
     let r = run(&three, &labels, output(1, 0)).await;
+    assert!(followed(&r), "{:?}", r.leads);
+    // Both coins at one address: nobody chose to spend the second one.
+    let one = paid_by(DEPOSIT, 90_000_000, 80_000_000, &[], |_| {});
+    let r = run(&one, &labels, output(1, 0)).await;
+    assert!(followed(&r), "{:?}", r.leads);
+    // A coin signed for itself alone, as in a sale between two people.
+    let sale = paid_by(OTHER, 90_000_000, 80_000_000, &[], |t| {
+        t.inputs[0].signed_alone = Some(true);
+    });
+    let r = run(&sale, &labels, output(1, 0)).await;
     assert!(followed(&r), "{:?}", r.leads);
     // A coin of another service's was spent in it.
     let other = Label {

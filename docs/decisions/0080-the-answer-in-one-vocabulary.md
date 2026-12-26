@@ -126,6 +126,11 @@ Display only: no rule of the engine changed.
 3. An end offers one leading action; the others open under "Other things you can do from this end".
 4. A contract's name is its own word: "Sent to a contract that calls itself Seaport", not "(not identified)".
 5. A saved trace's suggested title adds up the ends of one name, as the headline does.
-6. In a records request, a service that got under a thousandth of the traced amount is left to the leads table where a larger one is listed.
+6. In a records request, a service that got under a ten-thousandth of the traced amount is left to the leads table where a larger one is listed.
 7. A token's symbol is cut to 12 characters beside an amount and no web address in it can be followed (`tokenSymbol`): anybody can name a
    token. The data columns keep it whole.
+
+## Addendum (2026-12-26): dates, limits and small names
+- A step of several payments shows the first and the last date where they differ (`stepDates`): the first alone read as the date of all.
+- Where a report's answer is said in money and its main part was not followed, the trace's own limit is said after it (`limitSaid`).
+- The records request leaves a service out only under a ten-thousandth of the traced amount: at a thousandth a named exchange went missing.

@@ -22,7 +22,7 @@ import { type ReactNode, Suspense, lazy, useCallback, useContext, useEffect, use
 import type { Verification, VerifyRequest } from "../api/types";
 import { type BoardView, levelViews, moreViews, shownView, storeBoardView } from "../lib/boardView";
 import { type Camera, sameCamera } from "../lib/camera";
-import { LIST_FROM, endsOf, routesOf } from "../lib/ends";
+import { LIST_FROM, behind, endsOf, routesOf } from "../lib/ends";
 import { partialNotes } from "../lib/export";
 import { useFactCheck } from "../lib/factCheck";
 import { formatInt } from "../lib/format";
@@ -376,7 +376,7 @@ function Board({
     said: setSaid,
     letGo: ({ off, keep, from }) => {
       drawing.setFound({ nodes: new Set(), edges: new Set() });
-      if (off) board.untick(off);
+      if (off) board.untick(behind(bt, board.ticked, off));
       else if (from !== "list") board.clear();
       const end = selectedLead === null ? undefined : nodeForLead(bt, selectedLead);
       if (selectedLead !== null && (off ? off.some((id) => leadPath(bt, selectedLead).nodes.has(id)) : keep ? !(end && keep.includes(end.id)) : false)) setSelectedLead(null);
@@ -450,6 +450,7 @@ function Board({
     change,
     said: setSaid,
     selectedLead,
+    untick: board.untick,
     setSelectedLead,
     expand,
     setExpanded,

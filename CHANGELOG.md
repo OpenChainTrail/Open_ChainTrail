@@ -16,6 +16,9 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A payment that a company made out of a deposit is known by the address its change comes back to, for 27 addresses of 16 companies counted
   on the ledger: the WannaCry payment of 3 August 2017 now ends at Changelly, where it was deposited, no longer at HitBTC (ADR-0149).
 - A trace taken on past a possible payout chain keeps the warning that the money may be another customer's (ADR-0098).
+- A Tron trace with your key saved no longer runs into TronGrid's half-minute pause in its last lookups: each kind of request keeps the
+  distance TronGrid accepts (ADR-0118).
+- Hiding a wallet on the graph hides the ticked ends behind it too, and a step of several payments shows its first and last date (ADR-0146, ADR-0080).
 - While a trace waits for a data source that asked for a pause, it says so and that it goes on by itself (ADR-0118).
 - Headlines name the end, its amount and whose word the name is; the letter for a service gives amounts to the last digit (ADR-0080, ADR-0068).
 - The Story is shorter: several payments between the same two points are one step, and an end shows one main action with the rest folded.

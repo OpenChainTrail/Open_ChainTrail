@@ -33,7 +33,7 @@ import { sharesLine } from "../lib/panelWords";
 import { STARTS_SHOWN, startText } from "../lib/starts";
 import { href, ownHref, parseRoute, safeHref } from "../lib/route";
 import { busyReportLines, paymentLines } from "../lib/reportPayment";
-import { type Outcome, type StepBasis, type StoryStep, answerDocumentNote, backwardAddresses, basisText, beyondBar, endHeading, limitCountText, placesOf, plainKind, routeChoices, sharesNote, storyAnswer, storyRoute, wayLabel, wayLeads } from "../lib/story";
+import { type Outcome, type StepBasis, type StoryStep, answerDocumentNote, backwardAddresses, basisText, beyondBar, endHeading, limitCountText, placesOf, plainKind, routeChoices, sharesNote, stepDates, storyAnswer, storyRoute, wayLabel, wayLeads } from "../lib/story";
 import { categoryName } from "../lib/meaning";
 import { nameQualityNote } from "../lib/namedBy";
 import { shortAddressPieces, shortLabel } from "../lib/names";
@@ -112,7 +112,7 @@ function Step({ trace, step, index }: { trace: Trace; step: StoryStep; index: nu
           <span className="story-line-amount" title={`Exact amount: ${exact}`}>
             {formatUnitsShort(step.amount, step.asset.decimals)} {step.asset.symbol}
           </span>
-          <span className="story-line-date muted small">{step.time !== null ? formatUtcDate(step.time) : ""}</span>
+          <span className="story-line-date muted small">{stepDates(step)}</span>
           {word && (
             <span className="story-line-basis small" title={basisText(step.basis)}>
               {word}

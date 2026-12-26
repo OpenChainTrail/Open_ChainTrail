@@ -22,8 +22,8 @@ import tronHamas from "../../fixtures/tron_trace_hamas.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { type Trace, fromAccount, foundBySpend, fromBtc, toTrace } from "./model";
 import { routeTable } from "./routeTable";
-import { formatShare } from "./format";
-import { QUICK_STEP, backwardAddresses, basisText, beyondBar, heldText, endHeading, limitCountText, mainRouteHops, rowsLengthText, outcomeGroup, routeLengthText, sharesNote, storyAnswer, storyRoute, suggestedOwner } from "./story";
+import { formatShare, formatUtcDate } from "./format";
+import { QUICK_STEP, backwardAddresses, basisText, beyondBar, heldText, endHeading, limitCountText, mainRouteHops, rowsLengthText, outcomeGroup, routeLengthText, sharesNote, stepDates, storyAnswer, storyRoute, suggestedOwner } from "./story";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
@@ -497,6 +497,13 @@ describe("the count of steps over the Route tab's numbered rows", () => {
         if (across) expect(apart, name).toContain(`row ${across.step} is on the other chain`);
       });
     }
+  });
+  it("dates a step of several transfers from the first to the last", () => {
+    const sdny = account(tronSdny);
+    const steps = sdny.leads.flatMap((_, i) => storyRoute(sdny, i)?.steps ?? []);
+    const several = steps.filter((s) => stepDates(s).includes(" to "));
+    expect(several.some((s) => s.rows.length === 7 && stepDates(s).endsWith(" to 2025-05-07"))).toBe(true);
+    for (const s of steps.filter((x) => x.until === null)) expect(stepDates(s)).toBe(formatUtcDate(s.time, ""));
   });
   it("says why more steps are told than the limit the trace stopped at", async () => {
     const { default: colonial } = await import("../../fixtures/btc_trace_colonial_further.json");

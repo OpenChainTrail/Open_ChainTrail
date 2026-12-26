@@ -71,3 +71,11 @@ Overflow checks in a released build: 0.73 seconds against 0.71 for replaying the
 ## Addendum (2026-12-26): a wait for the source is said while it lasts
 A trace held by a source that asked for a pause said "Nothing is left to follow". Its progress now names the host waited for and that the
 trace goes on by itself (`ct-service/src/waits.rs`, `lib/progress.ts`), as "Verify facts" does (ADR-0093 addendum).
+
+## Addendum (2026-12-26): a gap for each kind of TronGrid request
+A payment to a busy address took 38 seconds in the app with a key saved, 31 of them a suspension: the look into the sender's payments
+asks for five account lists 0.4 seconds apart. TronGrid holds its lists (`/v1/`) to a tighter limit than its node's requests, and what an
+address is (`/v1/accounts/{address}`) to a tighter one still. Measured with a key: lists refused at 0.4 and 0.45 seconds, never at 0.6 to 0.7;
+the look-up refused at 0.5 and 0.65, never at 1.1. Each kind now keeps its own gap (`KIND_GAPS`), and the node's requests go out between them.
+The same payment: 6.9, 7.2 and 6.2 seconds, no refusal. A trace with long histories (the SDNY example, 86 requests, never refused before
+either): 40 seconds in both runs, against 73 and 36 before, with the same result. Test: `one_kind_of_request_keeps_its_own_gap`.
