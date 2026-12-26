@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "ChainTrail",
+  "productName": "OpenChainTrail",
   "version": "0.1.0",
   "identifier": "org.chaintrail.desktop",
   "build": {
@@ -29,8 +29,8 @@
     "active": true,
     "targets": "all",
     "category": "Utility",
-    "publisher": "ChainTrail contributors",
-    "copyright": "Copyright ChainTrail contributors. Licensed under the Apache License 2.0.",
+    "publisher": "OpenChainTrail contributors",
+    "copyright": "Copyright OpenChainTrail contributors. Licensed under the Apache License 2.0.",
     "shortDescription": "Free, open-source cryptocurrency tracing",
     "licenseFile": "../../LICENSE",
     "resources": {

@@ -683,7 +683,7 @@ fn main() {
     let log = start_log();
     let context = tauri::generate_context!();
     // The built-in address sets are a file among the installer's resources (ADR-0092): in the
-    // program's folder on Windows, `Contents/Resources` on macOS, `/usr/lib/ChainTrail` from a
+    // program's folder on Windows, `Contents/Resources` on macOS, `/usr/lib/OpenChainTrail` from a
     // .deb or .rpm, inside the AppImage. Without a resource folder the labels look beside the
     // program, and say so plainly where they find nothing.
     if let Ok(dir) =

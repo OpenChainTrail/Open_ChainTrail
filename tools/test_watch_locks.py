@@ -531,8 +531,8 @@ def sha(content):
 
 
 class Releases(unittest.TestCase):
-    FILES = {"ChainTrail_0.1.0_amd64.deb": b"linux", "ChainTrail_0.1.0_x64.msi": b"windows",
-             "ChainTrail_x64.app.tar.gz": b"mac"}
+    FILES = {"OpenChainTrail_0.1.0_amd64.deb": b"linux", "OpenChainTrail_0.1.0_x64.msi": b"windows",
+             "OpenChainTrail_x64.app.tar.gz": b"mac"}
     COMMIT = "c" * 40
 
     def release(self, tag="v0.1.0", **more):
@@ -620,7 +620,7 @@ class Releases(unittest.TestCase):
             ({"version": None}, "the version at its commit is None"),
             ({"status": "diverged"}, "its commit is not on main"), ({"status": "behind"}, "its commit is not on main"),
             ({"gate": False}, "the accuracy gate has not passed on its commit"),
-            ({"proof": 1}, "nothing proves that the release job built ChainTrail_0.1.0_amd64.deb from its commit"),
+            ({"proof": 1}, "nothing proves that the release job built OpenChainTrail_0.1.0_amd64.deb from its commit"),
             ({"tags": {}}, "it has no tag"),
         ):
             found = self.look(self.release(author={"login": "somebody"}), **given)
@@ -653,20 +653,20 @@ class Releases(unittest.TestCase):
             return lambda release: release["assets"].pop(at)
 
         def add(release):
-            release["assets"].append({**release["assets"][0], "name": "ChainTrail_new.exe"})
+            release["assets"].append({**release["assets"][0], "name": "OpenChainTrail_new.exe"})
 
         for change, words in (
-            (swap, "ChainTrail_0.1.0_amd64.deb is not the file that SHA256SUMS names"),
+            (swap, "OpenChainTrail_0.1.0_amd64.deb is not the file that SHA256SUMS names"),
             (swap_all, "sums: "),
-            (drop(0), "ChainTrail_0.1.0_amd64.deb is in SHA256SUMS and gone from the page"),
+            (drop(0), "OpenChainTrail_0.1.0_amd64.deb is in SHA256SUMS and gone from the page"),
             (drop(3), "it has no SHA256SUMS"),
-            (add, "ChainTrail_new.exe is not the file that SHA256SUMS names"),
+            (add, "OpenChainTrail_new.exe is not the file that SHA256SUMS names"),
             (lambda release: release["assets"][0].update(name="a.zip"),
              "a.zip is not a file that the release job makes"),
             (lambda release: release["assets"][1].update(uploader={"login": "x"}),
-             "ChainTrail_0.1.0_x64.msi was put there by x, not by the release job"),
+             "OpenChainTrail_0.1.0_x64.msi was put there by x, not by the release job"),
             (lambda release: release["assets"][1].update(created_at="2026-12-25T00:00:00Z"),
-             "ChainTrail_0.1.0_x64.msi was put there on 2026-12-25, after the version was published"),
+             "OpenChainTrail_0.1.0_x64.msi was put there on 2026-12-25, after the version was published"),
             (lambda release: release.update(body="Get it from example.org"), "notes: "),
             (lambda release: release.update(name="x"), "notes: "),
             (lambda release: self.contents.update({3: b"x"}), "SHA256SUMS is not what GitHub says it is"),
@@ -701,7 +701,7 @@ class Releases(unittest.TestCase):
         self.assertEqual(found, ["**The release `labels` (published on 2026-12-24) is not as its job makes it:** "
                                  "`it is no longer marked as a pre-release`."])
         release["assets"][0]["uploader"] = {"login": "x"}
-        self.assertIn("`ChainTrail_0.1.0_amd64.deb was put there by x`", self.look(release, other=["labels"])[0])
+        self.assertIn("`OpenChainTrail_0.1.0_amd64.deb was put there by x`", self.look(release, other=["labels"])[0])
 
     def test_a_draft_is_nothing_yet(self):
         self.assertEqual(self.look(self.release(draft=True), tags={}), [])
