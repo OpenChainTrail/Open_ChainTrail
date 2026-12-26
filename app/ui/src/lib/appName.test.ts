@@ -14,7 +14,7 @@ it("the name a person reads is OpenChainTrail everywhere", () => {
   const short = Object.entries(sources).flatMap(([file, source]) =>
     source
       .split("\n")
-      .filter((l) => /(?<![A-Za-z_])ChainTrail(?![A-Za-z_])/.test(l) && !/^\s*(\/\/|\/?\*|#|\{\/\*)/.test(l))
+      .filter((l) => /(?<![A-Za-z_])(ChainTrail|CHAINTRAIL)(?![A-Za-z_])/.test(l) && !/^\s*(\/\/|\/?\*|#|\{\/\*)/.test(l))
       .map((l) => `${file}: ${l.trim().slice(0, 120)}`),
   );
   expect(short).toEqual([]);
