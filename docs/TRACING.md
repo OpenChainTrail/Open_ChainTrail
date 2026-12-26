@@ -1820,7 +1820,9 @@ just finished goes on there by itself (ADR-0104); the way back starts only when 
 
 **Measured** (linking study, both rules fixed before the days were read). Backward, the rule above: 113 of 115 payments out right. Forward, with the
 service's own median price of the day in place of the market's: the payment found for 279 of 289. The market's price is what this app can read, and its line, 10% below to
-2.5% above, was set afterwards on those same days, where 258 of 260 payments lie inside it. **That line has not been tested on days it was not made from.**
+2.5% above, was set afterwards on those same days and then tested on others: on 17 and 18 December exactly one payment fitted for 255 of 263, on 19 and
+20 December for 215 of 223. Payments that fit by chance were 0.3% on the second pair; the first pair missed its own line for chance, which was set wrongly (ADR-0147).
+**Since the evening of 24 December 2026** all three addresses are silent, and for the eleven payments tried from 15:43 UTC that day on, no payout by the known wallets exists.
 
 ## 5. Allocation in mixed wallets
 

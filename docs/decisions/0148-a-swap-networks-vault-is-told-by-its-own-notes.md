@@ -22,6 +22,11 @@ judged it once: of 18 vaults on the networks' own lists 14 were found, each with
    end; it would have changed every stored recording for one end in seventy.
 5. **At a vault nothing is said of an exchange its payments went to** (ADR-0100): it pays strangers.
 
+## Tried live
+On 26 December 2026 the app traced nine payments made to vaults of November and December that the built-in labels do not name. Six ended at the
+vault with the right network. The other three, all Maya's, had 6 to 8 noted payments among their newest 25 transactions, so the rule kept silent and the trace went on
+as before it. Nothing was given a wrong network; one vault met further on was told without its network.
+
 ## Consequences
 - About one vault in five stays unnamed on a page of 25 transactions, and so does one opened a short time ago.
 - The reference implementation has the rule too, with six mutations, all caught. It was written by the session that wrote the rule, so it is not blind.
