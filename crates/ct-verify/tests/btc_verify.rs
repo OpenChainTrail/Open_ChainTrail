@@ -698,13 +698,18 @@ async fn a_merkle_branch_with_one_sibling_changed_is_refused() {
 /// The branch itself still leads to the block's root: only the height it is given for is another.
 #[tokio::test]
 async fn a_merkle_proof_given_for_another_height_is_refused() {
-    let v = seed_with_bad_proof(|mut p| {
-        let h = p["block_height"].as_u64().unwrap();
-        p["block_height"] = (h + 1).into();
+    let higher = seed_with_bad_proof(|mut p| {
+        p["block_height"] = (p["block_height"].as_u64().unwrap() + 1).into();
         p
     })
     .await;
-    assert_seed_not_proved(&v);
+    assert_seed_not_proved(&higher);
+    let lower = seed_with_bad_proof(|mut p| {
+        p["block_height"] = (p["block_height"].as_u64().unwrap() - 1).into();
+        p
+    })
+    .await;
+    assert_seed_not_proved(&lower);
 }
 
 #[tokio::test]
