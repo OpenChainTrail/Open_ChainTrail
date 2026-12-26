@@ -13,6 +13,15 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
+- A single large end is said before a sum of small branches that were not followed, and the look one step past a sweep is made at up to
+  three of the largest ends, not only the first (ADR-0145).
+- Where the money of a labelled crime was divided by a round share, such as 85% to 15%, the step says that both parts may be shares, and no
+  longer calls one of them the sender's change alone (ADR-0144).
+- The label of the address a payment came from, and who gave a name to a group of addresses, stand beside the name in the Story and in reports.
+- A short report says a swap or a bridge on its route, as the full one does (ADR-0145).
+- The screen has one dark button, "Report to hand over", and each copy button says what it copies. A contract nobody names has a colour of its own.
+- A busy Tron wallet's page says the waiting time that applies to you: with your keys saved, the time with them.
+- How often labels from different sources agree is written down in one place, with what that leaves out ([label checks](docs/tracing/LABEL_AGREEMENT.md)).
 - Where most of the money reached a labelled address and then went on, the answer opens with that address and its share (ADR-0141).
 - The Colonial Pipeline example stops at the seized address again, with 85% of the money (ADR-0141).
 - Reports name the swap service that took the money under who to ask for records, and a short report always shows the last payment of its
@@ -243,6 +252,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - "Stop" answers at once, and a check stopped half-way never replaces one that finished (ADR-0093).
 
 **Privacy and safety**
+- A case that was deleted no longer leaves its name on the start page, a case's notes go into a trace's report only if you tick it, and opening
+  somebody else's saved trace looks up no address until you press a button.
 - A `socks5://` proxy looks up host names itself, as `socks5h://` does, so no lookup goes around it.
 - Folders are shown without your account's name.
 - A picture you add to a case loses the details a camera hides in its file, unless you keep the original (ADR-0090).

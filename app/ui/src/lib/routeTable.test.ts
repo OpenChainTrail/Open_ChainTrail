@@ -22,7 +22,7 @@ import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { buildDisplay, leadPath, nodeForLead } from "./graph";
 import { type Trace, assetKey, fromAccount, fromBtc, isAllocated } from "./model";
 import { shortReport } from "./reportShort";
-import { LONG_GAP, days, paidFrom, routeLines, routeTable, rowWhat, serviceTransfers, skippedText } from "./routeTable";
+import { LONG_GAP, days, leadPayment, paidFrom, routeLines, routeTable, rowWhat, serviceTransfers, skippedText } from "./routeTable";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
@@ -357,6 +357,31 @@ describe("the numbers of the rows", () => {
         const all = new Set([0, ...r.rows.map((x) => x.hop), ...r.skipped]);
         for (let n = 0; n <= Math.max(...r.rows.map((x) => x.hop)); n++) expect(all.has(n)).toBe(true);
         for (const x of r.rows.filter((x) => !x.cross && x.hop > 0)) expect(t.flows.some((f) => f.txid === x.txid && f.hop === x.hop)).toBe(true);
+      });
+  });
+});
+
+describe("the transaction to quote for an end", () => {
+  it("is the payment into the service, the same one the records table prints; the sweep that showed it is a service stands apart", () => {
+    let swept = 0;
+    for (const [name, t] of traces)
+      t.leads.forEach((l, i) => {
+        const into = serviceTransfers(t, i);
+        if (l.kind.kind !== "endpoint" || into.length === 0) return;
+        const paid = leadPayment(t, i);
+        expect([paid.txid, paid.time], name).toEqual([into[0]!.txid, into[0]!.time]);
+        if (paid.identifiedBy === null) return;
+        swept++;
+        expect(paid.identifiedBy, name).toBe(l.txid);
+        expect(into.map((r) => r.txid), name).not.toContain(paid.identifiedBy);
+      });
+    expect(swept).toBeGreaterThan(0);
+  });
+
+  it("is a lead's own transaction where no service was paid", () => {
+    for (const [, t] of traces)
+      t.leads.forEach((l, i) => {
+        if (l.kind.kind !== "endpoint") expect(leadPayment(t, i)).toEqual({ txid: l.txid ?? null, time: l.first_time, identifiedBy: null });
       });
   });
 });

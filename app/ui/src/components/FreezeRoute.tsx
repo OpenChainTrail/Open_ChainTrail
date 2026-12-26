@@ -2,14 +2,15 @@
 // address, said in one line with what to do. On the address page from what that page read; in the
 // Story for the address the traced payment went to, read once while the app runs.
 
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import type { AccountChain, AccountHoldingsView } from "../api/types";
 import { knownToken } from "../lib/assets";
 import { shortId } from "../lib/format";
 import { FREEZE_CAVEAT } from "../lib/freezes";
-import { readAddress } from "../lib/freezeRead";
+import { alreadyRead, readAddress } from "../lib/freezeRead";
 import { freezable, freezeRouteLine, heldNow } from "../lib/freezeRoute";
 import type { Trace } from "../lib/model";
+import { SavedTraceContext } from "./CaseMemory";
 import { Term } from "./Term";
 
 /** The lines for one address, from its page's tokens and freeze lists; nothing when it holds no
@@ -51,16 +52,32 @@ export function StoryFreezeRoute({ trace: t }: { trace: Trace }) {
   const chain = t.chain === "bitcoin" ? null : t.chain;
   const address = storyFreezeAddress(t);
   const [view, setView] = useState<AccountHoldingsView | null>(null);
+  // A trace from an imported case file nobody has checked here: the address is the file's, so it is read
+  // only when the person asks, never because the file was opened.
+  const imported = useContext(SavedTraceContext)?.imported === true;
+  const [asked, setAsked] = useState(false);
+  const waits = imported && !asked && !(chain && address && alreadyRead(chain, address));
   useEffect(() => {
     let live = true;
     setView(null);
-    if (chain && address) void readAddress(chain, address).then((v) => live && setView(v));
+    if (chain && address && !waits) void readAddress(chain, address).then((v) => live && setView(v));
     return () => {
       live = false;
     };
-  }, [chain, address]);
+  }, [chain, address, waits]);
   // An answer for another address never shows: the effect drops a read it no longer waits for.
   if (!chain || !address) return null;
+  if (waits)
+    return (
+      <div className="freeze-route" role="note">
+        <p className="small">
+          The issuer of {t.seedAsset.symbol} can freeze it. This trace came in a case file, so the address paid has not been looked up here.{" "}
+          <button type="button" className="linklike small" data-freeze-ask onClick={() => setAsked(true)}>
+            Check what it holds now
+          </button>
+        </p>
+      </div>
+    );
   // Its place is kept while the address is read, so the answer under it does not jump when the
   // line arrives. The line itself says nothing until then.
   if (!view)

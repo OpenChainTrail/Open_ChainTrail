@@ -12,6 +12,8 @@ import { opensPublicForm } from "../lib/demo";
 import type { MLead, MNode, Trace } from "../lib/model";
 import { useLookShown } from "./AutoLook";
 import { type BackwardSummary, type Lookup, type NextSteps, type PastService, BEHIND_SERVICE_TEXT, LOOK_STEP, THROUGH_SERVICE_TEXT, lookPastResult, nextSteps, pastServiceOf, recordsFrom, requestLetter } from "../lib/nextSteps";
+import { sessionAbout } from "../lib/reportAbout";
+import { traceKey } from "../lib/snips";
 import { type Route, href, parseRoute } from "../lib/route";
 import { nextTrace } from "./DetailsPanel";
 
@@ -55,7 +57,7 @@ export function CopyText({ text, className, label, title }: { text: () => string
 
 export function CopyDetails({ trace, lead, next: n, className, label, first = [] }: { trace: Trace; lead: MLead; next: NextSteps; className: string; label: string; first?: readonly string[] }) {
   const asked = recordsFrom(lead, pastService());
-  if (asked) return <CopyText text={() => requestLetter(trace, lead, n, asked, first)} className={className} label={label} title={`Copies a message to the ${asked} with the details below, to paste and send`} />;
+  if (asked) return <CopyText text={() => requestLetter(trace, lead, n, asked, first, sessionAbout(traceKey(trace))?.what_happened)} className={className} label={label} title={`Copies a message to the ${asked} with the details below, to paste and send`} />;
   const text = () => [...(first.length > 0 ? [...first, ""] : []), ...n.steps, "", ...n.give.map((d) => `${d.label}: ${d.value}`)].join("\n");
   return <CopyText text={text} className={className} label={label} title="Copies the steps and the details below, to paste into a message" />;
 }
@@ -78,7 +80,7 @@ export function NextStepsBlock({
 }) {
   const n = nextSteps(trace, lead, pastService());
   const paysInto = pastService() === null ? paysIntoAt(paysIntoNotes(trace), trace.leads.indexOf(lead)) : null;
-  const lookMade = useLookShown(trace);
+  const lookMade = useLookShown(trace, lead.address);
   const look = lookShown || lookMade ? null : lookPastRoute(trace, node, lead);
   const swap = swapAt(swapNotes(trace), trace.leads.indexOf(lead));
   const payout = payoutMatchAt(payoutMatchNotes(trace), trace.leads.indexOf(lead));
@@ -125,7 +127,7 @@ export function NextStepsBlock({
         </>
       )}
       <div className="request-actions">
-        {n.give.length > 0 && !copyShown && <CopyDetails trace={trace} lead={lead} next={n} className="btn subtle" label="Copy these details" />}
+        {n.give.length > 0 && !copyShown && <CopyDetails trace={trace} lead={lead} next={n} className="btn subtle" label="Copy what to report" />}
         {look && (
           <a
             className="btn"

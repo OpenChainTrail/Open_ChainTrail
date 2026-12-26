@@ -243,6 +243,27 @@
           "caution": null
         }
       }
+    ],
+    "names": [
+      {
+        "of": "0x2e70b9c4583fd16a7b0498ecf2d35a61c80fe41d",
+        "address": "0xd8074ae3b16c95f20ea94d7c63b05182f9c6e73a",
+        "label": {
+          "entity": "Example Exchange",
+          "category": "exchange",
+          "category_name": "exchange",
+          "confidence": "high",
+          "pack": "synthetic-demo",
+          "source": "https://example.org",
+          "as_of": "2026-12-22",
+          "note": null,
+          "basis": null,
+          "role": null,
+          "listed_from": null,
+          "listed_to": null,
+          "caution": null
+        }
+      }
     ]
   }
 }

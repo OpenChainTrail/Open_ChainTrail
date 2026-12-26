@@ -23,7 +23,7 @@ import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { type Trace, fromAccount, foundBySpend, fromBtc, toTrace } from "./model";
 import { routeTable } from "./routeTable";
 import { formatShare } from "./format";
-import { QUICK_STEP, backwardAddresses, basisText, heldText, endHeading, limitCountText, mainRouteHops, rowsLengthText, outcomeGroup, routeLengthText, sharesNote, storyAnswer, storyRoute, suggestedOwner } from "./story";
+import { QUICK_STEP, backwardAddresses, basisText, beyondBar, heldText, endHeading, limitCountText, mainRouteHops, rowsLengthText, outcomeGroup, routeLengthText, sharesNote, storyAnswer, storyRoute, suggestedOwner } from "./story";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
@@ -515,5 +515,39 @@ describe("a backward headline's addresses", () => {
     // Where the headline says the label of what it passed through, that is the address under it.
     expect(backwardAddresses(account(tronSdny)).map((x) => x.address.slice(0, 8))).toEqual(["TW6g1duf", "TGuqbYqJ"]);
     for (const [, t] of traces) if (t.direction === "forward") expect(backwardAddresses(t)).toEqual([]);
+  });
+});
+
+describe("an end before a sum of scraps (ADR-0145)", () => {
+  const base = fromAccount(ethForward as unknown as AccountTraceView);
+  const end = base.leads.find((l) => outcomeGroup(l) === "exchange")!;
+  const open = base.leads.find((l) => outcomeGroup(l) === "open")!;
+  /** `ends` percent at one exchange, then unfollowed places of the given percents. */
+  const made = (ends: number, places: number[]): Trace => {
+    const part = (n: number) => (base.shareBase * BigInt(n)) / 100n;
+    const leads = [{ ...end, equiv: part(ends) }, ...places.map((n, i) => ({ ...open, address: `0x${String(i).padStart(40, "0")}`, equiv: part(n) }))];
+    return { ...base, leads };
+  };
+
+  it("says the one large end first, the unfollowed rest second, in words and in bars", () => {
+    const a = storyAnswer(made(40, [9, 9, 9, 9, 9]));
+    expect(a.outcomes.map((o) => o.group)).toEqual(["exchange", "open"]);
+    expect(a.short).toMatch(/^40\.00% reached .*“Example Exchange”.* 45\.00% was not followed further\.$/);
+  });
+
+  it("keeps the largest group first where one place in it is larger, or it is most of the money, or the end is small", () => {
+    expect(storyAnswer(made(20, [25, 10, 10])).outcomes[0]!.group).toBe("open");
+    expect(storyAnswer(made(30, [10, 10, 10, 10, 11])).outcomes[0]!.group).toBe("open");
+    expect(storyAnswer(made(9, [8, 8, 8, 8, 8])).outcomes[0]!.group).toBe("open");
+  });
+});
+
+describe("what an end's name adds to its bar", () => {
+  it("drops the bar's own words and keeps a name", () => {
+    expect(beyondBar("busy", "Busy wallet, owner unknown")).toBeNull();
+    expect(beyondBar("held", "Funds at rest (still held)")).toBeNull();
+    expect(beyondBar("contract", "Sent to a contract (not identified)")).toBeNull();
+    expect(beyondBar("contract", "Sent to a contract: Seaport (not identified)")).toBe("Seaport");
+    expect(beyondBar("exchange", "Likely ProBit (exchange): deposit address")).toBe("Likely ProBit (exchange): deposit address");
   });
 });

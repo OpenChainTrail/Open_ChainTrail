@@ -20,7 +20,8 @@ asks the freeze list's second source (listed below under an address page's freez
 - When a forward trace of a token its issuer can freeze (USDT, for one) is on screen, the app
   reads the address the traced payment went to, once while it runs: what it holds now and
   whether it is frozen. This also happens when you open such a trace again later: one you saved
-  in a case, or one in a case file you imported. Making a case report does it for each such trace in
+  in a case. For a trace in a case file you imported it waits until you press *Check what it holds now*, or
+  *Verify facts* has passed here. Making a case report does it for each such trace in
   the case that has no reading kept with it. The chain's reader then sees that address.
 
 ## What stays on your computer

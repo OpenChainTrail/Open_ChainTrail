@@ -23,7 +23,7 @@ import {
   assetKey,
   certainPart,
   isAllocated,
-  labelRecord,
+  nameRecord,
   toTrace,
   fileSeed,
   isAtStart,
@@ -32,6 +32,7 @@ import {
   traceHops,
 } from "./model";
 import { labelCaution, labelStatement } from "./labelBasis";
+import { leadPayment } from "./routeTable";
 import { type FetchedPacks, fetchedPacks, fetchedPacksNote } from "./labelUpdate";
 
 /** An exact amount in words: all 8 decimals for BTC (as before), every significant one else. */
@@ -308,8 +309,11 @@ function bridgeCell(exits: MBridgeExit[] | undefined): string {
 }
 
 /** A label's statement and caution as cells (ADR-0083); empty for no label or an older trace. */
-function recordCells(record: ReturnType<typeof labelRecord>): string[] {
-  return record ? [labelStatement(record), labelCaution(record) ?? ""] : ["", ""];
+function recordCells(record: ReturnType<typeof nameRecord>): string[] {
+  if (!record) return ["", ""];
+  const { label, from } = record;
+  const says = `${from ? `On another address, ${from}: ` : ""}${labelStatement(label)}${label.named_by ? ` The name is ${label.named_by}'s.` : ""}`;
+  return [says, labelCaution(label) ?? ""];
 }
 
 /** The leads as a table (the CSV's and the Excel export's "Leads" sheet): its header and rows,
@@ -323,6 +327,7 @@ export function leadsTable(view: AnyTrace, meta?: Provenance): { header: string[
     "category",
     "address",
     "transaction",
+    "identified_by",
     ...(account ? ["asset", "asset_contract", "amount", "seed_equivalent", "seed_asset"] : ["amount_btc"]),
     "share_of_traced",
     "hops",
@@ -373,21 +378,23 @@ export function leadsTable(view: AnyTrace, meta?: Provenance): { header: string[
     return [...by].sort((x, y) => (y[1] > x[1] ? 1 : y[1] < x[1] ? -1 : 0))[0]?.[0] ?? "";
   };
   const basisOf = (l: (typeof t.leads)[number]) => amountBasis(t, l);
-  const rows: (string | number)[][] = t.leads.map((l) => {
+  const rows: (string | number)[][] = t.leads.map((l, i) => {
     const c = describeClaim(l.claim);
+    const paid = leadPayment(t, i);
     return [
       l.title,
       leadKind(t, l),
       l.category ? leadCategory(l) : "",
       l.address ?? "",
-      l.txid ?? "",
+      paid.txid ?? "",
+      paid.identifiedBy ?? "",
       ...(account
         ? [l.asset.symbol, l.asset.contract ?? "", plainUnits(l.amount, l.asset.decimals), plainUnits(l.equiv, t.seedAsset.decimals), t.seedAsset.symbol]
         : [plainUnits(l.amount, 8)]),
       // Money counted at another start is no share of anything (ADR-0095).
       isAtStart(l) ? "" : plainShare(l.equiv, t.shareBase),
       l.hops,
-      l.first_time !== null ? formatUtc(l.first_time) : "",
+      paid.time !== null ? formatUtc(paid.time) : "",
       l.confidence,
       c.kind,
       basisOf(l),
@@ -398,7 +405,7 @@ export function leadsTable(view: AnyTrace, meta?: Provenance): { header: string[
       [...c.evidence, c.url ?? ""].filter(Boolean).join(" | "),
       labelsOf(l),
       // The lead's label as its own page states it, and what it does not establish (ADR-0083).
-      ...recordCells(labelRecord(t, l.address, l.claim)),
+      ...recordCells(nameRecord(t, l)),
       ...(account ? [bridgeCell(l.bridgeExits)] : []),
       ...(meta ? metaCells(meta, status) : []),
     ];

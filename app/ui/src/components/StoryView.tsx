@@ -27,12 +27,13 @@ import { StoryFreezeRoute, storyFreezeAddress } from "./FreezeRoute";
 import { useContext, useId, useMemo, useRef } from "react";
 import { formatShare, formatUnits, formatUnitsShort, formatUtcDate, plural, shortId } from "../lib/format";
 import { nodeForLead } from "../lib/graph";
-import { type Trace, leadName, txHref } from "../lib/model";
+import { type Trace, leadName, saysConfidence, txHref } from "../lib/model";
+import { useKeys } from "./useKeys";
 import { sharesLine } from "../lib/panelWords";
 import { STARTS_SHOWN, startText } from "../lib/starts";
 import { href, ownHref, parseRoute, safeHref } from "../lib/route";
 import { busyReportLines, paymentLines } from "../lib/reportPayment";
-import { type Outcome, type StepBasis, type StoryStep, answerDocumentNote, backwardAddresses, basisText, endHeading, limitCountText, placesOf, plainKind, routeChoices, sharesNote, storyAnswer, storyRoute, wayLabel, wayLeads } from "../lib/story";
+import { type Outcome, type StepBasis, type StoryStep, answerDocumentNote, backwardAddresses, basisText, beyondBar, endHeading, limitCountText, placesOf, plainKind, routeChoices, sharesNote, storyAnswer, storyRoute, wayLabel, wayLeads } from "../lib/story";
 import { categoryName } from "../lib/meaning";
 import { groupedNamesNote } from "../lib/namedBy";
 import { shortAddressPieces, shortLabel } from "../lib/names";
@@ -61,7 +62,7 @@ import { otherLimitNotes } from "../lib/export";
 import { moneyAnswer } from "../lib/storyMoney";
 import { goesOn } from "../lib/goesOn";
 import { documentSays, mostStoppedAt, isDocumentedCase, sentFromFlagged } from "../lib/documented";
-import { listingNotes } from "../lib/labelNotes";
+import { listingNotes, senderText } from "../lib/labelNotes";
 
 function StepBadge({ basis }: { basis: StepBasis }) {
   const cls = basis.kind === "fact" ? "fact" : "inference";
@@ -164,6 +165,13 @@ function outcomeNames(t: Trace, o: Outcome, advanced: boolean): string | null {
   const names = advanced ? o.names : o.plainNames;
   const first = names[0];
   if (!first) return null;
+  // At Standard, nor the bar's own words over again ("Reached busy wallets, owner unknown · Busy
+  // wallet, owner unknown"): what the name adds to them, else the count alone.
+  if (!advanced && !o.named) {
+    const adds = beyondBar(o.group, first);
+    const several = o.leads.length > 1 && !count.startsWith("1 ");
+    if (adds !== first) return adds === null ? (several ? count : null) : several ? `${count}, largest ${adds}` : adds;
+  }
   if (o.named) return o.leads.length > 1 ? count : null;
   const added = /^Not (?:followed further|traced further back) \((.+)\)$/.exec(first)?.[1] ?? first.replace(/^Not followed: /, "");
   return names.length === 1 || count.startsWith("1 ") ? added : `${count}, largest ${first}`;
@@ -211,8 +219,7 @@ export function StoryView({
   const look = useMemo(() => (lead ? lookPastRoute(t, node, lead) : null), [t, node, lead]);
   // The look already made by itself for the answer's lead (ADR-0077 addendum): its line is under
   // the headline, so the button is not shown a second time at that end.
-  const lookedHere = useLookShown(t);
-  const looked = lookedHere && leadIndex !== null && leadIndex === answer.outcomes[0]?.leads[0];
+  const looked = useLookShown(t, lead?.address);
   const forward = t.direction === "forward";
   const back = useMemo(() => backwardSummary(t), [t]);
   const backAt = useMemo(() => backwardAddresses(t), [t]);
@@ -242,6 +249,7 @@ export function StoryView({
   const swaps = useMemo(() => swapNotes(t), [t]);
   const payouts = useMemo(() => payoutMatchNotes(t), [t]);
   const grouped = useMemo(() => (pastService() === null ? groupedNamesNote(t) : null), [t]);
+  const sender = useMemo(() => senderText(t), [t]);
   // ADR-0077: a trace past a service says first that its ends are the service's own payments.
   const past = pastService();
   // ADR-0089: the answer in the person's own money where the trace starts from their payment;
@@ -262,11 +270,15 @@ export function StoryView({
   // under the bars does not repeat the button.
   const reportFirst = busy !== null && t.chain !== "bitcoin" && past === null;
   const offerIsPaid = offer !== null && answerIndex !== undefined && t.leads[answerIndex]?.address === busy?.found.address;
+  // One name for the copying everywhere, and one main button on the screen: the report to hand over,
+  // in the bar under the Story (three dark buttons at once said nothing about which to press).
+  const copyLabel = reportFirst ? "Copy this end's details" : "Copy what to report";
+  const offerCopies = offerSteps !== null && offerSteps.give.length > 0 && !(reportFirst && offerIsPaid);
   const copyPaid =
     reportFirst ? (
       <CopyText
         text={() => busyReportLines(t, busy).join("\n")}
-        className="btn primary"
+        className="btn"
         label="Copy what to report"
         title="Copies the payment and the address paid, to paste into a message"
       />
@@ -274,10 +286,12 @@ export function StoryView({
   // The way on where a real part stopped at the trace's own limit: the main button of the answer.
   // From a saved trace it is a new trace on the trace page: the saved one stays as it is.
   const again = useContext(SavedTraceContext)?.again;
+  const keys = useKeys();
+  const tronKeys = keys !== null && keys.trongrid_key_set && keys.tronscan_key_set;
   const further = useMemo(() => {
     const here = again ?? parseRoute(window.location.hash);
-    return past === null ? (readOn(t, here) ?? goOn(t, here)) : null;
-  }, [t, past, again]);
+    return past === null ? (readOn(t, here, tronKeys) ?? goOn(t, here)) : null;
+  }, [t, past, again, tronKeys]);
   const says = useMemo(() => documentSays(
         t.seed,
         [...t.leads.flatMap((l) => (l.address ? [l.address] : [])), ...t.graph.nodes.flatMap((n) => (n.address ? [n.address] : []))],
@@ -366,6 +380,12 @@ export function StoryView({
         {grouped && !atStart && (
           <p className="story-sub">
             <StoryText text={grouped} />
+          </p>
+        )}
+        {/* The engine follows the payment and never looks its sender up: what a label says of them is said here. */}
+        {sender && (
+          <p className="story-sub story-sender">
+            <span className="basis attribution">Label</span> <StoryText text={sender} />
           </p>
         )}
         {/* The addresses the headline speaks of, to copy. */}
@@ -523,7 +543,7 @@ export function StoryView({
               </button>
             ) : (
               // At a busy address paid the thing to do is to report it: reading on is the second choice.
-              <a className={atStart ? "btn" : "btn primary"} href={href(further.route)}>
+              <a className="btn" href={href(further.route)}>
                 {further.label}
               </a>
             )}
@@ -534,7 +554,7 @@ export function StoryView({
           <div className="story-name-offer">
             <p>{offer.line}</p>
             {/* What anyone can do comes first; the withdrawal needs an account at that exchange, so it is a link. */}
-            {offerSteps && offerSteps.give.length > 0 && !(reportFirst && offerIsPaid) && <CopyDetails trace={t} lead={t.leads[answerIndex!]!} next={offerSteps} first={paymentLines(t)} className={reportFirst ? "btn" : "btn primary"} label={reportFirst ? "Copy this end's details" : "Copy what to report"} />}
+            {offerCopies && <CopyDetails trace={t} lead={t.leads[answerIndex!]!} next={offerSteps!} first={paymentLines(t)} className="btn" label={copyLabel} />}
             {offer.explorer && (
               <>
                 <a className="btn" href={offer.explorer.link.url} target="_blank" rel="noreferrer noopener">
@@ -698,25 +718,25 @@ export function StoryView({
                   )}
                   <div className="story-meta">
                     <Basis claim={lead.claim} term />
-                    <Meter confidence={story.end.confidence} term />
+                    {saysConfidence(lead) && <Meter confidence={story.end.confidence} term />}
                   </div>
                   <div className="story-actions">
                     {/* At a service's own address the records request comes first (ADR-0089,
-                        addendum of 2026-12-21); going on through the service is a quiet button. */}
-                    {asks && <CopyDetails trace={t} lead={lead!} next={steps!} className={looking || reportFirst ? "btn" : "btn primary"} label={`Copy the details for the ${asks}`} />}
+                        addendum of 2026-12-21), once: not where the answer offers it for this end already. */}
+                    {asks && !(offerCopies && leadIndex === answerIndex) && <CopyDetails trace={t} lead={lead!} next={steps!} className="btn" label={copyLabel} />}
                     {looking && (
-                      <a className={reportFirst ? "btn" : "btn primary"} href={href(look)} title={LOOK_PAST_HINT}>
+                      <a className="btn" href={href(look)} title={LOOK_PAST_HINT}>
                         Look one step past the sweep
                       </a>
                     )}
-                    {ways.map((w, k) => (
-                      <a key={href(w.route)} className={`btn continue-on${k === 0 ? " primary" : ""}`} href={safeHref(href(w.route))}>
+                    {ways.map((w) => (
+                      <a key={href(w.route)} className="btn continue-on" href={safeHref(href(w.route))}>
                         {w.label}
                       </a>
                     ))}
                     {/* Going on through a pool is never the main thing to do at an end. */}
                     {next && (
-                      <a className={look || asks || reportFirst || (lead.kind.kind === "endpoint" && forward) ? "btn" : "btn primary"} href={safeHref(href(next.route))} title={next.caution}>
+                      <a className="btn" href={safeHref(href(next.route))} title={next.caution}>
                         {next.label}
                       </a>
                     )}

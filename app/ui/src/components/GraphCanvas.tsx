@@ -97,10 +97,16 @@ function markPath(g: Shared, cy: Core, path: GraphCanvasProps["path"], focusId: 
   cy.batch(() => {
     cy.elements().removeClass("path dim");
     if (!path) return;
+    // A group of ends that together hold more than the chosen one stays as strong as it is, and so do
+    // the lines to it: 59% stood pale beside a bright route of 3.60%.
+    const end = focusId === null ? null : cy.getElementById(focusId);
+    const carried = end?.nonempty() ? Math.max(0, ...end.connectedEdges().toArray().map((e) => (path.edges.has(e.id()) ? Number(e.data("amount") ?? 0) : 0))) : 0;
+    const larger = (n: { data: (k: string) => unknown }) => carried > 0 && Number(n.data("mass") ?? 0) > carried;
     cy.elements().forEach((el) => {
       const id: string = el.id();
       const on = el.group() === "nodes" ? path.nodes.has(id) : path.edges.has(id);
-      el.addClass(on ? "path" : "dim");
+      const strong = !on && (el.group() === "nodes" ? larger(el) : el.connectedNodes().toArray().some(larger));
+      if (!strong) el.addClass(on ? "path" : "dim");
     });
   });
   showPeek(g, cy);

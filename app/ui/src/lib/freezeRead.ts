@@ -51,6 +51,11 @@ function read(chain: AccountChain, address: string, ask: AskAddress = askApp): R
   return r;
 }
 
+/** Whether `address` was read, or is being read, since the app started. */
+export function alreadyRead(chain: AccountChain, address: string): boolean {
+  return reads.has(`${chain} ${address}`);
+}
+
 /** What `address` holds, read once while the app runs (null: it could not be read). */
 export function readAddress(chain: AccountChain, address: string): Promise<AccountHoldingsView | null> {
   return read(chain, address).promise;
@@ -75,6 +80,12 @@ export function freezeAtHand(t: Trace): FreezeReading | null {
   const target = freezeTarget(t);
   const got = target ? reads.get(`${target.chain} ${target.address}`)?.got : null;
   return target && got ? freezeReading(target.chain, target.address, t.seedAsset.contract, got.view, got.at) : null;
+}
+
+/** For a report of a trace from an imported case file: only a reading the person asked for. Nothing in a
+ * file somebody else made has this computer ask about an address by itself. */
+export function freezeHeld(t: Trace): FreezeReading | "not_read" | null {
+  return freezeTarget(t) ? (freezeAtHand(t) ?? "not_read") : null;
 }
 
 /** A reading as a saved trace keeps it (JSON has no big integers). */
@@ -107,7 +118,7 @@ export async function caseFreezes(traces: readonly CaseTraceView[], wait = FREEZ
   const all = await Promise.all(
     traces.map(async (x) => {
       const t = toTrace(x.view);
-      const now = await freezeReadingFor(t, wait, ask);
+      const now = importedMark(x.entry) === "not_checked" ? freezeHeld(t) : await freezeReadingFor(t, wait, ask);
       const kept = now === "not_read" && importedMark(x.entry) === undefined ? readingKept(t, (x.view_state as { freeze?: unknown } | null)?.freeze) : null;
       return [x.entry.id, kept ?? now] as const;
     }),

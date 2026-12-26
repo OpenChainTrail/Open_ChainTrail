@@ -259,6 +259,7 @@ const COLUMN_TITLES: Readonly<Record<string, string>> = {
   whole_transfer: "Whole transfer on chain",
   time_utc: "Time (UTC)",
   first_seen_utc: "First seen (UTC)",
+  identified_by: "Identified by (a later transaction)",
   taken_utc: "Taken (UTC)",
   sha256_as_taken: "SHA-256 as taken",
   source_url: "Source URL",

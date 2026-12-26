@@ -1,6 +1,6 @@
 import { CODE_DATE, ageText } from "../lib/updateCheck";
 import { useEffect, useId, useRef, useState } from "react";
-import { call, isMock } from "../api/client";
+import { isMock } from "../api/client";
 import type { AccountTxView, SettingsView } from "../api/types";
 import { KeySetup } from "../components/KeySetup";
 import { LabelLine, useLabelUpdates } from "../components/LabelUpdate";
@@ -8,7 +8,7 @@ import { NewerVersion } from "../components/UpdateCheck";
 import { ScamStart } from "../components/ScamStart";
 import { Search } from "../components/Search";
 import { isEvm } from "../lib/assets";
-import { onKeysChanged } from "../lib/keys";
+import { useKeys } from "../components/useKeys";
 import { labelsComeApart } from "../lib/labelUpdate";
 import { type PrivacyArea, privacyAnchor, whoSeesName } from "../lib/privacy";
 import { CHAIN_NAMES } from "../lib/assets";
@@ -184,17 +184,6 @@ const EXAMPLES: { title: string; text: string; route: Route; needsKey?: boolean;
     needsKey: isEvm(e.params.chain),
   })),
 ];
-
-/** The saved keys (never the keys themselves), read again whenever one is saved. */
-function useKeys(): SettingsView | null {
-  const [s, setS] = useState<SettingsView | null>(null);
-  useEffect(() => {
-    const read = () => call("settings_get", {}).then(setS, () => setS(null));
-    void read();
-    return onKeysChanged(() => void read());
-  }, []);
-  return s;
-}
 
 /** What can be traced right now, and the one free key the rest needs, set up in place
  * (ADR-0042): a first run should not start with a wall of settings. */

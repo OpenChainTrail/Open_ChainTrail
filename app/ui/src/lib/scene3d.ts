@@ -38,6 +38,7 @@ export const SCENE_SHAPES: Record<DrawnStyle, SceneShape> = {
   exchange: "diamond",
   mining: "cube",
   defi: "diamond",
+  contract: "diamond",
   service: "diamond",
   unidentified: "diamond",
   at_rest: "cube",

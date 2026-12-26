@@ -35,6 +35,7 @@ import {
   seedOutputTime,
   txHref,
   changeAlsoEnd,
+  saysConfidence,
 } from "../lib/model";
 import { useAdvanced } from "../lib/level";
 import { kindWords, sameplaceWords, shareTag } from "../lib/panelWords";
@@ -57,6 +58,7 @@ import { NextStepsBlock, pastService } from "./NextSteps";
 import { RequestBlock, useOnChainAmount } from "./RequestBlock";
 import type { Selection } from "./GraphCanvas";
 import { Glossed, Term } from "./Term";
+import { nameFromText } from "../lib/namedBy";
 import { Why } from "./Why";
 import { MARK_WORDS, type MarkColour } from "../lib/workspace";
 import { ownPageLabel } from "../lib/pointMenu";
@@ -80,7 +82,7 @@ function leadKindTerm(kind: LeadKind, bitcoin: boolean): string {
 /** Words a lead's explanation can use that the glossary explains. */
 const EXPLANATION_TERMS = ["coinjoin", "deposit-address", "contract", "token-issuer", "sanctioned", "unexplained-credit", "mining", "utxo", "allocation"];
 
-function ClaimExplained({ claim, record }: { claim: Claim; record?: LabelView | null }) {
+function ClaimExplained({ claim, record, from }: { claim: Claim; record?: LabelView | null; from?: ReturnType<typeof nameFromText> }) {
   const t = describeClaim(claim);
   return (
     <div>
@@ -89,6 +91,9 @@ function ClaimExplained({ claim, record }: { claim: Claim; record?: LabelView | 
       </p>
       {/* Who stands behind the label, in the words of its own page (ADR-0083). */}
       {record && <p className="small">{labelStatement(record)}</p>}
+      {/* An inferred name: the label it rests on is on another address, with its own namer and caution. */}
+      {from && <p className="small">{from.says}</p>}
+      {from?.caution && <p className="small">Caution: {from.caution}</p>}
       {t.evidence.length > 0 && (
         <ul className="evidence">
           {t.evidence.map((e, i) => (
@@ -1212,7 +1217,7 @@ function NodeDetails({
       {lead ? (
         <div className="lead-meta">
           {(lead.category ?? lead.stopLabel?.category ?? node.category) && <CategoryTag category={(lead.category ?? lead.stopLabel?.category ?? node.category)!} words={isBusyOnly(lead) ? leadCategory(lead) : undefined} />}
-          <Meter confidence={lead.confidence} term />
+          {saysConfidence(lead) && <Meter confidence={lead.confidence} term />}
           <Basis claim={lead.claim} term />
           <RecordTags record={record} />
           {isAllocated(t, lead) && (
@@ -1265,7 +1270,7 @@ function NodeDetails({
         {asks && (
           <button
             type="button"
-            className="btn primary"
+            className="btn"
             onClick={(e) => {
               const h = e.currentTarget.closest(".details")?.querySelector<HTMLElement>(".request > h3");
               h?.focus();
@@ -1278,7 +1283,7 @@ function NodeDetails({
         {next && canFollow && (
           <button
             type="button"
-            className={asks ? "btn" : "btn primary"}
+            className="btn"
             data-act="follow"
             onClick={() => follow?.start(node.id, next, leadIndex ?? null)}
             title={`${next.label} and draw it on from this point on this graph, as a trace of its own: its own places, amounts and facts check, apart from this one's`}
@@ -1292,8 +1297,8 @@ function NodeDetails({
           </a>
         )}
         {/* A deposit into a bridge or a swap network that the other chain shows: the trace goes on there. */}
-        {ways.map((w, k) => (
-          <a key={href(w.route)} className={`btn continue-on${k === 0 ? " primary" : ""}`} href={href(w.route)} title="Start a forward trace on that chain at the recipient, with the traced part of this payment">
+        {ways.map((w) => (
+          <a key={href(w.route)} className="btn continue-on" href={href(w.route)} title="Start a forward trace on that chain at the recipient, with the traced part of this payment">
             {w.label}
           </a>
         ))}
@@ -1375,7 +1380,7 @@ function NodeDetails({
               <Term id="category">Category</Term>: {leadCategory(lead)}
             </p>
           )}
-          <ClaimExplained claim={lead.claim} record={record} />
+          <ClaimExplained claim={lead.claim} record={record} from={nameFromText(t, lead)} />
           {certainPart(lead) !== null && (
             <p className="small">
               <Term id="lower-bound">Whatever the rule</Term>, at least <Amount units={certainPart(lead)!} asset={lead.asset} /> of

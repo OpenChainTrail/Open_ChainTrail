@@ -7,14 +7,14 @@ import { groupedNamesNote, namedByCell } from "./namedBy";
 import { CRIME_CATEGORIES, categoryName, categoryStyle, describeClaim, roleText } from "./meaning";
 import { leadCategory } from "./leadNames";
 import { exactAmount } from "./export";
-import { formatInt, formatShare, formatUtc, formatUtcDate } from "./format";
-import { type MLead, type MRole, type Trace, changeAlsoEnd, isAllocated, isAtStart, severalStarts, traceHops } from "./model";
+import { formatInt, formatShare, formatUnitsShort, formatUtc, formatUtcDate } from "./format";
+import { type MAsset, type MLead, type MRole, type Trace, changeAlsoEnd, isAllocated, isAtStart, severalStarts, traceHops } from "./model";
 import { busyFirst, busyHeadline, busyStartNote, busyStoppedText, stoppedAtStart } from "./busyStart";
 import { paysIntoAt, paysIntoNotes } from "./paysInto";
 import { byEquivDesc, routeLeads } from "./reportSections";
 import { printsWhole, wholeAmount, wholeGuide, wholeLine, wholeWords } from "./reportPayment";
 import { type RouteEnd, type RouteRow, paidFrom, routeTable, rowWhat, serviceTransfers } from "./routeTable";
-import { type Outcome, answerDocumentNote, leadCanBeAsked, routeWays, storyAnswer, wayLabel, wayTransfers } from "./story";
+import { type Outcome, answerDocumentNote, beyondBar, leadCanBeAsked, routeWays, storyAnswer, wayLabel, wayTransfers } from "./story";
 import { moneyAnswer } from "./storyMoney";
 import { heldAfterSwap, swapAt, swapNotes } from "./swaps";
 import type { PastService } from "./nextSteps";
@@ -150,7 +150,8 @@ export function nothingFollowed(t: Trace): { short: string; long: string } {
 /** An outcome's ends in a line: under "Reached exchanges" the names alone, since what each is stands in
  * the outcome's own words. */
 function outcomeNames(o: Outcome): string {
-  return o.names.map((n) => (o.group === "exchange" ? n.replace(/ \(exchange\)(: deposit address)?$/, "") : n)).join(", ");
+  // Not the bar's own words a second time: a line of each was "Busy wallet, owner unknown" twice.
+  return o.names.flatMap((n) => (o.group === "exchange" ? n.replace(/ \(exchange\)(: deposit address)?$/, "") : (beyondBar(o.group, n) ?? []))).join(", ");
 }
 
 /** The key figures at the top of a trace (ADR-0058): the traced amount, the largest outcome,
@@ -306,7 +307,7 @@ export function routeSteps(t: Trace, leadIndex: number, max = ROUTE_STEPS, short
   const tail = all.length > max ? max - head : 0;
   const shown = [...all.slice(0, head), ...all.slice(all.length - tail)];
   // Counted in transfers: "step" is the trace's own count, on the Route tab and in the tables.
-  const between = betweenText(all.slice(head, all.length - tail).reduce((n, r) => n + r.length, 0), where);
+  const between = betweenText(all.slice(head, all.length - tail).reduce((n, r) => n + r.length, 0), where, changesText(all, (k) => k >= head && k < all.length - tail));
   const steps: RouteStep[] = [];
   let at: string | null = null;
   if (head === 0) steps.push({ point: point(all[0]![0]!.from), link: null });
@@ -370,8 +371,36 @@ export function routeTitle(t: Trace, i: number): string {
   return `Route ${back ? "from" : "to"} the lead “${l.title}” (${there.length > 1 ? `${share} by this way; ${formatShare(all, t.shareBase)} ${back ? "came from" : "reached"} this address in all` : share})`;
 }
 
-function betweenText(n: number, where: string): string {
-  return `(${formatInt(n)} more transfer${n === 1 ? "" : "s"} of this path between these two points: ${where})`;
+function betweenText(n: number, where: string, changed: string[]): string {
+  const became = changed.length > 0 ? `. On the way ${changed.join("; then ")}` : "";
+  return `(${formatInt(n)} more transfer${n === 1 ? "" : "s"} of this path between these two points${became}: ${where})`;
+}
+
+const wrapped = (a: MAsset, b: MAsset) => a.decimals === b.decimals && (`W${a.symbol}` === b.symbol || a.symbol === `W${b.symbol}`);
+
+/** Where the funds became something else on a way (a swap, another chain), in words, for the steps `said`
+ * says are left out: a reader who sees one asset go in and another come out must be told why. */
+function changesText(all: RouteRow[][], left: (k: number) => boolean): string[] {
+  const short = (rows: RouteRow[]) => {
+    const { asset } = rows[0]!;
+    const same = rows.filter((r) => r.asset.symbol === asset.symbol && r.asset.contract === asset.contract);
+    return `${formatUnitsShort(same.reduce((s, r) => s + r.amount, 0n), asset.decimals)} ${asset.symbol}`;
+  };
+  return all.flatMap((rows, k) => {
+    const r = rows[0]!;
+    if (r.role.role === "bridge") return left(k) ? ["the funds crossed to another chain (a cross-chain link)"] : [];
+    const next = all[k + 1];
+    if (r.role.role !== "swap" || r.to.kind !== "swap" || !next || (!left(k) && !left(k + 1))) return [];
+    // Ether wrapped or unwrapped is the same money under another name: not worth a line.
+    if (wrapped(r.asset, next[0]!.asset) && rows.length === 1 && next.length === 1 && r.amount === next[0]!.amount) return [];
+    return [`${short(rows)} was swapped for ${short(next)} (${r.to.line})`];
+  });
+}
+
+/** The same for a route told in one sentence, without a picture: every one of them. */
+export function routeChanges(t: Trace, leadIndex: number): string[] {
+  const table = routeTable(t, leadIndex);
+  return table ? changesText(waySteps(routeWays(table.rows)[0] ?? []), () => true) : [];
 }
 
 /** A picture of the main route(s). `table`: the report has its transfers part. */

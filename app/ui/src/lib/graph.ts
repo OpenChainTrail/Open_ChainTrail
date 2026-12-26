@@ -59,6 +59,7 @@ export const NODE_SHAPES: Record<NodeStyleKey, string> = {
   exchange: "round-rectangle",
   mining: "barrel",
   defi: "round-pentagon",
+  contract: "round-rectangle",
   service: "round-rectangle",
   unidentified: "round-rectangle",
   at_rest: "ellipse",
@@ -745,6 +746,8 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
         label: `${label}\n${amountsLabel(g.amounts)}${percent(g.equiv)}${inside ? `\n${inside}` : ""}`,
         ...(g.kind === "bundle" ? { short: `${label}\n${amountsLabel(g.amounts)}` } : {}),
         size: nodeSize(g.equiv, seedAmount),
+        // How much its ends hold together: a group with more than the chosen end is not dimmed beside it.
+        mass: Number(g.equiv),
         isLead: 0,
         ...(o.main && g.members.some((m) => o.main!.nodes.has(m)) ? { main: fwd ? 1 : -1 } : {}),
       },
@@ -1050,12 +1053,19 @@ function beside(t: Trace, main: ReadonlySet<string>): Set<string> {
   return drawn;
 }
 
+/** The chosen lead's share, where a group drawn beside its route holds more than it does; else null. */
+export function smallerThanGroup(t: Trace, d: Display, lead: number | null): string | null {
+  const l = lead === null ? undefined : t.leads[lead];
+  if (!l || !d.mainOnly) return null;
+  return [...d.groups.values()].some((g) => g.kind !== "chain" && g.equiv > l.equiv) ? formatShare(l.equiv, t.shareBase) : null;
+}
+
 /** What several ends drawn as one point are, in the words each of them has on its own. */
 function stackName(members: readonly MNode[], key: NodeStyleKey): string {
   const n = members.length;
   const first = members[0]!;
   if (first.entity && first.category !== "unknown_service") return `${n} × ${clipName(shortLabel(first.entity))}`;
-  if (key === "unidentified") return members.every((m) => m.label.startsWith("Likely service")) ? `${n} likely services` : members.every((m) => m.label.startsWith("Busy wallet")) ? `${n} busy wallets` : `${n} unidentified services or contracts`;
+  if (key === "unidentified") return members.every((m) => m.label.startsWith("Likely service")) ? `${n} likely services` : members.every((m) => m.label.startsWith("Busy wallet")) ? `${n} busy wallets` : `${n} unidentified services`;
   if (key === "unexplored") return `${n} not followed`;
   if (key === "at_rest") return `${n} with funds at rest`;
   return `${n}: ${NODE_STYLES[key].name.toLowerCase()}`;

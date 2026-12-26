@@ -157,6 +157,9 @@ describe("amounts of any asset (BigInt only)", async () => {
     expect(parseUnits("0.5", 18)).toBe(WEI / 2n);
     expect(parseUnits("1,000.25", 6)).toBe(1_000_250_000n);
     expect(parseUnits("0,5", 6)).toBe(500_000n);
+    // Three digits after a leading zero are a decimal comma, never a thousand.
+    expect(parseUnits("0,500", 8)).toBe(50_000_000n);
+    expect(parseUnits("1,500", 8)).toBe(150_000_000_000n);
     expect(parseUnits(".000001", 6)).toBe(1n);
     expect(parseUnits("1.1234567", 6)).toBeNull();
     expect(parseUnits("5", 0)).toBe(5n);

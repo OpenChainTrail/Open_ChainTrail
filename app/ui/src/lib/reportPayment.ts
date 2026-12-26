@@ -8,7 +8,7 @@
 import { exactAmount } from "./export";
 import type { BusyStartNote } from "./busyStart";
 import { formatInt, formatUtc } from "./format";
-import { labelWords } from "./labelNotes";
+import { labelWords, senderText } from "./labelNotes";
 import { type MAsset, type MStart, type Trace, severalStarts } from "./model";
 import type { Block } from "./report";
 import { STARTS_SHOWN, startsNote, startsTableBlocks } from "./starts";
@@ -99,7 +99,8 @@ function oneRows(t: Trace, s: MStart): { rows: Field[]; note: string | null } {
         : { label: "To", value: s.vout !== null ? `output ${s.vout}, which has no address` : "all outputs of the transaction" },
       { label: "Transaction id", value: s.txid, mono: true },
     ],
-    note,
+    // Who a label says the sender is stands beside the address, in every report.
+    note: [note, senderText(t)].filter(Boolean).join(" ") || null,
   };
 }
 
@@ -115,9 +116,11 @@ export function paymentBlocks(t: Trace, { heading = true, short = false }: { hea
   const back = t.direction === "backward";
   if (severalStarts(t)) {
     const left = t.starts.length - STARTS_SHOWN;
+    const sender = senderText(t);
     return [
       ...(heading ? [{ kind: "heading", level: 2, text: `${PAYMENTS_HEADING}${back ? BACK_ALL : ""}` } as Block] : []),
       { kind: "text", text: startsNote(t)! },
+      ...(sender ? [{ kind: "text", style: "small", text: sender } as Block] : []),
       ...startsTableBlocks(t, short ? STARTS_SHOWN : undefined),
       ...(short && left > 0 ? [{ kind: "text", style: "small", text: `The first ${formatInt(STARTS_SHOWN)} of ${formatInt(t.starts.length)} payments: the full report lists every one.` } as Block] : []),
     ];

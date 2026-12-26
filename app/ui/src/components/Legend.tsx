@@ -24,6 +24,7 @@ const NODE_TERMS: Partial<Record<NodeStyleKey, string>> = {
   seed: "seed",
   sanctioned: "sanctioned",
   unidentified: "unidentified-service",
+  contract: "contract",
   at_rest: "at-rest",
   unexplored: "not-followed",
   swap: "swap",

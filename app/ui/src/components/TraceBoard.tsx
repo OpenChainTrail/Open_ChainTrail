@@ -25,7 +25,7 @@ import { partialNotes } from "../lib/export";
 import { useFactCheck } from "../lib/factCheck";
 import { leadsCountText } from "../lib/story";
 import { useActionFocus } from "../lib/focus";
-import { isGroupId, nodeForLead, opensOnMainRoute } from "../lib/graph";
+import { isGroupId, nodeForLead, opensOnMainRoute, smallerThanGroup } from "../lib/graph";
 import { SMALL_GRAPH_NODES } from "../lib/graphFit";
 import { SHORT_WINDOW, type UnderView, useLayout, useSideHidden } from "../lib/layout";
 import { useAdvanced } from "../lib/level";
@@ -523,6 +523,7 @@ function Board({
             openFit={openFit}
             captions={captions}
             account={trace.chain !== "bitcoin"}
+            beside={smallerThanGroup(bt, display, selectedLead)}
             onFit={() => controls.current?.fit()}
             onEveryRoute={() => showMain(false)}
             onShowAll={() => settings.setSliderBp(0)}

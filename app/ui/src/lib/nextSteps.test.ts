@@ -223,7 +223,7 @@ describe("what you can do now", () => {
     const likely = f.leads.find((x) => x.category === "exchange" && x.claim.kind === "inference")!;
     const said = nameOffer(f, likely)!;
     expect(said.who).toBe("Example Exchange");
-    expect(said.line).toContain("Example Exchange is inferred from how it moved the money");
+    expect(said.line).toBe("No label is on this address itself: a label names another address Example Exchange, and how the money moved ties this one to it (inferred).");
     // Another label on the same address is said with it, as a label.
     const seen = { address: busy.address!, entity: "Defendant property, a case", category: "hack" as const, claim: { kind: "attribution" as const, source: "x", confidence: "low" as const } };
     const both = nameOffer({ ...t, labelsSeen: [seen as never] }, busy)!;

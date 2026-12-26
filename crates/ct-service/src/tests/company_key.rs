@@ -191,6 +191,7 @@ async fn the_demo_trace_into_a_companys_shared_address_is_what_the_service_gives
         generated_at: 1_797_950_000,
         data: None,
         payout_chains: Vec::new(),
+        splits: Vec::new(),
         pays_into: Vec::new(),
         swaps: Vec::new(),
     };

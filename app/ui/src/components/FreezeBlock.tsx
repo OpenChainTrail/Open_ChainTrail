@@ -93,7 +93,7 @@ export function FreezeBlock({ view, node, leads }: { view: TraceView; node: Grap
             )
           }
         >
-          {copied ? "Copied" : "Copy summary"}
+          {copied ? "Copied" : "Copy what to report"}
         </button>
       </div>
       {moved.length > 0 && (

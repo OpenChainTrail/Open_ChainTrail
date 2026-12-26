@@ -35,7 +35,7 @@ import {
 } from "./report";
 import { aboutBlocks } from "./reportAbout";
 import { RECOVERY_SCAM, warnsOfRecovery } from "./nextSteps";
-import { answerBlocks, askedService, busyStartAsk, busyStartRows, graphBlocks, listingBlocks, routeSteps, routeTitle, statBlocks } from "./reportParts";
+import { answerBlocks, askedService, busyStartAsk, busyStartRows, graphBlocks, listingBlocks, routeChanges, routeSteps, routeTitle, statBlocks } from "./reportParts";
 import type { Tone } from "./reportStyle";
 import { namedByCell } from "./namedBy";
 import { paidFrom, serviceTransfers } from "./routeTable";
@@ -364,14 +364,16 @@ export function shortReport(
     const at = (p: typeof first) => (p.address ? `${p.name} (${p.address})` : p.name);
     // The tightest fit says it right under who to ask, without a heading of its own.
     const tightest = fit.brief === true && fit.services === 0;
+    const changed = routeChanges(t, lead);
+    const became = changed.length > 0 ? ` On the way ${changed.join("; then ")}.` : "";
     if (!tightest) blocks.push({ kind: "heading", level: 2, text: "The main route" });
     blocks.push({
       kind: "text",
       // Named in full right above by the tightest fit: not a second time.
       text:
         tightest && lead === largestService(t)
-          ? `The funds ${t.direction === "backward" ? "came from it" : "reached it"} by ${whole.counted}. The full report pictures each with its transaction, amount and time.`
-          : `The route ${t.direction === "backward" ? "from" : "to"} the lead “${l.title}” (${formatShare(l.equiv, t.shareBase)} of the traced amount) runs from ${at(first)} to ${at(last)}: ${whole.counted}. The full report pictures each with its transaction, amount and time.`,
+          ? `The funds ${t.direction === "backward" ? "came from it" : "reached it"} by ${whole.counted}.${became}${became ? " The full report pictures each." : " The full report pictures each with its transaction, amount and time."}`
+          : `The route ${t.direction === "backward" ? "from" : "to"} the lead “${l.title}” (${formatShare(l.equiv, t.shareBase)} of the traced amount) runs from ${at(first)} to ${at(last)}: ${whole.counted}.${became} The full report pictures each with its transaction, amount and time.`,
     });
   } else if (lead !== null && route) {
     blocks.push({ kind: "heading", level: 2, text: "The main route" });

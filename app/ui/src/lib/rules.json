@@ -37,7 +37,7 @@
       ],
       "detects": "Which output of a payment went back to the sender (its change), so the trace stays with the same owner.",
       "id": "change",
-      "limits": "That the output is the sender's: the signals are common wallet habits, which a wallet that avoids them, or a payment that happens to look like change, defeats. Nor who owns either output.",
+      "limits": "That the output is the sender's: where a label says the money spent is a crime's and one of two outputs is a round share of it, such as 85%, both may be shares paid to two parties, and the step says so. The signals are common wallet habits, which a wallet that avoids them, or a payment that happens to look like change, defeats. Nor who owns either output.",
       "name": "Change detection",
       "section": "3.2",
       "thresholds": [

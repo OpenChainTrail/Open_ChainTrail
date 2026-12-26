@@ -26,9 +26,10 @@ address, a gambling site. It recognises one in two ways.
 1. **A label** says so. Every label names its source, such as an exchange's own reserve list, a court
    filing or a sanctions list. A label is an attribution, never a fact, and the app shows its source.
 2. **Behaviour** suggests it. A transaction that sweeps coins from dozens of addresses at once, a batch
-   payout to dozens of people, an address with thousands of transactions, or an address that forwards
-   every deposit to the same busy wallet looks like a service. The ending then reads "Likely service"
-   with medium or low confidence and the evidence, never a name it cannot support.
+   payout to dozens of people, or an address that forwards every deposit to the same busy wallet looks
+   like a service. The ending then reads "Likely service" with medium or low confidence and the
+   evidence, never a name it cannot support. An address with thousands of transactions and no other
+   sign is only "Busy wallet, owner unknown": a business or a person can have one.
 
 A trace does **not** stop at a wallet labelled as a criminal's or as property named in a court case:
 it follows the money through them, because the point is to find where the funds went next.

@@ -46,6 +46,8 @@ import { leadCategory } from "./leadNames";
 import { answerLead } from "./story";
 import { nameInTitle } from "./names";
 import { amountAbove, PAYMENTS_HEADING, paymentBlocks } from "./reportPayment";
+import { leadPayment } from "./routeTable";
+import { nameFromText } from "./namedBy";
 import { startsNote } from "./starts";
 import {
   type MLead,
@@ -259,7 +261,7 @@ export interface TraceContext {
   matched?: boolean;
   /** The look one step past the deposit address, where one was made (ADR-0077 addendum): what it
    * found, a lead of its own beside the trace's result. */
-  look?: { text: string; address: string | null } | null;
+  look?: (ReportLook & { others?: ReportLook[] }) | null;
   /** The details the person making the report gave for its first page (ADR-0068). */
   about?: CaseAbout | null;
   /** What the app read at the address the traced payment went to (ADR-0084, `lib/freezeRead.ts`):
@@ -396,17 +398,20 @@ export function importedBlocks(mark: ImportedMark | undefined): Block[] {
   return mark ? [{ kind: "callout", tone: mark === "not_checked" ? "caution" : "info", text: importedReportText(mark) }] : [];
 }
 
-/** ADR-0077: a trace past a service says so before its answer. */
+/** What one look past a deposit address found, as a report prints it. */
+type ReportLook = { text: string; address: string | null; at?: { address: string; share: string } };
+
 /** What the look one step past the deposit address found, said on screen under the answer: a lead
  * for whoever asks the service, with the address it was swept into in full. */
 export function lookBlocks(look: TraceContext["look"]): Block[] {
   if (!look) return [];
-  return [
-    { kind: "text", text: `One step further, a lead and not part of this trace's amounts or ends: ${look.text}` },
-    ...(look.address ? [{ kind: "fields" as const, rows: [{ label: "Swept into", value: look.address, mono: true }] }] : []),
-  ];
+  return [look, ...(look.others ?? [])].flatMap((x): Block[] => [
+    { kind: "text", text: `One step further${x.at ? ` past the deposit address ${x.at.address}, which took ${x.at.share} of the traced amount` : ""}, a lead and not part of this trace's amounts or ends: ${x.text}` },
+    ...(x.address ? [{ kind: "fields" as const, rows: [{ label: "Swept into", value: x.address, mono: true }] }] : []),
+  ]);
 }
 
+/** ADR-0077: a trace past a service says so before its answer. */
 export function pastServiceBlocks(t: Trace, past: PastService): Block[] {
   const n = pastServiceNote(t, past);
   return n ? [{ kind: "callout", tone: "caution", text: `${n.title} ${n.text}` }] : [];
@@ -797,10 +802,12 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
       if (!inFull(l, i)) return;
       out.push({ kind: "heading", level: 3, text: `${i + 1}. ${l.title}` });
       const c = describeClaim(l.claim);
+      const paid = leadPayment(t, t.leads.indexOf(l));
       const part = certainPart(l);
       // The label's own record (ADR-0083): who stands behind it and its caution, as on its page.
       const record = labelRecord(t, l.address, l.claim);
-      const caution = record ? labelCaution(record) : null;
+      const from = nameFromText(t, l);
+      const caution = record ? labelCaution(record) : (from?.caution ?? null);
       out.push({
         kind: "fields",
         rows: [
@@ -816,12 +823,17 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
             : []),
           { label: "Confidence", value: `${CONFIDENCE_NAMES[l.confidence]}: ${CONFIDENCE_MEANING[l.confidence]}` },
           { label: "How it is known", value: `${c.kind}. ${c.headline}${record ? ` ${labelStatement(record)}` : ""}` },
+          ...(from ? [{ label: "Where the name is from", value: from.says }] : []),
           ...(caution ? [{ label: "Caution", value: caution }] : []),
           ...(c.evidence.length > 0 ? [{ label: "Evidence", value: c.evidence.map((e) => `- ${e}`).join("\n") }] : []),
           ...(c.url ? [{ label: "Source", value: `${c.url}${c.asOf ? ` (as of ${c.asOf})` : ""}` }] : []),
           ...leadWhen(t, l),
           { label: "Steps from the start", value: String(l.hops) },
-          ...(l.txid ? [{ label: "Transaction", value: l.vout !== null && l.vout !== undefined ? `${l.txid}:${l.vout}` : l.txid, mono: true }] : []),
+          ...(paid.txid && paid.txid !== l.txid
+            ? [{ label: "Transaction", value: paid.txid, mono: true }]
+            : l.txid
+              ? [{ label: "Transaction", value: l.vout !== null && l.vout !== undefined ? `${l.txid}:${l.vout}` : l.txid, mono: true }]
+              : []),
           ...(l.mixed_in ? [{ label: "Mixed in", value: l.mixed_in, mono: true }] : []),
           ...(l.bridgeExits ?? []).map((e) => {
             const x = bridgeExitText(e);

@@ -24,8 +24,8 @@ name: Accuracy gate
 # Start it from the Actions tab ("Run workflow") on the branch to be released. release.yml makes
 # a release only for a commit on which this workflow (every job) and CI both passed.
 #
-# Ethereum needs the owner's free keys, kept as repository secrets CT_ALCHEMY_KEY and
-# CT_INFURA_KEY (Settings → Secrets and variables → Actions). GitHub hides them in the log;
+# Ethereum needs the owner's free keys, kept as secrets CT_ALCHEMY_KEY and CT_INFURA_KEY of the
+# environment "keys" (Settings → Environments → keys), which only runs on main can use. GitHub hides them in the log;
 # the tests never print them, and the saved logs are scrubbed of them too. Without them the
 # Ethereum job fails: nothing else checks its facts. A run uses about 40% of Infura's free
 # daily credits (an estimate from the per-trace budget, ADR-0035 A.5; the golden recordings

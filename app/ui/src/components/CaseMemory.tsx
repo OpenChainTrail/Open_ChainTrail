@@ -53,7 +53,7 @@ import { CaseContext, caseChanged } from "./CaseNotes";
 import { Term } from "./Term";
 
 /** The saved trace shown on this page, if any: leads of it can be linked to findings. */
-export const SavedTraceContext = createContext<{ case: string; trace: string; again?: Route | null } | null>(null);
+export const SavedTraceContext = createContext<{ case: string; trace: string; again?: Route | null; imported?: boolean } | null>(null);
 
 const CHAINS = Object.keys(CHAIN_NAMES) as Chain[];
 

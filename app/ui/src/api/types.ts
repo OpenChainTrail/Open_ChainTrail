@@ -565,6 +565,8 @@ export interface TraceView {
   /** Where a forward trace went on through what is possibly a service's automated payout
    * chain (views.rs `PayoutChainView`, ADR-0098): beside the report. Missing: none. */
   payout_chains?: PayoutChainView[];
+  /** Payments whose likely change may be one of two shares instead (views.rs `SplitView`, ADR-0144). Missing: none. */
+  splits?: SplitView[];
   /** As `AccountTraceView.pays_into`, on a forward Bitcoin trace (ADR-0100 addendum). */
   pays_into?: PaysIntoView[];
   /** Payments of a forward trace into THORChain and what the network paid out for each
@@ -600,6 +602,12 @@ export interface StartPayersView {
 /** A run of quick single-coin payments at one fee rate, entered by a payment made at another
  * (TRACING.md §3.4a). The transactions and counts are facts; `claim` is the reading "possibly
  * a service paying its customers", never above Low. */
+export interface SplitView {
+  txid: string;
+  /** The two shares, the larger first. */
+  percent: [number, number];
+}
+
 export interface PayoutChainView {
   address: string;
   paid_in: string;
@@ -627,6 +635,18 @@ export interface LabelNotesView {
   /** The labels of the addresses that sent a forward trace's payment, where the label data
    * names them (the engine never looks the payer up). Absent: none, or a trace made before. */
   senders?: LabelSeen[];
+  /** For each end a name was worked out for, the label (at another address) that name rests on. Absent:
+   * none, or a trace made before. */
+  names?: NameFromView[];
+}
+
+/** The label another address carries that an end's inferred name was taken from. */
+export interface NameFromView {
+  /** The end that was named. */
+  of: string;
+  /** The address that carries the label. */
+  address: string;
+  label: LabelView;
 }
 
 /** A label a trace shows, with the label data's whole record of it (ADR-0083). */

@@ -583,6 +583,13 @@ table.ledger td.tick-cell input {
 .keep-actions {
   margin-top: 2px;
 }
+/* The three on one row of the panel at its usual width: the answer starts higher. */
+.side .keep-actions {
+  gap: 6px;
+}
+.side .keep-actions .btn {
+  padding-inline: 10px;
+}
 .report-parts-what dl {
   display: grid;
   gap: 6px;

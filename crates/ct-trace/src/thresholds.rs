@@ -21,6 +21,7 @@ use ct_heuristics::btc::dormancy::*;
 use ct_heuristics::btc::payout_chain::*;
 use ct_heuristics::btc::service::*;
 use ct_heuristics::btc::shape::*;
+use ct_heuristics::btc::split::*;
 use ct_heuristics::listed_swap::*;
 use ct_heuristics::lookalike::*;
 use ct_heuristics::payout_match::*;
@@ -457,8 +458,26 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
             ],
         ),
         (
-            "Bitcoin: peel and payout chains",
+            "Bitcoin: round shares, peel and payout chains",
             vec![
+                row!(
+                    "Round share of the coins spent: the output is within",
+                    SPLIT_TOLERANCE_MILLIONTHS,
+                    |v| format!("{v} millionth of them"),
+                    "3.2"
+                ),
+                row!(
+                    "Round share: a multiple of",
+                    SPLIT_STEP_PERCENT,
+                    |v| format!("{v}%"),
+                    "3.2"
+                ),
+                row!(
+                    "Round share: not said where an output is a multiple of",
+                    SPLIT_ROUND_SATS,
+                    |v| format!("{} BTC", v as f64 / coin as f64),
+                    "3.2"
+                ),
                 row!("Peel step: inputs, at most", PEEL_MAX_INPUTS, "3.4"),
                 row!(
                     "Peel step: change is at least this many times the payment",

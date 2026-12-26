@@ -73,7 +73,7 @@ export function warnsOfRecovery(t: Trace, past: PastService = null): boolean {
 
 /** A message to whoever runs the address, to paste and send. The copied text was the steps
  * written to the person themselves ("Contact the exchange…"). */
-export function requestLetter(t: Trace, l: MLead, n: NextSteps, asked: "exchange" | "service", first: readonly string[] = []): string {
+export function requestLetter(t: Trace, l: MLead, n: NextSteps, asked: "exchange" | "service", first: readonly string[] = [], happened = ""): string {
   const forward = t.direction === "forward";
   const name = nameInTitle(l.title);
   const known = name === null ? `an address that behaves like a ${asked}'s` : l.claim.kind === "attribution" ? `an address labelled ${name}` : `an address that is likely ${name}'s`;
@@ -85,6 +85,8 @@ export function requestLetter(t: Trace, l: MLead, n: NextSteps, asked: "exchange
       : `I am asking about funds that I traced back on the public blockchain to ${known}.`,
     `Please check whether this address is yours. If it is, please keep the records of the account ${forward ? "it was credited to, hold the funds if you can" : "that sent the funds"}, and tell me how to make an official request for them.`,
     "",
+    // Whoever reads it acts on a theft or a fraud, and the trace cannot know of one: the person's own words, or their place.
+    ...(forward ? [happened.trim() ? `What happened, in my words: ${happened.trim()}` : "What happened: [say here in a sentence if the money was stolen or you were deceived into sending it, or delete this line]", ""] : []),
     ...(first.length > 0 ? [...first, ""] : []),
     ...n.give.map((d) => `${d.label}: ${d.value}`),
     "",
@@ -179,7 +181,7 @@ export function nameOffer(t: Trace, l: MLead | undefined, past: PastService = nu
   const said = other && byItsKey(other.claim) ? (who ? "" : ` Its key points to ${quoted(shortLabel(other.entity))} (${categoryName(other.category).toLowerCase()}; inferred, ${other.claim.kind === "inference" ? other.claim.confidence : "low"} confidence).`) : other ? ` The address carries another label: ${quoted(shortLabel(other.entity))} (${categoryName(other.category).toLowerCase()}; a label, not proof).` : "";
   return {
     chain: w.chain,
-    line: `${who ? `No label names this address: ${who} is inferred from ${tieOf(l, "how it moved the money")}.` : other ? "No label says which service this is." : "No label names this end."}${said}`,
+    line: `${who ? (byItsCode(l.claim) || byItsKey(l.claim) ? `No label names this address: ${who} is inferred from ${tieOf(l, "")}.` : `No label is on this address itself: a label names another address ${who}, and how the money moved ties this one to it (inferred).`) : other ? "No label says which service this is." : "No label names this end."}${said}`,
     who,
     explorer:
       x?.kind === "explorer"
@@ -348,7 +350,7 @@ function pastServiceSteps(t: Trace, l: MLead, kind: EndingKind, past: PastServic
   // Only where it took nearly all of it (`lookPastResult`): one of several places paid is no holder.
   const holder = past === "sweep" && l.claim.kind === "attribution" ? lookPastResult(t).reached && lookPastResult(t).leads.includes(t.leads.indexOf(l)) : true;
   if (past === "sweep" && holder && l.hops <= 1 && (kind === "exchange_named" || kind === "exchange_likely")) {
-    const who = kind === "exchange_likely" ? (nameInTitle(name) ?? "the exchange") : name;
+    const who = kind === "exchange_likely" ? (nameInTitle(name) ?? "the exchange") : (nameInTitle(name) ?? name);
     const deposit = startAddress(t);
     return [
       `The deposit address${deposit ? ` ${deposit}` : ""} was swept${gapWords(t)} into this address, ${labelled ? "labelled" : "found to be"} ${who}: ${who} likely runs that deposit address. Contact ${who}'s compliance team and ask whose account the payment into it was credited to.`,
@@ -433,6 +435,8 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
   const kind = endingKind(l);
   const forward = t.direction === "forward";
   const name = l.title;
+  // Its name alone, as anyone writes it to them: never "Contact Example (exchange)'s compliance team".
+  const called = nameInTitle(name) ?? name;
   const steps: string[] = [];
   // Not every trace is about a theft (a sanction, a ransom, a seizure): said for the reader whose it is.
   const reportIt = "If these funds were stolen or taken in a scam, report the theft and include a report of this trace (“Report to hand over (PDF)” above the trace) with the details below.";
@@ -445,13 +449,13 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
     case "exchange_named":
       if (forward) {
         steps.push(
-          `Contact ${name}'s compliance team (exchanges list a contact for this on their website) and ask them to look at this deposit and, if they can, hold the funds.`,
+          `Contact ${called}'s compliance team (exchanges list a contact for this on their website) and ask them to look at this deposit and, if they can, hold the funds.`,
           reportIt + " The exchange knows who holds the account and usually says so only on an official request.",
           `The name is a label (${l.claim.kind === "attribution" ? l.claim.source : "a label pack"}), a lead and not proof: the exchange can confirm whether the address is theirs.`,
         );
       } else {
         steps.push(
-          `The funds came from an address labelled ${name}. The exchange's records can show whose account sent them; it usually gives them only on an official request, which this report can support.`,
+          `The funds came from an address labelled ${called}. The exchange's records can show whose account sent them; it usually gives them only on an official request, which this report can support.`,
           "The name is a label, a lead and not proof.",
         );
       }
@@ -479,8 +483,8 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
     case "service_named":
       steps.push(
         forward
-          ? `Contact ${name}'s support or compliance team and ask them to look at this transfer.`
-          : `The funds came from an address labelled ${name}; its records may show who sent them.`,
+          ? `Contact ${called}'s support or compliance team and ask them to look at this transfer.`
+          : `The funds came from an address labelled ${called}; its records may show who sent them.`,
         reportIt,
         "The name is a label, a lead and not proof.",
       );

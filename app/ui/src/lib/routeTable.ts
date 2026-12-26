@@ -341,12 +341,27 @@ export function rowWhat(r: RouteRow): string {
     case "swap":
       return r.to.kind === "swap" ? "Given in a swap" : "Received from a swap";
     case "change":
-      return `Likely change back to the sender (inferred, ${CONFIDENCE_NAMES[r.role.confidence].toLowerCase()} confidence)`;
+      return r.role.split
+        ? `Change back to the sender, or one share of a ${r.role.split[0]}/${r.role.split[1]} split (inferred, ${CONFIDENCE_NAMES[r.role.confidence].toLowerCase()} confidence)`
+        : `Likely change back to the sender (inferred, ${CONFIDENCE_NAMES[r.role.confidence].toLowerCase()} confidence)`;
     case "source":
       return "Source of the funds";
     case "payment":
       return r.peel ? "Payment (a peel step)" : "Payment";
   }
+}
+
+/** The transaction to quote for a lead, the same in every report and file: the first payment into the
+ * service (backward: out of it), with its time. `identifiedBy`: the later transaction that showed the address
+ * is a service, where that is another one (a sweep: asked about it, an exchange finds its own transfer).
+ * A lead that is no service's keeps its own transaction. */
+export function leadPayment(t: Trace, leadIndex: number): { txid: string | null; time: number | null; identifiedBy: string | null } {
+  const l = t.leads[leadIndex]!;
+  const own = { txid: l.txid ?? null, time: l.first_time, identifiedBy: null };
+  if (l.kind.kind !== "endpoint") return own;
+  const into = serviceTransfers(t, leadIndex)[0];
+  if (!into) return own;
+  return { txid: into.txid, time: into.time, identifiedBy: l.txid && l.txid !== into.txid && !serviceTransfers(t, leadIndex).some((r) => r.txid === l.txid) ? l.txid : null };
 }
 
 /** The transfers a service can look up for a lead's end: in a forward trace each transfer into

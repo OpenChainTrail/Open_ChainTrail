@@ -532,15 +532,17 @@ details.story-step-body[open] > .story-line {
   --n-exchange: #58e0a8;
   --n-mining: #e3b65c;
   --n-defi: #7daaff;
+  --n-contract: #ece77a;
   --n-service: #9fd0e6;
   --n-unidentified: #b4b8d6;
-  --n-at_rest: #6aa8ff;
+  /* The dark theme's hues, brighter: a colour means here what it means in the panel beside it. */
+  --n-at_rest: #6fcbf5;
   --n-unexplored: #7f9bb3;
   --n-transaction: #a99cff;
   --n-swap: #7daaff;
   --n-origin: #e3b65c;
   --n-remote: #f08fd0;
-  --n-address: #5fd4ff;
+  --n-address: #93aec6;
   --n-labelled: #ff9cc4;
   --night: 1;
   --bit: #ffffff;

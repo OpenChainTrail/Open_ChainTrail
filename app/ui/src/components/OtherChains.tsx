@@ -47,9 +47,14 @@ export function OtherChains({ id, chain }: { id: string; chain: Chain }) {
         {state.kind === "asking" ? `Looking on ${CHAIN_NAMES[state.at]}…` : `Look it up on ${chainList(chains)}`}
       </button>
       <p className="small muted">
-        This tells {hosts.join(", ")} about the id (<a href={href({ page: "settings", section: privacyAnchor(areaOf(chains[0]!)) })}>Who sees your lookups</a>).
-        Where one has it, its transaction page opens.
+        This tells the data services of {chainList(chains)} about the id. Where one has it, its transaction page opens.
       </p>
+      <details className="fold small">
+        <summary>Which services</summary>
+        <p className="muted">
+          {hosts.join(", ")}. <a href={href({ page: "settings", section: privacyAnchor(areaOf(chains[0]!)) })}>Who sees your lookups</a>
+        </p>
+      </details>
       {state.kind === "none" && (
         <p className="small" role="status">
           {state.failed.length > 0 ? `${state.failed.join("; ")}. ` : ""}

@@ -10,7 +10,7 @@ import { SCENE_CHOICE, SCENE_CHOICE_WHY } from "../../lib/scenePref";
 import type { Exports } from "./exports";
 import { type Handover, HandoverButton } from "./handover";
 
-export const PDF_TITLE = "A report to read and file: what was traced, what it was made with, every lead with its basis and path, and your notes";
+export const PDF_TITLE = "A report to read and file: what was traced, what it was made with, and every lead with its basis and path";
 
 export function ExportMenu({
   ex,
@@ -92,6 +92,16 @@ export function ExportMenu({
               <input type="checkbox" checked={ex.scene} onChange={(e) => ex.chooseScene(e.target.checked)} />
               {SCENE_CHOICE}
             </label>
+            {ex.hasNotes && (
+              <label
+                className="export-check"
+                title="Your notes on the case, on this trace and on its addresses and transactions. They were written for you, so a report prints them only when this is ticked; it goes for the full reports, the report to hand over and the evidence bundle"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <input type="checkbox" checked={ex.withNotes} onChange={(e) => ex.setWithNotes(e.target.checked)} data-with-notes />
+                Add my notes
+              </label>
+            )}
           </div>
         </div>
         <div className="export-group" role="group" aria-labelledby={`${id}-data`}>

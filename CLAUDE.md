@@ -458,6 +458,10 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   the Accuracy page `views/AccuracyView.tsx` with `lib/accuracy.ts` (plain wording per measured row; its
   numbers only from the generated `lib/errorRates.json` and `lib/factChecks.json`, ADR-0040; a new
   error-rate row needs its wording there), `components/Tested.tsx` in the Why box, `accuracyBlocks` in reports
+- A round share instead of change (ADR-0144, TRACING.md §3.2): the sign `ct-heuristics/src/btc/split.rs`, said beside a forward Bitcoin trace
+  by `ct-service/src/splits.rs` (`TraceView::splits`) only where a label names a crime; UI `SplitRole` in `lib/model.ts`, `splitWords` in
+  `lib/meaning.ts`. How far labels can be checked: `docs/tracing/LABEL_AGREEMENT.md`, counted by `ct-labels/examples/label_agreement.rs`.
+  A name's source: `lib/namedBy.ts`, `NameFromView`; a single end before a sum of scraps: `endBeforeScraps` in `lib/story.ts` (ADR-0145)
 - Where a trace stops and what comes next (2026-12-23): `lib/goOn.ts` "Follow it further" and "Read all of its
   movements" (the same trace, higher limits; the demo says it cannot), `stoppedAtStart` and `BusyStartNote.large` in
   `lib/busyStart.ts`, `oneExchange` in `lib/story.ts`, `sameDocumentNote` in `lib/documented.ts`; `&busy=stopped` in

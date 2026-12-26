@@ -16,7 +16,8 @@ const follow = vi.hoisted(() => ({
 }));
 vi.mock("./follow", () => ({ recallFollow: follow.recall, startFollow: follow.start }));
 
-import { autoLookLead, autoLookLine, beginLook, lookFound, lookLine, lookOf, restoreLook } from "./autoLook";
+import { LOOKS_MAX, atPlace, autoLookLead, autoLookLine, autoLookPlaces, beginLook, beginLooks, lookFound, lookLine, lookOf, looksOf, restoreLook } from "./autoLook";
+import { lookBlocks } from "./report";
 
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
 /** The made-up forward trace with its largest end unnamed: a deposit address found by behaviour
@@ -54,6 +55,24 @@ describe("the look past a sweep made by itself (ADR-0077 addendum)", () => {
     expect(autoLookLead(back, first(back))).toBeNull();
     expect(autoLookLead(t, undefined)).toBeNull();
     expect(autoLookLead(t, null)).toBeNull();
+  });
+
+  it("is for every unnamed deposit address with a real part of the money, largest first after the answer's own", () => {
+    const t = unnamedSweep();
+    const i = first(t)!;
+    const own = t.leads[i]!;
+    // The same end's likeness at other addresses, by share: one address in two sweeps, one under the limit.
+    const at = (address: string, pct: bigint) => ({ ...own, address, equiv: (t.shareBase * pct) / 100n });
+    const many = { ...t, leads: [...t.leads, at("0xsmall", 4n), at("0xa", 9n), at("0xb", 6n), at("0xb", 20n), at("0xc", 7n), at("0xd", 6n)] };
+    const places = autoLookPlaces(many, i);
+    expect(places.map((p) => p.address)).toEqual([own.address, "0xb", "0xa"]);
+    expect(places).toHaveLength(LOOKS_MAX);
+    // Two sweeps into one address are one look, at the larger payment, with their whole share.
+    expect(places[1]).toMatchObject({ lead: t.leads.length + 3, share: "26.00%" });
+    // Scraps not followed are the answer's first bar: the deposit address behind them is still looked at.
+    expect(autoLookPlaces(many, null).map((p) => p.address)).toContain("0xb");
+    expect(autoLookPlaces(account(ethBackward), 0)).toEqual([]);
+    expect(atPlace({ address: "0x1234567890abcdef", share: "40.69%" }, "Looked one step further: x.")).toBe("The 40.69% at 0x1234…cdef: looked one step further: x.");
   });
 
   it("says a label as a label, in one line", () => {
@@ -135,6 +154,43 @@ describe("starting the look", () => {
     await settle();
     expect(follow.start).not.toHaveBeenCalled();
     expect(lookOf(of)).toBeNull();
+  });
+
+  it("makes several one after another, stops them all at once and keeps each with its place", async () => {
+    const at = [
+      { route, place: { address: "0xa", share: "40.00%" } },
+      { route, place: { address: "0xb", share: "20.00%" } },
+    ];
+    const of = {};
+    const done: ((v: FollowView) => void)[] = [];
+    follow.recall.mockResolvedValue(null);
+    follow.start.mockImplementation(() => task(new Promise<FollowView>((r) => done.push(r))));
+    beginLooks(of, at);
+    await settle();
+    expect(follow.start).toHaveBeenCalledTimes(1);
+    done[0]!(view());
+    await settle();
+    expect(follow.start).toHaveBeenCalledTimes(2);
+    done[1]!(view());
+    await settle();
+    expect(looksOf(of).map((l) => [l.place?.address, l.look.state])).toEqual([["0xa", "done"], ["0xb", "done"]]);
+    const kept = lookFound(of)!;
+    expect(kept.at?.address).toBe("0xa");
+    expect(kept.others?.map((o) => o.at?.address)).toEqual(["0xb"]);
+    expect(lookBlocks(kept).filter((b) => b.kind === "text")).toHaveLength(2);
+    const saved = {};
+    restoreLook(saved, JSON.parse(JSON.stringify(kept)));
+    expect(lookFound(saved)).toEqual(kept);
+    // Stopped at the first: the second is never read.
+    follow.start.mockClear();
+    const b = {};
+    beginLooks(b, at);
+    await settle();
+    const running = lookOf(b);
+    if (running?.state === "running") running.stop();
+    done[2]!(view());
+    await settle();
+    expect(follow.start).toHaveBeenCalledTimes(1);
   });
 
   it("a look stopped early or failed names nothing", async () => {
