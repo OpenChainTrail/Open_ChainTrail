@@ -34,12 +34,12 @@ export const AREA_NAMES: Record<PrivacyArea, string> = {
   rollups: "Arbitrum, OP Mainnet and Base",
   tron: "Tron",
   labels: "Labels",
-  app: "ChainTrail itself",
+  app: "OpenChainTrail itself",
 };
 
 /** An explorer's page, opened by the person at an end no label names (`lib/explorer.ts`, ADR-0086). */
 const EXPLORER_PAGE =
-  "an address's page, only when you open its link at an end no label names: in your browser, which sends the explorer the address; ChainTrail never reads the page";
+  "an address's page, only when you open its link at an end no label names: in your browser, which sends the explorer the address; OpenChainTrail never reads the page";
 
 /** Where OFAC's download address sends the file on to (checked 2026-12-20; `ct_labels::ofac`). */
 const OFAC_STORE = "wc2h-sls-prod-public-published.s3.us-gov-west-1.amazonaws.com";
@@ -162,7 +162,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
       { host: "ethereum-rpc.publicnode.com", what: "recent facts only, when no Infura key is saved" },
       {
         host: "eth-mainnet.g.alchemy.com",
-        what: "traces saved before ChainTrail read Ethereum from Alchemy",
+        what: "traces saved before OpenChainTrail read Ethereum from Alchemy",
         key: "required",
       },
       ...SOURCIFY,
@@ -249,7 +249,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
     hosts: [
       {
         host: "github.com",
-        what: "the newest address labels, from this project's releases: by itself once a week while ChainTrail is open, unless you switch it off in Settings, and when you press Look for new labels now; nothing about you or your lookups is sent",
+        what: "the newest address labels, from this project's releases: by itself once a week while OpenChainTrail is open, unless you switch it off in Settings, and when you press Look for new labels now; nothing about you or your lookups is sent",
       },
       { host: "release-assets.githubusercontent.com", what: "the same files: GitHub hands the download on to its store, which sees the request too" },
     ],

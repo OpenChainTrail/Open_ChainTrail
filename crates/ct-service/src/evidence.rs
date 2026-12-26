@@ -15,7 +15,7 @@ pub const EVIDENCE_VERSION: u32 = 1;
 /// Traces of this run whose evidence is kept in memory (the oldest are dropped).
 const KEEP: usize = 16;
 /// How [`Evidence::from_file`]'s answer begins for a file of a newer version (not damaged).
-pub(crate) const NEWER_RECORD: &str = "written by a newer version of ChainTrail";
+pub(crate) const NEWER_RECORD: &str = "written by a newer version of OpenChainTrail";
 
 /// Everything a trace read from its data source.
 #[derive(Debug, Clone)]
@@ -93,7 +93,7 @@ impl Evidence {
         }
         if head.version > EVIDENCE_VERSION {
             return Err(format!(
-                "{NEWER_RECORD} (format version {}); update ChainTrail to read it",
+                "{NEWER_RECORD} (format version {}); update OpenChainTrail to read it",
                 head.version
             ));
         }

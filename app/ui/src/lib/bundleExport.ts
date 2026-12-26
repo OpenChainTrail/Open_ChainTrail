@@ -53,7 +53,7 @@ export async function exportBundle(
     answers = bundleAnswers(got ?? { held: false, answers: [], not_kept: 0, withheld: 0 }, txs, traceRequests);
   }
   const parts: BundleParts = {
-    app: `ChainTrail${s ? ` ${statusVersion(s)}` : meta.app_version ? ` ${meta.app_version}` : ""}`,
+    app: `OpenChainTrail${s ? ` ${statusVersion(s)}` : meta.app_version ? ` ${meta.app_version}` : ""}`,
     subject: meta.settings,
     demo: isDemo(),
     made,

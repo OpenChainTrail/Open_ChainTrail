@@ -6,7 +6,7 @@ import { HTML_POLICY, escapeHtml, renderHtml } from "./html";
 import { type Block, type ReportDoc, traceReport } from "./report";
 
 const when = new Date(1_764_100_000_000);
-const doc = (blocks: Block[], title = "Case report: Test"): ReportDoc => ({ title, footer: "ChainTrail · footer", generatedAt: when, appVersion: null, blocks });
+const doc = (blocks: Block[], title = "Case report: Test"): ReportDoc => ({ title, footer: "OpenChainTrail · footer", generatedAt: when, appVersion: null, blocks });
 
 /** Every piece of text a block prints, in order. */
 function texts(blocks: Block[]): string[] {

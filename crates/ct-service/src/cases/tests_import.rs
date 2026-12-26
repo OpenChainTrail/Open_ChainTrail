@@ -179,7 +179,7 @@ fn a_file_that_is_not_a_case_export_says_so_first() {
     let zeros = format!("[{}0]", "0,".repeat(200_000));
     let e = s.import(zeros.as_str()).unwrap_err();
     assert!(
-        e.message.contains("not a ChainTrail case export file"),
+        e.message.contains("not an OpenChainTrail case export file"),
         "{}",
         e.message
     );

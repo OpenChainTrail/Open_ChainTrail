@@ -1,10 +1,10 @@
 # Third-party notices
 
-ChainTrail is licensed under the Apache License 2.0 (see LICENSE). It includes the third-party software below, each under its own licence. Every component is used unmodified; its source is available at the address given.
+OpenChainTrail is licensed under the Apache License 2.0 (see LICENSE). It includes the third-party software below, each under its own licence. Every component is used unmodified; its source is available at the address given.
 
 ## Address label data
 
-The app includes the address label packs of data/labels. Each label names its source; a label is that source's attribution, not proof. The data is used under the licences below; packs were filtered to the supported chains and converted to ChainTrail's format. Details per source: data/labels/SOURCES.md.
+The app includes the address label packs of data/labels. Each label names its source; a label is that source's attribution, not proof. The data is used under the licences below; packs were filtered to the supported chains and converted to OpenChainTrail's format. Details per source: data/labels/SOURCES.md.
 
 - Contains public sector information licensed under the Open Government Licence v3.0 (UK sanctions list, https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
 - Consolidated list of persons, groups and entities subject to EU financial sanctions: © European Union, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
@@ -158,7 +158,7 @@ The app includes the address label packs of data/labels. Each label names its so
 | uk-sanctions | https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml | Open Government Licence v3.0 (contains public sector information licensed under it) |
 | uniswap | https://github.com/Uniswap/docs/blob/5de2d36057d29ad7d5323787f9cc62208daed652/content/protocols/v2/deployments.mdx | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from Uniswap/docs (MIT) |
 | velora | https://github.com/VeloraDEX/docs/blob/246ad6d464f835e7ecec1693aecdab75bf02ad24/resources/contracts.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from VeloraDEX/docs (MIT) |
-| walletexplorer-published-groups | https://www.walletexplorer.com/info | Addresses only, read from the site's own CSV export (facts, attributed to the site); the name is ChainTrail's own match (ADR-0107) |
+| walletexplorer-published-groups | https://www.walletexplorer.com/info | Addresses only, read from the site's own CSV export (facts, attributed to the site); the name is OpenChainTrail's own match (ADR-0107) |
 | walletexplorer-wallets | https://www.walletexplorer.com/info | Addresses and the wallet's name only, read from the site's own CSV export (facts, attributed to the site); built in by the owner's decisions (ADR-0063 addenda of 2026-12-19) |
 | wanchain | https://docs.wanchain.org/ | Stated by the service so that anyone can pay into it; only the addresses and what the service calls them are taken (facts) |
 | wbtc-custody | https://etherscan.io/address/0xe5a5f138005e19a3e6d0fe68b039397eeef2322b#readContract | Read from the Ethereum ledger (public facts) |

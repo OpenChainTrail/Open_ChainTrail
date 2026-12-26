@@ -67,14 +67,14 @@ OTHER_MIN = 5
 LEDGER = "https://registry.opendata.aws/aws-public-blockchain/"
 ADR = "ADR-0135"
 
-SHARED = ("That this address belongs to the wallet is ChainTrail's own match: it was spent together, directly "
+SHARED = ("That this address belongs to the wallet is OpenChainTrail's own match: it was spent together, directly "
           "or through other addresses, with the wallet's other addresses. Most addresses of a service's wallet "
           "are deposit addresses it gave its customers: the service holds the coins, the customer is whoever "
           "was given the address. A grouping by shared spending can join another owner's addresses to a wallet.")
 PACKS = {
     "ledger-wallets": {
-        "title": "Services' Bitcoin wallets named from the whole ledger (ChainTrail's own match)",
-        "publisher": "ChainTrail (the grouping is read from the Bitcoin ledger; what each name rests on is in its note)",
+        "title": "Services' Bitcoin wallets named from the whole ledger (OpenChainTrail's own match)",
+        "publisher": "OpenChainTrail (the grouping is read from the Bitcoin ledger; what each name rests on is in its note)",
         "licence": "Ledger facts; each name rests on what its note says: an address the service publishes, an "
                    "official list, a built-in label or a dated public event (ADR-0135)",
         "basis": "derived",
@@ -82,13 +82,13 @@ PACKS = {
         "what": "A wallet is named where it holds an address the service publishes itself or an official list "
                 "names, labels the built-in packs already carry, or the trace of a dated public event; each "
                 "set's note says which.",
-        "caution": "ChainTrail's own match, not the service's statement. The wallet this address is in is named "
+        "caution": "OpenChainTrail's own match, not the service's statement. The wallet this address is in is named "
                    "for the reason given with the label. " + SHARED + " If the name the match rests on is wrong, "
                    "so is this one.",
     },
     "ledger-wallets-reported": {
         "title": "Bitcoin wallets a third party's public pages name, completed from the whole ledger",
-        "publisher": "ChainTrail (the grouping is read from the Bitcoin ledger; the names are Arkham Intelligence's, "
+        "publisher": "OpenChainTrail (the grouping is read from the Bitcoin ledger; the names are Arkham Intelligence's, "
                      "read from its public pages by a person)",
         "licence": "Ledger facts and the name of a service, as a third party's public page states it for one or a "
                    "few addresses (facts, attributed to it; opened one at a time by a person, nothing read by a "

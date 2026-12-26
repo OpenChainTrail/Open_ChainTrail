@@ -81,7 +81,7 @@ pub(super) fn describe(bytes: &[u8], keys: &[PublicKey]) -> Result<Described, St
     let envelope: Envelope = serde_json::from_slice(bytes).map_err(unreadable)?;
     if !signed_by_one(&envelope, keys) {
         return Err(
-            "it does not carry the signature this version of ChainTrail asks for".to_string(),
+            "it does not carry the signature this version of OpenChainTrail asks for".to_string(),
         );
     }
     let head: Head = serde_json::from_str(&envelope.signed).map_err(unreadable)?;

@@ -289,7 +289,7 @@ def write_pack(groups, pools, commit, date, low, high, out_dir):
         'id = "mining-pools-chain"',
         'title = "Bitcoin mining pools: payout addresses read from the chain"',
         f"source = {q(REPO + '/tree/' + commit + '/pools')}",
-        'publisher = "ChainTrail, from the Bitcoin ledger; pool tags from bitcoin-data/mining-pools"',
+        'publisher = "OpenChainTrail, from the Bitcoin ledger; pool tags from bitcoin-data/mining-pools"',
         'licence = "MIT (pool tags, bitcoin-data/mining-pools); the payouts are read from the ledger"',
         f"as_of = {q(date)}",
         "description = " + q(

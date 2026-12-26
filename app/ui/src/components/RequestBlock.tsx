@@ -155,7 +155,7 @@ export function RequestBlock({ view, node, lead }: { view: TraceView; node: Grap
   };
 
   const text = [
-    "ChainTrail trace summary. This is a lead, not proof: check it before acting on it.",
+    "OpenChainTrail trace summary. This is a lead, not proof: check it before acting on it.",
     `Generated: ${formatUtc(Date.now() / 1000)}`,
     `Trace: ${forward ? "forward" : "backward"} from ${r.seed} (${formatBtc(r.seed_amount, 8)} BTC)`,
     `Lead: ${lead.title}${lead.category ? ` (${leadCategory(lead)})` : ""}`,

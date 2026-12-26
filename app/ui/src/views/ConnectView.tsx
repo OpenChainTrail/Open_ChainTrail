@@ -222,7 +222,7 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
         <header style={{ display: "grid", gap: 6 }}>
           <h1>Are these wallets connected?</h1>
           <p className="lede muted">
-            Paste addresses of one chain. ChainTrail reads what each of them did and looks for signs that one person holds them.
+            Paste addresses of one chain. OpenChainTrail reads what each of them did and looks for signs that one person holds them.
           </p>
         </header>
         <form className="panel connect-form" ref={form} onSubmit={submit}>
@@ -291,7 +291,7 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
               </label>
             </div>
             <p className="small muted">
-              Where yours are not joined directly, ChainTrail goes on through wallets you did not paste.
+              Where yours are not joined directly, OpenChainTrail goes on through wallets you did not paste.
               {!("message" in typed) && ` This can take ${reachTime(typed.wallets)}, and Stop keeps what was found.`} A link more than{" "}
               {USUAL_REACH.steps} steps out is less sure and is marked Low.
             </p>
@@ -505,7 +505,7 @@ function Others({ view, others: o, marks: m, onCompare }: { view: Compared; othe
         <Basis claim={o.claim} /> {o.claim.kind !== "fact" && <Meter confidence={o.claim.confidence} />}
       </summary>
       <p className="callout">
-        <strong>How this can be wrong.</strong> Nobody pasted {o.count === 1 ? "this wallet" : "these wallets"}: ChainTrail's own
+        <strong>How this can be wrong.</strong> Nobody pasted {o.count === 1 ? "this wallet" : "these wallets"}: OpenChainTrail's own
         conclusion, not a fact. {canBeWrong(o.kinds).join(" ")}
       </p>
       {added > 0 && (

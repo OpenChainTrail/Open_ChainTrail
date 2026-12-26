@@ -133,7 +133,7 @@ export function freezeReadingParts(r: FreezeReading, who = `the address the trac
         : r.state === "unsure"
           ? `whether it was on ${r.issuer}'s freeze list is not known (the sources disagreed)`
           : `${r.issuer}'s freeze list was not read`;
-  const read = `ChainTrail read ${who} on ${formatUtc(r.readAt)}: ${held}, and ${listed}.`;
+  const read = `OpenChainTrail read ${who} on ${formatUtc(r.readAt)}: ${held}, and ${listed}.`;
   const basis = `Read then from the token's contract${r.source ? ` as ${r.source} answered` : ""}: both can change at any time, and neither says who holds the address.`;
   const act =
     r.state === "frozen" || r.amount === 0n
@@ -167,7 +167,7 @@ export function freezeRouteBlocks(t: Trace, reading?: FreezeReading | "not_read"
     {
       kind: "callout",
       tone: "caution",
-      text: `${unread}${token.issuer} can freeze ${token.symbol} at an address on an official request. ${paid ? `${went} (${paid})` : went} and any address still holding traced funds may hold ${token.symbol} now: ChainTrail's address page reads the balance and ${token.issuer}'s freeze list when it is opened. Ask quickly: funds can move at any time.`,
+      text: `${unread}${token.issuer} can freeze ${token.symbol} at an address on an official request. ${paid ? `${went} (${paid})` : went} and any address still holding traced funds may hold ${token.symbol} now: OpenChainTrail's address page reads the balance and ${token.issuer}'s freeze list when it is opened. Ask quickly: funds can move at any time.`,
     },
   ];
 }

@@ -13,7 +13,7 @@ body:
     id: address
     attributes:
       label: Address
-      description: The address that has no name in ChainTrail.
+      description: The address that has no name in OpenChainTrail.
     validations:
       required: true
   # A text field, not a list: the app's link fills it in, and GitHub fills only text fields from a link (ADR-0129).

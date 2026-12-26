@@ -4,14 +4,14 @@
 id = "named-wallets-reported"
 title = "Services' wallets a third party's public pages name, tested one by one"
 source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0135-services-wallets-named-from-the-whole-ledger.md"
-publisher = "ChainTrail (the names are Arkham Intelligence's, read from its public pages by a person; the tests are read from the ledgers)"
+publisher = "OpenChainTrail (the names are Arkham Intelligence's, read from its public pages by a person; the tests are read from the ledgers)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it for an address (facts, attributed to it; opened one at a time by a person, nothing fetched by a program; ADR-0135)"
 as_of = "2026-12-25"
-description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what ChainTrail read on the ledger beside the name. Where ChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 97 addresses of 46 services."
+description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 97 addresses of 46 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
-caution = "Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What ChainTrail read on the ledger beside the name is in the note."
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What OpenChainTrail read on the ledger beside the name is in the note."
 named_by = "Arkham Intelligence"
 
 [[group]]
@@ -48,7 +48,7 @@ category = "gambling"
 confidence = "low"
 role = "wallet that collects customers' deposits"
 note = "2 of the 12 Ethereum deposit addresses of BC.Game that run on Tron with the same key pay it."
-caution = "Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What ChainTrail read on the ledger beside the name is in the note. Low: one sign only, so this name never ends a trace."
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What OpenChainTrail read on the ledger beside the name is in the note. Low: one sign only, so this name never ends a trace."
 tron = [
     "TC2HpoDr6T4eiBmmYbSTm2NkJ7JTNjNUxT",
     "TNLqH5t3PnWZRqqEzQ7cNUqgFqGn1fsLsw",
@@ -113,7 +113,7 @@ category = "gambling"
 confidence = "low"
 role = "wallet that collects customers' deposits"
 note = "The one deposit address that Arkham Intelligence's public page names as BetFury's is emptied into it; one deposit address is little to go by."
-caution = "Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What ChainTrail read on the ledger beside the name is in the note. Low: one sign only, so this name never ends a trace."
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What OpenChainTrail read on the ledger beside the name is in the note. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0x52a258ed593c793251a89bfd36cae158ee9fc4f8",
 ]
@@ -191,7 +191,7 @@ ethereum = [
 entity = "ChangeNOW"
 category = "swap_service"
 role = "hot wallet"
-note = "Arkham Intelligence's public page names this address as the service's own; 31,389 deposit addresses are emptied into it on the ledger. ChainTrail's own study gave it the same name before the page was read."
+note = "Arkham Intelligence's public page names this address as the service's own; 31,389 deposit addresses are emptied into it on the ledger. OpenChainTrail's own study gave it the same name before the page was read."
 tron = [
     "TSBHPFbPUUntP8d3mZ4KzdCNJnFJDsDGCq",
 ]
@@ -273,7 +273,7 @@ category = "gambling"
 confidence = "low"
 role = "wallet that collects customers' deposits"
 note = "The one deposit address that Arkham Intelligence's public page names as Dicey's is emptied into it; one deposit address is little to go by."
-caution = "Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What ChainTrail read on the ledger beside the name is in the note. Low: one sign only, so this name never ends a trace."
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What OpenChainTrail read on the ledger beside the name is in the note. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0xc97d453fc87b5e4c82f755aa460da5f984b5d9d4",
 ]
@@ -573,7 +573,7 @@ entity = "Shakepay"
 confidence = "low"
 role = "hot wallet"
 note = "Arkham Intelligence's public page names three addresses that fund it as Shakepay's; our own test of it showed nothing either way."
-caution = "Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What ChainTrail read on the ledger beside the name is in the note. Low: one sign only, so this name never ends a trace."
+caution = "Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What OpenChainTrail read on the ledger beside the name is in the note. Low: one sign only, so this name never ends a trace."
 bitcoin = [
     "3GVTZpqjdk9rXmXfuc8dN9BGDP7vhEQ3Jz",
 ]

@@ -37,7 +37,7 @@ describe("label basis wording", () => {
     const ours = { ...base, entity: "Gemini", basis: "derived" as const, role: "sending wallet of a Gemini withdrawal" };
     expect(basisTag(ours)).toBe("Our match");
     expect(labelStatement(ours)).toBe(
-      "ChainTrail matched this address to Gemini (sending wallet of a Gemini withdrawal) by reading on the ledger the transactions a document names. It is the app's own inference, not the document's or Gemini's statement: a lead, not proof.",
+      "OpenChainTrail matched this address to Gemini (sending wallet of a Gemini withdrawal) by reading on the ledger the transactions a document names. It is the app's own inference, not the document's or Gemini's statement: a lead, not proof.",
     );
     expect(labelStatement(ours)).not.toMatch(/official|authority/i);
   });

@@ -119,7 +119,7 @@ def write(found, left, as_of, out_dir):
         f"id = {q(PACK)}",
         f"title = {q('Deposit contracts on Ethereum, known by their code')}",
         f"source = {q(SOURCE)}",
-        f"publisher = {q('Counted on the Ethereum ledger by the ChainTrail project')}",
+        f"publisher = {q('Counted on the Ethereum ledger by the OpenChainTrail project')}",
         f"licence = {q('Ledger facts')}",
         f"as_of = {q(as_of)}",
         "description = " + q(

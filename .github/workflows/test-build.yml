@@ -113,11 +113,11 @@ jobs:
             Linux)
               # Listed to a file first: grep -q ending the pipe early would fail it (pipefail).
               dpkg-deb -c "$OUT"/bundle/deb/*.deb > "$RUNNER_TEMP/deb.txt"
-              grep -q 'usr/lib/ChainTrail/chaintrail-address-sets.bin$' "$RUNNER_TEMP/deb.txt" \
+              grep -q 'usr/lib/OpenChainTrail/chaintrail-address-sets.bin$' "$RUNNER_TEMP/deb.txt" \
                 || { echo "::error::the .deb does not install chaintrail-address-sets.bin"; exit 1; } ;;
             macOS)
-              cmp "$sets" "$OUT/bundle/macos/ChainTrail.app/Contents/Resources/chaintrail-address-sets.bin" \
-                || { echo "::error::ChainTrail.app does not hold the address sets the build made"; exit 1; } ;;
+              cmp "$sets" "$OUT/bundle/macos/OpenChainTrail.app/Contents/Resources/chaintrail-address-sets.bin" \
+                || { echo "::error::OpenChainTrail.app does not hold the address sets the build made"; exit 1; } ;;
           esac
           echo "$(wc -c < "$sets") bytes of address sets beside the program and in the installer"
       # The Intel build is made on an Apple Silicon runner: check it is Intel code.

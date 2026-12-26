@@ -79,7 +79,7 @@ export function GlossaryView({ term }: { term?: string }) {
         <header style={{ display: "grid", gap: 8 }}>
           <h1>Glossary</h1>
           <p className="muted" style={{ maxWidth: "70ch" }}>
-            What the words in ChainTrail mean. Words with a dotted underline elsewhere in the app open their meaning in
+            What the words in OpenChainTrail mean. Words with a dotted underline elsewhere in the app open their meaning in
             place and link here. Where the app decides something by a rule, the rule is shown under the word with the
             thresholds the code applies.
           </p>
