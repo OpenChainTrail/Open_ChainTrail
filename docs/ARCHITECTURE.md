@@ -131,6 +131,27 @@ trace board shows it in tabs: at the Standard level <!-- tabs:standard -->Story,
 level <!-- tabs:advanced -->Story, Graph, Route, River, 3D and Timeline<!-- /tabs --> (`levelViews` in `lib/boardView.ts`). Reports come out as PDF, HTML or Excel from the same blocks (`lib/report.ts`
 and its writers). `?mock=1` runs the UI on recorded fixtures with no network.
 
+## What is said beyond the route
+
+A trace ends where a label, a rule or a limit ends it. These parts name an end or carry it on; each states its own
+source and confidence, and each has its decision record.
+
+| Part | Rule in | Read and said by | Record |
+|---|---|---|---|
+| A company's key in a shared-signature Bitcoin address names it | `ct-heuristics/src/btc/company_key.rs` | `ct-trace/src/btc/keys.rs` | ADR-0132 |
+| One key on several chains carries a label across | `ct-heuristics/src/one_key.rs` | `ct-trace/src/same_key.rs` | ADR-0133 |
+| Ethereum deposit contracts named by their code | `data/labels/deposit-contracts.toml` | `ct-trace/src/account/deposit_code.rs` | ADR-0127 |
+| A payment known by the address its change comes back to | `data/labels/change-addresses.toml` | `change_to_service` in `ct-trace/src/btc.rs` | ADR-0149 |
+| A swap network's vault known by its own notes | `ct-heuristics/src/btc/swap_vault.rs` | `ct-service/src/swap_vault.rs` | ADR-0148 |
+| Swaps through THORChain, NEAR Intents and Bridgers, from their public records | `ct-core/src/{swap,intents,bridgers}.rs` | `ct-service/src/swaps.rs`, `swaps/` | ADR-0104, 0125, 0147 |
+| The payout FixedFloat or SideShift possibly made for a payment | `ct-heuristics/src/{payout_match,listed_swap}.rs` | `ct-service/src/payout_match.rs` | ADR-0134, 0143 |
+| "Are these wallets connected?" | `ct-heuristics/src/btc/connect.rs`, `account/connect.rs` | `ct-service/src/connect.rs` | ADR-0115 |
+
+Jobs on GitHub keep the project running between releases: a signed label file every day, which the app looks for once a
+week (`tools/publish_labels.py`, `ct-service/src/label_update.rs`, ADR-0130; a correction may only take away or lower at once,
+[LABEL_CORRECTIONS.md](LABEL_CORRECTIONS.md)), one stored payment per chain traced live each day
+(`tools/live_check.py`) and a watch over every schedule (`tools/watch_jobs.py`, ADR-0131).
+
 ## Data model
 
 Two transaction models, one graph.
