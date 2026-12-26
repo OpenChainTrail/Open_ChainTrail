@@ -345,7 +345,7 @@ fn update_text(look: &LabelLookView, now: &LabelUpdateView) -> Result<String> {
             if f.kept_built_in > 0 {
                 writeln!(
                     msg,
-                    "{} of them can only be read by a newer version of ChainTrail; here the built-in ones stay in use.",
+                    "{} of them can only be read by a newer version of OpenChainTrail; here the built-in ones stay in use.",
                     f.kept_built_in
                 )?;
             }
@@ -360,7 +360,7 @@ fn update_text(look: &LabelLookView, now: &LabelUpdateView) -> Result<String> {
         LabelLookOutcome::NeedsNewerVersion => {
             writeln!(
                 msg,
-                "Newer labels need a newer version of ChainTrail; the labels in use stay as they are, {}.",
+                "Newer labels need a newer version of OpenChainTrail; the labels in use stay as they are, {}.",
                 day(now.labels_of)
             )?;
         }
@@ -371,7 +371,7 @@ fn update_text(look: &LabelLookView, now: &LabelUpdateView) -> Result<String> {
         ),
     }
     if let Some(v) = &now.newer_version {
-        writeln!(msg, "ChainTrail {} is out: {}", v.version, v.page)?;
+        writeln!(msg, "OpenChainTrail {} is out: {}", v.version, v.page)?;
     }
     Ok(msg)
 }
@@ -478,13 +478,13 @@ mod tests {
             "of 2026-12-27 are in use",
             "137 packs, 5 of them",
             "1 of them can only",
-            "ChainTrail 0.2.0 is out",
+            "OpenChainTrail 0.2.0 is out",
         ] {
             assert!(new.contains(part), "{new}");
         }
         let later = update_text(&look(LabelLookOutcome::NeedsNewerVersion, None), &now).unwrap();
         assert!(
-            later.contains("need a newer version of ChainTrail"),
+            later.contains("need a newer version of OpenChainTrail"),
             "{later}"
         );
     }

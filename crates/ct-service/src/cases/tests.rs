@@ -507,7 +507,7 @@ async fn a_damaged_trace_is_refused_in_plain_words() {
     assert_eq!(e.kind, ErrorKind::InvalidInput);
     assert!(
         e.message.starts_with(
-            "The saved trace t1 cannot be opened: its file is damaged or was changed outside ChainTrail (a link of its graph"
+            "The saved trace t1 cannot be opened: its file is damaged or was changed outside OpenChainTrail (a link of its graph"
         ),
         "{}",
         e.message
@@ -620,7 +620,7 @@ async fn a_trace_whose_amounts_do_not_add_up_is_refused() {
     assert!(
         e.message.starts_with(
             "The saved trace t1 cannot be opened: its file is damaged or was changed outside \
-             ChainTrail (its amounts do not add up: its leads, fees and small branches come to \
+             OpenChainTrail (its amounts do not add up: its leads, fees and small branches come to \
              11 BTC, while it traced 1 BTC). Run it again"
         ),
         "{}",

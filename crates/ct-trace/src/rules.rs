@@ -569,7 +569,7 @@ fn named_by_others() -> Vec<Rule> {
                       shown by the first payment out of the address."
                 .into(),
             thresholds: vec![
-                "The key is on ChainTrail's list: every address seen with it that had a name already was one \
+                "The key is on OpenChainTrail's list: every address seen with it that had a name already was one \
                  service's. The address has as many keys as the service's others, as many must sign, and every \
                  listed key is among them; the script shown gives this very address."
                     .into(),
@@ -821,7 +821,7 @@ fn amounts_and_accounts() -> Vec<Rule> {
                 .into(),
             thresholds: vec![
                 format!(
-                    "The code is on ChainTrail's list: at least {DEPOSIT_CODE_MIN_PAYING} contracts with it were seen \
+                    "The code is on OpenChainTrail's list: at least {DEPOSIT_CODE_MIN_PAYING} contracts with it were seen \
                      paying, and at least {DEPOSIT_CODE_SAME_SERVICE_PERCENT}% of those paid wallets of one service \
                      (where no label names it: one wallet). Parts of protocols, and code that several services \
                      share, are left out. Ethereum only."
@@ -1052,7 +1052,7 @@ fn in_the_services_list() -> Rule {
                   went in and came out. One of them has exactly this payment's amount at that time."
             .into(),
         thresholds: vec![
-            "SideShift's list names no address and no transaction, and reaches back an hour or two. ChainTrail's \
+            "SideShift's list names no address and no transaction, and reaches back an hour or two. OpenChainTrail's \
              project has saved it several times an hour since 24 December 2026."
                 .into(),
             format!(

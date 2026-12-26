@@ -121,17 +121,17 @@ export function shortFactsBlock(t: Trace, ctx: TraceContext, demo = isDemo()): B
   const detail = name ? `${f.detail} ${name}` : f.detail;
   const said: Record<string, { tone: Tone; then: string }> = {
     Checked: { tone: "good", then: "" },
-    "Wrong facts": { tone: "bad", then: " Run the trace again in ChainTrail before handing anything over." },
+    "Wrong facts": { tone: "bad", then: " Run the trace again in OpenChainTrail before handing anything over." },
     "Partly checked": { tone: "caution", then: " The full report lists what could not be checked." },
     // Every fact of the answer checked, the rest not: said as that, and what a full check adds.
-    "Answer's facts checked": { tone: "info", then: " “Verify facts” in ChainTrail checks every fact the trace read." },
+    "Answer's facts checked": { tone: "info", then: " “Verify facts” in OpenChainTrail checks every fact the trace read." },
     // Both ways of it: no check was run, or one that could check nothing.
     "Not checked": {
       tone: "caution",
-      then: " Press “Verify facts” in ChainTrail and save the report again before handing this over.",
+      then: " Press “Verify facts” in OpenChainTrail and save the report again before handing this over.",
     },
   };
-  const s = said[f.value] ?? { tone: "caution" as Tone, then: " Run “Verify facts” in ChainTrail and save the report again." };
+  const s = said[f.value] ?? { tone: "caution" as Tone, then: " Run “Verify facts” in OpenChainTrail and save the report again." };
   // The demo's report is not to be handed over at all (its first page says so): no advice on
   // what to do before handing it over.
   if (demo) return { kind: "callout", tone: s.tone, text: `Were the facts checked? ${f.value}. ${detail}` };

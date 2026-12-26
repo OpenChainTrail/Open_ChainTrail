@@ -159,7 +159,7 @@ export function chainNote(chain: Chain): string {
   if (chain === "bitcoin") return "";
   return chain === "tron"
     ? "On Tron only one key that signed for two accounts joins them. Full control of one over another is shown as a fact, everything else as dealings."
-    : `On ${CHAIN_NAMES[chain]} ChainTrail has no tested sign that proves one owner, so it joins no wallets and lists who dealt with whom.`;
+    : `On ${CHAIN_NAMES[chain]} OpenChainTrail has no tested sign that proves one owner, so it joins no wallets and lists who dealt with whom.`;
 }
 const unproven = (v: ConnectView) => (v.chain === "bitcoin" ? "" : ` ${chainNote(v.chain)}`);
 
@@ -172,7 +172,7 @@ export function underHeadline(v: ConnectView): string {
       if (byKey(v))
         return `Whoever held ${v.links.filter((l) => l.kind === "one_key").length === 1 ? "that key" : "such a key"} could move the funds of each at the time. That is proof of control, not of one person: a service holds the keys of many customers, and a thief can take an owner's rights.${out.length === 0 ? "" : ` ${walletsText(out, marks(v))} ${out.length === 1 ? "is" : "are"} not joined by any key that was seen.`}`;
       const rest = out.length === 0 ? "" : ` ${walletsText(out, marks(v))} ${out.length === 1 ? "does" : "do"} not fit in by any strong sign.`;
-      return `This is ChainTrail's own conclusion from public payments, not a fact. Who the owner is, the chain does not say.${rest}`;
+      return `This is OpenChainTrail's own conclusion from public payments, not a fact. Who the owner is, the chain does not say.${rest}`;
     }
     case "weak":
       if (v.controls.length > 0) return CONTROL_LIMIT;
@@ -323,7 +323,7 @@ export function activityText(a: ConnectAddressView): string {
 
 /** How far the search further out went, in one sentence. */
 export function searchText(s: ConnectSearchView): string {
-  const read = `ChainTrail also read ${plural(s.read, "wallet")} you did not paste`;
+  const read = `OpenChainTrail also read ${plural(s.read, "wallet")} you did not paste`;
   switch (s.end) {
     case "joined":
       return `${read}, and through them all of yours are joined.`;

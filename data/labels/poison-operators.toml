@@ -3,14 +3,14 @@
 id = "poison-operators"
 title = "Wallets that run copied addresses (address poisoning)"
 source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md"
-publisher = "ChainTrail (read from the ledger)"
+publisher = "OpenChainTrail (read from the ledger)"
 licence = "Ledger facts; found by the project's own test (ADR-0137, addendum)"
 as_of = "2026-12-25"
 description = "251 Ethereum wallets that hand a little ether to 20 or more wallets, at least 10 of them and a fifth of all made to look like an address that the person they then write to had paid before. Tested on six periods not used to make the rule, from June 2025 to December 2026: none found by chance. And 14 Tron wallets that made the first payment to many such copies: they set up 252 of 300 copies picked at random on 10 to 12 December 2026 and none of 600 ordinary wallets."
 category = "scam"
 confidence = "medium"
 basis = "derived"
-caution = "ChainTrail's own finding from how the wallet behaves, not a report or a ruling. It says what the wallet did on the days named, not who holds it, and the wallets listed are not one operator's. That it paid for copied addresses does not show that any one payment was stolen."
+caution = "OpenChainTrail's own finding from how the wallet behaves, not a report or a ruling. It says what the wallet did on the days named, not who holds it, and the wallets listed are not one operator's. That it paid for copied addresses does not show that any one payment was stolen."
 
 [[group]]
 entity = "Address poisoning"

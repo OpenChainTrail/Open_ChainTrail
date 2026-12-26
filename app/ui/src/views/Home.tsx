@@ -315,12 +315,12 @@ export function Home({ onLookup, lookupError = null, unknownLink = false }: { un
         <header style={{ display: "grid", gap: 14 }}>
           {unknownLink && (
             <p className="muted" role="status">
-              That link does not lead to a page of ChainTrail, so this is the start page. Paste the address or transaction below.
+              That link does not lead to a page of OpenChainTrail, so this is the start page. Paste the address or transaction below.
             </p>
           )}
           <h1>Where did the money go?</h1>
           <p className="lede">
-            Paste a Bitcoin, Ethereum or Tron transaction or address. ChainTrail follows the money and shows how sure it
+            Paste a Bitcoin, Ethereum or Tron transaction or address. OpenChainTrail follows the money and shows how sure it
             is of each step. {/* A sentence, not a card: a card pushed the documented cases off the first screen. */}
             <a href={href({ page: "connect" })}>Several wallets? See if they are connected</a>
           </p>

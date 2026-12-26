@@ -1,4 +1,4 @@
-# Installing and running ChainTrail
+# Installing and running OpenChainTrail
 
 The [README](../README.md#download) has the short way: download, check, open. This page has the rest.
 
@@ -9,7 +9,7 @@ The [README](../README.md#download) has the short way: download, check, open. Th
 - **Where it was built.** With the GitHub CLI, `gh attestation verify <installer> --repo <owner>/<repo>` shows that
   the file was built in this repository by the [release workflow](../.github/workflows/release.yml). The release
   notes give the command in full. Delete a file that fails either check.
-- **macOS says the app is damaged.** `xattr -dr com.apple.quarantine /Applications/ChainTrail.app` takes macOS's
+- **macOS says the app is damaged.** `xattr -dr com.apple.quarantine /Applications/OpenChainTrail.app` takes macOS's
   download mark off that one app, so macOS stops checking it. Do this only for an app from a checked download.
 - **Which installer.** Macs with an Intel processor take the `x64` `.dmg`, Apple Silicon Macs the `aarch64` one.
 - **A build with a higher number is already installed.** Development builds made before the first release had higher
@@ -69,7 +69,7 @@ repeats come from the cache.
 
 To trace your own transaction, paste its id into the search box. On Bitcoin, use *Trace this output*, or trace the
 whole transaction. On Ethereum and Tron, use *Where it went* or *Where it came from* on the transfer you care about.
-Click a lead to see its path and why ChainTrail believes it.
+Click a lead to see its path and why OpenChainTrail believes it.
 
 *Verify facts* checks the on-chain facts the trace read against independent sources, live, and lists what it could
 not check as not verified. Labels and inferences are not facts, and the check does not raise their confidence.

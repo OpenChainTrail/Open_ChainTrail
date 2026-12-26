@@ -818,7 +818,7 @@ WG_HEAD = re.compile(r'^"?#Wallet ([0-9a-f]{16})\. Updated to block (\d+) '
 # persons' addresses at exchanges.
 WG_SERVICE_KINDS = {"exchange", "swap_service", "gambling", "mixer", "darknet", "payment_processor",
                     "wallet_service", "unknown_service", "bridge", "defi"}
-WG_CAUTION = ("ChainTrail's own match, not the exchange's statement and not WalletExplorer.com's name: the "
+WG_CAUTION = ("OpenChainTrail's own match, not the exchange's statement and not WalletExplorer.com's name: the "
               "site groups this address into one wallet with addresses the exchange publishes as its own "
               "(spent together with one of them, directly or through other addresses, at any time), and "
               "gives that wallet no name. Most addresses of such a wallet are deposit addresses the exchange "
@@ -1053,9 +1053,9 @@ def write_wg(out_dir, directory):
         f'id = "{WG_PACK}"',
         'title = "Wallets WalletExplorer.com groups without a name, named from addresses an exchange publishes"',
         f"source = {toml_str(WE_SITE + '/info')}",
-        'publisher = "ChainTrail (the grouping is WalletExplorer.com\'s, the name is from the exchange\'s own list)"',
+        'publisher = "OpenChainTrail (the grouping is WalletExplorer.com\'s, the name is from the exchange\'s own list)"',
         'licence = "Addresses only, read from the site\'s own CSV export (facts, attributed to the site); the '
-        'name is ChainTrail\'s own match (ADR-0107)"',
+        'name is OpenChainTrail\'s own match (ADR-0107)"',
         f'as_of = "{as_of}"',
         "description = " + toml_str(
             "WalletExplorer.com joins Bitcoin addresses into one wallet when they are spent together, and "

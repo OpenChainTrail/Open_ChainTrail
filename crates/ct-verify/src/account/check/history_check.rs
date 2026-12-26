@@ -261,7 +261,7 @@ fn later_note(h: &History, after: &Missing<'_>, source: &str, asset: &str) -> (S
         Some(tip) => (
             Severity::Unverified,
             format!(
-                "{source} lists {} after the last one the trace read for this address (block {}) and before the tip it recorded as it ended (block {tip}): {list}. This recording was made before ChainTrail kept how far each history was read, so whether {} arrived before the trace read the address or after cannot be told; not counted as wrong",
+                "{source} lists {} after the last one the trace read for this address (block {}) and before the tip it recorded as it ended (block {tip}): {list}. This recording was made before OpenChainTrail kept how far each history was read, so whether {} arrived before the trace read the address or after cannot be told; not counted as wrong",
                 if one { "a movement" } else { "movements" },
                 h.reach,
                 if one { "it" } else { "they" },

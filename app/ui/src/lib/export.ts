@@ -235,7 +235,7 @@ export function provenance(view: AnyTrace, s: StatusView | null, generated = new
   return {
     ...(demo ? { demo: DEMO_FILE } : {}),
     generated_at: formatUtc(generated.getTime() / 1000),
-    app: "ChainTrail",
+    app: "OpenChainTrail",
     app_version: d?.app_version ?? s?.version ?? null,
     data_source:
       d?.source ??
@@ -514,8 +514,8 @@ export function exportPng(view: AnyTrace, dataUrl: string, drawnNote: string): P
       .slice(0, PNG_LEADS);
     const account = t.chain !== "bitcoin";
     const lines = [
-      `ChainTrail trace${account ? ` (${t.chain})` : ""}: ${t.direction} from ${t.seed}`,
-      `Traced amount ${exact(t, t.seedAmount)}. ${meta.traced_at ? `Traced ${meta.traced_at}` : `Generated ${meta.generated_at}`}${meta.app_version ? ` with ChainTrail ${meta.app_version}` : ""}${meta.data_source ? ` from ${meta.data_source}` : ""}${meta.chain_tip !== null ? `, chain tip block ${meta.chain_tip}` : ""}${meta.label_data?.digest ? `, label data SHA3 ${meta.label_data.digest.slice(0, 16)}…${meta.label_data.label_file ? ` (${fetchedPacksNote(meta.label_data.label_file, true)})` : ""}` : ""}. Settings: ${meta.settings}.`,
+      `OpenChainTrail trace${account ? ` (${t.chain})` : ""}: ${t.direction} from ${t.seed}`,
+      `Traced amount ${exact(t, t.seedAmount)}. ${meta.traced_at ? `Traced ${meta.traced_at}` : `Generated ${meta.generated_at}`}${meta.app_version ? ` with OpenChainTrail ${meta.app_version}` : ""}${meta.data_source ? ` from ${meta.data_source}` : ""}${meta.chain_tip !== null ? `, chain tip block ${meta.chain_tip}` : ""}${meta.label_data?.digest ? `, label data SHA3 ${meta.label_data.digest.slice(0, 16)}…${meta.label_data.label_file ? ` (${fetchedPacksNote(meta.label_data.label_file, true)})` : ""}` : ""}. Settings: ${meta.settings}.`,
       ...partialNotes(t),
       ...limitNotes(t),
       drawnNote,

@@ -237,7 +237,7 @@ fn claim(d: &Deposit, swap: &ListedSwap, paid: &ListedPaid) -> Claim {
     let hours = PAYOUT_LISTED_PAID_WITHIN / 3_600;
     let mut evidence = vec![
         format!(
-            "{service}'s own public list of finished swaps has one of exactly {} from around that time, ordered on {}, and none that finished in the hour after the payment is missing from the list as ChainTrail's project saved it",
+            "{service}'s own public list of finished swaps has one of exactly {} from around that time, ordered on {}, and none that finished in the hour after the payment is missing from the list as OpenChainTrail's project saved it",
             said(&swap.paid_in),
             format_utc(swap.created)
         ),

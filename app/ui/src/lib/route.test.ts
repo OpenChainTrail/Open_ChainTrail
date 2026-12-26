@@ -226,12 +226,12 @@ describe("malformed links", () => {
 
 describe("page titles and page changes", () => {
   it("name the page, never an address, hash or case", () => {
-    expect(pageTitle(parseRoute("#/"))).toBe("ChainTrail");
-    expect(pageTitle(parseRoute("#/cases"))).toBe("Cases · ChainTrail");
-    expect(pageTitle(parseRoute("#/case/abc"))).toBe("Case · ChainTrail");
-    expect(pageTitle(parseRoute(`#/tx/${T}`))).toBe("Bitcoin transaction · ChainTrail");
-    expect(pageTitle(parseRoute(`#/tron/tx/${T}`))).toBe("Tron transaction · ChainTrail");
-    expect(pageTitle(parseRoute(`#/trace?chain=ethereum&hash=0x${T}&to=0x${"1".repeat(40)}`))).toBe("Ethereum trace · ChainTrail");
+    expect(pageTitle(parseRoute("#/"))).toBe("OpenChainTrail");
+    expect(pageTitle(parseRoute("#/cases"))).toBe("Cases · OpenChainTrail");
+    expect(pageTitle(parseRoute("#/case/abc"))).toBe("Case · OpenChainTrail");
+    expect(pageTitle(parseRoute(`#/tx/${T}`))).toBe("Bitcoin transaction · OpenChainTrail");
+    expect(pageTitle(parseRoute(`#/tron/tx/${T}`))).toBe("Tron transaction · OpenChainTrail");
+    expect(pageTitle(parseRoute(`#/trace?chain=ethereum&hash=0x${T}&to=0x${"1".repeat(40)}`))).toBe("Ethereum trace · OpenChainTrail");
     for (const h of [`#/tx/${T}`, "#/case/abc/trace/t1", "#/address/bc1qxyz"]) expect(pageTitle(parseRoute(h))).not.toMatch(/abc|t1|bc1|fc78/);
   });
 

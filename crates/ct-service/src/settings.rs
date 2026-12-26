@@ -133,7 +133,7 @@ impl SettingsStore {
         }
         let _lock = crate::fsutil::FileLock::acquire(
             p.with_extension("lock"),
-            "The settings are being changed by another ChainTrail window; try again.",
+            "The settings are being changed by another OpenChainTrail window; try again.",
         )?;
         let mut s = self.try_load()?;
         change(&mut s);

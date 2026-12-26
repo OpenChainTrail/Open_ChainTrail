@@ -72,8 +72,8 @@ pub(crate) fn opened() -> Result<&'static SetsFile, String> {
             let Some(path) = looked.iter().find(|p| p.is_file()) else {
                 let places: Vec<String> = looked.iter().map(|p| p.display().to_string()).collect();
                 return Err(format!(
-                    "the file of address sets that ships with ChainTrail, {FILE_NAME}, is missing: \
-                     reinstall ChainTrail. It is installed with the program; a program built from \
+                    "the file of address sets that ships with OpenChainTrail, {FILE_NAME}, is missing: \
+                     reinstall OpenChainTrail. It is installed with the program; a program built from \
                      source uses the one in its build folder, and a copy of the program needs that \
                      file beside it. Looked in: {}",
                     places.join("; ")
@@ -106,7 +106,7 @@ impl SetsFile {
         let other = |what: String| {
             format!(
                 "{shown} is not the file of address sets this program was built with ({what}): \
-                 reinstall ChainTrail"
+                 reinstall OpenChainTrail"
             )
         };
         if len != expected.bytes {

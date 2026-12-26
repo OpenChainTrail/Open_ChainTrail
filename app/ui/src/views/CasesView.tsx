@@ -37,7 +37,7 @@ export function CasesView() {
     setImportError(null);
     setImportNote("");
     if (file.size > MAX_IMPORT) {
-      setImportError(new Error("That file is too large to be a ChainTrail case file."));
+      setImportError(new Error("That file is too large to be an OpenChainTrail case file."));
       return;
     }
     setImportNote(`Reading ${file.name}…`);
@@ -136,7 +136,7 @@ export function CasesView() {
         <section className="panel" style={{ display: "grid", gap: 12 }}>
           <h2>Import a case file</h2>
           <p className="muted small">
-            A case exported from ChainTrail (“Export case file” on a case). It is added as a new case; nothing here is
+            A case exported from OpenChainTrail (“Export case file” on a case). It is added as a new case; nothing here is
             replaced.
           </p>
           <label className="field">

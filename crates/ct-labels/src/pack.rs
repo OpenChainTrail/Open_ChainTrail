@@ -75,7 +75,7 @@ impl Basis {
             Basis::Research => "attributed by research to",
             Basis::ThirdParty => "attributed by a third party to",
             Basis::User => "labelled by you as",
-            Basis::Derived => "matched by ChainTrail to",
+            Basis::Derived => "matched by OpenChainTrail to",
         }
     }
 }
@@ -830,7 +830,7 @@ tron = ["TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"]
                 e.contains("text-direction character") || e.contains("invisible character"),
                 "{to}: {e}"
             );
-            assert!(e.contains("ChainTrail does not take it"), "{e}");
+            assert!(e.contains("OpenChainTrail does not take it"), "{e}");
             // The message names the character by its code, never reordered by it.
             assert!(!e.contains(['\u{202E}', '\u{200B}', '\u{2066}']), "{e}");
         }

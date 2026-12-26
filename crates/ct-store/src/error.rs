@@ -10,7 +10,7 @@ pub enum StoreError {
     Json(#[from] serde_json::Error),
     /// The database was written by a newer version of ChainTrail.
     #[error(
-        "cache database has schema version {found}, but this version of ChainTrail only \
+        "cache database has schema version {found}, but this version of OpenChainTrail only \
          supports up to {supported}"
     )]
     SchemaTooNew { found: i64, supported: i64 },

@@ -367,7 +367,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
                 <details className="fold">
                   <summary>How it works</summary>
                   <p>
-                    To follow one payment, add the output number or the address it paid. ChainTrail follows the money until it
+                    To follow one payment, add the output number or the address it paid. OpenChainTrail follows the money until it
                     reaches an exchange, a mixer or another service, or until the limits you set.
                   </p>
                 </details>

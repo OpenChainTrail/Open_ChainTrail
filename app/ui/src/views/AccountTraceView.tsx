@@ -530,7 +530,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
                 <details className="fold">
                   <summary>How it works</summary>
                   <p>
-                    Choose the address the transfer paid, and the token if it was not {NATIVE[chain].symbol}. ChainTrail replays
+                    Choose the address the transfer paid, and the token if it was not {NATIVE[chain].symbol}. OpenChainTrail replays
                     each address's history in order and follows the money until it reaches an exchange, a contract or another
                     service, or until the limits you set. Swaps continue in the asset received.
                   </p>

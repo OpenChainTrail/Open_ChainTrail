@@ -183,7 +183,7 @@
       "name": "Named by a company's key",
       "section": "3.6",
       "thresholds": [
-        "The key is on ChainTrail's list: every address seen with it that had a name already was one service's. The address has as many keys as the service's others, as many must sign, and every listed key is among them; the script shown gives this very address.",
+        "The key is on OpenChainTrail's list: every address seen with it that had a name already was one service's. The address has as many keys as the service's others, as many must sign, and every listed key is among them; the script shown gives this very address.",
         "Named by the label of the wallet the list points at. Medium where nobody can pay out of the address without the service's signature; Low where the other keys are enough, since anybody can put a public key into an address of their own. Never surer than that label.",
         "The address's own label comes first, unless it is a Low one of a service and this name is surer."
       ]
@@ -323,7 +323,7 @@
       "name": "Deposit contract",
       "section": "4.1a",
       "thresholds": [
-        "The code is on ChainTrail's list: at least 5 contracts with it were seen paying, and at least 95% of those paid wallets of one service (where no label names it: one wallet). Parts of protocols, and code that several services share, are left out. Ethereum only.",
+        "The code is on OpenChainTrail's list: at least 5 contracts with it were seen paying, and at least 95% of those paid wallets of one service (where no label names it: one wallet). Parts of protocols, and code that several services share, are left out. Ethereum only.",
         "Named by the label of the wallet these contracts pay. Medium when 20 or more were seen paying, never High, and never surer than that label. A name below the trace's stop level is a possibility in the evidence, not the title.",
         "Where no label names that wallet, it is an unidentified service's when the wallet is busy; otherwise the trace ends at a contract."
       ]
@@ -435,7 +435,7 @@
       "name": "Possibly the swap in the service's own list",
       "section": "4.11",
       "thresholds": [
-        "SideShift's list names no address and no transaction, and reaches back an hour or two. ChainTrail's project has saved it several times an hour since 24 December 2026.",
+        "SideShift's list names no address and no transaction, and reaches back an hour or two. OpenChainTrail's project has saved it several times an hour since 24 December 2026.",
         "The amount must be the same to the last digit, in the same coin on the same chain, and the swap ordered at most 2 hours before the payment's block or 15 minutes after it. Where two swaps fit, none is taken.",
         "On Tron the listed amount may be up to 2 millionths of a coin more: it counts what lay at the address before. Every swap within that counts, so two are no answer.",
         "The list is used only where nothing is missing from it from the payment up to 60 minutes after.",

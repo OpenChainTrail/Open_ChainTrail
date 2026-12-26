@@ -325,7 +325,7 @@ export function picturesSheet(doc: ReportDoc): Sheet | null {
       rows.push([
         x.id,
         x.part,
-        x.supplied ? "supplied by the person making this report" : "taken in ChainTrail",
+        x.supplied ? "supplied by the person making this report" : "taken in OpenChainTrail",
         x.shows,
         x.taken,
         x.words,

@@ -50,17 +50,17 @@ const looked = (outcome: LabelLookOutcome, detail: string | null = null): LabelU
 describe("the start page's line", () => {
   it("says what the app is going to do, from where, when, and what it sends", () => {
     expect(beforeFirstLook(first, now)).toBe(
-      "Once a week ChainTrail fetches new address labels (the names of exchanges and other services) from the project's page on GitHub, the first time in about an hour. It sends nothing about you or your lookups.",
+      "Once a week OpenChainTrail fetches new address labels (the names of exchanges and other services) from the project's page on GitHub, the first time in about an hour. It sends nothing about you or your lookups.",
     );
     expect(beforeFirstLook({ ...first, next_look: now + 1_500 }, now)).toContain("the first time in about 30 minutes.");
     expect(beforeFirstLook({ ...first, next_look: now - 5 }, now)).toContain("the first time in a few minutes.");
   });
 
   it("says what came of either button, and never a reason for a failure", () => {
-    expect(afterAnswer(off)).toBe("Switched off: ChainTrail fetches no labels by itself.");
-    expect(afterAnswer(usual)).toBe("New address labels of 2026-12-19 are in use now. ChainTrail looks again once a week.");
+    expect(afterAnswer(off)).toBe("Switched off: OpenChainTrail fetches no labels by itself.");
+    expect(afterAnswer(usual)).toBe("New address labels of 2026-12-19 are in use now. OpenChainTrail looks again once a week.");
     expect(afterAnswer(looked("no_newer"))).toContain("no newer address labels");
-    expect(afterAnswer(looked("needs_newer_version"))).toContain("only a newer version of ChainTrail can read them");
+    expect(afterAnswer(looked("needs_newer_version"))).toContain("only a newer version of OpenChainTrail can read them");
     const failed = afterAnswer(looked("failed", "rate limited by GitHub"));
     expect(failed).toContain("the ones in use stay");
     expect(failed).not.toContain("rate limited");
@@ -78,24 +78,24 @@ describe("Settings' panel", () => {
     expect(notReadText(usual)).toBeNull();
     expect(notReadText(first)).toBeNull();
     const kept = (n: number) => notReadText({ ...usual, in_use: { ...usual.in_use!, kept_built_in: n } });
-    expect(kept(1)).toBe("One of the fetched label packs can be read only by a newer version of ChainTrail. The one built into this version stays in use for it.");
-    expect(kept(2)).toBe("2 of the fetched label packs can be read only by a newer version of ChainTrail. The ones built into this version stay in use for them.");
+    expect(kept(1)).toBe("One of the fetched label packs can be read only by a newer version of OpenChainTrail. The one built into this version stays in use for it.");
+    expect(kept(2)).toBe("2 of the fetched label packs can be read only by a newer version of OpenChainTrail. The ones built into this version stay in use for them.");
   });
 
   it("says what the last look came to, and when", () => {
-    expect(lastLookText(first, now)).toBe("ChainTrail has not looked for newer ones yet.");
+    expect(lastLookText(first, now)).toBe("OpenChainTrail has not looked for newer ones yet.");
     expect(lastLookText(usual, now)).toBe("Last looked on 2026-12-22: newer labels were fetched.");
     expect(lastLookText(looked("no_newer"), now)).toBe("Last looked 2 h ago: there was nothing newer.");
     expect(lastLookText(looked("failed", "GitHub has no file labels.json there"), now)).toBe(
       "Last looked 2 h ago: it did not work this time. The labels in use stay. Reason: GitHub has no file labels.json there.",
     );
     expect(lastLookText(looked("failed"), now)).not.toContain("Reason");
-    expect(lastLookText(looked("needs_newer_version"), now)).toContain("only a newer version of ChainTrail can read them. The labels in use stay.");
+    expect(lastLookText(looked("needs_newer_version"), now)).toContain("only a newer version of OpenChainTrail can read them. The labels in use stay.");
   });
 
   it("says when it looks next, or that it looks only when asked", () => {
-    expect(nextLookText(usual, now)).toBe("It looks again on 2026-12-29, or when you next open ChainTrail after that.");
-    expect(nextLookText(first, now)).toBe("It looks for the first time in about an hour, or when you next open ChainTrail after that.");
+    expect(nextLookText(usual, now)).toBe("It looks again on 2026-12-29, or when you next open OpenChainTrail after that.");
+    expect(nextLookText(first, now)).toBe("It looks for the first time in about an hour, or when you next open OpenChainTrail after that.");
     expect(nextLookText({ ...usual, next_look: now + 4 * 3_600 }, now)).toContain("again in about 4 hours, or");
     expect(nextLookText({ ...usual, next_look: now - 60 }, now)).toBe("It looks again in a few minutes.");
     expect(nextLookText(off, now)).toBe("Switched off: it looks only when you ask.");
@@ -123,9 +123,9 @@ describe("the version", () => {
   it("names a newer one with its day where known, and says it is not installed", () => {
     const page = "https://example.org/releases";
     expect(newerVersionText({ version: "0.9.0", published: "2026-12-21", page })).toBe(
-      "ChainTrail 0.9.0 is out, published on 2026-12-21. It may have fixes: get it before you rely on a result. ChainTrail does not install it for you.",
+      "OpenChainTrail 0.9.0 is out, published on 2026-12-21. It may have fixes: get it before you rely on a result. OpenChainTrail does not install it for you.",
     );
-    expect(newerVersionText({ version: "0.9.0", published: null, page })).toMatch(/^ChainTrail 0\.9\.0 is out\. /);
+    expect(newerVersionText({ version: "0.9.0", published: null, page })).toMatch(/^OpenChainTrail 0\.9\.0 is out\. /);
   });
 
   it("knows where newer labels come without a newer version", () => {
@@ -151,7 +151,7 @@ describe("a trace made with a fetched label file", () => {
   const labels = (v: AccountTraceView): LabelData => v.data!.labels;
   const pack = used[0]!;
   const view = with_([pack, "court-seizures", "0x-protocol"], ["0x-protocol", "velora"]);
-  const says = `2 of the ${plain.data!.labels.packs.length} packs came with the label file of 2026-12-19, fetched after this version of ChainTrail was built. The text of each is in data/labels of github.com/OpenChainTrail/Open_ChainTrail at commit ${COMMIT}; corrected since, at commit ${LATER}: 0x-protocol.`;
+  const says = `2 of the ${plain.data!.labels.packs.length} packs came with the label file of 2026-12-19, fetched after this version of OpenChainTrail was built. The text of each is in data/labels of github.com/OpenChainTrail/Open_ChainTrail at commit ${COMMIT}; corrected since, at commit ${LATER}: 0x-protocol.`;
 
   it("names how many packs, the day and the commits, a corrected pack only where it was used", () => {
     expect(used.length).toBeGreaterThan(0);
@@ -211,7 +211,7 @@ describe("a trace made with a fetched label file", () => {
 
   it("is said in the evidence bundle's README, under the file it is about", () => {
     const parts: BundleParts = {
-      app: "ChainTrail 0.1.0",
+      app: "OpenChainTrail 0.1.0",
       subject: "forward",
       made: new Date(now * 1000),
       pdf: new Uint8Array(),

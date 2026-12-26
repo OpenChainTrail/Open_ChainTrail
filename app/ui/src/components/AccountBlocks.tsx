@@ -96,7 +96,7 @@ export function AccountRequestBlock({ trace: t, node, lead }: { trace: Trace; no
       ? `${paid.toLowerCase()} this address ${amountText(a, d.onChain)}, traced share ${amountText(a, d.traced)} (${formatShare(d.traced, d.onChain)})`
       : `traced share ${amountText(a, d.traced)}`;
   const text = [
-    "ChainTrail trace summary. This is a lead, not proof: check it before acting on it.",
+    "OpenChainTrail trace summary. This is a lead, not proof: check it before acting on it.",
     `Generated: ${formatUtc(Date.now() / 1000)}`,
     `Trace: ${forward ? "forward" : "backward"} on ${t.chain} from ${t.seed} (${amountText(t.seedAsset, t.seedAmount)}); allocation rule ${RULE_NAMES[t.rule]}`,
     `Lead: ${lead.title}${lead.category ? ` (${leadCategory(lead)})` : ""}`,
@@ -309,7 +309,7 @@ export function AccountFreezeBlock({ trace: t, node, leads }: { trace: Trace; no
   const moved = balance !== null && balance < held;
   const allocated = leads.some((l) => isAllocated(t, l));
   const text = [
-    "ChainTrail summary for a freeze request. This is a lead, not proof: check it before acting on it.",
+    "OpenChainTrail summary for a freeze request. This is a lead, not proof: check it before acting on it.",
     `Generated: ${formatUtc(Date.now() / 1000)}`,
     `Trace: ${t.direction} on ${t.chain} from ${t.seed} (${amountText(t.seedAsset, t.seedAmount)})${t.generatedAt ? `, run ${formatUtc(t.generatedAt)}` : ""}; allocation rule ${RULE_NAMES[t.rule]}`,
     `Address: ${address}`,

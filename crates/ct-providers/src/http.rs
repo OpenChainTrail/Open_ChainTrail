@@ -497,7 +497,7 @@ impl HttpClient {
             Some(reason) => Err(ProviderError::Unavailable {
                 source_name: source_name.to_string(),
                 detail: format!(
-                    "nothing was sent: the proxy in Settings cannot be used ({reason}). Save the proxy again in Settings, or remove it, then start ChainTrail again"
+                    "nothing was sent: the proxy in Settings cannot be used ({reason}). Save the proxy again in Settings, or remove it, then start OpenChainTrail again"
                 ),
             }),
             None => Ok(()),
@@ -1184,7 +1184,8 @@ mod tests {
     /// setting. The app-wide state itself is set by the service (its own test).
     #[test]
     fn a_proxy_saved_since_the_start_refuses_every_request() {
-        let reason = "the proxy in Settings was changed; it applies when ChainTrail starts again";
+        let reason =
+            "the proxy in Settings was changed; it applies when OpenChainTrail starts again";
         let e = pending_refusal(false, Some(reason.into()), "test")
             .unwrap_err()
             .to_string();

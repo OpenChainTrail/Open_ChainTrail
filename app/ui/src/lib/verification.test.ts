@@ -80,9 +80,9 @@ describe("the verdict of a verification", () => {
     const same = verdict({ ...base, remade: { outcome: "same" } });
     expect(same.kind).toBe("passed");
     expect(same.text).toContain(REMADE_SAME);
-    const not = { ...base, remade: { outcome: "not_remade" as const, why: "it was made by ChainTrail 0.4.0" } };
+    const not = { ...base, remade: { outcome: "not_remade" as const, why: "it was made by OpenChainTrail 0.4.0" } };
     expect(verdict(not).kind).toBe("passed");
-    expect(notRemadeText(not)).toBe("Its result was not made again from these facts: it was made by ChainTrail 0.4.0. The result shown is the saved one.");
+    expect(notRemadeText(not)).toBe("Its result was not made again from these facts: it was made by OpenChainTrail 0.4.0. The result shown is the saved one.");
     expect(notRemadeText(base)).toBeNull();
   });
 

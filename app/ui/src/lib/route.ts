@@ -685,7 +685,7 @@ export function pageTitle(r: Route): string {
         return "Saved trace";
     }
   })();
-  return name ? `${name} · ChainTrail` : "ChainTrail";
+  return name ? `${name} · OpenChainTrail` : "OpenChainTrail";
 }
 
 /** What makes a route another page (focus moves and the page is announced): the page and what

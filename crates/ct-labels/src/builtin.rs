@@ -161,7 +161,7 @@ mod tests {
             assert_eq!(all[0].confidence, ct_core::Confidence::Medium);
             assert_eq!(all[0].listed_to.as_deref(), Some("2020-09-26"));
             let caution = all[0].caution.as_deref().unwrap();
-            assert!(caution.starts_with("ChainTrail's match"), "{caution}");
+            assert!(caution.starts_with("OpenChainTrail's match"), "{caution}");
             assert!(caution.contains("retired"), "{caution}");
             assert!(all.iter().any(|r| r.pack_id == "gs-etherscan-exchanges"));
             assert!(all.iter().all(|r| r.entity.starts_with("KuCoin")));

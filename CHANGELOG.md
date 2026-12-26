@@ -1,6 +1,6 @@
 # Changelog
 
-What changed for people who use ChainTrail, newest first. The [ROADMAP](docs/ROADMAP.md) says what is still open,
+What changed for people who use OpenChainTrail, newest first. The [ROADMAP](docs/ROADMAP.md) says what is still open,
 and the [decision records](docs/decisions) say why things are as they are. Each release's notes on GitHub also say
 what the accuracy gate checked on that commit.
 
@@ -216,6 +216,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - PDF reports are tagged for a screen reader: headings, lists, tables and pictures are read in order (ADR-0014).
 
 **Views**
+- The app calls itself OpenChainTrail on every screen, in its window titles and messages, in every report and label note, and as the installed
+  program and its installer files. A test build installed before is a separate program: uninstall it. Saved cases stay.
 - A trace that got no further than the address paid draws who paid it, so the graph shows the payment and not one lone point.
 - An address a label ties to a crime is drawn with a flag, no longer as a danger sign: a label is a lead, not proof.
 - Choosing a point on the lit route leaves the route lit, and hiding what follows a point no longer covers an amount beside it.
