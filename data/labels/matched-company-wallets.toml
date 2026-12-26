@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
 as_of = "2026-12-26"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 2,227 addresses of 85 services."
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 2,230 addresses of 85 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -4141,4 +4141,28 @@ role = "wallet that collects customers' deposits"
 note = "240 deposit addresses emptied into it are also emptied into this service's labelled wallets, 85 in 100 of them into no other service's (95 single days, January 2023 to December 2026). It shares 6 quiet addresses, used by 20 wallets or fewer, with them."
 ethereum = [
     "0x63cfe9606e73d051b3f4e737373caa61f50b6fb2",
+]
+
+[[group]]
+entity = "HitBTC or Changelly"
+role = "wallet that collects customers' deposits"
+note = "Read on 2026-12-26: its newest payments go only to HitBTC's main and paying wallets and one more labelled HitBTC wallet, and a labelled HitBTC wallet fills it too. 16 deposit addresses emptied into it are also emptied into labelled wallets of the two. They use these main wallets together, so the ledger does not say which of the two it serves."
+ethereum = [
+    "0xbff7d6ba1201304af302f12265cfa435539d5502",
+]
+
+[[group]]
+entity = "HitBTC or Changelly"
+role = "wallet that collects customers' deposits"
+note = "Read on 2026-12-26: its newest payments go only to HitBTC's main and paying wallets and one more labelled HitBTC wallet, and a labelled HitBTC wallet fills it too. 11 deposit addresses emptied into it are also emptied into labelled wallets of the two. They use these main wallets together, so the ledger does not say which of the two it serves."
+ethereum = [
+    "0x86dc4f0a7477f5a82c119a3f102ed5d8e7d709df",
+]
+
+[[group]]
+entity = "Remitano"
+role = "wallet that collects customers' deposits"
+note = "10 deposit addresses emptied into it are also emptied into this service's labelled wallets, none into another service's (93 single days, 2023 to 2026). Remitano's labelled wallet 0xb8356a14e2610315f4d6604c71738c7f2ef7aa2a fills it, and it pays Remitano's labelled wallets. A small contract, last seen collecting in February 2025."
+ethereum = [
+    "0xfe80804d2e3ab78a13ce90f45b2803cf9bbd1f51",
 ]
