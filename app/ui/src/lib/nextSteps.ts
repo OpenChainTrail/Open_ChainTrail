@@ -544,6 +544,8 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
         reportIt + " Give the bridge's name too.",
       );
       if (l.claim.kind === "attribution") steps.push(`“${name}” is a label (${l.claim.source}): a lead, not proof.`);
+      if (heuristic(l) === "service.swap_vault" && l.claim.kind === "inference")
+        steps.push(`That it is a vault is inferred from the notes in its own payments (${l.claim.confidence} confidence): a lead, not proof. Search the payment's transaction id in the network's own explorer: it shows what was paid out, and to whom.`);
       if (l.claim.kind === "inference" && byItsCode(l.claim)) steps.push(`The name is inferred from its contract code (${l.claim.confidence} confidence): a lead, not proof.`);
       break;
     }

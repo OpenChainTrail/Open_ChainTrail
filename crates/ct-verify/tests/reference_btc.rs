@@ -711,6 +711,8 @@ const RULES: &[&str] = &[
     "channel close: whitespace other than spaces decided",
     "deposit rule tried",
     "deposit rule holds",
+    "a swap network's vault, named",
+    "a swap network's vault without a name",
     "lead deposit address",
     "deposit history could not be read",
     "deposit: a sweep at exactly 14 days decided",

@@ -7,6 +7,7 @@ pub mod address;
 pub mod amount;
 pub mod asset;
 pub mod bridge;
+pub mod bridgers;
 pub mod chain;
 pub mod claim;
 pub mod entity;
@@ -27,6 +28,10 @@ pub use bridge::{
     WORMHOLE_CHAINS, WithdrawalRef, WormholeMessage, WormholeOrigin, WormholePayload,
     ZKSYNC_CHAINS, cctp_chain, cctp_domain, l1_to_l2_alias, to_chain_name, word_decimal,
     zksync_chain_name,
+};
+pub use bridgers::{
+    BRIDGERS, BRIDGERS_PAID_AT, BRIDGERS_PAYS_FROM, BridgersCoin, BridgersNote, bridgers_note,
+    bridgers_payer, decimal_units,
 };
 pub use chain::Chain;
 pub use claim::{Claim, Confidence};

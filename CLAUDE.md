@@ -266,6 +266,12 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   list `ct-providers/src/saved_swaps.rs` (raw.githubusercontent.com, the day of the payment only), the note
   `ct-service/src/payout_match/listed.rs` (`PayoutFound::Listed`), `listedNote` in `lib/payoutMatch.ts`; the demo's
   `fixtures/synthetic-eth_trace_payout_listed.json` is written by the same test
+- A payment through Bridgers (ADR-0147, TRACING.md §4.12): `ct-core/src/bridgers.rs` the notes and addresses, `ct-heuristics/src/bridgers.rs` the lines,
+  `ct-service/src/swaps/bridgers.rs` the note both ways (`SwapView::back`), UI `lib/bridgers.ts` in the same `components/Swaps.tsx`; the demo's
+  `fixtures/synthetic-btc_trace_bridgers{,_back}.json` are written by its tests with `CT_WRITE_UI_FIXTURES=1`
+- A swap network's vault by its own notes (ADR-0148, §3.8, `service.swap_vault`): `ct-heuristics/src/btc/swap_vault.rs`, `vault_end` in `ct-trace/src/btc.rs`;
+  at a busy end and on the address page `ct-service/src/swap_vault.rs` (`TraceView::swap_vaults`, laid over the busy end by `asVault` in `lib/model.ts`), UI
+  `VaultNote` in `components/KeyName.tsx`; the demo's `fixtures/synthetic-btc_trace_swap_vault.json` likewise
 - A payment into NEAR Intents (ADR-0125): `ct-core/src/intents.rs` (the record's types, `follow_intents`),
   `ct-providers/src/near.rs` (NEAR's public ledger through FastNEAR: about 10 requests a host without a key, then minutes
   of refusal, so one refusal ends the lookup; optional free key in Settings, `CT_FASTNEAR_KEY`; never the service's own

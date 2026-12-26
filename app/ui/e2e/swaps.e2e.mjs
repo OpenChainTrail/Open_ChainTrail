@@ -33,6 +33,12 @@ const NEAR_ADDRESS = "0x8c7c9118dd197d97e4eb33f783e899330a7f1285";
 const USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7";
 const NEAR_COIN = "f0ba067b81886d4c27976aa1ca4e95785b5f7a2886bf91c605bfebd32218c1e8";
 
+// Made-up payments into and out of Bridgers (crates/ct-service/src/swaps/bridgers/tests.rs).
+const BRIDGERS_IN = "b41d6e0b".repeat(8);
+const BRIDGERS_OUT = "b41d6e15".repeat(8);
+// A made-up payment into a busy vault no label names (crates/ct-service/src/tests/swap_vault.rs).
+const VAULT_PAID = "7e0b52c94d1f86a3e95b07cd2814f6a07bd3915ce24f806a19c7d5e3b2084f61";
+
 async function waitForServer() {
   for (let i = 0; i < 100; i++) {
     // A server left on the port (another run's) would answer for this one: stop instead.
@@ -140,6 +146,35 @@ try {
   check(/freezing the coin here would not stop it/.test(advice) && !/a freeze may still be possible/.test(advice), "the advice does not promise that a freeze there would help");
   check((await page.locator(".swap-note a.btn", { hasText: "Continue on Tron" }).count()) === 1, "and the payment out on Tron can be followed");
   await shot(page, "near-story-rest.png");
+
+  // ---- Bridgers (ADR-0147): the Bitcoin payment's own note, forward and on the way back --------------
+  await page.goto("about:blank");
+  await page.goto(`${BASE}/?mock=1&debug=1&delay=1500&carry=1#/trace?txid=${BRIDGERS_IN}&vout=0&run=1`);
+  await page.locator(".story-headline").waitFor({ timeout: 30000 });
+  const bridgers = await text(".swap-note");
+  check(
+    /Swapped through Bridgers\s*the payment's own note/.test(bridgers) && /The payment's own note asks for USDT on Tron to TAcN9gFv…\w+, and Tron shows a payment that fits\./.test(bridgers),
+    "a payment into Bridgers: the note's words, and that the payment on Tron is one that fits",
+  );
+  await page.locator(".carry-on .basis", { hasText: "Carried on" }).waitFor({ timeout: 30000 });
+  check(/which payment there is this one's is inferred/.test(await text(".carry-on")), "it carries on on Tron by itself, the link said as inferred");
+  await page.locator(".swap-note details.fold > summary").click();
+  await shot(page, "bridgers-story.png");
+
+  await page.goto("about:blank");
+  await page.goto(`${BASE}/?mock=1&debug=1&carry=1#/trace?txid=${BRIDGERS_OUT}&vout=0&dir=backward&run=1`);
+  await page.locator(".story-headline").waitFor({ timeout: 30000 });
+  check(/came out of Bridgers.*it was made for 3,050\.25 USDT on Tron, paid in by TAX4GjRB…/.test(await text(".swap-note")), "backward it says what was paid in for the payment, and by whom");
+  const behind = (await page.locator(".swap-note a.btn", { hasText: "Continue back on Tron" }).getAttribute("href")) ?? "";
+  check(/dir=backward/.test(behind) && /chain=tron/.test(behind), "“Continue back on Tron” is a backward trace there");
+  check((await page.locator(".carry-on").count()) === 0, "backward nothing starts by itself");
+  await shot(page, "bridgers-story-back.png");
+
+  await page.goto("about:blank");
+  await page.goto(`${BASE}/?mock=1&debug=1#/trace?txid=${VAULT_PAID}&vout=0&run=1`);
+  await page.locator(".story-headline").waitFor({ timeout: 30000 });
+  check(/likely one of “THORChain”, a bridge \(inferred\)/.test(await text(".story-headline")), "a busy address whose own payments show a vault is said as likely the network's");
+  await shot(page, "swap-vault-story.png");
 
   check(errors.length === 0, `no errors in the page${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
   await browser.close();
