@@ -232,3 +232,9 @@ spent alone or with the same company only in 80 of 100 spends.
    Huobi (HTX) changes its Tron wallet about every day, so its 57 carry the day they were read in use; such a list never keeps up.
    Two pairs share their wallets and are named together: "HitBTC or Changelly" and "AlphaPo or CoinsPaid". Held back: those on the
    study's own lists and three more on Tron whose second sign was thin.
+7. **The same on Bitcoin, with a harder second sign.** There, shared deposit addresses alone are not enough: 153 right, 15 wrong on
+   107 days, because small businesses move their own collecting address from one exchange to another. With the second sign, the address is itself emptied
+   whole into the company's named wallets, 47 were right and 1 wrong on days not opened before (test 45, line: 1 in 25; the one is
+   WazirX called Binance). So the label says "at the service", and the note that it may be a business customer's account. Of 36
+   found, seven already had the same name, ten were left out after their payments were read, two of those because their newest
+   money goes to another exchange, and 19 are built in, Medium.
