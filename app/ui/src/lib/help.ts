@@ -24,7 +24,7 @@ export const HELP_STEPS: HelpStep[] = [
   },
   {
     title: "Shape the picture",
-    text: "On the graph, flat or in depth, right-click a point (or hold it) to light its route, hide what follows it, mark it in your own colour (a note, never a label) or follow the trace on from it. Ctrl+Z (⌘Z) undoes a change. In depth, Fly takes you into the scene and Ride follows a lead stop by stop.",
+    text: "Right-click a point (or hold it) to light its route, hide what follows it, mark it (a note, never a label) or follow the trace on; Shift and a drag choose several. On a large trace, Find and filter lists every place the money ended: tick some to draw their routes. Ctrl+Z (⌘Z) undoes a change. In depth, Fly and Ride take you in.",
   },
   {
     title: "Keep it and report it",
