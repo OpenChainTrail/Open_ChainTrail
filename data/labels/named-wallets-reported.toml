@@ -7,7 +7,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "ChainTrail (the names are Arkham Intelligence's, read from its public pages by a person; the tests are read from the ledgers)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it for an address (facts, attributed to it; opened one at a time by a person, nothing fetched by a program; ADR-0135)"
 as_of = "2026-12-26"
-description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 114 addresses of 53 services."
+description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 122 addresses of 56 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -746,7 +746,7 @@ bitcoin = [
 entity = "Bridgers"
 category = "bridge"
 role = "wallet that pays out swaps into Bitcoin"
-note = "OpenChainTrail's own match to the two Bitcoin wallets Arkham Intelligence's public page names so. On 2026-12-24 it was spent in one transaction together with both of them, and they refill it. Its payments out carry a note such as from:695USDT(TRON), with the address the swap was paid from."
+note = "Arkham Intelligence's public page names this address so, and the ledger agrees. On 2026-12-24 it was spent in one transaction together with both of them, and they refill it. Its payments out carry a note such as from:695USDT(TRON), with the address the swap was paid from."
 bitcoin = [
     "bc1q8kaht9suldvmhpn9vcmtepsh53ne9q4fdcjrhy",
 ]
@@ -821,4 +821,71 @@ role = "wallet that collects customers' deposits"
 note = "Arkham Intelligence's public page names this address so. Read on 2026-12-26: its newest 200 USDT payments in came from 151 wallets within two days, and of the payments six of those made 479 of 513 went to it."
 tron = [
     "TDAZMd5XcMGNs2hyViRMzAj3Kd2Ew9RVRU",
+]
+
+[[group]]
+entity = "LBank"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. On 20 to 22 December 2026 4,437 addresses paid it and no other wallet, and it paid 2,629 receivers. Addresses that empty into it also emptied into a wallet Tronscan tags LBank."
+tron = [
+    "TRou4EavgzEMoBp3V93LNaaiKY3Y3Rg5Cx",
+]
+
+[[group]]
+entity = "LBank"
+role = "earlier collecting wallet"
+note = "OpenChainTrail's own match to the wallet Arkham Intelligence's public page names so. The wallet that pays the fees of LBank's deposit addresses served addresses that emptied into both. It was silent on 20 to 22 December 2026."
+tron = [
+    "TRcZon4xkimwfaQfKfr7NmgCPYs4h3hqxq",
+]
+
+[[group]]
+entity = "Triple-A"
+category = "payment_processor"
+role = "wallet that collects payments"
+note = "Arkham Intelligence's public page names this address so. The page calls it a deposit address, but on 20 to 22 December 2026 1,979 addresses paid it and no other wallet, as they pay a company's collecting wallet. A payment processor: the business behind a payment is its customer."
+tron = [
+    "TJ6yvMxxr7JTdekq3boGdn6aEAGA699ZVC",
+]
+
+[[group]]
+entity = "Triple-A"
+category = "payment_processor"
+role = "payout wallet, earlier also the collecting wallet"
+note = "OpenChainTrail's own match to the wallet Arkham Intelligence's public page names so. That wallet fills it, it pays the fees of the addresses that empty into that wallet, and all 22 of those read on 2026-12-26 had emptied into this one before. A payment processor: the business behind a payment is its customer."
+tron = [
+    "TCPjGSk6BthQVbEgDRFFPd6eT8EujzX7Zp",
+]
+
+[[group]]
+entity = "Kyrrex"
+role = "payout wallet"
+note = "OpenChainTrail's own match to the wallet Arkham Intelligence's public page names so. On 20 to 22 December 2026 50.0 of the 50.35 million USDT it received came from that wallet, which sent it 99.8% of all it paid out, and it paid 2,075 receivers."
+tron = [
+    "TVLvjHDqU8hDDMURrf2d5m2DiuHrMK7Ws5",
+]
+
+[[group]]
+entity = "ChangeNOW"
+category = "swap_service"
+role = "wallet that collects deposits"
+note = "OpenChainTrail's own match to the wallet Arkham Intelligence's public page names so. The wallets that lend energy to ChangeNOW's deposit addresses or pay their fees serve one group of addresses only, and those of the group that do not empty into that hot wallet empty into this one."
+tron = [
+    "TWS1onJnNTg8tJHomceqxBxTsUB1DHh7PV",
+]
+
+[[group]]
+entity = "GMO Coin"
+role = "wallet of the exchange"
+note = "Arkham Intelligence's public page names this address so. On the ledger it shares three payers with GMO Coin's other wallets named here. Read on 2026-12-26: its newest payments go out in rounds of about 60 bitcoin to 21 addresses, as a company's wallet pays. The ledger does not say whose it is."
+bitcoin = [
+    "16MrRM5s4kGUBgK9CJbJGiH5dLQMMs84kU",
+]
+
+[[group]]
+entity = "BIT.com"
+role = "wallet of the exchange"
+note = "Arkham Intelligence's public page names this address so. BIT.com belongs to Matrixport. Read on 2026-12-26: it takes in from dozens of addresses and pays OKX and Deribit large sums, as a company's wallet does. The ledger does not say whose it is."
+bitcoin = [
+    "bc1q39u0yxprsz6ucq93pgtxksk7ncr4900ypvkwcw",
 ]

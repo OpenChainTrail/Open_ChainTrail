@@ -196,3 +196,15 @@ spent alone or with the same company only in 80 of 100 spends.
    TeleportDAO, 1win and Kyrrex are the page's (`named-wallets-reported`), Medium. Where the ledger only shows what kind of
    wallet it is, the note says so. Bridgers' payout wallets on Bitcoin and Tron are added by the ledger alone: spent together
    with the two named wallets, and paying the address a customer's note names in 110 of 110 swaps. Two GMO Coin wallets that no page was read for are Low.
+
+## Addendum of 2026-12-26: groups whose wallet got a name later, Deribit, and scam tags
+1. **Groups that were left without a name.** The fee payers' rule had found 1,090 groups of deposit addresses whose company
+   nobody could name. Ten of them hold a wallet that has a name now: ChangeNOW, HitBTC, BVNK, 1win, Kyrrex, Triple-A, LBank,
+   CoinEx, rhino.fi and Relay, 48,357 addresses. For all but Triple-A and LBank only addresses that emptied into the named
+   wallet are taken: the second sign the correction of 25 December asks for. 22 of each were read on Tron on 2026-12-26: all
+   220 paid their service's wallets. Six more groups, whose wallet's name rests on one sign, are left out.
+2. **Deribit on Ethereum.** Etherscan's label page for Deribit holds 6,052 addresses without a tag of their own. Each was
+   read on the ledger, and all of them pay Deribit's own wallet; 5,889 pay no one else but copies of it. Built in
+   as `deribit-deposits`, Medium.
+3. **Scam tags.** 454 addresses Etherscan tags as phishing or an exploit's (`etherscan-scams`), Low and Medium. They never end
+   a trace. Those tagged as hacked or compromised are victims and are left out.
