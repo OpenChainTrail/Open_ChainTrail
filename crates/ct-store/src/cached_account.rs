@@ -6,8 +6,8 @@ use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use ct_core::{
-    AccountSummary, AccountTx, Address, Chain, FreezeList, FreezeState, HistoryPage, OwnerRight,
-    SignedTx, TokenBalance,
+    AccountSummary, AccountTx, Address, Chain, FeePage, FreezeList, FreezeState, HistoryPage,
+    OwnerRight, SignedTx, TokenBalance,
 };
 use ct_providers::account::normalize_tx_hash;
 use ct_providers::{
@@ -380,6 +380,11 @@ impl<P: AccountProvider> AccountProvider for CachedAccount<P> {
     /// Never cached: asked once, by the page that compares wallets.
     async fn signed_by(&self, address: &Address) -> Result<Vec<SignedTx>> {
         self.inner.signed_by(address).await
+    }
+
+    /// Never cached: the newest page changes with any transaction.
+    async fn fee_page(&self, address: &Address) -> Result<FeePage> {
+        self.inner.fee_page(address).await
     }
 
     /// Never cached: it can change with any transaction.

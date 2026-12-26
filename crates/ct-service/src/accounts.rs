@@ -17,8 +17,8 @@ use crate::views::*;
 use crate::waits::Waits;
 use crate::{AppService, app_build, app_version, now_secs, off_the_async_workers};
 use crate::{
-    answers, busy_start, evidence, label_notes, lookalike, payout_match, pays_into, recent, remake,
-    start_payment, swaps, verify,
+    answers, busy_start, evidence, fee_payer, label_notes, lookalike, payout_match, pays_into,
+    recent, remake, start_payment, swaps, verify,
 };
 
 /// What a contract's code says of whose deposit address it is (ADR-0127).
@@ -476,7 +476,12 @@ impl AppService {
         };
         // Whether a busy end no label names paid its own first payments into one exchange's
         // listed wallets (ADR-0100): one page each, read beside the trace's record.
-        let pays_into = pays_into::at_busy_ends(provider, &labels, &report, req.as_of_height).await;
+        let mut pays_into =
+            pays_into::at_busy_ends(provider, &labels, &report, req.as_of_height).await;
+        // Whose deposit address an unnamed end on Tron possibly is, by who pays its fees
+        // (ADR-0150): one page each; the loans join the trace's facts below.
+        let mut fee_payer = fee_payer::at_ends(provider, &labels, &report, req.as_of_height).await;
+        fee_payer::agree(&mut fee_payer, &mut pays_into);
         // Payments into a service that swaps across chains and what it paid out for them
         // (ADR-0104, ADR-0125).
         let swaps = match &self.swap_records {
@@ -488,6 +493,7 @@ impl AppService {
         let generated_at = now_secs();
         let tip_height = tip.tip_height().await.ok();
         let mut recording = recorder.into_recording();
+        fee_payer::keep(&mut recording, &fee_payer);
         // Payments into FixedFloat or SideShift and what was possibly paid out for them
         // (ADR-0134): beside the report, not as of an earlier block.
         let payout_matches = if req.as_of_height.is_none() {
@@ -537,6 +543,7 @@ impl AppService {
             busy_start,
             label_notes,
             pays_into,
+            fee_payer,
             swaps,
             payout_matches,
             start_payers,

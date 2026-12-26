@@ -48,8 +48,9 @@ pub use swap::{
 };
 pub use swap_list::{ListedCoin, ListedSwap, SavedSwapList};
 pub use transfer::{
-    AccountSummary, AccountTx, ChainPosition, FeePayment, HistoryPage, MethodBasis, MethodName,
-    OwnerRight, SignedTx, TokenBalance, Transfer, TransferKind, UnaddressedNative, UnlistedNative,
+    AccountSummary, AccountTx, ChainPosition, FeeLoan, FeePage, FeePayment, HistoryPage,
+    MethodBasis, MethodName, OwnerRight, SignedTx, TokenBalance, Transfer, TransferKind,
+    UnaddressedNative, UnlistedNative,
 };
 pub use utxo::{
     AddressSummary, BlockRef, MAX_SATS, OutputSpend, ScriptType, ShownKeys, SignatureKind,

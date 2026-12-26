@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use ct_providers::TransfersPast;
-use ct_trace::account::testing::AccountRecording;
+use ct_trace::account::testing::{AccountRecording, FeeLoanFact};
 
 use crate::answer::AnswerFacts;
 
@@ -19,6 +19,8 @@ pub(super) const TX_WORK: u64 = 3;
 pub(super) const BALANCE_WORK: u64 = 2;
 /// Of who signed a transaction.
 pub(super) const SIGNER_WORK: u64 = 1;
+/// One transaction asked for, once.
+pub(super) const LOAN_WORK: u64 = 1;
 /// Rows of a list one request returns (Tronscan's page, the smallest of the lists used).
 const LIST_ROWS: u64 = 50;
 /// Rows a count reads with one request (TronGrid's `/v1` page).
@@ -75,6 +77,8 @@ pub(super) struct Plan<'r> {
     pub(super) long: Vec<(&'r String, &'r TransfersPast)>,
     /// Accounts run by their own keys, each with the transaction that shows it (ADR-0133).
     pub(super) own_keys: Vec<(&'r String, &'r String)>,
+    /// Loans of energy a name for an end rests on, by transaction (ADR-0150).
+    pub(super) fee_loans: Vec<(&'r String, &'r FeeLoanFact)>,
     /// The tip the trace ended at: histories read to their end are listed up to it (what
     /// arrived after the trace read them is said as such, ADR-0088), and activity counts are
     /// checked up to it. Without one (older recordings), `floor`, and the rest is a gap.
@@ -96,6 +100,7 @@ impl<'r> Plan<'r> {
             balances: rec.balances.iter().collect(),
             long: rec.long_histories.iter().collect(),
             own_keys: rec.own_keys.iter().collect(),
+            fee_loans: rec.fee_loans.iter().collect(),
             tip,
             floor,
         };
@@ -105,6 +110,7 @@ impl<'r> Plan<'r> {
             plan.accounts.retain(|(address, _)| keys.address(address));
             plan.balances.clear();
             plan.own_keys.retain(|(address, _)| keys.address(address));
+            plan.fee_loans.retain(|(_, l)| keys.address(&l.receiver));
             plan.long
                 .retain(|(key, _)| keys.address(key.split('|').next().unwrap_or(key)));
         }
@@ -156,6 +162,7 @@ impl<'r> Plan<'r> {
             + self.balances.len() as u64 * BALANCE_WORK
             + self.long.iter().map(|(_, p)| long_work(p)).sum::<u64>()
             + self.own_keys.len() as u64 * SIGNER_WORK
+            + self.fee_loans.len() as u64 * LOAN_WORK
     }
 }
 

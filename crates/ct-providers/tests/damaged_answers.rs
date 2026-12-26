@@ -59,6 +59,7 @@ async fn ask(p: &dyn AccountProvider, chain: Chain, set: &Set, dice: &mut Dice) 
         2 => {
             let _ = p.token_balances(a).await;
             let _ = p.owner_right(a).await;
+            let _ = p.fee_page(a).await;
         }
         3 => drop(p.balance_at(a, 20_000_000).await),
         4 => {

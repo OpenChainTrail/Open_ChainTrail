@@ -40,7 +40,13 @@ ALLOWED = {
 
 # The recording to check and the step a check is at.
 ENGINE_ALLOWED = {
-    "ct_trace": {"CheckStep", "testing::Recording", "account::testing::AccountRecording"},
+    "ct_trace": {
+        "CheckStep",
+        "testing::Recording",
+        "account::testing::AccountRecording",
+        # A field of that recording (ADR-0150): the lender and the receiver to check, no parser.
+        "account::testing::FeeLoanFact",
+    },
     "ct_heuristics": set(),
 }
 

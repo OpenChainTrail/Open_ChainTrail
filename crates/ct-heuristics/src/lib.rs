@@ -7,6 +7,7 @@
 pub mod account;
 pub mod bridgers;
 pub mod btc;
+pub mod fee_payer;
 pub mod listed_swap;
 pub mod lookalike;
 pub mod one_key;

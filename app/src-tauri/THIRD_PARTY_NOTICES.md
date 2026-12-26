@@ -50,6 +50,7 @@ The app includes the address label packs of data/labels. Each label names its so
 | defillama-cex-wallets | https://github.com/DefiLlama/DefiLlama-Adapters | The repository states no licence; only addresses and the exchange each is listed under are taken (facts). Built in under ADR-0110; kept by the owner's decision of 2026-12-23 |
 | deposit-contracts | https://registry.opendata.aws/aws-public-blockchain/ | Ledger facts |
 | deribit-deposits | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md | MIT (the copy, dawsbot/eth-labels) and ledger facts; the page is Etherscan's, whose terms of service restrict reuse of its content (built in by the owner's decision, ADR-0063) |
+| energy-lenders | https://api.trongrid.io | Ledger facts |
 | etherscan-scams | https://etherscan.io/labelcloud | MIT (the copy, dawsbot/eth-labels); the tags are Etherscan's, whose terms of service restrict reuse of its content (built in by the owner's decision, ADR-0063) |
 | etherscan-tags | https://etherscan.io/labelcloud | MIT (the copy, dawsbot/eth-labels); the tags are Etherscan's, whose terms of service restrict reuse of its content (built in by the owner's decision, ADR-0063, ADR-0101) |
 | eu-sanctions | https://webgate.ec.europa.eu/fsd/fsf | © European Union; reuse allowed with the source named (CC BY 4.0). Only addresses, names and reference numbers are taken |

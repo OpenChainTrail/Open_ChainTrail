@@ -184,6 +184,9 @@ impl FactSource for Watched<'_, dyn FactSource + '_> {
     async fn signer(&self, hash: &str) -> Result<Option<String>> {
         self.failures.see(self.source.signer(hash).await)
     }
+    async fn fee_loan(&self, hash: &str) -> Result<Option<(String, String)>> {
+        self.failures.see(self.source.fee_loan(hash).await)
+    }
     async fn activity_at_least(
         &self,
         address: &str,

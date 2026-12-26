@@ -145,6 +145,8 @@ export interface PackView {
   codes?: number;
   /** Company keys the pack lists (ADR-0132), each naming every address that holds it. */
   keys?: number;
+  /** Wallets the pack lists as paying a company's deposit addresses' fees (ADR-0150). */
+  lenders?: number;
   /** Addresses the pack says a wallet's change comes back to (ADR-0149); it names none of them. */
   changes?: number;
   origin: string;
@@ -2328,6 +2330,9 @@ export interface AccountTraceView {
   /** Busy ends no label names whose own first payments went to wallets one exchange lists as
    * its own (views.rs `PaysIntoView`, ADR-0100): beside the report. Missing: none. */
   pays_into?: PaysIntoView[];
+  /** Ends no label names whose fees are paid by a wallet that serves one company's addresses
+   * only (views.rs `FeePayerView`, ADR-0150): beside the report. Missing: none. */
+  fee_payer?: FeePayerView[];
   /** As `TraceView.swaps`. */
   swaps?: SwapView[];
   /** As `TraceView.payout_matches`. */
@@ -2525,6 +2530,32 @@ export interface PaysIntoView {
   /** The page read was the newest of the wallet's history (Bitcoin), not the first. Missing: the first. */
   newest?: boolean;
   more: boolean;
+  /** Indexes into the report's leads. */
+  leads: number[];
+  claim: Claim;
+}
+
+/** An end of a forward Tron trace that a wallet lent energy to which lends to the deposit addresses
+ * of one company only (TRACING.md §4.13). The loan and the counts are facts; `claim` is the reading
+ * "possibly a deposit address of that company", never surer than the lender's own label. */
+export interface FeePayerView {
+  address: string;
+  /** The company the lender's label names, and what kind it is. */
+  entity: string;
+  category: EntityCategory;
+  lender: string;
+  /** The loan shown, which "Verify facts" reads again. */
+  loan_tx: string;
+  loan_time: number;
+  /** Loans by that company's lenders, and addresses paid USDT, on the page read. */
+  loans: number;
+  payees: number;
+  /** What the list says of the lender. */
+  periods: number;
+  served: number;
+  first_time: number;
+  last_time: number;
+  list: string;
   /** Indexes into the report's leads. */
   leads: number[];
   claim: Claim;

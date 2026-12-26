@@ -60,6 +60,7 @@ async fn ask(s: &dyn FactSource, chain: Chain, set: &Set, dice: &mut Dice) {
     if let Some(h) = dice.pick(&hashes) {
         let _ = s.tx(h, None).await;
         let _ = s.signer(h).await;
+        let _ = s.fee_loan(h).await;
         let _ = s.receipt_logs(h).await;
         let _ = s.bridge_delivery(h, dice.below(200) as u32).await;
     }

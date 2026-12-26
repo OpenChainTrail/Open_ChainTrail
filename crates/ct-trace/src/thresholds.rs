@@ -24,6 +24,7 @@ use ct_heuristics::btc::service::*;
 use ct_heuristics::btc::shape::*;
 use ct_heuristics::btc::split::*;
 use ct_heuristics::btc::swap_vault::*;
+use ct_heuristics::fee_payer::*;
 use ct_heuristics::listed_swap::*;
 use ct_heuristics::lookalike::*;
 use ct_heuristics::payout_match::*;
@@ -659,6 +660,32 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "Possibly at an exchange: busy ends looked at, at most",
                     PAYS_INTO_MAX_READS,
                     "4.7"
+                ),
+                row!(
+                    "Fees paid by a company's wallet: days a loan may lie outside its sightings, at most",
+                    FEE_LENDER_GRACE_DAYS,
+                    "4.13"
+                ),
+                row!(
+                    "Fees paid by a company's wallet: addresses the end paid, at most",
+                    FEE_PAYER_MAX_PAYEES,
+                    "4.13"
+                ),
+                row!(
+                    "Fees paid by a company's wallet, High: periods it was seen in, at least",
+                    FEE_LENDER_HIGH_PERIODS,
+                    "4.13"
+                ),
+                row!(
+                    "Fees paid by a company's wallet: share of the traced amount, at least",
+                    FEE_PAYER_MIN_SHARE_PERCENT,
+                    |v| format!("{v}%"),
+                    "4.13"
+                ),
+                row!(
+                    "Fees paid by a company's wallet: ends looked at, at most",
+                    FEE_PAYER_MAX_READS,
+                    "4.13"
                 ),
                 row!(
                     "Swap service's payout: named at a chance of, at least",

@@ -40,9 +40,9 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use ct_core::{
-    AccountSummary, AccountTx, Address, Amount, Asset, BlockRef, Chain, FeePayment, FreezeList,
-    FreezeState, HistoryPage, OwnerRight, SignedTx, TokenBalance, Transfer, TransferKind,
-    UnaddressedNative,
+    AccountSummary, AccountTx, Address, Amount, Asset, BlockRef, Chain, FeePage, FeePayment,
+    FreezeList, FreezeState, HistoryPage, OwnerRight, SignedTx, TokenBalance, Transfer,
+    TransferKind, UnaddressedNative,
 };
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -55,6 +55,7 @@ use crate::prices::Prices;
 use crate::window::{self, Dir, Reach};
 
 mod between;
+mod loans;
 mod prices;
 mod slots;
 
@@ -1779,6 +1780,21 @@ impl AccountProvider for TronGrid {
             .into_iter()
             .filter_map(|row| signer::signed_by(address, row))
             .collect())
+    }
+
+    async fn fee_page(&self, address: &Address) -> Result<FeePage> {
+        require_chain(Chain::Tron, address)?;
+        let url = format!(
+            "/v1/accounts/{address}/transactions?only_confirmed=true\
+             &order_by=block_timestamp,desc&limit={LIST_LIMIT}"
+        );
+        let page: V1Page = self.get(&url).await?;
+        if !page.success {
+            let why = page.error.unwrap_or_else(|| "success: false".into());
+            return Err(self.bad(format!("{url}: {why}")));
+        }
+        let more = page.meta.is_some_and(|m| m.fingerprint.is_some());
+        Ok(loans::fee_page(address, page.data, more))
     }
 
     async fn owner_right(&self, address: &Address) -> Result<Option<OwnerRight>> {

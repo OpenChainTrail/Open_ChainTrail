@@ -59,6 +59,9 @@ use ct_heuristics::btc::shape::{
 use ct_heuristics::btc::swap_vault::{
     VAULT_CLOCK_WITHIN, VAULT_MAYA_ORDERS_PERCENT, VAULT_MIN_NOTED, VAULT_MIN_ORDERS,
 };
+use ct_heuristics::fee_payer::{
+    FEE_LENDER_GRACE_DAYS, FEE_LENDER_HIGH_PERIODS, FEE_PAYER_HEURISTIC, FEE_PAYER_MAX_PAYEES,
+};
 use ct_heuristics::listed_swap::{
     PAYOUT_LISTED_AFTER, PAYOUT_LISTED_BEFORE, PAYOUT_LISTED_DONE, PAYOUT_LISTED_HEURISTIC,
     PAYOUT_LISTED_PAID_WITHIN, PAYOUT_LISTED_TRON_OVER,
@@ -93,6 +96,13 @@ pub const PAYOUT_CHAIN_MIN_SHARE_PERCENT: u64 = 5;
 pub const PAYS_INTO_MIN_SHARE_PERCENT: u64 = 5;
 /// Busy ends of one trace it is looked for at, the largest first: one page is read for each.
 pub const PAYS_INTO_MAX_READS: usize = 3;
+
+/// "Possibly a deposit address, by who pays its fees" (TRACING.md §4.13, ADR-0150) is looked for
+/// only at an unnamed end that holds at least this share of the traced amount
+/// (`ct_service::fee_payer`, which uses these constants).
+pub const FEE_PAYER_MIN_SHARE_PERCENT: u64 = 5;
+/// Ends of one trace it is looked for at, the largest first: one page is read for each.
+pub const FEE_PAYER_MAX_READS: usize = 3;
 
 /// "Possibly the payment made for it" (TRACING.md §4.10, ADR-0134) is looked for only this long
 /// after a payment into a swap service: before, its payout may still be to come, or be missing
@@ -1023,6 +1033,7 @@ fn possible_patterns() -> Vec<Rule> {
                      wallet without the note was not shown to be anyone else's."
                 .into(),
         },
+        fees_paid_by_one_companys_wallet(),
         Rule {
             id: PAYOUT_MATCH_HEURISTIC,
             name: "Possibly the payment a swap service made for it",
@@ -1072,6 +1083,49 @@ fn possible_patterns() -> Vec<Rule> {
         },
         in_the_services_list(),
     ]
+}
+
+/// The rule behind "Possibly a deposit address of …", said of an end by who pays its fees.
+fn fees_paid_by_one_companys_wallet() -> Rule {
+    Rule {
+        id: FEE_PAYER_HEURISTIC,
+        name: "Fees paid by a wallet that serves one company",
+        chains: &["account"],
+        section: "4.13",
+        detects: "A new address on Tron cannot pay fees by itself. Companies lend energy to the addresses they \
+                  give to customers, from a wallet of their own. The wallet that lent to this address was seen \
+                  lending to one company's addresses and to nobody else's."
+            .into(),
+        thresholds: vec![
+            "The lender is on the built-in list: of the addresses it lent to that pay USDT, at least 95 of 100 \
+             paid that company's wallets and nobody else's, over all periods of Tron's blocks read from June 2023 to \
+             December 2026 together. The list holds no name: the company is the one the lender's own label names, \
+             at Medium or above."
+                .into(),
+            format!(
+                "The loan lies at most {FEE_LENDER_GRACE_DAYS} days before the first or after the last day the lender was \
+                 seen so: such wallets are replaced."
+            ),
+            format!(
+                "Nothing is said where lenders of two companies lent to the address, where it paid USDT to an address \
+                 labelled as another company's, or where it paid more than {FEE_PAYER_MAX_PAYEES} addresses."
+            ),
+            format!(
+                "High only where the lender was seen in at least {FEE_LENDER_HIGH_PERIODS} periods, and never surer than \
+                 the lender's own label."
+            ),
+            format!(
+                "Looked for on a forward Tron trace only, at the {FEE_PAYER_MAX_READS} largest ends no label names that \
+                 hold at least {FEE_PAYER_MIN_SHARE_PERCENT}% of the traced amount, on the newest page of each one's transactions."
+            ),
+            "Shown as \"possibly\" beside the end: it stops no trace and changes no amount or end.".into(),
+        ],
+        limits: "Which customer the address was given to: only the company's records say. A company that runs payments \
+                 for shops (a payment processor) does the same for theirs, and the shop is not known. Two addresses with the \
+                 same lender are not one owner's. An end without this note was not shown to be nobody's: the \
+                 wallet that paid its fees may only be missing from the list."
+            .into(),
+    }
 }
 
 /// A payment into SideShift found in the list the service publishes itself (ADR-0143): at most

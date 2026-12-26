@@ -264,7 +264,7 @@ impl Builder {
             let (from_hop, to_hop) = if forward {
                 (f.hop.saturating_sub(1), f.hop)
             } else {
-                (f.hop + 1, f.hop)
+                (f.hop.saturating_add(1), f.hop)
             };
             let (from_id, from_kind) =
                 node_id(f.from.as_ref(), f.from_coin.as_deref(), &f.txid, "in");
