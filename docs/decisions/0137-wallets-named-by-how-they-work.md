@@ -208,3 +208,8 @@ spent alone or with the same company only in 80 of 100 spends.
    as `deribit-deposits`, Medium.
 3. **Scam tags.** 454 addresses Etherscan tags as phishing or an exploit's (`etherscan-scams`), Low and Medium. They never end
    a trace. Those tagged as hacked or compromised are victims and are left out.
+4. **Addresses with their role from Taiwanese judgments.** A researcher's data set (Mendeley Data 62dmsngtfb, CC BY 4.0) holds
+   701 addresses no built-in pack named, as a fraud platform's or a false coin dealer's. The role is what the address was
+   used for in one case, not its owner, so each address's newest payments were read first: 32 pay only into wallets of
+   Binance, OKX, Huobi (HTX) or Bybit and are labelled as deposit addresses there, Medium, our match. 658 carry the role,
+   Low, since the set does not say which judgment (`court-taiwan-roles`); they never end a trace. Eleven are left out.
