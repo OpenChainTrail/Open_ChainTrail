@@ -247,7 +247,9 @@ jobs:
           if [ -n "$ends" ] && [ "$(date -d "$ends" +%s)" -lt "$(date -d '+30 days' +%s)" ]; then
             echo "- The key LABELS_PR_TOKEN ends on ${ends%% *}: $renew." >> "$problems"
           fi
+      # A run of a few sources knows nothing of the others: the issue is the full read's.
       - name: One issue for what did not answer
+        if: ${{ !inputs.only }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

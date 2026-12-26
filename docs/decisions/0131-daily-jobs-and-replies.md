@@ -33,6 +33,13 @@ run that reads what strangers write must not be able to do much harm if a post t
    **Every job that reads a key names an environment**, `keys` or `labels`, which the owner limits to `main`. A key kept
    for the whole repository can be read by a run of any branch, so by whoever may push one. A test holds every job to it.
 
+### The security scan (`security-scan.yml`, added 2026-12-25)
+12. **GitHub's scan (CodeQL) reads the program, the tools and the workflows, not the code that only tests run.** It takes any
+    name with "account" in it for private data, and the tests are full of made-up accounts: 398 findings, in which a real one
+    would not have been seen. No rule is switched off. `.github/codeql/config.yml` lists the files left out, a test holds
+    that nothing of the program is among them, and a setting leaves out the test modules inside a Rust file. That setting is
+    why the scan is a workflow of ours: GitHub's "default setup" has no place for it, and has to be off.
+
 ### Posts and answers
 7. **Posts are read only through `tools/read_posts.py`.** It shows a post as a reader sees it, takes out what GitHub hides
    (comments, invisible characters, link definitions) and says that it did, since hidden words are written for an AI alone.

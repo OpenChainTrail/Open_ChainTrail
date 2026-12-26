@@ -1,0 +1,17 @@
+# What the security scan leaves out: code that only tests run (ADR-0131). It never reaches a user, and its made-up
+# payments and accounts look like private data to the scan, which hides a real finding among hundreds.
+# tools/test_security_scan.py holds that nothing the program is built from stands here. Test modules inside a file of
+# the program are left out by the setting in .github/workflows/security-scan.yml.
+name: ChainTrail
+paths-ignore:
+  - "**/tests/**"
+  - "**/tests.rs"
+  - "crates/*/examples/**"
+  - "app/ui/e2e/**"
+  - "app/ui/fixtures/**"
+  - "**/*.test.ts"
+  - "**/*.test.tsx"
+  - "**/*.test.mjs"
+  - "**/*.test-util.ts"
+  - "tools/test_*.py"
+  - "tools/fixtures/**"

@@ -10,7 +10,9 @@ use ct_core::{
     SignedTx, TokenBalance,
 };
 use ct_providers::account::normalize_tx_hash;
-use ct_providers::{AccountProvider, Payments, PaymentsAsked, Prices, Result, TransfersPast};
+use ct_providers::{
+    AccountProvider, Payments, PaymentsAsked, Prices, Result, TransfersPast, redact_ids,
+};
 
 use crate::cached::{CachePolicy, CacheStats};
 use crate::error::StoreError;
@@ -116,7 +118,7 @@ impl<P: AccountProvider> CachedAccount<P> {
         T: Send + 'static,
     {
         let found = self.store.run(read).await.unwrap_or_else(|e| {
-            tracing::warn!(what, error = %e, "cache read failed; fetching instead");
+            tracing::warn!(what, error = %redact_ids(&e.to_string()), "cache read failed; fetching instead");
             None
         });
         let counter = if found.is_some() {
@@ -133,7 +135,7 @@ impl<P: AccountProvider> CachedAccount<P> {
         F: FnOnce(&Store) -> std::result::Result<(), StoreError> + Send + 'static,
     {
         if let Err(e) = self.store.run(write).await {
-            tracing::warn!(what, error = %e, "cache write failed; result not cached");
+            tracing::warn!(what, error = %redact_ids(&e.to_string()), "cache write failed; result not cached");
         }
     }
 

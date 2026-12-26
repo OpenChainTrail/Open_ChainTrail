@@ -24,7 +24,8 @@ next session can continue without re-deriving context.
   release without it (test builds come from `.github/workflows/test-build.yml` on every push to main, the Mac's from `test-build-mac.yml`;
   `.github/workflows/mutants.yml` runs cargo-mutants on the heuristics, trace engines, fact checker, parsers and labels
   and StrykerJS on `lib/{format,model,routeTable,report}.ts` weekly, ADR-0079, ADR-0094; `coverage.yml` a weekly
-  coverage report, never a gate)
+  coverage report, never a gate;
+  `security-scan.yml` CodeQL without the code only tests run, `.github/codeql/config.yml`, ADR-0131: a new kind of test file gets its line there)
 - `docs/decisions/0034-release-pipeline.md` – how to release: bump the version in every manifest (a release is a
   new commit; `tools/check_versions.py` lists the files; the first release is 0.1.0), merge, run `accuracy-gate.yml` on the commit to be released (Actions
   tab, keys as secrets of the environment `keys`; Ethereum and Tron in parallel jobs, Bitcoin in parts one after another, ~6 h),

@@ -40,6 +40,8 @@ they have. To stop label files at once, switch off the workflow "Publish labels"
   on `main`, only the owner on versions).
 - **On Claude's schedule:** the rounds in [UPKEEP.md](UPKEEP.md). Answers to posts go out through the workflow "Reply".
 - **Sundays:** the mutation run and the coverage report. Neither blocks anything.
+- **Mondays, and with every change:** the security scan. Its findings are under "Security and quality", where only the owner
+  sees them. GitHub's "default setup" for CodeQL has to stay off, or this scan's results are refused (ADR-0131).
 - **Every half hour or so (each run starts the next through the environment `sideshift-timer`):** SideShift's public list of swaps is saved on the branch
   `data/sideshift-swaps` (ADR-0128). Nobody else writes that branch, and it must not be deleted: what it holds cannot
   be had again.

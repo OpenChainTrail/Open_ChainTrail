@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use async_trait::async_trait;
 use ct_core::{Address, AddressSummary, OutputSpend, UtxoTx};
 use ct_providers::bitcoin::{AddressStart, normalize_txid};
-use ct_providers::{BitcoinProvider, Result, TxsBetween};
+use ct_providers::{BitcoinProvider, Result, TxsBetween, redact_ids};
 
 use crate::error::StoreError;
 use crate::store::{Cached, Finality, Store};
@@ -149,7 +149,7 @@ impl<P: BitcoinProvider> CachedBitcoin<P> {
         T: Send + 'static,
     {
         let found = self.store.run(read).await.unwrap_or_else(|e| {
-            tracing::warn!(what, error = %e, "cache read failed; fetching instead");
+            tracing::warn!(what, error = %redact_ids(&e.to_string()), "cache read failed; fetching instead");
             None
         });
         let counter = if found.is_some() {
@@ -167,7 +167,7 @@ impl<P: BitcoinProvider> CachedBitcoin<P> {
         F: FnOnce(&Store) -> Result<(), StoreError> + Send + 'static,
     {
         if let Err(e) = self.store.run(write).await {
-            tracing::warn!(what, error = %e, "cache write failed; result not cached");
+            tracing::warn!(what, error = %redact_ids(&e.to_string()), "cache write failed; result not cached");
         }
     }
 }
@@ -465,10 +465,8 @@ impl<P: BitcoinProvider> BitcoinProvider for CachedBitcoin<P> {
                 })
                 .await;
             }
-            None => tracing::debug!(
-                address = %address,
-                "address page has an unconfirmed or malformed tx; not cached"
-            ),
+            // Without the address, at any level: the log never says what was looked up.
+            None => tracing::debug!("address page has an unconfirmed or malformed tx; not cached"),
         }
         Ok(txs)
     }

@@ -85,7 +85,7 @@ export interface StartRow {
 }
 
 export function startRows(t: Trace): StartRow[] {
-  return t.starts.map((s, i) => ({ n: i + 1, txid: s.txid, vout: s.vout, from: paidByText(s).replace("\n", " ") || null, to: s.address, time: s.time, amount: s.amount, traced: s.traced }));
+  return t.starts.map((s, i) => ({ n: i + 1, txid: s.txid, vout: s.vout, from: paidByText(s).replaceAll("\n", " ") || null, to: s.address, time: s.time, amount: s.amount, traced: s.traced }));
 }
 
 /** The first start and how many more, for a line that names the trace's start: "1a2b…5e6f → bc1q… + 2 more". */
