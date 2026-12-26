@@ -1246,8 +1246,16 @@ function rowLine(r: RouteRow): string {
   }
 }
 
-function rowText(r: RouteRow): string {
-  const amount = amountText(r.amount, r.asset);
+/** " of a 49,900,000 USDT transfer", after the traced part of one; empty where all of it is traced or
+ * the trace did not record the whole. A share alone read as what the transaction moved. */
+export function ofWhole(r: Pick<RouteRow, "amount" | "whole" | "asset">, bitcoin: boolean): string {
+  if (r.whole === null || r.whole <= r.amount) return "";
+  const whole = amountText(r.whole, r.asset);
+  return whole === amountText(r.amount, r.asset) ? "" : ` of a ${whole} ${bitcoin ? "output" : "transfer"}`;
+}
+
+function rowText(r: RouteRow, bitcoin: boolean): string {
+  const amount = `${amountText(r.amount, r.asset)}${ofWhole(r, bitcoin)}`;
   switch (r.role.role) {
     case "bridge":
       return `${amount} was sent into a bridge to another chain.`;
@@ -1456,7 +1464,7 @@ function waySteps(t: Trace, rows: RouteRow[]): StoryStep[] {
       };
     }
     const line = g.length === 1 ? rowLine(first) : `${lineName(first.from)} → ${lineName(last.to)}, through ${g.length} addresses`;
-    if (g.length === 1) text = rowText(first);
+    if (g.length === 1) text = rowText(first, t.chain === "bitcoin");
     else {
       text = `${amountText(last.amount, last.asset)} moved through ${g.length} addresses${span !== null ? ` in ${duration(span)}` : ""}, from ${endName(first.from)} to ${endName(last.to)}.`;
     }

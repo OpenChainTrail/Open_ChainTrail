@@ -8,9 +8,11 @@ pub mod engine;
 pub mod graph;
 mod passed_on;
 pub mod report;
+mod swap_split;
 pub mod testing;
 mod unlisted;
 
+pub use swap_split::SWAP_DUST_PER_WHOLE;
 pub use unlisted::MAX_BALANCE_READS;
 
 pub use allocate::{Allocation, AllocationRule, Event, allocate};

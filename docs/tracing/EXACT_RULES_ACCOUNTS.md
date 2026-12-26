@@ -667,15 +667,15 @@ plus 1) and path *p* (that inflow's path, plus this transaction unless it is alr
    *A* to *C*, the key's asset, amount *dA*, transfer amount the transfer's, seed equivalent *dE*,
    `certain` *dC*, note "swapped via *via*", mixing point *m*, the swap marker. No traced inflow
    of *C*'s key is made: the contract is not reached.
-6. *dE* is apportioned (§5.1) over the received transfers with equal weights: each gets *dE* ÷ *n*
-   rounded down, and the remainder goes to the first. The transfers' amounts and values do not
-   weigh.
-7. For each received transfer *r*, in lookup order: its **amount** is *r*'s amount × *dA* ÷ sent,
+6. *dE* is shared out over the received transfers by rule 16a; the other side is the key's asset
+   with *sent*, or none when the lookup lists a transfer from *A* of more than 0 in an asset other
+   than the key's.
+7. For each received transfer *r* that rule 16a does not leave out, in lookup order: its **amount** is *r*'s amount × *dA* ÷ sent,
    rounded down. A flow (role swap): this transaction, hop *h*, the same time as the payment flow,
    from *r*'s sender to *A*, *r*'s asset, that amount, transfer amount *r*'s, seed equivalent its
    share, `certain` 0, note "*S* funds swapped for *R* via *via*: the traced share of what was
-   sent, applied to what came back" (*S* the symbol of the key's asset, *R* of *r*'s), mixing
-   point *m*, the swap marker. Then a traced inflow of *A*'s key in *r*'s asset (a key not yet
+   sent, applied to what came back" (*S* the symbol of the key's asset, *R* of *r*'s), with rule 16a's
+   addition where its share is an equal one, mixing point *m*, the swap marker. Then a traced inflow of *A*'s key in *r*'s asset (a key not yet
    reached takes *r*'s asset and is placed last in the order of keys, rule 3): position from the lookup, other side *r*'s sender, time
    *r*'s, that amount, its share, `certain` 0, hop *h*, path *p*, mixing point *m*, transfer amount
    *r*'s, numbered by the lookup. It joins a traced inflow the key already has as in "Reaching a
@@ -689,6 +689,35 @@ histories do; else by the second). A later replay that raises the same outflow's
 it a swap again with the new increase: new flows and shares, whose traced inflows join those made
 before (their amounts add up to at most each received transfer, their seed equivalents in full);
 `swaps` does not grow.
+
+**16a. Sharing out a swap** (ADR-0152). A seed equivalent *E* is shared out over a list of transfers (one side of a swap), given
+the **other side**: one asset with an amount *O*, or none.
+1. Each transfer's asset is of a **kind**. **Coin**: the chain's native coin and its wrapped form (Ethereum
+   `0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2`, Arbitrum One `0x82af49447d8a07e3bd95bd0d56f35241523fbab1`, OP Mainnet and Base
+   `0x4200000000000000000000000000000000000006`, Tron `TNUC9Qb1rRpS5CbWLmNMxXBjyFoydXjWFR`). **Dollar**: these token contracts,
+   never a symbol: Ethereum `0xdac17f958d2ee523a2206206994597c13d831ec7` (USDT), `0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48` (USDC),
+   `0x6b175474e89094c44da98b954eedeac495271d0f` (DAI); Arbitrum One `0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9`,
+   `0xaf88d065e77c8cc2239327c5edb3a432268e5831`, `0xff970a61a04b1ca14834a43f5de4533ebddb5cc8`,
+   `0xda10009cbd5d07dd0cecc66161fc93d7c9000da1`; OP Mainnet `0x94b008aa00579c1307b0ef2c499ad98a8ce58e58`,
+   `0x0b2c639c533813f4aa9d7837caf62653d097ff85`, `0x7f5c764cbc14f9669b88837ca1490cca17c31607`,
+   `0xda10009cbd5d07dd0cecc66161fc93d7c9000da1`; Base `0x833589fcd6edb6e08f4c7c32d4f71b54bda02913`,
+   `0xd9aaec86b65d86f6a7b5b1b0c42ffa531710b6ca`, `0x50c5725949a6f0c72e6c4a641f24049a917db0cb`; Tron
+   `TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t`. Every other token contract is a kind of its own. A transfer's **worth** is its amount,
+   for a coin or a dollar times 10^(18 − the asset's decimals) (times 1 from 18 decimals on); a kind's worth is the sum of its
+   transfers'. All of these stop at 2¹²⁸ − 1 (§5.1). The kinds are in the order their first transfers have in the list.
+2. A kind is a **speck** when its worth × `SWAP_DUST_PER_WHOLE` (1,000,000) (the product too stops at 2¹²⁸ − 1) is less than one
+   whole unit: 10^18 for a coin or a dollar, else 10^(the decimals of the kind's first transfer's asset). Specks are left out,
+   unless every kind is one: then none is.
+3. If two or more kinds remain, the other side is given, *O* is above 0, its asset is a coin or a dollar, and one of the
+   remaining kinds is that kind: with *W* that kind's worth and *T* the worth of *O*, the kind's part is *E* when *W* is at least
+   *T*, and every other kind is then left out; else it is *E* × *W* ÷ *T*, rounded down, and what is left of *E* goes to the
+   other remaining kinds by step 4.
+4. The remaining kinds (all of them where step 3 does not apply) get what there is apportioned with equal weights (the
+   remainder to the first). Where they are two or more, *n*, these are **equal shares**.
+5. A kind's part is apportioned over its transfers with their worths as weights (the remainder to the largest, of equal ones the
+   first).
+A flow of a transfer with an equal share adds to its note "; shared equally between *n* assets, whose worth beside each other is
+not known". A transfer left out has no flow and no traced inflow or outflow.
 
 **17. Swaps backward.** A key that rule 14 ends as "Sent to a contract" (a contract that is not a
 smart-contract wallet) is a **swap key**; with labels on, so is a key that rule 20 ends at a
@@ -710,14 +739,14 @@ The test takes the key's traced outflows in target order; for each:
    as certain does not change). Its increase is *a* = its amount less what was traced back of its
    amount before, at least 0, and *e* likewise for its seed equivalent. **Received** is the sum of
    the lookup's transfers to *R* in the key's asset in this transaction (from anyone; the sum
-   stops at 2¹²⁸ − 1, §5.1), or *a* if that is larger. *e* is apportioned over the given transfers with equal weights (the remainder
-   to the first).
-4. For each given transfer *g*, in lookup order: its amount is *g*'s amount × *a* ÷ received,
+   stops at 2¹²⁸ − 1, §5.1), or *a* if that is larger. *e* is shared out over the given transfers by rule 16a; the other side is
+   the key's asset with *received*, or none when the lookup lists a transfer to *R* of more than 0 in an asset other than the key's.
+4. For each given transfer *g* that rule 16a does not leave out, in lookup order: its amount is *g*'s amount × *a* ÷ received,
    rounded down (0 when received is 0, which happens only when *a* is 0). A flow (role swap): this
    transaction, hop the traced outflow's (not plus 1), *g*'s time, from *R* to *g*'s recipient,
    *g*'s asset, that amount, transfer amount *g*'s, seed equivalent its share, `certain` 0, note
    "*S* came out of a swap: traced back through the *G* given for it" (*S* the symbol of the
-   key's asset, *G* of *g*'s), mixing point the traced outflow's or, if it has none, this
+   key's asset, *G* of *g*'s), with rule 16a's addition where its share is an equal one, mixing point the traced outflow's or, if it has none, this
    transaction, swap marker *g*'s recipient (named by its label's title when it has a label,
    rule 19, with labels on; else from its facts if a check read them before, at (a) to (d),
    never (e); else unnamed). Then a traced outflow of *R*'s key in *g*'s asset (a key not yet reached takes

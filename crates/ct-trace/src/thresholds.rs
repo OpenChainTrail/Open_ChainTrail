@@ -29,9 +29,9 @@ use ct_heuristics::lookalike::*;
 use ct_heuristics::payout_match::*;
 use ct_heuristics::pays_into::*;
 
-use crate::account::MAX_BALANCE_READS;
 use crate::account::engine::{ACCOUNT_CHECKS_PER_ADDRESS, REPLAYS_PER_ADDRESS, SELF_TRANSFER_ROOM};
 use crate::account::report::AccountTraceConfig;
+use crate::account::{MAX_BALANCE_READS, SWAP_DUST_PER_WHOLE};
 use crate::btc::change::CHANGE_PAGE;
 use crate::btc::*;
 use crate::report::{SMALL_BRANCHES_LISTED, TraceConfig};
@@ -585,6 +585,11 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "Balance reads to place one address's unlisted ether, at most",
                     MAX_BALANCE_READS,
                     "4.5"
+                ),
+                row!(
+                    "Swap of several assets: a speck, left out, is less of a whole unit than one part in",
+                    SWAP_DUST_PER_WHOLE,
+                    "4.3"
                 ),
             ],
         ),

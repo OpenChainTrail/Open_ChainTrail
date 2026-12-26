@@ -286,6 +286,8 @@ export function RouteView({
                               The traced funds were mixed with other funds{account ? " or swapped" : ""} in transaction{" "}
                               <Id value={first.mixedIn} short href={txHref(t, first.mixedIn)} copy={false} />.{" "}
                             </>
+                          ) : first.role.role === "seed" ? (
+                            "This trace goes on from an earlier one, which counted only a share of the payment it starts from. "
                           ) : (
                             // No mixing is recorded: only say what is (another asset; else the rule alone).
                             assetKey(first.asset) !== assetKey(t.seedAsset) && "The traced funds were swapped for another asset. "
@@ -325,6 +327,11 @@ export function RouteView({
                     </td>
                     <td className="num">
                       <Amount units={r.amount} asset={r.asset} />
+                      {r.whole !== null && r.whole > r.amount && (
+                        <div className="small muted" data-route-whole>
+                          of a <Amount units={r.whole} asset={r.asset} /> {account ? "transfer" : "output"}
+                        </div>
+                      )}
                       <div className="small muted">
                         {assetKey(r.asset) !== assetKey(t.seedAsset) ? (
                           <>

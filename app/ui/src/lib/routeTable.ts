@@ -253,7 +253,7 @@ export function routeTable(t: Trace, leadIndex: number): RouteTable | null {
       };
     }
     const mixed = mixedIn(t, e, to);
-    const part = { mixed_in: mixed, asset: e.asset, amount: e.amount, certain: e.certain };
+    const part = { mixed_in: mixed, asset: e.asset, amount: e.amount, certain: e.certain, carried: e.carried };
     const basis: AmountBasis = isAllocated(t, part) ? "allocation" : t.chain !== "bitcoin" && mixed && isCertain(part) ? "fact_any_rule" : "fact";
     return {
       edge: e.id,

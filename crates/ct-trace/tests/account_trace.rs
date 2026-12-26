@@ -922,6 +922,101 @@ async fn swaps_continue_in_the_asset_received() {
     assert!(r.leads.iter().all(|l| l.address != Some(eth(7))));
 }
 
+/// A speck of a second token beside what a swap paid out took half of the money, and with it half
+/// of the answer (review 19, ADR-0152).
+#[tokio::test]
+async fn a_speck_beside_what_a_swap_paid_out_gets_no_share() {
+    let speck = ct_core::Asset::token(ct_core::Chain::Ethereum, eth(41), "SPECK", 18);
+    for (dust, reached) in [(1, 100_000_000), (ETH, 50_000_000)] {
+        let p = MemoryAccount::new([
+            victim_pays(),
+            atx(
+                2,
+                101,
+                0,
+                &eth(2),
+                0,
+                &[
+                    (eth(2), eth(7), tok(), 100_000_000),
+                    (eth(7), eth(2), ether(), ETH / 2),
+                    (eth(7), eth(2), speck.clone(), dust),
+                ],
+            ),
+            atx(3, 102, 0, &eth(2), 0, &[(eth(2), eth(6), ether(), ETH / 2)]),
+        ])
+        .with_contract(&eth(7), Some("SwapRouter"));
+        let r = run(&p, seed_to(2, 1), fwd()).await;
+        let at = |a| r.leads.iter().filter(move |l| l.address == Some(eth(a)));
+        assert_eq!(at(6).map(|l| l.seed_equivalent).sum::<u128>(), reached);
+        // The rest is where the token is, and the flows say why it is an equal share.
+        assert_eq!(
+            at(2).map(|l| l.seed_equivalent).sum::<u128>(),
+            100_000_000 - reached
+        );
+        let equal: Vec<_> = r
+            .flows
+            .iter()
+            .filter(|f| f.role == AccountFlowRole::Swap)
+            .map(|f| f.swap.as_ref().unwrap().equal)
+            .collect();
+        assert_eq!(
+            equal,
+            if dust == 1 {
+                vec![None]
+            } else {
+                vec![Some(2); 2]
+            }
+        );
+        assert_eq!(r.accounted(), 100_000_000);
+    }
+}
+
+/// The same going back: a speck given beside the coins of a swap is not where the money came from.
+#[tokio::test]
+async fn a_speck_given_in_a_swap_is_not_traced_back() {
+    let speck = ct_core::Asset::token(ct_core::Chain::Ethereum, eth(41), "SPECK", 18);
+    let p = MemoryAccount::new([
+        atx(1, 90, 0, &eth(5), 0, &[(eth(5), eth(1), ether(), 2 * ETH)]),
+        atx(
+            2,
+            95,
+            0,
+            &eth(1),
+            0,
+            &[
+                (eth(1), eth(7), speck, 1),
+                (eth(1), eth(7), ether(), 2 * ETH),
+                (eth(7), eth(1), tok(), 100_000_000),
+            ],
+        ),
+        atx(
+            3,
+            100,
+            0,
+            &eth(1),
+            0,
+            &[(eth(1), eth(2), tok(), 100_000_000)],
+        ),
+    ])
+    .with_contract(&eth(7), Some("SwapRouter"));
+    let r = run(
+        &p,
+        seed_to(2, 3),
+        AccountTraceConfig {
+            direction: Direction::Backward,
+            ..AccountTraceConfig::default()
+        },
+    )
+    .await;
+    let from_5: u128 = r
+        .leads
+        .iter()
+        .filter(|l| l.address == Some(eth(5)))
+        .map(|l| l.seed_equivalent)
+        .sum();
+    assert_eq!(from_5, 100_000_000, "{:#?}", r.leads);
+}
+
 /// Half of what is swapped is traced: half of what came back is, and the rest is nobody's here.
 #[tokio::test]
 async fn a_swap_of_partly_traced_funds_gives_the_traced_part_of_what_came_back() {

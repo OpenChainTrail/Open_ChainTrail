@@ -978,6 +978,20 @@ function AccountEdgeDetails({ trace, edge: e, onClose }: { trace: Trace; edge: M
       {role === "seed" && (
         <p className="small">The payment this trace starts from: everything to its left is where these funds came from.</p>
       )}
+      {role === "seed" && e.carried && (
+        <p className="small">
+          This is the share of it that an earlier trace counted, not what the transaction moved
+          {(() => {
+            const whole = t.starts.find((s) => s.txid === e.txid && s.address === e.to)?.amount;
+            return whole !== undefined ? (
+              <>
+                : that was <Amount units={whole} asset={e.asset} />
+              </>
+            ) : null;
+          })()}
+          .
+        </p>
+      )}
       {e.note && role !== "seed" && <p className="small muted">{e.note}</p>}
       {e.mixed_in && isCertain(e) && (
         <p className="small muted">

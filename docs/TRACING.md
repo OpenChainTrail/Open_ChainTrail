@@ -179,6 +179,7 @@ writes this table from the code and fails when a constant has no row here.
 | Address look-ups per address of the budget | 4 | `ACCOUNT_CHECKS_PER_ADDRESS` | [ct-trace/account/engine/mod.rs](../crates/ct-trace/src/account/engine/mod.rs) | [§4.5](tracing/EXACT_RULES_ACCOUNTS.md) |
 | Replays per address of the budget | 8 | `REPLAYS_PER_ADDRESS` | [ct-trace/account/engine/mod.rs](../crates/ct-trace/src/account/engine/mod.rs) | [§4.5](tracing/EXACT_RULES_ACCOUNTS.md) |
 | Balance reads to place one address's unlisted ether, at most | 200 | `MAX_BALANCE_READS` | [ct-trace/account/unlisted.rs](../crates/ct-trace/src/account/unlisted.rs) | [§4.5](tracing/EXACT_RULES_ACCOUNTS.md) |
+| Swap of several assets: a speck, left out, is less of a whole unit than one part in | 1,000,000 | `SWAP_DUST_PER_WHOLE` | [ct-trace/account/swap_split.rs](../crates/ct-trace/src/account/swap_split.rs) | [§4.3](#43-value-through-defi) |
 | **Ethereum, its rollups and Tron: services** | | | | |
 | Busy wallet, Medium: transactions or token transfers, at least | 1,000 | `ACCOUNT_SERVICE_MEDIUM` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
 | Busy wallet, High: transactions or token transfers, at least | 10,000 | `ACCOUNT_SERVICE_HIGH` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
@@ -1338,8 +1339,11 @@ Implemented (with address checks on: a swap needs the contract's facts, §4.5 ru
 when traced funds leave an address to a contract that is not a smart-contract wallet (nor, with
 labels on, at a stopping label other than a DEX or DeFi protocol) and the same transaction pays
 that address another asset (from anyone), the trace continues at the address in each asset
-received: the traced share of what was sent, applied to what came back (an allocation; the seed
-equivalent is shared equally over the transfers received). The graph shows the swap through the
+received: the traced share of what was sent, applied to what came back (an allocation). Where several assets came back
+(ADR-0152, §4.5 rule 16a) the money is shared out by worth as far as it is known without a price: transfers of one asset by
+amount, the coin and its wrapped form as one, known dollar tokens as a dollar each, and what came back in the kind that was
+given counts for what it is of it. A speck (under a millionth of one unit) gets nothing. Assets whose worth beside each other
+is not known share equally, and the trace says so. The graph shows the swap through the
 contract; the edge names it from labels or the verified contract name; both sides of the swap
 carry the contract (`swap` on flows and graph edges). Backward, funds that such a contract paid
 are traced back through what the recipient gave in another asset (to anyone) in the same

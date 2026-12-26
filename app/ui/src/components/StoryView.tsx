@@ -33,7 +33,7 @@ import { sharesLine } from "../lib/panelWords";
 import { STARTS_SHOWN, startText } from "../lib/starts";
 import { href, ownHref, parseRoute, safeHref } from "../lib/route";
 import { busyReportLines, paymentLines } from "../lib/reportPayment";
-import { type Outcome, type StepBasis, type StoryStep, answerDocumentNote, backwardAddresses, basisText, beyondBar, endHeading, limitCountText, placesOf, plainKind, routeChoices, sharesNote, stepDates, storyAnswer, storyRoute, wayLabel, wayLeads } from "../lib/story";
+import { type Outcome, type StepBasis, type StoryStep, answerDocumentNote, backwardAddresses, basisText, beyondBar, endHeading, limitCountText, ofWhole, placesOf, plainKind, routeChoices, sharesNote, stepDates, storyAnswer, storyRoute, wayLabel, wayLeads } from "../lib/story";
 import { categoryName } from "../lib/meaning";
 import { nameQualityNote } from "../lib/namedBy";
 import { shortAddressPieces, shortLabel } from "../lib/names";
@@ -150,8 +150,8 @@ function Step({ trace, step, index }: { trace: Trace; step: StoryStep; index: nu
                 {step.rows.map((r) => (
                   <li key={r.edge} className="small">
                     {r.time !== null ? `${formatUtcDate(r.time)}: ` : ""}
-                    <Amount units={r.amount} asset={r.asset} />{" "}
-                    in <Id value={r.txid} short href={txHref(trace, r.txid)} copy={false} />
+                    <Amount units={r.amount} asset={r.asset} />
+                    {ofWhole(r, trace.chain === "bitcoin")} in <Id value={r.txid} short href={txHref(trace, r.txid)} copy={false} />
                   </li>
                 ))}
               </ol>
