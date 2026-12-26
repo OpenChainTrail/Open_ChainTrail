@@ -365,6 +365,17 @@ names = ["Paxos"]
 text = "Paxos holds coins for customers of other companies, PayPal among them, so the account behind this payment may be at one of those. Ask Paxos which."
 
 [[link]]
+id = "wazirx-binance"
+kind = "holds_for"
+between = ["Binance", "WazirX"]
+sources = ["https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0151-linked-companies-are-said-beside-the-name.md"]
+checked = "2026-12-26"
+read = "page"
+[[link.side]]
+names = ["WazirX"]
+text = "In 2020 and 2021, bitcoin paid in at WazirX appears to have been held at Binance, so coins of those years may show up there next. Ask WazirX first."
+
+[[link]]
 id = "bithumb-global"
 kind = "separate"
 between = ["Bithumb Global", "Bithumb"]

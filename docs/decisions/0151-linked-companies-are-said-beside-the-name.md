@@ -23,6 +23,9 @@ The linking study read the wallets of all labelled companies against each other 
   address was seen at both, none went back. Only who holds the keys can do that. CoinsPaid said in 2023 that it has no link to AlphaPo; both are said.
 - **BetChain and JetWin.** 25 payments of 2014 and 2015 spend coins of both.
 - **MAX and MaiCoin.** Their named Ethereum wallets share 34 private addresses, 109 million dollars; the group's own page names both.
+- **WazirX at Binance, 2020 and 2021 (Bitcoin).** WazirX's main collecting address of 2020 (6,035 senders on the days read) was itself emptied whole into a
+  Binance wallet, and in 2021 customers' addresses were swept straight into two wallets labelled Binance. Both names are this project's own matches. WazirX had
+  wallets of its own too, so only where the coins were held in those years is said, never who owned whom, which the two dispute. It is said at WazirX, not at Binance.
 - **Looks linked and is not:** Gate with MEXC or KuCoin (Gate sends back coins it does not take), ChangeNOW with HitBTC (people who use both), 001k with WhiteBIT (a large customer), services on Tron
   with one fee payer (rented energy).
 
@@ -43,7 +46,7 @@ The linking study read the wallets of all labelled companies against each other 
    anything without a page to point to. They are in `docs/LABEL_SOURCES.md`, section 8, so that nobody looks twice.
 
 ## Consequences
-- 33 links at the start, four of them saying that two names are not one company; for 7 a page was read only as a search engine quotes it.
+- 34 links at the start, four of them saying that two names are not one company; for 7 a page was read only as a search engine quotes it.
 - The list ages: it is read again once a month, and the linking study adds what it meets on the ledger. It comes with a new version, not
   with the weekly label file.
 - A trace saved before this has no such sentences.

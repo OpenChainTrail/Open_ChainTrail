@@ -218,7 +218,7 @@ The links built in are `data/linked-services.toml`, each with its source ([ADR-0
 | Gate.io, earlier Bter | widely said; the pages that say it could not be read |
 | BTCC and Huobi | 410 payments of 2016 spend addresses of both names; not explained yet, a shared wallet or a wrong old label |
 | Gate with MEXC or KuCoin; ChangeNOW with HitBTC; services on Tron with one fee payer | looks linked on the ledger and is not (ADR-0151) |
-| WazirX and Binance | the ownership is disputed by both |
+| WazirX and Binance as one company | the ownership is disputed by both; built in is only where WazirX's bitcoin was held in 2020 and 2021 |
 | Stake.com and PrimeDice | the same founders; no source that one company runs both |
 | Betcoin.ag, Betcoin.tm and BetcoinDice.tm; BetOnline and SuperSlots | no source but advertising sites |
 | StealthEX, SimpleSwap, FixedFloat, ChangeNOW and the exchanges they trade at | no list of their own |
