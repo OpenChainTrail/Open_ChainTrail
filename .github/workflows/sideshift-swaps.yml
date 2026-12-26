@@ -4,17 +4,19 @@ name: SideShift swaps
 # data/sideshift-swaps (ADR-0128). `tools/save_sideshift_swaps.py` reads the list once and adds what is new.
 # Only this workflow writes that branch, with one commit a day, so that it stays small.
 #
-# GitHub starts only some of a workflow's scheduled runs (about one in six in December 2026), so many are asked
-# for, and the end of a CI run starts one too: nothing of that run is used. A reading too soon after the last does nothing.
+# Each run starts the next one: its second job waits in the environment "sideshift-timer", whose waiting time only the
+# owner can set. While it waits no machine runs. One run waits at a time.
 #
-# In a quiet hour neither comes, so each run also starts the next one: its second job waits in the environment
-# "sideshift-timer", whose waiting time only the owner can set. While it waits no machine runs. One run waits at a time.
+# Should that chain ever break, the schedule starts it again, and so does the end of a CI run of main: GitHub starts
+# only some of a workflow's scheduled runs (about one in six in December 2026). Nothing of the CI run is used, and a
+# reading too soon after the last does nothing.
 on:
   schedule:
     - cron: "3,13,23,33,43,53 * * * *"
   workflow_run:
     workflows: [CI]
     types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       rows:
@@ -122,6 +124,13 @@ jobs:
     permissions:
       actions: write
     steps:
-      - run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/sideshift-swaps.yml/dispatches" -f ref=main
+      # Asked again when GitHub does not answer: the chain hangs on this one request.
+      - run: |
+          for pause in 10 30 60 0; do
+            if gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/sideshift-swaps.yml/dispatches" -f ref=main
+            then exit 0; fi
+            sleep "$pause"
+          done
+          exit 1
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
