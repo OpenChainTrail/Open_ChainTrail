@@ -88,6 +88,7 @@ function pngOf(g: Shared, cy: Core): string {
   const dim = cy.elements(".dim");
   const lit = cy.elements(".path");
   const hover = cy.elements(".hover");
+  const several = cy.nodes(".several");
   const sel = cy.elements(":selected");
   // Nor marked: the marks are the investigator's working notes (ADR-0073).
   const marked = cy.nodes().filter((n) => MARK_COLOURS.some((c) => n.hasClass(`mark-${c}`)));
@@ -96,6 +97,7 @@ function pngOf(g: Shared, cy: Core): string {
     dim.removeClass("dim");
     lit.removeClass("path");
     hover.removeClass("hover");
+    several.removeClass("several");
     marked.removeClass(MARK_CLASSES);
     sel.unselect();
   });
@@ -104,6 +106,7 @@ function pngOf(g: Shared, cy: Core): string {
   } finally {
     cy.batch(() => {
       dim.addClass("dim");
+      several.addClass("several");
       lit.addClass("path");
       marked.forEach((n) => {
         n.addClass(`mark-${markOf.get(n.id())}`);
@@ -117,6 +120,7 @@ function pngOf(g: Shared, cy: Core): string {
 function snapOf(g: Shared, cy: Core): { png: string; points: string[] } | null {
   if (cy.elements().empty()) return null;
   const hover = cy.elements(".hover");
+  const several = cy.nodes(".several");
   const marked = cy.nodes().filter((n) => MARK_COLOURS.some((c) => n.hasClass(`mark-${c}`)));
   const markOf = new Map(marked.map((n) => [n.id(), MARK_COLOURS.find((c) => n.hasClass(`mark-${c}`))!]));
   const ext = cy.extent();
@@ -129,6 +133,7 @@ function snapOf(g: Shared, cy: Core): { png: string; points: string[] } | null {
     .map((n) => n.id());
   cy.batch(() => {
     hover.removeClass("hover");
+    several.removeClass("several");
     marked.removeClass(MARK_CLASSES);
   });
   try {
@@ -136,6 +141,7 @@ function snapOf(g: Shared, cy: Core): { png: string; points: string[] } | null {
   } finally {
     cy.batch(() => {
       hover.addClass("hover");
+      several.addClass("several");
       marked.forEach((n) => {
         n.addClass(`mark-${markOf.get(n.id())}`);
       });

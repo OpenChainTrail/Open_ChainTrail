@@ -469,6 +469,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   movements" (the same trace, higher limits; the demo says it cannot), `stoppedAtStart` and `BusyStartNote.large` in
   `lib/busyStart.ts`, `oneExchange` in `lib/story.ts`, `sameDocumentNote` in `lib/documented.ts`; `&busy=stopped` in
   the demo is a trace stopped at the address paid
+- "Find and filter" and several points at once (ADR-0146): `lib/ends.ts` what is listed and the routes of what is ticked (pure, tested on every demo
+  trace), `components/board/ends.tsx` the list, `board/several.ts` its state and what is done with points chosen, `board/severalBar.tsx` the tabs and
+  buttons; the picture's part is `these`, `gone` and `gather` in `lib/workspace.ts`, drawn by `lib/graph.ts` (`gather:` ids); `e2e/ends.e2e.mjs`
 - The payment a report opens with: `ct-service/src/start_payment.rs`, `lib/reportPayment.ts`; the build that made it,
   `lib/madeWith.ts`; a saved trace's facts check kept beside it, `ct-service/src/cases/kept_check.rs` (bound to the result and
   the facts by SHA-256, never exported or imported)

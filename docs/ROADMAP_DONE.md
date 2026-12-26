@@ -1276,6 +1276,8 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       this list apart from the open work, TRACING.md's long parts in `docs/tracing/`, every threshold in one table
       written from the constants (`crates/ct-trace/src/thresholds.rs`), and links and lengths checked in CI
       (`tools/check_architecture.py`)
+- [x] Easier work on large traces (the owner's ask of 2026-12-26, ADR-0146): "Find and filter", a list of every place the money ended beside the
+      graph, ticked to draw routes, opened by a click on a group; several points boxed to hide, mark or gather in one step
 
 ## Working with more than one AI (ADR-0097)
 - [x] Rules for Claude sessions and GitHub Copilot CLI on one repository: `AGENTS.md`, `.github/copilot-instructions.md`,

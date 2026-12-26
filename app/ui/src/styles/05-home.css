@@ -453,7 +453,7 @@ table.ledger a:hover,
   }
   .board {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(565px, 65vh) auto;
+    grid-template-rows: minmax(610px, 65vh) auto;
   }
   .board.story-wide {
     grid-template-rows: minmax(565px, 65vh) auto;

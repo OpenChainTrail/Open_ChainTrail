@@ -368,6 +368,11 @@ export interface DisplayOptions {
   /** Points whose onward branch the investigator hid: no transfer on from them is drawn (what
    * moved on is written on them, as for flows hidden by size). */
   cut?: ReadonlySet<string>;
+  /** Points the investigator hid themselves (ADR-0146, in `leftOut` too): what went to them is
+   * written on the point it left. */
+  gone?: ReadonlySet<string>;
+  /** Points the investigator had drawn as one (ADR-0146). */
+  gather?: readonly (readonly string[])[];
 }
 
 export interface DisplayGroup {
@@ -388,6 +393,8 @@ export interface DisplayGroup {
   labelled?: number;
   /** Bundles beside the main route alone: how many of its points money ended at. */
   ends?: number;
+  /** Gathered by the investigator (`gather`), not by the drawing. */
+  own?: boolean;
 }
 
 export interface Display {
@@ -415,7 +422,12 @@ export interface Display {
   total: number;
 }
 
-const isGroupId = (id: string) => id.startsWith("group:") || id.startsWith("chain:") || isBundleId(id);
+const GATHER = "gather:";
+/** A point the investigator had several drawn as (ADR-0146). */
+export const isGathered = (id: string) => id.startsWith(GATHER);
+/** One of the points a gathered point stands for: what `ungather` in lib/workspace.ts takes. */
+export const gatheredWith = (id: string) => id.slice(GATHER.length);
+const isGroupId = (id: string) => isGathered(id) || id.startsWith("group:") || id.startsWith("chain:") || isBundleId(id);
 export { isGroupId };
 
 export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
@@ -505,10 +517,23 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     return { id, kind: "bundle", members, equiv, equivOut: equiv, amounts, amountsOut: amounts, styleKey: "address", labelled };
   };
 
+  // What the investigator gathered comes first: a point of it is in no other group.
+  const gathered = new Set<string>();
+  for (const ids of o.gather ?? []) {
+    const members = ids.filter((id) => visible.has(id) && !byId.get(id)!.seed && !gathered.has(id));
+    if (members.length < 2) continue;
+    const id = `${GATHER}${ids[0]}`;
+    groups.set(id, { ...bundleOf(id, members), own: true });
+    for (const m of members) {
+      nodeOf.set(m, id);
+      gathered.add(m);
+    }
+  }
+
   if (mainOnly) {
     // The main route, the ends right beside it, every warning's route, what is kept and what was
     // opened; the rest in bundles, the smallest said in words on the point they leave.
-    const drawn = new Set([...beside(t, o.main!.nodes), ...keep].filter((id) => visible.has(id)));
+    const drawn = new Set([...beside(t, o.main!.nodes), ...keep, ...gathered].filter((id) => visible.has(id)));
     const worth = (id: string) => byId.get(id)!.lead?.equiv ?? 0n;
     const small: string[] = [];
     for (const [id, { at, members }] of routeBundles(visible, drawn, parents, toward, worth, o.expanded)) {
@@ -526,6 +551,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     notedPoints = small.length;
     // A small payment from what is gathered to another point drawn is not drawn either.
     const apart = (e: MEdge) => {
+      if (gathered.has(e.source) || gathered.has(e.target)) return false;
       const [a, b] = [nodeOf.get(e.source), nodeOf.get(e.target)];
       return (a !== undefined || b !== undefined) && a !== b && share(e.equiv) < NOTED_BP && !groups.get(nodeOf.get(away(e)) ?? "")?.id.startsWith(bundleAt(toward(e)));
     };
@@ -735,11 +761,13 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     const label =
       g.kind === "chain"
         ? `${g.members.length} addresses in a row`
-        : g.kind === "bundle"
-          ? `+${g.members.length} ${t.chain === "bitcoin" ? "addresses" : "points"}`
-          : mainOnly
-            ? stackName(g.members.map((m) => byId.get(m)!), g.styleKey)
-            : `${g.members.length} more: ${NODE_STYLES[g.styleKey].name.toLowerCase()}`;
+        : g.own
+          ? `${g.members.length} ${t.chain === "bitcoin" ? "addresses" : "points"}\ngathered by you`
+          : g.kind === "bundle"
+            ? `+${g.members.length} ${t.chain === "bitcoin" ? "addresses" : "points"}`
+            : mainOnly
+              ? stackName(g.members.map((m) => byId.get(m)!), g.styleKey)
+              : `${g.members.length} more: ${NODE_STYLES[g.styleKey].name.toLowerCase()}`;
     const inside = [g.ends ? `${g.ends} ${g.ends === 1 ? "end" : "ends"}` : "", g.labelled ? `${g.labelled} with a label` : ""].filter(Boolean).join(", ");
     elements.push({
       group: "nodes",
@@ -953,9 +981,18 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     drawn.set(at, d);
   }
   const notable = max(1n, seedAmount / 200n);
+  // What went to the points the investigator hid, by the drawn point it left.
+  const toGone = new Map<string, MEdge[]>();
+  if (o.gone?.size)
+    for (const e of t.graph.edges) {
+      const at = nodeOf.get(toward(e));
+      if (at !== undefined && o.gone.has(away(e)) && !visible.has(away(e))) (toGone.get(at) ?? toGone.set(at, []).get(at)!).push(e);
+    }
   for (const el of elements) {
     if (el.group !== "nodes") continue;
     const id = String(el.data.id);
+    const hid = toGone.get(id);
+    if (hid) el.data.label = `${el.data.label}\n+${amountsLabel(groupByAsset(hid.map((e) => ({ asset: e.asset, amount: e.amount }))), true)} hidden by you`;
     const smaller = (groups.get(id)?.members ?? [id]).reduce((k, m) => k + (noted.get(m)?.points ?? 0), 0);
     if (smaller > 0) {
       el.data.label = `${el.data.label}\n+${smaller} smaller`;
@@ -963,7 +1000,8 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     }
     const on = onward.get(id);
     if (!on) continue;
-    const d = drawn.get(id) ?? { equiv: 0n, amount: 0n };
+    const seen = drawn.get(id) ?? { equiv: 0n, amount: 0n };
+    const d = { equiv: (hid ?? []).reduce((s, e) => s + e.equiv, seen.equiv), amount: (hid ?? []).reduce((s, e) => s + e.amount, seen.amount) };
     // A branch the investigator hid is said whatever its size: it was there a moment ago.
     if (on.equiv - d.equiv <= 0n || (on.equiv - d.equiv < notable && !cut.has(id))) continue;
     // In the node's own asset when it has one (always for Bitcoin), else as an equivalent.
@@ -1417,6 +1455,18 @@ export function graphStyle(p: Palette, still = false, captions = true, zoom = 1)
       } as never,
     })),
     { selector: "edge.hover", style: { opacity: 1, "line-opacity": 1, "text-opacity": 1, "z-index": 20 } },
+    {
+      // One of several chosen together (ADR-0146): a broken ring, so it is not taken for the one chosen.
+      selector: "node.several",
+      style: {
+        "outline-width": captions ? 3 : Math.max(3, 2.5 / zoom),
+        "outline-style": "dashed",
+        "outline-color": p.select,
+        "outline-offset": 5,
+        "outline-opacity": 1,
+        opacity: 1,
+      } as never,
+    },
     {
       // Chosen: a heavy ring in the ink of the page clear of the point, and a pale wash. Its own
       // colours and border stay (they say what it is).

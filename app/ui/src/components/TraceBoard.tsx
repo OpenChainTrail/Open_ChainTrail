@@ -14,20 +14,23 @@
 // - keys.ts: the board's own keys;
 // - Tabs.tsx, Tools.tsx and ViewNote.tsx: the tabs, the tools over the views, the line above the graph;
 // - Panels.tsx: a panel for each tab, and dragging a point onto the findings tray;
+// - ends.tsx, several.ts and severalBar.tsx: "Find and filter", and several points chosen at once;
 // - layout.tsx: the board's sizes and bars;
 // - Side.tsx: the results panel, the details of what is selected and the list.
 
-import { type ReactNode, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type ReactNode, Suspense, lazy, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Verification, VerifyRequest } from "../api/types";
 import { type BoardView, levelViews, moreViews, shownView, storeBoardView } from "../lib/boardView";
 import { type Camera, sameCamera } from "../lib/camera";
+import { LIST_FROM, endsOf, routesOf } from "../lib/ends";
 import { partialNotes } from "../lib/export";
 import { useFactCheck } from "../lib/factCheck";
+import { formatInt } from "../lib/format";
 import { leadsCountText } from "../lib/story";
 import { useActionFocus } from "../lib/focus";
-import { isGroupId, nodeForLead, opensOnMainRoute, smallerThanGroup } from "../lib/graph";
+import { gatheredWith, isGathered, isGroupId, leadPath, nodeForLead, opensOnMainRoute, smallerThanGroup } from "../lib/graph";
 import { SMALL_GRAPH_NODES } from "../lib/graphFit";
-import { SHORT_WINDOW, type UnderView, useLayout, useSideHidden } from "../lib/layout";
+import { SHORT_WINDOW, type UnderView, sideIsHidden, useLayout, useSideHidden } from "../lib/layout";
 import { useAdvanced } from "../lib/level";
 import type { Trace } from "../lib/model";
 import { smallForPictures } from "../lib/river";
@@ -36,6 +39,7 @@ import { verdict } from "../lib/verification";
 import type { Pins } from "../lib/workspace";
 import { SavedTraceContext } from "./CaseMemory";
 import { CaseContext } from "./CaseNotes";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { useSavedTraceInCase } from "./FindingsTray";
 import { parseFollows, useFollows } from "./Follows";
 import type { GraphControls, OpeningFit, Selection } from "./GraphCanvas";
@@ -58,6 +62,8 @@ import { ViewPanels, useNodeDrag } from "./board/Panels";
 import { KeepActions, ResultsList, SelectionDetails, focusView } from "./board/Side";
 import { SnipButton, useSnip } from "./board/snip";
 import { useSteps } from "./board/steps";
+import { SeveralBar, SideTabs } from "./board/severalBar";
+import { type Within, useEndsBoard, useSeveral } from "./board/several";
 import { ViewTabs } from "./board/Tabs";
 import { CanvasTools, FindForm, WorkspaceBar, useFind } from "./board/Tools";
 import { ViewNote } from "./board/ViewNote";
@@ -65,6 +71,9 @@ import { type ViewState, openingState, savedViewState, useKeepViewState } from "
 
 export type { BoardView, ViewState };
 export { savedViewState };
+
+/** Loaded when the list is first opened. */
+const EndsPanel = lazy(() => import("./board/ends").then((m) => ({ default: m.EndsPanel })));
 
 const keys = new WeakMap<Trace, number>();
 let nextKey = 0;
@@ -249,7 +258,15 @@ function Board({
   const [openFit, setOpenFit] = useState<OpeningFit | null>(null);
   /** The graph draws its captions (false while it is shown too small for them, ADR-0089). */
   const [captions, setCaptions] = useState(true);
-  const drawing = useDrawing(bt, { selectedLead, selection, ws, expanded, hideBp, simplify, mainOnly, first: trace });
+  // "Find and filter" (ADR-0146): every place the money ended, beside the graph of a trace with many.
+  const ends = useMemo(() => endsOf(trace), [trace]);
+  const listed = ends.list.length >= LIST_FROM;
+  const board = useEndsBoard(() => {
+    // The first tick takes the place of the route that was lit.
+    setSelectedLead(null);
+    setSelection(null);
+  });
+  const drawing = useDrawing(bt, { ticked: board.ticked, selectedLead, selection, ws, expanded, hideBp, simplify, mainOnly, first: trace });
   const { display } = drawing;
   useKeepViewState({ lead: selectedLead, hideBp, simplify, mainOnly, expanded, view: chosenView, camera, picked, ws, pins, follows: fl.kept }, onViewState);
   // Snips (ADR-0075) and the reports: the board's pictures.
@@ -263,6 +280,12 @@ function Board({
   const canGather = useMemo(() => mainOnly || opensOnMainRoute(bt, SMALL_GRAPH_NODES), [bt, mainOnly]);
   const expand = (id: string) => {
     const g = display.groups.get(id);
+    if (isGathered(id)) {
+      change({ kind: "ungather", id: gatheredWith(id) });
+      setSelection(null);
+      if (g) setViewTarget({ ids: g.members });
+      return;
+    }
     setExpanded((cur) => new Set([...cur, id]));
     setSelection(null);
     if (g) setViewTarget({ ids: g.members });
@@ -282,6 +305,13 @@ function Board({
     setFromList(false);
     setSelection({ type: "node", id });
     controls.current?.focus(id);
+  };
+  /** A point on the way found in the list: drawn with its route, the list stays. */
+  const goToFound = (id: string) => {
+    drawing.setFound(routesOf(bt, [id]));
+    setSelectedLead(null);
+    setSelection({ type: "node", id });
+    setViewTarget({ ids: [id] });
   };
   /** A point of the board chosen and brought into view (a followed trace's "Start"). */
   const goToPoint = (id: string) => {
@@ -337,12 +367,41 @@ function Board({
     // routes in full, so the line is there on going back to the graph.
     if (!display.edgeOf.has(edge)) drawing.setWholeRoute(selectedLead);
   };
+  // Several points at once (ADR-0146), chosen on the graph or ticked in the list.
+  const several = useSeveral({
+    bt,
+    display,
+    ws,
+    change,
+    said: setSaid,
+    letGo: ({ off, keep, from }) => {
+      drawing.setFound({ nodes: new Set(), edges: new Set() });
+      if (off) board.untick(off);
+      else if (from !== "list") board.clear();
+      const end = selectedLead === null ? undefined : nodeForLead(bt, selectedLead);
+      if (selectedLead !== null && (off ? off.some((id) => leadPath(bt, selectedLead).nodes.has(id)) : keep ? !(end && keep.includes(end.id)) : false)) setSelectedLead(null);
+      setSelection(null);
+    },
+  });
+  /** A group of the graph as the list has it, where enough ended in it to be a list. */
+  const groupList = (id: string): Within | null => {
+    const g = display.groups.get(id);
+    if (!g || g.kind === "chain") return null;
+    const ids = new Set(g.members);
+    if (ends.list.filter((e) => ids.has(e.node)).length < 2) return null;
+    const what = trace.chain === "bitcoin" ? "addresses" : "points";
+    return { id, ids, name: `${formatInt(g.members.length)} ${what}`, equiv: g.equiv, opens: g.kind === "bundle" && !g.own ? "Show its largest route" : `Show all ${formatInt(g.members.length)}` };
+  };
   // A point or a line chosen in the graph or the 3D view: the lead that ends there is chosen with it.
   const onPick = (s: Selection) => {
     setSelection(s);
     if (s) {
       setPicked(true);
       setFromList(false);
+      // A group opens the list on what is in it; anything else its own details.
+      const inside = listed && s.type === "node" ? groupList(s.id) : null;
+      if (inside) board.openGroup(inside);
+      else board.show("results");
     }
     if (s?.type === "node" && !isGroupId(s.id)) {
       const n = bt.graph.nodes.find((x) => x.id === s.id);
@@ -412,6 +471,12 @@ function Board({
       setViewTarget({ ids: [id] });
       if (view === "space") setFlyTo({ id });
     },
+    onList: listed
+      ? (text) => {
+          if (sideIsHidden(layout, window.innerWidth)) setLayout({ sideHidden: false });
+          board.search(text);
+        }
+      : null,
   });
   const findForm = <FindForm view={view} finder={finder} />;
   const onDragNode = useNodeDrag(bt, savedTrace);
@@ -450,7 +515,7 @@ function Board({
   ]
     .filter((x) => x !== null)
     .join("; ");
-  const keys = boardKeys({ undo: undoStep, redo: redoStep, snip: snip.now });
+  const keys = boardKeys({ undo: undoStep, redo: redoStep, snip: snip.now, escape: view === "graph" && (several.choosing || several.chosen.length > 0) ? several.done : null });
   useKeysWithoutFocus(keys);
   const actionFocus = useActionFocus();
   // Read before anything else, said over the details while they stand in place of the list.
@@ -463,6 +528,8 @@ function Board({
         : check.verifying
           ? "The facts are being checked: how far it is stands with the results."
           : null;
+  const tabbed = listed && !actionsOnly && (view === "graph" || view === "space");
+  const finding = tabbed && board.tab === "find";
   const opener = ex.ref.current?.querySelector("summary") ?? null;
   return (
     <div
@@ -525,6 +592,7 @@ function Board({
             captions={captions}
             account={trace.chain !== "bitcoin"}
             beside={smallerThanGroup(bt, display, selectedLead)}
+            chosen={board.ticked.size > 0}
             onFit={() => controls.current?.fit()}
             onEveryRoute={() => showMain(false)}
             onShowAll={() => settings.setSliderBp(0)}
@@ -573,6 +641,10 @@ function Board({
             onCaptions: setCaptions,
             onMenu: (id, at, on) => pointMenu.open({ id, at, in: "graph", on }),
             marks: drawing.drawnMarks,
+            several: several.chosen,
+            choosing: several.choosing,
+            onSeveral: several.pick,
+            onSeveralDone: several.done,
             point: { actions: pointMenu.actions, onAct: pointMenu.act, followable: pointMenu.followable, busy: pointMenu.busy, forward: trace.direction === "forward", menuOpen: menu !== null },
           }}
           space={{
@@ -589,17 +661,25 @@ function Board({
             snapRef: snip.sceneSnap,
           }}
         />
-        <CanvasTools
-          hidden={view !== "graph"}
-          settings={settings}
-          onMainOnly={canGather ? showMain : null}
-          find={view === "graph" && findForm}
-          layout={layout}
-          setLayout={setLayout}
-          advanced={advanced}
-          onStart={goToStart}
-          controls={controls}
-        />
+        {/* The bar of the points chosen lies over the tools: the graph keeps its size and place. */}
+        <div className="tools-stack">
+          <CanvasTools
+            choosing={several.choosing}
+            // A trace read whole keeps the shorter bar: Shift and a drag do the same there.
+            onChoose={listed && canGather ? several.choose : null}
+            hidden={view !== "graph"}
+            covered={several.choosing || several.chosen.length > 0}
+            settings={settings}
+            onMainOnly={canGather ? showMain : null}
+            find={view === "graph" && findForm}
+            layout={layout}
+            setLayout={setLayout}
+            advanced={advanced}
+            onStart={goToStart}
+            controls={controls}
+          />
+          {view === "graph" && <SeveralBar several={several} />}
+        </div>
         {under && (
           <UnderPane
             under={under}
@@ -640,7 +720,31 @@ function Board({
         />
       )}
 
-      <aside id={sideId} ref={sideRef} className={`side${detailsFull && !actionsOnly ? " details-full" : ""}${advanced ? " one-at-a-time" : ""}`} aria-label="Results">
+      <aside id={sideId} ref={sideRef} className={`side${detailsFull && !actionsOnly && !finding ? " details-full" : ""}${advanced ? " one-at-a-time" : ""}${finding ? " listing" : ""}`} aria-label="Results">
+        {tabbed && <SideTabs board={board} sideId={sideId} />}
+        {finding && (
+          <ErrorBoundary>
+            <Suspense fallback={<div className="side-scroll ends" aria-busy="true" />}>
+              <EndsPanel
+                trace={trace}
+                bt={bt}
+                ends={ends}
+                board={board}
+                several={several}
+                sideId={sideId}
+                first={readFirst ?? (mustShow ? "Something in the results needs you: see “Results”." : null)}
+                selectedLead={firstLead}
+                onChoose={(i) => selectLead(i, false)}
+                onPoint={goToFound}
+                onDetails={() => {
+                  setPicked(true);
+                  board.show("results");
+                }}
+                onOpenGroup={board.within && display.groups.has(board.within.id) ? () => expand(board.within!.id) : null}
+              />
+            </Suspense>
+          </ErrorBoundary>
+        )}
         {/* The selection's details and the list scroll separately: nothing is drawn under
             the details, and the details can take the whole panel. */}
         <SelectionDetails

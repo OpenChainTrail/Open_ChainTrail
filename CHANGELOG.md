@@ -216,6 +216,9 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - PDF reports are tagged for a screen reader: headings, lists, tables and pictures are read in order (ADR-0014).
 
 **Views**
+- Beside the graph of a large trace, "Find and filter" lists every place the money ended: search it, filter it by kind, and tick places to draw their
+  routes. A click on a group opens the list on what is in it (ADR-0146).
+- Several points can be hidden, marked or gathered into one at once: drag a box round them with Shift held, or press "Select several" (ADR-0146).
 - The app calls itself OpenChainTrail on every screen, in its window titles and messages, in every report and label note, and as the installed
   program and its installer files. A test build installed before is a separate program: uninstall it. Saved cases stay.
 - A trace that got no further than the address paid draws who paid it, so the graph shows the payment and not one lone point.

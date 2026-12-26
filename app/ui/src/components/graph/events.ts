@@ -19,15 +19,46 @@ export function createGraph(g: Shared, host: HTMLElement): Core {
     style: graphStyle(readPalette(), reducedMotion()),
     minZoom: MIN_OVERVIEW_ZOOM,
     maxZoom: CAMERA_MAX_ZOOM,
-    boxSelectionEnabled: false,
+    // Shift and a drag draw a box (ADR-0146); on a touch screen only while points are being chosen.
+    boxSelectionEnabled: !coarsePointer(),
   });
   drawnFor.set(cy, 1);
   onTap(g, cy, host);
+  onBox(g, cy);
   onHover(g, cy, host);
   onView(g, cy, host);
   onDrag(g, cy, host);
   onResize(g, cy, host);
   return cy;
+}
+
+/** The device is pointed at with a finger. */
+export const coarsePointer = () => window.matchMedia?.("(pointer: coarse)").matches ?? false;
+
+/** Shift, Ctrl or ⌘ was held, or points are being chosen: a press takes one more. */
+const takesSeveral = (g: Shared, e: cytoscape.EventObject) => {
+  const o = e.originalEvent as MouseEvent | undefined;
+  return Boolean(g.now.onSeveral) && (g.now.choosing || Boolean(o?.shiftKey || o?.ctrlKey || o?.metaKey));
+};
+
+/** A box drawn round points: they are chosen together. */
+function onBox(g: Shared, cy: Core) {
+  const boxed = new Set<string>();
+  cy.on("box", "node", (e) => {
+    if (boxed.size === 0)
+      setTimeout(() => {
+        const ids = [...boxed];
+        boxed.clear();
+        if (g.cy !== cy) return;
+        // Cytoscape selects what it boxed: the one point chosen stays the one chosen.
+        cy.elements().unselect();
+        if (g.now.selected) cy.getElementById(g.now.selected.id).select();
+        g.now.onSeveral?.(ids, true);
+      }, 0);
+    const n = e.target as cytoscape.NodeSingular;
+    boxed.add(n.id());
+    if (n.hasClass("payer") || n.hasClass("seed")) boxed.delete(n.id());
+  });
 }
 
 /** Choosing a point or a line, and a point's menu (a right-click, or a long press). */
@@ -56,11 +87,22 @@ function onTap(g: Shared, cy: Core, host: HTMLElement) {
       held = false;
       return;
     }
+    if (takesSeveral(g, e)) {
+      const n = e.target as cytoscape.NodeSingular;
+      // Cytoscape selects a point as it is pressed.
+      setTimeout(() => {
+        if (g.now.selected?.id !== n.id()) n.unselect();
+      }, 0);
+      if (!n.hasClass("payer") && !n.hasClass("seed")) g.now.onSeveral?.([n.id()], false);
+      return;
+    }
     g.now.onSelect({ type: "node", id: e.target.id() });
   });
   cy.on("tap", "edge", (e) => g.now.onSelect({ type: "edge", id: e.target.id() }));
   cy.on("tap", (e) => {
-    if (e.target === cy) g.now.onSelect(null);
+    if (e.target !== cy || takesSeveral(g, e)) return;
+    g.now.onSeveralDone?.();
+    g.now.onSelect(null);
   });
   // A right-click (or a long press) on a point opens its menu there (ADR-0073). It does not
   // choose the point: choosing a lead moves the view to its route, which would move the point
