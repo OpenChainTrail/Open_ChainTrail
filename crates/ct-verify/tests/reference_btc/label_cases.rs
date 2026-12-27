@@ -1084,7 +1084,7 @@ fn vault(w: &mut World, turn: usize) -> Case {
 /// §3.4b: the coin the seed pays is spent on a few people, the change of that on the next few, and
 /// so on; one condition decides per variant.
 fn batches(w: &mut World, turn: usize) -> Case {
-    let variant = turn % 27;
+    let variant = turn % 30;
     // Who each payment pays, the change beside them.
     let small: &[usize] = &[5; 11];
     let sizes: &[usize] = match variant {
@@ -1092,6 +1092,8 @@ fn batches(w: &mut World, turn: usize) -> Case {
         1 => &[20, 20, 9],
         2 => &[5, 5, 5, 5, 5, 5, 5, 5, 10],
         3 | 26 => small,
+        27 | 28 => &[20; 6],
+        29 => &[20; 5],
         4 => &[20, 3, 27, 10],
         _ => &[20, 20, 20, 20],
     };
@@ -1177,6 +1179,12 @@ fn batches(w: &mut World, turn: usize) -> Case {
             (22, 1) => Some(MIXER),
             (23, 1) => Some(SCAM),
             (24, 1) => Some(ALPHA_LOW),
+            // Past the payment that reaches 50.
+            (27, 3) => Some(ALPHA),
+            (28, 3) => Some(SCAM),
+            (28, 4) => Some(ALPHA),
+            (29, 2) => Some(ALPHA_CASE),
+            (29, 3) => Some(BETA),
             _ => None,
         };
         // The seed goes past the first change only where nothing stops it before.

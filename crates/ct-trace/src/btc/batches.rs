@@ -17,6 +17,15 @@ pub(super) struct BatchPayer {
     pub(super) evidence: Vec<String>,
 }
 
+/// What labels say of whose a run is.
+enum Named {
+    /// None is on it.
+    No,
+    One(Box<Label>),
+    /// They name two, or are of a kind that can stand on other people's addresses.
+    Unclear,
+}
+
 impl Tracer<'_> {
     /// The wallet that made `tx`, where its payments from `tx` on reach the receivers of a
     /// batch payout. Never at the start of the trace, nor for a labelled perpetrator's own
@@ -50,40 +59,42 @@ impl Tracer<'_> {
             if run.reached() {
                 break;
             }
-            let Some(vout) = BatchRun::goes_on_at(last) else {
+            let Some(next) = self.next_of_run(&mut run, &payments).await? else {
                 return Ok(None);
             };
-            if payments.len() > BATCH_RUN_STEPS {
-                return Ok(None);
-            }
-            let from = last.txid.clone();
-            let spend = (self.spend_of(&from, vout).await).map_err(|e| unread(&e))?;
-            let Some(next) = spend.spending_txid.filter(|_| spend.spent) else {
-                return Ok(None);
-            };
-            let Some(next) = self.looked_at(&next).await? else {
-                return Ok(None);
-            };
-            if inconsistent(&next) || !run.join(last, &next) {
-                return Ok(None);
-            }
             payments.push(next);
         }
         if run.may_be_one_holder() {
             return Ok(None);
         }
-        let label = self.payer_named(&payments);
+        // Whose it is may show only further on: the same wallet's next payments are read for a label.
+        let counted = run.clone();
+        let mut named = self.payer_named(&payments);
+        while matches!(named, Named::No) {
+            let Some(next) = self.next_of_run(&mut run, &payments).await? else {
+                break;
+            };
+            if self.not_the_wallets(&next) {
+                break;
+            }
+            payments.push(next);
+            named = self.payer_named(&payments);
+        }
+        let label = match named {
+            Named::One(l) => Some(*l),
+            Named::No | Named::Unclear => None,
+        };
         let mut evidence = vec![
             format!(
                 "this payment and the next {} of the same wallet pay {} different addresses, at most {} in one",
-                payments.len() - 1,
-                run.receivers(),
-                run.largest
+                counted.payments.len() - 1,
+                counted.receivers(),
+                counted.largest
             ),
             "each of them spends the largest output of the one before within 24 hours and is put \
              together the same way: likely one wallet"
                 .into(),
-            format!("the payments: {}", run.payments.join(", ")),
+            format!("the payments: {}", counted.payments.join(", ")),
             "what it pays belongs to the people it pays, so the trace does not follow it".into(),
             "the other reading, one owner dividing their own money, is not ruled out: that often \
              makes equal amounts or addresses all of one type, and here neither is so"
@@ -91,8 +102,16 @@ impl Tracer<'_> {
         ];
         match &label {
             Some(l) => {
+                let at = (payments.iter()).position(|t| t.input_addresses().contains(&&l.address));
                 evidence.push(format!(
-                    "one of these payments spends a coin of {}",
+                    "{} spends a coin of {}",
+                    match at {
+                        Some(k) if k >= counted.payments.len() => format!(
+                            "payment {}, a later one of the same wallet put together the same way,",
+                            payments[k].txid
+                        ),
+                        _ => "one of these payments".into(),
+                    },
                     l.address
                 ));
                 evidence.push(label_evidence(l));
@@ -100,6 +119,29 @@ impl Tracer<'_> {
             None => evidence.push("nothing shows whose wallet it is".into()),
         }
         Ok(Some(BatchPayer { label, evidence }))
+    }
+
+    /// The payment that goes on with the run, joined to it; `None` where none does.
+    async fn next_of_run(
+        &mut self,
+        run: &mut BatchRun,
+        payments: &[UtxoTx],
+    ) -> Result<Option<UtxoTx>, StopReason> {
+        let last = payments.last().expect("begins with one");
+        let Some(vout) = BatchRun::goes_on_at(last) else {
+            return Ok(None);
+        };
+        if payments.len() > BATCH_RUN_STEPS {
+            return Ok(None);
+        }
+        let spend = (self.spend_of(&last.txid, vout).await).map_err(|e| unread(&e))?;
+        let Some(next) = spend.spending_txid.filter(|_| spend.spent) else {
+            return Ok(None);
+        };
+        let Some(next) = self.looked_at(&next).await? else {
+            return Ok(None);
+        };
+        Ok((!inconsistent(&next) && run.join(last, &next)).then_some(next))
     }
 
     /// A payment that labels show to be a perpetrator's or a listed person's own.
@@ -127,10 +169,8 @@ impl Tracer<'_> {
         Ok(Some(t))
     }
 
-    /// The one service named by labels on the addresses the payments spent from (TRACING.md
-    /// §3.4b); `None` where they name two, or where such a label can stand on other people's
-    /// addresses.
-    fn payer_named(&self, payments: &[UtxoTx]) -> Option<Label> {
+    /// Whom the labels on the addresses the payments spent from name (TRACING.md §3.4b).
+    fn payer_named(&self, payments: &[UtxoTx]) -> Named {
         let mut best: Option<Label> = None;
         for a in payments.iter().flat_map(|t| t.input_addresses()) {
             let Some(l) = self.label_of(a).filter(|l| self.stops_at(l)) else {
@@ -140,15 +180,15 @@ impl Tracer<'_> {
                 l.category,
                 EntityCategory::Mixer | EntityCategory::MiningPool | EntityCategory::Sanctioned
             ) {
-                return None;
+                return Named::Unclear;
             }
             match &best {
-                Some(b) if !b.entity.eq_ignore_ascii_case(&l.entity) => return None,
+                Some(b) if !b.entity.eq_ignore_ascii_case(&l.entity) => return Named::Unclear,
                 Some(b) if b.claim.confidence() >= l.claim.confidence() => {}
                 _ => best = Some(l),
             }
         }
-        best
+        best.map_or(Named::No, |l| Named::One(Box::new(l)))
     }
 }
 

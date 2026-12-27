@@ -14,7 +14,8 @@ the trace ran on through the company and named whoever its customers had paid.
 2. **A guard for one person dividing their own money.** Half or more equal amounts, or 98% or more of the receivers' addresses of one type: no stop.
 3. **It says what the wallet does, not who it is.** "A wallet that pays many people in batches", Medium, owner unknown. Never "a service" as
    a fact, never "an exchange". The app does not ask people to suggest a public name for it, since it may be a private person's.
-4. **A label further on names it,** at most Medium, where only one service is named there.
+4. **A label further on names it,** at most Medium, where only one service is named there. Where the payments up to 50 people have none, the
+   next ones are read for it, up to eight after the first.
 5. **Forward only.** Nothing was measured backward.
 6. **Old recordings are as they were:** the setting `batch_runs` is off in them, as `change_card` is (ADR-0123).
 

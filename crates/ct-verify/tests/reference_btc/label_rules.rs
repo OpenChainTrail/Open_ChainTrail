@@ -357,8 +357,14 @@ pub fn attribution(l: &Label) -> Claim {
     l.claim.clone()
 }
 
-/// §3.4b: the one service that labels name on the coins a run's payments spent.
-pub fn run_name(run: &[UtxoTx], labels: &Labels, stop: Confidence, m: &Muts) -> Option<Label> {
+/// §3.4b: what labels say on the coins a run's payments spent. `None`: nothing yet; else the one
+/// service, or nobody.
+pub fn run_name(
+    run: &[UtxoTx],
+    labels: &Labels,
+    stop: Confidence,
+    m: &Muts,
+) -> Option<Option<Label>> {
     use EntityCategory::*;
     let found: Vec<&Label> = run
         .iter()
@@ -371,9 +377,9 @@ pub fn run_name(run: &[UtxoTx], labels: &Labels, stop: Confidence, m: &Muts) -> 
         .any(|l| matches!(l.category, Mixer | MiningPool | Sanctioned));
     let names: BTreeSet<String> = found.iter().map(|l| l.entity.to_lowercase()).collect();
     if m.batches_no_name || others || (names.len() > 1 && !m.batches_two_names) {
-        return None;
+        return Some(None);
     }
     let sure = found.iter().map(|l| l.claim.confidence()).max()?;
     let first = found.into_iter().find(|l| l.claim.confidence() == sure);
-    first.cloned()
+    Some(first.cloned())
 }

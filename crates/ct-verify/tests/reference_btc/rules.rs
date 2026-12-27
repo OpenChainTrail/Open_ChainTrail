@@ -399,6 +399,8 @@ mutations! {
     batches_four_out => "batches: a payment to four addresses in a run",
     /// §3.4b: a labelled wallet is not named.
     batches_no_name => "label: a run's wallet not named by its later coins",
+    /// §3.4b: payments past the one that reaches 50 are not read for a name.
+    batches_name_near => "label: a run's wallet named by the payments up to 50 people only",
     /// §3.4b: of two names the first is taken.
     batches_two_names => "label: a run's wallet named though its coins carry two names",
 }

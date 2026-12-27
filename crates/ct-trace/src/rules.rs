@@ -652,9 +652,11 @@ fn batch_wallets() -> Vec<Rule> {
                       a coin that one of those payments spends."
                 .into(),
             thresholds: vec![
-                "All labels on the coins those payments spend name one service; two names, a mixer's or a \
-                 mining pool's name nobody."
-                    .into(),
+                format!(
+                    "All labels on the coins those payments spend name one service; two names, a mixer's or a \
+                     mining pool's name nobody. Where none has a label, the next payments of the wallet are \
+                     read for one, up to {BATCH_RUN_STEPS} after the first in all."
+                ),
                 "Confidence: the label's, at most Medium.".into(),
             ],
             limits: "It rests on the payments being one wallet's and on the label being right.".into(),

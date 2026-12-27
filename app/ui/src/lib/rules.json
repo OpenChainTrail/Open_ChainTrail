@@ -215,7 +215,7 @@
       "name": "Named from a later coin of a wallet that pays many people",
       "section": "3.4b",
       "thresholds": [
-        "All labels on the coins those payments spend name one service; two names, a mixer's or a mining pool's name nobody.",
+        "All labels on the coins those payments spend name one service; two names, a mixer's or a mining pool's name nobody. Where none has a label, the next payments of the wallet are read for one, up to 8 after the first in all.",
         "Confidence: the label's, at most Medium."
       ]
     },

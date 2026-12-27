@@ -968,7 +968,9 @@ of its other spendable outputs, without the change's address.
 
 **The name.** Among the labels at the stop level or above on the input addresses of the run's transactions: where one is a mixer's, a mining
 pool's or a sanctions list's, or two name different services, nobody is named (`service.batch_run`, category unknown
-service). Where all name one service, the lead is "Likely ‹service›: wallet that pays many people in batches"
+service). Where there is no such label at all, the run is carried on by step 4, for the name alone, one transaction at a time until
+one brings such a label (then the same is asked of all of them together) or none joins; one that step 2 would stop at ends this too, without a name. These
+transactions change neither the count of receivers nor the guard. Where all labels name one service, the lead is "Likely ‹service›: wallet that pays many people in batches"
 (`label.batch_run`), with the label's level, at most Medium: the most certain label, the first of equals.
 
 **Reading.** A transaction of the run not read before is read as a sample (§2, "Transactions fetched only to look at"): outside

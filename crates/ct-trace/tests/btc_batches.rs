@@ -246,6 +246,22 @@ async fn a_label_on_a_later_coin_names_the_wallet() {
             Some("Likely a wallet that pays many people in batches")
         );
     }
+    // A name past the payment that reaches fifty people is read too, up to nine payments in all.
+    let longer = MemoryBitcoin::new(with_funding(wallet(&[20, 20, 12, 6, 6])));
+    for (at, title) in [
+        (
+            7,
+            "Likely Example Exchange (exchange): wallet that pays many people in batches",
+        ),
+        (8, "Likely a wallet that pays many people in batches"),
+    ] {
+        let later = with(vec![(at, "Example Exchange", Exchange, Confidence::High)]);
+        let r = trace(&longer, &later, on()).await;
+        assert_eq!(found(&r).map(|l| l.title.as_str()), Some(title), "{at}");
+        let said = serde_json::to_string(&found(&r).unwrap().claim).unwrap();
+        assert_eq!(said.contains("a later one of the same wallet"), at == 7);
+        assert!(said.contains("pay 52 different addresses"), "{said}");
+    }
     // A perpetrator's own payments are followed.
     let own = with(vec![(5, "A scam", Scam, Confidence::High)]);
     assert!(found(&trace(&p, &own, on()).await).is_none());

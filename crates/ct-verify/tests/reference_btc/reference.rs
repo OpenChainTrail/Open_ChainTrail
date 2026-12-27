@@ -2660,51 +2660,78 @@ impl St<'_> {
             if rules::run_receivers(&run, m) >= 50 {
                 break;
             }
-            let Some(vout) = rules::run_goes_on(&last, m) else {
-                self.hit("batches: change of another type");
+            let Some(next) = self.next_batch(&run)? else {
                 return Ok(None);
             };
-            if run.len() > if m.batches_nine { 9 } else { 8 } || m.batches_alone {
-                self.hit("batches: eight payments on");
-                return Ok(None);
-            }
-            let spends = self.read_spends(&last.txid)?;
-            let Some(s) = spends.get(vout as usize).cloned() else {
-                return Err(format!(
-                    "unexpected response from {}: no spend record for {}:{vout}",
-                    self.data.name(),
-                    last.txid
-                ));
-            };
-            let by = s.spending_txid.clone().filter(|_| self.made(&s));
-            let Some(by) = by else {
-                self.hit("batches: change unspent");
-                return Ok(None);
-            };
-            let next = match (self.fetched.get(&by), self.sampled.get(&by)) {
-                (Some(t), _) | (None, Some(t)) => t.clone(),
-                _ if self.sampled.len() as u32 >= self.max_txs => {
-                    self.hit("batches: past the allowance");
-                    return Ok(None);
-                }
-                _ => {
-                    let t = self.data.tx(&by)?;
-                    self.sampled.insert(by, t.clone());
-                    t
-                }
-            };
-            let sound = next.total_out() <= next.total_in();
-            if !sound || !rules::run_next(&last, &next, m) {
-                self.hit("batches: another wallet's payment");
-                return Ok(None);
-            }
             run.push(next);
         }
         if rules::run_one_holder(&run, m) {
             self.hit("batches: possibly one holder");
             return Ok(None);
         }
-        Ok(Some(label_rules::run_name(&run, self.labels, self.stop, m)))
+        // Nobody named yet: the next payments of the run are read for a name alone.
+        loop {
+            let named = label_rules::run_name(&run, self.labels, self.stop, m);
+            if named.is_some() || m.batches_name_near {
+                return Ok(Some(named.flatten()));
+            }
+            let Some(next) = self.next_batch(&run)? else {
+                return Ok(Some(None));
+            };
+            let ins = label_rules::input_addresses(&next);
+            if ins.iter().any(|a| self.start_addrs.contains(*a))
+                || label_rules::holders_own(&next, self.labels, self.stop, m)
+            {
+                return Ok(Some(None));
+            }
+            self.hit("batches: read on for a name");
+            run.push(next);
+        }
+    }
+
+    /// §3.4b step 4: the payment that joins the run next, if one does.
+    fn next_batch(&mut self, run: &[UtxoTx]) -> Result<Option<UtxoTx>, String> {
+        let m = self.m;
+        let last = run.last().expect("one").clone();
+        let Some(vout) = rules::run_goes_on(&last, m) else {
+            self.hit("batches: change of another type");
+            return Ok(None);
+        };
+        if run.len() > if m.batches_nine { 9 } else { 8 } || m.batches_alone {
+            self.hit("batches: eight payments on");
+            return Ok(None);
+        }
+        let spends = self.read_spends(&last.txid)?;
+        let Some(s) = spends.get(vout as usize).cloned() else {
+            return Err(format!(
+                "unexpected response from {}: no spend record for {}:{vout}",
+                self.data.name(),
+                last.txid
+            ));
+        };
+        let by = s.spending_txid.clone().filter(|_| self.made(&s));
+        let Some(by) = by else {
+            self.hit("batches: change unspent");
+            return Ok(None);
+        };
+        let next = match (self.fetched.get(&by), self.sampled.get(&by)) {
+            (Some(t), _) | (None, Some(t)) => t.clone(),
+            _ if self.sampled.len() as u32 >= self.max_txs => {
+                self.hit("batches: past the allowance");
+                return Ok(None);
+            }
+            _ => {
+                let t = self.data.tx(&by)?;
+                self.sampled.insert(by, t.clone());
+                t
+            }
+        };
+        let sound = next.total_out() <= next.total_in();
+        if !sound || !rules::run_next(&last, &next, m) {
+            self.hit("batches: another wallet's payment");
+            return Ok(None);
+        }
+        Ok(Some(next))
     }
 
     /// Step 10, §3.3b: the coin was spent by a busy wallet. `true`: it ended here.
