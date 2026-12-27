@@ -58,6 +58,12 @@ Observed:
   Transfers API call 120. The client waits 400 ms between requests. Full archive data;
   the Trace and Debug APIs are not in the free plan (internal transfers come from the
   Transfers API instead).
+- **What our own tools may use** (since 2026-12-27, when one tool read ten hours at the allowed pace and used more
+  than a quarter of the month unseen): the gate and the measuring tools count what each request costs, say
+  before a run what it should use and after it what it used, and end the program before the request that
+  would pass the run's most: 1,000,000 units at Alchemy, 2,500,000 credits at Infura, 1,000,000 requests at
+  TronGrid, 50,000 at Tronscan. `CT_MOST_ALCHEMY`, `CT_MOST_INFURA`, `CT_MOST_TRONGRID` and `CT_MOST_TRONSCAN` set
+  another most for one run. The app counts and stops nothing (`ct_providers::allowance`).
 - **Transfers API:** 1,000 rows a page (`maxCount` `0x3e8`), continued by a `pageKey` that
   lives 10 minutes; oldest first. Internal transfers leave out zero-value ones and
   `delegatecall`s (as Etherscan's `txlistinternal` does); `rawContract.value` is the exact

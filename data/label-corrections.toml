@@ -44,3 +44,8 @@ why = "Seven names that rested on payment settings alone taken out (Gate 2, OKX 
 pack = "etherscan-tags"
 on = "2026-12-27"
 why = "Two tags the ledger contradicts taken out: 0x15ece0d7de25436bcfcf3d62a9085ddc7838aee9 (tagged Binance) is Binance US's and 0x44a69d8443521969ffdc8a0721ad1013582d7097 (tagged CoinDCX) is CoinW's; both now stand in matched-company-wallets under those names (ADR-0137)."
+
+[[correction]]
+pack = "tayvano-thefts"
+on = "2026-12-27"
+why = "Three wallets taken out that the notes mark both as the theft and as the victim's own: the thief had gathered the funds in the victim's wallet (ADR-0044)."

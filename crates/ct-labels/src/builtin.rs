@@ -36,6 +36,27 @@ mod tests {
         assert!(BUILTIN.iter().any(|(n, _)| *n == "ofac-sdn.toml"));
     }
 
+    /// The labels of every address a pack of an exchange's own list holds today, best first. Such
+    /// a list changes by itself every week (ADR-0106), so a test names none of its addresses: the
+    /// day the exchange stops listing it would hold that week's labels back.
+    fn listed_now<'a>(
+        index: &'a crate::LabelIndex,
+        id: &str,
+        chain: ct_core::Chain,
+    ) -> Vec<Vec<std::borrow::Cow<'a, crate::LabelRecord>>> {
+        let file = format!("{id}.toml");
+        let (name, text) = BUILTIN.iter().find(|(n, _)| *n == file).unwrap();
+        let labels = crate::PackFile::parse(text, name)
+            .unwrap()
+            .labels()
+            .unwrap();
+        labels
+            .iter()
+            .filter(|l| l.address.chain() == chain && l.listed_to.is_none())
+            .map(|l| index.all(&l.address))
+            .collect()
+    }
+
     /// The exchanges' own lists (ADR-0044): worded as the exchange's statement, with the date
     /// it was listed, and best among the labels of an address older packs also carry.
     #[test]
@@ -56,30 +77,25 @@ mod tests {
                 "{id} is built in"
             );
         }
-        // Binance's first Bitcoin reserve address, in its file since 2022.
-        let address = ct_core::Address::parse(
-            ct_core::Chain::Bitcoin,
-            "1PJiGp2yDLvUgqeBsuZVCBADArNsk6XEiw",
-        )
-        .unwrap();
-        let all = index.all(&address);
-        let own = all
-            .iter()
-            .find(|r| r.pack_id == "ex-binance")
-            .expect("listed by Binance");
-        assert_eq!(own.entity, "Binance");
-        assert_eq!(own.basis, Some(crate::Basis::EntityPublished));
-        assert_eq!(own.confidence, ct_core::Confidence::High);
-        assert!(own.listed_from.is_some() && own.listed_to.is_none());
-        assert!(own.role.as_deref().unwrap().starts_with("reserve wallet"));
-        let note = own.to_label().note.unwrap();
-        assert!(note.contains("listed since "), "{note}");
-        assert_eq!(
-            all[0].pack_id, "ex-binance",
-            "the exchange's own list comes first"
-        );
-        // Every label of the address names the same exchange: no pack contradicts the list.
-        assert!(all.iter().all(|r| r.entity == "Binance"));
+        let mut elsewhere = 0;
+        for all in listed_now(&index, "ex-binance", ct_core::Chain::Bitcoin) {
+            assert_eq!(
+                all[0].pack_id, "ex-binance",
+                "the exchange's own list comes first"
+            );
+            let own = &all[0];
+            assert_eq!(own.entity, "Binance");
+            assert_eq!(own.basis, Some(crate::Basis::EntityPublished));
+            assert_eq!(own.confidence, ct_core::Confidence::High);
+            assert!(own.listed_from.is_some());
+            assert!(own.role.as_deref().unwrap().starts_with("reserve wallet"));
+            let note = own.to_label().note.unwrap();
+            assert!(note.contains("listed since "), "{note}");
+            // Every label of the address names the same exchange: no pack contradicts the list.
+            assert!(all.iter().all(|r| r.entity.starts_with("Binance")));
+            elsewhere += usize::from(all.len() > 1);
+        }
+        assert!(elsewhere > 0, "older packs carry some of them too");
     }
 
     /// KuCoin's wallet list of 2022 gives a block height per row, not a chain: its Arbitrum One and OP
@@ -197,15 +213,13 @@ mod tests {
     #[test]
     fn bitstamps_own_list_names_its_bitcoin_wallets() {
         let index = crate::LabelIndex::with_builtin().unwrap();
-        let address = ct_core::Address::parse(
-            ct_core::Chain::Bitcoin,
-            "31hsam8EVqBubkP9Ph4RNfEYr69VVB3mTu",
-        )
-        .unwrap();
-        let all = index.all(&address);
-        assert_eq!(all[0].pack_id, "ex-bitstamp");
-        assert_eq!(all[0].confidence, ct_core::Confidence::High);
-        assert_eq!(all[0].basis, Some(crate::Basis::EntityPublished));
+        let listed = listed_now(&index, "ex-bitstamp", ct_core::Chain::Bitcoin);
+        assert!(!listed.is_empty());
+        for all in listed {
+            assert_eq!(all[0].pack_id, "ex-bitstamp");
+            assert_eq!(all[0].confidence, ct_core::Confidence::High);
+            assert_eq!(all[0].basis, Some(crate::Basis::EntityPublished));
+        }
         let crawl = ct_core::Address::parse(
             ct_core::Chain::Ethereum,
             "0x1522900b6dafac587d499a862861c0869be6e428",

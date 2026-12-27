@@ -8,6 +8,7 @@ pub mod account;
 pub mod account_ahead;
 pub mod ahead;
 pub mod alchemy;
+pub mod allowance;
 pub mod between;
 pub mod bitcoin;
 pub mod blockstream;
@@ -343,7 +344,7 @@ mod tests {
         assert!(config.user_agent.starts_with("chaintrail/"));
         assert_eq!(
             config.keyed_intervals[TRONGRID_HOST],
-            std::time::Duration::from_millis(400)
+            std::time::Duration::from_millis(250)
         );
         assert!(is_tron_key("0b2c4d6e-1a3b-4c5d-8e9f-0a1b2c3d4e5f"));
         assert!(!is_tron_key("short"));

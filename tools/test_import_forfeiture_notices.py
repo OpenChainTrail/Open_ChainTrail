@@ -46,6 +46,22 @@ class ForfeitureNotices(unittest.TestCase):
         with self.assertRaises(ValueError):
             fn.parse("FBI", "a page that is not a notification")
 
+    def test_a_court_case_number_is_kept_whole(self):
+        # As the notification of 2026-12-27 writes them; until then "26 CR. 269 (JAV)" came out as "26".
+        address = "TUmPkeMXUhr56PPPcPGsdrcHBYcYuh1MZL"
+        for said, want in [("26 CR. 269 (JAV)", "26 CR. 269"), ("1:26-CV-04150", "1:26-CV-04150"),
+                           ("CV 26-15037-PGL", "CV 26-15037-PGL"), ("S3 23 CR. 118 (AT)", "S3 23 CR. 118"),
+                           ("0:26-CR-00060(ECT/EMB)", "0:26-CR-00060"), ("3:26-CR-00019 JM", "3:26-CR-00019"),
+                           ("4:25 -CR-00046-WMR", "4:25-CR-00046-WMR"), ("26CR08018PCTSMB", "26CR08018PCTSMB"),
+                           ("25-CR-20234-SOMEBODY", "25-CR-20234"), ("8:26-CR-00220-", "8:26-CR-00220"),
+                           ("CIV-___________", "without a number in the notice")]:
+            text = ("USAO OFFICIAL NOTIFICATION POSTED ON DECEMBER 27, 2026 COURT CASE NUMBER: 1:26-CV-00001; NOTICE "
+                    f"OF FORFEITURE COURT CASE NUMBER: {said}; NOTICE OF FORFEITURE All funds contained within virtual "
+                    f"currency wallet {address} (26-DEA-726259)")
+            self.assertEqual(fn.parse("USAO", text)[1], [("tron", address, "court case " + want)])
+        with self.assertRaises(ValueError):
+            fn.parse("USAO", text.replace("CIV-___________;", "x" * 61))
+
     def test_pack_grows_and_keeps(self):
         out = tempfile.mkdtemp()
         try:

@@ -207,6 +207,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - 132 more collecting wallets and addresses of 27 services are named on Ethereum, Tron and Bitcoin, found by the deposit addresses that moved to them: Huobi (HTX), Cryptomus, Heleket, BC.Game and others (ADR-0137).
 - Eleven more wallets carry the name a public page gives them, among them Quidax, Okpay, Crypto Bot, YoBit, Robinhood and Crypto.com (ADR-0137).
 - Ether withdrawn from Upbit since April 2023 is named: 342 of its paying wallets and the wallet that fills them (ADR-0137).
+- 367 more addresses from public US court filings: 91 wallets of the exchange Garantex, 41 deposit addresses at Binance, OKX, Kraken, MEXC, Coinbase and others, and 235 that held seized or stolen funds.
+- 17 newer Ethereum wallets are named, of CEX.IO, Revolut, Kraken, Bitkub and others: each took over payments from a wallet of the company that already had a name (ADR-0137).
 - 26 more Ethereum addresses are named, 13 of them Upbit's, most by the small test payment a company makes when it opens a wallet (ADR-0137).
 - 22 more Ethereum wallets are named, five of Independent Reserve and payout wallets of Celsius, GMO Coin, Bitcoin Suisse, BlockFi, KuCoin, Indodax, Exmo and Bitbuy, with the years they were in use (ADR-0137).
 - Three more wallets are named, RedotPay's payout wallet and two of Shuffle.com's, and four deposit addresses at Binance and Circle that a payment company uses (ADR-0137).
@@ -232,6 +234,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - Where a trace ends at a likely service that nothing names, "Suggest a name" opens a public form with the address and
   its chain filled in. A name is built in only once the project has checked the proof (ADR-0129).
 - The published lists behind the labels are read again every week, so each new version carries current names (ADR-0106).
+- Bitstamp's wallets stay current too: its list changes by a quarter within days, and the weekly read took that for a list cut short (ADR-0106).
+- Three wallets that belong to a theft's victims no longer carry the thief's label; the research list they came from marks them as both (ADR-0044).
 - A label you added yourself can be removed again, and labels that say the same are shown as one line.
 
 **Reports**

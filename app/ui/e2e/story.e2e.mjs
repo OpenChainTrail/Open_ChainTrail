@@ -758,7 +758,19 @@ try {
   // The headline says to report the address paid, so its button copies that address, not the details of an
   // end past it. It is the one dark button on the screen; the report to hand over is the second (ADR-0153).
   const buttonsOf = async (p) => {
-    const primary = await p.locator(".board .btn.primary:visible").allTextContents();
+    // On the screen, so in view: while the answer's own button is under the edge, the same one stands
+    // in the bar (components/MainAction.tsx), and never both.
+    const inView = () => p.locator(".board .btn.primary:visible").evaluateAll((all) =>
+      all.filter((b) => { const r = b.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return top !== null && b.contains(top); }).map((b) => b.textContent ?? ""),
+    );
+    const primary = await inView();
+    const own = p.locator(".story-view .main-action .btn").first();
+    if (await own.count()) {
+      await own.scrollIntoViewIfNeeded();
+      await p.waitForTimeout(200);
+      const now = await inView();
+      check(now.length === 1, `one main button too with the answer's own in view (${now.join(" | ")})`);
+    }
     await p.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: (s) => ((window.__copied = s), Promise.resolve()) }, configurable: true }));
     await p.locator(".story-view .btn:visible", { hasText: "Copy what to report" }).first().click();
     return { primary, copied: (await p.evaluate(() => window.__copied)) ?? "" };

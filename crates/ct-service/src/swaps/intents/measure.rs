@@ -140,6 +140,7 @@ async fn print_what_is_said_of_real_payments() {
     let Ok(file) = std::env::var("CT_INTENTS_PAYMENTS") else {
         return;
     };
+    let _units = ct_providers::allowance::watch("payments through NEAR Intents", &[]);
     let http = default_http_client().unwrap();
     let key: Arc<dyn Fn() -> Option<String> + Send + Sync> =
         Arc::new(|| std::env::var("CT_ALCHEMY_KEY").ok());

@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are Arkham Intelligence's, read from its public pages by a person)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it (facts, attributed to it; ADR-0135, ADR-0137)"
 as_of = "2026-12-27"
-description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 137 addresses of 27 services."
+description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 140 addresses of 29 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -747,4 +747,31 @@ role = "hot wallet"
 note = "On the day it opened, a named wallet of the company sent it money and it sent a small sum back, as a test. The same reading was right for all 650 wallets that already had a name. Nearly all its dollars and ether since then came from Rapira's named wallet. In use from August 2024 to the middle of 2026. Payments read on 2026-12-27."
 ethereum = [
     "0x2cfedc8a6b4da46c46a360588a401bcececccccc",
+]
+
+[[group]]
+entity = "BC.Game"
+category = "gambling"
+role = "hot wallet"
+note = "Around 11 April 2023 5 payees, private wallets that a named wallet of the company had been paying, were paid from this one instead (old: 0x8ffcc8863c590674544b1bbe0d194c2aa5111127). It also paid 87 others that the old one had paid. The same reading was right for all 79 wallets that already had a name. It takes deposits too, from hundreds of the same addresses as the old wallet. Read on 12 days of the public ledger copy, 2023-03-17 to 2023-07-10."
+ethereum = [
+    "0x0d6db9f046b4e4c8723a125b7c7c5e2f768b4403",
+]
+
+[[group]]
+entity = "BVNK"
+category = "payment_processor"
+role = "hot wallet"
+note = "Around 2 March 2026 12 payees, private wallets that a named wallet of the company had been paying, were paid from this one instead (old: 0x82b3e30d22ac5a9002e9f30f15429e9617f06ee6). It also paid 204 others that the old one had paid. The same reading was right for all 79 wallets that already had a name. It takes deposits too, some from the same addresses as the old wallet, and money went both ways between the two. Read on 12 days of the public ledger copy, 2026-02-05 to 2026-05-31."
+ethereum = [
+    "0x0668c9bf6a6936b9eb5a19f61c663070beff2f9b",
+]
+
+[[group]]
+entity = "AlphaPo or CoinsPaid"
+category = "payment_processor"
+role = "hot wallet"
+note = "Around 9 December 2026 2 payees, private wallets that a named wallet of the company had been paying, were paid from this one instead (old: 0xd47a1bdc6872ad2fd16e50149baa9924c653e624). It also paid 124 others that the old one had paid. The same reading was right for all 79 wallets that already had a name. The old wallet also filled it, 108 times in the days read. Read on 7 days of the public ledger copy, 2026-11-14 to 2026-12-12."
+ethereum = [
+    "0x407c05fa442d8058b5d841059acad2bed82c4545",
 ]
