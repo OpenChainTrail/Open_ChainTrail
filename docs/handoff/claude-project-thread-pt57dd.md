@@ -9,8 +9,7 @@
 The rule and its guard, the wording, TRACING.md §3.4b, the second implementation, tests, the demo trace.
 
 ## Next step
-The readings are done (ADR-0156, "Measured"). The maths thread measures whether the payment that ends a run may name its wallet
-(`stated-003`). After PR 270 merges: merge main, add the 21 readings, `results.json` and `NAMES.md`, say why the three new wrong cases are
+The readings are done (ADR-0156, "Measured"). After PR 270 merges: merge main, add the 21 readings, `results.json` and `NAMES.md`, say why the three new wrong cases are
 wrong, and set ADR-0154's "not built yet" to 0156. Then ask the owner.
 
 ## Checks
