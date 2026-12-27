@@ -9,6 +9,7 @@ use std::collections::{HashMap, HashSet};
 
 use ct_core::{Address, ScriptType, TxOutput, UtxoTx};
 
+use super::connect::joint_but_for_price;
 use super::shape::{BATCH_SERVICE_OUTPUTS, TxShape, classify};
 use super::spendable_outputs;
 
@@ -25,6 +26,13 @@ pub const BATCH_RUN_STEPS: usize = 8;
 pub const BATCH_RUN_EQUAL_PCT: usize = 50;
 /// The guard: the same with this share of the receivers' addresses of one type (in percent).
 pub const BATCH_RUN_ONE_TYPE_PCT: usize = 98;
+/// The payment that ends a run can name its wallet only where the largest output before it held
+/// this much of what that payment paid out (in percent): less is often a customer's withdrawal.
+pub const BATCH_END_CHANGE_PCT: u64 = 90;
+/// And only where it comes within this many seconds (3 days), as far as was measured.
+pub const BATCH_END_WITHIN: u64 = 3 * 24 * 3_600;
+/// This many equal outputs in it are a sign of several people.
+pub const BATCH_END_EQUAL_OUTPUTS: usize = 5;
 
 /// Payments of one wallet, each out of the largest output of the one before.
 #[derive(Debug, Clone, Default)]
@@ -50,6 +58,18 @@ fn is_batch(tx: &UtxoTx) -> bool {
         && matches!(classify(tx), TxShape::Simple | TxShape::BatchPayout { .. })
 }
 
+/// Seconds from `a` to `b`; `None` where one is in no block.
+fn seconds(a: &UtxoTx, b: &UtxoTx) -> Option<u64> {
+    let time = |t: &UtxoTx| t.block.as_ref().map(|b| b.time);
+    Some(time(b)?.saturating_sub(time(a)?))
+}
+
+/// Whether two payments have the same version, use of the lock time and first sequence number.
+fn alike(a: &UtxoTx, b: &UtxoTx) -> bool {
+    let first = |t: &UtxoTx| t.inputs.first().map(|i| i.sequence);
+    a.version == b.version && (a.locktime == 0) == (b.locktime == 0) && first(a) == first(b)
+}
+
 /// The largest output, the first of equal ones: what the next payment of a run spends.
 fn largest(tx: &UtxoTx) -> Option<&TxOutput> {
     spendable_outputs(tx).max_by(|a, b| a.value.cmp(&b.value).then(b.index.cmp(&a.index)))
@@ -69,21 +89,33 @@ impl BatchRun {
     /// `next`, which spent [`Self::goes_on_at`] of `last`, joins the run; false where the two
     /// are not one wallet's by the rule.
     pub fn join(&mut self, last: &UtxoTx, next: &UtxoTx) -> bool {
-        let time = |t: &UtxoTx| t.block.as_ref().map(|b| b.time);
-        let (Some(a), Some(b)) = (time(last), time(next)) else {
-            return false;
-        };
-        let first = |t: &UtxoTx| t.inputs.first().map(|i| i.sequence);
         let one_wallet = is_batch(next)
-            && b.saturating_sub(a) <= BATCH_RUN_WITHIN
-            && last.version == next.version
-            && (last.locktime == 0) == (next.locktime == 0)
-            && first(last) == first(next)
+            && seconds(last, next).is_some_and(|s| s <= BATCH_RUN_WITHIN)
+            && alike(last, next)
             && !self.payments.contains(&next.txid);
         if one_wallet {
             self.add(next);
         }
         one_wallet
+    }
+
+    /// Whether `next`, which spent [`Self::goes_on_at`] of `last` and did not join the run, is
+    /// the same wallet's all the same: it gathers coins where the run paid people. Measured for
+    /// the wallet's name alone.
+    pub fn ends_in(last: &UtxoTx, next: &UtxoTx) -> bool {
+        let out: u64 = last.outputs.iter().map(|o| o.value).sum();
+        let mut equal: HashMap<u64, usize> = HashMap::new();
+        for o in spendable_outputs(next) {
+            *equal.entry(o.value).or_default() += 1;
+        }
+        largest(last).is_some_and(|o| {
+            u128::from(o.value) * 100 >= u128::from(out) * u128::from(BATCH_END_CHANGE_PCT)
+        }) && seconds(last, next).is_some_and(|s| s <= BATCH_END_WITHIN)
+            && alike(last, next)
+            && equal.values().sum::<usize>() >= 2
+            && equal.values().all(|n| *n < BATCH_END_EQUAL_OUTPUTS)
+            && !matches!(classify(next), TxShape::WhirlpoolTx0(_))
+            && joint_but_for_price(next).is_none()
     }
 
     fn add(&mut self, tx: &UtxoTx) {

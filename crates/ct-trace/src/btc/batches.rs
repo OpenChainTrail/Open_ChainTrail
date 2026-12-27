@@ -70,15 +70,26 @@ impl Tracer<'_> {
         // Whose it is may show only further on: the same wallet's next payments are read for a label.
         let counted = run.clone();
         let mut named = self.payer_named(&payments);
+        // The payment that ends the run, where the name is from there.
+        let mut end = None;
         while matches!(named, Named::No) {
-            let Some(next) = self.next_of_run(&mut run, &payments).await? else {
+            let Some(next) = self.spends_change(&payments).await? else {
                 break;
             };
             if self.not_the_wallets(&next) {
                 break;
             }
-            payments.push(next);
-            named = self.payer_named(&payments);
+            let last = payments.last().expect("begins with one");
+            if run.join(last, &next) {
+                payments.push(next);
+                named = self.payer_named(&payments);
+            } else {
+                if BatchRun::ends_in(last, &next) {
+                    named = self.payer_named(std::slice::from_ref(&next));
+                    end = Some(next);
+                }
+                break;
+            }
         }
         let label = match named {
             Named::One(l) => Some(*l),
@@ -102,11 +113,17 @@ impl Tracer<'_> {
         ];
         match &label {
             Some(l) => {
-                let at = (payments.iter()).position(|t| t.input_addresses().contains(&&l.address));
+                let at = (payments.iter().chain(&end))
+                    .position(|t| t.input_addresses().contains(&&l.address));
                 evidence.push(format!(
                     "{} spends a coin of {}",
-                    match at {
-                        Some(k) if k >= counted.payments.len() => format!(
+                    match (at, &end) {
+                        (Some(k), Some(t)) if k == payments.len() => format!(
+                            "payment {}, which spends the largest output of the last of these payments and is put \
+                             together the same way, also",
+                            t.txid
+                        ),
+                        (Some(k), _) if k >= counted.payments.len() => format!(
                             "payment {}, a later one of the same wallet put together the same way,",
                             payments[k].txid
                         ),
@@ -128,6 +145,14 @@ impl Tracer<'_> {
         payments: &[UtxoTx],
     ) -> Result<Option<UtxoTx>, StopReason> {
         let last = payments.last().expect("begins with one");
+        let next = self.spends_change(payments).await?;
+        Ok(next.filter(|n| run.join(last, n)))
+    }
+
+    /// The payment that spends the change of the run's last one; `None` where the run may not go
+    /// on there or it cannot be told.
+    async fn spends_change(&mut self, payments: &[UtxoTx]) -> Result<Option<UtxoTx>, StopReason> {
+        let last = payments.last().expect("begins with one");
         let Some(vout) = BatchRun::goes_on_at(last) else {
             return Ok(None);
         };
@@ -138,10 +163,7 @@ impl Tracer<'_> {
         let Some(next) = spend.spending_txid.filter(|_| spend.spent) else {
             return Ok(None);
         };
-        let Some(next) = self.looked_at(&next).await? else {
-            return Ok(None);
-        };
-        Ok((!inconsistent(&next) && run.join(last, &next)).then_some(next))
+        Ok((self.looked_at(&next).await?).filter(|n| !inconsistent(n)))
     }
 
     /// A payment that labels show to be a perpetrator's or a listed person's own.

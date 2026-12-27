@@ -1084,7 +1084,7 @@ fn vault(w: &mut World, turn: usize) -> Case {
 /// §3.4b: the coin the seed pays is spent on a few people, the change of that on the next few, and
 /// so on; one condition decides per variant.
 fn batches(w: &mut World, turn: usize) -> Case {
-    let variant = turn % 30;
+    let variant = turn % 40;
     // Who each payment pays, the change beside them.
     let small: &[usize] = &[5; 11];
     let sizes: &[usize] = match variant {
@@ -1095,6 +1095,7 @@ fn batches(w: &mut World, turn: usize) -> Case {
         27 | 28 => &[20; 6],
         29 => &[20; 5],
         4 => &[20, 3, 27, 10],
+        30.. => &[20; 3],
         _ => &[20, 20, 20, 20],
     };
     let mut h = 100;
@@ -1118,6 +1119,8 @@ fn batches(w: &mut World, turn: usize) -> Case {
             let v = match variant {
                 7 if i % 2 == 0 => 500_000,
                 8 if i % 2 == 0 && i > 0 => 500_000,
+                // More than a tenth of it, the change still the largest.
+                31 if (k, i) == (2, 0) => 150_000_000,
                 _ => 100_000 + 1_000 * (k as u64 * 40 + i as u64),
             };
             let script = match variant {
@@ -1189,6 +1192,43 @@ fn batches(w: &mut World, turn: usize) -> Case {
         };
         // The seed goes past the first change only where nothing stops it before.
         put.extend(label.map(|l| (change.clone(), l)));
+    }
+    // The payment that ends the run gathers the change with three other coins, too many for a batch.
+    if variant >= 30 {
+        h += match variant {
+            32 => 433,
+            33 => 432,
+            _ => 3,
+        };
+        let mut ins = vec![coin.clone()];
+        for l in match variant {
+            38 => [Some(ALPHA_CASE), Some(BETA), None],
+            39 => [Some(MIXER), None, None],
+            _ => [Some(ALPHA), None, None],
+        } {
+            let a = w.addr();
+            ins.push(boundaries::pay_to(w, &a, 700_000, h - 1));
+            put.extend(l.map(|l| (a, l)));
+        }
+        let mut left = ins.iter().map(|c| c.value).sum::<u64>() - 3_000;
+        let mut outs = Vec::new();
+        for i in 0..match variant {
+            35 => 0,
+            36 => 5,
+            _ => 4,
+        } {
+            let a = w.addr();
+            let v = 90_000 + if variant == 36 { 0 } else { i };
+            left -= v;
+            outs.push(out(&a, v));
+        }
+        let a = w.addr();
+        outs.push(out(&a, left));
+        w.make(&ins, outs, Some(h), |t| match variant {
+            34 => t.version = 1,
+            37 => t.inputs[1].signed_alone = Some(true),
+            _ => {}
+        });
     }
     let mut cfg = config(w, Direction::Forward);
     cfg.batch_runs = variant != 25;

@@ -657,6 +657,14 @@ fn batch_wallets() -> Vec<Rule> {
                      mining pool's name nobody. Where none has a label, the next payments of the wallet are \
                      read for one, up to {BATCH_RUN_STEPS} after the first in all."
                 ),
+                format!(
+                    "Where they have none either, the payment that ends the run is asked: it spends the last \
+                     payment's largest output, which held {BATCH_END_CHANGE_PCT}% or more of what that one paid \
+                     out, within {} hours, put together the same way, and gathers it with coins of one service. \
+                     Not where it has one output, {BATCH_END_EQUAL_OUTPUTS} equal ones, or signs that several \
+                     people built it.",
+                    BATCH_END_WITHIN / 3_600
+                ),
                 "Confidence: the label's, at most Medium.".into(),
             ],
             limits: "It rests on the payments being one wallet's and on the label being right.".into(),

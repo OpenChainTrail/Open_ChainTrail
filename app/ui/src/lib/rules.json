@@ -216,6 +216,7 @@
       "section": "3.4b",
       "thresholds": [
         "All labels on the coins those payments spend name one service; two names, a mixer's or a mining pool's name nobody. Where none has a label, the next payments of the wallet are read for one, up to 8 after the first in all.",
+        "Where they have none either, the payment that ends the run is asked: it spends the last payment's largest output, which held 90% or more of what that one paid out, within 72 hours, put together the same way, and gathers it with coins of one service. Not where it has one output, 5 equal ones, or signs that several people built it.",
         "Confidence: the label's, at most Medium."
       ]
     },

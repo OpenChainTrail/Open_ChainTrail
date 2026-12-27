@@ -493,6 +493,23 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "3.4b"
                 ),
                 row!(
+                    "Wallet that pays in batches, named by the payment that ends the run: share the change before it held, at least",
+                    BATCH_END_CHANGE_PCT,
+                    |v| format!("{v}%"),
+                    "3.4b"
+                ),
+                row!(
+                    "Wallet that pays in batches, named by that payment: it follows within",
+                    BATCH_END_WITHIN,
+                    |v| format!("{} hours", v / 3_600),
+                    "3.4b"
+                ),
+                row!(
+                    "Wallet that pays in batches, not named by that payment: equal outputs in it, at least",
+                    BATCH_END_EQUAL_OUTPUTS,
+                    "3.4b"
+                ),
+                row!(
                     "Swap network's vault: noted payments out, at least",
                     VAULT_MIN_NOTED,
                     "3.8"

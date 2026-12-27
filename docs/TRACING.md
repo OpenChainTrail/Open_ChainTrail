@@ -164,6 +164,9 @@ writes this table from the code and fails when a constant has no row here.
 | Wallet that pays in batches: payments read past the first, at most | 8 | `BATCH_RUN_STEPS` | [ct-heuristics/btc/batch_chain.rs](../crates/ct-heuristics/src/btc/batch_chain.rs) | [§3.4b](#34b-a-wallet-that-pays-many-people-in-batches) |
 | Wallet that pays in batches: says nothing where this share of the amounts is equal, at least | 50% | `BATCH_RUN_EQUAL_PCT` | [ct-heuristics/btc/batch_chain.rs](../crates/ct-heuristics/src/btc/batch_chain.rs) | [§3.4b](#34b-a-wallet-that-pays-many-people-in-batches) |
 | Wallet that pays in batches: says nothing where this share of the addresses is of one type, at least | 98% | `BATCH_RUN_ONE_TYPE_PCT` | [ct-heuristics/btc/batch_chain.rs](../crates/ct-heuristics/src/btc/batch_chain.rs) | [§3.4b](#34b-a-wallet-that-pays-many-people-in-batches) |
+| Wallet that pays in batches, named by the payment that ends the run: share the change before it held, at least | 90% | `BATCH_END_CHANGE_PCT` | [ct-heuristics/btc/batch_chain.rs](../crates/ct-heuristics/src/btc/batch_chain.rs) | [§3.4b](#34b-a-wallet-that-pays-many-people-in-batches) |
+| Wallet that pays in batches, named by that payment: it follows within | 72 hours | `BATCH_END_WITHIN` | [ct-heuristics/btc/batch_chain.rs](../crates/ct-heuristics/src/btc/batch_chain.rs) | [§3.4b](#34b-a-wallet-that-pays-many-people-in-batches) |
+| Wallet that pays in batches, not named by that payment: equal outputs in it, at least | 5 | `BATCH_END_EQUAL_OUTPUTS` | [ct-heuristics/btc/batch_chain.rs](../crates/ct-heuristics/src/btc/batch_chain.rs) | [§3.4b](#34b-a-wallet-that-pays-many-people-in-batches) |
 | Swap network's vault: noted payments out, at least | 10 | `VAULT_MIN_NOTED` | [ct-heuristics/btc/swap_vault.rs](../crates/ct-heuristics/src/btc/swap_vault.rs) | [§3.8](#38-a-swap-networks-vault-by-the-notes-in-its-own-payments) |
 | Swap network's vault: orders that name one network, at least | 3 | `VAULT_MIN_ORDERS` | [ct-heuristics/btc/swap_vault.rs](../crates/ct-heuristics/src/btc/swap_vault.rs) | [§3.8](#38-a-swap-networks-vault-by-the-notes-in-its-own-payments) |
 | Swap network's vault: Maya's among the orders that name either network, at least | 5% | `VAULT_MAYA_ORDERS_PERCENT` | [ct-heuristics/btc/swap_vault.rs](../crates/ct-heuristics/src/btc/swap_vault.rs) | [§3.8](#38-a-swap-networks-vault-by-the-notes-in-its-own-payments) |
@@ -970,7 +973,12 @@ of its other spendable outputs, without the change's address.
 pool's or a sanctions list's, or two name different services, nobody is named (`service.batch_run`, category unknown
 service). Where there is no such label at all, the run is carried on by step 4, for the name alone, one transaction at a time until
 one brings such a label (then the same is asked of all of them together) or none joins; one that step 2 would stop at ends this too, without a name. These
-transactions change neither the count of receivers nor the guard. Where all labels name one service, the lead is "Likely ‹service›: wallet that pays many people in batches"
+transactions change neither the count of receivers nor the guard.
+Where still none has a label, the transaction that ends the run is asked: the one of step 4 that spends the last change (of an input's address type,
+where the run has fewer than 9 transactions, and paying out no more than its inputs) but does not join. The same is asked of the labels on its
+input addresses alone, if all of this holds: that change is at least 90% of all the run's last transaction pays out; it comes within
+3 days by block time; its version, use of a lock time and first sequence number are the last one's; it has at least 2 spendable
+outputs and no 5 of one amount; and it is no CoinJoin, no Tx0 and shows no sign of several parties (§3.5, without "an input address that gets back more"). Where all labels name one service, the lead is "Likely ‹service›: wallet that pays many people in batches"
 (`label.batch_run`), with the label's level, at most Medium: the most certain label, the first of equals.
 
 **Reading.** A transaction of the run not read before is read as a sample (§2, "Transactions fetched only to look at"): outside
@@ -986,6 +994,10 @@ the coin as not followed, with "could not read the next payments of the wallet t
   wallets nobody names: about 6 in 100 look like one person dividing their own money.
 - *Whose name?* On the days the rule was made on, a name on a later coin was right 5,167 times and wrong 25 times. That is not an
   independent test.
+- *Whose name, by the payment that ends the run?* 150 right and 0 wrong, over 15 companies, on 54 unseen spans of three days, the rule written
+  down before. The first 36 spans gave 79 cases where 80 were asked for, so 18 more were read, the rule unchanged. Two companies
+  are half of the 150 and only 1 is Coinbase's, though it would name Coinbase most often after Kraken. Most labels on both sides
+  rest on shared spends themselves; only 3 cases are free of that, all right. Any such payment, without the conditions: 581 right, 319 wrong.
 
 **What it cannot do.** A person who pays uneven amounts to addresses of several types, all their own, passes the guard. Nobody
 labels private people, so how often that happens cannot be counted. That is why the lead stays Medium, names nobody, and

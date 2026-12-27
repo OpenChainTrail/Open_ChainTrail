@@ -267,6 +267,66 @@ async fn a_label_on_a_later_coin_names_the_wallet() {
     assert!(found(&trace(&p, &own, on()).await).is_none());
 }
 
+/// The payment that ends the run gathers its change with a coin of a labelled address.
+#[tokio::test]
+async fn the_payment_that_ends_the_run_can_name_the_wallet() {
+    let gathered = |change: fn(&mut Vec<UtxoTx>)| {
+        let mut txs = wallet(&[20, 20, 12]);
+        let last = txs.last().unwrap();
+        let on = last.outputs.last().unwrap();
+        let (id, vout, own, left) = (
+            last.txid.clone(),
+            on.index,
+            on.address.clone().unwrap(),
+            on.value,
+        );
+        txs.push(tx(
+            &txid(30),
+            130,
+            &[
+                (&id, vout, &own, left),
+                (&txid(91), 0, &addr(200), 9_000_000),
+            ],
+            &[(&addr(201), left), (&addr(202), 8_990_000)],
+        ));
+        change(&mut txs);
+        MemoryBitcoin::new(with_funding(txs))
+    };
+    let known = Labels(vec![(
+        addr(200),
+        "Example Exchange",
+        EntityCategory::Exchange,
+        Confidence::High,
+    )]);
+    let title = |r: &TraceReport| found(r).unwrap().title.clone();
+    let r = trace(&gathered(|_| ()), &known, on()).await;
+    assert_eq!(
+        title(&r),
+        "Likely Example Exchange (exchange): wallet that pays many people in batches"
+    );
+    let said = serde_json::to_string(&found(&r).unwrap().claim).unwrap();
+    assert!(
+        said.contains(&format!("payment {}, which spends the largest", txid(30))),
+        "{said}"
+    );
+    for change in [
+        (|t| t.last_mut().unwrap().version = 1) as fn(&mut Vec<UtxoTx>),
+        |t| t.last_mut().unwrap().block.as_mut().unwrap().time += 3 * 24 * 3_600,
+        |t| t.last_mut().unwrap().inputs[1].signed_alone = Some(true),
+        // One output alone: the change may be swept with other customers' deposits.
+        |t| {
+            let t = t.last_mut().unwrap();
+            t.fee += t.outputs.pop().unwrap().value;
+        },
+    ] {
+        let r = trace(&gathered(change), &known, on()).await;
+        assert_eq!(
+            title(&r),
+            "Likely a wallet that pays many people in batches"
+        );
+    }
+}
+
 #[tokio::test]
 async fn the_starts_own_payments_are_followed() {
     // Address 3 is the start: its own batches say nothing about whose money it is.

@@ -401,6 +401,18 @@ mutations! {
     batches_no_name => "label: a run's wallet not named by its later coins",
     /// §3.4b: payments past the one that reaches 50 are not read for a name.
     batches_name_near => "label: a run's wallet named by the payments up to 50 people only",
+    /// §3.4b: the payment that ends a run is not asked for a name.
+    batches_end_none => "label: a run's wallet not named by the payment that ends the run",
+    /// §3.4b: it is asked though the change held less than nine tenths.
+    batches_end_small => "label: a run's wallet named by its end though the change was small",
+    /// §3.4b: it is asked however late it comes.
+    batches_end_late => "label: a run's wallet named by its end after more than three days",
+    /// §3.4b: it is asked though it is put together otherwise.
+    batches_end_habits => "label: a run's wallet named by an end put together otherwise",
+    /// §3.4b: it is asked though it has one output, or five equal ones.
+    batches_end_outputs => "label: a run's wallet named by an end with one or five equal outputs",
+    /// §3.4b: it is asked though several people built it.
+    batches_end_several => "label: a run's wallet named by an end several people built",
     /// §3.4b: of two names the first is taken.
     batches_two_names => "label: a run's wallet named though its coins carry two names",
 }
@@ -1942,6 +1954,28 @@ pub fn run_next(a: &UtxoTx, b: &UtxoTx, m: &Muts) -> bool {
     run_payment(b, m)
         && (bt.time <= at.time + 86_400 || m.batches_late)
         && (alike || m.batches_habits)
+}
+
+/// The name alone: whether `b`, which spent the change of the run's last payment `a` and is no
+/// payment of the run, is still the wallet's.
+pub fn run_gathered(a: &UtxoTx, b: &UtxoTx, m: &Muts) -> bool {
+    let (Some(at), Some(bt)) = (&a.block, &b.block) else {
+        return false;
+    };
+    let most = run_change(a).map_or(0, |o| o.value) as f64;
+    let alike = a.version == b.version
+        && (a.locktime == 0) == (b.locktime == 0)
+        && a.inputs[0].sequence == b.inputs[0].sequence;
+    let outs = spendable(b);
+    let several =
+        built_by_several(b, m).is_some() || !matches!(kind(b, m), Kind::Ordinary | Kind::Shape(_));
+    let same = |o: &TxOutput| outs.iter().filter(|x| x.value == o.value).count();
+    !m.batches_end_none
+        && (most / a.total_out() as f64 >= 0.9 || m.batches_end_small)
+        && (bt.time <= at.time + 3 * 86_400 || m.batches_end_late)
+        && (alike || m.batches_end_habits)
+        && ((outs.len() >= 2 && outs.iter().all(|o| same(o) < 5)) || m.batches_end_outputs)
+        && (!several || m.batches_end_several)
 }
 
 /// How many different addresses the payments pay beside the outputs they go on from.

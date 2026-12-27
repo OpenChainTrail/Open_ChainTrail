@@ -717,6 +717,8 @@ const RULES: &[&str] = &[
     "lead batches named",
     "batches: possibly one holder",
     "batches: read on for a name",
+    "batches: the end is asked for a name",
+    "batches: the end names nobody",
     "batches: another wallet's payment",
     "batches: change of another type",
     "batches: change unspent",

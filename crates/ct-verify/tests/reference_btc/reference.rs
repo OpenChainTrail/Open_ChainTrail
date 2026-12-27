@@ -2675,7 +2675,7 @@ impl St<'_> {
             if named.is_some() || m.batches_name_near {
                 return Ok(Some(named.flatten()));
             }
-            let Some(next) = self.next_batch(&run)? else {
+            let Some(next) = self.spender_of_change(&run)? else {
                 return Ok(Some(None));
             };
             let ins = label_rules::input_addresses(&next);
@@ -2684,6 +2684,16 @@ impl St<'_> {
             {
                 return Ok(Some(None));
             }
+            let last = run.last().expect("one");
+            if !rules::run_next(last, &next, m) {
+                if !rules::run_gathered(last, &next, m) {
+                    self.hit("batches: the end names nobody");
+                    return Ok(Some(None));
+                }
+                self.hit("batches: the end is asked for a name");
+                let named = label_rules::run_name(&[next], self.labels, self.stop, m);
+                return Ok(Some(named.flatten()));
+            }
             self.hit("batches: read on for a name");
             run.push(next);
         }
@@ -2691,6 +2701,17 @@ impl St<'_> {
 
     /// §3.4b step 4: the payment that joins the run next, if one does.
     fn next_batch(&mut self, run: &[UtxoTx]) -> Result<Option<UtxoTx>, String> {
+        let last = run.last().expect("one");
+        let next = self.spender_of_change(run)?;
+        let next = next.filter(|n| rules::run_next(last, n, self.m));
+        if next.is_none() {
+            self.hit("batches: another wallet's payment");
+        }
+        Ok(next)
+    }
+
+    /// §3.4b step 4: the payment that spends the last one's change, if it can be told.
+    fn spender_of_change(&mut self, run: &[UtxoTx]) -> Result<Option<UtxoTx>, String> {
         let m = self.m;
         let last = run.last().expect("one").clone();
         let Some(vout) = rules::run_goes_on(&last, m) else {
@@ -2727,11 +2748,7 @@ impl St<'_> {
             }
         };
         let sound = next.total_out() <= next.total_in();
-        if !sound || !rules::run_next(&last, &next, m) {
-            self.hit("batches: another wallet's payment");
-            return Ok(None);
-        }
-        Ok(Some(next))
+        Ok(sound.then_some(next))
     }
 
     /// Step 10, §3.3b: the coin was spent by a busy wallet. `true`: it ended here.
