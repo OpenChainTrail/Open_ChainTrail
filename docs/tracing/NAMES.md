@@ -14,7 +14,7 @@ court papers speak of thefts and frauds in the United States, most of them throu
 "the ledger agreeing" flatters the app and stands apart: its addresses are in the label pack because
 their payments go to the exchange's published wallets, which is close to what a trace looks for.
 
-Read from the chains 2026-12-27 to 2026-12-27: 273 of 288 cases.
+Read from the chains 2026-12-27 to 2026-12-27: 274 of 288 cases.
 
 ## Payments into a named service
 
@@ -27,14 +27,14 @@ Read from the chains 2026-12-27 to 2026-12-27: 273 of 288 cases.
 | Deposit addresses in court orders, not confirmed | Ethereum | 6 | 0 | 2 | 2 | 0 | 0 |
 | Deposit addresses in court orders, not confirmed | Tron | 0 | 0 | 1 | 0 | 0 | 0 |
 | Deposit addresses in court orders, the ledger agreeing | Bitcoin | 48 | 0 | 6 | 7 | 0 | 0 |
-| Deposit addresses in court orders, the ledger agreeing | Ethereum | 27 | 0 | 0 | 2 | 0 | 0 |
+| Deposit addresses in court orders, the ledger agreeing | Ethereum | 28 | 0 | 0 | 2 | 0 | 0 |
 | Deposit addresses in court orders, the ledger agreeing | Tron | 10 | 0 | 6 | 7 | 5 | 0 |
 
 The last two columns are part of "No name": the app gave no name to the end and says beside the trace what it is possibly.
 
 - Deposit addresses a court paper states from the exchange's records: no percentage (28 decided cases, 35 needed).
 - Deposit addresses in court orders, not confirmed: no percentage (34 decided cases, 35 needed).
-- Deposit addresses in court orders, the ledger agreeing: no percentage (69 of the 97 are Binance's, more than a quarter).
+- Deposit addresses in court orders, the ledger agreeing: no percentage (70 of the 98 are Binance's, more than a quarter).
 
 ## People's own wallets
 
