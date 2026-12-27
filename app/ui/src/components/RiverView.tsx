@@ -247,7 +247,7 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
           >
             Main routes only
           </button>
-          <button type="button" className={still ? "quiet pressed" : "quiet"} onClick={() => setStill(!still)}>
+          <button type="button" className="quiet" onClick={() => setStill(!still)}>
             {still ? "Start motion" : "Stop motion"}
           </button>
         </div>

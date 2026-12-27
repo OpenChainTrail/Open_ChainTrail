@@ -30,7 +30,7 @@ import { fetchedPacks, packFrom } from "./labelUpdate";
 
 /** Said under the title of every workbook. */
 export const WORKBOOK_GUIDE = [
-  "This workbook holds the report's answer and key figures (this sheet) and the trace data as tables on the next sheets: Leads, Transfers, Small branches and Labels. The rest of the report (what was traced, the record of what it was made with, the verification of the facts, the accounting, every lead's details and path, the method and the notes) is in the PDF and the HTML report, made from the same trace.",
+  "This workbook holds the report's answer and key figures (this sheet) and the trace data as tables on the next sheets: Leads, Transfers, Small branches and Labels, and last every column kept for each lead. The rest of the report (what was traced, the record of what it was made with, the verification of the facts, the accounting, every lead's details and path, the method and the notes) is in the PDF and the HTML report, made from the same trace.",
   "Every amount is exact decimal text in its asset (spreadsheet numbers keep only 15 significant digits, so an amount is never stored as one). The column after it, \"rounded\", holds it as a number, to sort and add up: a sum of it is rounded too. Shares and counts of steps are numbers.",
 ];
 
@@ -465,18 +465,40 @@ interface TraceData {
   meta: Provenance;
 }
 
+/** The leads with every column there is, after the other sheets. */
+export const ALL_LEADS = "Leads, every column";
+
+/** The columns of the Leads sheet: what a reader asks of a lead, in the order they ask it. */
+const KEY_COLUMNS = ["trace", "lead", "category", "address", "amount", "amount_btc", "asset", "share_of_traced", "first_seen_utc", "confidence", "basis", "transaction"];
+
+/** The leads as a sheet that can be read and printed: the key columns, each trace's largest first. */
+function keyLeads(all: Table): Table {
+  const header = KEY_COLUMNS.filter((c) => all.header.includes(c));
+  const at = header.map((c) => all.header.indexOf(c));
+  const trace = all.header.indexOf("trace");
+  const order = new Map<Cell, number>();
+  if (trace >= 0) for (const r of all.rows) if (!order.has(r[trace]!)) order.set(r[trace]!, order.size);
+  const share = all.header.indexOf("share_of_traced");
+  const size = (r: Cell[]) => (typeof r[share] === "number" ? (r[share] as number) : -1);
+  const rows = [...all.rows].sort((a, b) => (trace >= 0 ? order.get(a[trace]!)! - order.get(b[trace]!)! : 0) || size(b) - size(a));
+  return { header, rows: rows.map((r) => at.map((i) => r[i] ?? null)) };
+}
+
 /** The data sheets, with the parts picked (all when absent). */
 function dataSheets(traces: TraceData[], has: (s: ReportSection) => boolean): Sheet[] {
   const sheets: Sheet[] = [];
+  let leads: Table | null = null;
   const each = (f: (v: AnyTrace, meta: Provenance) => Table) => traces.map((x) => ({ id: x.id, table: f(x.trace, x.meta) }));
   if (has("leads")) {
-    sheets.push(dataSheet("Leads", joinTables(each((v, m) => leadsTable(v, m)), NUMERIC)));
+    leads = joinTables(each((v, m) => leadsTable(v, m)), NUMERIC);
+    sheets.push(dataSheet("Leads", keyLeads(leads)));
     sheets.push(dataSheet("Small branches", joinTables(each(smallBranchesTable), NUMERIC)));
   }
   // The starts of a trace from several (ADR-0095); a trace from one start has its start in the report.
   if (traces.some((x) => severalStarts(x.trace))) sheets.push(dataSheet("Starts", joinTables(each(startsTable), NUMERIC)));
   if (has("transfers")) sheets.push(dataSheet("Transfers", joinTables(each(transfersTable), NUMERIC)));
   if (has("labels")) sheets.push(dataSheet("Labels", joinTables(each(labelsTable), NUMERIC)));
+  if (leads) sheets.push(dataSheet(ALL_LEADS, leads));
   return sheets;
 }
 

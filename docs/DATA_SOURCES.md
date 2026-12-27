@@ -254,6 +254,9 @@ Observed:
   17 s`). Without a key, short bursts passed at 3 a second (TronGrid, some refusals at 5)
   and 8 a second (Tronscan), but long keyless traces were refused often (below 2 a second
   is what held). With a key the client waits 400 ms (TronGrid) and 250 ms (Tronscan).
+  A day's allowance is a second limit: once the key's 3,000,000 are used, TronGrid answers every request with
+  "Exceed the user daily usage (3000000)" and no waiting helps. The client knows that answer by its words, asks
+  no more with that key for a while, and a single look-up goes on at Tronscan at once (ADR-0155).
   TronGrid's own lists (`/v1/`) have a tighter limit than its node's requests, with a key too (measured
   2026-12-26): refused within six requests at 0.4 to 0.45 s, never at 0.6 to 0.7 s; what an address is
   (`/v1/accounts/{address}`) refused at 0.5 to 0.65 s, never at 1.1 s. They keep gaps of 650 ms and 1.1 s

@@ -14,6 +14,7 @@ use ct_core::{
 use crate::between::{Payments, PaymentsAsked};
 use crate::error::{ProviderError, Result};
 use crate::prices::Prices;
+use crate::race::first_answer;
 
 /// Blocks a history page's read height is set back by (ADR-0088): about a minute on each
 /// chain, for a source's index that trails the chain it lists. A page is claimed complete only
@@ -104,6 +105,14 @@ pub trait AccountProvider: Send + Sync {
     /// source that gave it (a fallback's is not the first provider's).
     async fn tx_sourced(&self, hash: &str) -> Result<(AccountTx, String)> {
         Ok((self.tx(hash).await?, self.history_source()))
+    }
+
+    /// [`AccountProvider::tx_sourced`] for somebody looking at the screen: a source that takes
+    /// long (suspended for 30 seconds, say) is not waited out while another one can answer
+    /// ([`crate::bitcoin::PATIENCE`]). A trace asks the plain call, whose answer does not hang
+    /// on how fast a source is today.
+    async fn tx_soon(&self, hash: &str) -> Result<(AccountTx, String)> {
+        self.tx_sourced(hash).await
     }
 
     /// One page of the address's movements of every asset (native, internal and token
@@ -253,6 +262,9 @@ impl<P: AccountProvider + ?Sized> AccountProvider for Box<P> {
     }
     async fn tx_sourced(&self, hash: &str) -> Result<(AccountTx, String)> {
         (**self).tx_sourced(hash).await
+    }
+    async fn tx_soon(&self, hash: &str) -> Result<(AccountTx, String)> {
+        (**self).tx_soon(hash).await
     }
     async fn recent(&self, address: &Address, cursor: Option<&str>) -> Result<HistoryPage> {
         (**self).recent(address, cursor).await
@@ -416,6 +428,10 @@ impl FallbackAccount {
         if matches!(e, ProviderError::Unsupported(_)) {
             return;
         }
+        self.rest(i);
+    }
+
+    fn rest(&self, i: usize) {
         if let Ok(mut c) = self.cooldown[i].lock() {
             *c = Some(std::time::Instant::now() + crate::bitcoin::PROVIDER_COOLDOWN);
         }
@@ -500,6 +516,26 @@ impl AccountProvider for FallbackAccount {
 
     async fn tx_sourced(&self, hash: &str) -> Result<(AccountTx, String)> {
         try_each_account!(self, self.default_order(), |p| p.tx_sourced(hash))
+    }
+
+    async fn tx_soon(&self, hash: &str) -> Result<(AccountTx, String)> {
+        first_answer(
+            self.order(&self.default_order()),
+            |i| {
+                let (p, hash) = (&self.providers[i], hash.to_owned());
+                Box::pin(async move { p.tx_sourced(&hash).await })
+            },
+            |i, e| match e {
+                Some(e) => {
+                    if !matches!(e, ProviderError::Unsupported(_)) {
+                        tracing::warn!(provider = self.providers[i].name(), error = %crate::redact_ids(&e.to_string()), "falling back");
+                    }
+                    self.failed(i, e);
+                }
+                None => self.rest(i),
+            },
+        )
+        .await
     }
 
     async fn recent(&self, address: &Address, cursor: Option<&str>) -> Result<HistoryPage> {
@@ -1078,5 +1114,75 @@ mod tests {
             p.tip_height().await,
             Err(ProviderError::Cancelled)
         ));
+    }
+
+    /// Answers `tx` after some seconds, from TronGrid's or Tronscan's place in the line.
+    struct Slow(&'static str, u64, Option<AccountTx>);
+
+    #[async_trait]
+    impl AccountProvider for Slow {
+        fn name(&self) -> &str {
+            self.0
+        }
+        fn chain(&self) -> Chain {
+            Chain::Tron
+        }
+        async fn tip_height(&self) -> Result<u64> {
+            Ok(1)
+        }
+        async fn account(&self, _: &Address) -> Result<AccountSummary> {
+            Err(unsupported())
+        }
+        async fn history(
+            &self,
+            _: &Address,
+            _: Option<&Address>,
+            _: Option<&str>,
+        ) -> Result<HistoryPage> {
+            Err(unsupported())
+        }
+        async fn tx(&self, _: &str) -> Result<AccountTx> {
+            tokio::time::sleep(std::time::Duration::from_secs(self.1)).await;
+            self.2.clone().ok_or_else(not_found)
+        }
+        async fn recent(&self, _: &Address, _: Option<&str>) -> Result<HistoryPage> {
+            Err(unsupported())
+        }
+    }
+
+    /// Somebody waiting at the screen is answered by the second source after a few seconds; a
+    /// trace waits for the first, whose answers it was measured on.
+    #[tokio::test(start_paused = true)]
+    async fn a_look_up_does_not_wait_out_a_suspended_source_and_a_trace_does() {
+        let tx = AccountTx {
+            chain: Chain::Tron,
+            hash: "h".into(),
+            block: None,
+            tx_index: 0,
+            from: Address::parse(Chain::Tron, "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t").unwrap(),
+            to: None,
+            success: true,
+            fee: 0,
+            method: None,
+            transfers: Vec::new(),
+            bridge_deposits: None,
+            internal_unlisted: false,
+        };
+        let both = || {
+            FallbackAccount::new(vec![
+                Box::new(Slow("a", 31, Some(tx.clone()))),
+                Box::new(Slow("b", 1, Some(tx.clone()))),
+            ])
+        };
+        let start = tokio::time::Instant::now();
+        let f = both();
+        assert_eq!(f.tx_soon("h").await.unwrap().1, "b");
+        assert_eq!(start.elapsed().as_secs(), 6);
+        // The next look-up asks the one that answers first.
+        assert_eq!(f.tx_soon("h").await.unwrap().1, "b");
+        assert_eq!(start.elapsed().as_secs(), 7);
+        let start = tokio::time::Instant::now();
+        assert_eq!(both().tx_sourced("h").await.unwrap().1, "a");
+        assert_eq!(start.elapsed().as_secs(), 31);
     }
 }

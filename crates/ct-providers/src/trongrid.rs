@@ -1516,7 +1516,10 @@ impl AccountProvider for TronGrid {
             let c: WalletContract = self
                 .get(&format!("/wallet/getcontract?value={address}&visible=true"))
                 .await?;
-            summary.contract_name = c.name.filter(|n| !n.trim().is_empty());
+            summary.contract_name = c
+                .name
+                .filter(|n| !n.trim().is_empty())
+                .map(|n| ct_core::text::given_name(&n));
         }
         (summary.tx_count, summary.tx_count_at_least) = self.counts(address, List::Txs).await?;
         (
@@ -1675,7 +1678,7 @@ impl AccountProvider for TronGrid {
                     .iter()
                     .filter(|c| c.token_id.is_none())
                     .filter_map(|c| c.call_value)
-                    .sum();
+                    .fold(0, u64::saturating_add);
                 if amount == 0 {
                     continue;
                 }

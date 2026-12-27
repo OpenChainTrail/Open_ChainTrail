@@ -174,7 +174,7 @@ impl Tronscan {
                     .iter()
                     .filter(|t| t.token_id.as_deref() == Some("_"))
                     .filter_map(|t| t.call_value)
-                    .sum();
+                    .fold(0, u64::saturating_add);
                 if amount == 0 {
                     continue;
                 }
@@ -490,7 +490,8 @@ impl AccountProvider for Tronscan {
                 .into_iter()
                 .next()
                 .and_then(|c| c.name)
-                .filter(|n| !n.trim().is_empty());
+                .filter(|n| !n.trim().is_empty())
+                .map(|n| ct_core::text::given_name(&n));
         }
         let t: TsTotal = self
             .get(&format!(

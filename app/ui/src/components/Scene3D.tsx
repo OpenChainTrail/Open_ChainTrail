@@ -414,7 +414,7 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
       .join(" or ");
   }, [g]);
   const when = cut === null ? "whole trace" : formatUtc(cut);
-  const hint = "Each ring is one step further from the start. Bits travel the way the money moved. Drag to turn, scroll or pinch to zoom, click a point for its details. Fly and Ride take you into the scene.";
+  const hint = "Each ring is one step further from the start. Bits travel the way the money moved. Drag to turn, scroll or pinch to zoom, click a point for its details. Fly moves you through it, Ride takes you along a route.";
   const flyHint = coarse
     ? "Flying: the left thumb moves, the right one looks around. Orbit takes you back out."
     : "Flying: W A S D or the arrow keys move, Q and E go down and up, Shift is faster, drag to look around. Esc takes you back out.";
@@ -645,7 +645,7 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
           }}
         />
         <span className="scene-when">{when}</span>
-        <button type="button" className={paused ? "pressed" : undefined} onClick={() => setPaused(!paused)}>
+        <button type="button" onClick={() => setPaused(!paused)}>
           {paused ? "Start motion" : "Stop motion"}
         </button>
         <button type="button" onClick={() => stage.current?.home()} title={mode === "ride" ? "Back to the view of this stop" : mode === "fly" ? "Back to where the flight began" : undefined}>

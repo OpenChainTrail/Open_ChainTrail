@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { call } from "../api/client";
 import type { LabelView, TxBrief } from "../api/types";
 import { SourceLine } from "../components/Advanced";
-import { Btc, CategoryTag, ErrorBox, Id, LinkedCompanies, Loading, Meter, useLoad } from "../components/bits";
+import { Btc, CategoryTag, ErrorBox, Id, LinkedCompanies, Loading, Meter, labelKind, useLoad } from "../components/bits";
 import { KeyNameNote, SameKeyNote, VaultNote } from "../components/KeyName";
 import { Why } from "../components/Why";
 import { findOlderPayments, listNote, mergeRows, shownRows } from "../lib/addressPage";
@@ -28,7 +28,7 @@ export function LabelList({ labels, address }: { labels: LabelView[]; address?: 
           <li key={`${l.pack}|${l.entity}|${l.category}|${l.confidence}`} style={{ display: "grid", gap: 4, padding: "8px 0" }}>
             <div className="lead-meta" style={{ color: "var(--ink)", fontSize: "var(--text-m)" }}>
               <strong>{l.entity}</strong>
-              <CategoryTag category={l.category} />
+              <CategoryTag category={l.category} words={labelKind(l.category)} />
               <Meter confidence={l.confidence} />
               <span className="basis attribution">{basisTag(l)}</span>
               {many && <span className="small muted label-sources">{sourcesCount(g)}</span>}

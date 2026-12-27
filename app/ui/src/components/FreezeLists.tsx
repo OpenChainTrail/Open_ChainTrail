@@ -9,7 +9,7 @@ export function FreezeLists({ freezes, error }: { freezes?: FreezeView[] | null;
   if (!freezes || freezes.length === 0) return null;
   const listed = freezes.some((f) => f.listed && f.check !== "disagrees");
   return (
-    <div style={{ marginTop: 10 }} aria-label="Issuer freeze lists">
+    <div style={{ marginTop: 10 }} role="group" aria-label="Issuer freeze lists">
       <h3 className="small">Issuer freeze lists now</h3>
       <ul className="small" style={{ listStyle: "none", padding: 0, margin: 0 }}>
         {freezes.map((f) => {

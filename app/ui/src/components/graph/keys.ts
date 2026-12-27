@@ -8,14 +8,15 @@ import { isGroupId } from "../../lib/graph";
 import { graphKey } from "../../lib/shortcuts";
 import { MARK_WORDS } from "../../lib/workspace";
 import { placeOf } from "./draw";
-import { type GraphControls, type Shared, ZOOM_STEP, leadOrStart } from "./shared";
+import { type GraphControls, type Shared, ZOOM_STEP } from "./shared";
 
 /** The point an arrow key goes to: along the largest amount, or the nearest in the same column. */
 function neighbour(g: Shared, cy: Core, key: string): cytoscape.NodeSingular | undefined {
   const selected = g.now.selected;
   const current = selected?.type === "node" ? cy.getElementById(selected.id) : cy.collection();
   if (current.empty() || !current.isNode()) {
-    const start = leadOrStart(g, cy);
+    // From nothing chosen the walk begins where the money does, never at the far end of a route.
+    const start = cy.nodes(".seed");
     return (start.nonempty() ? start : cy.nodes()).first() as cytoscape.NodeSingular;
   }
   const n = current as cytoscape.NodeSingular;

@@ -14,7 +14,7 @@ import { CaseReportPanel } from "../components/CaseReport";
 import { Term } from "../components/Term";
 import { Announce } from "../components/Announce";
 import { CHAIN_NAMES } from "../lib/assets";
-import { currentCase, rerunRoute, setCurrentCase, shortDigest } from "../lib/cases";
+import { caseEnds, currentCase, rerunRoute, setCurrentCase, shortDigest } from "../lib/cases";
 import { download } from "../lib/export";
 import { formatInt, formatUtc, shortSeed, plural } from "../lib/format";
 import { noteSubject } from "../lib/memory";
@@ -27,7 +27,7 @@ function itemRoute(chain: Chain, target: Annotation["target"], item: string): Ro
   return target === "address" ? { page: "aaddress", chain, address: item } : { page: "atx", chain, hash: item };
 }
 
-/** A file name from the case title: "chaintrail-case-exchange-hack.json". */
+/** A file name from the case title: "OpenChainTrail-case-exchange-hack.json". */
 function exportName(c: CaseFile): string {
   const slug = c.title
     .toLowerCase()
@@ -35,7 +35,7 @@ function exportName(c: CaseFile): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 40);
-  return `chaintrail-case-${slug || c.id}.json`;
+  return `OpenChainTrail-case-${slug || c.id}.json`;
 }
 
 /** "Pick up where you left off": the saved trace last open in the case, the traces that are
@@ -445,7 +445,7 @@ function SavedTraceItem({ file, entry: t, onError }: { file: CaseFile; entry: Ca
         <span className="mono">{shortSeed(t.seed)}</span>, <Amount units={t.seed_amount} asset={{ symbol: t.symbol, decimals: t.decimals }} />.{" "}
         {advanced
           ? `${plural(t.leads, "lead")}, ${plural(t.endpoints, "endpoint")}.`
-          : `${plural(t.leads, "place")} it ${t.direction === "forward" ? "went" : "came from"}, ${t.endpoints} of them at a service or a contract.`}
+          : caseEnds(t)}
         {t.partial && <strong> Not finished: it was stopped early, or some data could not be read.</strong>}
       </p>
       {isImported(t) && (

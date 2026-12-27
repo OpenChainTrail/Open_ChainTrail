@@ -762,6 +762,22 @@ try {
     }
 
   check(errors.length === 0, `no console errors${errors.length ? `: ${errors.slice(0, 2).join(" | ")}` : ""}`);
+  // ---- A report saved while the results panel is hidden says so all the same --------------------
+  {
+    const p = watch(await browser.newPage({ viewport: { width: 1024, height: 720 } }));
+    await p.goto(`${BASE}/?mock=1${trace()}`);
+    await p.getByRole("tab", { name: "Graph", exact: true }).click();
+    await p.locator(".export-menu summary").first().click();
+    const saving = p.waitForEvent("download", { timeout: 30000 });
+    await p.locator(".export-menu").getByRole("button", { name: /CSV/ }).first().click();
+    await saving;
+    await p.waitForTimeout(300);
+    check(/saved|downloaded|\.csv/i.test((await p.locator(".bar-note").textContent({ timeout: 3000 }).catch(() => "")) ?? ""), "with the results panel hidden, a saved file is said under the tabs");
+    const tabs = await p.locator(".view-tabs").evaluate((e) => getComputedStyle(e).overflowY);
+    check(tabs === "hidden", "the row of tabs has no upright scroll bar");
+    await p.close();
+  }
+
   await browser.close();
 } finally {
   server.kill();

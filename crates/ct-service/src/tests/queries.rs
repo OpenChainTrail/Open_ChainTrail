@@ -110,6 +110,30 @@ impl Down {
     }
 }
 
+/// An id Bitcoin does not have while Tron cannot be asked opened the Bitcoin page, which called the
+/// payment not found. It says what is not known instead.
+#[tokio::test]
+async fn an_id_tron_could_not_be_asked_about_is_not_called_a_bitcoin_payment() {
+    let s = service().with_account_provider(Box::new(Down(Chain::Tron)));
+    let ask = |query: String| s.resolve(ResolveRequest { query });
+    let e = ask("b".repeat(64)).await.unwrap_err();
+    assert_eq!(e.kind, ErrorKind::Unavailable);
+    assert!(
+        e.message
+            .contains("Tron could not be asked whether it is there"),
+        "{}",
+        e.message
+    );
+    // One that Bitcoin has never waits for Tron.
+    assert!(matches!(
+        ask(txid(1)).await.unwrap(),
+        ResolveView::Transaction {
+            chain: Chain::Bitcoin,
+            ..
+        }
+    ));
+}
+
 /// A rollup that cannot be read does not end the search, and is not answered with
 /// "Ethereum has no such transaction" (audit ER-13).
 #[tokio::test]

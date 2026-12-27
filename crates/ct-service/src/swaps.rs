@@ -351,7 +351,7 @@ fn seen_on_account(tx: &ct_core::AccountTx, out: &SwapOut, d: &Deposit) -> SwapS
                 .into(),
         };
     };
-    let paid: u128 = to_recipient.iter().map(|t| t.amount.raw).sum();
+    let paid = (to_recipient.iter()).fold(0_u128, |sum, t| sum.saturating_add(t.amount.raw));
     if in_thor_units(paid, first.asset.decimals) != out.amount {
         return SwapSeen::Differs {
             reason: format!(

@@ -38,7 +38,7 @@ describe("an address named by a company's key", () => {
     expect(endingKind(end)).toBe("exchange_likely");
     const n = nextSteps(t, end);
     expect(n.steps[0]).toBe(
-      "The address is not labelled itself, but a key in its script ties it to an address labelled Example Exchange (inferred, medium confidence): it is likely one of Example Exchange's addresses. Contact Example Exchange's compliance team and ask them to look at this deposit.",
+      "The address is not labelled itself, but a key in its script ties it to an address labelled Example Exchange (inferred, medium confidence): it is likely one of Example Exchange's addresses. Contact Example Exchange's compliance team (exchanges list a contact for this on their website) and ask them to look at this deposit and, if they can, hold the funds.",
     );
     expect(n.steps.at(-1)).toMatch(/^This is a lead, not proof/);
     expect(n.steps.join(" ")).not.toMatch(/how it moved/);

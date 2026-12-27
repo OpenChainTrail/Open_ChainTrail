@@ -11,7 +11,7 @@
 //   a label the trace did not stop on: the name is said with who says it and how sure, "…; one
 //   low-confidence source calls it Coinbase". The end stays an inferred one.
 // - An end found by its activity alone is "Busy wallet, owner unknown", never "Likely service" (ADR-0138).
-// - At the Standard level a limit is said in plain words ("the trace stops after 3 steps"); the
+// - At the Standard level a limit is said in plain words ("we stopped here after 3 steps"); the
 //   short form elsewhere is "step limit reached", at Advanced and in reports too: "hop limit" beside
 //   "steps" on one page read as two things.
 
@@ -54,18 +54,23 @@ export function labelledStopKind(direction: Direction): string {
   return direction === "forward" ? "Stopped at a labelled address" : "Came from a labelled address";
 }
 
+/** What a stop at the step limit means for the reader: the money's own end is further on. */
+function limitWords(direction: Direction): string {
+  return direction === "forward" ? "we stopped here; the money may have moved on" : "we stopped here; the money came from further back";
+}
+
 /** The title of a lead not followed past an address a label names. */
 export function labelledStopTitle(direction: Direction, label: LeadLabel, stop: StopReason): string {
   const low = isLow(label.claim) ? " (low-confidence label)" : "";
-  const tail = direction === "forward" ? "not followed further" : "not traced further back";
-  return `${labelledStopKind(direction)}${low}: ${shortLabel(label.entity)} (${stopWords(stop)}, ${tail})`;
+  const why = stop.reason === "hop_limit" ? limitWords(direction) : `${stopWords(stop)}, ${direction === "forward" ? "not followed further" : "not traced further back"}`;
+  return `${labelledStopKind(direction)}${low}: ${shortLabel(label.entity)} (${why})`;
 }
 
 /** A hop-limit stop in the Standard level's words, or null where the engine's title stands. */
 export function plainStopTitle(direction: Direction, kind: LeadKind, maxHops: number): string | null {
   if (kind.kind !== "unexplored" || kind.stop.reason !== "hop_limit") return null;
-  const steps = `the trace stops after ${maxHops} step${maxHops === 1 ? "" : "s"}`;
-  return direction === "forward" ? `Not followed further (${steps})` : `Not traced further back (${steps})`;
+  const steps = `${maxHops} step${maxHops === 1 ? "" : "s"}`;
+  return direction === "forward" ? `We stopped here after ${steps}; the money may have moved on` : `We stopped here after ${steps}; the money came from further back`;
 }
 
 /** Who stands behind a label, in two or three words, from its own record (`lib/labelBasis.ts`

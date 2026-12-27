@@ -2,10 +2,10 @@
 
 use async_trait::async_trait;
 use ct_core::{Address, AddressSummary, Chain, OutputSpend, TxHabits, UtxoTx};
-use futures_util::stream::{FuturesUnordered, StreamExt};
 
 use crate::ahead::Expected;
 use crate::error::{ProviderError, Result};
+use crate::race::{Answer, first_answer};
 
 /// What [`BitcoinProvider::address_start`] read of an address.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -200,71 +200,30 @@ impl FallbackBitcoin {
     }
 }
 
-/// How long a source may take before the next one is asked as well. mempool.space now and then
-/// holds an answer back for 10 to 30 seconds while the other source gives the same one at once
-/// (ADR-0113). Longer than a full line of requests waiting for their turn at one host.
-pub const PATIENCE: std::time::Duration = std::time::Duration::from_secs(5);
-
-type Answer<'a, T> = std::pin::Pin<Box<dyn Future<Output = Result<T>> + Send + 'a>>;
+pub use crate::race::PATIENCE;
 
 impl FallbackBitcoin {
-    /// Asks the first source, and the next one when that fails or lets [`PATIENCE`] pass; the
-    /// first answer is taken. A source that let its time pass while another one answered is left
-    /// alone for [`PROVIDER_COOLDOWN`], like one that failed: such spells last longer than one
-    /// question, and each question after it would wait as long again.
+    /// Asks the sources as [`first_answer`] does; one that failed, or let its time pass, is left
+    /// alone for [`PROVIDER_COOLDOWN`].
     async fn ask<'a, T: Send>(
         &'a self,
-        call: impl Fn(&'a dyn BitcoinProvider) -> Answer<'a, T> + Send,
+        call: impl Fn(&'a dyn BitcoinProvider) -> Answer<'a, T> + Send + Sync,
     ) -> Result<T> {
-        let mut left = self.order().into_iter();
-        let mut asked = FuturesUnordered::new();
-        let mut last_err = None;
-        let mut one_more = true;
-        let mut slow = Vec::new();
-        let mut latest = None;
-        loop {
-            if one_more && let Some(i) = left.next() {
-                latest = Some(i);
-                let answer = call(self.providers[i].as_ref());
-                asked.push(async move { (i, answer.await) });
-            }
-            one_more = false;
-            if asked.is_empty() {
-                return Err(last_err.expect("providers is non-empty"));
-            }
-            tokio::select! {
-                biased;
-                Some((i, answer)) = asked.next() => match answer {
-                    Ok(v) => {
-                        for &s in slow.iter().filter(|s| **s != i) {
-                            self.failed(s);
-                        }
-                        return Ok(v);
-                    }
-                    Err(e) if e.should_fall_back() => {
-                        tracing::warn!(
-                            provider = self.providers[i].name(),
-                            error = %crate::redact_ids(&e.to_string()),
-                            "falling back"
-                        );
-                        self.failed(i);
-                        one_more = asked.is_empty();
-                        // An answer such as "not found" says more than a failure after it.
-                        if last_err.as_ref().is_none_or(ProviderError::should_fall_back) {
-                            last_err = Some(e);
-                        }
-                    }
-                    // "Not found" at the second source while the first is only slow: the
-                    // first may know better.
-                    Err(e) if asked.is_empty() => return Err(e),
-                    Err(e) => last_err = Some(e),
-                },
-                () = tokio::time::sleep(PATIENCE), if left.len() > 0 => {
-                    slow.extend(latest);
-                    one_more = true;
+        first_answer(
+            self.order(),
+            |i| call(self.providers[i].as_ref()),
+            |i, e| {
+                if let Some(e) = e {
+                    tracing::warn!(
+                        provider = self.providers[i].name(),
+                        error = %crate::redact_ids(&e.to_string()),
+                        "falling back"
+                    );
                 }
-            }
-        }
+                self.failed(i);
+            },
+        )
+        .await
     }
 }
 

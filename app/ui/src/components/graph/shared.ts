@@ -35,6 +35,12 @@ export interface GraphControls {
   placeOf: (id: string) => { x: number; y: number } | null;
 }
 
+/** Points to bring into view; `ifOut`: only where they are not in view as the drawing stands. */
+export interface ViewTarget {
+  ids: readonly string[];
+  ifOut?: boolean;
+}
+
 /** What the page gives the graph and is told by it. */
 export interface GraphCanvasProps {
   display: Display;
@@ -45,7 +51,7 @@ export interface GraphCanvasProps {
   /** Displayed node to keep in view (the selected lead). */
   focusId: string | null;
   /** Displayed nodes to bring into view once (e.g. the members of an opened group). */
-  viewTarget: { ids: string[] } | null;
+  viewTarget: ViewTarget | null;
   selected: Selection;
   onSelect: (s: Selection) => void;
   controls: RefObject<GraphControls | null>;
@@ -134,6 +140,8 @@ export interface Shared extends Shown {
   openCamera: Camera | null;
   /** The kept camera is the opening view: the views the opening would work out are skipped. */
   holdView: boolean;
+  /** A point or line was just clicked on the drawing (not chosen in a list or by a key). */
+  tapped: boolean;
   /** Captions are not drawn at this zoom (ADR-0089): the stylesheet without them is in force. */
   far: boolean;
   /** The point or amount under the pointer, whose caption is shown over the graph while captions
@@ -165,6 +173,7 @@ export function newShared(now: GraphCanvasProps, shown: Shown): Shared {
     asLeft: false,
     pinned: new Map(Object.entries(now.pins ?? {}).map(([id, p]) => [id, { ...p }])),
     openCamera: now.camera ?? null,
+    tapped: false,
     holdView: (now.camera ?? null) !== null,
     far: false,
     hovered: null,

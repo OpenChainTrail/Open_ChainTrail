@@ -16,6 +16,12 @@ pub enum ProviderError {
     /// Still rate limited after retries.
     #[error("rate limited by {0}; try again later or use your own node")]
     RateLimited(String),
+    /// The source answers no more requests today: the key's (or the computer's) allowance for
+    /// the day is used up. Asking again in a minute gives the same.
+    #[error(
+        "{0} has answered all the requests it allows in one day for this key. It should answer again after 00:00 UTC; what was read until now is kept"
+    )]
+    DayUsedUp(String),
     /// Network failure or server error after retries.
     #[error("{source_name} unavailable: {detail}")]
     Unavailable { source_name: String, detail: String },
@@ -55,6 +61,7 @@ impl ProviderError {
                 body: f(body),
             },
             P::RateLimited(t) => P::RateLimited(f(t)),
+            P::DayUsedUp(t) => P::DayUsedUp(f(t)),
             P::Unavailable {
                 source_name,
                 detail,
@@ -96,6 +103,7 @@ impl ProviderError {
         matches!(
             self,
             ProviderError::RateLimited(_)
+                | ProviderError::DayUsedUp(_)
                 | ProviderError::Unavailable { .. }
                 | ProviderError::NotHeld { .. }
                 | ProviderError::BadResponse { .. }

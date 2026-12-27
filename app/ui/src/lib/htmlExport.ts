@@ -28,7 +28,7 @@ export async function exportTraceHtml(view: AnyTrace, ctx: TraceContext = {}, lo
   const t = toTrace(view);
   const html = await traceReportHtml(view, ctx, log);
   const seed = fileSeed(t).split(/[^0-9a-zA-Z]+/).filter(Boolean);
-  const name = reportFileName(["chaintrail-report", ...(t.chain === "bitcoin" ? [] : [t.chain]), t.direction, seed[0]?.slice(0, 16) ?? "trace"], "html");
+  const name = reportFileName(["OpenChainTrail-report", ...(t.chain === "bitcoin" ? [] : [t.chain]), t.direction, seed[0]?.slice(0, 16) ?? "trace"], "html");
   const result = await download(name, html, "text/html;charset=utf-8");
   await logReport(log?.case, `Report on saved trace ${log?.trace ?? ""} saved (HTML)`, result);
   return result;
@@ -38,7 +38,7 @@ export async function exportTraceHtml(view: AnyTrace, ctx: TraceContext = {}, lo
 export async function exportCaseHtml(file: CaseFile, data?: CaseReportData, sections?: ReadonlySet<ReportSection>): Promise<string> {
   const read = data ?? (await loadCaseReportData(file));
   const doc = caseReportDoc(file, read, sections, new Date(), await caseScenes(read));
-  const result = await download(reportFileName(["chaintrail-case", file.title, file.id], "html"), renderHtml(doc), "text/html;charset=utf-8");
+  const result = await download(reportFileName(["OpenChainTrail-case", file.title, file.id], "html"), renderHtml(doc), "text/html;charset=utf-8");
   await logReport(file.id, reportLogText("HTML", sections), result);
   return result;
 }

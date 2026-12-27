@@ -16,6 +16,10 @@ import type { Shared } from "./shared";
 
 /** Names shown without being pointed at: the start, and the points that carried the most. */
 const NAMED = 9;
+/** Half the width of a ring's name (`.scene-guide`), px. */
+const GUIDE_HALF = 37;
+/** Of them the largest ends, whose names take their places first. */
+const ENDS_FIRST = 3;
 /** Where a ring's name is tried, in radians round the ring from its nearest side. */
 const GUIDE_TURNS = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9];
 /** A name's height over the picture (`.scene-name`: a 17 px line, padding and border). */
@@ -52,8 +56,12 @@ export function createNames(names: HTMLElement, s: Shared, camera: THREE.Perspec
     guideNames.push({ el, step: h });
   }
 
-  // Names: the start, the largest points, and whatever is pointed at or chosen.
-  const bySize = g.points.map((_, k) => k).sort((a, b) => Number(g.points[b]!.node.seed) - Number(g.points[a]!.node.seed) || g.points[b]!.share - g.points[a]!.share);
+  // Names: the start, the largest ends, the largest points, and whatever is pointed at or chosen. An end
+  // is what the reader looks for: its name takes its place before that of a wallet on the way.
+  const byShare = (a: number, b: number) => g.points[b]!.share - g.points[a]!.share;
+  const ends = new Set(g.points.flatMap((p, k) => (p.node.lead ? [k] : [])).sort(byShare).slice(0, ENDS_FIRST));
+  const place = (k: number) => (g.points[k]!.node.seed ? 0 : ends.has(k) ? 1 : 2);
+  const bySize = g.points.map((_, k) => k).sort((a, b) => place(a) - place(b) || byShare(a, b));
   const rank = new Map(bySize.map((k, i) => [k, i]));
   const named = new Set(bySize.slice(0, NAMED));
   g.points.forEach((p, k) => {
@@ -197,7 +205,7 @@ export function createNames(names: HTMLElement, s: Shared, camera: THREE.Perspec
           const gx = ((v.x + 1) / 2) * width;
           const gy = ((1 - v.y) / 2) * height + 10;
           show =
-            v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && !underCover(gx - 30, gy - 10, gx + 30, gy + 10) && free(-1, gx - 30 - pad, gy - 9 - pad, gx + 30 + pad, gy + 9 + pad);
+            v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && !underCover(gx - GUIDE_HALF, gy - 10, gx + GUIDE_HALF, gy + 10) && free(-1, gx - 30 - pad, gy - 9 - pad, gx + 30 + pad, gy + 9 + pad);
           if (!show) continue;
           gn.el.style.left = `${gx}px`;
           gn.el.style.top = `${gy}px`;

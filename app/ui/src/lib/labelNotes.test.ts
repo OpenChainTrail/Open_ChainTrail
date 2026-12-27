@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { AccountTraceView, Claim, TraceView } from "../api/types";
+import type { AccountTraceView, Claim, EntityCategory, TraceView } from "../api/types";
 import payoutChain from "../../fixtures/btc_trace_payout_chain.json";
 import ethBackward from "../../fixtures/synthetic-eth_trace_backward.json";
-import { againstListing, listingNotes, listingSentence, startLabelText, timesAt } from "./labelNotes";
-import { fromAccount } from "./model";
+import { againstListing, listingNotes, listingSentence, senderText, startLabelText, timesAt } from "./labelNotes";
+import { fromAccount, toTrace } from "./model";
 import { listingBlocks, routeSteps } from "./reportParts";
 import { traceBlocks, usedPacks } from "./report";
 import { storyRoute } from "./story";
@@ -22,6 +22,21 @@ function noted(): AccountTraceView {
   };
   return v;
 }
+
+describe("who sent a payment", () => {
+  const sent = (...categories: EntityCategory[]) => {
+    const v = structuredClone(payoutChain) as unknown as TraceView;
+    v.label_notes = { ...v.label_notes, senders: categories.map((category, i) => ({ address: { chain: "bitcoin", value: `a${i}` }, entity: `Example ${i}`, category, claim })) } as TraceView["label_notes"];
+    return senderText(toTrace(v));
+  };
+  it("says what a swap service does, and that an exchange has a record, only where every payer is one", () => {
+    expect(sent("bridge")).toContain("takes in one coin and pays out another");
+    expect(sent("swap_service", "bridge")).toContain("not straight from your own wallet");
+    expect(sent("exchange")).toContain("a withdrawal from an account there");
+    expect(sent("exchange", "bridge")).toMatch(/not proof of who holds it\.$/);
+    expect(sent("hack")).toMatch(/not proof of who holds it\.$/);
+  });
+});
 
 describe("a backward trace's start is named by its label", () => {
   it("names the start in the graph, the route lines, the route picture and the report", () => {

@@ -499,14 +499,30 @@ export function askedService(t: Trace, leadIndex: number): { title: string; know
   return { title: l.title, known: `${describeClaim(l.claim).kind}${unknown ? "; owner not named: identify it first" : ""}` };
 }
 
+/** Which services a records request lists: those to ask first, or those past a possible payout chain. */
+export type RequestPart = "main" | "past_chain";
+
+/** Over the services past a possible payout chain, at the end of a trace's report. */
+export const PAST_CHAIN_HEADING = "Services past a possible payout chain";
+
 /** What to ask which service for: for each exchange or service the trace reached, its address
  * and each transfer into it (a backward trace: out of it) (transaction, time, traced amount), with the basis of the name. */
-export function requestBlocks(t: Trace, past: PastService = null): Block[] {
-  const leads = t.leads
+export function requestBlocks(t: Trace, past: PastService = null, part: RequestPart = "main"): Block[] {
+  const all = t.leads
     .map((l, i) => ({ l, i }))
     .filter((x) => leadCanBeAsked(t, x.i))
     .sort((a, b) => byEquivDesc(a.l, b.l));
-  const out: Block[] = [{ kind: "heading", level: 2, text: "For a records request" }];
+  // What lies past a possible payout chain may be other people's payments: the first request goes to
+  // the others, and these stand in a table of their own at the end (`PAST_CHAIN_HEADING`).
+  const beyond = all.filter((x) => x.l.pastChain);
+  const later = beyond.length > 0 && beyond.length < all.length ? beyond : [];
+  if (part === "past_chain" && later.length === 0) return [];
+  const leads = part === "past_chain" ? later : all.filter((x) => !later.includes(x));
+  const out: Block[] = [{ kind: "heading", level: 2, text: part === "past_chain" ? PAST_CHAIN_HEADING : "For a records request" }];
+  if (part === "past_chain") {
+    out.push({ kind: "text", style: "small", text: "The trace went on past what is possibly a service's payout chain. What it reached there may be other people's payments: ask the services above first, and these only once that is ruled out." });
+    return [...out, ...requestTable(t, leads, past, [])];
+  }
   const busy = busyStartRows(t);
   if (busy.length > 0) out.push({ kind: "text", text: busyStartAsk(t, leads.length > 0) });
   if (leads.length === 0 && busy.length > 0) {
@@ -522,6 +538,15 @@ export function requestBlocks(t: Trace, past: PastService = null): Block[] {
     style: "small",
     text: `What to ask each service for: the account behind the address, and the deposits listed (transaction, time, amount). How the service is known is stated for each: a label is a third party's statement and an inferred service is a guess from behaviour, so confirm who runs it before sending a request.${t.direction === "backward" ? " In a backward trace these are the services the funds came from." : ""}`,
   });
+  out.push(...requestTable(t, leads, past, busy));
+  if (later.length > 0)
+    out.push({ kind: "text", style: "small", text: `${formatInt(later.length)} more ${later.length === 1 ? "service lies" : "services lie"} past a possible payout chain: under “${PAST_CHAIN_HEADING}” at the end of this trace's part.` });
+  return out;
+}
+
+/** The table of a records request: each service with its transfers, and how many more there are. */
+function requestTable(t: Trace, leads: { l: MLead; i: number }[], past: PastService, busy: string[][]): Block[] {
+  const out: Block[] = [];
   const rows: string[][] = [...busy];
   // ADR-0100: beside a busy wallet no label names, the exchange its own payments went to.
   const paysInto = paysIntoNotes(t);

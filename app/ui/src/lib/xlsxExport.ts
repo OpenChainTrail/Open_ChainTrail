@@ -23,7 +23,7 @@ export async function exportTraceXlsx(view: AnyTrace, ctx: TraceContext = {}, lo
   const followedMeta = new Map((ctx.followed ?? []).map((f) => [f.n, provenance(f.trace, st, generatedAt)] as const));
   const { doc, sheets } = traceWorkbook(t, { ...ctx, ...recorded, app: statusVersion(st) ?? undefined }, provenance(t, st, generatedAt, isDemo(), ctx.imported), generatedAt, followedMeta);
   const seed = fileSeed(t).split(/[^0-9a-zA-Z]+/).filter(Boolean);
-  const name = reportFileName(["chaintrail-report", ...(t.chain === "bitcoin" ? [] : [t.chain]), t.direction, seed[0]?.slice(0, 16) ?? "trace"], "xlsx");
+  const name = reportFileName(["OpenChainTrail-report", ...(t.chain === "bitcoin" ? [] : [t.chain]), t.direction, seed[0]?.slice(0, 16) ?? "trace"], "xlsx");
   const result = await download(name, writeXlsx(sheets, { title: doc.title, created: generatedAt }), XLSX_TYPE);
   await logReport(log?.case, `Report on saved trace ${log?.trace ?? ""} saved (Excel)`, result);
   return result;
@@ -33,7 +33,7 @@ export async function exportTraceXlsx(view: AnyTrace, ctx: TraceContext = {}, lo
 export async function exportCaseXlsx(file: CaseFile, data?: CaseReportData, sections?: ReadonlySet<ReportSection>): Promise<string> {
   const generatedAt = new Date();
   const { doc, sheets } = caseWorkbook(file, data ?? (await loadCaseReportData(file)), sections, generatedAt);
-  const result = await download(reportFileName(["chaintrail-case", file.title, file.id], "xlsx"), writeXlsx(sheets, { title: doc.title, created: generatedAt }), XLSX_TYPE);
+  const result = await download(reportFileName(["OpenChainTrail-case", file.title, file.id], "xlsx"), writeXlsx(sheets, { title: doc.title, created: generatedAt }), XLSX_TYPE);
   await logReport(file.id, reportLogText("Excel", sections), result);
   return result;
 }

@@ -35,6 +35,8 @@ export function sentFromFlagged(t: Pick<Trace, "direction" | "source">): boolean
 /** What a case's document says about an address a trace of it can reach. */
 export interface DocumentClaim {
   address: string;
+  /** The name the document itself gives this address, where no label carries it ("Entity A"). */
+  called?: string;
   /** In the document's own words where it has them, with the paragraph. */
   says: string;
 }
@@ -42,6 +44,8 @@ export interface DocumentClaim {
 export interface CaseDocument {
   /** The document, as a report would cite it. */
   document: string;
+  /** What kind of paper it is, in a word: "complaint". */
+  paper: string;
   /** One sentence for the screen: what the document says of the addresses, as its claim. */
   short: string;
   /** Said in place of `short`, which speaks of where the trace stopped, where the trace went on past
@@ -56,6 +60,7 @@ export interface CaseDocument {
  * the trace, and is shown marked as such. */
 const DOCUMENTS: Record<string, CaseDocument> = {
   "3f036ff88bb851b57a1e28780dbce35a6457a8b57995c095b55b3b0cf48ba9fd": {
+    paper: "complaint",
     document: "Complaint for forfeiture, United States v. Approximately 69,370 Bitcoin (N.D. Cal. 3:20-cv-07811), paragraphs 15 to 17",
     short: "The forfeiture complaint says the two addresses this trace goes back to received the bitcoin from Silk Road, and that it appears to have been stolen from the market.",
     claims: [
@@ -74,6 +79,7 @@ const DOCUMENTS: Record<string, CaseDocument> = {
     ],
   },
   fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264: {
+    paper: "affidavit",
     document: "Affidavit in support of a seizure warrant, N.D. Cal. 3:21-mj-70945-LB, paragraphs 28 to 34",
     shortPassed: "The seizure affidavit says 63.7 BTC of the ransom was transferred to the address it calls the “Subject Address”, which this trace reached and went past, and that the FBI holds its private key.",
     short: "The seizure affidavit calls the address most of this stopped at the “Subject Address”, and says the FBI holds its private key.",
@@ -85,11 +91,13 @@ const DOCUMENTS: Record<string, CaseDocument> = {
     ],
   },
   "80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6": {
+    paper: "complaint",
     document: "Verified complaint, United States v. All USD Tether held in ten TRON addresses (S.D.N.Y. 1:26-cv-08010), paragraphs 44 and 51",
     short: "This trace goes back through the address the complaint calls “Entity A”: the complaint says the USDT came from there, by way of pass-through addresses.",
     claims: [
       {
         address: "TWzSiPtNaievW4n7ibFNkVK2ZSPkKBqchq",
+        called: "Entity A",
         says: "The complaint says the frozen addresses “received large incoming transfers of USDT that were sent from the TWzSi Entity A address, by way of pass-through addresses” (paragraph 51c). It prints only the first characters of the address (“TWzSi”, paragraph 44); matching them to this address is this project's reading.",
       },
     ],
@@ -111,6 +119,14 @@ export function documentSays(seed: string, reached: Iterable<string>, ends?: Ite
   const stopped = ends === undefined ? null : new Set(ends);
   const short = doc.shortPassed && stopped !== null && !claims.some((c) => stopped.has(c.address)) ? doc.shortPassed : doc.short;
   return { ...doc, short, claims };
+}
+
+/** The name a documented case's own document gives an address, or null. The document's word, never a
+ * label: wherever it stands it says whose name it is ("the address the complaint calls “Entity A”"). */
+export function calledInDocument(seed: string, address: string | null): { called: string; paper: string } | null {
+  const doc = address === null ? undefined : DOCUMENTS[seed.split(/[:\s]/)[0]?.toLowerCase() ?? ""];
+  const called = doc?.claims.find((c) => c.address === address)?.called;
+  return doc && called ? { called, paper: doc.paper } : null;
 }
 
 /** The addresses at which more than half of the traced amount stopped (at most one). */

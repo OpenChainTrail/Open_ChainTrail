@@ -160,6 +160,8 @@ export interface ReportDoc {
   generatedAt: Date;
   appVersion: string | null;
   blocks: Block[];
+  /** The PDF's small print a little smaller: the short report, where its two pages need it. */
+  tight?: boolean;
 }
 
 /** The label on every note in the investigator's own words. */
@@ -222,6 +224,17 @@ export function notesFor(t: Trace, annotations: Annotation[]): Annotation[] {
 
 function noteTitle(a: Annotation): string {
   return `${INVESTIGATOR_NOTE}. On ${a.target === "address" ? "address" : "transaction"} ${a.item} (written ${formatUtc(a.updated_at)})`;
+}
+
+/** The notes the person making the report wrote, on the case, the trace and its points; none: nothing. */
+export function noteBlocks(t: Trace, ctx: TraceContext, items = true): Block[] {
+  const notes: Block[] = [];
+  if (ctx.caseNotes?.trim() && !ctx.inCase) notes.push({ kind: "note", title: `${INVESTIGATOR_NOTE}. On the case`, text: ctx.caseNotes });
+  if (items) {
+    if (ctx.traceNote?.trim()) notes.push({ kind: "note", title: `${INVESTIGATOR_NOTE}. On this trace`, text: ctx.traceNote });
+    for (const a of notesFor(t, ctx.annotations ?? [])) notes.push({ kind: "note", title: noteTitle(a), text: a.note });
+  }
+  return notes.length > 0 ? [{ kind: "heading", level: 2, text: "Notes" }, ...notes] : [];
 }
 
 export interface TraceContext {
@@ -916,17 +929,8 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
     out.push(...placed.own.flatMap((p) => pictureBlocks(p, `${partName}: ${OWN_HEADING}`)));
   }
 
-  // The investigator's notes.
-  const traceNotes: Block[] = [];
-  if (ctx.caseNotes?.trim() && !ctx.inCase) traceNotes.push({ kind: "note", title: `${INVESTIGATOR_NOTE}. On the case`, text: ctx.caseNotes });
-  if (has("item_notes")) {
-    if (ctx.traceNote?.trim()) traceNotes.push({ kind: "note", title: `${INVESTIGATOR_NOTE}. On this trace`, text: ctx.traceNote });
-    for (const a of notesFor(t, ctx.annotations ?? [])) traceNotes.push({ kind: "note", title: noteTitle(a), text: a.note });
-  }
-  if (traceNotes.length > 0) {
-    out.push({ kind: "heading", level: 2, text: "Notes" });
-    out.push(...traceNotes);
-  }
+  if (has("request") && past !== "service") out.push(...requestBlocks(t, past, "past_chain"));
+  out.push(...noteBlocks(t, ctx, has("item_notes")));
 
   // The label packs. A one-trace report says them in one line here (before: half a page of
   // digests meant nothing to its reader); each pack's id and the start of its digest are a

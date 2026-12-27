@@ -411,6 +411,9 @@ struct HostPace {
     floor: Duration,
     resting_until: Option<Instant>,
     refused_until: Option<Instant>,
+    /// Until when the host is left alone because the day's allowance is used up, and the
+    /// fingerprint of the key whose allowance that is.
+    used_up: Option<(Instant, u64)>,
 }
 
 impl HostPace {
@@ -421,6 +424,7 @@ impl HostPace {
             floor: Duration::ZERO,
             resting_until: None,
             refused_until: None,
+            used_up: None,
         }
     }
 
@@ -726,9 +730,9 @@ impl HttpClient {
             let key = self.config.keys.get(&host);
             // A resting host is not asked, and takes no slot (checked again after the wait,
             // in case another request put it to rest meanwhile).
-            self.may_ask(source_name, &host, key.is_some()).await?;
+            self.may_ask(source_name, &host, key.as_ref()).await?;
             self.wait_for_turn(&host, &kinds).await;
-            self.may_ask(source_name, &host, key.is_some()).await?;
+            self.may_ask(source_name, &host, key.as_ref()).await?;
             let mut request = match body {
                 Some(b) => self
                     .inner
@@ -777,8 +781,16 @@ impl HttpClient {
                     crate::requests::note(&host, body.is_some(), status.as_u16(), None);
                     let retry_after = parse_retry_after(&resp);
                     let limited = status == StatusCode::TOO_MANY_REQUESTS;
+                    // Its first words: which limit it is, or what went wrong.
+                    let said = read_start(resp, ERROR_BODY_BYTES).await;
                     if limited {
                         self.pace(&host, |p, interval| p.refused(interval)).await;
+                        if day_used_up(&said) {
+                            let rest = until_the_day_ends(unix_now());
+                            let used = (Instant::now() + rest, fingerprint(key.as_ref()));
+                            self.pace(&host, |p, _| p.used_up = Some(used)).await;
+                            return Err(ProviderError::DayUsedUp(source_name.to_string()));
+                        }
                         let rest = self.config.refused_rests.get(&host);
                         if let Some(rest) = rest.filter(|_| key.is_none()) {
                             let until = Instant::now() + *rest;
@@ -791,8 +803,11 @@ impl HttpClient {
                     } else {
                         (other_tries, self.config.max_retries)
                     };
-                    if !(limited || status.is_server_error()) || tries >= retries {
-                        let mut body = read_start(resp, ERROR_BODY_BYTES).await;
+                    if limited && tries >= retries {
+                        return Err(ProviderError::RateLimited(source_name.to_string()));
+                    }
+                    if !limited && (!status.is_server_error() || tries >= retries) {
+                        let mut body = said;
                         let sent = key.as_ref().map(|(_, k)| bare(k)).or(bearer);
                         if let Some(k) = sent.filter(|k| !k.is_empty()) {
                             body = body.replace(k, "<key>");
@@ -807,11 +822,7 @@ impl HttpClient {
                     // TronGrid and Tronscan say how long they refuse ("… suspended for 30 s"):
                     // wait that long once, and hold every request to the host until then,
                     // instead of trying again and again into the suspension.
-                    let stated = if limited {
-                        suspended_for(&read_start(resp, ERROR_BODY_BYTES).await)
-                    } else {
-                        None
-                    };
+                    let stated = if limited { suspended_for(&said) } else { None };
                     if limited {
                         limited_tries += 1;
                     } else {
@@ -898,7 +909,12 @@ impl HttpClient {
 
     /// Whether a request may be sent to the host now: not while it rests, nor, without a key,
     /// while it refuses this client.
-    async fn may_ask(&self, source_name: &str, host: &str, keyed: bool) -> Result<()> {
+    async fn may_ask(
+        &self,
+        source_name: &str,
+        host: &str,
+        key: Option<&(&'static str, String)>,
+    ) -> Result<()> {
         let now = Instant::now();
         let map = self.hosts.lock().await;
         let Some(p) = map.get(host) else {
@@ -907,7 +923,13 @@ impl HttpClient {
         if let Some(left) = p.rest_left(now) {
             return Err(resting(source_name, host, left));
         }
-        if !keyed && p.refused_until.is_some_and(|until| until > now) {
+        // Another key has its own day.
+        if p.used_up
+            .is_some_and(|(until, by)| until > now && by == fingerprint(key))
+        {
+            return Err(ProviderError::DayUsedUp(source_name.to_string()));
+        }
+        if key.is_none() && p.refused_until.is_some_and(|until| until > now) {
             return Err(ProviderError::RateLimited(source_name.to_string()));
         }
         Ok(())
@@ -1083,6 +1105,38 @@ fn suspended_for(body: &str) -> Option<Duration> {
         .trim_start()
         .starts_with('s')
         .then(|| Duration::from_secs(secs.saturating_add(1)).min(MAX_SUSPENSION))
+}
+
+/// Whether a refusal is of the day's allowance: TronGrid's reads "Exceed the user daily usage
+/// (3000000)" (measured 2026-12-26). It names no time to wait, and trying again cannot help.
+fn day_used_up(body: &str) -> bool {
+    body.to_ascii_lowercase().contains("daily usage")
+}
+
+/// The longest a used-up day is taken at its word before one request asks again: when a source
+/// starts a new day is not written down anywhere.
+const DAY_ASKED_AGAIN: Duration = Duration::from_secs(15 * 60);
+
+/// How long a host whose day is used up is left alone: to midnight in UTC, at most
+/// [`DAY_ASKED_AGAIN`].
+fn until_the_day_ends(unix_now: u64) -> Duration {
+    const DAY: u64 = 24 * 60 * 60;
+    Duration::from_secs(DAY - unix_now % DAY).min(DAY_ASKED_AGAIN)
+}
+
+fn unix_now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+/// Tells one key from another without keeping either (0: no key).
+fn fingerprint(key: Option<&(&'static str, String)>) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let Some((_, key)) = key else { return 0 };
+    let mut h = std::hash::DefaultHasher::new();
+    key.hash(&mut h);
+    h.finish().max(1)
 }
 
 fn status_error(source_name: &str, url: &str, status: StatusCode, body: String) -> ProviderError {
@@ -1344,6 +1398,68 @@ mod tests {
             "{:?}",
             at[1] - at[0]
         );
+    }
+
+    #[test]
+    fn a_used_up_day_is_known_by_its_words_and_left_alone_no_longer_than_needed() {
+        assert!(day_used_up(
+            r#"{"Success":false,"Error":"Exceed the user daily usage (3000000)","StatusCode":429}"#
+        ));
+        assert!(!day_used_up(
+            "The key exceeds the frequency limit(15), and the query server is suspended for 30 s"
+        ));
+        assert_eq!(until_the_day_ends(0), DAY_ASKED_AGAIN);
+        assert_eq!(until_the_day_ends(86_400 * 20_000 - 60).as_secs(), 60);
+        assert_eq!(fingerprint(None), 0);
+        let key = |k: &str| fingerprint(Some(&("h", k.to_string())));
+        assert_ne!(key("a"), key("b"));
+    }
+
+    /// The day's allowance used up: one request finds out, the next ones are not sent, and a
+    /// new key is tried at once.
+    #[tokio::test]
+    async fn a_used_up_day_is_not_asked_again_and_a_new_key_is() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = l.local_addr().unwrap();
+        let h = tokio::spawn(async move {
+            for (status, body) in [
+                (
+                    "429 Too Many Requests",
+                    r#"{"Error":"Exceed the user daily usage (3000000)"}"#,
+                ),
+                ("200 OK", "fine"),
+            ] {
+                let (mut s, _) = l.accept().await.unwrap();
+                let mut buf = vec![0u8; 8192];
+                let _ = s.read(&mut buf).await.unwrap();
+                let resp = format!(
+                    "HTTP/1.1 {status}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                s.write_all(resp.as_bytes()).await.unwrap();
+            }
+        });
+        let keys = HostKeys::default();
+        keys.set("127.0.0.1", "x-key", Some("first".into()));
+        let http = HttpClient::new(HttpConfig {
+            min_interval: Duration::ZERO,
+            keys: keys.clone(),
+            direct: true,
+            ..HttpConfig::default()
+        })
+        .unwrap();
+        let url = format!("http://{addr}/x");
+        let start = Instant::now();
+        for _ in 0..3 {
+            let e = http.get_text("t", &url).await.unwrap_err();
+            assert!(matches!(e, ProviderError::DayUsedUp(_)), "{e}");
+            assert!(e.should_fall_back() && !e.is_transient());
+        }
+        assert!(start.elapsed() < Duration::from_secs(1));
+        keys.set("127.0.0.1", "x-key", Some("second".into()));
+        assert_eq!(http.get_text("t", &url).await.unwrap(), "fine");
+        h.await.unwrap();
     }
 
     /// A server on localhost that gives each connection the next of `answers` (status line,

@@ -71,7 +71,18 @@ export const SYMBOL_SHOWN = 12;
 export function tokenSymbol(symbol: string): string {
   const safe = symbol.replace(/:\/\//g, "[:]//").replace(/([\p{L}\p{N}-])\.(?=\p{L}{2,})/gu, "$1[.]");
   const letters = [...safe];
-  return letters.length > SYMBOL_SHOWN ? `${letters.slice(0, SYMBOL_SHOWN).join("").trimEnd()}…` : safe;
+  const shown = letters.length > SYMBOL_SHOWN ? `${letters.slice(0, SYMBOL_SHOWN).join("").trimEnd()}…` : safe;
+  return ownDirection(shown);
+}
+
+/** A letter of a script written from right to left. */
+const RIGHT_TO_LEFT = /[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Adlam}]/u;
+
+/** A name in a script written from right to left, held apart from the text around it (between a
+ * first strong isolate and its end): without that it turns round the amount or arrow beside it.
+ * Any other name stays as it is. */
+export function ownDirection(name: string): string {
+  return RIGHT_TO_LEFT.test(name) ? `\u2068${name}\u2069` : name;
 }
 
 /** An amount with its symbol: "250,000.00 USDT". */
@@ -315,15 +326,25 @@ export function formatWait(seconds: number): string {
   return `${Math.ceil(minutes / 60)} hours`;
 }
 
+/** A text without what `ownDirection` puts round a name: for what leaves the screen as plain text
+ * (a request to the program, a cell, a printed line), where the marks hold nothing apart. */
+export function withoutDirection(s: string): string {
+  return s.replace(/[\u2068\u2069]/g, "");
+}
+
 /** Quote a value for CSV (RFC 4180). */
 export function csvCell(v: string | number | bigint | null | undefined): string {
   if (v === null || v === undefined) return "";
-  let s = String(v);
+  let s = withoutDirection(String(v));
   // Text starting like a formula (=, +, -, @, their full-width forms, also after spaces) would run in a spreadsheet: label data comes
-  // from third parties, so it is made plain text.
+  // from third parties, so it is made plain text. A spreadsheet set to another language splits the file at semicolons or tabs, so what
+  // follows one of those starts a cell too: a mark goes before such a formula, and every text holding either is quoted.
   // A plain decimal number ("-0.000123") cannot run, so it stays a number.
-  if (typeof v === "string" && /^[\s\u00a0]*[=+\-@＝＋－＠]|^[\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = `'${s}`;
-  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  if (typeof v === "string" && !/^-?\d+(\.\d+)?$/.test(s)) {
+    s = s.replace(/(^|[;\t\n\r])(["\s\u00a0]*[=+\-@＝＋－＠])/g, "$1'$2");
+    if (/^[\t\r]/.test(s)) s = `'${s}`;
+  }
+  return /[",;\t\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 /** A transaction id or address inside pasted text, e.g. an explorer link

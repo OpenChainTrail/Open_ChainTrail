@@ -1,5 +1,5 @@
 // The line above the graph, never over it (ADR-0082): what the opening view shows (the start and
-// the main route at a size to read, with "Show the whole graph"), then what the graph leaves out
+// the main route at a size to read, with "Zoom out to all of it"), then what the graph leaves out
 // (flows hidden under the slider's share, groups and runs, points not linked to the start, points
 // hidden by the investigator), and, at a size too small for captions, how to read one (ADR-0089);
 // closed for this board with its ×. Nothing while there is nothing to say.
@@ -56,7 +56,7 @@ export function ViewNote({
           <span className="fit-note">
             {openFit === "main" ? "The start and the main route" : "The end of the main route"}.{" "}
             <button type="button" className="linklike" onClick={onFit}>
-              Show the whole graph
+              Zoom out to all of it
             </button>
             {countsNote && ". "}
           </span>
@@ -84,13 +84,13 @@ export function ViewNote({
         </button>
       )}
       {display.mainOnly && (
-        <button type="button" className="btn small" onClick={onEveryRoute} title="Draw every route, not only the main one (“Main route only” below brings this view back)">
+        <button type="button" className="btn small" onClick={onEveryRoute} title="Draw every route, not only the main one (“Main route” under the graph brings this view back)">
           Show every route
         </button>
       )}
       {!display.mainOnly && display.total > SMALL_GRAPH_NODES && display.groups.size > 0 && display.hidden === 0 && (
-        <button type="button" className="btn small" onClick={onUngroup} title="Draw each one, none in a group: a large graph then needs zooming to be read (“Group small branches” below groups them again)">
-          Draw all {formatInt(display.total)}
+        <button type="button" className="btn small" onClick={onUngroup} title="Draw each one, none in a group: a large graph then needs zooming to be read (“Every route” under the graph groups them again)">
+          Show every point
         </button>
       )}
       <button type="button" className="note-close" aria-label="Close this note" onClick={onClose}>

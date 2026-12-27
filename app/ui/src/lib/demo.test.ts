@@ -51,9 +51,9 @@ describe("the other files saved in the demo", () => {
     const { bundleReadme } = await import("./bundle");
     const { toTrace } = await import("./model");
     const t = toTrace(btc);
-    expect(baseName(t, false)).toMatch(/^chaintrail-forward-/);
+    expect(baseName(t, false)).toMatch(/^OpenChainTrail-forward-/);
     vi.stubGlobal("window", { location: { search: "?mock=1" } });
-    expect(baseName(t)).toMatch(/^DEMO-chaintrail-forward-/);
+    expect(baseName(t)).toMatch(/^DEMO-OpenChainTrail-forward-/);
     const parts = { app: "OpenChainTrail", subject: "x", made: when, pdf: new Uint8Array(), html: "", json: "{}", leads: "", facts: null, traceRequests: null, check: null };
     const readme = bundleReadme({ ...parts, demo: true } as never);
     expect(readme.split("\n")[3]).toMatch(/^DEMO, not a real trace\. This bundle was made in OpenChainTrail's demo/);
@@ -83,12 +83,12 @@ describe("a report made in the demo", () => {
       expect(sheet).toContain(DEMO_TITLE);
       expect(sheet).toContain("Do not hand it over");
     }
-    expect(reportFileName(["chaintrail-report", "x"], "pdf")).toBe("DEMO-chaintrail-report-x.pdf");
+    expect(reportFileName(["OpenChainTrail-report", "x"], "pdf")).toBe("DEMO-OpenChainTrail-report-x.pdf");
   });
 
   it("a real report carries no such mark", () => {
     expect(JSON.stringify(traceReport(btc, {}, when))).not.toContain("DEMO");
-    expect(reportFileName(["chaintrail-report", "x"], "pdf")).toBe("chaintrail-report-x.pdf");
+    expect(reportFileName(["OpenChainTrail-report", "x"], "pdf")).toBe("OpenChainTrail-report-x.pdf");
     expect(finishReport("T", when, null, [], false).title).toBe("T");
   });
 });

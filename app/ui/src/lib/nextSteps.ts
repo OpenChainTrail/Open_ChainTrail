@@ -183,6 +183,9 @@ export type NameOffer = {
   suggest: string | null;
 };
 
+/** Where to write: the program keeps no contact of its own, since one that is out of date sends a person astray. */
+const CONTACT_HINT = " (exchanges list a contact for this on their website)";
+
 export function nameOffer(t: Trace, l: MLead | undefined, past: PastService = null): NameOffer | null {
   if (!l || past !== null) return null;
   const { lookups: found, suggest } = nextSteps(t, l, past);
@@ -197,7 +200,7 @@ export function nameOffer(t: Trace, l: MLead | undefined, past: PastService = nu
   const said = other && byItsKey(other.claim) ? (who ? "" : ` Its key points to ${quoted(shortLabel(other.entity))} (${categoryName(other.category).toLowerCase()}; inferred, ${other.claim.kind === "inference" ? other.claim.confidence : "low"} confidence).`) : other ? ` The address carries another label: ${quoted(shortLabel(other.entity))} (${categoryName(other.category).toLowerCase()}; a label, not proof).` : "";
   return {
     chain: w.chain,
-    line: `${who ? (byItsCode(l.claim) || byItsKey(l.claim) ? `No label names this address: ${who} is inferred from ${tieOf(l, "")}.` : `No label is on this address itself: a label names another address ${who}, and how the money moved ties this one to it (inferred).`) : other ? "No label says which service this is." : "No label names this end."}${said}`,
+    line: `${who ? (byItsCode(l.claim) || byItsKey(l.claim) ? `No label names this address: ${who} is inferred from ${tieOf(l, "")}.` : `${other ? `No label here names ${who}` : "No label is on this address itself"}: a label names another address ${who}, and how the money moved ties this one to it (inferred).`) : other ? "No label says which service this is." : "No label names this end."}${said}`,
     who,
     explorer:
       x?.kind === "explorer"
@@ -479,7 +482,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
     case "exchange_named":
       if (forward) {
         steps.push(
-          `${contactTeam(asked)} (exchanges list a contact for this on their website) and ask them to look at this deposit and, if they can, hold the funds.`,
+          `${contactTeam(asked)}${CONTACT_HINT} and ask them to look at this deposit and, if they can, hold the funds.`,
           reportIt + " The exchange knows who holds the account and usually says so only on an official request.",
           `The name is a label (${l.claim.kind === "attribution" ? l.claim.source : "a label pack"}), a lead and not proof: the exchange can confirm whether the address is theirs.`,
         );
@@ -497,7 +500,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
       const itIs = byItsKey(l.claim) ? `likely one of ${whose(who)} addresses` : `likely ${whose(who)} deposit address`;
       steps.push(
         forward
-          ? `The address is not labelled itself, but ${tie} ties it to an address labelled ${who}${conf}: it is ${itIs}. ${contactTeam(askedFor(t, l, who))} and ask them to look at this deposit.`
+          ? `The address is not labelled itself, but ${tie} ties it to an address labelled ${who}${conf}: it is ${itIs}. ${contactTeam(askedFor(t, l, who))}${l.category === "exchange" ? CONTACT_HINT : ""} and ask them to look at this deposit${l.category === "exchange" ? " and, if they can, hold the funds" : ""}.`
           : `The funds likely came from ${who}${conf}: the address is tied to one labelled ${who} by ${tieOf(l, "how it moved funds")}. Its records may show who sent them.`,
         reportIt,
         `This is a lead, not proof: ${l.category === "exchange" ? "the exchange" : who} can confirm whether the address is theirs.`,
@@ -772,7 +775,9 @@ export const PASS_THROUGH_MIN_PERCENT = 10n;
 function nameOf(t: Trace, address: string): string {
   const n = t.graph.nodes.find((x) => x.address === address && x.entity);
   const short = shortId(address, 8, 6);
-  return n?.entity ? `${n.entity} (${short})` : short;
+  // A name its case's document gives it stands in the node's label ("“Entity A” (complaint)").
+  const said = n ? shortLabel(n.entity!) : t.graph.nodes.find((x) => x.address === address && x.label.startsWith("“"))?.label;
+  return said ? `${said} (${short})` : short;
 }
 
 /** Backward traces: where most of the funds came from and what they passed through. */

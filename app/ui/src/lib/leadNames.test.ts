@@ -23,10 +23,10 @@ describe("one name for one end (lib/leadNames.ts)", () => {
     const hop = { reason: "hop_limit" } as const;
     const medium: Claim = { ...low, confidence: "medium" } as Claim;
     expect(labelledStopTitle("forward", label('Case (2021): the FBI\'s "Subject Address"', medium), hop)).toBe(
-      "Stopped at a labelled address: FBI's ‘Subject Address’ (step limit reached, not followed further)",
+      "Stopped at a labelled address: FBI's ‘Subject Address’ (we stopped here; the money may have moved on)",
     );
     expect(labelledStopTitle("backward", label("Defendant property, United States v. X (S.D.N.Y.)", medium), hop)).toBe(
-      "Came from a labelled address: Defendant property (step limit reached, not traced further back)",
+      "Came from a labelled address: Defendant property (we stopped here; the money came from further back)",
     );
     // A low-confidence label says so in the name itself.
     expect(labelledStopTitle("forward", label("Coinbase"), { reason: "budget" })).toBe(
@@ -38,8 +38,8 @@ describe("one name for one end (lib/leadNames.ts)", () => {
   });
 
   it("says a limit in plain words at the Standard level only for the hop limit", () => {
-    expect(plainStopTitle("forward", { kind: "unexplored", stop: { reason: "hop_limit" } }, 8)).toBe("Not followed further (the trace stops after 8 steps)");
-    expect(plainStopTitle("backward", { kind: "unexplored", stop: { reason: "hop_limit" } }, 1)).toBe("Not traced further back (the trace stops after 1 step)");
+    expect(plainStopTitle("forward", { kind: "unexplored", stop: { reason: "hop_limit" } }, 8)).toBe("We stopped here after 8 steps; the money may have moved on");
+    expect(plainStopTitle("backward", { kind: "unexplored", stop: { reason: "hop_limit" } }, 1)).toBe("We stopped here after 1 step; the money came from further back");
     expect(plainStopTitle("forward", { kind: "unexplored", stop: { reason: "budget" } }, 8)).toBeNull();
     expect(plainStopTitle("forward", { kind: "at_rest" }, 8)).toBeNull();
     expect(stopWords({ reason: "hop_limit" })).toBe("step limit reached");
@@ -69,8 +69,8 @@ describe("the Colonial trace: one name in every place", () => {
   it("calls the lead what the headline and its bar call it", () => {
     expect(a.short).toContain("stopped at an address labelled FBI's ‘Subject Address’");
     expect(a.outcomes[0]!.label).toContain("Stopped at an address labelled FBI's ‘Subject Address’");
-    expect(stop.title).toMatch(/^Stopped at a labelled address: FBI's ‘Subject Address’ \(step limit reached, not followed further\)$/);
-    expect(leadName(stop, false)).toContain("step limit reached");
+    expect(stop.title).toMatch(/^Stopped at a labelled address: FBI's ‘Subject Address’ \(we stopped here; the money may have moved on\)$/);
+    expect(leadName(stop, false)).toContain("we stopped here");
     expect(leadKind(t, stop)).toBe("Stopped at a labelled address");
     // The graph's point carries the same name.
     expect(t.graph.nodes.find((n) => n.lead?.index === t.leads.indexOf(stop))?.lead?.title).toBe(stop.title);
@@ -96,7 +96,7 @@ describe("the Colonial trace: one name in every place", () => {
   it("names the other stop in plain words at Standard, the exact term at Advanced", () => {
     const other = t.leads.find((l) => !l.stopLabel)!;
     expect(other.title).toBe("Not followed: step limit reached");
-    expect(leadName(other, false)).toBe("Not followed further (the trace stops after 3 steps)");
+    expect(leadName(other, false)).toBe("We stopped here after 3 steps; the money may have moved on");
     expect(leadName(other, true)).toBe("Not followed: step limit reached");
   });
 });

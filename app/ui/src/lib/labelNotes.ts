@@ -8,7 +8,7 @@
 //   are what their sources say (the chain; the list, as its pack records it), and the comparison
 //   is worded as one of two dates, never as whether the sanctions applied.
 
-import type { ListingView } from "../api/types";
+import type { EntityCategory, ListingView } from "../api/types";
 import { formatInt, formatUtcDate } from "./format";
 import { CONFIDENCE_NAMES, categoryName } from "./meaning";
 import type { MLabelSeen, Trace } from "./model";
@@ -34,7 +34,16 @@ export function senderText(t: Trace): string | null {
   if (senders.length === 0) return null;
   const said = senders.slice(0, SENDERS_SHOWN).map((l) => labelWords({ address: l.address.value, entity: l.entity, category: l.category, claim: l.claim }, false));
   const more = senders.length - said.length;
-  return `Sent from an address ${said.join("; and from one ")}${more > 0 ? `; and from ${formatInt(more)} more with another label` : ""}. A lead, not proof of who holds it.`;
+  return `Sent from an address ${said.join("; and from one ")}${more > 0 ? `; and from ${formatInt(more)} more with another label` : ""}. A lead, not proof of who holds it.${serviceSent(senders.map((l) => l.category))}`;
+}
+
+/** A name such as "Bridgers" means nothing to somebody who only sees that it paid: what such a service
+ * does, and what that says about their own payment. Said only where every labelled payer is one. */
+function serviceSent(categories: EntityCategory[]): string {
+  const all = (...of: EntityCategory[]) => categories.every((c) => of.includes(c));
+  if (all("bridge", "dex", "swap_service")) return " Such a service takes in one coin and pays out another, or the same one on another chain. If this was your payment, it went out through that service, not straight from your own wallet.";
+  if (all("exchange")) return " If this was your payment, it was a withdrawal from an account there: that company has a record of it.";
+  return "";
 }
 
 const SENDERS_SHOWN = 3;

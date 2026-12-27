@@ -363,7 +363,9 @@ export function TraceView({ params }: { params: TraceParams | null }) {
               {!(isNotFound(error) && failedId) && (
                 <>
                 <h2>Follow a payment</h2>
-                <p>Enter a transaction id above.</p>
+                <p>
+                  Enter a transaction id above, or see what an answer looks like: <a href={href({ page: "home" })}>examples</a> are on the start page.
+                </p>
                 <details className="fold">
                   <summary>How it works</summary>
                   <p>

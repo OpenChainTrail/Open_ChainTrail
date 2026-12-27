@@ -12,7 +12,7 @@ export interface HelpStep {
 export const HELP_STEPS: HelpStep[] = [
   {
     title: "Paste what you have",
-    text: "Paste a transaction id or an address into the search box at the top. OpenChainTrail reads Bitcoin, Ethereum (with Arbitrum, OP Mainnet and Base) and Tron. Ethereum needs a free key; the app asks for it when it is needed and shows how to get one.",
+    text: "Paste a transaction id or an address on the start page, or the one at the top of any other page. OpenChainTrail reads Bitcoin, Ethereum (with Arbitrum, OP Mainnet and Base) and Tron. Ethereum needs a free key; the app asks for it when it is needed and shows how to get one.",
   },
   {
     title: "Choose your payment and press Follow (or Trace)",
@@ -24,7 +24,7 @@ export const HELP_STEPS: HelpStep[] = [
   },
   {
     title: "Shape the picture",
-    text: "Right-click a point (or hold it) to light its route, hide what follows it, mark it (a note, never a label) or follow the trace on; Shift and a drag choose several. On a large trace, Find and filter lists every place the money ended: tick some to draw their routes. Ctrl+Z (⌘Z) undoes a change. In depth, Fly and Ride take you in.",
+    text: "Right-click a point (or hold it) to light its route, hide what follows it, mark it (a note, never a label) or follow the trace on; Shift and a drag choose several. On a large trace, Find and filter lists every place the money ended: tick some to draw their routes. Ctrl+Z (⌘Z) undoes a change.",
   },
   {
     title: "Keep it and report it",

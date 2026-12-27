@@ -914,12 +914,76 @@ async fn swaps_continue_in_the_asset_received() {
     assert_eq!(l.seed_equivalent, 100_000_000);
     assert!(l.mixed_in.is_some());
     assert!(r.flows.iter().any(|f| f.role == AccountFlowRole::Swap));
+    // What came back is the swap's, not the payment itself: no part of it is certain to be traced.
+    let on = r.flows.iter().find(|f| f.to == eth(6)).unwrap();
+    assert_eq!(on.certain, 0, "{on:#?}");
     // Both sides of the swap name the contract, structurally (not only in the note).
     let swaps: Vec<_> = r.flows.iter().filter_map(|f| f.swap.as_ref()).collect();
     assert_eq!(swaps.len(), 2, "{:#?}", r.flows);
     assert!(swaps.iter().all(|s| s.contract == eth(7)));
     // The router itself is not a lead.
     assert!(r.leads.iter().all(|l| l.address != Some(eth(7))));
+}
+
+/// Two payments of one swap: each gets the part of what came back that it paid for, not all of it.
+#[tokio::test]
+async fn a_swap_paid_in_two_transfers_gives_each_its_part() {
+    let p = MemoryAccount::new([
+        victim_pays(),
+        atx(
+            2,
+            101,
+            0,
+            &eth(2),
+            0,
+            &[
+                (eth(2), eth(7), tok(), 60_000_000),
+                (eth(2), eth(7), tok(), 40_000_000),
+                (eth(7), eth(2), ether(), ETH),
+            ],
+        ),
+        atx(3, 102, 0, &eth(2), 0, &[(eth(2), eth(6), ether(), ETH)]),
+    ])
+    .with_contract(&eth(7), Some("SwapRouter"));
+    let r = run(&p, seed_to(2, 1), fwd()).await;
+    let mut back: Vec<_> = r
+        .flows
+        .iter()
+        .filter(|f| f.role == AccountFlowRole::Swap && f.to == eth(2))
+        .map(|f| (f.amount, f.seed_equivalent))
+        .collect();
+    back.sort();
+    assert_eq!(
+        back,
+        [(ETH / 10 * 4, 40_000_000), (ETH / 10 * 6, 60_000_000)]
+    );
+}
+
+/// A branch worth exactly the least amount is followed; one unit less is a small branch.
+#[tokio::test]
+async fn a_branch_of_exactly_the_least_amount_is_followed() {
+    let p = MemoryAccount::new([
+        victim_pays(),
+        atx(
+            2,
+            101,
+            0,
+            &eth(2),
+            0,
+            &[
+                (eth(2), eth(3), tok(), 40_000_000),
+                (eth(2), eth(4), tok(), 39_999_999),
+            ],
+        ),
+    ]);
+    let config = AccountTraceConfig {
+        min_amount: Some(40_000_000),
+        ..fwd()
+    };
+    let r = run(&p, seed_to(2, 1), config).await;
+    assert!(r.leads.iter().any(|l| l.address == Some(eth(3))));
+    assert!(r.leads.iter().all(|l| l.address != Some(eth(4))));
+    assert_eq!(r.stats.below_threshold, 39_999_999);
 }
 
 /// A speck of a second token beside what a swap paid out took half of the money, and with it half

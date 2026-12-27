@@ -80,7 +80,7 @@ describe("a contract known by its code", () => {
     const n = nextSteps(t, end);
     expect(n.kind).toBe("exchange_likely");
     expect(n.steps[0]).toBe(
-      "The address is not labelled itself, but its contract code ties it to an address labelled Example Exchange (inferred, medium confidence): it is likely Example Exchange's deposit address. Contact Example Exchange's compliance team and ask them to look at this deposit.",
+      "The address is not labelled itself, but its contract code ties it to an address labelled Example Exchange (inferred, medium confidence): it is likely Example Exchange's deposit address. Contact Example Exchange's compliance team (exchanges list a contact for this on their website) and ask them to look at this deposit and, if they can, hold the funds.",
     );
     expect(n.steps.at(-1)).toMatch(/^This is a lead, not proof/);
     // A trace started at the contract would end at once, so no look past it is offered.

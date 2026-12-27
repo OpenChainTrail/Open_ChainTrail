@@ -396,11 +396,22 @@ export function serviceTransfers(t: Trace, leadIndex: number): RouteRow[] {
  * deposit address); where it gathers deposits into a wallet of its own, the labelled end is that
  * wallet and the deposit address is this one. A fact of the route, said as "paid from": whether
  * it is a deposit address the trace does not know. Null backward, where the end was paid from
- * more than one address, or where the route shows no transfer into that address. */
+ * more than one address, where the route shows no transfer into that address, and where the
+ * trace itself takes that address for the sender's own (who paid, or where change went back to):
+ * a private wallet is no address to ask a service about. */
 export interface PaidFrom {
   address: string;
   /** The transfers into `address` on the lead's route, oldest first. */
   into: RouteRow[];
+}
+
+/** Whether the trace takes an address for the payment's sender: it paid, or a transfer into it is
+ * marked as likely change. */
+function sendersOwn(t: Trace, address: string): boolean {
+  return (
+    t.starts.some((s) => s.from === address || !!s.payers?.addresses.includes(address)) ||
+    t.graph.edges.some((e) => e.role.role === "change" && t.graph.nodes.some((n) => n.id === e.target && n.address === address))
+  );
 }
 
 export function paidFrom(t: Trace, leadIndex: number): PaidFrom | null {
@@ -411,7 +422,7 @@ export function paidFrom(t: Trace, leadIndex: number): PaidFrom | null {
   const last = table.rows.filter((r) => r.to.address === lead.address && r.from.address !== lead.address);
   const from = [...new Set(last.map((r) => r.from.address))];
   const address = from.length === 1 ? from[0] : null;
-  if (!address) return null;
+  if (!address || sendersOwn(t, address)) return null;
   const into = table.rows
     .filter((r) => r.to.address === address && r.from.address !== address)
     .sort((a, b) => (a.time === null ? (b.time === null ? 0 : 1) : b.time === null ? -1 : a.time - b.time));

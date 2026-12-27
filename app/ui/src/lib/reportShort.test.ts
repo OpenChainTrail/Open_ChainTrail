@@ -206,6 +206,19 @@ describe("the short report (ADR-0061)", () => {
   });
 });
 
+describe("the person's notes in the short report", () => {
+  const notes = (ctx: object) => shortReport(colonial as unknown as TraceView, ctx, when).blocks.filter((b) => b.kind === "note");
+  it("prints what was ticked, and none unasked", () => {
+    expect(notes({})).toEqual([]);
+    const [n] = notes({ traceNote: "I sent it after a phone call." });
+    expect(n).toMatchObject({ kind: "note", text: "I sent it after a phone call." });
+  });
+  it("cuts a long one and counts the ones left, saying where the rest is", () => {
+    const [n] = notes({ traceNote: "x".repeat(2000) });
+    expect(n!.kind === "note" && n!.text).toMatch(/^x{400}… \(the rest is in the full report\)$/);
+  });
+});
+
 describe("the route a short report pictures", () => {
   it("is the answer's own where the only service got next to nothing", () => {
     // Before: a 0.21% unnamed service was "the main route" beside a 9.54% end in the answer.

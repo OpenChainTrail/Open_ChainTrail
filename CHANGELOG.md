@@ -13,6 +13,15 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
+- "Look it up" shows at once that it is working and which chains it asks; a slow or used-up Tron source is passed over after seconds (ADR-0155).
+- The sender's own wallet is never offered as the address you paid, nor a labelled service's as "your own wallet"; a payment out of a swap service or an exchange says what that means.
+- Headlines use short names with a year; the document's whole wording is one press away (ADR-0155).
+- Where the trace stops at its limit it says "we stopped here; the money may have moved on" (ADR-0155).
+- One control says how much of a large graph is drawn: the main route, every route or every point; clicking a point no longer moves the graph, and the first arrow key goes to the start.
+- After saving a trace its button opens the saved one, and the bar stays as high as it was.
+- The short report prints the note you ticked; reports have larger small print, a leads sheet that prints on a page, and files named OpenChainTrail.
+- Hidden characters in what a token calls itself are shown, and saved cells can never run as formulas.
+- Advice to ask a likely exchange says where its contact is found, as for a labelled one.
 - A swap that pays back several assets shares the money by worth, no longer equally by count: a speck of a second token takes nothing (ADR-0152).
 - A trace taken further back or onward says that its share was carried over from the first trace, never that it is a fact on the chain.
 - The Story says what to do once, with one dark button; going backward it opens with where the money came from; shares have bars (ADR-0153).
