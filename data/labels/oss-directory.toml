@@ -24613,22 +24613,18 @@ entity = "Layerswap"
 role = "bridge contract the project lists as its own"
 ethereum = [
     "0x2fc617e933a52713247ce25730f6695920b3befe",
-    "0x08b00ceee2fb66029b53d76110b19eeaabfd1e65",
     "0xe66aa98b55c5a55c9af9da12fe39b8868af9a346",
 ]
 arbitrum = [
     "0x2fc617e933a52713247ce25730f6695920b3befe",
-    "0x08b00ceee2fb66029b53d76110b19eeaabfd1e65",
     "0xe66aa98b55c5a55c9af9da12fe39b8868af9a346",
 ]
 optimism = [
     "0x2fc617e933a52713247ce25730f6695920b3befe",
-    "0x08b00ceee2fb66029b53d76110b19eeaabfd1e65",
     "0xe66aa98b55c5a55c9af9da12fe39b8868af9a346",
 ]
 base = [
     "0x2fc617e933a52713247ce25730f6695920b3befe",
-    "0x08b00ceee2fb66029b53d76110b19eeaabfd1e65",
     "0xe66aa98b55c5a55c9af9da12fe39b8868af9a346",
 ]
 
@@ -49902,22 +49898,6 @@ base = [
 
 [[group]]
 entity = "Tip.cc"
-role = "account the project lists as deploying its contracts"
-ethereum = [
-    "0x820f92c1b3ad8e962e6c6d9d7caf2a550aec46fb",
-]
-arbitrum = [
-    "0x820f92c1b3ad8e962e6c6d9d7caf2a550aec46fb",
-]
-optimism = [
-    "0x820f92c1b3ad8e962e6c6d9d7caf2a550aec46fb",
-]
-base = [
-    "0x820f92c1b3ad8e962e6c6d9d7caf2a550aec46fb",
-]
-
-[[group]]
-entity = "Tip.cc"
 role = "factory contract the project lists as its own"
 arbitrum = [
     "0x689f6606538d063d2687b0ca38b2369b1ed33e53",
@@ -54930,6 +54910,23 @@ optimism = [
 base = [
     "0x670466aa5b985c31fd4bddc38f58d3856926320a",
 ]
+
+[[group]]
+entity = "Layerswap"
+role = "bridge contract the project lists as its own"
+listed_to = "2026-12-22"
+arbitrum = ["0x08b00ceee2fb66029b53d76110b19eeaabfd1e65"]
+optimism = ["0x08b00ceee2fb66029b53d76110b19eeaabfd1e65"]
+base = ["0x08b00ceee2fb66029b53d76110b19eeaabfd1e65"]
+
+[[group]]
+entity = "Tip.cc"
+role = "account the project lists as deploying its contracts"
+listed_to = "2026-12-22"
+ethereum = ["0x820f92c1b3ad8e962e6c6d9d7caf2a550aec46fb"]
+arbitrum = ["0x820f92c1b3ad8e962e6c6d9d7caf2a550aec46fb"]
+optimism = ["0x820f92c1b3ad8e962e6c6d9d7caf2a550aec46fb"]
+base = ["0x820f92c1b3ad8e962e6c6d9d7caf2a550aec46fb"]
 
 [[group]]
 entity = "ShapeShift"

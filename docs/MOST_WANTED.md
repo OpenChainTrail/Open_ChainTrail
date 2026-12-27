@@ -6,9 +6,9 @@ Services that ChainTrail's own test traces end at, or come from when traced back
 
 Read from 262 public payments kept in this repository for tests, never from a user's trace. 115 more are left aside to measure naming on (`named_ends`), and 13 could not be replayed with today's labels.
 
-## Bitcoin (37)
+## Bitcoin (36)
 
-The first 25 are shown; 21 more addresses with fewer than 100 transactions are left off, since a name would serve them once.
+The first 25 are shown; 19 more addresses with fewer than 100 transactions are left off, since a name would serve them once.
 
 | # | Address | Traces | Share of the money | Movements | Payments to it seen | Known |
 |---:|---|---:|---:|---:|---:|---|
@@ -26,17 +26,17 @@ The first 25 are shown; 21 more addresses with fewer than 100 transactions are l
 | 12 | `1Btc2UrZTqcbjLrr8trx66K9TozQmKeDGN` | 1 | 10% | 167,824 | 2 | a payment traced backward came from it |
 | 13 | `1Jp3YswRCQKhtxH9EoYustkioSXgHh1AYr` | 1 | 13% | 7,889 | 8 |  |
 | 14 | `3GmBeHvCSF2kaabLNjYXr5eaxidw2Euq8g` | 1 | 10% | 304 | 16 |  |
-| 15 | `198N378grF2bE7CLhfe1ZvQRBP5XXy9gxc` | 1 | 15% | 292 | 13 |  |
-| 16 | `1L3moKent5TmMkNf8XYTgJcX1fjmbDF4go` | 1 | 14% | 238 | 12 |  |
-| 17 | `bc1q7cyrfmck2ffu2ud3rn5l5a8yv6f0chkp0zpemf` | 1 | 4% | 3,160,175 | 1 | a payment traced backward came from it |
-| 18 | `bc1q7dmjqztn342e7qyl4tlfyqc8mju8ny7me8vm4n` | 1 | 6% | 411,762 | 0 | a payment traced backward came from it |
-| 19 | `367f4YWz1VCFaqBqwbTrzwi2b1h2U3w1AF` | 1 | 8% | 331,099 | 17 |  |
-| 20 | `1PFtrRjbq4aLfM7k4tyLZ3ZAuTsgLr6Q8Q` | 1 | 3% | 160,373 | 31 |  |
-| 21 | `bc1qq9tk3uhcx58y5qvmzs50nhs49m0pdkmrfpkzs4` | 1 | 6% | 113,240 | 1 |  |
-| 22 | `344NfE2kyK5wuUPgkE7AXN9JwLWE84faFv` | 1 | 4% | 55,025 | 15 |  |
-| 23 | `1FbZccrnjboGjBpLwxyqg33335qqV1EBm7` | 1 | 2% | 30,016 | 6 |  |
-| 24 | `1MuAvwkvtqNQFufZ93ocQiD3LQXNGn85J2` | 1 | 3% | 7,446 | 7 |  |
-| 25 | `3AVd7GWg8K3TgKEMq9D1SsaU8CwZQkyYMW` | 1 | 3% | 5,711 | 5 |  |
+| 15 | `1L3moKent5TmMkNf8XYTgJcX1fjmbDF4go` | 1 | 14% | 238 | 12 |  |
+| 16 | `bc1q7cyrfmck2ffu2ud3rn5l5a8yv6f0chkp0zpemf` | 1 | 4% | 3,160,175 | 1 | a payment traced backward came from it |
+| 17 | `bc1q7dmjqztn342e7qyl4tlfyqc8mju8ny7me8vm4n` | 1 | 6% | 411,762 | 0 | a payment traced backward came from it |
+| 18 | `367f4YWz1VCFaqBqwbTrzwi2b1h2U3w1AF` | 1 | 8% | 331,099 | 17 |  |
+| 19 | `1PFtrRjbq4aLfM7k4tyLZ3ZAuTsgLr6Q8Q` | 1 | 3% | 160,373 | 31 |  |
+| 20 | `bc1qq9tk3uhcx58y5qvmzs50nhs49m0pdkmrfpkzs4` | 1 | 6% | 113,240 | 1 |  |
+| 21 | `344NfE2kyK5wuUPgkE7AXN9JwLWE84faFv` | 1 | 4% | 55,025 | 15 |  |
+| 22 | `1FbZccrnjboGjBpLwxyqg33335qqV1EBm7` | 1 | 2% | 30,016 | 6 |  |
+| 23 | `1MuAvwkvtqNQFufZ93ocQiD3LQXNGn85J2` | 1 | 3% | 7,446 | 7 |  |
+| 24 | `3AVd7GWg8K3TgKEMq9D1SsaU8CwZQkyYMW` | 1 | 3% | 5,711 | 5 |  |
+| 25 | `15ExapcTD4BGno5KcNRayq28VaXHZfHzj4` | 1 | 4% | 4,896 | 2 |  |
 
 ## Ethereum (16)
 
