@@ -135,6 +135,19 @@ try {
     }
   }
 
+  // A settings file that cannot be read: said with its folder, and set aside with one button.
+  {
+    const other = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await other.goto(`${BASE}/?mock=1&damaged=1#/settings`);
+    const box = other.locator("[data-settings-damaged]");
+    await box.waitFor({ timeout: 10000 });
+    check(((await box.textContent()) ?? "").includes("nothing is written over it"), "a damaged settings file is said, and that it is kept");
+    await box.getByRole("button", { name: "Set it aside and start fresh" }).click();
+    await other.locator("[data-settings-aside]").waitFor({ timeout: 5000 });
+    check((await box.count()) === 0, "set aside, the page says where it is now and what to do next");
+    await other.close();
+  }
+
   // The start page now says Ethereum is ready (the key is kept for this page in demo mode).
   await page.evaluate(() => (location.hash = "#/"));
   await page.waitForSelector(".readiness-list");

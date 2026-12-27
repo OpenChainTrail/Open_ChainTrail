@@ -737,7 +737,7 @@ try {
     const first = acct.waitForEvent("download", { timeout: 20000 }).then((d) => d, () => null);
     await acct.locator("aside.side .keep-actions [data-handover-report]").click();
     await skipAbout(acct);
-    check(await status("Checking the facts behind the answer; the report is saved when that ends"), "on an account trace the handover report starts with the check of the answer's facts, and says so");
+    check(await status("Checking the facts that matter most; the report is saved when that ends."), "on an account trace the handover report starts with the short check, and says so");
     const quickCopy = await first;
     check(quickCopy !== null && quickCopy.suggestedFilename().startsWith("DEMO-OpenChainTrail-short-report"), "the report is saved as soon as that check is in");
     let more = false;
@@ -852,6 +852,18 @@ try {
     await two.keyboard.press("Escape");
     const second = await html();
     check(second.includes("A. Person") && !second.includes(OWN) && !second.includes(STORY), "the second payment's report prints none of the first one's");
+    // The case file leaves out what was given for the reports when the person asks for it.
+    await two.locator('nav[aria-label="Breadcrumb"]').getByRole("link", { name: "Two payments" }).click();
+    const bare = two.getByLabel("Leave the name, addresses and account out");
+    await bare.waitFor({ timeout: 5000 });
+    const caseFile = async () => {
+      const [d] = await Promise.all([two.waitForEvent("download"), two.getByRole("button", { name: "Export case file" }).click()]);
+      return readFile(await d.path(), "utf8");
+    };
+    const whole = await caseFile();
+    await bare.check();
+    const without = await caseFile();
+    check([OWN, STORY, "A. Person"].every((x) => whole.includes(x) && !without.includes(x)), "a case file leaves out the name, own address and account when asked to");
     await ctx.close();
   }
 
