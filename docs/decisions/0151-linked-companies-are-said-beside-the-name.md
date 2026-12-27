@@ -26,6 +26,10 @@ The linking study read the wallets of all labelled companies against each other 
 - **WazirX at Binance, 2020 and 2021 (Bitcoin).** WazirX's main collecting address of 2020 (6,035 senders on the days read) was itself emptied whole into a
   Binance wallet, and in 2021 customers' addresses were swept straight into two wallets labelled Binance. Both names are this project's own matches. WazirX had
   wallets of its own too, so only where the coins were held in those years is said, never who owned whom, which the two dispute. It is said at WazirX, not at Binance.
+- **Freewallet and HitBTC (Ethereum, 2018 to 2023; added 2026-12-27).** A wallet Etherscan tags HitBTC pays the network fee of deposit addresses. On 260 days read, thousands of those
+  empty into HitBTC's main wallets and about 650 others into Freewallet's cold wallet, 13 October 2018 to 21 July 2023; no address did both. Among 13.4 million addresses
+  of 32 such wallets no other company's were found. So one operator ran both sets. A news report of September 2025 says London court papers name one owner for the two; the papers
+  themselves were not read, so an owner is not named or claimed. Said at Freewallet, not at every HitBTC end. Not shown for bitcoin, nor after July 2023.
 - **Looks linked and is not:** Gate with MEXC or KuCoin (Gate sends back coins it does not take), ChangeNOW with HitBTC (people who use both), 001k with WhiteBIT (a large customer), services on Tron
   with one fee payer (rented energy).
 
@@ -46,7 +50,8 @@ The linking study read the wallets of all labelled companies against each other 
    anything without a page to point to. They are in `docs/LABEL_SOURCES.md`, section 8, so that nobody looks twice.
 
 ## Consequences
-- 34 links at the start, four of them saying that two names are not one company; for 7 a page was read only as a search engine quotes it.
+- 34 links at the start, four of them saying that two names are not one company; two more on 2026-12-27, Freewallet with HitBTC and
+  Kyrrex with HTX. For 7 a page was read only as a search engine quotes it.
 - The list ages: it is read again once a month, and the linking study adds what it meets on the ledger. It comes with a new version, not
   with the weekly label file.
 - A trace saved before this has no such sentences.

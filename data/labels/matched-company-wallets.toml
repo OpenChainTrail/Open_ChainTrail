@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
 as_of = "2026-12-27"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 3,011 addresses of 100 services."
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 3,032 addresses of 104 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -5474,4 +5474,105 @@ optimism = [
 ]
 base = [
     "0x44a69d8443521969ffdc8a0721ad1013582d7097",
+]
+
+[[group]]
+entity = "Binance"
+role = "customer deposit address"
+note = "A payment company's own deposit addresses at Binance, not Binance's or its customers' wallets: wallets that Arkham Intelligence's public pages name RedotPay pay them, and nearly all they get goes to Binance's published wallet 0x28c6c06298d514db089934071355e5743bf21d60 (read on 2026-12-27)."
+ethereum = [
+    "0x38127761d53c329eb14c4d2daffc47058c9adbf8",
+    "0x6ff9ebd2f252828e3615e560e3a3896b8ea5ff6e",
+    "0x7b771de0e1e37db79a2eb38602e22fb6304a47d9",
+]
+
+[[group]]
+entity = "Circle"
+category = "wallet_service"
+role = "customer deposit address"
+note = "A payment company's own deposit address at Circle, where companies turn USDC into dollars: wallets that Arkham Intelligence's public pages name RedotPay pay it, and nearly all it gets goes to Circle's published wallet 0x55fe002aeff02f77364de339a1292923a15844b8 (read on 2026-12-27)."
+ethereum = [
+    "0xbb1bc411343c579aed805a7bd67d74f6c792d6e6",
+]
+
+[[group]]
+entity = "BlockFi"
+category = "wallet_service"
+role = "hot wallet"
+note = "Nearly all the money it got came from wallets that carry the company's name, and it paid it out to many different addresses. The same reading was right for 285 of 290 wallets that already had a name. Three of them fill it. Filled from January 2020; its last payouts in dollars were in March 2021. Payments read on 2026-12-27."
+ethereum = [
+    "0x26d37f2d8d9703255cd79a383c3f80b528b2342c",
+]
+
+[[group]]
+entity = "Celsius Network"
+category = "wallet_service"
+role = "hot wallet"
+note = "Nearly all the money it got came from wallets that carry the company's name, and it paid it out to many different addresses. The same reading was right for 285 of 290 wallets that already had a name. It also paid back into one of them. In use between October 2020 and June 2022, when the company stopped withdrawals. Payments read on 2026-12-27."
+ethereum = [
+    "0x03f19c3317c66024c8327d84117057e8583abd38",
+    "0x2a9613babde7a2b393f253b36338374217da562d",
+    "0x3b7b918f138f558a311757eb4a249536424ac873",
+    "0x59a7f0779829bf51dbb1ecd9db873b6a2cf57f42",
+    "0x6474bf7e1e9e9a76b3e77a186ee114b0e3ba72c8",
+    "0xcb8bbfa45541a95c1de883eb3606708cae9fd45c",
+    "0xd86c6ae32199d1c14e573f3bd9987dcc1b4fec49",
+]
+
+[[group]]
+entity = "Exmo"
+role = "hot wallet"
+note = "Nearly all the money it got came from wallets that carry the company's name, and it paid it out to many different addresses. The same reading was right for 285 of 290 wallets that already had a name. Two of them fill it. It also paid back into one of them. Filled from January 2021 to August 2022. Payments read on 2026-12-27."
+ethereum = [
+    "0x614055249e6b330f34e52de7415439e6919d3a46",
+]
+
+[[group]]
+entity = "GMO Coin"
+role = "hot wallet"
+note = "Nearly all the money it got came from wallets that carry the company's name, and it paid it out to many different addresses. The same reading was right for 285 of 290 wallets that already had a name. Three of them fill it. It also paid back into one of them. Filled from February 2019 to the middle of 2022. Payments read on 2026-12-27."
+ethereum = [
+    "0x1f75520792c39840b262631c04fe0f0858e43008",
+    "0xdc8b3e91091d4cc5eda69a7792f9b45f4c804bf8",
+    "0xeaa45f8fd82db10010bfe90b339ba1b503d41e12",
+]
+
+[[group]]
+entity = "Bitcoin Suisse"
+role = "hot wallet"
+note = "Nearly all the money it got came from wallets that carry the company's name, and it paid it out to many different addresses. The same reading was right for 285 of 290 wallets that already had a name. Four of them fill it. From June 2021 to December 2026; before that an unnamed wallet filled it too. Payments read on 2026-12-27."
+ethereum = [
+    "0x864894af6b4a911f4d34c2e5aeaadfe2b012c15d",
+]
+
+[[group]]
+entity = "Bitcoin Suisse"
+role = "hot wallet"
+note = "Nearly all the money it got came from wallets that carry the company's name, and it paid it out to many different addresses. The same reading was right for 285 of 290 wallets that already had a name. Two of them fill it. From August 2023 to December 2026. Payments read on 2026-12-27."
+ethereum = [
+    "0x6e8f6f1d3e85b143ccb306acb4ef60b3377154c9",
+]
+
+[[group]]
+entity = "Indodax"
+role = "hot wallet"
+note = "Nearly all the money it got came from wallets that carry the company's name, and it paid it out to many different addresses. The same reading was right for 285 of 290 wallets that already had a name. It also paid back into one of them. From September 2024 to the autumn of 2026. Payments read on 2026-12-27."
+ethereum = [
+    "0x67f88fd04336a6c9f51e30e829689916b0b687f6",
+]
+
+[[group]]
+entity = "KuCoin"
+role = "hot wallet"
+note = "Nearly all the money it got came from wallets that carry the company's name, and it paid it out to many different addresses. The same reading was right for 285 of 290 wallets that already had a name. Seven of them fill it. From July 2023 to December 2026. Payments read on 2026-12-27."
+ethereum = [
+    "0xd91efec7e42f80156d1d9f660a69847188950747",
+]
+
+[[group]]
+entity = "Bitbuy"
+role = "hot wallet"
+note = "Nearly all the money it got came from wallets that carry the company's name, and it paid it out to many different addresses. The same reading was right for 285 of 290 wallets that already had a name. It also paid back into one of them. From March 2022 to June 2024; in the months before, two unnamed wallets filled it too. Payments read on 2026-12-27."
+ethereum = [
+    "0x7dbdec4edbeb5fa3c9f79a87af427b970a88d90d",
 ]
