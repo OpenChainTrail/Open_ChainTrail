@@ -780,5 +780,5 @@ Not covered: names by the keys a spend shows (§3.6; the generated inputs show n
 ## A wallet that pays many people in batches (§3.4b, ADR-0156, 2026-12-27)
 
 **Not blind:** the same session wrote the text, the engine's part and this one. `rules::run_…`, `label_rules::run_name` and `batches` in
-`reference.rs`, with cases in `label_cases.rs` that turn one condition each and twelve mutations (ten "batches: …", two "label: a run's …"),
+`reference.rs`, with cases in `label_cases.rs` that turn one condition each and thirteen mutations (ten "batches: …", three "label: a run's …"),
 all caught.
