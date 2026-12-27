@@ -240,9 +240,11 @@ like any other.
    and the report names the key in `read_in_part` with the number of movements in the part, the
    time of the last and that equivalent. If (a) or (b) does not hold, the key ends as step 4 says,
    with no replay at this step (what earlier steps sent on stays sent, rule 9; what they added to
-   below-threshold here is taken back). Rule 2's word of a source is not asked for such a key
-   when its facts count at most 5 times the limit in token transfers and do not say "at least"
-   (`IN_PART_LIMITS`): its pages are read.
+   below-threshold here is taken back). When such a key's facts count at most 5 times the limit in
+   token transfers and do not say "at least" (`IN_PART_LIMITS`), rule 2's word of a source is
+   asked only of the transfers in blocks before the latest traced inflow below the hop limit
+   (`before` in the recording): with it, (a) cannot hold and the key ends as step 4 says without a
+   page read; without it, or where that inflow has no time, its pages are read.
 4a. If the key's address is not the seed address: the deposit check (rule 15), at every step that
    reaches this point (its outcome is the same at each). A deposit address ends there.
 4b. A native-coin key whose history lists unlisted ether: it is placed (rules 27 and 28) at every

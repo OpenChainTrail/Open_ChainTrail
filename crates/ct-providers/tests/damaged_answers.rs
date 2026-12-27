@@ -69,7 +69,7 @@ async fn ask(p: &dyn AccountProvider, chain: Chain, set: &Set, dice: &mut Dice) 
         }
         5 => {
             if let Some(t) = token {
-                let _ = p.transfers_past(a, t, 2_100).await;
+                let _ = p.transfers_past(a, t, 2_100, None).await;
             }
         }
         6 => {

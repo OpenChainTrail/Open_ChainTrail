@@ -85,8 +85,9 @@ impl AccountTracer<'_> {
     /// address's own counts allow it, never of a trace as of a block (the counts are of now).
     /// Anything but a clear yes, a failed request included, means reading the history.
     ///
-    /// `in_part`: a key whose first movements may be enough (rule 4c). Its history is then read
-    /// unless its counts are so large that they would hardly be.
+    /// `in_part`: a key whose first movements may be enough (rule 4c). They are not when the last
+    /// traced payment arrived after more transfers than the trace reads: that is asked instead,
+    /// unless the counts are so large that they would hardly be enough.
     async fn known_too_long(&mut self, key: &Key, in_part: bool) -> bool {
         let (address, Some(token)) = key else {
             return false;
@@ -101,14 +102,30 @@ impl AccountTracer<'_> {
             return false;
         }
         let worth_reading = u64::from(limit).saturating_mul(IN_PART_LIMITS);
+        let mut before = None;
         if in_part && !s.token_transfer_count_at_least && s.token_transfer_count <= worth_reading {
-            return false;
+            let max_hops = self.config.max_hops;
+            let colours = self.keys.get(key).map_or(&[][..], |s| &s.colours);
+            let last = colours
+                .iter()
+                .filter(|c| c.hop < max_hops)
+                .max_by_key(|c| c.pos.block_height);
+            let Some((c, time)) = last.and_then(|c| Some((c, c.time?))) else {
+                return false;
+            };
+            before = Some(Moment {
+                block_height: c.pos.block_height,
+                time,
+            });
         }
         self.stats.requests += 1;
         self.tell(Some(Reading::Address {
             address: address.as_str().to_string(),
         }));
-        let past = self.provider.transfers_past(address, token, n).await;
+        let past = self
+            .provider
+            .transfers_past(address, token, n, before)
+            .await;
         matches!(past, Ok(Some(p)) if p.listed >= n)
     }
 

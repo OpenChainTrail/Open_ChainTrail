@@ -4381,6 +4381,59 @@ async fn a_token_history_is_read_in_part_only_where_its_counts_leave_a_chance() 
 }
 
 #[tokio::test]
+async fn a_payment_after_more_transfers_than_a_trace_reads_is_not_waited_for() {
+    let calls = |p: &MemoryAccount, m| p.calls.lock().unwrap().get(m).copied().unwrap_or(0);
+    let config = AccountTraceConfig {
+        max_history: 100,
+        min_amount: Some(20_000),
+        ..fwd()
+    };
+    // `earlier` payments to the recipient before the victim's (block 100), `later` ones after it.
+    let paid = |earlier: u32, later: u32| {
+        let small = [(eth(20), eth(2), tok(), 1_000)];
+        let on = [(eth(2), eth(3), tok(), 100_000_000)];
+        let mut txs = vec![victim_pays(), atx(2, 101, 0, &eth(2), 0, &on)];
+        for k in 0..earlier + later {
+            let block = if k < earlier { 1 + k % 99 } else { 150 + k };
+            txs.push(atx(5_000 + k, block.into(), k, &eth(20), 0, &small));
+        }
+        let mut p = MemoryAccount::new(txs).with_page(50);
+        p.lists_from_an_offset = true;
+        p
+    };
+    // 250 before it: more than the 100 a trace reads and the 100 of room, so no page is read; the
+    // answer is the one reading them gives.
+    let p = paid(250, 0);
+    let rec = ct_trace::account::testing::AccountRecorder::new(&p);
+    let r = run(&rec, seed_to(2, 1), config.clone()).await;
+    assert!(r.leads.len() == 1 && past_the_limit(&r.leads[0]));
+    assert_eq!((calls(&p, "transfers_past"), calls(&p, "history")), (1, 0));
+    let mut read = paid(250, 0);
+    read.lists_from_an_offset = false;
+    let slow = run(&read, seed_to(2, 1), config.clone()).await;
+    assert!(calls(&read, "history") > 0);
+    let leads = |r: &AccountTraceReport| serde_json::to_string(&r.leads).unwrap();
+    assert_eq!(leads(&slow), leads(&r));
+    // Kept with the block it was asked for, and replayed from it.
+    let recording = rec.into_recording();
+    let kept = recording.long_histories.values().next().unwrap();
+    assert_eq!((kept.listed, kept.before), (200, Some(100)));
+    let replay = ct_trace::account::testing::AccountReplay::new(recording);
+    let again = run(&replay, seed_to(2, 1), config.clone()).await;
+    assert_eq!(replay.misses(), Vec::<String>::new());
+    assert_eq!(leads(&again), leads(&r));
+    // The same number after it says nothing against its first movements: read in part, and followed.
+    let p = paid(10, 250);
+    let r = run(&p, seed_to(2, 1), config.clone()).await;
+    assert_eq!((calls(&p, "transfers_past"), r.read_in_part.len()), (1, 1));
+    assert_eq!(r.leads[0].address, Some(eth(3)));
+    // 199 before it, some of which may be to itself: read.
+    let p = paid(199, 60);
+    run(&p, seed_to(2, 1), config).await;
+    assert!(calls(&p, "history") > 0);
+}
+
+#[tokio::test]
 async fn the_chains_own_coin_is_never_read_in_part() {
     // What a source does not list of it is only known once the history is read to its end.
     let coin = ct_trace::account::testing::ether();

@@ -17,7 +17,7 @@ use ct_heuristics::account::{
     DEPOSIT_HIGH_SENDERS, DEPOSIT_HIGH_SWEEPS, DEPOSIT_MAX_UNLABELLED_COLLECTORS, Move,
     contract_wallet, deposit_pattern, service_from_account, sweep_test,
 };
-use ct_providers::{AccountProvider, ProviderError};
+use ct_providers::{AccountProvider, Moment, ProviderError};
 
 use super::allocate::{
     AllocationRule, Bound, Event, allocate, apportion, lower_bounds, mul_div, split,

@@ -47,8 +47,18 @@ pub struct TransfersPast {
     /// The transaction of the transfer it listed after them, and its block.
     pub tx_hash: String,
     pub block_height: u64,
+    /// Only transfers in blocks before this one were listed (`None`: all of them).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub before: Option<u64>,
     /// The source that said so.
     pub source: String,
+}
+
+/// A block and its time (Unix seconds): sources ask by one or the other.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Moment {
+    pub block_height: u64,
+    pub time: u64,
 }
 
 #[async_trait]
@@ -177,7 +187,8 @@ pub trait AccountProvider: Send + Sync {
     }
 
     /// Whether `address` has more than `n` transfers of `token`, answered by one request: the
-    /// transfer the source lists after its `n` newest ones (ADR-0118). `None`: it lists no more
+    /// transfer the source lists after its `n` newest ones (ADR-0118). With `before`, more than
+    /// `n` in earlier blocks than that one, whatever came later (ADR-0157). `None`: it lists no more
     /// than that, or cannot tell so cheaply; the history then has to be read. Never cached:
     /// one request.
     async fn transfers_past(
@@ -185,8 +196,9 @@ pub trait AccountProvider: Send + Sync {
         address: &Address,
         token: &Address,
         n: u32,
+        before: Option<Moment>,
     ) -> Result<Option<TransfersPast>> {
-        let _ = (address, token, n);
+        let _ = (address, token, n, before);
         Ok(None)
     }
 
@@ -296,8 +308,9 @@ impl<P: AccountProvider + ?Sized> AccountProvider for Box<P> {
         address: &Address,
         token: &Address,
         n: u32,
+        before: Option<Moment>,
     ) -> Result<Option<TransfersPast>> {
-        (**self).transfers_past(address, token, n).await
+        (**self).transfers_past(address, token, n, before).await
     }
     async fn payments_between(&self, asked: &PaymentsAsked) -> Result<Payments> {
         (**self).payments_between(asked).await
@@ -571,10 +584,11 @@ impl AccountProvider for FallbackAccount {
         address: &Address,
         token: &Address,
         n: u32,
+        before: Option<Moment>,
     ) -> Result<Option<TransfersPast>> {
         // Only saves reading: a source that fails is passed over, never waited out.
         for p in &self.providers {
-            if let Ok(Some(past)) = p.transfers_past(address, token, n).await {
+            if let Ok(Some(past)) = p.transfers_past(address, token, n, before).await {
                 return Ok(Some(past));
             }
         }
@@ -712,8 +726,9 @@ impl AccountProvider for Stoppable<'_> {
         address: &Address,
         token: &Address,
         n: u32,
+        before: Option<Moment>,
     ) -> Result<Option<TransfersPast>> {
-        self.guard(self.inner.transfers_past(address, token, n))
+        self.guard(self.inner.transfers_past(address, token, n, before))
             .await
     }
 

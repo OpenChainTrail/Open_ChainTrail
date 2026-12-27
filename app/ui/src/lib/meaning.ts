@@ -112,6 +112,14 @@ export function atStartText(direction: "forward" | "backward"): string {
   return direction === "backward" ? AT_START_TEXT_BACK : AT_START_TEXT;
 }
 
+/** What is known at an end the trace did not follow (a report's row): the payment that touches it, and
+ * nothing beyond. Money counted at another start is followed from there, which its own row says. */
+export function knownAtStop(kind: LeadKind, direction: "forward" | "backward"): string {
+  const read = `The payment ${direction === "backward" ? "out of" : "into"} this point is read from the blockchain.`;
+  if (kind.kind === "unexplored" && kind.stop.reason === "at_start") return read;
+  return `${read} ${direction === "backward" ? "Where its money came from" : "What happened after it"} was not followed.`;
+}
+
 /** A lead's title as the app shows it. A history past the trace's limit is "too busy to follow",
  * never a "data error" (the engine's words for it, kept as they are in the saved record). */
 export function leadTitle(title: string, kind: LeadKind): string {

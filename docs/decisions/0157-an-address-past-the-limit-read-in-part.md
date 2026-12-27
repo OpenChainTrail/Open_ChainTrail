@@ -29,17 +29,25 @@ Measured on a real payment of 2,000 USDT on Tron (2026-12-27) to an address of 2
 5. **Tokens only.** Ether that contracts move is not listed by every source, and that is found out only by reading to the end.
 6. **An address whose token transfers count more than five times the limit is not read in part** where a source can say in one request that
    it is too long (0118): the payment is hardly among its first movements, and the wait would buy nothing.
+7. **Below that, the source is asked first whether the payment can be in the part at all.** One request to Tronscan asks for the transfer
+   after the 2,100 newest of those before the last traced payment (its list, ended a millisecond before that payment's block). If there is
+   one, the first 2,000 movements end before the payment: the trace stops at once, with the answer that reading them would have given. No such
+   transfer, an error, or a source without such a list (Ethereum's): the history is read. What the source said is kept in the recording
+   with the block it was asked for (`TransfersPast::before`), and "Verify facts" counts the transfers up to that block at TronGrid.
 
 ## What it costs
-The same payment, in the app, one run each:
+The same payment, in the app, one or two runs each:
 
 | | Before: stops at the address | Now |
 |---|---|---|
-| With Tron's two free keys | 79 s (0114) | 136 and 154 s |
-| Without keys | 80 to 98 s (0114) | 326 and 330 s |
+| With Tron's two free keys | 3 s | 136 and 154 s |
+| Without keys | not timed; the same stop took 11 s (below) | 326 and 330 s |
 | The answer | the address paid | 11 ends with 91% of the money, 9% at the step limit |
 
-That is what any trace through a wallet just under the limit takes. The amounts past a shared wallet are proportional shares, said so
+A payment that reached the same address after its first 2,000 movements, on the command line with an empty cache: 3.4 s with the keys, 11 s
+without, the same stop as before. Without point 7 it would read those movements first, for nothing.
+
+The minutes are what any trace through a wallet just under the limit takes. The amounts past a shared wallet are proportional shares, said so
 as everywhere; the advice to report the address paid first stays above them.
 
 ## Error rates
@@ -48,6 +56,6 @@ address is judged differently. One address of that row (1:25-cv-01907 ¶182) had
 wallet before it, past the limit; it is reached now, and the deposit rule misses it. The miss was there and unseen.
 
 ## How it stays true
-- `crates/ct-trace/tests/account_trace.rs`: followed; still there; arrived later; money that comes back later; counts too large; native coin.
+- `crates/ct-trace/tests/account_trace.rs`: followed; still there; arrived later (read, and said in one request); money that comes back later; counts too large; native coin.
 - The second implementation (`crates/ct-verify/tests/reference_account`) has the rule from its text, with three planted faults it must catch.
 - `app/ui/src/lib/readInPart.test.ts` on the real trace, `app/ui/fixtures/tron_trace_in_part.json`.

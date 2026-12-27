@@ -43,7 +43,7 @@ import { formatInt, formatShare, formatUnits, formatUtc, formatUtcDate } from ".
 import { AMBER, DANGER, MUTED, OK } from "./reportStyle";
 import type { AnyTrace } from "./graph";
 import { versionText } from "./madeWith";
-import { AT_START_NAME, CONFIDENCE_MEANING, CONFIDENCE_NAMES, atStartText, categoryName, describeClaim } from "./meaning";
+import { AT_START_NAME, CONFIDENCE_MEANING, CONFIDENCE_NAMES, atStartText, categoryName, describeClaim, knownAtStop } from "./meaning";
 import { leadCategory } from "./leadNames";
 import { answerLead } from "./story";
 import { nameInTitle } from "./names";
@@ -880,7 +880,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
                 { label: "Confidence", value: `${CONFIDENCE_NAMES[l.confidence]}: ${CONFIDENCE_MEANING[l.confidence]}` },
                 { label: "How it is known", value: `${c.kind}. ${c.headline}${record ? ` ${labelStatement(record)}` : ""}` },
               ]
-            : [{ label: "What is known", value: "The payment into this point is read from the blockchain. What happened after it was not followed." }]),
+            : [{ label: "What is known", value: knownAtStop(l.kind, t.direction) }]),
           ...(from ? [{ label: "Where the name is from", value: from.says }] : []),
           ...(linksAt(t, l).length > 0 ? [{ label: "Linked company", value: linksText(linksAt(t, l)) }] : []),
           ...(caution ? [{ label: "Caution", value: caution }] : []),

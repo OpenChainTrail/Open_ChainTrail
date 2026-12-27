@@ -20,7 +20,7 @@ use ct_core::{
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
-use crate::account::{AccountProvider, TransfersPast, normalize_tx_hash, require_chain};
+use crate::account::{AccountProvider, Moment, TransfersPast, normalize_tx_hash, require_chain};
 use crate::error::{ProviderError, Result};
 use crate::http::{HttpClient, Transport, get_json};
 
@@ -528,15 +528,21 @@ impl AccountProvider for Tronscan {
         address: &Address,
         token: &Address,
         n: u32,
+        before: Option<Moment>,
     ) -> Result<Option<TransfersPast>> {
         require_chain(Chain::Tron, address)?;
         require_chain(Chain::Tron, token)?;
         if u64::from(n) >= TS_TOTAL_CAP {
             return Ok(None);
         }
+        // Every block has its own time, so the millisecond before a block's leaves out it and all after it.
+        let until = before.map_or(String::new(), |m| {
+            let ms = m.time.saturating_mul(1_000).saturating_sub(1);
+            format!("&start_timestamp=0&end_timestamp={ms}")
+        });
         let list: TsTransfers = self
             .get(&format!(
-                "/api/token_trc20/transfers?relatedAddress={address}&contract_address={token}&limit=1&start={n}"
+                "/api/token_trc20/transfers?relatedAddress={address}&contract_address={token}&limit=1&start={n}{until}"
             ))
             .await?;
         let me = address.as_str();
@@ -545,12 +551,15 @@ impl AccountProvider for Tronscan {
             .token_transfers
             .into_iter()
             .find(|t| {
-                t.contract_address == token.as_str() && (t.from_address == me || t.to_address == me)
+                t.contract_address == token.as_str()
+                    && (t.from_address == me || t.to_address == me)
+                    && before.is_none_or(|m| t.block < m.block_height)
             })
             .map(|t| TransfersPast {
                 listed: n,
                 tx_hash: t.transaction_id.to_ascii_lowercase(),
                 block_height: t.block,
+                before: before.map(|m| m.block_height),
                 source: self.name.clone(),
             }))
     }
@@ -730,18 +739,42 @@ mod tests {
     async fn one_row_past_the_newest_says_a_history_is_longer() {
         let t = api("transfers_past");
         let (busy, usdt) = (tron("THQKidZhdjyaemxCM4XEGmuAyiTEAmpaUE"), tron(USDT));
-        let past = t.transfers_past(&busy, &usdt, 2_100).await.unwrap();
+        let past = t.transfers_past(&busy, &usdt, 2_100, None).await.unwrap();
         let past = past.expect("a transfer after the 2,100 newest");
         assert_eq!(
             (past.listed, past.source.as_str(), past.tx_hash.len()),
             (2_100, "apilist.tronscanapi.com", 64)
         );
         assert!(past.block_height > 80_000_000);
+        // Counted before a payment of late December: enough of them. Before the payment of block
+        // 88,721,371, the row after its 2,100 newest: too few.
+        let late = Moment {
+            block_height: 89_230_295,
+            time: 1_798_365_954,
+        };
+        let past = t.transfers_past(&busy, &usdt, 2_100, Some(late)).await;
+        let past = past.unwrap().expect("2,100 transfers before it");
+        assert_eq!(
+            (past.block_height, past.before),
+            (88_721_308, Some(89_230_295))
+        );
+        let early = Moment {
+            block_height: 88_721_371,
+            time: 1_796_838_705,
+        };
+        let past = t.transfers_past(&busy, &usdt, 2_100, Some(early)).await;
+        assert_eq!(past.unwrap(), None);
         // Two transfers in all, though its counts say 10,000 for one token.
         let quiet = tron("TYXEdKtZKDuEA5D5J1Astjd2myf3XYfPoJ");
-        assert_eq!(t.transfers_past(&quiet, &usdt, 2_100).await.unwrap(), None);
+        assert_eq!(
+            t.transfers_past(&quiet, &usdt, 2_100, None).await.unwrap(),
+            None
+        );
         // Past what the list reaches: not asked.
-        assert_eq!(t.transfers_past(&busy, &usdt, 10_000).await.unwrap(), None);
+        assert_eq!(
+            t.transfers_past(&busy, &usdt, 10_000, None).await.unwrap(),
+            None
+        );
     }
 
     #[tokio::test]
