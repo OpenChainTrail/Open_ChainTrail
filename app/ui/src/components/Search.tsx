@@ -8,6 +8,7 @@
 import { type FormEvent, type KeyboardEvent, type MouseEvent, useEffect, useId, useRef, useState } from "react";
 import { call } from "../api/client";
 import { ErrorBox } from "./bits";
+import { LookingUp } from "./LookingUp";
 import type { CaseSearchView, SearchHit } from "../api/types";
 import { CHAIN_NAMES } from "../lib/assets";
 import { isKeyRequired } from "../lib/keys";
@@ -32,12 +33,17 @@ export function Search({
   hero = false,
   error = null,
   page = "",
+  looking = null,
+  onStop = () => {},
 }: {
   onLookup: (query: string) => void;
   hero?: boolean;
   error?: unknown;
   /** The page on screen (its address): on another page the box empties, unless it is being typed in. */
   page?: string;
+  /** What is being looked up from this box now; the big box says so under itself. */
+  looking?: string | null;
+  onStop?: () => void;
 }) {
   const [query, setQuery] = useState("");
   const [empty, setEmpty] = useState(false);
@@ -176,7 +182,7 @@ export function Search({
       {!hero && (
         <button
           type="button"
-          className="search-open quiet"
+          className="btn subtle search-open"
           aria-expanded={expanded}
           onClick={() => {
             focusOnOpen.current = true;
@@ -216,8 +222,9 @@ export function Search({
           spellCheck={false}
           autoComplete="off"
         />
-        <button className="btn primary" type="submit">
-          {hero ? "Look it up" : "Look up"}
+        {/* Not `disabled`: that would drop the keyboard's focus. A second press asks nothing. */}
+        <button className={looking ? "btn primary busy" : "btn primary"} type="submit" aria-disabled={looking ? true : undefined}>
+          {looking ? "Looking…" : hero ? "Look it up" : "Look up"}
         </button>
       </form>
       {shown && (
@@ -258,6 +265,7 @@ export function Search({
           {EMPTY_LOOKUP}
         </p>
       )}
+      {looking && <LookingUp key={looking} query={looking} onStop={onStop} />}
       {!!error && <ErrorBox error={error} id={errorId} />}
       <p className="muted small search-hero-hint">You can also type a word to find it in your own saved cases and notes ({isMac ? "⌘K" : "Ctrl+K"} from any page).</p>
     </div>

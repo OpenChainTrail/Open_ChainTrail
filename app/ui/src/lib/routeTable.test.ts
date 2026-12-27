@@ -332,6 +332,17 @@ describe("the address a service's wallet was paid from", () => {
     // The amount into it is the on-chain one, not the share that went on.
     expect(p.into.reduce((x, r) => x + r.amount, 0n)).toBeGreaterThanOrEqual(serviceTransfers(t, i).reduce((x, r) => x + r.amount, 0n));
   });
+  it("is never the sender's own wallet: who paid, or where the change went back to", () => {
+    const t = fromBtc(btcAllOutputs as unknown as TraceView);
+    const i = t.leads.findIndex((l) => l.category === "exchange" && l.hops === 2);
+    const address = paidFrom(t, i)!.address;
+    const at = t.graph.nodes.filter((n) => n.address === address).map((n) => n.id);
+    const role = { role: "change" as const, confidence: "medium" as const };
+    const change = { ...t, graph: { ...t.graph, edges: t.graph.edges.map((e) => (at.includes(e.target) ? { ...e, role } : e)) } };
+    expect(paidFrom(change as Trace, i)).toBeNull();
+    const payers = { tx: t.starts[0]!.txid, addresses: [address], count: 1, unnamed_inputs: 0, newly_mined: false };
+    expect(paidFrom({ ...t, starts: [{ ...t.starts[0]!, payers }] } as Trace, i)).toBeNull();
+  });
   it("is not said backward, or where the route shows no transfer into that address", () => {
     const back = fromBtc(btcBackward as unknown as TraceView);
     expect(back.leads.map((_, i) => paidFrom(back, i)).every((p) => p === null)).toBe(true);

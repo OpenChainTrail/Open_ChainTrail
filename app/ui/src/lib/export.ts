@@ -124,7 +124,7 @@ export function partialNotes(view: AnyTrace): string[] {
 export function baseName(t: Trace, demo: boolean = isDemo()): string {
   const parts = fileSeed(t).split(/[^0-9a-zA-Z]+/).filter(Boolean);
   const seed = [parts[0]?.slice(0, 16), ...parts.slice(1).map((p) => p.slice(0, 12))].filter(Boolean).join("-");
-  return `${demo ? "DEMO-" : ""}${t.chain === "bitcoin" ? `chaintrail-${t.direction}-${seed}` : `chaintrail-${t.chain}-${t.direction}-${seed}`}`;
+  return `${demo ? "DEMO-" : ""}${t.chain === "bitcoin" ? `OpenChainTrail-${t.direction}-${seed}` : `OpenChainTrail-${t.chain}-${t.direction}-${seed}`}`;
 }
 
 /**

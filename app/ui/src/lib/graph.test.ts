@@ -338,9 +338,9 @@ describe("a point's caption", () => {
       buildDisplay(v as never, all).elements.filter((x) => x.group === "nodes").map((x) => String(x.data?.label));
     // No two points read the same, though three share a court caption's first words.
     const c = captions(colonial);
-    expect(c.filter((l) => l.startsWith("Addresses on the a")).length).toBeGreaterThan(1);
+    expect(c.filter((l) => l.startsWith("Colonial Pipeline ransom")).length).toBeGreaterThan(1);
     expect(new Set(c.map((l) => l.split("\n").slice(0, -1).join("\n"))).size).toBe(c.length);
-    for (const l of c.filter((x) => x.startsWith("Addresses on the a"))) expect(l.split("\n")[1]).toMatch(/^\w{6}…\w{4}$/);
+    for (const l of c.filter((x) => x.startsWith("Colonial Pipeline ransom"))) expect(l.split("\n")[1]).toMatch(/^\w{6}…\w{4}$/);
     const start = captions(silk).find((l) => l.startsWith("Start "))!;
     expect(start.split("\n")).toHaveLength(2);
     expect(start.split("\n")[0]).toMatch(/^Start bc1q…\w{4}$/);

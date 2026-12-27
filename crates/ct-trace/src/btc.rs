@@ -601,7 +601,8 @@ struct Source {
 
 impl Source {
     fn amount(&self) -> u64 {
-        self.receivers.iter().map(|r| r.amount).sum()
+        let amounts = self.receivers.iter().map(|r| r.amount);
+        amounts.fold(0, u64::saturating_add)
     }
 }
 

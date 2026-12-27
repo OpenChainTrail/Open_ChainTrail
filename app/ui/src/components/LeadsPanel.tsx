@@ -8,7 +8,7 @@
 import type { AccountChain } from "../api/types";
 import { arrivalShort, bridgeExitText } from "../lib/bridge";
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useMemo, useState } from "react";
-import { formatShare, formatUnits, formatUtcDate, shareBasisPoints, shortId } from "../lib/format";
+import { formatInt, formatShare, formatUnits, formatUtcDate, shareBasisPoints, shortId } from "../lib/format";
 import { categoryName, categoryStyle, hopsBeyond } from "../lib/meaning";
 import { isPlainContract, leadCategory } from "../lib/leadNames";
 import { barCount, kindWords, ruleWords, sameplaceWords, shareTag, stepsText } from "../lib/panelWords";
@@ -114,13 +114,16 @@ function LeadRow({
       <div className="lead-top">
         <span className="lead-title">
           <span className="swatch" style={{ background: colour }} />
-          {leadName(lead, advanced)}
-          {count !== undefined && (
-            <span className="muted small">
-              {" "}
-              · {sameplaceWords(trace, count, advanced)}, total
-            </span>
-          )}
+          {/* One run of words: the count stands after the name, never in a narrow column beside it. */}
+          <span>
+            {leadName(lead, advanced)}
+            {count !== undefined && (
+              <span className="muted small">
+                {" "}
+                · {sameplaceWords(trace, count, advanced)}, total
+              </span>
+            )}
+          </span>
         </span>
       </div>
       {(lead.address || lead.txid) && (
@@ -576,6 +579,9 @@ function PassedThrough({ trace }: { trace: Trace }) {
   );
 }
 
+/** How many small branches are listed before the rest is asked for. */
+const SMALL_SHOWN = 10;
+
 /** The largest branches under the minimum. Bitcoin: each coin with a link to trace it on its
  * own. Account chains: listed with their transaction; no link, because the report does not
  * say whether a small branch was already mixed (a new trace could then show an allocation as
@@ -584,7 +590,9 @@ function SmallBranches({ trace }: { trace: Trace }) {
   const [opened, setOpened] = useState(false);
   const advanced = useAdvanced();
   const account = trace.chain !== "bitcoin";
-  const list = trace.smallBranches.filter((b) => account || b.vout !== null);
+  const [all, setAll] = useState(false);
+  // Largest first, by what each stands for of the traced amount.
+  const list = trace.smallBranches.filter((b) => account || b.vout !== null).sort((a, b) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0));
   if (list.length === 0) return null;
   const keys = smallBranchKeys(list);
   const inSeedAsset = list.filter((b) => assetKey(b.asset) === assetKey(trace.seedAsset));
@@ -600,7 +608,7 @@ function SmallBranches({ trace }: { trace: Trace }) {
       </summary>
       {opened && (
       <ul className="evidence">
-        {list.map((b, i) => (
+        {(all ? list : list.slice(0, SMALL_SHOWN)).map((b, i) => (
           <li key={keys[i]}>
             <Amount units={b.amount} asset={b.asset} />{" "}
             <span className="muted small">
@@ -633,6 +641,11 @@ function SmallBranches({ trace }: { trace: Trace }) {
           </li>
         ))}
       </ul>
+      )}
+      {opened && !all && list.length > SMALL_SHOWN && (
+        <button type="button" className="linklike small" onClick={() => setAll(true)}>
+          Show the {formatInt(list.length - SMALL_SHOWN)} smaller ones too
+        </button>
       )}
       {account && (
         <p className="small muted">

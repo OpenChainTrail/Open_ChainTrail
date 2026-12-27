@@ -42,7 +42,8 @@ pub(crate) fn found(report: &TraceReport, txs: &BTreeMap<String, UtxoTx>) -> Vec
             })
             .map(|(i, _)| i as u32)
             .collect();
-        let amount: u64 = leads.iter().map(|i| report.leads[*i as usize].amount).sum();
+        let amounts = leads.iter().map(|i| report.leads[*i as usize].amount);
+        let amount = amounts.fold(0, u64::saturating_add);
         if u128::from(amount) * 100
             < u128::from(PAYOUT_CHAIN_MIN_SHARE_PERCENT) * u128::from(report.seed_amount)
         {

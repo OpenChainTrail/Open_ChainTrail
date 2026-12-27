@@ -1,4 +1,4 @@
-# 0155: Every installer is installed and opened before a release
+# 0157: Every installer is installed and opened before a release
 
 **Status:** Accepted (2026-12-27); the owner approved the plan on 2026-12-26.
 

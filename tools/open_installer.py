@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Installs one finished installer as a person would and checks that the app opens (ADR-0155).
+"""Installs one finished installer as a person would and checks that the app opens (ADR-0157).
 
     python3 tools/open_installer.py <folder of installers> <output folder>
 

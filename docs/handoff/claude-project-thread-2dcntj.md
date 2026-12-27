@@ -7,7 +7,7 @@
 
 ## Done
 - ADR-0154: the names test; Bitcoin read and written into `docs/tracing/NAMES.md`, every wrong name there explained.
-- ADR-0155: installers opened by the build; green on Windows, Linux and both kinds of Mac (runs 52039921223 and 52039923590).
+- ADR-0157: installers opened by the build; green on Windows, Linux and both kinds of Mac (runs 52039921223 and 52039923590).
 - An Ethereum transaction charged less than 21,000 gas is read.
 
 ## Next step

@@ -84,7 +84,7 @@ impl AppService {
     pub async fn account_tx(&self, req: AccountTxRequest) -> Result<AccountTxView> {
         let p = self.account_provider(req.chain)?;
         let hash = normalize_tx_hash(req.chain, &req.hash)?;
-        let tx = p.tx(&hash).await?;
+        let (tx, _) = p.tx_soon(&hash).await?;
         let method_name = match (&self.method_names, &tx.to, &tx.method) {
             (Some(n), Some(to), Some(m)) if req.chain.is_evm() => match n.method(to, m).await {
                 Ok(found) => found.map(|m| MethodNameView {

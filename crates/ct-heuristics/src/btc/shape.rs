@@ -254,30 +254,46 @@ mod tests {
         ));
     }
 
+    /// The recorded gathering of 85 coins, keeping the inputs of its first `n` addresses.
+    fn gathering_of(n: usize) -> TxShape {
+        let mut seen = HashSet::new();
+        let mut tx = fixtures::tx("consolidation_85in");
+        tx.inputs.retain(|i| {
+            i.address
+                .as_ref()
+                .is_some_and(|a| seen.contains(a) || (seen.len() < n && seen.insert(a.clone())))
+        });
+        classify(&tx)
+    }
+
     /// A likely service from exactly `CONSOLIDATION_SERVICE_INPUTS` distinct addresses on, not one fewer.
     #[test]
     fn a_consolidation_is_likely_a_service_from_exactly_fifty_addresses() {
-        let whole = fixtures::tx("consolidation_85in");
-        let of = |n: usize| {
-            let mut seen = HashSet::new();
-            let mut tx = whole.clone();
-            tx.inputs.retain(|i| {
-                i.address
-                    .as_ref()
-                    .is_some_and(|a| seen.contains(a) || (seen.len() < n && seen.insert(a.clone())))
-            });
-            match classify(&tx) {
-                TxShape::Consolidation {
-                    distinct_inputs,
-                    confidence,
-                    ..
-                } => (distinct_inputs, confidence),
-                other => panic!("{other:?}"),
-            }
+        let of = |n: usize| match gathering_of(n) {
+            TxShape::Consolidation {
+                distinct_inputs,
+                confidence,
+                ..
+            } => (distinct_inputs, confidence),
+            other => panic!("{other:?}"),
         };
         let least = CONSOLIDATION_SERVICE_INPUTS;
         assert_eq!(of(least), (least, Confidence::Medium));
         assert_eq!(of(least - 1), (least - 1, Confidence::Low));
+    }
+
+    /// From exactly `CONSOLIDATION_MIN_INPUTS` addresses on it is a consolidation at all, not one fewer.
+    #[test]
+    fn a_consolidation_gathers_from_at_least_twenty_addresses() {
+        let least = CONSOLIDATION_MIN_INPUTS;
+        assert!(matches!(
+            gathering_of(least),
+            TxShape::Consolidation { distinct_inputs, .. } if distinct_inputs == least
+        ));
+        assert!(!matches!(
+            gathering_of(least - 1),
+            TxShape::Consolidation { .. }
+        ));
     }
 
     #[test]

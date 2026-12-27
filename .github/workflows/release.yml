@@ -371,7 +371,7 @@ jobs:
             ${{ env.OUT }}/bundle/appimage/*.AppImage
 
   # Each installer, installed and opened on a machine that did not build it, by the check the
-  # installed app runs on itself (ADR-0155). `finish` refuses the draft without it.
+  # installed app runs on itself (ADR-0157). `finish` refuses the draft without it.
   open:
     name: opening (${{ matrix.name }})
     needs: [draft, build]

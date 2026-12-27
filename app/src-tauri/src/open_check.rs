@@ -1,4 +1,4 @@
-//! `--open-check <folder>`: the installed app checks that it opens (ADR-0155). The build's
+//! `--open-check <folder>`: the installed app checks that it opens (ADR-0157). The build's
 //! machines install each finished installer and start the program this way; nobody else needs it.
 //!
 //! The app starts as it always does, with three differences: its files are in the folder given,

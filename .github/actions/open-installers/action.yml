@@ -1,7 +1,7 @@
 name: Open the installers
 description: >-
   Installs a build's finished installers on this machine, which did not build them, and checks that
-  each installed app opens (ADR-0155): tools/open_installer.py. The checkout comes first.
+  each installed app opens (ADR-0157): tools/open_installer.py. The checkout comes first.
 inputs:
   artifact:
     description: The artifact with this system's installers (a pattern)

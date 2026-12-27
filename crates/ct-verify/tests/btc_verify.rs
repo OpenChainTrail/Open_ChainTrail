@@ -620,9 +620,19 @@ async fn witness_scripts_are_checked_against_the_chain() {
 /// to the block's root, so the seed is not proved (and the trace does not pass). Each kind of
 /// bad proof is refused, not only honest ones accepted.
 async fn seed_with_bad_proof(change: fn(serde_json::Value) -> serde_json::Value) -> Verification {
+    seed_placed(change, |_| Some(0)).await
+}
+
+/// [`seed_with_bad_proof`], the sources placing the seed `placed(source)` blocks above the block
+/// the trace names (`None`: that source does not answer).
+async fn seed_placed(
+    change: fn(serde_json::Value) -> serde_json::Value,
+    placed: fn(&str) -> Option<u64>,
+) -> Verification {
     let t: Arc<dyn Transport> = Arc::new(BadProof {
         inner: Fixtures::open("colonial"),
         change,
+        placed,
     });
     // Both sources read mempool.space's saved answers (the seed's proof is saved from one host:
     // the other was never asked, as the first proof already proved it).
@@ -637,13 +647,24 @@ async fn seed_with_bad_proof(change: fn(serde_json::Value) -> serde_json::Value)
 struct BadProof {
     inner: Arc<Fixtures>,
     change: fn(serde_json::Value) -> serde_json::Value,
+    placed: fn(&str) -> Option<u64>,
 }
 
 #[async_trait::async_trait]
 impl Transport for BadProof {
     async fn get_text(&self, source_name: &str, url: &str) -> ct_providers::Result<String> {
         if url.ends_with(&format!("/tx/{SEED}/status")) {
-            let b = colonial().txs[SEED].block.clone().unwrap();
+            let Some(above) = (self.placed)(source_name) else {
+                return Err(ct_providers::ProviderError::Unavailable {
+                    source_name: source_name.into(),
+                    detail: "down".into(),
+                });
+            };
+            let mut b = colonial().txs[SEED].block.clone().unwrap();
+            if above > 0 {
+                b.height += above;
+                b.hash = "ab".repeat(32);
+            }
             return Ok(serde_json::json!({
                 "confirmed": true, "block_height": b.height, "block_hash": b.hash, "block_time": b.time
             })
@@ -710,6 +731,27 @@ async fn a_merkle_proof_given_for_another_height_is_refused() {
     })
     .await;
     assert_seed_not_proved(&lower);
+}
+
+/// Without a proof, only every source placing the transaction in another block makes the trace
+/// wrong: with one of them down, what the other says is not enough.
+#[tokio::test]
+async fn a_transaction_is_wrong_only_when_every_source_places_it_elsewhere() {
+    let no_proof = |mut p: serde_json::Value| {
+        p["block_height"] = 1.into();
+        p
+    };
+    let wrong = |v: &Verification| {
+        let of_seed = v.findings.iter().filter(|f| f.subject.starts_with(SEED));
+        of_seed
+            .into_iter()
+            .any(|f| f.severity == Severity::Mismatch)
+    };
+    let one = seed_placed(no_proof, |s| (s == "mempool.space").then_some(1)).await;
+    assert_seed_not_proved(&one);
+    assert!(!wrong(&one), "{:#?}", one.findings);
+    let every = seed_placed(no_proof, |_| Some(1)).await;
+    assert!(wrong(&every), "{:#?}", every.findings);
 }
 
 #[tokio::test]

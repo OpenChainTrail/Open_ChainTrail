@@ -10,7 +10,7 @@
 //   ("Defendant property 0x8bb6…1fc5 → Defendant property 0x742b…4ca9"), so the steps and the
 //   points can be told apart.
 // - Any other long name is cut to what tells it apart: a case's
-//   own words after "Case (2021): …", the identity before "Likely …: …", a trailing remark in
+//   name and year from "Case (2021): …", or the name its document gives the address, the identity before "Likely …: …", a trailing remark in
 //   brackets, a web address to its host, and past `LINE_MAX` characters the first words (a
 //   name with no spaces keeps its head and its tail). Straight quotes inside a name become
 //   curly single ones, so a name in quotes never holds the same quotes.
@@ -39,10 +39,18 @@ export function shortLabel(name: string): string {
   // "Sent to a contract that calls itself Seaport": the whole sentence is in the details.
   const contract = /^Sent to a contract that calls itself (.+)$/.exec(name)?.[1];
   if (contract) return `Contract “${clipName(contract, LINE_MAX - 11)}”`;
-  // "Colonial Pipeline ransom (2021): the FBI's "Subject Address"": the case's own words for
-  // the address, which tell two addresses of one case apart.
-  const year = /^.{3,80}? \(\d{4}\): (.{3,})$/.exec(name);
-  if (year) return capital(innerQuotes(year[1]!.replace(/^the /i, "")));
+  // "Colonial Pipeline ransom (2021): the FBI's "Subject Address"": a name a document itself gives
+  // the address. Any other words after the year describe it, and the case is what a reader knows:
+  // "Silk Road 2012 (per a complaint)", never the first words of a sentence.
+  const year = /^(.{3,80}?) \((\d{4})\): (.{3,})$/.exec(name);
+  if (year) {
+    const own = innerQuotes(year[3]!.replace(/^the /i, ""));
+    if (/‘/.test(own) && own.length <= LINE_MAX) return capital(own);
+    const paper = /\b(complaint|affidavit|indictment|warrant)\b/.exec(own)?.[1];
+    const known = `${year[1]} ${year[2]}`;
+    const said = paper ? `${known} (per ${/^[aeiou]/.test(paper) ? "an" : "a"} ${paper})` : known;
+    return said.length <= LINE_MAX ? said : lineName(known, LINE_MAX);
+  }
   let n = innerQuotes(name);
   if (n.length <= LINE_MAX) return n;
   // "Likely Bybit (exchange): deposit swept together with 388 other addresses": who first.

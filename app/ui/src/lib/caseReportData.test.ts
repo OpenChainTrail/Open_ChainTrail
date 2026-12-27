@@ -6,12 +6,12 @@ import { ALL_SECTIONS, REPORT_SECTIONS, type ReportSection } from "./reportSecti
 
 describe("a saved case report's name and log entry (ADR-0036 stage 5)", () => {
   it("names the file from the case's title and id, with nothing a file system refuses", () => {
-    expect(reportFileName(["chaintrail-case", "Exchange hack: 2026/03 <draft>", "2026-12-10-a00113"], "pdf")).toBe(
-      "chaintrail-case-Exchange-hack-2026-03-draft-2026-12-10-a00113.pdf",
+    expect(reportFileName(["OpenChainTrail-case", "Exchange hack: 2026/03 <draft>", "2026-12-10-a00113"], "pdf")).toBe(
+      "OpenChainTrail-case-Exchange-hack-2026-03-draft-2026-12-10-a00113.pdf",
     );
     // No separator survives, so a title cannot name a folder.
-    expect(reportFileName(["chaintrail-case", "../..\\etc", "x"], "html")).toBe("chaintrail-case-..-..-etc-x.html");
-    const long = reportFileName(["chaintrail-case", "a".repeat(400), "id"], "html");
+    expect(reportFileName(["OpenChainTrail-case", "../..\\etc", "x"], "html")).toBe("OpenChainTrail-case-..-..-etc-x.html");
+    const long = reportFileName(["OpenChainTrail-case", "a".repeat(400), "id"], "html");
     expect(long.length).toBeLessThanOrEqual(125);
     expect(long.endsWith(".html")).toBe(true);
   });

@@ -66,6 +66,14 @@ function onTap(g: Shared, cy: Core, host: HTMLElement) {
   // A long press on a touch screen opens the same menu (ADR-0073); the lift that ends it is
   // not a tap (it would choose the point and move the view away).
   let held = false;
+  // Chosen by a click on the drawing: it stays where it is if what is chosen is in view.
+  const choose = (what: { type: "node" | "edge"; id: string }) => {
+    g.tapped = true;
+    setTimeout(() => {
+      g.tapped = false;
+    }, 1000);
+    g.now.onSelect(what);
+  };
   cy.on("tapstart", () => {
     held = false;
   });
@@ -96,9 +104,9 @@ function onTap(g: Shared, cy: Core, host: HTMLElement) {
       if (!n.hasClass("payer") && !n.hasClass("seed")) g.now.onSeveral?.([n.id()], false);
       return;
     }
-    g.now.onSelect({ type: "node", id: e.target.id() });
+    choose({ type: "node", id: e.target.id() });
   });
-  cy.on("tap", "edge", (e) => g.now.onSelect({ type: "edge", id: e.target.id() }));
+  cy.on("tap", "edge", (e) => choose({ type: "edge", id: e.target.id() }));
   cy.on("tap", (e) => {
     if (e.target !== cy || takesSeveral(g, e)) return;
     g.now.onSeveralDone?.();

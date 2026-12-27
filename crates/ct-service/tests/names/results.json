@@ -774,6 +774,16 @@
       "verdict": "no_name",
       "why": "stopped at the address, not named"
     },
+    "ordered-002": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "ordered-003": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
     "ordered-004": {
       "read": "2026-12-27",
       "verdict": "right",
@@ -883,6 +893,16 @@
       ],
       "why": "the right name on less than half of it"
     },
+    "ordered-017": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Huobi (HTX)",
+          1000
+        ]
+      ]
+    },
     "ordered-018": {
       "read": "2026-12-27",
       "verdict": "no_name",
@@ -978,6 +998,46 @@
         "Binance"
       ],
       "why": "went past, to an unnamed service"
+    },
+    "ordered-033": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          1000
+        ]
+      ]
+    },
+    "ordered-034": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Huobi (HTX)",
+          1000
+        ]
+      ]
+    },
+    "ordered-035": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Huobi (HTX)",
+          1000
+        ]
+      ]
+    },
+    "ordered-036": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "FTX Exchange",
+          1000
+        ]
+      ]
     },
     "own-001": {
       "read": "2026-12-27",

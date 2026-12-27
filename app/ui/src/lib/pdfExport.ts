@@ -36,7 +36,7 @@ export async function exportTracePdf(view: AnyTrace, ctx: TraceContext = {}, log
   const t = toTrace(view);
   const pdf = await traceReportPdf(view, ctx, log);
   const seed = fileSeed(t).split(/[^0-9a-zA-Z]+/).filter(Boolean);
-  const name = reportFileName(["chaintrail-report", ...(t.chain === "bitcoin" ? [] : [t.chain]), t.direction, seed[0]?.slice(0, 16) ?? "trace"], "pdf");
+  const name = reportFileName(["OpenChainTrail-report", ...(t.chain === "bitcoin" ? [] : [t.chain]), t.direction, seed[0]?.slice(0, 16) ?? "trace"], "pdf");
   // A copy in a plain ArrayBuffer, as Blob wants it.
   const result = await download(name, new Uint8Array(pdf), "application/pdf");
   await logReport(log?.case, `Report on saved trace ${log?.trace ?? ""} saved (PDF)`, result);
@@ -71,14 +71,14 @@ export async function shortPdf(view: AnyTrace, ctx: TraceContext = {}, when = ne
   const few = SHORT_FITS.filter((f) => f.steps < ROUTE_STEPS_KEPT);
   const order = [some, few].flatMap((fits) => [false, true].flatMap((flow) => fits.flatMap((fit) => tries.filter((x) => (x.flow ?? false) === flow).map((how) => ({ fit, how })))));
   const last = { fit: SHORT_FITS[SHORT_FITS.length - 1]!, how: { picture: "none" as ShortPicture, flow: "all" as const, brief: true } };
-  const lay = async (fit: ShortFit, how: (typeof tries)[number]) => {
+  const lay = async (fit: ShortFit, how: (typeof tries)[number], tight = true) => {
     const { picture, flow = false, brief = false, small = 0, guideFirst = false } = how;
     const doc = shortReport(t, ctx, when, brief ? { ...fit, brief, guideFirst } : fit, picture, flow, small);
     const at = doc.blocks.findIndex((b) => b.kind === "graph");
     const graph = doc.blocks[at];
     // One too wide for an upright page is in the full report only, on a page of its own.
     if (picture !== "none" && (graph?.kind !== "graph" || !graphInline(graph.picture))) return null;
-    const m = await renderPdfCounted({ ...doc, blocks: trifleRows(doc.blocks) }, fontFiles());
+    const m = await renderPdfCounted({ ...doc, blocks: trifleRows(doc.blocks), tight }, fontFiles());
     const ordinal = doc.blocks.slice(0, at).filter((b) => b.kind === "heading" || b.kind === "graph").length;
     const answer = doc.blocks.findIndex((b) => b.kind === "bars");
     const heads = doc.blocks.slice(0, Math.max(0, answer)).filter((b) => b.kind === "heading" || b.kind === "graph").length;
@@ -105,7 +105,11 @@ export async function shortPdf(view: AnyTrace, ctx: TraceContext = {}, when = ne
     const x = await lay(fit, how);
     if (!x) continue;
     made = x.made;
-    if (x.fits) return made;
+    if (x.fits) {
+      // The same report in the full report's larger print, where its pages hold it.
+      const larger = await lay(fit, how, false);
+      return larger?.fits ? larger.made : made;
+    }
     if (x.twoPages) spare ??= x.made;
   }
   // No layout has the answer on page one: the fullest that fits its pages.
@@ -141,7 +145,7 @@ export async function exportShortPdf(view: AnyTrace, ctx: TraceContext = {}, log
   const full = { ...ctx, ...recorded, ...(await madeWith()) };
   const { bytes: pdf } = await shortPdf(t, full);
   const seed = fileSeed(t).split(/[^0-9a-zA-Z]+/).filter(Boolean);
-  const name = reportFileName(["chaintrail-short-report", ...(t.chain === "bitcoin" ? [] : [t.chain]), t.direction, seed[0]?.slice(0, 16) ?? "trace", checkInName(full)], "pdf");
+  const name = reportFileName(["OpenChainTrail-short-report", ...(t.chain === "bitcoin" ? [] : [t.chain]), t.direction, seed[0]?.slice(0, 16) ?? "trace", checkInName(full)], "pdf");
   const result = await download(name, new Uint8Array(pdf), "application/pdf");
   await logReport(log?.case, `Short report on saved trace ${log?.trace ?? ""} saved (PDF)`, result);
   return result;
@@ -155,7 +159,7 @@ export async function exportCasePdf(file: CaseFile, data?: CaseReportData, secti
   const read = data ?? (await loadCaseReportData(file));
   const doc = caseReportDoc(file, read, sections, new Date(), await caseScenes(read));
   const pdf = await renderPdf(doc, fontFiles());
-  const result = await download(reportFileName(["chaintrail-case", file.title, file.id], "pdf"), new Uint8Array(pdf), "application/pdf");
+  const result = await download(reportFileName(["OpenChainTrail-case", file.title, file.id], "pdf"), new Uint8Array(pdf), "application/pdf");
   await logReport(file.id, reportLogText("PDF", sections), result);
   return result;
 }

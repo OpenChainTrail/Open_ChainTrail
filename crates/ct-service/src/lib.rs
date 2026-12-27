@@ -462,7 +462,7 @@ impl AppService {
             let id = q.to_ascii_lowercase();
             let bitcoin = self.provider.tx(&id).await;
             let tron = match (&bitcoin, self.account_provider(Chain::Tron)) {
-                (Err(ProviderError::NotFound(_)), Ok(tron)) => Some(tron.tx(&id).await),
+                (Err(ProviderError::NotFound(_)), Ok(tron)) => Some(tron.tx_soon(&id).await),
                 _ => None,
             };
             return match (bitcoin, tron) {
@@ -479,8 +479,15 @@ impl AppService {
                     ErrorKind::NotFound,
                     "No Bitcoin or Tron transaction has this id.",
                 )),
-                // A source could not answer: Bitcoin, as the transaction page will say if
-                // it is not there.
+                // Bitcoin does not have it, and nobody could say whether Tron does: said so,
+                // instead of a Bitcoin page that calls the payment not found.
+                (Err(ProviderError::NotFound(_)), Some(Err(e))) => Err(ServiceError::new(
+                    ErrorKind::Unavailable,
+                    format!(
+                        "Bitcoin has no transaction with this id, and Tron could not be asked whether it is there: try again in a minute. ({e})"
+                    ),
+                )),
+                // Bitcoin's sources could not answer: its transaction page says so.
                 _ => Ok(ResolveView::Transaction {
                     txid: id,
                     chain: Chain::Bitcoin,

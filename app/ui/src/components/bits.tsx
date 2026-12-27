@@ -119,6 +119,12 @@ export function categoryColor(c: EntityCategory | null | undefined): string {
   return key ? `var(--n-${key})` : "var(--n-address)";
 }
 
+/** The kind of a label whose source names a company and not what it does: "Unidentified service" beside
+ * a name reads as if nobody knew it. */
+export function labelKind(category: EntityCategory): string | undefined {
+  return category === "unknown_service" ? "Kind of service not stated" : undefined;
+}
+
 /** `words`: what an end is called where its category alone says too much (`leadCategory`). */
 export function CategoryTag({ category, words }: { category: EntityCategory; words?: string }) {
   return (
@@ -149,7 +155,7 @@ export function LabelInline({ label }: { label: LabelView }) {
     <div className="lead-meta" title={labelTooltip(label)}>
       <span className="basis attribution">{basisTag(label)}</span>
       <strong style={{ color: "var(--ink)" }}>{label.entity}</strong>
-      <CategoryTag category={label.category} />
+      <CategoryTag category={label.category} words={labelKind(label.category)} />
       <Meter confidence={label.confidence} />
       <CautionTag label={label} />
       <LabelPer label={label} />

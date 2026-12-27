@@ -12,7 +12,7 @@ import type {
   Chain,
   TraceRequest,
 } from "../api/types";
-import { plainUnits } from "./format";
+import { formatInt, plainUnits } from "./format";
 import { type Route, isAccountChain } from "./route";
 
 /** The case the investigator is working in: "Save to case" offers it first, and notes on
@@ -155,4 +155,12 @@ export function rerunRoute(
 /** A digest shortened for reading (the full value is in exports and the case file). */
 export function shortDigest(d: string | null | undefined): string {
   return d ? d.slice(0, 12) : "–";
+}
+
+/** A saved trace's ends in one line of its case. A case keeps how many there are, not how large each is,
+ * so the count says that the smallest amounts are in it: the trace's own page counts those apart. */
+export function caseEnds(t: { leads: number; endpoints: number }): string {
+  if (t.leads === 1) return t.endpoints === 1 ? "1 end, at a service or a contract." : "1 end.";
+  const at = t.endpoints === 0 ? "none" : t.endpoints === t.leads ? "all" : formatInt(t.endpoints);
+  return `${formatInt(t.leads)} ends, the smallest amounts counted too; ${at} of them at a service or a contract.`;
 }

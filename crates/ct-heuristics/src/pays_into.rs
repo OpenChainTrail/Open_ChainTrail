@@ -122,7 +122,8 @@ pub fn pays_into(payments: &[PaymentOut<'_>]) -> Option<PaysInto> {
         }
         seen.push(entity);
         let to: Vec<&&PaymentOut<'_>> = paid.iter().filter(|q| q.listed == Some(entity)).collect();
-        let amount_to: u128 = to.iter().map(|q| q.amount).sum();
+        let amounts = to.iter().map(|q| q.amount);
+        let amount_to = amounts.fold(0, u128::saturating_add);
         if to.len() < PAYS_INTO_MIN_PAYMENTS
             || total - amount_to > total / PAYS_INTO_ELSEWHERE_DIVISOR
         {

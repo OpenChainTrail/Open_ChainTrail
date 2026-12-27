@@ -123,7 +123,7 @@ The names a whole trace gives, labels on, are measured in `ct-service` (`tests/n
 
 **`app/src-tauri`** is the Tauri 2 desktop shell: one command per `AppService` method, native save
 dialogs, nothing else exposed to the page. Started with `--open-check` it opens a stored trace and saves
-a report by itself, which is how the build tests each installer (`src/open_check.rs`, ADR-0155). It is its own Cargo workspace (MPL dependencies are allowed
+a report by itself, which is how the build tests each installer (`src/open_check.rs`, ADR-0157). It is its own Cargo workspace (MPL dependencies are allowed
 there only, ADR-0009).
 
 **`app/ui`** is the React, TypeScript and Cytoscape interface. `src/api/types.ts` mirrors `views.rs`.

@@ -17,7 +17,7 @@ import { formatInt, plural } from "./format";
 import { type StartsAnswer, startsAnswer } from "./starts";
 import { behaviourWords, isBusyOnly, isPlainContract } from "./leadNames";
 import { labelName, nameInTitle, quoted, shortLabel } from "./names";
-import { documentSays, sameDocumentNote } from "./documented";
+import { calledInDocument, documentSays, sameDocumentNote } from "./documented";
 import { heldAfterSwap, heldMeaning } from "./swaps";
 import { type OnTheWay, onTheWay } from "./onTheWay";
 import { backwardSummary } from "./nextSteps";
@@ -548,7 +548,7 @@ export function plainKind(kind: string, direction: Trace["direction"]): string {
 export function endHeading(end: { kind: string; title: string }): string {
   const title = end.title.toLowerCase();
   // "Not followed: Not traced further back" said it twice.
-  const said = title.startsWith(end.kind.toLowerCase()) || (end.kind === "Not followed" && title.startsWith("not traced further"));
+  const said = title.startsWith(end.kind.toLowerCase()) || (end.kind === "Not followed" && /^(?:not traced further|we stopped here)/.test(title));
   return said ? end.title : `${end.kind}: ${end.title}`;
 }
 
@@ -916,7 +916,10 @@ function headlinePoints(
   // A backward trace that was not traced to a source: what it passed through is said after
   // where it was traced back to, as "on the way back", so the two shares are not read as two
   // answers to one question ("72.00% passed through … 71.71% was not traced further back").
-  const through = !forward && main.group === "open" ? passedThrough(t) : null;
+  // Where it did name a source, only an address a label links to a crime is said as well: "came from an
+  // exchange" alone lost the name the case is known by.
+  const passed = forward ? null : passedThrough(t);
+  const through = main.group === "open" || passed?.crime ? passed : null;
   // A forward trace that names no end: the labelled address most of the money went through is what it does
   // establish, so it is said first, then where the trace stopped (ADR-0141).
   const way = !withMain && NAMES_NO_END.has(main.group) ? onTheWay(t) : null;
@@ -970,7 +973,10 @@ function headlinePoints(
     const named = documentSays(t.seed, through.addresses) !== null && documentSays(t.seed, ends) === null;
     full.splice(named ? 0 : full.length, 0, through.full);
     const first = through.short.replace(/^On the way, /, "");
-    short.splice(named ? 0 : short.length, 0, named ? first[0]!.toUpperCase() + first.slice(1) : through.short);
+    // Beside a source with a name, an address on the way is said in the headline only where it says more:
+    // the document's name for it, or a crime ("Defendant property" after "Silk Road" took it two lines).
+    const crime = n !== null && n.category !== null && CRIME_CATEGORIES.has(n.category);
+    if (!withMain || named || (through.crime && !crime)) short.splice(named ? 0 : short.length, 0, named ? first[0]!.toUpperCase() + first.slice(1) : through.short);
   }
   // The larger sum the end was said before: never left for the bars to say.
   if (beforeScraps) {
@@ -999,27 +1005,44 @@ function headlinePoints(
  * where the funds were traced back to: an address a label names first (before: the SDNY
  * headline led with an unlabelled address while the labelled defendant address it passed
  * through stood third), then the others. Null when the trace found none. */
-function passedThrough(t: Trace): { full: string; short: string; addresses: string[] } | null {
+function passedThrough(t: Trace): { full: string; short: string; addresses: string[]; crime: boolean } | null {
   const through = backwardSummary(t)?.through ?? [];
   if (through.length === 0) return null;
   const addresses = through.map((c) => c.address);
   const labels = new Map(t.labelsSeen.map((l) => [l.address, l]));
-  const first = through.find((c) => labels.get(c.address)?.entity);
   const of = (c: { equiv: bigint; share: string }) => (c.equiv >= t.shareBase ? "all of it" : `${c.share} of the traced amount`);
+  // The name a case's document gives an address says more than any label on the way: it goes first.
+  const inDocument = through.find((c) => calledInDocument(t.seed, c.address));
+  const labelled = through.filter((c) => labels.get(c.address)?.entity);
+  const crimes = labelled.filter((c) => CRIME_CATEGORIES.has(labels.get(c.address)!.category));
+  const first = inDocument ?? crimes[0] ?? labelled[0];
   if (!first) {
     const list = through.map((c) => `${c.name}, ${c.share}`).join("; ");
     const top = through[0]!;
-    return { full: `On the way back, the funds passed through: ${list}.`, short: `On the way, ${of(top)} passed through ${shortId(top.address, 8, 6)}.`, addresses };
+    return { full: `On the way back, the funds passed through: ${list}.`, short: `On the way, ${of(top)} passed through ${shortId(top.address, 8, 6)}.`, addresses, crime: false };
+  }
+  const others = through.filter((c) => c !== first);
+  const also = others.length > 0 ? ` The funds also passed through: ${others.map((c) => `${c.name}, ${c.share}`).join("; ")}.` : "";
+  // The one the headline speaks of first: it is the one printed in full under it.
+  const order = [first.address, ...others.map((c) => c.address)];
+  if (inDocument) {
+    const { called, paper } = calledInDocument(t.seed, first.address)!;
+    const at = `passed through the address the ${paper} calls ${quoted(called)}`;
+    return {
+      full: `On the way back, ${of(first)} ${at} (${shortId(first.address, 8, 6)}; the document's claim, not a finding).${also}`,
+      short: `On the way, ${of(first)} ${at}.`,
+      addresses: order,
+      crime: false,
+    };
   }
   const label = labels.get(first.address)!;
   const what = label.category ? `${categoryName(label.category).toLowerCase()}; ` : "";
-  const others = through.filter((c) => c !== first);
   const head = `On the way back, ${of(first)} passed through an address labelled ${quoted(label.entity)} (${shortId(first.address, 8, 6)}; ${what}a label, not a finding).`;
   return {
-    full: others.length > 0 ? `${head} The funds also passed through: ${others.map((c) => `${c.name}, ${c.share}`).join("; ")}.` : head,
+    full: `${head}${also}`,
     short: `On the way, ${of(first)} passed through an address labelled ${labelName(label.entity)}.`,
-    // The one the headline speaks of first: it is the one printed in full under it.
-    addresses: [first.address, ...others.map((c) => c.address)],
+    addresses: order,
+    crime: crimes.length > 0,
   };
 }
 
@@ -1577,7 +1600,7 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
       ? ` (${routeLengthText(lead.hops, reach)})`
       : lead.hops > main.length && main.length > 0 && !(lead.kind.kind === "unexplored" && lead.kind.stop.reason === "hop_limit")
         ? lead.claim.kind === "inference" && lead.kind.kind === "endpoint"
-          ? ` (the trace took ${plural(lead.hops, "step")}: the last is the transaction that shows what this end is)`
+          ? ` (${lead.hops === main.length + 1 ? "one more transaction was" : `${lead.hops - main.length} more transactions were`} read to see what this end is: ${plural(lead.hops, "step")} in all)`
           : ` (the trace took ${plural(lead.hops, "step")})`
         : "";
   const counted = wayTransfers(main, forward);

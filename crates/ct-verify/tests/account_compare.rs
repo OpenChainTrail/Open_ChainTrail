@@ -5,8 +5,8 @@
 
 use async_trait::async_trait;
 use ct_core::{
-    AccountTx, Address, Amount, Asset, BlockRef, Chain, FeePayment, HistoryPage, Transfer,
-    TransferKind, UnaddressedNative,
+    AccountSummary, AccountTx, Address, Amount, Asset, BlockRef, Chain, FeePayment, HistoryPage,
+    Transfer, TransferKind, UnaddressedNative,
 };
 use ct_providers::Result;
 use ct_trace::account::testing::AccountRecording;
@@ -155,7 +155,7 @@ fn facts(moves: &[Transfer]) -> TxFacts {
 }
 
 /// A source that answers this one transaction as given, and nothing else.
-struct Given(TxFacts);
+struct Given(TxFacts, bool);
 
 #[async_trait]
 impl FactSource for Given {
@@ -169,12 +169,12 @@ impl FactSource for Given {
         Ok((h == hash()).then(|| self.0.clone()))
     }
     async fn is_contract(&self, _: &str) -> Result<bool> {
-        Ok(false)
+        Ok(self.1)
     }
 }
 
 async fn verify(rec: &AccountRecording, f: TxFacts) -> Verification {
-    let s = Given(f);
+    let s = Given(f, false);
     let sources: [&dyn FactSource; 1] = [&s];
     verify_account_recording(rec, &sources, 0, &mut |_| {}).await
 }
@@ -476,4 +476,42 @@ async fn a_move_of_nothing_need_not_be_in_a_history_and_a_move_of_one_must() {
         )),
         "{w}"
     );
+}
+
+/// Whether an address is a contract, asked of two sources that do not say the same: neither
+/// agreement nor a wrong fact, and said. Both against the trace is wrong.
+#[tokio::test]
+async fn sources_that_disagree_on_a_contract_are_neither_agreement_nor_a_wrong_fact() {
+    let paid = vec![native(A, B, 500)];
+    let mut rec = recording(paid.clone());
+    let read = AccountSummary {
+        address: addr(B),
+        is_contract: false,
+        contract_name: None,
+        contract_name_source: None,
+        code_hash: None,
+        tx_count: 1,
+        token_transfer_count: 0,
+        tx_count_at_least: false,
+        token_transfer_count_at_least: false,
+        balance: 0,
+        first_seen: None,
+        last_seen: None,
+    };
+    rec.accounts.insert(B.into(), read);
+    let said = async |first: bool, second: bool| {
+        let (one, two) = (Given(facts(&paid), first), Given(facts(&paid), second));
+        let sources: [&dyn FactSource; 2] = [&one, &two];
+        let v = verify_account_recording(&rec, &sources, 0, &mut |_| {}).await;
+        let f = v.findings.iter().find(|f| f.subject == B);
+        let f = f.unwrap_or_else(|| panic!("nothing said: {:#?}", v.findings));
+        (f.severity, f.detail.clone())
+    };
+    for (first, second) in [(true, false), (false, true)] {
+        let (severity, detail) = said(first, second).await;
+        assert_ne!(severity, Severity::Mismatch, "{detail}");
+        assert!(detail.contains("the sources disagree"), "{detail}");
+    }
+    let (severity, detail) = said(true, true).await;
+    assert_eq!(severity, Severity::Mismatch, "{detail}");
 }

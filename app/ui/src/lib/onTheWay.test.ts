@@ -45,7 +45,7 @@ describe("a labelled address most of the money went through (ADR-0141)", () => {
     expect(first).toBe(answerLead(t));
     expect(others.every((i) => t.leads[i]!.equiv <= t.leads[first!]!.equiv)).toBe(true);
     const lines = storyRoute(t, first!)!.steps.map((s) => s.line);
-    expect(lines[0]).toMatch(/^DarkSide \(Low\) → Addresses on the affidavit's trail bc1qxu…\S+ \(85\/15 split, or change\)$/);
+    expect(lines[0]).toMatch(/^DarkSide \(Low\) → Colonial Pipeline ransom 2021 bc1qxu…\S+ \(85\/15 split, or change\)$/);
     // DarkSide's 85% and 15%: the rule's own reading, change, is not said alone (ADR-0144).
     expect(storyRoute(t, first!)!.steps[0]!.text).toMatch(/divided 85% to 15%: both parts may be shares.*sender's change \(inferred/);
     expect(lines[1]!.startsWith(lines[0]!.split(" → ")[1]!.replace(" (85/15 split, or change)", ""))).toBe(true);

@@ -74,6 +74,7 @@ impl From<ct_providers::ProviderError> for ServiceError {
             P::InvalidInput(_) => ErrorKind::InvalidInput,
             P::NotFound(_) => ErrorKind::NotFound,
             P::RateLimited(_)
+            | P::DayUsedUp(_)
             | P::Unavailable { .. }
             | P::NotHeld { .. }
             | P::BadResponse { .. } => ErrorKind::Unavailable,

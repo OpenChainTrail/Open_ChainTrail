@@ -719,6 +719,13 @@ h1.mono {
   overflow-wrap: anywhere;
 }
 
+/* In the row of tabs while the results panel is hidden: a line of its own under them. */
+.view-bar > .bar-note {
+  flex: 1 0 100%;
+  margin: 0;
+  padding: 4px 12px;
+}
+
 .callout.sanctions {
   border-left-color: var(--danger);
 }

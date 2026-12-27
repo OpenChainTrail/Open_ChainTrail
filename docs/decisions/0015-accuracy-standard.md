@@ -57,7 +57,7 @@ match the transaction).
    - the names test has run on the labels shipped, its counts are published, and every wrong name is
      fixed or explained (ADR-0154);
    - each installer has been installed and opened on its system, or the release notes say which was not
-     (ADR-0155).
+     (ADR-0157).
 5. **Test builds are not releases.** Every push to `main` (and any branch on demand) builds
    installers as workflow downloads (`test-build.yml`). Their version is
    `<version>+test.<commit>`, which traces and reports record, so nothing made with a test

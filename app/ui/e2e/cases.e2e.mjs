@@ -251,7 +251,7 @@ try {
   const traceHtml = await saved("Save report (HTML)");
   const traceHtmlText = traceHtml.bytes.toString("utf8");
   check(
-    traceHtml.name.startsWith("DEMO-chaintrail-report") && traceHtml.name.endsWith(".html") && traceHtmlText.startsWith("<!doctype html>") && traceHtmlText.includes("Content-Security-Policy") && !/<script/i.test(traceHtmlText),
+    traceHtml.name.startsWith("DEMO-OpenChainTrail-report") && traceHtml.name.endsWith(".html") && traceHtmlText.startsWith("<!doctype html>") && traceHtmlText.includes("Content-Security-Policy") && !/<script/i.test(traceHtmlText),
     "a saved trace saves its report as one HTML file that loads nothing",
   );
   check(traceHtmlText.includes(`<title>${DEMO}Trace report</title>`) && traceHtmlText.includes("Leads are leads, not proof") && /<h2[^>]*>/.test(traceHtmlText), "the HTML report has the trace report's title, headings and disclaimer");
@@ -282,7 +282,7 @@ try {
   check(!(await report.getByRole("checkbox", { name: /^Case notes/ }).isChecked()) && !(await report.getByRole("checkbox", { name: /^Notes on traces/ }).isChecked()), "notes written for oneself go into a report only when ticked");
   check(!(await report.locator(".report-scene").getByRole("checkbox").isChecked()), "the 3D picture is not in a report unless chosen");
   const casePdf = await pdfOf("Save as PDF");
-  check(casePdf.name.startsWith("DEMO-chaintrail-case-") && casePdf.doc.getPageCount() >= 3, "the case saves a PDF report with every trace");
+  check(casePdf.name.startsWith("DEMO-OpenChainTrail-case-") && casePdf.doc.getPageCount() >= 3, "the case saves a PDF report with every trace");
   check(casePdf.doc.getTitle() === `${DEMO}Case report: Colonial Pipeline ransom`, "the case report is titled with the case");
 
   // Resume: the case offers the trace left open, and opens it as it was left.
@@ -401,7 +401,7 @@ try {
   check(((await report.locator(".report-kept").textContent()) ?? "").includes("this part was left out: Method"), "leaving a part out is said before the report is made");
   const html = await saved("Save as HTML");
   const htmlText = html.bytes.toString("utf8");
-  check(html.name.startsWith("DEMO-chaintrail-case-") && html.name.endsWith(".html") && htmlText.startsWith("<!doctype html>"), "the case saves an HTML report");
+  check(html.name.startsWith("DEMO-OpenChainTrail-case-") && html.name.endsWith(".html") && htmlText.startsWith("<!doctype html>"), "the case saves an HTML report");
   // A picture would be in the file itself (the 3D scene as data), and a link goes only to a part of the same page.
   check(
     !/<script|<link|<iframe|\son[a-z]+=|url\(|@import|https?:\/\//i.test(htmlText) &&
@@ -449,7 +449,7 @@ try {
   const caseXlsx = await saved("Save as Excel");
   const caseXml = caseXlsx.bytes.toString("utf8");
   check(
-    caseXlsx.name.startsWith("DEMO-chaintrail-case-") &&
+    caseXlsx.name.startsWith("DEMO-OpenChainTrail-case-") &&
       caseXlsx.name.endsWith(".xlsx") &&
       caseXml.includes(`<dc:title>${DEMO}Case report: Colonial Pipeline ransom</dc:title>`) &&
       caseXml.includes("Left out of this report: Method.") &&
@@ -644,7 +644,7 @@ try {
     check(aboutSheets.get(page) === false && again.name === shortPdf.name, "a second press makes the report at once: the details are asked once for a trace");
   }
   check(
-    shortPdf.name.startsWith("DEMO-chaintrail-short-report") && shortPdf.doc.getPageCount() <= 2 && shortPdf.doc.getTitle() === `${DEMO}Short trace report`,
+    shortPdf.name.startsWith("DEMO-OpenChainTrail-short-report") && shortPdf.doc.getPageCount() <= 2 && shortPdf.doc.getTitle() === `${DEMO}Short trace report`,
     "the handover report is the short report, of two pages at most",
   );
   const handoverSaid = await page
@@ -675,7 +675,7 @@ try {
     check((await slow.locator(".handover-status").textContent()).match(/\d+ of \d+ checked/) === null, "and the report's line does not repeat it");
     check(!(await line.locator("details").evaluate((d) => d.open)) && (await line.locator("summary").textContent()) === "Why does it take this long?", "why it takes this long is behind a fold");
     const [early] = await Promise.all([slow.waitForEvent("download", { timeout: 15000 }), slow.getByRole("button", { name: "Save it now, without the check" }).click()]);
-    check(early.suggestedFilename().startsWith("DEMO-chaintrail-short-report"), "it can be saved at once, without waiting for the check");
+    check(early.suggestedFilename().startsWith("DEMO-OpenChainTrail-short-report"), "it can be saved at once, without waiting for the check");
     check(early.suggestedFilename().includes("-not-checked"), "and its name says it is not checked");
     let second = false;
     slow.on("download", () => (second = true));
@@ -739,7 +739,7 @@ try {
     await skipAbout(acct);
     check(await status("Checking the facts behind the answer; the report is saved when that ends"), "on an account trace the handover report starts with the check of the answer's facts, and says so");
     const quickCopy = await first;
-    check(quickCopy !== null && quickCopy.suggestedFilename().startsWith("DEMO-chaintrail-short-report"), "the report is saved as soon as that check is in");
+    check(quickCopy !== null && quickCopy.suggestedFilename().startsWith("DEMO-OpenChainTrail-short-report"), "the report is saved as soon as that check is in");
     let more = false;
     acct.on("download", () => (more = true));
     // The demo's check confirms nothing, and the line says so plainly: never "checked (Not checked)".

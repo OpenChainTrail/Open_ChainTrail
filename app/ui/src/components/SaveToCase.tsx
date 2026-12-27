@@ -123,7 +123,7 @@ export function SaveToCase({ save }: { save: Saveable }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const [done, setDone] = useState<{ id: string; title: string; trace: string } | null>(null);
+  const [done, setDone] = useState<{ id: string; title: string; trace: string; of: Saveable["view"] } | null>(null);
   // The form opens over the page (before: in the results panel its Save button was below the
   // edge of the window); the focus comes back to this button.
   const opener = useRef<HTMLButtonElement>(null);
@@ -165,31 +165,27 @@ export function SaveToCase({ save }: { save: Saveable }) {
     };
   }, [open, choice, save.view]);
 
+  // Saved, the way to the saved trace stands where the button stood: the row keeps its height, and
+  // the button no longer offers what has just been done (before: a line of its own under it).
+  const kept = done !== null && done.of === save.view ? done : null;
   const button = (
-    <button
-      type="button"
-      className="btn"
-      ref={opener}
-      onClick={() => {
-        setDone(null);
-        setOpen(true);
-      }}
-    >
-      Save to case…
-    </button>
+    <>
+      {kept && (
+        <>
+          <a className="btn saved-open" href={href({ page: "ctrace", id: kept.id, trace: kept.trace })} title={`Saved in case ${kept.title}`}>
+            <span aria-hidden="true">✓ </span>Open the saved trace
+          </a>
+          <span className="sr-only" role="status">
+            Saved in case {kept.title}.
+          </span>
+        </>
+      )}
+      <button type="button" className={kept ? "linklike small" : "btn"} ref={opener} onClick={() => setOpen(true)}>
+        {kept ? "Save again…" : "Save to case…"}
+      </button>
+    </>
   );
-  if (!open)
-    return (
-      <>
-        {button}
-        {done && (
-          <p className="small saved-note" role="status" style={{ flexBasis: "100%" }}>
-            Saved in case <a href={href({ page: "case", id: done.id })}>{done.title}</a>.{" "}
-            <a href={href({ page: "ctrace", id: done.id, trace: done.trace })}>Open the saved trace</a>
-          </p>
-        )}
-      </>
-    );
+  if (!open) return button;
 
   const submit = async () => {
     setBusy(true);
@@ -232,7 +228,7 @@ export function SaveToCase({ save }: { save: Saveable }) {
       // from its section has none of its own (they stay with the board's first trace).
       caseChanged(save.viewState === null ? withAbout : await movePictures(withAbout, added.id, key));
       setCurrentCase({ id, title: caseTitle });
-      setDone({ id, title: caseTitle, trace: added.id });
+      setDone({ id, title: caseTitle, trace: added.id, of: save.view });
       setOpen(false);
       setNote("");
       setTitle("");

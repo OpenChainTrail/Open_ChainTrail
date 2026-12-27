@@ -137,6 +137,8 @@
   /* Five tabs in a narrow board: they scroll sideways rather than widen the page. */
   min-width: 0;
   overflow-x: auto;
+  /* The tabs stand 1 px over the line under them: some browsers drew an upright scroll bar for it. */
+  overflow-y: hidden;
   scrollbar-width: thin;
   padding: 6px 12px 0;
   background: var(--surface);

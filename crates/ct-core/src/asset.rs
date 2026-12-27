@@ -24,10 +24,13 @@ impl Asset {
         }
     }
 
+    /// A token as its contract names itself. Whoever deployed the contract wrote the symbol, so what
+    /// it hides is written out ([`crate::text::given_name`]): it can neither turn round the text
+    /// beside it nor pass for another token.
     pub fn token(chain: Chain, contract: Address, symbol: &str, decimals: u8) -> Asset {
         Asset {
             chain,
-            symbol: symbol.to_string(),
+            symbol: crate::text::given_name(symbol),
             decimals,
             contract: Some(contract),
         }
@@ -192,6 +195,26 @@ mod tests {
         )
         .unwrap();
         assert_eq!(Asset::well_known(&usdc).unwrap().symbol, "USDC");
+    }
+
+    #[test]
+    fn a_token_that_hides_characters_in_its_name_shows_them() {
+        let at = |s: &str| {
+            let c = Address::parse(Chain::Tron, "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t").unwrap();
+            Asset::token(Chain::Tron, c, s, 6).symbol
+        };
+        assert_eq!(at("USDT"), "USDT");
+        assert_eq!(at("US\u{200B}DT"), "US<U+200B>DT");
+        assert_eq!(at("\u{202E}TDSU"), "<U+202E>TDSU");
+        // Whatever comes in, an imported case takes it.
+        for s in ["a\u{2067}b\nc", &"\u{202E}".repeat(500), &"é".repeat(500)] {
+            let shown = at(s);
+            assert_eq!(crate::text::hidden_char(&shown), None);
+            assert!(
+                shown.chars().count() <= crate::text::GIVEN_NAME_MAX + 1,
+                "{shown}"
+            );
+        }
     }
 
     #[test]

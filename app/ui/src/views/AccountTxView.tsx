@@ -347,8 +347,9 @@ export function AccountTxView({ chain, hash, own = false }: { chain: AccountChai
                           <td>
                             <div className="from-to">
                               <AccountWho chain={chain} address={t.from} label={t.from_label} short />
-                              <span aria-label="to" className="muted">
-                                →
+                              <span className="muted">
+                                <span aria-hidden="true">→</span>
+                                <span className="sr-only">to</span>
                               </span>
                               <AccountWho chain={chain} address={t.to} label={t.to_label} short />
                             </div>

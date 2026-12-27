@@ -273,6 +273,23 @@ spent alone or with the same company only in 80 of 100 spends.
    of the company: 108 on Ethereum (HitBTC 42, Bithumb 21, Bidesk 21, OKX 16, GMO Coin 4, Voyager 2, Kraken 1, HTX 1), Medium.
    Each one's newest payments were read once more from another source before they went in; OKX's turned out to be customers'
    deposit addresses and Bithumb's wallets for one coin each.
+   The study then read 240 days for the second sign and found 242 more. 240 are built in after the same reading: Bithumb 92,
+   OKX 76, Kraken 26, Bidesk 22, HitBTC 16, Upbit 4, HTX 2, GMO Coin 2. Two said to be MaskEX's stay out: each took one real
+   payment from it and passed it on. Three more Bithumb wallets went in beside them, one opened by a Bithumb wallet with
+   6,767 ether, one opened by that one, and one that trades a coin both ways with a Bithumb wallet on most days read.
 13. **Twelve more Bitcoin addresses by point 7's third sign** (spent together with three or more addresses of one company and with
    no other's): Binance 3, Coinbase 3, Gate 2, Bitvavo, Deribit, Belqi.net and bitFlyer one each. Names a person read on public
    pages the same evening agree for the six of Binance and Coinbase.
+14. **Wallets that addresses are emptied into right after their fee was paid.** Before a company empties a deposit address on
+   Ethereum it sends that address ether for the network fee. A wallet that five or more different addresses pay, right after a
+   named wallet of one company paid their fee, is that company's too (test 51: 297 right, none wrong, 14 companies; an earlier
+   form that counted one address once a day missed its bar with 4 wrong in 145). Ten built in, Medium: Upbit 4, Bithumb 3,
+   Paxos, BingX and Bitget one each.
+15. **Wallets that pay those fees.** The same seen from the other side, a wallet whose paid addresses then pay one company, missed
+   its bar of one wrong in 100 (120 right, 2 wrong). So it names nobody alone: of 70 found, the 37 are built in where also (a) wallets that
+   carry the company's name sent ether straight to it, half of all it got or five ether and more than any other company sent, and
+   (b) five or more of up to eight addresses it had paid were read and had sent coins to the company's named wallets. Nine of them
+   follow from a third party's name and stand in the `-reported` pack; BetFury's is Low, as the wallet that filled it is.
+   The other 33 stay out.
+16. **Two of Etherscan's tags corrected by the same reading.** One wallet tagged Binance is filled by Binance US and pays the fees
+   of addresses that pay Binance US; one tagged CoinDCX is filled by CoinW and pays those of CoinW's.

@@ -78,6 +78,43 @@ pub struct CachedAccount<P> {
 }
 
 impl<P: AccountProvider> CachedAccount<P> {
+    /// A transaction as kept, else as `ask` gives it (with the hash in its usual form).
+    async fn tx_kept_or<F>(
+        &self,
+        hash: &str,
+        ask: impl FnOnce(String) -> F + Send,
+    ) -> Result<(AccountTx, String)>
+    where
+        F: Future<Output = Result<(AccountTx, String)>> + Send,
+    {
+        let chain = self.inner.chain();
+        let hash = normalize_tx_hash(chain, hash)?;
+        let own = self.inner.history_source();
+        let chain_key = self.source_key();
+        let (c, k) = (chain_key.clone(), hash.clone());
+        if let Some(tx) = self
+            .lookup("tx", move |store| {
+                Ok(store.get_acct_tx(&c, &k)?.map(|r| r.value))
+            })
+            .await
+        {
+            return Ok((tx, own));
+        }
+        let (tx, source) = ask(hash.clone()).await?;
+        // Kept only under the source that gave it: another provider's answer (a fallback's,
+        // while this source did not answer) is served once and asked for again.
+        let deep = match &tx.block {
+            Some(b) if source == own => self.is_deep(b.height).await,
+            _ => false,
+        };
+        if deep {
+            let t = tx.clone();
+            self.save("tx", move |store| store.put_acct_tx(&chain_key, &hash, &t))
+                .await;
+        }
+        Ok((tx, source))
+    }
+
     pub fn new(inner: P, store: Store, policy: CachePolicy) -> Self {
         CachedAccount {
             inner,
@@ -290,32 +327,16 @@ impl<P: AccountProvider> AccountProvider for CachedAccount<P> {
     }
 
     async fn tx_sourced(&self, hash: &str) -> Result<(AccountTx, String)> {
-        let chain = self.inner.chain();
-        let hash = normalize_tx_hash(chain, hash)?;
-        let own = self.inner.history_source();
-        let chain_key = self.source_key();
-        let (c, k) = (chain_key.clone(), hash.clone());
-        if let Some(tx) = self
-            .lookup("tx", move |store| {
-                Ok(store.get_acct_tx(&c, &k)?.map(|r| r.value))
-            })
+        self.tx_kept_or(
+            hash,
+            |hash| async move { self.inner.tx_sourced(&hash).await },
+        )
+        .await
+    }
+
+    async fn tx_soon(&self, hash: &str) -> Result<(AccountTx, String)> {
+        self.tx_kept_or(hash, |hash| async move { self.inner.tx_soon(&hash).await })
             .await
-        {
-            return Ok((tx, own));
-        }
-        let (tx, source) = self.inner.tx_sourced(&hash).await?;
-        let deep = match &tx.block {
-            Some(b) => self.is_deep(b.height).await,
-            None => false,
-        };
-        // Kept only under the source that gave it: another provider's answer (a fallback's,
-        // while this source did not answer) is served once and asked for again.
-        if deep && source == own {
-            let t = tx.clone();
-            self.save("tx", move |store| store.put_acct_tx(&chain_key, &hash, &t))
-                .await;
-        }
-        Ok((tx, source))
     }
 
     async fn recent(&self, address: &Address, cursor: Option<&str>) -> Result<HistoryPage> {

@@ -94,6 +94,22 @@ pub fn visible(s: &str) -> String {
     out
 }
 
+/// The most characters kept of a name a contract gives itself.
+pub const GIVEN_NAME_MAX: usize = 64;
+
+/// A name somebody wrote into a contract (a token's symbol, a contract's name) as the program keeps
+/// it: hidden characters written out by [`visible`], and cut with "…" where it is longer than any
+/// real one. Cleaned where it is read, so every screen, file and saved case holds the same text.
+pub fn given_name(s: &str) -> String {
+    let shown = visible(s.trim());
+    if shown.chars().count() <= GIVEN_NAME_MAX {
+        return shown;
+    }
+    let mut cut: String = shown.chars().take(GIVEN_NAME_MAX).collect();
+    cut.push('…');
+    cut
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
