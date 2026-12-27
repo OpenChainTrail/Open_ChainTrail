@@ -5,8 +5,8 @@ title = "Services' wallets matched by how they work"
 source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md"
 publisher = "OpenChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
-as_of = "2026-12-26"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 2,608 addresses of 88 services."
+as_of = "2026-12-27"
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 2,728 addresses of 93 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -4673,4 +4673,236 @@ role = "wallet that collects customers' deposits"
 note = "All 31 deposit addresses seen emptied into it are also emptied into this service's labelled wallets, one wallet lends energy to both, and it got 975,116 dollars from MaskEX's labelled wallets. Low: 31 is few."
 tron = [
     "TFUKhbBPmDCmmCqzcXf5WjLwY9L4hPTFnq",
+]
+
+[[group]]
+entity = "Bitvavo"
+role = "address at the exchange"
+note = "Spent in one transaction together with 16 other addresses that carry this exchange's name in the built-in packs, and with no other company's (six days from 2025-11-12 to 2026-12-20). That sign was right 777 of 777 times on days not used to make it. It may be a customer's deposit address there or a wallet the exchange runs."
+bitcoin = [
+    "3Dd7dM9uRtsZwYwTrSF1pDQznyC8siDmeh",
+]
+
+[[group]]
+entity = "Deribit"
+role = "address at the exchange"
+note = "Spent in one transaction together with 7 other addresses that carry this exchange's name in the built-in packs, and with no other company's (six days from 2025-11-12 to 2026-12-20). That sign was right 777 of 777 times on days not used to make it. It may be a customer's deposit address there or a wallet the exchange runs."
+bitcoin = [
+    "bc1q89ff66g5ha0tu8fc6rwxk8s39wkdrsxeyjmu92",
+]
+
+[[group]]
+entity = "Gate"
+role = "address at the exchange"
+note = "Spent in one transaction together with 46 and 79 other addresses that carry this exchange's name in the built-in packs, and with no other company's (six days from 2025-11-12 to 2026-12-20). That sign was right 777 of 777 times on days not used to make it. It may be a customer's deposit address there or a wallet the exchange runs."
+bitcoin = [
+    "13ALE1N4shV3SZo3YRuT2RgVEVvsCwjPdx",
+    "1Hhq6JSNJY5d3M9JatUagAh3Xc2Z3Ba7Nn",
+]
+
+[[group]]
+entity = "Belqi.net"
+role = "address at the exchange"
+note = "Spent in one transaction together with 6 other addresses that carry this exchange's name in the built-in packs, and with no other company's (six days from 2025-11-12 to 2026-12-20). That sign was right 777 of 777 times on days not used to make it. It may be a customer's deposit address there or a wallet the exchange runs."
+bitcoin = [
+    "175j9LnSP6hYGzC5SVXWAwkQkuWV5wzyYe",
+]
+
+[[group]]
+entity = "bitFlyer"
+role = "address at the exchange"
+note = "Spent in one transaction together with 4 other addresses that carry this exchange's name in the built-in packs, and with no other company's (six days from 2025-11-12 to 2026-12-20). That sign was right 777 of 777 times on days not used to make it. It may be a customer's deposit address there or a wallet the exchange runs."
+bitcoin = [
+    "bc1qdl753ur9ucwa3cgfrud2nqvu7k69dykk3cwwx6g64a5szn3xw92sp8mc7a",
+]
+
+[[group]]
+entity = "Binance"
+role = "address at the exchange"
+note = "Spent in one transaction together with 127 other addresses that carry this exchange's name in the built-in packs, and with no other company's (six days from 2025-11-12 to 2026-12-20). That sign was right 777 of 777 times on days not used to make it. Everything they send goes to Binance. Arkham Intelligence's public page calls the last of them a Binance deposit address, so they are most likely one customer's addresses there, not Binance's own wallets."
+bitcoin = [
+    "12Qo6aZvrhP5ixS2U6V4KS2duMNSFc4hvf",
+    "155nANyaBGXsT75eAHofsMnjccE2m5wkQL",
+    "16LpFHisizBSMC9JUGEe3iEoAdxWAUg8Zq",
+]
+
+[[group]]
+entity = "Coinbase"
+role = "hot wallet"
+note = "Spent in one transaction together with 233 other addresses that carry this exchange's name in the built-in packs, and with no other company's (six days from 2025-11-12 to 2026-12-20). That sign was right 777 of 777 times on days not used to make it. They pay many different people. Arkham Intelligence's public pages name the last two Coinbase too."
+bitcoin = [
+    "3HEgqazcuGDcfiqwJzJWpRhEJg3qZ9S9WH",
+    "3CttAHwHSe7g3cEkkbKDVL2Rcr2Xd3qTrJ",
+    "3E2ooM7KktgQJ4HfTZm4RuhmXYABJdeThs",
+]
+
+[[group]]
+entity = "HitBTC"
+role = "hot wallet"
+note = "One address sent each of them the very same small sum of ether as five or more other addresses within minutes, and two or more of those already carry this exchange's name. That sign was right 364 of 366 times on wallets not used to make it. A second sign beside it: coins moved directly between each of them and other wallets that carry the exchange's name. They took coins in from many people and paid many others. The newest payments, read on 2026-12-27, fit that; they run from 2017-10-03 to 2019-05-07."
+ethereum = [
+    "0x03f1d0570f68cf4a3b4e37a5f1ed33677ec604f5",
+    "0x06b1cbf96399def227b332e50c4488210f3ee24f",
+    "0x0a0dc6e24850bdcac9bca0ad1a1db5ca12ef0e8d",
+    "0x0e92102e65d0ee677d36cee6c2252fec3545bfac",
+    "0x1178bf584198af5622ffb0dcaca8e7ff5c145585",
+    "0x131835da20cd80fdb1eeb3414167560676e1fe49",
+    "0x1d7ee47d637e7579ed36f9108e3c042ad2d8d612",
+    "0x233a6f96b68df94a6ed24f9db642e2a9f624a808",
+    "0x2f835046ab1832882c261252d697daf6c372847f",
+    "0x3cfd855107be5003997f67c25de91a29bd012049",
+    "0x48b6ce9197335b36b370f38472324f7b9d6541fe",
+    "0x49e176dac2ed196d8c9ffed3d2803bdf44c2b795",
+    "0x4b4ed711d7d7d4ef382a41eddbaf563b16b41955",
+    "0x58723fb719b5cdcc9298cd29cf9ce102f89264f0",
+    "0x5d7acd4eccb7a3d700a740cbcc0da1b5e0918e30",
+    "0x6a24af7278d938c54b59d16a367ae92ffe6cb3aa",
+    "0x6e3a812e4b19d8dd8c25a3e2e54a127b75ec7033",
+    "0x7745122fd6d0522d42b38366f4fcc0b587349475",
+    "0x7eab933093e3fb33fc8970f025f206eb39d2ffad",
+    "0x822f89a7345a8998eef17d8d218dee6ecc30ed30",
+    "0x898859a79bd6c2e28b3fed67818b92d9bb6b4ef7",
+    "0x8997363b2f8f23bd129ce59637790f6413c9dd11",
+    "0x92b1c6390e08b53e64741f9a00ed630ccd3ff623",
+    "0xa34bbcd9581c43a64ff4b6b9ddaeeaea19241e2d",
+    "0xa920f48c1c6edd4f2c1a80a83cd0a15a4bb73b83",
+    "0xaab1d783e46f19f43d053e4648a120745cc2ba68",
+    "0xc3f8bb4f386d6529fc44a745c93d880cc3726ebd",
+    "0xcc457037a6b2e73c5253e8183b28a8ef8e43fcdd",
+    "0xcd34538a45bc4555e4a6924bb79e4b52df4dd230",
+    "0xce89dd479a0830a7c5598c2214b3d237a53abb7b",
+    "0xd08dedcb3338a48979aa7f036cd45363edfa24a7",
+    "0xd4b54e242306609d4dc31fc0f4cb12e556f2f174",
+    "0xdd92e3cc6a927c7fe551aed1c1e48ec9684b64a1",
+    "0xe4f8139f65d4e917a46a51f24afa79fcd9bfe9fa",
+    "0xe9f6ce63c6b91c12b6249f76b477c257b6e6f727",
+    "0xeaafbe92a2e8d45d1ca4226e36702118908b5560",
+    "0xef34ac941bf2a0377d508789e05952c72f80288d",
+    "0xf6edd907c1bf71d062a2fd17244742500330556c",
+    "0xfd8c37978f99c6baebbd0b6e7da7edbcd16fcc5a",
+    "0xfed35591284bbec9d334aeb3b2f9003ab59e4b9d",
+    "0xff8cf03315d0d59803356056d55e60b822390710",
+    "0xffc060a8ed1812a5a8bc2d9e61f382fe2a5e6261",
+]
+
+[[group]]
+entity = "OKX"
+role = "customer deposit address"
+note = "One address sent each of them the very same small sum of ether as five or more other addresses within minutes, and two or more of those already carry this exchange's name. That sign was right 364 of 366 times on wallets not used to make it. A second sign beside it: coins moved directly between each of them and other wallets that carry the exchange's name. Nearly everything they send goes to OKX's wallets, so they are customers' deposit addresses there. The newest payments, read on 2026-12-27, fit that; they run from 2018-05-14 to 2026-11-17."
+ethereum = [
+    "0x12cff71edfc4e16eec6373f1fb37c5cf3ca71c19",
+    "0x1a347d756df70e063aba39bc2e7a22521fbc094e",
+    "0x1d0554c71edb1fbf8a8b2aaeac4e188010e191c5",
+    "0x360081d2508a9c8589161fe78c4bf19496f072a1",
+    "0x5db2650a4a12fb5f6a07909ccb38bb672af0f5b0",
+    "0x673731f7c7d8f2bb20e8f15d1ed8ae73fdb59f9b",
+    "0x67f8d00ea8a21b6c57e49fb7fbab43f48adc55ed",
+    "0x69c68c55b0fa1ccaf6c796c2abfa58bd41b44e71",
+    "0x8112640f77fc2c35e58c4e71acb3ade079a03160",
+    "0x81a68885d124e8f1b50a544fa80df39eb8014060",
+    "0x8469c5820973aa00893cfa66ef4bf5c0d6f78942",
+    "0x87f5fea5401a95cffcd0f726dbc4cb8d754dea01",
+    "0x982915ca9244fd4124b1593b430ee570d6b986d3",
+    "0x9bfd4fda6f442c774212f4bc26e04b9b4e25e1d6",
+    "0xb62f7849582201c0d744e053dc84b268787c09d3",
+    "0xe1111c674a9b798d07806ed67a33ac435342c58c",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "wallet for one coin"
+note = "One address sent each of them the very same small sum of ether as five or more other addresses within minutes, and two or more of those already carry this exchange's name. That sign was right 364 of 366 times on wallets not used to make it. A second sign beside it: coins moved directly between each of them and other wallets that carry the exchange's name. Each mostly holds one coin: it takes that coin in from many people and passes it on to a wallet of the same kind. The newest payments, read on 2026-12-27, fit that; they run from 2018-06-15 to 2026-12-26."
+ethereum = [
+    "0x0fd5acf3567409c76290528558a0f410aa8518be",
+    "0x1069fcc26bb25743c63be411200799741b015aa3",
+    "0x185ed39705afc5e0abda08173da6795a3d0dc22c",
+    "0x1f4724cd1a8c0720c390a2120b3bf5d204fc2d37",
+    "0x2a7d5ca2b4618bf3d4e8ab039ade593202bb5d8e",
+    "0x3bbb542990938e1fbaef8bdbf4c8750ae400e54a",
+    "0x59016f6d4b51f0aba2e9c7a714c7139ed30aa895",
+    "0x6ffff0e3e179fd499cef3d40113fbd3c147c49ba",
+    "0x7d46b1a7dec34f66e440ca0e968da2764c022fbd",
+    "0x8256d94ebb9e4db03d762ae921c713229212f4cc",
+    "0x8756af08866a6385e83604c24dc5217a5947653e",
+    "0x8b0edade52525c17cc8b3a4d301b0966e9dcbb89",
+    "0x929a66bd92bfc2e6349feb6a7a1d165bf81a5451",
+    "0x9f6b2d04be5d08782b1faf19e3a68c645ef4c634",
+    "0xa0bd21eec4b1f8c15919976c870bc9cca90fdba1",
+    "0xa525d7d9fa39ff89e26525ac42996c783ffb406c",
+    "0xc93115d7f25bbb8a4cf964743337d3769af9ac84",
+    "0xcdf2d4daa1f0ce63356905245ed67ab551a8538b",
+    "0xe3768fe7bcd64a51134f495643d4382553824a1d",
+    "0xef3554ae7f2312f183697747499d33a6909f0d50",
+    "0xf567fbface092ea9559a10763d1462b6b921a32f",
+]
+
+[[group]]
+entity = "Voyager"
+role = "hot wallet"
+note = "One address sent each of them the very same small sum of ether as five or more other addresses within minutes, and two or more of those already carry this exchange's name. That sign was right 364 of 366 times on wallets not used to make it. A second sign beside it: coins moved directly between each of them and other wallets that carry the exchange's name. Filled by Voyager's wallets, they paid hundreds of different people within weeks. The newest payments, read on 2026-12-27, fit that; they run from 2023-06-19 to 2023-08-02."
+ethereum = [
+    "0xd45a80bccae3e134457572913132a7fb6d5e7287",
+    "0xdbc810dada506997f6aadb07ddf07f388d1afae1",
+]
+
+[[group]]
+entity = "Bidesk"
+role = "customer deposit address"
+note = "One address sent each of them the very same small sum of ether as five or more other addresses within minutes, and two or more of those already carry this exchange's name. That sign was right 364 of 366 times on wallets not used to make it. A second sign beside it: coins moved directly between each of them and other wallets that carry the exchange's name. Nearly everything they send goes to Bidesk's wallets, so they are customers' deposit addresses there. The newest payments, read on 2026-12-27, fit that; they run from 2019-10-05 to 2021-12-20."
+ethereum = [
+    "0x1934c6bc7a1d6c4e0ff15d621ca72b39b0a25849",
+    "0x3f417c81be353f22a6884b63d05142b0b9c1bddb",
+    "0x5b81b136ca588abf0f7c6a2516e3cfd1590d45ad",
+    "0x7069306ef72f1c27c9cee4e8d7b0111c51d49d27",
+    "0x92680cf754ccfcb662559bfacf797da7f647fa86",
+    "0x9e0ca04a67230591828b6621782e250bc533e43e",
+    "0xabbe29ec4350897b50a89c36bf1e84d1c0db84c8",
+    "0xd0c7afcd62ecf08aa8df6f96eb7dbc71a107b65f",
+    "0xeb00578a04c98832b3dfc7f1dd5b0e7b7b98265c",
+]
+
+[[group]]
+entity = "Bidesk"
+role = "hot wallet"
+note = "One address sent each of them the very same small sum of ether as five or more other addresses within minutes, and two or more of those already carry this exchange's name. That sign was right 364 of 366 times on wallets not used to make it. A second sign beside it: coins moved directly between each of them and other wallets that carry the exchange's name. They pay and are paid by Bidesk's other wallets, and some of them pay customers. The newest payments, read on 2026-12-27, fit that; they run from 2019-10-07 to 2021-12-20."
+ethereum = [
+    "0x03114ab2bc6b300b2c63879e0bc6876f587138e7",
+    "0x07a2286c77cd3fd9981e1ffd1eab73572afba1cc",
+    "0x0a61aa840868377a1057cb952b2fd068b1e9a3b2",
+    "0x161a968ce6c947ccc3898eb04f6457bed5138a11",
+    "0x276b9fc4dd04f867ae9e247900584a5f187ca973",
+    "0x2e8b945e8fea881685b4df5069323abc22ae0bf2",
+    "0x375891040b5731f55214f6c34bd7bfb7bab4053d",
+    "0x5ce647b620adbb1de8e68baec0c96fff799794ed",
+    "0x66573af81647ec32f76496719d2f4298543188e0",
+    "0x9b24a301ecbf3d1c006e1d76bafda44b0f17b0a4",
+    "0xa38b80851314294f1a520a06f6dbd272cb8fd8c4",
+    "0xbd43eba4cda91377f7cd35277f2d28eb236bcf43",
+]
+
+[[group]]
+entity = "Kraken"
+role = "hot wallet"
+note = "One address sent it the very same small sum of ether as five or more other addresses within minutes, and two or more of those already carry this exchange's name. That sign was right 364 of 366 times on wallets not used to make it. A second sign beside it: coins moved directly between it and other wallets that carry the exchange's name. It takes coins in from and pays out to about 200 different people in its newest 300 payments each way. The newest payments, read on 2026-12-27, fit that; they run from 2026-02-25 to 2026-12-26."
+ethereum = [
+    "0x5cb4dea9f77b8459e52728c9b197f93fe79ef5b6",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet of the exchange"
+note = "One address sent it the very same small sum of ether as five or more other addresses within minutes, and two or more of those already carry this exchange's name. That sign was right 364 of 366 times on wallets not used to make it. A second sign beside it: coins moved directly between it and other wallets that carry the exchange's name. It pays and is paid by HTX's wallets alone. The newest payments, read on 2026-12-27, fit that; they run from 2023-09-26 to 2026-03-14."
+ethereum = [
+    "0xc03cedb42f626cee50520bf64b3526bac8765fd6",
+]
+
+[[group]]
+entity = "GMO Coin"
+role = "hot wallet"
+note = "One address sent each of them the very same small sum of ether as five or more other addresses within minutes, and two or more of those already carry this exchange's name. That sign was right 364 of 366 times on wallets not used to make it. A second sign beside it: coins moved directly between each of them and other wallets that carry the exchange's name. They are filled by GMO Coin's wallets and pay hundreds of different people. The newest payments, read on 2026-12-27, fit that; they run from 2019-02-08 to 2025-03-19."
+ethereum = [
+    "0x36d0731b4aaf3613bc16458857b45a6e7c722e5e",
+    "0x56349b759767b60ce24eeaa3730a3e8707b59e0f",
+    "0x78d45aa460af92fa388b25bd97c55420cf650f19",
+    "0xf34b14de6005db81d58118d2fbb47fa3cca40b50",
 ]

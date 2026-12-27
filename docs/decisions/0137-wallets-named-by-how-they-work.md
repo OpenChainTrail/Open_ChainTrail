@@ -260,8 +260,19 @@ spent alone or with the same company only in 80 of 100 spends.
    A second check, made from other days and by another reading: of 9,414 addresses that paid 0.02 ether or more into the groups,
    25 had also paid a named company's wallet on another day, and all 25 paid Upbit's. That check took the groups as a whole; each
    wallet by itself was opened on its group's day and moved ether with others of its group.
-   342 wallets and the reserve wallet are named, Medium. A wallet with fewer than 60 payees was left out (one). Whether the
-   same way of opening wallets names other exchanges' is not measured yet, so it is no rule.
+   342 wallets and the reserve wallet are named, Medium. A wallet with fewer than 60 payees was left out (one). Point 12 is
+   the rule for other exchanges.
 11. **Thirty-nine more moved Tron wallets**, by point 6's rule: HTX 26 (each with the day it was read in use), Okpay 7, BitoPro and
    Crypto Bot 2 each, WestWallet and MaskEX 1 each; Crypto Bot's and MaskEX's Low. On 98 weekly days the rule was right 194
    times and never wrong.
+12. **Wallets that get the same small sum together.** One address sends the very same sum of ether to five or more addresses within
+   minutes, those are at least half of what it sends then, and two or more of them already carry one company's name: the others
+   are that company's too. Written down first, then run once on senders not looked at before: 364 names right and 2 wrong, over
+   15 companies and 43 groups. The two wrong ones are one group whose names differ, where the rule stays silent in use. It finds
+   830 wallets without a name; only those with a second sign are built in, coins moved directly between them and another wallet
+   of the company: 108 on Ethereum (HitBTC 42, Bithumb 21, Bidesk 21, OKX 16, GMO Coin 4, Voyager 2, Kraken 1, HTX 1), Medium.
+   Each one's newest payments were read once more from another source before they went in; OKX's turned out to be customers'
+   deposit addresses and Bithumb's wallets for one coin each.
+13. **Twelve more Bitcoin addresses by point 7's third sign** (spent together with three or more addresses of one company and with
+   no other's): Binance 3, Coinbase 3, Gate 2, Bitvavo, Deribit, Belqi.net and bitFlyer one each. Names a person read on public
+   pages the same evening agree for the six of Binance and Coinbase.
