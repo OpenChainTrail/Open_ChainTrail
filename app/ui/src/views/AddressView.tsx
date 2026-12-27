@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { call } from "../api/client";
 import type { LabelView, TxBrief } from "../api/types";
 import { SourceLine } from "../components/Advanced";
-import { Btc, CategoryTag, ErrorBox, Id, LinkedCompanies, Loading, Meter, labelKind, useLoad } from "../components/bits";
+import { Btc, CategoryTag, CopyButton, ErrorBox, LinkedCompanies, Loading, Meter, labelKind, useLoad } from "../components/bits";
 import { KeyNameNote, SameKeyNote, VaultNote } from "../components/KeyName";
 import { Why } from "../components/Why";
 import { findOlderPayments, listNote, mergeRows, shownRows } from "../lib/addressPage";
@@ -175,9 +175,12 @@ export function AddressView({ address, own = false }: { address: string; own?: b
       <div className="page-inner">
         <header style={{ display: "grid", gap: 6 }}>
           <p className="muted small">Bitcoin address</p>
-          <h1 className="mono" style={{ fontSize: "var(--text-xl)" }}>
-            {address}
-          </h1>
+          <div className="page-id">
+            <h1 className="mono" style={{ fontSize: "var(--text-xl)" }}>
+              {address}
+            </h1>
+            <CopyButton text={address} />
+          </div>
           <p className="small">
             <a href={href({ page: "connect", addresses: [address] })}>Compare with other wallets</a>
           </p>
@@ -355,9 +358,6 @@ export function AddressView({ address, own = false }: { address: string; own?: b
                 </p>
               )}
             </section>
-            <p className="small muted">
-              <Id value={address} copy />
-            </p>
             <SourceLine chain="bitcoin" loaded={data} />
           </>
         )}

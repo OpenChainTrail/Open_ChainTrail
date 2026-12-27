@@ -37,6 +37,13 @@ export function senderText(t: Trace): string | null {
   return `Sent from an address ${said.join("; and from one ")}${more > 0 ? `; and from ${formatInt(more)} more with another label` : ""}. A lead, not proof of who holds it.${serviceSent(senders.map((l) => l.category))}`;
 }
 
+/** Which packs the sender's names are from, for "More about this answer". */
+export function senderPacks(t: Trace): string | null {
+  if (senderText(t) === null) return null;
+  const packs = new Set((t.source.view.label_notes?.senders ?? []).flatMap((l) => (l.claim.kind === "attribution" ? [`“${l.claim.source}”`] : [])));
+  return packs.size === 0 ? null : `The sender's name is from the label pack${packs.size === 1 ? "" : "s"} ${[...packs].join(", ")}.`;
+}
+
 /** A name such as "Bridgers" means nothing to somebody who only sees that it paid: what such a service
  * does, and what that says about their own payment. Said only where every labelled payer is one. */
 function serviceSent(categories: EntityCategory[]): string {
@@ -48,11 +55,12 @@ function serviceSent(categories: EntityCategory[]): string {
 
 const SENDERS_SHOWN = 3;
 
-/** `proof`: with what a label is not, where nothing after it says so. */
+/** `proof`: with what a label is not, where nothing after it says so, and the pack it is from (`senderPacks` says that
+ * where the line itself is in plain view). */
 export function labelWords(l: MLabelSeen, proof = true): string {
   const where =
     l.claim.kind === "attribution"
-      ? `, a label from the “${l.claim.source}” pack, ${CONFIDENCE_NAMES[l.claim.confidence].toLowerCase()} confidence`
+      ? `, a label ${proof ? `from the “${l.claim.source}” pack,` : "of"} ${CONFIDENCE_NAMES[l.claim.confidence].toLowerCase()} confidence`
       : "";
   return `labelled “${l.entity || categoryName(l.category)}” (${categoryName(l.category)}${where})${proof ? ": a lead, not proof of who holds it" : ""}`;
 }

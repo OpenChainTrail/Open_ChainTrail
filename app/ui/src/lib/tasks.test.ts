@@ -199,4 +199,21 @@ describe("work that keeps running when its page is left (ADR-0036 stage 6)", () 
     tasks.dismiss(kept.id);
     expect(tasks.take("k4")).toBeNull();
   });
+
+  it("forgets: what runs is stopped and its outcome not kept, and every kept outcome is dropped", async () => {
+    const tasks = new Tasks();
+    const done = work();
+    tasks.start(spec("done", done));
+    done.resolve("v");
+    await tick();
+    const running = work();
+    tasks.start(spec("running", running));
+    tasks.forget();
+    expect(tasks.list()).toMatchObject([{ key: "running", state: "stopping" }]);
+    expect(tasks.take("done")).toBeNull();
+    running.resolve("partial");
+    await tick();
+    expect(tasks.list()).toEqual([]);
+    expect(tasks.take("running")).toBeNull();
+  });
 });

@@ -3,7 +3,7 @@
 import type { Core, EdgeSingular, Position } from "cytoscape";
 import { labelHeight, labelWidth } from "../../lib/graph";
 import { MIN_READABLE_ZOOM, PAD, REFERENCE_CANVAS, STEEP_LABEL_RAD, type Tilted, amountOn, tiltedMeet, untilted } from "../../lib/graphFit";
-import { UNDER_MAIN } from "../../lib/mainRows";
+import { CORRIDOR, UNDER_MAIN } from "../../lib/mainRows";
 import { atTrueSize } from "./draw";
 import { combFits, inRows } from "./arrange";
 import { isSmall } from "./view";
@@ -216,12 +216,39 @@ function routeAroundNodesNow(cy: Core) {
     const s = e.source().position();
     const t = e.target().position();
     // A comb between two points too close for its turn (one was dragged there) runs straight.
-    if (!e.isLoop() && (e.hasClass("fan-in") || e.hasClass("fan-out")) && !combFits(e)) e.style("curve-style", "straight");
+    // So does a level one: it has no turn to make, and in a small view the turn's place can lie inside the start's own mark,
+    // where the library then draws no line at all.
+    if (!e.isLoop() && fanned(e) && (!combFits(e) || Math.abs(s.y - t.y) < 1)) e.style("curve-style", "straight");
     const steep = Math.abs(Math.atan2(t.y - s.y, Math.abs(t.x - s.x))) > STEEP_LABEL_RAD;
     if (steep !== e.hasClass("flat")) e.toggleClass("flat", steep);
   });
   /** The main route alone is drawn: every side line leaves it in the same curve. */
   const curved = cy.scratch("_mainOnly") === true;
+  // Side routes in blocks beside the first (lib/mainRows.ts): a line from the start to one of them runs level under the
+  // names of the main route, down beside the block, and level to its point.
+  const wrapped = (cy.scratch("_wrapped") as Map<string, number> | undefined) ?? new Map<string, number>();
+  const blockOf = (e: EdgeSingular): { k: number; out: boolean } | null => {
+    const [s, t] = [e.source(), e.target()];
+    const out = s.data("main") && !t.data("main");
+    const k = wrapped.get((out ? t : s).id());
+    return gaps && k !== undefined && Boolean(s.data("main")) !== Boolean(t.data("main")) ? { k, out } : null;
+  };
+  const last = Math.max(0, ...wrapped.values());
+  /** By block: the side its lines come from, clear of every caption of it. */
+  const besides = new Map<number, number>();
+  const names = Math.max(0, ...cy.nodes("[main]").map((n) => n.boundingBox({ includeLabels: true, includeOverlays: false }).y2));
+  if (last > 0)
+    edges.forEach((e) => {
+      const b = blockOf(e);
+      if (!b) return;
+      const [n, from] = b.out ? [e.target(), e.source()] : [e.source(), e.target()];
+      const box = n.boundingBox({ includeLabels: true, includeOverlays: false });
+      const dir = Math.sign(n.position().x - from.position().x) || 1;
+      const label = labelWidth(String(e.data("label") ?? ""));
+      const x = dir > 0 ? Math.min(box.x1, n.position().x - n.outerWidth() / 2 - label - SPOT_ROOM) - TURN_APART / 2 : Math.max(box.x2, n.position().x + n.outerWidth() / 2 + label + SPOT_ROOM) + TURN_APART / 2;
+      const at = besides.get(b.k);
+      besides.set(b.k, at === undefined ? x : dir > 0 ? Math.min(at, x) : Math.max(at, x));
+    });
   /** Where the lines of one comb turn, the same for all of them: as far out as the widest of their
    * points takes it. By the point they share. */
   const trunks = new Map<string, number>();
@@ -232,7 +259,7 @@ function routeAroundNodesNow(cy: Core) {
   };
   if (gaps)
     edges.forEach((e) => {
-      if (e.isLoop() || !fanned(e) || e.data("main") || !combFits(e)) return;
+      if (e.isLoop() || !fanned(e) || e.data("main") || !combFits(e) || blockOf(e)) return;
       const { key, x } = trunkOf(e);
       const at = trunks.get(key);
       trunks.set(key, at === undefined ? x : e.hasClass("fan-in") ? Math.max(at, x) : Math.min(at, x));
@@ -244,6 +271,8 @@ function routeAroundNodesNow(cy: Core) {
   const sweep = (e: EdgeSingular, straight: number): Swept | null => {
     const [sn, tn] = [e.source(), e.target()];
     const [s, t] = [sn.position(), tn.position()];
+    const block = blockOf(e);
+    if (block) return toBlock(e, block);
     // (Between two points off the main route a step this small would only be a kink in the line.)
     if (Math.abs(s.y - t.y) < (sn.data("main") || tn.data("main") ? 1 : 2) * NEARLY_LEVEL && straight === 0) return null;
     if (straight === 0 && e.data("label") && !curved) return null;
@@ -287,6 +316,23 @@ function routeAroundNodesNow(cy: Core) {
     }
     const best = (found as Swept | null)?.best ?? Infinity;
     return curved || best < straight || (best === straight && !e.data("label")) ? found : null;
+  };
+  const toBlock = (e: EdgeSingular, { k, out }: { k: number; out: boolean }): Swept => {
+    const [start, n] = out ? [e.source(), e.target()] : [e.target(), e.source()];
+    const [a, b] = [start.position(), n.position()];
+    const dir = Math.sign(b.x - a.x) || 1;
+    const under = meetsAt(start, e, true);
+    const [from, to] = [{ x: a.x + dir * halfAt(start, under), y: a.y + under }, { x: b.x - (dir * n.outerWidth()) / 2, y: b.y }];
+    // The first way down is the one the lines to the first block take, else half way to the next column.
+    const own = [...trunks].find(([key]) => key === `${out ? "out" : "in"} ${start.id()}`)?.[1];
+    const near = gaps!.map(([x]) => x!).filter((x) => dir * (x - a.x) > 0).sort((p, q) => dir * (p - q))[0];
+    const down = own ?? near ?? from.x + dir * TURN_APART;
+    const level = names + CORRIDOR * (last - k + 1);
+    const beside = besides.get(k)!;
+    const corners = [{ x: down, y: from.y }, { x: down, y: level }, { x: beside, y: level }, { x: beside, y: to.y }];
+    const way: Way = out ? { from, corners, to } : { from: to, corners: corners.reverse(), to: from };
+    const spot: Spot = out ? "tgt" : "src";
+    return { way, spot, lb: spotBox(e, way, spot) ?? null, best: 0 };
   };
   /** Draws a straight line with its amount beside one of its points, where that is clear. */
   const atOneEnd = (e: EdgeSingular, straight: number): boolean => {

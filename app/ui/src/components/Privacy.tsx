@@ -3,6 +3,7 @@ import { call } from "../api/client";
 import type { ForgetView, SettingsView } from "../api/types";
 import { setCurrentCase } from "../lib/cases";
 import { forgetOpenedTraces } from "../lib/openedTraces";
+import { tasks } from "../lib/tasks";
 import { ADDRESS_LABELS } from "../lib/labelUpdate";
 import { clearRecent } from "../lib/recent";
 import { href } from "../lib/route";
@@ -194,6 +195,8 @@ export function ForgetSection() {
     setError(null);
     setBusy(true);
     try {
+      // What runs is stopped and not kept: it would write what it reads back after this.
+      tasks.forget();
       const v = await call("data_forget", {});
       clearRecent();
       forgetOpenedTraces();
@@ -212,7 +215,7 @@ export function ForgetSection() {
       <h2 id="forget">Forget my data</h2>
       <p className="small" style={{ maxWidth: "75ch" }}>
         Deletes what OpenChainTrail keeps on its own: the cache of everything read from the chains, the log file, the
-        last finished traces it keeps to show again, the list of recent lookups, and which case you were working in. In a web browser, the pages you
+        last finished traces it keeps to show again, the list of recent lookups, and which case you were working in. A trace or check still running is stopped and not kept. In a web browser, the pages you
         opened stay in the browser's own history: clear that there, or use a private window. Your API keys, the proxy, your case files and your own labels are kept,
         and so are the address labels fetched from this project, which say nothing about you.
       </p>

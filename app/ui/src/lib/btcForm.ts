@@ -1,5 +1,6 @@
 // The Bitcoin trace form as a request (the trace page's, and a trace followed from a board, ADR-0074).
 
+import { pasteHint } from "./pasteHint";
 import type { TraceRequest } from "../api/types";
 import type { FieldError } from "./formError";
 import { extractId, looksLikeAccountAddress, looksLikeAddress, parseBtc } from "./format";
@@ -122,7 +123,7 @@ export function toRequest(f: FormState): TraceRequest | FieldError<BitcoinField>
       "txid",
       looksLikeAddress(txid)
         ? "That is an address, not a transaction id. Look it up with the search at the top to see its transactions, then trace one of them (or put the address in “or the address paid”)."
-        : "Enter a transaction id: 64 characters, 0–9 and a–f.",
+        : (pasteHint(txid) ?? "Enter a transaction id: 64 characters, 0–9 and a–f."),
     );
   if (f.vout.trim() && f.to.trim()) return bad("vout", "Fill in either the payment number or the recipient address, not both.");
   if (f.vout.trim() && !/^\d+$/.test(f.vout.trim())) return bad("vout", "The payment number must be a whole number (0, 1, 2…, in the order the transaction lists its outputs).");

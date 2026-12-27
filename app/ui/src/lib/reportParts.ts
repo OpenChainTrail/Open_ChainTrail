@@ -606,22 +606,22 @@ export function transferBlocks(t: Trace): Block[] {
   const flows = [...t.flows].sort((a, b) => a.hop - b.hop).slice(0, TRANSFER_ROWS);
   const rows = flows.map((f) => [
     String(f.hop),
-    `${f.txid}\n${f.time !== null ? formatUtc(f.time) : "time not known"}`,
+    f.txid,
     f.from ?? "",
     f.to ?? "",
     `${exactAmount(t, f.amount, f.asset)}${isAllocated(t, f) ? " (allocated)" : ""}${wholeLine(t, f.amount, f.transfer, f.asset)}`,
-    `${flowRoleText(f.role)}${changeAlsoEnd(t, f.role, f.to)}${f.peel ? "; peel step" : ""}`,
+    `${f.time !== null ? formatUtc(f.time) : "Time not known"}. ${flowRoleText(f.role)}${changeAlsoEnd(t, f.role, f.to)}${f.peel ? "; peel step" : ""}`,
   ]);
   if (printsWhole(rows)) out.push({ kind: "text", style: "small", text: wholeGuide(t) });
   out.push({
     kind: "table",
     columns: [
-      { title: "Step", width: 0.05, right: true },
-      { title: "Transaction and time (UTC)", width: 0.27, mono: true },
-      { title: "From", width: 0.2, mono: true },
-      { title: "To", width: 0.2, mono: true },
-      { title: "Traced amount", width: 0.14 },
-      { title: "What", width: 0.14 },
+      { title: "Step", width: 0.052, right: true },
+      { title: "Transaction", width: 0.283, mono: true },
+      { title: "From", width: 0.225, mono: true },
+      { title: "To", width: 0.225, mono: true },
+      { title: "Traced amount", width: 0.215 },
+      { title: "Time (UTC) and what it is", width: 0.17, under: true },
     ],
     rows,
   });

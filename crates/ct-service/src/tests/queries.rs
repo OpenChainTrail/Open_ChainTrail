@@ -134,6 +134,69 @@ async fn an_id_tron_could_not_be_asked_about_is_not_called_a_bitcoin_payment() {
     ));
 }
 
+/// A source that answers a single look-up at once ([`AccountProvider::tx_soon`]), and refuses the call a trace makes.
+struct SoonOnly(Down, ct_core::AccountTx);
+
+#[async_trait::async_trait]
+impl AccountProvider for SoonOnly {
+    fn name(&self) -> &str {
+        "soon"
+    }
+    fn chain(&self) -> Chain {
+        self.0.0
+    }
+    async fn tip_height(&self) -> ct_providers::Result<u64> {
+        self.0.tip_height().await
+    }
+    async fn account(&self, a: &Address) -> ct_providers::Result<ct_core::AccountSummary> {
+        self.0.account(a).await
+    }
+    async fn history(
+        &self,
+        a: &Address,
+        token: Option<&Address>,
+        cursor: Option<&str>,
+    ) -> ct_providers::Result<ct_core::HistoryPage> {
+        self.0.history(a, token, cursor).await
+    }
+    async fn tx(&self, hash: &str) -> ct_providers::Result<ct_core::AccountTx> {
+        self.0.tx(hash).await
+    }
+    async fn tx_soon(&self, _: &str) -> ct_providers::Result<(ct_core::AccountTx, String)> {
+        Ok((self.1.clone(), "soon".into()))
+    }
+    async fn recent(
+        &self,
+        a: &Address,
+        cursor: Option<&str>,
+    ) -> ct_providers::Result<ct_core::HistoryPage> {
+        self.0.recent(a, cursor).await
+    }
+}
+
+/// Somebody waits for a look-up: it takes the first source that answers, never the call that waits a slow one out.
+#[tokio::test]
+async fn a_look_up_does_not_wait_a_slow_source_out() {
+    use ct_trace::account::testing::{atx, eth, ether};
+    let t = atx(1, 100, 0, &eth(1), 21_000, &[(eth(1), eth(2), ether(), 5)]);
+    let s = service().with_account_provider(Box::new(SoonOnly(Down(Chain::Tron), t)));
+    let found = s
+        .resolve(ResolveRequest {
+            query: "b".repeat(64),
+        })
+        .await;
+    assert!(
+        matches!(
+            &found,
+            Ok(ResolveView::Transaction {
+                chain: Chain::Tron,
+                ..
+            })
+        ),
+        "{found:?}"
+    );
+}
+
 /// A rollup that cannot be read does not end the search, and is not answered with
 /// "Ethereum has no such transaction" (audit ER-13).
 #[tokio::test]

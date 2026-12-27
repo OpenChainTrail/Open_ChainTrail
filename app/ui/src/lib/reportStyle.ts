@@ -43,6 +43,7 @@ export const NODE_COLOURS: Record<NodeStyleKey, string> = {
   contract: "#5f5c00",
   service: "#4d6b7f",
   unidentified: "#3f4a63",
+  busy: "#523018",
   at_rest: "#2d6e8e",
   unexplored: "#73818d",
   transaction: "#6b4fa0",
@@ -58,8 +59,8 @@ export type BarTone = OutcomeGroup | "rest" | "label";
 export const BAR_COLOURS: Record<BarTone, string> = {
   exchange: NODE_COLOURS.exchange,
   service: NODE_COLOURS.service,
-  busy: NODE_COLOURS.unidentified,
-  batches: NODE_COLOURS.unidentified,
+  busy: NODE_COLOURS.busy,
+  batches: NODE_COLOURS.busy,
   contract: NODE_COLOURS.contract,
   mixer: NODE_COLOURS.mixer,
   flagged: NODE_COLOURS.sanctioned,

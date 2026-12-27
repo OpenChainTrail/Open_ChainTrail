@@ -541,10 +541,24 @@ impl Builder {
         let sources: Vec<&dyn FactSource> = sources_owned.iter().map(|s| s.as_ref()).collect();
         let tip = retry(|| reader.tip_height()).await? - 64;
 
+        // `CT_ONLY=<part of its key>`: only that address is read again, where a change of the
+        // trace made it read more than was kept; every other case stays as it was recorded.
+        let only = std::env::var("CT_ONLY").ok().filter(|o| !o.is_empty());
+        let kept: Option<CourtAccountCorpus> = match &only {
+            Some(_) => Some(read_gz(corpus::COURT_ACCOUNTS)?),
+            None => None,
+        };
         let mut cases = Vec::new();
         let mut excluded = Vec::new();
         for p in &population {
             let pkey = p.key();
+            if let (Some(only), Some(kept)) = (&only, &kept)
+                && !pkey.contains(only.as_str())
+            {
+                cases.extend(kept.cases.iter().filter(|c| c.key == pkey).cloned());
+                excluded.extend(kept.excluded.iter().filter(|e| e.key == pkey).cloned());
+                continue;
+            }
             if p.class != "account" {
                 excluded.push(Exclusion {
                     key: pkey,
@@ -572,7 +586,7 @@ impl Builder {
             }
         }
         let corpus = CourtAccountCorpus {
-            read: today(),
+            read: kept.map_or_else(today, |k| k.read),
             documents,
             population,
             cases,

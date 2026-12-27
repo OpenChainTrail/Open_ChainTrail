@@ -13,7 +13,7 @@ use ct_core::{
     HistoryPage, Label, LabelLookup, Transfer, TransferKind,
 };
 use ct_providers::{
-    AccountProvider, Payment, Payments, PaymentsAsked, Prices, ProviderError, TransfersPast,
+    AccountProvider, Moment, Payment, Payments, PaymentsAsked, Prices, ProviderError, TransfersPast,
 };
 
 use crate::testing::twin_key;
@@ -477,6 +477,7 @@ impl AccountProvider for MemoryAccount {
         address: &Address,
         token: &Address,
         n: u32,
+        before: Option<Moment>,
     ) -> Result<Option<TransfersPast>, ProviderError> {
         if !self.lists_from_an_offset {
             return Ok(None);
@@ -489,6 +490,7 @@ impl AccountProvider for MemoryAccount {
                 .filter(|x| {
                     (&x.from == address || &x.to == address)
                         && x.asset.contract.as_ref() == Some(token)
+                        && before.is_none_or(|m| x.block_height < m.block_height)
                 })
                 .map(|x| (t.hash.clone(), x.block_height))
         });
@@ -498,6 +500,7 @@ impl AccountProvider for MemoryAccount {
                 listed: n,
                 tx_hash,
                 block_height,
+                before: before.map(|m| m.block_height),
                 source: "memory".into(),
             }))
     }
@@ -861,8 +864,9 @@ impl AccountProvider for AccountRecorder<'_> {
         address: &Address,
         token: &Address,
         n: u32,
+        before: Option<Moment>,
     ) -> Result<Option<TransfersPast>, ProviderError> {
-        let past = self.inner.transfers_past(address, token, n).await?;
+        let past = self.inner.transfers_past(address, token, n, before).await?;
         if let Some(p) = &past {
             self.recording
                 .lock()
@@ -1024,12 +1028,13 @@ impl AccountProvider for AccountReplay {
         address: &Address,
         token: &Address,
         n: u32,
+        before: Option<Moment>,
     ) -> Result<Option<TransfersPast>, ProviderError> {
         Ok(self
             .recording
             .long_histories
             .get(&long_key(address, token))
-            .filter(|p| p.listed == n)
+            .filter(|p| p.listed == n && p.before == before.map(|m| m.block_height))
             .cloned())
     }
 

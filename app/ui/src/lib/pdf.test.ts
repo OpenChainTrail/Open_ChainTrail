@@ -163,9 +163,10 @@ describe("share bars", () => {
     expect(split).toBeGreaterThan(0);
   }, 120_000);
 
-  it("stay with the answer's sentence above them and the words under them, never either alone on a page", async () => {
+  it.each([1, 2])("stay with the answer's sentence above them and the words under them, never either alone on a page: %i small lines", async (many) => {
     const answer: Block = { kind: "callout", tone: "info", text: "84.92% stopped at a labelled address." };
     const caption: Block = { kind: "text", style: "small", text: "Shares of the traced amount." };
+    const captions = Array.from({ length: many }, () => caption);
     const after: Block = { kind: "heading", level: 2, text: "What comes next" };
     const page = async (blocks: Block[]) => (await renderPdfCounted({ title: "Test", footer: "Test", generatedAt: when, appVersion: null, blocks }, fontFiles())).headingPages;
     /** How many pieces of text the first page draws. */
@@ -177,7 +178,7 @@ describe("share bars", () => {
     let moved = 0;
     for (let n = 30; n <= 52; n++) {
       const lines = Array.from({ length: n }, () => line);
-      const pages = await rects([...lines, answer, bars, caption]);
+      const pages = await rects([...lines, answer, bars, ...captions]);
       const without = await rects([...lines, { kind: "pagebreak" }, line]);
       const drawn = pages.filter((r, k) => r > (without[k] ?? without[without.length - 1]!));
       // The sentence's tint and the bars are drawn on one page.
@@ -185,14 +186,14 @@ describe("share bars", () => {
       if (pages[0] === 1) moved++;
       else {
         // The caption did not go over alone: only the closing line for a screen reader may.
-        const words = (await wordsOnFirst([...lines, answer, bars, caption])) - n;
+        const words = (await wordsOnFirst([...lines, answer, bars, ...captions])) - n;
         all ??= words;
         expect(all - words, `after ${n} lines`).toBeLessThanOrEqual(pages.length - 1);
       }
     }
     expect(moved).toBeGreaterThan(0);
     // A heading over them goes with them.
-    expect(await page([after, ...Array.from({ length: 44 }, () => line), after, answer, bars, caption, after])).toEqual([1, 2, 2]);
+    expect(await page([after, ...Array.from({ length: 44 }, () => line), after, answer, bars, ...captions, after])).toEqual([1, 2, 2]);
   }, 120_000);
 });
 
@@ -242,6 +243,17 @@ describe("tags for a screen reader", () => {
     expect(made.pages).toBeGreaterThan(1);
     expect(outline(made.tags).match(/TH/g)).toHaveLength(2);
     expect(outline(made.tags).match(/TR/g)).toHaveLength(121);
+  });
+
+  it("prints a column marked so under its row, across the page, in the row's own tags", async () => {
+    const long = "Likely change returned to the sender (inferred, high confidence); the same address is also an end of this trace: two findings about one address, by different rules.";
+    const rows = Array.from({ length: 30 }, (_, i) => [`row ${i}`, String(i), long]);
+    const columns = (under: boolean) => [{ title: "Name", width: 0.43 }, { title: "Amount", width: 0.43 }, { title: "What", width: 0.14, under }];
+    const made = await render([{ kind: "table", columns: columns(true), rows }]);
+    expect(outline(made.tags).match(/TH/g)).toHaveLength(2);
+    expect(outline(made.tags).match(/TR/g)).toHaveLength(31);
+    const narrow = await render([{ kind: "table", columns: columns(false), rows }]);
+    expect(made.pages * 2).toBeLessThanOrEqual(narrow.pages);
   });
 
   it("gives a picture its words", async () => {

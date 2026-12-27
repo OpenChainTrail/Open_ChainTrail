@@ -13,6 +13,7 @@ export const GLYPHS: Partial<Record<NodeStyleKey, string>> = {
   service: "M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1",
   // A question mark: the owner is not known.
   unidentified: "M8.5 9a3.5 3.5 0 1 1 5 3.2c-.9.4-1.5 1.1-1.5 2V15.5M12 19v.1",
+  busy: "M8.5 9a3.5 3.5 0 1 1 5 3.2c-.9.4-1.5 1.1-1.5 2V15.5M12 19v.1",
   // Two lines crossing: funds shuffled with others'.
   mixer: "M3 7h4l10 10h4M3 17h4L17 7h4M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5",
   // Code braces: a contract nobody names.

@@ -41,6 +41,7 @@ export const SCENE_SHAPES: Record<DrawnStyle, SceneShape> = {
   contract: "diamond",
   service: "diamond",
   unidentified: "diamond",
+  busy: "diamond",
   at_rest: "cube",
   unexplored: "hollow",
   labelled: "hollow",

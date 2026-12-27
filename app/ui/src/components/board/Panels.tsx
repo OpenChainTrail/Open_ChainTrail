@@ -3,7 +3,7 @@
 // drawn while their tab is chosen; the findings tray is over every one of them, and a point of
 // the graph can be dragged onto it (`useNodeDrag`).
 
-import { type ComponentProps, Suspense, lazy, useRef } from "react";
+import { type ComponentProps, type ReactNode, Suspense, lazy, useRef } from "react";
 import type { BoardView } from "../../lib/boardView";
 import { drag, nodeDragged, targetAt } from "../../lib/findingDrop";
 import { isGroupId } from "../../lib/graph";
@@ -13,14 +13,25 @@ import { ErrorBoundary } from "../ErrorBoundary";
 import { FindingsTray } from "../FindingsTray";
 import type { GraphCanvas as GraphCanvasView } from "../GraphCanvas";
 import { Legend } from "../Legend";
-import { RiverView } from "../RiverView";
 import { RouteView } from "../RouteView";
 import type { Scene3DProps } from "../Scene3D";
 import { StoryView } from "../StoryView";
-import { TimelineView } from "../TimelineView";
 
 // The 3D view brings three.js with it: loaded when its tab is first opened (ADR-0043).
 const Scene3D = lazy(() => import("../Scene3D"));
+// Two views most traces are read without: each loads when its tab is first opened.
+const RiverView = lazy(() => import("../RiverView").then((m) => ({ default: m.RiverView })));
+const TimelineView = lazy(() => import("../TimelineView").then((m) => ({ default: m.TimelineView })));
+
+/** A view that loads when it is first opened; its code failing to load shows here, the other tabs stay usable. */
+function Later({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <ErrorBoundary>
+      <Suspense fallback={<p className="scene-loading" role="status">Opening {name}…</p>}>{children}</Suspense>
+    </ErrorBoundary>
+  );
+}
+
 /** The graph (Cytoscape and its layout) is a chunk of its own, loaded when a trace board first
  * shows: the start page and the other pages do not wait for it. */
 const GraphCanvas = lazy(() => import("../GraphCanvas").then((m) => ({ default: m.GraphCanvas })));
@@ -113,7 +124,7 @@ export function ViewPanels({
       {view === "river" && (
         <div className="route-layer river-layer" role="tabpanel" id={`${tabs}-river-panel`} aria-labelledby={`${tabs}-river`} tabIndex={-1}>
           {smallNote && <p className="small-trace-line">{smallLine(smallNote, "the River")}</p>}
-          {small ? <SmallTrace why={small} what="the River" onDraw={draw} /> : <RiverView trace={trace} lead={lead} onChooseLead={onChooseLead} />}
+          {small ? <SmallTrace why={small} what="the River" onDraw={draw} /> : <Later name="the River"><RiverView trace={trace} lead={lead} onChooseLead={onChooseLead} /></Later>}
         </div>
       )}
       {view === "space" && (
@@ -132,7 +143,7 @@ export function ViewPanels({
       )}
       {view === "timeline" && (
         <div className="route-layer timeline-layer" role="tabpanel" id={`${tabs}-timeline-panel`} aria-labelledby={`${tabs}-timeline`} tabIndex={-1}>
-          <TimelineView trace={trace} lead={lead} selected={selectedEdges} onSelect={onSelectEdge} />
+          <Later name="the Timeline"><TimelineView trace={trace} lead={lead} selected={selectedEdges} onSelect={onSelectEdge} /></Later>
         </div>
       )}
       {view === "route" && (

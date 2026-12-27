@@ -79,7 +79,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   the freeze route, a freezable token still at an address said first with what to do, `lib/freezeRoute.ts` and
   `components/FreezeRoute.tsx` on the address page and the Story, ADR-0084)
 - `crates/ct-store` – SQLite cache wrapping any provider (`CachedBitcoin`, `CachedAccount`)
-- `crates/ct-heuristics` – pure heuristics (CoinJoin, change, shape, services, clusters; `btc/deposit.rs` the Bitcoin
+- `crates/ct-heuristics` – pure heuristics (CoinJoin, change, shape, services; `btc/deposit.rs` the Bitcoin
   deposit-forwarding rule on one history page, ADR-0045: pages kept in `Recording::histories`, checked by the verifier;
   `btc/payout_chain.rs` a run of quick single-coin payments at one fee rate entered by a payment at another, ADR-0098:
   "possibly a service's payout chain", always Low, never a stop, said beside a forward Bitcoin trace by
@@ -498,6 +498,11 @@ Rough guide (name the current models in chat; no model IDs in the repository):
 - A look-up seen working (ADR-0155): `lib/lookingUp.ts`, `components/LookingUp.tsx` (the demo's `&lookup=<ms>`); several sources of one answer
   `ct-providers/src/race.rs` (`tx_soon` for a single look-up, never a trace), `ProviderError::DayUsedUp`; a contract's own name cleaned by `ct_core::text::given_name`;
   a document's short name `lib/documented.ts`, `shortLabel`; "Draw: main route, every route, every point" in `components/board/Tools.tsx`; the short report's two print sizes `TIGHT` in `lib/pdf.ts`
+- An address over the history limit read in part (ADR-0158): where the traced money had left it within the movements read, the trace goes on and says so
+  (`lib/readInPart.ts`, error-rate row `deposit-court-accounts-eth`); only a history too short to show that stops. "Forget my data" ends the work under way first
+  (`ct-service/src/work.rs`, `forget` in `lib/tasks.ts`). `lib/pasteHint.ts` says what is wrong with a paste; `whoToTell` in `lib/nextSteps.ts` whom to tell where
+  no exchange is named; a table column marked `under` prints as a line under its row in the PDF; a graph too wide to read is wrapped into blocks (`placeWrapped`
+  in `lib/mainRows.ts`, ADR-0116 addendum)
 - `docs/ARCHITECTURE.md` names every rule file; `tools/check_architecture.py` fails CI when one is missing there or a named file is gone
 - The payment a report opens with: `ct-service/src/start_payment.rs`, `lib/reportPayment.ts`; the build that made it,
   `lib/madeWith.ts`; a saved trace's facts check kept beside it, `ct-service/src/cases/kept_check.rs` (bound to the result and

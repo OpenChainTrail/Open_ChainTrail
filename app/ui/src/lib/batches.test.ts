@@ -3,7 +3,8 @@ import type { TraceView } from "../api/types";
 import trace from "../../fixtures/synthetic-btc_trace_batches.json";
 import { isBatchPayer, leadCategory } from "./leadNames";
 import { fromBtc, leadMeaning } from "./model";
-import { endingKind, nextSteps } from "./nextSteps";
+import { endingKind, nextSteps, whoToTell } from "./nextSteps";
+import { nodeStyleKey } from "./meaning";
 import { traceBlocks } from "./report";
 import { outcomeGroup, storyAnswer } from "./story";
 
@@ -26,6 +27,13 @@ describe("an end at a wallet that pays many people in batches", () => {
     const said = [storyAnswer(t).headline, leadMeaning(t, end), ...nextSteps(t, end).steps, JSON.stringify(traceBlocks(view))].join(" ");
     expect(said).not.toMatch(/[Uu]nidentified service|looks like a service|behaves? like a service|[Ll]ikely service|busy wallet/);
     expect(said).toMatch(/pays many people in batches/);
+  });
+
+  it("has the same name and colour on the graph, and the answer says whom to tell", () => {
+    const point = t.graph.nodes.find((n) => n.lead?.index === 0)!;
+    expect(point.label).toBe("Wallet that pays many people in batches");
+    expect(nodeStyleKey(point)).toBe("busy");
+    expect(whoToTell(t)).toMatch(/^Who to tell/);
   });
 
   it("asks nobody to suggest a public name: it may be a private person's", () => {

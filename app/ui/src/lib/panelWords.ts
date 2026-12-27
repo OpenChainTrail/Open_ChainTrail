@@ -32,7 +32,7 @@ export function ruleWords(t: Trace, advanced: boolean): { term: string; rule: st
   if (advanced) return { term: "Allocation", rule: `${RULE_NAMES[t.rule]}${t.rule === "pro_rata" ? " (default)" : ""}` };
   if (!t.leads.some((l) => isAllocated(t, l))) return null;
   const certain = mostlyCertain(t);
-  if (certain) return { term: "Mixed money", rule: `${certain} is certain, the rest are estimated shares` };
+  if (certain) return { term: "Mixed money", rule: `${certain} of the amount is certain, the rest is an estimated share` };
   return { term: "Mixed money", rule: t.rule === "pro_rata" ? "amounts are estimated shares" : `amounts are shares by the ${RULE_NAMES[t.rule]} rule` };
 }
 
@@ -41,7 +41,7 @@ export function sharesLine(t: Trace, advanced: boolean): string {
   if (t.chain !== "bitcoin" && t.rule === "poison") return "Amounts are upper bounds";
   if (advanced) return "Amounts are shares";
   const certain = mostlyCertain(t);
-  return certain ? `Mixed money: ${certain} is certain, the rest are estimated shares` : "The money was mixed: amounts are estimates";
+  return certain ? `Mixed money: ${certain} of the amount is certain, the rest is an estimated share` : "The money was mixed: amounts are estimates";
 }
 
 /** How many of a summary bar's leads: at Standard the places they are at, as the Story counts. */

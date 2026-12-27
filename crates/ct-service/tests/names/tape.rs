@@ -8,6 +8,7 @@
 //! read again, never judged.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
 use std::future::Future;
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -18,8 +19,8 @@ use ct_core::{
 };
 use ct_providers::bitcoin::AddressStart;
 use ct_providers::{
-    AccountProvider, BitcoinProvider, Payments, PaymentsAsked, Prices, ProviderError, Result,
-    TransfersPast, TxsBetween,
+    AccountProvider, BitcoinProvider, Moment, Payments, PaymentsAsked, Prices, ProviderError,
+    Result, TransfersPast, TxsBetween,
 };
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -342,8 +343,23 @@ impl AccountProvider for TapedAccount {
         address: &Address,
         token: &Address,
         n: u32,
+        before: Option<Moment>,
     ) -> Result<Option<TransfersPast>> {
-        taped!(self, self.chain, transfers_past(address, token, n))
+        // Without a moment the key is the one of the tapes made before it could be given.
+        let mut key = format!(
+            "{} transfers_past {} {} {n}",
+            self.chain,
+            arg(address),
+            arg(token)
+        );
+        if let Some(m) = &before {
+            write!(key, " before {} {}", m.block_height, m.time).expect("a string takes it");
+        }
+        let live = self
+            .live
+            .as_ref()
+            .map(|p| p.transfers_past(address, token, n, before));
+        self.tape.answer(key, live).await
     }
     async fn payments_between(&self, asked: &PaymentsAsked) -> Result<Payments> {
         taped!(self, self.chain, payments_between(asked))

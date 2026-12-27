@@ -81,7 +81,7 @@ describe("the look past a sweep made by itself (ADR-0077 addendum)", () => {
     const one = { ...t, leads: t.leads.map((l, i) => (i === ex ? { ...l, hops: 1, equiv: t.shareBase } : l)) };
     const said = autoLookLine(one);
     expect(said.reached).toBe(true);
-    expect(said.line).toMatch(/^Looked one step further: it was swept into a wallet labelled .+ \(a label, not proof\)\.$/);
+    expect(said.line).toMatch(/^Looked one step further: (.+) likely runs it\. It was swept into a wallet labelled \1 \(a label, not proof\)\.$/);
     expect(said.line).toContain(t.leads[ex]!.title);
     expect(said.text).toContain("likely runs the deposit address");
     // Paid on to several places: no holder is named.

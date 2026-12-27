@@ -57,6 +57,12 @@ describe.each(Object.entries(THEMES))("the colours' roles, %s", (_, t) => {
       for (const other of ["amber", "n-labelled", "trail"]) expect(apart(t.route!, t[other]!, eye), `route and ${other}, ${name}`).toBeGreaterThanOrEqual(8);
   });
 
+  it("tells a busy wallet from a likely service, an end not followed and a labelled end, for a colour-blind eye too", () => {
+    for (const paper of [t.paper!, t.surface!]) expect(contrast(rgb(t["n-busy"]!), rgb(paper))).toBeGreaterThanOrEqual(3);
+    for (const [name, eye] of Object.entries(EYES))
+      for (const other of ["n-unidentified", "n-unexplored", "n-labelled", "n-exchange", "n-crime"]) expect(apart(t["n-busy"]!, t[other]!, eye), `busy and ${other}, ${name}`).toBeGreaterThanOrEqual(6);
+  });
+
   it("keeps the lines and outlines off the chosen route, and a small view's thin lines, at 3:1 or more", () => {
     for (const paper of [t.paper!, t.surface!])
       for (const line of [t.muted!, t.trail!]) expect(contrast(over(rgb(line), rgb(paper), DIM_LINE_OPACITY), rgb(paper))).toBeGreaterThanOrEqual(3);

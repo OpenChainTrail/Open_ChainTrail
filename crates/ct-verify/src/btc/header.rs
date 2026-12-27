@@ -214,6 +214,18 @@ mod tests {
         assert!(parse(&hex::decode(GENESIS).unwrap()).is_ok());
     }
 
+    /// One step over the easiest target is over it: the limit is Bitcoin's own, not a round number near it. The
+    /// target is refused before the work is looked at, so no work has to be found for it here.
+    #[test]
+    fn the_easiest_target_is_bitcoins_own() {
+        for bits in [0x1d01_0000u32, 0x1e00_ffff, 0x1f00_ffff] {
+            let mut b = hex::decode(GENESIS).unwrap();
+            b[72..76].copy_from_slice(&bits.to_le_bytes());
+            let e = parse(&b).unwrap_err();
+            assert!(e.contains("easier than Bitcoin allows"), "{bits:08x}: {e}");
+        }
+    }
+
     #[test]
     fn targets_from_bits() {
         assert_eq!(target(0x1d00ffff).unwrap(), pow_limit());

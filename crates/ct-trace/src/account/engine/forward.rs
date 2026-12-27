@@ -29,7 +29,15 @@ impl AccountTracer<'_> {
         if !self.ensure_history(key, named).await {
             return;
         }
+        // Rule 4c: a history read in part is replayed only where that part holds all that
+        // matters: every traced inflow, and the traced funds leaving again.
+        if self.keys[key].cut.is_some() && !self.left_in_part(key) {
+            let end = self.past_the_limit(key);
+            self.terminate(key, end);
+            return;
+        }
         if !exempt
+            && self.keys[key].cut.is_none()
             && let Some(history) = self.keys[key].history.clone()
             && let Some(end) = self.deposit_check(key, &history).await
         {
@@ -46,6 +54,48 @@ impl AccountTracer<'_> {
         }
         self.replay_forward(key).await;
         self.park(key);
+    }
+
+    /// Whether the part read of a history past the limit shows all the traced funds leaving
+    /// (rule 4c): every traced inflow below the hop limit arrived within it, and what the rule
+    /// leaves there where it ends is less than the smallest branch followed. Movements after it
+    /// cannot change where the funds went before, and all of them together carry less than a
+    /// branch the trace would leave out anyway.
+    fn left_in_part(&self, key: &Held) -> bool {
+        let Some(cut) = self.keys[key].cut else {
+            return true;
+        };
+        let max_hops = self.config.max_hops;
+        let colours: Vec<Colour> = self.keys[key]
+            .colours
+            .iter()
+            .filter(|c| c.hop < max_hops)
+            .cloned()
+            .collect();
+        if colours.iter().any(|c| c.pos.block_height >= cut) {
+            return false;
+        }
+        let history = self.keys[key].history.as_deref().unwrap_or_default();
+        let events: Vec<Event> = self
+            .forward_timeline(key, history, &colours)
+            .iter()
+            .map(|(_, e, _)| *e)
+            .collect();
+        let alloc = allocate(&events, colours.len(), self.config.rule);
+        let equivs = Equivalents::new(&colours, &alloc);
+        let rest = sat_sum((0..colours.len()).map(|ci| equivs.of(ci, usize::MAX)));
+        rest == 0 && alloc.end.iter().all(|(_, a)| *a == 0) || rest < self.min_amount
+    }
+
+    /// What is still at a key whose history was read in part, counted as a branch below the
+    /// minimum: it is one, whichever later payments took it.
+    pub(super) fn set_small_rest(&mut self, key: &Held, rest: u128) {
+        let old = std::mem::replace(&mut self.keys[key].small_rest, rest);
+        self.stats.below_threshold = self
+            .stats
+            .below_threshold
+            .saturating_sub(old)
+            .saturating_add(rest);
     }
 
     /// Reports traced inflows at the hop limit as "not followed".
@@ -148,6 +198,10 @@ impl AccountTracer<'_> {
         // What is still held.
         let rest_amount = sat_sum(alloc.end.iter().map(|(_, a)| *a));
         let rest_equiv = sat_sum((0..colours.len()).map(|ci| equivs.of(ci, usize::MAX)));
+        if self.keys[key].cut.is_some() {
+            self.set_small_rest(key, rest_equiv);
+            return;
+        }
         let rest_certain = bounds.last().copied().unwrap_or(0).min(rest_amount);
         self.set_rest(
             key,

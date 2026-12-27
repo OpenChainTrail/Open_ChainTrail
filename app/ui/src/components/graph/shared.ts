@@ -101,6 +101,8 @@ export interface GraphCanvasProps {
 export interface Stood {
   at: Positions;
   words: unknown;
+  /** Its side routes in blocks of their own then (`Rows.wrapped`): their lines go round the others. */
+  wrapped?: unknown;
   /** The view then: a step back that brings or takes many points brings it too. None
    * where it was only opened where a larger graph had been left. */
   camera?: { zoom: number; pan: Position };

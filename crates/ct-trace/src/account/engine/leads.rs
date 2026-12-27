@@ -16,6 +16,7 @@ impl AccountTracer<'_> {
     /// Ends a key: every traced inflow (forward) or traced outflow (backward) goes into one lead.
     pub(super) fn terminate(&mut self, key: &Held, how: Terminate) {
         let asset = self.key_asset(key);
+        self.set_small_rest(key, 0);
         let st = &self.keys[key];
         let items: Vec<Colour> = match self.config.direction {
             Direction::Forward => st.colours.clone(),
@@ -267,6 +268,15 @@ impl AccountTracer<'_> {
         })
     }
 
+    /// How a key followed whatever its activity ends when its history is longer than the limit.
+    pub(super) fn past_the_limit(&self, key: &Held) -> Terminate {
+        Terminate::Unexplored(StopReason::Error(format!(
+            "the address has more than {} movements of {}{HISTORY_LIMIT_END}",
+            self.config.max_history,
+            self.key_asset(key).symbol
+        )))
+    }
+
     /// Loads the key's history once; ends the key if it cannot be loaded or is too long. A
     /// history past the limit is a likely service's (busy wallet), except at an `exempt`
     /// address (the start, or a wallet labelled as a perpetrator's or a person's): there it is
@@ -280,9 +290,11 @@ impl AccountTracer<'_> {
             self.terminate(key, Terminate::Unexplored(StopReason::Budget));
             return false;
         }
-        match self.history(key).await {
+        let in_part = exempt && self.config.direction == Direction::Forward;
+        match self.read_history(key, in_part).await {
             Ok(h) => {
                 let state = &mut self.keys[key];
+                state.cut = h.cut;
                 state.history = Some(h.events);
                 state.unlisted = h.unlisted;
                 state.unaddressed = h.unaddressed;
@@ -293,14 +305,8 @@ impl AccountTracer<'_> {
                 false
             }
             Err(None) if exempt => {
-                self.terminate(
-                    key,
-                    Terminate::Unexplored(StopReason::Error(format!(
-                        "the address has more than {} movements of {}{HISTORY_LIMIT_END}",
-                        self.config.max_history,
-                        self.key_asset(key).symbol
-                    ))),
-                );
+                let end = self.past_the_limit(key);
+                self.terminate(key, end);
                 false
             }
             Err(None) => {

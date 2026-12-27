@@ -80,3 +80,12 @@ An old-against-new comparison found eight places where the build before this dec
    Colonial Pipeline it is still smaller than it was before this decision: the main route's days and the room under
    it take height, and a larger picture would cost a step of the route or a third page.
 8. `e2e/lines.e2e.mjs` checks 1 to 6 on six demo traces, three of them also after a change.
+
+## Addendum (2026-12-27): a graph too wide to read is wrapped into blocks
+1. "Show every route" on a payment to 117 addresses drew one column of about ninety points: fitted to the window, four or five of them
+   could be read, and the rest was found by scrolling. Where a column would be taller than the canvas can show, its points now stand in
+   blocks beside each other (`placeWrapped` in `app/ui/src/lib/mainRows.ts`), with a corridor of `CORRIDOR` between blocks for the lines.
+2. The lines to a block run through its corridor and enter each point from the side, as before; none runs through a point or an amount.
+3. The graph opens on all of it (down to `WRAPPED_ZOOM`), so every ending is in view at once: colour and size say what is there, and a
+   closer look brings the names. The main route alone, and every graph that fitted before, are drawn as they were.
+4. `lib/mainRows.test.ts` and `e2e/drawn.e2e.mjs` hold it, the second at three widths.

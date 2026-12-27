@@ -14,7 +14,7 @@
 
 import { CAPTION_UNITS, MIN_CAPTION_PX, labelHeight, labelWidth } from "./graph";
 import { layoutAnswer } from "../components/layoutWork";
-import { type Rows, placeRows } from "./mainRows";
+import { type Rows, placeRows, placeWrapped } from "./mainRows";
 
 export interface Box {
   x1: number;
@@ -327,7 +327,8 @@ export function layoutToFit(nodes: readonly FitNode[], edges: readonly FitEdge[]
   const first = main ? ROWS[1]! : USUAL.nodeSep;
   const usual = set(first);
   const fits = (at: Positions) => fitsReadable(nodes, at, canvas);
-  if (main && nodes.length > SMALL_GRAPH_NODES) return spaceOut(nodes, usual);
+  if (main && nodes.length > SMALL_GRAPH_NODES)
+    return spaceOut(nodes, main.wrapped ? placeWrapped(nodes, edges, main, first, (at) => fitZoom(extentOf(nodes, at), REFERENCE_CANVAS)) : usual);
   if (nodes.length > TIGHTEN_MAX_NODES || fits(usual)) return spread(nodes, usual, REFERENCE_CANVAS);
   let best = usual;
   // The amounts of sloping lines between the captions; where that is too wide, over them (only

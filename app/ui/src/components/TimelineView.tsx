@@ -10,7 +10,7 @@ import type { Trace } from "../lib/model";
 import { lineName } from "../lib/names";
 import { storyAnswer, duration } from "../lib/story";
 import { timelineLayout } from "../lib/timeline";
-import { useWidth } from "./RiverView";
+import { useWidth } from "./useWidth";
 
 const NAMES = 210;
 /** A caption cut to the room it has (about 6.5 px a character), so it never runs into a name or past the edge. */

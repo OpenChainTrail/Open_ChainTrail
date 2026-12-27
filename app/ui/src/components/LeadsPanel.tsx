@@ -42,6 +42,7 @@ import { useAdvanced } from "../lib/level";
 import { ListingNotice } from "./LabelNotes";
 import { type Outcome, storyAnswer, wayLabel, wayLeads } from "../lib/story";
 import { plural } from "../lib/format";
+import { readInPartLines } from "../lib/readInPart";
 
 /** React keys for the small branches: a coin or address can be listed twice (reached on two
  * branches), so the position is part of the key; the list is never reordered in place. */
@@ -150,7 +151,7 @@ function LeadRow({
         {lead.category && <span>{leadCategory(lead)}</span>}
         {lead.stopLabel && <span>Label: {categoryName(lead.stopLabel.category)}</span>}
         {saysConfidence(lead) && <Meter confidence={lead.confidence} />}
-        <Basis claim={lead.claim} />
+        {saysConfidence(lead) && <Basis claim={lead.claim} />}
         {isAllocated(trace, lead) && (
           <span
             className="tag-allocated"
@@ -365,13 +366,14 @@ export function outcomeColour(t: Trace, o: Outcome): string {
       return categoryColor("mixer");
     case "origin":
       return originColour(t);
-    // A contract and a busy wallet are two outcomes: each has its own colour.
+    // A contract, a wallet nobody has named and a likely service each have their own colour.
     case "contract":
       return "var(--n-contract)";
-    case "flagged":
-    case "service":
     case "busy":
-    case "batches": {
+    case "batches":
+      return "var(--n-busy)";
+    case "flagged":
+    case "service": {
       const cats = new Set(o.leads.map((i) => t.leads[i]!.category ?? "unknown_service"));
       return cats.size === 1 ? categoryColor([...cats][0]!) : categoryColor(o.group === "flagged" ? "scam" : "unknown_service");
     }
@@ -1060,6 +1062,7 @@ export function LeadsPanel({
             ` ${acct.stats.shortfalls} time${acct.stats.shortfalls === 1 ? "" : "s"} an address paid out more than its history shows it received (rewards, withdrawals or other credits that are not transfers): those amounts count as other funds, and amounts from there are allocations.`}
           {(acct.stats.unlisted_placed ?? 0) > 0 &&
             ` At ${acct.stats.unlisted_placed} address${acct.stats.unlisted_placed === 1 ? "" : "es"}, ether the data source does not list (paid by contracts) was placed by the address's balance at blocks: ${forward ? "what is not traced funds counts as other funds there." : "what the traced funds took from it ends there, since who paid it is not listed."}`}
+          {readInPartLines(t).map((line) => ` ${line}`)}
         </p>
         </details>
       )}

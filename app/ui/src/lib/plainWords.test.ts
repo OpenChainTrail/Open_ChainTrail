@@ -1,18 +1,24 @@
 // What the reports and the copied text say about a name's confidence, whom to write to and who asks for money.
 import { describe, expect, it } from "vitest";
 import type { TraceView, Verification } from "../api/types";
+import ethSeveral from "../../fixtures/synthetic-eth_trace_several.json";
 import colonial from "../../fixtures/btc_trace_colonial.json";
+import alloutputs from "../../fixtures/btc_trace_alloutputs.json";
 import silkroad from "../../fixtures/btc_trace_silkroad.json";
 import exchange10 from "../../fixtures/eth_trace_exchange10.json";
 import tronForward from "../../fixtures/synthetic-tron_trace_forward.json";
+import tronInPart from "../../fixtures/tron_trace_in_part.json";
+import { isBusyOnly } from "./leadNames";
 import { csvCell } from "./format";
 import { buildDisplay } from "./graph";
-import { toTrace, weakLabelled } from "./model";
-import { RECOVERY_SCAM, nextSteps, recordsFrom, requestLetter, warnsOfRecovery } from "./nextSteps";
+import { saysConfidence, toTrace, weakLabelled } from "./model";
+import { RECOVERY_SCAM, nextSteps, recordsFrom, requestLetter, warnsOfRecovery, whoToTell } from "./nextSteps";
 import { nameNotChecked, traceReport } from "./report";
+import { storyAnswer } from "./story";
 import { OWN_NOTES, REPORT_SECTIONS } from "./reportSections";
 import { COMPACT_SERVICES, shortReport, shortRequestBlocks } from "./reportShort";
 import { routeTable } from "./routeTable";
+import { leadMarks } from "./spoken";
 
 const ten = toTrace(exchange10 as never);
 const tron = toTrace(tronForward as never);
@@ -93,5 +99,59 @@ describe("a cell that starts like a formula", () => {
   it("is plain text, in full-width signs too", () => {
     for (const c of ["=1+1", "＝1+1", " ＠SUM(A1)", "＋1", "－1"]) expect(csvCell(c)).toBe(`'${c}`);
     expect(csvCell("-0.5")).toBe("-0.5");
+  });
+});
+
+describe("a busy wallet nobody has named", () => {
+  it("has its own colour and its own name on the graph of every chain", () => {
+    for (const v of [alloutputs, tronInPart]) {
+      const t = toTrace(v as never);
+      const busy = t.graph.nodes.filter((n) => !n.seed && n.lead && isBusyOnly(t.leads[n.lead.index]!));
+      expect(busy.length).toBeGreaterThan(3);
+      const drawn = new Map(buildDisplay(t, { minShareBp: 0, simplify: false, expanded: new Set(), keep: new Set(), keepEdges: new Set() }).elements.map((e) => [e.data.id, e]));
+      const points = busy.flatMap((n) => drawn.get(n.id) ?? []);
+      expect(points.length).toBeGreaterThan(3);
+      for (const e of points) {
+        expect(String(e.classes).split(" ")).toContain("busy");
+        expect(`${e.data.label} ${e.data.said}`).toMatch(/[Bb]usy wallet/);
+        expect(`${e.data.label} ${e.data.said}`).not.toMatch(/Likely service/);
+      }
+    }
+  });
+});
+
+describe("whom to tell", () => {
+  it("is said where the trace names no exchange, and not beside one, in a documented case or going backward", () => {
+    const inPart = toTrace(tronInPart as never);
+    expect(whoToTell(inPart)).toContain("report the theft where thefts are reported in your country");
+    expect(whoToTell(ten)).toBeNull();
+    expect(whoToTell(toTrace(colonial as never))).toBeNull();
+    expect(whoToTell({ ...inPart, direction: "backward" })).toBeNull();
+    expect(whoToTell(inPart, "service")).toBeNull();
+  });
+  it("is not said beside an exchange among the smaller ends either", () => {
+    const inPart = toTrace(tronInPart as never);
+    const last = inPart.leads.length - 1;
+    const small = { ...inPart.leads[last]!, kind: { kind: "endpoint" as const }, category: "exchange" as const, title: "Reached: Kraken", claim: { kind: "attribution" as const, source: "ex-kraken", confidence: "medium" as const, url: null, as_of: null } };
+    const with1 = { ...inPart, leads: [...inPart.leads.slice(0, last), small as never] };
+    expect(storyAnswer(with1).way?.category).not.toBe("exchange");
+    expect(whoToTell(with1)).toBeNull();
+  });
+  it("an end not followed carries no mark of how sure it is", () => {
+    const several = toTrace(ethSeveral as never);
+    const ends = several.leads.filter((l) => l.kind.kind === "unexplored" && l.claim.kind === "fact");
+    expect(ends.length).toBeGreaterThan(0);
+    for (const l of ends) {
+      expect(saysConfidence(l)).toBe(false);
+      expect(leadMarks(several, l).join(" ")).not.toMatch(/Certain|On-chain fact/);
+    }
+    // Nor in the report's table of leads, beside the dash for its confidence.
+    const v = structuredClone(alloutputs) as unknown as TraceView;
+    for (const l of v.report.leads) if (l.kind.kind === "unexplored") l.claim = { kind: "fact" };
+    const table = traceReport(v).blocks.find((b) => b.kind === "table" && b.columns.some((c) => c.title === "Basis") && b.columns.some((c) => c.title === "Confidence"));
+    const rows = table?.kind === "table" ? table.rows.map((r) => r.map(String)) : [];
+    const open = rows.filter((r) => r.includes("–"));
+    expect(open.length).toBeGreaterThan(0);
+    for (const r of open) expect(r.at(-1)).toMatch(/^Amount (allocated|on-chain)$/);
   });
 });
