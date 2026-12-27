@@ -326,3 +326,18 @@ spent alone or with the same company only in 80 of 100 spends.
    This was no frozen test: the rule was shaped on the same row. What it had not been shown is three wallets the US sanctions list
    added in August 2025, the only ones of its new addresses there that collect deposits; it found all three, one with a single sign.
    54 more wallets stay out. No customer is named or listed.
+22. **A collecting wallet named by who pays its depositors' fees, on Ethereum.** One address of a company gives its one-use deposit
+   addresses the ether they need, so the wallet they are emptied into collects for that company, also where that wallet is an account
+   at another exchange. On 98 single days, 2020 to 2026, the sign was right for all 124 wallets that already had a name (counted once, not
+   frozen beforehand). Payers of fees that also pay customers are left out. 44 are in: Medium where one address paid for 40 in 100 or
+   more of the payers, otherwise Low. Fifteen are a company's own address at another one (SimpleSwap at Binance and KuCoin, WazirX and
+   Voyager at Binance, BitoPro at FTX); the label names the company the customers dealt with and says where the address is. Four are
+   Garantex's of 2020 and 2021, which raises its earlier main wallet to Medium: it paid the fees of all four. Read the other way, from a named
+   collecting wallet to who pays its depositors' fees (81 of 81 right), three fee payers of Pionex, Bitunix and BloFin are in too.
+23. **Busy deposit addresses at exchanges.** 20 or more addresses pay it in a day, and on every day read, two or more, 95 in 100 or more
+   of the money goes on to one company's wallet. A frozen test on new days found 35 at the right company and one that was another firm's
+   account there, too few cases for the 100 it asked, so it did **not** pass as a sign of ownership. It is therefore used only for what
+   the money itself shows: "busy deposit address at X", with the note that it may be another company's account. 221 are in, two of them
+   Low because the wallet they pay has only a likely name.
+24. **15 more around named wallets**, each with its partners read: two or more signs, or everything it got sent on to the company's hot wallet. The
+   latter can also be a customer's deposit address, and the label says so. Five are Low. Trading desks that deal with several of these companies stay unnamed.

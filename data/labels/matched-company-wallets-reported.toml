@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are Arkham Intelligence's, read from its public pages by a person)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it (facts, attributed to it; ADR-0135, ADR-0137)"
 as_of = "2026-12-27"
-description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 140 addresses of 29 services."
+description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 149 addresses of 29 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -774,4 +774,86 @@ role = "hot wallet"
 note = "Around 9 December 2026 2 payees, private wallets that a named wallet of the company had been paying, were paid from this one instead (old: 0xd47a1bdc6872ad2fd16e50149baa9924c653e624). It also paid 124 others that the old one had paid. The same reading was right for all 79 wallets that already had a name. The old wallet also filled it, 108 times in the days read. Read on 7 days of the public ledger copy, 2026-11-14 to 2026-12-12."
 ethereum = [
     "0x407c05fa442d8058b5d841059acad2bed82c4545",
+]
+
+[[group]]
+entity = "AlphaPo or CoinsPaid"
+category = "payment_processor"
+role = "address at AlphaPo or CoinsPaid: its own collecting wallet, or a customer's deposit address there"
+note = "738 addresses paid it, and all of it went on in 1,127 payments to the company's wallet 0x407c05fa442d8058b5d841059acad2bed82c4545. Read on 3 days of the public ledger copy, 9 December 2026 to 12 December 2026."
+ethereum = [
+    "0x0cd7e522a19ed0a4e4f9c4e9ecc9e8e80c7871a3",
+]
+
+[[group]]
+entity = "AlphaPo or CoinsPaid"
+category = "payment_processor"
+role = "wallet between two of the company's"
+note = "83 of every 100 dollars came from AlphaPo's named wallet 0xd47a1bdc6872ad2fd16e50149baa9924c653e624, and 97 of every 100 went to 0x407c05fa442d8058b5d841059acad2bed82c4545. Read on 5 days of the public ledger copy, 14 November 2026 to 10 December 2026."
+ethereum = [
+    "0xe43cc3d23b5884e4eab88acb0be0acac124bd2eb",
+]
+
+[[group]]
+entity = "AlphaPo or CoinsPaid"
+category = "payment_processor"
+confidence = "low"
+role = "wallet that probably collects customers' deposits"
+note = "1,664 addresses paid it. It shares 16 of 181 payees with a named wallet of the company and took over one private payee from it, so this is only likely. Read on 4 days of the public ledger copy, 8 October 2025 to 5 November 2025."
+ethereum = [
+    "0x38e6dccd5b81444e09fdbbf1c74ff70031123a4c",
+]
+
+[[group]]
+entity = "BVNK"
+category = "payment_processor"
+role = "address at BVNK: its own collecting wallet, or a customer's deposit address there"
+note = "Bitso and one unnamed address filled it, and all of it went on to two wallets of BVNK. Read on 5 days of the public ledger copy, 5 February 2026 to 27 March 2026."
+ethereum = [
+    "0xbe0ce8a53689fb3742717fa9d1b4757b0611da24",
+]
+
+[[group]]
+entity = "BC.Game"
+category = "gambling"
+role = "hot wallet"
+note = "87 of 283 addresses that paid it and 54 of 429 that it paid had dealt with the company's named wallets too. Read on 3 days of the public ledger copy, 23 February 2024 to 16 March 2024."
+ethereum = [
+    "0x81cb6180028ad99d42a3a8d14dd14ebe9d2bdce7",
+]
+
+[[group]]
+entity = "AlphaPo or CoinsPaid"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "One address of the company, 0x30238b895c21fb98d8f776ebbfa7a149d6d1d01e, had given 97 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 2 days, 19 March 2026 to 14 April 2026). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0xd4a4a1b5bf403f1a431cb5cd6bd1bcf17764f05e",
+]
+
+[[group]]
+entity = "Cwallet"
+category = "wallet_service"
+role = "wallet that collects customers' deposits"
+note = "One address of the company, 0x935d2e470284fb536227a76a723f96a94efae6a9, had given 97 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 27 July 2026). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0x74855838eddc26a72ddff2928d09004f6767c67a",
+]
+
+[[group]]
+entity = "Cwallet"
+category = "wallet_service"
+role = "wallet that collects customers' deposits"
+note = "One address of the company, 0x935d2e470284fb536227a76a723f96a94efae6a9, had given 47 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 8 November 2026). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0xc940782cf7b274d9d9b112c070435b0b6c748f46",
+]
+
+[[group]]
+entity = "Gamdom"
+category = "gambling"
+role = "busy deposit address at Gamdom"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name Gamdom. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and Gamdom knows whose it is. Read on 98 single days of the public ledger copy; seen between 5 December 2025 and 14 April 2026."
+ethereum = [
+    "0x580450dff316ae00d0fbef9621a304020a046ce2",
 ]
