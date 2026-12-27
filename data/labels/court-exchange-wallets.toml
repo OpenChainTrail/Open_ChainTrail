@@ -382,3 +382,154 @@ caution = "OpenChainTrail's own match, not the filing's statement: the filing na
 source = "https://storage.courtlistener.com/recap/gov.uscourts.txed.240115/gov.uscourts.txed.240115.1.1.pdf"
 note = "E.D. Tex. 6:25-cv-00336 (affidavit filed 2025-08-27), paragraph 33: \"four (4) transactions that were sent from Kraken account\" (a number, not stored) to an unhosted address the affidavit prints, \"totaling approximately 1,978,000 USDT\", 2024-10-29 to 2024-11-04; no hash is printed. On Tron that address received USDT four times in those days in sums of that size, 491,000, 498,000, 496,000 and 493,000 (1,978,000 together), each from this address (first transaction 4b671f50b20fe8303d0a01a0db0ef35a48491d255724e5876dc7f90dbd97a4de); the second address of the same paragraph was paid from it too, 2024-11-05 to 2024-11-13. In those weeks this address made about 100 USDT payments to some 90 receivers in two and a half hours, the pattern of an exchange's payout wallet; by 2026 it is nearly unused, so the label holds for 2024 and may not hold later. Matched by amounts and dates, not by a printed hash. An allegation, not a finding; that the exchange's wallet sent a customer's withdrawal is how exchanges pay out."
 tron = ["TTd9qHyjqiUkfTxe3gotbuTMpjU8LEbpkN"]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://www.lcso.org/notices/api/notices/692f111e2a07e0eb2e044b26"
+note = "Forfeiture complaint in the Fifth Judicial Circuit, Lake County, Florida (35-2025-CA-002640), General Allegations 5 to 8: a tracing tool gave the address to Binance, and Binance's answer \"identified the suspect address as being a personal account\". An allegation, not a finding; the account number and the person named are not stored."
+bitcoin = [
+    "19Wn1g6uQTXHYwLJGqEsJTKVejtqHdaz9p",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://www.lcso.org/notices/api/notices/685d8ab580f8525ae4070234"
+note = "Forfeiture complaint in the Fifth Judicial Circuit, Lake County, Florida (filed 2025-06-26), paragraphs 11 to 12: the address \"is a hosted address attributed to the Binance exchange\", and Binance identified it as one customer's account. An allegation, not a finding; the account number and the person named are not stored."
+bitcoin = [
+    "1NZkurTP6QmBfYxF1orGetVTotwfPS2z6m",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://www.lcso.org/notices/api/notices/685c03a31b617794090de1f7"
+note = "Forfeiture complaint in the Fifth Judicial Circuit, Lake County, Florida (filed 2025-06-12), paragraphs 9 to 10: \"a hosted address attributed to a different exchange called, Binance\", which identified it as one customer's account. An allegation, not a finding; the account number and the person named are not stored."
+bitcoin = [
+    "1HmwxAQPW79irGDwBtUppVnLGFxy4YVVCh",
+]
+
+[[group]]
+entity = "Bitget"
+confidence = "medium"
+role = "deposit address of a Bitget customer account"
+source = "https://www.lcso.org/notices/api/notices/685c03a31b617794090de1f7"
+note = "Forfeiture complaint in the Fifth Judicial Circuit, Lake County, Florida (filed 2025-06-12), paragraphs 9 to 10: \"a hosted address attributed at the Bitget exchange\", which identified it as one customer's account. An allegation, not a finding; the account number and the person named are not stored."
+bitcoin = [
+    "16L4vRF1NpYZVtjZNccLmetURt3naCAaAa",
+]
+
+[[group]]
+entity = "Coinbase"
+confidence = "medium"
+role = "deposit address of a Coinbase customer account"
+source = "https://www.lcso.org/notices/api/notices/69f2199b4d4b0589140565f7"
+note = "Forfeiture complaint in the Fifth Judicial Circuit, Lake County, Florida (filed 2026-04-27), paragraphs 10 to 15: a tracing tool gave the address to Coinbase, and Coinbase's answer identified it as one customer's account. An allegation, not a finding; the account number and the person named are not stored."
+bitcoin = [
+    "3Ch7ohWTMnaKU3LVoYCzGeTqPTmcGWFjZd",
+]
+
+[[group]]
+entity = "Coinbase"
+confidence = "low"
+role = "deposit address of a Coinbase customer account"
+caution = "Named in a US court filing on the word of a tracing tool only. The filing does not say that the exchange confirmed this address, and a filing is an allegation, not a finding."
+source = "https://www.lcso.org/notices/api/notices/69f2199b4d4b0589140565f7"
+note = "Forfeiture complaint in the Fifth Judicial Circuit, Lake County, Florida (filed 2026-04-27), paragraph 10: a tracing tool gave the address to Coinbase. The answer from Coinbase that the complaint quotes names another address only. An allegation, not a finding; the account number and the person named are not stored."
+bitcoin = [
+    "3M2iWbsn8vLghno35JQ8W4ATHqJxUhp1BU",
+    "3FYHVkni6y8wB7kzo5VRCF9TAv6AFzyM2A",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.iasd.92096/gov.uscourts.iasd.92096.1.0.pdf"
+note = "S.D. Iowa 4:25-cv-00348 (complaint filed 2025-09-16), paragraphs 69 to 72: Binance confirmed the account and gave its user number. An allegation, not a finding; the account number and the person named are not stored."
+bitcoin = [
+    "1FcGG22A9awagBbP5s3CGvS1C2DRYTQhLy",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.vaed.588110/gov.uscourts.vaed.588110.1.0.pdf"
+note = "E.D. Va. 1:26-cv-00015 (complaint filed 2026-01-05), paragraphs 29, 30, 34, 35 and 40: \"Binance records indicate that\" the Bitcoin and the Tron address are associated with Binance accounts; the Ethereum address is given to the same account as the Tron one. An allegation, not a finding; the account number and the person named are not stored."
+bitcoin = [
+    "1nYyc25uYH8vGABe27gZDTv9iMPhiqMQ4",
+]
+ethereum = [
+    "0x80d0430c69864b1d9f058daa98688351be498831",
+]
+tron = [
+    "TBJJJGgNBs8tFNEMMMfTAF6BiYAftSGdMT",
+]
+
+[[group]]
+entity = "KuCoin"
+confidence = "low"
+role = "deposit address of a KuCoin customer account"
+caution = "Named in a US court filing on the word of a tracing tool only. The filing does not say that the exchange confirmed this address, and a filing is an allegation, not a finding."
+source = "https://storage.courtlistener.com/recap/gov.uscourts.vaed.588110/gov.uscourts.vaed.588110.1.0.pdf"
+note = "E.D. Va. 1:26-cv-00015 (complaint filed 2026-01-05), paragraph 27: three addresses, \"all of which are associated with accounts at KuCoin\". The complaint does not quote KuCoin's records. An allegation, not a finding; the account number and the person named are not stored."
+bitcoin = [
+    "3KYL1jDixS149bheiRPBRAbnLSbt6J9fVB",
+    "3DqutLtu1Z8t8ih5qwxLTSxNsrrfX85ADV",
+    "36M8t7mozCsWUB5H5ACpVEQswqBNeG899C",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "medium"
+role = "deposit address of a OKX customer account"
+source = "https://www.secretservice.gov/sites/default/files/reports/2025-06/Verified-Complaint-25-cv-1907.pdf"
+note = "D.D.C. 1:25-cv-01907 (complaint filed 2025-06-18), paragraphs 45 and 178 to 186: deposit addresses of five of the 144 accounts OKX itself brought to the investigators' notice. Read on Ethereum on 2026-12-27: each received USDT in the months the complaint states. An allegation, not a finding; the account number and the person named are not stored."
+ethereum = [
+    "0x7f2de657ab21f269ea8e37eea1a9245af6d2e669",
+    "0x3d60b144585958fcf0887ec7f3e0fa9eaeacb82a",
+    "0x6f7b333af41dffe89c10820243327a71d1926b0f",
+    "0xb7306f55e4832b3e687784784cd163519084c0dc",
+    "0x029b12327a9b5b1964d3da841a376c9934d5bbf4",
+]
+
+[[group]]
+entity = "MEXC"
+confidence = "medium"
+role = "deposit address of a MEXC customer account"
+source = "https://www.justice.gov/d9/2024-07/affidavit_paxful_redacted_24-08113-adm.pdf"
+note = "Affidavit for a seizure warrant, D. Kan. 24-mj-08113-ADM (2024), paragraphs 24 to 32: records from MEXC tie each address to an account there. An allegation, not a finding; the account number and the person named are not stored."
+bitcoin = [
+    "3JF1vVxH8ZoReNrmaRbQXrvgJyszQoEefN",
+    "3K5GR5XkeusbY28QfFWB9S6sDZJbgQZKT6",
+]
+ethereum = [
+    "0x9e627bb47ca34f85ed05b6d7978b70e5c2d21ce6",
+    "0xe3cc3affb10b83bbc405ad9d0b7870e7b4e1e1f7",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://www.justice.gov/d9/2024-07/affidavit_paxful_redacted_24-08113-adm.pdf"
+note = "Affidavit for a seizure warrant, D. Kan. 24-mj-08113-ADM (2024), paragraphs 38 to 39: \"according to records provided by Binance\", a \"Binance deposit address\". An allegation, not a finding; the account number and the person named are not stored."
+bitcoin = [
+    "1KDVni5ocXL9gbAZXmjDHvaowAYZeaa8xE",
+]
+
+[[group]]
+entity = "Paxful"
+confidence = "medium"
+role = "deposit address of a Paxful customer account"
+source = "https://www.justice.gov/d9/2024-07/affidavit_paxful_redacted_24-08113-adm.pdf"
+note = "Affidavit for a seizure warrant, D. Kan. 24-mj-08113-ADM (2024), paragraphs 35 and 40: a \"Paxful deposit address\", and an address the affidavit says a Paxful account controls. An allegation, not a finding; the account number and the person named are not stored."
+bitcoin = [
+    "32D4pk4nkiaY4NMpeJi47drz9cNCwdmbqw",
+    "3QGWYbm8qpLpqSCMZp3RWipqa8Rwymc2ni",
+]

@@ -372,3 +372,211 @@ bitcoin = [
     "1BADznNF3W1gi47R65MQs754KB7zTaGuYZ",
     "1BBqjKsYuLEUE9Y5WzdbzCtYzCiQgHqtPN",
 ]
+
+[[group]]
+entity = "Defendant property, D.D.C. 1:24-cv-02828"
+category = "hack"
+role = "defendant property (paragraph 13 of a forfeiture complaint)"
+source = "https://regmedia.co.uk/2024/10/07/deribit_hack_court_documents.pdf"
+note = "Complaint filed 2024-10-04: USDT in five Tron addresses, alleged to be proceeds of an exchange theft the complaint attributes to North Korean actors. An allegation, not a judgment."
+tron = [
+    "TF3JRez3XpJJYDCJ4hPtA1BTyxRurYsHTd",
+    "TBABZTh7p3tZGMnMefQkjqZuuyQK4iBCkS",
+    "TFeDK4WEa8ciDLaUe5W2QRSw9WvSqzV4p2",
+    "TT8WVp65uEJM4xdAkx2hJerQX5moeZYUEw",
+    "TN6iW22qfXM2c6L8amCvcGx3WcvTShvbMP",
+]
+
+[[group]]
+entity = "Stolen funds, D.D.C. 1:24-cv-02828, first addresses the stolen funds went to"
+category = "hack"
+role = "address paragraph 34 and the next say the stolen funds were sent to"
+source = "https://regmedia.co.uk/2024/10/07/deribit_hack_court_documents.pdf"
+note = "Complaint filed 2024-10-04, paragraph 34 and after: the first address received the stolen currency, about 14 million dollars, and the other two about 9,109 ETH from it. Not defendant property themselves. An allegation, not a judgment."
+ethereum = [
+    "0x8d08aad4b2bac2bb761ac4781cf62468c9ec47b4",
+    "0xb0606f433496bf66338b8ad6b6d51fc4d84a44cd",
+    "0x3089df0e2349faea1c8ec4a08593c137da10fe2d",
+]
+
+[[group]]
+entity = "Defendant property, D.D.C. 1:25-cv-00173"
+category = "hack"
+role = "defendant property (paragraph 43 of a forfeiture complaint)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.dcd.276610/gov.uscourts.dcd.276610.1.0.pdf"
+note = "Complaint filed 2025-01-21, paragraphs 41 to 43: funds stolen on 2024-03-29, a theft the complaint attributes to North Korean actors, swapped and sent to these 24 addresses. Read on Ethereum on 2026-12-27: each received its first USDT on 2024-03-31, as the complaint says. An allegation, not a judgment."
+ethereum = [
+    "0x84ad3ad89cc96e82ee1d57151fdbdcaa823e6acc",
+    "0xd7ad5a1db7739c01d9b4471c5b9ffb871f625941",
+    "0x05ae4747262f351ec861355987e8ed58a78f10ca",
+    "0x6a0012bddda0bc958c28691b373f6236e8fabaa0",
+    "0xc955915bd7fa544d26d5bb6547a8169cb37130c4",
+    "0x5e6ba75e0fbdc9a9dd0fbdee5d4b0bfeac9f0fb6",
+    "0x9a9fd8435a02cb1dc4c8f5db33f31aa5c56ca3e7",
+    "0xaa4436a1d19fd53275817d38b5282b9c3951599e",
+    "0x99caa2dd9f1f845a9a01422c991c472d15ced1d1",
+    "0x474604bcaf36fdf518becfcaebb0c98b5b85a152",
+    "0x8e2eb468d10e53f99639f02d58a19ab3d60cd07d",
+    "0x1dbbd7182ee17720d09121c20bc658de28f2054f",
+    "0x6be0873c769cb4e9fb3cd42fa25bc179945cd2b9",
+    "0xd4ac8325131512d792eeadd73b694b744de9d947",
+    "0x71e8ab7c141a58bd79948c11c9d8d1f7ef041f47",
+    "0xb86369ed3754a404c5c0d5aa9da6400a9466053e",
+    "0x0a9ed2a9d3f811b3cd6ad673cdeccd88047618ca",
+    "0x1c7f7f7b66d1f6e9c23545c0156a6a1f676c0e1b",
+    "0x284512d226465443e04fffe82fa20628a94d46b6",
+    "0x48cfafe2460570575e80eacd4f762c7cf8f6f3b3",
+    "0x655113606aafe1549dccfed4e120da22b6cdda24",
+    "0xddb5ded6c513747b8b831d7521e00c3202bc08fd",
+    "0x97becbb90ff30513e7984e3bdce4863d03d59fc4",
+    "0x05c8a416ae8db42b737a15c4c3ff5f5bef051fef",
+]
+
+[[group]]
+entity = "Defendant property, E.D.N.C. 5:24-cv-00634"
+category = "scam"
+role = "defendant property (notice and complaint for forfeiture)"
+source = "https://www.justice.gov/usao-ednc/media/1395056/dl"
+note = "Complaint filed 2024-11-08: nine unhosted wallets; the USDT is alleged to be proceeds of an online investment fraud. Read on Ethereum on 2026-12-27: each address received USDT there. An allegation, not a judgment."
+ethereum = [
+    "0xf6438ded9eb47aab9d41664664f201b498f905d6",
+    "0x6275ca02c006e843b11ff9ea3c4d2a051a170e61",
+    "0x8b10c643d42374d63824a39932c3e66c5f07e3f4",
+    "0xc48436c1674efcfe8fb8e96c3f6504324dd6d50e",
+    "0x1291bf41339300ebdbb4b289143b6d5f373ab553",
+    "0x06ecb24c52c2d606d4f52ba9b7987002f0915cdc",
+    "0x874071288290361738ea12cd1389f4bcb4875ef3",
+    "0xd9b56f584ee14ea1bc8712d0335fbb63e26ae693",
+    "0xdc35ce037722e2196a8b3eb9da64648bc0e037c8",
+]
+
+[[group]]
+entity = "Defendant property, E.D.N.C. 5:26-cv-00301"
+category = "scam"
+role = "defendant property (declaration, paragraph 3)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.nced.227677/gov.uscourts.nced.227677.1.1.pdf"
+note = "Declaration filed 2026-05-07: the USDT is alleged to be proceeds of an online investment fraud. The text says \"on the Ethereum blockchain\", but the address is a Tron address. An allegation, not a judgment."
+tron = [
+    "TH9zb9ddpx6VwAwan2kmmJusrMcB8PSHic",
+]
+
+[[group]]
+entity = "Defendant property, E.D. Va. 1:25-cv-00559"
+category = "scam"
+role = "defendant property (caption and paragraph 3 of a forfeiture complaint)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.vaed.571105/gov.uscourts.vaed.571105.1.0.pdf"
+note = "Complaint filed 2025-04-01: the USDT is alleged to be proceeds of an online investment fraud. An allegation, not a judgment."
+tron = [
+    "TPMVocf6Rv6bMLnRMX4RXoriiTbT9P82k2",
+    "TA86m1veBthXyvXcN1mDixgYNXChkMjhhZ",
+]
+
+[[group]]
+entity = "Defendant property, M.D. Fla. 8:26-cv-00046"
+category = "scam"
+role = "defendant property (caption of a forfeiture complaint)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.flmd.452159/gov.uscourts.flmd.452159.1.0.pdf"
+note = "Complaint filed 2026-01-08: the USDT is alleged to be proceeds of wire fraud. An allegation, not a judgment."
+tron = [
+    "TCZinsc8GhJR1K4VCpMCn8S1PDpJdpCSBT",
+    "TQk9kucuy9fMKAWkcC4JJMK8yd7qSWyXvT",
+]
+
+[[group]]
+entity = "Defendant property, N.D. Ill. 1:26-cv-03630"
+category = "scam"
+role = "defendant property (paragraph 3 of a forfeiture complaint)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.ilnd.498067/gov.uscourts.ilnd.498067.1.0.pdf"
+note = "Complaint filed 2026-04-01: the USDT is alleged to be laundered funds taken from one victim's account. The complaint calls them \"Tether deposit addresses\" and names no exchange for them. An allegation, not a judgment."
+tron = [
+    "TL2NYLDRWiHN1rgjFbLxHinsxcTpVTWLx7",
+    "TDEriGM2S3RxhBzGda2dgNE8NhVB4VxMuB",
+    "TYjCLPXju4hGsmjdNDzLcrmQc1tWnt8tfc",
+]
+
+[[group]]
+entity = "Defendant property, M.D. Ala. 2:26-cv-00217"
+category = "scam"
+role = "defendant property (paragraph 2 of a forfeiture complaint)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.almd.90107/gov.uscourts.almd.90107.1.0.pdf"
+note = "Complaint filed 2026-03-27: the USDT is alleged to be proceeds of wire fraud. The complaint gives no chain. Read on Ethereum on 2026-12-27: each of the three 0x addresses received USDT there. An allegation, not a judgment."
+ethereum = [
+    "0xbea20a10a25baefd05a0995fa2eba86f20163acc",
+    "0x0f1cf1ee1ee08a0c29668867360b72ef82ba442f",
+    "0x5ac70f2e1f5b97d9cfe46ee2623dfa5824f8a780",
+]
+tron = [
+    "TJbpzm91YiNCvBDzozLjyDNNrb9acmB9H2",
+]
+
+[[group]]
+entity = "Defendant property, D. Mass. 1:26-cv-11061"
+category = "scam"
+role = "defendant property (caption and paragraph 1 of a forfeiture complaint)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.mad.296816/gov.uscourts.mad.296816.1.0.pdf"
+note = "Complaint filed 2026-03-02: the USDT is alleged to be proceeds of an online investment fraud. An allegation, not a judgment."
+tron = [
+    "TEYbEC12AY5VdQi8EzKZtnB4Mu2KQmC2Vu",
+    "TQtn78tDLgEChRZ3u2BuC2UGyG3DPCEfbm",
+    "TMN7YCvqhgZeHiAZSULwGPgsAyh45R1nAM",
+    "TDbZVZbGZuAVC6D1sRwSr6kAZ6HVP22pFa",
+    "THrsQcq5epM7qLvQ7vUjZZxoZoh6YPsj4n",
+    "TB9232EjpG3SRjsfqjBRxuenqDE1p1yQAm",
+    "TYR4wmJx7rqZuKUvTUJBUdR7weDtPbKW1t",
+]
+
+[[group]]
+entity = "Defendant property, D. Haw. 1:26-cv-00118"
+category = "scam"
+role = "defendant property (forfeiture complaint)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.hid.177501/gov.uscourts.hid.177501.1.0.pdf"
+note = "Complaint filed 2026-03-09: the USDT is alleged to be proceeds of an online investment fraud. An allegation, not a judgment."
+tron = [
+    "TBckzYfZmerBiHWVs5cpXqsvzty58xirj8",
+    "TEeUUbxFC8jtP3V4fDBVAg6nvfVWeDZt77",
+]
+
+[[group]]
+entity = "Defendant property, D.N.M. 1:26-cv-02862"
+category = "forfeiture"
+role = "defendant property (paragraph 2 of a forfeiture complaint)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.nmd.570190/gov.uscourts.nmd.570190.1.0.pdf"
+note = "Complaint filed 2026-08-29: the USDT is alleged to have been involved in money laundering. An allegation, not a judgment."
+tron = [
+    "TSeTQYx25SJcMqWNHUvF2Juu2HJKgmCYRT",
+    "TKNDSAgyBpzw2fqyrbpNdesQV1v84nN1vy",
+    "TBy3qXW6SnrcYxKYWtQ49ScQ74TsbaRBta",
+    "TNhQ2WMyqH3X2e4tCdzbA69wRgZMH8sRLw",
+]
+
+[[group]]
+entity = "Defendant property, D. Colo. 1:25-cv-03839"
+category = "hack"
+role = "defendant property (caption of a forfeiture complaint)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.cod.249490/gov.uscourts.cod.249490.1.0.pdf"
+note = "Complaint filed 2025-11-26: the USDT is alleged to come from bitcoin stolen from a hardware wallet in May 2025. An allegation, not a judgment."
+tron = [
+    "TT29mEUxmdEJb1qG4XiakXaccXsy4p5uYw",
+    "TCYPVhwwQNz2H45zaFnVBtpQx5YpPiqeUD",
+]
+
+[[group]]
+entity = "Defendant property, D.D.C. 1:26-cv-02644"
+category = "scam"
+role = "defendant property (paragraph 5 of a forfeiture complaint)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.dcd.294905/gov.uscourts.dcd.294905.1.0.pdf"
+note = "Complaint filed 2026-07-28: the USDT is alleged to be proceeds of wire fraud. Read on Ethereum on 2026-12-27: each address received USDT there. An allegation, not a judgment."
+ethereum = [
+    "0xf322a3328f617b9f3d44a088373d1106b6c5e97e",
+]
+
+[[group]]
+entity = "Defendant property, D.D.C. 1:25-cv-02967"
+category = "scam"
+role = "defendant property (paragraph 16 of a forfeiture complaint)"
+source = "https://www.justice.gov/usao-dc/media/1412676/dl"
+note = "Complaint filed 2025-09-02: two unhosted wallets; the USDT is alleged to be stolen from at least three victims. An allegation, not a judgment."
+tron = [
+    "TC66d59uus8AWhYDvAgWM55T8NRa7KNWAN",
+    "TH4qXPSp3S5g3HnDr1pgnEq4XAoJh7McvZ",
+]
