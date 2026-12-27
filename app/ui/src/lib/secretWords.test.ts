@@ -16,6 +16,7 @@ describe("a wallet's secret in a box for addresses", () => {
 
   it("is known by the form of a key", () => {
     expect(isWalletSecret(`K${"w".repeat(51)}`)).toBe(true);
+    expect(isWalletSecret(`L${"w".repeat(51)}`)).toBe(true);
     expect(isWalletSecret(`5J${"w".repeat(49)}`)).toBe(true);
     expect(isWalletSecret(`xprv${"9".repeat(107)}`)).toBe(true);
   });

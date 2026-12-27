@@ -56,7 +56,7 @@ export function verdict(v: Verification, demo: boolean = isDemo()): Verdict {
     return {
       kind: "nothing",
       // The title says why in the demo: under the Story its sentence is a press away.
-      title: demo ? "Not checked: no fact could be checked in the demo" : "Not checked: no fact could be checked",
+      title: `Not checked: no fact ${quick ? `${part} ` : ""}could be checked${demo ? " in the demo" : ""}`,
       // In the demo no check can confirm anything: "run it again" would be poor advice there.
       text: demo ? NOTHING_IN_DEMO : "No independent source confirmed any fact of this trace. Treat its facts as not checked, and run the check again.",
     };
@@ -311,7 +311,7 @@ const LONG_CHECK = 120;
 /** Said before a Tron check of a few minutes: its time is the usual one, never a promise. One that
  * is said to take that long already needs no warning that it may ("10 to 50 minutes… up to half an
  * hour" contradicted itself). */
-export const TRON_CAN_BE_LONG = "A busy Tron wallet can make it much longer.";
+export const TRON_CAN_BE_LONG = "A busy Tron wallet can make it much longer, up to about an hour.";
 const SAID_LONG = 15 * 60;
 
 /** The check to run first where every fact takes long: of the payment alone where even the

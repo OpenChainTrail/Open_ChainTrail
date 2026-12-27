@@ -236,7 +236,7 @@ describe("the progress of a facts check", () => {
     // A long Tron check without the two free keys says what they would make of it.
     expect(beforeCheck({ all: { low: 584, high: 1636 }, answer: null, payment: null, with_keys: { low: 234, high: 701 } }, "tron").keys).toBe("With Tron's two free keys: 3 to 15 minutes.");
     // A Tron check says before it starts that a busy wallet can make it long; the others do not.
-    expect(beforeCheck({ all: { low: 60, high: 180 }, answer: null, payment: null, with_keys }, "tron").all).toBe("Checking every fact takes 1 to 3 minutes. A busy Tron wallet can make it much longer.");
+    expect(beforeCheck({ all: { low: 60, high: 180 }, answer: null, payment: null, with_keys }, "tron").all).toBe("Checking every fact takes 1 to 3 minutes. A busy Tron wallet can make it much longer, up to about an hour.");
     expect(beforeCheck({ all: { low: 60, high: 180 }, answer: null, payment: null, with_keys }, "bitcoin").all).not.toMatch(/longer/);
   });
   it("offers the payment alone where even the answer's facts take minutes, and says a long time once", () => {

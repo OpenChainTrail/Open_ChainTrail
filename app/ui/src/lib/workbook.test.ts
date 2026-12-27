@@ -98,6 +98,10 @@ describe("a trace's workbook", () => {
       // The leads: the CSV's columns and cells, amounts exact text, shares and hops numbers.
       const table = leadsTable(t, meta);
       const leads = book.get(ALL_LEADS)!;
+      // A share is written as a percentage, in every row of the sheet.
+      const sheet = sheets.find((x) => x.name === ALL_LEADS)!;
+      const shareAt = leads[0]!.indexOf(columnTitle("share_of_traced"));
+      for (const r of sheet.rows.slice(1)) expect(r[shareAt]).toMatchObject({ style: "percent" });
       // The first sheet of them holds what a reader asks, few enough columns to print, largest first.
       const key = book.get("Leads")!;
       expect(key).toHaveLength(leads.length);

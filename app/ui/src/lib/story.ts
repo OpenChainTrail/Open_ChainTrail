@@ -12,7 +12,7 @@ import type { Claim, Confidence, EntityCategory, LabelView } from "../api/types"
 import { knownToken } from "./assets";
 import { formatShare, formatUnitsShort, formatUtcDate, shortId } from "./format";
 import { CONFIDENCE_NAMES, CRIME_CATEGORIES, categoryName, describeClaim, equalSwapWords, historyLimit, splitWords } from "./meaning";
-import { stepOf, type MAsset, type MLead, type Trace, RULE_NAMES, assetKey, foundBySpend, isAllocated, isAtStart, mostlyCertain, leadKind, leadMeaning, leadName, leadShare, severalStarts } from "./model";
+import { type MAsset, type MLead, type Trace, RULE_NAMES, assetKey, foundBySpend, isAllocated, isAtStart, mostlyCertain, leadKind, leadMeaning, leadName, leadShare, severalStarts } from "./model";
 import { formatInt, plural } from "./format";
 import { type StartsAnswer, startsAnswer } from "./starts";
 import { REST_LABELLED, behaviourWords, isBatchPayer, isBusyOnly, isPlainContract } from "./leadNames";
@@ -22,7 +22,7 @@ import { heldAfterSwap, heldMeaning } from "./swaps";
 import { type OnTheWay, onTheWay } from "./onTheWay";
 import { backwardSummary } from "./nextSteps";
 import { lateSentence } from "./late";
-import { type RouteEnd, type RouteRow, LONG_GAP, days, duration, type RouteTable, routeTable } from "./routeTable";
+import { type RouteEnd, type RouteRow, LONG_GAP, days, duration, type RouteTable, routeTable, skippedList } from "./routeTable";
 
 export { duration };
 
@@ -161,6 +161,8 @@ export interface StoryRoute {
   end: StoryEnd;
   known: string[];
   notKnown: string[];
+  /** Traced back, why the numbers of the main way's steps leave some out; null where they do not. */
+  gaps: string | null;
 }
 
 const SERVICE_ORIGIN = new Set(["mined", "burned"]);
@@ -1348,6 +1350,11 @@ export function routeLengthText(shortest: number, main: number, unit: "hop" | "s
   return `shortest route ${plural(shortest, unit)}, main route ${main}`;
 }
 
+/** `routeLengthText` inside "reached it after …": two counts need words of their own there. */
+export function afterLengthText(shortest: number, main: number, unit: "hop" | "step" = "hop"): string {
+  return main > shortest && shortest > 0 ? `${plural(shortest, unit)} by the shortest route, ${main} by the main one` : routeLengthText(shortest, main, unit);
+}
+
 /** How many steps it took to a lead, beside the Route tab's numbered rows at the Standard level: the
  * trace's own count, and each reason a row can bear a higher number than it (the payment traced has a row
  * of its own, a side route is longer, the last row is on another chain). `shown`: the count said. */
@@ -1355,21 +1362,16 @@ export function rowsLengthText(t: Trace, lead: MLead, table: RouteTable): { text
   const own = table.rows.filter((r) => !r.cross);
   const last = Math.max(0, ...own.map((r) => r.step));
   const reach = mainRouteHops(table.rows);
-  // Traced back, the payment asked about is step 1 and every row has the trace's own number.
-  if (t.direction === "backward") {
-    const main = own.length > 0 ? stepOf(t, reach) : 0;
-    const shown = Math.max(lead.hops, main);
-    return { text: routeLengthText(lead.hops, main, "step"), shown, apart: last > shown ? `a side route goes on to row ${last}` : "" };
-  }
   const payment = own.find((r) => r.hop === 0)?.step ?? 0;
   const across = table.rows.find((r) => r.cross)?.step ?? 0;
   const spend = foundBySpend(t, lead) !== null;
   const apart: string[] = [];
   let shown = Math.max(lead.hops, reach);
   // A start another start paid: a row leads to it, though it is a start itself.
-  let text = lead.hops === 0 && reach > 0 ? plural(reach, "step") : routeLengthText(lead.hops, reach, "step");
-  if (table.skipped.length > 0) {
-    // Moves within one wallet have no row: the rows are what is counted.
+  let text = lead.hops === 0 && reach > 0 ? plural(reach, "step") : afterLengthText(lead.hops, reach, "step");
+  if (table.skipped.length > 0 && t.direction === "forward") {
+    // Moves within one wallet have no row: the rows are what is counted. (Traced back, the rows keep
+    // the trace's own numbers, and which are left out is said.)
     shown = last;
     text = plural(last, "step");
   } else if (payment > 0 && (lead.hops <= reach || spend)) {
@@ -1700,7 +1702,10 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
   if (rows.some((r) => r.from.address && r.from.name === shortId(r.from.address, 8, 6)))
     notKnown.push("Who controls the unlabelled addresses on the way.");
 
-  return { lead: leadIndex, intro, steps, others, end, known, notKnown };
+  const told = new Set(main.map((r) => r.step));
+  const left = forward ? [] : table.skipped.filter((n) => !told.has(n));
+  const gaps = left.length > 0 ? `${skippedList(left)} not listed: moves such as an address paying itself.` : null;
+  return { lead: leadIndex, intro, steps, others, end, known, notKnown, gaps };
 }
 
 /** The basis of a step in a few words, for its badge. */

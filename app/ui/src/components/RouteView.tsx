@@ -5,7 +5,7 @@
 // The rows are the lines the graph highlights for the lead (lib/routeTable.ts): choosing a
 // row selects its line, and a line chosen on the graph marks its row.
 
-import { mainRouteHops, routeLengthText, rowsLengthText } from "../lib/story";
+import { afterLengthText, mainRouteHops, rowsLengthText } from "../lib/story";
 import { type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import { CHAIN_NAMES } from "../lib/assets";
 import { CROSS_NAMES, crossLabel } from "../lib/cross";
@@ -182,7 +182,7 @@ export function RouteView({
             <>
               {" "}
               after{" "}
-              <Term id="hop">{advanced ? routeLengthText(lead.hops, mainRouteHops(table.rows), unit) : length.text}</Term>
+              <Term id="hop">{advanced ? afterLengthText(lead.hops, mainRouteHops(table.rows), unit) : length.text}</Term>
               {hopsBeyond(advanced ? lead.hops : length.shown, t.config.maxHops)}
               {spend && (
                 <>

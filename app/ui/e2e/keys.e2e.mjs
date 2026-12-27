@@ -131,6 +131,14 @@ try {
       await other.waitForTimeout(200);
       // Typed, it goes with the twelfth word's third letter; what is typed after that is no phrase.
       check(PHRASE.endsWith(await input.inputValue()) && (await input.inputValue()).length < 6 && (await other.locator("[data-secret-warning]").count()) === 1, `a recovery phrase ${way} at ${where} is taken out again, with a warning (${await input.inputValue()})`);
+      if (where === "#/" && way === "pasted") {
+        await input.press("Enter");
+        await other.waitForTimeout(200);
+        check(!(await other.locator("body").innerText()).includes("Paste a transaction id or an address first"), "Enter after it adds no second notice");
+        await other.evaluate(() => (location.hash = "#/labels"));
+        await other.waitForTimeout(400);
+        check((await other.locator("[data-secret-warning]").count()) === 0, "the notice goes with its page");
+      }
       await other.close();
     }
   }

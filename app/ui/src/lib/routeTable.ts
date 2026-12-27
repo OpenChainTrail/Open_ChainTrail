@@ -317,8 +317,8 @@ export function routeLines(t: Trace, leadIndex: number): { nodes: Set<string>; e
   return { nodes: path.nodes, edges: new Set([...path.edges, ...rows.map((r) => r.edge)]) };
 }
 
-/** Why the rows' numbers skip some: said wherever they do. */
-export function skippedText(skipped: readonly number[], unit: "Hop" | "Step" = "Hop"): string {
+/** "Steps 2 and 3 are": the numbers left out, as a sentence starts. */
+export function skippedList(skipped: readonly number[], unit: "Hop" | "Step" = "Step"): string {
   const one = skipped.length === 1;
   // Three or more in a row as "4 to 9".
   const runs: number[][] = [];
@@ -329,7 +329,12 @@ export function skippedText(skipped: readonly number[], unit: "Hop" | "Step" = "
   }
   const parts = runs.flatMap((r) => (r.length > 2 ? [`${r[0]} to ${r[r.length - 1]}`] : r.map(String)));
   const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
-  return `${unit}${one ? "" : "s"} ${list} ${one ? "is" : "are"} not in this table: the trace counted ${one ? "a move" : "moves"} there such as an address paying itself, named in the lead's path.`;
+  return `${unit}${one ? "" : "s"} ${list} ${one ? "is" : "are"}`;
+}
+
+/** Why the rows' numbers skip some: said wherever they do. */
+export function skippedText(skipped: readonly number[], unit: "Hop" | "Step" = "Hop"): string {
+  return `${skippedList(skipped, unit)} not in this table: the trace counted ${skipped.length === 1 ? "a move" : "moves"} there such as an address paying itself, named in the lead's path.`;
 }
 
 /** What a row is, in a few words. */

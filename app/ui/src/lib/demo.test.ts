@@ -98,6 +98,9 @@ describe("a check that could check nothing", () => {
     expect(verdict(nothing).kind).toBe("nothing");
     // In the demo the title itself says why: under the Story its sentence is a press away.
     expect(verdict(nothing, true).title).toBe("Not checked: no fact could be checked in the demo");
+    // And a check of less than every fact says of which.
+    expect(verdict({ ...nothing, scope: "answer" }, true).title).toBe("Not checked: no fact behind the answer could be checked in the demo");
+    expect(verdict({ ...nothing, scope: "payment" }, false).title).toBe("Not checked: no fact of the payment and the address paid could be checked");
     expect(verdict(nothing, false).title).toBe("Not checked: no fact could be checked");
     expect(verdict({ ...nothing, gaps: [], findings: [{ severity: "unverified", subject: "a", detail: "no answer" }] } as Verification).kind).toBe("nothing");
     expect(verdict({ ...nothing, transactions: { ...zero, checked: 1, agreed: 1 } }).kind).toBe("incomplete");

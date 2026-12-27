@@ -8,7 +8,7 @@ import sdny from "../../fixtures/tron_trace_sdny.json";
 import { stepOf, toTrace, traceHops, type Trace } from "./model";
 import { statBlocks } from "./reportParts";
 import { routeTable } from "./routeTable";
-import { mainRouteHops, rowsLengthText } from "./story";
+import { mainRouteHops, rowsLengthText, storyRoute } from "./story";
 import { smallBranchesTable } from "./workbook";
 
 const cases: [string, Trace][] = [
@@ -17,27 +17,35 @@ const cases: [string, Trace][] = [
   ["S.D.N.Y. on Tron", toTrace(sdny as never)],
 ];
 
-describe.each(cases)("a backward trace's steps: %s", (_name, t) => {
+describe.each(cases)("a backward trace's steps: %s", (name, t) => {
   it("counts back from the payment asked about, which is step 1", () => {
     expect(t.direction).toBe("backward");
     expect(stepOf(t, 0)).toBe(1);
     expect(stepOf({ direction: "forward" }, 1)).toBe(1);
   });
 
-  it("the length said beside a route is the number of its last row, where the lead's own count is less", () => {
+  it("the length said beside a route is one distance, and the payment's own row is said apart", () => {
     let told = 0;
     for (const [i] of t.leads.entries()) {
       const table = routeTable(t, i);
       if (!table) continue;
       const own = table.rows.filter((r) => !r.cross);
       if (own.length === 0) continue;
-      // As a lead reached by a shorter way than the one told: the route's own numbers are what is said.
-      const said = rowsLengthText(t, { ...t.leads[i]!, hops: 0 }, table);
-      const last = own.find((r) => r.hop === mainRouteHops(table.rows))!;
-      expect(said.shown).toBe(last.step);
-      told += 1;
+      const reach = mainRouteHops(table.rows);
+      const last = own.find((r) => r.hop === reach)!;
+      const said = rowsLengthText(t, t.leads[i]!, table);
+      // A route as long as the lead's own count has one length, never "shortest 3, main 4".
+      if (t.leads[i]!.hops === reach) {
+        expect(said.text).toBe(`${reach} step${reach === 1 ? "" : "s"}`);
+        expect(said.shown).toBe(last.step - 1);
+        expect(said.apart).toContain("the payment traced, row 1, is not counted");
+        told += 1;
+      }
+      // It follows "came from it after": two counts are words that fit there.
+      expect(said.text).toMatch(/^\d+ steps?( by the shortest route, \d+ by the main one)?$/);
     }
-    expect(told).toBeGreaterThan(0);
+    // The Silk Road trace stopped one step past every row it has.
+    expect(told > 0).toBe(name !== "Silk Road");
   });
 
   it("the workbook gives a small branch the number its transaction has", () => {
@@ -57,4 +65,21 @@ it("a backward trace whose furthest transfer is no further than its limit says t
   const t = cases[1]![1];
   const flat = { ...t, leads: t.leads.map((l) => ({ ...l, hops: Math.min(l.hops, 3) })) };
   expect(traceHops(flat)).toBe(3);
+});
+
+it("the Story says why its steps leave numbers out, as the Route tab does", () => {
+  const t = cases[1]![1];
+  let said = 0;
+  for (const [i] of t.leads.entries()) {
+    const s = storyRoute(t, i)!;
+    const told = new Set(s.steps.flatMap((x) => x.rows.map((r) => r.step)));
+    const left = routeTable(t, i)!.skipped.filter((n) => !told.has(n));
+    if (left.length === 0) expect(s.gaps).toBeNull();
+    else {
+      expect(s.gaps).toMatch(/^Steps? \d[\d, and to]* (is|are) not listed: moves such as an address paying itself\.$/);
+      expect(s.gaps).toContain(String(left[0]));
+      said += 1;
+    }
+  }
+  expect(said).toBeGreaterThan(0);
 });

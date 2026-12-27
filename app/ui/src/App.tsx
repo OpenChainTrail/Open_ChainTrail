@@ -385,7 +385,8 @@ export function App() {
         </div>
       </header>
       <main id="main" className="app-main" tabIndex={-1}>
-        <SecretGuard />
+        {/* Another page: the notice goes with the page it was for. */}
+        <SecretGuard key={href(route)} />
         {looking?.from === "top" && route.page !== "home" ? (
           <div className="search-error">
             <LookingUp key={looking.query} query={looking.query} onStop={stopLooking} />

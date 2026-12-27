@@ -843,7 +843,7 @@ export function StoryView({
               </label>
             )}
             <p className="muted small">
-              {story.intro} {!forward && story.steps.length > 1 && `${COUNTS_BACK} `}Click a line for its details.
+              {story.intro} {!forward && story.steps.length > 1 && `${COUNTS_BACK} `}{story.gaps && `${story.gaps} `}Click a line for its details.
             </p>
             <ol className="story-steps">
               {!forward && (
