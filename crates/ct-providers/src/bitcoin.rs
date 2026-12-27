@@ -8,7 +8,7 @@ use crate::ahead::Expected;
 use crate::error::{ProviderError, Result};
 
 /// What [`BitcoinProvider::address_start`] read of an address.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct AddressStart {
     /// Its activity; `None` when it has more movements than were read.
     pub summary: Option<AddressSummary>,
@@ -28,7 +28,7 @@ pub enum Held<'a> {
 
 /// Everything the Bitcoin tracer needs from a data source.
 /// An address's transactions between two times ([`BitcoinProvider::address_txs_between`]).
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct TxsBetween {
     /// Newest first.
     pub txs: Vec<UtxoTx>,

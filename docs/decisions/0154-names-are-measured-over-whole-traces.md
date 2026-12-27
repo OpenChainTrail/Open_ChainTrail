@@ -1,0 +1,42 @@
+# 0154: Names are measured over whole traces
+
+**Status:** Accepted (2026-12-26); the owner approved the plan the same day. The case list, the labels switched off and the way an answer is
+judged (points 1 to 5) were committed before the first case was read.
+
+## Context
+What a person takes from a trace is a name: "ask Binance". The error rates of ADR-0035 measure the rules one at a time with the labels switched
+off, and `named_ends` counts how often a name is given, not whether it is right. ADR-0015 asks for the error rates of "the label data shipped" and
+no such rate existed. Nothing measured the answer itself.
+
+Some payments have an answer that does not come from this program: court papers that name the exchange whose customer an address belongs to, and
+papers that describe a wallet as a person's own.
+
+## Decision
+1. **The cases** are listed in `crates/ct-service/tests/names/cases.json`, 526 of them, in four groups that are never added up:
+   - *stated* (30): deposit addresses at 7 exchanges as a complaint or warrant states them, mostly from the exchange's own records;
+   - *in court orders, not confirmed* (39): as a plaintiff's tracing firm gave them to the court;
+   - *in court orders, the ledger agreeing* (366): the same, but kept in our label pack because every payment out goes to wallets the exchange
+     publishes. A trace looks for much the same, so this group flatters and says so;
+   - *people's own wallets* (91: 51 Bitcoin addresses, 40 on Tron): no service is there.
+2. **One payment before.** The trace starts one payment before the address: on Bitcoin at the largest coin the payment into it spends, on Ethereum and
+   Tron at the last transfer of the same coin into the payer. The payment into it is the one the document gives, else the oldest whose trace gets as
+   far as the address, of the first five. Only what happens before the address decides which one is taken.
+3. **The app itself runs,** with its normal settings and labels and the notes it says beside a trace. Everything it reads is saved, so a case runs again
+   with no request. Left out: the swap networks' own records and arrivals on other chains.
+4. **Off:** every case's address in every pack; the three court packs and the one made from them; every group or set of a project-made pack whose note
+   says it rests on a court document or on those packs, also where it names other sources beside them.
+5. **Judged by the money that went through the address.** *Wrong*: another service's name holds more of it than the right one, however little.
+   *Right*: the right name holds at least half. *No name*: the rest. *Not decided*: the money never moved on, no trace gets there, or a source failed;
+   listed, not counted. At a person's own wallet a service's name there is wrong. "Possibly" is counted apart, never as a name.
+6. **No percentage** where ADR-0035's rule forbids one: at least 35 decided cases, at least 5 services, none over a quarter.
+7. **Results are published as they come,** in `docs/tracing/NAMES.md`. A wrong name is fixed, or explained there, before a release. A missing name does not hold a
+   release up. A case that led to a better rule stays in the list, and is named here from then on as no longer independent.
+8. **CI runs every saved case on every change** and fails on a wrong name nobody has explained and on a right name that is lost. A name lost because its label was
+   taken back is accepted by writing the results again, which shows in the change. A case whose trace now asks for something not saved is "not decided: needs
+   reading again"; `cargo run --release -p ct-service --example names -- read <chain> <ids>` reads it.
+
+## Consequences
+- The list is small, from the United States, about crime, and three quarters of it is one exchange's. It finds wrong names; it does not say how often a stranger's
+  trace is named.
+- Labels made by hand from "labels the built-in packs hold" cannot be told apart by their notes. If one of them began with a court address, it still counts.
+- The documents can be wrong. An allegation is not a finding, and the second and third groups rest on a plaintiff's own tracing.

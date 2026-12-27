@@ -319,6 +319,12 @@ impl AppService {
         })
     }
 
+    /// Use these labels instead of the ones loaded at start (the names test, ADR-0154).
+    pub fn with_label_index(mut self, index: ct_labels::LabelIndex) -> Self {
+        self.labels = RwLock::new(Arc::new(labels::Labels { index, file: None }));
+        self
+    }
+
     /// A client for the public sources that sends the keys saved in Settings (shared, so a
     /// key saved later applies to it too).
     pub(crate) fn http(&self) -> Result<ct_providers::HttpClient> {
