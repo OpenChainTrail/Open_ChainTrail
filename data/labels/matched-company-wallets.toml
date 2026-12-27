@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
 as_of = "2026-12-27"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 3,032 addresses of 104 services."
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 3,052 addresses of 109 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -5575,4 +5575,87 @@ role = "hot wallet"
 note = "Nearly all the money it got came from wallets that carry the company's name, and it paid it out to many different addresses. The same reading was right for 285 of 290 wallets that already had a name. It also paid back into one of them. From March 2022 to June 2024; in the months before, two unnamed wallets filled it too. Payments read on 2026-12-27."
 ethereum = [
     "0x7dbdec4edbeb5fa3c9f79a87af427b970a88d90d",
+]
+
+[[group]]
+entity = "Upbit"
+role = "hot wallet for ether"
+note = "On the day it opened, a named wallet of the company sent it money and it sent a small sum back, as a test. The same reading was right for all 650 wallets that already had a name. All eleven opened on 2024-03-11 with the same sum of about ten ether from one Upbit wallet; since then at least four more of Upbit's named wallets filled them. They take deposits too. In use until June 2024. Payments read on 2026-12-27."
+ethereum = [
+    "0x1d5a865094416cd6a9225a0f37df505080993abc",
+    "0x310cd7d9fe4db511b39044383e1a6f1fb5ffc2e5",
+    "0x5078bde93c0e95971ea13de436c6b2e794e34f6e",
+    "0x614911d38911f6f1c9b881152edc86338e089523",
+    "0x6f583a5176d9c236ab49683fbbead05cb83ca19c",
+    "0x7264605584ae718cd4d2770edf18efd36557abb5",
+    "0x7743a5d9732caf3c416a99f0461c0f994a54cd85",
+    "0x8861abac6eb4e25959efd433c4e10717602de963",
+    "0xb55aa101d261b5aab4f1401751fbaab4973ec6ee",
+    "0xd7b749dc4b6273fd4cb14089a7bf76c0df1c8265",
+    "0xf1dc339012016a8fced07f2dc90549d9238de99e",
+]
+
+[[group]]
+entity = "Upbit"
+role = "hot wallet for ether"
+note = "On the day it opened, a named wallet of the company sent it money and it sent a small sum back, as a test. The same reading was right for all 650 wallets that already had a name. It opened on 2020-10-07 with 1,746 ether from one Upbit wallet, and a second one filled it later. It takes deposits too. Read until the end of 2020. Payments read on 2026-12-27."
+ethereum = [
+    "0x215e8aa9cae5f213f1de7ad9e937dd2b347414f1",
+]
+
+[[group]]
+entity = "Upbit"
+role = "hot wallet for ether"
+note = "On the day it opened, a named wallet of the company sent it money and it sent a small sum back, as a test. The same reading was right for all 650 wallets that already had a name. Five of Upbit's named wallets filled it between April and September 2023, and it paid into another one when it was done. It takes deposits too. Payments read on 2026-12-27."
+ethereum = [
+    "0xe41c0164bb214cfafc73d13dac255194e2fa2ff0",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "hot wallet"
+note = "On the day it opened, a named wallet of the company sent it money and it sent a small sum back, as a test. The same reading was right for all 650 wallets that already had a name. Nearly all its ether came from two of Bithumb's named wallets, and it paid two others of Bithumb's. In use from June 2019. Payments read on 2026-12-27."
+ethereum = [
+    "0x3b83cd1a8e516b6eb9f1af992e9354b15a6f9672",
+    "0xbb5a0408fa54287b9074a2f47ab54c855e95ef82",
+]
+
+[[group]]
+entity = "OTCBTC"
+role = "wallet that collects customers' deposits"
+note = "On the day it opened, a named wallet of the company sent it money and it sent a small sum back, as a test. The same reading was right for all 650 wallets that already had a name. Hundreds of addresses pay it, and nine of every ten dollars it paid out went to OTCBTC's named wallet. In use from October 2017 to 2019. Payments read on 2026-12-27."
+ethereum = [
+    "0xf837d6f3175f9df73772fba356f31479e67c1735",
+]
+
+[[group]]
+entity = "BTSE"
+role = "wallet that collects customers' deposits"
+note = "On the day it opened, a named wallet of the company sent it money and it sent a small sum back, as a test. The same reading was right for all 650 wallets that already had a name. Hundreds of addresses pay it, and from 2021 to 2023 it paid four of BTSE's named wallets one after another, 235 of its payments read. Payments read on 2026-12-27."
+ethereum = [
+    "0xab5af4521bbfd47ee3111010d5adae734f3b7960",
+]
+
+[[group]]
+entity = "Bit-Z"
+role = "hot wallet"
+note = "On the day it opened, a named wallet of the company sent it money and it sent a small sum back, as a test. The same reading was right for all 650 wallets that already had a name. Bit-Z's named wallet put 213 ether into it on its first two days, and it later paid another of Bit-Z's. It takes deposits too. In use from December 2020 to January 2022. Payments read on 2026-12-27."
+ethereum = [
+    "0x65951c3a417e9b5e749e688b1bea1280a052c0f1",
+]
+
+[[group]]
+entity = "Bilaxy"
+role = "hot wallet"
+note = "On the day it opened, a named wallet of the company sent it money and it sent a small sum back, as a test. The same reading was right for all 650 wallets that already had a name. Bilaxy's named wallet filled it more than 200 times, and it paid out to hundreds of addresses. In use from September 2021 to early 2022. Payments read on 2026-12-27."
+ethereum = [
+    "0x253ff8d3b639243e2c9c4a36a4c461aa7fc5fe0d",
+]
+
+[[group]]
+entity = "Blockchain.com"
+role = "hot wallet"
+note = "Nearly all the ether it got came from two of Blockchain.com's named wallets, and it paid it out to some 400 addresses. On the day it opened it sent the first sum back to one of them, as a test. In use from October 2020 to February 2021. Payments read on 2026-12-27."
+ethereum = [
+    "0xd768fb33575b301c67f06b7217fe2db44fe04e84",
 ]

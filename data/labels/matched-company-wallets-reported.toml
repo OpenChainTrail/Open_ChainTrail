@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are Arkham Intelligence's, read from its public pages by a person)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it (facts, attributed to it; ADR-0135, ADR-0137)"
 as_of = "2026-12-27"
-description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 136 addresses of 26 services."
+description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 137 addresses of 27 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -739,4 +739,12 @@ role = "hot wallet"
 note = "Until March 2026 nearly all the money it got came from three wallets of Independent Reserve, two of them named and 0x083d7668e578f3938f84d9a2b75a5292d9873ca8, and it paid it out to many different addresses. From then on an unnamed wallet filled it. Read on 2026-12-27."
 ethereum = [
     "0xc685e430cfbe5070b5a76cfd5da8f234698b2be2",
+]
+
+[[group]]
+entity = "Rapira"
+role = "hot wallet"
+note = "On the day it opened, a named wallet of the company sent it money and it sent a small sum back, as a test. The same reading was right for all 650 wallets that already had a name. Nearly all its dollars and ether since then came from Rapira's named wallet. In use from August 2024 to the middle of 2026. Payments read on 2026-12-27."
+ethereum = [
+    "0x2cfedc8a6b4da46c46a360588a401bcececccccc",
 ]
