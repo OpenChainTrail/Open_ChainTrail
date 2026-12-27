@@ -126,6 +126,8 @@ async fn main() -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     let log = RequestLog::new();
     let text = std::fs::read_to_string(sample).map_err(|e| e.to_string())?;
+    let all = text.lines().count().saturating_sub(done.len());
+    let mut units = ct_providers::allowance::watch(&format!("{all} addresses to read"), &[]);
     for (n, line) in text.lines().enumerate() {
         let s: Value = serde_json::from_str(line).map_err(|e| e.to_string())?;
         let text = s["address"].as_str().unwrap_or_default();
@@ -232,6 +234,7 @@ async fn main() -> Result<(), String> {
             r["recent"].as_array().map_or(0, Vec::len),
             log.list().requests.len()
         );
+        units.case_done(all);
     }
     Ok(())
 }

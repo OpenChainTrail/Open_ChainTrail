@@ -19,6 +19,7 @@ mod short;
 
 use std::time::Instant;
 
+use ct_providers::allowance;
 use ct_verify::account::FactSource;
 use ct_verify::account::eth::EthRpc;
 use ct_verify::account::tron::{TronNode, Tronscan};
@@ -222,6 +223,24 @@ async fn check_set(
             m.traces.len()
         );
     }
+    // Bitcoin's sources have no key and no allowance to spare.
+    let traces: Vec<Trace> = match chain.starts_with("bitcoin") {
+        true => Vec::new(),
+        false => (entries.iter())
+            .filter_map(|e| short::read_trace(chain, e).ok())
+            .collect(),
+    };
+    let recordings = traces.iter().filter_map(|t| match t {
+        Trace::Account { recording, .. } => Some(recording),
+        Trace::Bitcoin { .. } => None,
+    });
+    let _units = (!traces.is_empty()).then(|| {
+        allowance::watch(
+            &format!("the {chain} set, {} traces", traces.len()),
+            &gate::expected(recordings),
+        )
+    });
+    drop(traces);
     let start = Instant::now();
     let mut failures = Vec::new();
     let mut again = Vec::new();
@@ -387,5 +406,32 @@ fn recorded_txs(t: &Trace) -> usize {
     match t {
         Trace::Bitcoin { recording, .. } => recording.txs.len(),
         Trace::Account { recording, .. } => recording.txs.len(),
+    }
+}
+
+/// Offline: what the gate says it will take of Infura's day and Tron's fits under the most a run
+/// may use, so that the gate is never stopped half-way by its own limit.
+#[test]
+fn the_gate_fits_under_its_own_limit() {
+    let mut recordings = Vec::new();
+    for set in [
+        "ethereum",
+        "ethereum-scenarios",
+        "arbitrum-scenarios",
+        "optimism-scenarios",
+        "base-scenarios",
+        "tron",
+        "tron-scenarios",
+    ] {
+        for e in short::load_manifest(set).expect("the set").traces {
+            if let Trace::Account { recording, .. } = short::read_trace(set, &e).unwrap() {
+                recordings.push(recording);
+            }
+        }
+    }
+    for (source, units) in gate::expected(&recordings) {
+        println!("{source:?}: about {units}");
+        // Every trace checked twice, and as much again to spare.
+        assert!(units * 3 < source.usual_most(), "{source:?}: {units}");
     }
 }

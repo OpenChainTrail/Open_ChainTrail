@@ -20,6 +20,7 @@ mod gate;
 
 use std::path::PathBuf;
 
+use ct_providers::allowance;
 use ct_trace::account::testing::AccountRecording;
 use ct_verify::account::eth::EthRpc;
 use ct_verify::account::tron::{TronNode, Tronscan};
@@ -100,14 +101,21 @@ async fn check_goldens(tron_only: bool) {
         .collect();
     paths.sort();
     assert!(paths.len() >= 4);
+    let recorded: Vec<(PathBuf, AccountRecording)> = paths
+        .into_iter()
+        .map(|p| {
+            let text = std::fs::read_to_string(&p).unwrap();
+            (p, serde_json::from_str(&text).unwrap())
+        })
+        .filter(|(_, r): &(_, AccountRecording)| {
+            (r.chain == Some(ct_core::Chain::Tron)) == tron_only
+        })
+        .collect();
+    let what = format!("{} golden recordings", recorded.len());
+    let _units = allowance::watch(&what, &gate::expected(recorded.iter().map(|(_, r)| r)));
     let mut cases = 0;
-    for path in paths {
-        let rec: AccountRecording =
-            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
-        let tron = rec.chain == Some(ct_core::Chain::Tron);
-        if tron != tron_only {
-            continue;
-        }
+    for (path, rec) in recorded {
+        let tron = tron_only;
         cases += 1;
         let sources: Vec<&dyn FactSource> = if tron {
             vec![&node, &scan]

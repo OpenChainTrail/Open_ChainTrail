@@ -750,6 +750,8 @@ impl HttpClient {
             if let Some(b) = bearer {
                 request = request.bearer_auth(b);
             }
+            // Our own tools count what they use of a free key; in the app this does nothing.
+            crate::allowance::spend(url, body);
             let sent = crate::requests::OnTheWire::new(&host, body.is_some());
             let outcome = request.send().await;
             sent.answered();
