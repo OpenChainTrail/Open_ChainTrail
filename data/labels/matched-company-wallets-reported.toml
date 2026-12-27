@@ -5,8 +5,8 @@ title = "Services' wallets matched by how they work, under a third party's name"
 source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md"
 publisher = "OpenChainTrail (read from the ledgers; the services' names are Arkham Intelligence's, read from its public pages by a person)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it (facts, attributed to it; ADR-0135, ADR-0137)"
-as_of = "2026-12-26"
-description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 119 addresses of 22 services."
+as_of = "2026-12-27"
+description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 128 addresses of 26 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -599,4 +599,77 @@ role = "main wallet"
 note = "632 of its depositors also pay the wallet Arkham Intelligence's public page names Crypto Bot, and it handed its last 861,678 dollars to TXeLzi1AV2XKaa3fRrT4vt7jEsg7ZJeWAU on 2023-10-02, the hour that one opened. Low: it rests on that wallet's own uncertain name."
 tron = [
     "TVM5iVGCP5K6moy7SV3qk8hQ5soEJTGikC",
+]
+
+[[group]]
+entity = "Rainbet"
+category = "gambling"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to it. Read on 2026-12-27: 8 of 8 addresses it had paid sent coins to the service's named wallets."
+ethereum = [
+    "0x8d18d00074dd99de3e3f22210b705b9b0a19835a",
+]
+
+[[group]]
+entity = "Shuffle.com"
+category = "gambling"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to it. Read on 2026-12-27: 8 of 8 addresses it had paid sent coins to the service's named wallets."
+ethereum = [
+    "0x911a978f0cac392079b51db03e6f3027dfe6f96e",
+]
+
+[[group]]
+entity = "Moon Roll"
+category = "gambling"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to it. Read on 2026-12-27: 7 of 8 addresses it had paid sent coins to the service's named wallets."
+ethereum = [
+    "0x0eeed5f7a9054078a7fb72527283b7bab0a8b4f8",
+]
+
+[[group]]
+entity = "BC.Game"
+category = "gambling"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "Each pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to each of them. Read on 2026-12-27: 14 of 16 addresses they had paid sent coins to the service's named wallets."
+ethereum = [
+    "0x5b258a01a442e4f982c6fd0d50d4b9a75b63a736",
+    "0xc5d21e27c2e074c9827a3a9f1b533b9efafe39ec",
+]
+
+[[group]]
+entity = "001k.bot"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to it. Read on 2026-12-27: 8 of 8 addresses it had paid sent coins to the service's named wallets."
+ethereum = [
+    "0x41d4c0c9cfb68f231220dbb920051e2610d031af",
+]
+
+[[group]]
+entity = "Cwallet"
+category = "wallet_service"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to it. Read on 2026-12-27: 8 of 8 addresses it had paid sent coins to the service's named wallets."
+ethereum = [
+    "0x7e1343d5ae79a21e57d367557c078cb4232b314b",
+]
+
+[[group]]
+entity = "Duel.com"
+category = "gambling"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to it. Read on 2026-12-27: 7 of 8 addresses it had paid sent coins to the service's named wallets."
+ethereum = [
+    "0x9aa9923310ff9f6cb443794f67b867566e17f638",
+]
+
+[[group]]
+entity = "BetFury"
+category = "gambling"
+role = "wallet that pays the fees of the service's deposit addresses"
+confidence = "low"
+note = "It pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to it. Read on 2026-12-27: 8 of 8 addresses it had paid sent coins to the service's named wallets. Low: the wallet that filled it carries the name with low confidence itself."
+ethereum = [
+    "0xdfe6db173dffe1935b70c6efa4c9e7636cd98c9f",
 ]
