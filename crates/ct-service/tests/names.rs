@@ -20,6 +20,10 @@ use names::{App, Case, Group, Live};
 use serde::{Deserialize, Serialize};
 
 const WRITE: &str = "CT_WRITE_NAMES";
+/// A case whose trace now asks for something its reading does not hold.
+const READ_AGAIN: &str = "needs reading again";
+/// More saved cases than this share needing that fail the test: it would be measuring nothing.
+const MAX_READ_AGAIN: (usize, usize) = (1, 5);
 /// ADR-0035's rule for printing a rate: at least this many decided cases, …
 const MIN_CASES: usize = 35;
 /// … of at least this many services, …
@@ -70,7 +74,7 @@ async fn again(app: &App, case: &Case) -> Option<Outcome> {
             match (view, app.tape.misses().into_keys().next()) {
                 (_, Some(miss)) => {
                     let what = miss.split('"').next().unwrap_or_default().trim();
-                    Judged::not_decided(format!("needs reading again ({what})"))
+                    Judged::not_decided(format!("{READ_AGAIN} ({what})"))
                 }
                 (Err(e), None) => Judged::not_decided(e),
                 (Ok(v), None) => judge(case, start.receipt(), &v),
@@ -113,7 +117,8 @@ fn run(cases: &[Case]) -> BTreeMap<String, Outcome> {
 }
 
 /// What fails the test: a wrong name nobody has explained; a right one lost to no name or to
-/// nothing decided while the label that gave it is still there.
+/// nothing decided. A case that needs reading again is not a lost name: a label added by the weekly
+/// refresh can send a trace another way (see [`MAX_READ_AGAIN`]).
 fn worse(
     case: &Case,
     before: Option<&Outcome>,
@@ -128,6 +133,7 @@ fn worse(
             now.judged.named,
             case.entity.as_deref().unwrap_or("a person's own wallet")
         )),
+        Verdict::NotDecided if now.judged.why.starts_with(READ_AGAIN) => None,
         Verdict::NoName | Verdict::NotDecided
             if was == Some(Verdict::Right) && case.entity.is_some() =>
         {
@@ -388,6 +394,11 @@ fn no_name_gets_worse() {
     let cases = names::cases();
     let results = stored();
     let mut out = run(&cases);
+    let saved = out.len();
+    let again = out
+        .values()
+        .filter(|o| o.judged.why.starts_with(READ_AGAIN))
+        .count();
     // A reading too large for the repository is only where it was read: what it gave stands.
     for (id, o) in &results.cases {
         out.entry(id.clone()).or_insert_with(|| o.clone());
@@ -406,6 +417,9 @@ fn no_name_gets_worse() {
         return;
     }
     let mut failures = Vec::new();
+    if again * MAX_READ_AGAIN.1 > saved * MAX_READ_AGAIN.0 {
+        failures.push(format!("{again} of {saved} saved cases need reading again"));
+    }
     for c in &cases {
         let before = results.cases.get(&c.id);
         match out.get(&c.id) {

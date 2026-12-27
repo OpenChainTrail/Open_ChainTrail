@@ -36,7 +36,7 @@ papers that describe a wallet as a person's own.
 8. **CI runs every case whose reading is in the repository on every change** (those of up to 150 kB: a trace through an exchange's wallets holds far
    more; the others are run where they were read, and the page keeps what they gave with its day). It fails on a wrong name nobody has explained and on a right name that is lost. A name lost because its label was
    taken back is accepted by writing the results again, which shows in the change. A case whose trace now asks for something not saved is "not decided: needs
-   reading again"; `cargo run --release -p ct-service --example names -- read <chain> <ids>` reads it.
+   reading again" and fails nothing, because the weekly labels can send a trace another way; more than a fifth of them do. `cargo run --release -p ct-service --example names -- read <chain> <ids>` reads them.
 
 ## Consequences
 - The list is small, from the United States, about crime, and three quarters of it is one exchange's. It finds wrong names; it does not say how often a stranger's
