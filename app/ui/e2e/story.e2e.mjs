@@ -763,12 +763,20 @@ try {
     const inView = () => p.locator(".board .btn.primary:visible").evaluateAll((all) =>
       all.filter((b) => { const r = b.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return top !== null && b.contains(top); }).map((b) => b.textContent ?? ""),
     );
-    const primary = await inView();
+    // The bar takes the button a frame or two after a scroll: up to 3 s on a slow machine.
+    const settled = async () => {
+      let now = await inView();
+      for (let i = 0; i < 15 && now.length !== 1; i++) {
+        await p.waitForTimeout(200);
+        now = await inView();
+      }
+      return now;
+    };
+    const primary = await settled();
     const own = p.locator(".story-view .main-action .btn").first();
     if (await own.count()) {
       await own.scrollIntoViewIfNeeded();
-      await p.waitForTimeout(200);
-      const now = await inView();
+      const now = await settled();
       check(now.length === 1, `one main button too with the answer's own in view (${now.join(" | ")})`);
     }
     await p.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: (s) => ((window.__copied = s), Promise.resolve()) }, configurable: true }));
