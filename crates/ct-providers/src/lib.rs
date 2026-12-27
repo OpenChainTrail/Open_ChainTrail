@@ -22,6 +22,7 @@ pub mod http;
 pub mod near;
 pub mod network;
 pub mod prices;
+mod race;
 pub mod requests;
 pub mod saved_swaps;
 pub mod sourcify;

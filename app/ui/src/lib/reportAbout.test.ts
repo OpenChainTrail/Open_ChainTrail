@@ -257,6 +257,11 @@ describe("the sender offered as the person's own address", () => {
     expect(senderOffer(paid(["bc1qown", "bc1qtwo"]))).toBeNull();
     const labelled = { ...paid(["bc1qown"]), startLabels: [{ address: "bc1qown" } as Trace["startLabels"][number]] };
     expect(senderOffer(labelled)).toBeNull();
+    // A label of the sender's, kept apart from the start's: the swap service that paid is not "you".
+    const p = paid(["bc1qown"]);
+    const notes = { ...p.source.view.label_notes, senders: [{ address: { chain: "bitcoin", value: "bc1qown" }, entity: "A swap service" }] };
+    const byService = { ...p, source: { ...p.source, view: { ...p.source.view, label_notes: notes } } } as unknown as Trace;
+    expect(senderOffer(byService)).toBeNull();
     expect(senderOffer({ ...paid(["bc1qown"]), direction: "backward" })).toBeNull();
   });
   it("counts the person's notes in the choice to print them", () => {

@@ -95,7 +95,9 @@ export function senderOffer(t: Trace): string | null {
   const p = s.payers;
   if (p && (p.newly_mined || p.count !== 1 || p.unnamed_inputs > 0)) return null;
   const from = p ? p.addresses[0] : s.from;
-  return !from || t.startLabels.some((l) => l.address === from) ? null : from;
+  // The start's label or the sender's own: a wallet a label names is not asked about.
+  const named = [...t.startLabels.map((l) => l.address), ...(t.source.view.label_notes?.senders ?? []).map((l) => l.address.value)];
+  return !from || named.includes(from) ? null : from;
 }
 
 /** The choice to print the person's own notes, saying how many there are: a note is written to be

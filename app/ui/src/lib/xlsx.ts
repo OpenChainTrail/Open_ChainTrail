@@ -9,6 +9,7 @@
 // dropped: those XML cannot hold are written as their code point ("U+0001"), and a text over
 // Excel's limit for a cell is cut with a note that says so.
 
+import { withoutDirection } from "./format";
 import { INK, MUTED, PAPER, RULE, SURFACE, SURFACE_2, TONES, TRAIL, type Tone } from "./reportStyle";
 
 /** How a cell looks. The report sheet's (from "title" on) have the PDF's look (`reportStyle.ts`). */
@@ -133,7 +134,7 @@ export function xmlChars(s: string): string {
 /** Text as it can stand in XML: escaped, characters XML cannot hold written as code points,
  * and Excel's own escapes ("_x0041_") kept literal. */
 export function xmlText(s: string): string {
-  const out = xmlChars(s).replace(/[&<>"\r]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "\r": "&#13;" })[c]!);
+  const out = xmlChars(withoutDirection(s)).replace(/[&<>"\r]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "\r": "&#13;" })[c]!);
   // A literal "_x0041_" would be read back as "A".
   return out.replace(/_(x[0-9A-Fa-f]{4}_)/g, "_x005F_$1");
 }

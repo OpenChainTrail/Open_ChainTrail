@@ -772,7 +772,9 @@ export const PASS_THROUGH_MIN_PERCENT = 10n;
 function nameOf(t: Trace, address: string): string {
   const n = t.graph.nodes.find((x) => x.address === address && x.entity);
   const short = shortId(address, 8, 6);
-  return n?.entity ? `${n.entity} (${short})` : short;
+  // A name its case's document gives it stands in the node's label ("“Entity A” (complaint)").
+  const said = n ? shortLabel(n.entity!) : t.graph.nodes.find((x) => x.address === address && x.label.startsWith("“"))?.label;
+  return said ? `${said} (${short})` : short;
 }
 
 /** Backward traces: where most of the funds came from and what they passed through. */

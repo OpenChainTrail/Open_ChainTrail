@@ -507,7 +507,8 @@ impl Verifier<'_> {
                 }
             }
         }
-        let total_out: u64 = r.outputs.iter().map(|o| o.value).sum();
+        let outputs = r.outputs.iter().map(|o| o.value);
+        let total_out = outputs.fold(0, u64::saturating_add);
         if r.is_coinbase() {
             if t.fee != 0 {
                 wrong.push(format!("fee {} on a coinbase transaction", t.fee));

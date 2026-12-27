@@ -299,7 +299,20 @@ function RecentSection() {
 
 /** The start page. Its big box is the page's one search (the top bar has none here): the
  * look-up's error is said under it, not at the top of the page. */
-export function Home({ onLookup, lookupError = null, unknownLink = false }: { unknownLink?: boolean; onLookup?: (query: string, own: boolean) => void; lookupError?: unknown }) {
+export function Home({
+  onLookup,
+  lookupError = null,
+  unknownLink = false,
+  looking = null,
+  onStop = () => {},
+}: {
+  unknownLink?: boolean;
+  onLookup?: (query: string, own: boolean) => void;
+  lookupError?: unknown;
+  /** What is being looked up now, from this page's box. */
+  looking?: string | null;
+  onStop?: () => void;
+}) {
   const demos = useAccountDemos();
   const keys = useKeys();
   const evmLocked = keys !== null && !keys.alchemy_key_set;
@@ -333,7 +346,7 @@ export function Home({ onLookup, lookupError = null, unknownLink = false }: { un
               <span>This is my own payment (the answer then says “your payment”)</span>
             </label>
           )}
-          {onLookup && <Search hero onLookup={(q) => onLookup(q, own)} error={lookupError} />}
+          {onLookup && <Search hero onLookup={(q) => onLookup(q, own)} error={lookupError} looking={looking} onStop={onStop} />}
         </header>
 
         {keys && <Readiness keys={keys} />}

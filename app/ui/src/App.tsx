@@ -3,6 +3,7 @@ import { call, isMock } from "./api/client";
 import type { StatusView } from "./api/types";
 import { StatusContext } from "./components/Advanced";
 import { ErrorBox } from "./components/bits";
+import { LookingUp } from "./components/LookingUp";
 import { CaseProvider } from "./components/CaseNotes";
 import { Search } from "./components/Search";
 import { Shortcuts } from "./components/Shortcuts";
@@ -158,6 +159,8 @@ export function App() {
   // the top bar's shows it at the top of the page, under the bar.
   const [searchError, setSearchError] = useState<{ error: unknown; from: "top" | "home" } | null>(null);
   const [status, setStatus] = useState<StatusView | null>(null);
+  // The look-up that is running: said at once beside its box, never asked twice.
+  const [looking, setLooking] = useState<{ query: string; from: "top" | "home" } | null>(null);
   const current = useCurrentCase();
 
   useEffect(() => {
@@ -166,7 +169,19 @@ export function App() {
 
   useEffect(() => whenIdle(() => LATER.forEach((x) => x.fetch())), []);
 
-  useEffect(() => setSearchError(null), [route]);
+  // Only the latest look-up answers: a slow answer to an earlier one is dropped
+  // (before: a typo's "no transaction has this id" showed on the next attempt).
+  const lookups = useRef(0);
+  const stopLooking = () => {
+    lookups.current++;
+    setLooking(null);
+  };
+  // Another page: what was looked up before it no longer answers (it would take the person away
+  // from the page they chose since).
+  useEffect(() => {
+    setSearchError(null);
+    stopLooking();
+  }, [route]);
   // The window's title names the page.
   const title = pageTitle(route);
   useEffect(() => {
@@ -198,14 +213,14 @@ export function App() {
     if (e) addRecent(e);
   }, [route]);
 
-  // Only the latest look-up answers: a slow answer to an earlier one is dropped
-  // (before: a typo's "no transaction has this id" showed on the next attempt).
-  const lookups = useRef(0);
   const lookup = async (text: string, from: "top" | "home" = "top", own = false) => {
     // Explorer links are accepted: the transaction id or address is taken from them.
     const q = extractId(text);
+    // Pressed again while the same id is looked up: one request is enough.
+    if (q && looking?.query === q) return;
     const mine = ++lookups.current;
     setSearchError(null);
+    setLooking(q ? { query: q, from } : null);
     if (!q) return;
     try {
       const r = await call("resolve", { query: q });
@@ -219,13 +234,15 @@ export function App() {
       else go({ page: "aaddress", chain: r.chain, address: r.address, own });
     } catch (err) {
       if (mine === lookups.current) setSearchError({ error: err, from });
+    } finally {
+      if (mine === lookups.current) setLooking(null);
     }
   };
 
   let page;
   switch (route.page) {
     case "home":
-      page = <Home unknownLink={route.unknown === true} onLookup={(q, own) => void lookup(q, "home", own)} lookupError={searchError?.from === "home" ? searchError.error : null} />;
+      page = <Home unknownLink={route.unknown === true} onLookup={(q, own) => void lookup(q, "home", own)} lookupError={searchError?.from === "home" ? searchError.error : null} looking={looking?.from === "home" ? looking.query : null} onStop={stopLooking} />;
       break;
     case "address":
       page = <AddressView key={route.address} address={route.address} own={route.own === true} />;
@@ -307,7 +324,7 @@ export function App() {
             OpenChainTrail
           </a>
           {/* The start page's big box is its search: one box there, not two. */}
-          {route.page === "home" ? <span className="topbar-fill" aria-hidden="true" /> : <Search onLookup={(q) => void lookup(q)} page={href(route)} />}
+          {route.page === "home" ? <span className="topbar-fill" aria-hidden="true" /> : <Search onLookup={(q) => void lookup(q)} page={href(route)} looking={looking?.from === "top" ? looking.query : null} />}
           <nav className="nav" aria-label="Main">
             <a
               href={href({ page: "trace", params: null })}
@@ -360,6 +377,11 @@ export function App() {
         </div>
       </header>
       <main id="main" className="app-main" tabIndex={-1}>
+        {looking?.from === "top" && route.page !== "home" ? (
+          <div className="search-error">
+            <LookingUp key={looking.query} query={looking.query} onStop={stopLooking} />
+          </div>
+        ) : null}
         {searchError?.from === "top" && route.page !== "home" ? (
           <div className="search-error">
             <ErrorBox error={searchError.error} />

@@ -129,8 +129,21 @@
   }
 }
 
+/* A look-up that is running: its line under the box, with a way to end it. */
+.looking-up {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.looking-up .progress {
+  flex: 0 1 auto;
+  justify-items: start;
+}
+
 /* The button that stands for the box in a narrow window. */
-.search-open {
+.topbar .search-open {
   display: none;
   align-items: center;
   gap: 6px;
@@ -141,7 +154,7 @@
     flex: none;
     min-width: 0;
   }
-  .search-open {
+  .topbar .search-open {
     display: inline-flex;
   }
   .topbar .search-box:not(.expanded) .search,
@@ -154,7 +167,7 @@
     flex: 1 1 100%;
     gap: 8px;
   }
-  .search-box.expanded .search-open {
+  .topbar .search-box.expanded .search-open {
     display: none;
   }
 }

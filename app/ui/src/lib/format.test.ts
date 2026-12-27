@@ -76,6 +76,11 @@ describe("csvCell", () => {
     const { csvCell } = await import("./format");
     expect(csvCell('=HYPERLINK("http://x")')).toBe(`"'=HYPERLINK(""http://x"")"`);
     expect(csvCell("@cmd")).toBe("'@cmd");
+    // Where the spreadsheet splits at semicolons or tabs, what follows one is a cell of its own.
+    expect(csvCell("Acme;=1+41;x")).toBe(`"Acme;'=1+41;x"`);
+    expect(csvCell('Acme; "=1+41')).toBe(`"Acme;' ""=1+41"`);
+    expect(csvCell("a\t+cmd")).toBe(`"a\t'+cmd"`);
+    expect(csvCell("a;b - c")).toBe('"a;b - c"');
     expect(csvCell("Zürich, CH")).toBe('"Zürich, CH"');
     expect(csvCell(-5)).toBe("-5");
     // A plain negative decimal stays a number; anything else starting with "-" is made text.
@@ -420,6 +425,8 @@ describe("a token's symbol beside amounts", () => {
     expect(tokenSymbol("Claim at some-site.com")).toBe("Claim at som…");
     expect(tokenSymbol("t.me/abc")).toBe("t[.]me/abc");
     expect(tokenSymbol("http://a.io")).toBe("http[:]//a[.…");
+    // A name written from right to left keeps to itself: the amount before it stays where it is.
+    expect(tokenSymbol("שקל")).toBe("\u2068שקל\u2069");
     // Counted in characters, never cut inside one.
     expect(tokenSymbol("😀".repeat(13))).toBe(`${"😀".repeat(12)}…`);
   });

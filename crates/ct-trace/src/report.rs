@@ -315,9 +315,10 @@ pub struct TraceReport {
 impl TraceReport {
     /// Amount accounted for by leads, fees and dust. Equals `seed_amount` by construction.
     pub fn accounted(&self) -> u64 {
-        self.leads.iter().map(|l| l.amount).sum::<u64>()
-            + self.stats.fees
-            + self.stats.below_threshold
+        let leads = self.leads.iter().map(|l| l.amount);
+        leads
+            .chain([self.stats.fees, self.stats.below_threshold])
+            .fold(0, u64::saturating_add)
     }
 }
 

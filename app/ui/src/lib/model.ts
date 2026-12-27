@@ -50,6 +50,7 @@ import type {
 import { NATIVE } from "./assets";
 import { type CrossFacts, type CrossStatus, bridgedAmount, crossFacts, crossLabel, sentAcross } from "./cross";
 import { formatShare, formatUnitsShort, shortId, tokenSymbol } from "./format";
+import { calledInDocument } from "./documented";
 import { leadKindExplanation, leadKindName, leadTitle } from "./meaning";
 import { labelledStopKind, labelledStopTitle, plainStopTitle, busyTitle, isBusyOnly, isPlainContract, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
 import { quoted } from "./names";
@@ -364,6 +365,12 @@ export function leadName(l: Pick<MLead, "title" | "plain">, advanced: boolean): 
   return advanced ? l.title : (l.plain ?? l.title);
 }
 
+/** A point no label names, under the name its case's own document gives it, said as that document's. */
+function calledLabel(seed: string, n: { address: string | null; entity: string | null }): string | null {
+  const says = n.entity ? null : calledInDocument(seed, n.address);
+  return says && `“${says.called}” (${says.paper})`;
+}
+
 /** Names every lead once, from the trace's own record: a stop at a labelled address, a label on
  * an end found by behaviour, a limit in plain words. Nothing but the names changes. */
 function nameLeads(
@@ -593,7 +600,7 @@ export function fromBtc(view: TraceView): Trace {
     kind: n.kind,
     address: n.address,
     txid: n.txid,
-    label: n.label,
+    label: calledLabel(r.seed, n) ?? n.label,
     seed: n.seed,
     hop: n.hop,
     entity: vaultAt(n.address)?.title ?? n.entity,
@@ -923,7 +930,7 @@ export function fromAccount(view: AccountTraceView): Trace {
       kind: "address",
       address,
       txid: null,
-      label: rn?.label ?? shortId(address, 8, 6),
+      label: calledLabel(r.seed, { address, entity: rn?.entity ?? null }) ?? rn?.label ?? shortId(address, 8, 6),
       seed: false,
       hop: rn?.hop ?? 0,
       entity: rn?.entity ?? null,

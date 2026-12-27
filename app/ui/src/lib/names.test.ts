@@ -26,7 +26,9 @@ describe("names for lines", () => {
   it("cuts any other long name to what tells it apart, and keeps a short one (ADR-0080)", () => {
     // A case's own words for the address, its quotes made single ones.
     expect(shortLabel("Colonial Pipeline ransom (2021): the FBI's \"Subject Address\"")).toBe("FBI's ‘Subject Address’");
-    expect(shortLabel("Colonial Pipeline ransom (2021): addresses on the affidavit's trail")).toBe("Addresses on the affidavit's trail");
+    expect(shortLabel("Colonial Pipeline ransom (2021): addresses on the affidavit's trail")).toBe("Colonial Pipeline ransom 2021");
+    // The case is what a reader knows, and that a paper says it stays: never the first words of a sentence.
+    expect(shortLabel("Silk Road (2012): addresses a forfeiture complaint says received bitcoin taken from the market")).toBe("Silk Road 2012 (per a complaint)");
     // Who first; a trailing remark in brackets is in the details.
     expect(shortLabel("Likely Bybit (exchange): deposit swept together with 388 other addresses")).toBe("Likely Bybit (exchange)");
     expect(shortLabel("Likely service: deposit swept together with 342 other addresses")).toBe("Likely service");

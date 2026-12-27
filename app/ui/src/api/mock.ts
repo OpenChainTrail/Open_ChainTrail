@@ -364,6 +364,8 @@ export async function mockCall<K extends keyof Commands>(
     case "status":
       return status;
     case "resolve": {
+      // `&lookup=<ms>`: a slow source, to see what the look-up says meanwhile.
+      await delay(Math.min(Number(new URLSearchParams(window.location.search).get("lookup")) || 0, 60_000));
       const q = String((req as { query: string }).query).trim();
       if (/^0x[0-9a-fA-F]{64}$/i.test(q)) return { kind: "transaction", txid: q.toLowerCase(), chain: "ethereum" };
       if (/^[0-9a-fA-F]{64}$/.test(q))

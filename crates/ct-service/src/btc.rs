@@ -87,18 +87,18 @@ impl AppService {
         let transactions = txs
             .iter()
             .map(|t| {
-                let received: u64 = t
+                let received = t
                     .outputs
                     .iter()
                     .filter(|o| o.address.as_ref() == Some(&address))
                     .map(|o| o.value)
-                    .sum();
-                let sent: u64 = t
+                    .fold(0, u64::saturating_add);
+                let sent = t
                     .inputs
                     .iter()
                     .filter(|i| i.address.as_ref() == Some(&address))
                     .map(|i| i.value)
-                    .sum();
+                    .fold(0, u64::saturating_add);
                 TxBrief {
                     txid: t.txid.clone(),
                     height: t.block.as_ref().map(|b| b.height),

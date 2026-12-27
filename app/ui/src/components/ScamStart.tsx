@@ -70,7 +70,10 @@ export function ScamStart() {
       <ol className="scam-steps">
         <li>Find the transaction id of your payment: in your wallet's history, or your exchange's list of withdrawals.</li>
         <li>Paste it in the box above and press Look it up. Then press “Follow” at your payment, and OpenChainTrail follows the money.</li>
-        <li>Press “Report to hand over” and use the file to report the theft, with your own records.</li>
+        <li>
+          The answer says who to contact. Copy the words it gives you for them, or save “Report to hand over” and use the file to
+          report the theft, with your own records.
+        </li>
       </ol>
       <p className="small">{RECOVERY_SCAM}</p>
       <details className="fold">

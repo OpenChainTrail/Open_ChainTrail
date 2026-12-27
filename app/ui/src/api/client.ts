@@ -3,6 +3,7 @@
 // - browser (`chaintrail serve`): POST /api/<command> with the per-run token;
 // - mock (`?mock=1`): answers from recorded fixtures, for demos and UI tests.
 
+import { withoutDirection } from "../lib/format";
 import { isDemo } from "../lib/demo";
 import { CASE_WRITES, LAYOUT_WRITES, trackSave } from "../lib/saveStatus";
 import type { AccountTraceRequest, Commands, Reading, ServiceError, TraceProgress } from "./types";
@@ -77,6 +78,15 @@ export function call<K extends keyof Commands>(name: K, req: Req<K>): Promise<Re
   return CASE_WRITES.has(name) ? trackSave(() => send(name, req), !LAYOUT_WRITES.has(name)) : send(name, req);
 }
 
+/** A request as sent: a text put together on the screen may hold the marks that keep a name's own
+ * direction, which the program refuses in anything it stores. */
+function plain<T>(req: T): T {
+  if (typeof req === "string") return withoutDirection(req) as T;
+  if (Array.isArray(req)) return req.map(plain) as T;
+  if (req === null || typeof req !== "object") return req;
+  return Object.fromEntries(Object.entries(req).map(([k, v]) => [k, plain(v)])) as T;
+}
+
 async function send<K extends keyof Commands>(name: K, req: Req<K>): Promise<Res<K>> {
   try {
     if (isMock) {
@@ -85,13 +95,13 @@ async function send<K extends keyof Commands>(name: K, req: Req<K>): Promise<Res
     }
     if (isDesktop) {
       const { invoke } = await import("@tauri-apps/api/core");
-      return await invoke<Res<K>>(name, { req });
+      return await invoke<Res<K>>(name, { req: plain(req) });
     }
     const t = token();
     const res = await fetch(`api/${name}`, {
       method: "POST",
       headers: { "content-type": "application/json", ...(t ? { "x-chaintrail-token": t } : {}) },
-      body: JSON.stringify(req),
+      body: JSON.stringify(plain(req)),
     });
     if (res.status === 401) {
       throw new ApiError({
@@ -177,7 +187,7 @@ export function startTrace<K extends TraceCommand>(
       const res = await fetch(`api/${name}`, {
         method: "POST",
         headers: { ...headers, "x-chaintrail-trace-id": id },
-        body: JSON.stringify(req),
+        body: JSON.stringify(plain(req)),
       });
       if (res.status === 401) {
         throw new ApiError({

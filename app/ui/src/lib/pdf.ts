@@ -10,7 +10,7 @@
 import fontkit from "@pdf-lib/fontkit";
 import { type PDFFont, type PDFImage, type PDFPage, PDFDocument, rgb } from "pdf-lib";
 import type { Block, ReportDoc, RouteStep } from "./report";
-import { formatInt } from "./format";
+import { formatInt, withoutDirection } from "./format";
 import { GRAPH_FONT, type GraphPicture, amountGap, amountLines, graphText } from "./reportGraph";
 import { type Tag, type TagType, Tagger } from "./pdfTags";
 import {
@@ -170,7 +170,7 @@ class Typesetter {
    * longer ones (hashes, addresses) broken anywhere. */
   wrap(text: string, face: Face, size: number, max: number): Line[] {
     const lines: Line[] = [];
-    for (const para of text.replace(/\r\n?/g, "\n").split("\n")) {
+    for (const para of withoutDirection(text).replace(/\r\n?/g, "\n").split("\n")) {
       let line: Run[] = [];
       let width = 0;
       // A line wrapped from the one before starts without the space it broke at; the first

@@ -355,7 +355,7 @@ impl Tracer<'_> {
         // input checked above.
         self.mixed_in = src.mixed_at.clone();
         self.via = largest_receiver_address(&rest.receivers);
-        let mixed: u64 = rest.receivers.iter().map(|r| r.amount).sum();
+        let mixed = rest.amount();
         if mixed > 0 {
             self.flows_from_tx(tx, &rest, b.time, Some(shape.describe()));
             self.add_lead(
