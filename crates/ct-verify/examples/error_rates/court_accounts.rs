@@ -317,6 +317,7 @@ impl Builder {
             if attempt > 0 {
                 tokio::time::sleep(Duration::from_secs(3 * attempt)).await;
             }
+            ct_providers::allowance::spend(&url, Some(&body.to_string()));
             match self.web.post(&url).json(&body).send().await {
                 Ok(r) if r.status().is_success() => {
                     let v: Value = r.json().await.map_err(|e| e.without_url().to_string())?;

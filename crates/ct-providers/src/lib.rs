@@ -7,6 +7,7 @@
 pub mod account;
 pub mod ahead;
 pub mod alchemy;
+pub mod allowance;
 pub mod between;
 pub mod bitcoin;
 pub mod blockstream;

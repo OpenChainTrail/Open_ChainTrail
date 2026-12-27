@@ -1090,6 +1090,7 @@ impl Sampler {
         };
         for attempt in 0..4 {
             tokio::time::sleep(Duration::from_millis(pace)).await;
+            ct_providers::allowance::spend(url, None);
             let mut req = self.web.get(url);
             if let Some(k) = env_key("CT_TRONGRID_KEY") {
                 req = req.header("TRON-PRO-API-KEY", k);
