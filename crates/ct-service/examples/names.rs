@@ -22,6 +22,7 @@ use std::time::Instant;
 
 use ct_core::{Address, Chain, UtxoTx};
 use ct_labels::PackFile;
+use ct_providers::allowance::{self, Source};
 use ct_providers::{AccountProvider, BitcoinProvider};
 use names::judge::{Verdict, judge};
 use names::tape::Kept;
@@ -42,6 +43,10 @@ const MIN_PART: u64 = 1;
 /// Of the Bitcoin addresses in court orders that the ledger agreed with, every so-many-th by its
 /// number is a case: a trace reads them for a minute or more each, and they flatter anyway.
 const EVERY: usize = 5;
+
+/// Compute units an Ethereum case took at Alchemy in the run of 2026-12-27: about 8.5 million, by
+/// the time it ran at the reader's pace, for 45 cases. A busy address is read payment by payment.
+const ETHEREUM_CASE: u64 = 190_000;
 
 const USDT_ETH: &str = "0xdac17f958d2ee523a2206206994597c13d831ec7";
 const USDC_ETH: &str = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
@@ -486,15 +491,21 @@ async fn main() {
     let dir = std::env::temp_dir().join(format!("names-{}", std::process::id()));
     let app = App::new(&dir, names::labels(&cases), live.clone());
     let named = &args[2..];
+    let wanted: Vec<&Case> = (cases.iter().filter(|c| c.chain == chain))
+        .filter(|c| match named.is_empty() {
+            true => names::load(&c.id).is_none(),
+            false => named.contains(&c.id),
+        })
+        .collect();
+    let expected = [(Source::Alchemy, wanted.len() as u64 * ETHEREUM_CASE)];
+    let expected = match chain {
+        Chain::Ethereum => &expected[..],
+        _ => &[],
+    };
+    let what = format!("names test: {} {chain} cases to read", wanted.len());
+    let mut units = allowance::watch(&what, expected);
     let mut failed = 0;
-    for case in cases.iter().filter(|c| c.chain == chain) {
-        let wanted = match named.is_empty() {
-            true => names::load(&case.id).is_none(),
-            false => named.contains(&case.id),
-        };
-        if !wanted {
-            continue;
-        }
+    for case in &wanted {
         let at = Instant::now();
         println!("{} {:?}", case.id, case.entity);
         match one(&app, &live, case).await {
@@ -510,6 +521,7 @@ async fn main() {
                 println!("    not read, run again: {e}");
             }
         }
+        units.case_done(wanted.len());
     }
     let _ = std::fs::remove_dir_all(&dir);
     println!("done, {failed} not read");

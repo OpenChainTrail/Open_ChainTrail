@@ -87,6 +87,8 @@ async fn main() -> Result<(), String> {
         .open(out)
         .map_err(|e| e.to_string())?;
     let text = std::fs::read_to_string(sample).map_err(|e| e.to_string())?;
+    let all = text.lines().count().saturating_sub(done.len());
+    let mut units = ct_providers::allowance::watch(&format!("{all} addresses to read"), &[]);
     for (n, line) in text.lines().enumerate() {
         let s: Value = serde_json::from_str(line).map_err(|e| e.to_string())?;
         let id = format!("{}|{}|{}", s["chain"], s["address"], s["token"]);
@@ -135,6 +137,7 @@ async fn main() -> Result<(), String> {
             with.outcome,
             without.outcome
         );
+        units.case_done(all);
     }
     Ok(())
 }

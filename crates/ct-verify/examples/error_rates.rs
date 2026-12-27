@@ -722,6 +722,7 @@ async fn main() {
         );
         std::process::exit(2);
     }
+    let units = ct_providers::allowance::watch(&format!("error rates: {}", what.join(", ")), &[]);
     let b = Builder::new();
     for w in &what {
         let r = match w.as_str() {
@@ -749,6 +750,7 @@ async fn main() {
         };
         if let Err(e) = r {
             eprintln!("stopped: {e}");
+            units.finish();
             std::process::exit(1);
         }
     }

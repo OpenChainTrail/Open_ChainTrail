@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
 as_of = "2026-12-27"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 3,057 addresses of 111 services."
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 3,071 addresses of 113 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -5694,4 +5694,121 @@ role = "wallet that probably moves the exchange's own money"
 note = "All it paid out from October 2020 to April 2025, about 131 million dollars, went to three of Kuna's named wallets one after another; it was filled from FTX, OKX and Binance and from 0x165cd37b4c644c2921454429e7f9358d18a45e14. A large customer of Kuna could look the same. Payments read on 2026-12-27."
 ethereum = [
     "0x88ef7bf4e94d9c6a4615e5a9f32ea2d2f141f2e9",
+]
+
+[[group]]
+entity = "CEX.IO"
+role = "hot wallet"
+note = "Around 19 August 2026 9 payees, private wallets that a named wallet of the company had been paying, were paid from this one instead (old: 0xc9f5296eb3ac266c94568d790b6e91eba7d76a11). It also paid 57 others that the old one had paid. The same reading was right for all 79 wallets that already had a name. The old wallet also filled it. Read on 12 days of the public ledger copy, 2026-07-25 to 2026-11-17."
+ethereum = [
+    "0x82e1762bb9b1ad6495ac4f9af2d5db0b329449cf",
+]
+
+[[group]]
+entity = "CEX.IO"
+role = "hot wallet"
+note = "Around 18 August 2026 2 payees, private wallets that a named wallet of the company had been paying, were paid from this one instead (old: 0xc9f5296eb3ac266c94568d790b6e91eba7d76a11). It also paid 7 others that the old one had paid. The same reading was right for all 79 wallets that already had a name. 94 of every 100 dollars it got came from the wallet 0x82e1762bb9b1ad6495ac4f9af2d5db0b329449cf, which took over from the same old one. Read on 12 days of the public ledger copy, 2026-07-24 to 2026-11-16."
+ethereum = [
+    "0x7ce5a5aeebac0307a7562eabd684b22b1bffe438",
+]
+
+[[group]]
+entity = "CEX.IO"
+role = "hot wallet"
+note = "Around 25 August 2026 5 payees, private wallets that a named wallet of the company had been paying, were paid from this one instead (old: 0xc9f5296eb3ac266c94568d790b6e91eba7d76a11). It also paid 7 others that the old one had paid. The same reading was right for all 79 wallets that already had a name. 98 of every 100 dollars it got came from the wallet 0x82e1762bb9b1ad6495ac4f9af2d5db0b329449cf, which took over from the same old one. Read on 12 days of the public ledger copy, 2026-07-31 to 2026-11-23."
+ethereum = [
+    "0x857f7d81c985ac0fdcaeeebd7fd469bc4520349f",
+]
+
+[[group]]
+entity = "Revolut"
+category = "wallet_service"
+role = "hot wallet"
+note = "Around 18 April 2026 2 payees, private wallets that a named wallet of the company had been paying, were paid from this one instead (old: 0x2b3fed49557bd88f78b898684f82fbb355305dbb, 0xb23360ccdd9ed1b15d45e5d3824bb409c8d7c460). It also paid 517 others that the old one had paid. The same reading was right for all 79 wallets that already had a name. Money went both ways between it and another named wallet of Revolut. Read on 12 days of the public ledger copy, 2026-03-24 to 2026-07-17."
+ethereum = [
+    "0xa02fe00c9660bdc3363efbebb98c4d8deafd9f64",
+]
+
+[[group]]
+entity = "CoinEx"
+role = "hot wallet"
+note = "Around 4 June 2026 3 payees, private wallets that a named wallet of the company had been paying, were paid from this one instead (old: 0x38f6d5fb32f970fe60924b282704899411126336, 0xd4d2960e1e58a597723ae021cc811193f79153b1). It also paid 30 others that the old one had paid. The same reading was right for all 79 wallets that already had a name. In the days read only CoinEx's named wallet filled it. Read on 12 days of the public ledger copy, 2026-05-10 to 2026-09-02."
+ethereum = [
+    "0xb9391e439f7f64622732f04bb82c8fa5017264e6",
+]
+
+[[group]]
+entity = "BTSE"
+role = "hot wallet"
+note = "Around 15 June 2026 10 payees, private wallets that a named wallet of the company had been paying, were paid from this one instead (old: 0xbb4d1dc5c1abec4ea11166ec97e714862863ad1d). It also paid 21 others that the old one had paid. The same reading was right for all 79 wallets that already had a name. The old wallet also filled it four times. Read on 12 days of the public ledger copy, 2026-05-21 to 2026-09-13."
+ethereum = [
+    "0x46885ae77878136dfda629db5fe75133e443c6f7",
+]
+
+[[group]]
+entity = "Kraken"
+role = "hot wallet"
+note = "Around 18 May 2026 6 payees, private wallets that a named wallet of the company had been paying, were paid from this one instead (old: 0x05ff6964d21e5dae3b1010d5ae0465b3c450f381, 0x2744dfd9898f0babbc570cc594bbbc84b487a22b, 0x89e51fa8ca5d66cd220baed62ed01e8951aa7c40, 0xae2d4617c862309a3d75a0ffb358c7a5009c673f). It also paid 12 others that the old one had paid. The same reading was right for all 79 wallets that already had a name. 85 of every 100 dollars it got came from Kraken's named wallets. Read on 12 days of the public ledger copy, 2026-04-23 to 2026-08-16."
+ethereum = [
+    "0xaa0e9a1e2d2ccf2b867fda047bb5394bef1883e0",
+]
+
+[[group]]
+entity = "Blockchain.com"
+role = "hot wallet"
+note = "Around 2 December 2025 3 payees, private wallets that a named wallet of the company had been paying, were paid from this one instead (old: 0x23f4569002a5a07f0ecf688142eeb6bcd883eef8). It also paid 138 others that the old one had paid. The same reading was right for all 79 wallets that already had a name. Read on 12 days of the public ledger copy, 2025-11-07 to 2026-03-02."
+ethereum = [
+    "0xa6f1d6017ab32b35b54467c01834c88d719095ad",
+]
+
+[[group]]
+entity = "Bitkub"
+role = "hot wallet"
+note = "Around 1 October 2021 25 payees, private wallets that a named wallet of the company had been paying, were paid from this one instead (old: 0x6254b927ecc25ddd233aaecd5296d746b1c006b4). It also paid 85 others that the old one had paid. The same reading was right for all 79 wallets that already had a name. It takes deposits too, from hundreds of the same addresses as the old wallet, and paid another named wallet of Bitkub. Read on 12 days of the public ledger copy, 2021-09-06 to 2021-12-30."
+ethereum = [
+    "0xb15bfc3c04a726dc6df1bd8d658e1a1e43a9af33",
+]
+
+[[group]]
+entity = "CoinW"
+role = "hot wallet"
+note = "Around 28 April 2024 2 payees, private wallets that a named wallet of the company had been paying, were paid from this one instead (old: 0xf6deb02e24858887d2adbc713bf086de776a4be3). It also paid 5 others that the old one had paid. The same reading was right for all 79 wallets that already had a name. 83 of every 100 dollars it got came from CoinW's named wallet. Read on 12 days of the public ledger copy, 2024-04-03 to 2024-07-27."
+ethereum = [
+    "0xa92315d2aae38fbcf86e86f89d45e8d073f26e0b",
+]
+
+[[group]]
+entity = "Gate"
+role = "hot wallet"
+note = "Around 18 October 2026 2 payees, private wallets that a named wallet of the company had been paying, were paid from this one instead (old: 0x0d0707963952f2fba59dd06f2b425ace40b492fe). It also paid 476 others that the old one had paid. The same reading was right for all 79 wallets that already had a name. Most of the addresses it paid had also been paid by the old wallet. Read on 11 days of the public ledger copy, 2026-09-23 to 2026-11-17."
+ethereum = [
+    "0x49648179a35ce99193200e7b21c9935df393e345",
+]
+
+[[group]]
+entity = "Cryptomus"
+category = "payment_processor"
+confidence = "low"
+role = "wallet that probably collects customers' deposits"
+note = "Around 9 September 2026 2 payees, private wallets that a named wallet of the company had been paying, were paid from this one instead (old: 0x061be0bc209a27588b7e85c0032ac8a0cdfd12a5). The same reading was right for all 79 wallets that already had a name. Hundreds of addresses pay it, and nearly half of what it paid out went to a named wallet of Cryptomus. The signs are few, so this is only likely. Read on 12 days of the public ledger copy, 2026-08-15 to 2026-12-08."
+ethereum = [
+    "0xe81cebf808617af95153d2223b7a11c12ebf474e",
+]
+
+[[group]]
+entity = "NoOnes"
+confidence = "low"
+role = "wallet that probably collects customers' deposits"
+note = "Around 8 May 2026 2 payees, private wallets that a named wallet of the company had been paying, were paid from this one instead (old: 0xe86c9677fcc6936b0f6a71a19738dd0911396961). The same reading was right for all 79 wallets that already had a name. The old wallet filled it, and many of the same addresses pay both. The old wallet's own name is only likely, so this one is too. Read on 12 days of the public ledger copy, 2026-04-13 to 2026-08-06."
+ethereum = [
+    "0x5f0e0beb6d205ab8e6a191755bbf404c5661345f",
+]
+
+[[group]]
+entity = "NoOnes"
+confidence = "low"
+role = "wallet that probably collects customers' deposits"
+note = "Around 12 May 2026 2 payees, private wallets that a named wallet of the company had been paying, were paid from this one instead (old: 0xe86c9677fcc6936b0f6a71a19738dd0911396961). The same reading was right for all 79 wallets that already had a name. The wallet 0x5f0e0beb6d205ab8e6a191755bbf404c5661345f, which took over from the same old one, filled it, and many of the same addresses pay both. The old wallet's own name is only likely, so this one is too. Read on 12 days of the public ledger copy, 2026-04-17 to 2026-08-10."
+ethereum = [
+    "0xf2ee2927ea04458de14ff56842bdd941e34e0577",
 ]

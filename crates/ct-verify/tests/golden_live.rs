@@ -7,6 +7,8 @@
 //! printed by name; but a stated gap fails here, as it always has (the short traces only list
 //! theirs). The hosts are asked as the short traces ask them (`gate::bitcoin_http`).
 
+// What the account checks alone use (the free keys counted) is not used here.
+#[allow(dead_code)]
 mod gate;
 
 use std::path::PathBuf;
