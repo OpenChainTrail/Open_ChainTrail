@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
 as_of = "2026-12-27"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 3,052 addresses of 109 services."
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 3,057 addresses of 111 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -5658,4 +5658,40 @@ role = "hot wallet"
 note = "Nearly all the ether it got came from two of Blockchain.com's named wallets, and it paid it out to some 400 addresses. On the day it opened it sent the first sum back to one of them, as a test. In use from October 2020 to February 2021. Payments read on 2026-12-27."
 ethereum = [
     "0xd768fb33575b301c67f06b7217fe2db44fe04e84",
+]
+
+[[group]]
+entity = "YouHodler"
+category = "wallet_service"
+role = "hot wallet"
+note = "On the day each opened, YouHodler's named wallet sent it money and it sent a small sum back, as a test. Both pay into the deposit address at Binance 0x11a63be069a0183ad6bb2915845ee228bfc3f82e, which YouHodler's named wallet paid 185 times until 2026-06-30; one of the two took over the next day. They are also filled from Binance. Payments read on 2026-12-27."
+ethereum = [
+    "0x968498eb680b81bf685e1d4d0be619312f8d4589",
+    "0xa5336a9158d191c88221ac73f442b160b5b71df0",
+]
+
+[[group]]
+entity = "Binance"
+role = "customer deposit address"
+note = "A service's own deposit address at Binance, not Binance's wallet: YouHodler's named wallet paid it 185 times, more than anybody else, and all it got went to four of Binance's wallets (read on 2026-12-27)."
+ethereum = [
+    "0x11a63be069a0183ad6bb2915845ee228bfc3f82e",
+]
+
+[[group]]
+entity = "Kuna"
+confidence = "low"
+role = "wallet that probably collects customers' deposits"
+note = "More than 1,200 addresses pay it. Half of what it paid went to Kuna's named wallet and most of the rest to 0x88ef7bf4e94d9c6a4615e5a9f32ea2d2f141f2e9, which pays only Kuna; in 2025 another of Kuna's wallets filled it. A broker who works with Kuna could look the same. Payments read on 2026-12-27."
+ethereum = [
+    "0x165cd37b4c644c2921454429e7f9358d18a45e14",
+]
+
+[[group]]
+entity = "Kuna"
+confidence = "low"
+role = "wallet that probably moves the exchange's own money"
+note = "All it paid out from October 2020 to April 2025, about 131 million dollars, went to three of Kuna's named wallets one after another; it was filled from FTX, OKX and Binance and from 0x165cd37b4c644c2921454429e7f9358d18a45e14. A large customer of Kuna could look the same. Payments read on 2026-12-27."
+ethereum = [
+    "0x88ef7bf4e94d9c6a4615e5a9f32ea2d2f141f2e9",
 ]
