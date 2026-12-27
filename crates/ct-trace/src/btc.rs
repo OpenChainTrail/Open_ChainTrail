@@ -381,7 +381,9 @@ fn traced_values(seed_outputs: &SeedOutputs, seed_amount: u64, full_amount: u64)
             (*value as u128 * seed_amount as u128 / full_amount.max(1) as u128) as u64
         })
         .collect();
-    let rest = seed_amount.saturating_sub(v.iter().sum::<u64>());
+    // Only a damaged file holds outputs that add up past the largest amount.
+    let sum = v.iter().fold(0u64, |sum, part| sum.saturating_add(*part));
+    let rest = seed_amount.saturating_sub(sum);
     if let Some(first) = v.first_mut() {
         *first += rest;
     }

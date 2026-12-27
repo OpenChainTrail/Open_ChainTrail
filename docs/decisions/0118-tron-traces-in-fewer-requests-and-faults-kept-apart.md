@@ -79,3 +79,9 @@ address is (`/v1/accounts/{address}`) to a tighter one still. Measured with a ke
 the look-up refused at 0.5 and 0.65, never at 1.1. Each kind now keeps its own gap (`KIND_GAPS`), and the node's requests go out between them.
 The same payment: 6.9, 7.2 and 6.2 seconds, no refusal. A trace with long histories (the SDNY example, 86 requests, never refused before
 either): 40 seconds in both runs, against 73 and 36 before, with the same result. Test: `one_kind_of_request_keeps_its_own_gap`.
+
+## Addendum (2026-12-27): what the weekly search found
+The long search of 2026-12-26 (`damaged-answers.yml`, 340,000 damaged answers and files) found three more sums that
+stopped their command: what an address put into or got from one Bitcoin payment, the traced parts of a payment's
+outputs, and the step number of a case file's graph (fixed on main the same day). All need amounts of more bitcoin than
+exist, which the readers already refuse (above), so only a damaged file could hold them. No real trace changes.
