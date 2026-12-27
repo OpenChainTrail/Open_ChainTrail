@@ -287,6 +287,9 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - Address pages show each movement with its date over its transaction, and no table is wider than its card.
 
 **Checks**
+- Names are measured over whole traces: payments whose receiver a court paper names, followed as the app follows them, with the
+  right, wrong and missing names listed in [NAMES.md](docs/tracing/NAMES.md) (ADR-0154).
+- Every installer is installed and opened by the build itself on Windows, macOS and Linux before it can be released (ADR-0155).
 - "Verify facts" says how long it will take before it starts, then its time left (ADR-0093).
 - A quick check of only the facts behind the answer can run first. It is never shown as the full check.
 - A Tron check through busy wallets is much faster, and holds the pace the source accepts.
@@ -313,6 +316,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A saved key shows only its last two characters. Settings says when this version is more than two months old.
 
 **Fixes**
+- An Ethereum trace no longer stops at an older transaction that was charged less than 21,000 gas after a refund.
 - The desktop app's window library (Tauri 2.13) is up to date: a part with a known flaw on Linux is gone, though the app never used it.
 - In a narrow, low window the result of "Verify facts" can be scrolled to its end.
 - A damaged case or record file with more bitcoin than exist is read or refused, and no longer stops the command (ADR-0118).

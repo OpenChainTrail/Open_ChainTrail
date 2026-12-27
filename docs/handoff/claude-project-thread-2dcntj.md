@@ -6,14 +6,16 @@
 - **Asked for by:** the owner's yes of 2026-12-26 to four jobs before the first release
 
 ## Done
-The names test's case list, rules and runner (ADR-0154), committed before any case was read.
+- ADR-0154: the names test; Bitcoin read and written into `docs/tracing/NAMES.md`, every wrong name there explained.
+- ADR-0155: installers opened by the build; green on Windows, Linux and both kinds of Mac (runs 52039921223 and 52039923590).
+- An Ethereum transaction charged less than 21,000 gas is read.
 
 ## Next step
-`cargo run --release -p ct-service --example names -- read bitcoin` (then `ethereum`, `tron`; resumable, one client per host, keys from the
-environment), then `CT_WRITE_NAMES=1 cargo test --release -p ct-service --test names`. Then the check mode of the desktop app and its workflow steps.
+The rest of Ethereum and Tron: `cargo run --release -p ct-service --example names -- read ethereum` (and `tron`; resumable, one client per
+host), then `CT_WRITE_NAMES=1 cargo test --release -p ct-service --test names`, explain new wrong names, merge.
 
 ## Checks
-`cargo test -p ct-service --test names`: the list holds together; no case read yet.
+`cargo test -p ct-service --test names` passes; the whole suite runs in CI.
 
 ## Open questions
 None.

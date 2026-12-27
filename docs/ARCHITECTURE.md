@@ -115,11 +115,15 @@ client and its errors (`tools/check_code_shape.py`, run by CI). Its tests hold:
 - the **measured error rates** (`tests/error_rates/`), recomputed offline into [ERROR_RATES.md](tracing/ERROR_RATES.md) and the app's
   Accuracy page (ADR-0035 B).
 
+The names a whole trace gives, labels on, are measured in `ct-service` (`tests/names/`, written into
+[NAMES.md](tracing/NAMES.md), ADR-0154).
+
 **`ct-cli`** is the `chaintrail` binary: `btc`, `eth`, `tron`, `arb`, `op`, `base` lookups, traces and
 `verify`; `labels`; and `serve`, which runs the API and the built UI for a browser (ADR-0010).
 
 **`app/src-tauri`** is the Tauri 2 desktop shell: one command per `AppService` method, native save
-dialogs, nothing else exposed to the page. It is its own Cargo workspace (MPL dependencies are allowed
+dialogs, nothing else exposed to the page. Started with `--open-check` it opens a stored trace and saves
+a report by itself, which is how the build tests each installer (`src/open_check.rs`, ADR-0155). It is its own Cargo workspace (MPL dependencies are allowed
 there only, ADR-0009).
 
 **`app/ui`** is the React, TypeScript and Cytoscape interface. `src/api/types.ts` mirrors `views.rs`.
