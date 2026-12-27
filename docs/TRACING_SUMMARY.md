@@ -15,7 +15,7 @@ A trace gives you:
 - **Leads:** the endings, each with how much reached it, its share, when, the path, and a confidence.
 - **Funds at rest:** money still sitting in an unidentified wallet, which may be worth watching or
   freezing.
-- **Dead ends with reasons:** "hop limit reached", "below the minimum amount", "entered a mixer".
+- **Dead ends with reasons:** "step limit reached", "below the minimum amount", "entered a mixer".
 - **The graph** of every step, and a record of which data it was made with.
 
 ## Where a trace stops

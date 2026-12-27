@@ -548,7 +548,7 @@ export function plainKind(kind: string, direction: Trace["direction"]): string {
 export function endHeading(end: { kind: string; title: string }): string {
   const title = end.title.toLowerCase();
   // "Not followed: Not traced further back" said it twice.
-  const said = title.startsWith(end.kind.toLowerCase()) || (end.kind === "Not followed" && title.startsWith("not traced further"));
+  const said = title.startsWith(end.kind.toLowerCase()) || (end.kind === "Not followed" && /^(?:not traced further|we stopped here)/.test(title));
   return said ? end.title : `${end.kind}: ${end.title}`;
 }
 
@@ -1600,7 +1600,7 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
       ? ` (${routeLengthText(lead.hops, reach)})`
       : lead.hops > main.length && main.length > 0 && !(lead.kind.kind === "unexplored" && lead.kind.stop.reason === "hop_limit")
         ? lead.claim.kind === "inference" && lead.kind.kind === "endpoint"
-          ? ` (the trace took ${plural(lead.hops, "step")}: the last is the transaction that shows what this end is)`
+          ? ` (${lead.hops === main.length + 1 ? "one more transaction was" : `${lead.hops - main.length} more transactions were`} read to see what this end is: ${plural(lead.hops, "step")} in all)`
           : ` (the trace took ${plural(lead.hops, "step")})`
         : "";
   const counted = wayTransfers(main, forward);

@@ -526,7 +526,9 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
               {!(isNotFound(error) && failedId) && (
                 <>
                 <h2>Follow a payment on {CHAIN_NAMES[chain]}</h2>
-                <p>Enter a transaction hash, then choose the transfer to follow.</p>
+                <p>
+                  Enter a transaction hash, then choose the transfer to follow. To see what an answer looks like, <a href={href({ page: "home" })}>examples</a> are on the start page.
+                </p>
                 <details className="fold">
                   <summary>How it works</summary>
                   <p>

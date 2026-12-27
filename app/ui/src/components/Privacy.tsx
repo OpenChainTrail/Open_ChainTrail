@@ -143,7 +143,7 @@ export function ProxySection({ settings, onSaved }: { settings: SettingsView | n
               This run sends its requests through <strong className="mono">{inUse}</strong>.
             </>
           ) : (
-            <>This run connects directly.</>
+            <>OpenChainTrail uses no proxy of its own: this run connects the way this computer does, directly or through a proxy set for the whole system.</>
           )}{" "}
           {saved !== inUse &&
             (saved ? (

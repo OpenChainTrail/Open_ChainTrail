@@ -3,7 +3,7 @@ import { basisTag, labelTooltip } from "../lib/labelBasis";
 import { call } from "../api/client";
 import type { LabelView } from "../api/types";
 import { SourceLine } from "../components/Advanced";
-import { Btc, CategoryTag, CautionTag, CopyButton, ErrorBox, LabelPer, Loading, Meter, useLoad } from "../components/bits";
+import { Btc, CategoryTag, CautionTag, CopyButton, ErrorBox, LabelPer, Loading, Meter, labelKind, useLoad } from "../components/bits";
 import { Term } from "../components/Term";
 import { Why } from "../components/Why";
 import { formatInt, formatUtc, shortId } from "../lib/format";
@@ -25,7 +25,7 @@ function Who({ address, label, script }: { address: string | null; label: LabelV
         <div className="lead-meta" title={labelTooltip(label)}>
           <span className="basis attribution">{basisTag(label)}</span>
           <strong style={{ color: "var(--ink)" }}>{label.entity}</strong>
-          <CategoryTag category={label.category} />
+          <CategoryTag category={label.category} words={labelKind(label.category)} />
           <Meter confidence={label.confidence} />
           <CautionTag label={label} />
           <LabelPer label={label} />

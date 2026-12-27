@@ -490,6 +490,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   said so. A share carried over from an earlier trace is never a fact (`lib/carriedShare.test.ts`)
 - One list of what to do under an answer (ADR-0153): on the Story the words to copy come first (`copyFirst` in `lib/nextSteps.ts`), the report second. The
   results panel's `KeepActions` stand at its top, one instance (moved, it loses what it said after saving). + and − on the graph: `components/graph/controls.ts`
+- A look-up seen working (ADR-0155): `lib/lookingUp.ts`, `components/LookingUp.tsx` (the demo's `&lookup=<ms>`); several sources of one answer
+  `ct-providers/src/race.rs` (`tx_soon` for a single look-up, never a trace), `ProviderError::DayUsedUp`; a contract's own name cleaned by `ct_core::text::given_name`;
+  a document's short name `lib/documented.ts`, `shortLabel`; "Draw: main route, every route, every point" in `components/board/Tools.tsx`; the short report's two print sizes `TIGHT` in `lib/pdf.ts`
 - `docs/ARCHITECTURE.md` names every rule file; `tools/check_architecture.py` fails CI when one is missing there or a named file is gone
 - The payment a report opens with: `ct-service/src/start_payment.rs`, `lib/reportPayment.ts`; the build that made it,
   `lib/madeWith.ts`; a saved trace's facts check kept beside it, `ct-service/src/cases/kept_check.rs` (bound to the result and

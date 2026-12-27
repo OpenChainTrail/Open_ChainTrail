@@ -35,7 +35,7 @@ cargo test --workspace                       # offline; about 15 minutes the fir
 (cd app/ui && npm run e2e)                    # 20 minutes or more; `npm run e2e -- story graph` runs only those
 ```
 
-A workspace test build needs about 5 GB of disk (less without incremental builds). The built-in address
+Plan for about 10 GB of disk with the interface and the desktop shell; a workspace test build alone takes about 5 GB. The built-in address
 sets are one data file the build writes once per build profile (`chaintrail-address-sets.bin`, about 285 MB,
 ADR-0092), not part of each program; tests and `cargo run` find it in the build's output folder.
 

@@ -247,7 +247,7 @@ try {
   check((await page.locator(".river .flow-bits").count()) === 1 && /Stop motion/.test(await stop.innerText()), "asked for, bits ride the river's bands");
   await stop.click();
   // The button's name says what it does next (no aria-pressed: a pressed "Start motion" contradicts itself).
-  check((await stop.getAttribute("aria-pressed")) === null && /Start motion/.test(await stop.innerText()) && /\bpressed\b/.test((await stop.getAttribute("class")) ?? ""), "the motion can be stopped");
+  check((await stop.getAttribute("aria-pressed")) === null && /Start motion/.test(await stop.innerText()) && !/\bpressed\b/.test((await stop.getAttribute("class")) ?? ""), "the motion can be stopped, and its button never looks switched on");
   // A calmer river (ADR-0085): at rest the lights are gone, and the names never cover each other,
   // a bar or the picture's edge.
   check((await page.locator(".river .flow-bits").count()) === 0, "a still river draws no lights");
@@ -483,7 +483,7 @@ try {
   await adv.getByRole("tab", { name: "Graph", exact: true }).click();
 
   // ---- The investigator board: the timeline or the route table under the graph (Advanced) -------
-  check((await page.locator(".canvas-tools select").count()) === 0, "at the Standard level nothing is offered under the graph");
+  check((await page.locator('.canvas-tools select:not([aria-label="Draw"])').count()) === 0, "at the Standard level nothing is offered under the graph");
   await adv.locator(".canvas-tools select").selectOption("timeline");
   await adv.locator(".under-pane .timeline-svg").waitFor();
   check(await adv.locator(".graph-layer").isVisible(), "the graph and the timeline are seen at once");

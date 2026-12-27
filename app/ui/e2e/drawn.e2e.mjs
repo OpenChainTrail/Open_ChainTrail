@@ -220,7 +220,7 @@ try {
     await page.getByRole("button", { name: "Undo", exact: true }).click();
     await page.waitForTimeout(900);
     check(pointedAt && (await bars()).every((b) => b.chosen), `${w} px: after "Undo" no bar is left of a point that was only pointed at`);
-    await page.getByLabel("Group small branches").uncheck();
+    await page.getByLabel("Draw", { exact: true }).selectOption("points");
     await page.waitForTimeout(900);
     await fit(page);
     const covered = await page.evaluate(() => {
@@ -251,9 +251,9 @@ try {
     });
     check(bare.length === 0, `${w} px: every point with a large part of the money has its amount (${bare.join(", ") || "all"})`);
     check(grouped.length >= 14, `${w} px: the whole graph has 14 names or more (${grouped.length})`);
-    await big.getByRole("button", { name: /^Draw all \d+$/ }).click();
+    await big.getByRole("button", { name: "Show every point", exact: true }).click();
     await big.waitForTimeout(4000);
-    check(!(await big.getByLabel("Group small branches").isChecked()), `${w} px: the line above the graph draws every address in two presses`);
+    check((await big.getByLabel("Draw", { exact: true }).inputValue()) === "points", `${w} px: the line above the graph draws every address in two presses`);
     await fit(big);
     const all = await names(big);
     check(all.length >= 13 && all.some((n) => n.id === end) && all.some((n) => /^1BADznNF[^]*21,980\.70 BTC$/.test(n.text)), `${w} px: with every address drawn there are still 13 names or more, the answer's end and the large 1BADznNF… among them (${all.length})`);
@@ -264,7 +264,7 @@ try {
     // and the answer's end were out of it in some runs. Worked out again at rest it must not change.
     const wide = await open(SILK_ROAD, "standard", w, "Graph", "no-preference");
     const moving = wide.waitForFunction(() => window.__chaintrailCy.nodes(":animated").length > 10, null, { polling: "raf", timeout: 10000 });
-    await wide.getByLabel("Group small branches").uncheck();
+    await wide.getByLabel("Draw", { exact: true }).selectOption("points");
     await moving;
     const settled = async (height) => {
       await wide.setViewportSize({ width: w, height });
@@ -302,9 +302,9 @@ try {
       await page.getByRole("button", { name: "Show every route", exact: true }).click();
       await page.waitForTimeout(2500);
       check(await seen(), `${name}, ${w} px: with every route drawn, both still in view`);
-      await page.getByLabel("Group small branches").click();
+      await page.getByLabel("Draw", { exact: true }).selectOption("points");
       await page.waitForTimeout(2500);
-      check(await seen(), `${name}, ${w} px: with "Group small branches" unticked, both still in view`);
+      check(await seen(), `${name}, ${w} px: with every point drawn, both still in view`);
       await page.close();
     }
 
@@ -329,9 +329,9 @@ try {
     await page.waitForTimeout(2500);
     const every = await rows();
     check(every.points > 200 && every.level && every.under, `${w} px: "Show every route" draws them all under the same straight route (${every.points} points)`);
-    await page.getByLabel("Main route only").check();
+    await page.getByLabel("Draw", { exact: true }).selectOption("main");
     await page.waitForTimeout(1500);
-    check((await rows()).points === first.points, `${w} px: "Main route only" brings the first picture back`);
+    check((await rows()).points === first.points, `${w} px: "Main route" brings the first picture back`);
     await fit(page);
     const whole = () => page.evaluate(() => {
       const cy = window.__chaintrailCy;

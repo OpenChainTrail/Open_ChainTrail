@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CaseFile, CaseTraceEntry } from "../api/types";
-import { annotationOf, normalizeItem, rerunRoute } from "./cases";
+import { caseEnds, annotationOf, normalizeItem, rerunRoute } from "./cases";
 import { href, parseRoute } from "./route";
 
 const T = "fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264";
@@ -128,5 +128,13 @@ describe("notes are found however the id was typed", () => {
     expect(normalizeItem("tron", "transaction", ` ${T} `)).toBe(T);
     // Tron and Bitcoin addresses are case-sensitive.
     expect(normalizeItem("tron", "address", "TAbC")).toBe("TAbC");
+  });
+});
+
+describe("a saved trace's ends in its case", () => {
+  it("reads as one sentence whatever the count", () => {
+    expect(caseEnds({ leads: 1, endpoints: 1 })).toBe("1 end, at a service or a contract.");
+    expect(caseEnds({ leads: 1, endpoints: 0 })).toBe("1 end.");
+    expect(caseEnds({ leads: 19, endpoints: 11 })).toBe("19 ends, the smallest amounts counted too; 11 of them at a service or a contract.");
   });
 });

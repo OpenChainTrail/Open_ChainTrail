@@ -89,8 +89,8 @@ export function useSeveral({
   said: (text: string) => void;
   /** What would keep a point drawn whatever the workspace says (the chosen lead's route, ticks,
    * points found) is let go: `off`, where it goes through one of these points; `keep`, all but
-   * these; else the ticks and the points found. */
-  letGo: (how: { off?: readonly string[]; keep?: readonly string[]; from?: "list" | "graph" }) => void;
+   * these; else the ticks and the points found. `show`: what must be in view afterwards. */
+  letGo: (how: { off?: readonly string[]; keep?: readonly string[]; from?: "list" | "graph"; show?: readonly string[] }) => void;
 }) {
   const [picked, setPicked] = useState<readonly string[]>([]);
   const [choosing, setChoosing] = useState(false);
@@ -125,7 +125,7 @@ export function useSeveral({
       make({ kind: "these", ids: points }, `Only the routes through ${plural(points.length, "point")} are shown. Show everything brings the rest back.`, () => letGo({ keep: points, from })),
     hide: (points: readonly string[]) =>
       make({ kind: "gone", ids: points }, `${plural(points.length, "point")} hidden; the amount is written where it left. Undo or Show everything brings them back.`, () => letGo({ off: points })),
-    gather: (points: readonly string[]) => make({ kind: "gather", ids: points }, `${formatInt(points.length)} points are drawn as one. Click it to open it.`, () => letGo({})),
+    gather: (points: readonly string[]) => make({ kind: "gather", ids: points }, `${formatInt(points.length)} points are drawn as one. Click it to open it.`, () => letGo({ show: points })),
     mark: (points: readonly string[], colour: MarkColour | null) =>
       make({ kind: "marks", ids: points, colour }, colour ? `${plural(points.length, "point")} marked ${MARK_WORDS[colour].toLowerCase()}; one inside a group shows it once the group is open.` : "Their marks are removed."),
   };

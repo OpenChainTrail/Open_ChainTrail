@@ -138,8 +138,8 @@ describe("story: the short answer", () => {
     expect(a.outcomes[0]!.label).toBe("Stopped at an address labelled FBI's ‘Subject Address’, not followed further");
     // One name for one end: the lead itself is called what the bar and the headline call it.
     const stop = btc(btcColonial).leads[a.outcomes[0]!.leads[0]!]!;
-    expect(stop.title).toBe("Stopped at a labelled address: FBI's ‘Subject Address’ (step limit reached, not followed further)");
-    expect(stop.plain).toBe("Stopped at a labelled address: FBI's ‘Subject Address’ (step limit reached, not followed further)");
+    expect(stop.title).toBe("Stopped at a labelled address: FBI's ‘Subject Address’ (we stopped here; the money may have moved on)");
+    expect(stop.plain).toBe("Stopped at a labelled address: FBI's ‘Subject Address’ (we stopped here; the money may have moved on)");
     expect(stop.category).toBeNull();
     expect(stop.kind.kind).toBe("unexplored");
     expect(a.outcomes[1]!.named).toBeNull();
@@ -311,7 +311,7 @@ describe("story: the short answer", () => {
 
   it("does not say an end's kind twice", () => {
     expect(endHeading({ kind: "Not followed", title: "Not followed: step limit reached" })).toBe("Not followed: step limit reached");
-    expect(endHeading({ kind: "Not followed", title: "Not traced further back (the trace stops after 3 steps)" })).toBe("Not traced further back (the trace stops after 3 steps)");
+    expect(endHeading({ kind: "Not followed", title: "We stopped here after 3 steps; the money came from further back" })).toBe("We stopped here after 3 steps; the money came from further back");
     expect(endHeading({ kind: "Endpoint", title: "Binance" })).toBe("Endpoint: Binance");
   });
 });

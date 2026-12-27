@@ -115,7 +115,7 @@ export function NextStepsBlock({
             <li key={s}>{s}</li>
           ))}
       </ol>
-      {n.lookups.length > 0 && <Lookups lookups={n.lookups} />}
+      {n.lookups.length > 0 && <Lookups lookups={n.lookups} named={n.kind === "exchange_likely"} />}
       {n.suggest && n.suggest !== suggestShown && <SuggestName form={n.suggest} />}
       {n.give.length > 0 && (
         <details className="fold" open={!copyShown}>
@@ -149,11 +149,11 @@ export function NextStepsBlock({
 /** Where the built-in labels run out (ADR-0086): an explorer's page for the address, which the person
  * opens (the app never reads it), and a label from their own withdrawal. The short line says what each
  * is; why, and what it does not prove, open in a fold (ADR-0055). */
-function Lookups({ lookups }: { lookups: Lookup[] }) {
+function Lookups({ lookups, named }: { lookups: Lookup[]; named: boolean }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="lookups">
-      <p className="small">To find the name yourself:</p>
+      <p className="small">{named ? "To check the name yourself:" : "To find the name yourself:"}</p>
       <ul className="small">
         {lookups.map((k) =>
           k.kind === "explorer" ? (

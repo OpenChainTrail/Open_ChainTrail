@@ -189,12 +189,24 @@ export function CanvasTools({
   const { sliderBp, setSliderBp, simplifyBox, setSimplifyBox, heavy, setSimplify } = settings;
   return (
     <div className={`canvas-tools${covered ? " covered" : ""}`} role="toolbar" aria-label="Graph tools" hidden={hidden}>
-      {onMainOnly && (
-        <label title="Draw the main route point by point, and what leaves it gathered in groups that open one route at a time. Unticked, every route is drawn">
-          <input type="checkbox" checked={settings.mainOnly} onChange={(e) => onMainOnly(e.target.checked)} />
-          Main route only
-        </label>
-      )}
+      <label title="Main route: the largest route point by point, what leaves it in groups that open on click. Every route: all of them, with many small branches in groups. Every point: nothing in a group; a large graph then needs zooming to be read">
+        Draw
+        <select
+          aria-label="Draw"
+          value={!simplifyBox ? "points" : settings.mainOnly ? "main" : "routes"}
+          onChange={(e) => {
+            const what = e.target.value;
+            setSimplifyBox(what !== "points");
+            if (what === "points") heavy(() => setSimplify(false));
+            else if (onMainOnly) onMainOnly(what === "main");
+            else heavy(() => setSimplify(true));
+          }}
+        >
+          {onMainOnly && <option value="main">Main route</option>}
+          <option value="routes">Every route</option>
+          <option value="points">Every point</option>
+        </select>
+      </label>
       <label title="Leave payments smaller than this share of the traced amount out of the drawing; the results still count them">
         Hide payments under {(sliderBp / 100).toFixed(sliderBp % 100 ? 1 : 0)}%
         <input
@@ -206,18 +218,6 @@ export function CanvasTools({
           aria-valuetext={`${(sliderBp / 100).toFixed(sliderBp % 100 ? 1 : 0)} percent of the traced amount`}
           onChange={(e) => setSliderBp(Number(e.target.value))}
         />
-      </label>
-      <label title="Group many small branches and collapse long runs of plain addresses">
-        <input
-          type="checkbox"
-          checked={simplifyBox}
-          onChange={(e) => {
-            const on = e.target.checked;
-            setSimplifyBox(on);
-            heavy(() => setSimplify(on));
-          }}
-        />
-        Group small branches
       </label>
       {find}
       <label title="A small map of the whole graph in its corner, with a frame where the view is: click or drag it to move the view. It shows while part of the graph is out of view.">

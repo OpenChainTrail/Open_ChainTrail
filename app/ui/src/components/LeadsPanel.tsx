@@ -114,13 +114,16 @@ function LeadRow({
       <div className="lead-top">
         <span className="lead-title">
           <span className="swatch" style={{ background: colour }} />
-          {leadName(lead, advanced)}
-          {count !== undefined && (
-            <span className="muted small">
-              {" "}
-              · {sameplaceWords(trace, count, advanced)}, total
-            </span>
-          )}
+          {/* One run of words: the count stands after the name, never in a narrow column beside it. */}
+          <span>
+            {leadName(lead, advanced)}
+            {count !== undefined && (
+              <span className="muted small">
+                {" "}
+                · {sameplaceWords(trace, count, advanced)}, total
+              </span>
+            )}
+          </span>
         </span>
       </div>
       {(lead.address || lead.txid) && (

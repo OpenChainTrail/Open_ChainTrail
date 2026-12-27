@@ -45,7 +45,7 @@ describe("a company linked to the one an end is named after", () => {
   it("asks both where the ledger does not tell the two apart", () => {
     const { t, l } = endingAt("HitBTC or Changelly", [SHARED]);
     const n = nextSteps(t, l);
-    expect(n.steps.join(" ")).toContain("Contact the compliance teams of both HitBTC and Changelly and ask");
+    expect(n.steps.join(" ")).toContain("Contact the compliance teams of both HitBTC and Changelly (exchanges list a contact for this on their website) and ask");
     expect(requestLetter(t, l, n, "exchange")).toMatch(/^To HitBTC \(send the same letter to Changelly\):/);
   });
 

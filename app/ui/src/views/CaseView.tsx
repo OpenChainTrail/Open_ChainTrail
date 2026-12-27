@@ -14,7 +14,7 @@ import { CaseReportPanel } from "../components/CaseReport";
 import { Term } from "../components/Term";
 import { Announce } from "../components/Announce";
 import { CHAIN_NAMES } from "../lib/assets";
-import { currentCase, rerunRoute, setCurrentCase, shortDigest } from "../lib/cases";
+import { caseEnds, currentCase, rerunRoute, setCurrentCase, shortDigest } from "../lib/cases";
 import { download } from "../lib/export";
 import { formatInt, formatUtc, shortSeed, plural } from "../lib/format";
 import { noteSubject } from "../lib/memory";
@@ -445,7 +445,7 @@ function SavedTraceItem({ file, entry: t, onError }: { file: CaseFile; entry: Ca
         <span className="mono">{shortSeed(t.seed)}</span>, <Amount units={t.seed_amount} asset={{ symbol: t.symbol, decimals: t.decimals }} />.{" "}
         {advanced
           ? `${plural(t.leads, "lead")}, ${plural(t.endpoints, "endpoint")}.`
-          : `${plural(t.leads, "place")} it ${t.direction === "forward" ? "went" : "came from"}, ${t.endpoints} of them at a service or a contract.`}
+          : caseEnds(t)}
         {t.partial && <strong> Not finished: it was stopped early, or some data could not be read.</strong>}
       </p>
       {isImported(t) && (

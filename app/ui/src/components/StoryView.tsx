@@ -405,7 +405,12 @@ export function StoryView({
       <p className="story-end-amount">
         <Amount units={story.end.amount} asset={story.end.asset} /> {story.end.share !== null && <span className="muted">· {story.end.share} of the traced amount</span>}
       </p>
-      {limitWhy && <p className="small muted story-end-limit">{limitWhy}</p>}
+      {limitWhy && (
+        <details className="fold small muted story-end-limit">
+          <summary>How the steps are counted</summary>
+          <p>{limitWhy}</p>
+        </details>
+      )}
       {size && <p className="small muted story-end-size">{size}</p>}
       {story.end.place && (
         // One of several leads at this address: what they are together (the share the

@@ -135,14 +135,48 @@ try {
       await page.close();
     }
 
+  // ---- The drawing stays under the pointer --------------------------------------------------------
+  {
+    const page = await open(SDNY);
+    const cam = () => page.evaluate(() => ({ zoom: window.__chaintrailCy.zoom(), ...window.__chaintrailCy.pan() }));
+    const moved = (a, b) => Math.abs(a.zoom - b.zoom) > 0.001 || Math.abs(a.x - b.x) > 1 || Math.abs(a.y - b.y) > 1;
+    // An end whose whole route is in view.
+    const id = await page.evaluate(() => window.__chaintrailCy.nodes(".path").not(".seed").last().id());
+    const press = async () => {
+      const at = await page.evaluate((n) => {
+        const cy = window.__chaintrailCy;
+        const p = cy.getElementById(n).renderedPosition();
+        const r = cy.container().getBoundingClientRect();
+        return { x: r.left + p.x, y: r.top + p.y };
+      }, id);
+      await page.mouse.click(at.x, at.y);
+      await page.waitForTimeout(800);
+    };
+    await press();
+    const before = await cam();
+    await page.getByRole("button", { name: "Close", exact: true }).first().click();
+    await page.waitForTimeout(600);
+    await press();
+    const after = await cam();
+    check(!moved(before, after), `a point clicked again after its details were closed leaves the drawing where it is (${JSON.stringify([before, after])})`);
+    // With nothing chosen, the arrow keys begin where the money does.
+    await page.getByRole("button", { name: "Close", exact: true }).first().click();
+    await page.evaluate(() => window.__chaintrailCy.container().closest("[aria-label^='Trace graph']")?.focus());
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(500);
+    const first = await page.evaluate(() => window.__chaintrailCy.nodes(":selected").map((n) => n.hasClass("seed")));
+    check(first.length === 1 && first[0], `the first arrow key goes to the start (${JSON.stringify(first)})`);
+    await page.close();
+  }
+
   // ---- After a change, and back -------------------------------------------------------------------
   {
     const page = await open(SDNY);
-    await page.getByLabel("Group small branches").uncheck();
+    await page.getByLabel("Draw", { exact: true }).selectOption("points");
     await page.waitForTimeout(700);
     let g = await page.evaluate(lines);
     check(g.out.length === 0 && g.sideways.length === 0, `SDNY ungrouped: every point in view, every amount upright (${said([...g.out, ...g.sideways])})`);
-    await page.getByLabel("Group small branches").check();
+    await page.getByLabel("Draw", { exact: true }).selectOption("routes");
     await page.waitForTimeout(700);
     const at = await page.evaluate(() => {
       const cy = window.__chaintrailCy;
@@ -203,14 +237,14 @@ try {
   // ---- A large trace ungrouped ---------------------------------------------------------------------
   {
     const page = await open(TRACES["the largest Silk Road trace"]);
-    await page.getByLabel("Group small branches").uncheck();
+    await page.getByLabel("Draw", { exact: true }).selectOption("points");
     await page.waitForTimeout(3000);
     const g = await page.evaluate(lines);
     check(g.points > 20 && g.points <= 120, `the largest trace ungrouped draws the flows that matter, not all 355 addresses (${g.points})`);
     check(await page.getByRole("button", { name: "Show smaller flows" }).isVisible(), "and offers the smaller ones");
-    await page.getByLabel("Group small branches").check();
+    await page.getByLabel("Draw", { exact: true }).selectOption("main");
     await page.waitForTimeout(1500);
-    check(await page.getByLabel("Main route only").isChecked(), "grouped again it is the main route alone, as it opened");
+    check((await page.getByLabel("Draw", { exact: true }).inputValue()) === "main", "grouped again it is the main route alone, as it opened");
     await page.close();
   }
   await browser.close();

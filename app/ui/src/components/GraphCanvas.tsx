@@ -25,12 +25,12 @@ import type { Named, Peek } from "./graph/names";
 import { leftOpening, openUp } from "./graph/opening";
 import { type GraphCanvasProps, type GraphControls, type Shared, newShared, pointAt, showPeek } from "./graph/shared";
 import { drawDisplay } from "./graph/update";
-import { isSmall, view } from "./graph/view";
+import { inView, isSmall, view } from "./graph/view";
 import { Minimap } from "./Minimap";
 import { FollowMarks, PointBar } from "./PointBar";
 
 export type { OpeningFit } from "./graph/view";
-export type { GraphControls, Selection } from "./graph/shared";
+export type { GraphControls, Selection, ViewTarget } from "./graph/shared";
 
 /** The trace graph, drawn once its captions' fonts are in. */
 export function GraphCanvas(props: GraphCanvasProps) {
@@ -131,7 +131,10 @@ function markPath(g: Shared, cy: Core, path: GraphCanvasProps["path"], focusId: 
   const changed = isSmall(cy) && g.shownFor === focusId;
   g.shownFor = focusId;
   // Nor for a click on a point of the route that is lit already: the drawing stays under the pointer.
-  if (path && !held && !back && !kept) {
+  // Nor for one on a point whose whole route is in view: there is nothing to bring.
+  const tapped = g.tapped;
+  g.tapped = false;
+  if (path && !held && !back && !kept && !(tapped && inView(cy, cy.elements(".path")))) {
     leftOpening(g);
     const show = (animate: boolean) => {
       const eles = cy.elements(".path");
@@ -150,14 +153,15 @@ function useChoice(g: Shared, { display, path, pathKept = false, focusId, viewTa
   }, [g, display, path, focusId, pathKept]);
 
   // Bring newly opened nodes into view (once per request).
-  const shownTarget = useRef<{ ids: string[] } | null>(null);
+  const shownTarget = useRef<GraphCanvasProps["viewTarget"]>(null);
   useEffect(() => {
     const cy = g.cy;
     if (!cy || !viewTarget || shownTarget.current === viewTarget) return;
     shownTarget.current = viewTarget;
     let eles = cy.collection();
-    for (const id of viewTarget.ids) eles = eles.union(cy.getElementById(id));
-    if (eles.nonempty()) {
+    // A point drawn as part of another (gathered) is where that one is.
+    for (const id of viewTarget.ids) eles = eles.union(cy.getElementById(display.nodeOf.get(id) ?? id));
+    if (eles.nonempty() && !(viewTarget.ifOut && inView(cy, eles))) {
       leftOpening(g);
       view(cy, eles, eles.first(), true);
     }

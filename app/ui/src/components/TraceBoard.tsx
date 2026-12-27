@@ -42,7 +42,7 @@ import { CaseContext } from "./CaseNotes";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { useSavedTraceInCase } from "./FindingsTray";
 import { parseFollows, useFollows } from "./Follows";
-import type { GraphControls, OpeningFit, Selection } from "./GraphCanvas";
+import type { GraphControls, OpeningFit, Selection, ViewTarget } from "./GraphCanvas";
 import { PointMenu } from "./PointMenu";
 import { senderOffer } from "../lib/reportAbout";
 import { AboutSheet } from "./ReportAbout";
@@ -252,7 +252,7 @@ function Board({
   const [pins, setPins] = useState<Pins | null>(initial.pins);
   const [noteClosed, setNoteClosed] = useState(false);
   /** Nodes to bring into view after the graph changes (e.g. an opened group). */
-  const [viewTarget, setViewTarget] = useState<{ ids: string[] } | null>(null);
+  const [viewTarget, setViewTarget] = useState<ViewTarget | null>(null);
   /** The 3D view is asked to fly to a point (a new object each time). */
   const [flyTo, setFlyTo] = useState<{ id: string } | null>(null);
   const controls = useRef<GraphControls | null>(null);
@@ -379,13 +379,14 @@ function Board({
     ws,
     change,
     said: setSaid,
-    letGo: ({ off, keep, from }) => {
+    letGo: ({ off, keep, from, show }) => {
       drawing.setFound({ nodes: new Set(), edges: new Set() });
       if (off) board.untick(behind(bt, board.ticked, off));
       else if (from !== "list") board.clear();
       const end = selectedLead === null ? undefined : nodeForLead(bt, selectedLead);
       if (selectedLead !== null && (off ? off.some((id) => leadPath(bt, selectedLead).nodes.has(id)) : keep ? !(end && keep.includes(end.id)) : false)) setSelectedLead(null);
       setSelection(null);
+      if (show) setViewTarget({ ids: show, ifOut: true });
     },
   });
   /** A group of the graph as the list has it, where enough ended in it to be a list. */

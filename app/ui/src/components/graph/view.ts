@@ -119,6 +119,14 @@ function routeFitsWhole(cy: Core, eles: Eles): boolean {
  * do not fit readably, show as much as fits while keeping `focus` (e.g. the selected lead)
  * on screen.
  */
+/** Whether all of `eles` can be seen as the drawing stands. */
+export function inView(cy: Core, eles: Eles): boolean {
+  if (eles.empty()) return false;
+  const seen = cy.extent();
+  const b = eles.boundingBox({ includeLabels: false });
+  return b.x1 >= seen.x1 && b.x2 <= seen.x2 && b.y1 >= seen.y1 && b.y2 <= seen.y2;
+}
+
 export function view(cy: Core, eles: Eles, focus: Eles | null, animate: boolean, overview = false) {
   return atTrueSize(cy, () => viewNow(cy, eles, focus, animate, overview));
 }
