@@ -4,7 +4,7 @@
 // Four cases the engine's own title does not say, each worked out from the trace's record and
 // nothing else (`labels_seen`, the label's own record), display only:
 // - A lead the trace did not follow past (a limit) at an address a label names: "Stopped at a
-//   labelled address: <label> (as far as this trace goes; the money may have moved on)", the Story's own words
+//   labelled address: <label> (this trace's limit; the money may have moved on)", the Story's own words
 //   for it. It is not an end by the trace's rules (the label's category does not end a trace, or
 //   its confidence is too low to), so it is "stopped at", never "ended at" or "reached".
 // - An end the trace found by behaviour (a busy wallet, a deposit address) whose address carries
@@ -57,7 +57,7 @@ export function labelledStopKind(direction: Direction): string {
 /** Why a stop at the step limit is one, and what it means for the reader. "Stopped at …" is said just before: not
  * twice ("we stopped here"), and not in the engine's words ("step limit reached"). */
 function limitWords(direction: Direction): string {
-  return direction === "forward" ? "as far as this trace goes; the money may have moved on" : "as far as this trace goes; the money came from further back";
+  return direction === "forward" ? "this trace's limit; the money may have moved on" : "this trace's limit; the money came from further back";
 }
 
 /** The title of a lead not followed past an address a label names. */

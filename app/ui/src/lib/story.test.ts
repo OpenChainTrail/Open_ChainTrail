@@ -138,8 +138,8 @@ describe("story: the short answer", () => {
     expect(a.outcomes[0]!.label).toBe("Stopped at an address labelled FBI's ‘Subject Address’, not followed further");
     // One name for one end: the lead itself is called what the bar and the headline call it.
     const stop = btc(btcColonial).leads[a.outcomes[0]!.leads[0]!]!;
-    expect(stop.title).toBe("Stopped at a labelled address: FBI's ‘Subject Address’ (as far as this trace goes; the money may have moved on)");
-    expect(stop.plain).toBe("Stopped at a labelled address: FBI's ‘Subject Address’ (as far as this trace goes; the money may have moved on)");
+    expect(stop.title).toBe("Stopped at a labelled address: FBI's ‘Subject Address’ (this trace's limit; the money may have moved on)");
+    expect(stop.plain).toBe("Stopped at a labelled address: FBI's ‘Subject Address’ (this trace's limit; the money may have moved on)");
     expect(stop.category).toBeNull();
     expect(stop.kind.kind).toBe("unexplored");
     expect(a.outcomes[1]!.named).toBeNull();

@@ -23,10 +23,10 @@ describe("one name for one end (lib/leadNames.ts)", () => {
     const hop = { reason: "hop_limit" } as const;
     const medium: Claim = { ...low, confidence: "medium" } as Claim;
     expect(labelledStopTitle("forward", label('Case (2021): the FBI\'s "Subject Address"', medium), hop)).toBe(
-      "Stopped at a labelled address: FBI's ‘Subject Address’ (as far as this trace goes; the money may have moved on)",
+      "Stopped at a labelled address: FBI's ‘Subject Address’ (this trace's limit; the money may have moved on)",
     );
     expect(labelledStopTitle("backward", label("Defendant property, United States v. X (S.D.N.Y.)", medium), hop)).toBe(
-      "Came from a labelled address: Defendant property (as far as this trace goes; the money came from further back)",
+      "Came from a labelled address: Defendant property (this trace's limit; the money came from further back)",
     );
     // A low-confidence label says so in the name itself.
     expect(labelledStopTitle("forward", label("Coinbase"), { reason: "budget" })).toBe(
@@ -69,8 +69,8 @@ describe("the Colonial trace: one name in every place", () => {
   it("calls the lead what the headline and its bar call it", () => {
     expect(a.short).toContain("stopped at an address labelled FBI's ‘Subject Address’");
     expect(a.outcomes[0]!.label).toContain("Stopped at an address labelled FBI's ‘Subject Address’");
-    expect(stop.title).toMatch(/^Stopped at a labelled address: FBI's ‘Subject Address’ \(as far as this trace goes; the money may have moved on\)$/);
-    expect(leadName(stop, false)).toContain("as far as this trace goes");
+    expect(stop.title).toMatch(/^Stopped at a labelled address: FBI's ‘Subject Address’ \(this trace's limit; the money may have moved on\)$/);
+    expect(leadName(stop, false)).toContain("this trace's limit");
     expect(leadKind(t, stop)).toBe("Stopped at a labelled address");
     // The graph's point carries the same name.
     expect(t.graph.nodes.find((n) => n.lead?.index === t.leads.indexOf(stop))?.lead?.title).toBe(stop.title);
