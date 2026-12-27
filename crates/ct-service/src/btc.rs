@@ -273,6 +273,7 @@ impl AppService {
                 .transpose()?,
             as_of_height: req.as_of_height,
             change_card: true,
+            batch_runs: true,
             ..defaults
         };
         // The tip before the first request (ADR-0088): every answer the trace reads is given

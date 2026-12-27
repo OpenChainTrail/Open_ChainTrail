@@ -92,6 +92,7 @@ pub async fn btc_trace(
         check_addresses: !args.no_address_checks,
         as_of_height: args.as_of,
         change_card: true,
+        batch_runs: true,
         ..Default::default()
     };
 
@@ -195,6 +196,7 @@ pub fn shown_title<'a>(title: &'a str, claim: &Claim) -> &'a str {
         Claim::Inference { heuristic, .. } => match heuristic.as_str() {
             "service.busy_address" | "service.busy_wallet" => "Busy wallet, owner unknown",
             "service.same_wallet" => "Spent from a busy wallet, owner unknown",
+            "service.batch_run" => "Wallet that pays many people in batches, owner unknown",
             _ => title,
         },
         _ => title,

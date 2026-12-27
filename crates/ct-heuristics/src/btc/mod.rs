@@ -1,5 +1,6 @@
 //! Bitcoin (UTXO) heuristics. See `docs/TRACING.md` §3.
 
+pub mod batch_chain;
 pub mod change;
 pub mod change_card;
 pub mod coinjoin;
@@ -14,6 +15,7 @@ pub mod shape;
 pub mod split;
 pub mod swap_vault;
 
+pub use batch_chain::BatchRun;
 pub use change::{
     ChangeGuess, ChangeSignal, ChangeVote, change_votes, combine_votes, detect_change,
 };

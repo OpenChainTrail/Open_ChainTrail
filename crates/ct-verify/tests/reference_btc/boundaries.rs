@@ -48,6 +48,7 @@ pub(super) fn config(direction: Direction) -> TraceConfig {
         as_of_height: None,
         max_chain_steps: None,
         change_card: false,
+        batch_runs: false,
     }
 }
 

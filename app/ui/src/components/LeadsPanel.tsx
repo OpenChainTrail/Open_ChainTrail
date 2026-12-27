@@ -366,10 +366,11 @@ export function outcomeColour(t: Trace, o: Outcome): string {
       return categoryColor("mixer");
     case "origin":
       return originColour(t);
-    // A contract, a busy wallet and a likely service are three outcomes: each has its own colour.
+    // A contract, a wallet nobody has named and a likely service each have their own colour.
     case "contract":
       return "var(--n-contract)";
     case "busy":
+    case "batches":
       return "var(--n-busy)";
     case "flagged":
     case "service": {

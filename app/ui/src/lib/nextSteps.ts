@@ -33,7 +33,7 @@ import { askedFor, contactTeam } from "./links";
 import { nameInTitle, quoted, shortLabel } from "./names";
 import { heldAfterSwap, swapAt, swapNotes } from "./swaps";
 import { DEFAULT_MAX_HISTORY, trailMark } from "./route";
-import { isBusyOnly } from "./leadNames";
+import { isBatchPayer, isBusyOnly } from "./leadNames";
 
 /** The kinds of end, for the advice. */
 export type EndingKind =
@@ -537,7 +537,9 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
       );
       break;
     case "service_likely": {
-      const what = isBusyOnly(l)
+      const what = isBatchPayer(l)
+        ? "a wallet that pays many people in batches, and nothing shows whose it is. A company may run it, such as an exchange, and so may one person."
+        : isBusyOnly(l)
         ? "a busy wallet, and nothing shows whose it is. A service may run it, such as an exchange."
         : "what looks like a service (an exchange or similar), but no label names it.";
       steps.push(
@@ -545,7 +547,9 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
           ? `The funds reached ${what}`
           : `The funds came from ${what}`,
         reportIt,
-        "It may still be possible to find out which service this is: commercial analytics firms hold names that free sources do not, and the service's own records say whose account was credited.",
+        isBatchPayer(l)
+          ? "It may still be possible to find out whose it is: commercial analytics firms hold names that free sources do not. If a company runs it, its own records say whose account was credited."
+          : "It may still be possible to find out which service this is: commercial analytics firms hold names that free sources do not, and the service's own records say whose account was credited.",
       );
       if (!past && offersLookPast(t, l))
         steps.push(LOOK_STEP);
@@ -755,7 +759,7 @@ export const BEHIND_SERVICE_CAUTION =
  * trace starts after the chain, so nothing in it shows the doubt any more. */
 export const PAST_CHAIN_TITLE = "Possibly somebody else's payment.";
 export const PAST_CHAIN_TEXT =
-  "The trace before this one reached its start through a run of quick payments that looks like a service paying its customers (inferred). If it is one, the ends below belong to one of those customers, not to where this money went: ask about the address the run started from. If one holder paid out in parts, the ends stand as they are.";
+  "The trace before this one came to a run of payments that looks like a service paying its customers (inferred). If it is one, the ends below belong to one of those customers, not to where this money went: ask about the address the run started from. If one holder paid out in parts, the ends stand as they are.";
 
 /** The heading and words said first on a trace past a service, or null. */
 export function pastServiceNote(t: Trace, past: PastService): { title: string; text: string } | null {

@@ -1,0 +1,190 @@
+{
+  "report": {
+    "direction": "forward",
+    "seed": "ba7c40d1968e2f35b07ac94d1e6835f2904bd7c36a1f58e0927cb4d3e6a1805f:0",
+    "seed_amount": 40000000,
+    "seed_outputs": [
+      {
+        "txid": "ba7c40d1968e2f35b07ac94d1e6835f2904bd7c36a1f58e0927cb4d3e6a1805f",
+        "vout": 0,
+        "address": {
+          "chain": "bitcoin",
+          "value": "1F6UGcRKHE9GgLWDpFvX3Rs2AzUSz1iNto"
+        },
+        "amount": 40000000,
+        "time": 1797277211,
+        "traced": 40000000
+      }
+    ],
+    "allocation": "pro_rata",
+    "min_amount": 40000,
+    "config": {
+      "direction": "forward",
+      "max_hops": 8,
+      "max_txs": 100,
+      "min_amount": null,
+      "check_addresses": true,
+      "stop_confidence": "medium",
+      "seed_share": null,
+      "mixed_in": null,
+      "continued_from": null,
+      "batch_runs": true
+    },
+    "leads": [
+      {
+        "kind": {
+          "kind": "endpoint"
+        },
+        "title": "Likely a wallet that pays many people in batches",
+        "category": "unknown_service",
+        "address": {
+          "chain": "bitcoin",
+          "value": "1FBn9ZG4LM1R4p8C1s3ePnMyAgPjLPmp22"
+        },
+        "via": {
+          "chain": "bitcoin",
+          "value": "1FBn9ZG4LM1R4p8C1s3ePnMyAgPjLPmp22"
+        },
+        "txid": "4e17d20000000000000000000000000000000000000000000000000000000064",
+        "vout": null,
+        "mixed_in": null,
+        "amount": 39997000,
+        "certain": 39997000,
+        "first_time": 1797280811,
+        "hops": 2,
+        "confidence": "medium",
+        "claim": {
+          "kind": "inference",
+          "heuristic": "service.batch_run",
+          "confidence": "medium",
+          "evidence": [
+            "this payment and the next 2 of the same wallet pay 57 different addresses, at most 21 in one",
+            "each of them spends the largest output of the one before within 24 hours and is put together the same way: likely one wallet",
+            "the payments: 4e17d20000000000000000000000000000000000000000000000000000000064, 4e17d20000000000000000000000000000000000000000000000000000000065, 4e17d20000000000000000000000000000000000000000000000000000000066",
+            "what it pays belongs to the people it pays, so the trace does not follow it",
+            "the other reading, one owner dividing their own money, is not ruled out: that often makes equal amounts or addresses all of one type, and here neither is so",
+            "nothing shows whose wallet it is"
+          ]
+        },
+        "path": [
+          "ba7c40d1968e2f35b07ac94d1e6835f2904bd7c36a1f58e0927cb4d3e6a1805f",
+          "e81f5a03c7492db6805e1fa3d94b276c0a57e38b9f12d46c7083eab51d92f4c6",
+          "4e17d20000000000000000000000000000000000000000000000000000000064"
+        ]
+      }
+    ],
+    "flows": [
+      {
+        "txid": "e81f5a03c7492db6805e1fa3d94b276c0a57e38b9f12d46c7083eab51d92f4c6",
+        "hop": 1,
+        "time": 1797279611,
+        "from": {
+          "chain": "bitcoin",
+          "value": "1F6UGcRKHE9GgLWDpFvX3Rs2AzUSz1iNto"
+        },
+        "to": {
+          "chain": "bitcoin",
+          "value": "1FBn9ZG4LM1R4p8C1s3ePnMyAgPjLPmp22"
+        },
+        "from_coin": "ba7c40d1968e2f35b07ac94d1e6835f2904bd7c36a1f58e0927cb4d3e6a1805f:0",
+        "to_coin": "e81f5a03c7492db6805e1fa3d94b276c0a57e38b9f12d46c7083eab51d92f4c6:0",
+        "mixed_in": null,
+        "amount": 39997000,
+        "role": {
+          "role": "payment"
+        },
+        "peel": false,
+        "note": null
+      }
+    ],
+    "labels_seen": [],
+    "stats": {
+      "txs_examined": 3,
+      "addresses_checked": 1,
+      "fees": 3000,
+      "below_threshold": 0,
+      "peel_steps": 0,
+      "budget_exhausted": false,
+      "address_checks_failed": 0,
+      "address_checks_skipped": 0,
+      "start_input_checks_failed": 0,
+      "chain_txs": 0
+    },
+    "small_branches": []
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "1F6UGcRKHE9GgLWDpFvX3Rs2AzUSz1iNto",
+        "kind": "address",
+        "address": "1F6UGcRKHE9GgLWDpFvX3Rs2AzUSz1iNto",
+        "txid": null,
+        "label": "1F6UGcRK…z1iNto",
+        "seed": true,
+        "hop": 0,
+        "entity": null,
+        "category": null,
+        "confidence": null,
+        "lead": null,
+        "amount_in": 0,
+        "amount_out": 39997000
+      },
+      {
+        "id": "1FBn9ZG4LM1R4p8C1s3ePnMyAgPjLPmp22",
+        "kind": "address",
+        "address": "1FBn9ZG4LM1R4p8C1s3ePnMyAgPjLPmp22",
+        "txid": null,
+        "label": "Likely a wallet that pays many people in batches",
+        "seed": false,
+        "hop": 1,
+        "entity": "Likely a wallet that pays many people in batches",
+        "category": "unknown_service",
+        "confidence": "medium",
+        "lead": {
+          "index": 0,
+          "kind": {
+            "kind": "endpoint"
+          },
+          "title": "Likely a wallet that pays many people in batches",
+          "amount": 39997000,
+          "confidence": "medium",
+          "others": []
+        },
+        "amount_in": 39997000,
+        "amount_out": 0
+      }
+    ],
+    "edges": [
+      {
+        "id": "e81f5a03c7492db6805e1fa3d94b276c0a57e38b9f12d46c7083eab51d92f4c6|1F6UGcRKHE9GgLWDpFvX3Rs2AzUSz1iNto|1FBn9ZG4LM1R4p8C1s3ePnMyAgPjLPmp22",
+        "source": "1F6UGcRKHE9GgLWDpFvX3Rs2AzUSz1iNto",
+        "target": "1FBn9ZG4LM1R4p8C1s3ePnMyAgPjLPmp22",
+        "txid": "e81f5a03c7492db6805e1fa3d94b276c0a57e38b9f12d46c7083eab51d92f4c6",
+        "hop": 1,
+        "time": 1797279611,
+        "amount": 39997000,
+        "role": {
+          "role": "payment"
+        },
+        "peel": false,
+        "note": null
+      }
+    ]
+  },
+  "generated_at": 1797950000,
+  "data": null,
+  "start_payers": [
+    {
+      "tx": "ba7c40d1968e2f35b07ac94d1e6835f2904bd7c36a1f58e0927cb4d3e6a1805f",
+      "addresses": [
+        "1F1APfaaE7H8HrtFceoPh5N5BJZAawtoGw"
+      ],
+      "count": 1,
+      "unnamed_inputs": 0,
+      "newly_mined": false
+    }
+  ],
+  "output_values": [
+    39997000
+  ]
+}

@@ -527,6 +527,8 @@ export async function mockCall<K extends keyof Commands>(
         b41d6e15: () => import("../../fixtures/synthetic-btc_trace_bridgers_back.json"),
         // A made-up payment into a busy address whose own payments show a swap network's vault (ADR-0148).
         "7e0b52c9": () => import("../../fixtures/synthetic-btc_trace_swap_vault.json"),
+        // A made-up payment into a wallet that pays many people in batches (ADR-0156).
+        ba7c40d1: () => import("../../fixtures/synthetic-btc_trace_batches.json"),
         // Made-up payments into an address that holds an exchange's key (ADR-0132).
         "5d0c7ea9": () => import("../../fixtures/synthetic-btc_trace_company_key.json"),
       };

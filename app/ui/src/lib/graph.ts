@@ -1106,8 +1106,12 @@ function stackName(members: readonly MNode[], key: NodeStyleKey): string {
   const n = members.length;
   const first = members[0]!;
   if (first.entity && first.category !== "unknown_service") return `${n} × ${clipName(shortLabel(first.entity))}`;
-  if (key === "unidentified") return members.every((m) => m.label.startsWith("Likely service")) ? `${n} likely services` : `${n} unidentified services`;
-  if (key === "busy") return `${n} busy wallets`;
+  if (key === "unidentified")
+    return members.every((m) => m.label.startsWith("Likely service")) ? `${n} likely services` : `${n} unidentified services`;
+  if (key === "busy") {
+    const paying = members.filter((m) => m.label.startsWith("Wallet that pays many people")).length;
+    return paying === 0 ? `${n} busy wallets` : paying === n ? `${n} wallets that pay many people` : `${n} wallets, owner unknown`;
+  }
   if (key === "unexplored") return `${n} not followed`;
   if (key === "at_rest") return `${n} with funds at rest`;
   return `${n}: ${NODE_STYLES[key].name.toLowerCase()}`;

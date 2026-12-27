@@ -131,6 +131,8 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-5-cross-chain-and-report
 ## Accuracy control (ADR-0015)
 Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#accuracy-control-adr-0015).
 
+- [ ] The guard against one person dividing their own money (ADR-0156) for a single payment to 50 or more as well: not tested yet; and
+      companies that pay one or two people at a time (`ordered-014` of the names test)
 - [ ] Report the Blockscout defects upstream (block 23,397,594, missing logs in blocks 10081906 and
       10340642, wrong gas used): only with the owner's OK
 - [ ] Scenario paths not covered yet (ADR-0035 A.14): a WETH unwrap, Arbitrum One's unlisted ether

@@ -52,7 +52,7 @@ import { type CrossFacts, type CrossStatus, bridgedAmount, crossFacts, crossLabe
 import { formatShare, formatUnitsShort, shortId, tokenSymbol } from "./format";
 import { calledInDocument } from "./documented";
 import { leadKindExplanation, leadKindName, leadTitle } from "./meaning";
-import { labelledStopKind, labelledStopTitle, plainStopTitle, busyTitle, isBusyOnly, isPlainContract, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
+import { labelledStopKind, labelledStopTitle, plainStopTitle, busyTitle, isBatchPayer, isBusyOnly, isPlainContract, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
 import { quoted } from "./names";
 import { categoryName } from "./meaning";
 import { href } from "./route";
@@ -101,7 +101,7 @@ export interface MNodeLead {
   others: number[];
   /** It is a contract no label names (`isPlainContract`). */
   contract?: boolean;
-  /** It is a busy wallet nobody has named, which need not be a service (`isBusyOnly`). */
+  /** It is a busy wallet, or one that pays many people, nobody has named: it need not be a service (`isBusyOnly`). */
   busy?: boolean;
 }
 
@@ -448,6 +448,8 @@ export function leadMeaning(t: Pick<Trace, "chain" | "direction">, l: MLead, pla
   const across = t.direction === "forward" && l.category !== "bridge" ? sentAcross(l) : null;
   if (across)
     return `The funds were paid to a contract, which sent ${across === "all" ? "them" : "a part of them"} on to another chain through a bridge in the same transaction: the bridge's record names who receives there, and that chain shows the delivery.${across === "part" ? " What it did with the rest is not followed." : ""}`;
+  if (l.kind.kind === "endpoint" && isBatchPayer(l))
+    return "The trace stopped here because the wallet that has this money pays many people, one batch after another. What it pays belongs to the people it pays, so its later payments do not show where this money went. Nobody has named its owner. A company such as an exchange may run it. It can also be one person dividing their own money, which this check holds back where it can see it, but cannot rule out.";
   if (l.kind.kind === "endpoint" && isBusyOnly(l))
     return `The trace stopped here because ${l.claim.kind === "inference" && l.claim.heuristic === "service.same_wallet" ? "a busy wallet spent this money together with its own" : `the funds ${t.direction === "backward" ? "came from" : "reached"} a busy wallet`}. Many people's money may pass through it, so its later payments do not show where this money went. Nobody has named its owner: a service such as an exchange may run it, or one very active person or company.`;
   return leadKindExplanation(l.kind, l.category, t.direction, t.chain, l.title, l.claim);

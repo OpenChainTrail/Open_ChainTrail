@@ -304,3 +304,10 @@ spent alone or with the same company only in 80 of 100 spends.
    Independent Reserve's came in once its payer was known: hundreds of the same deposit addresses pay that wallet and the two named
    ones, most of them in one rare form of address. Three older collecting wallets follow from the same reading. Five stay out, because
    unnamed wallets, or another service's, filled them too.
+19. **A test payment on the day a wallet opens.** An address whose first payment goes back, the same day, to the named wallet that
+   had just filled it belonged to that company in all 650 cases that already had a name (46 companies, 2016 to 2026). Among unnamed
+   wallets it is weaker: customers send a similar sum back too. So the sum back must be small beside what stays, and the wallet must go
+   on dealing with the company's named wallets. Of 28 read payment by payment, 24 are in: Upbit 13, Bithumb 2, and one each of OTCBTC,
+   BTSE, Bit-Z, Bilaxy, Blockchain.com and Rapira; YouHodler 2, which share its private deposit address at Binance; and one of Kuna, Low
+   with the wallet it pays, because a broker or large customer of Kuna could look the same. Four stay out, most because exchanges or
+   unnamed wallets filled them as much.

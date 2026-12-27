@@ -20,6 +20,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
   the trace stopped there (ADR-0157).
 - Going backward, the answer names the source first again (an exchange, a sanctioned group) where a crime's address lies on the way.
 - "Forget my data" stops a trace that is still running, and nothing it read is kept.
+- A Bitcoin trace stops at a wallet that pays many people in small batches, as some exchanges do, and says that its owner is unknown; before, it could run on and name a stranger's exchange (ADR-0156).
 - "Look it up" shows at once that it is working and which chains it asks; a slow or used-up Tron source is passed over after seconds (ADR-0155).
 - The sender's own wallet is never offered as the address you paid, nor a labelled service's as "your own wallet"; a payment out of a swap service or an exchange says what that means.
 - Headlines use short names with a year; the document's whole wording is one press away (ADR-0155).
@@ -194,6 +195,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - 132 more collecting wallets and addresses of 27 services are named on Ethereum, Tron and Bitcoin, found by the deposit addresses that moved to them: Huobi (HTX), Cryptomus, Heleket, BC.Game and others (ADR-0137).
 - Eleven more wallets carry the name a public page gives them, among them Quidax, Okpay, Crypto Bot, YoBit, Robinhood and Crypto.com (ADR-0137).
 - Ether withdrawn from Upbit since April 2023 is named: 342 of its paying wallets and the wallet that fills them (ADR-0137).
+- 26 more Ethereum addresses are named, 13 of them Upbit's, most by the small test payment a company makes when it opens a wallet (ADR-0137).
 - 22 more Ethereum wallets are named, five of Independent Reserve and payout wallets of Celsius, GMO Coin, Bitcoin Suisse, BlockFi, KuCoin, Indodax, Exmo and Bitbuy, with the years they were in use (ADR-0137).
 - Three more wallets are named, RedotPay's payout wallet and two of Shuffle.com's, and four deposit addresses at Binance and Circle that a payment company uses (ADR-0137).
 - 47 more Ethereum wallets are named, among them 37 that pay the network fees of a company's deposit addresses (Rainbet, ChangeNOW, CoinEx, BC.Game and others);
