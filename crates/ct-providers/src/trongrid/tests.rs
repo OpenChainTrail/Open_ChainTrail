@@ -848,3 +848,16 @@ impl Transport for Says {
         Ok(self.0.to_string())
     }
 }
+
+/// A call that pays in a TRC-10 token (here wrapping BTT) gives the token's id as a number,
+/// where exchanges give text. One such row used to stop the whole list it stands in.
+#[test]
+fn a_call_paid_in_a_trc10_token_is_read() {
+    let row: TxRow = serde_json::from_str(include_str!(
+        "../../tests/fixtures/trongrid/call-with-trc10.json"
+    ))
+    .unwrap();
+    let value = &row.raw_data.contract[0].parameter.value;
+    assert_eq!(value.token_id.as_deref(), Some("1002000"));
+    assert_eq!(value.call_value, None, "no TRX was paid");
+}

@@ -17,8 +17,11 @@ pub(crate) const WITHDRAWAL_TOPIC: &str =
 /// The code of an EIP-7702 delegation starts with this: an ordinary account (it has a private
 /// key) that runs a contract's code, followed like any account.
 pub(crate) const DELEGATION_PREFIX: &str = "0xef0100";
-/// Every transaction uses at least this much gas: a receipt saying less has an unknown fee.
-pub(crate) const MIN_TX_GAS: u128 = 21_000;
+/// No transaction is charged for less gas than this: a receipt saying less has an unknown fee. A
+/// transaction uses at least 21,000, and gets back up to half of what it used for the storage it
+/// clears (a fifth since the London upgrade of August 2021): a wallet that sent its last tokens
+/// before then can have paid for less than 21,000.
+pub(crate) const MIN_TX_GAS: u128 = 10_500;
 
 pub(crate) fn hex_u64(v: &Value) -> Option<u64> {
     let s = v.as_str()?.strip_prefix("0x")?;
@@ -183,7 +186,7 @@ pub(crate) fn receipt_fee(
         hex_u128(&receipt["gasUsed"]).ok_or_else(|| format!("gas used {}", receipt["gasUsed"]))?;
     if gas_used < MIN_TX_GAS {
         return Err(format!(
-            "gas used {gas_used} (every transaction uses at least {MIN_TX_GAS}): the fee is unknown"
+            "gas used {gas_used} (no transaction is charged for less than {MIN_TX_GAS}): the fee is unknown"
         ));
     }
     let price = hex_u128(&receipt["effectiveGasPrice"])
@@ -388,6 +391,10 @@ mod tests {
             receipt_fee(Chain::Ethereum, &blob, None),
             Ok(21_000 + 0x40000)
         );
+        // The last tokens of a wallet sent in May 2021, storage cleared and half the gas given
+        // back: 0x1354da9a…afa8b7 in block 12,497,695.
+        let refunded = serde_json::json!({"gasUsed": "0x4d5f", "effectiveGasPrice": "0x1"});
+        assert_eq!(receipt_fee(Chain::Ethereum, &refunded, None), Ok(19_807));
         let low = serde_json::json!({"gasUsed": "0x1", "effectiveGasPrice": "0x1"});
         assert!(receipt_fee(Chain::Ethereum, &low, None).is_err());
         // OP Stack: the L1 data fee too; deposits pay nothing.

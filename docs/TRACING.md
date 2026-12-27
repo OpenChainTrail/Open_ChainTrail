@@ -13,6 +13,7 @@ What the engine does, how it decides, and how it reports uncertainty.
 | [tracing/EXACT_RULES_BITCOIN.md](tracing/EXACT_RULES_BITCOIN.md) | A Bitcoin trace step by step, exact enough to recompute a report |
 | [tracing/EXACT_RULES_ACCOUNTS.md](tracing/EXACT_RULES_ACCOUNTS.md) | §4.5: the same for Ethereum, its rollups and Tron |
 | [tracing/ERROR_RATES.md](tracing/ERROR_RATES.md) | How often each measured decision was wrong; written by a test |
+| [tracing/NAMES.md](tracing/NAMES.md) | Names given over whole traces against what court papers say; written by a test |
 
 This document is the reference; code comments link back to the section that justifies them.
 The app's "Why am I seeing this?" shows the same rules from `ct_trace::rules`, which names the
@@ -1348,7 +1349,7 @@ How account traces work is decided in ADR-0012; in short (implemented in
   2,000 movements). A Tron token history a source shows in one request to be longer (it lists a
   transfer after the 2,100 newest) is not read: the same stop, minutes sooner, and "Verify facts"
   counts the transfers at another source (ADR-0118). At the address paid, or one followed by its label, a token history past the
-  limit is followed as far as it was read where the traced funds had left again by then (ADR-0157, §4.5 rule 4c); where a source shows
+  limit is followed as far as it was read where the traced funds had left again by then (ADR-0158, §4.5 rule 4c); where a source shows
   in one request that more transfers than that came before the payment, it stops at once.
 - **Exact rules.** §4.5 states every rule needed to reproduce an account trace's report
   exactly (ADR-0035 A.8), with the allocation rules' arithmetic in §5.1 and the claims in §6.

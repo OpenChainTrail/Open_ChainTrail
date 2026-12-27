@@ -1,7 +1,7 @@
 //! In-memory label index.
 
 use std::borrow::Cow;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -145,6 +145,8 @@ pub struct LabelIndex {
     lenders: HashMap<Address, Vec<FeeLender>>,
     /// Addresses a wallet's change comes back to (ADR-0149), each with the pack that says so.
     changes: HashMap<Address, Vec<String>>,
+    /// Addresses nothing is said of ([`LabelIndex::without`]); empty in the app.
+    hidden: HashSet<Address>,
 }
 
 /// A wallet a pack lists as paying the fees of one company's deposit addresses only (ADR-0150):
@@ -591,8 +593,32 @@ impl LabelIndex {
         Ok(total)
     }
 
+    /// This index without every label `out` picks, and with nothing known of the `hidden`
+    /// addresses, whichever pack lists them: for measuring what the app says of an address whose
+    /// own label is not to be used (ADR-0154). Which packs it stands on is not changed.
+    pub fn without(
+        mut self,
+        hidden: impl IntoIterator<Item = Address>,
+        out: impl Fn(&LabelRecord) -> bool,
+    ) -> Self {
+        self.hidden.extend(hidden);
+        for list in self.by_address.values_mut() {
+            list.retain(|r| !out(r));
+        }
+        let hidden = &self.hidden;
+        self.by_address
+            .retain(|a, list| !list.is_empty() && !hidden.contains(a));
+        self.sets.retain(|s| !out(&s.label));
+        self.lenders.retain(|a, _| !hidden.contains(a));
+        self.changes.retain(|a, _| !hidden.contains(a));
+        self
+    }
+
     /// Every label for `address`, best first.
     pub fn all(&self, address: &Address) -> Vec<Cow<'_, LabelRecord>> {
+        if self.hidden.contains(address) {
+            return Vec::new();
+        }
         let mut v: Vec<Cow<'_, LabelRecord>> = self
             .by_address
             .get(address)
@@ -755,6 +781,54 @@ impl LabelLookup for LabelIndex {
 mod tests {
     use super::*;
     use ct_core::Chain;
+
+    #[test]
+    fn an_index_without_some_labels_says_nothing_of_them_and_of_hidden_addresses() {
+        let text = |id: &str, entity: &str, addresses: &str| {
+            format!(
+                "[pack]\nid = \"{id}\"\ntitle = \"t\"\nsource = \"https://example.org\"\nlicence = \"CC0\"\ncategory = \"exchange\"\nconfidence = \"medium\"\n\n[[group]]\nentity = \"{entity}\"\nbitcoin = [{addresses}]\n"
+            )
+        };
+        let (a, b) = (
+            "1BoatSLRHtKNngkdXEeobR76b53LETtpyT",
+            "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+        );
+        let mut index = LabelIndex::new();
+        index
+            .add_pack_text(
+                &text("one", "One", &format!("\"{a}\", \"{b}\"")),
+                "one",
+                "x",
+            )
+            .unwrap();
+        index
+            .add_pack_text(&text("two", "Two", &format!("\"{b}\"")), "two", "x")
+            .unwrap();
+        let (a, b) = (
+            Address::parse(Chain::Bitcoin, a).unwrap(),
+            Address::parse(Chain::Bitcoin, b).unwrap(),
+        );
+        let left = index.clone().without([], |r| r.pack_id == "one");
+        assert!(left.lookup(&a).is_none());
+        assert_eq!(left.lookup(&b).unwrap().entity, "Two");
+        let hidden = index.without([b.clone()], |_| false);
+        assert_eq!(hidden.lookup(&a).unwrap().entity, "One");
+        assert!(hidden.lookup(&b).is_none());
+        // Address sets, the large lists: a hidden address is not found there either.
+        let index = LabelIndex::with_builtin().unwrap();
+        let set = index.sets.iter().find(|s| !s.sample.is_empty()).unwrap();
+        let held = Address::parse(set.chain, &set.sample[0]).unwrap();
+        let pack = set.label.pack_id.clone();
+        assert!(index.lookup(&held).is_some());
+        let gone = index.clone().without([], |r| r.pack_id == pack);
+        assert!(gone.all(&held).iter().all(|r| r.pack_id != pack));
+        assert!(
+            index
+                .without([held.clone()], |_| false)
+                .lookup(&held)
+                .is_none()
+        );
+    }
 
     /// "About 39.4 million" or "about 545,000" as a number.
     fn about(text: &str) -> Option<f64> {

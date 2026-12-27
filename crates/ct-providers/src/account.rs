@@ -188,7 +188,7 @@ pub trait AccountProvider: Send + Sync {
 
     /// Whether `address` has more than `n` transfers of `token`, answered by one request: the
     /// transfer the source lists after its `n` newest ones (ADR-0118). With `before`, more than
-    /// `n` in earlier blocks than that one, whatever came later (ADR-0157). `None`: it lists no more
+    /// `n` in earlier blocks than that one, whatever came later (ADR-0158). `None`: it lists no more
     /// than that, or cannot tell so cheaply; the history then has to be read. Never cached:
     /// one request.
     async fn transfers_past(

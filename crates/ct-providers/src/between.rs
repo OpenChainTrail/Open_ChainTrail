@@ -13,7 +13,7 @@ use crate::account::require_chain;
 use crate::error::{ProviderError, Result};
 
 /// Which of an address's payments are asked for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Side {
     /// Those to the address.
     In,
@@ -22,7 +22,7 @@ pub enum Side {
 }
 
 /// What [`crate::AccountProvider::payments_between`] is asked.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct PaymentsAsked {
     pub address: Address,
     pub side: Side,
@@ -36,7 +36,7 @@ pub struct PaymentsAsked {
 }
 
 /// One payment of a [`Payments`] list. Failed transactions paid nothing and are not in it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Payment {
     pub tx_hash: String,
     /// `None` where the source's list does not say it (TRC-20 on Tron).
@@ -50,7 +50,7 @@ pub struct Payment {
 }
 
 /// The payments asked for, oldest first.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Payments {
     pub payments: Vec<Payment>,
     /// Whether everything the source lists for that time was read: `false` when it was more than

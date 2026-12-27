@@ -1,4 +1,4 @@
-# 0157: An address past the history limit is followed where the money had left again
+# 0158: An address past the history limit is followed where the money had left again
 
 **Status:** Accepted (2026-12-27). Replaces point 1 of [0114](0114-reading-past-a-busy-address-paid-is-asked-for.md) for the addresses it names; the
 limit itself and the button of points 2 and 3 stay. Adds to 0066 and 0118.

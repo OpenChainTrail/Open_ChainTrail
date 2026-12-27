@@ -39,10 +39,10 @@ class Verdict(unittest.TestCase):
         self.assertEqual(watch.verdict(run("a"), None), "none")
 
     def test_a_run_of_two_jobs(self):
-        arm, intel = watch.INSTALLERS["jobs"]
+        arm, intel, opened = watch.INSTALLERS["jobs"]
 
         def both(first, second, **of_run):
-            return watch.run_verdict(run("a", **of_run), [first, second], watch.INSTALLERS["jobs"])
+            return watch.run_verdict(run("a", **of_run), [first, second], [arm, intel])
 
         built, unbuilt = job("success", 17, name=arm), job("cancelled", name=intel)
         self.assertEqual(both(built, job("success", 17, name=intel), conclusion="success"), "passed")
@@ -146,7 +146,8 @@ class Workflows(unittest.TestCase):
         self.assertIn("    name: installers (${{ matrix.name }})\n", builds)
         of_mac, of_others = builds.split("fromJSON(inputs.mac")[1].split("|| '", 1)
         for name in watch.INSTALLERS["jobs"]:
-            self.assertIn(f'"name": "{name.removeprefix("Mac / installers (").removesuffix(")")}"', of_mac)
+            machine = name.removeprefix("Mac / installers (").removeprefix("Mac / opening (")
+            self.assertIn(f'"name": "{machine.removesuffix(")")}"', of_mac)
         self.assertNotIn("macos-", of_others.split("}}")[0])
 
     def test_the_release_asks_for_the_job_in_that_workflow(self):
