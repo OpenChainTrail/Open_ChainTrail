@@ -112,6 +112,10 @@ class Refresh(unittest.TestCase):
         self.assertEqual((row["outcome"], row["why"]), ("changed", ""))
         self.assertEqual(rl.count_words(row["changes"]),
                          "14 added, 12 no longer listed (kept, with the last date)")
+        # Two of them are listed again a week later, as they were before.
+        row = self.go(pack("ex-acme", named(30) + ended(31, 40) + named(14, 100), "2026-12-29"))
+        self.assertEqual((row["outcome"], row["why"]), ("changed", ""))
+        self.assertEqual(rl.count_words(row["changes"]), "2 listed again")
 
     def test_a_pack_that_no_longer_parses_is_refused(self):
         self.assertEqual(self.go("not a pack")["outcome"], "failed")
@@ -187,24 +191,38 @@ class Refresh(unittest.TestCase):
         self.assertEqual(self.go(pack("ex-acme", named(40), "2026-12-22"))["outcome"], "read again")
         self.assertIn("2026-12-22", self.text("ex-acme"))
 
-    def test_an_address_out_of_a_set_waits_and_is_pruned(self):
-        os.makedirs(os.path.join(self.out, "sets"))
-        with open(os.path.join(self.out, "sets", "s.bin"), "wb") as f:
-            f.write(b"".join(bytes.fromhex(address(i)[2:]) for i in (7000, 7001, 7005)))
-        self.write("deposits", '[pack]\nid = "deposits"\n[[set]]\nchain = "ethereum"\nfile = "s.bin"\n')
+    def a_set(self, entity, *numbers):
+        os.makedirs(os.path.join(self.out, "sets"), exist_ok=True)
+        with open(os.path.join(self.out, "sets", entity), "wb") as f:
+            f.write(b"".join(bytes.fromhex(address(i)[2:]) for i in numbers))
+        self.write("set-" + entity, f'[pack]\nid = "set-{entity}"\n[[set]]\nchain = "ethereum"\n'
+                                    f'entity = "{entity}"\nfile = "{entity}"\n')
         self.folder.keep()
-        grown = pack("ex-acme", named(40) + [("Acme", address(7001), {})])
+
+    def test_an_address_a_set_holds_under_the_same_name_stays_in_both(self):
+        self.a_set("Acme", 7000, 7001, 7005)
+        row = self.go(pack("ex-acme", named(40) + [("Acme 7", address(7001), {})]))
+        self.assertEqual((row["outcome"], row["why"]), ("changed", ""))
+        with open(os.path.join(self.out, "sets", "Acme"), "rb") as f:
+            self.assertEqual(len(f.read()), 60)
+
+    def test_an_address_a_set_gives_to_another_waits_and_is_pruned(self):
+        self.a_set("Acme", 7001)
+        self.a_set("Somebody", 7000, 7002)
+        grown = pack("ex-acme", named(40) + named(2, 7001))
         row = self.go(grown)
         self.assertEqual(row["outcome"], "handed over")
-        self.assertIn("address set", row["why"])
+        self.assertIn(f"1 new address(es) that an address set gives to somebody else, such as {address(7002)}: "
+                      "Acme here, Somebody there", row["why"])
         pruned = []
         write_sources, rl.sets.write_sources = rl.sets.write_sources, lambda out: None
         try:
             source = rl.Source("ex-acme", "Acme", ["ex-acme"], lambda c: self.write("ex-acme", grown), True)
-            row = rl.refresh(source, None, self.folder, "others", TODAY, pruned.append)
+            row = rl.refresh(source, None, self.folder, "others", TODAY, lambda *a: pruned.append(a))
         finally:
             rl.sets.write_sources = write_sources
-        self.assertEqual((row["outcome"], pruned), ("changed", [self.folder.out]))
+        program = ("ethereum", None, bytes.fromhex(address(7002)[2:]))
+        self.assertEqual((row["outcome"], pruned), ("changed", [(self.folder.out, {program})]))
 
     def test_the_report_cannot_be_steered_from_outside(self):
         rows = [{"id": "x", "title": "X", "outcome": "failed", "changes": {},

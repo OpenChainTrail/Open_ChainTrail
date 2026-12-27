@@ -416,6 +416,9 @@ class Prune(unittest.TestCase):
             with open(os.path.join(out, "ex-test.toml"), "w", encoding="utf-8") as f:
                 f.write(f'[pack]\nid = "ex-test"\n\n[[group]]\nentity = "HitBTC"\nbitcoin = ["{listed}"]\n')
             n = hitbtc["count"] - 1
+            # Asked for another address only, it leaves this one where it is.
+            other = sets.bitcoin_program("1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa")
+            self.assertEqual(sets.prune_sets(out, {("bitcoin", *other)}), [])
             self.assertEqual(sets.prune_sets(out), [f"{hitbtc['file']}: 1 listed by a pack, {n} left"])
             with open(path, "rb") as f:
                 after = tomllib.load(f)

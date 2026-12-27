@@ -19,8 +19,8 @@ hold no uncommitted change), and judges what each did to the packs before keepin
 
 Two stages, each to be committed on its own. `own`: what a service states about its own addresses, and
 official acts. What passes there may merge on green checks, unless it takes a label away, changes whose
-an address is, names an address another pack gives to somebody else, lists clearly fewer addresses than
-before, replaces or adds unusually many at once or touches an address set: such a source is put back and
+an address is, names an address another pack or an address set gives to somebody else, lists clearly fewer
+addresses than before, or replaces or adds unusually many at once: such a source is put back and
 handed to the second stage, for a person or an agent to read. `others`: everybody else's lists, and
 what the first stage handed over.
 
@@ -282,8 +282,12 @@ class Change:
         self.renamed = sorted(k for k in self.new if k[:2] in old_at and k not in self.old)
         both = [k for k in self.new if k in self.old]
         self.ended = sorted(k for k in both if self.new[k][2] and not self.old[k][2])
-        # An ended listing drops its confidence by rule: that is not a second change.
-        self.other = sorted(k for k in both if self.new[k][:2] != self.old[k][:2] and k not in self.ended)
+        self.back = sorted(k for k in both if self.old[k][2] and not self.new[k][2]
+                           and self.new[k][0] == self.old[k][0])
+        # An ended listing drops its confidence by rule, and has it again once it is listed again:
+        # that is not a second change.
+        self.other = sorted(k for k in both if self.new[k][:2] != self.old[k][:2]
+                            and k not in self.ended and k not in self.back)
 
     def settle(self, elsewhere):
         """What went from this pack while another still says the same name is moved, not lost (a tool
@@ -292,7 +296,8 @@ class Change:
         self.gone = [k for k in self.gone if k not in self.moved]
 
     def news(self):
-        return bool(self.added or self.gone or self.moved or self.renamed or self.ended or self.other)
+        return bool(self.added or self.gone or self.moved or self.renamed or self.ended or self.back
+                    or self.other)
 
     def current(self):
         return sum(1 for v in self.old.values() if not v[2])
@@ -368,18 +373,18 @@ def read(path):
 
 
 def in_sets(out, added):
-    """The added addresses an address set holds already (an address is in a pack's list or in a
-    set, never in both, ADR-0062)."""
+    """The added addresses an address set holds already: [(address, entity here, entity there,
+    (chain, form, bytes) as the set compares it)]."""
     want = set()
-    for chain, a, _entity in added:
+    for chain, a, entity in added:
         if chain == "bitcoin":
             got = sets.bitcoin_program(a)
             if got:
-                want.add((chain, got[0], got[1], a))
+                want.add((chain, got[0], got[1], a, entity))
         elif chain == "tron":
-            want.add((chain, None, bytes.fromhex(sets.la.tron_to_hex(a)), a))
+            want.add((chain, None, bytes.fromhex(sets.la.tron_to_hex(a)), a, entity))
         else:
-            want.add((chain, None, bytes.fromhex(a[2:].lower()), a))
+            want.add((chain, None, bytes.fromhex(a[2:].lower()), a, entity))
     held = []
     for name in sorted(os.listdir(out)) if want else []:
         text = read(os.path.join(out, name)) if name.endswith(".toml") else None
@@ -392,8 +397,8 @@ def in_sets(out, added):
             with open(os.path.join(out, "sets", s["file"]), "rb") as f:
                 data = f.read()
             width = s.get("key_bytes") or (32 if s.get("form") in ("p2wsh", "p2tr") else sets.RECORD)
-            held += [w[3] for w in mine if holds(data, width, w[2][:width])]
-    return held
+            held += [(w[3], w[4], s["entity"], w[:3]) for w in mine if holds(data, width, w[2][:width])]
+    return sorted(held, key=lambda h: h[0])
 
 
 def words(name):
@@ -515,22 +520,25 @@ def refresh(source, ctx, folder, stage, today, prune=None):
         folder.keep() if stale else folder.put_back()
         return row
     row["changes"] = {p: {k: [list(x) for x in getattr(c, k)] for k in
-                          ("added", "gone", "moved", "renamed", "ended", "other")} for p, c in news.items()}
+                          ("added", "gone", "moved", "renamed", "ended", "back", "other")} for p, c in news.items()}
     why = [f"{p}: {c.look()}" for p, c in news.items() if c.look()]
     added = [k for c in news.values() for k in c.added]
     others = named_otherwise(folder.out, added, own)
     if others:
         why.append(f"{len(others)} new address(es) that another pack gives to somebody else, "
                    f"such as {others[0][0]}: {others[0][1]} here, {others[0][2]} there")
-    held = in_sets(folder.out, added)
+    # An address a set holds under the same name stays in the set too (ADR-0062, addendum): a set's file is
+    # written again as a whole, and an installed copy no longer takes news of a pack whose set changed.
+    held = [h for h in in_sets(folder.out, added) if not same_name(h[1], h[2])]
     if held:
-        why.append(f"{len(held)} new address(es) come out of an address set, whose file is written again")
+        why.append(f"{len(held)} new address(es) that an address set gives to somebody else, "
+                   f"such as {held[0][0]}: {held[0][1]} here, {held[0][2]} there")
     if why and stage == "own":
         folder.put_back()
         row.update(outcome="handed over", why="; ".join(why), changes={})
         return row
     if held:
-        (prune or sets.prune_sets)(folder.out)
+        (prune or sets.prune_sets)(folder.out, {h[3] for h in held})
         sets.write_sources(folder.out)
     folder.keep()
     row.update(outcome="changed", why="; ".join(why))
@@ -546,7 +554,8 @@ def plain(text):
 
 
 def count_words(changes):
-    words = {"added": "added", "ended": "no longer listed (kept, with the last date)", "gone": "taken away",
+    words = {"added": "added", "ended": "no longer listed (kept, with the last date)", "back": "listed again",
+             "gone": "taken away",
              "moved": "left to another pack with the same name",
              "renamed": "named differently", "other": "with another category or confidence"}
     n = {k: sum(len(c[k]) for c in changes.values()) for k in words}
@@ -574,7 +583,8 @@ def report(rows, stage):
             lines += ["<details><summary>" + plain(r["title"]) + "</summary>", ""]
             for (kind, entity), addresses in sorted(per.items(), key=lambda x: (-len(x[1]), x[0]))[:25]:
                 shown = ", ".join(f"`{a}`" for a in addresses[:3]) + (" …" if len(addresses) > 3 else "")
-                word = {"other": "changed", "gone": "taken away", "ended": "no longer listed"}.get(kind, kind)
+                word = {"other": "changed", "gone": "taken away", "ended": "no longer listed",
+                        "back": "listed again"}.get(kind, kind)
                 lines.append(f"- {plain(entity)}: {len(addresses):,} {word}: {shown}")
             if len(per) > 25:
                 lines.append(f"- and {len(per) - 25} more names")

@@ -42,7 +42,9 @@ An address is never removed: OKX's file lists an address only while it holds fun
 deposit address that was swept is still OKX's. Each run adds the newest file's addresses to
 the set. An address any other built-in pack labels is left out (that pack says more about it);
 --prune applies that rule again when a pack later lists an address a set holds (an exchange's
-own file read back in time, say), so no address is in a set and a pack's list at once.
+own file read back in time, say). Run it before a release, or at once where the two give the address to
+different holders. In between, an address may stand in a set and in a pack's list under the same name: the
+weekly refresh leaves it so (ADR-0062, addendum of 2026-12-27).
 
 Usage (one request for the page, one for the file, a pause between; about 110 MB):
   python3 -B tools/import_address_sets.py data/labels [--from DIR | --save DIR]
@@ -1120,7 +1122,7 @@ def write_sources(out_dir):
 
 def listed_programs(out_dir):
     """{(chain, form, program)} of every address a built-in pack lists in its groups (form None
-    off Bitcoin): what no set may hold as well (ADR-0062: an address is in a list or a set)."""
+    off Bitcoin): what no set should hold as well (ADR-0062: an address is in a list or a set)."""
     found = set()
     for name in sorted(os.listdir(out_dir)):
         if not name.endswith(".toml") or name in YIELDING_PACKS:
@@ -1151,13 +1153,14 @@ def _set_block_replace(text, file, key, value):
     return head + body + tail
 
 
-def prune_sets(out_dir):
+def prune_sets(out_dir, only=None):
     """Drops from every built-in set the addresses a pack lists in its own groups, the rule each
     set was built by (an address another pack labels is left to that pack), applied again after a
-    pack grew. A set's file, count, SHA3-256 and sample are rewritten, and a pack description's
+    pack grew; with `only`, those of `listed_programs` alone. A set's file, count, SHA3-256 and
+    sample are rewritten, and a pack description's
     total where it states one. A sample left empty stops the run: rebuild that set from its
     source. Returns one line per set changed."""
-    listed = listed_programs(out_dir)
+    listed = listed_programs(out_dir) if only is None else only
     changed = []
     for name in sorted(os.listdir(out_dir)):
         if not name.endswith(".toml"):
