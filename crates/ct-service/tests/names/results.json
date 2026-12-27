@@ -48,6 +48,106 @@
         ]
       ]
     },
+    "agreed-009": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-010": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          931
+        ]
+      ]
+    },
+    "agreed-011": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-012": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-013": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          996
+        ]
+      ]
+    },
+    "agreed-014": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-015": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          1000
+        ]
+      ]
+    },
+    "agreed-016": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          999
+        ]
+      ]
+    },
+    "agreed-017": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          1000
+        ]
+      ]
+    },
+    "agreed-018": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          999
+        ]
+      ]
+    },
     "agreed-019": {
       "read": "2026-12-27",
       "verdict": "not_decided",
@@ -1038,6 +1138,26 @@
           1000
         ]
       ]
+    },
+    "ordered-037": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "FTX Exchange",
+          1000
+        ]
+      ]
+    },
+    "ordered-038": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "went past, to an unnamed service"
+    },
+    "ordered-039": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
     },
     "own-001": {
       "read": "2026-12-27",
