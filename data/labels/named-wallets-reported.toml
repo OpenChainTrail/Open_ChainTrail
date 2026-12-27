@@ -6,8 +6,8 @@ title = "Services' wallets a third party's public pages name, tested one by one"
 source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0135-services-wallets-named-from-the-whole-ledger.md"
 publisher = "OpenChainTrail (the names are Arkham Intelligence's, read from its public pages by a person; the tests are read from the ledgers)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it for an address (facts, attributed to it; opened one at a time by a person, nothing fetched by a program; ADR-0135)"
-as_of = "2026-12-26"
-description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 133 addresses of 66 services."
+as_of = "2026-12-27"
+description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 170 addresses of 76 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -911,7 +911,7 @@ tron = [
 [[group]]
 entity = "Lemon Cash"
 role = "wallet that collects customers' deposits"
-note = "Arkham Intelligence's public page names this address so. Read on 2026-12-26: 528 addresses paid it, and nearly all goes on to one wallet without a name; it collects and does not pay customers. The ledger does not say whose it is."
+note = "Arkham Intelligence's public page names this address so. Read on 2026-12-26: 528 addresses paid it, and nearly all goes on to Lemon Cash's other wallet named here; it collects and does not pay customers. The ledger does not say whose it is."
 tron = [
     "TE7RYLrzMFQ73CAmpMq5EUfqa1nj8ZxBq7",
 ]
@@ -980,4 +980,147 @@ role = "cold wallet"
 note = "Arkham Intelligence's public page names this address so. OpenChainTrail had matched it to Crypto.com before the page was read: 245 of the 534 addresses emptied into it had paid Crypto.com's labelled wallets, and it paid 10 bitcoin to an address Crypto.com publishes as its reserve (7616ab5069fd24591beae1d7a84ee556a0a264572297c07ba88ec7bdcf8eff30, 2025-03-12)."
 bitcoin = [
     "bc1qlt5nm3kflne7rht4alsnzdzad878ld5rcu4na0",
+]
+
+[[group]]
+entity = "Wintermute"
+category = "unknown_service"
+role = "wallet of the trading firm"
+note = "Arkham Intelligence's public page names the first address so; the other is spent in one transaction together with it (29 times on six days). It trades with other companies and has no private customers, so money that reaches it was not paid in by a customer. On the ledger it is paid from many addresses at exchanges and pays exchanges, as a trading firm does."
+bitcoin = [
+    "15DomY3arDPw5jD658Mbf3AY3wT3YCDmW2",
+    "bc1q9exg34dkmgxu28yektgn929jpjpzukhhl2r3zr",
+]
+
+[[group]]
+entity = "Cumberland DRW"
+category = "unknown_service"
+role = "wallet of the trading firm"
+note = "Arkham Intelligence's public page names the first address so; the other is spent in one transaction together with it (7 times on six days). It trades with other companies and has no private customers, so money that reaches it was not paid in by a customer."
+bitcoin = [
+    "bc1q4gu839kql8fzd33rh7th8vpc7yg0yqk53gwvgn",
+    "1GX3XHjdWFCsJ9CLdBG42uC2usxm6TV1bQ",
+]
+
+[[group]]
+entity = "GSR Markets"
+category = "unknown_service"
+role = "wallet of the trading firm"
+note = "Arkham Intelligence's public page names the first address so; the other is spent in one transaction together with it (15 times on six days). It trades with other companies and has no private customers, so money that reaches it was not paid in by a customer. On the ledger it is paid from many addresses at exchanges and pays exchanges."
+bitcoin = [
+    "1Km2r1DtNXiV1nMpoxbcYb7rFTg6asRixn",
+    "bc1qehrpkstpfdjg7sxchx3szjtvpjw6c38c9534qt",
+]
+
+[[group]]
+entity = "Jump Crypto"
+category = "unknown_service"
+role = "wallet of the trading firm"
+note = "Arkham Intelligence's public page names this address so. It trades with other companies and has no private customers, so money that reaches it was not paid in by a customer. On the ledger it trades with most large exchanges and is always spent alone. The ledger does not say whose it is."
+bitcoin = [
+    "1KNm4K8GUK8sMoxc2Z3zU8Uv5FDVjrA72p",
+]
+
+[[group]]
+entity = "B2C2"
+category = "unknown_service"
+role = "wallet of the trading firm"
+note = "Spent in one transaction together with 1PUGTMAwZqt5CG2cgGXD2Jf57kUaGzjrpz, which Arkham Intelligence's public page names B2C2 (read again on 2026-12-27). It trades with other companies and has no private customers, so money that reaches it was not paid in by a customer."
+bitcoin = [
+    "bc1qm9vv9nuwfevdyrdqve7kd3nlkfrxp9zpvr4r2u",
+    "1M1LQcfvosaKvWTT2reERPoQqkTn9FeEEb",
+    "1Q2AvLvoN7viQtd5sU3MnX6UbbSmdW41A4",
+    "1PVdsdLCvPdhdgj88iGASccaHvVFXRXPQb",
+    "1C4x89KdpjUUYNyynCmW2Kh2FStshg5bD4",
+    "1GyWDyuSS4S7DmkMyfsp8VL5fgrvcMCQDZ",
+]
+
+[[group]]
+entity = "Luno"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names the first address so; the other is spent in one transaction together with it (13 times on six days). The two have made about 2.3 million and 717,000 transactions; the other pays up to 1,236 addresses a day."
+bitcoin = [
+    "bc1qwfgdjyy95aay2686fn74h6a4nu9eev6np7q4fn204dkj3274frlqrskvx0",
+    "bc1qel7tps3wu6zqztaanczvt76hffwh7k06jd8r9xh2v3ztpa5ty5dsz358ys",
+]
+
+[[group]]
+entity = "Coinbase Prime"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names the first address so; the others are spent in one transaction together with it or with one another, all fifteen in one group. Coinbase Prime serves companies and funds. The ledger does not say whose they are."
+bitcoin = [
+    "3MqUP6G1daVS5YTD8fz3QgwjZortWwxXFd",
+    "39YeLVizKpSxENY7vJgCDvQAEpWKzHSX6x",
+    "36YZXcTVLPdyapYuqXdJEt46oMVB2NrzVv",
+    "322eWk59mgQReBbgd5GsUb6iJNJhasakn9",
+    "3P8dPqoHYcFVB7ki86tE6gSsrDYRuW3MbA",
+    "3HdNox3mHcAchHJUEENH1w6xA2kSFiDWej",
+    "34kJp1xLvUfZKYPwMSLMCbJ3RYK4QrNW9Y",
+    "3Chmt4tE7eaTqdh1PNMCZcDaWr2BLwJ9bS",
+    "33aVBjX4uYjBCD9p2drkBMDQeYt5iyBed4",
+    "3PryDELpqhFDKio12Jw2yBCb9vpbyAvc2P",
+    "3MCr5eCFgvUWEPcjmtfUMsBbH8CTaT1Tq2",
+    "3KmNWUNVGoTzHN8Cyc1kVhR1TSeS6mK9ab",
+    "35S6GZ2usu6yaoTq8UeohSLHFi4JADNB3m",
+    "3E1CbHwQvdR55sRGC4pJhSgz3p4Ga74kFi",
+    "34qgXqWiViGZRPsF32mxKP5p2nftSxJcdd",
+]
+
+[[group]]
+entity = "Quidax"
+role = "wallet that collects customers' deposits"
+note = "Spent in one transaction together with bc1qcgjnpnsnsyklteqmsunv2vm7ww4zs02q9jtdt7, Quidax's collecting wallet by Arkham Intelligence's public page, and like it paid by thousands of addresses and emptied into Quidax's hot wallet (read on 2026-12-27)."
+bitcoin = [
+    "bc1qrays3q7k452vry7u6g6qg5wf9uhxks9nsjanqh",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. On the ledger it is always spent alone and pays customers at many exchanges. The ledger does not say whose it is."
+bitcoin = [
+    "3HYjQZaytMNixSZwU6Dkd7QBQhs2yFcp3E",
+]
+
+[[group]]
+entity = "Onion Market"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. On the ledger it has made about 112,000 transactions and pays and is paid by many different addresses. The ledger does not say whose it is."
+bitcoin = [
+    "39d2ZJawPbFrX14ucGHCfBCyhNftWrhnQs",
+]
+
+[[group]]
+entity = "Wanbi"
+category = "gambling"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. On 102 weekly days 1,448 addresses paid it, most of them in 2024. The ledger does not say whose it is."
+tron = [
+    "TPvN1UnH9TcDXHxtTz1Gr7RD7UUsiwj4dG",
+]
+
+[[group]]
+entity = "Wangbo"
+category = "gambling"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. On 102 weekly days 712 addresses paid it. The ledger does not say whose it is."
+tron = [
+    "TAfNshnapH6o5SsECuN2yg9Vn23EtJgBEY",
+]
+
+[[group]]
+entity = "Shuffle.com"
+category = "gambling"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. On 80 weekly days 8,816 addresses paid it. The ledger does not say whose it is."
+tron = [
+    "TWGSJz33dNGMhQYhSRLSKKUyFNewh8JEnp",
+]
+
+[[group]]
+entity = "Lemon Cash"
+role = "wallet that collects customers' deposits"
+note = "Arkham Intelligence's public page names this address so. It gets nearly all the money of Lemon Cash's other wallet named here."
+tron = [
+    "TJwH7ToejXwPP4ro9BwdXzHReza95bDLTh",
 ]
