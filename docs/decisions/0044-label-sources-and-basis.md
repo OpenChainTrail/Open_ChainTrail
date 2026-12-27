@@ -179,6 +179,16 @@ leaves contracts out; an account that hands its calls to a contract (EIP-7702) i
 addresses of the pack were read again: this was the only contract. The new pack `wanchain.toml` holds what the bridge
 states for itself, one address on each chain the app reads.
 
+**Addendum, 2026-12-27 (victims' own wallets stood among the theft addresses).** Three addresses of
+`tayvano-thefts.toml` were wallets of a theft's victim. The notes list each of them twice, as "Victim" and as "Theft"
+(or "Direct Theft", "Primary Theft"): the thief had gathered what the victim held in one of the victim's own wallets.
+`import_thefts.py` left out the first line and took the second, so whoever had paid that person or company before would
+have been told that their money went to a thief. An address that a line of any note calls the victim's own is now left
+out, whatever another line says; "sends to victim for gas" and "Theft from Victim 2" speak of a victim and do not count.
+The three are taken out (349 addresses are left) and two more never went in: they were in the notes' changes of
+that week. All of the notes' 1,048 such addresses were compared with both packs made from them; the pack of deposit
+addresses holds none.
+
 ## Consequences
 - Current exchange coverage grows by about 11,900 addresses (from 191 of 2022), read from the
   exchanges themselves, and each run keeps the history of what was listed when.
