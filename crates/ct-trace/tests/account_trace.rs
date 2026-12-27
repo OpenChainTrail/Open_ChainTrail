@@ -4268,3 +4268,149 @@ fn a_burn_is_a_payments_only_when_no_other_usdc_moved_in() {
     more.bridge_deposits.as_mut().unwrap()[0].amount = 100_000_001;
     assert_eq!(of(&more, 100_000_000), None);
 }
+
+/// The victim pays the scammer (2), who pays on `on` at block 101; then `more` small payments
+/// reach the scammer from block 150 on, and `late` moves in one last transaction.
+fn passed_on(
+    on: u128,
+    more: u32,
+    late: &[(ct_core::Address, ct_core::Address, ct_core::Asset, u128)],
+) -> MemoryAccount {
+    let mut txs = vec![
+        victim_pays(),
+        atx(2, 101, 0, &eth(2), 0, &[(eth(2), eth(3), tok(), on)]),
+    ];
+    for k in 0..more {
+        let paid = [(eth(20), eth(2), tok(), 1_000)];
+        txs.push(atx(100 + k, 150 + u64::from(k), 0, &eth(20), 0, &paid));
+    }
+    if !late.is_empty() {
+        txs.push(atx(90, 900, 0, &late[0].0, 0, late));
+    }
+    MemoryAccount::new(txs).with_page(10)
+}
+
+fn at_most_20(min: u128) -> AccountTraceConfig {
+    AccountTraceConfig {
+        max_history: 20,
+        min_amount: Some(min),
+        ..fwd()
+    }
+}
+
+fn past_the_limit(l: &ct_trace::account::AccountLead) -> bool {
+    matches!(&l.kind, LeadKind::Unexplored { stop } if stop.is_history_limit())
+}
+
+#[tokio::test]
+async fn an_address_paid_past_the_limit_is_followed_where_the_funds_had_left() {
+    // 42 movements against a limit of 20: the funds left with the second of them, so the first
+    // ones say everything about where they went (TRACING.md §4.5 rule 4c).
+    let p = passed_on(100_000_000, 40, &[]);
+    let r = run(&p, seed_to(2, 1), at_most_20(1)).await;
+    assert_eq!(r.leads.len(), 1);
+    assert_eq!(r.leads[0].address, Some(eth(3)));
+    assert_eq!(r.leads[0].amount, 100_000_000);
+    let part = &r.read_in_part[0];
+    assert_eq!((&part.address, part.left), (&eth(2), 0));
+    // Three pages read; the last block of them is left out.
+    assert_eq!(part.movements, 29);
+    assert_eq!(p.calls.lock().unwrap().get("history").copied(), Some(4));
+
+    // A little still there, less than a branch the trace follows: counted with those, no end.
+    let p = passed_on(99_999_000, 40, &[]);
+    let r = run(&p, seed_to(2, 1), at_most_20(10_000)).await;
+    assert_eq!(r.leads.len(), 1);
+    assert_eq!(r.read_in_part[0].left, 1_000);
+    assert_eq!(r.stats.below_threshold, 1_000);
+    assert_eq!(r.accounted(), r.seed_amount);
+}
+
+#[tokio::test]
+async fn an_address_paid_past_the_limit_is_not_followed_where_the_funds_may_still_be_there() {
+    // Half is still there where the part ends: who got it is past it.
+    let p = passed_on(50_000_000, 40, &[]);
+    let r = run(&p, seed_to(2, 1), at_most_20(1)).await;
+    assert!(r.leads.len() == 1 && past_the_limit(&r.leads[0]));
+    assert!(r.read_in_part.is_empty());
+
+    // The payment itself came after the part: an older wallet, 40 payments before.
+    let mut txs: Vec<_> = (0..40u32)
+        .map(|k| {
+            let paid = [(eth(20), eth(2), tok(), 1_000)];
+            atx(100 + k, 1 + u64::from(k), 0, &eth(20), 0, &paid)
+        })
+        .collect();
+    txs.push(victim_pays());
+    let on = [(eth(2), eth(3), tok(), 100_000_000)];
+    txs.push(atx(2, 101, 0, &eth(2), 0, &on));
+    let p = MemoryAccount::new(txs).with_page(10);
+    let r = run(&p, seed_to(2, 1), at_most_20(1)).await;
+    assert!(r.leads.len() == 1 && past_the_limit(&r.leads[0]));
+}
+
+#[tokio::test]
+async fn funds_that_come_back_past_the_part_end_there() {
+    // The recipient sends a quarter back long after the part: that quarter is not followed, the
+    // rest stays where it went, and what was counted as small is part of that end.
+    let back = [(eth(3), eth(2), tok(), 25_000_000)];
+    let p = passed_on(99_999_000, 40, &back);
+    let r = run(&p, seed_to(2, 1), at_most_20(10_000)).await;
+    let ended = r.leads.iter().find(|l| l.address == Some(eth(2))).unwrap();
+    assert!(past_the_limit(ended));
+    assert_eq!(ended.seed_equivalent, 25_001_000);
+    assert_eq!(r.stats.below_threshold, 0);
+    assert!(r.read_in_part.is_empty());
+    assert_eq!(r.accounted(), r.seed_amount);
+}
+
+#[tokio::test]
+async fn a_token_history_is_read_in_part_only_where_its_counts_leave_a_chance() {
+    let calls = |p: &MemoryAccount, m| p.calls.lock().unwrap().get(m).copied().unwrap_or(0);
+    // 42 transfers, at most five times the limit: read without asking how long it is.
+    let mut p = passed_on(100_000_000, 40, &[]);
+    p.lists_from_an_offset = true;
+    let r = run(&p, seed_to(2, 1), at_most_20(1)).await;
+    assert_eq!((r.read_in_part.len(), calls(&p, "transfers_past")), (1, 0));
+    // 142 are more: said to be past the limit in one request, and not read.
+    let mut p = passed_on(100_000_000, 140, &[]);
+    p.lists_from_an_offset = true;
+    let r = run(&p, seed_to(2, 1), at_most_20(1)).await;
+    assert_eq!(calls(&p, "transfers_past"), 1);
+    assert!(past_the_limit(&r.leads[0]));
+}
+
+#[tokio::test]
+async fn the_chains_own_coin_is_never_read_in_part() {
+    // What a source does not list of it is only known once the history is read to its end.
+    let coin = ct_trace::account::testing::ether();
+    let mut txs = vec![
+        atx(
+            1,
+            100,
+            0,
+            &eth(1),
+            0,
+            &[(eth(1), eth(2), coin.clone(), 1_000_000)],
+        ),
+        atx(
+            2,
+            101,
+            0,
+            &eth(2),
+            0,
+            &[(eth(2), eth(3), coin.clone(), 1_000_000)],
+        ),
+    ];
+    for k in 0..40u32 {
+        let paid = [(eth(20), eth(2), coin.clone(), 1_000)];
+        txs.push(atx(100 + k, 150 + u64::from(k), 0, &eth(20), 0, &paid));
+    }
+    let p = MemoryAccount::new(txs).with_page(10);
+    let seed = AccountSeed {
+        token: None,
+        ..seed_to(2, 1)
+    };
+    let r = run(&p, seed, at_most_20(1)).await;
+    assert!(past_the_limit(&r.leads[0]) && r.read_in_part.is_empty());
+}

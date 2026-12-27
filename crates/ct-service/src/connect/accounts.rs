@@ -360,6 +360,7 @@ impl AppService {
         progress: &mut (dyn FnMut(Progress) + Send),
         stop: &AtomicBool,
     ) -> Result<ConnectView> {
+        let _work = self.work();
         let provider = self.account_provider(req.chain)?;
         compare_accounts(provider, &self.labels(), &req, progress, stop).await
     }

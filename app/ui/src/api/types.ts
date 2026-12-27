@@ -2267,6 +2267,20 @@ export interface AccountTraceReport {
   labels_seen: LabelSeen[];
   stats: AccountTraceStats;
   small_branches?: AccountSmallBranch[];
+  /** Addresses with more movements than the trace reads, followed because the traced funds had left within the
+   * first of them (TRACING.md §4.5 rule 4c); absent where there is none. */
+  read_in_part?: ReadInPart[];
+}
+
+/** One history read in part and replayed. */
+export interface ReadInPart {
+  address: Address;
+  asset: Asset;
+  /** The movements replayed, oldest first, and the time of the last of them. */
+  movements: number;
+  last_time: number;
+  /** The seed equivalent still there after them, counted with the small branches. */
+  left: Units;
 }
 
 export interface AccountNodeLead {

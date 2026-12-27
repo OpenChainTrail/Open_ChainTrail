@@ -13,6 +13,10 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
+- A payment to an address with more movements than a trace reads is followed on where the money had left it again within those it reads; before,
+  the trace stopped there (ADR-0157).
+- Going backward, the answer names the source first again (an exchange, a sanctioned group) where a crime's address lies on the way.
+- "Forget my data" stops a trace that is still running, and nothing it read is kept.
 - "Look it up" shows at once that it is working and which chains it asks; a slow or used-up Tron source is passed over after seconds (ADR-0155).
 - The sender's own wallet is never offered as the address you paid, nor a labelled service's as "your own wallet"; a payment out of a swap service or an exchange says what that means.
 - Headlines use short names with a year; the document's whole wording is one press away (ADR-0155).

@@ -2,7 +2,8 @@
 //! request goes through, and "Forget my data", which empties the lookup cache and the log.
 
 use crate::error::{Result, ServiceError};
-use crate::views::{ForgetView, SetProxyRequest, SettingsView};
+use crate::views::{ForgetView, SetProxyRequest, SettingsView, TraceData};
+use crate::work::Work;
 use crate::{AppService, logfile};
 
 /// Said by every lookup refused because a proxy was saved that this run does not use yet.
@@ -33,20 +34,39 @@ impl AppService {
         Ok(self.settings_get())
     }
 
+    /// At a trace's end: where "Forget my data" was pressed while it ran, its result and the facts
+    /// it read are not kept (it is still shown on the page that asked for it, without them).
+    pub(crate) fn keep_nothing_forgotten(
+        &self,
+        work: &Work<'_>,
+        key: Option<String>,
+        data: Option<&mut TraceData>,
+    ) {
+        if !work.forgotten() {
+            return;
+        }
+        self.recent.remove(key);
+        if let Some(id) = data.and_then(|d| d.evidence.take()) {
+            self.evidence.remove(&id);
+        }
+    }
+
     /// Forget my data: every cached lookup (addresses, transactions, histories) and the log
     /// file are removed. Case files, settings and the user's own labels are kept, and Settings
     /// says so for each (`components/Privacy.tsx`, PRIVACY.md); the answer says where the cases
     /// are, so they can be deleted on purpose.
     pub fn data_forget(&self) -> Result<ForgetView> {
-        // Traces held to be shown again are lookups too, and so are the answers held as
-        // received for evidence bundles (ADR-0072).
+        // First, so that a trace still running keeps nothing when it ends (`work.rs`).
+        self.forgets.pressed();
+        // Traces held to be shown again are lookups too, and so are the facts they read and the
+        // answers held as received for evidence bundles (ADR-0072).
         self.recent.clear().map_err(|e| {
             ServiceError::internal(format!(
                 "a finished trace kept to be shown again could not be deleted: {}",
                 e.kind()
             ))
         })?;
-        self.evidence.forget_answers();
+        self.evidence.clear();
         let cache_rows = match &self.store {
             Some(store) => Some(store.clear().map_err(|e| {
                 ServiceError::internal(format!("the lookup cache could not be cleared: {e}"))

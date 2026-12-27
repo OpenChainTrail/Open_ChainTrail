@@ -42,6 +42,7 @@ import { useAdvanced } from "../lib/level";
 import { ListingNotice } from "./LabelNotes";
 import { type Outcome, storyAnswer, wayLabel, wayLeads } from "../lib/story";
 import { plural } from "../lib/format";
+import { readInPartLines } from "../lib/readInPart";
 
 /** React keys for the small branches: a coin or address can be listed twice (reached on two
  * branches), so the position is part of the key; the list is never reordered in place. */
@@ -1059,6 +1060,7 @@ export function LeadsPanel({
             ` ${acct.stats.shortfalls} time${acct.stats.shortfalls === 1 ? "" : "s"} an address paid out more than its history shows it received (rewards, withdrawals or other credits that are not transfers): those amounts count as other funds, and amounts from there are allocations.`}
           {(acct.stats.unlisted_placed ?? 0) > 0 &&
             ` At ${acct.stats.unlisted_placed} address${acct.stats.unlisted_placed === 1 ? "" : "es"}, ether the data source does not list (paid by contracts) was placed by the address's balance at blocks: ${forward ? "what is not traced funds counts as other funds there." : "what the traced funds took from it ends there, since who paid it is not listed."}`}
+          {readInPartLines(t).map((line) => ` ${line}`)}
         </p>
         </details>
       )}

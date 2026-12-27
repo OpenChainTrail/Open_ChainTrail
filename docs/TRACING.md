@@ -175,6 +175,7 @@ writes this table from the code and fails when a constant has no row here.
 | Address histories read, unless set | 60 | `AccountTraceConfig::max_addresses` | [ct-trace/account/report.rs](../crates/ct-trace/src/account/report.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
 | Movements read of one address, unless set | 2,000 | `AccountTraceConfig::max_history` | [ct-trace/account/report.rs](../crates/ct-trace/src/account/report.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
 | Transfers past that number a source lists where the history is not read | 100 | `SELF_TRANSFER_ROOM` | [ct-trace/account/engine/mod.rs](../crates/ct-trace/src/account/engine/mod.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
+| Times that limit an address paid may count for its first movements to be read | 5 | `IN_PART_LIMITS` | [ct-trace/account/engine/mod.rs](../crates/ct-trace/src/account/engine/mod.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
 | Smallest branch followed, unless set | 0.1% of the traced amount | `account::engine::default_min_amount` | [ct-trace/account/engine/mod.rs](../crates/ct-trace/src/account/engine/mod.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
 | Address look-ups per address of the budget | 4 | `ACCOUNT_CHECKS_PER_ADDRESS` | [ct-trace/account/engine/mod.rs](../crates/ct-trace/src/account/engine/mod.rs) | [§4.5](tracing/EXACT_RULES_ACCOUNTS.md) |
 | Replays per address of the budget | 8 | `REPLAYS_PER_ADDRESS` | [ct-trace/account/engine/mod.rs](../crates/ct-trace/src/account/engine/mod.rs) | [§4.5](tracing/EXACT_RULES_ACCOUNTS.md) |
@@ -1271,7 +1272,8 @@ How account traces work is decided in ADR-0012; in short (implemented in
   work steps per address, `REPLAYS_PER_ADDRESS`) and the history limit per address (default
   2,000 movements). A Tron token history a source shows in one request to be longer (it lists a
   transfer after the 2,100 newest) is not read: the same stop, minutes sooner, and "Verify facts"
-  counts the transfers at another source (ADR-0118).
+  counts the transfers at another source (ADR-0118). At the address paid, or one followed by its label, a token history past the
+  limit is followed as far as it was read where the traced funds had left again by then (ADR-0157, §4.5 rule 4c).
 - **Exact rules.** §4.5 states every rule needed to reproduce an account trace's report
   exactly (ADR-0035 A.8), with the allocation rules' arithmetic in §5.1 and the claims in §6.
 

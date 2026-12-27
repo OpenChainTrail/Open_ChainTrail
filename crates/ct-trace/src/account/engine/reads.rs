@@ -84,7 +84,10 @@ impl AccountTracer<'_> {
     /// reads (ADR-0118), so that it is not read only to be given up. Asked only where the
     /// address's own counts allow it, never of a trace as of a block (the counts are of now).
     /// Anything but a clear yes, a failed request included, means reading the history.
-    async fn known_too_long(&mut self, key: &Key) -> bool {
+    ///
+    /// `in_part`: a key whose first movements may be enough (rule 4c). Its history is then read
+    /// unless its counts are so large that they would hardly be.
+    async fn known_too_long(&mut self, key: &Key, in_part: bool) -> bool {
         let (address, Some(token)) = key else {
             return false;
         };
@@ -95,6 +98,10 @@ impl AccountTracer<'_> {
         };
         let may_be = s.token_transfer_count > u64::from(n) || s.token_transfer_count_at_least;
         if !may_be || self.config.as_of_height.is_some() {
+            return false;
+        }
+        let worth_reading = u64::from(limit).saturating_mul(IN_PART_LIMITS);
+        if in_part && !s.token_transfer_count_at_least && s.token_transfer_count <= worth_reading {
             return false;
         }
         self.stats.requests += 1;
@@ -108,6 +115,18 @@ impl AccountTracer<'_> {
     /// The address's full history of the asset, oldest first. `Err(None)`: longer than the
     /// limit; `Err(Some(e))`: a data error.
     pub(super) async fn history(&mut self, key: &Key) -> Result<History, Option<String>> {
+        self.read_history(key, false).await
+    }
+
+    /// As [`Self::history`]; with `in_part`, a token history longer than the limit is given as
+    /// far as it was read, up to and without the last block read (which may go on on the next
+    /// page), with [`History::cut`] set (TRACING.md §4.5 rule 4c). Never one of the chain's own
+    /// coin: what its source does not list is only known once it is read to its end.
+    pub(super) async fn read_history(
+        &mut self,
+        key: &Key,
+        in_part: bool,
+    ) -> Result<History, Option<String>> {
         let (address, token) = key;
         let mut events = Vec::new();
         let mut unlisted = Vec::new();
@@ -121,10 +140,11 @@ impl AccountTracer<'_> {
             (None, Some(t)) => t.as_str().to_string(),
             (None, None) => self.native_symbol().to_string(),
         };
-        if self.known_too_long(key).await {
+        if self.known_too_long(key, in_part).await {
             return Err(None);
         }
         let mut page_no = 0u32;
+        let mut cut = None;
         loop {
             self.stats.requests += 1;
             page_no += 1;
@@ -187,7 +207,13 @@ impl AccountTracer<'_> {
                 }
             }
             if events.len() as u32 > self.config.max_history {
-                return Err(None);
+                let last = events.iter().map(|e| e.pos.block_height).max();
+                let Some(last) = last.filter(|_| in_part && token.is_some()) else {
+                    return Err(None);
+                };
+                events.retain(|e| e.pos.block_height < last);
+                cut = Some(last);
+                break;
             }
             if reached_end {
                 break;
@@ -215,6 +241,7 @@ impl AccountTracer<'_> {
             events,
             unlisted,
             unaddressed,
+            cut,
         })
     }
 

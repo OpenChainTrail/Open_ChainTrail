@@ -272,6 +272,7 @@ impl AppService {
         progress: &mut (dyn FnMut(Progress) + Send),
         stop: &AtomicBool,
     ) -> Result<VerificationView> {
+        let _work = self.work();
         // Every request the check sends is noted for the evidence bundle (ADR-0060).
         let log = ct_providers::RequestLog::new();
         let run = self.verify_trace_run(req, &log, progress, stop);

@@ -454,6 +454,23 @@ pub struct AccountTraceReport {
     pub stats: AccountTraceStats,
     #[serde(default)]
     pub small_branches: Vec<AccountSmallBranch>,
+    /// Addresses with more movements than the trace reads that it followed all the same: the
+    /// traced funds had left again within the first of them (TRACING.md §4.5 rule 4c).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub read_in_part: Vec<ReadInPart>,
+}
+
+/// One history read in part and replayed ([`AccountTraceReport::read_in_part`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReadInPart {
+    pub address: Address,
+    pub asset: Asset,
+    /// The movements replayed, oldest first, and the time of the last of them.
+    pub movements: u32,
+    pub last_time: u64,
+    /// The seed equivalent still there after them, counted below the minimum.
+    #[serde(with = "units")]
+    pub left: u128,
 }
 
 impl AccountTraceReport {

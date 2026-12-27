@@ -30,7 +30,9 @@ use ct_heuristics::lookalike::*;
 use ct_heuristics::payout_match::*;
 use ct_heuristics::pays_into::*;
 
-use crate::account::engine::{ACCOUNT_CHECKS_PER_ADDRESS, REPLAYS_PER_ADDRESS, SELF_TRANSFER_ROOM};
+use crate::account::engine::{
+    ACCOUNT_CHECKS_PER_ADDRESS, IN_PART_LIMITS, REPLAYS_PER_ADDRESS, SELF_TRANSFER_ROOM,
+};
 use crate::account::report::AccountTraceConfig;
 use crate::account::{MAX_BALANCE_READS, SWAP_DUST_PER_WHOLE};
 use crate::btc::change::CHANGE_PAGE;
@@ -558,6 +560,11 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                 row!(
                     "Transfers past that number a source lists where the history is not read",
                     SELF_TRANSFER_ROOM,
+                    "4"
+                ),
+                row!(
+                    "Times that limit an address paid may count for its first movements to be read",
+                    IN_PART_LIMITS,
                     "4"
                 ),
                 setting(

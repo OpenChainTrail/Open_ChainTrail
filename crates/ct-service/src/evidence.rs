@@ -341,12 +341,15 @@ impl EvidenceStore {
         }
     }
 
-    /// Lets every trace's answers as received go ("Forget my data").
-    pub(crate) fn forget_answers(&self) {
+    /// Lets every trace's facts, their checks and the answers as received go ("Forget my data").
+    pub(crate) fn clear(&self) {
+        self.items.lock().unwrap_or_else(|e| e.into_inner()).clear();
+    }
+
+    /// Lets one trace's facts go.
+    pub(crate) fn remove(&self, id: &str) {
         let mut items = self.items.lock().unwrap_or_else(|e| e.into_inner());
-        for held in items.iter_mut() {
-            held.answers = None;
-        }
+        items.retain(|h| h.id != id);
     }
 
     /// A held trace's answers as received, if they are still held.
@@ -433,12 +436,9 @@ mod tests {
         assert_eq!(held, [false, false, true, true, true, true]);
         assert!(ids.iter().all(|id| store.get(id).is_some()));
         assert!(store.answers("e0-0").is_none());
-        // "Forget my data" lets them all go; the facts stay for "Verify facts".
-        store.forget_answers();
-        assert!(
-            ids.iter()
-                .all(|id| store.answers(id).is_none() && store.get(id).is_some())
-        );
+        // "Forget my data" lets them all go, and the facts with them.
+        store.clear();
+        assert!(ids.iter().all(|id| store.get(id).is_none()));
     }
 
     /// When the store is full, facts without a check go before checked ones, however old.

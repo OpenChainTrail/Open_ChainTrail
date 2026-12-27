@@ -240,6 +240,9 @@ pub struct RReport {
     pub leads: Vec<RLead>,
     pub flows: Vec<RFlow>,
     pub small_branches: Vec<RSmall>,
+    /// Rule 4c: the keys followed through a history read in part: the address, its asset's
+    /// contract, the movements replayed, the time of the last and what was still there.
+    pub in_part: Vec<(Address, Option<Address>, u32, u64, u128)>,
     pub stats: RStats,
     pub labels_seen: Vec<RSeen>,
     /// Rule 1a: the report's `seed` text of a trace from several starts (`None` from one
@@ -320,6 +323,12 @@ pub struct Mutations {
     pub asof_later: bool,
     /// Busy at `max_history` movements, not more.
     pub busy_off_by_one: bool,
+    /// Rule 4c: a busy history's part replayed with the last block read.
+    pub part_with_last_block: bool,
+    /// Rule 4c: a busy history's part replayed whatever is still there where it ends.
+    pub part_whatever_is_left: bool,
+    /// Rule 4c: what is still there where the part ends left out of the accounting.
+    pub part_rest_dropped: bool,
     /// FIFO takes the newest lot.
     pub fifo_newest: bool,
     /// The lower bound ignores other funds (only credits count as other).
@@ -552,6 +561,27 @@ impl Mutations {
                 "busy threshold off by one",
                 Mutations {
                     busy_off_by_one: true,
+                    ..base
+                },
+            ),
+            (
+                "a busy history's part with the last block read",
+                Mutations {
+                    part_with_last_block: true,
+                    ..base
+                },
+            ),
+            (
+                "a busy history's part whatever is left",
+                Mutations {
+                    part_whatever_is_left: true,
+                    ..base
+                },
+            ),
+            (
+                "what a busy history's part leaves not counted",
+                Mutations {
+                    part_rest_dropped: true,
                     ..base
                 },
             ),
@@ -1664,7 +1694,8 @@ fn mv_order(chain: Chain, mv: &Mv) -> Order {
 
 enum Read {
     Ok(Vec<Mv>, Vec<Piece>),
-    Busy,
+    /// Busy, with the movements before the last block read, in order (rule 4c), and that block.
+    Busy(Vec<Mv>, u64),
     Failed(String),
 }
 
@@ -1750,6 +1781,10 @@ struct Key {
     pending: u128,
     traced: Vec<Traced>,
     hist: Option<Vec<Mv>>,
+    /// Rule 4c: `hist` is the part before this block of a busy history; the seed equivalent
+    /// still there where it ends.
+    part: Option<u64>,
+    part_rest: u128,
     /// Rule 27: the history lists unlisted ether; the key's pieces (after its last
     /// placement); the other pieces this step's placement gave (rule 28).
     listed_pieces: bool,
@@ -2648,7 +2683,11 @@ pub fn run(
     let stats = RStats {
         histories: t.histories,
         fees: t.fees,
-        below_threshold: t.below,
+        below_threshold: t
+            .keys
+            .iter()
+            .map(|k| k.part_rest)
+            .fold(t.below, u128::saturating_add),
         shortfalls: t.shortfalls,
         over_allocated: t
             .keys
@@ -2660,6 +2699,17 @@ pub fn run(
         unlisted_placed: t.placed.len() as u32,
         addresses_checked: t.checks,
     };
+    let in_part = t
+        .keys
+        .iter()
+        .filter(|k| k.part.is_some() && k.ended.is_none())
+        .map(|k| {
+            let h = k.hist.as_deref().expect("read");
+            let last = h.last().expect("a traced inflow").time;
+            let contract = k.asset.contract.clone();
+            (k.addr.clone(), contract, h.len() as u32, last, k.part_rest)
+        })
+        .collect();
     let mut leads = t.finish();
     if forward {
         t.exits(&mut leads, &seed_entries, seed.token.as_ref())?;
@@ -2704,6 +2754,7 @@ pub fn run(
         flows: t.flows,
         labels_seen: t.seen,
         small_branches: t.small,
+        in_part,
         seed_text,
         starts: report_starts,
         stats,
@@ -2757,6 +2808,8 @@ impl Trace<'_> {
             pending: 0,
             traced: Vec::new(),
             hist: None,
+            part: None,
+            part_rest: 0,
             listed_pieces: false,
             pieces: Vec::new(),
             other: Vec::new(),
@@ -3136,7 +3189,16 @@ impl Trace<'_> {
                     );
                     return Ok(());
                 }
-                Read::Busy => {
+                Read::Busy(part, last)
+                    if self.forward
+                        && token.is_some()
+                        && (self.seed_addrs.contains(&addr) || self.keys[k].followed) =>
+                {
+                    // Rule 4c: replayed below, where the part shows the funds leaving.
+                    self.keys[k].hist = Some(part);
+                    self.keys[k].part = Some(last);
+                }
+                Read::Busy(..) => {
                     let through = self.keys[k].followed && !self.m.followed_busy_wallet;
                     if through {
                         hit(self.cov, "label.followed_busy");
@@ -3189,7 +3251,11 @@ impl Trace<'_> {
             }
         }
         // Step 4a: the deposit check (rule 15), forward, not at the seed address.
-        if self.forward && !self.seed_addrs.contains(&self.keys[k].addr) && self.deposit_check(k)? {
+        if self.forward
+            && self.keys[k].part.is_none()
+            && !self.seed_addrs.contains(&self.keys[k].addr)
+            && self.deposit_check(k)?
+        {
             return Ok(());
         }
         // Step 4b: unlisted ether placed (rules 27 and 28), native-coin keys only.
@@ -3301,7 +3367,12 @@ impl Trace<'_> {
                 kept.len() > self.cfg.max_history as usize
             };
             if busy {
-                return Ok(Read::Busy);
+                let last = kept.iter().map(|m| m.block).max().unwrap_or_default();
+                let whole = self.m.part_with_last_block;
+                kept.retain(|m| m.block < last || whole);
+                let chain = self.chain;
+                kept.sort_by_key(|mv| mv_order(chain, mv));
+                return Ok(Read::Busy(kept, last));
             }
             if later {
                 break;
@@ -5974,6 +6045,14 @@ impl Trace<'_> {
             .iter()
             .map(|&i| self.keys[k].traced[i].clone())
             .collect();
+        // Rule 4c: every traced inflow arrived before the block the part ends at.
+        if let Some(last) = self.keys[k].part
+            && tr.iter().any(|t| t.block >= last)
+        {
+            hit(self.cov, "part.arrived_later");
+            self.end_past_limit(k);
+            return Ok(());
+        }
         // Rule 5: matching.
         let mut mv_match: Vec<Option<usize>> = vec![None; hist.len()];
         let mut in_match: Vec<Option<usize>> = vec![None; tr.len()];
@@ -6180,10 +6259,6 @@ impl Trace<'_> {
             hit(self.cov, "poison.equal_holdings");
         }
         let (bounds, end_bound) = lower_bound(&evs, &sure, self.m);
-        if al.credited {
-            hit(self.cov, "credit.forward");
-            self.shortfalls += 1;
-        }
         // Rule 7: each traced inflow's equivalent over its parts, then what it holds.
         let mut eq_at: Vec<Vec<u128>> = vec![vec![0; n]; evs.len()];
         let mut eq_end: Vec<u128> = vec![0; n];
@@ -6202,6 +6277,21 @@ impl Trace<'_> {
                 eq_at[ei][ai] = e[j];
             }
             eq_end[ai] = e[idx.len()];
+        }
+        // Rule 4c: what is still there where the part ends is nothing, or a small branch.
+        if self.keys[k].part.is_some() && !self.m.part_whatever_is_left {
+            let e: u128 = eq_end.iter().copied().fold(0u128, u128::saturating_add);
+            let nothing = e == 0 && al.end.iter().all(|a| *a == 0);
+            if !nothing && !self.is_small(e) {
+                hit(self.cov, "part.still_there");
+                self.end_past_limit(k);
+                return Ok(());
+            }
+            hit(self.cov, "part.left");
+        }
+        if al.credited {
+            hit(self.cov, "credit.forward");
+            self.shortfalls += 1;
         }
         let addr = self.keys[k].addr.clone();
         let mut now_e: BTreeMap<OutKey, u128> = BTreeMap::new();
@@ -6397,6 +6487,14 @@ impl Trace<'_> {
         // Rule 8: funds at rest.
         let held_a: u128 = al.end.iter().copied().fold(0u128, u128::saturating_add);
         let held_e: u128 = eq_end.iter().copied().fold(0u128, u128::saturating_add);
+        if self.keys[k].part.is_some() {
+            if held_e > 0 {
+                hit(self.cov, "part.small_rest");
+            }
+            self.keys[k].part_rest = if self.m.part_rest_dropped { 0 } else { held_e };
+            self.update_hop_lead(k);
+            return Ok(());
+        }
         let held_c = end_bound.min(held_a);
         let any_mixed = al.end_mixed
             || evs
@@ -7066,7 +7164,27 @@ impl Trace<'_> {
         (a, e, c, over)
     }
 
+    /// Rules 4 and 4c: a key followed whatever its activity whose history is past the limit.
+    fn end_past_limit(&mut self, k: usize) {
+        if self.keys[k].followed && !self.seed_addrs.contains(&self.keys[k].addr) {
+            hit(self.cov, "label.followed_busy");
+        } else {
+            hit(self.cov, "busy.seed_forward");
+        }
+        let msg = format!(
+            "the address has more than {} movements of {}; raise the history limit",
+            self.cfg.max_history, self.keys[k].asset.symbol
+        );
+        self.end(
+            k,
+            Ending::Error,
+            format!("Not followed: data error ({msg})"),
+            Some(msg),
+        );
+    }
+
     fn end(&mut self, k: usize, how: Ending, title: String, error: Option<String>) {
+        self.keys[k].part_rest = 0;
         let (a, e, c, over) = self.end_amounts(k);
         let tr = &self.keys[k].traced;
         let r = (0..tr.len())

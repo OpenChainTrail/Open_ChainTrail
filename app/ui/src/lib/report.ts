@@ -51,6 +51,7 @@ import { amountAbove, PAYMENTS_HEADING, paymentBlocks } from "./reportPayment";
 import { leadPayment } from "./routeTable";
 import { linksAt, linksText } from "./links";
 import { nameFromText } from "./namedBy";
+import { readInPartLines } from "./readInPart";
 import { startsNote } from "./starts";
 import {
   type MLead,
@@ -776,6 +777,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
         : []),
       { label: "Fees", value: t.chain === "bitcoin" && t.fees > 0n ? `${amount(t.fees)} (transaction fees, and the few satoshis rounding leaves)` : amount(t.fees) },
       { label: "Small branches", value: `${amount(t.belowThreshold)} in branches under ${amount(t.minAmount)}, not followed` },
+      ...readInPartLines(t).map((value) => ({ label: "Read in part", value })),
       ...(t.overAllocated > 0n
         ? [{ label: "Counted twice", value: `-${amount(t.overAllocated)} (replay corrections: a branch already followed got slightly less on a later replay)` }]
         : []),

@@ -225,6 +225,24 @@ like any other.
    label (rule 20), ends "Not followed: data error (the address has more than N movements of
    *symbol*; raise the history limit)": it is followed whatever its activity, but cannot be
    replayed. Any other busy address ends "Likely service (busy wallet)" (rule 9).
+   **4c. A history read in part.** Before it ends so, a key of a token (never of the native coin)
+   whose address is a seed address or is followed through may still go on. Its **part** is the
+   movements read (rule 2, the page that went past the limit included) less those of the last
+   block among them, which may go on on the next page. The part takes the place of the history
+   from here on, at this step and later ones, and at every step that reaches this point it is
+   replayed (rules 5 and 7) if (a) every traced inflow below the hop limit is in an earlier block
+   than that last one, and (b) what the traced inflows still hold where the part ends is nothing
+   (no amount and no seed equivalent), or has a seed equivalent below the minimum branch. Then
+   nothing left out can change where the funds went before it, and all the payments after it
+   together carry less than one branch the trace leaves out anyway. No deposit check (4a) is made
+   of a part. What is still held is not a lead: its seed equivalent is added to below-threshold
+   (each step's takes the place of the step's before), without an entry among the small branches,
+   and the report names the key in `read_in_part` with the number of movements in the part, the
+   time of the last and that equivalent. If (a) or (b) does not hold, the key ends as step 4 says,
+   with no replay at this step (what earlier steps sent on stays sent, rule 9; what they added to
+   below-threshold here is taken back). Rule 2's word of a source is not asked for such a key
+   when its facts count at most 5 times the limit in token transfers and do not say "at least"
+   (`IN_PART_LIMITS`): its pages are read.
 4a. If the key's address is not the seed address: the deposit check (rule 15), at every step that
    reaches this point (its outcome is the same at each). A deposit address ends there.
 4b. A native-coin key whose history lists unlisted ether: it is placed (rules 27 and 28) at every

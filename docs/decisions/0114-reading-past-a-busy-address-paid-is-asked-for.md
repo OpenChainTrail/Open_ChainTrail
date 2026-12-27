@@ -1,6 +1,6 @@
 # 0114: Reading past a busy address paid is asked for, never done unasked
 
-**Status:** Accepted (2026-12-23). Replaces, on the same day and before any release, this record's first
+**Status:** Accepted (2026-12-23); point 1 replaced by [0157](0157-an-address-past-the-limit-read-in-part.md) where the money had left again. Replaces, on the same day and before any release, this record's first
 decision: to read the address paid up to 6,000 movements in every trace.
 
 ## Context

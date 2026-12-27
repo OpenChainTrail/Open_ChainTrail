@@ -8,6 +8,7 @@ import type { BusyStartView } from "../api/types";
 import { formatInt, formatUnitsShort } from "./format";
 import { historyLimit } from "./meaning";
 import type { Trace } from "./model";
+import { readInPart } from "./readInPart";
 import { paidUnits } from "./storyMoney";
 
 export interface BusyStartNote {
@@ -60,7 +61,8 @@ export function busyStartNote(t: Trace): BusyStartNote | null {
   const amounts = stopped
     ? `${pooled}, and it has more movements than this trace reads, so the ${paid} could not be followed past it. Tracing again with the same settings gives the same result; a higher history limit may go past it.`
     : `${pooled}, so past it the ${paid} cannot be followed as separate coins: the leads below are proportional shares of what the wallet paid out next, not this payment followed coin by coin.`;
-  const means = `${amounts} What to report${stopped ? "" : " first"} is this address and this payment: ${ask}.`;
+  const inPart = readInPart(t, found.address);
+  const means = `${amounts} What to report${stopped ? "" : " first"} is this address and this payment: ${ask}.${inPart ? ` ${inPart}` : ""}`;
   const printed = `${amounts.replace(" of what the wallet paid out next", "")} Report this address and this payment first.`;
   return { found, short, means, printed, stopped, large };
 }
