@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
 as_of = "2026-12-27"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 3,011 addresses of 100 services."
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 3,015 addresses of 101 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -5474,4 +5474,23 @@ optimism = [
 ]
 base = [
     "0x44a69d8443521969ffdc8a0721ad1013582d7097",
+]
+
+[[group]]
+entity = "Binance"
+role = "customer deposit address"
+note = "A payment company's own deposit addresses at Binance, not Binance's or its customers' wallets: wallets that Arkham Intelligence's public pages name RedotPay pay them, and nearly all they get goes to Binance's published wallet 0x28c6c06298d514db089934071355e5743bf21d60 (read on 2026-12-27)."
+ethereum = [
+    "0x38127761d53c329eb14c4d2daffc47058c9adbf8",
+    "0x6ff9ebd2f252828e3615e560e3a3896b8ea5ff6e",
+    "0x7b771de0e1e37db79a2eb38602e22fb6304a47d9",
+]
+
+[[group]]
+entity = "Circle"
+category = "wallet_service"
+role = "customer deposit address"
+note = "A payment company's own deposit address at Circle, where companies turn USDC into dollars: wallets that Arkham Intelligence's public pages name RedotPay pay it, and nearly all it gets goes to Circle's published wallet 0x55fe002aeff02f77364de339a1292923a15844b8 (read on 2026-12-27)."
+ethereum = [
+    "0xbb1bc411343c579aed805a7bd67d74f6c792d6e6",
 ]

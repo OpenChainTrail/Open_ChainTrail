@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are Arkham Intelligence's, read from its public pages by a person)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it (facts, attributed to it; ADR-0135, ADR-0137)"
 as_of = "2026-12-27"
-description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 128 addresses of 26 services."
+description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 131 addresses of 26 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -672,4 +672,31 @@ confidence = "low"
 note = "It pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to it. Read on 2026-12-27: 8 of 8 addresses it had paid sent coins to the service's named wallets. Low: the wallet that filled it carries the name with low confidence itself."
 ethereum = [
     "0xdfe6db173dffe1935b70c6efa4c9e7636cd98c9f",
+]
+
+[[group]]
+entity = "RedotPay"
+category = "payment_processor"
+role = "hot wallet"
+note = "Nearly all it gets comes from wallets that carry RedotPay's name, 90 of every 100 dollars on 72 days from June 2024 to December 2026, and it paid 21,913 times on those days, 293 dollars in the middle, to thousands of different addresses. Newest payments read again on 2026-12-27."
+ethereum = [
+    "0x8f0d024e780b7e2fd633a4d6d43631a96e8cb059",
+]
+
+[[group]]
+entity = "Shuffle.com"
+category = "gambling"
+role = "wallet that moves money between the service's other wallets"
+note = "It moves millions of dollars both ways with Shuffle.com's named wallet 0xdfaa75323fb721e5f29d43859390f62cc4b600b8 and fills the wallet that pays its deposit addresses' fees. Newest payments read again on 2026-12-27."
+ethereum = [
+    "0xb0e62712d08d246c03ef19076dfba56c355b4022",
+]
+
+[[group]]
+entity = "Shuffle.com"
+category = "gambling"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "Most of the ether it got, 88 ether, came from Shuffle.com's wallet 0xb0e62712d08d246c03ef19076dfba56c355b4022, and seven of eight addresses read that it had paid sent their coins to Shuffle.com's named wallet 0xdfaa75323fb721e5f29d43859390f62cc4b600b8 (read on 2026-12-27)."
+ethereum = [
+    "0xd91cb338d68f72a49ceb016999b1d1952f34cdca",
 ]
