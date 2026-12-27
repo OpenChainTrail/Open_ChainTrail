@@ -354,6 +354,25 @@ try {
   check((await page.locator(".summary-amount").count()) === 1 && Date.now() - opened < 2500, "Open shows its result, without tracing again");
   check((await strip.count()) === 0 && (await count.count()) === 0, "and what was opened leaves the strip");
 
+  // In a narrow, low window a check's result, opened, can be scrolled to its end.
+  {
+    const low = watch(await browser.newPage({ viewport: { width: 720, height: 450 } }));
+    await low.goto(`${BASE}/?mock=1${trace()}`);
+    await low.getByRole("button", { name: "Verify facts" }).click({ timeout: 15000 });
+    const rest = low.locator(".verify-panel .verify-rest");
+    await rest.locator("summary").first().click({ timeout: 15000 });
+    // The wheel, as a person scrolls: a script could also move what a person cannot. The Story under the
+    // pointer scrolls first, then the page.
+    await low.mouse.move(360, 100);
+    for (let i = 0; i < 4; i++) {
+      await low.mouse.wheel(0, 5000);
+      await low.waitForTimeout(300);
+    }
+    const end = await rest.evaluate((d) => Math.round(d.getBoundingClientRect().bottom));
+    check(end <= 450, `in a 720 x 450 window the opened result of a check can be scrolled to its end (${end} of 450)`);
+    await low.close();
+  }
+
   // A check of the facts goes on the same way, and is joined on coming back.
   await page.getByRole("button", { name: "Verify facts" }).click();
   await page.waitForSelector('.task[data-task="verify"][data-state="running"]', { timeout: 10000 });

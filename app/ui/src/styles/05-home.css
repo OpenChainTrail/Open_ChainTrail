@@ -462,6 +462,10 @@ table.ledger a:hover,
     flex-direction: column;
     max-height: none;
   }
+  /* As high as what it holds, so that the page scrolls to the end of a check's result. */
+  .board.story-wide .side-scroll {
+    flex: 0 0 auto;
+  }
   /* Stacked: nothing to share sideways, and the results are always there. */
   .board > .canvas-wrap,
   .board > .side {
