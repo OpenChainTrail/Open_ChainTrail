@@ -4,7 +4,9 @@
 //!   that hold people's own wallets, by the fixed rules below; done once, before the first run;
 //! - `names read <bitcoin|ethereum|tron> [ID…]` reads the cases of a chain that are not read
 //!   yet (named: those, again) and keeps everything the app asked for in `tests/names/read`.
-//!   Keys as everywhere: `CT_ALCHEMY_KEY`, `CT_TRONGRID_KEY`, `CT_TRONSCAN_KEY`.
+//!   Keys as everywhere: `CT_ALCHEMY_KEY`, `CT_TRONGRID_KEY`, `CT_TRONSCAN_KEY`;
+//! - `names show ID…` prints what the app answered in those cases, end by end, from what was
+//!   read: for reading a wrong name by hand. No request.
 //!
 //! Where a case starts: one payment before the address D. The payments into D that are tried
 //! are the one the document gives, then the oldest, up to [`TRIES`]; the first whose trace
@@ -413,6 +415,41 @@ async fn one(app: &App, live: &Live, case: &Case) -> Result<Read, String> {
     Ok(out)
 }
 
+/// Every end of a saved case, the largest first, with the way to it.
+async fn show(app: &App, case: &Case) {
+    let Some((start, kept)) = names::load(&case.id).and_then(|r| Some((r.start?, r.kept))) else {
+        return println!("{}: nothing read", case.id);
+    };
+    app.tape.put(kept);
+    let view = match app.trace(case.chain, &start).await {
+        Ok(v) => v,
+        Err(e) => return println!("{}: {e}", case.id),
+    };
+    println!("{} {:?} {}", case.id, case.entity, case.address);
+    println!("  {start:?}");
+    println!("  {:?}", judge(case, start.receipt(), &view));
+    let mut ends: Vec<(u128, String)> = match &view {
+        names::View::Bitcoin(v) => (v.report.leads.iter())
+            .map(|l| {
+                let place = (&l.address, &l.via, &l.path);
+                let what = format!("{:?} {} {place:?}", l.kind, l.title);
+                (u128::from(l.amount), what)
+            })
+            .collect(),
+        names::View::Account(v) => (v.report.leads.iter())
+            .map(|l| {
+                let place = (&l.address, &l.via, &l.path);
+                let what = format!("{:?} {} {place:?}", l.kind, l.title);
+                (l.seed_equivalent, what)
+            })
+            .collect(),
+    };
+    ends.sort_by_key(|(amount, _)| std::cmp::Reverse(*amount));
+    for (amount, what) in ends.iter().take(25) {
+        println!("  {amount} {what}");
+    }
+}
+
 #[tokio::main]
 async fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -427,6 +464,16 @@ async fn main() {
         let mut text = serde_json::to_string_pretty(&cases).expect("JSON");
         text.push('\n');
         std::fs::write(names::folder().join("cases.json"), text).expect("written");
+        return;
+    }
+    if args.first().is_some_and(|a| a == "show") {
+        let cases = names::cases();
+        let dir = std::env::temp_dir().join(format!("names-{}", std::process::id()));
+        let app = App::new(&dir, names::labels(&cases), Live::default());
+        for case in cases.iter().filter(|c| args.contains(&c.id)) {
+            show(&app, case).await;
+        }
+        let _ = std::fs::remove_dir_all(&dir);
         return;
     }
     let (Some("read"), Some(chain)) = (args.first().map(String::as_str), args.get(1)) else {

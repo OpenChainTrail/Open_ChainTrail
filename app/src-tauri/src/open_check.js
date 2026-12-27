@@ -24,6 +24,14 @@
     const r = el?.getBoundingClientRect();
     return r && r.width > 20 && r.height > 8 && r.top < innerHeight && r.left < innerWidth ? el : null;
   };
+  // Something is on the canvas: an empty one has the right size too.
+  const drawn = (canvas) => {
+    if (canvas.width < 100 || canvas.height < 100) return false;
+    const pixels = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data ?? [];
+    let inked = 0;
+    for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 0) inked += 1;
+    return inked > 2000;
+  };
   const named = (selector, name) => [...document.querySelectorAll(selector)].find((el) => el.textContent.trim() === name);
   const painted = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   // A step is said once the window has drawn it; then a moment, so a picture can be taken.
@@ -49,7 +57,7 @@
     await until("the trace's Story", () => seen(document.querySelector(".story-answer")));
     await step("a stored trace");
     (await until("the Graph tab", () => named("[role=tab]", "Graph"))).click();
-    await until("the graph", () => [...document.querySelectorAll("canvas")].some((c) => seen(c) && c.width > 100));
+    await until("the graph to be drawn", () => [...document.querySelectorAll("canvas")].some((c) => seen(c) && drawn(c)));
     await step("its graph");
     await saved("Save report (HTML)", "html");
     await saved("Save full report (PDF)", "pdf");
