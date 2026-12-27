@@ -18,17 +18,18 @@ looking.
    free runners. `tools/refresh_labels.py` runs the import tools as they are, one source after another, and
    judges what each did to the packs before keeping any of it. No key is used: no source in it needs one.
 2. **A source that fails never costs a label.** Where a tool fails, times out, writes a file that does not
-   parse, touches another source's pack, empties a pack, or would take away, end or rename more than a
-   quarter of a pack at once, its packs are put back exactly as they were and it is reported, in the pull
-   request and in one issue that is kept current and closes when every source answers.
+   parse, touches another source's pack, empties a pack, would take away or rename more than a quarter of a
+   pack at once, or lists over a quarter fewer addresses than before (addendum of 2026-12-27), its packs are put
+   back exactly as they were and it is reported, in the pull request and in one issue that is kept current and
+   closes when every source answers.
 3. **Two pull requests, by who says it.**
    - *Merges by itself on green checks:* what a service states about its own addresses and official acts, as
      long as nothing in it is a judgement: only new labels, and listings the exchange itself ended (kept,
      with their last date).
    - *Waits for a reader:* everybody else's lists, forfeiture notices, and from the first kind any source
      that takes a label away, changes whose an address is, names an address another pack gives to somebody
-     else, adds unusually many at once, ends more than a twentieth of a pack or takes an address out of an
-     address set.
+     else, adds unusually many at once, lists over a twentieth fewer addresses than before, replaces more than half
+     of them or takes an address out of an address set.
    The first real run showed why. The forfeiture notices of that week named two of Binance's own wallets,
    through which seized money had passed, and the tool would have labelled them as forfeited property. The
    tool now leaves out an address an exchange or service lists as its own, on every EVM chain, and that
@@ -99,3 +100,25 @@ A refresh used to reach people with the next version only. Now a daily job publi
 their checks passed, as a signed file that installed copies fetch once a week ([ADR-0130](0130-weekly-label-file.md)). Nothing
 changes in what merges by itself and what waits for a reader; the three days are the time in which a wrong label merged on
 Sunday can still be taken back before anybody has it.
+
+## Addendum, 2026-12-27: a list that replaces its addresses is not a list cut short
+The first run on a Sunday refused Bitstamp's own list: "157 of 612 labels would be lost or renamed at once: the
+list may be cut short". It was not. The list had grown to 665 addresses. Bitstamp replaces about a quarter of its
+addresses between two reads, whatever the time between them: 187 of 653 from 20 to 22 December, 191 of 684 by the
+23rd, 157 of 612 by the 27th; of the 377 replaced before, two had come back. The rule counted an address the exchange
+no longer lists as a label lost, though such a label stays, with the date it was last listed. It would have refused the
+list every week, and the labels would have gone out of date with a false reason in the job's issue.
+
+A list cut short is a shorter list, so that is what is measured now: how many addresses the source lists after the
+read against how many it listed before.
+- More than a quarter fewer, or more than a quarter of the labels taken away or renamed: refused, as before.
+- More than a twentieth fewer, or more than half of the list replaced at once: a person reads it first. The second limit
+  is for a source that answers with somebody else's list of the same length.
+- Otherwise the new addresses are added, the replaced ones keep their name with their last date at most Medium, and
+  the pull request merges by itself.
+
+The same day's list of other sources showed two faults of the import tools, which the reading before the merge is there
+for. `tools/import_forfeiture_notices.py` cut the court case number "26 CR. 269 (JAV)" to "26": it now keeps
+all of a number, up to the semicolon that ends it, without the judge's initials in brackets. And
+`tools/import_thefts.py` took wallets that belong to a theft's victim
+([ADR-0044](0044-label-sources-and-basis.md), addendum of the same day).

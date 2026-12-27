@@ -9,16 +9,18 @@ Runs the import tools as they are, one source after another, on a clean checkout
 hold no uncommitted change), and judges what each did to the packs before keeping it:
 
 - a source that fails, or times out, leaves its packs exactly as they were, and is reported;
-- a source that would take away, end or rename more than MAX_LOSS of a pack's labels at once is refused
-  the same way: a list cut short looks like that, and never removes a label;
+- a source that would take away or rename more than MAX_LOSS of a pack's labels at once, or whose list is
+  that much shorter than it was, is refused the same way: a list cut short looks like that, and never
+  removes a label. A list that is as long as before with other addresses in it is not cut short: some
+  exchanges replace a quarter of theirs between two reads, and the old ones stay with their last date;
 - a source where only the date or the commit read changed is left alone, so a week without news
   changes nothing, until the pack's date is STALE_DAYS old: then the new date is kept, which says the
   list was read again.
 
 Two stages, each to be committed on its own. `own`: what a service states about its own addresses, and
 official acts. What passes there may merge on green checks, unless it takes a label away, changes whose
-an address is, names an address another pack gives to somebody else, adds unusually many at once or
-touches an address set: such a source is put back and
+an address is, names an address another pack gives to somebody else, lists clearly fewer addresses than
+before, replaces or adds unusually many at once or touches an address set: such a source is put back and
 handed to the second stage, for a person or an agent to read. `others`: everybody else's lists, and
 what the first stage handed over.
 
@@ -46,12 +48,16 @@ import import_ofac_dates as ofac_dates  # noqa: E402
 import import_official as official  # noqa: E402
 
 CHAINS = ex.CHAINS
-# More of a pack than this taken away, ended or renamed at once is refused (a pack of a few
-# addresses may lose MIN_LOSS whatever its size: that goes to the second stage).
+# More of a pack than this taken away or renamed at once, or a list that much shorter than before, is
+# refused (a pack of a few addresses may lose MIN_LOSS whatever its size: that goes to the second stage).
 MAX_LOSS = 0.25
 MIN_LOSS = 3
-# More than this ended at once is read by someone before it is kept.
+# A list shorter by more than this is read by someone before it is kept.
 LOOK_LOSS = 0.05
+# So is a list of which more than this was replaced at once, however many came in their place. Bitstamp's
+# is replaced by the quarter: 187 of 653 addresses, 191 of 684 and 157 of 612 between the reads of
+# 2026-12-20, 22, 23 and 27, while the list stayed as long as it was.
+LOOK_REPLACED = 0.5
 # More new labels at once than this share of the pack, and than this many, is read by someone.
 LOOK_ADDED = 0.25
 LOOK_ADDED_MIN = 100
@@ -291,13 +297,24 @@ class Change:
     def current(self):
         return sum(1 for v in self.old.values() if not v[2])
 
+    def shorter(self):
+        """By how many addresses the source's list is shorter than it was. A service that replaces its
+        addresses lists as many as ever; a list cut short does not. What another pack took over with the
+        same name is not missing."""
+        moved = sum(1 for k in self.moved if not self.old[k][2])
+        return self.current() - moved - sum(1 for v in self.new.values() if not v[2])
+
     def refused(self):
         """Why the run is not kept at all, or None."""
-        lost = len(self.gone) + len(self.ended) + len(self.renamed)
+        most = max(MIN_LOSS, MAX_LOSS * self.current())
+        lost = len(self.gone) + len(self.renamed)
         if self.old and not self.new:
             return "the pack would be empty"
-        if lost > max(MIN_LOSS, MAX_LOSS * self.current()):
+        if lost > most:
             return (f"{lost} of {self.current()} labels would be lost or renamed at once: the list may "
+                    "be cut short")
+        if self.shorter() > most:
+            return (f"the list has {self.shorter()} addresses fewer than the {self.current()} it had: it may "
                     "be cut short")
         return None
 
@@ -307,8 +324,10 @@ class Change:
             return f"{len(self.gone)} label(s) taken away"
         if self.renamed or self.other:
             return f"{len(self.renamed) + len(self.other)} label(s) say something else now"
-        if len(self.ended) > max(MIN_LOSS, LOOK_LOSS * self.current()):
-            return f"{len(self.ended)} addresses no longer listed"
+        if self.shorter() > max(MIN_LOSS, LOOK_LOSS * self.current()):
+            return f"the list has {self.shorter()} addresses fewer than before"
+        if len(self.ended) > max(MIN_LOSS, LOOK_REPLACED * self.current()):
+            return f"{len(self.ended)} of {self.current()} addresses replaced at once"
         if len(self.added) > max(LOOK_ADDED_MIN, LOOK_ADDED * len(self.old)):
             return f"{len(self.added)} new labels at once"
         return None

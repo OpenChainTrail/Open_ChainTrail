@@ -220,6 +220,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - Where a trace ends at a likely service that nothing names, "Suggest a name" opens a public form with the address and
   its chain filled in. A name is built in only once the project has checked the proof (ADR-0129).
 - The published lists behind the labels are read again every week, so each new version carries current names (ADR-0106).
+- Bitstamp's wallets stay current too: its list changes by a quarter within days, and the weekly read took that for a list cut short (ADR-0106).
+- Three wallets that belong to a theft's victims no longer carry the thief's label; the research list they came from marks them as both (ADR-0044).
 - A label you added yourself can be removed again, and labels that say the same are shown as one line.
 
 **Reports**

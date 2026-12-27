@@ -36,6 +36,12 @@ def named(n, start=1, entity="Acme"):
     return [(entity, address(i), {}) for i in range(start, start + n)]
 
 
+def ended(first, last):
+    """Acme's addresses of these numbers as its import tool writes the ones the list has no more."""
+    return [("Acme", address(i), {"listed_to": "2026-12-15", "confidence": "medium"})
+            for i in range(first, last + 1)]
+
+
 class Refresh(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.mkdtemp()
@@ -94,6 +100,18 @@ class Refresh(unittest.TestCase):
             row = self.go(pack("ex-acme", []), stage)
             self.assertIn("empty", row["why"])
             self.put_back()
+            # An exchange's tool keeps what the list has no more with its last date: cut short all the same.
+            row = self.go(pack("ex-acme", named(28) + ended(29, 40)), stage)
+            self.assertEqual(row["outcome"], "failed")
+            self.assertIn("12 addresses fewer than the 40 it had", row["why"])
+            self.put_back()
+
+    def test_a_list_that_replaces_its_addresses_is_not_cut_short(self):
+        # As Bitstamp's of 2026-12-27: 157 of 612 replaced, 665 listed. The old ones keep their name.
+        row = self.go(pack("ex-acme", named(28) + ended(29, 40) + named(14, 100), "2026-12-22"))
+        self.assertEqual((row["outcome"], row["why"]), ("changed", ""))
+        self.assertEqual(rl.count_words(row["changes"]),
+                         "14 added, 12 no longer listed (kept, with the last date)")
 
     def test_a_pack_that_no_longer_parses_is_refused(self):
         self.assertEqual(self.go("not a pack")["outcome"], "failed")
@@ -142,19 +160,18 @@ class Refresh(unittest.TestCase):
         lower = named(39) + [("Acme", address(40), {"confidence": "low"})]
         many = named(40 + rl.LOOK_ADDED_MIN + 1)
         elsewhere = named(40) + [("Acme", address(500), {})]
-        ended = named(35) + [("Acme", address(i), {"listed_to": "2026-12-15", "confidence": "medium"})
-                             for i in range(36, 41)]
+        fewer = named(35) + ended(36, 40)
+        replaced = named(19) + ended(20, 40) + named(21, 100)
         for rows, why in ((renamed, "say something else"), (lower, "say something else"), (many, "at once"),
-                          (elsewhere, "Somebody there"), (ended, "no longer listed")):
+                          (elsewhere, "Somebody there"), (fewer, "5 addresses fewer than before"),
+                          (replaced, "21 of 40 addresses replaced at once")):
             row = self.go(pack("ex-acme", rows))
             self.assertEqual(row["outcome"], "handed over", why)
             self.assertIn(why, row["why"])
             self.put_back()
 
     def test_a_few_ended_listings_are_kept(self):
-        rows = named(38) + [("Acme", address(i), {"listed_to": "2026-12-15", "confidence": "medium"})
-                            for i in (39, 40)]
-        row = self.go(pack("ex-acme", rows))
+        row = self.go(pack("ex-acme", named(38) + ended(39, 40)))
         self.assertEqual((row["outcome"], row["why"]), ("changed", ""))
         self.assertEqual(rl.count_words(row["changes"]), "2 no longer listed (kept, with the last date)")
 
