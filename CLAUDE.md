@@ -568,7 +568,7 @@ cargo run -p ct-cli -- labels from-withdrawal <chain> <hash> --to ADDR --exchang
 # add this week's official forfeiture notices (live, eight PDFs with a pause; needs pdftotext): python3 -B tools/import_forfeiture_notices.py data/labels --eth-rpc URL [--save DIR | --from DIR]
 # add the newest OKX file's deposit addresses to the built-in set (live, two requests, about 110 MB; before a release, not more often: each run adds about 11 MB to the repository):
 #   python3 -B tools/import_address_sets.py data/labels [--save DIR | --from DIR] && python3 -B tools/test_import_address_sets.py
-#   python3 -B tools/import_address_sets.py data/labels --prune   # drop from the sets every address a pack lists (an address is in a set or a list, never both; ADR-0078)
+#   python3 -B tools/import_address_sets.py data/labels --prune   # drop from the sets every address a pack lists (before a release; until then it may be in both under one name, ADR-0062 addendum)
 #   python3 -B tools/import_address_sets.py data/labels --graphsense <clone of graphsense/graphsense-tagpacks>   # BitMEX's 2022 reserve file, the sextortion and Samourai sets, no request
 #   python3 -B tools/import_address_sets.py data/labels --walletexplorer DIR --fetch   # every wallet WalletExplorer names, one request a wallet, 15 s apart (~380 requests, ~1.7 GB, two hours, resumable; into an empty DIR to refresh, before a release only: each refresh adds ~306 MB)
 #   python3 -B tools/import_address_sets.py data/labels --walletexplorer-groups DIR --fetch   # which unnamed WalletExplorer wallet each exchange-published Bitcoin address is in (one request an address, 6 s apart, ~2.5 h the first time, resumable), then the exports of the wallets taken (ADR-0107); before a release at most

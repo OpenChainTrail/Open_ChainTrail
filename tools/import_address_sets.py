@@ -1156,10 +1156,10 @@ def _set_block_replace(text, file, key, value):
 def prune_sets(out_dir, only=None):
     """Drops from every built-in set the addresses a pack lists in its own groups, the rule each
     set was built by (an address another pack labels is left to that pack), applied again after a
-    pack grew; with `only`, those of `listed_programs` alone. A set's file, count, SHA3-256 and
-    sample are rewritten, and a pack description's
-    total where it states one. A sample left empty stops the run: rebuild that set from its
-    source. Returns one line per set changed."""
+    pack grew. With `only`, just the addresses given, as {(chain, form, program)}. A set's file,
+    count, SHA3-256 and sample are rewritten, and a pack description's total where it states one.
+    A sample left empty stops the run: rebuild that set from its source. Returns one line per set
+    changed."""
     listed = listed_programs(out_dir) if only is None else only
     changed = []
     for name in sorted(os.listdir(out_dir)):

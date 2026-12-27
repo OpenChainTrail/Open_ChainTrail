@@ -29,7 +29,7 @@ looking.
    - *Waits for a reader:* everybody else's lists, forfeiture notices, and from the first kind any source
      that takes a label away, changes whose an address is, names an address another pack gives to somebody
      else, adds unusually many at once, lists over a twentieth fewer addresses than before, replaces more than half
-     of them or takes an address out of an address set.
+     of them or names an address that an address set gives to somebody else.
    The first real run showed why. The forfeiture notices of that week named two of Binance's own wallets,
    through which seized money had passed, and the tool would have labelled them as forfeited property. The
    tool now leaves out an address an exchange or service lists as its own, on every EVM chain, and that
@@ -116,6 +116,16 @@ read against how many it listed before.
   is for a source that answers with somebody else's list of the same length.
 - Otherwise the new addresses are added, the replaced ones keep their name with their last date at most Medium, and
   the pull request merges by itself.
+
+Tried on the list as it was read that day, this alone was not enough. Three more things would have held it back, each
+of them harmless, and most of them every week:
+- Two addresses Bitstamp had stopped listing were listed again. That counted as a label that says something else now;
+  it is counted as "listed again" and merges.
+- Eight of the 208 new addresses stand in an address set that already names Bitstamp. They now stay in both
+  ([ADR-0062](0062-built-in-address-sets.md), addendum of the same day); only a set that names somebody else is a reason to
+  wait.
+- A test named one address as one Bitstamp lists today, and Bitstamp lists it no more: the checks would have been red. A
+  test names no address of a list that changes by itself as one listed now; it reads them from the pack.
 
 The same day's list of other sources showed two faults of the import tools, which the reading before the merge is there
 for. `tools/import_forfeiture_notices.py` cut the court case number "26 CR. 269 (JAV)" to "26": it now keeps
