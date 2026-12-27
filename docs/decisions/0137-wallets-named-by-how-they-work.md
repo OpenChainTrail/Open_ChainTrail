@@ -330,7 +330,7 @@ spent alone or with the same company only in 80 of 100 spends.
    addresses the ether they need, so the wallet they are emptied into collects for that company, also where that wallet is an account
    at another exchange. On 98 single days, 2020 to 2026, the sign was right for all 124 wallets that already had a name (counted once, not
    frozen beforehand). Payers of fees that also pay customers are left out, and so is a wallet whose payers
-   pay many other receivers too: one name was taken out again because the money went in a circle. 43 are in: Medium where one address paid for 40 in 100 or
+   were sent dollars by the fee payer itself: those are withdrawals, not deposit addresses (four names were taken out again). 40 are in: Medium where one address paid for 40 in 100 or
    more of the payers, otherwise Low. Fifteen are a company's own address at another one (SimpleSwap at Binance and KuCoin, WazirX and
    Voyager at Binance, BitoPro at FTX); the label names the company the customers dealt with and says where the address is. Four are
    Garantex's of 2020 and 2021, which raises its earlier main wallet to Medium: it paid the fees of all four. Read the other way, from a named

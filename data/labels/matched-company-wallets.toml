@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
 as_of = "2026-12-27"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 3,812 addresses of 129 services."
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 3,810 addresses of 129 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -7082,22 +7082,6 @@ role = "wallet that collects customers' deposits"
 note = "One address of the company, 0xc7570e308464c7838a3eea1e5788d0d901cc6a80, had given 100 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 23 March 2023). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
 ethereum = [
     "0xa146ee36641ed839c69de000c546684bdc4e7238",
-]
-
-[[group]]
-entity = "MaskEX"
-role = "wallet that collects customers' deposits"
-note = "One address of the company, 0x7ac724cac6e4ddc24c102b1006f41bc8a6a5c1c5, had given 67 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 25 February 2023). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
-ethereum = [
-    "0xc0ff546caaed228e3aa8c335c03cbb53043eed73",
-]
-
-[[group]]
-entity = "MaskEX"
-role = "wallet that collects customers' deposits"
-note = "One address of the company, 0xbe921ea3bd0c879a8688b7fabe6b3c8a471df90d, had given 67 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 19 April 2022). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
-ethereum = [
-    "0xebe64a9666abbaf36997e317bc2df45b9b037a00",
 ]
 
 [[group]]
