@@ -138,10 +138,19 @@ try {
   // ---- The drawing stays under the pointer --------------------------------------------------------
   {
     const page = await open(SDNY);
+    // With nothing chosen, the arrow keys begin where the money does.
+    await page.evaluate(() => window.__chaintrailCy.container().closest("[aria-label^='Trace graph']")?.focus());
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(500);
+    const first = await page.evaluate(() => window.__chaintrailCy.nodes(":selected").map((n) => n.hasClass("seed")));
+    check(first.length === 1 && first[0], `the first arrow key goes to the start (${JSON.stringify(first)})`);
+    await page.close();
+  }
+  for (const [name, query] of Object.entries(TRACES).slice(0, 3)) {
+    const page = await open(query);
     const cam = () => page.evaluate(() => ({ zoom: window.__chaintrailCy.zoom(), ...window.__chaintrailCy.pan() }));
     const moved = (a, b) => Math.abs(a.zoom - b.zoom) > 0.001 || Math.abs(a.x - b.x) > 1 || Math.abs(a.y - b.y) > 1;
-    // An end whose whole route is in view.
-    const id = await page.evaluate(() => window.__chaintrailCy.nodes(".path").not(".seed").last().id());
+    const id = await page.evaluate(() => window.__chaintrailCy.nodes().not(".seed, .payer").first().id());
     const press = async () => {
       const at = await page.evaluate((n) => {
         const cy = window.__chaintrailCy;
@@ -158,14 +167,7 @@ try {
     await page.waitForTimeout(600);
     await press();
     const after = await cam();
-    check(!moved(before, after), `a point clicked again after its details were closed leaves the drawing where it is (${JSON.stringify([before, after])})`);
-    // With nothing chosen, the arrow keys begin where the money does.
-    await page.getByRole("button", { name: "Close", exact: true }).first().click();
-    await page.evaluate(() => window.__chaintrailCy.container().closest("[aria-label^='Trace graph']")?.focus());
-    await page.keyboard.press("ArrowRight");
-    await page.waitForTimeout(500);
-    const first = await page.evaluate(() => window.__chaintrailCy.nodes(":selected").map((n) => n.hasClass("seed")));
-    check(first.length === 1 && first[0], `the first arrow key goes to the start (${JSON.stringify(first)})`);
+    check(!moved(before, after), `${name}: a point clicked again after its details were closed leaves the drawing where it is (${JSON.stringify([before, after])})`);
     await page.close();
   }
 
