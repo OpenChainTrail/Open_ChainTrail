@@ -7,7 +7,7 @@ publisher = "Etherscan"
 licence = "MIT (the copy, dawsbot/eth-labels); the tags are Etherscan's, whose terms of service restrict reuse of its content (built in by the owner's decision, ADR-0063, ADR-0101)"
 as_of = "2026-09-25"
 via = "eth-labels (MIT licence), https://github.com/dawsbot/eth-labels"
-description = "The name tag Etherscan (and Arbiscan, Optimistic Etherscan and Basescan) shows on wallets of exchanges, payment processors and custodians, and on customers' deposit addresses at exchanges, as an open copy of its label pages held them on 2026-09-25. Only tags that name a wallet are taken. Where an exchange also publishes the address itself, the tag named the same exchange in 79 of 79 cases; those addresses are left to the exchange's own pack. On Ethereum, 2216 more wallets carry the tag a sister explorer shows on the address's page for another chain: ordinary accounts that have signed on Ethereum, so held by the same key. Where both pages tag a wallet they name the same service in 866 of 871 cases, and where an exchange lists such an address itself, the same exchange in 201 of 201. 2828 of the wallets taken on Ethereum are accounts that have signed there and are named on Arbitrum One, OP Mainnet and Base as well, as the same key's; wallets the copy tags on Ethereum and on a rollup carry the same service in 8 of 8 cases, and where an exchange lists such an address itself on a rollup, the same exchange in 6 of 6."
+description = "The name tag Etherscan (and Arbiscan, Optimistic Etherscan and Basescan) shows on wallets of exchanges, payment processors and custodians, and on customers' deposit addresses at exchanges, as an open copy of its label pages held them on 2026-09-25. Only tags that name a wallet are taken. Where an exchange also publishes the address itself, the tag named the same exchange in 79 of 79 cases; those addresses are left to the exchange's own pack. On Ethereum, 2214 more wallets carry the tag a sister explorer shows on the address's page for another chain: ordinary accounts that have signed on Ethereum, so held by the same key. Where both pages tag a wallet they name the same service in 866 of 871 cases, and where an exchange lists such an address itself, the same exchange in 201 of 201. 2826 of the wallets taken on Ethereum are accounts that have signed there and are named on Arbitrum One, OP Mainnet and Base as well, as the same key's; wallets the copy tags on Ethereum and on a rollup carry the same service in 8 of 8 cases, and where an exchange lists such an address itself on a rollup, the same exchange in 6 of 6."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -5976,7 +5976,6 @@ entity = "Binance"
 role = "tagged \"Binance: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
 caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
 ethereum = [
-    "0x15ece0d7de25436bcfcf3d62a9085ddc7838aee9",
     "0x8f80c66c70cbc52009babb04c1cadf9b40109289",
     "0x9430801ebaf509ad49202aabc5f5bc6fd8a3daf8",
     "0x9cd1ac952951fe63c658589db0dde32fc55b815b",
@@ -6058,21 +6057,18 @@ entity = "Binance"
 role = "the same key as the account tagged \"Binance: Deposit Funder\" on its page for another chain by Etherscan or a sister explorer"
 caution = "Etherscan or one of its sister explorers showed this name tag on the address's page for another chain (Ethereum, or the chain this pack's row for Ethereum names) by 2026-09-25; the explorer's page for this chain carried no tag in the copy. The address is an ordinary account that has signed transactions on Ethereum, so one key holds it on this chain too. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
 arbitrum = [
-    "0x15ece0d7de25436bcfcf3d62a9085ddc7838aee9",
     "0x8f80c66c70cbc52009babb04c1cadf9b40109289",
     "0x9430801ebaf509ad49202aabc5f5bc6fd8a3daf8",
     "0x9cd1ac952951fe63c658589db0dde32fc55b815b",
     "0xfe9cdb35f8c777e73ddd303efa4fdd7d6071b81f",
 ]
 optimism = [
-    "0x15ece0d7de25436bcfcf3d62a9085ddc7838aee9",
     "0x8f80c66c70cbc52009babb04c1cadf9b40109289",
     "0x9430801ebaf509ad49202aabc5f5bc6fd8a3daf8",
     "0x9cd1ac952951fe63c658589db0dde32fc55b815b",
     "0xfe9cdb35f8c777e73ddd303efa4fdd7d6071b81f",
 ]
 base = [
-    "0x15ece0d7de25436bcfcf3d62a9085ddc7838aee9",
     "0x8f80c66c70cbc52009babb04c1cadf9b40109289",
     "0x9430801ebaf509ad49202aabc5f5bc6fd8a3daf8",
     "0x9cd1ac952951fe63c658589db0dde32fc55b815b",
@@ -31925,7 +31921,6 @@ entity = "CoinDCX"
 role = "tagged \"CoinDCX: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
 caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
 ethereum = [
-    "0x44a69d8443521969ffdc8a0721ad1013582d7097",
     "0xc4e805208d8d25b71bdcfb558f29259544ec4fcc",
 ]
 
@@ -32029,15 +32024,12 @@ entity = "CoinDCX"
 role = "the same key as the account tagged \"CoinDCX: Deposit Funder\" on its page for another chain by Etherscan or a sister explorer"
 caution = "Etherscan or one of its sister explorers showed this name tag on the address's page for another chain (Ethereum, or the chain this pack's row for Ethereum names) by 2026-09-25; the explorer's page for this chain carried no tag in the copy. The address is an ordinary account that has signed transactions on Ethereum, so one key holds it on this chain too. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
 arbitrum = [
-    "0x44a69d8443521969ffdc8a0721ad1013582d7097",
     "0xc4e805208d8d25b71bdcfb558f29259544ec4fcc",
 ]
 optimism = [
-    "0x44a69d8443521969ffdc8a0721ad1013582d7097",
     "0xc4e805208d8d25b71bdcfb558f29259544ec4fcc",
 ]
 base = [
-    "0x44a69d8443521969ffdc8a0721ad1013582d7097",
     "0xc4e805208d8d25b71bdcfb558f29259544ec4fcc",
 ]
 

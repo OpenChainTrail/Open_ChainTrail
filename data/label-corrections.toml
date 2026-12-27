@@ -39,3 +39,8 @@ why = "Two Bitcoin addresses of the 2019 research data set taken out: one paid 2
 pack = "matched-company-wallets"
 on = "2026-12-26"
 why = "Seven names that rested on payment settings alone taken out (Gate 2, OKX 2, Bitget, Coinbase, Nexo); one of them, called Gate, is Okpay's payout wallet (ADR-0137)."
+
+[[correction]]
+pack = "etherscan-tags"
+on = "2026-12-27"
+why = "Two tags the ledger contradicts taken out: 0x15ece0d7de25436bcfcf3d62a9085ddc7838aee9 (tagged Binance) is Binance US's and 0x44a69d8443521969ffdc8a0721ad1013582d7097 (tagged CoinDCX) is CoinW's; both now stand in matched-company-wallets under those names (ADR-0137)."
