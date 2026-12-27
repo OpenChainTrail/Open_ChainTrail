@@ -317,6 +317,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
 
 **Fixes**
 - An Ethereum trace no longer stops at an older transaction that was charged less than 21,000 gas after a refund.
+- A Tron trace no longer stops at an address that once paid a contract in one of Tron's older tokens, as when wrapping BTT.
 - The desktop app's window library (Tauri 2.13) is up to date: a part with a known flaw on Linux is gone, though the app never used it.
 - In a narrow, low window the result of "Verify facts" can be scrolled to its end.
 - A damaged case or record file with more bitcoin than exist is read or refused, and no longer stops the command (ADR-0118).
