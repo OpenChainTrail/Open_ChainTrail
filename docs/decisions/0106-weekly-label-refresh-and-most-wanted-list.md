@@ -91,7 +91,8 @@ rule on `main` decides. Checks that failed are started once more, never twice.
 
 Without the key, or when it has run out (a year at most), the job opens the pull request with its own token,
 says so in its issue, and a person presses the button. `labels/weekly-review` is always opened that way:
-it needs the owner's approval, and GitHub lets nobody approve a pull request of their own.
+it needs the owner's approval (since 2026-12-27 Claude may give it: last addendum), and GitHub lets nobody approve a pull
+request of their own.
 Every run tries the key without making anything, and the job's issue says when GitHub refuses it or it ends
 within 30 days.
 
@@ -132,3 +133,20 @@ for. `tools/import_forfeiture_notices.py` cut the court case number "26 CR. 269 
 all of a number, up to the semicolon that ends it, without the judge's initials in brackets. And
 `tools/import_thefts.py` took wallets that belong to a theft's victim
 ([ADR-0044](0044-label-sources-and-basis.md), addendum of the same day).
+
+## Addendum, 2026-12-27: who reads other people's lists
+Until now the names in `labels/weekly-review` waited for the owner's approval. The owner decided that Claude may let them in,
+every week from now on: Claude reads each new name, lets the good ones in and tells the owner the numbers every Sunday. This is
+for names from the lists the job reads already. A new source, and anybody's code, still waits for the owner.
+
+How the list is read, each Sunday after the run:
+1. Every new name, never a sample, beside the words of its source: the researcher's note, the notice, the project's file.
+2. A name is fine when the source says what the label says. A thief's wallet is not also called the victim's or a service's, a
+   case number is whole, a company's wallet stands in that company's own file, and role and date are the source's.
+3. Where another label gives the same address to somebody else, both sources are read, and the wrong label goes.
+4. A fault is mended in the import tool, by a rule where it can happen again and otherwise by the tool's list of corrections
+   ([LABEL_CORRECTIONS.md](../LABEL_CORRECTIONS.md)), so that the next run does not bring it back. Then the job runs once more, and
+   only a list without a known fault is approved.
+5. The numbers go into the Sunday report: read, let in, left out and why.
+
+The first list so read, that of 2026-12-27: 117 names, 114 fine, three with the faults of the addendum above.
