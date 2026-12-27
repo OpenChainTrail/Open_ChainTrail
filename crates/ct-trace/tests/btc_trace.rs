@@ -3133,6 +3133,64 @@ async fn the_sweeps_labelled_destination_names_the_deposit() {
     assert_eq!(lead.claim.confidence(), Confidence::Medium);
 }
 
+/// The title of the lead at the deposit address, with `labels` at Medium.
+async fn deposit_title(txs: Vec<ct_core::UtxoTx>, labels: &[(u8, &str)]) -> String {
+    let p = MemoryBitcoin::new(txs).with_summary(&addr(30), 8, 4);
+    let put = |(n, who): &(u8, &str)| label(*n, who, EntityCategory::Exchange, Confidence::Medium);
+    let labels = MemoryLabels::new(labels.iter().map(put).collect::<Vec<_>>());
+    let r = run_with_labels(&p, &labels, deposit_seed(), forward()).await;
+    let lead = r.leads.iter().find(|l| l.address == Some(addr(30)));
+    lead.expect("a lead at the deposit address").title.clone()
+}
+
+/// A service that gathers into more than one wallet (ADR-0159).
+#[tokio::test]
+async fn sweeps_to_two_wallets_of_one_service_name_the_deposit() {
+    let mut txs = deposit_graph();
+    let s = txs.iter_mut().find(|t| t.txid == txid(11)).unwrap();
+    s.outputs[0].address = Some(addr(61));
+    let named = "Likely Exchange X (exchange): deposit address";
+    let nobody = "Likely service: deposit address";
+    let x = (60, "Exchange X");
+    assert_eq!(
+        deposit_title(txs.clone(), &[x, (61, "Exchange X")]).await,
+        named
+    );
+    assert_eq!(
+        deposit_title(txs.clone(), &[x, (61, "Another")]).await,
+        nobody
+    );
+    assert_eq!(deposit_title(txs, &[x]).await, nobody);
+}
+
+/// Other customers' deposits, spent with it each time, name the service (ADR-0159).
+#[tokio::test]
+async fn labelled_addresses_spent_with_it_name_the_deposit() {
+    let named = "Likely Exchange X (exchange): deposit address";
+    let nobody = "Likely service: deposit address";
+    let x = "Exchange X";
+    // Addresses 50 and 51 are swept with it once, 52 to 57 in pairs in the three other sweeps.
+    let three = [(50, x), (52, x), (54, x)];
+    assert_eq!(deposit_title(deposit_graph(), &three).await, named);
+    assert_eq!(
+        deposit_title(deposit_graph(), &three[..2]).await,
+        nobody,
+        "two addresses"
+    );
+    let one_sweep = [(50, x), (51, x)];
+    assert_eq!(
+        deposit_title(deposit_graph(), &one_sweep).await,
+        nobody,
+        "one sweep of four"
+    );
+    let two_names = [(50, x), (52, x), (54, x), (56, "Another")];
+    assert_eq!(
+        deposit_title(deposit_graph(), &two_names).await,
+        nobody,
+        "two services"
+    );
+}
+
 #[tokio::test]
 async fn the_deposit_rule_needs_its_conditions() {
     // Too few transactions by the counts: the page is never read.

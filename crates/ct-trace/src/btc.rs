@@ -779,6 +779,11 @@ struct NamedService {
 /// three of one labelled service's are that service's wallet.
 pub const START_WALLET_LABELLED_MIN: usize = 3;
 
+/// A deposit address is named by what was spent with it (ADR-0159) when at least this many
+/// different labelled addresses of one service were, over the spends on the page read, and at
+/// least half of those spends hold one.
+pub const DEPOSIT_NAMED_BY_ADDRESSES: usize = 3;
+
 /// Forward, an address takes a service's name from a labelled address spent with it only when
 /// fewer than this many outputs of that payment are of one value (ADR-0140): equal outputs are
 /// what people mixing their coins make, and no shape rule finds every such payment.
@@ -1333,12 +1338,9 @@ impl<'a> Tracer<'a> {
              together with other addresses of theirs, as a launderer can"
                 .into(),
         ];
-        let (title, category, confidence) = match self.sweep_destination(spends) {
-            Some(l) => {
-                evidence.push(format!(
-                    "every spend on the page paid {}, which a label names",
-                    l.address
-                ));
+        let (title, category, confidence) = match self.sweeper_named(address, spends) {
+            Some((l, why)) => {
+                evidence.push(why);
                 evidence.push(label_evidence(&l));
                 (
                     format!("Likely {}: deposit address", label_title(&l)),
@@ -1361,6 +1363,87 @@ impl<'a> Tracer<'a> {
                 evidence,
             },
         ))
+    }
+
+    /// The service that swept the deposit address `addr` in `spends`, with what says so: one
+    /// labelled address every spend paid; else labelled addresses of one service, one or more
+    /// in every spend; else the labelled addresses of one service spent together with it
+    /// (ADR-0159).
+    fn sweeper_named(&self, addr: &Address, spends: &[UtxoTx]) -> Option<(Label, String)> {
+        if let Some(l) = self.sweep_destination(spends) {
+            let why = format!(
+                "every spend on the page paid {}, which a label names",
+                l.address
+            );
+            return Some((l, why));
+        }
+        if let Some((l, n)) = self.sweep_destinations(spends) {
+            let why = format!(
+                "every spend on the page paid one of {n} addresses that labels give to {}, {} \
+                 among them",
+                l.entity, l.address
+            );
+            return Some((l, why));
+        }
+        let mut best: Option<Label> = None;
+        let mut named = 0;
+        let mut others: HashSet<&Address> = HashSet::new();
+        for t in spends {
+            let Some(l) = self.wallet_named(t, &classify(t), addr) else {
+                continue;
+            };
+            named += 1;
+            others.extend(
+                t.input_addresses()
+                    .into_iter()
+                    .filter(|a| *a != addr && self.label_of(a).is_some_and(|x| self.stops_at(&x))),
+            );
+            match &best {
+                Some(b) if !b.entity.eq_ignore_ascii_case(&l.entity) => return None,
+                Some(b) if !surer(&l, b) => {}
+                _ => best = Some(l),
+            }
+        }
+        let l = best
+            .filter(|_| named * 2 >= spends.len() && others.len() >= DEPOSIT_NAMED_BY_ADDRESSES)?;
+        let why = format!(
+            "{named} of the {} spends on the page also spent addresses that labels give to {}, {} \
+             in all, {} among them",
+            spends.len(),
+            l.entity,
+            others.len(),
+            l.address
+        );
+        Some((l, why))
+    }
+
+    /// The one service labels give an address of in every one of `spends`' outputs, by its surest
+    /// label, and how many of its addresses they paid. `None` where two are named.
+    fn sweep_destinations(&self, spends: &[UtxoTx]) -> Option<(Label, usize)> {
+        let mut best: Option<Label> = None;
+        let mut paid: HashSet<&Address> = HashSet::new();
+        for t in spends {
+            let mut here = false;
+            for a in t.outputs.iter().filter_map(|o| o.address.as_ref()) {
+                let Some(l) = self
+                    .label_of(a)
+                    .filter(|l| self.stops_at(l) && !sanctioned_individual(l))
+                else {
+                    continue;
+                };
+                here = true;
+                paid.insert(a);
+                match &best {
+                    Some(b) if !b.entity.eq_ignore_ascii_case(&l.entity) => return None,
+                    Some(b) if !surer(&l, b) => {}
+                    _ => best = Some(l),
+                }
+            }
+            if !here {
+                return None;
+            }
+        }
+        best.map(|l| (l, paid.len()))
     }
 
     /// A labelled service (one the trace stops at) that every one of `spends` paid; of
@@ -2363,6 +2446,13 @@ fn merge_flows(flows: Vec<Flow>) -> Vec<Flow> {
         }
     }
     out
+}
+
+/// Whether label `a` is the one to name a service by, rather than `b`: the more confident, then
+/// the first address as text.
+fn surer(a: &Label, b: &Label) -> bool {
+    let (x, y) = (a.claim.confidence(), b.claim.confidence());
+    x > y || (x == y && a.address.as_str() < b.address.as_str())
 }
 
 /// Forward, the start address being swept with many others does not stop the trace: it may

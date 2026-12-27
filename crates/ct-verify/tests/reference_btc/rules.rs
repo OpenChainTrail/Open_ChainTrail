@@ -357,6 +357,14 @@ mutations! {
     label_person_back => "label: a sanctioned person's deposit raised backward too",
     /// §3.3a deposit forwarding: the label at its own level, not at most Medium.
     label_deposit_high => "label: a deposit address at the label's own level",
+    /// §3.3a deposit forwarding: two services among the wallets the sweeps paid do not cancel.
+    deposit_paid_two => "label: a deposit address named though its sweeps paid two services",
+    /// §3.3a deposit forwarding: two labelled addresses spent with it are enough.
+    deposit_beside_two => "label: a deposit address named by two addresses spent with it",
+    /// §3.3a deposit forwarding: any share of the spends is enough.
+    deposit_beside_few => "label: a deposit address named by fewer than half of its sweeps",
+    /// §3.3a deposit forwarding: the spends may give two services.
+    deposit_beside_names => "label: a deposit address named though its sweeps give two services",
     /// §3.8: nine noted payments are enough.
     vault_nine => "vault: told by nine noted payments",
     /// §3.8: a noted payment that spends another address too is passed over, not a sign against it.
@@ -1635,6 +1643,8 @@ pub struct Deposit {
     pub spends: usize,
     /// The addresses every spend on the page paid.
     pub paid: BTreeSet<Address>,
+    /// The spends themselves, for what else they paid and spent.
+    pub swept: Vec<UtxoTx>,
 }
 
 fn paid_by_it(t: &UtxoTx, a: &Address) -> bool {
@@ -1823,6 +1833,7 @@ pub fn deposit(a: &Address, page: &[UtxoTx], m: &Muts) -> Option<Deposit> {
     let mut senders: HashSet<Vec<Option<String>>> = HashSet::new();
     let (mut spends, mut co_spent) = (0usize, 0usize);
     let mut paid: Option<BTreeSet<Address>> = None;
+    let mut swept: Vec<UtxoTx> = Vec::new();
     let mut coins: Vec<(&str, u64)> = Vec::new();
     for t in &txs {
         let time = t.block.as_ref().unwrap().time;
@@ -1838,6 +1849,7 @@ pub fn deposit(a: &Address, page: &[UtxoTx], m: &Muts) -> Option<Deposit> {
                 return None;
             }
             spends += 1;
+            swept.push((*t).clone());
             let to: BTreeSet<Address> =
                 t.outputs.iter().filter_map(|o| o.address.clone()).collect();
             paid = Some(match paid {
@@ -1904,6 +1916,7 @@ pub fn deposit(a: &Address, page: &[UtxoTx], m: &Muts) -> Option<Deposit> {
         receipts: receipts.len(),
         spends,
         paid: paid.unwrap_or_default(),
+        swept,
     })
 }
 

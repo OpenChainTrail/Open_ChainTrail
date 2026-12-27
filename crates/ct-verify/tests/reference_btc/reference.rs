@@ -1157,8 +1157,32 @@ impl St<'_> {
             return Check::Plain;
         };
         self.hit("deposit rule holds");
-        let name = label_rules::deposit_name(&found.paid, self.labels, self.stop, self.m);
+        let name = label_rules::deposit_name(&found.paid, self.labels, self.stop, self.m)
+            .inspect(|_| self.hit("deposit named by the wallet every sweep paid"))
+            .or_else(|| self.deposit_named_elsewhere(a, &found.swept));
         Check::Deposit(name.map(Box::new))
+    }
+
+    /// §3.3a deposit forwarding, places 2 and 3 of the service that sweeps the address.
+    fn deposit_named_elsewhere(&mut self, a: &Address, swept: &[UtxoTx]) -> Option<Label> {
+        let (labels, stop, m) = (self.labels, self.stop, self.m);
+        if let Some(l) = label_rules::deposit_wallets(swept, labels, stop, m) {
+            self.hit("deposit named by several wallets of one service");
+            return Some(l);
+        }
+        let starts = |x: &Address| self.start_addrs.contains(x);
+        let beside = |t: &UtxoTx| {
+            // "its transaction is no CoinJoin and no Whirlpool Tx0", "any sign of §3.5 …"
+            let several = matches!(rules::kind(t, m), Kind::CoinJoin(_) | Kind::Tx0(_))
+                || rules::built_by_several(t, m).is_some()
+                || rules::gets_back_more(t);
+            (!several)
+                .then(|| label_rules::spent_with(t, a, starts, labels, stop, m))
+                .flatten()
+        };
+        let l = label_rules::deposit_beside(a, swept, beside, labels, stop, m)?;
+        self.hit("deposit named by what was spent with it");
+        Some(l)
     }
 
     /// The lead for an endpoint an address check found (busy wallet or deposit address).

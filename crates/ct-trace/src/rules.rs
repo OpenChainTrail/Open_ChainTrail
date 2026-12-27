@@ -465,8 +465,13 @@ fn services() -> Vec<Rule> {
                      other addresses, and at least {DEPOSIT_SWEPT_PERCENT}% of the payments are swept within \
                      {DEPOSIT_SWEPT_WITHIN_DAYS} days. Medium."
                 ),
+                format!(
+                    "With labels it is named where every spend paid a labelled address of one service, or where at \
+                     least half of the spends also spent such addresses, {} different ones or more in all.",
+                    crate::btc::DEPOSIT_NAMED_BY_ADDRESSES
+                ),
             ],
-            limits: "Which exchange it is, unless every sweep paid a labelled address; and that it is an exchange at \
+            limits: "Which exchange it is, where no label says so; and that it is an exchange at \
                      all: someone forwarding each payment on its own within days, with other addresses of theirs, \
                      looks the same. The page is the address's newest history to date, not only up to the traced \
                      transfer."

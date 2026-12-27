@@ -137,6 +137,7 @@ writes this table from the code and fails when a constant has no row here.
 | Batch payout, Medium: output addresses, at least | 50 | `BATCH_SERVICE_OUTPUTS` | [ct-heuristics/btc/shape.rs](../crates/ct-heuristics/src/btc/shape.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Batch payout, High: output addresses, at least | 100 | `BATCH_HIGH_OUTPUTS` | [ct-heuristics/btc/shape.rs](../crates/ct-heuristics/src/btc/shape.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Start address in a named service's sweep: other swept addresses with its label, at least | 3 | `START_WALLET_LABELLED_MIN` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
+| Deposit address named by what is spent with it: other addresses with the service's label, at least | 3 | `DEPOSIT_NAMED_BY_ADDRESSES` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Named from an address spent with it: outputs of one value, fewer than | 5 | `SAME_WALLET_EQUAL_OUTPUTS` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
 | Inputs of a transaction sampled, the largest | 5 | `SAMPLE_INPUTS` | [ct-heuristics/btc/dormancy.rs](../crates/ct-heuristics/src/btc/dormancy.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Old coins: unspent for more than | 90 days | `DORMANT_AFTER_DAYS` | [ct-heuristics/btc/dormancy.rs](../crates/ct-heuristics/src/btc/dormancy.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
@@ -780,11 +781,20 @@ with change back; ‹W› of ‹T› swept within 14 days), as an exchange sweep
 addresses"; "read from the address's newest ‹N› confirmed transactions to date (from
 ‹date of the oldest›), not only up to this transfer"; and "the other reading: one owner
 forwarding each payment on its own within days, together with other addresses of theirs, as
-a launderer can". With labels on, the addresses that every spend on the page paid are looked
-up: of those with a label the trace stops at (not a sanctioned person's), the most confident
-(then the first as text) names it: title "Likely ‹label title›: deposit address", its
-category, confidence the lower of Medium and the label's, with "every spend on the page paid
-‹address›, which a label names" and the label's evidence added. The answer is kept for the
+a launderer can". With labels on, the service that sweeps the address is looked for in three places, and the
+first that gives a label names the end (ADR-0159):
+1. the addresses that every spend on the page paid: of those with a label the trace stops at (not a
+   sanctioned person's), the most confident, then the first as text ("every spend on the page paid ‹address›,
+   which a label names");
+2. all addresses the spends paid: where every spend paid at least one with such a label, and all such labels
+   name one service (letter case apart), the most confident, then the first as text;
+3. the addresses spent with it: each spend is asked by §3.3b, "With a label, going forward", as if it spent
+   the traced coin. At least half of the spends give a label there, all of one service (letter case apart), and in
+   those spends together at least 3 different other addresses (`DEPOSIT_NAMED_BY_ADDRESSES`) have a label the
+   trace stops at. Of the labels the spends gave, the most confident, then the first as text.
+
+The title is then "Likely ‹label title›: deposit address", its category the label's, its confidence the lower of Medium
+and the label's, with what named it and the label's evidence added. The answer is kept for the
 trace, so a later coin at the address (also one under the minimum, as with a busy wallet) ends
 there without reading again. The one-owner rules do not apply here: they judge a sweep's
 inputs, this rule the address's own history. Tuned on the deposit addresses of forfeiture

@@ -1065,8 +1065,13 @@
     },
     "ordered-006": {
       "read": "2026-12-27",
-      "verdict": "no_name",
-      "why": "stopped at the address, not named"
+      "verdict": "right",
+      "named": [
+        [
+          "MEXC",
+          1000
+        ]
+      ]
     },
     "ordered-007": {
       "read": "2026-12-27",
@@ -1085,8 +1090,13 @@
     },
     "ordered-009": {
       "read": "2026-12-27",
-      "verdict": "no_name",
-      "why": "stopped at the address, not named"
+      "verdict": "right",
+      "named": [
+        [
+          "MEXC",
+          1000
+        ]
+      ]
     },
     "ordered-010": {
       "read": "2026-12-27",
@@ -2009,6 +2019,222 @@
       "named": [
         [
           "OKX",
+          1000
+        ]
+      ]
+    },
+    "stated-031": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "stated-032": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "stated-033": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "stated-034": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Bitget",
+          1000
+        ]
+      ]
+    },
+    "stated-035": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Coinbase",
+          1000
+        ]
+      ]
+    },
+    "stated-038": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance US",
+          1000
+        ]
+      ]
+    },
+    "stated-039": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "stated-041": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "stated-050": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "MEXC",
+          1000
+        ]
+      ]
+    },
+    "stated-051": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "MEXC",
+          1000
+        ]
+      ]
+    },
+    "stated-054": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "stated-055": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Paxful",
+          1000
+        ]
+      ]
+    },
+    "stated-056": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Paxful",
+          1000
+        ]
+      ]
+    },
+    "stated-059": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "possibly": [
+        "Binance"
+      ],
+      "why": "stopped at the address, not named"
+    },
+    "stated-060": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "possibly": [
+        "Binance"
+      ],
+      "why": "stopped at the address, not named"
+    },
+    "stated-061": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "stated-062": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "stated-063": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "stated-064": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "stated-065": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "stated-066": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "stated-067": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "stated-068": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "stated-070": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "its history is too long to find the oldest payment"
+    },
+    "stated-071": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Paxful",
           1000
         ]
       ]

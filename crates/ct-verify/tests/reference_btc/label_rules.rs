@@ -352,6 +352,75 @@ pub fn deposit_name(
         .cloned()
 }
 
+/// "the most confident, then the first as text"
+fn surest<'a>(found: impl Iterator<Item = &'a Label>) -> Option<Label> {
+    let mut all: Vec<&Label> = found.collect();
+    all.sort_by_key(|l| {
+        (
+            std::cmp::Reverse(l.claim.confidence()),
+            l.address.as_str().to_string(),
+        )
+    });
+    all.first().map(|l| (*l).clone())
+}
+
+/// §3.3a deposit forwarding, 2: "every spend paid at least one with such a label, and all such
+/// labels name one service".
+pub fn deposit_wallets(
+    swept: &[UtxoTx],
+    labels: &Labels,
+    stop: Confidence,
+    m: &Muts,
+) -> Option<Label> {
+    let paid = |t: &UtxoTx| -> Vec<&Label> {
+        t.outputs
+            .iter()
+            .filter_map(|o| labels.get(o.address.as_ref()?))
+            .filter(|l| stops(l, stop, m))
+            .collect()
+    };
+    let all: Vec<Vec<&Label>> = swept.iter().map(paid).collect();
+    if all.iter().any(|v| v.is_empty()) {
+        return None;
+    }
+    let all: Vec<&Label> = all.into_iter().flatten().collect();
+    if one_name(all.iter().copied(), m) != 1 && !m.deposit_paid_two {
+        return None;
+    }
+    surest(all.into_iter())
+}
+
+/// §3.3a deposit forwarding, 3: what `beside` (§3.3b) gives for each spend, weighed together.
+pub fn deposit_beside(
+    a: &Address,
+    swept: &[UtxoTx],
+    beside: impl Fn(&UtxoTx) -> Option<(Label, Confidence)>,
+    labels: &Labels,
+    stop: Confidence,
+    m: &Muts,
+) -> Option<Label> {
+    let mut given = Vec::new();
+    let mut others: BTreeSet<&Address> = BTreeSet::new();
+    for t in swept {
+        let Some((l, _)) = beside(t) else { continue };
+        given.push(l);
+        others.extend(
+            t.inputs
+                .iter()
+                .filter_map(|i| i.address.as_ref())
+                .filter(|x| *x != a && labels.get(x).is_some_and(|l| stops(l, stop, m))),
+        );
+    }
+    let least = if m.deposit_beside_two { 2 } else { 3 };
+    if others.len() < least
+        || (given.len() * 2 < swept.len() && !m.deposit_beside_few)
+        || (one_name(given.iter(), m) != 1 && !m.deposit_beside_names)
+    {
+        return None;
+    }
+    surest(given.iter())
+}
+
 /// A label's claim is an attribution (§4.5 rule 19).
 pub fn attribution(l: &Label) -> Claim {
     l.claim.clone()
