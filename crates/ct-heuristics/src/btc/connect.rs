@@ -175,7 +175,8 @@ pub fn joint_but_for_price(tx: &UtxoTx) -> Option<JointKind> {
     let mut put: BTreeMap<&Address, u64> = BTreeMap::new();
     for i in &tx.inputs {
         if let Some(a) = &i.address {
-            *put.entry(a).or_default() += i.value;
+            let sum = put.entry(a).or_default();
+            *sum = sum.saturating_add(i.value);
         }
     }
     if put.len() < 2 {
@@ -227,13 +228,15 @@ fn paid_more(tx: &UtxoTx) -> bool {
     let mut put: BTreeMap<&Address, u64> = BTreeMap::new();
     for i in &tx.inputs {
         if let Some(a) = &i.address {
-            *put.entry(a).or_default() += i.value;
+            let sum = put.entry(a).or_default();
+            *sum = sum.saturating_add(i.value);
         }
     }
     let mut got: BTreeMap<&Address, u64> = BTreeMap::new();
     for o in &tx.outputs {
         if let Some(a) = &o.address {
-            *got.entry(a).or_default() += o.value;
+            let sum = got.entry(a).or_default();
+            *sum = sum.saturating_add(o.value);
         }
     }
     put.len() > 1 && put.iter().any(|(a, v)| got.get(a).is_some_and(|g| g > v))
@@ -325,14 +328,15 @@ fn round_of_two(tx: &UtxoTx, put: &BTreeMap<&Address, u64>) -> bool {
         [a, b, c, d] if c.value == d.value && c.address != d.address => (c.value, a.value, b.value),
         _ => return false,
     };
-    let put: Vec<u64> = put.values().copied().collect();
-    let total: u64 = put.iter().sum();
-    let makes = |sum: u64, change: u64| {
-        sum.checked_sub(equal + change)
-            .is_some_and(|left| left <= tx.fee)
+    // Wider than an amount, so that no answer, however damaged, overflows a sum.
+    let put: Vec<u128> = put.values().map(|v| u128::from(*v)).collect();
+    let total: u128 = put.iter().sum();
+    let makes = |sum: u128, change: u64| {
+        sum.checked_sub(u128::from(equal) + u128::from(change))
+            .is_some_and(|left| left <= u128::from(tx.fee))
     };
     (1..(1_u32 << put.len()) - 1).any(|side| {
-        let sum: u64 = (0..put.len())
+        let sum: u128 = (0..put.len())
             .filter(|n| side >> n & 1 == 1)
             .map(|n| put[n])
             .sum();

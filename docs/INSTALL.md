@@ -131,7 +131,7 @@ the Labels page reads which wallet paid you and saves it under the exchange's na
 
 ## Building the desktop app
 
-Needs Rust 1.90 or later (the desktop shell's Tauri libraries need it), Node.js 22 and, on Linux,
+Needs Rust 1.94 or later (the desktop shell's Tauri libraries need it), Node.js 22 and, on Linux,
 `libwebkit2gtk-4.1-dev` and friends (see [ci.yml](../.github/workflows/ci.yml)).
 
 ```sh

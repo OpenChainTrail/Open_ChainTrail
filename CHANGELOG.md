@@ -178,6 +178,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - 132 more collecting wallets and addresses of 27 services are named on Ethereum, Tron and Bitcoin, found by the deposit addresses that moved to them: Huobi (HTX), Cryptomus, Heleket, BC.Game and others (ADR-0137).
 - Eleven more wallets carry the name a public page gives them, among them Quidax, Okpay, Crypto Bot, YoBit, Robinhood and Crypto.com (ADR-0137).
 - Ether withdrawn from Upbit since April 2023 is named: 342 of its paying wallets and the wallet that fills them (ADR-0137).
+- 157 more wallets are named: Coinbase Prime, Luno, Bithumb, Shuffle.com and others on Bitcoin and Tron, and 108 on Ethereum of HitBTC, Bithumb, Bidesk, OKX and others; five trading firms are named as such, since no customer pays in there (ADR-0137).
 - 39 more Tron wallets are named (Huobi (HTX), Okpay, BitoPro and others), and seven names that rested on one weak sign are gone; one of them called an Okpay wallet Gate (ADR-0137).
 - 6,052 deposit addresses at Deribit are named on Ethereum, and 454 addresses tagged as phishing or an exploit's carry a warning (ADR-0137).
 - 658 addresses from Taiwanese fraud and money laundering judgments carry a warning with the role the case gave them, and 32 more are
@@ -312,6 +313,9 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A saved key shows only its last two characters. Settings says when this version is more than two months old.
 
 **Fixes**
+- The desktop app's window library (Tauri 2.13) is up to date: a part with a known flaw on Linux is gone, though the app never used it.
+- In a narrow, low window the result of "Verify facts" can be scrolled to its end.
+- A damaged case or record file with more bitcoin than exist is read or refused, and no longer stops the command (ADR-0118).
 - In the browser version, a picture of up to 10 MB can be added to a case.
 - A trace link or "Back" never shows an earlier trace's result under another trace's header.
 - A CoinJoin's matched change never counts for more than its coin.

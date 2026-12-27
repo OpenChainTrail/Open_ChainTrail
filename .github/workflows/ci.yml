@@ -104,8 +104,7 @@ jobs:
       - name: Install cargo-audit
         run: cargo install cargo-audit --locked --version 0.23.0
       # Fails on a known vulnerability, or an unmaintained, unsound or yanked crate, in either
-      # lockfile. The advisories accepted (the desktop shell's glib, chrono and proc-macro-error,
-      # which come with Tauri's GTK 3 stack) are listed with a reason each in .cargo/audit.toml.
+      # lockfile. An advisory accepted would be listed with its reason in .cargo/audit.toml.
       - name: cargo audit (workspace)
         run: cargo audit --deny warnings
       - name: cargo audit (desktop shell)

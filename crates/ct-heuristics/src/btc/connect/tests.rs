@@ -557,3 +557,15 @@ fn two_forms_of_one_key_are_joined_by_the_key_alone() {
     let (l, _) = linked("0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798");
     assert!(l.is_empty());
 }
+
+/// The weekly search with damaged answers found it: amounts near the largest number add up past it.
+#[test]
+fn amounts_too_large_to_add_up_are_no_fault() {
+    const HUGE: u64 = u64::MAX - 1;
+    let same_address = [(0, HUGE), (0, HUGE), (1, HUGE)];
+    let outs = [(3, HUGE), (3, HUGE), (4, 5)];
+    let _ = joint(&tx("a", 0, &same_address, &outs));
+    // Four outputs of which two are equal: the sums a round of two is told by.
+    let round = [(3, HUGE), (4, HUGE), (5, 7), (6, HUGE - 1)];
+    let _ = joint(&tx("b", 0, &[(0, HUGE), (1, HUGE), (2, HUGE)], &round));
+}

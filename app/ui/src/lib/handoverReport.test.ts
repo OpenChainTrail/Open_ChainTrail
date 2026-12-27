@@ -148,6 +148,16 @@ describe("the report to hand over", () => {
     expect(r.state("k")).toEqual({ kind: "idle" });
   });
 
+  it("says a check that could confirm nothing did not check the report's facts", async () => {
+    const r = new HandoverReports();
+    const s = saver();
+    const nothing = { ...checked, transactions: zero, gaps: ["a source did not answer"] };
+    r.run("k", { done: () => nothing, start: () => null }, s.save);
+    await settle();
+    expect(s.saved).toEqual([nothing]);
+    expect(handoverText(r.state("k"))).toBe("Saved copy 1. The report says its facts were not checked: the check could confirm none.");
+  });
+
   it("says why it saved a report unchecked, or did not save one", async () => {
     const r = new HandoverReports();
     const s = saver();
