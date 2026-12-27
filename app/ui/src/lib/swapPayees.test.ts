@@ -6,7 +6,7 @@ import { traceBlocks } from "./report";
 import { requestBlocks } from "./reportParts";
 import { shortReport } from "./reportShort";
 import { href, parseRoute } from "./route";
-import { swapPayeeNotes } from "./swapPayees";
+import { swapPayeeNotes, swapPayeesLine } from "./swapPayees";
 
 const view = inPart as unknown as AccountTraceView;
 const t = fromAccount(view);
@@ -30,12 +30,17 @@ describe("who got the other coin of a swap that did not pay the sender back", ()
     expect(p.more!.every((m) => m.to === n.found.address && m.mixed === m.hash)).toBe(true);
   });
 
-  it("is in both reports, and the exchange contract is nobody to ask for records", () => {
-    for (const blocks of [traceBlocks(view), shortReport(view, {}).blocks]) {
-      const text = JSON.stringify(blocks);
-      expect(text).toContain("Swapped, and the other coin sent on");
-      for (const n of notes) expect(text).toContain(n.text);
-    }
+  it("is in full in the full report, in one line without its amounts in the short one, and the exchange contract is nobody to ask for records", () => {
+    const text = JSON.stringify(traceBlocks(view));
+    expect(text).toContain("Swapped, and the other coin sent on");
+    for (const n of notes) expect(text).toContain(n.text);
+    const short = shortReport(view, {}).blocks.filter((b) => JSON.stringify(b).includes("the other coin"));
+    expect(short).toEqual([{ kind: "text", style: "small", text: "3.34% was swapped, and the other coin was paid to 4 other addresses in the same transactions. The full report names them." }]);
+    // One address: the short report has it whole, the screen in short.
+    const one = notes.slice(0, 1);
+    expect(swapPayeesLine(t, one, true)).toContain(`to another address, ${one[0]!.found.address} in the same`);
+    expect(swapPayeesLine(t, one)).not.toContain(one[0]!.found.address);
+    expect(swapPayeesLine(t, [])).toBeNull();
     expect(JSON.stringify(requestBlocks(t))).not.toContain("SunSwap");
   });
 

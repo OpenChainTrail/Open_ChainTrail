@@ -1568,7 +1568,8 @@ export function stepOf(t: Pick<Trace, "direction">, hop: number): number {
 /** Said once beside numbered steps of a trace that went back. */
 export const COUNTS_BACK = "The steps count back from the payment asked about, which is step 1.";
 
-/** How far a trace went, counted as a lead's hops are: the most of any lead or transfer. */
+/** How far a trace went, counted as a lead's hops are: the most of any lead or transfer. A distance,
+ * which a limit is held against, not the number of a step (`stepOf`). */
 export function traceHops(t: Trace): number {
-  return Math.max(0, ...t.flows.map((f) => stepOf(t, f.hop)), ...t.leads.map((l) => l.hops));
+  return Math.max(0, ...t.flows.map((f) => f.hop), ...t.leads.map((l) => l.hops));
 }

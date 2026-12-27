@@ -16,7 +16,7 @@ import { BusyStartNotice } from "./BusyStart";
 import { PayoutChainNotice } from "./PayoutChain";
 import { payoutChainNotes } from "../lib/payoutChain";
 import { FeePayerNotice } from "./FeePayer";
-import { SwapPayeesNotice } from "./SwapPayees";
+import { SwapPayeesPart } from "./SwapPayees";
 import { PaysIntoNotice } from "./PaysInto";
 import { SwapNotice } from "./Swaps";
 import { MatchedStartBox, PayoutMatchNotice } from "./PayoutMatch";
@@ -24,7 +24,7 @@ import { CarryOnLines } from "./CarryOn";
 import { swapNotes } from "../lib/swaps";
 import { payoutMatchNotes } from "../lib/payoutMatch";
 import { feePayerNotes } from "../lib/feePayer";
-import { swapPayeeNotes } from "../lib/swapPayees";
+import { swapPayeeNotes, swapPayeesLine } from "../lib/swapPayees";
 import { paysIntoNotes } from "../lib/paysInto";
 import { SavedTraceContext } from "./CaseMemory";
 import { ListingNotice, StartLabelLine } from "./LabelNotes";
@@ -274,7 +274,7 @@ export function StoryView({
   // ADR-0150: an unnamed end that is possibly a company's deposit address, by who pays its fees.
   const feePayer = useMemo(() => feePayerNotes(t), [t]);
   const swaps = useMemo(() => swapNotes(t), [t]);
-  const swapPayees = useMemo(() => swapPayeeNotes(t), [t]);
+  const swapPart = useId();
   const payouts = useMemo(() => payoutMatchNotes(t), [t]);
   const grouped = useMemo(() => ((pastService(t) ?? "chain") === "chain" ? nameQualityNote(t) : null), [t]);
   const linked = useMemo(() => ((pastService(t) ?? "chain") === "chain" ? linkedNotes(t) : []), [t]);
@@ -282,6 +282,8 @@ export function StoryView({
   const senderFrom = useMemo(() => senderPacks(t), [t]);
   // ADR-0077: a trace past a service says first that its ends are the service's own payments.
   const past = pastService(t);
+  const swapPayees = useMemo(() => (past === null ? swapPayeeNotes(t) : []), [t, past]);
+  const swapLine = swapPayeesLine(t, swapPayees);
   // Past what is only possibly a service's payout chain (ADR-0098) the ends may be this money's own:
   // what is known of them is still said, after the words that open the Story.
   const known = past === null || past === "chain";
@@ -355,6 +357,7 @@ export function StoryView({
     limits.length > 0 ||
     ledByBusy ||
     Boolean(answer.starts) ||
+    swapLine !== null ||
     says !== null ||
     offer !== null ||
     (past === null && lookRead) ||
@@ -554,7 +557,6 @@ export function StoryView({
           </p>
         ))}
         {known && chains.map((n) => <PayoutChainNotice key={n.found.first} note={n} />)}
-        {past === null && <SwapPayeesNotice notes={swapPayees} />}
         {known && feePayer.map((n) => <FeePayerNotice key={n.found.address} note={n} />)}
         {known && paysInto.map((n) => <PaysIntoNotice key={n.found.address} chain={t.chain} note={n} />)}
         {/* ADR-0104, ADR-0125: a payment into a swap service, its record and what the other chain shows. */}
@@ -711,6 +713,15 @@ export function StoryView({
             </li>
           )}
         </ul>
+        {/* Beside the bar of the swaps, never above the answer: often a small part of the money. */}
+        {swapLine && (
+          <p className="story-note story-swapped">
+            {swapLine}{" "}
+            <button type="button" className="linklike story-opens" onClick={() => openMore(swapPart)}>
+              Who was paid
+            </button>
+          </p>
+        )}
         {further && (
           <div className="story-further">
             {isMock ? (
@@ -778,6 +789,7 @@ export function StoryView({
                 )}
               </section>
             )}
+            {swapPayees.length > 0 && <SwapPayeesPart notes={swapPayees} id={swapPart} />}
             {says && (
               <section className="story-more-part" id={saysPart} tabIndex={-1}>
                 <h3>What the document says, address by address</h3>

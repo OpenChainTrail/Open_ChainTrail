@@ -18,7 +18,8 @@ Four places where a trace knew more than it said, or said more than it knew:
 2. **An end reached a year or more after the traced payment says so** in the answer and beside the service to ask: the coins may have
    changed hands.
 3. **Who a swap paid is said beside the end** (TRACING.md §4.3): the one address outside the swap that got at least 90% of the one other asset the
-   transaction paid out. A note, with a link that starts a trace from that payment. No lead, amount or end changes, and an exchange
+   transaction paid out. A note, one line under the answer's bars and in the short report, each address with a link that
+   starts a trace from its payments in "More about this answer". No lead, amount or end changes, and an exchange
    contract is not listed among those to ask for records: it keeps none.
 4. **A swap that could not be read is "Not followed: data error"**, with the source's words, and can be tried again.
 5. **Money still held at an address a label names an exchange's or a service's is said with that name**, first in the answer and among those to ask. The

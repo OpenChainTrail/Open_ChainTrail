@@ -4,7 +4,7 @@
 // amount: the money goes on as a trace of its own, from those payments.
 
 import type { SwapPayeeView } from "../api/types";
-import { formatInt, formatUnitsShort, shortId } from "./format";
+import { formatInt, formatShare, formatUnitsShort, shortId } from "./format";
 import type { Trace } from "./model";
 import { quoted } from "./names";
 import { MAX_STARTS, type Route } from "./route";
@@ -56,4 +56,15 @@ export function swapPayeeNotes(t: Trace): SwapPayeeNote[] {
       },
     ];
   });
+}
+
+/** All of them in one sentence, under the answer's bars and in the short report: what share it is of the
+ * traced money, and no amount of the other coin, which is the whole payments'. */
+export function swapPayeesLine(t: Trace, notes: readonly SwapPayeeNote[], whole = false): string | null {
+  if (notes.length === 0) return null;
+  const leads = [...new Set(notes.flatMap((n) => n.found.leads))];
+  const share = formatShare(leads.reduce((s, i) => s + (t.leads[i]?.equiv ?? 0n), 0n), t.shareBase);
+  const places = new Set(notes.map((n) => n.found.address)).size;
+  const to = places === 1 ? `another address, ${whole ? notes[0]!.found.address : shortId(notes[0]!.found.address)}` : `${formatInt(places)} other addresses`;
+  return `${share} was swapped, and the other coin was paid to ${to} in the same transaction${notes.reduce((n, x) => n + x.found.paid.length, 0) === 1 ? "" : "s"}.`;
 }

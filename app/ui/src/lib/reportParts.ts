@@ -491,19 +491,19 @@ export function busyStartAsk(t: Trace, others: boolean): string {
   return `${others ? "Ask about the address paid first" : "The address paid is the one to ask about; the trace reached no exchange or other service past it"}. No name is known for it, so find out who runs it before a request is sent (an explorer's page for the address, or the place the address was given). Whoever runs it can say whose account ${paid} went to.`;
 }
 
-/** The address paid just before a possible payout chain, as the first one to ask about after the
- * address paid itself: if the chain is a service's, only its records say what became of the money. */
-export function payoutChainRows(t: Trace): string[][] {
+/** The address paid just before a possible payout chain, to ask about in its place by share: if the chain is a service's, only its records say what became of the money. */
+export function payoutChainRows(t: Trace): { row: string[]; share: bigint }[] {
   return payoutChainNotes(t).map(({ found, leads }) => {
     const flow = t.flows.find((f) => f.txid === found.paid_in && f.to === found.address);
     const share = leads.reduce((s, i) => s + t.leads[i]!.equiv, 0n);
-    return [
+    const row = [
       `Possibly a service's own address\nNot identified: money went on from it as a service pays its customers (inferred). Find out who runs it first.`,
       found.address,
       found.paid_in,
       flow?.time != null ? formatUtc(flow.time) : "not known",
       `${exactAmount(t, share)} (${flow && isAllocated(t, flow) ? "allocated" : "on-chain"})`,
     ];
+    return { row, share };
   });
 }
 
@@ -549,10 +549,10 @@ export function requestBlocks(t: Trace, past: PastService = null, part: RequestP
     return [...out, ...requestTable(t, leads, past, [])];
   }
   const paid = busyStartRows(t);
-  const busy = [...paid, ...payoutChainRows(t)];
+  const chains = payoutChainRows(t);
   if (paid.length > 0) out.push({ kind: "text", text: busyStartAsk(t, leads.length > 0) });
-  if (leads.length === 0 && busy.length > 0) {
-    out.push({ kind: "table", columns: REQUEST_COLUMNS, rows: busy });
+  if (leads.length === 0 && paid.length + chains.length > 0) {
+    out.push({ kind: "table", columns: REQUEST_COLUMNS, rows: [...paid, ...chains.map((c) => c.row)] });
     return out;
   }
   if (leads.length === 0) {
@@ -564,7 +564,7 @@ export function requestBlocks(t: Trace, past: PastService = null, part: RequestP
     style: "small",
     text: `What to ask each service for: the account behind the address, and the deposit listed (transaction, time, amount). An address that got several is on one line with the largest; the Excel file lists every transfer. How the service is known is stated for each: a label is a third party's statement and an inferred service is a guess from behaviour, so confirm who runs it before sending a request.${t.direction === "backward" ? " In a backward trace these are the services the funds came from." : ""}`,
   });
-  out.push(...requestTable(t, leads, past, busy));
+  out.push(...requestTable(t, leads, past, paid, chains));
   if (later.length > 0)
     out.push({ kind: "text", style: "small", text: `${formatInt(later.length)} more ${later.length === 1 ? "service lies" : "services lie"} past a possible payout chain: under “${PAST_CHAIN_HEADING}” at the end of this trace's part.` });
   return out;
@@ -593,7 +593,7 @@ function requestRow(t: Trace, who: string, address: string, into: readonly Route
 export const LARGEST_OF = (n: number) => `(the largest of ${formatInt(n)} transfers)`;
 
 /** The table of a records request: each service with its transfers, and how many more there are. */
-function requestTable(t: Trace, leads: { l: MLead; i: number }[], past: PastService, busy: string[][]): Block[] {
+function requestTable(t: Trace, leads: { l: MLead; i: number }[], past: PastService, busy: string[][], chains: readonly { row: string[]; share: bigint }[] = []): Block[] {
   const out: Block[] = [];
   const rows: string[][] = [...busy];
   // ADR-0100: beside a busy wallet no label names, the exchange its own payments went to.
@@ -601,7 +601,10 @@ function requestTable(t: Trace, leads: { l: MLead; i: number }[], past: PastServ
   const feePayer = feePayerNotes(t);
   const shares = leads.filter((x) => x.l.equiv * REQUEST_LEAST >= t.shareBase);
   const listed = (shares.length > 0 ? shares : leads).slice(0, REQUEST_LEADS);
+  // The address before a possible payout chain stands by its share among the services, and before every one past it.
+  const waiting = [...chains];
   for (const { l, i } of listed) {
+    while (waiting.length > 0 && (l.pastChain || waiting[0]!.share > l.equiv)) rows.push(waiting.shift()!.row);
     const asked = askedService(t, i);
     const possibly = feePayerAt(feePayer, i) ?? paysIntoAt(paysInto, i);
     const who = `${asked.title}${l.category ? `\n${leadCategory(l)}` : ""}\n${asked.known}${namedByCell(t, l)}${l.pastChain || past === "chain" ? "\nPast a possible payout chain: may be another person's payment" : ""}${lateLine(t, i)}${possibly ? `\n${possibly.cell}` : ""}`;
@@ -617,6 +620,7 @@ function requestTable(t: Trace, leads: { l: MLead; i: number }[], past: PastServ
     const before = paidFrom(t, i);
     if (before && before.into.length > 0) rows.push(requestRow(t, PAID_FROM_NOTE, before.address, before.into));
   }
+  rows.push(...waiting.map((c) => c.row));
   if (printsWhole(rows)) out.push({ kind: "text", style: "small", text: wholeGuide(t) });
   out.push({
     kind: "table",

@@ -42,6 +42,9 @@ const REAL_TRACES: Record<string, () => Promise<{ default: unknown }>> = {
     import("../../fixtures/eth_trace_exchange10.json"),
   "06c0bbde913f3e24d5ccdf4698c5ed04d6c2949c62badf0eae45523e7c820e23|forward|pro_rata": () =>
     import("../../fixtures/tron_trace_hamas.json"),
+  // A payment to a busy wallet over the history limit, read in part, with swaps that paid other addresses.
+  "0d73217df04c30ac97803ad62b04ee78f468111f720ff7f4835c98f876f193ca|forward|pro_rata": () =>
+    import("../../fixtures/tron_trace_in_part.json"),
   "80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6|backward|pro_rata": () =>
     import("../../fixtures/tron_trace_sdny.json"),
   "0xd767154f10f230c65ed4e4d1816322867a182215ac2d24bc19be1a5a3ff052e3|forward|pro_rata": () =>

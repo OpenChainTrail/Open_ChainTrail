@@ -723,6 +723,21 @@ try {
     await page.close();
   }
 
+  // ---- Swaps that paid other addresses (ADR-0161): one line under the bars, never above the answer ---
+  {
+    const swapped = await fresh();
+    await swapped.goto(`${BASE}/?mock=1#/trace?chain=tron&hash=0d73217df04c30ac97803ad62b04ee78f468111f720ff7f4835c98f876f193ca&to=THQKidZhdjyaemxCM4XEGmuAyiTEAmpaUE&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&dir=forward&run=1`);
+    const line = swapped.locator(".story-swapped");
+    await line.waitFor({ timeout: 20000 });
+    const text = (await line.textContent()) ?? "";
+    check(/^3\.34% was swapped, and the other coin was paid to 4 other addresses/.test(text) && !/TRX/.test(text), `the swaps are one line, without the whole payments' amounts (${text})`);
+    const top = (sel) => swapped.locator(sel).first().evaluate((e) => e.getBoundingClientRect().top);
+    check((await top(".story-swapped")) > (await top(".story-outcomes")) && (await top(".story-outcomes")) < 900 - 100, "the bars stand above it, on the first screen");
+    await line.getByRole("button", { name: "Who was paid" }).click();
+    check((await swapped.locator(".swap-payees li a").count()) === 4 && (await swapped.locator(".swap-payees").isVisible()), "pressed, it shows each address with a trace that goes on from it");
+    await swapped.close();
+  }
+
   // ---- The address paid is itself a busy wallet (ADR-0066) -------------------------------------
   const busy = await fresh();
   await busy.goto(`${BASE}/?mock=1&busy=1#/`);

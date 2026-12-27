@@ -129,6 +129,19 @@ describe("the short report's two pages", () => {
       expect(made.steps).toBeGreaterThanOrEqual(3);
     }
   }, 120_000);
+  it("hold the notes beside the answer too, the route's picture kept where there was room for it before them", async () => {
+    const about = {
+      name: "Alex Example",
+      reference: "2026-000123",
+      own_address: "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq",
+      what_happened:
+        "I was contacted on a chat app by someone who said they could help me invest. They sent me a link to a website that looked like an exchange. I paid the address it showed, and when I asked for my money back I was told to pay a fee first.",
+    };
+    const [{ default: chain }, { default: inPart }] = await Promise.all([import("../../fixtures/btc_trace_payout_chain.json"), import("../../fixtures/tron_trace_in_part.json")]);
+    const made = await shortPdf(chain as never, { about }, when);
+    expect([made.pages, made.steps > 0]).toEqual([2, true]);
+    expect((await shortPdf(inPart as never, { about: { ...about, own_address: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t" }, freeze: "not_read" }, when)).pages).toBe(2);
+  }, 240_000);
   it("draw steps of a long route before the table of services, where both do not fit", async () => {
     const { default: sdny } = await import("../../fixtures/tron_trace_sdny.json");
     const about = {
@@ -229,7 +242,7 @@ describe("the short report's two pages", () => {
   it("does not tell a demo's reader to check the facts and hand it over", () => {
     const real = shortFactsBlock(toTrace(btc as never), {}, false);
     const demo = shortFactsBlock(toTrace(btc as never), {}, true);
-    expect(real.kind === "callout" && real.text).toMatch(/hand this over now, and a checked copy can follow \(press “Verify facts”/);
+    expect(real.kind === "callout" && real.text).toMatch(/Hand it over now; one checked with “Verify facts” can follow/);
     expect(demo.kind === "callout" && demo.text).toMatch(/^Were the facts checked\? Not checked\./);
     expect(demo.kind === "callout" && demo.text).not.toMatch(/Verify facts|handing/);
   });
