@@ -8,7 +8,37 @@
     "stated-010": "The coins did go to Kraken: the address passed them on to an address of Kraken's in one step. The complaint says the customer's account was at Nexo; most likely Nexo passed the deposit on to an account of its own at Kraken. Nothing the app reads shows Nexo."
   },
   "cases": {
+    "agreed-001": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-002": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
     "agreed-006": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-007": {
       "read": "2026-12-27",
       "verdict": "right",
       "named": [
@@ -96,6 +126,107 @@
         "Binance"
       ],
       "why": "stopped at the address, not named"
+    },
+    "agreed-033": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "possibly": [
+        "Binance"
+      ],
+      "why": "stopped at the address, not named"
+    },
+    "agreed-034": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-035": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-036": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-037": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "possibly": [
+        "Binance"
+      ],
+      "why": "stopped at the address, not named"
+    },
+    "agreed-038": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "agreed-039": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "agreed-040": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "none of the 4 payments tried is followed as far as the address"
+    },
+    "agreed-041": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          1000
+        ]
+      ]
+    },
+    "agreed-042": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          1000
+        ]
+      ]
+    },
+    "agreed-043": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          1000
+        ]
+      ]
+    },
+    "agreed-044": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          1000
+        ]
+      ]
     },
     "agreed-051": {
       "read": "2026-12-27",
@@ -638,6 +769,11 @@
         ]
       ]
     },
+    "ordered-001": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
     "ordered-004": {
       "read": "2026-12-27",
       "verdict": "right",
@@ -1048,6 +1184,175 @@
     "own-051": {
       "read": "2026-12-27",
       "verdict": "right"
+    },
+    "own-052": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "why": "taken for a service, not named"
+    },
+    "own-053": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-054": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-055": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-056": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-057": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-058": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-059": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-060": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-061": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-062": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-063": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-064": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-065": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-066": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "none of the 5 payments tried is followed as far as the address"
+    },
+    "own-067": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-068": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-069": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-070": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-071": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-072": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-073": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-074": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-075": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-076": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-077": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-078": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-079": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-080": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-081": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-082": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-083": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-084": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-085": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-086": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-087": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
     },
     "stated-001": {
       "read": "2026-12-27",
