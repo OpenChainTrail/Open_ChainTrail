@@ -262,6 +262,8 @@ export interface MSmallBranch {
   address: string | null;
   asset: MAsset;
   amount: bigint;
+  /** The same in the traced asset. */
+  equiv: bigint;
   hop: number;
   /** Unknown (null) for account traces: the report does not record it. */
   mixed_in: string | null;
@@ -665,6 +667,7 @@ export function fromBtc(view: TraceView): Trace {
       address: b.address?.value ?? null,
       asset: BTC,
       amount: big(b.amount),
+      equiv: big(b.amount),
       hop: b.hop,
       mixed_in: b.mixed_in,
     })),
@@ -1243,6 +1246,7 @@ export function fromAccount(view: AccountTraceView): Trace {
       address: b.to.value,
       asset: asset(b.asset),
       amount: big(b.amount),
+      equiv: big(b.seed_equivalent),
       hop: b.hop,
       mixed_in: null,
     })),

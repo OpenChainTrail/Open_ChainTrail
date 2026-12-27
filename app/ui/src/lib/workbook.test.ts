@@ -8,7 +8,7 @@ import { leadsTable, provenance } from "./export";
 import { toTrace } from "./model";
 import { type Block, traceReport } from "./report";
 import { ALL_SECTIONS, type ReportSection } from "./reportSections";
-import { WORKBOOK_GUIDE, caseWorkbook, columnTitle, reportSheet, summaryBlocks, traceWorkbook } from "./workbook";
+import { ALL_LEADS, WORKBOOK_GUIDE, caseWorkbook, columnTitle, reportSheet, summaryBlocks, traceWorkbook } from "./workbook";
 import { crc32, writeXlsx } from "./xlsx";
 import { sheetRows, unzip } from "./xlsxRead.test-util";
 
@@ -76,7 +76,7 @@ describe("a trace's workbook", () => {
       const meta = provenance(t, null, when);
       const { doc, sheets } = traceWorkbook(t, {}, meta, when);
       const book = readBack(sheets);
-      expect([...book.keys()]).toEqual(["Report", "Leads", "Small branches", "Transfers", "Labels"]);
+      expect([...book.keys()]).toEqual(["Report", "Leads", "Small branches", "Transfers", "Labels", ALL_LEADS]);
       // The report sheet says the report's answer and key figures in the report's words and
       // order; the prose is the PDF's and the HTML report's.
       const shown = cellTexts(book.get("Report")!);
@@ -97,7 +97,14 @@ describe("a trace's workbook", () => {
       expect(unzip(writeXlsx(sheets, { title: "t", created: when }), crc32).get("xl/worksheets/sheet1.xml")).toContain('<pane ySplit="1" topLeftCell="A2"');
       // The leads: the CSV's columns and cells, amounts exact text, shares and hops numbers.
       const table = leadsTable(t, meta);
-      const leads = book.get("Leads")!;
+      const leads = book.get(ALL_LEADS)!;
+      // The first sheet of them holds what a reader asks, few enough columns to print, largest first.
+      const key = book.get("Leads")!;
+      expect(key).toHaveLength(leads.length);
+      expect(key[0]!.length).toBeLessThanOrEqual(12);
+      expect(leads[0]).toEqual(expect.arrayContaining(key[0]!));
+      const shares = key.slice(1).map((r) => Number(r[key[0]!.indexOf(columnTitle("share_of_traced"))] ?? 0));
+      expect(shares).toEqual([...shares].sort((a, b) => b - a));
       // Beside each amount the same as a number, to sort and to add up.
       const amount = table.header.findIndex((h) => h === "amount" || h === "amount_btc");
       const title = columnTitle(table.header[amount]!);
@@ -123,7 +130,7 @@ describe("a trace's workbook", () => {
     for (const view of [btc, eth]) {
       const t = toTrace(view);
       const { sheets } = traceWorkbook(t, {}, provenance(t, null, when), when);
-      const leads = readBack(sheets).get("Leads")!;
+      const leads = readBack(sheets).get(ALL_LEADS)!;
       const col = leads[0]!.indexOf(columnTitle(t.chain === "bitcoin" ? "amount_btc" : "seed_equivalent"));
       const decimals = t.seedAsset.decimals;
       const units = (s: string) => {
@@ -242,7 +249,8 @@ describe("a case's workbook", () => {
   it("has each table once for every trace that could be read, with the trace on each row", () => {
     const { sheets } = caseWorkbook(file, data, undefined, when);
     const book = readBack(sheets);
-    const leads = book.get("Leads")!;
+    const leads = book.get(ALL_LEADS)!;
+    expect(book.get("Leads")![0]![0]).toBe("Trace");
     expect(leads[0]![0]).toBe("Trace");
     // Bitcoin's and Ethereum's columns are both there.
     expect(leads[0]).toContain("Amount (BTC)");
@@ -266,9 +274,9 @@ describe("a case's workbook", () => {
     expect([...noNotes.values()].flatMap(cellTexts).some((s) => s.includes("Secret case note"))).toBe(false);
     expect(cellTexts(noNotes.get("Report")!).some((s) => s.startsWith("Left out of this report: Case notes."))).toBe(true);
     expect([...without("leads").keys()]).toEqual(["Report", "Transfers", "Labels"]);
-    expect([...without("transfers").keys()]).toEqual(["Report", "Leads", "Small branches", "Labels"]);
-    expect([...without("lead_details").keys()]).toEqual(["Report", "Leads", "Small branches", "Transfers", "Labels"]);
-    expect([...without("labels").keys()]).toEqual(["Report", "Leads", "Small branches", "Transfers"]);
+    expect([...without("transfers").keys()]).toEqual(["Report", "Leads", "Small branches", "Labels", ALL_LEADS]);
+    expect([...without("lead_details").keys()]).toEqual(["Report", "Leads", "Small branches", "Transfers", "Labels", ALL_LEADS]);
+    expect([...without("labels").keys()]).toEqual(["Report", "Leads", "Small branches", "Transfers", ALL_LEADS]);
   });
 
   it("lays the report's tables out in columns and breaks pages between traces", () => {

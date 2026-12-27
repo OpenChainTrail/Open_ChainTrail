@@ -233,7 +233,7 @@ const STYLES = {
   coverTitle: { face: "bold", size: 25, color: WHITE },
   coverSub: { face: "regular", size: 10.5, color: rgb(0.86, 0.9, 0.93) },
   coverKicker: { face: "bold", size: 8.5, color: rgb(0.94, 0.65, 0.24) },
-  metaLabel: { face: "bold", size: 6.6, color: MUTED },
+  metaLabel: { face: "bold", size: 7.4, color: MUTED },
   metaValue: { face: "bold", size: 8.4, color: INK },
   title: { face: "bold", size: 19, color: INK },
   h1: { face: "bold", size: 15, color: INK },
@@ -241,25 +241,44 @@ const STYLES = {
   h3: { face: "bold", size: 10, color: INK },
   normal: { face: "regular", size: 9.4, color: INK },
   bold: { face: "bold", size: 9.4, color: INK },
-  small: { face: "regular", size: 8, color: MUTED },
+  small: { face: "regular", size: 8.5, color: MUTED },
   warn: { face: "bold", size: 9.4, color: c(TONES.bad.text) },
   callout: { face: "bold", size: 10.4, color: INK },
-  label: { face: "bold", size: 8.2, color: MUTED },
+  label: { face: "bold", size: 8.5, color: MUTED },
   value: { face: "regular", size: 8.8, color: INK },
-  valueMono: { face: "mono", size: 8, color: INK },
-  cell: { face: "regular", size: 7.9, color: INK },
-  cellMuted: { face: "regular", size: 7.4, color: MUTED },
-  cellStrong: { face: "bold", size: 7.9, color: INK },
-  cellMono: { face: "mono", size: 7.2, color: INK },
-  cellHead: { face: "bold", size: 7.6, color: WHITE },
+  valueMono: { face: "mono", size: 8.5, color: INK },
+  cell: { face: "regular", size: 8.5, color: INK },
+  cellMuted: { face: "regular", size: 8, color: MUTED },
+  cellStrong: { face: "bold", size: 8.5, color: INK },
+  cellMono: { face: "mono", size: 7.8, color: INK },
+  cellHead: { face: "bold", size: 8, color: WHITE },
   boxName: { face: "bold", size: 8.2, color: INK },
-  noteTitle: { face: "bold", size: 7.8, color: c(AMBER_TEXT) },
+  noteTitle: { face: "bold", size: 8.5, color: c(AMBER_TEXT) },
   note: { face: "regular", size: 9.2, color: INK },
-  statLabel: { face: "bold", size: 6.8, color: MUTED },
-  statDetail: { face: "regular", size: 7.2, color: MUTED },
-  footer: { face: "regular", size: 6.8, color: MUTED },
+  statLabel: { face: "bold", size: 7.4, color: MUTED },
+  statDetail: { face: "regular", size: 8, color: MUTED },
+  footer: { face: "regular", size: 7.4, color: MUTED },
   running: { face: "bold", size: 7.4, color: INK },
 } satisfies Record<string, Style>;
+
+/** The same look with its small print smaller, for a report that has to keep to its pages: everything it
+ * says comes before the size it is said in (`ReportDoc.tight`). */
+const TIGHT: Record<keyof typeof STYLES, Style> = {
+  ...STYLES,
+  metaLabel: { ...STYLES.metaLabel, size: 6.6 },
+  small: { ...STYLES.small, size: 8 },
+  label: { ...STYLES.label, size: 8.2 },
+  valueMono: { ...STYLES.valueMono, size: 8 },
+  cell: { ...STYLES.cell, size: 7.9 },
+  cellMuted: { ...STYLES.cellMuted, size: 7.4 },
+  cellStrong: { ...STYLES.cellStrong, size: 7.9 },
+  cellMono: { ...STYLES.cellMono, size: 7.2 },
+  cellHead: { ...STYLES.cellHead, size: 7.6 },
+  noteTitle: { ...STYLES.noteTitle, size: 7.8 },
+  statLabel: { ...STYLES.statLabel, size: 6.8 },
+  statDetail: { ...STYLES.statDetail, size: 7.2 },
+  footer: { ...STYLES.footer, size: 6.8 },
+};
 
 const lineHeight = (s: Style) => s.size * 1.36;
 
@@ -309,6 +328,7 @@ class Layout {
     /** Heading pages from an earlier pass (the contents list prints them); null on the first. */
     private known: number[] | null,
     private images: Map<Uint8Array, PDFImage>,
+    private look: Record<keyof typeof STYLES, Style> = STYLES,
   ) {
     this.newPage();
   }
@@ -419,9 +439,9 @@ class Layout {
     if (!b) return 0;
     switch (b.kind) {
       case "heading":
-        return lineHeight(b.level === 1 ? STYLES.h1 : b.level === 2 ? STYLES.h2 : STYLES.h3) * 2 + 8 + this.startHeight(blocks, at + 1);
+        return lineHeight(b.level === 1 ? this.look.h1 : b.level === 2 ? this.look.h2 : this.look.h3) * 2 + 8 + this.startHeight(blocks, at + 1);
       case "text": {
-        const style = STYLES[b.style ?? "normal"];
+        const style = this.look[b.style ?? "normal"];
         const h = this.textHeight(b.text, style);
         if (b.style === "warn") return Math.min(h, PANEL_TOGETHER) + 16;
         const next = blocks[at + 1]?.kind;
@@ -434,9 +454,9 @@ class Layout {
       case "callout":
       case "note":
         // An answer whose bars may go over the page: its sentence, and the largest of them here.
-        if (b.kind === "callout" && b.flow && blocks[at + 1]?.kind === "bars") return this.textHeight(b.text, STYLES.callout, this.width - 20) + 23 + this.startHeight(blocks, at + 1);
-        if (b.kind === "callout" && b.flow) return Math.min(this.textHeight(b.text, STYLES.callout, this.width - 20), lineHeight(STYLES.callout) * 4) + 16;
-        return Math.min(this.textHeight(b.text, STYLES.callout, this.width - 20), PANEL_TOGETHER) + 16 + (blocks[at + 1]?.kind === "bars" ? 7 + this.startHeight(blocks, at + 1) : 0);
+        if (b.kind === "callout" && b.flow && blocks[at + 1]?.kind === "bars") return this.textHeight(b.text, this.look.callout, this.width - 20) + 23 + this.startHeight(blocks, at + 1);
+        if (b.kind === "callout" && b.flow) return Math.min(this.textHeight(b.text, this.look.callout, this.width - 20), lineHeight(this.look.callout) * 4) + 16;
+        return Math.min(this.textHeight(b.text, this.look.callout, this.width - 20), PANEL_TOGETHER) + 16 + (blocks[at + 1]?.kind === "bars" ? 7 + this.startHeight(blocks, at + 1) : 0);
       case "bars": {
         const { strip, rows } = this.barsHeights(b.rows);
         const all = strip + rows.reduce((a, h) => a + h, 0);
@@ -459,13 +479,13 @@ class Layout {
         this.tags.block("Div", () => this.cover(b.title, b.subtitle, b.meta));
         return;
       case "title":
-        this.paragraph(b.text, STYLES.title, MARGIN.left, this.width, "H1");
+        this.paragraph(b.text, this.look.title, MARGIN.left, this.width, "H1");
         this.y -= 3;
         this.rule(this.y, TRAIL, 2.2, MARGIN.left, 44);
         this.y -= 10;
         return;
       case "heading": {
-        const style = b.level === 1 ? STYLES.h1 : b.level === 2 ? STYLES.h2 : STYLES.h3;
+        const style = b.level === 1 ? this.look.h1 : b.level === 2 ? this.look.h2 : this.look.h3;
         this.space(b.level === 1 ? 16 : b.level === 2 ? 12 : 8);
         // Keep a heading with the start of what follows it, and with a whole route that fits on a page.
         // A heading, a few words and then a table: the heading goes where the table starts, never
@@ -490,17 +510,17 @@ class Layout {
       }
       case "text":
         if (b.style === "warn") {
-          this.tags.leaf("P", () => this.panel("", b.text, TONES.bad, STYLES.warn));
+          this.tags.leaf("P", () => this.panel("", b.text, TONES.bad, this.look.warn));
           this.y -= 6;
           return;
         }
-        this.paragraph(b.text, STYLES[b.style ?? "normal"]);
+        this.paragraph(b.text, this.look[b.style ?? "normal"]);
         this.y -= 5;
         return;
       case "callout":
         // An answer and its bars are read as one: never the sentence here and its bars over the leaf.
         if (next?.kind === "bars") this.together(this.startHeight(blocks, at));
-        this.tags.leaf("P", () => this.panel("", b.text, TONES[b.tone], STYLES.callout, b.flow === true));
+        this.tags.leaf("P", () => this.panel("", b.text, TONES[b.tone], this.look.callout, b.flow === true));
         this.y -= 8;
         return;
       case "stats":
@@ -516,7 +536,7 @@ class Layout {
       case "list":
         this.tags.block("L", () => {
           for (const item of b.items) {
-            const style = b.mono ? STYLES.valueMono : STYLES.normal;
+            const style = b.mono ? this.look.valueMono : this.look.normal;
             const lh = lineHeight(style);
             // The room its text starts with, so that a bullet is never left without it.
             this.ensure(lh * linesAtStart(this.type.wrap(item, style.face, style.size, this.width - 12).length));
@@ -534,7 +554,7 @@ class Layout {
         this.y -= 8;
         return;
       case "note":
-        this.tags.leaf("P", () => this.panel(b.title, b.text, TONES.caution, STYLES.note));
+        this.tags.leaf("P", () => this.panel(b.title, b.text, TONES.caution, this.look.note));
         this.y -= 7;
         return;
       case "bars":
@@ -584,13 +604,13 @@ class Layout {
     this.covered = true;
     const inner = this.width - 70;
     // On one line where a slightly smaller size does it (the demo's longer title), else wrapped.
-    let size = STYLES.coverTitle.size;
+    let size = this.look.coverTitle.size;
     while (size > COVER_TITLE_LEAST && this.type.width(title, "bold", size) > inner) size -= 0.5;
-    if (this.type.width(title, "bold", size) > inner) size = STYLES.coverTitle.size;
-    const titleStyle: Style = { ...STYLES.coverTitle, size };
+    if (this.type.width(title, "bold", size) > inner) size = this.look.coverTitle.size;
+    const titleStyle: Style = { ...this.look.coverTitle, size };
     const titles = this.type.wrap(title, "bold", size, inner);
-    const subs = this.type.wrap(subtitle, "regular", STYLES.coverSub.size, inner);
-    const bandH = 28 + lineHeight(STYLES.coverKicker) + titles.length * size * 1.2 + 6 + subs.length * lineHeight(STYLES.coverSub) + 14;
+    const subs = this.type.wrap(subtitle, "regular", this.look.coverSub.size, inner);
+    const bandH = 28 + lineHeight(this.look.coverKicker) + titles.length * size * 1.2 + 6 + subs.length * lineHeight(this.look.coverSub) + 14;
     const top = this.ph;
     this.rect(0, top - bandH, this.pw, bandH, INK);
     this.rect(0, top - bandH - 3, this.pw, 3, TRAIL);
@@ -606,8 +626,8 @@ class Layout {
     this.page.drawLine({ start: { x: mx + 20, y: my - 12 }, end: { x: mx + 42, y: my - 4 }, thickness: 1.4, color: rgb(0.44, 0.69, 0.82) });
     dots.forEach(([dx, dy, r], i) => this.page.drawCircle({ x: mx + dx, y: my + dy, size: r, color: i === 2 ? rgb(0.94, 0.65, 0.24) : rgb(0.44, 0.69, 0.82) }));
     let y = top - 28;
-    y -= lineHeight(STYLES.coverKicker);
-    this.drawLine(this.type.wrap("OpenChainTrail", "bold", STYLES.coverKicker.size, inner)[0]!, MARGIN.left, y + 3, STYLES.coverKicker);
+    y -= lineHeight(this.look.coverKicker);
+    this.drawLine(this.type.wrap("OpenChainTrail", "bold", this.look.coverKicker.size, inner)[0]!, MARGIN.left, y + 3, this.look.coverKicker);
     this.tags.leaf("H1", () => {
       for (const l of titles) {
         y -= size * 1.2;
@@ -617,30 +637,30 @@ class Layout {
     y -= 6;
     this.tags.leaf("P", () => {
       for (const l of subs) {
-        y -= lineHeight(STYLES.coverSub);
-        this.drawLine(l, MARGIN.left, y + 3, STYLES.coverSub);
+        y -= lineHeight(this.look.coverSub);
+        this.drawLine(l, MARGIN.left, y + 3, this.look.coverSub);
       }
     });
     this.y = top - bandH - 3;
     if (meta.length > 0) {
       const colW = this.width / meta.length;
       const cells = meta.map((m) => ({
-        label: this.type.wrap(m.label.toUpperCase(), "bold", STYLES.metaLabel.size, colW - 10),
-        value: this.type.wrap(m.value, "bold", STYLES.metaValue.size, colW - 10).slice(0, 2),
+        label: this.type.wrap(m.label.toUpperCase(), "bold", this.look.metaLabel.size, colW - 10),
+        value: this.type.wrap(m.value, "bold", this.look.metaValue.size, colW - 10).slice(0, 3),
       }));
-      const h = 12 + lineHeight(STYLES.metaLabel) + Math.max(...cells.map((x) => x.value.length)) * lineHeight(STYLES.metaValue) + 8;
+      const h = 12 + lineHeight(this.look.metaLabel) + Math.max(...cells.map((x) => x.value.length)) * lineHeight(this.look.metaValue) + 8;
       this.rect(0, this.y - h, this.pw, h, SURFACE);
       this.rule(this.y - h, RULE, 0.6, 0, this.pw);
       cells.forEach((cell, i) => {
         const x = MARGIN.left + i * colW;
         if (i > 0) this.page.drawLine({ start: { x: x - 6, y: this.y - 9 }, end: { x: x - 6, y: this.y - h + 9 }, thickness: 0.5, color: RULE });
-        let cy = this.y - 10 - lineHeight(STYLES.metaLabel);
+        let cy = this.y - 10 - lineHeight(this.look.metaLabel);
         // A fact's name and its value read as one line.
         this.tags.leaf("P", () => {
-          if (cell.label[0]) this.drawLine(cell.label[0], x, cy + 2, STYLES.metaLabel);
+          if (cell.label[0]) this.drawLine(cell.label[0], x, cy + 2, this.look.metaLabel);
           for (const l of cell.value) {
-            cy -= lineHeight(STYLES.metaValue);
-            this.drawLine(l, x, cy + 2.5, STYLES.metaValue);
+            cy -= lineHeight(this.look.metaValue);
+            this.drawLine(l, x, cy + 2.5, this.look.metaValue);
           }
         });
       });
@@ -660,19 +680,19 @@ class Layout {
       let size = 15;
       while (size > 9 && this.type.width(it.value, "bold", size) > w - pad * 2) size -= 0.5;
       const style: Style = { face: "bold", size, color: INK };
-      const details = this.type.wrap(it.detail, "regular", STYLES.statDetail.size, w - pad * 2);
+      const details = this.type.wrap(it.detail, "regular", this.look.statDetail.size, w - pad * 2);
       return {
         it,
         style,
-        label: this.type.wrap(it.label.toUpperCase(), "bold", STYLES.statLabel.size, w - pad * 2),
+        label: this.type.wrap(it.label.toUpperCase(), "bold", this.look.statLabel.size, w - pad * 2),
         value: this.type.wrap(it.value, "bold", size, w - pad * 2),
         // A list of names ends after four lines: the bars below name them all. A sentence is
         // never cut (the tile grows): what follows the cut could change what it says.
-        details: it.list && details.length > 4 ? [...details.slice(0, 3), ...this.type.wrap("…", "regular", STYLES.statDetail.size, w)] : details,
+        details: it.list && details.length > 4 ? [...details.slice(0, 3), ...this.type.wrap("…", "regular", this.look.statDetail.size, w)] : details,
       };
     });
     const heightOf = (t: (typeof tiles)[number]) =>
-      3 + pad - 2 + t.label.length * lineHeight(STYLES.statLabel) + 3 + t.value.length * t.style.size * 1.22 + 3 + t.details.length * lineHeight(STYLES.statDetail) + pad - 3;
+      3 + pad - 2 + t.label.length * lineHeight(this.look.statLabel) + 3 + t.value.length * t.style.size * 1.22 + 3 + t.details.length * lineHeight(this.look.statDetail) + pad - 3;
     const h = Math.max(...tiles.map(heightOf));
     this.ensure(h);
     const top = this.y;
@@ -684,8 +704,8 @@ class Layout {
       // A tile is read as one line: what it counts, the figure, what it says about it.
       this.tags.leaf("P", () => {
         for (const l of t.label) {
-          y -= lineHeight(STYLES.statLabel);
-          this.drawLine(l, x + pad, y + 2, STYLES.statLabel);
+          y -= lineHeight(this.look.statLabel);
+          this.drawLine(l, x + pad, y + 2, this.look.statLabel);
         }
         y -= 3;
         for (const l of t.value) {
@@ -694,8 +714,8 @@ class Layout {
         }
         y -= 3;
         for (const l of t.details) {
-          y -= lineHeight(STYLES.statDetail);
-          this.drawLine(l, x + pad, y + 2, STYLES.statDetail);
+          y -= lineHeight(this.look.statDetail);
+          this.drawLine(l, x + pad, y + 2, this.look.statDetail);
         }
       });
     });
@@ -708,7 +728,7 @@ class Layout {
     const colour = (r: (typeof rows)[number]) => c(BAR_COLOURS[r.tone ?? "exchange"]);
     const sum = rows.reduce((a, r) => a + Math.max(0, r.permille), 0);
     const { swatch, labelW, barW, gap } = BARS;
-    const lh = lineHeight(STYLES.bold);
+    const lh = lineHeight(this.look.bold);
     // A few bars stay on one page: the answer is read as a whole, never two rows here and the
     // third over the page. The strip above the rows belongs to them: it never ends a page with its
     // rows over the leaf (the short report's strip stood above empty space).
@@ -731,7 +751,7 @@ class Layout {
       this.y -= h + 7;
     }
     for (const [k, r] of rows.entries()) {
-      const labels = this.type.wrap(r.label, STYLES.bold.face, STYLES.bold.size, labelW - swatch);
+      const labels = this.type.wrap(r.label, this.look.bold.face, this.look.bold.size, labelW - swatch);
       const names = this.barNames(r.detail);
       // The last row takes the words under the bars with it: a caption never opens a page alone.
       this.ensure(heights[k]! + (k === rows.length - 1 ? key : 0));
@@ -741,15 +761,15 @@ class Layout {
       this.rect(MARGIN.left, base - 1, 7, 7, colour(r));
       // A row is read as one line: the outcome, its share, then its names.
       const row = this.tags.add("P");
-      this.tags.as(row, () => labels.forEach((l, k) => this.drawLine(l, MARGIN.left + swatch, base - k * lh, STYLES.bold)));
+      this.tags.as(row, () => labels.forEach((l, k) => this.drawLine(l, MARGIN.left + swatch, base - k * lh, this.look.bold)));
       const bx = MARGIN.left + labelW + gap;
       this.rect(bx, base - 1, barW, 7, BAR_TRACK);
       const w = Math.max(r.permille > 0 ? 1.5 : 0, (barW * Math.min(1000, r.permille)) / 1000);
       if (w > 0) this.rect(bx, base - 1, w, 7, colour(r));
-      const share = this.type.wrap(r.share, STYLES.bold.face, STYLES.bold.size, this.width)[0];
-      if (share) this.tags.as(row, () => this.drawLine(share, bx + barW + gap, base, STYLES.bold));
+      const share = this.type.wrap(r.share, this.look.bold.face, this.look.bold.size, this.width)[0];
+      if (share) this.tags.as(row, () => this.drawLine(share, bx + barW + gap, base, this.look.bold));
       this.tags.as(row, () => {
-        names.lines.forEach((d, i) => this.drawLine(d, bx + names.x, base - names.down - i * lineHeight(STYLES.small), STYLES.small));
+        names.lines.forEach((d, i) => this.drawLine(d, bx + names.x, base - names.down - i * lineHeight(this.look.small), this.look.small));
       });
       this.y = top - heights[k]!;
     }
@@ -760,9 +780,9 @@ class Layout {
   private barNames(detail: string): { lines: Line[]; x: number; down: number } {
     const under = this.width - BARS.labelW - BARS.gap;
     if (!detail) return { lines: [], x: NAMES_X, down: 0 };
-    const { face, size } = STYLES.small;
+    const { face, size } = this.look.small;
     const beside = this.type.wrap(detail, face, size, under - NAMES_X);
-    return beside.length <= 2 ? { lines: beside, x: NAMES_X, down: 0 } : { lines: this.type.wrap(detail, face, size, under), x: 0, down: lineHeight(STYLES.bold) };
+    return beside.length <= 2 ? { lines: beside, x: NAMES_X, down: 0 } : { lines: this.type.wrap(detail, face, size, under), x: 0, down: lineHeight(this.look.bold) };
   }
 
   /** How tall `bars` draws its strip and each row (the same measures). */
@@ -775,7 +795,7 @@ class Layout {
       strip: rows.length > 1 && sum > 0 && rows.every((r) => r.permille < STRIP_WHOLE) ? 19 : 0,
       rows: rows.map((r) => {
         const names = this.barNames(r.detail);
-        return Math.max(this.textHeight(r.label, STYLES.bold, labelW - swatch), names.down + names.lines.length * lineHeight(STYLES.small)) + 5;
+        return Math.max(this.textHeight(r.label, this.look.bold, labelW - swatch), names.down + names.lines.length * lineHeight(this.look.small)) + 5;
       }),
     };
   }
@@ -787,13 +807,13 @@ class Layout {
 
   /** The height of a route's key when it is the block that follows (small text), else 0. */
   private keyHeight(b: Block | undefined): number {
-    return b?.kind === "text" && b.style === "small" ? this.textHeight(b.text, STYLES.small) + 6 : 0;
+    return b?.kind === "text" && b.style === "small" ? this.textHeight(b.text, this.look.small) + 6 : 0;
   }
 
   /** What the words under the answer's bars take, with the space above them, as drawn: with more
    * than that, a last row went over the page alone where it had room. */
   private underBars(b: Block | undefined): number {
-    return b?.kind === "text" && b.style === "small" ? BARS.below + this.textHeight(b.text, STYLES.small) : 0;
+    return b?.kind === "text" && b.style === "small" ? BARS.below + this.textHeight(b.text, this.look.small) : 0;
   }
 
   private textHeight(text: string, style: Style, width = this.width): number {
@@ -808,20 +828,20 @@ class Layout {
     const textX = MARGIN.left + 22 + 14;
     const width = this.width - (textX - MARGIN.left);
     const box = (p: RouteStep["point"]) =>
-      this.textHeight(p.name, STYLES.boxName, boxW - pad * 2 - bar) + (p.address ? this.textHeight(p.address, STYLES.cellMono, boxW - pad * 2 - bar) : 0) + pad * 2;
-    let h = this.textHeight(title, STYLES.h3) + 5;
+      this.textHeight(p.name, this.look.boxName, boxW - pad * 2 - bar) + (p.address ? this.textHeight(p.address, this.look.cellMono, boxW - pad * 2 - bar) : 0) + pad * 2;
+    let h = this.textHeight(title, this.look.h3) + 5;
     steps.forEach((step, i) => {
       h += box(step.point);
       if (i === steps.length - 1) return;
       const link = step.link;
       if (!link) {
-        h += Math.max(18, this.textHeight(step.gap ?? GAP_TEXT, STYLES.small, width) + 6);
+        h += Math.max(18, this.textHeight(step.gap ?? GAP_TEXT, this.look.small, width) + 6);
         return;
       }
-      const th = this.textHeight(`${link.amount} · ${link.what} (${link.basis})`, STYLES.cellStrong, width) + this.textHeight(`${link.when} · ${link.tx}`, STYLES.cellMono, width);
+      const th = this.textHeight(`${link.amount} · ${link.what} (${link.basis})`, this.look.cellStrong, width) + this.textHeight(`${link.when} · ${link.tx}`, this.look.cellMono, width);
       h += Math.max(30, th + 10);
     });
-    for (const n of notes) h += 3 + this.textHeight(n, STYLES.small);
+    for (const n of notes) h += 3 + this.textHeight(n, this.look.small);
     return h;
   }
 
@@ -833,10 +853,10 @@ class Layout {
     const bar = 3;
     const arrowX = MARGIN.left + 22;
     const textX = arrowX + 14;
-    const nameStyle = STYLES.boxName;
-    const addrStyle = STYLES.cellMono;
-    this.ensure(lineHeight(STYLES.h3) * 2 + 40);
-    this.paragraph(title, STYLES.h3, MARGIN.left, this.width, "H4");
+    const nameStyle = this.look.boxName;
+    const addrStyle = this.look.cellMono;
+    this.ensure(lineHeight(this.look.h3) * 2 + 40);
+    this.paragraph(title, this.look.h3, MARGIN.left, this.width, "H4");
     this.y -= 5;
     steps.forEach((step, i) => {
       const names = this.type.wrap(step.point.name, nameStyle.face, nameStyle.size, boxW - pad * 2 - bar);
@@ -865,18 +885,18 @@ class Layout {
       const link = step.link;
       if (!link) {
         // A gap: the next row starts from another point.
-        const gapLines = this.type.wrap(step.gap ?? GAP_TEXT, STYLES.small.face, STYLES.small.size, this.width - (textX - MARGIN.left));
-        const gh = Math.max(18, gapLines.length * lineHeight(STYLES.small) + 6);
+        const gapLines = this.type.wrap(step.gap ?? GAP_TEXT, this.look.small.face, this.look.small.size, this.width - (textX - MARGIN.left));
+        const gh = Math.max(18, gapLines.length * lineHeight(this.look.small) + 6);
         this.ensure(gh + 30);
         this.page.drawLine({ start: { x: arrowX, y: this.y }, end: { x: arrowX, y: this.y - gh }, thickness: 0.8, color: MUTED, dashArray: [1, 3] });
-        this.tags.leaf("P", () => gapLines.forEach((l, k) => this.drawLine(l, textX, this.y - 4 - (k + 1) * lineHeight(STYLES.small) + 2, STYLES.small)));
+        this.tags.leaf("P", () => gapLines.forEach((l, k) => this.drawLine(l, textX, this.y - 4 - (k + 1) * lineHeight(this.look.small) + 2, this.look.small)));
         this.y -= gh;
         return;
       }
       const width = this.width - (textX - MARGIN.left);
-      const first = this.type.wrap(`${link.amount} · ${link.what} (${link.basis})`, STYLES.cellStrong.face, STYLES.cellStrong.size, width);
-      const second = this.type.wrap(`${link.when} · ${link.tx}`, STYLES.cellMono.face, STYLES.cellMono.size, width);
-      const th = first.length * lineHeight(STYLES.cellStrong) + second.length * lineHeight(STYLES.cellMono);
+      const first = this.type.wrap(`${link.amount} · ${link.what} (${link.basis})`, this.look.cellStrong.face, this.look.cellStrong.size, width);
+      const second = this.type.wrap(`${link.when} · ${link.tx}`, this.look.cellMono.face, this.look.cellMono.size, width);
+      const th = first.length * lineHeight(this.look.cellStrong) + second.length * lineHeight(this.look.cellMono);
       const ah = Math.max(30, th + 10);
       // An arrow stays with the box it points to.
       const next = steps[i + 1]!;
@@ -899,19 +919,19 @@ class Layout {
       let ty = from - (ah - th) / 2;
       this.tags.leaf("P", () => {
         for (const l of first) {
-          ty -= lineHeight(STYLES.cellStrong);
-          this.drawLine(l, textX, ty + lineHeight(STYLES.cellStrong) * 0.26, STYLES.cellStrong);
+          ty -= lineHeight(this.look.cellStrong);
+          this.drawLine(l, textX, ty + lineHeight(this.look.cellStrong) * 0.26, this.look.cellStrong);
         }
         for (const l of second) {
-          ty -= lineHeight(STYLES.cellMono);
-          this.drawLine(l, textX, ty + lineHeight(STYLES.cellMono) * 0.26, { ...STYLES.cellMono, color: MUTED });
+          ty -= lineHeight(this.look.cellMono);
+          this.drawLine(l, textX, ty + lineHeight(this.look.cellMono) * 0.26, { ...this.look.cellMono, color: MUTED });
         }
       });
       this.y = tip;
     });
     for (const n of notes) {
       this.y -= 3;
-      this.paragraph(n, STYLES.small);
+      this.paragraph(n, this.look.small);
     }
   }
 
@@ -925,7 +945,7 @@ class Layout {
 
   /** The key of a graph: each kind of point drawn, with its shape and colour. Returns its height. */
   private graphKey(kinds: GraphPicture["kinds"], x0: number, top: number, width: number, draw: boolean): number {
-    const style = STYLES.statDetail;
+    const style = this.look.statDetail;
     let x = x0;
     let y = top;
     const row = 12;
@@ -954,8 +974,8 @@ class Layout {
   /** What a graph on an upright page takes beside its picture: the space over it, its title, its key
    * and the words under it, with room for the line that says some of its words are left out. */
   private graphFixed(p: GraphPicture, caption: string[]): number {
-    const words = caption.reduce((a, t) => a + this.textHeight(t, STYLES.small) + 3, 0);
-    return lineHeight(STYLES.h2) + 24 + 30 + this.graphKey(p.kinds, 0, 0, this.width - 20, false) + words + 2 * lineHeight(STYLES.small) + 14 + 8;
+    const words = caption.reduce((a, t) => a + this.textHeight(t, this.look.small) + 3, 0);
+    return lineHeight(this.look.h2) + 24 + 30 + this.graphKey(p.kinds, 0, 0, this.width - 20, false) + words + 2 * lineHeight(this.look.small) + 14 + 8;
   }
 
   /** Whether a graph fits on what is left of this page at a size to read. */
@@ -969,9 +989,9 @@ class Layout {
   }
 
   private graphApart(title: string, p: GraphPicture, caption: string[], ordinal: number, turned: boolean, small: number) {
-    const captionH = (w: number) => caption.reduce((a, t) => a + this.type.wrap(t, STYLES.small.face, STYLES.small.size, w).length * lineHeight(STYLES.small) + 3, 0);
+    const captionH = (w: number) => caption.reduce((a, t) => a + this.type.wrap(t, this.look.small.face, this.look.small.size, w).length * lineHeight(this.look.small) + 3, 0);
     const pad = 10;
-    const titleH = lineHeight(STYLES.h2) + 24;
+    const titleH = lineHeight(this.look.h2) + 24;
     let scale = this.graphScale(p);
     if (scale > GRAPH_INLINE) scale += small * (GRAPH_INLINE - scale);
     if (turned) {
@@ -1001,9 +1021,9 @@ class Layout {
     const keyH = this.graphKey(p.kinds, 0, 0, this.width - pad * 2, false);
     const h = p.height * scale + pad * 3 + keyH;
     this.space(14);
-    this.ensure(titleH + h + said.reduce((a, t) => a + this.type.wrap(t, STYLES.small.face, STYLES.small.size, this.width).length * lineHeight(STYLES.small) + 3, 0));
+    this.ensure(titleH + h + said.reduce((a, t) => a + this.type.wrap(t, this.look.small.face, this.look.small.size, this.width).length * lineHeight(this.look.small) + 3, 0));
     this.headingPages[ordinal] = this.pages.length;
-    this.paragraph(title, STYLES.h2, MARGIN.left, this.width, "H3");
+    this.paragraph(title, this.look.h2, MARGIN.left, this.width, "H3");
     this.rule(this.y - 2.5, RULE, 0.6);
     this.y -= 10;
     const top = this.y;
@@ -1012,7 +1032,7 @@ class Layout {
     this.tags.figure(this.page, [title, ...said].join(" "), [MARGIN.left, top - h, MARGIN.left + this.width, top], () => this.graphPicture(p, words, scale, top, h, keyH, pad, amount, name, rest));
     this.y = top - h - 5;
     for (const t of said) {
-      this.paragraph(t, STYLES.small);
+      this.paragraph(t, this.look.small);
       this.y -= 3;
     }
     this.y -= 6;
@@ -1065,8 +1085,8 @@ class Layout {
     const scale = Math.min(this.width / pw, 330 / ph);
     const w = pw * scale;
     const h = ph * scale;
-    this.ensure(lineHeight(STYLES.h3) + h + 40);
-    this.paragraph(title, STYLES.h3, MARGIN.left, this.width, "H4");
+    this.ensure(lineHeight(this.look.h3) + h + 40);
+    this.paragraph(title, this.look.h3, MARGIN.left, this.width, "H4");
     this.y -= 5;
     const left = MARGIN.left + (this.width - w) / 2;
     this.tags.figure(this.page, [title, ...caption].join(" "), [left, this.y - h, left + w, this.y], () =>
@@ -1074,7 +1094,7 @@ class Layout {
     );
     this.y -= h + 5;
     for (const t of caption) {
-      this.paragraph(t, STYLES.small);
+      this.paragraph(t, this.look.small);
       this.y -= 3;
     }
     this.y -= 6;
@@ -1082,11 +1102,11 @@ class Layout {
 
   /** The report's parts and the page each starts on. */
   private contents(items: { text: string; level: 1 | 2; ordinal: number }[]) {
-    const style = STYLES.normal;
+    const style = this.look.normal;
     const lh = lineHeight(style) + 2;
     this.space(8);
-    this.ensure(lineHeight(STYLES.h2) + lh * Math.min(items.length, 4) + 20);
-    this.paragraph("Contents", STYLES.h2, MARGIN.left, this.width, "H3");
+    this.ensure(lineHeight(this.look.h2) + lh * Math.min(items.length, 4) + 20);
+    this.paragraph("Contents", this.look.h2, MARGIN.left, this.width, "H3");
     this.rule(this.y - 2.5, RULE, 0.6);
     this.y -= 9;
     const toc = this.tags.add("TOC");
@@ -1106,7 +1126,7 @@ class Layout {
           const from = MARGIN.left + indent + l.width + 5;
           const to = MARGIN.left + this.width - numW - 5;
           if (to > from) this.page.drawLine({ start: { x: from, y: base + 1 }, end: { x: to, y: base + 1 }, thickness: 0.6, color: RULE, dashArray: [0.6, 2.6] });
-          this.drawLine(this.type.wrap(num, "bold", style.size, 10_000)[0] ?? { runs: [], width: 0 }, MARGIN.left + this.width - numW, base, STYLES.bold);
+          this.drawLine(this.type.wrap(num, "bold", style.size, 10_000)[0] ?? { runs: [], width: 0 }, MARGIN.left + this.width - numW, base, this.look.bold);
         }),
       );
     }
@@ -1117,10 +1137,10 @@ class Layout {
     const labelW = 118;
     const gap = 10;
     for (const row of rows) {
-      const vStyle = row.mono ? STYLES.valueMono : STYLES.value;
-      const labels = this.type.wrap(row.label, STYLES.label.face, STYLES.label.size, labelW);
+      const vStyle = row.mono ? this.look.valueMono : this.look.value;
+      const labels = this.type.wrap(row.label, this.look.label.face, this.look.label.size, labelW);
       const values = this.type.wrap(row.value || "–", vStyle.face, vStyle.size, this.width - labelW - gap);
-      const lh = Math.max(lineHeight(STYLES.label), lineHeight(vStyle));
+      const lh = Math.max(lineHeight(this.look.label), lineHeight(vStyle));
       // Short rows stay on one page; long ones (a path) continue on the next.
       this.ensure(Math.min(lh * Math.max(labels.length, values.length), lh * 4));
       // A row is read as its name, then its value: the two columns are drawn line by line.
@@ -1131,7 +1151,7 @@ class Layout {
         const base = this.y + lh * 0.28;
         const l = labels[i];
         const v = values[i];
-        if (l) this.tags.as(name, () => this.drawLine(l, MARGIN.left, base, STYLES.label));
+        if (l) this.tags.as(name, () => this.drawLine(l, MARGIN.left, base, this.look.label));
         if (v) this.tags.as(value, () => this.drawLine(v, MARGIN.left + labelW + gap, base, vStyle));
       }
       this.y -= 1.8;
@@ -1145,9 +1165,9 @@ class Layout {
     const pad = 4;
     const total = columns.reduce((a, col) => a + col.width, 0);
     const lines = (text: string, i: number, style: Style) => this.type.wrap(text, style.face, style.size, (columns[i]!.width / total) * this.width - pad * 2).length;
-    const head = Math.max(...columns.map((col, i) => lines(col.title, i, STYLES.cellHead)));
-    const first = Math.max(1, ...columns.map((col, i) => lines(rows[0]?.[i] ?? "", i, col.mono ? STYLES.cellMono : col.strong ? STYLES.cellStrong : STYLES.cell)));
-    return (head + Math.min(Math.max(3, first), 24)) * lineHeight(STYLES.cell) + pad * 4;
+    const head = Math.max(...columns.map((col, i) => lines(col.title, i, this.look.cellHead)));
+    const first = Math.max(1, ...columns.map((col, i) => lines(rows[0]?.[i] ?? "", i, col.mono ? this.look.cellMono : col.strong ? this.look.cellStrong : this.look.cell)));
+    return (head + Math.min(Math.max(3, first), 24)) * lineHeight(this.look.cell) + pad * 4;
   }
 
   private table(columns: { title: string; width: number; mono?: boolean; right?: boolean; strong?: boolean }[], rows: string[][], key = 0) {
@@ -1155,9 +1175,9 @@ class Layout {
     const total = columns.reduce((a, col) => a + col.width, 0);
     const widths = columns.map((col) => (col.width / total) * this.width);
     const xs = widths.map((_, i) => MARGIN.left + widths.slice(0, i).reduce((a, w) => a + w, 0));
-    const lh = lineHeight(STYLES.cell);
+    const lh = lineHeight(this.look.cell);
     const cellLines = (text: string, i: number, style: Style) => this.type.wrap(text, style.face, style.size, widths[i]! - pad * 2).map((line) => ({ line, style }));
-    const header = columns.map((col, i) => cellLines(col.title, i, STYLES.cellHead));
+    const header = columns.map((col, i) => cellLines(col.title, i, this.look.cellHead));
     const headerH = Math.max(...header.map((l) => l.length)) * lh + pad * 2;
     // The header is the table's first row once; said again on a later page it is for the eye.
     let headed: Tag | null = null;
@@ -1169,7 +1189,7 @@ class Layout {
         const draw = () =>
           lines.forEach(({ line }, k) => {
             const x = columns[i]!.right ? xs[i]! + widths[i]! - pad - line.width : xs[i]! + pad;
-            this.drawLine(line, x, this.y - pad - (k + 1) * lh + lh * 0.28, STYLES.cellHead);
+            this.drawLine(line, x, this.y - pad - (k + 1) * lh + lh * 0.28, this.look.cellHead);
           });
         if (again) this.tags.apart(draw);
         else this.tags.as(this.tags.inside(tr, () => this.tags.add("TH")), draw);
@@ -1178,12 +1198,12 @@ class Layout {
     };
     const rowCells = (row: string[]) => columns.map((col, i) => {
       const text = row[i] ?? "";
-      const style = col.mono ? STYLES.cellMono : STYLES.cell;
+      const style = col.mono ? this.look.cellMono : this.look.cell;
       if (!col.strong) return { lines: cellLines(text, i, style), right: !!col.right };
       // The name in bold, what says more about it under it, quieter.
       const cut = text.indexOf("\n");
       const head = cut < 0 ? text : text.slice(0, cut);
-      return { lines: [...cellLines(head, i, STYLES.cellStrong), ...(cut < 0 ? [] : cellLines(text.slice(cut + 1), i, STYLES.cellMuted))], right: !!col.right };
+      return { lines: [...cellLines(head, i, this.look.cellStrong), ...(cut < 0 ? [] : cellLines(text.slice(cut + 1), i, this.look.cellMuted))], right: !!col.right };
     });
     // The header stays with the first row, never alone at the foot of a page.
     this.ensure(this.tableStart(columns, rows) + (rows.length === 1 ? key : 0));
@@ -1241,7 +1261,7 @@ class Layout {
     const bar = 3.5;
     const pad = 8;
     const inner = this.width - bar - pad * 2;
-    const titleStyle: Style = { ...STYLES.noteTitle, color: c(tone.text) };
+    const titleStyle: Style = { ...this.look.noteTitle, color: c(tone.text) };
     const lines: { line: Line; style: Style }[] = [
       ...(title ? this.type.wrap(title, titleStyle.face, titleStyle.size, inner).map((line) => ({ line, style: titleStyle })) : []),
       ...this.type.wrap(text.trimEnd() || "(empty)", body.face, body.size, inner).map((line) => ({ line, style: body })),
@@ -1267,14 +1287,15 @@ class Layout {
 
   /** The report's last words, small: on the page it ends on, whichever way that page lies. */
   closing(text: string) {
-    this.held = this.y - this.textHeight(text, STYLES.small) >= MARGIN.bottom;
-    this.paragraph(text, STYLES.small);
+    // A word on the file, not on the trace: small, so that it opens no page of its own.
+    this.held = this.y - this.textHeight(text, TIGHT.small) >= MARGIN.bottom;
+    this.paragraph(text, TIGHT.small);
     this.held = false;
   }
 
   /** On every page: the running head (after the cover page), the footer line and the page number. */
   furniture(title: string, footer: string) {
-    const style = STYLES.footer;
+    const style = this.look.footer;
     const lh = lineHeight(style);
     const prev = this.page;
     this.pages.forEach((page, i) => {
@@ -1283,11 +1304,11 @@ class Layout {
       this.page = page;
       if (!(i === 0 && this.covered)) {
         const y = ph - 30;
-        const brand = this.type.wrap("OpenChainTrail", "bold", STYLES.running.size, w)[0]!;
+        const brand = this.type.wrap("OpenChainTrail", "bold", this.look.running.size, w)[0]!;
         this.page.drawCircle({ x: MARGIN.left + 3, y: y + 2.6, size: 3, color: TRAIL });
-        this.drawLine(brand, MARGIN.left + 10, y, STYLES.running);
-        const name = this.type.wrap(title, "regular", STYLES.running.size, w - brand.width - 30)[0];
-        if (name) this.drawLine(name, MARGIN.left + w - name.width, y, { ...STYLES.running, face: "regular", color: MUTED });
+        this.drawLine(brand, MARGIN.left + 10, y, this.look.running);
+        const name = this.type.wrap(title, "regular", this.look.running.size, w - brand.width - 30)[0];
+        if (name) this.drawLine(name, MARGIN.left + w - name.width, y, { ...this.look.running, face: "regular", color: MUTED });
         page.drawLine({ start: { x: MARGIN.left, y: y - 7 }, end: { x: MARGIN.left + w, y: y - 7 }, thickness: 0.5, color: RULE });
       }
       const num = `Page ${i + 1} of ${this.pages.length}`;
@@ -1326,7 +1347,7 @@ async function pass(doc: ReportDoc, files: FontFiles, known: number[] | null) {
   for (const b of doc.blocks)
     if (b.kind === "image" && !images.has(b.png)) images.set(b.png, b.format === "jpeg" ? await pdf.embedJpg(b.png) : await pdf.embedPng(b.png));
   const type = new Typesetter(faces);
-  const layout = new Layout(pdf, type, known, images);
+  const layout = new Layout(pdf, type, known, images, doc.tight ? TIGHT : STYLES);
   doc.blocks.forEach((b, i) => layout.block(b, doc.blocks, i));
   layout.flush();
   const escaped = type.escaped;

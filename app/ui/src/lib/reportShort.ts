@@ -30,6 +30,7 @@ import {
   nameNotChecked,
   finishReport,
   importedBlocks,
+  noteBlocks,
   lookalikeBlocks,
   lookBlocks,
   madeWithMeta,
@@ -169,7 +170,8 @@ export function shortRequestBlocks(t: Trace, services: number, one = false): Blo
   const leads = t.leads
     .map((l, i) => ({ l, i }))
     .filter((x) => leadCanBeAsked(t, x.i))
-    .sort((a, b) => byEquivDesc(a.l, b.l));
+    // Past a possible payout chain it may be another person's payment: asked after the others.
+    .sort((a, b) => Number(a.l.pastChain ?? false) - Number(b.l.pastChain ?? false) || byEquivDesc(a.l, b.l));
   const out: Block[] = [{ kind: "heading", level: 2, text: "Who to ask for records" }];
   const columns = [
     { title: "Service and how it is known", width: 0.24, strong: true },
@@ -267,6 +269,27 @@ export const SHORT_GUIDE = [
 export const SHORT_GUIDE_BRIEF = [
   "Leads are leads, not proof: a name on an address is a label or an inference, as stated beside it, and an allocated amount is a share under the trace's rule. This is the short version: the full report (Export, “Save full report (PDF)”) holds every lead, transfer and rule and the check of the facts. Hand both over where you can.",
 ];
+
+/** The most characters of one note the short report prints, and the most notes: the rest is in the full
+ * report, and it says so. */
+export const SHORT_NOTE_MAX = 400;
+export const SHORT_NOTES = 3;
+
+/** The notes the person chose to print, as far as two pages hold them. */
+function shortNotes(t: Trace, ctx: TraceContext): Block[] {
+  const all = noteBlocks(t, ctx);
+  const notes = all.filter((b) => b.kind === "note");
+  const cut = notes.slice(0, SHORT_NOTES).map((b) => {
+    const letters = [...b.text.trim()];
+    return letters.length > SHORT_NOTE_MAX ? { ...b, text: `${letters.slice(0, SHORT_NOTE_MAX).join("").trimEnd()}… (the rest is in the full report)` } : b;
+  });
+  const left = notes.length - cut.length;
+  return [
+    ...all.filter((b) => b.kind === "heading"),
+    ...cut,
+    ...(left > 0 ? [{ kind: "text", style: "small", text: `${formatInt(left)} more note${left === 1 ? " is" : "s are"} in the full report.` } as Block] : []),
+  ];
+}
 
 /** The short report on one trace. */
 export function shortReport(
@@ -403,6 +426,7 @@ export function shortReport(
   // A look-alike address at the start (ADR-0059) is a caution a reader must not miss: the fact,
   // both addresses, the inferred reading and its limits; the list of movements is in the full report.
   blocks.push(...lookalikeBlocks(t).filter((b) => b.kind !== "list"));
+  blocks.push(...shortNotes(t, ctx));
   if (!fit.guideFirst) blocks.push(...guide);
   // Only the answer's own box may go over a page with its bars: a warning does so only as the last resort.
   const answer = blocks.findIndex((b) => b.kind === "callout" && b.tone === "info");

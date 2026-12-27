@@ -128,7 +128,7 @@ export async function caseScenes(data: CaseReportData): Promise<Map<string, Scen
   return out;
 }
 
-/** A file name from words: "chaintrail-case-exchange-hack-2026-….pdf". */
+/** A file name from words: "OpenChainTrail-case-exchange-hack-2026-….pdf". */
 export function reportFileName(parts: string[], extension: "pdf" | "html" | "xlsx"): string {
   return `${(isDemo() ? ["DEMO", ...parts] : parts)
     .join("-")

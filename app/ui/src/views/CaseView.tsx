@@ -27,7 +27,7 @@ function itemRoute(chain: Chain, target: Annotation["target"], item: string): Ro
   return target === "address" ? { page: "aaddress", chain, address: item } : { page: "atx", chain, hash: item };
 }
 
-/** A file name from the case title: "chaintrail-case-exchange-hack.json". */
+/** A file name from the case title: "OpenChainTrail-case-exchange-hack.json". */
 function exportName(c: CaseFile): string {
   const slug = c.title
     .toLowerCase()
@@ -35,7 +35,7 @@ function exportName(c: CaseFile): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 40);
-  return `chaintrail-case-${slug || c.id}.json`;
+  return `OpenChainTrail-case-${slug || c.id}.json`;
 }
 
 /** "Pick up where you left off": the saved trace last open in the case, the traces that are

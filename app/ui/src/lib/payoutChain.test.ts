@@ -64,6 +64,23 @@ describe("possibly a service's payout chain (ADR-0098)", () => {
     expect(storyAnswer(all).headline).toMatch(/^99\.19% went on through what is possibly.* 85\.43% of the traced amount to addresses labelled or detected as exchanges/);
   });
 
+  it("the records request lists what lies past the run apart, at the end", async () => {
+    const { requestBlocks, PAST_CHAIN_HEADING } = await import("./reportParts");
+    const services = t.leads.map((l, i) => ({ l, i })).filter(({ l }) => l.kind.kind === "endpoint" && l.address);
+    const first = services[0]!.i;
+    const some = { ...t, leads: t.leads.map((l, i) => ({ ...l, pastChain: i !== first })) };
+    const main = JSON.stringify(requestBlocks(some));
+    const later = JSON.stringify(requestBlocks(some, null, "past_chain"));
+    expect(main).toContain(t.leads[first]!.address!);
+    expect(main).not.toContain("Past a possible payout chain: may be another person's payment");
+    expect(main).toContain(PAST_CHAIN_HEADING);
+    expect(later).toContain("Past a possible payout chain: may be another person's payment");
+    // Every one of them past it: there is no other to ask first, and no second table.
+    const all = { ...t, leads: t.leads.map((l) => ({ ...l, pastChain: true })) };
+    expect(requestBlocks(all, null, "past_chain")).toEqual([]);
+    expect(requestBlocks(all).some((b) => b.kind === "table")).toBe(true);
+  });
+
   it("says nothing of a trace without one, or backward", () => {
     expect(payoutChainNotes(fromBtc(plain as unknown as TraceView))).toEqual([]);
     expect(payoutChainNotes({ ...t, direction: "backward" })).toEqual([]);
