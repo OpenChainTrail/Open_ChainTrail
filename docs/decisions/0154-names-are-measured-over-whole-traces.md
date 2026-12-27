@@ -44,7 +44,13 @@ papers that describe a wallet as a person's own.
 - Labels made by hand from "labels the built-in packs hold" cannot be told apart by their notes. If one of them began with a court address, it still counts.
 - The documents can be wrong. An allegation is not a finding, and the second and third groups rest on a plaintiff's own tracing.
 
+- **The list grew once** (2026-12-27): 36 *stated* cases from filings read that day, *stated-031* to *071*, listed before the first was read. Five addresses
+  that only a tracing tool gives to the exchange keep their numbers and are no cases. The 11 on Ethereum are read in January: they take about 2 million
+  units of Alchemy's free monthly 30 million. The first run showed one label of ours to be wrong: *stated-038* is Binance US's, which its complaint
+  calls "Binance" for short.
+
 ## No longer independent
+- *stated-031, 035, 039, 055, 065, 066, 071* (2026-12-27): their missing names led to ADR-0159. *ordered-006* and *ordered-009* got their names from it unasked.
 - *stated-002, 003, 004, 005, 007, 008, 009* (2026-12-27): how these seven were paid on shaped the rule of ADR-0156: a service pays small
   groups of customers one payment after another, each out of the change of the one before, so their receivers are counted together. They say nothing
   for or against that rule; it was tested on other payments.

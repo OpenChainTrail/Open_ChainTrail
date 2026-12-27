@@ -31,7 +31,9 @@
 | Bitcoin check, two steps, long histories of a service | stopped by hand at 25 minutes | 4 min 41 s, passed |
 | Tron trace past an address over the limit, with keys | 154 s | 56 s |
 | The same without keys | about 330 s | 146 s |
+| The same in the app, without keys, with the notes it adds | 360 s, 371 requests | 174 s, 265 requests |
 | Its shortest check, by its plan | 8 to 25 minutes | 14 to 42 s with keys, 35 to 98 s without |
+| That check run live, without keys | - | 65 s, nothing wrong |
 
 The trace's result was the same in each run.
 

@@ -290,7 +290,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: fastrand | 2.5.0 | Apache-2.0 OR MIT | https://crates.io/crates/fastrand/2.5.0 | [954f335b8baf](#t-954f335b8baf), [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | Rust crate: fdeflate | 0.3.7 | MIT OR Apache-2.0 | https://crates.io/crates/fdeflate/0.3.7 | [4bf96504d6e8](#t-4bf96504d6e8), [77949ead506e](#t-77949ead506e) |
 | Rust crate: ff | 0.14.0 | MIT/Apache-2.0 | https://crates.io/crates/ff/0.14.0 | [954f335b8baf](#t-954f335b8baf), [a241ea2c0d63](#t-a241ea2c0d63) |
-| Rust crate: field-offset | 0.3.6 | MIT OR Apache-2.0 | https://crates.io/crates/field-offset/0.3.6 | [4bf96504d6e8](#t-4bf96504d6e8), [f4bc3f3c5bfd](#t-f4bc3f3c5bfd) |
+| Rust crate: field-offset | 0.3.8 | MIT OR Apache-2.0 | https://crates.io/crates/field-offset/0.3.8 | [4bf96504d6e8](#t-4bf96504d6e8), [f4bc3f3c5bfd](#t-f4bc3f3c5bfd) |
 | Rust crate: find-msvc-tools | 0.1.15 | MIT OR Apache-2.0 | https://crates.io/crates/find-msvc-tools/0.1.15 | [954f335b8baf](#t-954f335b8baf), [84e1bbfebd74](#t-84e1bbfebd74) |
 | Rust crate: flate2 | 1.1.11 | MIT OR Apache-2.0 | https://crates.io/crates/flate2/1.1.11 | [954f335b8baf](#t-954f335b8baf), [1b7402ea003f](#t-1b7402ea003f) |
 | Rust crate: fnv | 1.0.7 | Apache-2.0 / MIT | https://crates.io/crates/fnv/1.0.7 | [954f335b8baf](#t-954f335b8baf), [c48b7333c00b](#t-c48b7333c00b) |
@@ -8089,7 +8089,7 @@ SOFTWARE.
 <a id="t-4bf96504d6e8"></a>
 ### LICENSE-APACHE (4bf96504d6e8)
 
-Used by: fdeflate 0.3.7, field-offset 0.3.6, miniz_oxide 0.8.9, miniz_oxide 0.9.1, num-conv 0.2.2, pin-project-lite 0.2.19, raw-window-handle 0.6.2, simdutf8 0.1.5, sync_wrapper 1.0.2, tauri 2.13.1, tauri-build 2.8.1, tauri-codegen 2.8.1, tauri-macros 2.8.1, tauri-plugin-dialog 2.9.0, tauri-plugin-fs 2.8.0, tauri-runtime 2.13.1, tauri-runtime-wry 2.14.0, tauri-utils 2.11.1, time 0.3.55, time-core 0.1.9, time-macros 0.2.32, @tauri-apps/api 2.13.0
+Used by: fdeflate 0.3.7, field-offset 0.3.8, miniz_oxide 0.8.9, miniz_oxide 0.9.1, num-conv 0.2.2, pin-project-lite 0.2.19, raw-window-handle 0.6.2, simdutf8 0.1.5, sync_wrapper 1.0.2, tauri 2.13.1, tauri-build 2.8.1, tauri-codegen 2.8.1, tauri-macros 2.8.1, tauri-plugin-dialog 2.9.0, tauri-plugin-fs 2.8.0, tauri-runtime 2.13.1, tauri-runtime-wry 2.14.0, tauri-utils 2.11.1, time 0.3.55, time-core 0.1.9, time-macros 0.2.32, @tauri-apps/api 2.13.0
 
 ```text
 Apache License
@@ -8335,7 +8335,7 @@ THE SOFTWARE.
 <a id="t-f4bc3f3c5bfd"></a>
 ### LICENSE-MIT (f4bc3f3c5bfd)
 
-Used by: field-offset 0.3.6
+Used by: field-offset 0.3.8
 
 ```text
 MIT License

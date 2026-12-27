@@ -14,7 +14,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
 
 **Tracing**
 - "Verify facts" on Bitcoin ends when one of its two sources stops answering; before, it could run for more than 20 minutes (ADR-0160).
-- A Tron payment through a busy wallet is traced in about a third of the time, and "Report to hand over" there first checks the payment and the
+- A Tron payment through a busy wallet is traced in about half the time or less, and "Report to hand over" there first checks the payment and the
   address paid, in about a minute, and says so (ADR-0160).
 - Money that went through what is possibly a swap service is marked on every way on from there, and an end reached years later says so (ADR-0161).
 - A swap that paid another address says which one, with a link to trace on from it; a swap that could not be read is no longer "Sent to a contract" (ADR-0161).
@@ -25,6 +25,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - The arrow keys choose points without moving the graph; the legend is shown whole; points off the chosen route are easier to see.
 - The first thing to do stays in view under the Story, and an answer that ends at an unnamed wallet says that its owner could not be found out.
 - A damaged settings file can be set aside in Settings; an exported case file can leave out the name, addresses and account given for reports.
+- A Bitcoin deposit address is given its exchange's name more often: also where the exchange gathers into several wallets, or its known addresses are spent with it (ADR-0159).
 - Where no exchange is named, the answer says whom to tell and what to send; an end the trace did not follow carries no mark of certainty.
 - A paste that is no address or transaction id is told what is wrong with it ("63 characters, an id has 64"), and the trace form asks for
   the free Ethereum key as soon as that network is chosen.

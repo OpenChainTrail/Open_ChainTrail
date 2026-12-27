@@ -346,6 +346,11 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     BITCOIN_STEPS
                 ),
                 row!(
+                    "Deposit address named by what is spent with it: other addresses with the service's label, at least",
+                    DEPOSIT_NAMED_BY_ADDRESSES,
+                    "3.3a"
+                ),
+                row!(
                     "Named from an address spent with it: outputs of one value, fewer than",
                     SAME_WALLET_EQUAL_OUTPUTS,
                     BITCOIN_STEPS
