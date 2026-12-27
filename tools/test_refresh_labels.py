@@ -36,6 +36,12 @@ def named(n, start=1, entity="Acme"):
     return [(entity, address(i), {}) for i in range(start, start + n)]
 
 
+def ended(first, last):
+    """Acme's addresses of these numbers as its import tool writes the ones the list has no more."""
+    return [("Acme", address(i), {"listed_to": "2026-12-15", "confidence": "medium"})
+            for i in range(first, last + 1)]
+
+
 class Refresh(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.mkdtemp()
@@ -94,6 +100,22 @@ class Refresh(unittest.TestCase):
             row = self.go(pack("ex-acme", []), stage)
             self.assertIn("empty", row["why"])
             self.put_back()
+            # An exchange's tool keeps what the list has no more with its last date: cut short all the same.
+            row = self.go(pack("ex-acme", named(28) + ended(29, 40)), stage)
+            self.assertEqual(row["outcome"], "failed")
+            self.assertIn("12 addresses fewer than the 40 it had", row["why"])
+            self.put_back()
+
+    def test_a_list_that_replaces_its_addresses_is_not_cut_short(self):
+        # As Bitstamp's of 2026-12-27: 157 of 612 replaced, 665 listed. The old ones keep their name.
+        row = self.go(pack("ex-acme", named(28) + ended(29, 40) + named(14, 100), "2026-12-22"))
+        self.assertEqual((row["outcome"], row["why"]), ("changed", ""))
+        self.assertEqual(rl.count_words(row["changes"]),
+                         "14 added, 12 no longer listed (kept, with the last date)")
+        # Two of them are listed again a week later, as they were before.
+        row = self.go(pack("ex-acme", named(30) + ended(31, 40) + named(14, 100), "2026-12-29"))
+        self.assertEqual((row["outcome"], row["why"]), ("changed", ""))
+        self.assertEqual(rl.count_words(row["changes"]), "2 listed again")
 
     def test_a_pack_that_no_longer_parses_is_refused(self):
         self.assertEqual(self.go("not a pack")["outcome"], "failed")
@@ -142,19 +164,18 @@ class Refresh(unittest.TestCase):
         lower = named(39) + [("Acme", address(40), {"confidence": "low"})]
         many = named(40 + rl.LOOK_ADDED_MIN + 1)
         elsewhere = named(40) + [("Acme", address(500), {})]
-        ended = named(35) + [("Acme", address(i), {"listed_to": "2026-12-15", "confidence": "medium"})
-                             for i in range(36, 41)]
+        fewer = named(35) + ended(36, 40)
+        replaced = named(19) + ended(20, 40) + named(21, 100)
         for rows, why in ((renamed, "say something else"), (lower, "say something else"), (many, "at once"),
-                          (elsewhere, "Somebody there"), (ended, "no longer listed")):
+                          (elsewhere, "Somebody there"), (fewer, "5 addresses fewer than before"),
+                          (replaced, "21 of 40 addresses replaced at once")):
             row = self.go(pack("ex-acme", rows))
             self.assertEqual(row["outcome"], "handed over", why)
             self.assertIn(why, row["why"])
             self.put_back()
 
     def test_a_few_ended_listings_are_kept(self):
-        rows = named(38) + [("Acme", address(i), {"listed_to": "2026-12-15", "confidence": "medium"})
-                            for i in (39, 40)]
-        row = self.go(pack("ex-acme", rows))
+        row = self.go(pack("ex-acme", named(38) + ended(39, 40)))
         self.assertEqual((row["outcome"], row["why"]), ("changed", ""))
         self.assertEqual(rl.count_words(row["changes"]), "2 no longer listed (kept, with the last date)")
 
@@ -170,24 +191,38 @@ class Refresh(unittest.TestCase):
         self.assertEqual(self.go(pack("ex-acme", named(40), "2026-12-22"))["outcome"], "read again")
         self.assertIn("2026-12-22", self.text("ex-acme"))
 
-    def test_an_address_out_of_a_set_waits_and_is_pruned(self):
-        os.makedirs(os.path.join(self.out, "sets"))
-        with open(os.path.join(self.out, "sets", "s.bin"), "wb") as f:
-            f.write(b"".join(bytes.fromhex(address(i)[2:]) for i in (7000, 7001, 7005)))
-        self.write("deposits", '[pack]\nid = "deposits"\n[[set]]\nchain = "ethereum"\nfile = "s.bin"\n')
+    def a_set(self, entity, *numbers):
+        os.makedirs(os.path.join(self.out, "sets"), exist_ok=True)
+        with open(os.path.join(self.out, "sets", entity), "wb") as f:
+            f.write(b"".join(bytes.fromhex(address(i)[2:]) for i in numbers))
+        self.write("set-" + entity, f'[pack]\nid = "set-{entity}"\n[[set]]\nchain = "ethereum"\n'
+                                    f'entity = "{entity}"\nfile = "{entity}"\n')
         self.folder.keep()
-        grown = pack("ex-acme", named(40) + [("Acme", address(7001), {})])
+
+    def test_an_address_a_set_holds_under_the_same_name_stays_in_both(self):
+        self.a_set("Acme", 7000, 7001, 7005)
+        row = self.go(pack("ex-acme", named(40) + [("Acme 7", address(7001), {})]))
+        self.assertEqual((row["outcome"], row["why"]), ("changed", ""))
+        with open(os.path.join(self.out, "sets", "Acme"), "rb") as f:
+            self.assertEqual(len(f.read()), 60)
+
+    def test_an_address_a_set_gives_to_another_waits_and_is_pruned(self):
+        self.a_set("Acme", 7001)
+        self.a_set("Somebody", 7000, 7002)
+        grown = pack("ex-acme", named(40) + named(2, 7001))
         row = self.go(grown)
         self.assertEqual(row["outcome"], "handed over")
-        self.assertIn("address set", row["why"])
+        self.assertIn(f"1 new address(es) that an address set gives to somebody else, such as {address(7002)}: "
+                      "Acme here, Somebody there", row["why"])
         pruned = []
         write_sources, rl.sets.write_sources = rl.sets.write_sources, lambda out: None
         try:
             source = rl.Source("ex-acme", "Acme", ["ex-acme"], lambda c: self.write("ex-acme", grown), True)
-            row = rl.refresh(source, None, self.folder, "others", TODAY, pruned.append)
+            row = rl.refresh(source, None, self.folder, "others", TODAY, lambda *a: pruned.append(a))
         finally:
             rl.sets.write_sources = write_sources
-        self.assertEqual((row["outcome"], pruned), ("changed", [self.folder.out]))
+        program = ("ethereum", None, bytes.fromhex(address(7002)[2:]))
+        self.assertEqual((row["outcome"], pruned), ("changed", [(self.folder.out, {program})]))
 
     def test_the_report_cannot_be_steered_from_outside(self):
         rows = [{"id": "x", "title": "X", "outcome": "failed", "changes": {},

@@ -665,8 +665,8 @@ impl LabelIndex {
         sha3_hex(lines.concat().as_bytes())
     }
 
-    /// Number of labelled addresses (an address in a set and in a group counts twice; the
-    /// built-in packs hold none, a test keeps it so).
+    /// Number of labelled addresses (an address in a set and in a group counts twice; a test
+    /// keeps those of the built-in packs to a handful).
     pub fn len(&self) -> usize {
         self.by_address.len() + self.set_addresses()
     }
@@ -936,18 +936,45 @@ mod tests {
                 whole_set_is_found(&index, set, &records);
             }
         }
-        // No address is both in a set and in a pack's own list: the count of labelled
-        // addresses counts each once, and no two packs word the same address differently.
-        for address in index.by_address.keys() {
+        // An address in a set and in a pack's own list too has one name in both: the weekly refresh
+        // adds what an exchange newly lists and leaves the sets as they are (ADR-0062, addendum).
+        let mut twice = 0;
+        for (address, labels) in &index.by_address {
             let Some(key) = SetKey::of(address) else {
                 continue;
             };
-            assert!(
-                index.sets.iter().all(|s| !s.holds_key(&key)),
-                "{address} is in an address set and in a pack's list"
-            );
+            for set in index.sets.iter().filter(|s| s.holds_key(&key)) {
+                twice += 1;
+                assert!(
+                    labels
+                        .iter()
+                        .any(|l| one_name(&l.entity, &set.label.entity)),
+                    "{address} is {:?} in an address set and not in a pack's list: \
+                     tools/import_address_sets.py --prune",
+                    set.label.entity
+                );
+            }
         }
+        // The count of labelled addresses has them twice: far too few to change what it says.
+        assert!(
+            twice * 10_000 < index.len(),
+            "{twice}: tools/import_address_sets.py --prune"
+        );
         assert_eq!(index.len(), index.by_address.len() + index.set_addresses());
+    }
+
+    /// Whether two labels may mean one holder, as `same_name` in `tools/refresh_labels.py` has it:
+    /// a name's first word stands in the other ("Binance" and "Binance 14").
+    fn one_name(a: &str, b: &str) -> bool {
+        let words = |name: &str| -> Vec<String> {
+            name.to_lowercase()
+                .split(|c: char| !c.is_ascii_alphanumeric())
+                .filter(|w| !w.is_empty())
+                .map(String::from)
+                .collect()
+        };
+        let (a, b) = (words(a), words(b));
+        a.first().is_some_and(|w| b.contains(w)) || b.first().is_some_and(|w| a.contains(w))
     }
 
     /// A set that keeps the first bytes of each address: its sample is found, as itself, and an

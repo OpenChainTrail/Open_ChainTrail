@@ -66,6 +66,26 @@ class Notes(unittest.TestCase):
         })
         self.assertTrue(all(d == "2025-02-18" for d, _c, _a, _r in rows))
 
+    def test_what_is_the_victims_own(self):
+        # Parts as the notes word them.
+        for text in ("Victim", "Victim EOA", "Victim (Multisig)", "Victim's Safe Addr", "Victim? Theft 2025-12-08",
+                     "Another Victim?", "Deployer (Victim)", "Victim, Sends to a collector"):
+            self.assertTrue(it.calls_victim(text), text)
+        for text in ("Theft", "Theft from Victim 2", "Nexus Mutual Theft, sends to victim for gas",
+                     "Provides gas to Victims - Also is Unibright Hacker", "Receives from multiple known DPRK victims"):
+            self.assertFalse(it.calls_victim(text), text)
+
+    def test_a_victims_wallet_the_thief_used_is_not_called_the_thiefs(self):
+        # The stolen funds were gathered in one of the victim's own wallets: the note marks it as both, in
+        # this file or in another one.
+        with open(os.path.join(self.clone, it.FOLDER, "somebody.md"), "a") as f:
+            f.write("- 0xFB6916095ca1df60bB79Ce92cE3Ea74c37c5d359 - Victim\n")
+        os.makedirs(os.path.join(self.clone, "more-hacks-and-thefts"))
+        with open(os.path.join(self.clone, "more-hacks-and-thefts", "undated.md"), "w") as f:
+            f.write("- 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa - Victim Hot Wallet\n")
+        self.assertEqual([a for _d, _c, a, _r in it.read_notes(self.clone)],
+                         ["0x000000000000000000000000000000000000dead"])
+
     def test_a_note_without_one_date_is_skipped(self):
         with open(os.path.join(self.clone, it.FOLDER, "undated.md"), "w") as f:
             f.write(NOTE.replace("Date:: 2025-02-18", ""))

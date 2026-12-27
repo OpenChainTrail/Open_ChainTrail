@@ -52,8 +52,8 @@ MONTHS = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUS
           "NOVEMBER", "DECEMBER"]
 # An agency's own number for a seized asset, as it opens the asset's line.
 ASSET = re.compile(r"\b(\d{2}-[A-Z]{2,5}-\d{6}|\d{3}-\d{4}-\d{3}-\d{4})[:,] ")
-# "1:26-CV-04150", and the districts that write the kind first: "CV 26-15037-PGL".
-COURT_CASE = re.compile(r"COURT CASE NUMBER: ((?:[A-Z]{2} (?=\d))?[0-9A-Za-z:\-]+)")
+# What a notice gives as its court case number: all of it, up to the semicolon (`case_number`).
+COURT_CASE = re.compile(r"COURT CASE NUMBER: ?([^;]{0,60})(;?)")
 # The chain a notice states after an EVM address ("0x… on the Base Network"). An address a notice
 # places on a chain the app does not read is not taken; one with no chain stated is tried on Ethereum.
 STATED = re.compile(r"\s*on the ([A-Za-z0-9 ]{2,30}?) ?Network\b")
@@ -73,6 +73,16 @@ def last(pattern, text, end):
     for found in pattern.finditer(text, 0, end):
         pass
     return found
+
+
+def case_number(mark):
+    """The number in a COURT_CASE match, without a judge's initials or name behind it. Each district
+    writes it in its own way: "1:26-CV-04150", "CV 26-15037-PGL", "26 CR. 269 (JAV)", "2:26CR34 DBB"."""
+    said, end = mark.groups()
+    if not end:
+        raise ValueError(f"USAO: a court case number without an end (format changed?): {said[:20]}")
+    number = re.sub(r"\s*\([A-Z/ -]+\)$| [A-Z]{2,3}$|-[A-Z]{4,}$", "", said.strip()).replace(" -", "-").rstrip("- ")
+    return number if len(re.findall(r"\d", number)) > 2 else "without a number in the notice"
 
 
 def parse(agency, text, passed=None):
@@ -107,7 +117,7 @@ def parse(agency, text, passed=None):
                 continue
         if agency == "USAO":
             ref = last(COURT_CASE, text, a.start())
-            reference = f"court case {ref.group(1)}" if ref else None
+            reference = f"court case {case_number(ref)}" if ref else None
         else:
             ref = last(ASSET, text, a.start())
             reference = f"asset {ref.group(1)}" if ref else None

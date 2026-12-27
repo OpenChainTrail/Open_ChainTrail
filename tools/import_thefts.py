@@ -9,7 +9,10 @@ Korean groups: one file per theft, with a date and a list of addresses, each fol
 its part ("Victim", "Direct Theft", "Laundry", "Exch depo" …). Only the folder `hacks-and-thefts`
 is read, and only addresses whose part is one of THEFT_ROLES: the addresses the notes say took the
 stolen funds. Victims, exchange deposits, mixer withdrawals and laundering paths are not taken:
-victims must never be labelled, and the others are the author's inferences about services.
+victims must never be labelled, and the others are the author's inferences about services. An address
+that a line of any note calls the victim's own is not taken from another line either: a thief sometimes
+gathers what a victim held in one of the victim's own wallets, and the notes then mark that wallet as
+both (three such wallets stood in the pack until 2026-12-27).
 
 No victim is named: a group is called by the theft's date, never by the file's title. An EVM
 address is written without its chain in the notes, so it is labelled on Ethereum only, and only if
@@ -57,9 +60,29 @@ def role_of(text):
     return r if r in THEFT_ROLES else None
 
 
+def calls_victim(text):
+    """Whether a part says that the address itself is a victim's: "Victim", "Victim's Safe", "Deployer
+    (Victim)". "Sends to victim for gas" and "Theft from Victim 2" speak of a victim, not of the address."""
+    before = set()
+    for word in re.findall(r"[a-z]+", text.lower()):
+        if word in ("victim", "victims"):
+            return not before & {"to", "from", "for", "of"}
+        before.add(word)
+    return False
+
+
+def read_victims(clone):
+    """The addresses, in lower case, that a line of any note calls the victim's own."""
+    found = set()
+    for path in glob.glob(os.path.join(clone, "**", "*.md"), recursive=True):
+        with open(path, encoding="utf-8", errors="replace") as f:
+            found.update(m.group(1).lower() for m in map(LINE.match, f) if m and calls_victim(m.group(2)))
+    return found
+
+
 def read_notes(clone):
     """[(date, chain or "evm", address, role)], one per address and theft."""
-    out, seen = [], set()
+    out, seen, victims = [], set(), read_victims(clone)
     for path in sorted(glob.glob(os.path.join(clone, FOLDER, "*.md"))):
         with open(path, encoding="utf-8", errors="replace") as f:
             text = f.read()
@@ -71,7 +94,7 @@ def read_notes(clone):
             if not m:
                 continue
             role = role_of(m.group(2))
-            if role is None or OTHER_CHAIN.search(m.group(2)):
+            if role is None or OTHER_CHAIN.search(m.group(2)) or m.group(1).lower() in victims:
                 continue
             got = la.classify(m.group(1))
             if got is None:
@@ -95,7 +118,7 @@ MONTHS = ("january february march april may june july august september october n
 
 def read_fbi_lists(clone):
     """[(date, "evm", address, FBI_ROLE)] for lines whose part is exactly "FBI List"."""
-    out, seen = [], set()
+    out, seen, victims = [], set(), read_victims(clone)
     for path in sorted(glob.glob(os.path.join(clone, FOLDER, "*.md"))):
         with open(path, encoding="utf-8", errors="replace") as f:
             text = f.read()
@@ -108,7 +131,7 @@ def read_fbi_lists(clone):
             if not m or m.group(2).strip().lower() != FBI_ROLE or not m.group(1).startswith("0x"):
                 continue
             address = la.ethereum(m.group(1))
-            if address is not None and address not in seen:
+            if address is not None and address not in seen and address not in victims:
                 seen.add(address)
                 out.append((dates[0], "evm", address, FBI_ROLE))
     return out

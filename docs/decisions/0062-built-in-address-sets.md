@@ -52,7 +52,7 @@ the user's labels are reloaded.
    list ends in 2022: an address BitMEX made later is not in it, and the pack says so.
 8. **One label per address.** An address another built-in pack labels is left out of a set, and a
    test keeps it so: the count of labelled addresses counts each once, and no two packs word the
-   same address differently.
+   same address differently. (Under one name it may stand in both for a while: addendum of 2026-12-27.)
 9. **Compact sets (2026-12-19).** A set of tens of millions of addresses may keep only the first
    `key_bytes` bytes of each (8 or more, fewer than the whole: `ct_labels::SET_KEY_MIN`), sorted and
    each once like a whole set. A lookup compares those bytes of the address asked about. An address
@@ -73,3 +73,20 @@ the user's labels are reloaded.
 - The short-trace set and the measured error rates replay with the labels recorded in them and do
   not change.
 - Label lookups return owned or borrowed records (`Cow`), since a set's record is made when asked.
+
+## Addendum, 2026-12-27: an address may stand in a set and in a pack's list, under the same name
+Point 8 was written when every list was read by hand. Since then the exchanges' own lists are read every week
+([ADR-0106](0106-weekly-label-refresh-and-most-wanted-list.md)), and an exchange now and then publishes an address that a set
+already names: eight of the 208 new addresses in Bitstamp's list of 2026-12-27 were in `walletexplorer-published-groups`,
+under the name Bitstamp. By point 8 each such week would write the set's file again, and that costs more than it gives:
+- the repository keeps every version of a set's file whole, up to 23 MB for one address;
+- an installed copy that fetches the weekly label file passes over a pack whose set is not the one installed with it
+  ([ADR-0130](0130-weekly-label-file.md)), so it would get no more corrections of that pack until the next version;
+- and because a set changes, the week's labels waited for a person to read them.
+
+So an address may stand in both **where both name the same holder**. The exchange's own list comes first in every look-up,
+as the stronger label, so what a person reads is the same as if the set did not hold the address. Where the two name different
+holders, nothing changes: a person reads it first, and the address leaves the set (that address only).
+`tools/import_address_sets.py --prune` still takes out every address that is in both. It is run before a release, when the sets
+are written again anyway. The test in `ct-labels` holds both parts: the same holder's name, and fewer than one address in ten
+thousand counted twice.

@@ -26,7 +26,8 @@ already (ADR-0044 point 3); the rest publish nothing. Two allowed sources had no
    404, means "no file" and the month before is read. Any other refusal still stops the source.
 3. `tools/import_address_sets.py --prune` applies ADR-0062's rule again after a pack grows: an address
    a pack lists leaves every set that held it (file, count, hash, sample and the pack's stated total
-   rewritten by the tool). An address is in a set or a list, never both.
+   rewritten by the tool). An address is in a set or a list, never both. (Since 2026-12-27 it may be in
+   both under one name until the next release: ADR-0062, addendum.)
 4. **An exchange's statement in a court record** is labelled with `basis = "entity_published"` (the
    words are the exchange's), at **Medium** (one statement of a past date, not a list the exchange
    keeps current), with `as_of` the statement's date and a caution that says so. The pack is written by
