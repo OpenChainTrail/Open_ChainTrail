@@ -391,6 +391,7 @@ tron = [
 entity = "Stolen funds, D.D.C. 1:24-cv-02828, first addresses the stolen funds went to"
 category = "hack"
 role = "address paragraph 34 and the next say the stolen funds were sent to"
+caution = "A US forfeiture complaint says stolen funds were sent to this address. That is an allegation, not a judgment, and it does not say who holds the keys."
 source = "https://regmedia.co.uk/2024/10/07/deribit_hack_court_documents.pdf"
 note = "Complaint filed 2024-10-04, paragraph 34 and after: the first address received the stolen currency, about 14 million dollars, and the other two about 9,109 ETH from it. Not defendant property themselves. An allegation, not a judgment."
 ethereum = [
@@ -579,4 +580,325 @@ note = "Complaint filed 2025-09-02: two unhosted wallets; the USDT is alleged to
 tron = [
     "TC66d59uus8AWhYDvAgWM55T8NRa7KNWAN",
     "TH4qXPSp3S5g3HnDr1pgnEq4XAoJh7McvZ",
+]
+
+[[group]]
+entity = "Bitcoin taken from Silk Road (S.D.N.Y. 14 Cr. 68)"
+category = "hack"
+role = "address that held bitcoin taken from the Silk Road market"
+caution = "An affidavit filed in a US court says this address held bitcoin taken from the Silk Road market by fraud. That is an allegation, not a judgment, and it does not say who holds the keys."
+source = "https://www.justice.gov/usao-sdny/file/1550981/dl"
+note = "Affidavit in S.D.N.Y. 14 Cr. 68 (filed 2022-11-07), paragraph 19 and its footnotes 3 to 8: addresses that held the 50,000 BTC taken from the Silk Road market in September 2012, as they were moved until 2020. The person is not named here. An allegation, not a judgment."
+bitcoin = [
+    "12hkgmdqps76Bp3e466c2DTGDfg8tKRGLM",
+    "1P1ik9HkCNSs7Zmgc3LzEN72X1Egwm9Chb",
+    "1DwCny29uDhpmd8Mz4hKudwmrSGBdUvrtL",
+    "13143TYGMgJcGy9KKkL1Y4qnDgTFUF4rMF",
+    "1LDP78Ft3xKwf94jhsxxZjrvA3SGfstQz3",
+    "15cXYu6VWS1qSPf1881pb56CspvNWZDZQf",
+    "1Fqwi5e7wYkdVX5oYE71eJWvTvZYDQ1hsh",
+    "1PjYjjmAYgvcenKAJySCJsS6x8jpVt3XcZ",
+    "1HcEy9PTUHoNy36tsgnJZguacezonPSinL",
+    "162htXpoThKJEY9pSBfeG3fA4Z3DMkiLWY",
+    "1LoujFHrshc4Zej8nxFPFmMEdan67gvrSa",
+    "13GdXePufLt9DipRa5AvG18xLcFNN7TrJY",
+    "1L6QDHZVHnvPnEuF2pzmMPr1N3pz5iH8eU",
+    "16k4aE6mPk7SWqcibBRxLyYp1Q9ozBJ3xg",
+    "1NGzLd3LpDitb5sWihhwrEyhGmnfj3ajUD",
+    "1N6xxifiiGxonvNAdzZs8M1NNAYNVwPUqq",
+    "17abSYoj9A7JJU5iqAGcPX74jzL9ELA6Ek",
+    "1GSNd5FcMB3NWbfkvJG2cq5NW1vA7cz3yF",
+    "1DJ8GNR2N8ZFyd5dsNYcA7qF7cqbRksAZZ",
+    "1BqcwhKevdBKeos72b8E32Swjrp4iDVnjP",
+    "18Y8RM9TxunRLmw5MMD4mzY8Q9cYdPivm6",
+    "14j6jLececs66ZQ8ew6vTFNiEn2NupacWJ",
+    "19Mz2o9RDABT74SA9njZqMtJXKEzj2qUoH",
+    "1PzGnXGvoGGtCcGpqzkJHebZVgM48VL2x4",
+    "39jzjt85tcRkqki6BeRzsD4FfF6BZKYQnR",
+    "bc1q9sh6544xls87x7skjzyfhkty4wq7z76vn7qzq9",
+    "1AM5xJLHAenvTdzRDh6rv5TUFJm84W4uvT",
+    "1KE2X6GeHPa4NMz22LCabdXHaL6Cva7GC5",
+    "17qwZ8jfXW9K1gcm1RQjiSjGu6vtJt4VzY",
+    "1EBLPT7vEn7Dm7k2JCJC8KNBtrF7n59wY7",
+    "18JY9iVh5zjRh95VTuZKmUEfFNXbu9NhkY",
+    "3DwBwG6khA63MSCgjrhBRRVpEBibbHuur9",
+    "bc1q5shngj24323nsrmxv99st02na6srekfctt30ch",
+    "bc1q2raxkmk55p000ggfa8euzs9fzq7p4cx4twycx7",
+    "bc1qfj4trvfnute2kkdfxssymq2p6ztj63r68j5d3t",
+    "bc1qam27vpg8ve5sd6m7xpz93eexwwm0c4yly9c7u3",
+    "bc1q9hv8dx3f5flg3gqc0uprel097yevkvklwzvcvt",
+    "bc1qkq4clu886qkgq5rtegesa7jt2lrp7yyujvl96t",
+    "bc1qh8srqerlu8m05za0949605fvfttknc9qrp23l4",
+    "bc1qwtdggnya06g68vnkyjf7l0lzt7nqz609cq7vt2",
+    "bc1qq7rnxtywgqjs0x57gv38y5al0tcanqg0nrj7zx",
+    "bc1qc6he83h5v0n6znh95detfnv093jftw3vquzgk8",
+    "bc1qnd8zru8xjukvnylv6aj7vjy7ltpzuept93eff2",
+    "bc1q95h6vkehyvnss820w85uz60pnv6qyfuhvtckw8",
+]
+
+[[group]]
+entity = "Defendant property, United States v. 113 Virtual Currency Accounts (D.D.C. 1:20-cv-00606)"
+category = "hack"
+role = "defendant property (list at the end of the complaint)"
+source = "https://www.justice.gov/opa/press-release/file/1253491/dl"
+note = "Complaint filed 2020-03-02: accounts alleged to hold funds from the theft at an exchange the complaint attributes to North Korean actors, and their laundering. Entries that another pack already names, and accounts given by number only, are not taken. An allegation, not a judgment."
+bitcoin = [
+    "113vSKMWvuM8Weee2neMScXqdtXFLvy8z7",
+    "12DCmGuX87aCzxCDneyAxZdVWapuza9UyR",
+    "12JSAKyUMFMFp2ao5Rqt3s3X4xrQMXMzkr",
+    "12urwZAF7JvdhiQcYVbNG7VtKP3165pPnf",
+    "13Bcq6AcWusG3YKsYadBRNwnfezUrhRDER",
+    "13u7zCciSC7yGKfe8qqvQxK7BnGiwpdAbQ",
+    "14jP1TjTjrFBVFKUMcGaPjGRHaWAK6QVr7",
+    "14umE3q9knsWKZhjPgLQyv4rrCNjfXpAuF",
+    "16RWbMVHvERVUjrh28rRugmrgeDW1nweoo",
+    "17PSv7hd2cvSmgMTFw8CA3hjdYtGWuPh98",
+    "18LX9wjgjDbmRZXYhDLzZWCQ3pkUGB6gFf",
+    "19RfkmQPS3wBF5XhjcZwnbpMkd96GoituJ",
+    "19V5YCatY8sfdNuskawrGmbrZEohLkqV3d",
+    "1Ax8m2gy1Ta6vQTMStnWdCh71oMX7Z4nen",
+    "1Bht2x8Y8tJLpXxqK9LX4ehtLNk6kh3FLk",
+    "1C3K6yYxr1xomotxkEbMLAcm3jVKDSyFBd",
+    "1C4hPundX3pBSiNbhkLpuLp246Ggc8gmwx",
+    "1C5S12fBSmeVedaEAqQzFf29H9hUucojPA",
+    "1JCWsAC86pokjDrvQsRWoU2jm9qA9Wc4qh",
+    "1K2FgtrdGk767RoLf8dN8tr5XsVc5st6RZ",
+    "1L5mPKvfKzGY2J99HtpoefxqbpLDxyMAZq",
+    "1LcsVyCd6yEyibDQS2WcxzTBT1iJGAqLhS",
+    "1MVkopW6PPWZtSAtP4295B6KfH93YKToZU",
+    "1Nmd7KBc3P6RgYcZ5n8ftdbw7z4jEzUSVj",
+    "1NMpPj2zUSPodncvZGp7owP2nttAgyFuY3",
+    "17UwTn7cVxu5ivkBnkPo83Gjtowi8dx75Q",
+    "1A3uGGvHFBauSmjZvdZFF6gjc8VSjgF7UY",
+    "1Bm659Wu5xVppUNRh7jKNFMboTbDepgmbm",
+    "18atn6kuyKzhnsWK554Uj6j1PAv3sPmx2p",
+    "18YNDeHouezsyxcvntohev9kANrMXiGBxr",
+    "1CD483mLYrMJwZF5drZnoPKSBbFTMSVvGf",
+    "1P8y7bj28tsq76anvKLgmhbbnTc1ZGcUVa",
+    "1Pa32FPFQJ5VdozwmMGE1ANNWVGB3XQJie",
+    "15pPmUErhTb8CaWF5x8iQggX3zK1y99ZN1",
+    "1EFWRRLUM3jy2poCpY7ALq2m7PPakyvns1",
+    "37JN1EDYCGYVabtofvyKKLtpA6uU3UBMLo",
+    "39PAYsdx2zi7GUhV71cx1zpp1N8495t58f",
+    "3ACmZQBNZsDDDs3UGoC6DeKMKHTe9RW1yu",
+    "3AUHHS4NQjJRAMbjdkeTdLDv9ZFeA9n1o3",
+    "3GAwA7PvLiHKjcmN2nsrHEpN7Qt9jwMQ4h",
+    "3HoJydELfq2kyZk9M6yug6CLQmYCS7FrJj",
+    "3M23QTysjRsfmJz4aDdc9RpaXjVZmbWKEt",
+    "3Nis34RW9uGV5mbovNidNNsxRTWwwqb1PS",
+    "bc1q39hkr7ta25e65d7u0pm09l99jvfny4lp3vam4q",
+    "17KS1C6DxViF68YaSAhWUrnaCtxzbMq7CB",
+    "1MP62xKDtbL79wQ8f8LbAg9dPpUHFTEVbJ",
+    "1GsAS3z7eG4Vw2QbyVqnR7cRQmpeRsCpt1",
+    "1K7cMd9RgwhThXi6VDu3Roti2W4241MLfG",
+    "1FhsTJ7hQKvpFXPRFFjsFPHQT4pQMQpgw1",
+    "1FzKR8XDmdrTRYfMcZRf3NPvSgyrUoG8kq",
+    "1AsHQhhCYwgd71cxnHA9a8dWeEh22ivdqn",
+    "1DZdJNQsEutzud3YX28DFXfzKVyEfoN8t2",
+    "1K83LzD1QR2iUVtHckFMUzzdF3xUhtNdYb",
+    "1DX3zJV4djK9CgCP48Ym3LEryq5RVdhWH8",
+    "1EFNjtGnJ7WohXd8L17NGA4N5osKRj98QN",
+    "1EU4tNd1RbhDCfkiQrtj6nfzxeRxRA9rBm",
+    "17Wx3A1tmiTnxJ9FAq7em1n6SxtXSG4r5F",
+    "1QBbEUUhG7CRJzJrSEnUvwrycYZzKB8YEq",
+    "1K1fa3ydmpWMuX8gWHk5W6gnVFX7nGQJsu",
+]
+ethereum = [
+    "0x8bdd991a7b8e2fe1bfcb6b19ac3cf3e146cba415",
+    "0xc4f9ee31626c8dee0ec02744732051e8b416e63e",
+    "0xa4b994f1ba984371ecca18556fe1531412d5c337",
+    "0x01facd1477e6df9e27fe9f0a459aaa0769c9af82",
+    "0x7175d1fa4461676ab8831483770ff84483f26501",
+    "0x93d8edbc42e547c571ce5af95f70c291d706925c",
+    "0xb35dff36ff3d686a63353fa01327f3ff4874cf21",
+    "0x81b34f7a426b31e77e875b8d00d830f8a5b044cb",
+    "0xfc3d6aee062c45b31e946ba49a7aa5addf1b53c6",
+    "0xbd72f2cfb28ed38b7cea94e26603983ce028c927",
+    "0xc137c3135eb8e94aa303d52c607296ba470e1a57",
+]
+
+[[group]]
+entity = "Hamas donation addresses (D.D.C. 25-sz-34)"
+category = "terrorist_financing"
+role = "address the affidavit says collected donations for Hamas"
+caution = "An affidavit for a US seizure warrant says this address collected donations for Hamas. That is an allegation, not a judgment, and it does not say who holds the keys."
+source = "https://storage.courtlistener.com/recap/gov.uscourts.dcd.281736/gov.uscourts.dcd.281736.6.0.pdf"
+note = "Affidavit for a seizure warrant of 2025, paragraphs 53 to 74: ten donation addresses given out by a fund-raising mailbox, and the wallet they were passed to. An allegation, not a judgment."
+tron = [
+    "TVp7a1r4FGNgWE2ViskhcfVYxbyZRvpvmv",
+    "TB6PG69uKdN6NJirx8PnV7mJMVh4XRZvzp",
+    "THeKAQbUnV58Hnt8WxwwXaC4EjzTquoVes",
+    "TL4MeyPRooqL9UhCiqAHww7u2pNYs6guJS",
+    "TSxBp5UrV7HDp7Zu5EJc1ijDWGWhwsfBFK",
+    "TTzRqud2nVZJUSahxspmqjTHZKmfj3d9Uc",
+    "TX8VZHoXwwGDvL75m7cZee1gyipac3p5PQ",
+    "TSWL3euRjZWXiFJgzuV9tYAGiwShtPWkZK",
+    "TWQTTSqorX2dqVYmVn8j1WNNaKgmL7ShkV",
+    "TYMRKshB4rMrr2UP3HF9AFM1PGjpFSKLHh",
+    "TA3aQxRwocYytqZBKqMPHPZT6pYvwGjLg1",
+]
+
+[[group]]
+entity = "Investment scam's payment addresses (D.D.C. 25-sz-52)"
+category = "scam"
+role = "address the affidavit says scammers gave out for payments"
+caution = "An affidavit for a US seizure warrant says scammers gave out this address to take payments. That is an allegation, not a judgment, and it does not say who holds the keys."
+source = "https://www.justice.gov/usao-dc/media/1419796/dl"
+note = "Affidavit for the seizure of a domain name, paragraphs 68 to 69: addresses given out in November 2025 to take victims' payments to a false investment site. An allegation, not a judgment."
+bitcoin = [
+    "bc1qzrtdna9d6eeavratvxld6qvkl9dwll06xakd4g",
+]
+ethereum = [
+    "0xc248c5db7fa467b2d5660e0ee648e60c2c5e24dc",
+]
+tron = [
+    "TM4ASkK7QEMbjTNbyNdfekzZnRdi9TZenn",
+]
+
+[[group]]
+entity = "Defendant property, N.D. Ill. 24 M 43"
+category = "scam"
+role = "property to be seized (seizure warrant)"
+source = "https://www.justice.gov/usao-ndil/media/1341831/dl"
+note = "Seizure warrant of 2024 with its affidavit: USDT at five addresses, alleged to come from a tech support and impersonation fraud. An allegation, not a judgment."
+ethereum = [
+    "0x1bdd6956015976209e34e5f47c574a0f2ca9bd87",
+    "0x7c214b43350b51b8c2b72c0c2b10b764fc9774c6",
+    "0xcf95f287e2856c34130b9d31859f3b2c29b45d50",
+    "0xb8c348f248ad0493ae2e6640d30ce3986413af23",
+    "0x9404a2cbd5e46b91e814909c49fa071f31c86b7d",
+]
+
+[[group]]
+entity = "Defendant property, D. Colo. 1:25-mc-00005"
+category = "scam"
+role = "property to be seized (seizure warrant)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.cod.240356/gov.uscourts.cod.240356.1.0_1.pdf"
+note = "Affidavit filed 2025-01-10: USDT alleged to be taken by a caller who posed as an exchange's support. An allegation, not a judgment."
+tron = [
+    "TTTA5YPSoFZTkSzKPwzEbcDJRo2HQG9AEJ",
+    "TPyXThfJJeYhCoyzDmtih9cHpxbHU92uUn",
+    "TKAiNaYevBfMZbMZFujK55PD8gbhhU1Sef",
+]
+
+[[group]]
+entity = "Defendant property, D. Mass. 1:26-cv-11117"
+category = "scam"
+role = "defendant property (affidavit, paragraph 2)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.mad.296988/gov.uscourts.mad.296988.1.1_2.pdf"
+note = "Affidavit for a forfeiture complaint of 2026: the USDT is alleged to be proceeds of an online investment fraud. An allegation, not a judgment."
+ethereum = [
+    "0x617b4c0ef2388e7a893c8c47eb4b6d97a1657610",
+    "0xdf22a5c33944dafa27d11799e62d8310b84bccba",
+]
+tron = [
+    "TXufJnjkkGpQ3o7KvQndf2D2nUCFeWtaJr",
+]
+
+[[group]]
+entity = "Defendant property, D. Vt. 2:24-mj-00093"
+category = "scam"
+role = "property to be seized (seizure warrant)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.vtd.37830/gov.uscourts.vtd.37830.1.2.pdf"
+note = "Affidavit filed 2024-08-29: the USDT is alleged to be proceeds of an online investment fraud. An allegation, not a judgment."
+ethereum = [
+    "0x90e16e6fbaafd644ea9020b7b49df08da90118b8",
+]
+
+[[group]]
+entity = "Defendant property, S.D. Ohio, warrant of 2025-05-20"
+category = "forfeiture"
+role = "property to be seized (seizure warrant)"
+source = "https://www.justice.gov/opa/media/1477276/dl"
+note = "Seizure warrant: 1,165,363 USDT at this address. The warrant itself does not say what the funds are alleged to come from. An allegation, not a judgment."
+tron = [
+    "TPo6ZUHuhNei2QCcZxGqgH1M5P1RiuRFnH",
+]
+
+[[group]]
+entity = "Defendant property, D. Idaho 1:23-mj-00265"
+category = "forfeiture"
+role = "property to be seized (seizure warrant)"
+source = "https://www.justice.gov/opa/media/1477281/dl"
+note = "Seizure warrant of 2025 for all funds at this address. The warrant itself does not say what they are alleged to come from. An allegation, not a judgment."
+tron = [
+    "TNwqF9SzQPTLKcofje5J1WHUoHLUahwdug",
+]
+
+[[group]]
+entity = "Defendant property, D.D.C. 1:26-cv-02544"
+category = "scam"
+role = "defendant property (forfeiture complaint)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.dcd.294650/gov.uscourts.dcd.294650.1.0.pdf"
+note = "Complaint filed 2026-07-21, paragraph 15: 12,083,379 USDT at seven addresses, alleged to be proceeds of wire fraud and money laundering. An allegation, not a judgment."
+ethereum = [
+    "0x0996d2538f0e342b0410015cbaf179f21e2fdb76",
+    "0xf92ad00a9185ccf48364e285b875d4e84aa8c917",
+    "0x7c879169f739aabfd13a1e4842ed201393311708",
+    "0xe5264b95a492f88bec7c9861a43b55e12488c845",
+    "0xc51f80024cc7a1d98cb4052261d73b7f2da9a065",
+    "0x01ea4398031809d0ac7add2db0632c1e52d68a40",
+    "0xe493d6d5c461252db5ba890051820b697d0718f0",
+]
+
+[[group]]
+entity = "Defendant property, D.D.C. 1:25-cv-03912"
+category = "scam"
+role = "defendant property (forfeiture complaint)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.dcd.286730/gov.uscourts.dcd.286730.1.0.pdf"
+note = "Complaint filed 2025-11-13, paragraph 15: 11,814,265 USDT at ten addresses, alleged to be proceeds of online investment fraud. An allegation, not a judgment."
+ethereum = [
+    "0xfd10797c02bbcf25e879d8e1d955ef5876fa095b",
+    "0x4a4693fcb71204d6c84a6a7e5f795f57b1d44b7b",
+    "0x8369e85fdc3c739d7d13aa41022181b4058b8ae8",
+    "0x45d542e7ea62afe999d5335c8282d740008694da",
+    "0xf5c757885bc82384dac6f9d4f170e82a35ba3b8c",
+    "0x2d762190ca7486066eabfee0c9b2ce841f31a372",
+    "0x8013e1b5ccc9b508092941ec8ec6f6aa903d3e60",
+    "0x2ef166b673b0933b664393e9e7c5d315179b34de",
+    "0xc9af3dc1a24d89dcc32b0b6936ab7cfc58804236",
+    "0x0ef6a7200fb762a1c1f4ae85e58f6dca99465905",
+]
+
+[[group]]
+entity = "Defendant property, D.D.C. 1:26-cv-04430"
+category = "scam"
+role = "defendant property (forfeiture complaint)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.dcd.299900/gov.uscourts.dcd.299900.1.0.pdf"
+note = "Complaint filed 2026-12-17, paragraph 5: 1,010,983 USDT at two addresses, alleged to be proceeds of wire fraud. An allegation, not a judgment."
+tron = [
+    "TD5PPQzVMj7RCAnz7Wm7uH8nfFfdrMFyAn",
+    "TPEey5m6fzKQh1EKEzS7QvKRwuf7soFJcX",
+]
+
+[[group]]
+entity = "Defendant property, M.D.N.C. 1:26-cv-01492"
+category = "scam"
+role = "defendant property (forfeiture complaint)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.ncmd.106780/gov.uscourts.ncmd.106780.1.0.pdf"
+note = "Complaint filed 2026-12-17: 575,079 USDC at this address, alleged to be proceeds of an online fraud. An allegation, not a judgment."
+ethereum = [
+    "0x6ec7b2d81d27dfc97b08f59cdc4f16df0ebe877a",
+]
+
+[[group]]
+entity = "Defendant property, D.S.C. 4:26-cv-03842"
+category = "scam"
+role = "defendant property (forfeiture complaint)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.scd.324066/gov.uscourts.scd.324066.1.0.pdf"
+note = "Complaint filed 2026-09-03: 764,079 USDT, alleged to be proceeds of a gold investment fraud. An allegation, not a judgment."
+tron = [
+    "TEoqVMC58rVkkFfuFN9FkePgSCWPgpRFGD",
+]
+
+[[group]]
+entity = "BitcoinFog"
+category = "mixer"
+confidence = "medium"
+role = "address that identifies the Bitcoin Fog wallet"
+caution = "A US court order names this address as the one that identifies the Bitcoin Fog wallet. It says nothing about who paid into the mixer."
+source = "https://storage.courtlistener.com/recap/gov.uscourts.cadc.41492/gov.uscourts.cadc.41492.01208775760.1.pdf"
+note = "Preliminary order of forfeiture, D.D.C. 1:21-cr-00399 (entered 2024-11-04): about 1,354 BTC \"currently held in the Bitcoin Fog wallet, identified by root address\" this one."
+bitcoin = [
+    "1YZJKaAx2HRWvcbCXDBtQbBZcRU46WJqw",
 ]

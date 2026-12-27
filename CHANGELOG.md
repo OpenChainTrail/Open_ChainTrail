@@ -188,7 +188,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - 132 more collecting wallets and addresses of 27 services are named on Ethereum, Tron and Bitcoin, found by the deposit addresses that moved to them: Huobi (HTX), Cryptomus, Heleket, BC.Game and others (ADR-0137).
 - Eleven more wallets carry the name a public page gives them, among them Quidax, Okpay, Crypto Bot, YoBit, Robinhood and Crypto.com (ADR-0137).
 - Ether withdrawn from Upbit since April 2023 is named: 342 of its paying wallets and the wallet that fills them (ADR-0137).
-- 97 more addresses from public US court filings: 26 deposit addresses at Binance, OKX, MEXC, Coinbase and others, and 71 that held seized or stolen funds.
+- 366 more addresses from public US court filings: 91 wallets of the exchange Garantex, 40 deposit addresses at Binance, OKX, Kraken, MEXC, Coinbase and others, and 235 that held seized or stolen funds.
 - 17 newer Ethereum wallets are named, of CEX.IO, Revolut, Kraken, Bitkub and others: each took over payments from a wallet of the company that already had a name (ADR-0137).
 - 26 more Ethereum addresses are named, 13 of them Upbit's, most by the small test payment a company makes when it opens a wallet (ADR-0137).
 - 22 more Ethereum wallets are named, five of Independent Reserve and payout wallets of Celsius, GMO Coin, Bitcoin Suisse, BlockFi, KuCoin, Indodax, Exmo and Bitbuy, with the years they were in use (ADR-0137).

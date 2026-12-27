@@ -487,7 +487,7 @@ bitcoin = [
 [[group]]
 entity = "OKX"
 confidence = "medium"
-role = "deposit address of a OKX customer account"
+role = "deposit address of an OKX customer account"
 source = "https://www.secretservice.gov/sites/default/files/reports/2025-06/Verified-Complaint-25-cv-1907.pdf"
 note = "D.D.C. 1:25-cv-01907 (complaint filed 2025-06-18), paragraphs 45 and 178 to 186: deposit addresses of five of the 144 accounts OKX itself brought to the investigators' notice. Read on Ethereum on 2026-12-27: each received USDT in the months the complaint states. An allegation, not a finding; the account number and the person named are not stored."
 ethereum = [
@@ -532,4 +532,211 @@ note = "Affidavit for a seizure warrant, D. Kan. 24-mj-08113-ADM (2024), paragra
 bitcoin = [
     "32D4pk4nkiaY4NMpeJi47drz9cNCwdmbqw",
     "3QGWYbm8qpLpqSCMZp3RWipqa8Rwymc2ni",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "deposit address of a Huobi (HTX) customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.wied.103697/gov.uscourts.wied.103697.1.0.pdf"
+note = "Affidavit for a seizure warrant, E.D. Wis. 2:23-mj-00074 (filed 2023-05-05), paragraphs 34 to 36: records from Huobi identified the account the deposit address belongs to. Read on Ethereum on 2026-12-27: it has received USDT since 2021-10-27. An allegation, not a finding; the account number and the person named are not stored."
+ethereum = [
+    "0x05e98039cf0a01a602b05bf2d1e4421d79f58096",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.wied.103697/gov.uscourts.wied.103697.1.0.pdf"
+note = "Affidavit for a seizure warrant, E.D. Wis. 2:23-mj-00074 (filed 2023-05-05), paragraphs 39 to 40: records from Binance identified the account the deposit address belongs to. Read on Ethereum on 2026-12-27: it received USDT from 2021 to 2023. An allegation, not a finding; the account number and the person named are not stored."
+ethereum = [
+    "0xb7eb7513356f393cc9be056d57f186bb8e6c045b",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.wied.103697/gov.uscourts.wied.103697.1.0.pdf"
+note = "Affidavit for a seizure warrant, E.D. Wis. 2:23-mj-00074 (filed 2023-05-05), paragraphs 42 to 52: Binance answered that each is a deposit address of one customer's account. An allegation, not a finding; the account number and the person named are not stored."
+tron = [
+    "TTBpsGTJ31oUnBnP9KeGeZAPMfyv1MmAHf",
+    "TEAUg83rLm8JsttvBYvu4SKPMuQaXQYmE4",
+    "TFsG7i3i66cSUFfjPsUkRBJPJFSg3Vm455",
+]
+
+[[group]]
+entity = "Kraken"
+confidence = "medium"
+role = "deposit address of a Kraken customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.wied.103697/gov.uscourts.wied.103697.1.0.pdf"
+note = "Affidavit for a seizure warrant, E.D. Wis. 2:23-mj-00074 (filed 2023-05-05), paragraphs 45 to 46: Kraken answered that this Kraken deposit address belongs to one customer's account. An allegation, not a finding; the account number and the person named are not stored."
+tron = [
+    "TA4KrrnpytSobDr6hxzE8YurxqcP5AiPCj",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://www.lcso.org/notices/api/notices/67509c5efa7f3fa1b40ee8a4"
+note = "Forfeiture complaint in the Fifth Judicial Circuit, Lake County, Florida (filed 2024-12-02), paragraphs 10 to 12: a tracing tool gave the addresses to Binance, and Binance identified them as one customer's account. An allegation, not a finding; the account number and the person named are not stored."
+bitcoin = [
+    "1JjHkQTzDLNZXttgghCvricfs2aUPrSBxJ",
+    "bc1qmr4lp274f28958cm94lql62hn33tv394aexx89",
+    "121zQnNT5737caaUT38eKdRw9dRCQ5sSty",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://www.lcso.org/notices/api/notices/685c03bf49901ac7d50186f5"
+note = "Forfeiture complaint in the Fifth Judicial Circuit, Lake County, Florida (filed 2025-06-19), paragraphs 9 to 12: a tracing tool gave the address to Binance, and Binance identified it as one customer's account. An allegation, not a finding; the account number and the person named are not stored."
+bitcoin = [
+    "15MLeAwdGdVYenYwiSC3hiM7oFpFdgNwEx",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.kyed.110492/gov.uscourts.kyed.110492.1.1.pdf"
+note = "Affidavit, E.D. Ky. 5:25-mj-05424 (filed 2025-10-09): the address \"belongs to the cryptocurrency exchange company Binance\", whose records gave the customer's account. An allegation, not a finding; the account number and the person named are not stored."
+bitcoin = [
+    "19ZNArZZqEUQ72MkK8xwWwKPsFjkuAyHhH",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.vaed.561131/gov.uscourts.vaed.561131.1.0.pdf"
+note = "E.D. Va. 1:24-cv-01756 (complaint filed 2024-10-03), paragraph 18: Binance gave the address and the customer's account behind it. An allegation, not a finding; the account number and the person named are not stored."
+bitcoin = [
+    "1LdEvfQGAY4stVWpCo4ynMt1NUVDbY7JZG",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "medium"
+role = "deposit address of an OKX customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.miwd.109888/gov.uscourts.miwd.109888.1.0.pdf"
+note = "W.D. Mich. 1:23-cv-01161 (complaint filed 2023-11-01), paragraphs 37 to 39: USDT was seized from the OKX account this deposit address belongs to. Read on Ethereum on 2026-12-27: it received USDT from 2022-10-09. An allegation, not a finding; the account number and the person named are not stored."
+ethereum = [
+    "0x030b665fadcc611d7887c38f3d0142300cde94d8",
+]
+
+[[group]]
+entity = "Garantex"
+confidence = "medium"
+role = "deposit address of a Garantex customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.vaed.605730/gov.uscourts.vaed.605730.1.0.pdf"
+note = "E.D. Va. 1:26-cv-03091 (complaint filed 2026-09-17), paragraph 67: a \"Garantex address\" the exchange's own system gave to one customer, in a payment of 2020-02-13. An allegation, not a finding; the account number and the person named are not stored."
+bitcoin = [
+    "34rUFahPUsubX2ibZ4YYC2imY7yduDhvDB",
+]
+
+[[group]]
+entity = "Garantex"
+confidence = "medium"
+role = "operating wallet of the exchange"
+caution = "Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union. A US forfeiture complaint lists this address as one of its operating wallets: an allegation, not a judgment."
+source = "https://storage.courtlistener.com/recap/gov.uscourts.vaed.605730/gov.uscourts.vaed.605730.1.0.pdf"
+note = "E.D. Va. 1:26-cv-03091 (complaint filed 2026-09-17), paragraph 5 and Attachment A, \"Operating wallets\": 91 wallets whose USDT was seized on or about 2025-05-02."
+ethereum = [
+    "0xcb5de9175721050c5a5cffb6851af1b6dd081eaf",
+    "0x0c5bf6e284858d96d2fd6fb0d1b40347bfbeaea8",
+    "0xb271036d95b205a26bae5cb2d4eb922c000903a2",
+    "0x6614503a5a050c7d324731f57a35993e14c19e37",
+    "0xf6a25fccf12320873555104465862f0d6e7d57d1",
+    "0xb09323411bbc6a2e3b03c2f4017ec196748dd59c",
+    "0xcb33a016022dc4d025306927024c52598aa0a384",
+    "0x997300928a3592736ab87a31bc2c473c79bf46d0",
+    "0xf12757e7f375347a2dd27a25c772b97df64d8a17",
+    "0xd9d8b1d2337d6a63208e23019aa02cad369e1ff1",
+    "0xc0488fb68d9094e37e6498e44069b3490a14d43f",
+    "0xeb28ae1bc8b9ef953355f288c8a31d6d9f6d9b4f",
+    "0x40d66b4328c835d0e5ad4751469f15d9085f0d24",
+    "0xe94f8337d6f739caa173bcb7fad2c11f89f5951b",
+    "0xf34ef00a2183cd762542f2885c123129f7a561ba",
+    "0xa9c71d9074b5a8c915cbc9078befdff0cb8e4480",
+    "0xe3a03672443cc48e9c5c0f667357734d4902551e",
+    "0x3ee372edf20782b16f8af94ec08e8d78ac00eb5c",
+    "0xbaa9c186a898c70fa70786aaf02f669f17ed327b",
+    "0xa93d78cacca9b56e48bc20524a117c7519d713b7",
+    "0xa1aa49a68bc57ecf1f455eade17395933ab0f9cd",
+    "0xa3e73034a583dffd0a17d4b01ada679d6de6bb39",
+    "0x94087a5d6156f3ec9f00900e34378543713015a7",
+    "0xd0c66ad3e0277a182833ecc051e4cc4aa723bd8e",
+    "0x480c437379e34dba27db7fbec6ee971990e1f3ae",
+    "0x126104f444ac5daef35439796049a0cbe9b1973d",
+]
+tron = [
+    "TJGBCviPKtaTdY1Nk7S7TGHVBNjRAdFM8f",
+    "TL1EGyHiNSPAWktmgb8kNavSCfzQg8aSDP",
+    "TFSs1G4sNF3Ak3FmP1uXi3ZVtgqWZLGQJq",
+    "TEe7mhDCAduzWUXsxscyQqUV7AQooSTckL",
+    "TAabrsoK8Y2ANB8SJsEDbCus6Ha59fxGhc",
+    "TGGgCca1NoCbSXt1dNtKjXmVqqXnwrYkaK",
+    "TY8nvVKhn2ExTbphJ49RW17ULMKu9hm17n",
+    "TS6HNGuhFSrUZ4WGyrCtMfwgJe62BXvSEG",
+    "TLeLLfqe8dz2oQYgKXsiEFJAU3Xf4egoKN",
+    "TRov5UwFfJ7XNYyBypkHLvFS2xoPxGa18K",
+    "TMMXbo8F5EaPtVYe8EubE5wCqzWroxtVsY",
+    "THajyUuFx9DY2ruQTgsdLkm3S8x5meiEZL",
+    "TQm4TzqWy2tbYX5wZ8i4AcPydCn5XHwPS5",
+    "TTfMJsMGJRvkx4BfpyfRzosGW73W5dNN6w",
+    "TRM6bdcy61hVwZKZWqHnSR1qhTCnPn1b65",
+    "TTiWBGQ5Y1M789aiskFhreTTQ3zfZrnQrT",
+    "TJoVnZtL8wJkiFYM8wNuv97rGzPWfHyomj",
+    "TDEsXLMmxSvX1js3xYCzLA6giDS78BN3Gb",
+    "TXwdGQKW3Xsf3y9eMsNySFViJKy1rTBsjG",
+    "TB5tyKz6Cpq6nCJdRPtzXTTGK3Pa7BYqCb",
+    "TH6o96B1WAokEtMyEMzBYwtYsiEEtwyxQc",
+    "TMSwSMnXXjHPoRM2Q2aJCowZYTi6pSseSJ",
+    "TSxFYzM1S4YDoYFaGXEFyBSW7XSc7bXNN2",
+    "TDYEA5iFMgfAewqM6NhxXkY3AhE5odUchV",
+    "TXFUjfRdBj5A5MPSCteo7uzJPwHM6FbVdH",
+    "TC4jieJwuzbKeKVA4GBtd3ucz6LdGvWTSo",
+    "TJ3QjW1rSQRF3ktfDE7DpsfAS67T24GLjU",
+    "TUCUYfWvGDxxNPv2YFpLzDAKEGfiURU1h9",
+    "TVCVNxFchrEUPm5dPFt6ApRCHTMJBPWZpc",
+    "TB525xGAW9BUfyLA87mDD1AbD1MPwypeHx",
+    "TREG13XC5PC6tYtnghvuuiyDqDqvsWydAL",
+    "TVKc9JKuX64qB3JYBeNJZ9tgPVkdchcctW",
+    "TYTjg6VdmnbQbZfaX2pb3qaXW1mUYc7J6L",
+    "TQ5X3YsTi1NzSD23qUj5mcUcJPbfYteGGD",
+    "TWjqW79SiDFtZDYHwLarubL96EvV8HGwHz",
+    "TU7NLrBfY9T8RW37ncoo1UTjoK56ZJmzke",
+    "TES4TCD5FMCgoajcURmiW1RVB9a1xwSPj2",
+    "TAcR7zTMEFuEqd3PQGqe2RrnhsaPsyXi3w",
+    "TFpWAB7UceaW33RjZLxV2YgKC3nmNs2LAn",
+    "TWtx6nbGxb8MofjbADXX4i5heaH5eHAUJM",
+    "TCgduHb2WN23TDdhu5GSuEEhbjHJqu394o",
+    "TWWn7Vy5ZYEyco676grir3h61qLsW9H6Xx",
+    "TUnKy5TDpVAoozSXQdPyVT4sWbXDM1o4DN",
+    "TUJVwbw5Z7btGu7wsJWHaKJzJfn5wRahpR",
+    "TP4aXfmDkdFp81gK97TXaErCwJsZi8ks3q",
+    "TEBetd7ppKYESDWfiPbdJxC59MMibh8LJr",
+    "TAueuMLKN2qfvFzMZ8ukziH7vkmoKgpSNB",
+    "TMkHn2fVE9nFUSSbyi7Mbdz54SAJZjwSYD",
+    "TKoiYr3xYWD3L9DqNFmnc6WNjRp9uE8XP2",
+    "TMSVCJYBCB5GUkP4TR8ja1MkGwAYRuDxuM",
+    "TV5wHPiGZyAkfwMzLvPoJgMpf9crxvCoLP",
+    "TVu25wmbrFaWpfYmsqxx5gpzQLFgequoaq",
+    "TEeQpqRKY4BguEL6x6pcfGrdQuhJe8mAvK",
+    "TDtNVrHfDAcRPxcRcWC7vi4TcfAFfTjjHi",
+    "TCjVabHyMwx52FvCa748DRomZovEBMqBPd",
+    "TH1vegjjZhHtr7R9qBJ6HmrSzUnUj51rTM",
+    "TGTmZQMVeBnmDJYdS6yQmGnT3VsDi589Ux",
+    "TF2nnB49qGHX1pDecgwhBttYga4UFzvUEb",
+    "TBkuXtEFTxwQmowPzbY29XDAh7JBDyPWHy",
+    "TAhZqWiwnHfsQ4aaHMNC4rNEYXgauCE75z",
+    "TDubMv5NMkVTPTLwF81KXPtaXv2ehM9rsh",
+    "TW7qWg7ENk9oRTw8fXCZpbkAei1w7FSaLb",
+    "TL2Ts8CiBNNzcqkqQfYZAnj8ADLGtxF13J",
+    "TMZrs19p2kAAv85VvnM4JvP2Wh1cAAJdzA",
+    "TDcDKetTpuJbeX7vqmvidKG8Nma5vQrpFR",
 ]
