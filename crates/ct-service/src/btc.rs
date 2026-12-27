@@ -61,6 +61,7 @@ pub(crate) fn same_key_views(twins: Vec<Address>) -> Vec<SameKeyView> {
 
 impl AppService {
     pub async fn btc_address(&self, req: AddressRequest) -> Result<AddressView> {
+        let _work = self.work();
         let address = Address::parse(Chain::Bitcoin, &req.address)?;
         let summary = self.provider.address_summary(&address).await?;
         // Older pages go on from the last transaction already shown (the page
@@ -142,6 +143,7 @@ impl AppService {
     }
 
     pub async fn btc_tx(&self, req: TxRequest) -> Result<TxView> {
+        let _work = self.work();
         let txid = normalize_txid(&req.txid)?;
         let tx = self.provider.tx(&txid).await?;
         let spends = self.provider.outspends(&txid).await?;
@@ -217,6 +219,7 @@ impl AppService {
         progress: &mut (dyn FnMut(Progress) + Send),
         stop: &std::sync::atomic::AtomicBool,
     ) -> Result<TraceView> {
+        let work = self.work();
         let key = recent::key("btc", &req);
         // Every request the trace sends is noted for its evidence bundle (ADR-0060), with the
         // answers as received, of which those naming the report's transactions are held
@@ -234,8 +237,9 @@ impl AppService {
         }
         // A trace the user stopped is not the answer to its request: never shown again as one.
         if !stop.load(std::sync::atomic::Ordering::Relaxed) {
-            self.recent.put_bitcoin(key, &view, &self.evidence);
+            self.recent.put_bitcoin(key.clone(), &view, &self.evidence);
         }
+        self.keep_nothing_forgotten(&work, key, view.data.as_mut());
         Ok(view)
     }
 

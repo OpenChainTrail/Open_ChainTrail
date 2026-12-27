@@ -24,6 +24,7 @@ const NODE_TERMS: Partial<Record<NodeStyleKey, string>> = {
   seed: "seed",
   sanctioned: "sanctioned",
   unidentified: "unidentified-service",
+  busy: "busy",
   contract: "contract",
   at_rest: "at-rest",
   unexplored: "not-followed",
@@ -44,7 +45,7 @@ export function ShapeIcon({ k }: { k: NodeStyleKey }) {
   const fill = `var(--n-${k})`;
   const shape = NODE_SHAPES[k];
   const common = { fill, stroke: "var(--surface)", strokeWidth: 1 };
-  const dashed = k === "unidentified" ? { stroke: "var(--ink)", strokeDasharray: "2 1.5" } : {};
+  const dashed = k === "unidentified" || k === "busy" ? { stroke: "var(--ink)", strokeDasharray: "2 1.5" } : {};
   const rest =
     k === "at_rest" ? { fillOpacity: 0.35, stroke: fill, strokeWidth: 2.5 } : k === "unexplored" ? { fillOpacity: 0.35, stroke: "var(--muted)", strokeDasharray: "1 1.5" } : {};
   let el;

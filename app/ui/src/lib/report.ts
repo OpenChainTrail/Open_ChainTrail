@@ -43,7 +43,7 @@ import { formatInt, formatShare, formatUnits, formatUtc, formatUtcDate } from ".
 import { AMBER, DANGER, MUTED, OK } from "./reportStyle";
 import type { AnyTrace } from "./graph";
 import { versionText } from "./madeWith";
-import { AT_START_NAME, CONFIDENCE_MEANING, CONFIDENCE_NAMES, atStartText, categoryName, describeClaim } from "./meaning";
+import { AT_START_NAME, CONFIDENCE_MEANING, CONFIDENCE_NAMES, atStartText, categoryName, describeClaim, knownAtStop } from "./meaning";
 import { leadCategory } from "./leadNames";
 import { answerLead } from "./story";
 import { nameInTitle } from "./names";
@@ -51,6 +51,7 @@ import { amountAbove, PAYMENTS_HEADING, paymentBlocks } from "./reportPayment";
 import { leadPayment } from "./routeTable";
 import { linksAt, linksText } from "./links";
 import { nameFromText } from "./namedBy";
+import { readInPartLines } from "./readInPart";
 import { startsNote } from "./starts";
 import {
   type MLead,
@@ -65,6 +66,7 @@ import {
   itemsOf,
   labelPlace,
   labelRecord,
+  saysConfidence,
   toTrace,
   traceLabels,
   countedTwice,
@@ -116,7 +118,9 @@ export type Block =
   | {
       kind: "table";
       /** `strong`: a cell's first line is its name, the lines under it say more about it. */
-      columns: { title: string; width: number; mono?: boolean; right?: boolean; strong?: boolean }[];
+      /** `under` (the last column only): on paper its cell is a line under the row, across the page, not a
+       * narrow column; the web page and the workbook have the room for a column. */
+      columns: { title: string; width: number; mono?: boolean; right?: boolean; strong?: boolean; under?: boolean }[];
       rows: string[][];
     }
   /** The investigator's own words: boxed, and labelled as theirs. */
@@ -617,7 +621,15 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   // In a case report it stands beside the trace's answer, on the first pages.
   if (!ctx.answered) out.push(...freezeRouteBlocks(t, ctx.freeze));
   out.push(...busyStartBlocks(t));
-  if (!ctx.answered) out.push(...answerBlocks(t, { level: 2, text: "The answer" }, true, past));
+  if (!ctx.answered) {
+    // That a service may stand on the way is said with the answer, on its page: its own part, with the reasons,
+    // can come a page later.
+    const answer = answerBlocks(t, { level: 2, text: "The answer" }, true, past);
+    const at = answer.findIndex((b) => b.kind === "callout") + 1;
+    const onTheWay = payoutChainBlocks(t).filter((b) => b.kind === "text" && b.style === "warn");
+    const rest = answer.slice(at).map((b): Block => (b.kind === "bars" && onTheWay.length > 0 ? { ...b, flow: true } : b));
+    out.push(...answer.slice(0, at), ...onTheWay, ...rest);
+  }
   // The look one step past a sweep is a lead beside the answer: after it, never before it.
   out.push(...lookBlocks(ctx.look));
   out.push(...payoutChainBlocks(t));
@@ -776,6 +788,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
         : []),
       { label: "Fees", value: t.chain === "bitcoin" && t.fees > 0n ? `${amount(t.fees)} (transaction fees, and the few satoshis rounding leaves)` : amount(t.fees) },
       { label: "Small branches", value: `${amount(t.belowThreshold)} in branches under ${amount(t.minAmount)}, not followed` },
+      ...readInPartLines(t).map((value) => ({ label: "Read in part", value })),
       ...(t.overAllocated > 0n
         ? [{ label: "Counted twice", value: `-${amount(t.overAllocated)} (replay corrections: a branch already followed got slightly less on a later replay)` }]
         : []),
@@ -816,8 +829,9 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
           `${l.title}\n${leadKind(t, l)}${l.category ? `, ${leadCategory(l)}` : ""}${l.address ? `\n${l.address}` : ""}`,
           amountText(l),
           leadShare(t, l) ?? "not a share",
-          CONFIDENCE_NAMES[l.confidence],
-          `${describeClaim(l.claim).kind}; amount ${isAllocated(t, l) ? "allocated" : "on-chain"}`,
+          saysConfidence(l) ? CONFIDENCE_NAMES[l.confidence] : "–",
+          // At an end not followed only the amount has a basis: "On-chain fact" there read as if the end were known.
+          `${saysConfidence(l) ? `${describeClaim(l.claim).kind}; amount` : "Amount"} ${isAllocated(t, l) ? "allocated" : "on-chain"}`,
         ]),
       });
   }
@@ -862,8 +876,12 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
           ...(part !== null && isAllocated(t, l)
             ? [{ label: "At least", value: `${amount(part, l.asset)} of it whatever the allocation rule` }]
             : []),
-          { label: "Confidence", value: `${CONFIDENCE_NAMES[l.confidence]}: ${CONFIDENCE_MEANING[l.confidence]}` },
-          { label: "How it is known", value: `${c.kind}. ${c.headline}${record ? ` ${labelStatement(record)}` : ""}` },
+          ...(saysConfidence(l)
+            ? [
+                { label: "Confidence", value: `${CONFIDENCE_NAMES[l.confidence]}: ${CONFIDENCE_MEANING[l.confidence]}` },
+                { label: "How it is known", value: `${c.kind}. ${c.headline}${record ? ` ${labelStatement(record)}` : ""}` },
+              ]
+            : [{ label: "What is known", value: knownAtStop(l.kind, t.direction) }]),
           ...(from ? [{ label: "Where the name is from", value: from.says }] : []),
           ...(linksAt(t, l).length > 0 ? [{ label: "Linked company", value: linksText(linksAt(t, l)) }] : []),
           ...(caution ? [{ label: "Caution", value: caution }] : []),

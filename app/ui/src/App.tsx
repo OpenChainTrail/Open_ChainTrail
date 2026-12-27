@@ -1,3 +1,4 @@
+import { pasteHint } from "./lib/pasteHint";
 import { type MouseEvent, useEffect, useId, useRef, useState } from "react";
 import { call, isMock } from "./api/client";
 import type { StatusView } from "./api/types";
@@ -220,6 +221,12 @@ export function App() {
     if (q && looking?.query === q) return;
     const mine = ++lookups.current;
     setSearchError(null);
+    // What the text alone shows to be wrong is said at once, and nothing is asked.
+    const wrong = pasteHint(q);
+    if (wrong) {
+      setLooking(null);
+      return setSearchError({ error: new Error(wrong), from });
+    }
     setLooking(q ? { query: q, from } : null);
     if (!q) return;
     try {

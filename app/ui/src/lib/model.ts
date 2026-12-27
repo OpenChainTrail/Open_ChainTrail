@@ -101,6 +101,14 @@ export interface MNodeLead {
   others: number[];
   /** It is a contract no label names (`isPlainContract`). */
   contract?: boolean;
+  /** It is a busy wallet, or one that pays many people, nobody has named: it need not be a service (`isBusyOnly`). */
+  busy?: boolean;
+}
+
+/** What a point's lead is beyond its kind: a contract, or a busy wallet, that nobody has named. */
+function endMarks(l: MLead | undefined): Pick<MNodeLead, "contract" | "busy"> {
+  if (!l || l.kind.kind !== "endpoint") return {};
+  return isPlainContract(l) ? { contract: true } : isBusyOnly(l) ? { busy: true } : {};
 }
 
 export interface MSwap {
@@ -552,6 +560,7 @@ function withoutAtStart(lead: MNodeLead | null, leads: MLead[]): MNodeLead | nul
     title: l.title,
     confidence: l.confidence,
     equiv: real.reduce((s, i) => s + leads[i]!.equiv, 0n),
+    ...endMarks(l),
     others: real.filter((i) => i !== main).sort((a, b) => a - b),
   };
 }
@@ -598,16 +607,21 @@ export function fromBtc(view: TraceView): Trace {
   const roleOf = (txid: string, role: FlowRole): MRole => (role.role === "change" && splits.has(txid) ? { ...role, split: splits.get(txid)! } : role);
   if (r.direction === "forward")
     for (const i of new Set((view.payout_chains ?? []).flatMap((c) => c.leads))) if (leads[i]) leads[i] = { ...leads[i], pastChain: true };
+  // A busy wallet nobody has named is called that on the graph too, not by the engine's "Likely service" (ADR-0138).
+  const busyName = (n: GraphNode): string | null => {
+    const l = n.lead ? leads[n.lead.index] : undefined;
+    return l && endMarks(l).busy && (n.category === null || n.category === "unknown_service") ? busyTitle(l) : null;
+  };
   const node = (n: GraphNode): MNode => ({
     id: n.id,
     chain: "bitcoin",
     kind: n.kind,
     address: n.address,
     txid: n.txid,
-    label: calledLabel(r.seed, n) ?? n.label,
+    label: calledLabel(r.seed, n) ?? busyName(n) ?? n.label,
     seed: n.seed,
     hop: n.hop,
-    entity: vaultAt(n.address)?.title ?? n.entity,
+    entity: vaultAt(n.address)?.title ?? (busyName(n) ? leads[n.lead!.index]!.title : n.entity),
     category: vaultAt(n.address) ? "bridge" : n.category,
     confidence: n.confidence,
     lead: withoutAtStart(
@@ -618,6 +632,7 @@ export function fromBtc(view: TraceView): Trace {
             title: leads[n.lead.index]?.title ?? n.lead.title,
             confidence: leads[n.lead.index]?.confidence ?? n.lead.confidence,
             equiv: big(n.lead.amount),
+            ...endMarks(leads[n.lead.index]),
             others: n.lead.others,
           }
         : null,
@@ -1107,7 +1122,7 @@ export function fromAccount(view: AccountTraceView): Trace {
     const n = nodeFor(l.address, l.asset);
     n.leadAmount += l.amount;
     n.hop = Math.min(n.hop, l.hops);
-    const plain = isPlainContract(l) ? { contract: true } : {};
+    const plain = endMarks(l);
     if (named(l) && !credited(l)) {
       n.entity = l.title;
       n.category = l.category;
@@ -1431,8 +1446,8 @@ export function isAllocated(
   return l.mixed_in !== null || assetKey(l.asset) !== assetKey(t.seedAsset);
 }
 
-/** Whether how sure we are of an end is worth saying: that the trace stopped is certain, and "Certain"
- * beside "Not followed" read as if the end were known. */
+/** Whether how sure we are of an end, and how it is known, is worth saying: that the trace stopped is certain and a
+ * fact, and "Certain" or "On-chain fact" beside "Not followed" read as if the end were known. */
 export function saysConfidence(l: Pick<MLead, "kind" | "claim">): boolean {
   return l.kind.kind !== "unexplored" || l.claim.kind !== "fact";
 }

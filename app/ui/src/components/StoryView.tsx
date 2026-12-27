@@ -59,13 +59,13 @@ import {
   CopyDetails,
   CopyText,
 } from "./NextSteps";
-import { RECOVERY_SCAM, warnsOfRecovery, backwardSummary, copyFirst, nameOffer, nextSteps, recordsFrom } from "../lib/nextSteps";
+import { RECOVERY_SCAM, warnsOfRecovery, backwardSummary, copyFirst, nameOffer, nextSteps, recordsFrom, whoToTell } from "../lib/nextSteps";
 import { useAdvanced } from "../lib/level";
 import { otherLimitNotes } from "../lib/export";
 import { moneyAnswer } from "../lib/storyMoney";
 import { goesOn } from "../lib/goesOn";
 import { documentSays, mostStoppedAt, isDocumentedCase, sentFromFlagged } from "../lib/documented";
-import { listingNotes, senderText } from "../lib/labelNotes";
+import { listingNotes, senderPacks, senderText } from "../lib/labelNotes";
 
 function StepBadge({ basis }: { basis: StepBasis }) {
   const cls = basis.kind === "fact" ? "fact" : "inference";
@@ -187,7 +187,9 @@ function outcomeNames(t: Trace, o: Outcome, advanced: boolean): string | null {
   }
   if (o.named) return o.leads.length > 1 ? count : null;
   const added = /^Not (?:followed further|traced further back) \((.+)\)$/.exec(first)?.[1] ?? first.replace(/^Not followed: /, "");
-  return names.length === 1 || count.startsWith("1 ") ? added : `${count}, largest ${first}`;
+  if (names.length === 1 || count.startsWith("1 ")) return added;
+  // A whole sentence is not a name: "3 places; at the largest we stopped here after 3 steps".
+  return first.startsWith("We ") ? `${count}; at the largest we ${first.slice(3)}` : `${count}, largest ${first}`;
 }
 
 /** A lead's name in the "Route to" list: a stop at a labelled address keeps its first words and
@@ -271,6 +273,7 @@ export function StoryView({
   const grouped = useMemo(() => ((pastService(t) ?? "chain") === "chain" ? nameQualityNote(t) : null), [t]);
   const linked = useMemo(() => ((pastService(t) ?? "chain") === "chain" ? linkedNotes(t) : []), [t]);
   const sender = useMemo(() => senderText(t), [t]);
+  const senderFrom = useMemo(() => senderPacks(t), [t]);
   // ADR-0077: a trace past a service says first that its ends are the service's own payments.
   const past = pastService(t);
   // Past what is only possibly a service's payout chain (ADR-0098) the ends may be this money's own:
@@ -326,6 +329,7 @@ export function StoryView({
   // Not said on the start page (its box is easy to pass over once an id is typed): offered here,
   // beside the answer it changes, wherever the answer is in the money paid.
   const sayOwn = money && !own && !advanced && !isDocumentedCase(t.seed) && !sentFromFlagged(t) ? ownHref(window.location.hash) : null;
+  const tell = useMemo(() => whoToTell(t, past), [t, past]);
   // A wallet too busy to read through: the bars name it, this says it in a sentence (never above the answer).
   const limits = useMemo(() => otherLimitNotes(t), [t]);
   // "The trace stopped at its limits" is said by the way on, where that is offered.
@@ -334,6 +338,7 @@ export function StoryView({
   const lookRead = useLookRead(t);
   const more =
     shares !== null ||
+    senderFrom !== null ||
     limits.length > 0 ||
     ledByBusy ||
     Boolean(answer.starts) ||
@@ -398,12 +403,13 @@ export function StoryView({
       <p className="story-text">
         <strong>
           <StoryText
-            text={endHeading({ kind: advanced ? story.end.kind : plainKind(story.end.kind, t.direction), title: advanced ? story.end.title : story.end.plain })}
+            text={endHeading({ kind: advanced ? story.end.kind : plainKind(story.end.kind, t.direction), title: advanced ? story.end.title : story.end.plain.replace(/\(this trace's limit; (the money [^)]+\))$/, "(this trace's limit was reached here; $1") })}
           />
         </strong>
       </p>
       <p className="story-end-amount">
-        <Amount units={story.end.amount} asset={story.end.asset} /> {story.end.share !== null && <span className="muted">· {story.end.share} of the traced amount</span>}
+        <Amount units={story.end.place?.amount ?? story.end.amount} asset={story.end.asset} />{" "}
+        {(story.end.place?.share ?? story.end.share) !== null && <span className="muted">· {story.end.place?.share ?? story.end.share} of the traced amount</span>}
       </p>
       {limitWhy && (
         <details className="fold small muted story-end-limit">
@@ -413,17 +419,20 @@ export function StoryView({
       )}
       {size && <p className="small muted story-end-size">{size}</p>}
       {story.end.place && (
-        // One of several leads at this address: what they are together (the share the
-        // answer and the "Route to" list say for the place).
+        // One of several leads at this address: above, what they are together (the share the answer and the
+        // "Route to" list say for the place); here, the one the route below follows.
         <p className="small muted story-end-place">
-          One of {story.end.place.count} {t.chain === "bitcoin" ? "coins" : "leads"} at this address: together{" "}
-          <Amount units={story.end.place.amount} asset={story.end.asset} />, {story.end.place.share} of the traced amount.
+          In {story.end.place.count} {t.chain === "bitcoin" ? "coins" : "leads"} at this address. This route is one of them:{" "}
+          <Amount units={story.end.amount} asset={story.end.asset} />
+          {story.end.share !== null && <>, {story.end.share}</>}.
         </p>
       )}
-      <div className="story-meta">
-        <Basis claim={lead.claim} term />
-        {saysConfidence(lead) && <Meter confidence={story.end.confidence} term />}
-      </div>
+      {saysConfidence(lead) && (
+        <div className="story-meta">
+          <Basis claim={lead.claim} term />
+          <Meter confidence={story.end.confidence} term />
+        </div>
+      )}
     </>
   );
   const endDoes = story && lead && (
@@ -456,7 +465,7 @@ export function StoryView({
       {next && <OtherTransfers next={next} />}
       {/* Under the answer already, with its own button, where that is offered. */}
       {tooBusy && node && !(atStart && further) && <TooBusy text={tooBusy} form={busyForm(t, node, lead)} />}
-      <details className="fold" open={!(further && leadIndex === answerIndex)}>
+      <details className="fold" open={atStart || !(further && leadIndex === answerIndex)}>
         <summary>{forward ? "What this end means and what you can do" : "What this means and what you can do"}</summary>
         <p>{advanced ? story.end.meaning : story.end.meaningPlain}</p>
         <NextStepsBlock trace={t} lead={lead} node={node} lookShown={!!look} copyShown={asks !== null || (offerCopies && leadIndex === answerIndex)} />
@@ -624,14 +633,14 @@ export function StoryView({
                     {formatShare(answer.way.equiv, answer.total)}
                   </span>
                   <span className="story-outcome-text">
+                    <strong>
+                      <StoryText text={wayLabel(answer.way)} />
+                    </strong>
                     {answer.way.category && (
                       <span className="tag story-outcome-tag">
                         Label: {categoryName(answer.way.category)}
                       </span>
                     )}
-                    <strong>
-                      <StoryText text={wayLabel(answer.way)} />
-                    </strong>
                   </span>
                 </button>
               </li>
@@ -656,6 +665,9 @@ export function StoryView({
                     {formatShare(o.equiv, answer.total)}
                   </span>
                   <span className="story-outcome-text">
+                    <strong>
+                      <StoryText text={o.label} />
+                    </strong>
                     {o.named?.category && (
                       // The labelled stop the headline leads with, in its label's colour; the
                       // words beside it say what the colour stands for (ADR-0068).
@@ -663,10 +675,8 @@ export function StoryView({
                         Label: {categoryName(o.named.category)}
                       </span>
                     )}
-                    <strong>
-                      <StoryText text={o.label} />
-                    </strong>
-                    {outcomeNames(t, o, advanced) && (
+                    {/* Why the trace stopped is said once: by the line with the button under the list where it is this limit. */}
+                    {outcomeNames(t, o, advanced) && !(further && !advanced && o.group === "open" && o.plainNames.every((n) => /^We stopped here after/.test(n))) && (
                       <span className="muted small story-outcome-names" title={(advanced ? o.names : o.plainNames).join("; ")}>
                         {" · "}
                         <StoryText text={outcomeNames(t, o, advanced)!} />
@@ -689,7 +699,6 @@ export function StoryView({
         </ul>
         {further && (
           <div className="story-further">
-            <p>{further.line}</p>
             {isMock ? (
               <button type="button" className="btn" disabled title="The demo holds recorded traces: in the app this traces again">
                 {further.label} (not in the demo)
@@ -701,6 +710,8 @@ export function StoryView({
                 {further.label}
               </a>
             )}
+            {/* Under the button: on a short window the words filled the view and the button was cut in half. */}
+            <p>{further.line}</p>
           </div>
         )}
         {back && <BackwardSummaryBox summary={back} />}
@@ -717,6 +728,7 @@ export function StoryView({
             )}
           </div>
         )}
+        {tell && <p className="small story-tell">{tell}</p>}
         {warnsOfRecovery(t, past) && <p className="small muted">{RECOVERY_SCAM}</p>}
         {more && (
           <details className="fold story-more" ref={moreRef}>
@@ -733,6 +745,7 @@ export function StoryView({
             {/* The start's label, where the record has none, and sanctions labels' listing dates
                 beside the transfers'. */}
             <StartLabelLine trace={t} />
+            {senderFrom && <p>{senderFrom}</p>}
             <ListingNotice trace={t} />
             {ledByBusy && t.chain !== "bitcoin" && <BusyStartNotice chain={t.chain} note={busy} folded />}
             {answer.starts && (

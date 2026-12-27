@@ -82,6 +82,7 @@ impl AppService {
 
     /// An Ethereum or Tron transaction with every value movement in it.
     pub async fn account_tx(&self, req: AccountTxRequest) -> Result<AccountTxView> {
+        let _work = self.work();
         let p = self.account_provider(req.chain)?;
         let hash = normalize_tx_hash(req.chain, &req.hash)?;
         let (tx, _) = p.tx_soon(&hash).await?;
@@ -140,6 +141,7 @@ impl AppService {
     /// takes longer to read is asked for on its own (ADR-0124): [`Self::account_facts`] and
     /// [`Self::account_holdings`].
     pub async fn account_address(&self, req: AccountAddressRequest) -> Result<AccountAddressView> {
+        let _work = self.work();
         let p = self.account_provider(req.chain)?;
         let address = Address::parse(req.chain, req.address.trim())?;
         let cursor = req
@@ -195,6 +197,7 @@ impl AppService {
     /// What the chain says of an address as a whole: contract or account, native balance, how
     /// much it has moved and when.
     pub async fn account_facts(&self, req: AccountPlaceRequest) -> Result<AccountSummaryView> {
+        let _work = self.work();
         let p = self.account_provider(req.chain)?;
         let address = Address::parse(req.chain, req.address.trim())?;
         let summary = p.account(&address).await?;
@@ -224,6 +227,7 @@ impl AppService {
     /// The tokens an address holds now and whether it is on an issuer's freeze list. Either
     /// may fail alone: the failure is said, the other shown.
     pub async fn account_holdings(&self, req: AccountPlaceRequest) -> Result<AccountHoldingsView> {
+        let _work = self.work();
         let p = self.account_provider(req.chain)?;
         let address = Address::parse(req.chain, req.address.trim())?;
         let (tokens, tokens_error) = match p.token_balances(&address).await {
@@ -270,11 +274,13 @@ impl AppService {
         // The chain tip is read from the source itself: the stoppable one refuses every
         // request once stopped, and a stopped trace's facts need their tip too (without it
         // "Verify facts" can never pass them).
+        let work = self.work();
         let key = recent::key("account", &req);
-        let view = self.account_trace_on(&stoppable, p, req, progress).await?;
+        let mut view = self.account_trace_on(&stoppable, p, req, progress).await?;
         if !stop.load(std::sync::atomic::Ordering::Relaxed) {
-            self.recent.put_account(key, &view, &self.evidence);
+            self.recent.put_account(key.clone(), &view, &self.evidence);
         }
+        self.keep_nothing_forgotten(&work, key, view.data.as_mut());
         Ok(view)
     }
 

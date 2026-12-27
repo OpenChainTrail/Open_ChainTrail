@@ -4,7 +4,7 @@
 // of the panel (`DetailsSplitter`), and at the Advanced level the route table or the timeline
 // under the graph with the bar above it (`UnderPane`).
 
-import type { CSSProperties, RefObject } from "react";
+import { type CSSProperties, type RefObject, Suspense, lazy } from "react";
 import { formatInt } from "../../lib/format";
 import {
   DETAILS_DEFAULT,
@@ -28,7 +28,10 @@ import {
 import type { Trace } from "../../lib/model";
 import { RouteView } from "../RouteView";
 import { Splitter } from "../Splitter";
-import { TimelineView } from "../TimelineView";
+
+
+/** Loads when it is first put under the graph. */
+const TimelineView = lazy(() => import("../TimelineView").then((m) => ({ default: m.TimelineView })));
 
 type SetLayout = (patch: Partial<Layout>) => void;
 
@@ -204,7 +207,9 @@ export function UnderPane({
         {under === "route" ? (
           <RouteView trace={trace} lead={lead} selected={selected} onSelect={onSelect} />
         ) : (
-          <TimelineView trace={trace} lead={lead} selected={selected} onSelect={onSelect} compact />
+          <Suspense fallback={<p className="scene-loading" role="status">Opening the Timeline…</p>}>
+            <TimelineView trace={trace} lead={lead} selected={selected} onSelect={onSelect} compact />
+          </Suspense>
         )}
       </section>
     </>

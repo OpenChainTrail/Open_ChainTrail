@@ -460,7 +460,7 @@ class Layout {
       case "bars": {
         const { strip, rows } = this.barsHeights(b.rows);
         const all = strip + rows.reduce((a, h) => a + h, 0);
-        return !b.flow && all <= BARS_TOGETHER ? all + this.underBars(blocks[at + 1]) : strip + (rows[0] ?? 0);
+        return !b.flow && all <= BARS_TOGETHER ? all + this.underBars(blocks, at + 1) : strip + (rows[0] ?? 0);
       }
       default:
         return 44;
@@ -558,7 +558,7 @@ class Layout {
         this.y -= 7;
         return;
       case "bars":
-        this.tags.block("Div", () => this.bars(b.rows, b.flow === true, this.underBars(next)));
+        this.tags.block("Div", () => this.bars(b.rows, b.flow === true, this.underBars(blocks, at + 1)));
         this.y -= BARS.below;
         return;
       case "route":
@@ -812,8 +812,11 @@ class Layout {
 
   /** What the words under the answer's bars take, with the space above them, as drawn: with more
    * than that, a last row went over the page alone where it had room. */
-  private underBars(b: Block | undefined): number {
-    return b?.kind === "text" && b.style === "small" ? BARS.below + this.textHeight(b.text, this.look.small) : 0;
+  private underBars(blocks: readonly Block[], at: number): number {
+    // Every small line there, not the first alone: a second one opened the next page by itself.
+    let h = 0;
+    for (let b = blocks[at]; b?.kind === "text" && b.style === "small"; b = blocks[++at]) h += BARS.below + this.textHeight(b.text, this.look.small);
+    return h;
   }
 
   private textHeight(text: string, style: Style, width = this.width): number {
@@ -1170,8 +1173,12 @@ class Layout {
     return (head + Math.min(Math.max(3, first), 24)) * lineHeight(this.look.cell) + pad * 4;
   }
 
-  private table(columns: { title: string; width: number; mono?: boolean; right?: boolean; strong?: boolean }[], rows: string[][], key = 0) {
+  private table(given: { title: string; width: number; mono?: boolean; right?: boolean; strong?: boolean; under?: boolean }[], rows: string[][], key = 0) {
     const pad = 4;
+    // A column printed under its row (a sentence in a narrow column ran over fourteen lines) has no width and
+    // no head of its own: its words stand from the second column to the edge, and say themselves what they are.
+    const columns = given.filter((col) => !col.under);
+    const under = given.findIndex((col) => col.under);
     const total = columns.reduce((a, col) => a + col.width, 0);
     const widths = columns.map((col) => (col.width / total) * this.width);
     const xs = widths.map((_, i) => MARGIN.left + widths.slice(0, i).reduce((a, w) => a + w, 0));
@@ -1196,7 +1203,7 @@ class Layout {
       });
       this.y -= headerH;
     };
-    const rowCells = (row: string[]) => columns.map((col, i) => {
+    const beside = (row: string[]) => columns.map((col, i) => {
       const text = row[i] ?? "";
       const style = col.mono ? this.look.cellMono : this.look.cell;
       if (!col.strong) return { lines: cellLines(text, i, style), right: !!col.right };
@@ -1205,14 +1212,24 @@ class Layout {
       const head = cut < 0 ? text : text.slice(0, cut);
       return { lines: [...cellLines(head, i, this.look.cellStrong), ...(cut < 0 ? [] : cellLines(text.slice(cut + 1), i, this.look.cellMuted))], right: !!col.right };
     });
+    type Cells = { lines: ({ line: Line; style: Style } | null)[]; right: boolean; at: number }[];
+    const rowCells = (row: string[]): Cells => {
+      const cells: Cells = beside(row).map((cell, at) => ({ ...cell, at }));
+      const more = under < 0 ? "" : (row[under] ?? "");
+      if (!more) return cells;
+      const first = Math.max(1, ...cells.map((cell) => cell.lines.length));
+      const wide = this.width - (xs[1]! - MARGIN.left) - pad * 2;
+      const lines = this.type.wrap(more, this.look.cellMuted.face, this.look.cellMuted.size, wide).map((line) => ({ line, style: this.look.cellMuted }));
+      return [...cells, { lines: [...Array.from({ length: first }, () => null), ...lines], right: false, at: 1 }];
+    };
     // The header stays with the first row, never alone at the foot of a page.
     this.ensure(this.tableStart(columns, rows) + (rows.length === 1 ? key : 0));
     drawHeader();
     /** What the rows with empty first cells belong to: said again where they go on on a new page. */
     let belongs: string[] = [];
-    rows.forEach((given, r) => {
-      if (given[0]) belongs = given;
-      let cells = rowCells(given);
+    rows.forEach((cellsOf, r) => {
+      if (cellsOf[0]) belongs = cellsOf;
+      let cells = rowCells(cellsOf);
       let height = Math.max(1, ...cells.map((cell) => cell.lines.length));
       const tr = this.tags.add("TR");
       const tds = columns.map(() => this.tags.inside(tr, () => this.tags.add("TD")));
@@ -1222,8 +1239,8 @@ class Layout {
       if (this.y - (height * lh + pad * 2) - below < MARGIN.bottom && height * lh + pad * 2 + headerH + below < this.ph - MARGIN.top - MARGIN.bottom) {
         this.newPage();
         drawHeader();
-        if (!given[0] && belongs[0]) {
-          const row = given.map((v, i) => v || (i === 0 ? `${belongs[0]!.split("\n")[0]} (continued)` : (belongs[i] ?? "")));
+        if (!cellsOf[0] && belongs[0]) {
+          const row = cellsOf.map((v, i) => v || (i === 0 ? `${belongs[0]!.split("\n")[0]} (continued)` : (belongs[i] ?? "")));
           cells = rowCells(row);
           height = Math.max(1, ...cells.map((cell) => cell.lines.length));
         }
@@ -1240,9 +1257,12 @@ class Layout {
         const h = slice * lh + pad * 2;
         // Every second row on a tint: a wide row is read along its band.
         if (r % 2 === 1) this.rect(MARGIN.left, this.y - h, this.width, h, ZEBRA);
-        cells.forEach((cell, i) => {
+        cells.forEach((cell) => {
+          const i = cell.at;
           this.tags.as(tds[i]!, () =>
-            cell.lines.slice(done, done + slice).forEach(({ line, style }, k) => {
+            cell.lines.slice(done, done + slice).forEach((l, k) => {
+              if (!l) return;
+              const { line, style } = l;
               const x = cell.right ? xs[i]! + widths[i]! - pad - line.width : xs[i]! + pad;
               this.drawLine(line, x, this.y - pad - (k + 1) * lh + lh * 0.28, style);
             }),

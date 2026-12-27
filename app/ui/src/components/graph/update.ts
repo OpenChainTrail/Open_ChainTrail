@@ -10,7 +10,7 @@ import { MOVE_MS, measureAgain, moveTo, reducedMotion, wordEdges } from "./draw"
 import { ROUTED, routeAroundNodes } from "./lines";
 import { leftOpening, openUp, restoreCamera } from "./opening";
 import { STOOD_MOST, type Shared, type Stood, leadOrStart, pointAt } from "./shared";
-import { isSmall, view } from "./view";
+import { isSmall, opensWrapped, view } from "./view";
 
 type Places = Map<string, Position>;
 /** How the lines are worded (`wordEdges`). */
@@ -37,7 +37,7 @@ function fromNeighbours(points: cytoscape.NodeCollection, before: Places) {
 
 /** Keeps how the graph stands, for a step back to these points. */
 function rememberStood(g: Shared, cy: Core) {
-  const left: Stood = { at: placesOf(cy), words: cy.scratch("_lean"), camera: g.asLeft ? undefined : { zoom: cy.zoom(), pan: { ...cy.pan() } } };
+  const left: Stood = { at: placesOf(cy), words: cy.scratch("_lean"), wrapped: cy.scratch("_wrapped"), camera: g.asLeft ? undefined : { zoom: cy.zoom(), pan: { ...cy.pan() } } };
   // The bar of a point that was pointed at closes: the pointer is not on it any more, and the
   // point stands elsewhere. A chosen point keeps its bar.
   pointAt(g, null, true);
@@ -149,7 +149,7 @@ function layOutWhole(g: Shared, cy: Core, before: Places, first: boolean) {
   // The first view waits for the main route to be marked (the effect below).
   if (!(first && restoreCamera(g, cy)) && !g.needOpening) {
     leftOpening(g);
-    view(cy, cy.elements(), focus, !first, isSmall(cy));
+    view(cy, cy.elements(), focus, !first, isSmall(cy) || opensWrapped(cy));
   }
 }
 
@@ -178,6 +178,7 @@ export function drawDisplay(g: Shared, cy: Core, display: Display) {
     const w = back.words as Words;
     wordEdges(cy, w?.lean ?? 0, w?.amounts, w?.dated);
     moveTo(cy, back.at);
+    cy.scratch("_wrapped", back.wrapped);
     toPins(g, cy);
   }
   if (

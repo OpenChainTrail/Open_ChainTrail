@@ -28,6 +28,7 @@ import {
   toTrace,
   fileSeed,
   isAtStart,
+  saysConfidence,
   leadShare,
   leadKind,
   traceHops,
@@ -400,8 +401,9 @@ export function leadsTable(view: AnyTrace, meta?: Provenance): { header: string[
       isAtStart(l) ? "" : plainShare(l.equiv, t.shareBase),
       l.hops,
       paid.time !== null ? formatUtc(paid.time) : "",
-      l.confidence,
-      c.kind,
+      // Nothing at an end not followed: that the trace stopped is certain, not the end.
+      saysConfidence(l) ? l.confidence : "",
+      saysConfidence(l) ? c.kind : "",
       basisOf(l),
       ...(account ? [RULE_NAMES[t.rule]] : [l.txid && l.vout !== null && l.vout !== undefined ? `${l.txid}:${l.vout}` : ""]),
       l.path.join(" > "),
@@ -536,7 +538,7 @@ export function exportPng(view: AnyTrace, dataUrl: string, drawnNote: string, ma
       `Largest leads (${leads.length} of ${t.leads.length}; all are in the CSV and JSON exports):`,
       ...leads.map(
         ({ l }, k) =>
-          `${k + 1}. ${exact(t, l.amount, l.asset)}${account && assetKey(l.asset) !== assetKey(t.seedAsset) ? ` (= ${exact(t, l.equiv)} of the traced amount)` : ""} (${leadShare(t, l) ?? "counted at another start"}): ${l.title}; ${l.confidence} confidence, ${describeClaim(l.claim).kind.toLowerCase()}${isAllocated(t, l) && (account || l.mixed_in) ? `, ${allocationTag(t)}` : ""}${l.address ? `; ${l.address}` : ""}${l.first_time !== null ? `; ${formatUtc(l.first_time)}` : ""}`,
+          `${k + 1}. ${exact(t, l.amount, l.asset)}${account && assetKey(l.asset) !== assetKey(t.seedAsset) ? ` (= ${exact(t, l.equiv)} of the traced amount)` : ""} (${leadShare(t, l) ?? "counted at another start"}): ${l.title}${saysConfidence(l) ? `; ${l.confidence} confidence, ${describeClaim(l.claim).kind.toLowerCase()}` : ""}${isAllocated(t, l) && (account || l.mixed_in) ? `, ${allocationTag(t)}` : ""}${l.address ? `; ${l.address}` : ""}${l.first_time !== null ? `; ${formatUtc(l.first_time)}` : ""}`,
       ),
     ].filter(Boolean);
     const scale = Math.max(1, Math.min(2, img.width / 1200));

@@ -181,7 +181,7 @@ export function EndsPanel({
                 {id && <span>{shortId(id, 8, 6)}</span>}
                 {e.leads.length > 1 && <span>{plural(e.leads.length, t.chain === "bitcoin" ? "coin" : "payment")}</span>}
                 {lead.first_time !== null && <span>{formatUtcDate(lead.first_time)}</span>}
-                <Basis claim={lead.claim} />
+                {saysConfidence(lead) && <Basis claim={lead.claim} />}
                 {saysConfidence(lead) && <Meter confidence={lead.confidence} />}
               </span>
             </li>

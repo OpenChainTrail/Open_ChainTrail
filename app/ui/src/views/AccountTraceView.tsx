@@ -4,7 +4,7 @@
 
 import { OtherChains, isNotFound } from "../components/OtherChains";
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { call, startTrace } from "../api/client";
+import { call, isMock, startTrace } from "../api/client";
 import type {
   AccountChain,
   AccountTraceRequest,
@@ -14,6 +14,8 @@ import type {
 } from "../api/types";
 import { ChainSwitch } from "../components/account";
 import { Amount, ErrorBox } from "../components/bits";
+import { KeySetup } from "../components/KeySetup";
+import { useKeys } from "../components/useKeys";
 import { isKeyRequired, onKeysChanged } from "../lib/keys";
 import { FoldedForm, RetraceAsk } from "../components/FoldedForm";
 import { factsOfResult, formAsTraced, runningText, waitNote } from "../lib/formFold";
@@ -60,6 +62,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
   /** A problem with what was typed: shown under the form, the results stay as they were. */
   const [formError, setFormError] = useState("");
   // The field the error is about: marked, opened and focused.
+  const keys = useKeys();
   const [errorField, setErrorField] = useState<AccountField | null>(null);
   const fieldError = formError ? { field: errorField, message: formError } : null;
   const errorId = useId();
@@ -293,7 +296,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
       <form className="trace-form" onSubmit={submit} aria-label="Trace settings" ref={formEl}>
         <ChainSwitch chain={chain} />
         <label className="field">
-          <span>Transaction hash</span>
+          <span>Transaction id (hash)</span>
           <input
             name="hash"
             data-field="hash"
@@ -526,8 +529,12 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
               {!(isNotFound(error) && failedId) && (
                 <>
                 <h2>Follow a payment on {CHAIN_NAMES[chain]}</h2>
+                {/* Asked for as soon as the chain is chosen, not after a form is filled in; the demo needs none. */}
+                {!isMock && !error && isEvm(chain) && keys?.alchemy_key_set === false && (
+                  <KeySetup which="alchemy" title={`${CHAIN_NAMES[chain]} needs one free key first, about three minutes`} />
+                )}
                 <p>
-                  Enter a transaction hash, then choose the transfer to follow. To see what an answer looks like, <a href={href({ page: "home" })}>examples</a> are on the start page.
+                  Enter a transaction id (hash), then choose the transfer to follow. To see what an answer looks like, <a href={href({ page: "home" })}>examples</a> are on the start page.
                 </p>
                 <details className="fold">
                   <summary>How it works</summary>

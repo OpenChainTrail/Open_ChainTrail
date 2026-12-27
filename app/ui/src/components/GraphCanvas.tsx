@@ -25,7 +25,7 @@ import type { Named, Peek } from "./graph/names";
 import { leftOpening, openUp } from "./graph/opening";
 import { type GraphCanvasProps, type GraphControls, type Shared, newShared, pointAt, showPeek } from "./graph/shared";
 import { drawDisplay } from "./graph/update";
-import { inView, isSmall, view } from "./graph/view";
+import { inView, isSmall, opensWrapped, view } from "./graph/view";
 import { Minimap } from "./Minimap";
 import { FollowMarks, PointBar } from "./PointBar";
 
@@ -126,9 +126,9 @@ function markPath(g: Shared, cy: Core, path: GraphCanvasProps["path"], focusId: 
   if (held && !g.openCamera) g.holdView = false;
   const back = g.viewBack;
   g.viewBack = false;
-  // A small graph that was changed, with the same lead chosen, is shown whole again: a branch that
-  // came or moved is never left out of the picture.
-  const changed = isSmall(cy) && g.shownFor === focusId;
+  // A small graph that was changed, or one whose side routes stand in blocks, with the same lead chosen, is
+  // shown whole again: a branch that came or moved is never left out of the picture.
+  const changed = (isSmall(cy) || opensWrapped(cy)) && g.shownFor === focusId;
   g.shownFor = focusId;
   // Nor for a click on a point of the route that is lit already: the drawing stays under the pointer.
   // Nor for one on a point whose whole route is in view: there is nothing to bring.
@@ -139,7 +139,7 @@ function markPath(g: Shared, cy: Core, path: GraphCanvasProps["path"], focusId: 
     const show = (animate: boolean) => {
       const eles = cy.elements(".path");
       const focus = focusId ? cy.getElementById(focusId) : null;
-      view(cy, eles.nonempty() && !changed ? eles : cy.elements(), focus, animate, isSmall(cy));
+      view(cy, eles.nonempty() && !changed ? eles : cy.elements(), focus, animate, isSmall(cy) || changed);
     };
     show(true);
     g.refit = () => show(false);

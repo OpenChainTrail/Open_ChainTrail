@@ -175,6 +175,9 @@ pub(super) struct History {
     pub(super) events: Vec<HEvent>,
     pub(super) unlisted: Vec<UnlistedNative>,
     pub(super) unaddressed: Vec<UnaddressedNative>,
+    /// Longer than the limit and read in part: every movement before this block is there, none
+    /// from it on.
+    pub(super) cut: Option<u64>,
 }
 
 #[derive(Debug, Clone)]
@@ -205,6 +208,11 @@ pub(super) struct KeyState {
     pub(super) decided: bool,
     pub(super) terminal: Option<Terminal>,
     pub(super) history: Option<Vec<HEvent>>,
+    /// The history was read in part, up to and without this block ([`History::cut`]).
+    pub(super) cut: Option<u64>,
+    /// Forward, at a history read in part: the seed equivalent still there where it ends, less
+    /// than the smallest branch followed and counted with those.
+    pub(super) small_rest: u128,
     /// Ether the address's balance shows moving that its history does not list (ADR-0026),
     /// in pieces as narrow as placing it needed.
     pub(super) unlisted: Vec<UnlistedNative>,
@@ -253,6 +261,8 @@ impl KeyState {
             decided: false,
             terminal: None,
             history: None,
+            cut: None,
+            small_rest: 0,
             unlisted: Vec::new(),
             other_unlisted: Vec::new(),
             unaddressed: Vec::new(),

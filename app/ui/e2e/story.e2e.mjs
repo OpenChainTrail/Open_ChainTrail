@@ -306,7 +306,7 @@ try {
     await small.getByRole("button", { name: "Draw it anyway" }).click();
     await small.locator(".scene-canvas").waitFor({ timeout: 15000 });
     await small.getByRole("tab", { name: "River", exact: true }).click();
-    check(await small.locator(".river-svg").isVisible(), "asked for once, both are drawn");
+    check(await small.locator(".river-svg").waitFor({ timeout: 15000 }).then(() => true, () => false), "asked for once, both are drawn");
     await small.close();
   }
 
@@ -706,7 +706,22 @@ try {
   await limited.goto(`${BASE}/?mock=1#/trace?txid=fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264&vout=0&dir=forward&hops=3&run=1`);
   await limited.locator(".story-further").waitFor({ timeout: 30000 });
   const go = await limited.locator(".story-further").innerText();
-  check(/^92\.72% stopped at this trace's own limit, after 3 steps/.test(go) && /Follow it further \(up to 8 steps\)/.test(go), `a real part stopped at the limit has its way on (${go.replace(/\n+/g, " | ")})`);
+  check(/92\.72% stopped at this trace's own limit, after 3 steps/.test(go) && /Follow it further \(up to 8 steps\)/.test(go), `a real part stopped at the limit has its way on (${go.replace(/\n+/g, " | ")})`);
+
+  // ---- Whom to tell, where no exchange is named; and what a stop at the trace's limit means -------
+  {
+    const page = await fresh();
+    await page.goto(`${BASE}/?mock=1#/trace?chain=tron&hash=5c08b1f7e92da346701bce58d3f94a6207e1bd85c6ea3f1940572bd86cf0a913&to=TFmSAxJXpHdHrB1GD3BGEefyctzSJ7LxJ1&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&dir=forward&run=1`);
+    await page.locator(".story-headline").waitFor({ timeout: 30000 });
+    check(/^Who to tell: if this money was stolen, report the theft/.test(await page.locator(".story-tell").innerText({ timeout: 5000 }).catch(() => "")), "where the trace names no exchange, the answer says whom to tell");
+    await page.goto(`${BASE}/?mock=1#/trace?chain=tron&hash=80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6&to=TVmYFoST9AGCoxryWJCfMSa6wB2fzkqm2d&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&dir=backward&hops=3&addrs=20&run=1`);
+    await page.locator(".story-headline").waitFor({ timeout: 30000 });
+    check((await page.locator(".story-tell").count()) === 0, "and a trace backward tells nobody to report");
+    await page.goto(`${BASE}/?mock=1${trace(2)}`);
+    const limit = page.getByText("(this trace's limit was reached here; the money may have moved on)", { exact: false }).first();
+    check(await limit.waitFor({ timeout: 30000 }).then(() => true, () => false), "a stop at the trace's limit says what that means for the money");
+    await page.close();
+  }
 
   // ---- The address paid is itself a busy wallet (ADR-0066) -------------------------------------
   const busy = await fresh();

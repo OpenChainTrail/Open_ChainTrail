@@ -66,7 +66,11 @@ export function autoLookLine(result: Trace): { reached: boolean; line: string; t
     const names = [...new Set(r.leads.map((i) => labelName(result.leads[i]!.title)))];
     return {
       reached: true,
-      line: `Looked one step further: it was swept into a wallet labelled ${names.join(", ")} (a label, not proof).`,
+      // Who that points to, first: the headline above says no label names the address itself.
+      line:
+        names.length === 1
+          ? `Looked one step further: ${names[0]} likely runs it. It was swept into a wallet labelled ${names[0]} (a label, not proof).`
+          : `Looked one step further: it was swept into a wallet labelled ${names.join(", ")} (a label, not proof).`,
       text: r.text,
     };
   }

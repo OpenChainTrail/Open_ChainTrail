@@ -67,6 +67,11 @@ function openingViewNow(cy: Core): OpeningFit {
     view(cy, all, null, false);
     return "whole";
   }
+  // Side routes set in blocks beside each other (lib/mainRows.ts) are drawn to be seen whole, the main names over them.
+  if (opensWrapped(cy)) {
+    view(cy, all, null, false, true);
+    return "whole";
+  }
   const seed = cy.nodes(".seed");
   const main = seed.union(cy.elements(".path"));
   if (seed.empty()) {
@@ -102,6 +107,15 @@ function openingViewNow(cy: Core): OpeningFit {
   cy.viewport({ zoom, pan: { x: PAD.left + w / 2 - zoom * cx, y: PAD.top + h / 2 - zoom * cyy } });
   return "end";
 }
+
+/** Whether side routes stand in blocks beside the first (arrange.ts), and the whole is large enough to open on. */
+export function opensWrapped(cy: Core): boolean {
+  const b = cy.elements().boundingBox();
+  const zoom = Math.min((cy.width() - PAD.left - PAD.right) / Math.max(b.w, 1), (cy.height() - PAD.top - PAD.bottom) / Math.max(b.h, 1));
+  return ((cy.scratch("_wrapped") as Map<string, number> | undefined)?.size ?? 0) > 0 && zoom >= WRAPPED_ZOOM;
+}
+/** The least size such a graph opens whole at. */
+const WRAPPED_ZOOM = 0.2;
 
 /** Whether `eles` are the main route and it is shown whole though its captions need drawing over it. */
 function routeFitsWhole(cy: Core, eles: Eles): boolean {

@@ -768,3 +768,28 @@ describe("a long trace's report stays short", () => {
     expect(pathText([])).toBe("(the start itself)");
   });
 });
+
+describe("what is known at an end the trace did not follow", () => {
+  const all = import.meta.glob<{ default: TraceView | AccountTraceView }>(["../../fixtures/*trace*.json", "../../fixtures/earlier/*trace*.json"], { eager: true });
+  // Every end not followed as one of the chain's facts, as most traces of the short-trace set have it.
+  const asFact = (v: TraceView | AccountTraceView) => {
+    const c = structuredClone(v);
+    for (const l of ("report" in c ? c.report : c).leads) if (l.kind.kind === "unexplored") l.claim = { kind: "fact" };
+    return c;
+  };
+  const known = (v: TraceView | AccountTraceView) =>
+    traceBlocks(asFact(v), {}).flatMap((b) => (b.kind === "fields" ? b.rows.filter((r) => r.label === "What is known").map((r) => ({ value: r.value, start: b.rows.some((x) => x.label === "Why no share") })) : []));
+  it("is said in the trace's own direction, and never against the row that says where the money is followed", () => {
+    const seen = { forward: 0, backward: 0, start: 0 };
+    for (const [file, { default: v }] of Object.entries(all)) {
+      const back = toTrace(v).direction === "backward";
+      for (const { value, start } of known(v)) {
+        seen[start ? "start" : back ? "backward" : "forward"] += 1;
+        const read = `The payment ${back ? "out of" : "into"} this point is read from the blockchain.`;
+        const rest = start ? "" : back ? " Where its money came from was not followed." : " What happened after it was not followed.";
+        expect(value, file).toBe(read + rest);
+      }
+    }
+    expect(Math.min(seen.forward, seen.backward, seen.start), JSON.stringify(seen)).toBeGreaterThan(0);
+  });
+});

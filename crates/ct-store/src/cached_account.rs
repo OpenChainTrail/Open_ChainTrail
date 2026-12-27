@@ -11,7 +11,7 @@ use ct_core::{
 };
 use ct_providers::account::normalize_tx_hash;
 use ct_providers::{
-    AccountProvider, Payments, PaymentsAsked, Prices, Result, TransfersPast, redact_ids,
+    AccountProvider, Moment, Payments, PaymentsAsked, Prices, Result, TransfersPast, redact_ids,
 };
 
 use crate::cached::{CachePolicy, CacheStats};
@@ -380,8 +380,9 @@ impl<P: AccountProvider> AccountProvider for CachedAccount<P> {
         address: &Address,
         token: &Address,
         n: u32,
+        before: Option<Moment>,
     ) -> Result<Option<TransfersPast>> {
-        self.inner.transfers_past(address, token, n).await
+        self.inner.transfers_past(address, token, n, before).await
     }
 
     /// The list of the last hours grows: never cached.

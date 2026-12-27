@@ -925,7 +925,7 @@ function headlinePoints(
   // where it was traced back to, as "on the way back", so the two shares are not read as two
   // answers to one question ("72.00% passed through … 71.71% was not traced further back").
   // Where it did name a source, only an address a label links to a crime is said as well: "came from an
-  // exchange" alone lost the name the case is known by.
+  // exchange" alone lost the name the case is known by. The source keeps its own sentence and stays first.
   const passed = forward ? null : passedThrough(t);
   const through = main.group === "open" || passed?.crime ? passed : null;
   // A forward trace that names no end: the labelled address most of the money went through is what it does
@@ -963,7 +963,8 @@ function headlinePoints(
   } else {
     // The same answer first as in the short form, then why the trace stopped there
     // (one address alone is named by that sentence itself).
-    const back = through ? tracedBackShort(t, main) : null;
+    // Only where the trace found no source: a source with a name is said by it, whatever lay on the way.
+    const back = through && main.group === "open" ? tracedBackShort(t, main) : null;
     full.push(back && furthestBack(t, main.leads).length > 1 ? `${back.slice(0, -AS_FAR_BACK.length)}${openText(t, main.leads, share(main.equiv), null, true)}` : main.text);
     short.push(back ?? shorts.get(main.group) ?? outcomeShort(t, main, share(main.equiv)));
     // Beside what went through an address the share is of another question, and says so.

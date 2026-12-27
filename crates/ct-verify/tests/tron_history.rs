@@ -206,6 +206,7 @@ fn too_long(listed: u32, source: &str) -> AccountRecording {
             listed,
             tx_hash: TO_DEPOSIT.into(),
             block_height: TOP,
+            before: None,
             source: source.into(),
         },
     );
@@ -230,6 +231,11 @@ async fn a_history_said_to_be_too_long_is_counted_at_another_source() {
         said.contains("more than 6 transfers") && said.contains("lists fewer"),
         "{said}"
     );
+    // Said of the time before a payment: counted up to the block before it, where there are fewer.
+    let mut early = too_long(105, scan);
+    early.long_histories.values_mut().next().unwrap().before = Some(TOP + 1);
+    let v = verify_account_recording(&early, &s, 0, &mut |_| {}).await;
+    assert_eq!(v.addresses.agreed, 1, "{:#?}", v.findings);
     // What the busy-wallet check counted already is not asked for again: the lists of
     // `tron_hist_counts` hold every token, and its set has no list of this one alone.
     let a = node(Fixtures::open("tron_hist_counts")).with_page_size(5);
