@@ -316,3 +316,13 @@ spent alone or with the same company only in 80 of 100 spends.
    already had a name (rule frozen before the count). Alone it is not enough: one customer who changed exchange looked the same. So a
    second sign is asked: other payers or payees shared with the old wallet, or money straight between it and the company. 17 are in,
    three of them Low; three stay out. No payee is named or listed: they are private people.
+21. **One exchange's collecting wallets, each followed by the next: Garantex on Ethereum.** From late 2022 until it was shut down on
+   6 March 2025 it changed its collecting wallet every few days. The row was grown from the 26 wallets a US complaint lists: the next
+   wallet is the one the same customers pay. Kept are 433 wallets with two signs or more. Medium where (A) 5 or more and 10 in 100 or more of its payers
+   also paid another wallet of the row and (C) money was passed on between the two through one-use addresses: the two came together in 3 of
+   6,503 ten-day readings of other companies' wallets. Medium too where 20 or more and 25 in 100 or more were shared (10 of the 6,503),
+   it worked 60 days or less, and its first ether or its payout wallet ties it to the row; those last ties were not measured. The rest are Low, as
+   are three earlier main wallets. 29 payout wallets are in, Low where under 75 in 100 of their money came from the row.
+   This was no frozen test: the rule was shaped on the same row. What it had not been shown is three wallets the US sanctions list
+   added in August 2025, the only ones of its new addresses there that collect deposits; it found all three, one with a single sign.
+   54 more wallets stay out. No customer is named or listed.
