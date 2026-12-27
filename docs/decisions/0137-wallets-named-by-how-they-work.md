@@ -273,6 +273,10 @@ spent alone or with the same company only in 80 of 100 spends.
    of the company: 108 on Ethereum (HitBTC 42, Bithumb 21, Bidesk 21, OKX 16, GMO Coin 4, Voyager 2, Kraken 1, HTX 1), Medium.
    Each one's newest payments were read once more from another source before they went in; OKX's turned out to be customers'
    deposit addresses and Bithumb's wallets for one coin each.
+   The study then read 240 days for the second sign and found 242 more. 240 are built in after the same reading: Bithumb 92,
+   OKX 76, Kraken 26, Bidesk 22, HitBTC 16, Upbit 4, HTX 2, GMO Coin 2. Two said to be MaskEX's stay out: each took one real
+   payment from it and passed it on. Three more Bithumb wallets went in beside them, one opened by a Bithumb wallet with
+   6,767 ether, one opened by that one, and one that trades a coin both ways with a Bithumb wallet on most days read.
 13. **Twelve more Bitcoin addresses by point 7's third sign** (spent together with three or more addresses of one company and with
    no other's): Binance 3, Coinbase 3, Gate 2, Bitvavo, Deribit, Belqi.net and bitFlyer one each. Names a person read on public
    pages the same evening agree for the six of Binance and Coinbase.
