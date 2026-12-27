@@ -1,6 +1,6 @@
 # 0159: A deposit address is named by what is spent with it
 
-**Status:** Proposed (2026-12-27); it changes what a trace says, so it waits for the owner's yes. Adds to point 1 of
+**Status:** Accepted (2026-12-27, by the owner). Adds to point 1 of
 [0045](0045-bitcoin-deposit-forwarding.md); uses the rule of [0140](0140-an-address-spent-with-a-services-address-is-in-its-wallet.md) and the test of [0137](0137-wallets-named-by-how-they-work.md), point 7.
 
 ## Context
