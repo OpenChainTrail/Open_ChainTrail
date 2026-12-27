@@ -257,30 +257,6 @@
     "source": "https://www.govinfo.gov/content/pkg/USCOURTS-laed-2_24-cv-00480/pdf/USCOURTS-laed-2_24-cv-00480-2.pdf"
   },
   {
-    "id": "agreed-003",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1A3VcxK9npSwBqQChhAZBFHnw9ofex4AG6",
-    "entity": "Binance",
-    "source": "https://www.govinfo.gov/content/pkg/USCOURTS-njd-1_23-cv-22066/pdf/USCOURTS-njd-1_23-cv-22066-0.pdf"
-  },
-  {
-    "id": "agreed-004",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "14PvBiXJ2GYLS99uaHHmzpF3P4ZSiUNS4x",
-    "entity": "Binance",
-    "source": "https://www.govinfo.gov/content/pkg/USCOURTS-njd-1_23-cv-22066/pdf/USCOURTS-njd-1_23-cv-22066-0.pdf"
-  },
-  {
-    "id": "agreed-005",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1JQtrMuv8YBfUyXuNfxVKSEzdCmBWArymu",
-    "entity": "Binance",
-    "source": "https://www.govinfo.gov/content/pkg/USCOURTS-njd-1_23-cv-22066/pdf/USCOURTS-njd-1_23-cv-22066-0.pdf"
-  },
-  {
     "id": "agreed-006",
     "group": "ordered_agreed",
     "chain": "bitcoin",
@@ -617,66 +593,10 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.txsd.2016928/gov.uscourts.txsd.2016928.9.1.pdf"
   },
   {
-    "id": "agreed-048",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1qt73y0anphywgrf570twd0htekatr435d9xf5mt",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
-    "id": "agreed-049",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1LArmCe82visDjDeKXq3xxCWGmFMW8f3Sz",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
-    "id": "agreed-050",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1NkFXyXcaYKqnuc3EC5JB1CnvHjQYH1x5",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
     "id": "agreed-051",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "1BdAZqoEcDsDWgDoro3ehAuudZqEMU7bWU",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
-    "id": "agreed-052",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1q0lfwx3d7hnuttnmn8mzcegjda4avmq8sdxujey",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
-    "id": "agreed-053",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1NNC1t8quVLQz9dn2ZGQqZAsZV5dFEYEPe",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
-    "id": "agreed-054",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1LL4DoZP9vfEsw4VRqvx4M9CcE2qWFKYph",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
-    "id": "agreed-055",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1Bv5njyBqFwPTGuEeUav7sig4aNgna7jzH",
     "entity": "Binance",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
   },
@@ -689,74 +609,10 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
   },
   {
-    "id": "agreed-057",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1qe44ldnk6z0cpzmr0ynj02wg7kh9882q6cre4hf",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
-    "id": "agreed-058",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1DML6c39gTnv2JxAfvzpgTFBATuusPYTi4",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
-    "id": "agreed-059",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1HaFBZvUSnaE7UGSpXcMWgsBzbqfYWWPbc",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
-    "id": "agreed-060",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1NDGw2Jw672eLMyFKgUaNENiPZyzL5ugwA",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
     "id": "agreed-061",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "1GqKn9BtTx9AkcSaztKK4Ps7cp5FLdyht3",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
-    "id": "agreed-062",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1NKqixzearqYuk16TQm5N72c8pRWRF45k6",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
-    "id": "agreed-063",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1EgdnPaY6aP5GqsTvMUqkARV3UM11uiHz1",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
-    "id": "agreed-064",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1Fqh8FJhcbQsPy8tR7SqTHM4mJGW6Mmc4p",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
-    "id": "agreed-065",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1NPucuRcuYcMVHdrr24Sfufm67zFsqQe76",
     "entity": "Binance",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
   },
@@ -769,75 +625,11 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
   },
   {
-    "id": "agreed-067",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1rBg2NYbkDNZ6jUr4cQ5UiCS9o4AasS86",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
-    "id": "agreed-068",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "124aLd55F9Fz314BqWqbmtpQqpsjX8N78t",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
-    "id": "agreed-069",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1GetmRcZ5Wyj9RURquPRFSf6r6zm5yRs6F",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
-    "id": "agreed-070",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1Ko8QS2oBz1gJaCbtYMuDtkezZo2a8vZCY",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
     "id": "agreed-071",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "1GpCQo5z9zaPNWBKhmC4TPkmZTXsJwvZQu",
     "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
-    "id": "agreed-072",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1KHWBhpEt3byP4CVwL7Aa6vysEUvokRgME",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
-    "id": "agreed-073",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "38mtv2P85GLKLBQ99b9vk3MQ8vorVJ1TBB",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
-    "id": "agreed-074",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3QjUrVVw6bazaGPJxDQDhfSsxomyX7GfuE",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
-    "id": "agreed-075",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "36ax878r2HGm8zSab7zkTe3dAqMs6NwZ3t",
-    "entity": "KuCoin",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
   },
   {
@@ -849,38 +641,6 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
   },
   {
-    "id": "agreed-077",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "34dZCgZbVeBNwLGmm54JvxCEFgyGpXEzvE",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
-    "id": "agreed-078",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "37iHsvnJCkMmwTrUmyRLY6ffRZ2HsVdREo",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
-    "id": "agreed-079",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "39cUnKwrRCPF7NqSRiAwF6x5Mk6nWywMDg",
-    "entity": "Crypto.com",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
-    "id": "agreed-080",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "331m4U634kvZSnHuDsfP7ic5PyCSW2yEru",
-    "entity": "Crypto.com",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
     "id": "agreed-081",
     "group": "ordered_agreed",
     "chain": "bitcoin",
@@ -889,74 +649,10 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
   },
   {
-    "id": "agreed-082",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "31xNHjtC4NNAADU34YUUCeMWfjnW3Q4yTm",
-    "entity": "Crypto.com",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
-    "id": "agreed-083",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1Ge56URyncDsKj6SEPQApRFbyETwUmhvja",
-    "entity": "Bybit",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
-  },
-  {
-    "id": "agreed-084",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1HXcR4SHXJseAXhW32PwCm2Ec8UQunpWJm",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-085",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1ASNZz2dTiya1sQY1fqHbUdadZiERmzvLd",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
     "id": "agreed-086",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "bc1qrnzj9d8ds32j2hwcwryd8hljv9m8ytjvsglq0j",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-087",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "12cMVBVvWSBzy8B9fMjKzvGaqTmnbDaBUh",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-088",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1Czs7WkpzNCENedq1ej6TxU25W9vWAJ1bR",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-089",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1qeenlxvlh6zfc2ypdwwh2l0jxyn3pudz6mreq6f",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-090",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1DfxHcXj1nTSJzLLRNeDbP9v1aCyWUAsVY",
     "entity": "Binance",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
   },
@@ -969,74 +665,10 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
   },
   {
-    "id": "agreed-092",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "19PedDt74bzRDFkMV5XnoW3Fg8yw38J1jy",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-093",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1MHWVkgEV9ML5q7aHaeEnEhGX4SWkPFGw1",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-094",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1Mw7UU1FNM61dLXAAgoPGFX7mRCfdKego1",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-095",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1MFN4wgbYz7U7YYxVfYDdRtw3gZUVrMTM9",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
     "id": "agreed-096",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "1PZBV6iBBvWDnLeAEDmTMLjXSsHa8CM5iQ",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-097",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1qavcfvk9y724sgrkgm0ejqhxgznm2msnt42z22l",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-098",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "19ahKJrUwRSk3J85mwSTsGinUVtUpP2y2H",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-099",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1BN77fYFjZvLwWAGf5szbLUaeJXMawZb8X",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-100",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "15bb8PA9ENHGNBuaFnSz6uu5r57mPgZAA9",
     "entity": "Binance",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
   },
@@ -1049,74 +681,10 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
   },
   {
-    "id": "agreed-102",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1MTjtfJ9XHtRoDtbbhqTfNxPP1fkbnYTrk",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-103",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1FyL2e9mFyCgW4cDNNqKgPzy9KYeCgB5TB",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-104",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1Hrkp9RFvimVwrkowpxFYhSPHCQ3vVHbHL",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-105",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "193HdjriM1hGVS9w74vZmZzNb9WA81x5HB",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
     "id": "agreed-106",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "1LYDi7trvgcCggFD5PQAJUADfaGuyT452e",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-107",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1MjSucCt5JAvbFJS1gqQAufr8CNmZ9u6k8",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-108",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1GejPWi1ua7o8ZhCkcKrCY1f3CwFWBS8sj",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-109",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1qt2kpgcj0kjz9jhwgxx27fzu2s3cg6eva284e7d",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-110",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "16UGrXmjfa1EK1xTh6WGQkpym3B3C51rAR",
     "entity": "Binance",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
   },
@@ -1129,75 +697,11 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
   },
   {
-    "id": "agreed-112",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1JLBsoYGKci8cZe9q7gqKtRjt6JeRDzmqi",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-113",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1E1pCDfyhA82kjMbzNTn1HzRFEgn1Nahoy",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-114",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1qsfgpwrk4zcqs4u4s0pv0h6rk2hm8jr0s7txv7p",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-115",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "17zNwRifH5cRkxdjbsPDVWcCbBztxdaxro",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
     "id": "agreed-116",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "1JCtjGpjD3ukejXvB21X5jDcWfwP8gr7Rx",
     "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-117",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "14REMzz1JFjRsyZQ6zEcPkKt8QbFkuSsvJ",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-118",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1yUCRHrJrhVKn2JcVNCNay8P45P2LhkuM",
-    "entity": "Bybit",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-119",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1Kv16XrafsF4wrNPqrx8FvvoWAXX9sAeMS",
-    "entity": "Bybit",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-120",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1NQPijBEkzy2EdXeNJrpUUt5XcKarC51hG",
-    "entity": "Bybit",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
   },
   {
@@ -1209,74 +713,10 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
   },
   {
-    "id": "agreed-122",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1CWfNbyJGQHhA76bx1WCPqmsvku13J7Vrj",
-    "entity": "Bybit",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-123",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3DtH5SJ1x5ZU221gcvsYj3Mfps5R8RBdm3",
-    "entity": "Crypto.com",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-124",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "39RxM2VtB6ZFr9McnJMHiw4zr9pERd73By",
-    "entity": "Crypto.com",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-125",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3E1QLQM87yK7feSVoWsjJakoRXVTRo9QSY",
-    "entity": "Crypto.com",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
     "id": "agreed-126",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "32xfiqHDjhX9ewnq2Akjy7CTEKgEiV62RK",
-    "entity": "Crypto.com",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-127",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "31wtSYJjeHLbSzGaeGdmgxCmqcZ1TWs8rs",
-    "entity": "Crypto.com",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-128",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3GDm97cZCT2LC9z7T3Ys7UorZ3bcck4YX4",
-    "entity": "Crypto.com",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-129",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3DhVWfxEYgbiFUQniVipeY4tYQA5DhQzdr",
-    "entity": "Crypto.com",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-130",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3B6BtFZdhy1HF2ResZSaQwSwAemVNMNr93",
     "entity": "Crypto.com",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
   },
@@ -1289,75 +729,11 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
   },
   {
-    "id": "agreed-132",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3G87L4CSZ3Dc89sN87Gqa6M4493fp8abys",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-133",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3LBmgrRp2pymTmvdU5f5XkBUYQDkdPQAF6",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-134",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3MKGKmJa9FJx3Dd7oXFvYxMF8iWPkLMtJB",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-135",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3KHqhpTRU3uX3Y1kvUXUQjRn3okA67AD61",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
     "id": "agreed-136",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "35GVURsX7RzA86fvxG9oxPMdxaNQdMJf6U",
     "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-137",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3Lr1TH2uokP6CfMZd95LRRWCtbyQqj72Td",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-138",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3E4RVPvhVJXHsXALNKXqQhNc36aeUD11fj",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-139",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3PVJs9TqQQrvkizQzPVwx1fzgZPGhseHYV",
-    "entity": "OKX",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-140",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3PKAmdanxjuVVqRpfZBxPPfDdN4BqgV85k",
-    "entity": "OKX",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
   },
   {
@@ -1369,74 +745,10 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
   },
   {
-    "id": "agreed-142",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3LkBUA2ye5kTMwHNkmzwhpENXdQhMcX1np",
-    "entity": "OKX",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
-  },
-  {
-    "id": "agreed-143",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1Gn55YUDJaWC2boJNx688u2v9iS9a8umL",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-144",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "15neuQdigDWnwM6negT7KW81NTBtzRh3Sf",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-145",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "18CLiL1ZCVcwimgEsduRFUMkVBmbvPgrHz",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
     "id": "agreed-146",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "14EJvTSEjzYaFwC786RjiuKbF6SYuBZLF1",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-147",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1FWF62bRF5de4L5t2zhiVFpWmEAa2Hk553",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-148",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1JkXLyYjg1cnaFhBPymp91LpsbKLVoPQrw",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-149",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "137FEPm4wq6kgTnohvKov4G9phfFpjiT6Z",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-150",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1C7Cfyjcbe4e9g1sKDoxokbqKDCp3NnmFS",
     "entity": "Binance",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
@@ -1449,74 +761,10 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
   {
-    "id": "agreed-152",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "15u6qDoKRjgWLsiCoUwWEjNUVwwEqQrr7M",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-153",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "14J3FZexD6Y4RKP23e1TMaiCuygas6VRbz",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-154",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1PsMTWNVz4QWwFEjngAG227ZRjAnokBQrR",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-155",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1HTNuxFpdYQmEEARQbsS9hkuSv5PAxftgB",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
     "id": "agreed-156",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "197NFcVYGDpk5GwY8CobzU6jaxGjLtuZeJ",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-157",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "14bbsKsUwyvWMPLcW6jmRibWisTBHC17vK",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-158",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1qard04dd8c2drftc26fre35x08sn5vkresak0kn",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-159",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "14zxdhoWRSictHWA3TiKkYDa7QENjcNy56",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-160",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1BjyNK1U8Qe4hdco8imV42WCDQLF8aHSqT",
     "entity": "Binance",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
@@ -1529,74 +777,10 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
   {
-    "id": "agreed-162",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1FzgcdYLYufQah3y3ZaGGhxoWyd3P4jQde",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-163",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1H1FvhdZhT5rKWZAq9WZMYD4Di9HduhHRN",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-164",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1MaWK3nMkMVjwDuggsCxZZWpYyhZ7Cufgx",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-165",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1qhnrt6gyytpuuh70w8xvuzdnyhslutckz8qz3tc",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
     "id": "agreed-166",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "12bjYoRBE8MNsGjYBg6SfqvPtZSE85h9XK",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-167",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "189BVyHJbzeFRwKvoFen5a67rxjWynhdGm",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-168",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1BQsXaGnvSbV53hzFuyoHhfa87sZ9Jdz8r",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-169",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "15zxZcoLFwQYvhLeFXVmvrQf9hwMiVWY4K",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-170",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1ARaBnsgNPeq7pAfyT3au9HQnDSdrYDB5G",
     "entity": "Binance",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
@@ -1609,74 +793,10 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
   {
-    "id": "agreed-172",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "15THgtZaufosZXPgjAnBV6CEFNBKuGu27R",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-173",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "13Jkb6vfRH5PB9as6r1BhiWhBK8JY3L4xc",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-174",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1quefnep4am2c5gkascekrglm0a92rjpnktquqkd",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-175",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1A8VejqhLnuwDCNGaVcoYqNdeY3FpZ8Wmd",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
     "id": "agreed-176",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "1JkgUzx4cpKWGkQuYqG5aVVubzmuChJFUX",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-177",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1DU8BKiDveiXTHxoiyichGxge56Ry7ntrw",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-178",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1Pc2YGK9h5P297gpBPgYBfBLjxTkhPeJhd",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-179",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1jX36ZGmoghCow1uZJjue6aLzCqsNygCN",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-180",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1Chj56jvN6uyKZeRiQLLRvhst4xQe8yoyK",
     "entity": "Binance",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
@@ -1689,74 +809,10 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
   {
-    "id": "agreed-182",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1q2r063ljwkla6m2ccfggmjlns2grttau3nzf0c5",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-183",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1qx37rvxvydjq960t0qr6gn7rssrz66ggsldd63c",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-184",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1FzZvT44i1Efaxr4oBRZTaRBQD6FHHrgP3",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-185",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1H6UbGq1AFgyTPPnsrucEwhfFaxBnWfeaG",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
     "id": "agreed-186",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "1B2S693qGPRWcqmKQ78tnMJB2s75CTGi5k",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-187",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1qq66pn0lr2cqzz7pvcmk7j8k3sm5lvypjku925d",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-188",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "14yP6FiaD8Qjsiw9urfPeojRXzdrD3pZZD",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-189",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1qmvmtjqz7efhcmqg0utnpkskry5cht9wpw3vg9f",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-190",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1HkB6kZr12nb5YDjapdPbffZAEeN1GvVy1",
     "entity": "Binance",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
@@ -1769,74 +825,10 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
   {
-    "id": "agreed-192",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1G6iFgdic8vwtdL8z2eTHo5tG2N1fNrxRa",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-193",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1qenmafdr0nxhldy43uukn2c0vvlaxdecgwv3mua",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-194",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1q9s34ggngpj9l0w425amplgvvgx9pfpuv54k397",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-195",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "186Eo84sbD8wp5kfw5qyhZkmse3nYYRTBh",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
     "id": "agreed-196",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "1NHURaJNSZ13SRTsxm5szu7pFwoRcGQ1p5",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-197",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1Cm2H2yDfezBsLKvhqj57yGpNjxrzy8gEQ",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-198",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "19G421qEEuCM6WNU1Y2iyodqea7i4SqUUH",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-199",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1NCP5u2cLSTKQf1S3VyM3bHWUvn3HGBdy1",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-200",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1ql932zr2qx6wrrpn7lwelsx6uumjj35jrld42q0",
     "entity": "Binance",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
@@ -1849,74 +841,10 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
   {
-    "id": "agreed-202",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1qw257anq6djvj26csd7nsr355586gq3m3pq46ar",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-203",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "13axp61YgLgvdzoxo8q7V3QjjfhptDy2DL",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-204",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "19SAoZa7bQc4JBK3BqEn2tcUXRSsmH4p4y",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-205",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "16rvHeQ1jBrktkruKxs6cyVuzGNeLJkZ1t",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
     "id": "agreed-206",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "1GULn33MEhpf9bcypb3irukM3ULiRT49Ji",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-207",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "19jGxDDbxup5Jk7jcvqaBkp36YRKtUZm7",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-208",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1qdh64czk0rzp22kwu8s7fzudqtzsxcp9r6ch3x7",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-209",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1uTQ1VQxFX4etn3Z4K6LkGBXncMUbd3aV",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-210",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "18Y8JrqLTGpb7cD4cYA3DwhBpvJTeeWe4v",
     "entity": "Binance",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
@@ -1929,74 +857,10 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
   {
-    "id": "agreed-212",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1NPA5FXcoS4QZjq5kYASuXNxWHa9kViUZG",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-213",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1KYtdyq4PkbW535mRo3fpthAiWjpD2rjVj",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-214",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "131FEBYGncNh5Sdua53MsnZ2yhPyPJb2vy",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-215",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1GMK44MseqHyDAvF4gFwCfNHvA5EN8zAUp",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
     "id": "agreed-216",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "1NEPKDp5EHtQzAMjYZTLRqK4buBDpFo6gQ",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-217",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "14L1G1mGukbeSvbGn4opwF8w2JigCbF9R4",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-218",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1qvzyzzy36s5xqsn54hq2jkuam3dpfkzww458m93",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-219",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1HAXCn7ntcfKAM2L4i4smLyQM744itD511",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-220",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "19uVDR9UDS2R94ayu8TyKVJDfFhtnpMDzM",
     "entity": "Binance",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
@@ -2009,74 +873,10 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
   {
-    "id": "agreed-222",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1AizGkpx8KWkHPbQb9udpUvWuLWP4oK44f",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-223",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1AJscYPQjXUF1L2amsRSf9c6eBAb2pXgNd",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-224",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1REQuvQ1JgVRu6nF7KpssDcqhpj6DfnE1",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-225",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1qver7qjy20agrvv7er6sejftv5wnw5n9c92jfva",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
     "id": "agreed-226",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "15aScArjVU2PYGGjRCQJcHqWNo454gzSSm",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-227",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1P3PztGRCoRC7ekgnFs6dJVSWvSoSdHbgu",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-228",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1JeABy2aBGpN5pDKiYDM6dcTnTvzTp2FvY",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-229",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1qvpxgkh0whxfs2w5p6ates79ux9gxqzhzy7j5mt",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-230",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1MvjdJdpRBKYzcSqQWMnptkcWhPUB96R1C",
     "entity": "Binance",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
@@ -2089,74 +889,10 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
   {
-    "id": "agreed-232",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1AmhgbP6ZZ3fsQ25X6rzzbyytfwtSPsjy7",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-233",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1KDHfiP9WGHrFj3uN4H9HUCE1Jy62YsPKA",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-234",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "16WwV132Un5LLF3ArHAWJzUnHhvk53bCin",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-235",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1QmSQvyvd8vma6zeK4jeRZVmXsNzkEyb3",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
     "id": "agreed-236",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "1McJw87duSJ4kFRcJ5PXihRHvaLnjs74iz",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-237",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1HWf8Z9vDMngSEKz9aMJmN9i67i9Tu9uVk",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-238",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1PU9ALe6yejQYzyfsf1YZNCWLzjHVeHL1c",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-239",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1qldgzmsgapth720zuzaxztjr6cty8ajl9ejpljd",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-240",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1NgESuJgpUGPA8aDJUTUuBsiqPTR1GDztY",
     "entity": "Binance",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
@@ -2169,74 +905,10 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
   {
-    "id": "agreed-242",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1q0lwyllgyn7mf2540xaxm4w97324uhhcxl5a8n9",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-243",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "14e8MJpnADZNZRH8SJHeWBuCn5UHoT5Xmn",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-244",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1EcDNyXGZgNXGic9H7cYCPKitbC8pHugT3",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-245",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "16KNzdzLva4oamdBipn3RCCWkvWmdebej7",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
     "id": "agreed-246",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "1BVv68jBj772tm327uBnHBKauKFeE91vUV",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-247",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1Go8bbC8dH3wVzkimxx7FqJPBWzQCuDpEz",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-248",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "18uSwy7WSWVboxaeBtGT6NvJp9rj5nmN5z",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-249",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "14kbVm6cWgJEy51DJv1MJLxazesNa3wLzW",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-250",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "18gJG7VoRAVeA58DWnQSju8AxbJQcQhRRj",
     "entity": "Binance",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
@@ -2249,74 +921,10 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
   {
-    "id": "agreed-252",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1AuZkPGTXdx88cZSbnAQn49Sb8G3KiQitp",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-253",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "16r1tSNj6C233eShSoJo5HFNroxi4JhMj7",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-254",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "15qpXzzaNR1jg1EKEKJ4jVZG33LYXYLFnP",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-255",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1ME6LePJNv9ygFhEwHTc46wsxsaiVCT9GN",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
     "id": "agreed-256",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "13THyMvwn3owFzYnhhd7Tdqj8ae2uipbvC",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-257",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "17qU391m3ZP7K2bVkaaXui7HQzSdryVhrA",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-258",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1q6jzy53zpel7j6gw7kwrspn9ksva48e974mhehn",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-259",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1qf0y735m2k7hulcqdfdmhzkm7lvwqn03apd7k34",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-260",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1q6vcc40zkwna3jlwcch88vww62rlxjwqlplssj7",
     "entity": "Binance",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
@@ -2329,74 +937,10 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
   {
-    "id": "agreed-262",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "13cCPNnxGm4wmrF6FxojpLcw1kX2Y61KYS",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-263",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "14PYVk94MYBReU3DSKfJnYDbENZhjmzhac",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-264",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1AgSFRAkFdShWMGDnwsuxjuQSpWzM33b4R",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-265",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "14V3ZJa9mWMAVhKnHuqW8L1XgvqG6266VW",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
     "id": "agreed-266",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "1MiqXzc51sTdzxwzxADhhLciRqEuUwsXfo",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-267",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1qwpv2mefq7hw77ar83cg5cqxw5wa0ec63t3rwy6",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-268",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "19HcNHG8SeMEyYYzZVzLhsh5F1J1rrRGUj",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-269",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "14zE898ob5VZjm8v4fhTjdZi5NJKBbWxaT",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-270",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1RnkijwsssW1nhL7wtNqu5GV9AZwQYHpu",
     "entity": "Binance",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
@@ -2409,74 +953,10 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
   {
-    "id": "agreed-272",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "17FineFsrCA7smZxrSYfmaqbCkGuXch978",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-273",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1KxBRnPSt6Y5SRCdXNCTTDSLHtf11wuB3R",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-274",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1q4yz8z4v78h44y8jh2wxuv58kvwq43gamhyys2u",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-275",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1NxRuoTADkANJNUqUYF6p3NMPv33hXQzhM",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
     "id": "agreed-276",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "1Etyk1akiGZJMNj4FKNk25cR2FRw57L1d7",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-277",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1CatS3QbnDCiXoP4GSmPUS7fP3FK2p1jeD",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-278",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1Hp73DniHpKhtgZkwUDMU4jpEdGps3J6Vi",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-279",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1NMGfbSnHEErXGSA5dfybK5549xqDXc5au",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-280",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1qg34ga6ptma5gpr9rz37pqt5dtak6d8vqnkdset",
     "entity": "Binance",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
@@ -2489,74 +969,10 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
   {
-    "id": "agreed-282",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "15osQGvBauGkTXYQ9pPoHsoPoMw1tGT6jW",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-283",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1EjhKhrD2wdEKztcLHkrb62KLoVEC189NM",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-284",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "179NSTvUxKc7KbkTxtZURNHHnTQz6otPnY",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-285",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1LAy3TsQa3Hhxep2s8oToPj4DR5fbRQWJp",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
     "id": "agreed-286",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "1DWrEYubyNsLFjRUJNLbjNRTSLZSKAe2cC",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-287",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "15WvV2xkDagLQTY2sRaZhk9u4WJYftVpN2",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-288",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1FBDnfvx8y3QfXGE3sWQJyQRZZpK6QuE3r",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-289",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "18iYYeQYqBKRsNhkQ2vKSZEgcg192uG1qp",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-290",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "13RRa4hhSzSUYEShNtnvQebp9NNMFySciA",
     "entity": "Binance",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
@@ -2569,74 +985,10 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
   {
-    "id": "agreed-292",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1BnptNFaqrpqfAxJrVHxjJFLxgEiW5MeHD",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-293",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1qpj5wcky5jlnn8vndlsg7t9gqcnh3khsp0ply2f",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-294",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1KSeKu2mB8i2YzcHfKmyA7m4dxVhKdufmU",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-295",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1NkXfN4FhYY71GhEN8hNuztQkNDMGprKnQ",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
     "id": "agreed-296",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "15PR9tC9Z3Xsbx9hYftteLyLVRFL1ABjef",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-297",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1EnM2D1apznAqCvA7WNeF49MTwebntoNcb",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-298",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1FrTkomitUMri2Q1WMX6u6CWjEysB5zGLL",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-299",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "19da1hWCdHsbKJVF8Nbzc57boNqvq6US5J",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
-  },
-  {
-    "id": "agreed-300",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "12uzjFU2WzBDkZ7KHAYimHm2qmVvLHAZPL",
     "entity": "Binance",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
   },
@@ -2649,74 +1001,10 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.2.pdf"
   },
   {
-    "id": "agreed-302",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1DviNS8REg82HkPHmphT9qheTKvg2rMS8k",
-    "entity": "Bybit",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.2.pdf"
-  },
-  {
-    "id": "agreed-303",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1Dd94orzQymc742qFn8ipFe2nzoTi8fBqt",
-    "entity": "Bybit",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.2.pdf"
-  },
-  {
-    "id": "agreed-304",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "35bQ6piwbFQ8XJTL8wu7M37wyU5XjhEVaz",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.2.pdf"
-  },
-  {
-    "id": "agreed-305",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "34L9fFcTXS6fPeFWjgxbx8oKhMdgnRTVMS",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.2.pdf"
-  },
-  {
     "id": "agreed-306",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "352vVevi96bJQtEvmDjxk8JK3J5Tz4k54Y",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.2.pdf"
-  },
-  {
-    "id": "agreed-307",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3AjbsngfWfdprcPTdpdtCQz1LgcKK4VEb1",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.2.pdf"
-  },
-  {
-    "id": "agreed-308",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3CNu8P5Qru1nrPNwewvxBiVLQC1krf4326",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.2.pdf"
-  },
-  {
-    "id": "agreed-309",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3AM76bneSpj29WpkHswhG794Xg218UCYMK",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.2.pdf"
-  },
-  {
-    "id": "agreed-310",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3DyyZHRWMBpgrukBzUT3CmkSoWcVSAhW2h",
     "entity": "KuCoin",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.2.pdf"
   },
@@ -2729,75 +1017,11 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.2.pdf"
   },
   {
-    "id": "agreed-312",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3MfrTQ9kDRzexvCtxia864bohZFZDgEEYX",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.2.pdf"
-  },
-  {
-    "id": "agreed-313",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3EhppvDSNM5HeHoRdwWWSeee9tAsD2JnEJ",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.2.pdf"
-  },
-  {
-    "id": "agreed-314",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "139FnPg6JukcPXRPY797GGJEX7jmfkFPrx",
-    "entity": "Bybit",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
-  },
-  {
-    "id": "agreed-315",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "14WU3RGWyHAVR9Hmwx1fb9EYrci1Qdr75x",
-    "entity": "Bybit",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
-  },
-  {
     "id": "agreed-316",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "17pse2ngCPppRNy9ybKiXryq2ZGmQNFGB2",
     "entity": "Bybit",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
-  },
-  {
-    "id": "agreed-317",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1D1BU1VYLAboSD8nXBowm8yr6zHeNfD6it",
-    "entity": "Bybit",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
-  },
-  {
-    "id": "agreed-318",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1Gxf3sbsbJJ6SkCCjSx3TmNBpbj9uUD2WY",
-    "entity": "Bybit",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
-  },
-  {
-    "id": "agreed-319",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "1QDpDtXUyCEbHQ1q9Uyre4jrQPBs5maDC9",
-    "entity": "Bybit",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
-  },
-  {
-    "id": "agreed-320",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "31rctJL9Qcu2VAPr66Vm8A8fRXpQ6RzihA",
-    "entity": "Crypto.com",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
   },
   {
@@ -2809,74 +1033,10 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
   },
   {
-    "id": "agreed-322",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "38EU8ikW7GuXZHWLeNFxFKXYTZKA21bNBE",
-    "entity": "Crypto.com",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
-  },
-  {
-    "id": "agreed-323",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3NbgDd3YbT9u5neAg79j3WwTdPH4HMucDt",
-    "entity": "Crypto.com",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
-  },
-  {
-    "id": "agreed-324",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "32UbitpLqmZx3FBHkuwLzvj6AWBPdY5QzD",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
-  },
-  {
-    "id": "agreed-325",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "34bVMauDFsMA49Ec3y3M9EtezzLRDG4epX",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
-  },
-  {
     "id": "agreed-326",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "37UY3MbzCdQDHA2U5c8H1tSs9YNjQ8hXj6",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
-  },
-  {
-    "id": "agreed-327",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "398ZKVXzNL7uEgi4jLqpbyvPwBDAZDwhH2",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
-  },
-  {
-    "id": "agreed-328",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3A9qE8CK1tJxsaUDyuPVFHv9WP1LnnnR7u",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
-  },
-  {
-    "id": "agreed-329",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3CPcHAn6QgJEmVLYjk17bPH69aATMD47BM",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
-  },
-  {
-    "id": "agreed-330",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3GVLTUfnSdEhDwdyUWq1ie4GKTaoYorgv4",
     "entity": "KuCoin",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
   },
@@ -2889,76 +1049,12 @@
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
   },
   {
-    "id": "agreed-332",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3K5waFEMkrofJNH6DRpkZCnY6mhp1VPwHE",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
-  },
-  {
-    "id": "agreed-333",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3N64qvFCQkqxPyRkoJnZY9kgzFDVMVLPjz",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
-  },
-  {
-    "id": "agreed-334",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3NyujPWy1jrA57AwbE4XY1R2zYg8HdRt1x",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
-  },
-  {
-    "id": "agreed-335",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3QRv9CmeaffTZrcVxHbAYU8XuuUbwCzJLG",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
-  },
-  {
     "id": "agreed-336",
     "group": "ordered_agreed",
     "chain": "bitcoin",
     "address": "3QSuFkFpqpZoLUTFsg5dcvp9TpS8FUZWHM",
     "entity": "KuCoin",
     "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
-  },
-  {
-    "id": "agreed-337",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1qea83puefkjnzxeuxmaa6a7zan0mv2jy52dxsyg",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
-  },
-  {
-    "id": "agreed-338",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "bc1qf8mf299um9e85vq6d7zl5mqj5vyeze8p5rltez",
-    "entity": "KuCoin",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
-  },
-  {
-    "id": "agreed-339",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "3DYocmNtiDbF6hsQ6SyL1dEFLewXjHego7",
-    "entity": "OKX",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
-  },
-  {
-    "id": "agreed-340",
-    "group": "ordered_agreed",
-    "chain": "bitcoin",
-    "address": "16gWSWQ8nJ6QiiuCj8Ya9ADVZVD4LRRQyy",
-    "entity": "Binance",
-    "source": "https://storage.courtlistener.com/recap/gov.uscourts.txed.232255/gov.uscourts.txed.232255.16.1.pdf"
   },
   {
     "id": "agreed-341",

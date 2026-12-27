@@ -27,6 +27,8 @@ use serde_json::Value;
 
 /// An answer that is an error the source gives again whenever it is asked.
 const REFUSED: &str = "$refused";
+/// An answer kept as its JSON text, because it holds a number past what a [`Value`] can.
+const TEXT: &str = "$text";
 /// A transaction kept once in [`Kept::txs`], named by its key there.
 const TX: &str = "$tx";
 
@@ -152,7 +154,9 @@ impl Tape {
         let answer = live.await;
         let mut s = self.state();
         let v = match &answer {
-            Ok(v) => Some(serde_json::to_value(v).expect("an answer as JSON")),
+            Ok(v) => Some(
+                serde_json::to_value(v).unwrap_or_else(|_| serde_json::json!({ TEXT: arg(v) })),
+            ),
             Err(e) => refusal(e),
         };
         match v {
@@ -195,7 +199,11 @@ fn read<T: DeserializeOwned>(key: &str, v: Value) -> Result<T> {
             },
         });
     }
-    Ok(serde_json::from_value(v).unwrap_or_else(|e| panic!("{key} on the tape: {e}")))
+    let answer = match v.get(TEXT).and_then(Value::as_str) {
+        Some(text) => serde_json::from_str(text),
+        None => serde_json::from_value(v),
+    };
+    Ok(answer.unwrap_or_else(|e| panic!("{key} on the tape: {e}")))
 }
 
 fn arg(v: &impl Serialize) -> String {

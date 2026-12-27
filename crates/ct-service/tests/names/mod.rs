@@ -166,8 +166,15 @@ pub fn cases() -> Vec<Case> {
     serde_json::from_str(&text).expect("a readable case list")
 }
 
-fn read_path(id: &str) -> PathBuf {
-    folder().join("read").join(format!("{id}.json.gz"))
+/// The largest reading that is kept in the repository, in bytes. A trace through an exchange's
+/// wallets holds up to 15 MB of other people's payments: those stay where they were read, in
+/// the build folder, and `results.json` keeps what they gave.
+pub const IN_REPOSITORY: u64 = 150_000;
+
+/// Where a case's reading is: in the repository, or in the build folder.
+fn read_paths(id: &str) -> [PathBuf; 2] {
+    let built = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/names-read");
+    [folder().join("read"), built].map(|d| d.join(format!("{id}.json.gz")))
 }
 
 pub fn load(id: &str) -> Option<Read> {
@@ -179,19 +186,25 @@ pub fn load(id: &str) -> Option<Read> {
                 .unwrap_or_else(|e| panic!("{} is damaged: {e}", path.display())),
         )
     }
-    gz(&read_path(id))
+    read_paths(id).iter().find_map(|p| gz(p))
 }
 
 pub fn save(r: &Read) -> u64 {
-    let path = read_path(&r.id);
-    std::fs::create_dir_all(path.parent().expect("a folder")).expect("the folder");
-    let mut gz = flate2::GzBuilder::new().mtime(0).write(
-        std::fs::File::create(&path).expect("a file"),
-        flate2::Compression::best(),
-    );
+    let mut gz = flate2::GzBuilder::new()
+        .mtime(0)
+        .write(Vec::new(), flate2::Compression::best());
     serde_json::to_writer(&mut gz, r).expect("written");
-    gz.finish().expect("written");
-    std::fs::metadata(&path).expect("the file").len()
+    let bytes = gz.finish().expect("written");
+    let size = bytes.len() as u64;
+    let [small, large] = read_paths(&r.id);
+    let (path, other) = match size <= IN_REPOSITORY {
+        true => (small, large),
+        false => (large, small),
+    };
+    std::fs::create_dir_all(path.parent().expect("a folder")).expect("the folder");
+    std::fs::write(&path, bytes).expect("written");
+    let _ = std::fs::remove_file(other);
+    size
 }
 
 /// The live sources behind the tape while cases are read.

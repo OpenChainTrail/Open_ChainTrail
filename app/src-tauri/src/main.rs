@@ -6,6 +6,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod links;
+mod open_check;
 mod runs;
 
 use ct_service::connect::{AccountConnectRequest, ConnectRequest, ConnectView};
@@ -17,6 +18,7 @@ use serde::Deserialize;
 use tauri::{Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
+use open_check::OpenCheck;
 use runs::{TraceRuns, suggested_name};
 
 /// Request naming a running trace.
@@ -333,10 +335,7 @@ async fn label_update_status(app: tauri::AppHandle, req: Empty) -> Res<LabelUpda
 
 /// "Look for new labels now".
 #[tauri::command]
-async fn label_update_now(
-    service: State<'_, AppService>,
-    req: Empty,
-) -> Res<LabelUpdateView> {
+async fn label_update_now(service: State<'_, AppService>, req: Empty) -> Res<LabelUpdateView> {
     let _ = req;
     caught(service.label_update_now()).await
 }
@@ -629,6 +628,11 @@ async fn save_case_export(
 async fn save_export(app: tauri::AppHandle, req: SaveRequest) -> Result<Option<String>, String> {
     // Only a plain file name is suggested: the dialog decides the folder.
     let name = suggested_name(&req.name, "chaintrail-export");
+    if let Some(check) = open_check::of(&app) {
+        let path = check.save_to(&name);
+        ct_service::write_export(&path, &req.bytes).map_err(|e| e.to_string())?;
+        return Ok(Some(name));
+    }
     let mut dialog = app.dialog().file().set_file_name(&name);
     if let Ok(dir) = app.path().download_dir() {
         dialog = dialog.set_directory(dir);
@@ -661,10 +665,15 @@ async fn save_export(app: tauri::AppHandle, req: SaveRequest) -> Result<Option<S
 
 /// Warnings and errors go to `chaintrail.log` in the app's data folder (the window has no
 /// console), so problems such as a data source falling back can be looked up later.
-fn start_log() -> Option<std::path::PathBuf> {
-    let dir = ct_store::app_data_dir()?;
+fn start_log(folder: Option<&std::path::Path>) -> Option<std::path::PathBuf> {
+    let dir = match folder {
+        Some(folder) => folder.to_path_buf(),
+        None => ct_store::app_data_dir()?,
+    };
     ct_store::create_private_dir(&dir).ok()?;
-    ct_store::make_app_data_private();
+    if folder.is_none() {
+        ct_store::make_app_data_private();
+    }
     let path = dir.join("chaintrail.log");
     // Kept small: moved aside at its size limit, one older file kept.
     let file =
@@ -680,7 +689,8 @@ fn start_log() -> Option<std::path::PathBuf> {
 }
 
 fn main() {
-    let log = start_log();
+    let check = OpenCheck::asked(std::env::args());
+    let log = start_log(check.as_ref().map(OpenCheck::folder));
     let context = tauri::generate_context!();
     // The built-in address sets are a file among the installer's resources (ADR-0092): in the
     // program's folder on Windows, `Contents/Resources` on macOS, `/usr/lib/OpenChainTrail` from a
@@ -691,25 +701,47 @@ fn main() {
     {
         ct_labels::set_sets_folder(dir);
     }
-    let service = match AppService::new(ServiceConfig {
-        log_file: log.clone(),
-        looks_by_itself: true,
-        ..ServiceConfig::default()
-    }) {
+    let config = match &check {
+        Some(check) => check.config(),
+        None => ServiceConfig {
+            log_file: log.clone(),
+            looks_by_itself: true,
+            ..ServiceConfig::default()
+        },
+    };
+    let service = match AppService::new(config) {
         Ok(s) => s,
         // Rare: a damaged cache or label file is worked around inside the service; a missing
         // or changed file of address sets (ADR-0092) is said here, in a message box.
-        Err(e) => could_not_start(&e.to_string(), log.as_deref()),
+        Err(e) => match check {
+            Some(check) => check.end(Err(e.to_string())),
+            None => could_not_start(&e.to_string(), log.as_deref()),
+        },
     };
-    tauri::Builder::default()
+    let script = check.as_ref().map(|c| match c.prepare(&service) {
+        Ok(script) => script,
+        Err(why) => c.end(Err(why)),
+    });
+    let mut builder = tauri::Builder::default();
+    if let Some(check) = &check {
+        builder = builder.manage(check.clone());
+    }
+    builder
         .plugin(tauri_plugin_dialog::init())
         .manage(service)
         .manage(TraceRuns::default())
-        .setup(|app| {
+        .setup(move |app| {
+            if let Some(check) = open_check::of(app.handle()) {
+                check.watch(app.handle());
+            }
             // The window of `tauri.conf.json`, made here (`create: false` there) so that a link
             // out of the app opens in the system browser.
             let config = app.config().app.windows[0].clone();
-            tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?
+            let mut window = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?;
+            if let Some(script) = script {
+                window = window.initialization_script(script);
+            }
+            window
                 .on_navigation(|url| {
                     links::open_in_browser(url);
                     links::target(url) == links::Target::App
@@ -796,7 +828,10 @@ fn main() {
             case_import
         ])
         .run(context)
-        .unwrap_or_else(|e| could_not_start(&e.to_string(), log.as_deref()));
+        .unwrap_or_else(|e| match check {
+            Some(check) => check.end(Err(e.to_string())),
+            None => could_not_start(&e.to_string(), log.as_deref()),
+        });
 }
 
 /// The app cannot start (or its window cannot run): said in the log, on the terminal when

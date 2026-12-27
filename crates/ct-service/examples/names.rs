@@ -37,6 +37,10 @@ const SENDER_PAGES: usize = 10;
 /// trace follows every output, and drops small ones.
 const MIN_PART: u64 = 1;
 
+/// Of the Bitcoin addresses in court orders that the ledger agreed with, every so-many-th by its
+/// number is a case: a trace reads them for a minute or more each, and they flatter anyway.
+const EVERY: usize = 5;
+
 const USDT_ETH: &str = "0xdac17f958d2ee523a2206206994597c13d831ec7";
 const USDC_ETH: &str = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 const USDT_TRON: &str = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
@@ -183,6 +187,10 @@ fn list() -> Vec<Case> {
             );
         }
     }
+    out.retain(|c| {
+        let n: usize = c.id.rsplit('-').next().unwrap().parse().unwrap();
+        c.group != Group::OrderedAgreed || c.chain != Chain::Bitcoin || n % EVERY == 1
+    });
     out
 }
 

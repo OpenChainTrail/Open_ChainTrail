@@ -48,6 +48,7 @@ mod tests;
 
 pub use error::{ErrorKind, Result, ServiceError, home_path};
 pub use fsutil::write_export;
+pub use privacy::send_nothing;
 
 use std::path::PathBuf;
 use std::sync::{Arc, RwLock};

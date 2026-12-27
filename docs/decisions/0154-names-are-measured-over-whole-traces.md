@@ -1,7 +1,9 @@
 # 0154: Names are measured over whole traces
 
 **Status:** Accepted (2026-12-26); the owner approved the plan the same day. The case list, the labels switched off and the way an answer is
-judged (points 1 to 5) were committed before the first case was read.
+judged (points 1 to 5) were committed before the first case was read. Two things changed once the first had been read, for its size (14 MB) and time
+(a minute and a half), not for what it gave: a fifth of the largest group is read instead of all of it, and large readings stay out of the
+repository (point 8).
 
 ## Context
 What a person takes from a trace is a name: "ask Binance". The error rates of ADR-0035 measure the rules one at a time with the labels switched
@@ -12,10 +14,10 @@ Some payments have an answer that does not come from this program: court papers 
 papers that describe a wallet as a person's own.
 
 ## Decision
-1. **The cases** are listed in `crates/ct-service/tests/names/cases.json`, 526 of them, in four groups that are never added up:
+1. **The cases** are listed in `crates/ct-service/tests/names/cases.json`, 288 of them, in four groups that are never added up:
    - *stated* (30): deposit addresses at 7 exchanges as a complaint or warrant states them, mostly from the exchange's own records;
    - *in court orders, not confirmed* (39): as a plaintiff's tracing firm gave them to the court;
-   - *in court orders, the ledger agreeing* (366): the same, but kept in our label pack because every payment out goes to wallets the exchange
+   - *in court orders, the ledger agreeing* (128: all 67 on Ethereum and Tron, and every fifth of the 299 on Bitcoin, by its number): the same, but kept in our label pack because every payment out goes to wallets the exchange
      publishes. A trace looks for much the same, so this group flatters and says so;
    - *people's own wallets* (91: 51 Bitcoin addresses, 40 on Tron): no service is there.
 2. **One payment before.** The trace starts one payment before the address: on Bitcoin at the largest coin the payment into it spends, on Ethereum and
@@ -31,7 +33,8 @@ papers that describe a wallet as a person's own.
 6. **No percentage** where ADR-0035's rule forbids one: at least 35 decided cases, at least 5 services, none over a quarter.
 7. **Results are published as they come,** in `docs/tracing/NAMES.md`. A wrong name is fixed, or explained there, before a release. A missing name does not hold a
    release up. A case that led to a better rule stays in the list, and is named here from then on as no longer independent.
-8. **CI runs every saved case on every change** and fails on a wrong name nobody has explained and on a right name that is lost. A name lost because its label was
+8. **CI runs every case whose reading is in the repository on every change** (those of up to 150 kB: a trace through an exchange's wallets holds far
+   more; the others are run where they were read, and the page keeps what they gave with its day). It fails on a wrong name nobody has explained and on a right name that is lost. A name lost because its label was
    taken back is accepted by writing the results again, which shows in the change. A case whose trace now asks for something not saved is "not decided: needs
    reading again"; `cargo run --release -p ct-service --example names -- read <chain> <ids>` reads it.
 

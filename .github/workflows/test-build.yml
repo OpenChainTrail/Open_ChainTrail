@@ -141,3 +141,30 @@ jobs:
             ${{ env.OUT }}/bundle/deb/*.deb
             ${{ env.OUT }}/bundle/rpm/*.rpm
             ${{ env.OUT }}/bundle/appimage/*.AppImage
+
+  # A person's first minutes, on a machine that did not build them: installed, opened, a stored
+  # trace shown and two reports saved, with no request (ADR-0155).
+  open:
+    name: opening (${{ matrix.name }})
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    # GitHub is retiring its Intel Macs: one that cannot be had, or cannot open it, is said and no more.
+    continue-on-error: ${{ matrix.artifact == 'macOS-x64' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: >-
+          ${{ fromJSON(inputs.mac
+          && '[{"name": "macOS Apple Silicon", "os": "macos-latest", "artifact": "macOS-arm64"},
+          {"name": "macOS Intel", "os": "macos-15-intel", "artifact": "macOS-x64"}]'
+          || '[{"name": "Windows", "os": "windows-latest", "artifact": "Windows"},
+          {"name": "Linux", "os": "ubuntu-latest", "artifact": "Linux"}]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/open-installers
+        with:
+          artifact: chaintrail-test-${{ matrix.artifact }}-*
+          name: ${{ matrix.artifact }}
