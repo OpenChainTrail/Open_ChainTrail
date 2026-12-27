@@ -8,6 +8,12 @@ use crate::{AppService, logfile};
 /// Said by every lookup refused because a proxy was saved that this run does not use yet.
 pub const PROXY_PENDING: &str = "the proxy in Settings was set or changed since OpenChainTrail started, and it applies when OpenChainTrail starts again. Start OpenChainTrail again to go on (or put the proxy back as it was); until then no lookup is sent, so none goes around the proxy you asked for";
 
+/// From now on this run refuses every request before it is sent, saying `why`: for the check
+/// that an installed app opens (ADR-0157).
+pub fn send_nothing(why: &str) {
+    ct_providers::set_proxy_pending(Some(why.to_string()));
+}
+
 impl AppService {
     /// Save the proxy every request goes through (an empty one removes it). It is checked
     /// first, and applies when the app starts again: the clients of this run are already made.

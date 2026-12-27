@@ -13,6 +13,7 @@ What the engine does, how it decides, and how it reports uncertainty.
 | [tracing/EXACT_RULES_BITCOIN.md](tracing/EXACT_RULES_BITCOIN.md) | A Bitcoin trace step by step, exact enough to recompute a report |
 | [tracing/EXACT_RULES_ACCOUNTS.md](tracing/EXACT_RULES_ACCOUNTS.md) | §4.5: the same for Ethereum, its rollups and Tron |
 | [tracing/ERROR_RATES.md](tracing/ERROR_RATES.md) | How often each measured decision was wrong; written by a test |
+| [tracing/NAMES.md](tracing/NAMES.md) | Names given over whole traces against what court papers say; written by a test |
 
 This document is the reference; code comments link back to the section that justifies them.
 The app's "Why am I seeing this?" shows the same rules from `ct_trace::rules`, which names the

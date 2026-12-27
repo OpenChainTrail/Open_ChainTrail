@@ -48,6 +48,7 @@ mod tests;
 
 pub use error::{ErrorKind, Result, ServiceError, home_path};
 pub use fsutil::write_export;
+pub use privacy::send_nothing;
 
 use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
@@ -317,6 +318,12 @@ impl AppService {
             cache_file: cache_path.clone(),
             cache_path,
         })
+    }
+
+    /// Use these labels instead of the ones loaded at start (the names test, ADR-0154).
+    pub fn with_label_index(mut self, index: ct_labels::LabelIndex) -> Self {
+        self.labels = RwLock::new(Arc::new(labels::Labels { index, file: None }));
+        self
     }
 
     /// A client for the public sources that sends the keys saved in Settings (shared, so a
