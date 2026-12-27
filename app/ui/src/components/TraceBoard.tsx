@@ -570,6 +570,12 @@ function Board({
               }}
             />
           )}
+          {/* Said in the results panel, which is hidden: a report saved without a word reads as one that was not. */}
+          {sideHidden && (ex.saved !== "" || !!error) && (
+            <p className="small saved-note bar-note" role="status">
+              {error ? "Something went wrong: show the results to read what." : ex.saved}
+            </p>
+          )}
           {snip.draft && <SnipSheet draft={snip.draft} where={pictures.where} onKeep={snip.keep} onClose={snip.discard} opener={snip.button.current} />}
           {ex.picturesOpen && (
             <BoardPictures

@@ -484,7 +484,7 @@ try {
 
   // ---- The investigator board: the timeline or the route table under the graph (Advanced) -------
   check((await page.locator('.canvas-tools select:not([aria-label="Draw"])').count()) === 0, "at the Standard level nothing is offered under the graph");
-  await adv.locator(".canvas-tools select").selectOption("timeline");
+  await adv.locator('.canvas-tools select:not([aria-label="Draw"])').selectOption("timeline");
   await adv.locator(".under-pane .timeline-svg").waitFor();
   check(await adv.locator(".graph-layer").isVisible(), "the graph and the timeline are seen at once");
   const bar = adv.getByRole("separator", { name: "Height of the view under the graph" });
@@ -496,11 +496,11 @@ try {
   await adv.locator(".under-pane .timeline-mark").first().click();
   await adv.waitForTimeout(200);
   check((await adv.locator(".details h2").first().textContent()) === "Funds moved", "a transfer chosen under the graph is shown in the details");
-  await adv.locator(".canvas-tools select").selectOption("route");
+  await adv.locator('.canvas-tools select:not([aria-label="Draw"])').selectOption("route");
   await adv.locator(".under-pane .route-scroll").waitFor();
   check(await adv.locator(".under-pane .route-scroll").isVisible(), "the route table can be put under the graph instead");
   await adv.reload();
-  await adv.locator(".canvas-tools select").waitFor();
+  await adv.locator('.canvas-tools select:not([aria-label="Draw"])').waitFor();
   await adv.waitForTimeout(500);
   check((await adv.locator(".under-pane .route-scroll").count()) === 1, "the choice is kept for the next visit");
   await noDangling(adv, "at the Advanced level, with a pane under the graph");
@@ -565,7 +565,7 @@ try {
     return { text: el.querySelector("p").textContent, first: copy.textContent.trim(), main: copy.classList.contains("primary"), bottom: copy.getBoundingClientRect().bottom, win: innerHeight, withdrawals: document.querySelectorAll(".story-view a[href*='withdrawal=']").length };
   });
   check(
-    /^No label is on this address itself: a label names another address ProBit, and how the money moved ties this one to it/.test(offerAt.text),
+    /^No label here names ProBit: a label names another address ProBit, and how the money moved ties this one to it/.test(offerAt.text),
     `the unnamed answer says in one line how its name is known (${JSON.stringify(offerAt)})`,
   );
   // One list of what to do: the words to send are the main button, the report the second one, and the ways to
