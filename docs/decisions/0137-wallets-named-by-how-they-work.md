@@ -311,3 +311,8 @@ spent alone or with the same company only in 80 of 100 spends.
    BTSE, Bit-Z, Bilaxy, Blockchain.com and Rapira; YouHodler 2, which share its private deposit address at Binance; and one of Kuna, Low
    with the wallet it pays, because a broker or large customer of Kuna could look the same. Four stay out, most because exchanges or
    unnamed wallets filled them as much.
+20. **A new wallet that takes over an old one's payees.** Companies change wallets. Where a named wallet stops paying a private payee
+   and an unnamed one starts within days, for two payees or more, the new one belonged to the same company in all 79 cases that
+   already had a name (rule frozen before the count). Alone it is not enough: one customer who changed exchange looked the same. So a
+   second sign is asked: other payers or payees shared with the old wallet, or money straight between it and the company. 17 are in,
+   three of them Low; three stay out. No payee is named or listed: they are private people.
