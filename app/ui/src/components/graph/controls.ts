@@ -9,7 +9,7 @@ import { MARK_CLASSES, moveTo, placeOf, readPalette } from "./draw";
 import { routeAroundNodes } from "./lines";
 import { leftOpening } from "./opening";
 import { type GraphControls, type Shared, leadOrStart, tellPins, withCaptions } from "./shared";
-import { isSmall, view } from "./view";
+import { isSmall, opensWrapped, view } from "./view";
 
 export function makeControls(g: Shared, cy: Core): GraphControls {
   return {
@@ -62,7 +62,8 @@ function relayoutGraph(g: Shared, cy: Core) {
     routeAroundNodes(cy);
     leftOpening(g);
     const path = cy.elements(".path");
-    view(cy, path.nonempty() && !isSmall(cy) ? path : cy.elements(), leadOrStart(g, cy), true, isSmall(cy));
+    const whole = isSmall(cy) || opensWrapped(cy);
+    view(cy, path.nonempty() && !whole ? path : cy.elements(), leadOrStart(g, cy), true, whole);
     glide(cy, before);
   };
   if (forWorker(cy)) {

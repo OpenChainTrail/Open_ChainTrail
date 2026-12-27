@@ -151,7 +151,7 @@ function LeadRow({
         {lead.category && <span>{leadCategory(lead)}</span>}
         {lead.stopLabel && <span>Label: {categoryName(lead.stopLabel.category)}</span>}
         {saysConfidence(lead) && <Meter confidence={lead.confidence} />}
-        <Basis claim={lead.claim} />
+        {saysConfidence(lead) && <Basis claim={lead.claim} />}
         {isAllocated(trace, lead) && (
           <span
             className="tag-allocated"

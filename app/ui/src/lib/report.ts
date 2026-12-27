@@ -66,6 +66,7 @@ import {
   itemsOf,
   labelPlace,
   labelRecord,
+  saysConfidence,
   toTrace,
   traceLabels,
   countedTwice,
@@ -818,7 +819,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
           `${l.title}\n${leadKind(t, l)}${l.category ? `, ${leadCategory(l)}` : ""}${l.address ? `\n${l.address}` : ""}`,
           amountText(l),
           leadShare(t, l) ?? "not a share",
-          CONFIDENCE_NAMES[l.confidence],
+          saysConfidence(l) ? CONFIDENCE_NAMES[l.confidence] : "–",
           `${describeClaim(l.claim).kind}; amount ${isAllocated(t, l) ? "allocated" : "on-chain"}`,
         ]),
       });
@@ -864,8 +865,12 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
           ...(part !== null && isAllocated(t, l)
             ? [{ label: "At least", value: `${amount(part, l.asset)} of it whatever the allocation rule` }]
             : []),
-          { label: "Confidence", value: `${CONFIDENCE_NAMES[l.confidence]}: ${CONFIDENCE_MEANING[l.confidence]}` },
-          { label: "How it is known", value: `${c.kind}. ${c.headline}${record ? ` ${labelStatement(record)}` : ""}` },
+          ...(saysConfidence(l)
+            ? [
+                { label: "Confidence", value: `${CONFIDENCE_NAMES[l.confidence]}: ${CONFIDENCE_MEANING[l.confidence]}` },
+                { label: "How it is known", value: `${c.kind}. ${c.headline}${record ? ` ${labelStatement(record)}` : ""}` },
+              ]
+            : [{ label: "What is known", value: "The payment into this point is read from the blockchain. What happened after it was not followed." }]),
           ...(from ? [{ label: "Where the name is from", value: from.says }] : []),
           ...(linksAt(t, l).length > 0 ? [{ label: "Linked company", value: linksText(linksAt(t, l)) }] : []),
           ...(caution ? [{ label: "Caution", value: caution }] : []),

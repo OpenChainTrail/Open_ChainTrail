@@ -1429,8 +1429,8 @@ export function isAllocated(
   return l.mixed_in !== null || assetKey(l.asset) !== assetKey(t.seedAsset);
 }
 
-/** Whether how sure we are of an end is worth saying: that the trace stopped is certain, and "Certain"
- * beside "Not followed" read as if the end were known. */
+/** Whether how sure we are of an end, and how it is known, is worth saying: that the trace stopped is certain and a
+ * fact, and "Certain" or "On-chain fact" beside "Not followed" read as if the end were known. */
 export function saysConfidence(l: Pick<MLead, "kind" | "claim">): boolean {
   return l.kind.kind !== "unexplored" || l.claim.kind !== "fact";
 }

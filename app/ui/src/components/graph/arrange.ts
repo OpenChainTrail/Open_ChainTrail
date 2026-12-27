@@ -12,7 +12,7 @@ import { DEBUG, MOVE_MS, atTrueSize, moveTo, reducedMotion, wordEdges } from "./
 function rowsOf(cy: Core): Rows | undefined {
   const main = cy.nodes("[main]");
   if (main.empty()) return undefined;
-  return { main: new Set(main.map((n) => n.id())), starts: cy.nodes(".seed").map((n) => n.id()), forward: Number(main.first().data("main")) > 0 };
+  return { main: new Set(main.map((n) => n.id())), starts: cy.nodes(".seed").map((n) => n.id()), forward: Number(main.first().data("main")) > 0, ...(cy.scratch("_mainOnly") === true ? {} : { wrapped: new Map<string, number>() }) };
 }
 /** Whether the drawn graph stands with its main route straight across and the rest under it. */
 export const inRows = (cy: Core) => cy.scratch("_rows") === true;
@@ -45,6 +45,8 @@ function layOutNow(cy: Core) {
     });
   const rows = rowsOf(cy);
   cy.scratch("_rows", rows !== undefined);
+  // Which side points stand in a block of their own: their lines from the start go round the others (lines.ts).
+  cy.scratch("_wrapped", rows?.wrapped);
   // The main route straight across, its lines with their days (ADR-0116). A graph small enough to be
   // read whole keeps dagre's places below where it would not be read whole this way.
   if (rows) {
@@ -69,6 +71,7 @@ function layOutNow(cy: Core) {
       return;
     }
     cy.scratch("_rows", false);
+    cy.scratch("_wrapped", undefined);
   }
   // Every word on every line where that is read whole, else fewer of them, never smaller ones.
   // A graph small enough for a narrower window's canvas is laid out for that one.

@@ -4,7 +4,8 @@
 // where a lead ends is a button that chooses the lead; the chosen lead's way is drawn in the route's colour.
 // On a narrow pane the river runs from top to bottom.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useWidth } from "./useWidth";
+import { useEffect, useMemo, useState } from "react";
 import { formatShare, formatUnits } from "../lib/format";
 import { drawnGlyph } from "../lib/glyphs";
 import { leadPath } from "../lib/graph";
@@ -45,22 +46,6 @@ const LINE = 20;
 const NAME_GAP = 6;
 /** The ends named in the strip above the river. */
 const STRIP_ENDS = 3;
-
-/** The width of the element `ref` is put on, followed as it changes. */
-export function useWidth(fallback: number) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(fallback);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(([entry]) => {
-      if (entry) setWidth(Math.round(entry.contentRect.width));
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return [ref, width] as const;
-}
 
 /** The width of a name drawn as the share (the mono face, --text-m, bold) then the name (--text-s),
  * measured in the faces the page uses once they are loaded. */

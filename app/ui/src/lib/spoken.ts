@@ -9,7 +9,7 @@ import type { Claim } from "../api/types";
 import { formatUnits } from "./format";
 import { CONFIDENCE_NAMES, categoryName, describeClaim } from "./meaning";
 import { leadCategory } from "./leadNames";
-import { type MLead, type MNode, type Trace, allocationTag, certainPart, isAllocated, isCertain, leadKind } from "./model";
+import { type MLead, type MNode, type Trace, allocationTag, certainPart, isAllocated, isCertain, leadKind, saysConfidence } from "./model";
 
 /** An exact amount in words: all 8 decimals for BTC (as before), every significant one else. */
 export function exactText(t: Trace, amount: bigint, a: { symbol: string; decimals: number }): string {
@@ -27,8 +27,7 @@ export function leadMarks(t: Trace, lead: MLead): string[] {
   const marks = [leadKind(t, lead)];
   if (lead.category) marks.push(leadCategory(lead));
   if (lead.stopLabel) marks.push(`Label: ${categoryName(lead.stopLabel.category)}`);
-  marks.push(`${CONFIDENCE_NAMES[lead.confidence]} confidence`);
-  marks.push(basisWord(lead.claim));
+  if (saysConfidence(lead)) marks.push(`${CONFIDENCE_NAMES[lead.confidence]} confidence`, basisWord(lead.claim));
   if (isAllocated(t, lead)) marks.push(allocationTag(t));
   if (lead.mixed_in && isCertain(lead)) marks.push("fact whatever the rule");
   const part = certainPart(lead);

@@ -5,14 +5,16 @@ import colonial from "../../fixtures/btc_trace_colonial.json";
 import silkroad from "../../fixtures/btc_trace_silkroad.json";
 import exchange10 from "../../fixtures/eth_trace_exchange10.json";
 import tronForward from "../../fixtures/synthetic-tron_trace_forward.json";
+import tronInPart from "../../fixtures/tron_trace_in_part.json";
 import { csvCell } from "./format";
 import { buildDisplay } from "./graph";
-import { toTrace, weakLabelled } from "./model";
-import { RECOVERY_SCAM, nextSteps, recordsFrom, requestLetter, warnsOfRecovery } from "./nextSteps";
+import { saysConfidence, toTrace, weakLabelled } from "./model";
+import { RECOVERY_SCAM, nextSteps, recordsFrom, requestLetter, warnsOfRecovery, whoToTell } from "./nextSteps";
 import { nameNotChecked, traceReport } from "./report";
 import { OWN_NOTES, REPORT_SECTIONS } from "./reportSections";
 import { COMPACT_SERVICES, shortReport, shortRequestBlocks } from "./reportShort";
 import { routeTable } from "./routeTable";
+import { leadMarks } from "./spoken";
 
 const ten = toTrace(exchange10 as never);
 const tron = toTrace(tronForward as never);
@@ -93,5 +95,25 @@ describe("a cell that starts like a formula", () => {
   it("is plain text, in full-width signs too", () => {
     for (const c of ["=1+1", "＝1+1", " ＠SUM(A1)", "＋1", "－1"]) expect(csvCell(c)).toBe(`'${c}`);
     expect(csvCell("-0.5")).toBe("-0.5");
+  });
+});
+
+describe("whom to tell", () => {
+  it("is said where the trace names no exchange, and not beside one, in a documented case or going backward", () => {
+    const inPart = toTrace(tronInPart as never);
+    expect(whoToTell(inPart)).toContain("report the theft where thefts are reported in your country");
+    expect(whoToTell(ten)).toBeNull();
+    expect(whoToTell(toTrace(colonial as never))).toBeNull();
+    expect(whoToTell({ ...inPart, direction: "backward" })).toBeNull();
+    expect(whoToTell(inPart, "service")).toBeNull();
+  });
+  it("an end not followed carries no mark of how sure it is", () => {
+    const inPart = toTrace(colonial as never);
+    const ends = inPart.leads.filter((l) => l.kind.kind === "unexplored" && l.claim.kind === "fact");
+    expect(ends.length).toBeGreaterThan(0);
+    for (const l of ends) {
+      expect(saysConfidence(l)).toBe(false);
+      expect(leadMarks(inPart, l).join(" ")).not.toMatch(/Certain|On-chain fact/);
+    }
   });
 });

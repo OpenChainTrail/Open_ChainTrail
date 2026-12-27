@@ -254,6 +254,39 @@ async fn a_spend_the_spenders_bytes_contradict_is_caught() {
     );
 }
 
+/// The same where the spender does spend this transaction, but another output of it: the first hop's
+/// input 1 spends the seed's output 1, and every source says it spends output 0.
+#[tokio::test]
+async fn a_spend_of_another_output_of_the_same_transaction_is_caught() {
+    let f = Fixtures::open("colonial");
+    let outspends = format!("/tx/{SEED}/outspends");
+    let moved = move |url: &str, body: String| {
+        if !url.ends_with(&outspends) {
+            return body;
+        }
+        let mut all: Vec<serde_json::Value> = serde_json::from_str(&body).unwrap();
+        all[0] = all[1].clone();
+        serde_json::to_string(&all).unwrap()
+    };
+    let lying: Arc<dyn Transport> = Arc::new(Altered {
+        inner: f,
+        change: Box::new(moved),
+    });
+    let mut rec = colonial();
+    let spends = rec.outspends.get_mut(SEED).unwrap();
+    spends[0] = spends[1].clone();
+    let (a, b) = sources(lying.clone(), lying);
+    let v = verify_with(&rec, None, &a, &b).await;
+    assert!(!v.passed());
+    assert_eq!(
+        mismatch_on(&v, &format!("{SEED}:0")),
+        [format!("{HOP_1} input 1 does not spend {SEED}:0")],
+        "{:#?}",
+        v.findings
+    );
+    assert!(mismatch_on(&v, &format!("{SEED}:1")).is_empty());
+}
+
 /// Spends the trace read from the spending transactions themselves (ADR-0119) are proved from
 /// those transactions' bytes, without asking a source for a list; a wrong one is caught.
 #[tokio::test]

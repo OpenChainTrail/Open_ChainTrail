@@ -1265,7 +1265,7 @@ function NodeDetails({
         <div className="lead-meta">
           {(lead.category ?? lead.stopLabel?.category ?? node.category) && <CategoryTag category={(lead.category ?? lead.stopLabel?.category ?? node.category)!} words={isBusyOnly(lead) ? leadCategory(lead) : undefined} />}
           {saysConfidence(lead) && <Meter confidence={lead.confidence} term />}
-          <Basis claim={lead.claim} term />
+          {saysConfidence(lead) && <Basis claim={lead.claim} term />}
           <RecordTags record={record} />
           {isAllocated(t, lead) && (
             <span className="small muted">

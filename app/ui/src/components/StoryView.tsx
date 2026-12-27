@@ -59,13 +59,13 @@ import {
   CopyDetails,
   CopyText,
 } from "./NextSteps";
-import { RECOVERY_SCAM, warnsOfRecovery, backwardSummary, copyFirst, nameOffer, nextSteps, recordsFrom } from "../lib/nextSteps";
+import { RECOVERY_SCAM, warnsOfRecovery, backwardSummary, copyFirst, nameOffer, nextSteps, recordsFrom, whoToTell } from "../lib/nextSteps";
 import { useAdvanced } from "../lib/level";
 import { otherLimitNotes } from "../lib/export";
 import { moneyAnswer } from "../lib/storyMoney";
 import { goesOn } from "../lib/goesOn";
 import { documentSays, mostStoppedAt, isDocumentedCase, sentFromFlagged } from "../lib/documented";
-import { listingNotes, senderText } from "../lib/labelNotes";
+import { listingNotes, senderPacks, senderText } from "../lib/labelNotes";
 
 function StepBadge({ basis }: { basis: StepBasis }) {
   const cls = basis.kind === "fact" ? "fact" : "inference";
@@ -271,6 +271,7 @@ export function StoryView({
   const grouped = useMemo(() => ((pastService(t) ?? "chain") === "chain" ? nameQualityNote(t) : null), [t]);
   const linked = useMemo(() => ((pastService(t) ?? "chain") === "chain" ? linkedNotes(t) : []), [t]);
   const sender = useMemo(() => senderText(t), [t]);
+  const senderFrom = useMemo(() => senderPacks(t), [t]);
   // ADR-0077: a trace past a service says first that its ends are the service's own payments.
   const past = pastService(t);
   // Past what is only possibly a service's payout chain (ADR-0098) the ends may be this money's own:
@@ -326,6 +327,7 @@ export function StoryView({
   // Not said on the start page (its box is easy to pass over once an id is typed): offered here,
   // beside the answer it changes, wherever the answer is in the money paid.
   const sayOwn = money && !own && !advanced && !isDocumentedCase(t.seed) && !sentFromFlagged(t) ? ownHref(window.location.hash) : null;
+  const tell = useMemo(() => whoToTell(t, past), [t, past]);
   // A wallet too busy to read through: the bars name it, this says it in a sentence (never above the answer).
   const limits = useMemo(() => otherLimitNotes(t), [t]);
   // "The trace stopped at its limits" is said by the way on, where that is offered.
@@ -334,6 +336,7 @@ export function StoryView({
   const lookRead = useLookRead(t);
   const more =
     shares !== null ||
+    senderFrom !== null ||
     limits.length > 0 ||
     ledByBusy ||
     Boolean(answer.starts) ||
@@ -420,10 +423,12 @@ export function StoryView({
           <Amount units={story.end.place.amount} asset={story.end.asset} />, {story.end.place.share} of the traced amount.
         </p>
       )}
-      <div className="story-meta">
-        <Basis claim={lead.claim} term />
-        {saysConfidence(lead) && <Meter confidence={story.end.confidence} term />}
-      </div>
+      {saysConfidence(lead) && (
+        <div className="story-meta">
+          <Basis claim={lead.claim} term />
+          <Meter confidence={story.end.confidence} term />
+        </div>
+      )}
     </>
   );
   const endDoes = story && lead && (
@@ -456,7 +461,7 @@ export function StoryView({
       {next && <OtherTransfers next={next} />}
       {/* Under the answer already, with its own button, where that is offered. */}
       {tooBusy && node && !(atStart && further) && <TooBusy text={tooBusy} form={busyForm(t, node, lead)} />}
-      <details className="fold" open={!(further && leadIndex === answerIndex)}>
+      <details className="fold" open={atStart || !(further && leadIndex === answerIndex)}>
         <summary>{forward ? "What this end means and what you can do" : "What this means and what you can do"}</summary>
         <p>{advanced ? story.end.meaning : story.end.meaningPlain}</p>
         <NextStepsBlock trace={t} lead={lead} node={node} lookShown={!!look} copyShown={asks !== null || (offerCopies && leadIndex === answerIndex)} />
@@ -717,6 +722,7 @@ export function StoryView({
             )}
           </div>
         )}
+        {tell && <p className="small story-tell">{tell}</p>}
         {warnsOfRecovery(t, past) && <p className="small muted">{RECOVERY_SCAM}</p>}
         {more && (
           <details className="fold story-more" ref={moreRef}>
@@ -733,6 +739,7 @@ export function StoryView({
             {/* The start's label, where the record has none, and sanctions labels' listing dates
                 beside the transfers'. */}
             <StartLabelLine trace={t} />
+            {senderFrom && <p>{senderFrom}</p>}
             <ListingNotice trace={t} />
             {ledByBusy && t.chain !== "bitcoin" && <BusyStartNotice chain={t.chain} note={busy} folded />}
             {answer.starts && (
