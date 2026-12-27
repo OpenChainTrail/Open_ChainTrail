@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
 as_of = "2026-12-27"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 2,971 addresses of 93 services."
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 3,011 addresses of 100 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -5232,4 +5232,246 @@ role = "wallet of the exchange"
 note = "It trades JASMY in both directions with 0xc93115d7f25bbb8a4cf964743337d3769af9ac84, named Bithumb, on most days read since July 2025. Its newest payments, read on 2026-12-27, run from 2025-05-07 to 2026-10-17."
 ethereum = [
     "0x79b37e6355a1d9963ed9fef199dc65c2441e68ed",
+]
+
+[[group]]
+entity = "Paxos"
+category = "wallet_service"
+role = "wallet that collects customers' deposits"
+note = "Five or more different addresses sent coins here right after a wallet that carries this company's name had paid their network fees, as a company's deposit addresses do when they are emptied. That sign was right 297 of 297 times on days not used to make it. It trades ether and dollar coins with six other Paxos wallets. Newest payments read on 2026-12-27."
+ethereum = [
+    "0xe25a329d385f77df5d4ed56265babe2b99a5436e",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "wallet for one coin"
+note = "Five or more different addresses sent coins here right after a wallet that carries this company's name had paid their network fees, as a company's deposit addresses do when they are emptied. That sign was right 297 of 297 times on days not used to make it. It takes in UNI from Bithumb's other wallets and others, and pays it out to many addresses. Newest payments read on 2026-12-27."
+ethereum = [
+    "0xe806b3eb830cab714285e7f1c318adcc0b9da9f0",
+]
+
+[[group]]
+entity = "Upbit"
+role = "hot wallet for one coin"
+note = "Five or more different addresses sent coins here right after a wallet that carries this company's name had paid their network fees, as a company's deposit addresses do when they are emptied. That sign was right 297 of 297 times on days not used to make it. They take in and pay out SHIB, and got their first ether from Upbit's own ether wallets. Newest payments read on 2026-12-27."
+ethereum = [
+    "0x0c8c00d753036884ef7e212e73b720e497668abd",
+    "0x406606e157654f9aa842e456bbb7c307a122c163",
+    "0x6f201978d6d3ca6b158da11a0601ca189e12b098",
+]
+
+[[group]]
+entity = "Upbit"
+role = "wallet that gathers ether from the exchange's other wallets"
+note = "Five or more different addresses sent coins here right after a wallet that carries this company's name had paid their network fees, as a company's deposit addresses do when they are emptied. That sign was right 297 of 297 times on days not used to make it. Seventy of Upbit's named ether wallets pay it. Newest payments read on 2026-12-27."
+ethereum = [
+    "0x44894aeee56c2dd589c1d5c8cb04b87576967f97",
+]
+
+[[group]]
+entity = "BingX"
+role = "hot wallet"
+note = "Five or more different addresses sent coins here right after a wallet that carries this company's name had paid their network fees, as a company's deposit addresses do when they are emptied. That sign was right 297 of 297 times on days not used to make it. It takes in and pays out USDT, to hundreds of different addresses. Newest payments read on 2026-12-27."
+ethereum = [
+    "0xde33e0edde2a046bf5cfc1ba28c482f23a506809",
+]
+
+[[group]]
+entity = "Bitget"
+role = "wallet that collects customers' deposits"
+note = "Five or more different addresses sent coins here right after a wallet that carries this company's name had paid their network fees, as a company's deposit addresses do when they are emptied. That sign was right 297 of 297 times on days not used to make it. Everything it sent, in May 2022, went to two wallets named Bitget. Newest payments read on 2026-12-27."
+ethereum = [
+    "0xf5614b68d6a1503ba5e52e40189a3998842143e7",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "wallet that collects customers' deposits"
+note = "Five or more different addresses sent coins here right after a wallet that carries this company's name had paid their network fees, as a company's deposit addresses do when they are emptied. That sign was right 297 of 297 times on days not used to make it. Nearly everything it sends goes to Bithumb's named wallets. It takes in DAI and USDS and passes them to a wallet named Bithumb. Newest payments read on 2026-12-27."
+ethereum = [
+    "0x67a9e0f4cc10c3f6cb55503e0888129039ea7c90",
+    "0x708edc942193749e63081249fec459cb72fb1487",
+]
+
+[[group]]
+entity = "ChangeNOW"
+category = "swap_service"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to it. Read on 2026-12-27: 8 of 8 addresses it had paid sent coins to the service's named wallets."
+ethereum = [
+    "0x300773969b499b9768267e0c5a049f7751de79e7",
+]
+
+[[group]]
+entity = "CoinEx"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "Each pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to each of them. Read on 2026-12-27: 46 of 48 addresses they had paid sent coins to the service's named wallets."
+ethereum = [
+    "0x03e20fe52a1874a5ee7ed130232e3fbca9a82428",
+    "0x425f473795b15fae7310cfb3b4ba8e0bfeffc421",
+    "0x59891e6ba52d31b5612dc01d585c2561ae6628c1",
+    "0x64bd83be58924106695ca923b159cbebb20628bd",
+    "0x780198f7431c8f650ba6620667137bb3353e2fe1",
+    "0xffbfc25d15625492f8ee64e762a05398ab2196d9",
+]
+
+[[group]]
+entity = "BloFin"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to it. Read on 2026-12-27: 8 of 8 addresses it had paid sent coins to the service's named wallets."
+ethereum = [
+    "0x0107139b7f138cab087fce4b92d16b0b7dfbffac",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "Each pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to each of them. Read on 2026-12-27: 22 of 23 addresses they had paid sent coins to the service's named wallets."
+ethereum = [
+    "0x10f2d4c3e0a850857e5d65b1f352dc757dd986e4",
+    "0x2bb1881b1dde050fdf756c25e025aa9367b4affc",
+    "0x9b865757180ad5db373420d469061f31f75a5f4b",
+]
+
+[[group]]
+entity = "BIKI.com"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to it. Read on 2026-12-27: 7 of 8 addresses it had paid sent coins to the service's named wallets."
+ethereum = [
+    "0xfd736faa01073d35c148b61093e6ae562b2f8544",
+]
+
+[[group]]
+entity = "HitBTC"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to it. Read on 2026-12-27: 8 of 8 addresses it had paid sent coins to the service's named wallets."
+ethereum = [
+    "0xa953abe08111a7f6f6d49d5a03c396e71bf194dd",
+]
+
+[[group]]
+entity = "Paribu"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to it. Read on 2026-12-27: 7 of 8 addresses it had paid sent coins to the service's named wallets."
+ethereum = [
+    "0xda6262256872e6597e8082c612a333facd557339",
+]
+
+[[group]]
+entity = "Remitano"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "Each pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to each of them. Read on 2026-12-27: 15 of 16 addresses they had paid sent coins to the service's named wallets."
+ethereum = [
+    "0x9832ce9d418b33353f942bb4e58d56fe2f6dc452",
+    "0xb9d785b45d0809bdc7596b59a507c4371d94f60b",
+]
+
+[[group]]
+entity = "SwissBorg"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to it. Read on 2026-12-27: 8 of 8 addresses it had paid sent coins to the service's named wallets."
+ethereum = [
+    "0x5a0dcd9a3c963c6290f33419e8126568819e9f91",
+]
+
+[[group]]
+entity = "Lemon Cash"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to it. Read on 2026-12-27: 7 of 8 addresses it had paid sent coins to the service's named wallets."
+ethereum = [
+    "0xe10b5e04e6c0f9a1e50b5d06318b1e86d39bd827",
+]
+
+[[group]]
+entity = "CoinW"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "Each pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to each of them. Read on 2026-12-27: 21 of 24 addresses they had paid sent coins to the service's named wallets."
+ethereum = [
+    "0x2b337c36f757475479f52e644a77c447abf32f75",
+    "0xab9abe34c608eb24d1c97306841bda11171f6779",
+    "0xb7db5ad811825221cd7bdd69e3f13e567a1cbd21",
+]
+
+[[group]]
+entity = "BigONE"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "Each pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to each of them. Read on 2026-12-27: 16 of 16 addresses they had paid sent coins to the service's named wallets."
+ethereum = [
+    "0x203304a42132928fa77e2285cc05111693795328",
+    "0x7b8ce58fab63b225f776417c903a1191f497d211",
+]
+
+[[group]]
+entity = "Indodax"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to it. Read on 2026-12-27: 8 of 8 addresses it had paid sent coins to the service's named wallets."
+ethereum = [
+    "0xf0af6e038f73bea295b01d84fc09356ffd941753",
+]
+
+[[group]]
+entity = "Bitbuy"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to it. Read on 2026-12-27: 7 of 8 addresses it had paid sent coins to the service's named wallets."
+ethereum = [
+    "0xac1634313427618753b14a597daf3811c508280b",
+]
+
+[[group]]
+entity = "Coinsquare"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to it. Read on 2026-12-27: 8 of 8 addresses it had paid sent coins to the service's named wallets."
+ethereum = [
+    "0xac5cf2790ba4cfc3dad5482e6ef86b14e2163660",
+]
+
+[[group]]
+entity = "Anycoin Direct"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to it. Read on 2026-12-27: 6 of 8 addresses it had paid sent coins to the service's named wallets."
+ethereum = [
+    "0xe725c4d7c50378ee6439ec71b6ba14a1b13bba63",
+]
+
+[[group]]
+entity = "Kraken"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It pays the network fee of many addresses, and those then send their coins to this service. That sign alone was right 120 of 122 times, so a second one is asked for: wallets that carry the service's name sent ether straight to it. Read on 2026-12-27: 6 of 8 addresses it had paid sent coins to the service's named wallets."
+ethereum = [
+    "0xce60084178f27ec384259c8bb22f772609339141",
+]
+
+[[group]]
+entity = "Binance US"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "A sister explorer of Etherscan tags it Binance: Deposit Funder. The ledger says otherwise: wallets named Binance US filled it with 86 of every 100 ether it got, and all eight addresses read that it had paid sent their coins to Binance US (read on 2026-12-27). On the rollups it is the same key."
+ethereum = [
+    "0x15ece0d7de25436bcfcf3d62a9085ddc7838aee9",
+]
+arbitrum = [
+    "0x15ece0d7de25436bcfcf3d62a9085ddc7838aee9",
+]
+optimism = [
+    "0x15ece0d7de25436bcfcf3d62a9085ddc7838aee9",
+]
+base = [
+    "0x15ece0d7de25436bcfcf3d62a9085ddc7838aee9",
+]
+
+[[group]]
+entity = "CoinW"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "A sister explorer of Etherscan tags it CoinDCX: Deposit Funder. The ledger says otherwise: a wallet named CoinW filled it with 97 of every 100 ether it got, and seven of eight addresses read that it had paid sent their coins to CoinW, none to CoinDCX (read on 2026-12-27). On the rollups it is the same key."
+ethereum = [
+    "0x44a69d8443521969ffdc8a0721ad1013582d7097",
+]
+arbitrum = [
+    "0x44a69d8443521969ffdc8a0721ad1013582d7097",
+]
+optimism = [
+    "0x44a69d8443521969ffdc8a0721ad1013582d7097",
+]
+base = [
+    "0x44a69d8443521969ffdc8a0721ad1013582d7097",
 ]
