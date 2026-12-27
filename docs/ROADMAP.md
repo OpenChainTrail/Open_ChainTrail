@@ -138,8 +138,6 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#accuracy-control-adr-0015).
       and a deposit address on Tron; the verifier leaves a contract's first nonce (1, EIP-161) unconfirmed
       in a native history, which kept 8 Safe candidates out
 - [ ] More golden cases from court documents (about 30, all chains)
-- [ ] Names measured over whole traces (ADR-0154): payments whose receiver a document names, labels on, that document's own
-      labels off; right, wrong and missing names counted
 - [ ] Past a deposit address nobody names the trace goes on through the exchange's own unnamed wallets and names services
       its other customers withdrew to (4 of the 6 wrong names of `docs/tracing/NAMES.md`): stop there, or say so
 - [ ] Exchange wallet lists refreshed from proof-of-reserves

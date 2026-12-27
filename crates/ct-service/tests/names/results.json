@@ -954,6 +954,61 @@
       "verdict": "not_decided",
       "why": "the money never moved on from the address"
     },
+    "agreed-346": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "the money never moved on from the address"
+    },
+    "agreed-347": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-348": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-349": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-350": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          999
+        ]
+      ]
+    },
+    "agreed-351": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          999
+        ]
+      ]
+    },
     "agreed-366": {
       "read": "2026-12-27",
       "verdict": "right",

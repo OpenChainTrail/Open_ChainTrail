@@ -611,6 +611,8 @@ order. It is a record: an item is added when it is finished and not changed afte
 - [x] USDC moved by Circle's CCTP, directly or through another app's contract, is followed between Ethereum, Arbitrum
       One, OP Mainnet and Base: burn and mint matched by the message, never by amount and time; the trace carries on
       there by itself; checked by the verifier's own decoder on Infura (ADR-0117)
+- [x] Names measured over whole traces (ADR-0154): payments whose receiver a document names, labels on, that document's own
+      labels off; right, wrong and missing names counted
 
 ## Phase 6: Investigation workspace (ADR-0036, after the release gate)
 Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
