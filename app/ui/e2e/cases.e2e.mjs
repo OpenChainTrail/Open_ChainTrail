@@ -853,7 +853,7 @@ try {
     const second = await html();
     check(second.includes("A. Person") && !second.includes(OWN) && !second.includes(STORY), "the second payment's report prints none of the first one's");
     // The case file leaves out what was given for the reports when the person asks for it.
-    await two.locator('nav[aria-label="Breadcrumb"]').getByRole("link", { name: "Two payments" }).click();
+    await two.locator('nav[aria-label="Breadcrumb"]').getByRole("link").nth(1).click(); // Cases, then the case
     const bare = two.getByLabel("Leave the name, addresses and account out");
     await bare.waitFor({ timeout: 5000 });
     const caseFile = async () => {

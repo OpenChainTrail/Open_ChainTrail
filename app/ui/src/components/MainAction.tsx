@@ -13,8 +13,8 @@ export function MainAction({ children }: { children: ReactNode }) {
   const [away, setAway] = useState(false);
   useEffect(() => {
     if (!at.current || typeof IntersectionObserver === "undefined") return;
-    // Only the button itself is looked for: half of it under the edge is not in view.
-    const seen = new IntersectionObserver((e) => setAway((e.at(-1)?.intersectionRatio ?? 1) < 0.9), { threshold: [0, 0.9, 1] });
+    // Only the button itself is looked for: with less than half of it showing, it is not in view.
+    const seen = new IntersectionObserver((e) => setAway((e.at(-1)?.intersectionRatio ?? 1) < 0.5), { threshold: [0, 0.5, 1] });
     seen.observe(at.current);
     return () => seen.disconnect();
   }, []);
