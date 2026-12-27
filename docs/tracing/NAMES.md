@@ -14,7 +14,7 @@ court papers speak of thefts and frauds in the United States, most of them throu
 "the ledger agreeing" flatters the app and stands apart: its addresses are in the label pack because
 their payments go to the exchange's published wallets, which is close to what a trace looks for.
 
-Read from the chains 2026-12-27 to 2026-12-27: 233 of 288 cases.
+Read from the chains 2026-12-27 to 2026-12-27: 237 of 288 cases.
 
 ## Payments into a named service
 
@@ -40,7 +40,7 @@ The last two columns are part of "No name": the app gave no name to the end and 
 | Chain | No service named there | A service named there (wrong) | Of the first: taken for a service, without a name | Not decided |
 |---|---|---|---|---|
 | Bitcoin | 49 | 0 | 0 | 2 |
-| Tron | 12 | 0 | 1 | 24 |
+| Tron | 13 | 0 | 1 | 27 |
 
 ## Every wrong name
 
@@ -69,5 +69,5 @@ The last two columns are part of "No name": the app gave no name to the end and 
 | Deposit addresses in court orders, not confirmed | no name: the right name on less than half of it | 1 |
 | Deposit addresses in court orders, not confirmed | no name: went past, to an unnamed service | 1 |
 | Deposit addresses in court orders, not confirmed | not decided: its history is too long to find the oldest payment | 3 |
-| People's own wallets | not decided: no payment into it that a trace can start before | 25 |
+| People's own wallets | not decided: no payment into it that a trace can start before | 28 |
 | People's own wallets | not decided: none of the 5 payments tried is followed as far as the address | 1 |

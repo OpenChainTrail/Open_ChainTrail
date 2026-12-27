@@ -1354,6 +1354,25 @@
       "verdict": "not_decided",
       "why": "no payment into it that a trace can start before"
     },
+    "own-088": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-089": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-090": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-091": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
     "stated-001": {
       "read": "2026-12-27",
       "verdict": "no_name",
