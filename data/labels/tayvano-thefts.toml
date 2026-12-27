@@ -2,10 +2,10 @@
 [pack]
 id = "tayvano-thefts"
 title = "Addresses a public research notebook says took stolen funds"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 publisher = "tayvano (lazarus-bluenoroff-research)"
 licence = "CC0-1.0"
-as_of = "2026-11-04"
+as_of = "2026-12-23"
 description = "One researcher's notes on thefts, most attributed to North Korean groups. Only addresses the notes mark as the theft itself; victims, exchange deposits, mixer withdrawals and laundering paths are left out. Groups are named by date, never by victim."
 category = "hack"
 confidence = "low"
@@ -13,9 +13,36 @@ caution = "From one researcher's public notes. Not confirmed by a court or by an
 basis = "research"
 
 [[group]]
+entity = "Theft of 2019-03-24 (per public research notes)"
+role = "primary theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"primary theft\" in the notes on the theft dated 2019-03-24; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+bitcoin = [
+    "114F7vWREusZTRGcEZGoTAuhWvq8T5tzxR",
+    "17gqLwmBxdmKEP8vaBEn2ghHvj4vqCiR6q",
+    "1B6t6RnVMpTQKhbXsr8hNB3DiyXSSkomkU",
+    "1HapWDybdWW1H61saGokQ88xVaHvfukgu2",
+    "1JBoGBv7GnqN6ncEi9aSU71gobcMG9R1Ca",
+    "1P4cdD9kTFGV6wmFxbeoZXosRNUrMrMbmN",
+    "3BorUkWNFECFDoX877BSd2aPdRbPjPj45C",
+    "bc1q2nnux4sch8cjy6ur3mn9s6spfj5f8j75fvmeyf",
+    "bc1q9e375dcufkv0tn7sc8y8vv9lhesal4wtzc87ls",
+    "bc1qag5dpcwvluf9a9eek2k2xqlaznzcdgk4xn56kg",
+    "bc1qelafz82k5de3gekdd8gjns97x3s8ctve98pllv",
+    "bc1qq3mjtq058swjw57mgxxh2pfrrz0rlwpm90pcv3",
+    "bc1qwfldwz6cnufyuhkyj6mtqg4tvy37vwvgvh7m62",
+]
+ethereum = [
+    "0xa7f72bf63edeca25636f0b13ec5135296ca2ebb2",
+]
+tron = [
+    "TJeMF6CpEDeG94UAF7d4dzjXkgrwwtDGFB",
+]
+
+[[group]]
 entity = "Theft of 2019-08-26 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2019-08-26; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x742b115424ccda93d9228ca9aa56ec2442b94ca9",
@@ -24,7 +51,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2020-08-24 (per public research notes)"
 role = "primary theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"primary theft\" in the notes on the theft dated 2020-08-24; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 bitcoin = [
     "1KcTk7kJMjYaCV3FXo5bzpjaZs2aK18ntz",
@@ -36,7 +63,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2020-09-11 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2020-09-11; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x6c6357f30fcc3517c2e7876bc609e6d7d5b0df43",
@@ -45,7 +72,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2020-10-06 (per public research notes)"
 role = "direct theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"direct theft\" in the notes on the theft dated 2020-10-06; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x044bf69ae74fcd8d1fc11da28adbad82bbb42351",
@@ -54,16 +81,25 @@ ethereum = [
 [[group]]
 entity = "Theft of 2020-10-06 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2020-10-06; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x3f6bd0a18552e6bab95dbda4830eeef5be97ccd4",
 ]
 
 [[group]]
+entity = "Theft of 2020-10-16 (per public research notes)"
+role = "theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"theft\" in the notes on the theft dated 2020-10-16; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0xeade619ee57d4edf08234b9b635ac951a590edf6",
+]
+
+[[group]]
 entity = "Theft of 2020-11-13 (per public research notes)"
 role = "primary theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"primary theft\" in the notes on the theft dated 2020-11-13; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x8c82b3f3e7f64d1988dc6d72dc268d0e0ee2bdaa",
@@ -72,7 +108,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2020-11-13 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2020-11-13; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x0485a7f7f4c2585d47b441a59e0d1404e096f088",
@@ -86,7 +122,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2020-12-14 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2020-12-14; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 bitcoin = [
     "3DZTKLmxo56JXFEeDoKU8C4Xc37ZpNqEZN",
@@ -108,9 +144,18 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Theft of 2021-01-22 (per public research notes)"
+role = "primary theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"primary theft\" in the notes on the theft dated 2021-01-22; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+bitcoin = [
+    "1HmXdQx3TCVibvjPAp3BrR7awbe6Gtbz6A",
+]
+
+[[group]]
 entity = "Theft of 2021-02-18 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2021-02-18; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x6337c56fef82a9181c4aaace7b224b57d9690e00",
@@ -121,7 +166,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2021-04-02 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2021-04-02; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x66cae7b37d2fd34d1d3dcdf919045bf5775510c0",
@@ -130,7 +175,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2021-04-19 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2021-04-19; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x265102c23d137b1a256ae7376fda72bdb538562f",
@@ -142,7 +187,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2021-05-17 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2021-05-17; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x2da3a8738c34ffb35182670bcb76ad722240bcc0",
@@ -153,7 +198,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2021-06-03 (per public research notes)"
 role = "direct theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"direct theft\" in the notes on the theft dated 2021-06-03; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0xc1c4cfc4c6df09b3d837c153014acfdbd85e5bc9",
@@ -162,7 +207,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2021-06-07 (per public research notes)"
 role = "primary theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"primary theft\" in the notes on the theft dated 2021-06-07; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x0672899dbfbc07ac76b8e2d3fc0c43ce3058aa49",
@@ -174,7 +219,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2021-10-08 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2021-10-08; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x072422f1b6946740e43da4e2003f565a582a8e89",
@@ -195,7 +240,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2021-11-03 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2021-11-03; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x31aa6287ecdcf0f0a266d40ac40e5ed37ccb6234",
@@ -206,7 +251,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2022-01-27 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2022-01-27; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0xc073128c144119550f3d98495322a9dd5c492731",
@@ -215,7 +260,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2022-02-10 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2022-02-10; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x5dc90af13ba0bb52067826a57809965b9896295a",
@@ -224,7 +269,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2022-03-22 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2022-03-22; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0xb09e66b66b7daa35699496ff560e1034990e5e3a",
@@ -234,7 +279,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2022-06-24 (per public research notes)"
 role = "fbi list"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "On the list the FBI published for the theft dated 2022-06-24, as copied in the notes; the FBI page itself was not read. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x0178fa9b9a0075a4867588ddcd6ec6e6f4826df4",
@@ -319,16 +364,36 @@ ethereum = [
 [[group]]
 entity = "Theft of 2022-10-31 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2022-10-31; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0xb0213db41c17e68fad949139699a6f90b5705211",
 ]
 
 [[group]]
+entity = "Theft of 2023-08-17 (per public research notes)"
+role = "direct theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"direct theft\" in the notes on the theft dated 2023-08-17; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0x55066e19abdb8cb38f6a98a96186c0b657ce3295",
+]
+
+[[group]]
+entity = "Theft of 2023-10-17 (per public research notes)"
+role = "theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"theft\" in the notes on the theft dated 2023-10-17; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0x1d93c73d575b81a59ff55958afc38a2344e4f878",
+    "0x2f4f1d2c5944dba74e107d1e8e90e7c1475f4001",
+    "0xdadc0421ee1b5426fca3db22f0a94a3bad5a329d",
+]
+
+[[group]]
 entity = "Theft of 2023-10-26 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2023-10-26; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x09dd5c49ea8f388b0dcdc981576dd558ae9169c8",
@@ -355,9 +420,39 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Theft of 2023-11-07 (per public research notes)"
+role = "direct theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"direct theft\" in the notes on the theft dated 2023-11-07; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0x6395401eeca9f5bdfe6d67c802b041db5ff01f5d",
+]
+
+[[group]]
+entity = "Theft of 2023-11-07 (per public research notes)"
+role = "theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"theft\" in the notes on the theft dated 2023-11-07; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0x5dba13c7635e1d93573a8e754e1e758e119831f3",
+    "0xa54b73f3711c02e82ceed6509b80cd2c11ad9220",
+]
+
+[[group]]
+entity = "Theft of 2023-11-10 (per public research notes)"
+role = "theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"theft\" in the notes on the theft dated 2023-11-10; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0x03115568101ca7989256daf6e74044fb4c5ff30a",
+    "0x112f27ddcbaec0958b000a79db4730a2135761af",
+    "0x499ec35455da5d9c1a3ca29b017a1fd4c907a9f5",
+]
+
+[[group]]
 entity = "Theft of 2023-11-22 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2023-11-22; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x121a0ff24027fffcdd0ae008da82f2789c7945cc",
@@ -397,16 +492,22 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Theft of 2023-12-10 (per public research notes)"
+role = "theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"theft\" in the notes on the theft dated 2023-12-10; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0x5c6c5eb8edc8db21405fb0fef7dbd9efcd33778f",
+    "0x76ddee8d2a59deeb64025850b6313718f0112858",
+]
+
+[[group]]
 entity = "Theft of 2024-01-17 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2024-01-17; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
-    "0x03115568101ca7989256daf6e74044fb4c5ff30a",
-    "0x112f27ddcbaec0958b000a79db4730a2135761af",
-    "0x499ec35455da5d9c1a3ca29b017a1fd4c907a9f5",
     "0x4c7c2b39e3d642d452adfca632939a60b1baacf7",
-    "0x5c6c5eb8edc8db21405fb0fef7dbd9efcd33778f",
     "0x5cdeffa84ee3c203fee7a3901d90ff464ebff801",
     "0x68c4a151d436ec1c5448d225a97bd19cce4dfed0",
     "0x979ec2af1aa190143d294b0bfc7ec35d169d845c",
@@ -416,34 +517,53 @@ ethereum = [
 [[group]]
 entity = "Theft of 2024-03-13 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2024-03-13; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x5a7834db0dceee1d6ce756701b039bc27098a3ab",
 ]
 
 [[group]]
-entity = "Theft of 2024-04-23 (per public research notes)"
-role = "primary theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
-note = "Marked as \"primary theft\" in the notes on the theft dated 2024-04-23; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+entity = "Theft of 2024-04-02 (per public research notes)"
+role = "direct theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"direct theft\" in the notes on the theft dated 2024-04-02; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
-    "0xf7d8b3a783b02031ab25779b0f87c17bb0db6f28",
+    "0x8fd639a8eff4135272c7b50bb431ea463a292d80",
 ]
 
 [[group]]
-entity = "Theft of 2024-05-30 (per public research notes)"
+entity = "Theft of 2024-04-02 (per public research notes)"
+role = "theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"theft\" in the notes on the theft dated 2024-04-02; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0x8942b24177c7fc75dba186589cef30c482d55da9",
+]
+
+[[group]]
+entity = "Theft of 2024-05-31 (per public research notes)"
 role = "direct theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
-note = "Marked as \"direct theft\" in the notes on the theft dated 2024-05-30; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"direct theft\" in the notes on the theft dated 2024-05-31; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 bitcoin = [
     "1B6rJRfjTXwEy36SCs5zofGMmdv2kdZw7P",
 ]
 
 [[group]]
+entity = "Theft of 2024-06-11 (per public research notes)"
+role = "theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"theft\" in the notes on the theft dated 2024-06-11; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0xc385f837463f1e2bf079a423e2c76e50d3cc1b99",
+    "0xef3c73730a79441d9ce839a0a782b1eac2edbdd3",
+]
+
+[[group]]
 entity = "Theft of 2024-06-28 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2024-06-28; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x7554a04fe6d1cd282a20ffb6aa3eeb1ac5224bf1",
@@ -452,7 +572,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2024-07-01 (per public research notes)"
 role = "direct theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"direct theft\" in the notes on the theft dated 2024-07-01; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 bitcoin = [
     "bc1qgrudgvuuxktyqe5uk68clwm53te8z7jgh8xaaz",
@@ -467,7 +587,7 @@ tron = [
 [[group]]
 entity = "Theft of 2024-07-18 (per public research notes)"
 role = "direct theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"direct theft\" in the notes on the theft dated 2024-07-18; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x04b21735e93fa3f8df70e2da89e6922616891a88",
@@ -476,7 +596,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2024-07-22 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2024-07-22; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x600cd901d0407753c212ed17d8c6cae014ee300e",
@@ -485,7 +605,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2024-08-07 (per public research notes)"
 role = "direct theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"direct theft\" in the notes on the theft dated 2024-08-07; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0xe697949817a45446776376db203c04d31b580a10",
@@ -494,16 +614,27 @@ ethereum = [
 [[group]]
 entity = "Theft of 2024-08-16 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2024-08-16; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x53a90a429fb26457def1b33bfd528b12c33a2dd5",
 ]
 
 [[group]]
+entity = "Theft of 2024-08-30 (per public research notes)"
+role = "theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"theft\" in the notes on the theft dated 2024-08-30; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0x0b9c0ec673a8e4fdba08f1272060b846a8c7d83e",
+    "0x48a7f10ced9a1ac6626823fe291f1a391999222e",
+    "0x4df3d996e884150417b43558a5ab6404a654ed89",
+]
+
+[[group]]
 entity = "Theft of 2024-09-10 (per public research notes)"
 role = "direct theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"direct theft\" in the notes on the theft dated 2024-09-10; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x55309c6bb4ff0f861e1d8d13b43a2674c2a4fe0a",
@@ -512,11 +643,24 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Theft of 2024-09-13 (per public research notes)"
+role = "theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"theft\" in the notes on the theft dated 2024-09-13; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0x6c208c3e054d8acd3d1e7f2c5b66a265355b7bc7",
+    "0x87fb3f5326f041715445ed41bc66f278cd77731e",
+    "0xa6873817cf6087959464967e8a991c366987ac9a",
+    "0xf3c612d6fdb86bee6304809bb289099d3efb92fb",
+]
+
+[[group]]
 entity = "Theft of 2024-09-19 (per public research notes)"
 role = "direct theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"direct theft\" in the notes on the theft dated 2024-09-19; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
+    "0x042469a11d763b8a91f5322fa9b4bad7ee72a204",
     "0x1dd7daf089c16856155fefd7e2170966bb6b3aee",
     "0x49284f0ab5098d7effb3392124903c081d1b9f7e",
     "0x4d9d586567c9fea923c362c35385935ee7781bf6",
@@ -532,9 +676,111 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Theft of 2024-09-20 (per public research notes)"
+role = "direct theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"direct theft\" in the notes on the theft dated 2024-09-20; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0x4c16506f257a3782dee8d245f9504439c21314f8",
+    "0x6483c58f4fd3c07ddad4c9b9b2756dc963d5dc0b",
+]
+
+[[group]]
+entity = "Theft of 2024-09-20 (per public research notes)"
+role = "theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"theft\" in the notes on the theft dated 2024-09-20; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0x05fd0d7d2b8f4e19048732bce0f94eb7cd296637",
+    "0xbf3e064f46f20267bf631e975746776be6370208",
+]
+
+[[group]]
+entity = "Theft of 2024-10-23 (per public research notes)"
+role = "theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"theft\" in the notes on the theft dated 2024-10-23; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0xb12e16dbb2c5511b0e6447385b64fa3d8cd68043",
+]
+
+[[group]]
+entity = "Theft of 2024-11-15 (per public research notes)"
+role = "theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"theft\" in the notes on the theft dated 2024-11-15; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0x38a1c063ab55e473989991963d59bac22e986d1a",
+    "0xb0fa1f34899f5017bf2f7506a205ebe414a77301",
+]
+
+[[group]]
+entity = "Theft of 2024-11-25 (per public research notes)"
+role = "theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"theft\" in the notes on the theft dated 2024-11-25; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+bitcoin = [
+    "bc1qsnc09xkv8sewzty9dh3y8ne0240w502fsqz7k6",
+]
+ethereum = [
+    "0x06a4ab31c0ed12683224b3e9a52da2728fb20b23",
+    "0x2200261efe946b8016ce27ba042f2ce92e8532c8",
+    "0x23d7e378fcdc42efe4e55b2fbeb48b3fd85f5277",
+    "0x7b1ca308a44732ef697af1a5fda5e39ac833d933",
+    "0x899f2252444dcf3c7c3361bcfa76eddb1e2022d3",
+    "0xa8f3765be8e82ddbc21f4c0a1dac77f7f88fa87c",
+    "0xe2db0f3a034b7ca968c64292c2c6850f299a4fa2",
+    "0xf0f684e16abf11802425121de4a0885d8605a8f1",
+]
+tron = [
+    "TC4fg2ixohpUhAh9e2zADni2VmRCMZSLF4",
+    "TP27mP5frRLsmRUMwq9CQPuUTuktiZDebG",
+    "TQ84kkNYBpC8atmtpWdP7SCKkf2ggJycor",
+]
+
+[[group]]
+entity = "Theft of 2024-11-29 (per public research notes)"
+role = "theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"theft\" in the notes on the theft dated 2024-11-29; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0x30cdfbf4c0130e784b39b7128363627c1cdee009",
+    "0x4226c8a48dd0c8b1d70e61659060f3981a430fa5",
+    "0x5a5b26fdef37b0657c8e216680b9d935585d7960",
+    "0x71c82efa190e1190c3129f502f860a13ad3bd88a",
+    "0x789c6d26ae775d92f6a9e7d790dcfd4326300377",
+    "0x7b1cb63e7b9cc6ea8f3a7de43d3d8984a120ecfd",
+    "0x857c1ca2ae0fe3a064be3ae435b2c172ba43c475",
+    "0x908f44eb1c6ceccefd78591e3d473b2eaa7f339a",
+    "0x91657e4d4146efc6713e699a267bc8176f633fe4",
+    "0xb7567d3058343870e6de6db760a4c2233767127d",
+    "0xc3b9d350d7df8dd602ec4874819e4d17fd159e79",
+    "0xd68011de4a13682ed10912a651dc6c6d3255225a",
+]
+
+[[group]]
+entity = "Theft of 2024-12-11 (per public research notes)"
+role = "theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"theft\" in the notes on the theft dated 2024-12-11; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0x20437349e77c21851b908d3dec4b76702a388cb9",
+    "0x51fcb28d60b0c499f0d20ba796122181017fcce0",
+]
+
+[[group]]
+entity = "Theft of 2024-12-12 (per public research notes)"
+role = "theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"theft\" in the notes on the theft dated 2024-12-12; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0x6adfed1472744c2ca01f571c3d7c7ebde66a6d9e",
+]
+
+[[group]]
 entity = "Theft of 2024-12-16 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2024-12-16; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x24a0763acfe9b837bbc94ab18b5b1406f9c0dd49",
@@ -543,7 +789,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2024-12-18 (per public research notes)"
 role = "direct theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"direct theft\" in the notes on the theft dated 2024-12-18; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x53d6dd1241a9af38193d750dd5fa361e33f8ef5a",
@@ -551,9 +797,18 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Theft of 2024-12-30 (per public research notes)"
+role = "theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"theft\" in the notes on the theft dated 2024-12-30; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0x4d4da4ad60b35d1baa44951db99f3900ea008a73",
+]
+
+[[group]]
 entity = "Theft of 2025-02-04 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2025-02-04; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0xbf63c0caf735c81df9c145a5e703320912885cf3",
@@ -563,7 +818,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2025-02-05 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2025-02-05; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x932bfc785ffc2c8ba56e2615a45b02c697f8617b",
@@ -572,7 +827,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2025-02-18 (per public research notes)"
 role = "direct theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"direct theft\" in the notes on the theft dated 2025-02-18; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x5e7c2c7d8d61554ec67a25f98caf31e45254ad90",
@@ -581,7 +836,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2025-02-21 (per public research notes)"
 role = "direct theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"direct theft\" in the notes on the theft dated 2025-02-21; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x47666fab8bd0ac7003bce3f5c3585383f09486e2",
@@ -590,7 +845,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2025-02-28 (per public research notes)"
 role = "direct theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"direct theft\" in the notes on the theft dated 2025-02-28; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 tron = [
     "TK3E1NWkehLoBKUWbhjUudxxjN4abYdu7T",
@@ -599,38 +854,16 @@ tron = [
 [[group]]
 entity = "Theft of 2025-02-28 (per public research notes)"
 role = "primary theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"primary theft\" in the notes on the theft dated 2025-02-28; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x37ef7efda71203f17f26730611bd8eef11f5f8af",
 ]
 
 [[group]]
-entity = "Theft of 2025-03-01 (per public research notes)"
-role = "direct theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
-note = "Marked as \"direct theft\" in the notes on the theft dated 2025-03-01; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
-bitcoin = [
-    "bc1q43ys6d9sn5v8ja0vnlgw6rf8c2skj97upt5d7d",
-    "bc1qerxmnxq9dyjpxc6lstyj6rymp8kje5qwca7gn2",
-]
-ethereum = [
-    "0x5a0128e21cb8dc515ab8c4e5079b1f0444e92763",
-]
-
-[[group]]
-entity = "Theft of 2025-03-01 (per public research notes)"
-role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
-note = "Marked as \"theft\" in the notes on the theft dated 2025-03-01; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
-ethereum = [
-    "0xcba786fe9c3c734168e8af88fbfcd0a12afa9b94",
-]
-
-[[group]]
 entity = "Theft of 2025-03-07 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2025-03-07; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 tron = [
     "TYvPb1bL1bmkB5jopCeuuKcb64wNhjR6A6",
@@ -639,7 +872,7 @@ tron = [
 [[group]]
 entity = "Theft of 2025-03-14 (per public research notes)"
 role = "direct theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"direct theft\" in the notes on the theft dated 2025-03-14; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 bitcoin = [
     "bc1q7q7fkhxftrt0cyj2e35ysvcel6r60wfpvemf32",
@@ -649,18 +882,30 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Theft of 2025-04-14 (per public research notes)"
+role = "theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"theft\" in the notes on the theft dated 2025-04-14; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0x6064d2a24ce51ad16b0e357a2437b50f915feafb",
+    "0xa9cfb6d614f508d86ea8c46e754175ebbe189c11",
+    "0xb8585b34bc0fa7aa68f6e0cd44f11af8bb0f3041",
+]
+
+[[group]]
 entity = "Theft of 2025-04-23 (per public research notes)"
 role = "primary theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"primary theft\" in the notes on the theft dated 2025-04-23; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0xf79ad34357d864976f891eec7ddd3170d9e1f2d7",
+    "0xf7d8b3a783b02031ab25779b0f87c17bb0db6f28",
 ]
 
 [[group]]
 entity = "Theft of 2025-05-09 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2025-05-09; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 bitcoin = [
     "bc1qcwzxklr3tr7zjhvql7pqtg57rkvm55vcz8ydul",
@@ -676,7 +921,7 @@ tron = [
 [[group]]
 entity = "Theft of 2025-05-16 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2025-05-16; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x75661e914a34ce22618c6d857a98096787545a13",
@@ -687,7 +932,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2025-05-19 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2025-05-19; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x0622a49f6236ba738d23b8fec28b0047ba17aa4c",
@@ -697,7 +942,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2025-05-24 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2025-05-24; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x451983e4bfcf6c2aa89bfa48f13fb7a1d489c92c",
@@ -710,9 +955,18 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Theft of 2025-06-03 (per public research notes)"
+role = "theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"theft\" in the notes on the theft dated 2025-06-03; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0xa38981f220f64334424733d5fe778702ab878748",
+]
+
+[[group]]
 entity = "Theft of 2025-06-12 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2025-06-12; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x11b72676b982b1f1ed49c5942e98df10d6bf32bf",
@@ -722,7 +976,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2025-06-26 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2025-06-26; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x46394af98f9973b9dc1df74f9df911b6e8217191",
@@ -731,7 +985,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2025-06-29 (per public research notes)"
 role = "primary theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"primary theft\" in the notes on the theft dated 2025-06-29; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 tron = [
     "TLQyLe1QQYsd7ZAzn7A6R1S8dcE5pCM1uT",
@@ -741,7 +995,7 @@ tron = [
 [[group]]
 entity = "Theft of 2025-06-29 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2025-06-29; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 tron = [
     "TMTfKgbHz9wh7WP5dYq18QHBAyf2ctq6wm",
@@ -751,16 +1005,34 @@ tron = [
 [[group]]
 entity = "Theft of 2025-07-10 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2025-07-10; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x27d5cbbad1a22a912ae9d7cd514cd4d3b9139fd1",
 ]
 
 [[group]]
+entity = "Theft of 2025-07-23 (per public research notes)"
+role = "direct theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"direct theft\" in the notes on the theft dated 2025-07-23; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0xe6832447c4286e2daa8d18fcb75ab2f608843c70",
+]
+
+[[group]]
+entity = "Theft of 2025-07-24 (per public research notes)"
+role = "direct theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"direct theft\" in the notes on the theft dated 2025-07-24; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0x14896e88e0f7dce1fb88a979439c2f87b416c024",
+]
+
+[[group]]
 entity = "Theft of 2025-08-06 (per public research notes)"
 role = "direct theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"direct theft\" in the notes on the theft dated 2025-08-06; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x57fc6b29389000c342625d20cca27015bebf94eb",
@@ -769,7 +1041,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2025-08-06 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2025-08-06; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0xd84da9ba39fe96fcee084e20a4a5f8fb89a459dc",
@@ -778,7 +1050,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2025-08-08 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2025-08-08; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0xe140fa14b320b6fc84405f8e633bd9877ceaec58",
@@ -787,7 +1059,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2025-08-14 (per public research notes)"
 role = "direct theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"direct theft\" in the notes on the theft dated 2025-08-14; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x7d91d1ebeba91257733a523409125aedac5d8b6e",
@@ -801,7 +1073,7 @@ tron = [
 [[group]]
 entity = "Theft of 2025-09-01 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2025-09-01; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0xec75a0bb45a07f6e23760c7fe8fcb2408a74348c",
@@ -810,7 +1082,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2025-09-06 (per public research notes)"
 role = "primary theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"primary theft\" in the notes on the theft dated 2025-09-06; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x3292e900c4ce6e03de34e3e6723045fe03c84e38",
@@ -819,7 +1091,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2025-09-06 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2025-09-06; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x1602652e7de9ea11587c6f58b858303b650f6a9f",
@@ -829,7 +1101,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2025-09-09 (per public research notes)"
 role = "direct theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"direct theft\" in the notes on the theft dated 2025-09-09; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x37cdb6b40861f350e23aa5733e75755fcbed739f",
@@ -838,7 +1110,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2025-09-09 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2025-09-09; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x53ecac52d80a04f9b7a06ce7a408ccc6e6daa27c",
@@ -850,7 +1122,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2025-09-10 (per public research notes)"
 role = "primary theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"primary theft\" in the notes on the theft dated 2025-09-10; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0xf0a6c5b65a81f0e8ddb2d14e2edcf7d10c928020",
@@ -859,7 +1131,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2025-09-12 (per public research notes)"
 role = "direct theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"direct theft\" in the notes on the theft dated 2025-09-12; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x79a77fdc8630266b6766cc8a1bd6fff321732064",
@@ -868,7 +1140,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2025-09-19 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2025-09-19; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x0902ead34282a3b7d7ec8fc3db4fef4f21bd3d0d",
@@ -876,9 +1148,39 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Theft of 2025-09-22 (per public research notes)"
+role = "theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"theft\" in the notes on the theft dated 2025-09-22; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0x00de6b30d3cd9127e70e4b995f417f1cfb851da2",
+    "0x03f3d58e19c89983e90e7661a3686ea8719e6dc6",
+    "0x07794770bab2a50135cc170f77fd393f65915013",
+    "0x15897e1e1d3a78c5bc5c309f0bf18b162edb4fd2",
+    "0x180a9becfdfa3f31ab9e3a53a890876da9e0215a",
+    "0x2ef3540fe39860308d4ac2fe32e3f1b833107d57",
+    "0x31c2e337c44ccdcd48975eaf9e2c8b31783c4132",
+    "0x3e19d86a09b86d607ef1ff137a01ff27df0112a6",
+    "0x461fefc33ea18da99fc1f0254b5f7fd8bbd046b9",
+    "0x4c399a698addec4ee0ec38d1a85abc6a09f21edb",
+    "0x59772a5f2ff9bfac8d90ceecfc495360e4ab9189",
+    "0x6385eb73fae34bf90ed4c3d4c8afbc957ff4121c",
+    "0x6d21dddef6c73e26c65532f4a23bbdd9947a97db",
+    "0x77a93eb6ff052ba6c3afbb18fec483b08a1bd2ee",
+    "0x78786a967ee948aea1ccd3150f973cf07d9864f3",
+    "0x9d3b2d0e7925ed46c4a767acebfa013f9ab7d7cd",
+    "0x9f4ffc7aaa4d61fe6e6b3888af8124669fa5a625",
+    "0xa671c20550738cbaaf2eb5b936ecb3c16aaa2764",
+    "0xb4a99fe2eeb925d0c5be54888e4918058ea5da7a",
+    "0xb819e6ae5a6668bb0ce02d64d130deca9ff83691",
+    "0xc0c16fd5dab3097b8d7b832ecd7d46aba8e203ba",
+    "0xc89fb825ce02d7befd033000070e614657fa85ad",
+]
+
+[[group]]
 entity = "Theft of 2025-09-24 (per public research notes)"
 role = "direct theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"direct theft\" in the notes on the theft dated 2025-09-24; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 bitcoin = [
     "bc1qx0a2kfjd7eweczv8xqjm6rggm40v0nkhfss78l",
@@ -891,7 +1193,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2025-09-29 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2025-09-29; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x33f1a62229c021506fa4e1c1b07c31073c900adf",
@@ -900,7 +1202,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2025-10-18 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2025-10-18; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x52ad66b2e4869e8f76868359806aeee2d8d407a0",
@@ -909,7 +1211,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2025-10-30 (per public research notes)"
 role = "direct theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"direct theft\" in the notes on the theft dated 2025-10-30; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 bitcoin = [
     "bc1qwpfllj4xv8w8ce338unna3du2t3943gdvrtsv9",
@@ -924,7 +1226,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2025-10-30 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2025-10-30; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x02555d446cb6dd21f33f859eba33c19e9e55d525",
@@ -934,9 +1236,18 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Theft of 2025-10-31 (per public research notes)"
+role = "theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"theft\" in the notes on the theft dated 2025-10-31; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0x060dfeb308bca79af126cb4abae8a0d55a685899",
+]
+
+[[group]]
 entity = "Theft of 2025-12-08 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2025-12-08; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x450557776c8a5ca4b5a3f75d008ae4cece599dba",
@@ -945,7 +1256,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2025-12-10 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2025-12-10; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 tron = [
     "TJ2JJasCFa6DeaLfiUTD9x4jogtCAmFTMg",
@@ -954,7 +1265,7 @@ tron = [
 [[group]]
 entity = "Theft of 2025-12-13 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2025-12-13; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 bitcoin = [
     "bc1pkxznzzjyw0d6da5snauwe92crykm246gwlhs80y874fpwl6ea3hq0jnct9",
@@ -963,7 +1274,7 @@ bitcoin = [
 [[group]]
 entity = "Theft of 2025-12-16 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2025-12-16; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x3fba942d7b9842849b6e827c519cfb247c36f2e7",
@@ -972,7 +1283,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2026-01-13 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2026-01-13; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x98c6b93ae8911165a71d29f8fea8f68ee53cb392",
@@ -982,7 +1293,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2026-01-28 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2026-01-28; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0xd28cd609131cee6fc329e95f14f84815e1a9a80c",
@@ -991,7 +1302,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2026-02-12 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2026-02-12; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 bitcoin = [
     "bc1pxdr205z2vv5j48dugy06w8ty0deyv2s003ra5mptmwdsmul4fm9s4s97az",
@@ -1006,16 +1317,38 @@ tron = [
 [[group]]
 entity = "Theft of 2026-02-26 (per public research notes)"
 role = "direct theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"direct theft\" in the notes on the theft dated 2026-02-26; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x3f074a2409f4624a22825474763da9a421defd7c",
 ]
 
 [[group]]
+entity = "Theft of 2026-03-01 (per public research notes)"
+role = "direct theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"direct theft\" in the notes on the theft dated 2026-03-01; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+bitcoin = [
+    "bc1q43ys6d9sn5v8ja0vnlgw6rf8c2skj97upt5d7d",
+    "bc1qerxmnxq9dyjpxc6lstyj6rymp8kje5qwca7gn2",
+]
+ethereum = [
+    "0x5a0128e21cb8dc515ab8c4e5079b1f0444e92763",
+]
+
+[[group]]
+entity = "Theft of 2026-03-01 (per public research notes)"
+role = "theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"theft\" in the notes on the theft dated 2026-03-01; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0xcba786fe9c3c734168e8af88fbfcd0a12afa9b94",
+]
+
+[[group]]
 entity = "Theft of 2026-03-04 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2026-03-04; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x40a69e8cf89656edf5809ab4340636ea9f9e8ae8",
@@ -1024,7 +1357,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2026-04-06 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2026-04-06; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x14866af2002aa987ad489524682097351214452d",
@@ -1040,7 +1373,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2026-04-23 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2026-04-23; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 bitcoin = [
     "bc1qp8y8dnqks69p6mz40rdfllerjv34z4ew8vwrka",
@@ -1053,7 +1386,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2026-05-05 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2026-05-05; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 bitcoin = [
     "bc1q2v8f56fs8m39r9puujrsj4ufu8f8kzj6wzjs82",
@@ -1063,7 +1396,7 @@ bitcoin = [
 [[group]]
 entity = "Theft of 2026-07-15 (per public research notes)"
 role = "direct theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"direct theft\" in the notes on the theft dated 2026-07-15; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 bitcoin = [
     "bc1pz95zv3qhpmt52yezs84a5zrddrk5jsxm8a60rln5kzlk06e87a3q8pf79l",
@@ -1075,7 +1408,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2026-07-15 (per public research notes)"
 role = "theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"theft\" in the notes on the theft dated 2026-07-15; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0xfc5048fbba2f74ed482ffcd7663601f818c5bb47",
@@ -1084,7 +1417,7 @@ ethereum = [
 [[group]]
 entity = "Theft of 2026-07-24 (per public research notes)"
 role = "direct theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"direct theft\" in the notes on the theft dated 2026-07-24; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 ethereum = [
     "0x20f774ae0c053cbc4fb12da30b0e15fcf02de245",
@@ -1102,7 +1435,7 @@ tron = [
 [[group]]
 entity = "Theft of 2026-08-12 (per public research notes)"
 role = "direct theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"direct theft\" in the notes on the theft dated 2026-08-12; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 bitcoin = [
     "bc1p3mtj3pnuu3xcuk76j8uf3n66l37fp2my7qk9h3u5xfdlw4j3pznsmpphps",
@@ -1112,9 +1445,27 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Theft of 2026-10-08 (per public research notes)"
+role = "direct theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"direct theft\" in the notes on the theft dated 2026-10-08; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0x049b1ecce5e2fb254821bc9dc3ae98c5a6eb7e80",
+]
+
+[[group]]
+entity = "Theft of 2026-10-08 (per public research notes)"
+role = "theft"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
+note = "Marked as \"theft\" in the notes on the theft dated 2026-10-08; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
+ethereum = [
+    "0xfc3bbf34cb8789ca029db252e0dc1ccad6bdecab",
+]
+
+[[group]]
 entity = "Theft of 2026-10-29 (per public research notes)"
 role = "direct theft"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts"
 note = "Marked as \"direct theft\" in the notes on the theft dated 2026-10-29; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there."
 bitcoin = [
     "bc1q0mtc2f5agpkvlq6hhahmfr3hlr55kyfjhl2mnm",
