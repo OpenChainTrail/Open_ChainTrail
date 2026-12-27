@@ -9,8 +9,9 @@
 The rule and its guard, the wording, TRACING.md §3.4b, the second implementation, tests, the demo trace.
 
 ## Next step
-Once independent review 21 is over: read 21 cases of the names test live (listed in ADR-0156), before and after the rule, and the
-short-trace set's Bitcoin seeds with `batch_runs` on; count the requests added; write the result into ADR-0156. Then ask the owner.
+The readings are done (ADR-0156, "Measured"). The maths thread measures whether the payment that ends a run may name its wallet
+(`stated-003`). After PR 270 merges: merge main, add the 21 readings, `results.json` and `NAMES.md`, say why the three new wrong cases are
+wrong, and set ADR-0154's "not built yet" to 0156. Then ask the owner.
 
 ## Checks
 Workspace tests, clippy, fmt, UI lint, unit tests, build: passed. Browser checks: see the pull request.

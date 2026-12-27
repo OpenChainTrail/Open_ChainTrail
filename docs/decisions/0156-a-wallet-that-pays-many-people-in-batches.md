@@ -26,11 +26,24 @@ right, 25 wrong) are from the days the rule was made on. Of 9,014 addresses of k
 listed people, 11 reach 50 receivers: seven are services, two a listed person's deposits at a service, two are payout wallets of
 Ponzi schemes, which pay their members.
 
-**The names test, on its saved readings (2026-12-27).** Of its 161 Bitcoin readings, 140 give the same answer as before. The other 21 need payments
-that the saved readings do not hold, so their new answer is not known until they are read live. Today 6 of them have a right name
-(`stated-003`, `stated-014`, `agreed-151`, `-181`, `-251`, `-296`), 3 a wrong one (`stated-004`, `-005`, `-007`), 7 none (`stated-001`, `-002`, `-006`,
-`-008`, `-009`, `agreed-191`, `ordered-024`), and 5 are people's own wallets (`own-003`, `-004`, `-007`, `-011`, `-048`). So names could be lost as well
-as gained. The live reading decides, and its result is added here before the merge.
+**The names test (ADR-0154), before and after (2026-12-27).** 140 of its 161 Bitcoin readings give the same answer from what was saved. The
+other 21 were read live again. Over all 233 cases: 142 right (143 before), 7 wrong (6), 39 without a name (39), 45 not decided (45).
+
+| Changed | Before | After |
+|---|---|---|
+| `stated-004`, `stated-007` | wrong | no name: the main end is a wallet that pays many people in batches |
+| `stated-003` | right, Coinbase on 92% of the money | wrong: that end has no name now, and small sums (0.7%) carry others |
+| `stated-002`, `stated-008` | no name, right one on 12% and 2% | wrong: small sums (0.8% and 0.2%) carry other names |
+
+The test counts a case as wrong when another name carries more of the money than the right one, however little. By money, over the nine Coinbase cases, wrong names
+fell from 8.9% to 0.3%, and right ones from 12.9% to 0.5%, nearly all of that `stated-003`. The small sums left come from the deposit's own first payment: its
+change goes to another address type, so the link does not start there.
+
+`stated-003` lost its name because the wallet's next payment is no batch: it puts 41 coins together, one of them a labelled one of Coinbase's. The
+trace used to go that far.
+
+**The 88 stored forward Bitcoin traces** (`card_traces -- --batches`): one ends differently (`005-consolidation-forward`: 99% "not followed, step
+limit" is now such a wallet). 16 more requests in all, on 3 of the 88.
 
 ## What it cannot do
 - About 6 in 100 unnamed wallets of this kind look like one person dividing their own money. The guard holds most of those back. A person who
