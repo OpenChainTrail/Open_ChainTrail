@@ -33,6 +33,17 @@ names = ["HitBTC", "HitBtc.com"]
 text = "The swap service Changelly has traded its customers' coins at HitBTC, so the account at HitBTC may be Changelly's. If HitBTC says so, ask Changelly next."
 
 [[link]]
+id = "kyrrex-htx"
+kind = "trades_through"
+between = ["Kyrrex", "HTX"]
+sources = ["https://www.icij.org/investigations/coin-laundry/hunt-for-missing-millions-unmasks-one-crypto-exchange-hidden-inside-another/"]
+checked = "2026-12-27"
+read = "page"
+[[link.side]]
+names = ["Kyrrex"]
+text = "Kyrrex has said that it holds its customers' coins at other exchanges, HTX among them, so these coins may show up there next. Ask Kyrrex first."
+
+[[link]]
 id = "hitbtc-or-changelly"
 kind = "shares_wallet"
 between = ["HitBTC", "Changelly"]
@@ -43,6 +54,17 @@ read = "page"
 names = ["HitBTC or Changelly"]
 ask = ["HitBTC", "Changelly"]
 text = "HitBTC and Changelly appear to use this wallet together, and the blockchain does not show which of the two was paid. Ask both."
+
+[[link]]
+id = "freewallet-hitbtc"
+kind = "one_company"
+between = ["Freewallet", "HitBTC"]
+sources = ["https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0151-linked-companies-are-said-beside-the-name.md", "https://finance.rambler.ru/business/55363766-v-londone-raskryli-imya-rossiyanina-vladeyuschego-znakovymi-kriptobirzhami/"]
+checked = "2026-12-27"
+read = "page"
+[[link.side]]
+names = ["Freewallet", "Freewallet: Cold Wallet", "Freewallet: Old Address"]
+text = "Freewallet and the exchange HitBTC appear to have been run together: from 2018 to 2023 a HitBTC wallet paid the fees of Freewallet's deposit addresses. Ask Freewallet first, then HitBTC."
 
 [[link]]
 id = "alphapo-coinspaid"
