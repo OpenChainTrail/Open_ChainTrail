@@ -446,11 +446,11 @@ bitcoin = [
 ]
 
 [[group]]
-entity = "Binance"
+entity = "Binance US"
 confidence = "medium"
-role = "deposit address of a Binance customer account"
+role = "deposit address of a Binance US customer account"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.iasd.92096/gov.uscourts.iasd.92096.1.0.pdf"
-note = "S.D. Iowa 4:25-cv-00348 (complaint filed 2025-09-16), paragraphs 69 to 72: Binance confirmed the account and gave its user number. An allegation, not a finding; the account number and the person named are not stored."
+note = "S.D. Iowa 4:25-cv-00348 (complaint filed 2025-09-16), paragraphs 69 to 72: Binance US (named in full in the complaint) confirmed the account and gave its user number. An allegation, not a finding; the account number and the person named are not stored."
 bitcoin = [
     "1FcGG22A9awagBbP5s3CGvS1C2DRYTQhLy",
 ]
