@@ -356,3 +356,24 @@ pub fn deposit_name(
 pub fn attribution(l: &Label) -> Claim {
     l.claim.clone()
 }
+
+/// §3.4b: the one service that labels name on the coins a run's payments spent.
+pub fn run_name(run: &[UtxoTx], labels: &Labels, stop: Confidence, m: &Muts) -> Option<Label> {
+    use EntityCategory::*;
+    let found: Vec<&Label> = run
+        .iter()
+        .flat_map(input_addresses)
+        .filter_map(|a| labels.get(a))
+        .filter(|l| stops(l, stop, m))
+        .collect();
+    let others = found
+        .iter()
+        .any(|l| matches!(l.category, Mixer | MiningPool | Sanctioned));
+    let names: BTreeSet<String> = found.iter().map(|l| l.entity.to_lowercase()).collect();
+    if m.batches_no_name || others || (names.len() > 1 && !m.batches_two_names) {
+        return None;
+    }
+    let sure = found.iter().map(|l| l.claim.confidence()).max()?;
+    let first = found.into_iter().find(|l| l.claim.confidence() == sure);
+    first.cloned()
+}

@@ -377,6 +377,30 @@ mutations! {
     vault_migrate_none => "label: a vault not named by a listed one",
     /// §3.8: of two signs that disagree, the listed vault's names the network.
     vault_disagree => "label: a vault named though its signs disagree",
+    /// §3.4b: receivers of the first payment alone are counted.
+    batches_alone => "batches: a run never counted together",
+    /// §3.4b: the next payment may come any time later.
+    batches_late => "batches: the next payment after more than 24 hours",
+    /// §3.4b: the next payment may be put together otherwise.
+    batches_habits => "batches: the next payment with another version, lock time or sequence",
+    /// §3.4b: the largest output may be of a type no input had.
+    batches_type => "batches: gone on at an output of another address type",
+    /// §3.4b: the change that carries the run counts as a receiver.
+    batches_change => "batches: the change counted as a receiver",
+    /// §3.4b: a run with half or more equal amounts stops too.
+    batches_equal => "batches: stopped though half the amounts are equal",
+    /// §3.4b: a run to receivers of one address type stops too.
+    batches_one_type => "batches: stopped though the receivers are of one address type",
+    /// §3.4b: one payment more may be read.
+    batches_nine => "batches: nine payments read past the first",
+    /// §3.4b: a payment with four inputs can be in a run.
+    batches_four_in => "batches: a payment of four inputs in a run",
+    /// §3.4b: four addresses paid are enough.
+    batches_four_out => "batches: a payment to four addresses in a run",
+    /// §3.4b: a labelled wallet is not named.
+    batches_no_name => "label: a run's wallet not named by its later coins",
+    /// §3.4b: of two names the first is taken.
+    batches_two_names => "label: a run's wallet named though its coins carry two names",
 }
 
 /// §3.3 "Exact rules": the outputs that are not OP_RETURN, in output order.
@@ -1867,4 +1891,90 @@ pub fn deposit(a: &Address, page: &[UtxoTx], m: &Muts) -> Option<Deposit> {
         spends,
         paid: paid.unwrap_or_default(),
     })
+}
+
+// ---- §3.4b a wallet that pays many people, batch after batch ----
+
+/// The output a run would go on from: the largest that is no OP_RETURN, the first of equals.
+fn run_change(tx: &UtxoTx) -> Option<&TxOutput> {
+    let outs = spendable(tx);
+    let most = outs.iter().map(|o| o.value).max()?;
+    outs.into_iter().find(|o| o.value == most)
+}
+
+/// Whether the payment alone can be one of a run.
+pub fn run_payment(tx: &UtxoTx, m: &Muts) -> bool {
+    let paid: BTreeSet<&Address> = spendable(tx)
+        .into_iter()
+        .filter_map(|o| o.address.as_ref())
+        .collect();
+    let plain = match kind(tx, m) {
+        Kind::Ordinary => true,
+        Kind::Shape(s) => !matches!(s, Shape::Consolidation { .. }),
+        _ => false,
+    };
+    tx.block.is_some()
+        && plain
+        && tx.inputs.len() <= if m.batches_four_in { 4 } else { 3 }
+        && paid.len() >= if m.batches_four_out { 4 } else { 5 }
+}
+
+/// The output the next payment has to spend; `None` where the run ends here.
+pub fn run_goes_on(tx: &UtxoTx, m: &Muts) -> Option<u32> {
+    let o = run_change(tx)?;
+    let known = tx
+        .inputs
+        .iter()
+        .any(|i| i.script_type.as_ref() == Some(&o.script_type));
+    (known || m.batches_type).then_some(o.index)
+}
+
+/// Whether `b`, which spent that output of `a`, is the same wallet's next payment.
+pub fn run_next(a: &UtxoTx, b: &UtxoTx, m: &Muts) -> bool {
+    let (Some(at), Some(bt)) = (&a.block, &b.block) else {
+        return false;
+    };
+    let alike = a.version == b.version
+        && (a.locktime == 0) == (b.locktime == 0)
+        && a.inputs[0].sequence == b.inputs[0].sequence;
+    run_payment(b, m)
+        && (bt.time <= at.time + 86_400 || m.batches_late)
+        && (alike || m.batches_habits)
+}
+
+/// How many different addresses the payments pay beside the outputs they go on from.
+pub fn run_receivers(run: &[UtxoTx], m: &Muts) -> usize {
+    let mut all = BTreeSet::new();
+    for tx in run {
+        let on = run_change(tx).and_then(|o| o.address.as_ref());
+        all.extend(
+            spendable(tx)
+                .into_iter()
+                .filter_map(|o| o.address.as_ref())
+                .filter(|a| m.batches_change || Some(*a) != on),
+        );
+    }
+    all.len()
+}
+
+/// The guard: what one holder dividing their own money makes too.
+pub fn run_one_holder(run: &[UtxoTx], m: &Muts) -> bool {
+    let paid: Vec<&TxOutput> = run
+        .iter()
+        .flat_map(|tx| {
+            let on = run_change(tx).map(|o| o.index);
+            spendable(tx)
+                .into_iter()
+                .filter(move |o| Some(o.index) != on)
+        })
+        .collect();
+    let equal = |f: &dyn Fn(&TxOutput, &TxOutput) -> bool| {
+        paid.iter()
+            .map(|a| paid.iter().filter(|b| f(a, b)).count())
+            .max()
+            .unwrap_or(0) as f64
+            / paid.len().max(1) as f64
+    };
+    (equal(&|a, b| a.value == b.value) >= 0.5 && !m.batches_equal)
+        || (equal(&|a, b| a.script_type == b.script_type) >= 0.98 && !m.batches_one_type)
 }

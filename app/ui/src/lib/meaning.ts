@@ -240,6 +240,8 @@ export function leadKindExplanation(
         return `The funds ${back ? "came from" : "reached"} an address whose script holds a key that a service puts into all its shared-signature addresses. The service can be asked whose account it belongs to.`;
       if (claim?.kind === "inference" && claim.heuristic === "label.same_key")
         return `The funds ${back ? "came from" : "reached"} an address without a label of its own. The private key that runs it also runs an address labelled as a service's on another chain, so whoever holds the one holds the other.`;
+      if (claim?.kind === "inference" && claim.heuristic === "label.batch_run")
+        return "The funds reached a wallet that pays many people, one batch after another, and a label names a coin it spent a few payments later. What the wallet pays belongs to the people it pays, so the trace stops here. The company the label names can be asked whose account the funds were paid into.";
       if (claim?.kind === "inference" && claim.heuristic === "service.swap_vault")
         return "The funds reached an address whose own payments carry the notes a swap network like THORChain writes: likely one of its vaults, which pools what it is paid and pays out on another chain. It has no customer accounts to ask about: where the money went is in the network's own record of the swap.";
       if (category === "bridge")
@@ -302,6 +304,8 @@ const HEURISTIC_NAMES: Record<string, string> = {
   "label.same_wallet": "a label on the same wallet",
   "label.change_address": "where the transaction returned its change (an address labelled as the service's own)",
   "service.swap_vault": "the notes in the address's own payments",
+  "service.batch_run": "payments to many people, one batch after another",
+  "label.batch_run": "a label on a later coin of a wallet that pays many people in batches",
   "service.same_wallet": "a busy address of the same wallet",
   "label.same_key": "the private key it shares with a labelled address",
   "label.company_key": "a key in its script (one a service puts into all its shared-signature addresses)",

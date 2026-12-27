@@ -10,6 +10,7 @@ use ct_core::claim::{HIGH_SCORE, MEDIUM_SCORE};
 use ct_heuristics::account::connect::{CONNECT_GIVER_MAX_PER_DAY, CONNECT_GIVER_MAX_TXS};
 use ct_heuristics::account::*;
 use ct_heuristics::bridgers::*;
+use ct_heuristics::btc::batch_chain::*;
 use ct_heuristics::btc::change::*;
 use ct_heuristics::btc::change_card::*;
 use ct_heuristics::btc::coinjoin::*;
@@ -457,6 +458,39 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     DEPOSIT_SWEPT_PERCENT,
                     |v| format!("{v}%"),
                     "3.3a"
+                ),
+                row!(
+                    "Wallet that pays in batches: coins one payment spends, at most",
+                    BATCH_RUN_MAX_INPUTS,
+                    "3.4b"
+                ),
+                row!(
+                    "Wallet that pays in batches: addresses one payment pays, change included, at least",
+                    BATCH_RUN_MIN_OUTPUTS,
+                    "3.4b"
+                ),
+                row!(
+                    "Wallet that pays in batches: the next payment follows within",
+                    BATCH_RUN_WITHIN,
+                    |v| format!("{} hours", v / 3_600),
+                    "3.4b"
+                ),
+                row!(
+                    "Wallet that pays in batches: payments read past the first, at most",
+                    BATCH_RUN_STEPS,
+                    "3.4b"
+                ),
+                row!(
+                    "Wallet that pays in batches: says nothing where this share of the amounts is equal, at least",
+                    BATCH_RUN_EQUAL_PCT,
+                    |v| format!("{v}%"),
+                    "3.4b"
+                ),
+                row!(
+                    "Wallet that pays in batches: says nothing where this share of the addresses is of one type, at least",
+                    BATCH_RUN_ONE_TYPE_PCT,
+                    |v| format!("{v}%"),
+                    "3.4b"
                 ),
                 row!(
                     "Swap network's vault: noted payments out, at least",

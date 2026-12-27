@@ -18,7 +18,7 @@ import type { Trace } from "./model";
 import { labelName, quoted, shortLabel } from "./names";
 import type { PastService } from "./nextSteps";
 import { heldAfterSwap } from "./swaps";
-import { type Outcome, type StoryAnswer, allAcross, mostlyOneExchange, namedEnds, oneExchange, oneService, unnamedService } from "./story";
+import { BATCH_WALLETS, type Outcome, type StoryAnswer, allAcross, mostlyOneExchange, namedEnds, oneExchange, oneService, unnamedService } from "./story";
 
 export interface MoneyAnswer {
   /** The largest end in the person's money: "About 1,685 of your 2,000 USDT reached …". */
@@ -175,6 +175,8 @@ function points(t: Trace, o: Outcome, labelled: Map<string, string>): Point[] {
           brief: "reached busy wallets, owner unknown",
         },
       ];
+    case "batches":
+      return [{ equiv: o.equiv, phrase: `reached ${BATCH_WALLETS}`, brief: "reached a wallet that pays many people in batches, owner unknown" }];
     case "service":
       return servicePoints(t, o, labelled);
   }

@@ -378,6 +378,19 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     words: ["busy address", "busy wallet", "busy"],
   },
 
+  {
+    id: "batch-wallet",
+    term: "Wallet that pays many people in batches",
+    group: "trace",
+    short: "A wallet that spends one coin on a few people, the change of that on the next few, and so on. The trace stops there: what it pays belongs to the people it pays. Who runs it is not known.",
+    long: [
+      "Some exchanges use each customer's deposit this way instead of gathering deposits first. One person dividing their own money can look alike. Where the amounts are equal or the addresses are all of one type, the trace says nothing and goes on. A person who avoids both signs would still be taken for such a wallet.",
+    ],
+    rules: ["service.batch_run", "label.batch_run"],
+    see: ["busy", "change", "endpoint"],
+    words: ["pays many people in batches"],
+  },
+
   // ---- Bitcoin --------------------------------------------------------------------------
   {
     id: "utxo",

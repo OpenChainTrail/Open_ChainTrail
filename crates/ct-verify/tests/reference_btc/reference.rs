@@ -346,6 +346,9 @@ struct St<'a> {
     verdicts: HashMap<String, Option<Service>>,
     /// Forward verdicts of §3.3b.
     own_verdicts: HashMap<String, OwnWallet>,
+    /// Whether §3.4b is asked, and what it said of each payment asked about.
+    runs_on: bool,
+    runs: HashMap<String, Option<Option<Label>>>,
     /// Transactions §3.3b leaves alone as a perpetrator's own: that verdict is the edges' note.
     own_noted: HashSet<String>,
     clean_through: HashSet<String>,
@@ -417,6 +420,8 @@ pub fn trace(
         cj_in: HashMap::new(),
         verdicts: HashMap::new(),
         own_verdicts: HashMap::new(),
+        runs_on: cfg.batch_runs,
+        runs: HashMap::new(),
         own_noted: HashSet::new(),
         clean_through: HashSet::new(),
         passed1: HashSet::new(),
@@ -2547,6 +2552,7 @@ impl St<'_> {
                 if self.fwd_service(&c, &at, &tx, sh, exempt)
                     || self.fwd_own_wallet(&c, &at, &tx, exempt)
                     || self.fwd_spent_with(&c, &at, &tx, exempt)
+                    || self.fwd_batches(&c, &at, &tx, exempt)
                 {
                     return;
                 }
@@ -2562,6 +2568,7 @@ impl St<'_> {
             Kind::Mined | Kind::Ordinary => {
                 if !self.fwd_own_wallet(&c, &at, &tx, exempt)
                     && !self.fwd_spent_with(&c, &at, &tx, exempt)
+                    && !self.fwd_batches(&c, &at, &tx, exempt)
                 {
                     self.fwd_ordinary(c, &at, &tx, kind);
                 }
@@ -2588,6 +2595,116 @@ impl St<'_> {
         self.hit("lead spent with a labelled address");
         self.own_lead(c, at, tx, level, Some(label));
         true
+    }
+
+    /// §3.4b: the coin was spent by a wallet that pays many people, batch after batch. `true`: it
+    /// ended here.
+    fn fwd_batches(&mut self, c: &Coin, at: &At, tx: &UtxoTx, exempt: bool) -> bool {
+        if !self.runs_on || exempt || self.stop > Confidence::Medium {
+            return false;
+        }
+        let found = match self.runs.get(&tx.txid) {
+            Some(v) => v.clone(),
+            None => match self.batches(tx) {
+                Ok(v) => {
+                    self.runs.insert(tx.txid.clone(), v.clone());
+                    v
+                }
+                Err(e) => {
+                    self.hit("batches: a payment could not be read");
+                    let why = "could not read the next payments of the wallet that spent this";
+                    self.unexplored(at, c.amount, StopReason::Error(format!("{why}: {e}")));
+                    return true;
+                }
+            },
+        };
+        let Some(label) = found else {
+            return false;
+        };
+        let what = "wallet that pays many people in batches";
+        let (title, category, claim) = match label {
+            Some(l) => {
+                self.hit("lead batches named");
+                let level = l.claim.confidence().min(Confidence::Medium);
+                let title = format!("Likely {}: {what}", label_rules::title(&l));
+                (title, l.category, inference("label.batch_run", level))
+            }
+            None => {
+                self.hit("lead batches");
+                let title = format!("Likely a {what}");
+                let claim = inference("service.batch_run", Confidence::Medium);
+                (title, EntityCategory::UnknownService, claim)
+            }
+        };
+        self.spent_lead(c, at, tx, title, category, claim);
+        true
+    }
+
+    /// §3.4b on the payment `tx`: `None` where it says nothing, else the label that names the
+    /// wallet, if one does.
+    fn batches(&mut self, tx: &UtxoTx) -> Result<Option<Option<Label>>, String> {
+        let m = self.m;
+        if !rules::run_payment(tx, m) {
+            return Ok(None);
+        }
+        let mut run = vec![tx.clone()];
+        loop {
+            let last = run.last().expect("one").clone();
+            let ins = label_rules::input_addresses(&last);
+            if ins.iter().any(|a| self.start_addrs.contains(*a))
+                || label_rules::holders_own(&last, self.labels, self.stop, m)
+            {
+                self.hit("batches: a start's or a perpetrator's payment");
+                return Ok(None);
+            }
+            if rules::run_receivers(&run, m) >= 50 {
+                break;
+            }
+            let Some(vout) = rules::run_goes_on(&last, m) else {
+                self.hit("batches: change of another type");
+                return Ok(None);
+            };
+            if run.len() > if m.batches_nine { 9 } else { 8 } || m.batches_alone {
+                self.hit("batches: eight payments on");
+                return Ok(None);
+            }
+            let spends = self.read_spends(&last.txid)?;
+            let Some(s) = spends.get(vout as usize).cloned() else {
+                return Err(format!(
+                    "unexpected response from {}: no spend record for {}:{vout}",
+                    self.data.name(),
+                    last.txid
+                ));
+            };
+            let by = s.spending_txid.clone().filter(|_| self.made(&s));
+            let Some(by) = by else {
+                self.hit("batches: change unspent");
+                return Ok(None);
+            };
+            let next = match (self.fetched.get(&by), self.sampled.get(&by)) {
+                (Some(t), _) | (None, Some(t)) => t.clone(),
+                _ if self.sampled.len() as u32 >= self.max_txs => {
+                    self.hit("batches: past the allowance");
+                    return Ok(None);
+                }
+                _ => {
+                    let t = self.data.tx(&by)?;
+                    self.sampled.insert(by, t.clone());
+                    t
+                }
+            };
+            let sound = next.total_out() <= next.total_in();
+            if !sound || !rules::run_next(&last, &next, m) {
+                self.hit("batches: another wallet's payment");
+                return Ok(None);
+            }
+            run.push(next);
+        }
+        if rules::run_one_holder(&run, m) {
+            self.hit("batches: possibly one holder");
+            return Ok(None);
+        }
+        Ok(Some(label_rules::run_name(&run, self.labels, self.stop, m)))
     }
 
     /// Step 10, §3.3b: the coin was spent by a busy wallet. `true`: it ended here.
@@ -2632,8 +2749,21 @@ impl St<'_> {
         level: Confidence,
         label: Option<Label>,
     ) {
-        let s = tx.txid.clone();
         let (title, category, claim) = self.own_end(level, label);
+        self.spent_lead(c, at, tx, title, category, claim);
+    }
+
+    /// The whole coin as one end at its address, by the payment that spent it.
+    fn spent_lead(
+        &mut self,
+        c: &Coin,
+        at: &At,
+        tx: &UtxoTx,
+        title: String,
+        category: EntityCategory,
+        claim: Claim,
+    ) {
+        let s = tx.txid.clone();
         let mut path = c.route.path.clone();
         path.push(s.clone());
         self.lead(Part {

@@ -59,6 +59,7 @@ export const BAR_COLOURS: Record<BarTone, string> = {
   exchange: NODE_COLOURS.exchange,
   service: NODE_COLOURS.service,
   busy: NODE_COLOURS.unidentified,
+  batches: NODE_COLOURS.unidentified,
   contract: NODE_COLOURS.contract,
   mixer: NODE_COLOURS.mixer,
   flagged: NODE_COLOURS.sanctioned,

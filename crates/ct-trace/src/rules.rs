@@ -22,6 +22,7 @@ use ct_heuristics::account::{
     DEPOSIT_CODE_MIN_PAYING, DEPOSIT_CODE_SAME_SERVICE_PERCENT, DEPOSIT_HIGH_SENDERS,
     DEPOSIT_HIGH_SWEEPS, DEPOSIT_MAX_UNLABELLED_COLLECTORS, SWEEP_LEFTOVER_PER_MILLE,
 };
+use ct_heuristics::btc::batch_chain::*;
 use ct_heuristics::btc::change::{
     NOT_ROUND_MAX_ZEROS, ROUND_MIN_ZEROS, W_ADDRESS_REUSE, W_OPTIMAL_CHANGE, W_ROUND_PAYMENT,
     W_SCRIPT_TYPE,
@@ -192,6 +193,7 @@ fn build() -> Vec<Rule> {
     let mut rules = foundations(stop);
     rules.extend(bitcoin_paths());
     rules.extend(services());
+    rules.extend(batch_wallets());
     rules.extend(named_by_others());
     rules.extend(amounts_and_accounts());
     rules.extend(possible_patterns());
@@ -596,6 +598,66 @@ fn services() -> Vec<Rule> {
                  Medium."
             )],
             limits: "Which pool, unless a label names it, or which miner's share the traced funds were.".into(),
+        },
+    ]
+}
+
+/// Bitcoin: a wallet that pays many people, batch after batch (ADR-0156).
+fn batch_wallets() -> Vec<Rule> {
+    vec![
+        Rule {
+            id: "service.batch_run",
+            name: "Wallet that pays many people in batches",
+            chains: BITCOIN,
+            section: "3.4b",
+            detects: "The traced coin was spent by a wallet that pays many people, one small batch after \
+                      another, each out of the change of the one before. What it pays belongs to the people \
+                      it pays, so the trace stops at the coin. Forward traces only."
+                .into(),
+            thresholds: vec![
+                format!(
+                    "A batch: at most {BATCH_RUN_MAX_INPUTS} coins spent, at least {BATCH_RUN_MIN_OUTPUTS} \
+                     different addresses paid (its change is one of them), and no CoinJoin."
+                ),
+                format!(
+                    "The next one spends the largest output, which has the address type of a coin spent, \
+                     within {} hours, with the same version, the same use of the lock time and the same \
+                     sequence number.",
+                    BATCH_RUN_WITHIN / 3_600
+                ),
+                format!(
+                    "Together they pay {BATCH_SERVICE_OUTPUTS} different addresses or more, the change left \
+                     out, within {BATCH_RUN_STEPS} payments after the first. Always Medium."
+                ),
+                format!(
+                    "Says nothing, and the trace goes on, where {BATCH_RUN_EQUAL_PCT}% or more of the amounts \
+                     are equal or {BATCH_RUN_ONE_TYPE_PCT}% or more of the receivers' addresses are of one \
+                     type: one person dividing their own money makes such payments too."
+                ),
+                "Not for the start's own payments, nor for those a label shows to be a perpetrator's or a \
+                 listed person's."
+                    .into(),
+            ],
+            limits: "Whose wallet it is, and that a company runs it. One person who pays unequal amounts to \
+                     addresses of several types, all their own, looks the same: how many such wallets there \
+                     are cannot be counted from the ledger."
+                .into(),
+        },
+        Rule {
+            id: "label.batch_run",
+            name: "Named from a later coin of a wallet that pays many people",
+            chains: BITCOIN,
+            section: "3.4b",
+            detects: "A wallet that pays many people in batches, as in the rule before, named from a label on \
+                      a coin that one of those payments spends."
+                .into(),
+            thresholds: vec![
+                "All labels on the coins those payments spend name one service; two names, a mixer's or a \
+                 mining pool's name nobody."
+                    .into(),
+                "Confidence: the label's, at most Medium.".into(),
+            ],
+            limits: "It rests on the payments being one wallet's and on the label being right.".into(),
         },
     ]
 }

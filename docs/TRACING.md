@@ -44,6 +44,8 @@ stops at the kinds of place listed in [§2](#2-endpoints-where-tracing-stops).
   ([§3.4](#34-peel-chains)).
 - Bitcoin, possibly a service's payout chain: a run of quick single-coin payments at one fee rate, said as a
   possibility beside the result and never a stop ([§3.4a](#34a-possibly-a-services-payout-chain-a-note-never-a-stop)).
+- Bitcoin, a wallet that pays many people in batches: small payments out of each other's change, added up; the trace
+  stops there and names nobody ([§3.4b](#34b-a-wallet-that-pays-many-people-in-batches)).
 - Bitcoin, are these wallets connected: which signs join a handful of addresses into one group, and which only look
   like a link ([§3.5](#35-are-these-wallets-connected)).
 - Bitcoin, named by a company's key: a shared-signature address whose script holds the key a company puts into all
@@ -156,6 +158,12 @@ writes this table from the code and fails when a constant has no row here.
 | Shared spends among its spends, at least | 80% | `DEPOSIT_CO_SPENT_PERCENT` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Swept soon means within | 14 days | `DEPOSIT_SWEPT_WITHIN_DAYS` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Payments swept soon, at least | 80% | `DEPOSIT_SWEPT_PERCENT` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Wallet that pays in batches: coins one payment spends, at most | 3 | `BATCH_RUN_MAX_INPUTS` | [ct-heuristics/btc/batch_chain.rs](../crates/ct-heuristics/src/btc/batch_chain.rs) | [§3.4b](#34b-a-wallet-that-pays-many-people-in-batches) |
+| Wallet that pays in batches: addresses one payment pays, change included, at least | 5 | `BATCH_RUN_MIN_OUTPUTS` | [ct-heuristics/btc/batch_chain.rs](../crates/ct-heuristics/src/btc/batch_chain.rs) | [§3.4b](#34b-a-wallet-that-pays-many-people-in-batches) |
+| Wallet that pays in batches: the next payment follows within | 24 hours | `BATCH_RUN_WITHIN` | [ct-heuristics/btc/batch_chain.rs](../crates/ct-heuristics/src/btc/batch_chain.rs) | [§3.4b](#34b-a-wallet-that-pays-many-people-in-batches) |
+| Wallet that pays in batches: payments read past the first, at most | 8 | `BATCH_RUN_STEPS` | [ct-heuristics/btc/batch_chain.rs](../crates/ct-heuristics/src/btc/batch_chain.rs) | [§3.4b](#34b-a-wallet-that-pays-many-people-in-batches) |
+| Wallet that pays in batches: says nothing where this share of the amounts is equal, at least | 50% | `BATCH_RUN_EQUAL_PCT` | [ct-heuristics/btc/batch_chain.rs](../crates/ct-heuristics/src/btc/batch_chain.rs) | [§3.4b](#34b-a-wallet-that-pays-many-people-in-batches) |
+| Wallet that pays in batches: says nothing where this share of the addresses is of one type, at least | 98% | `BATCH_RUN_ONE_TYPE_PCT` | [ct-heuristics/btc/batch_chain.rs](../crates/ct-heuristics/src/btc/batch_chain.rs) | [§3.4b](#34b-a-wallet-that-pays-many-people-in-batches) |
 | Swap network's vault: noted payments out, at least | 10 | `VAULT_MIN_NOTED` | [ct-heuristics/btc/swap_vault.rs](../crates/ct-heuristics/src/btc/swap_vault.rs) | [§3.8](#38-a-swap-networks-vault-by-the-notes-in-its-own-payments) |
 | Swap network's vault: orders that name one network, at least | 3 | `VAULT_MIN_ORDERS` | [ct-heuristics/btc/swap_vault.rs](../crates/ct-heuristics/src/btc/swap_vault.rs) | [§3.8](#38-a-swap-networks-vault-by-the-notes-in-its-own-payments) |
 | Swap network's vault: Maya's among the orders that name either network, at least | 5% | `VAULT_MAYA_ORDERS_PERCENT` | [ct-heuristics/btc/swap_vault.rs](../crates/ct-heuristics/src/btc/swap_vault.rs) | [§3.8](#38-a-swap-networks-vault-by-the-notes-in-its-own-payments) |
@@ -928,6 +936,59 @@ its longest gap.
 **In the answer** (ADR-0099, display only): those leads are one group of their own, with the
 note's share, whatever each ended at; every other group, exchanges first, counts only the leads
 reached another way. The group's sentence says how much of it ended at exchanges.
+
+### 3.4b A wallet that pays many people in batches
+Some companies never gather their customers' deposits. They spend one deposit alone on a few customers, the
+change of that on the next few, and so on. No single payment has the 50 receivers of a batch payout (§3.3a), so a
+trace used to run on through the company and name whoever its customers paid. This rule adds such payments up
+(ADR-0156). It says what the wallet does, never who it is: "Likely a wallet that pays many people in batches",
+always Medium. One person dividing their own money can look the same.
+
+**Exactly.** Forward only, with `batch_runs` on (the app and the command line; a trace recorded before the rule has it
+off), where the stop level is Medium or Low. It is asked for the transaction that spends a coin which is not exempt, where nothing before
+(CoinJoin, service, the wallet that spent the coin) ended the coin. "Spendable" outputs are those that are not OP_RETURN.
+
+A *batch* is a confirmed transaction with at most 3 inputs whose spendable outputs have at least 5 different
+addresses, and which is neither a CoinJoin (§3.3, a Tx0 among them) nor a consolidation or service spend (§3.3a, any level).
+Its *change* is its largest spendable output, the first of equal ones. Its *receivers* are the different addresses
+of its other spendable outputs, without the change's address.
+
+1. The run begins with the transaction that spends the coin: a batch with fewer than 50 receivers.
+2. If an input of the run's last transaction has a start address, or labelled addresses of a perpetrator or of any other
+   holder whose own wallet is followed (§2, "Labels during a trace") are at least half of its input addresses, the rule says nothing.
+3. If the receivers of all transactions of the run together are at least 50 different addresses, go to 5.
+4. Otherwise the transaction that spends the last one's change joins the run, and step 2 follows. The rule says nothing if
+   the change has another address type than every input of that transaction; if the run already has 9 transactions;
+   if the change is not spent (at the as-of block); or if the next transaction is not a batch, pays out more than its
+   inputs, comes more than 24 hours later by block time, or differs in its version, in having a lock time other
+   than 0, or in the sequence number of its first input.
+5. *The guard.* Over all spendable outputs of the run but each transaction's change: if at least 50% have one and the same amount,
+   or at least 98% are of one address type, the rule says nothing. One holder's own division looks like that.
+6. The trace ends at the coin: the whole coin is the lead, with the transaction that spends it, at hop + 1.
+
+**The name.** Among the labels at the stop level or above on the input addresses of the run's transactions: where one is a mixer's, a mining
+pool's or a sanctions list's, or two name different services, nobody is named (`service.batch_run`, category unknown
+service). Where all name one service, the lead is "Likely ‹service›: wallet that pays many people in batches"
+(`label.batch_run`), with the label's level, at most Medium: the most certain label, the first of equals.
+
+**Reading.** A transaction of the run not read before is read as a sample (§2, "Transactions fetched only to look at"): outside
+the budget, at most as many as `max_txs` in a trace. Past that allowance the rule says nothing. One that cannot be read ends
+the coin as not followed, with "could not read the next payments of the wallet that spent this". The answer is kept per first transaction.
+
+**Measured**, on days the rules were not made on:
+- *One wallet?* Of the links between two batches of labelled companies on 40 days from 2017 to 2026, 25,019 joined the same
+  company and 13 two different ones (64 companies). Where the change went to a new address, 4,266 and 13. The rule tested had
+  a second way to link (another address type, within 3 hours at nearly the same fee rate), with 77 right and 18 wrong. It was
+  left out after that test was seen, so these counts are of the part kept, not of a test of its own.
+- *A company's?* On 24 days the guard kept 823 of 825 runs of 19 labelled companies, and held back 436 of 7,344 runs of
+  wallets nobody names: about 6 in 100 look like one person dividing their own money.
+- *Whose name?* On the days the rule was made on, a name on a later coin was right 5,167 times and wrong 25 times. That is not an
+  independent test.
+
+**What it cannot do.** A person who pays uneven amounts to addresses of several types, all their own, passes the guard. Nobody
+labels private people, so how often that happens cannot be counted. That is why the lead stays Medium, names nobody, and
+can be traced past ("Trace onward through this wallet"). The seven Coinbase cases of the names test (ADR-0154) that showed the fault shaped
+the rule: they are no proof of it. A payment to one or two receivers at a time is not caught.
 
 ### 3.5 Are these wallets connected?
 Two to twenty Bitcoin addresses compared (ADR-0115; `ct_heuristics::btc::connect`, `ct_service::connect`). It is a
