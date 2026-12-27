@@ -1,0 +1,2017 @@
+{
+  "explained": {
+    "ordered-014": "No label names the deposit address or the wallet it was emptied into, so the trace goes on through it, and two fifths of the money reach a wallet of Huobi's five payments after the address. Open: ROADMAP, Accuracy control.",
+    "ordered-022": "The address is itself a wallet that pays out to about 200 addresses at a time, and the app says so: a service, without a name. The names hold 1% of the money, on side branches.",
+    "stated-002": "No label names the deposit address. The main part ends, unnamed, at a wallet that pays many people in batches (ADR-0156). The names hold under 1% of the money: people paid in the deposit's own first payment, whose change goes to another address type, so the rule begins one payment later.",
+    "stated-008": "No label names the deposit address. The main part ends, unnamed, at a wallet that pays many people in batches (ADR-0156). The names hold 0.3% of the money: people paid in the deposit's own first payment, whose change goes to another address type, so the rule begins one payment later.",
+    "stated-010": "The coins did go to Kraken: the address passed them on to an address of Kraken's in one step. The complaint says the customer's account was at Nexo; most likely Nexo passed the deposit on to an account of its own at Kraken. Nothing the app reads shows Nexo."
+  },
+  "cases": {
+    "agreed-001": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-002": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-006": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-007": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-009": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-010": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          931
+        ]
+      ]
+    },
+    "agreed-011": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-012": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-013": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          996
+        ]
+      ]
+    },
+    "agreed-014": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-015": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          1000
+        ]
+      ]
+    },
+    "agreed-016": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          999
+        ]
+      ]
+    },
+    "agreed-017": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          1000
+        ]
+      ]
+    },
+    "agreed-018": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          999
+        ]
+      ]
+    },
+    "agreed-019": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "none of the 5 payments tried is followed as far as the address"
+    },
+    "agreed-020": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "possibly": [
+        "OKX"
+      ],
+      "why": "stopped at the address, not named"
+    },
+    "agreed-021": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "possibly": [
+        "OKX"
+      ],
+      "why": "stopped at the address, not named"
+    },
+    "agreed-022": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "none of the 4 payments tried is followed as far as the address"
+    },
+    "agreed-023": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "agreed-024": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "none of the 5 payments tried is followed as far as the address"
+    },
+    "agreed-025": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "KuCoin",
+          1000
+        ]
+      ]
+    },
+    "agreed-026": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "KuCoin",
+          1000
+        ]
+      ]
+    },
+    "agreed-027": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-028": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-029": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-030": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-031": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "agreed-032": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "possibly": [
+        "Binance"
+      ],
+      "why": "stopped at the address, not named"
+    },
+    "agreed-033": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "possibly": [
+        "Binance"
+      ],
+      "why": "stopped at the address, not named"
+    },
+    "agreed-034": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-035": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-036": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-037": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "possibly": [
+        "Binance"
+      ],
+      "why": "stopped at the address, not named"
+    },
+    "agreed-038": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "agreed-039": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "agreed-040": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "none of the 4 payments tried is followed as far as the address"
+    },
+    "agreed-041": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          1000
+        ]
+      ]
+    },
+    "agreed-042": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          1000
+        ]
+      ]
+    },
+    "agreed-043": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          1000
+        ]
+      ]
+    },
+    "agreed-044": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          1000
+        ]
+      ]
+    },
+    "agreed-045": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          1000
+        ]
+      ]
+    },
+    "agreed-046": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          999
+        ]
+      ]
+    },
+    "agreed-047": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          1000
+        ]
+      ]
+    },
+    "agreed-051": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "its history is too long to find the oldest payment"
+    },
+    "agreed-056": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-061": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-066": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-071": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-076": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "KuCoin",
+          1000
+        ]
+      ]
+    },
+    "agreed-081": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Crypto.com",
+          1000
+        ]
+      ]
+    },
+    "agreed-086": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-091": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-096": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-101": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-106": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-111": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-116": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-121": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Bybit",
+          1000
+        ]
+      ]
+    },
+    "agreed-126": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "agreed-131": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "KuCoin",
+          1000
+        ]
+      ]
+    },
+    "agreed-136": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "KuCoin",
+          1000
+        ]
+      ]
+    },
+    "agreed-141": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "its history is too long to find the oldest payment"
+    },
+    "agreed-146": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-151": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-156": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "named": [
+        [
+          "Binance",
+          10
+        ]
+      ],
+      "why": "the right name on less than half of it"
+    },
+    "agreed-161": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "its history is too long to find the oldest payment"
+    },
+    "agreed-166": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "its history is too long to find the oldest payment"
+    },
+    "agreed-171": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-176": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "agreed-181": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-186": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-191": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "agreed-196": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-201": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-206": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "its history is too long to find the oldest payment"
+    },
+    "agreed-211": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-216": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-221": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-226": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-231": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-236": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-241": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-246": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-251": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-256": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "agreed-261": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-266": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-271": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-276": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-281": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-286": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-291": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-296": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-301": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-306": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "KuCoin",
+          1000
+        ]
+      ]
+    },
+    "agreed-311": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "its history is too long to find the oldest payment"
+    },
+    "agreed-316": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "its history is too long to find the oldest payment"
+    },
+    "agreed-321": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Crypto.com",
+          1000
+        ]
+      ]
+    },
+    "agreed-326": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "KuCoin",
+          1000
+        ]
+      ]
+    },
+    "agreed-331": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "KuCoin",
+          1000
+        ]
+      ]
+    },
+    "agreed-336": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "KuCoin",
+          1000
+        ]
+      ]
+    },
+    "agreed-341": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "agreed-342": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          999
+        ]
+      ]
+    },
+    "agreed-343": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          1000
+        ]
+      ]
+    },
+    "agreed-344": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          1000
+        ]
+      ]
+    },
+    "agreed-345": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "the money never moved on from the address"
+    },
+    "agreed-346": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "the money never moved on from the address"
+    },
+    "agreed-347": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-348": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-349": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-350": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          999
+        ]
+      ]
+    },
+    "agreed-351": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          999
+        ]
+      ]
+    },
+    "agreed-352": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          999
+        ]
+      ]
+    },
+    "agreed-366": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "ordered-001": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "ordered-002": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "ordered-003": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "ordered-004": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "KuCoin",
+          1000
+        ]
+      ]
+    },
+    "ordered-005": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "MEXC",
+          1000
+        ]
+      ]
+    },
+    "ordered-006": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "ordered-007": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "ordered-008": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "MEXC",
+          1000
+        ]
+      ]
+    },
+    "ordered-009": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "ordered-010": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "MEXC",
+          1000
+        ]
+      ]
+    },
+    "ordered-011": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "its history is too long to find the oldest payment"
+    },
+    "ordered-012": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "its history is too long to find the oldest payment"
+    },
+    "ordered-013": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          1000
+        ]
+      ]
+    },
+    "ordered-014": {
+      "read": "2026-12-27",
+      "verdict": "wrong",
+      "named": [
+        [
+          "Huobi",
+          421
+        ],
+        [
+          "THORChain",
+          7
+        ]
+      ]
+    },
+    "ordered-015": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "its history is too long to find the oldest payment"
+    },
+    "ordered-016": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "named": [
+        [
+          "Huobi",
+          366
+        ],
+        [
+          "THORChain",
+          6
+        ]
+      ],
+      "why": "the right name on less than half of it"
+    },
+    "ordered-017": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Huobi (HTX)",
+          1000
+        ]
+      ]
+    },
+    "ordered-018": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "ordered-019": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "ordered-020": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "ordered-021": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "ordered-022": {
+      "read": "2026-12-27",
+      "verdict": "wrong",
+      "named": [
+        [
+          "CoinCola",
+          9
+        ],
+        [
+          "CoinsPaid",
+          1
+        ],
+        [
+          "Coins.co.th",
+          0
+        ]
+      ]
+    },
+    "ordered-023": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "ordered-024": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "ordered-025": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "ordered-026": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "ordered-027": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "ordered-028": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Crypto.com",
+          1000
+        ]
+      ]
+    },
+    "ordered-029": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "ordered-030": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "ordered-031": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "ordered-032": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "possibly": [
+        "Binance"
+      ],
+      "why": "went past, to an unnamed service"
+    },
+    "ordered-033": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          1000
+        ]
+      ]
+    },
+    "ordered-034": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Huobi (HTX)",
+          1000
+        ]
+      ]
+    },
+    "ordered-035": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Huobi (HTX)",
+          1000
+        ]
+      ]
+    },
+    "ordered-036": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "FTX Exchange",
+          1000
+        ]
+      ]
+    },
+    "ordered-037": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "FTX Exchange",
+          1000
+        ]
+      ]
+    },
+    "ordered-038": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "went past, to an unnamed service"
+    },
+    "ordered-039": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "own-001": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-002": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-003": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-004": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-005": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-006": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-007": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-008": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-009": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-010": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-011": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-012": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-013": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-014": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-015": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-016": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-017": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-018": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-019": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-020": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-021": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-022": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-023": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-024": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-025": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-026": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-027": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-028": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-029": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-030": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-031": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-032": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-033": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-034": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-035": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-036": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-037": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-038": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-039": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-040": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-041": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-042": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-043": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-044": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-045": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-046": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-047": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-048": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-049": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-050": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-051": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-052": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "why": "taken for a service, not named"
+    },
+    "own-053": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-054": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-055": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-056": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-057": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-058": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-059": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-060": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-061": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-062": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-063": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-064": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-065": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-066": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "none of the 5 payments tried is followed as far as the address"
+    },
+    "own-067": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-068": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-069": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-070": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-071": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-072": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-073": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-074": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-075": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-076": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-077": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-078": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-079": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-080": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-081": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-082": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-083": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-084": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-085": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-086": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-087": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-088": {
+      "read": "2026-12-27",
+      "verdict": "right"
+    },
+    "own-089": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-090": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "own-091": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "stated-001": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "stated-002": {
+      "read": "2026-12-27",
+      "verdict": "wrong",
+      "named": [
+        [
+          "Huobi",
+          7
+        ],
+        [
+          "Bybit",
+          1
+        ]
+      ]
+    },
+    "stated-003": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Coinbase",
+          977
+        ],
+        [
+          "Paxful",
+          4
+        ],
+        [
+          "Paxos",
+          3
+        ],
+        [
+          "Bybit",
+          0
+        ]
+      ]
+    },
+    "stated-004": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "went past, to an unnamed service"
+    },
+    "stated-005": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Coinbase",
+          999
+        ],
+        [
+          "Bybit",
+          0
+        ]
+      ]
+    },
+    "stated-006": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "named": [
+        [
+          "Coinbase",
+          35
+        ],
+        [
+          "Bitget",
+          2
+        ]
+      ],
+      "why": "the right name on less than half of it"
+    },
+    "stated-007": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "went past, to an unnamed service"
+    },
+    "stated-008": {
+      "read": "2026-12-27",
+      "verdict": "wrong",
+      "named": [
+        [
+          "Paxos",
+          2
+        ],
+        [
+          "Coinbase",
+          1
+        ]
+      ]
+    },
+    "stated-009": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "named": [
+        [
+          "Coinbase",
+          6
+        ],
+        [
+          "Robinhood",
+          5
+        ],
+        [
+          "CoinsPaid",
+          2
+        ],
+        [
+          "ChangeNOW",
+          1
+        ],
+        [
+          "Kraken",
+          0
+        ]
+      ],
+      "why": "the right name on less than half of it"
+    },
+    "stated-010": {
+      "read": "2026-12-27",
+      "verdict": "wrong",
+      "named": [
+        [
+          "Kraken",
+          1000
+        ]
+      ]
+    },
+    "stated-011": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "stated-012": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "stated-013": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "no payment into it that a trace can start before"
+    },
+    "stated-014": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "stated-015": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          958
+        ]
+      ]
+    },
+    "stated-016": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "none of the 5 payments tried is followed as far as the address"
+    },
+    "stated-017": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "stated-018": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "stated-019": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "stated-020": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Huobi",
+          1000
+        ]
+      ]
+    },
+    "stated-021": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "stated-022": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "stated-023": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "stated-024": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "stated-025": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "stated-026": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          999
+        ]
+      ]
+    },
+    "stated-027": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "stated-028": {
+      "read": "2026-12-27",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
+    },
+    "stated-029": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "stated-030": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          1000
+        ]
+      ]
+    }
+  }
+}

@@ -53,7 +53,11 @@ match the transaction).
    - every golden case passes, offline and against live data;
    - the verifier finds **zero** fact mismatches over the verification corpus (golden cases,
      the scenario set, and the large set of short traces);
-   - the error rates in TRACING.md are current for the heuristics and label data shipped.
+   - the error rates in TRACING.md are current for the heuristics and label data shipped;
+   - the names test has run on the labels shipped, its counts are published, and every wrong name is
+     fixed or explained (ADR-0154);
+   - each installer has been installed and opened on its system, or the release notes say which was not
+     (ADR-0157).
 5. **Test builds are not releases.** Every push to `main` (and any branch on demand) builds
    installers as workflow downloads (`test-build.yml`). Their version is
    `<version>+test.<commit>`, which traces and reports record, so nothing made with a test

@@ -147,6 +147,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python3 -m pip install -r tools/requirements.txt
+      - run: python3 -B tools/test_open_installer.py
       - run: python3 -B tools/test_import_exchanges.py
       - run: python3 -B tools/test_import_registry.py
       - run: python3 -B tools/test_import_incidents.py

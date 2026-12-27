@@ -1166,6 +1166,21 @@ struct NewContract {
     call_value: Option<u64>,
 }
 
+/// A token's id: hex text in an exchange, a plain number in a contract call that carries a
+/// TRC-10 token (`TriggerSmartContract` with `call_token_value`, such as wrapping BTT).
+fn text_or_number<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Id {
+        Text(String),
+        Number(u64),
+    }
+    Ok(Option::<Id>::deserialize(d)?.map(|id| match id {
+        Id::Text(s) => s,
+        Id::Number(n) => n.to_string(),
+    }))
+}
+
 #[derive(Debug, Clone, Deserialize)]
 struct ContractValue {
     #[serde(default)]
@@ -1185,7 +1200,7 @@ struct ContractValue {
     // Bancor exchanges (ADR-0039); token ids are hex in the node's answers.
     #[serde(default)]
     exchange_id: Option<u64>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "text_or_number")]
     token_id: Option<String>,
     #[serde(default)]
     quant: Option<u64>,

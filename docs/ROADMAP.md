@@ -140,6 +140,8 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#accuracy-control-adr-0015).
       and a deposit address on Tron; the verifier leaves a contract's first nonce (1, EIP-161) unconfirmed
       in a native history, which kept 8 Safe candidates out
 - [ ] More golden cases from court documents (about 30, all chains)
+- [ ] Past a deposit address nobody names a trace can go on through the exchange's own unnamed wallets and name another
+      service (ordered-014 of `docs/tracing/NAMES.md`; ADR-0156 stops it where the wallet pays many people in batches)
 - [ ] Exchange wallet lists refreshed from proof-of-reserves
 - [ ] Deposit addresses that sweep to several collecting wallets without labels (OKX's, ADR-0035 B.7): the
       Ethereum exchange-account row is measured with labels off and still reads 3 errors of 16. ADR-0053

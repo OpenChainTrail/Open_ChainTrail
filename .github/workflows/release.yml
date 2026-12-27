@@ -370,6 +370,55 @@ jobs:
             ${{ env.OUT }}/bundle/rpm/*.rpm
             ${{ env.OUT }}/bundle/appimage/*.AppImage
 
+  # Each installer, installed and opened on a machine that did not build it, by the check the
+  # installed app runs on itself (ADR-0157). `finish` refuses the draft without it.
+  open:
+    name: opening (${{ matrix.name }})
+    needs: [draft, build]
+    if: needs.draft.outputs.skip != 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-latest, artifact: Windows }
+          - { name: macOS Apple Silicon, os: macos-latest, artifact: macOS-arm64 }
+          - { name: Linux, os: ubuntu-latest, artifact: Linux }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/open-installers
+        with:
+          artifact: installers-${{ matrix.artifact }}
+          name: ${{ matrix.artifact }}
+
+  # GitHub is retiring its Intel Macs. Where none can be had the release goes on, and its notes say
+  # that this installer was not opened.
+  open-intel:
+    name: opening (macOS Intel)
+    needs: [draft, build]
+    if: needs.draft.outputs.skip != 'true'
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      opened: ${{ steps.open.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/open-installers
+        id: open
+        continue-on-error: true
+        with:
+          artifact: installers-macOS-x64
+          name: macOS-x64
+
   upload:
     name: provenance and upload to the draft
     needs: [draft, build]
@@ -423,8 +472,12 @@ jobs:
 
   finish:
     name: checksums and what was checked
-    needs: [gate, draft, upload, whats-new]
-    if: needs.draft.outputs.skip != 'true'
+    needs: [gate, draft, open, open-intel, upload, whats-new]
+    # Every one of them but the Intel Mac's opening, which the notes speak of.
+    if: >-
+      ${{ !cancelled() && needs.draft.outputs.skip != 'true' && needs.gate.result == 'success'
+      && needs.draft.result == 'success' && needs.open.result == 'success'
+      && needs.upload.result == 'success' && needs.whats-new.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -447,6 +500,8 @@ jobs:
           CI_RUN: ${{ needs.gate.outputs.ci }}
           MAC_RUN: ${{ needs.gate.outputs.mac }}
           GATE_RUN: ${{ needs.gate.outputs.accuracy }}
+          INTEL: ${{ needs.open-intel.outputs.opened }}
+          THIS_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           # One line per installer build: "<build>: rustc …, cargo …".
@@ -476,6 +531,8 @@ jobs:
             -H "Content-Type: text/markdown" --data-binary @whats-new/WHATS-NEW.md \
             "${upload%%\{*}?name=WHATS-NEW.md" > /dev/null
           short=${GITHUB_SHA::7}
+          intel="**The installer for Intel Macs was not opened**: no such Mac could be had, or it did not open there."
+          [ "$INTEL" != success ] || intel="The one for Intel Macs was opened the same way."
           cat > body.md <<NOTES
           Early release, built from commit $short. The installers are not code-signed yet, so
           Windows and macOS will warn before opening them. See README.md for what this version
@@ -506,6 +563,10 @@ jobs:
           - The error rates in docs/tracing/ERROR_RATES.md computed from their committed
             cases with the heuristics shipped; decisions without independent ground truth say
             "not measured".
+          - The installers for Windows, Apple Silicon Macs and Linux (.deb and AppImage), each
+            installed on a machine that did not build it and opened there: the start page, the
+            label file, a stored trace with its graph, and a saved report: $THIS_RUN
+            $intel The .rpm was not installed.
 
           ### Built with
           The Rust toolchain each installer was built with (rust-toolchain.toml names it):
