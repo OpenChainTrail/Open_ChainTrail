@@ -35,7 +35,7 @@ TESTS = {
 }
 INSTALLERS = {
     "workflow": "test-build-mac.yml",
-    "jobs": ["Mac / installers (macOS Apple Silicon)", "Mac / installers (macOS Intel)"],
+    "jobs": ["Mac / installers (macOS Apple Silicon)", "Mac / installers (macOS Intel)", "Mac / opening (macOS Apple Silicon)"],
     "title": "For Claude: the Mac installers on main need a look",
     "failed": "The Mac's test installers failed on {sha}: {url}\n\n"
     "A release builds them by the same steps (release.yml), so it would fail too. Fix it in a pull "

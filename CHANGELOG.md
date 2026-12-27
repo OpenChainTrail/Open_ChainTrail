@@ -13,6 +13,13 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
+- Where no exchange is named, the answer says whom to tell and what to send; an end the trace did not follow carries no mark of certainty.
+- A paste that is no address or transaction id is told what is wrong with it ("63 characters, an id has 64"), and the trace form asks for
+  the free Ethereum key as soon as that network is chosen.
+- A payment to an address with more movements than a trace reads is followed on where the money had left it again within those it reads; before,
+  the trace stopped there (ADR-0158).
+- Going backward, the answer names the source first again (an exchange, a sanctioned group) where a crime's address lies on the way.
+- "Forget my data" stops a trace that is still running, and nothing it read is kept.
 - A Bitcoin trace stops at a wallet that pays many people in small batches, as some exchanges do, and says that its owner is unknown; before, it could run on and name a stranger's exchange (ADR-0156).
 - "Look it up" shows at once that it is working and which chains it asks; a slow or used-up Tron source is passed over after seconds (ADR-0155).
 - The sender's own wallet is never offered as the address you paid, nor a labelled service's as "your own wallet"; a payment out of a swap service or an exchange says what that means.
@@ -218,6 +225,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A label you added yourself can be removed again, and labels that say the same are shown as one line.
 
 **Reports**
+- In the full report's table of transfers, what a transfer is stands on a line under it, not in a narrow column; long amounts stay whole.
 - A case report says what is still at the addresses paid and whether they are frozen, as a single trace's report does (ADR-0084).
 - The short report always names whom to ask for records in a table, and a name a check could not confirm is said beside the check.
 - Your own notes stay out of a case report unless you tick them, and a report's graph carries the same signs as the app's.
@@ -264,6 +272,9 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - PDF reports are tagged for a screen reader: headings, lists, tables and pictures are read in order (ADR-0014).
 
 **Views**
+- "Show every route" on a very wide trace draws its branches in blocks that fit the window, not in one tall column (ADR-0116).
+- Busy wallets and likely services have a colour each; an address page has Copy beside the address; the start of a trace opens as the start.
+- The glossary explains transaction id (hash), address and gas.
 - Beside the graph of a large trace, "Find and filter" lists every place the money ended: search it, filter it by kind, and tick places to draw their
   routes. A click on a group opens the list on what is in it (ADR-0146).
 - Several points can be hidden, marked or gathered into one at once: drag a box round them with Shift held, or press "Select several" (ADR-0146).
@@ -305,6 +316,9 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - Address pages show each movement with its date over its transaction, and no table is wider than its card.
 
 **Checks**
+- Names are measured over whole traces: payments whose receiver a court paper names, followed as the app follows them, with the
+  right, wrong and missing names listed in [NAMES.md](docs/tracing/NAMES.md) (ADR-0154).
+- Every installer is installed and opened by the build itself on Windows, macOS and Linux before it can be released (ADR-0157).
 - "Verify facts" says how long it will take before it starts, then its time left (ADR-0093).
 - A quick check of only the facts behind the answer can run first. It is never shown as the full check.
 - A Tron check through busy wallets is much faster, and holds the pace the source accepts.
@@ -331,6 +345,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A saved key shows only its last two characters. Settings says when this version is more than two months old.
 
 **Fixes**
+- An Ethereum trace no longer stops at an older transaction that was charged less than 21,000 gas after a refund.
+- A Tron trace no longer stops at an address that once paid a contract in one of Tron's older tokens, as when wrapping BTT.
 - The desktop app's window library (Tauri 2.13) is up to date: a part with a known flaw on Linux is gone, though the app never used it.
 - In a narrow, low window the result of "Verify facts" can be scrolled to its end.
 - A damaged case or record file with more bitcoin than exist is read or refused, and no longer stops the command (ADR-0118).

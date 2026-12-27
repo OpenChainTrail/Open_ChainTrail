@@ -42,12 +42,14 @@ mod verify;
 pub mod views;
 mod waits;
 pub mod withdrawal;
+mod work;
 
 #[cfg(test)]
 mod tests;
 
 pub use error::{ErrorKind, Result, ServiceError, home_path};
 pub use fsutil::write_export;
+pub use privacy::send_nothing;
 
 use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
@@ -122,6 +124,8 @@ pub struct AppService {
     evidence: evidence::EvidenceStore,
     /// The last finished traces, shown again when their link is reopened (`recent.rs`).
     recent: recent::RecentTraces,
+    /// "Forget my data" pressed while work runs (`work.rs`).
+    forgets: work::Forgets,
     settings: settings::SettingsStore,
     /// The saved Alchemy key, read by the Ethereum source for every request (Ethereum comes
     /// from Alchemy, ADR-0023); updated when Settings saves or removes it.
@@ -312,11 +316,18 @@ impl AppService {
             cases,
             evidence,
             recent,
+            forgets: work::Forgets::default(),
             settings,
             store: None,
             cache_file: cache_path.clone(),
             cache_path,
         })
+    }
+
+    /// Use these labels instead of the ones loaded at start (the names test, ADR-0154).
+    pub fn with_label_index(mut self, index: ct_labels::LabelIndex) -> Self {
+        self.labels = RwLock::new(Arc::new(labels::Labels { index, file: None }));
+        self
     }
 
     /// A client for the public sources that sends the keys saved in Settings (shared, so a
@@ -407,6 +418,7 @@ impl AppService {
     /// Bitcoin and Tron transaction ids look alike (64 hex characters): Bitcoin is asked
     /// first, then Tron.
     pub async fn resolve(&self, req: ResolveRequest) -> Result<ResolveView> {
+        let _work = self.work();
         let q = req.query.trim();
         let hex64 = |s: &str| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit());
         if let Some(body) = q.strip_prefix("0x").or_else(|| q.strip_prefix("0X"))

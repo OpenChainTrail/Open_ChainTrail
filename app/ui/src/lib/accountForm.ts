@@ -1,6 +1,7 @@
 // The Ethereum/Tron trace form: what was typed, checked and turned into a request (pure,
 // unit-tested; the page is views/AccountTraceView.tsx).
 
+import { pasteHint } from "./pasteHint";
 import type { AccountChain, AccountTraceRequest, AllocationRule } from "../api/types";
 import { aChain, isEvm, NATIVE } from "./assets";
 import { extractId, formatInt, isAccountTxHash, looksLikeAccountAddress, looksLikeAddress, parseUnits } from "./format";
@@ -127,7 +128,7 @@ export function toAccountRequest(chain: AccountChain, f: FormState, decimals: nu
   if (!isAccountTxHash(hash)) {
     if (looksLikeAccountAddress(hash) || looksLikeAddress(hash))
       return bad("hash", "That is an address, not a transaction hash. Look it up with the search at the top to see its activity, then trace one of its transfers.");
-    return bad("hash", `Enter ${aChain(chain)} transaction hash: ${isEvm(chain) ? "0x and " : ""}64 characters, 0–9 and a–f.`);
+    return bad("hash", pasteHint(hash) ?? `Enter ${aChain(chain)} transaction hash: ${isEvm(chain) ? "0x and " : ""}64 characters, 0–9 and a–f.`);
   }
   if (chain === "tron" && /^0[xX]/.test(hash)) return bad("hash", "Tron transaction hashes have no 0x: that looks like an Ethereum hash. Choose Ethereum above.");
   const to = f.to.trim();

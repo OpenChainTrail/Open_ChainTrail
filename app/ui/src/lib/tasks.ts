@@ -82,6 +82,8 @@ interface Entry {
   stop: () => void;
   handle: Task<unknown>;
   outcome: Outcome<unknown> | null;
+  /** "Forget my data" was pressed while it ran: its outcome is not kept. */
+  forgotten: boolean;
 }
 
 /** The reason of an error, for the strip (a service error carries its own message). */
@@ -143,6 +145,7 @@ export class Tasks {
       stop: () => {},
       handle: null as unknown as Task<unknown>,
       outcome: null,
+      forgotten: false,
     };
     const change = (patch: Partial<TaskView>) => {
       entry.view = { ...entry.view, ...patch };
@@ -164,7 +167,7 @@ export class Tasks {
     const ended = (state: TaskState, summary: string, outcome: Outcome<unknown>) => {
       // A page that is showing the work takes the outcome from the promise; otherwise it is
       // kept, with its entry in the strip, until its page opens it or it is dismissed.
-      if (entry.watchers.size > 0) {
+      if (entry.forgotten || entry.watchers.size > 0) {
         this.entries = this.entries.filter((e) => e !== entry);
         this.changed();
         return;
@@ -236,6 +239,16 @@ export class Tasks {
   /** Stops everything that runs (the window is closing or reloading). */
   stopAll() {
     for (const e of [...this.entries]) e.stop();
+  }
+
+  /** "Forget my data": drops every outcome kept, and stops what runs, whose outcome is not kept either. */
+  forget() {
+    this.entries = this.entries.filter((e) => isRunning(e.view.state));
+    for (const e of [...this.entries]) {
+      e.forgotten = true;
+      e.stop();
+    }
+    this.changed();
   }
 
   /** Drops an outcome nobody opened. Running work is not dropped: it has to be stopped. */

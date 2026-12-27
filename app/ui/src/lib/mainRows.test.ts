@@ -70,3 +70,41 @@ describe("what is not a plain route", () => {
     expect(Math.max(...many.map((s) => at.get(s)!.y))).toBeLessThan(UNDER_MAIN + 41 * 80);
   });
 });
+
+describe("many side routes of the start", () => {
+  const extent = (nodes: readonly FitNode[], at: Map<string, { x: number; y: number }>) => {
+    const boxes = nodes.map((n) => pointBox(n, at.get(n.id)!));
+    return { w: Math.max(...boxes.map((b) => b.x2)) - Math.min(...boxes.map((b) => b.x1)), h: Math.max(...boxes.map((b) => b.y2)) - Math.min(...boxes.map((b) => b.y1)) };
+  };
+  const batch = traces.find(([f]) => f === "btc_trace_alloutputs.json")![1];
+
+  it("stand in blocks side by side, not in one tall column: the whole is shown twice as large", () => {
+    const { nodes, edges, rows } = drawn(batch, false);
+    const tall = extent(nodes, layoutToFit(nodes, edges, undefined, true, rows));
+    const wrapped = new Map<string, number>();
+    const at = layoutToFit(nodes, edges, undefined, true, { ...rows, wrapped });
+    const wide = extent(nodes, at);
+    const zoom = (e: { w: number; h: number }) => Math.min(956 / e.w, 590 / e.h);
+    expect(zoom(wide)).toBeGreaterThan(1.8 * zoom(tall));
+    // Nothing on anything else, money still from left to right, a route never torn between two blocks.
+    const boxes = nodes.map((n) => pointBox(n, at.get(n.id)!));
+    boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => expect(a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2).toBe(false)));
+    for (const e of edges) {
+      if (e.source === e.target) continue;
+      if (!rows.main.has(e.source) && !rows.main.has(e.target)) expect(wrapped.get(e.source)).toBe(wrapped.get(e.target));
+      else expect(at.get(e.target)!.x).toBeGreaterThan(at.get(e.source)!.x);
+    }
+    // The first block keeps the largest routes, the main route stays above them all.
+    for (const n of nodes) if (!rows.main.has(n.id)) expect(at.get(n.id)!.y).toBeGreaterThan(UNDER_MAIN);
+  });
+
+  it("stay as they are where the start has only a few", () => {
+    for (const [, t] of traces) {
+      const { nodes, edges, rows } = drawn(t, false);
+      if (t === batch || nodes.length > 60) continue;
+      const wrapped = new Map<string, number>();
+      const at = layoutToFit(nodes, edges, undefined, true, { ...rows, wrapped });
+      if (wrapped.size === 0) expect(at).toEqual(layoutToFit(nodes, edges, undefined, true, rows));
+    }
+  });
+});

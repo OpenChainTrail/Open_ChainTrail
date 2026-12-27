@@ -94,6 +94,11 @@ describe("possibly a service's payout chain (ADR-0098)", () => {
     expect(text).toContain("confidence low");
     const full = JSON.stringify(traceBlocks(chain as unknown as TraceView));
     expect(full).toContain("Possibly a service on the way");
+    // Its sentence stands with the answer, before the shares: on the report's first page.
+    const all = traceBlocks(chain as unknown as TraceView);
+    const answer = all.findIndex((b) => b.kind === "callout");
+    expect(all[answer + 1]).toMatchObject({ kind: "text", style: "warn" });
+    expect(all[answer + 2]).toMatchObject({ kind: "bars" });
     const short = JSON.stringify(shortReport(chain as unknown as TraceView));
     expect(short).toContain("possibly a service's payout chain (inferred)");
     expect(short).not.toContain("If it is one holder");

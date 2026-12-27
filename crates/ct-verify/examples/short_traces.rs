@@ -236,6 +236,7 @@ async fn main() {
         .get(2)
         .and_then(|c| c.parse().ok())
         .unwrap_or(count * 6);
+    let units = ct_providers::allowance::watch(&format!("short traces: {chain}"), &[]);
     let result = match chain.as_str() {
         "bitcoin" => {
             Sampler::new("bitcoin", count, max_candidates)
@@ -258,6 +259,7 @@ async fn main() {
             None => Err("the set is bitcoin, ethereum, tron or <chain>-scenarios".into()),
         },
     };
+    units.finish();
     if let Err(e) = result {
         eprintln!("stopped: {}", redact(&e));
         std::process::exit(1);
@@ -888,6 +890,7 @@ impl Sampler {
     async fn rpc(&self, url: &str, method: &str, params: Value) -> Result<Value, String> {
         for attempt in 0..4 {
             let body = json!({"jsonrpc": "2.0", "id": 1, "method": method, "params": params});
+            ct_providers::allowance::spend(url, Some(&body.to_string()));
             let r = self.web.post(url).json(&body).send().await;
             match r {
                 Ok(r) if r.status().is_success() => {
@@ -913,6 +916,7 @@ impl Sampler {
         for attempt in 0..4 {
             // Under the keyed limit (3 a second) when walking past decided blocks.
             tokio::time::sleep(Duration::from_millis(500)).await;
+            ct_providers::allowance::spend(url, None);
             let mut req = self.web.post(url).json(&body);
             if let Some(k) = env_key("CT_TRONGRID_KEY") {
                 req = req.header("TRON-PRO-API-KEY", k);

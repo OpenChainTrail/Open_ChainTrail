@@ -26,7 +26,7 @@ pub enum TransferKind {
 
 /// A transaction an account sent, and the key that signed it (Tron, ADR-0121): the address of
 /// that key is another than the account's where the account handed signing rights to it.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct SignedTx {
     pub time: u64,
     pub tx_hash: String,
@@ -45,7 +45,7 @@ pub struct FeeLoan {
 }
 
 /// The newest page of a Tron account's transactions, read for who pays its fees (ADR-0150).
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FeePage {
     /// Loans to the account, in the page's order (newest first).
     pub loans: Vec<FeeLoan>,
@@ -57,7 +57,7 @@ pub struct FeePage {
 
 /// Who holds the owner's right over a Tron account: the right that moves everything and changes
 /// who may (ADR-0142). A signature counts by the weight of its key, and the right takes `threshold`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OwnerRight {
     pub threshold: u64,
     /// The address of each key, with its weight.

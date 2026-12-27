@@ -96,7 +96,7 @@ const TOKENS_AT_ONCE: usize = 4;
 
 /// Compute units a call costs, as Alchemy's table states them (read 2026-12-24). A node call
 /// or a token's balances cost 20.
-fn cost(method: &str) -> u32 {
+pub(crate) fn cost(method: &str) -> u32 {
     match method {
         "alchemy_getAssetTransfers" => 120,
         "eth_getLogs" => 60,

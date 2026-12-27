@@ -27,7 +27,7 @@ describe("the graph as a report picture (ADR-0058)", () => {
     const p = graphPicture(toTrace(colonial as unknown as TraceView))!;
     const signs = new Map(p.points.map((x) => [x.key, x.sign]));
     expect(signs.get("crime")).toBeTruthy();
-    const tron = graphPicture(toTrace(sdny as unknown as AccountTraceView))!.points.find((x) => x.key === "unidentified");
+    const tron = graphPicture(toTrace(sdny as unknown as AccountTraceView))!.points.find((x) => x.key === "busy" || x.key === "unidentified");
     expect(tron?.sign).toBeTruthy();
     expect(tron?.sign).not.toBe(signs.get("crime"));
     for (const k of p.kinds) expect(k.sign !== null, k.name).toBe(drawnGlyph(k.colour === LABELLED ? "labelled" : k.key) !== undefined);

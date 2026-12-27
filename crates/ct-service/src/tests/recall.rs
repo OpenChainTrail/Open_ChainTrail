@@ -262,3 +262,137 @@ async fn a_stopped_account_trace_keeps_its_tip_with_its_facts() {
     };
     assert_eq!(recording.tip_height, d.tip_height);
 }
+
+/// "Forget my data" pressed while a trace runs: the trace ends and is shown, and nothing of it is
+/// kept, neither to be shown again nor on disk nor in the cache.
+#[tokio::test]
+async fn a_trace_running_while_the_data_is_forgotten_is_not_kept() {
+    use ct_trace::account::testing::{MemoryAccount, atx, eth, ether, hash};
+    let dir = tempfile::tempdir().unwrap();
+    let recent = dir.path().join("recent");
+    let store = ct_store::Store::open_in_memory().unwrap();
+    let txs = (1..=4u32).map(|n| {
+        atx(
+            n,
+            100 + u64::from(n),
+            0,
+            &eth(n as u16),
+            21_000,
+            &[(eth(n as u16), eth(n as u16 + 1), ether(), 10u128.pow(18))],
+        )
+    });
+    let mut s = AppService::with_provider(
+        Box::new(ct_trace::testing::MemoryBitcoin::new([])),
+        ServiceConfig {
+            recent: Some(recent.clone()),
+            ..ServiceConfig::in_folder(dir.path())
+        },
+        None,
+    )
+    .unwrap()
+    .with_account_provider(Box::new(ct_store::CachedAccount::new(
+        MemoryAccount::new(txs),
+        store.clone(),
+        ct_store::CachePolicy::default(),
+    )));
+    s.store = Some(store.clone());
+    let request = || -> AccountTraceRequest {
+        serde_json::from_value(serde_json::json!({
+            "chain": "ethereum", "hash": hash(1), "to": eth(2).to_string(),
+            "direction": "forward", "min_units": "1", "check_addresses": false,
+        }))
+        .unwrap()
+    };
+    let files = || std::fs::read_dir(&recent).map_or(0, Iterator::count);
+    let go = std::sync::atomic::AtomicBool::new(false);
+    let forgets = std::sync::atomic::AtomicBool::new(false);
+    for press in [false, true] {
+        forgets.store(press, std::sync::atomic::Ordering::Relaxed);
+        let t = s
+            .account_trace_stoppable(
+                request(),
+                &mut |_| {
+                    if forgets.swap(false, std::sync::atomic::Ordering::Relaxed) {
+                        s.data_forget().unwrap();
+                    }
+                },
+                &go,
+            )
+            .await
+            .unwrap();
+        let data = t.data.unwrap();
+        // The first time nothing is pressed, so that the check below can fail.
+        assert_eq!(s.account_trace_recall(request()).is_none(), press);
+        assert_eq!(files() == 0, press);
+        assert_eq!(data.evidence.is_none(), press);
+        assert_eq!(store.clear().unwrap() == 0, press);
+    }
+    // One traced afterwards is kept again, and the button pressed with nothing running lets its
+    // facts go too, not only its files.
+    let t = s
+        .account_trace_stoppable(request(), &mut |_| {}, &go)
+        .await
+        .unwrap();
+    let id = t.data.unwrap().evidence.unwrap();
+    assert!(s.evidence.get(&id).is_some() && files() > 0);
+    s.data_forget().unwrap();
+    assert!(s.evidence.get(&id).is_none() && files() == 0);
+}
+
+/// The same for a Bitcoin trace.
+#[tokio::test]
+async fn a_bitcoin_trace_running_while_the_data_is_forgotten_is_not_kept() {
+    use ct_trace::testing::{MemoryBitcoin, addr, tx, txid};
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let dir = tempfile::tempdir().unwrap();
+    let recent = dir.path().join("recent");
+    let store = ct_store::Store::open_in_memory().unwrap();
+    let paid = |n: u32| {
+        let (before, payer, payee) = (txid(n - 1), addr(n as u8), addr(n as u8 + 1));
+        let from = (before.as_str(), 0, &payer, 100_010_000);
+        tx(
+            &txid(n),
+            100 + u64::from(n),
+            &[from],
+            &[(&payee, 100_000_000)],
+        )
+    };
+    let mut s = AppService::with_provider(
+        Box::new(ct_store::CachedBitcoin::new(
+            MemoryBitcoin::new((1..=4).map(paid)),
+            store.clone(),
+            ct_store::CachePolicy::default(),
+        )),
+        ServiceConfig {
+            recent: Some(recent.clone()),
+            ..ServiceConfig::in_folder(dir.path())
+        },
+        None,
+    )
+    .unwrap();
+    s.store = Some(store.clone());
+    let request = || -> TraceRequest {
+        serde_json::from_value(serde_json::json!({
+            "txid": txid(1), "vout": 0, "direction": "forward", "min_sats": 1, "check_addresses": false,
+        }))
+        .unwrap()
+    };
+    let files = || std::fs::read_dir(&recent).map_or(0, Iterator::count);
+    let forgets = AtomicBool::new(false);
+    for press in [false, true] {
+        forgets.store(press, Ordering::Relaxed);
+        let t = s
+            .btc_trace(request(), &mut |_| {
+                if forgets.swap(false, Ordering::Relaxed) {
+                    s.data_forget().unwrap();
+                }
+            })
+            .await
+            .unwrap();
+        // The first time nothing is pressed, so that the check below can fail.
+        assert_eq!(s.btc_trace_recall(request()).is_none(), press);
+        assert_eq!(files() == 0, press);
+        assert_eq!(t.data.unwrap().evidence.is_none(), press);
+        assert_eq!(store.clear().unwrap() == 0, press);
+    }
+}

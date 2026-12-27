@@ -173,6 +173,20 @@ pub fn normalize(r: &AccountTraceReport) -> RReport {
                 mixed_in: s.mixed_in.clone(),
             })
             .collect(),
+        in_part: r
+            .read_in_part
+            .iter()
+            .map(|p| {
+                let contract = p.asset.contract.clone();
+                (
+                    p.address.clone(),
+                    contract,
+                    p.movements,
+                    p.last_time,
+                    p.left,
+                )
+            })
+            .collect(),
         stats: RStats {
             histories: r.stats.histories,
             fees: r.stats.fees,
@@ -303,6 +317,7 @@ pub fn diff(reference: &RReport, engine: &RReport) -> Vec<String> {
         }
         field(&mut out, &format!("flows[{i}]"), x, &y);
     }
+    field(&mut out, "read_in_part", &a.in_part, &b.in_part);
     if a.small_branches.len() != b.small_branches.len() {
         out.push(format!(
             "small_branches: reference {}, engine {}",

@@ -54,6 +54,8 @@ ADR-0001 rules out unless a free route exists.
 7. **Code signing stays open.** macOS signing and notarisation need Apple's paid programme
    (ADR-0001 rules it out unless the owner decides otherwise). For Windows, SignPath Foundation
    signs open-source projects for free after an application by the owner; to be decided.
+8. **The release workflow refuses to finish a draft** while the install-and-open test has not passed for Windows,
+   Apple Silicon Macs and Linux (ADR-0157, added 2026-12-27).
 
 ## Consequences
 - A release needs the gate first (about an hour when written; 3 h 23 min on 2026-12-11 with the

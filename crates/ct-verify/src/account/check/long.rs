@@ -46,12 +46,20 @@ impl<'p> AccountRun<'_, 'p> {
         };
         let limit = past.listed.saturating_sub(TO_ITSELF);
         let n = u64::from(limit) + 1;
+        // Counted before a payment, or up to the block the trace ended at.
+        let (until, when) = match past.before {
+            Some(b) => (
+                asked.tip.min(b.saturating_sub(1)),
+                format!(" before block {b}"),
+            ),
+            None => (asked.tip, String::new()),
+        };
         let (mut fewer, mut why) = (Vec::new(), Vec::new());
         for s in asked.fact_sources {
             if same_service(s.name(), &past.source, FactKind::Address) {
                 continue;
             }
-            match s.transfers_at_least(address, token, n, asked.tip).await {
+            match s.transfers_at_least(address, token, n, until).await {
                 Ok(true) => {
                     self.out.addresses.agreed += 1;
                     return;
@@ -66,18 +74,18 @@ impl<'p> AccountRun<'_, 'p> {
         self.out.addresses.unverified += 1;
         let detail = if !fewer.is_empty() {
             format!(
-                "more than {limit} transfers of {token} by {}'s list; {} lists fewer",
+                "more than {limit} transfers of {token}{when} by {}'s list; {} lists fewer",
                 past.source,
                 fewer.join(", ")
             )
         } else if why.is_empty() {
             format!(
-                "more than {limit} transfers of {token} by {}'s list: no other source counts them",
+                "more than {limit} transfers of {token}{when} by {}'s list: no other source counts them",
                 past.source
             )
         } else {
             format!(
-                "more than {limit} transfers of {token} not checked: {}",
+                "more than {limit} transfers of {token}{when} not checked: {}",
                 why.join("; ")
             )
         };

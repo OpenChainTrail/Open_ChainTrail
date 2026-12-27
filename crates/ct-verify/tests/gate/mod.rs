@@ -4,6 +4,10 @@
 
 use std::time::Duration;
 
+use ct_core::Chain;
+use ct_providers::allowance::Source;
+use ct_trace::account::testing::AccountRecording;
+
 /// Pause before the second attempt, so a host's passing trouble can pass. 90 s was too short
 /// on GitHub's runners (2026-12-11): mempool.space left the same address lookups unanswered
 /// before and after it.
@@ -43,6 +47,30 @@ pub fn bitcoin_http() -> ct_providers::HttpClient {
 /// so that the second attempt asks every host again.
 pub async fn pause(http: &ct_providers::HttpClient) -> Duration {
     PAUSE.max(http.longest_rest().await)
+}
+
+/// About what a check of `recordings` takes of each free key. The verifier knows its work from a
+/// recording, about one request a unit: 80 credits at Infura and 20 compute units at Alchemy, a
+/// log search more. A second attempt comes on top.
+pub fn expected<'a>(
+    recordings: impl IntoIterator<Item = &'a AccountRecording>,
+) -> [(Source, u64); 3] {
+    let (mut alchemy, mut infura, mut tron) = (0, 0, 0);
+    for r in recordings {
+        let work = ct_verify::account::work(r, None);
+        let from_alchemy = r.tx_source.as_deref() == Some(ct_providers::ALCHEMY_HOST);
+        match r.chain {
+            Some(Chain::Tron) => tron += work,
+            // Read before Alchemy was the reader: Alchemy checks it (ADR-0023).
+            None | Some(Chain::Ethereum) if !from_alchemy => alchemy += work * 20,
+            _ => infura += work * 80,
+        }
+    }
+    [
+        (Source::Alchemy, alchemy),
+        (Source::Infura, infura),
+        (Source::TronGrid, tron),
+    ]
 }
 
 /// A verification that looked at none of a recording's transactions: the verifier skipped them

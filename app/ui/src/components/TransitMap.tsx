@@ -14,7 +14,7 @@ import { endSpoken } from "../lib/spoken";
 import { TRANSIT_VERTICAL_BELOW, transitGeometry, transitLayout } from "../lib/transit";
 import { type BitTrack, FlowBits } from "./FlowBits";
 import { useMotion } from "../lib/motion";
-import { useWidth } from "./RiverView";
+import { useWidth } from "./useWidth";
 
 /** Room before the first station and after the last, for the names. */
 const START_ROOM = 190;

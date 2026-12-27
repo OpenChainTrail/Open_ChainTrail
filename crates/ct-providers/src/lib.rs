@@ -7,6 +7,7 @@
 pub mod account;
 pub mod ahead;
 pub mod alchemy;
+pub mod allowance;
 pub mod between;
 pub mod bitcoin;
 pub mod blockstream;
@@ -32,7 +33,7 @@ pub mod tronscan;
 mod window;
 pub mod withdrawals;
 
-pub use account::{AccountProvider, FallbackAccount, KeySource, TransfersPast};
+pub use account::{AccountProvider, FallbackAccount, KeySource, Moment, TransfersPast};
 pub use alchemy::{ALCHEMY_HOST, ALCHEMY_URL, Alchemy, KEY_REQUIRED};
 pub use between::{Payment, Payments, PaymentsAsked, Side};
 pub use bitcoin::{BitcoinProvider, FallbackBitcoin, TxsBetween};

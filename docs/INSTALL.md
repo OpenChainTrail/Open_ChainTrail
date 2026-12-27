@@ -76,7 +76,7 @@ not check as not verified. Labels and inferences are not facts, and the check do
 
 Fetched data is cached in your user data folder (`chaintrail/cache.sqlite`), so repeat traces are fast. Bridge
 arrivals and withdrawal finalizations are always read live. *Settings → Forget my data* deletes the cache, the log,
-the last finished traces and the recent list; case files, your own labels and the address labels fetched from this
+the last finished traces and the recent list, and stops a trace still running; case files, your own labels and the address labels fetched from this
 project are kept.
 
 Once a week the installed app fetches new address labels from this project's releases by itself; *Settings → Address

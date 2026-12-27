@@ -86,6 +86,20 @@ export function warnsOfRecovery(t: Trace, past: PastService = null): boolean {
   return t.direction === "forward" && (past === null || past === "chain") && !isDocumentedCase(t.seed);
 }
 
+/** Whom to tell where the trace names no exchange (the start page promises the answer says so): a person's own payment
+ * only, and never beside an exchange, which is then the one to write to. It names no office: they differ by country. */
+export function whoToTell(t: Trace, past: PastService = null): string | null {
+  if (!warnsOfRecovery(t, past)) return null;
+  const answer = storyAnswer(t);
+  if (answer.way?.category === "exchange") return null;
+  const exchange = (i: number) => {
+    const kind = endingKind(t.leads[i]!);
+    return kind === "exchange_named" || kind === "exchange_likely" || t.leads[i]!.stopLabel?.category === "exchange";
+  };
+  if (answer.outcomes.some((o) => o.leads.some(exchange))) return null;
+  return "Who to tell: if this money was stolen, report the theft where thefts are reported in your country, with “Report to hand over”, and keep the number your report is given. Tell the company you sent the payment from too. The request a company answers to is made through that report.";
+}
+
 /** A message to whoever runs the address, to paste and send. The copied text was the steps
  * written to the person themselves ("Contact the exchange…"). */
 export function requestLetter(t: Trace, l: MLead, n: NextSteps, asked: "exchange" | "service", first: readonly string[] = [], happened = ""): string {

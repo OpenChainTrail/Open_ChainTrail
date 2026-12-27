@@ -32,6 +32,7 @@ import {
   leadMeaning,
   leadName,
   leadShare,
+  seedAmountAt,
   seedOutputTime,
   txHref,
   changeAlsoEnd,
@@ -1243,8 +1244,12 @@ function NodeDetails({
   const twins = account && node.address ? t.graph.nodes.filter((n) => n.address === node.address && n.id !== node.id) : [];
   // The chosen lead's own title: several leads can end at one address (one per sweep, say),
   // and the node's name is only one of them.
-  const title =
-    (lead ? leadName(lead, advanced) : null) ?? node.entity ?? (node.seed ? "Start of the trace" : node.kind === "transaction" ? "Transaction" : "Address");
+  // The start opens as the start, what is still there after it (before: "Funds at rest", 1.83%, for a press on the
+  // point the whole amount was paid to).
+  const startWithRest = node.seed && lead !== undefined && lead.kind.kind === "at_rest" && lead.hops === 0;
+  const title = startWithRest && !advanced // Advanced keeps the lead's own name, the one its record below carries.
+    ? "Start of the trace"
+    : (lead ? leadName(lead, advanced) : null) ?? node.entity ?? (node.seed ? "Start of the trace" : node.kind === "transaction" ? "Transaction" : "Address");
   const btcView = t.source.kind === "bitcoin" ? t.source.view : null;
   const btcNode = btcView?.graph.nodes.find((n) => n.id === node.id);
   const nodeAsset = node.asset ?? t.seedAsset;
@@ -1263,13 +1268,19 @@ function NodeDetails({
       </div>
       {node.address && <Id value={node.address} block />}
       {node.txid && <Id value={node.txid} short href={txHref(t, node.txid)} />}
+      {startWithRest && (
+        <p className="details-start">
+          <Amount units={seedAmountAt(t, node)} asset={t.seedAsset} /> traced from here. Of it, <Amount units={lead.amount} asset={lead.asset} />
+          {leadShare(t, lead) !== null && <> ({leadShare(t, lead)})</>} is still at this address: that part is what follows.
+        </p>
+      )}
       {/* One confidence on the card: the lead's (with its basis) when this is a lead, else
           how sure the identification of this address is. */}
       {lead ? (
         <div className="lead-meta">
           {(lead.category ?? lead.stopLabel?.category ?? node.category) && <CategoryTag category={(lead.category ?? lead.stopLabel?.category ?? node.category)!} words={isBusyOnly(lead) ? leadCategory(lead) : undefined} />}
           {saysConfidence(lead) && <Meter confidence={lead.confidence} term />}
-          <Basis claim={lead.claim} term />
+          {saysConfidence(lead) && <Basis claim={lead.claim} term />}
           <RecordTags record={record} />
           {isAllocated(t, lead) && (
             <span className="small muted">

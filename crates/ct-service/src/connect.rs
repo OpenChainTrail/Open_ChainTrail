@@ -921,6 +921,7 @@ impl AppService {
         progress: &mut (dyn FnMut(Progress) + Send),
         stop: &AtomicBool,
     ) -> Result<ConnectView> {
+        let _work = self.work();
         let limits = req.limits()?;
         let labels = self.labels();
         compare(

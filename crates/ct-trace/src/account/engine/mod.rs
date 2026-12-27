@@ -17,7 +17,7 @@ use ct_heuristics::account::{
     DEPOSIT_HIGH_SENDERS, DEPOSIT_HIGH_SWEEPS, DEPOSIT_MAX_UNLABELLED_COLLECTORS, Move,
     contract_wallet, deposit_pattern, service_from_account, sweep_test,
 };
-use ct_providers::{AccountProvider, ProviderError};
+use ct_providers::{AccountProvider, Moment, ProviderError};
 
 use super::allocate::{
     AllocationRule, Bound, Event, allocate, apportion, lower_bounds, mul_div, split,
@@ -27,7 +27,7 @@ use super::deposit_code::deposit_code;
 use super::report::{
     AccountFlow, AccountFlowRole, AccountLead, AccountSeed, AccountSmallBranch,
     AccountStartTransfer, AccountTraceConfig, AccountTraceReport, AccountTraceStats, BridgeExit,
-    BridgeOutcome, SwapVia,
+    BridgeOutcome, ReadInPart, SwapVia,
 };
 use super::unlisted;
 use crate::btc::{label_evidence, label_title, sanctioned_individual};
@@ -69,6 +69,11 @@ pub const ACCOUNT_CHECKS_PER_ADDRESS: u32 = 4;
 /// is taken as too long without being read (ADR-0118): room for transfers of the address to
 /// itself, which a source lists and a history leaves out.
 pub const SELF_TRANSFER_ROOM: u32 = 100;
+
+/// How many times `AccountTraceConfig::max_history` an address's token transfers may count for
+/// its first movements to be read all the same, where they may show the traced funds leaving
+/// again (TRACING.md §4.5 rule 4c). In a longer history the payment is hardly among the first.
+pub const IN_PART_LIMITS: u64 = 5;
 /// Replays of addresses allowed per address of the budget (traced funds can come back to an
 /// address several times; past this, what is left is "not followed: budget").
 pub const REPLAYS_PER_ADDRESS: u32 = 8;
@@ -257,7 +262,9 @@ pub async fn trace_account(
     if t.config.direction == Direction::Forward {
         t.bridge_exits().await;
     }
+    let read_in_part = t.histories_in_part();
     Ok(AccountTraceReport {
+        read_in_part,
         chain,
         direction: t.config.direction,
         seed: seed_text(several, &seed, &parts, &seed_asset.symbol),

@@ -355,6 +355,16 @@ impl RecentTraces {
         }
     }
 
+    /// Forget one kept result, its files too.
+    pub(crate) fn remove(&self, key: Option<String>) {
+        let Some(key) = key else { return };
+        let mut items = self.items.lock().unwrap_or_else(|e| e.into_inner());
+        items.retain(|(k, _)| *k != key);
+        if let Some(dir) = &self.dir {
+            remove(dir, &key);
+        }
+    }
+
     /// Forget every kept result, the files too. An error: a file could not be deleted.
     pub fn clear(&self) -> std::io::Result<()> {
         self.items.lock().unwrap_or_else(|e| e.into_inner()).clear();

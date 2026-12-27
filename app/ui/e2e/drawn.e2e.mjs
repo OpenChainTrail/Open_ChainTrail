@@ -413,6 +413,28 @@ try {
     await page.close();
   }
 
+  // ---- Many side routes of the start: in blocks side by side, all of them in view ------------------------
+  for (const w of [1440, 1280, 1024]) {
+    const page = await open("txid=628fb3f0cac80a37f14d54ffc7ab9e6c4e531cd58f87b8f8cb32b65d8e92f06a&dir=forward", "standard", w, "Graph");
+    await page.getByRole("button", { name: "Show every route", exact: true }).click();
+    await page.waitForTimeout(2500);
+    const all = await page.evaluate(() => {
+      const cy = window.__chaintrailCy;
+      const b = cy.nodes().renderedBoundingBox({ includeLabels: false });
+      const lines = cy.edges().filter((e) => !e.isLoop());
+      return {
+        points: cy.nodes().length,
+        whole: b.x1 >= 0 && b.y1 >= 0 && b.x2 <= cy.width() && b.y2 <= cy.height(),
+        wide: b.w / cy.width(),
+        broken: lines.filter((e) => !e._private.rscratch.allpts?.every(Number.isFinite)).length,
+        named: document.querySelectorAll(".graph-name").length,
+      };
+    });
+    check(all.points > 90 && all.whole && all.broken === 0, `${w} px: every route of the batch payment opens with all ${all.points} points in view, every line drawn`);
+    check(all.wide > 0.55 && all.named >= 15, `${w} px: it uses the width (${Math.round(100 * all.wide)}%) and names ${all.named} of them`);
+    await page.close();
+  }
+
   // ---- The River names the end of a band at its bottom edge ----------------------------------------------
   {
     const page = await open(SDNY, "standard", 1440, "River");

@@ -87,6 +87,26 @@ impl AccountTracer<'_> {
         }
     }
 
+    /// The keys followed through the part read of a history past the limit (rule 4c).
+    pub(super) fn histories_in_part(&self) -> Vec<ReadInPart> {
+        self.keys
+            .held()
+            .iter()
+            .map(|key| &self.keys[key])
+            .filter(|st| st.cut.is_some() && st.terminal.is_none())
+            .filter_map(|st| {
+                let events = st.history.as_deref()?;
+                Some(ReadInPart {
+                    address: st.key.0.clone(),
+                    asset: st.asset.clone(),
+                    movements: events.len() as u32,
+                    last_time: events.last()?.time,
+                    left: st.small_rest,
+                })
+            })
+            .collect()
+    }
+
     pub(super) fn finish(&mut self) {
         let max_hops = self.config.max_hops;
         if self.config.direction == Direction::Backward {

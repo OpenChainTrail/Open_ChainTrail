@@ -79,7 +79,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   the freeze route, a freezable token still at an address said first with what to do, `lib/freezeRoute.ts` and
   `components/FreezeRoute.tsx` on the address page and the Story, ADR-0084)
 - `crates/ct-store` – SQLite cache wrapping any provider (`CachedBitcoin`, `CachedAccount`)
-- `crates/ct-heuristics` – pure heuristics (CoinJoin, change, shape, services, clusters; `btc/deposit.rs` the Bitcoin
+- `crates/ct-heuristics` – pure heuristics (CoinJoin, change, shape, services; `btc/deposit.rs` the Bitcoin
   deposit-forwarding rule on one history page, ADR-0045: pages kept in `Recording::histories`, checked by the verifier;
   `btc/payout_chain.rs` a run of quick single-coin payments at one fee rate entered by a payment at another, ADR-0098:
   "possibly a service's payout chain", always Low, never a stop, said beside a forward Bitcoin trace by
@@ -364,6 +364,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   "Not checked" (`verdict` kind `nothing`; the activity log keeps `confirmed`). A long Tron check without both keys says its
   time with them (`CheckPlanView::with_keys`); a host that suspends its callers keeps a gap (`HostPace::floor` in
   `ct-providers/src/http.rs`, ADR-0093 addendum of 2026-12-22)
+- The installers open themselves (ADR-0157): `app/src-tauri/src/open_check.rs` + `open_check.js` (`--open-check <folder>`: start page, label file, a
+  stored trace, its graph, a saved report), run by `tools/open_installer.py` and `.github/actions/open-installers` in `test-build.yml`, the Mac's and `release.yml`
 - Reports: every one is finished by `finishReport` in `lib/report.ts`, which marks one made in the demo (`lib/demo.ts`); the
   short report's file is laid out by `shortPdf` in `lib/pdfExport.ts` (the graph where it fits). In a case the name and
   reference are the case's, the own address and what happened the saved trace's (`savedAbout` in `lib/reportAbout.ts`,
@@ -496,6 +498,11 @@ Rough guide (name the current models in chat; no model IDs in the repository):
 - A look-up seen working (ADR-0155): `lib/lookingUp.ts`, `components/LookingUp.tsx` (the demo's `&lookup=<ms>`); several sources of one answer
   `ct-providers/src/race.rs` (`tx_soon` for a single look-up, never a trace), `ProviderError::DayUsedUp`; a contract's own name cleaned by `ct_core::text::given_name`;
   a document's short name `lib/documented.ts`, `shortLabel`; "Draw: main route, every route, every point" in `components/board/Tools.tsx`; the short report's two print sizes `TIGHT` in `lib/pdf.ts`
+- An address over the history limit read in part (ADR-0158): where the traced money had left it within the movements read, the trace goes on and says so
+  (`lib/readInPart.ts`, error-rate row `deposit-court-accounts-eth`); only a history too short to show that stops. "Forget my data" ends the work under way first
+  (`ct-service/src/work.rs`, `forget` in `lib/tasks.ts`). `lib/pasteHint.ts` says what is wrong with a paste; `whoToTell` in `lib/nextSteps.ts` whom to tell where
+  no exchange is named; a table column marked `under` prints as a line under its row in the PDF; a graph too wide to read is wrapped into blocks (`placeWrapped`
+  in `lib/mainRows.ts`, ADR-0116 addendum)
 - `docs/ARCHITECTURE.md` names every rule file; `tools/check_architecture.py` fails CI when one is missing there or a named file is gone
 - The payment a report opens with: `ct-service/src/start_payment.rs`, `lib/reportPayment.ts`; the build that made it,
   `lib/madeWith.ts`; a saved trace's facts check kept beside it, `ct-service/src/cases/kept_check.rs` (bound to the result and
@@ -520,9 +527,12 @@ cargo test -p ct-verify --test reference_btc --test reference_account   # stored
 cargo run -p ct-verify --example short_traces -- refresh <set> "<commit>: <why>"   # after an engine fix changes reports: replay offline, store the new reports, recordings kept, listed in the manifest (ADR-0035 A.13)
 cargo run --release -p ct-verify --example short_traces -- card <bitcoin|bitcoin-scenarios> <cache.sqlite>   # done once, 2026-12-24: those sets run again with the change card on, its reads added live, every new fact checked (A.15)
 cargo run -p ct-verify --example change_eval [read]   # Bitcoin change detection on stored transactions with known change, offline (ADR-0038); `read` refetches the fresh-address corpus tests/change_signals/ live from mempool.space, slowly
+# the gate and the measuring tools count what they use of the keys and end before a run's most (`ct_providers::allowance`, docs/DATA_SOURCES.md); CT_MOST_ALCHEMY=N lets one run use more: agree on it first, the month is shared; a new tool that reads with a key calls `allowance::watch` first
 CT_ALCHEMY_KEY=… [CT_TRONGRID_KEY=… CT_TRONSCAN_KEY=…] cargo run -p ct-verify --example deposit_eval -- <sample.jsonl> <results.jsonl> [cache.sqlite]   # rule 15 (account deposit addresses) alone on addresses whose holder is known, labels on and off, through the app's readers and a cache (ADR-0053; the sample lists stay out of the repository)
 cargo test -p ct-verify --test named_service   # ADR-0100's measurement offline: the Tron note's counts and the two Bitcoin rules that were not built
 cargo run --release -p ct-verify --example named_ends [-- --list]   # how much of the sampled short-trace payments ends at a service the built-in labels name, offline: compare two builds with it, no error rate (--list also says where each listed end is, ADR-0101)
+cargo test -p ct-service --test names   # the names test offline (ADR-0154): saved cases traced again, labels on, against the documents; CT_WRITE_NAMES=1 writes results.json (its `explained` by hand) and docs/tracing/NAMES.md
+cargo run --release -p ct-service --example names -- read <bitcoin|ethereum|tron> [ids]   # read its cases live (keys as above, resumable, hours; readings over 150 kB stay in target/names-read); `show ID…` prints a saved case's ends
 cargo test -p ct-verify --test error_rates    # measured error rates offline: recomputes docs/tracing/ERROR_RATES.md and app/ui/src/lib/errorRates.json from tests/error_rates/ (CT_WRITE_ERROR_RATES=1 writes both); fails if a row's errors rise or its decided cases fall against baseline.json without an accepted ADR naming the row (ADR-0035 B)
 cargo run -p ct-verify --example error_rates -- <wasabi|wasabi-sources|court|bitfinex|wbtc|okx-tron|all>   # rebuild that corpus live (no keys; `wbtc` and `okx-tron` are not part of `all`: the first reads the WBTC contract's requests from two keyless Ethereum nodes, about 40 min, the second the Tron deposit sample through the keyless reader, about 2 h, resumable, ADR-0096; both Esplora hosts must agree; court needs pdftotext, takes an hour or more, resumes after a stop; `court-histories` then adds the history pages the court traces read, ADR-0045)
 CT_ALCHEMY_KEY=… CT_INFURA_KEY=… cargo run -p ct-verify --example error_rates -- <bitfinex-accounts|court-accounts>   # the Ethereum/Tron rows (ADR-0035 B.7): read through the app's reader, checked by "Verify facts"; court-accounts needs pdftotext; not while the gate's Ethereum job runs (shared Infura credits)

@@ -379,7 +379,7 @@ li.story-outcome-rest {
 
 /* A labelled stop's bar in the short answer: the label's category beside its colour. */
 .story-outcome-tag {
-  margin-right: 8px;
+  margin-left: 8px;
 }
 
 .story-text {
@@ -563,6 +563,7 @@ details.story-step-body[open] > .story-line {
   --n-contract: #ece77a;
   --n-service: #9fd0e6;
   --n-unidentified: #b4b8d6;
+  --n-busy: #f4e4d8;
   /* The dark theme's hues, brighter: a colour means here what it means in the panel beside it. */
   --n-at_rest: #6fcbf5;
   --n-unexplored: #7f9bb3;
