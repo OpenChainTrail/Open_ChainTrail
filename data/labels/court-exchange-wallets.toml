@@ -740,3 +740,13 @@ tron = [
     "TMZrs19p2kAAv85VvnM4JvP2Wh1cAAJdzA",
     "TDcDKetTpuJbeX7vqmvidKG8Nma5vQrpFR",
 ]
+
+[[group]]
+entity = "Paxful"
+confidence = "medium"
+role = "deposit address of a Paxful customer account"
+source = "https://www.lcso.org/notices/api/notices/67ee812140c214f6d4084d37"
+note = "Forfeiture complaint in the Fifth Judicial Circuit, Lake County, Florida (35-2025-CA-000633), paragraphs 12 to 15: a trace gave the address to Paxful, and Paxful identified it as one customer's account. An allegation, not a finding; the account number and the person named are not stored."
+bitcoin = [
+    "3CHNumKbbZwMVEArJME2PNtZWF6kJQ2ahQ",
+]
