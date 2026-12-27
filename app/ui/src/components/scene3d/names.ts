@@ -16,6 +16,8 @@ import type { Shared } from "./shared";
 
 /** Names shown without being pointed at: the start, and the points that carried the most. */
 const NAMED = 9;
+/** Half the width of a ring's name (`.scene-guide`), px. */
+const GUIDE_HALF = 37;
 /** Of them the largest ends, whose names take their places first. */
 const ENDS_FIRST = 3;
 /** Where a ring's name is tried, in radians round the ring from its nearest side. */
@@ -203,7 +205,7 @@ export function createNames(names: HTMLElement, s: Shared, camera: THREE.Perspec
           const gx = ((v.x + 1) / 2) * width;
           const gy = ((1 - v.y) / 2) * height + 10;
           show =
-            v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && !underCover(gx - 30, gy - 10, gx + 30, gy + 10) && free(-1, gx - 30 - pad, gy - 9 - pad, gx + 30 + pad, gy + 9 + pad);
+            v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && !underCover(gx - GUIDE_HALF, gy - 10, gx + GUIDE_HALF, gy + 10) && free(-1, gx - 30 - pad, gy - 9 - pad, gx + 30 + pad, gy + 9 + pad);
           if (!show) continue;
           gn.el.style.left = `${gx}px`;
           gn.el.style.top = `${gy}px`;
