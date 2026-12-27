@@ -365,6 +365,7 @@ export type NodeStyleKey =
   | "contract"
   | "service"
   | "unidentified"
+  | "busy"
   | "at_rest"
   | "unexplored"
   | "transaction"
@@ -391,10 +392,8 @@ export const NODE_STYLES: Record<NodeStyleKey, NodeStyleInfo> = {
   defi: { name: "DeFi, DEX, bridge or swap", description: "Swap or cross-chain service" },
   contract: { name: "Contract", description: "A program that pools many people's funds, and no label names it: the trace stops there" },
   service: { name: "Other known service", description: "Payment processor, wallet, gambling, token issuer" },
-  unidentified: {
-    name: "Busy wallet or service, not identified",
-    description: "Detected by behaviour; owner unknown",
-  },
+  unidentified: { name: "Likely service, not identified", description: "Detected by behaviour; owner unknown" },
+  busy: { name: "Busy wallet, owner unknown", description: "Too busy to follow; it need not be a service" },
   at_rest: { name: "Funds at rest", description: "Unspent: the funds are still here" },
   unexplored: { name: "Not followed", description: "The trace stopped at a limit" },
   transaction: { name: "Transaction", description: "A transaction shown as one point" },
@@ -433,7 +432,7 @@ export interface StyledNode {
   seed: boolean;
   kind: NodeKind | "swap" | "remote";
   category: EntityCategory | null;
-  lead: { kind: LeadKind; contract?: boolean } | null;
+  lead: { kind: LeadKind; contract?: boolean; busy?: boolean } | null;
 }
 
 /** How a point is drawn, with the ends the trace stopped at, at an address a label names, apart. */
@@ -456,6 +455,7 @@ export function nodeStyleKey(n: StyledNode): NodeStyleKey {
   if (n.kind === "swap") return "swap";
   if (n.kind === "remote") return "remote";
   if (n.lead?.contract) return "contract";
+  if (n.lead?.busy && (n.category === null || n.category === "unknown_service")) return "busy";
   if (n.category) {
     const s = categoryStyle(n.category);
     if (s) return s;

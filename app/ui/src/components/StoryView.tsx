@@ -401,12 +401,13 @@ export function StoryView({
       <p className="story-text">
         <strong>
           <StoryText
-            text={endHeading({ kind: advanced ? story.end.kind : plainKind(story.end.kind, t.direction), title: advanced ? story.end.title : story.end.plain })}
+            text={endHeading({ kind: advanced ? story.end.kind : plainKind(story.end.kind, t.direction), title: advanced ? story.end.title : story.end.plain.replace(/(\(step limit reached); the money [^)]+\)$/, "$1)") })}
           />
         </strong>
       </p>
       <p className="story-end-amount">
-        <Amount units={story.end.amount} asset={story.end.asset} /> {story.end.share !== null && <span className="muted">· {story.end.share} of the traced amount</span>}
+        <Amount units={story.end.place?.amount ?? story.end.amount} asset={story.end.asset} />{" "}
+        {(story.end.place?.share ?? story.end.share) !== null && <span className="muted">· {story.end.place?.share ?? story.end.share} of the traced amount</span>}
       </p>
       {limitWhy && (
         <details className="fold small muted story-end-limit">
@@ -416,11 +417,12 @@ export function StoryView({
       )}
       {size && <p className="small muted story-end-size">{size}</p>}
       {story.end.place && (
-        // One of several leads at this address: what they are together (the share the
-        // answer and the "Route to" list say for the place).
+        // One of several leads at this address: above, what they are together (the share the answer and the
+        // "Route to" list say for the place); here, the one the route below follows.
         <p className="small muted story-end-place">
-          One of {story.end.place.count} {t.chain === "bitcoin" ? "coins" : "leads"} at this address: together{" "}
-          <Amount units={story.end.place.amount} asset={story.end.asset} />, {story.end.place.share} of the traced amount.
+          In {story.end.place.count} {t.chain === "bitcoin" ? "coins" : "leads"} at this address. This route is one of them:{" "}
+          <Amount units={story.end.amount} asset={story.end.asset} />
+          {story.end.share !== null && <>, {story.end.share}</>}.
         </p>
       )}
       {saysConfidence(lead) && (
@@ -629,14 +631,14 @@ export function StoryView({
                     {formatShare(answer.way.equiv, answer.total)}
                   </span>
                   <span className="story-outcome-text">
+                    <strong>
+                      <StoryText text={wayLabel(answer.way)} />
+                    </strong>
                     {answer.way.category && (
                       <span className="tag story-outcome-tag">
                         Label: {categoryName(answer.way.category)}
                       </span>
                     )}
-                    <strong>
-                      <StoryText text={wayLabel(answer.way)} />
-                    </strong>
                   </span>
                 </button>
               </li>
@@ -661,6 +663,9 @@ export function StoryView({
                     {formatShare(o.equiv, answer.total)}
                   </span>
                   <span className="story-outcome-text">
+                    <strong>
+                      <StoryText text={o.label} />
+                    </strong>
                     {o.named?.category && (
                       // The labelled stop the headline leads with, in its label's colour; the
                       // words beside it say what the colour stands for (ADR-0068).
@@ -668,10 +673,8 @@ export function StoryView({
                         Label: {categoryName(o.named.category)}
                       </span>
                     )}
-                    <strong>
-                      <StoryText text={o.label} />
-                    </strong>
-                    {outcomeNames(t, o, advanced) && (
+                    {/* Why the trace stopped is said once: by the line with the button under the list where it is this limit. */}
+                    {outcomeNames(t, o, advanced) && !(further && !advanced && o.group === "open" && o.plainNames.every((n) => /^We stopped here after/.test(n))) && (
                       <span className="muted small story-outcome-names" title={(advanced ? o.names : o.plainNames).join("; ")}>
                         {" · "}
                         <StoryText text={outcomeNames(t, o, advanced)!} />
@@ -694,7 +697,6 @@ export function StoryView({
         </ul>
         {further && (
           <div className="story-further">
-            <p>{further.line}</p>
             {isMock ? (
               <button type="button" className="btn" disabled title="The demo holds recorded traces: in the app this traces again">
                 {further.label} (not in the demo)
@@ -706,6 +708,8 @@ export function StoryView({
                 {further.label}
               </a>
             )}
+            {/* Under the button: on a short window the words filled the view and the button was cut in half. */}
+            <p>{further.line}</p>
           </div>
         )}
         {back && <BackwardSummaryBox summary={back} />}

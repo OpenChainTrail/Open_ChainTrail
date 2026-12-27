@@ -2,7 +2,6 @@
 
 pub mod change;
 pub mod change_card;
-pub mod cluster;
 pub mod coinjoin;
 pub mod company_key;
 pub mod connect;
@@ -18,7 +17,6 @@ pub mod swap_vault;
 pub use change::{
     ChangeGuess, ChangeSignal, ChangeVote, change_votes, combine_votes, detect_change,
 };
-pub use cluster::{Clusters, MergeEvidence};
 pub use coinjoin::{CoinJoinInfo, CoinJoinKind, detect_coinjoin};
 pub use deposit::{DepositForwarding, deposit_forwarding};
 pub use dormancy::{Dormancy, dormancy};

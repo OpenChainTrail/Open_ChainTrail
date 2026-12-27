@@ -118,7 +118,9 @@ export type Block =
   | {
       kind: "table";
       /** `strong`: a cell's first line is its name, the lines under it say more about it. */
-      columns: { title: string; width: number; mono?: boolean; right?: boolean; strong?: boolean }[];
+      /** `under` (the last column only): on paper its cell is a line under the row, across the page, not a
+       * narrow column; the web page and the workbook have the room for a column. */
+      columns: { title: string; width: number; mono?: boolean; right?: boolean; strong?: boolean; under?: boolean }[];
       rows: string[][];
     }
   /** The investigator's own words: boxed, and labelled as theirs. */
@@ -619,7 +621,15 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   // In a case report it stands beside the trace's answer, on the first pages.
   if (!ctx.answered) out.push(...freezeRouteBlocks(t, ctx.freeze));
   out.push(...busyStartBlocks(t));
-  if (!ctx.answered) out.push(...answerBlocks(t, { level: 2, text: "The answer" }, true, past));
+  if (!ctx.answered) {
+    // That a service may stand on the way is said with the answer, on its page: its own part, with the reasons,
+    // can come a page later.
+    const answer = answerBlocks(t, { level: 2, text: "The answer" }, true, past);
+    const at = answer.findIndex((b) => b.kind === "callout") + 1;
+    const onTheWay = payoutChainBlocks(t).filter((b) => b.kind === "text" && b.style === "warn");
+    const rest = answer.slice(at).map((b): Block => (b.kind === "bars" && onTheWay.length > 0 ? { ...b, flow: true } : b));
+    out.push(...answer.slice(0, at), ...onTheWay, ...rest);
+  }
   // The look one step past a sweep is a lead beside the answer: after it, never before it.
   out.push(...lookBlocks(ctx.look));
   out.push(...payoutChainBlocks(t));

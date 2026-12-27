@@ -29,7 +29,7 @@ ChainTrail **fetches on demand** and **analyses locally**, caching what it fetch
 ┌────────────────────────────────────────────────▼──────────────────────────────────────────────────┐
 │ ct-service     AppService: one method per UI command; case files, settings, Verify facts           │
 │ ct-trace       the trace engines (Bitcoin, account chains), reports, graphs, rules for "Why?"      │
-│ ct-heuristics  pure heuristics: CoinJoin, change, service shapes, deposit addresses, clusters      │
+│ ct-heuristics  pure heuristics: CoinJoin, change, service shapes, deposit addresses, links         │
 │ ct-labels      label packs, index, OFAC importer          ct-store   SQLite cache of chain data    │
 │ ct-providers   adapters for each data source              ct-core    domain types, no I/O          │
 └───────────────────────────────────────────────▲───────────────────────────────────────────────────┘
@@ -70,7 +70,7 @@ enough below the chain tip that it cannot be reorganised away is kept for good (
 Ethereum 64, Tron 20); data nearer the tip expires.
 
 **`ct-heuristics`** is pure functions over `ct-core` types: CoinJoin detection, change detection,
-transaction shapes (sweeps, batch payouts), busy wallets, deposit addresses, clusters. Each returns a
+transaction shapes (sweeps, batch payouts), busy wallets, deposit addresses, links between wallets. Each returns a
 scored inference with its evidence. Thresholds are named constants next to their tests, and must match
 TRACING.md.
 
@@ -134,7 +134,7 @@ and its writers). `?mock=1` runs the UI on recorded fixtures with no network.
 ## The rules, file by file
 
 In `ct-heuristics/src`, on Bitcoin (`btc/`): `coinjoin.rs` mixing transactions; `change.rs` which output came back to the sender, by the
-payment alone, and `change_card.rs` by what its addresses did before and after (ADR-0123); `cluster.rs` addresses spent together;
+payment alone, and `change_card.rs` by what its addresses did before and after (ADR-0123);
 `shape.rs` sweeps and batch payouts; `service.rs` wallets as busy as a service's; `deposit.rs` addresses that only forward to a service (ADR-0045); `payout_chain.rs` a
 run of payouts that may be a service's (ADR-0098); `split.rs` a round share of a crime's money (ADR-0144); `lightning.rs` the closing of a
 Lightning channel; `dormancy.rs` long-held coins gathered by their owner, which are no deposit sweep. On every chain: `lookalike.rs` addresses made to look like another (ADR-0059);
@@ -179,9 +179,12 @@ Two transaction models, one graph.
 Both become flows in the trace graph:
 
 ```
-Flow { from: Node, to: Node, asset, amount, tx, time, claim }
-Node = Address | Cluster (inferred same owner) | Entity (labelled service)
+Node = Address | Transaction (such as a CoinJoin) | NoAddress    + name, category and confidence where one is known, and its lead
+Edge { source: Node, target: Node, txid, step, time, amount, role }
 ```
+
+Points are never merged into one owner: that two addresses may be one wallet's is said in words, with its evidence. How a name or an
+end is known (a claim) is on the labels and the leads, not on the lines, which are payments read from the chain.
 
 ### Claims: facts, inferences, attributions
 

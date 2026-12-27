@@ -13,6 +13,9 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
+- Where no exchange is named, the answer says whom to tell and what to send; an end the trace did not follow carries no mark of certainty.
+- A paste that is no address or transaction id is told what is wrong with it ("63 characters, an id has 64"), and the trace form asks for
+  the free Ethereum key as soon as that network is chosen.
 - A payment to an address with more movements than a trace reads is followed on where the money had left it again within those it reads; before,
   the trace stopped there (ADR-0157).
 - Going backward, the answer names the source first again (an exchange, a sanctioned group) where a crime's address lies on the way.
@@ -216,6 +219,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A label you added yourself can be removed again, and labels that say the same are shown as one line.
 
 **Reports**
+- In the full report's table of transfers, what a transfer is stands on a line under it, not in a narrow column; long amounts stay whole.
 - A case report says what is still at the addresses paid and whether they are frozen, as a single trace's report does (ADR-0084).
 - The short report always names whom to ask for records in a table, and a name a check could not confirm is said beside the check.
 - Your own notes stay out of a case report unless you tick them, and a report's graph carries the same signs as the app's.
@@ -262,6 +266,9 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - PDF reports are tagged for a screen reader: headings, lists, tables and pictures are read in order (ADR-0014).
 
 **Views**
+- "Show every route" on a very wide trace draws its branches in blocks that fit the window, not in one tall column (ADR-0116).
+- Busy wallets and likely services have a colour each; an address page has Copy beside the address; the start of a trace opens as the start.
+- The glossary explains transaction id (hash), address and gas.
 - Beside the graph of a large trace, "Find and filter" lists every place the money ended: search it, filter it by kind, and tick places to draw their
   routes. A click on a group opens the list on what is in it (ADR-0146).
 - Several points can be hidden, marked or gathered into one at once: drag a box round them with Shift held, or press "Select several" (ADR-0146).

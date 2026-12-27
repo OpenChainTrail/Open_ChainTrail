@@ -1,6 +1,7 @@
 // What the reports and the copied text say about a name's confidence, whom to write to and who asks for money.
 import { describe, expect, it } from "vitest";
 import type { TraceView, Verification } from "../api/types";
+import ethSeveral from "../../fixtures/synthetic-eth_trace_several.json";
 import colonial from "../../fixtures/btc_trace_colonial.json";
 import silkroad from "../../fixtures/btc_trace_silkroad.json";
 import exchange10 from "../../fixtures/eth_trace_exchange10.json";
@@ -108,12 +109,12 @@ describe("whom to tell", () => {
     expect(whoToTell(inPart, "service")).toBeNull();
   });
   it("an end not followed carries no mark of how sure it is", () => {
-    const inPart = toTrace(colonial as never);
-    const ends = inPart.leads.filter((l) => l.kind.kind === "unexplored" && l.claim.kind === "fact");
+    const several = toTrace(ethSeveral as never);
+    const ends = several.leads.filter((l) => l.kind.kind === "unexplored" && l.claim.kind === "fact");
     expect(ends.length).toBeGreaterThan(0);
     for (const l of ends) {
       expect(saysConfidence(l)).toBe(false);
-      expect(leadMarks(inPart, l).join(" ")).not.toMatch(/Certain|On-chain fact/);
+      expect(leadMarks(several, l).join(" ")).not.toMatch(/Certain|On-chain fact/);
     }
   });
 });

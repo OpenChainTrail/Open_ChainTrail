@@ -296,7 +296,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
       <form className="trace-form" onSubmit={submit} aria-label="Trace settings" ref={formEl}>
         <ChainSwitch chain={chain} />
         <label className="field">
-          <span>Transaction hash</span>
+          <span>Transaction id (hash)</span>
           <input
             name="hash"
             data-field="hash"
@@ -534,7 +534,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
                   <KeySetup which="alchemy" title={`${CHAIN_NAMES[chain]} needs one free key first, about three minutes`} />
                 )}
                 <p>
-                  Enter a transaction hash, then choose the transfer to follow. To see what an answer looks like, <a href={href({ page: "home" })}>examples</a> are on the start page.
+                  Enter a transaction id (hash), then choose the transfer to follow. To see what an answer looks like, <a href={href({ page: "home" })}>examples</a> are on the start page.
                 </p>
                 <details className="fold">
                   <summary>How it works</summary>

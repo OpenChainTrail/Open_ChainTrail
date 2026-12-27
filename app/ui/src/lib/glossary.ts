@@ -209,6 +209,23 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     words: ["leads", "lead"],
   },
   {
+    id: "transaction-id",
+    term: "Transaction id (hash)",
+    group: "trace",
+    short: "The one name every payment on a blockchain has: a long row of digits and the letters a to f. Your wallet or exchange shows it beside the payment, as “transaction id”, “hash” or “TXID”.",
+    long: ["It names the payment, not a person, and anyone can look it up."],
+    see: ["address"],
+    words: ["transaction hash", "txid"],
+  },
+  {
+    id: "address",
+    term: "Address",
+    group: "trace",
+    short: "Where money on a blockchain is paid to and from, like an account number without a name. One person or company can have thousands.",
+    see: ["transaction-id"],
+    words: ["wallet address"],
+  },
+  {
     id: "endpoint",
     term: "Endpoint",
     group: "trace",
@@ -510,6 +527,14 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   },
 
   // ---- account chains -------------------------------------------------------------------
+  {
+    id: "gas",
+    term: "Gas (network fee)",
+    group: "account",
+    short: "What a payment costs on Ethereum and networks like it, paid in ether to the network, not to whoever receives the money. On Tron it is energy and bandwidth, or TRX.",
+    long: ["It says nothing about where the money went. A wallet that holds only tokens needs a little ether or TRX from somebody before it can pay them on."],
+    words: ["gas", "network fee"],
+  },
   {
     id: "account-chain",
     term: "Account chains",

@@ -119,7 +119,7 @@ export function MoreAccountPayments({
       {rows.map((r, i) => (
         <li key={i} className="more-payment">
           <label className="field">
-            <span>Payment {i + 2}: transaction hash</span>
+            <span>Payment {i + 2}: transaction id (hash)</span>
             <input
               name="txid"
               data-field={`more-${i}`}

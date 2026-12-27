@@ -101,6 +101,14 @@ export interface MNodeLead {
   others: number[];
   /** It is a contract no label names (`isPlainContract`). */
   contract?: boolean;
+  /** It is a busy wallet nobody has named, which need not be a service (`isBusyOnly`). */
+  busy?: boolean;
+}
+
+/** What a point's lead is beyond its kind: a contract, or a busy wallet, that nobody has named. */
+function endMarks(l: MLead | undefined): Pick<MNodeLead, "contract" | "busy"> {
+  if (!l || l.kind.kind !== "endpoint") return {};
+  return isPlainContract(l) ? { contract: true } : isBusyOnly(l) ? { busy: true } : {};
 }
 
 export interface MSwap {
@@ -550,6 +558,7 @@ function withoutAtStart(lead: MNodeLead | null, leads: MLead[]): MNodeLead | nul
     title: l.title,
     confidence: l.confidence,
     equiv: real.reduce((s, i) => s + leads[i]!.equiv, 0n),
+    ...endMarks(l),
     others: real.filter((i) => i !== main).sort((a, b) => a - b),
   };
 }
@@ -616,6 +625,7 @@ export function fromBtc(view: TraceView): Trace {
             title: leads[n.lead.index]?.title ?? n.lead.title,
             confidence: leads[n.lead.index]?.confidence ?? n.lead.confidence,
             equiv: big(n.lead.amount),
+            ...endMarks(leads[n.lead.index]),
             others: n.lead.others,
           }
         : null,
@@ -1105,7 +1115,7 @@ export function fromAccount(view: AccountTraceView): Trace {
     const n = nodeFor(l.address, l.asset);
     n.leadAmount += l.amount;
     n.hop = Math.min(n.hop, l.hops);
-    const plain = isPlainContract(l) ? { contract: true } : {};
+    const plain = endMarks(l);
     if (named(l) && !credited(l)) {
       n.entity = l.title;
       n.category = l.category;

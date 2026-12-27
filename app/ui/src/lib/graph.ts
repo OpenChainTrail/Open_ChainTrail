@@ -62,6 +62,7 @@ export const NODE_SHAPES: Record<NodeStyleKey, string> = {
   contract: "round-rectangle",
   service: "round-rectangle",
   unidentified: "round-rectangle",
+  busy: "round-rectangle",
   at_rest: "ellipse",
   unexplored: "ellipse",
   transaction: "round-tag",
@@ -1105,7 +1106,8 @@ function stackName(members: readonly MNode[], key: NodeStyleKey): string {
   const n = members.length;
   const first = members[0]!;
   if (first.entity && first.category !== "unknown_service") return `${n} × ${clipName(shortLabel(first.entity))}`;
-  if (key === "unidentified") return members.every((m) => m.label.startsWith("Likely service")) ? `${n} likely services` : members.every((m) => m.label.startsWith("Busy wallet")) ? `${n} busy wallets` : `${n} unidentified services`;
+  if (key === "unidentified") return members.every((m) => m.label.startsWith("Likely service")) ? `${n} likely services` : `${n} unidentified services`;
+  if (key === "busy") return `${n} busy wallets`;
   if (key === "unexplored") return `${n} not followed`;
   if (key === "at_rest") return `${n} with funds at rest`;
   return `${n}: ${NODE_STYLES[key].name.toLowerCase()}`;

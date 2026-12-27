@@ -6,7 +6,7 @@ import { call } from "../api/client";
 import type { AccountChain, AccountSummaryView, AddressTransferView, AssetView, TokenBalanceView } from "../api/types";
 import { AccountWho, AssetTag, OtherEvmChains, transferKindHelp, transferKindName } from "../components/account";
 import { SourceLine } from "../components/Advanced";
-import { Amount, ErrorBox, Id, Loading, useLoad } from "../components/bits";
+import { Amount, CopyButton, ErrorBox, Loading, useLoad } from "../components/bits";
 import { DepositCodeNote } from "../components/DepositCode";
 import { FreezeLists } from "../components/FreezeLists";
 import { FreezeRouteNote } from "../components/FreezeRoute";
@@ -245,9 +245,12 @@ export function AccountAddressView({ chain, address, own = false }: { chain: Acc
       <div className="page-inner">
         <header style={{ display: "grid", gap: 6 }}>
           <p className="muted small">{CHAIN_NAMES[chain]} address</p>
-          <h1 className="mono" style={{ fontSize: "var(--text-xl)", overflowWrap: "anywhere" }}>
-            {shown}
-          </h1>
+          <div className="page-id">
+            <h1 className="mono" style={{ fontSize: "var(--text-xl)", overflowWrap: "anywhere" }}>
+              {shown}
+            </h1>
+            <CopyButton text={shown} />
+          </div>
           <OtherEvmChains chain={chain} address={shown} />
         </header>
         {/* From the label data in the program: there at once, before anything is asked of the chain. */}
@@ -367,9 +370,6 @@ export function AccountAddressView({ chain, address, own = false }: { chain: Acc
               )}
               {!next && rows.length > 0 && <p className="small muted" style={{ marginTop: 8 }}>That is all of its activity.</p>}
             </section>
-            <p className="small muted">
-              <Id value={shown} copy />
-            </p>
             <SourceLine chain={chain} loaded={data} />
           </>
         )}

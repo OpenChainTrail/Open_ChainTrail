@@ -2315,9 +2315,9 @@ Each case file quotes the document and states exactly what is and is not verifie
   points (they are still read and checked inside traces), or Bitcoin address counts below what
   the verifier can bound (it checks only that a recorded count is not above both hosts'). The
   account golden cases keep the address checks live.
-- **On-demand analysis:** clusters are built from what the trace touched, not from the
-  whole chain, so they can be smaller than the true wallet. This under-merges (safe)
-  rather than over-merges (dangerous).
+- **On-demand analysis:** which addresses are one wallet's is judged from the payments that were
+  read, not from the whole chain, so a wallet can look smaller than it is. This under-merges
+  (safe) rather than over-merges (dangerous).
 
 ## Measured error rates
 

@@ -41,6 +41,8 @@
   --n-contract: #5f5c00;
   --n-service: #4d6b7f;
   --n-unidentified: #3f4a63;
+  /* A busy wallet need not be a service: beside "likely services" in one slate the two bars read as one. */
+  --n-busy: #523018;
   --n-at_rest: #2d6e8e;
   /* At least 3:1 on the paper and every surface (WCAG 1.4.11, ADR-0082): "not followed" is
      often the largest share, never the faintest thing on screen. */
@@ -111,6 +113,7 @@
     --n-contract: #d4d062;
     --n-service: #8aa7bb;
     --n-unidentified: #a4a8c0;
+    --n-busy: #e8c8a8;
     --n-at_rest: #6fb0d2;
     --n-unexplored: #6b7c8b;
     --n-transaction: #a58bd6;
@@ -158,6 +161,7 @@
   --n-contract: #d4d062;
   --n-service: #8aa7bb;
   --n-unidentified: #a4a8c0;
+  --n-busy: #e8c8a8;
   --n-at_rest: #6fb0d2;
   --n-unexplored: #6b7c8b;
   --n-transaction: #a58bd6;

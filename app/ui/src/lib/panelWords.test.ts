@@ -28,7 +28,7 @@ describe("the panel's words", () => {
     expect(mostlyCertain(colonial)).toBe(">99.99%");
     expect(sharesNote(colonial)).toMatch(/^>99\.99% of what the ends got is certain/);
     // The Story says the same beside its answer.
-    expect(sharesLine(colonial, false)).toBe("Mixed money: >99.99% is certain, the rest are estimated shares");
+    expect(sharesLine(colonial, false)).toBe("Mixed money: >99.99% of the amount is certain, the rest is an estimated share");
     expect(sharesLine(t, false)).toBe("The money was mixed: amounts are estimates");
     expect(mostlyCertain(t)).toBeNull();
     expect(sameplaceWords(t, 40, false)).toBe("40 coins");

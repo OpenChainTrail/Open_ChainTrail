@@ -366,12 +366,13 @@ export function outcomeColour(t: Trace, o: Outcome): string {
       return categoryColor("mixer");
     case "origin":
       return originColour(t);
-    // A contract and a busy wallet are two outcomes: each has its own colour.
+    // A contract, a busy wallet and a likely service are three outcomes: each has its own colour.
     case "contract":
       return "var(--n-contract)";
+    case "busy":
+      return "var(--n-busy)";
     case "flagged":
-    case "service":
-    case "busy": {
+    case "service": {
       const cats = new Set(o.leads.map((i) => t.leads[i]!.category ?? "unknown_service"));
       return cats.size === 1 ? categoryColor([...cats][0]!) : categoryColor(o.group === "flagged" ? "scam" : "unknown_service");
     }
