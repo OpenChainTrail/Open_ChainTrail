@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
 as_of = "2026-12-27"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 2,728 addresses of 93 services."
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 2,971 addresses of 93 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -4905,4 +4905,331 @@ ethereum = [
     "0x56349b759767b60ce24eeaa3730a3e8707b59e0f",
     "0x78d45aa460af92fa388b25bd97c55420cf650f19",
     "0xf34b14de6005db81d58118d2fbb47fa3cca40b50",
+]
+
+[[group]]
+entity = "HitBTC"
+role = "hot wallet"
+note = "One address sent each of them the very same small sum of ether as five or more other addresses within minutes, and two or more of those already carry this exchange's name. That sign was right 364 of 366 times on wallets not used to make it. A second sign beside it: coins moved directly between each of them and other wallets that carry the exchange's name. They took coins in from many people and paid many others. The newest payments, read on 2026-12-27, fit that; they run from 2017-10-05 to 2019-05-07."
+ethereum = [
+    "0x034019deb11329efddb22662590dd89b693e4d3c",
+    "0x03749666a817cc15e8d0a3219ec5b9fe1615b9d1",
+    "0x063f541776912ef179e0cfaf2731eb62fe69b97c",
+    "0x1a71e403e992d2bda7accfed24aecbec85367a46",
+    "0x34a238abf3d604eeecac6bc9c34ce46c5b2b76b6",
+    "0x4991be640aac42f76cd98ccb8d23861907ae3198",
+    "0x4b85a29b91a27f85ecb3eef92c0a58d3e0ae45b2",
+    "0x4d87d066b9aceeb25a937a2a4bc3b779619aa56c",
+    "0x6bb0d2b2687b0f52031436cbec8ba1f51d0bba99",
+    "0xa49e44aa6f7c1752e95e6de0f2043df04bb3f632",
+    "0xa8245d293e2071d03ffa4813aede27ad94d2919e",
+    "0xaf1f79cb18913a2d2675df1df78d1c612c986940",
+    "0xbe5a79a0e58bd6bea95524161e640b5b16f29646",
+    "0xdccd4b2a0cbf725890d8d73be52776be72b3ddf0",
+    "0xdfe5ed9711d1b2bfc7ddf7f1b8783cb66ac79833",
+    "0xe7db2bbff8950bd86bfabea1200d718d6b0d41be",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "wallet for one coin"
+note = "One address sent each of them the very same small sum of ether as five or more other addresses within minutes, and two or more of those already carry this exchange's name. That sign was right 364 of 366 times on wallets not used to make it. A second sign beside it: coins moved directly between each of them and other wallets that carry the exchange's name. Most hold mainly one coin, which comes in from and goes out to many addresses; some of those are customers' addresses at other exchanges. The newest payments, read on 2026-12-27, fit that; they run from 2025-05-09 to 2026-12-27."
+ethereum = [
+    "0x01e371b2ad92adf90254df20eb73f68015e9a000",
+    "0x03ec83dd11f7f598ab09e19708fc7d3079e0bb96",
+    "0x07440638d052809a5644f59ec76e556843ceedf0",
+    "0x0d384f199da04a283ce9245467245db9c6f787e9",
+    "0x0f2a7187bb37280c4a3359635afb20b9d49fae96",
+    "0x122e3fdfd17aa48c00e999bbc5233d3590cf56eb",
+    "0x1261170af8b4b0de11e87dbf5df23898daf2daa7",
+    "0x128a5d9523a9bbb5d7823cd515606b236af58341",
+    "0x14b4aa2bc128ff82c737f456f000a18a85c4e580",
+    "0x1f0f1961a10ff6c909fa8cdacc59dc4265c03d94",
+    "0x25f1c202d1554673e36d4e40862ac7eec1db7bb1",
+    "0x2b9e1fc35de558276c5b031239efb235391a6cdf",
+    "0x2dc442ad04a20bd6076ce3a5780ce53d596818ef",
+    "0x34a15dd058856e398295869dfc17a76ad50dea01",
+    "0x34af3f4d99ba94fa29b6fe4865a7dd352ce9debd",
+    "0x3d64cd22062693806a80a6f7c042d7a95904a7df",
+    "0x3e2cf8cf86b7a03c74ca61bc921c6f154a2aad93",
+    "0x4830b65debd9906e79c2f7224ba8530fcd350eae",
+    "0x4c78001f3ccc85b7756e3d4962bd4aa1abf45d03",
+    "0x4d0aef290ebcef838a189f516dad8d41b598a994",
+    "0x4ec8b0c13d155ce9b2a8d3fa3c0fb9bb4c6f93f2",
+    "0x505b7446e765647cb1043b11ce1ae6cf05461c9f",
+    "0x5066c4a6c5a55c743fc86827379328e7266bb3d1",
+    "0x522cb0f1bf915d30aaf20871c5be4d95f7c65f63",
+    "0x547a9315de53fafae28b6f626c3f4969fdc25e99",
+    "0x5695cd7a6a8f9f3751872931dbce6155f2e44b8b",
+    "0x58dfca9df97c6d455804d23f44a090c0e6002681",
+    "0x5ad8cf916016a641297b5e2d86f3b3bfa75c816c",
+    "0x5e5e9b6b3bbbd2d17a5a7492dba342858b5496dd",
+    "0x61253cda652eed197dc5ea4a6bd0797578c369de",
+    "0x6188dba3867506e5977e264a648f5f08386a3d79",
+    "0x673aa1221add733ef507a3c4f1ef6295a029b03a",
+    "0x70958ed17f1f0ed52990d5b9e098f1ccf348891b",
+    "0x71e3b829814431104aabd70d7d0908c5f3e68091",
+    "0x71f811eff218c971f8ccbf9352b2fdcb1695bc7c",
+    "0x7265d83982f29f052ad2a36e1177fa930ac5c1ad",
+    "0x741c7a2f9a1d6c583c1463f3a190f38e9354d804",
+    "0x758b528ee9330f04883effbbf46fbdf8fd232cdb",
+    "0x77247e0128446a9c4aa7137319b934cd07083859",
+    "0x77fda294cd887106927e1792761971df3c2e937f",
+    "0x82ef83646cf7aca8832fc825736fbca7a69e4ff9",
+    "0x860dfbd1d51d3e0f15c3716715362029ad250da5",
+    "0x86505d3d92c88fa16e518dba5a86e1ff0cf3b82e",
+    "0x89ff21e85c91164831e3e96adf0cbb6a6db59e85",
+    "0x8aaa2a7f96a91384544d7f6ed1ababef20dbaaf6",
+    "0x8b0f78d3bff5242b41cbc621d83413c2be562d4b",
+    "0x8b63cbe5aaf566841f818674f9eb4564184f02fc",
+    "0x8e01d5b0c9fabf40e7913d3747245003d7395344",
+    "0x92e94e7bf87c9e4a4947a7de1c5fcaa6293d736f",
+    "0x9368647f160d29e9e800fe758772aec5c22b5fb9",
+    "0x96c0034e1bbf3a57ac376fec5e7d2dfa62533088",
+    "0x9926451749cad295403fae44dda2f4e94c13cb15",
+    "0x9d0b0247933ed0117eacce8841f8e26edd65e922",
+    "0xa1e813f81c83c8d687ad846e7ccec570f1da0e78",
+    "0xa59e4ca7f9b74597f0191431b522fcdd11cfdaad",
+    "0xa6506128efb10582e8563568a65b610cda7eb71c",
+    "0xa7115a5df636acbb5f70336a238be0d237278a03",
+    "0xa7f0b38e142063cedb8e96b66f755f17c62a1235",
+    "0xa8430d65e6a31d519806923cfb33a73f0800baac",
+    "0xb51136a2a6ff3e8daff5bc394d24bad0162218da",
+    "0xb615ba1e7bbb73170dcc8631a47dc868c748aecd",
+    "0xb74e006f074143b21c55826d3b4e781ad8af0c9d",
+    "0xb7af94a0b575bbbfbdae7aded27d89b87487f057",
+    "0xb9771cae06a6d2fc0cad0adac66828958f270bf0",
+    "0xbd97fdc65a62f4d80e93e405c5abc1478435b4ba",
+    "0xc10c52fa8f7432ef0fa45cf05da499bbe44d3115",
+    "0xc45e791c1863e6235704d13a215356cb743e45f7",
+    "0xc73678b320f8f51b374cafc3c90a42b20efa1707",
+    "0xc94ffb020a5b790ae9665176ec71066e222d4e05",
+    "0xcd6d1cd7c687b089a7859df232310e624a420cfc",
+    "0xcea9cd2b930d4dad1c60b7e9d4b9687c2499b24b",
+    "0xd472db95218008ef4815bc5cf70ff179300a83b3",
+    "0xd4dbc2762f98735b2b2d54cb477bd77c58c965ee",
+    "0xd8e2ea23a769db015613a7db42b717da7590ac3e",
+    "0xdd9bd550a3f41026c1a90650911ed007aed4b051",
+    "0xe2e4e1bce33090ba092c3b3ef7c4073d4e09e1bd",
+    "0xe37cbcea764939dac47ec01408c614ca905d102e",
+    "0xe3b9fa26f1f8480e495b25b0c0e4ec4e58c19c98",
+    "0xe4f952ffcaa1fb8e70a70290e666b0bf1f055b90",
+    "0xe50ac4a5eed59dfac75218cdc41dc3b7555eba76",
+    "0xe7d573acc465e7cb7bb355df3dd4d95ec1986998",
+    "0xe7fdc275b2587abe6bfd6c5f754c877eacffcfcc",
+    "0xe81bcb38581fd07e7d65ed8c777f7109e9f73ba9",
+    "0xe9f99ab805da03915f6197e4b0ed9f19285904e8",
+    "0xf0003fd59900c730c818d887f1412598b5d50084",
+    "0xf05b5ffd0c2996f2279513dc4be8170bb727e08b",
+    "0xf65c3f8d0079938d799f79f90cd9c4f9e851c1db",
+    "0xf8d06ba92212d2498160cf73bf7f36101905b0eb",
+    "0xfc359641b3815cdcb658874f63b1d34312f25d15",
+    "0xfc659eaaf1aea9eda50ef72cb6f1b6b61db70e0b",
+    "0xff2fa4b9f996bbbde789deed663f0e9f0be87376",
+    "0xff74d48b7fa823edd87d1766e4bce30e52683fef",
+]
+
+[[group]]
+entity = "OKX"
+role = "customer deposit address"
+note = "One address sent each of them the very same small sum of ether as five or more other addresses within minutes, and two or more of those already carry this exchange's name. That sign was right 364 of 366 times on wallets not used to make it. A second sign beside it: coins moved directly between each of them and other wallets that carry the exchange's name. Nearly everything they send goes to OKX's wallets, so they are customers' deposit addresses there. The newest payments, read on 2026-12-27, fit that; they run from 2018-05-12 to 2026-11-17."
+ethereum = [
+    "0x00a2f3a409790ce00042f3742353087f752dc83c",
+    "0x00aba35416d9c6316e6c9f2b3303d848115949f2",
+    "0x035ff42163f1c986cca016247cb7bad49fb03856",
+    "0x105ad6ba46006f505f29aca6d3b39590c5992fab",
+    "0x1b5864702f8eb32cd534fc452d5cdb3f72efa9bd",
+    "0x1d5ea676b072640da6d4ae09f7d537fd0e45f5b0",
+    "0x1d623ef9683ba3490eab6c5541d6125341cc7b5e",
+    "0x1dedf3f5c6acfbf5ae8dac744cdbdeebaf100d7e",
+    "0x2af2ce1871eb4ad7e8af26ad706acc6cbe4ac940",
+    "0x2ec4ef741d5247ecd92dc5e9db4974cc8dc05d9b",
+    "0x30f8277b743f1026df0fdc7048f707fdd621f3cc",
+    "0x31b5a3ebba732fef7772ecd7f8ed8bc8c6a3fe16",
+    "0x35075a33e078151328832850905fcd9d900cfaf8",
+    "0x35a407ac6b226bb33c9f1bcc0cde5dc4d9f7216e",
+    "0x3a70f856760d86b364a4c8c98de12d60568fe0bd",
+    "0x3cd6f682e7f85e715c89b6925c120a5da75b521d",
+    "0x3d4f6822f55be3f77d1094405be8cd3280a3ad96",
+    "0x411cdc30e21ff94c37d122ccb3164627b98b080b",
+    "0x43255ecee35155009fe40a6c93a14598af872c5f",
+    "0x489ee40407b214978d7ada7310e2a6f7ab874a5e",
+    "0x4e6184cc7aec48ffc84e6334ccbce7294e4e6a7d",
+    "0x51fc12ea42f8be47e81fc821777328f3a7943e79",
+    "0x52d4481935b9642e308fa93933da540731040927",
+    "0x55bb91a2ac7fbf8170cd3d0e21448661c838db85",
+    "0x563a9f2843667dbff645cead1ac1fdf012cb662d",
+    "0x592562c1b06c77bca804b00678de776beec26e12",
+    "0x5d8f56840f4a1e68cf539682f7b7e1e91f563a61",
+    "0x648a0bedb74b5dfcb23cbcb0ad033bec58175d46",
+    "0x674cb9b3c6b2f7e289ee829816d42e4325816168",
+    "0x6a0dbfd39604327c781cd117506c4bda69e01cd2",
+    "0x6c372e234c359103c1cffa25af8f9ef77fe466a6",
+    "0x6f966fc7f3fcd18416be3a178e705c6f60a83b8c",
+    "0x72490db96e1b1e3bdf504feb7dabf98c26e91a67",
+    "0x74acabe2e89ac7739fc8375ba14578768a07fe7b",
+    "0x7671809eb2dbc2ea470b03790c78382aedabbebc",
+    "0x81e027275cc9c982be5bf5039f5b799ecdc12325",
+    "0x833dc8cb90db992bc45c0c1bce742d46b7ef52f4",
+    "0x838d49b451c0b87a737f12a32335d6749565e833",
+    "0x852fcbcf0a59a6201ef888213c24d97ca4ac0617",
+    "0x8c6f88a6c86f8fcda1299dc5ce5aff3bf388ce8f",
+    "0x929899159a60f0a3aa8cfec3ba798ff1916a661f",
+    "0x938423a249d20422697918879a09a816ba0020a8",
+    "0x96aa4247c30c3069dc9886b306aff0c89c54ab47",
+    "0x982f156ae0c1c2bf34fd902abd136269e2be28f6",
+    "0x9b12e648b94f6fe3d8323e04ae302102a2d16aa9",
+    "0x9b8c2248ca642a7f89ee76ef8cdf43a32ac07da4",
+    "0xa316bcb93e9c8eb78fca727a1bb57c83a0067baf",
+    "0xa79bbd381cc669620b9253c2ed4e5b43eb0f3f66",
+    "0xa82fb64f777223580cc075ad5b1a6cf73e82f863",
+    "0xab2d7d98d7a1bc4c4755520559fc15e0ffba0264",
+    "0xafbc6fc8e1774c77b7c1ce2192783dc5fd95ec2e",
+    "0xaffc1205762fc9cae39b450f8237995b2aaf9c0c",
+    "0xb53e3b4dcdaea347a3047bd594edda3ad43a5f0a",
+    "0xb55fe17d3c400c803a2e48d9e740be71182df7fe",
+    "0xb67f90c0ce305cea11b8141b8218b592dd1c4438",
+    "0xb68db758d24fa963b528ffc9c4cdc8f141173940",
+    "0xb7038af03adaa25ba38b5e0c5be1ff670b528fe9",
+    "0xba6038c4149111b2e74562aab3cb32bdc2a83048",
+    "0xc4bd407766e2f4dcb286ae8b4e35cb00ec83c8ed",
+    "0xc665c89bf7c293c4264fbb7d09e8d4a85fefd8b4",
+    "0xc6b73c885c3f9ec8032a532536a1ec650fbb924f",
+    "0xc7e4b0c9a629073de5ffd0daaa68c3fa331f7e4e",
+    "0xd0be0aae014c5af1f07893c1adc8ae701a3182b8",
+    "0xd0f7d36fb7f9090d7ebc21204cebf1f06e5c2028",
+    "0xd19b22adf7cae62ec9d9b14dcd2792305fcef145",
+    "0xd596147a91704f9c482ae2bea7afd86e9623a7f3",
+    "0xd8bfe0bd14b7ad45eb877641c97d918b309b87a8",
+    "0xdc38bd9c1ee2186c4f2a8d3784540099ad14cb51",
+    "0xe06fd603b510adcb909a886c0efaa98738ca3370",
+    "0xe47136e470f7e6cc048d8c4a1d108f79cfa47bb2",
+    "0xe5aa207966b57bc3b580f722a01375d687c60dfb",
+    "0xe8ed9a25bbce1246ccd2fd0e261d3f2d85e43733",
+    "0xf6ae1f2b983aef797fdc602687f8a8744c4803de",
+    "0xf9563d601bc5e7172e2d3f881c258d858317619b",
+    "0xfbbb1bbc7c5497f22474d0549938f3d348032d2b",
+    "0xfc3cd6ae02b9dcfc3c467d70b94d118cf32763e8",
+]
+
+[[group]]
+entity = "Kraken"
+role = "hot wallet"
+note = "One address sent each of them the very same small sum of ether as five or more other addresses within minutes, and two or more of those already carry this exchange's name. That sign was right 364 of 366 times on wallets not used to make it. A second sign beside it: coins moved directly between each of them and other wallets that carry the exchange's name. They take coins in from many addresses and pay many others, Kraken's own wallets among them. The newest payments, read on 2026-12-27, fit that; they run from 2025-05-15 to 2026-12-26."
+ethereum = [
+    "0x150e7669581e6f15d2d0f5f713cda433285536d5",
+    "0x17aa2b529571e5fdec77a9ea4281edda072e62f1",
+    "0x1d28b7f6768d267aac52ec0ba5d752d8d44a5f74",
+    "0x2145f0c4a292c2d4bda2802660dc290925419e8a",
+    "0x23a893c1f000b2237bdb5c1c665f5adab0c456bc",
+    "0x2c0388f6824b73fab813e2ee32a0067e2690d654",
+    "0x2e0e6c06419c428bf24d049d297196a724db8768",
+    "0x2ea64114e681c221c6ff5dccb29319b3e22e9824",
+    "0x2fa909ed1e65dbfa1d2b27ef656b5b7a748399be",
+    "0x366612f11e9947ef165c87d724c96e1b920e634b",
+    "0x40a21d03c593ea9ff173f346c81410bbde047bde",
+    "0x444acc06808006ac3a17077795d7b0d742272c5c",
+    "0x474463889fd2e3c2520b7beced993f44b2efafbc",
+    "0x72973f16a85b3cef93e8c8d06c6481b39da16fa3",
+    "0x86c0156d3cf5396915c209ae09e4885b24e0e8c7",
+    "0xa83b11093c858c86321fbc4c20fe82cdbd58e09e",
+    "0xaff8cd6bc289104c6dd2e959f7d0f4324078af1d",
+    "0xb6182ee55fd76538a849f9ef557983e37fbbc0ee",
+    "0xbb30a49234b9d2bac322fcf4c0ebfdcb2cd7578c",
+    "0xca589f7aeb6109128f7996084c4849316a590a2d",
+    "0xd19d65bd0dade178666ff2402d5e365629347a1e",
+    "0xdea4fea160205290c509080e54d16d59bc9e8820",
+    "0xdedb6c21e30fb80722788366af4d1e720a7936ad",
+    "0xe955f55e29d648fe4797bc26e7f188e562622fb8",
+    "0xeb4669b84510eb1b61182fd950a3a12b4c151bbc",
+    "0xf53e8e3b1d2b51b696b5d5575352532c27813152",
+]
+
+[[group]]
+entity = "Bidesk"
+role = "hot wallet"
+note = "One address sent each of them the very same small sum of ether as five or more other addresses within minutes, and two or more of those already carry this exchange's name. That sign was right 364 of 366 times on wallets not used to make it. A second sign beside it: coins moved directly between each of them and other wallets that carry the exchange's name. Most pay and are paid by Bidesk's other wallets; two of them pay hundreds of different addresses. The newest payments, read on 2026-12-27, fit that; they run from 2019-10-07 to 2021-12-20."
+ethereum = [
+    "0x003695854292f93e113118d3e881f0867921c357",
+    "0x036c32930905f3c76de4ee33a4988f8d2ec20b2d",
+    "0x091f8d451746cecd2d4e3e8336b43027d022fde3",
+    "0x14b84a0df7e7b09fcca2fe2cfffa4bdb34e797a9",
+    "0x3c2f06a28b36858de68f7d118a7f3933a385e747",
+    "0x3cf9baea21e75edfcdcba145a05392e05ddaca88",
+    "0x5aba24b4ea33e77a09577173fd8d0b516ac2df4b",
+    "0x6d44d97cc46313e17604c297789768becc56cacd",
+    "0x81b061c84d933ce2ab3978ae398a3db980cafb67",
+    "0x86910a5476b79f22d79bc9d0141ab702d5157e84",
+    "0xaee5b88c6e94fbb9907460d1bc3d36a932b96401",
+    "0xb4d8f6817deb170451358acfe732199a96465be6",
+    "0xcb85fb1d7e5842c250911b5cd9a801d6f38236b9",
+    "0xcfe45b6ec5fc2076ac0339cfb7585ed77b7dffc9",
+    "0xd0ae4fb572dad307e52ca406858cefc9a9b9cdcb",
+    "0xf613c3c9e90b7eee7086a7f4fe319e4ed12427a7",
+]
+
+[[group]]
+entity = "Upbit"
+role = "wallet of the exchange"
+note = "One address sent each of them the very same small sum of ether as five or more other addresses within minutes, and two or more of those already carry this exchange's name. That sign was right 364 of 366 times on wallets not used to make it. A second sign beside it: coins moved directly between each of them and other wallets that carry the exchange's name. At least half of what each sends goes to Upbit's other wallets. The newest payments, read on 2026-12-27, fit that; they run from 2025-12-24 to 2026-12-26."
+ethereum = [
+    "0x43a7015b1dca0465340646ef87cafed6af6b2ce2",
+    "0x5c7ccfee62676173ef833ecac8b6d66ba172b40b",
+    "0xdf28fc45e2deb4ad87be39411369d895ed9e3702",
+    "0xe609f123b81b01ca65c317d7c5f8e45c862c82b7",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet of the exchange"
+note = "One address sent each of them the very same small sum of ether as five or more other addresses within minutes, and two or more of those already carry this exchange's name. That sign was right 364 of 366 times on wallets not used to make it. A second sign beside it: coins moved directly between each of them and other wallets that carry the exchange's name. They are paid by hundreds of addresses and pay HTX's other wallets among others. The newest payments, read on 2026-12-27, fit that; they run from 2023-11-17 to 2026-10-19."
+ethereum = [
+    "0x8c8bb858623952a0e0126abeb09b3891b9c09e4d",
+    "0xc0e6a85fb6e36108a91345a45f4acf731a71fc58",
+]
+
+[[group]]
+entity = "Bidesk"
+role = "customer deposit address"
+note = "One address sent each of them the very same small sum of ether as five or more other addresses within minutes, and two or more of those already carry this exchange's name. That sign was right 364 of 366 times on wallets not used to make it. A second sign beside it: coins moved directly between each of them and other wallets that carry the exchange's name. Most of what they send goes to Bidesk's wallets, so they are customers' deposit addresses there. The newest payments, read on 2026-12-27, fit that; they run from 2019-10-26 to 2021-12-16."
+ethereum = [
+    "0x18ac6ea3f639ea4eab6b2b774412c6cb82f106fe",
+    "0x1c7e6187c3df4e370fa916cdbc58acb34291df2a",
+    "0x4fe30bce488da76971b9fbe48e23aa3c6dda9f2f",
+    "0x5e2b0fc6bdde4e7f4d4819796066b8b98613bccc",
+    "0x606fe1c32735af7a5162bb091f3a94ad449a94cf",
+    "0xc29c315016cf8517e8797fcee2b509e8deb6381e",
+]
+
+[[group]]
+entity = "GMO Coin"
+role = "hot wallet"
+note = "One address sent each of them the very same small sum of ether as five or more other addresses within minutes, and two or more of those already carry this exchange's name. That sign was right 364 of 366 times on wallets not used to make it. A second sign beside it: coins moved directly between each of them and other wallets that carry the exchange's name. They are filled by GMO Coin's wallets and pay hundreds of different addresses. The newest payments, read on 2026-12-27, fit that; they run from 2019-02-08 to 2026-04-26."
+ethereum = [
+    "0x421cea512550d35b868dd8636c9a8713d373d442",
+    "0xbbba1983859ac05cacc453a6ae9a12ce83735b6d",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "wallet of the exchange"
+note = "Opened by a named Bithumb wallet with 6,767 ether on 2024-12-30, opened a group of six wallets with named Bithumb wallets in it, and takes payments from four wallets named Bithumb. Its newest payments, read on 2026-12-27, run from 2026-08-26 to 2026-12-26."
+ethereum = [
+    "0x4c18e3a2e35ad4f324ecd34c88074271d0643edf",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "wallet of the exchange"
+note = "Opened by 0x4c18e3a2e35ad4f324ecd34c88074271d0643edf and takes payments from four wallets named Bithumb. Its newest payments, read on 2026-12-27, run from 2025-03-21 to 2026-12-14."
+ethereum = [
+    "0xe413303117095e9e7057e5b19a7a8ca9d5ae63ff",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "wallet of the exchange"
+note = "It trades JASMY in both directions with 0xc93115d7f25bbb8a4cf964743337d3769af9ac84, named Bithumb, on most days read since July 2025. Its newest payments, read on 2026-12-27, run from 2025-05-07 to 2026-10-17."
+ethereum = [
+    "0x79b37e6355a1d9963ed9fef199dc65c2441e68ed",
 ]
