@@ -605,16 +605,21 @@ export function fromBtc(view: TraceView): Trace {
   const roleOf = (txid: string, role: FlowRole): MRole => (role.role === "change" && splits.has(txid) ? { ...role, split: splits.get(txid)! } : role);
   if (r.direction === "forward")
     for (const i of new Set((view.payout_chains ?? []).flatMap((c) => c.leads))) if (leads[i]) leads[i] = { ...leads[i], pastChain: true };
+  // A busy wallet nobody has named is called that on the graph too, not by the engine's "Likely service" (ADR-0138).
+  const busyName = (n: GraphNode): string | null => {
+    const l = n.lead ? leads[n.lead.index] : undefined;
+    return l && endMarks(l).busy && (n.category === null || n.category === "unknown_service") ? busyTitle(l) : null;
+  };
   const node = (n: GraphNode): MNode => ({
     id: n.id,
     chain: "bitcoin",
     kind: n.kind,
     address: n.address,
     txid: n.txid,
-    label: calledLabel(r.seed, n) ?? n.label,
+    label: calledLabel(r.seed, n) ?? busyName(n) ?? n.label,
     seed: n.seed,
     hop: n.hop,
-    entity: vaultAt(n.address)?.title ?? n.entity,
+    entity: vaultAt(n.address)?.title ?? (busyName(n) ? leads[n.lead!.index]!.title : n.entity),
     category: vaultAt(n.address) ? "bridge" : n.category,
     confidence: n.confidence,
     lead: withoutAtStart(

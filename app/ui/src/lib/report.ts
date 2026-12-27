@@ -830,7 +830,8 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
           amountText(l),
           leadShare(t, l) ?? "not a share",
           saysConfidence(l) ? CONFIDENCE_NAMES[l.confidence] : "–",
-          `${describeClaim(l.claim).kind}; amount ${isAllocated(t, l) ? "allocated" : "on-chain"}`,
+          // At an end not followed only the amount has a basis: "On-chain fact" there read as if the end were known.
+          `${saysConfidence(l) ? `${describeClaim(l.claim).kind}; amount` : "Amount"} ${isAllocated(t, l) ? "allocated" : "on-chain"}`,
         ]),
       });
   }

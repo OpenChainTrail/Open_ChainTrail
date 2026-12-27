@@ -403,7 +403,7 @@ export function StoryView({
       <p className="story-text">
         <strong>
           <StoryText
-            text={endHeading({ kind: advanced ? story.end.kind : plainKind(story.end.kind, t.direction), title: advanced ? story.end.title : story.end.plain.replace(/(\(this trace's limit); the money [^)]+\)$/, "$1)") })}
+            text={endHeading({ kind: advanced ? story.end.kind : plainKind(story.end.kind, t.direction), title: advanced ? story.end.title : story.end.plain.replace(/\(this trace's limit; (the money [^)]+\))$/, "(this trace's limit was reached here; $1") })}
           />
         </strong>
       </p>

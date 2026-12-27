@@ -338,3 +338,61 @@ async fn a_trace_running_while_the_data_is_forgotten_is_not_kept() {
     s.data_forget().unwrap();
     assert!(s.evidence.get(&id).is_none() && files() == 0);
 }
+
+/// The same for a Bitcoin trace.
+#[tokio::test]
+async fn a_bitcoin_trace_running_while_the_data_is_forgotten_is_not_kept() {
+    use ct_trace::testing::{MemoryBitcoin, addr, tx, txid};
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let dir = tempfile::tempdir().unwrap();
+    let recent = dir.path().join("recent");
+    let store = ct_store::Store::open_in_memory().unwrap();
+    let paid = |n: u32| {
+        let (before, payer, payee) = (txid(n - 1), addr(n as u8), addr(n as u8 + 1));
+        let from = (before.as_str(), 0, &payer, 100_010_000);
+        tx(
+            &txid(n),
+            100 + u64::from(n),
+            &[from],
+            &[(&payee, 100_000_000)],
+        )
+    };
+    let mut s = AppService::with_provider(
+        Box::new(ct_store::CachedBitcoin::new(
+            MemoryBitcoin::new((1..=4).map(paid)),
+            store.clone(),
+            ct_store::CachePolicy::default(),
+        )),
+        ServiceConfig {
+            recent: Some(recent.clone()),
+            ..ServiceConfig::in_folder(dir.path())
+        },
+        None,
+    )
+    .unwrap();
+    s.store = Some(store.clone());
+    let request = || -> TraceRequest {
+        serde_json::from_value(serde_json::json!({
+            "txid": txid(1), "vout": 0, "direction": "forward", "min_sats": 1, "check_addresses": false,
+        }))
+        .unwrap()
+    };
+    let files = || std::fs::read_dir(&recent).map_or(0, Iterator::count);
+    let forgets = AtomicBool::new(false);
+    for press in [false, true] {
+        forgets.store(press, Ordering::Relaxed);
+        let t = s
+            .btc_trace(request(), &mut |_| {
+                if forgets.swap(false, Ordering::Relaxed) {
+                    s.data_forget().unwrap();
+                }
+            })
+            .await
+            .unwrap();
+        // The first time nothing is pressed, so that the check below can fail.
+        assert_eq!(s.btc_trace_recall(request()).is_none(), press);
+        assert_eq!(files() == 0, press);
+        assert_eq!(t.data.unwrap().evidence.is_none(), press);
+        assert_eq!(store.clear().unwrap() == 0, press);
+    }
+}

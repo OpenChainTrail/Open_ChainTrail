@@ -11,6 +11,16 @@ describe("a paste that cannot be an id", () => {
     expect(pasteHint(`0x${id}ab`)).toBe("This has 66 characters after 0x; a transaction id has 64: 2 are too many. Copy it again, all of it.");
     expect(pasteHint(`0x${id.slice(0, 39)}`)).toContain("39 characters after 0x; an address there has 40: one is missing");
   });
+  it("says it of a Tron address and of a Bitcoin address that starts with bc1", () => {
+    expect(pasteHint("THQKidZhdjyaemxCM4XEGmuAyiTEAmpaU")).toBe("This has 33 characters; a Tron address has 34: one is missing. Copy it again, all of it.");
+    expect(pasteHint("bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5md")).toContain("This has 41 characters; a Bitcoin address that starts like this has 42: one is missing.");
+    expect(pasteHint("bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdqq")).toContain("one is too many");
+    const long = "bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr";
+    expect(long.length).toBe(62);
+    expect(pasteHint(long)).toBeNull();
+    expect(pasteHint(long.slice(0, 61))).toContain("has 62: one is missing");
+    for (const s of ["Tuesday", "bc1", "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfN"]) expect(pasteHint(s)).toBeNull();
+  });
   it("knows the shortened form", () => {
     for (const s of ["0d73217d…f193ca", "0d73217d...f193ca", "0x9Ab3..", "TQnu…2gf"]) expect(pasteHint(s)).toContain("shortened form");
   });
