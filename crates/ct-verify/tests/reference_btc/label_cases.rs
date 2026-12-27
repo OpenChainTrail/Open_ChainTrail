@@ -987,9 +987,54 @@ fn deposit(w: &mut World, turn: usize) -> Case {
         }
     }
     let e = paid.into_iter().max_by_key(|(_, n)| *n).expect("sweeps").0;
-    let l = [ALPHA, BETA_MEDIUM, ALPHA_LOW, PERSON, COMPANY, SCAM][(turn / 2) % 6];
-    c.labels.insert(e.clone(), label(e, l));
+    let e = e.clone();
     c.name = "labels-deposit".into();
+    let mode = (turn / 5) % 4;
+    if mode == 0 {
+        let l = [ALPHA, BETA_MEDIUM, ALPHA_LOW, PERSON, COMPANY, SCAM][(turn / 2) % 6];
+        c.labels.insert(e.clone(), label(&e, l));
+        return c;
+    }
+    let mut sweeps: Vec<String> = (c.txs.values())
+        .filter(|t| t.inputs.len() > 1 && t.outputs.iter().any(|o| o.address.as_ref() == Some(&e)))
+        .map(|t| t.txid.clone())
+        .collect();
+    sweeps.sort_by_key(|id| c.txs[id].block.as_ref().map(|b| b.height));
+    if mode == 1 {
+        // The service gathers into two wallets; now and then the second is another's, or nobody's.
+        let second = w.addr();
+        for id in sweeps.iter().step_by(2) {
+            let t = c.txs.get_mut(id).expect("a sweep");
+            for o in t
+                .outputs
+                .iter_mut()
+                .filter(|o| o.address.as_ref() == Some(&e))
+            {
+                o.address = Some(second.clone());
+            }
+        }
+        c.labels.insert(e.clone(), label(&e, ALPHA));
+        if let Some(l) =
+            [Some(ALPHA_CASE), Some(BETA), None, Some(BETA)][(turn % 5 + turn / 20) % 4]
+        {
+            c.labels.insert(second.clone(), label(&second, l));
+        }
+        c.name = "labels-deposit-wallets".into();
+        return c;
+    }
+    // Nobody named the wallet; labelled deposits are swept with it, one in each of the first sweeps:
+    // in as many as decide.
+    let half = sweeps.len().div_ceil(2);
+    // A long history's first sweep is off the page.
+    let few = if sweeps.len() > 6 { 4 } else { 3 };
+    let named = [half, 2, few, 3][(turn % 5 + turn / 20) % 4].min(sweeps.len());
+    for (k, id) in sweeps.iter().take(named).enumerate() {
+        let last = c.txs[id].inputs.last().and_then(|i| i.address.clone());
+        let a = last.expect("an address");
+        let l = if mode == 3 && k == 0 { BETA } else { ALPHA };
+        c.labels.insert(a.clone(), label(&a, l));
+    }
+    c.name = "labels-deposit-beside".into();
     c
 }
 

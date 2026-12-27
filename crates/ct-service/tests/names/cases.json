@@ -241,6 +241,294 @@
     "source": "https://www.courtlistener.com/docket/69131054/"
   },
   {
+    "id": "stated-031",
+    "group": "stated",
+    "chain": "bitcoin",
+    "address": "19Wn1g6uQTXHYwLJGqEsJTKVejtqHdaz9p",
+    "entity": "Binance",
+    "source": "https://www.lcso.org/notices/api/notices/692f111e2a07e0eb2e044b26"
+  },
+  {
+    "id": "stated-032",
+    "group": "stated",
+    "chain": "bitcoin",
+    "address": "1NZkurTP6QmBfYxF1orGetVTotwfPS2z6m",
+    "entity": "Binance",
+    "source": "https://www.lcso.org/notices/api/notices/685d8ab580f8525ae4070234"
+  },
+  {
+    "id": "stated-033",
+    "group": "stated",
+    "chain": "bitcoin",
+    "address": "1HmwxAQPW79irGDwBtUppVnLGFxy4YVVCh",
+    "entity": "Binance",
+    "source": "https://www.lcso.org/notices/api/notices/685c03a31b617794090de1f7"
+  },
+  {
+    "id": "stated-034",
+    "group": "stated",
+    "chain": "bitcoin",
+    "address": "16L4vRF1NpYZVtjZNccLmetURt3naCAaAa",
+    "entity": "Bitget",
+    "source": "https://www.lcso.org/notices/api/notices/685c03a31b617794090de1f7"
+  },
+  {
+    "id": "stated-035",
+    "group": "stated",
+    "chain": "bitcoin",
+    "address": "3Ch7ohWTMnaKU3LVoYCzGeTqPTmcGWFjZd",
+    "entity": "Coinbase",
+    "source": "https://www.lcso.org/notices/api/notices/69f2199b4d4b0589140565f7"
+  },
+  {
+    "id": "stated-038",
+    "group": "stated",
+    "chain": "bitcoin",
+    "address": "1FcGG22A9awagBbP5s3CGvS1C2DRYTQhLy",
+    "entity": "Binance US",
+    "source": "https://storage.courtlistener.com/recap/gov.uscourts.iasd.92096/gov.uscourts.iasd.92096.1.0.pdf"
+  },
+  {
+    "id": "stated-039",
+    "group": "stated",
+    "chain": "bitcoin",
+    "address": "1nYyc25uYH8vGABe27gZDTv9iMPhiqMQ4",
+    "entity": "Binance",
+    "source": "https://storage.courtlistener.com/recap/gov.uscourts.vaed.588110/gov.uscourts.vaed.588110.1.0.pdf"
+  },
+  {
+    "id": "stated-040",
+    "group": "stated",
+    "chain": "ethereum",
+    "address": "0x80d0430c69864b1d9f058daa98688351be498831",
+    "entity": "Binance",
+    "source": "https://storage.courtlistener.com/recap/gov.uscourts.vaed.588110/gov.uscourts.vaed.588110.1.0.pdf"
+  },
+  {
+    "id": "stated-041",
+    "group": "stated",
+    "chain": "tron",
+    "address": "TBJJJGgNBs8tFNEMMMfTAF6BiYAftSGdMT",
+    "entity": "Binance",
+    "source": "https://storage.courtlistener.com/recap/gov.uscourts.vaed.588110/gov.uscourts.vaed.588110.1.0.pdf"
+  },
+  {
+    "id": "stated-045",
+    "group": "stated",
+    "chain": "ethereum",
+    "address": "0x7f2de657ab21f269ea8e37eea1a9245af6d2e669",
+    "entity": "OKX",
+    "source": "https://www.secretservice.gov/sites/default/files/reports/2025-06/Verified-Complaint-25-cv-1907.pdf"
+  },
+  {
+    "id": "stated-046",
+    "group": "stated",
+    "chain": "ethereum",
+    "address": "0x3d60b144585958fcf0887ec7f3e0fa9eaeacb82a",
+    "entity": "OKX",
+    "source": "https://www.secretservice.gov/sites/default/files/reports/2025-06/Verified-Complaint-25-cv-1907.pdf"
+  },
+  {
+    "id": "stated-047",
+    "group": "stated",
+    "chain": "ethereum",
+    "address": "0x6f7b333af41dffe89c10820243327a71d1926b0f",
+    "entity": "OKX",
+    "source": "https://www.secretservice.gov/sites/default/files/reports/2025-06/Verified-Complaint-25-cv-1907.pdf"
+  },
+  {
+    "id": "stated-048",
+    "group": "stated",
+    "chain": "ethereum",
+    "address": "0xb7306f55e4832b3e687784784cd163519084c0dc",
+    "entity": "OKX",
+    "source": "https://www.secretservice.gov/sites/default/files/reports/2025-06/Verified-Complaint-25-cv-1907.pdf"
+  },
+  {
+    "id": "stated-049",
+    "group": "stated",
+    "chain": "ethereum",
+    "address": "0x029b12327a9b5b1964d3da841a376c9934d5bbf4",
+    "entity": "OKX",
+    "source": "https://www.secretservice.gov/sites/default/files/reports/2025-06/Verified-Complaint-25-cv-1907.pdf"
+  },
+  {
+    "id": "stated-050",
+    "group": "stated",
+    "chain": "bitcoin",
+    "address": "3JF1vVxH8ZoReNrmaRbQXrvgJyszQoEefN",
+    "entity": "MEXC",
+    "source": "https://www.justice.gov/d9/2024-07/affidavit_paxful_redacted_24-08113-adm.pdf"
+  },
+  {
+    "id": "stated-051",
+    "group": "stated",
+    "chain": "bitcoin",
+    "address": "3K5GR5XkeusbY28QfFWB9S6sDZJbgQZKT6",
+    "entity": "MEXC",
+    "source": "https://www.justice.gov/d9/2024-07/affidavit_paxful_redacted_24-08113-adm.pdf"
+  },
+  {
+    "id": "stated-052",
+    "group": "stated",
+    "chain": "ethereum",
+    "address": "0x9e627bb47ca34f85ed05b6d7978b70e5c2d21ce6",
+    "entity": "MEXC",
+    "source": "https://www.justice.gov/d9/2024-07/affidavit_paxful_redacted_24-08113-adm.pdf"
+  },
+  {
+    "id": "stated-053",
+    "group": "stated",
+    "chain": "ethereum",
+    "address": "0xe3cc3affb10b83bbc405ad9d0b7870e7b4e1e1f7",
+    "entity": "MEXC",
+    "source": "https://www.justice.gov/d9/2024-07/affidavit_paxful_redacted_24-08113-adm.pdf"
+  },
+  {
+    "id": "stated-054",
+    "group": "stated",
+    "chain": "bitcoin",
+    "address": "1KDVni5ocXL9gbAZXmjDHvaowAYZeaa8xE",
+    "entity": "Binance",
+    "source": "https://www.justice.gov/d9/2024-07/affidavit_paxful_redacted_24-08113-adm.pdf"
+  },
+  {
+    "id": "stated-055",
+    "group": "stated",
+    "chain": "bitcoin",
+    "address": "32D4pk4nkiaY4NMpeJi47drz9cNCwdmbqw",
+    "entity": "Paxful",
+    "source": "https://www.justice.gov/d9/2024-07/affidavit_paxful_redacted_24-08113-adm.pdf"
+  },
+  {
+    "id": "stated-056",
+    "group": "stated",
+    "chain": "bitcoin",
+    "address": "3QGWYbm8qpLpqSCMZp3RWipqa8Rwymc2ni",
+    "entity": "Paxful",
+    "source": "https://www.justice.gov/d9/2024-07/affidavit_paxful_redacted_24-08113-adm.pdf"
+  },
+  {
+    "id": "stated-057",
+    "group": "stated",
+    "chain": "ethereum",
+    "address": "0x05e98039cf0a01a602b05bf2d1e4421d79f58096",
+    "entity": "Huobi (HTX)",
+    "source": "https://storage.courtlistener.com/recap/gov.uscourts.wied.103697/gov.uscourts.wied.103697.1.0.pdf"
+  },
+  {
+    "id": "stated-058",
+    "group": "stated",
+    "chain": "ethereum",
+    "address": "0xb7eb7513356f393cc9be056d57f186bb8e6c045b",
+    "entity": "Binance",
+    "source": "https://storage.courtlistener.com/recap/gov.uscourts.wied.103697/gov.uscourts.wied.103697.1.0.pdf"
+  },
+  {
+    "id": "stated-059",
+    "group": "stated",
+    "chain": "tron",
+    "address": "TTBpsGTJ31oUnBnP9KeGeZAPMfyv1MmAHf",
+    "entity": "Binance",
+    "source": "https://storage.courtlistener.com/recap/gov.uscourts.wied.103697/gov.uscourts.wied.103697.1.0.pdf"
+  },
+  {
+    "id": "stated-060",
+    "group": "stated",
+    "chain": "tron",
+    "address": "TEAUg83rLm8JsttvBYvu4SKPMuQaXQYmE4",
+    "entity": "Binance",
+    "source": "https://storage.courtlistener.com/recap/gov.uscourts.wied.103697/gov.uscourts.wied.103697.1.0.pdf"
+  },
+  {
+    "id": "stated-061",
+    "group": "stated",
+    "chain": "tron",
+    "address": "TFsG7i3i66cSUFfjPsUkRBJPJFSg3Vm455",
+    "entity": "Binance",
+    "source": "https://storage.courtlistener.com/recap/gov.uscourts.wied.103697/gov.uscourts.wied.103697.1.0.pdf"
+  },
+  {
+    "id": "stated-062",
+    "group": "stated",
+    "chain": "tron",
+    "address": "TA4KrrnpytSobDr6hxzE8YurxqcP5AiPCj",
+    "entity": "Kraken",
+    "source": "https://storage.courtlistener.com/recap/gov.uscourts.wied.103697/gov.uscourts.wied.103697.1.0.pdf"
+  },
+  {
+    "id": "stated-063",
+    "group": "stated",
+    "chain": "bitcoin",
+    "address": "1JjHkQTzDLNZXttgghCvricfs2aUPrSBxJ",
+    "entity": "Binance",
+    "source": "https://www.lcso.org/notices/api/notices/67509c5efa7f3fa1b40ee8a4"
+  },
+  {
+    "id": "stated-064",
+    "group": "stated",
+    "chain": "bitcoin",
+    "address": "bc1qmr4lp274f28958cm94lql62hn33tv394aexx89",
+    "entity": "Binance",
+    "source": "https://www.lcso.org/notices/api/notices/67509c5efa7f3fa1b40ee8a4"
+  },
+  {
+    "id": "stated-065",
+    "group": "stated",
+    "chain": "bitcoin",
+    "address": "121zQnNT5737caaUT38eKdRw9dRCQ5sSty",
+    "entity": "Binance",
+    "source": "https://www.lcso.org/notices/api/notices/67509c5efa7f3fa1b40ee8a4"
+  },
+  {
+    "id": "stated-066",
+    "group": "stated",
+    "chain": "bitcoin",
+    "address": "15MLeAwdGdVYenYwiSC3hiM7oFpFdgNwEx",
+    "entity": "Binance",
+    "source": "https://www.lcso.org/notices/api/notices/685c03bf49901ac7d50186f5"
+  },
+  {
+    "id": "stated-067",
+    "group": "stated",
+    "chain": "bitcoin",
+    "address": "19ZNArZZqEUQ72MkK8xwWwKPsFjkuAyHhH",
+    "entity": "Binance",
+    "source": "https://storage.courtlistener.com/recap/gov.uscourts.kyed.110492/gov.uscourts.kyed.110492.1.1.pdf"
+  },
+  {
+    "id": "stated-068",
+    "group": "stated",
+    "chain": "bitcoin",
+    "address": "1LdEvfQGAY4stVWpCo4ynMt1NUVDbY7JZG",
+    "entity": "Binance",
+    "source": "https://storage.courtlistener.com/recap/gov.uscourts.vaed.561131/gov.uscourts.vaed.561131.1.0.pdf"
+  },
+  {
+    "id": "stated-069",
+    "group": "stated",
+    "chain": "ethereum",
+    "address": "0x030b665fadcc611d7887c38f3d0142300cde94d8",
+    "entity": "OKX",
+    "source": "https://storage.courtlistener.com/recap/gov.uscourts.miwd.109888/gov.uscourts.miwd.109888.1.0.pdf"
+  },
+  {
+    "id": "stated-070",
+    "group": "stated",
+    "chain": "bitcoin",
+    "address": "34rUFahPUsubX2ibZ4YYC2imY7yduDhvDB",
+    "entity": "Garantex",
+    "source": "https://storage.courtlistener.com/recap/gov.uscourts.vaed.605730/gov.uscourts.vaed.605730.1.0.pdf"
+  },
+  {
+    "id": "stated-071",
+    "group": "stated",
+    "chain": "bitcoin",
+    "address": "3CHNumKbbZwMVEArJME2PNtZWF6kJQ2ahQ",
+    "entity": "Paxful",
+    "source": "https://www.lcso.org/notices/api/notices/67ee812140c214f6d4084d37"
+  },
+  {
     "id": "agreed-001",
     "group": "ordered_agreed",
     "chain": "ethereum",

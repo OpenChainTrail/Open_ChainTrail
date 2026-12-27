@@ -13,6 +13,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
+- A Bitcoin deposit address is given its exchange's name more often: also where the exchange gathers into several wallets, or its known addresses are spent with it (ADR-0159).
 - Where no exchange is named, the answer says whom to tell and what to send; an end the trace did not follow carries no mark of certainty.
 - A paste that is no address or transaction id is told what is wrong with it ("63 characters, an id has 64"), and the trace form asks for
   the free Ethereum key as soon as that network is chosen.

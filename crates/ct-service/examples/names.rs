@@ -44,6 +44,10 @@ const MIN_PART: u64 = 1;
 /// number is a case: a trace reads them for a minute or more each, and they flatter anyway.
 const EVERY: usize = 5;
 
+/// The *stated* cases of the first list. Of those added after it, an address the pack holds at Low
+/// (a document that quotes a tracing tool, not the exchange) keeps its number and is no case.
+const FIRST_LIST: usize = 30;
+
 /// Compute units an Ethereum case took at Alchemy in the run of 2026-12-27: about 8.5 million, by
 /// the time it ran at the reader's pace, for 45 cases. A busy address is read payment by payment.
 const ETHEREUM_CASE: u64 = 190_000;
@@ -86,12 +90,14 @@ fn printed_hash(note: &str) -> Option<String> {
 /// The case list. Deposit addresses: every address of the three court packs whose role says it
 /// is one (so not an exchange's own wallet, nor the address a withdrawal was sent from), on
 /// Bitcoin, Ethereum or Tron; of `court-exchange-wallets` only what a document itself states
-/// (`official_act`), never what was found beside it. Own wallets: the Bitcoin addresses the
+/// (`official_act`), never what was found beside it, and since the list grew
+/// (2026-12-27) not where only a tracing tool says so ([`FIRST_LIST`]). Own wallets: the Bitcoin addresses the
 /// court corpus of the error rates calls the defendants' own, and the Tron ones the
 /// measurement of ADR-0100 used as addresses at no exchange.
 fn list() -> Vec<Case> {
     let mut out: Vec<Case> = Vec::new();
     let mut seen = BTreeSet::new();
+    let mut weak = BTreeSet::new();
     let mut add = |group: Group, name: &str, c: Case| {
         if seen.insert((c.chain, c.address.clone())) {
             let n = out.iter().filter(|x: &&Case| x.group == group).count() + 1;
@@ -123,6 +129,9 @@ fn list() -> Vec<Case> {
             for a in addresses {
                 if !matches!(a.chain(), Chain::Bitcoin | Chain::Ethereum | Chain::Tron) {
                     continue;
+                }
+                if g.confidence == Some(ct_core::Confidence::Low) {
+                    weak.insert(a.as_str().to_string());
                 }
                 let receipt = (group == Group::Stated)
                     .then(|| g.note.as_deref().and_then(printed_hash))
@@ -196,7 +205,11 @@ fn list() -> Vec<Case> {
     }
     out.retain(|c| {
         let n: usize = c.id.rsplit('-').next().unwrap().parse().unwrap();
-        c.group != Group::OrderedAgreed || c.chain != Chain::Bitcoin || n % EVERY == 1
+        match c.group {
+            Group::OrderedAgreed => c.chain != Chain::Bitcoin || n % EVERY == 1,
+            Group::Stated => n <= FIRST_LIST || !weak.contains(&c.address),
+            _ => true,
+        }
     });
     out
 }
