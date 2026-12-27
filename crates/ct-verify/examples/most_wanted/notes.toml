@@ -15,3 +15,15 @@ note = "one lookup site says Cryptopia without a source: a lead to confirm"
 
 [19FAWb2DEuH6tvFs9esKberJzYz7ghY58n]
 note = "WalletExplorer groups it with 9.2 million addresses: that group says nothing"
+
+[TF4ghcKakQWeHd3CCkY4WpvREE1PAiNzcK]
+note = "worked by hand like a private trader's wallet, nothing ties it to a service; the court document whose trace ends here does not name it (read 2026-12-27)"
+skip = true
+
+[TR59yF3ZCUStcD1Z9dt6mvnS4sXSuB2D2S]
+note = "worked by hand like a private trader's wallet, nothing ties it to a service; the court document whose trace ends here does not name it (read 2026-12-27)"
+skip = true
+
+[THxFTRJsz65XzsPa8yqyuVqquF63f6ybjD]
+note = "worked by hand like a private trader's wallet, nothing ties it to a service; the court document whose trace ends here does not name it (read 2026-12-27)"
+skip = true
