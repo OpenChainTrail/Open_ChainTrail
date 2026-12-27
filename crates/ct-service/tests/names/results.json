@@ -204,6 +204,36 @@
         ]
       ]
     },
+    "agreed-027": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-028": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
+    "agreed-029": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
+    },
     "agreed-030": {
       "read": "2026-12-27",
       "verdict": "right",
@@ -319,6 +349,36 @@
       ]
     },
     "agreed-044": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          1000
+        ]
+      ]
+    },
+    "agreed-045": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          1000
+        ]
+      ]
+    },
+    "agreed-046": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          999
+        ]
+      ]
+    },
+    "agreed-047": {
       "read": "2026-12-27",
       "verdict": "right",
       "named": [
@@ -858,6 +918,41 @@
       "read": "2026-12-27",
       "verdict": "no_name",
       "why": "stopped at the address, not named"
+    },
+    "agreed-342": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          999
+        ]
+      ]
+    },
+    "agreed-343": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          1000
+        ]
+      ]
+    },
+    "agreed-344": {
+      "read": "2026-12-27",
+      "verdict": "right",
+      "named": [
+        [
+          "OKX",
+          1000
+        ]
+      ]
+    },
+    "agreed-345": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "the money never moved on from the address"
     },
     "agreed-366": {
       "read": "2026-12-27",
