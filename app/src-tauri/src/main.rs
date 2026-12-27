@@ -629,8 +629,7 @@ async fn save_export(app: tauri::AppHandle, req: SaveRequest) -> Result<Option<S
     // Only a plain file name is suggested: the dialog decides the folder.
     let name = suggested_name(&req.name, "chaintrail-export");
     if let Some(check) = open_check::of(&app) {
-        let path = check.save_to(&name);
-        ct_service::write_export(&path, &req.bytes).map_err(|e| e.to_string())?;
+        check.save(&name, &req.bytes)?;
         return Ok(Some(name));
     }
     let mut dialog = app.dialog().file().set_file_name(&name);

@@ -2,7 +2,7 @@
 // started with --open-check. It does what a person does first, by the same buttons, and says
 // each step it saw done; the program writes them down. Nothing here runs otherwise.
 (() => {
-  const { traceLink } = window.__OPEN_CHECK__;
+  const { traceLink, saved: files } = window.__OPEN_CHECK__;
   const say = (payload) => window.__TAURI_INTERNALS__.invoke("plugin:event|emit", { event: "open-check", payload });
   const fail = (why) => say({ failed: String(why) });
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -44,7 +44,7 @@
   const saved = async (button, ending) => {
     document.querySelector(".export-menu > summary").click();
     (await until(`the button "${button}"`, () => seen(named(".export-menu button", button)))).click();
-    await until(`the saved ${ending} report`, () => new RegExp(`Saved to [^\\n]*\\.${ending}`).test(document.body.innerText));
+    await until(`the saved ${ending} report`, () => files.some((name) => name.endsWith(`.${ending}`)));
     await step(`a saved report (${ending})`);
   };
 

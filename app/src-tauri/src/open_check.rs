@@ -114,7 +114,7 @@ impl OpenCheck {
         let link = format!("#/case/{}/trace/{}", stored.id, stored.traces[0].id);
         Ok(format!(
             "window.__OPEN_CHECK__ = {};\n{}",
-            serde_json::json!({ "traceLink": link }),
+            serde_json::json!({ "traceLink": link, "saved": [] }),
             include_str!("open_check.js")
         ))
     }
@@ -149,9 +149,18 @@ impl OpenCheck {
         });
     }
 
-    /// Where a file the page saves goes, instead of where a person would choose.
-    pub fn save_to(&self, name: &str) -> PathBuf {
-        self.folder.join("saved").join(name)
+    /// Writes a file the page saves into the folder, instead of where a person would choose,
+    /// and tells the script. (The page says it too, but not in every window size.)
+    pub fn save(&self, name: &str, bytes: &[u8]) -> Result<(), String> {
+        let path = self.folder.join("saved").join(name);
+        ct_service::write_export(&path, bytes).map_err(|e| e.to_string())?;
+        let page = self.app.get().and_then(|a| a.get_webview_window("main"));
+        if let Some(page) = page {
+            let name = serde_json::Value::from(name);
+            page.eval(format!("window.__OPEN_CHECK__.saved.push({name})"))
+                .map_err(|e| e.to_string())?;
+        }
+        Ok(())
     }
 
     /// The two reports are there and are what their names say.
@@ -227,8 +236,11 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("open-check-{}", std::process::id()));
         let folder = dir.to_string_lossy().into_owned();
         let check = OpenCheck::asked(args(&["app", ARGUMENT, &folder]).into_iter()).unwrap();
-        assert_eq!(check.save_to("a.pdf"), dir.join("saved").join("a.pdf"));
         assert!(check.reports().unwrap_err().contains("pdf"));
+        check
+            .save("a.pdf", &[b"%PDF-".as_slice(), &[0; 10_000]].concat())
+            .unwrap();
+        assert!(check.reports().unwrap_err().contains("html"));
         std::fs::remove_dir_all(dir).unwrap();
     }
 
