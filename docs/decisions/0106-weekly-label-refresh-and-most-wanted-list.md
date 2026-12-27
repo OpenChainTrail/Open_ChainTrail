@@ -149,4 +149,7 @@ How the list is read, each Sunday after the run:
    only a list without a known fault is approved.
 5. The numbers go into the Sunday report: read, let in, left out and why.
 
-The first list so read, that of 2026-12-27: 117 names, 114 fine, three with the faults of the addendum above.
+The first list so read, that of 2026-12-27: 117 names, 114 fine, three with the faults of the addendum above. Written anew after
+those were mended, it held three names more: Huobi's own wallets, which an address set names already. The mending had changed what
+the search of the sets hands back, and the import of the mining pools asks it too. So a list written anew is read anew, against
+the one read before.
