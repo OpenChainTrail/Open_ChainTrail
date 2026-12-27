@@ -15,7 +15,7 @@ import { CONFIDENCE_NAMES, CRIME_CATEGORIES, categoryName, describeClaim, equalS
 import { type MAsset, type MLead, type Trace, RULE_NAMES, assetKey, foundBySpend, isAllocated, isAtStart, mostlyCertain, leadKind, leadMeaning, leadName, leadShare, severalStarts } from "./model";
 import { formatInt, plural } from "./format";
 import { type StartsAnswer, startsAnswer } from "./starts";
-import { behaviourWords, isBusyOnly, isPlainContract } from "./leadNames";
+import { behaviourWords, isBatchPayer, isBusyOnly, isPlainContract } from "./leadNames";
 import { labelName, nameInTitle, quoted, shortLabel } from "./names";
 import { calledInDocument, documentSays, sameDocumentNote } from "./documented";
 import { heldAfterSwap, heldMeaning } from "./swaps";
@@ -32,7 +32,7 @@ export const QUICK_STEP = 3600;
 export const REST_SAID = 86_400;
 
 /** What an end of the trace is, for the short answer. */
-export type OutcomeGroup = "exchange" | "service" | "contract" | "mixer" | "flagged" | "held" | "open" | "origin" | "past_chain" | "busy";
+export type OutcomeGroup = "exchange" | "service" | "contract" | "mixer" | "flagged" | "held" | "open" | "origin" | "past_chain" | "busy" | "batches";
 
 export interface Outcome {
   group: OutcomeGroup;
@@ -178,14 +178,14 @@ export function outcomeGroup(l: MLead): OutcomeGroup {
       if (l.category === "exchange") return "exchange";
       if (l.category === "mixer") return "mixer";
       if (l.category === "sanctioned" || (l.category && CRIME_CATEGORIES.has(l.category))) return "flagged";
-      return isPlainContract(l) ? "contract" : isBusyOnly(l) ? "busy" : "service";
+      return isPlainContract(l) ? "contract" : isBatchPayer(l) ? "batches" : isBusyOnly(l) ? "busy" : "service";
   }
 }
 
 /** Whether who runs an end of this group could be asked for records: a contract's operator too,
  * where one is known (its code's verified name). */
 export function canBeAsked(g: OutcomeGroup): boolean {
-  return g === "exchange" || g === "service" || g === "busy" || g === "contract";
+  return g === "exchange" || g === "service" || g === "busy" || g === "batches" || g === "contract";
 }
 
 /** Whether a records request can go to whoever runs this lead's end: the ends above, and a coin a swap
@@ -206,6 +206,8 @@ function groupLabel(g: OutcomeGroup, forward: boolean): string {
       return forward ? "Reached services other than exchanges (named by a label or identified)" : "Came from services other than exchanges (named by a label or identified)";
     case "busy":
       return forward ? "Reached busy wallets, owner unknown" : "Came from busy wallets, owner unknown";
+    case "batches":
+      return "Reached wallets that pay many people in batches, owner unknown";
     case "contract":
       return forward ? "Paid into a contract" : "Came out of a contract";
     case "mixer":
@@ -326,6 +328,9 @@ export function allAcross(t: Trace, leads: number[]): "all" | "part" | null {
 /** What a wallet's activity alone can mean (ADR-0138). */
 const BUSY_READING = "perhaps a service's, such as an exchange's, but only how busy they are says so";
 
+/** What a wallet's payments to many people can mean (ADR-0156). */
+export const BATCH_WALLETS = "a wallet that pays many people in batches, owner unknown: perhaps a company's, such as an exchange's, but only how it pays says so";
+
 /** `one`: the one exchange or service the ends are at, where they are at one. */
 function groupText(g: OutcomeGroup, share: string, forward: boolean, one: string | null = null, across: "all" | "part" | null = null): string {
   switch (g) {
@@ -341,6 +346,8 @@ function groupText(g: OutcomeGroup, share: string, forward: boolean, one: string
         : `${share} came from services other than exchanges, each named by a label or identified by the trace.`;
     case "busy":
       return `${share} ${forward ? "reached" : "came from"} busy wallets, owner unknown: ${BUSY_READING}.`;
+    case "batches":
+      return `${share} reached ${BATCH_WALLETS}.`;
     case "contract":
       if (forward && across) return `${share} was paid into a contract, which sent ${across === "all" ? "it" : "a part of it"} on to another chain in the same transaction.`;
       return forward
@@ -844,6 +851,7 @@ export const SECOND_SHARE = 10n;
 /** What an end's name says beyond the words of its bar: null where it says nothing more. */
 export function beyondBar(group: OutcomeGroup, name: string): string | null {
   if (group === "busy" && name.startsWith("Busy wallet")) return null;
+  if (group === "batches" && name.startsWith("Wallet that pays")) return null;
   if (group === "held" && name.startsWith("Funds at rest")) return null;
   if (group === "contract" && name.startsWith("Sent to a contract")) return /^Sent to a (contract that calls itself .+)$/.exec(name)?.[1] ?? null;
   if (group === "service") return name.replace(/^Likely service: /, "");
@@ -851,7 +859,7 @@ export function beyondBar(group: OutcomeGroup, name: string): string | null {
 }
 
 /** The groups that are ends: somebody, or some contract, has the money there. */
-const REAL_ENDS: ReadonlySet<OutcomeGroup> = new Set<OutcomeGroup>(["exchange", "service", "busy", "contract", "mixer", "flagged", "held"]);
+const REAL_ENDS: ReadonlySet<OutcomeGroup> = new Set<OutcomeGroup>(["exchange", "service", "busy", "batches", "contract", "mixer", "flagged", "held"]);
 
 /** ADR-0145: "46.75% was not followed further" was fifty-four scraps added up, while one address had taken 40.69%.
  * Where "not followed" is the largest group of a forward trace but not most of it, no label names a stop in it nor an address on
@@ -871,7 +879,7 @@ function endBeforeScraps(t: Trace, groups: Outcome[]): boolean {
 }
 
 /** The groups of ends that say where a trace stopped, not whose the end is. */
-const NAMES_NO_END: ReadonlySet<OutcomeGroup> = new Set<OutcomeGroup>(["open", "busy", "held"]);
+const NAMES_NO_END: ReadonlySet<OutcomeGroup> = new Set<OutcomeGroup>(["open", "busy", "batches", "held"]);
 
 /** What the headline says, in order, each point in its full and its short form (ADR-0064, as
  * amended by ADR-0068).

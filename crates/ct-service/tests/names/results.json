@@ -2,9 +2,8 @@
   "explained": {
     "ordered-014": "No label names the deposit address or the wallet it was emptied into, so the trace goes on through it, and two fifths of the money reach a wallet of Huobi's five payments after the address. Open: ROADMAP, Accuracy control.",
     "ordered-022": "The address is itself a wallet that pays out to about 200 addresses at a time, and the app says so: a service, without a name. The names hold 1% of the money, on side branches.",
-    "stated-004": "No label names the deposit address or the exchange's wallets behind it, so the trace follows the coins on through them. Most of the money is said to end at unnamed busy wallets or past the trace's limit; the services named are most likely where other customers' withdrawals went. The same road as stated-005 and stated-007: one customer's addresses. Open: ROADMAP, Accuracy control.",
-    "stated-005": "No label names the deposit address or the exchange's wallets behind it, so the trace follows the coins on through them. Most of the money is said to end at unnamed busy wallets or past the trace's limit; the services named are most likely where other customers' withdrawals went. Open: ROADMAP, Accuracy control.",
-    "stated-007": "No label names the deposit address or the exchange's wallets behind it, so the trace follows the coins on through them. Most of the money is said to end at unnamed busy wallets or past the trace's limit; the services named are most likely where other customers' withdrawals went. Open: ROADMAP, Accuracy control.",
+    "stated-002": "No label names the deposit address. The main part ends, unnamed, at a wallet that pays many people in batches (ADR-0156). The names hold under 1% of the money: people paid in the deposit's own first payment, whose change goes to another address type, so the rule begins one payment later.",
+    "stated-008": "No label names the deposit address. The main part ends, unnamed, at a wallet that pays many people in batches (ADR-0156). The names hold 0.3% of the money: people paid in the deposit's own first payment, whose change goes to another address type, so the rule begins one payment later.",
     "stated-010": "The coins did go to Kraken: the address passed them on to an address of Kraken's in one step. The complaint says the customer's account was at Nexo; most likely Nexo passed the deposit on to an account of its own at Kraken. Nothing the app reads shows Nexo."
   },
   "cases": {
@@ -1710,74 +1709,17 @@
     },
     "stated-002": {
       "read": "2026-12-27",
-      "verdict": "no_name",
+      "verdict": "wrong",
       "named": [
         [
-          "Coinbase",
-          124
+          "Huobi",
+          7
         ],
         [
           "Bybit",
-          103
-        ],
-        [
-          "MEXC",
-          102
-        ],
-        [
-          "Phemex",
-          53
-        ],
-        [
-          "Robinhood",
-          19
-        ],
-        [
-          "HitBTC or Changelly",
-          12
-        ],
-        [
-          "Huobi",
-          8
-        ],
-        [
-          "Island Casino",
-          4
-        ],
-        [
-          "Roobet",
-          4
-        ],
-        [
-          "ChangeNOW",
-          2
-        ],
-        [
-          "Gate",
           1
-        ],
-        [
-          "CoinCola",
-          1
-        ],
-        [
-          "Rollbit",
-          1
-        ],
-        [
-          "KOT4X",
-          1
-        ],
-        [
-          "Crypto.com",
-          0
-        ],
-        [
-          "Stake.com",
-          0
         ]
-      ],
-      "why": "the right name on less than half of it"
+      ]
     },
     "stated-003": {
       "read": "2026-12-27",
@@ -1785,11 +1727,7 @@
       "named": [
         [
           "Coinbase",
-          921
-        ],
-        [
-          "THORChain",
-          6
+          977
         ],
         [
           "Paxful",
@@ -1800,100 +1738,27 @@
           3
         ],
         [
-          "Cryptopay.me",
-          2
-        ],
-        [
-          "WhiteBIT",
-          2
-        ],
-        [
-          "BloFin",
-          1
-        ],
-        [
           "Bybit",
-          1
-        ],
-        [
-          "Bitstamp",
-          1
+          0
         ]
       ]
     },
     "stated-004": {
       "read": "2026-12-27",
-      "verdict": "wrong",
-      "named": [
-        [
-          "Phemex",
-          189
-        ],
-        [
-          "Luno",
-          30
-        ],
-        [
-          "Coinbase",
-          16
-        ],
-        [
-          "CoinsPaid",
-          7
-        ],
-        [
-          "Bybit",
-          1
-        ],
-        [
-          "CoinPayments.net",
-          0
-        ],
-        [
-          "Stake.com",
-          0
-        ]
-      ]
+      "verdict": "no_name",
+      "why": "went past, to an unnamed service"
     },
     "stated-005": {
       "read": "2026-12-27",
-      "verdict": "wrong",
+      "verdict": "right",
       "named": [
         [
+          "Coinbase",
+          999
+        ],
+        [
           "Bybit",
-          20
-        ],
-        [
-          "HitBTC or Changelly",
-          15
-        ],
-        [
-          "Gemini",
-          13
-        ],
-        [
-          "Bitpanda",
-          11
-        ],
-        [
-          "Roobet",
-          9
-        ],
-        [
-          "Rollbit",
-          5
-        ],
-        [
-          "Bitget",
-          4
-        ],
-        [
-          "NoOnes",
-          1
-        ],
-        [
-          "Remitano",
-          1
+          0
         ]
       ]
     },
@@ -1914,84 +1779,22 @@
     },
     "stated-007": {
       "read": "2026-12-27",
-      "verdict": "wrong",
-      "named": [
-        [
-          "Binance",
-          58
-        ],
-        [
-          "Coinbase",
-          12
-        ],
-        [
-          "Robinhood",
-          3
-        ],
-        [
-          "Remitano",
-          1
-        ],
-        [
-          "Bybit",
-          1
-        ],
-        [
-          "CoinsPaid",
-          0
-        ],
-        [
-          "CoinPayments.net",
-          0
-        ]
-      ]
+      "verdict": "no_name",
+      "why": "went past, to an unnamed service"
     },
     "stated-008": {
       "read": "2026-12-27",
-      "verdict": "no_name",
+      "verdict": "wrong",
       "named": [
         [
-          "Coinbase",
-          22
-        ],
-        [
-          "River",
-          19
-        ],
-        [
-          "Luno",
-          10
-        ],
-        [
-          "HitBTC or Changelly",
-          9
-        ],
-        [
-          "CoinsPaid",
-          4
-        ],
-        [
-          "CoinEx",
-          4
-        ],
-        [
           "Paxos",
-          3
-        ],
-        [
-          "ChangeNOW",
           2
         ],
         [
-          "Gate",
-          0
-        ],
-        [
-          "Bybit",
-          0
+          "Coinbase",
+          1
         ]
-      ],
-      "why": "the right name on less than half of it"
+      ]
     },
     "stated-009": {
       "read": "2026-12-27",
@@ -1999,71 +1802,19 @@
       "named": [
         [
           "Coinbase",
-          28
-        ],
-        [
-          "Bybit",
-          27
+          6
         ],
         [
           "Robinhood",
           5
         ],
         [
-          "Island Casino",
-          4
-        ],
-        [
           "CoinsPaid",
-          3
-        ],
-        [
-          "Binance",
           2
         ],
         [
-          "HitBTC or Changelly",
-          2
-        ],
-        [
-          "THORChain",
-          2
-        ],
-        [
-          "CoinSpot",
-          2
-        ],
-        [
-          "Revolut",
+          "ChangeNOW",
           1
-        ],
-        [
-          "Rollbit",
-          1
-        ],
-        [
-          "OKX",
-          1
-        ],
-        [
-          "Roqqu",
-          1
-        ],
-        [
-          "Chivo Wallet",
-          1
-        ],
-        [
-          "Roobet",
-          0
-        ],
-        [
-          "CEX.IO",
-          0
-        ],
-        [
-          "Gemini",
-          0
         ],
         [
           "Kraken",

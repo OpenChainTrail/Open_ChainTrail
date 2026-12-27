@@ -52,6 +52,11 @@ pub struct TraceConfig {
     /// ADR-0123), which reads the two addresses paid and what spent the outputs.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub change_card: bool,
+    /// Forward: count the receivers of a wallet's payments over a run of them (TRACING.md
+    /// §3.4b, ADR-0156), which reads up to [`ct_heuristics::btc::batch_chain::BATCH_RUN_STEPS`]
+    /// payments past the one that spent the coin.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub batch_runs: bool,
 }
 
 impl Default for TraceConfig {
@@ -69,6 +74,7 @@ impl Default for TraceConfig {
             as_of_height: None,
             max_chain_steps: None,
             change_card: false,
+            batch_runs: false,
         }
     }
 }

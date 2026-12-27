@@ -156,6 +156,7 @@ source and confidence, and each has its decision record.
 | One key on several chains carries a label across | `ct-heuristics/src/one_key.rs` | `ct-trace/src/same_key.rs` | ADR-0133 |
 | Ethereum deposit contracts named by their code | `data/labels/deposit-contracts.toml` | `ct-trace/src/account/deposit_code.rs` | ADR-0127 |
 | A payment known by the address its change comes back to | `data/labels/change-addresses.toml` | `change_to_service` in `ct-trace/src/btc.rs` | ADR-0149 |
+| A wallet that pays many people in batches | `ct-heuristics/src/btc/batch_chain.rs` | `ct-trace/src/btc/batches.rs` | ADR-0156 |
 | A swap network's vault known by its own notes | `ct-heuristics/src/btc/swap_vault.rs` | `ct-service/src/swap_vault.rs` | ADR-0148 |
 | Swaps through THORChain, NEAR Intents and Bridgers, from their public records | `ct-core/src/{swap,intents,bridgers}.rs`, `ct-heuristics/src/bridgers.rs` | `ct-service/src/swaps.rs`, `swaps/` | ADR-0104, 0125, 0147 |
 | Whose deposit address an unnamed end on Tron possibly is, by who pays its fees | `ct-heuristics/src/fee_payer.rs` | `ct-service/src/fee_payer.rs` | ADR-0150 |

@@ -69,6 +69,7 @@ pub fn case(i: usize, base: u64) -> Case {
         6 => ends(&mut w),
         7 if turn.is_multiple_of(4) => deposit(&mut w, turn / 4),
         7 if turn % 4 == 1 => vault(&mut w, turn / 4),
+        7 => batches(&mut w, turn / 2 - 1 + turn % 2),
         n => {
             let mut c = if n == 9 && w.rng.chance(40) {
                 several_case(turn, base)
@@ -1078,6 +1079,161 @@ fn vault(w: &mut World, turn: usize) -> Case {
     w.busy.push((d, (txs, count as u64)));
     let cfg = config(w, Direction::Forward);
     labelled(w, "vault", Seed::Tx { txid: seed }, cfg, &put)
+}
+
+/// §3.4b: the coin the seed pays is spent on a few people, the change of that on the next few, and
+/// so on; one condition decides per variant.
+fn batches(w: &mut World, turn: usize) -> Case {
+    let variant = turn % 40;
+    // Who each payment pays, the change beside them.
+    let small: &[usize] = &[5; 11];
+    let sizes: &[usize] = match variant {
+        0 => &[20, 20, 9, 5],
+        1 => &[20, 20, 9],
+        2 => &[5, 5, 5, 5, 5, 5, 5, 5, 10],
+        3 | 26 => small,
+        27 | 28 => &[20; 6],
+        29 => &[20; 5],
+        4 => &[20, 3, 27, 10],
+        30.. => &[20; 3],
+        _ => &[20, 20, 20, 20],
+    };
+    let mut h = 100;
+    let mut coin = {
+        let (_, c) = boundaries::fed(w, 900_000_000, h);
+        c
+    };
+    let seed = coin.txid.clone();
+    let mut put = Vec::new();
+    for (k, n) in sizes.iter().enumerate() {
+        h += match (variant, k) {
+            (5, 2) => 145,
+            (6, 2) => 144,
+            _ => 3,
+        };
+        let mut outs = Vec::new();
+        let mut paid = 0;
+        for i in 0..*n {
+            let a = w.addr();
+            // Under half of the amounts alike, half of them, or all different.
+            let v = match variant {
+                7 if i % 2 == 0 => 500_000,
+                8 if i % 2 == 0 && i > 0 => 500_000,
+                // More than a tenth of it, the change still the largest.
+                31 if (k, i) == (2, 0) => 150_000_000,
+                _ => 100_000 + 1_000 * (k as u64 * 40 + i as u64),
+            };
+            let script = match variant {
+                9 => ScriptType::P2pkh,
+                10 if (k, i) != (0, 0) && (k, i) != (1, 0) => ScriptType::P2pkh,
+                _ if i % 3 == 0 => ScriptType::P2tr,
+                _ => ScriptType::P2pkh,
+            };
+            paid += v;
+            outs.push(OutSpec {
+                script,
+                ..out(&a, v)
+            });
+        }
+        if variant == 11 {
+            // Counted for nothing: it is no payment to anybody.
+            outs.push(OutSpec {
+                address: None,
+                value: 0,
+                script: ScriptType::OpReturn,
+            });
+        }
+        let mut ins = vec![coin.clone()];
+        let more = match (variant, k) {
+            (12, 1) => 3,
+            (13, 1) => 2,
+            _ => 0,
+        };
+        for _ in 0..more {
+            let a = w.addr();
+            ins.push(boundaries::pay_to(w, &a, 40_000, h - 1));
+        }
+        let change = w.addr();
+        let total: u64 = ins.iter().map(|c| c.value).sum();
+        let mut on = out(&change, total - paid - 2_000);
+        if (variant, k) == (14, 1) {
+            on.script = ScriptType::P2sh;
+        }
+        // The change stands anywhere among the outputs.
+        let at = w.rng.below(outs.len() as u64 + 1) as usize;
+        outs.insert(at, on);
+        let odd = k == 1;
+        let (id, coins) = w.make(&ins, outs, Some(h), |t| match variant {
+            15 if odd => t.version = 1,
+            16 if odd => t.locktime = 90,
+            17 if odd => t.inputs[0].sequence = u32::MAX - 2,
+            _ => {}
+        });
+        if (variant, k) == (18, 1) {
+            w.missing.insert(id);
+        }
+        coin = coins[at].clone();
+        let label = match (variant, k) {
+            (19, 1) => Some(ALPHA),
+            (20, 0) => Some(ALPHA),
+            (20, 1) => Some(BETA),
+            (21, 0) => Some(ALPHA_CASE),
+            (21, 1) => Some(ALPHA),
+            (22, 1) => Some(MIXER),
+            (23, 1) => Some(SCAM),
+            (24, 1) => Some(ALPHA_LOW),
+            // Past the payment that reaches 50.
+            (27, 3) => Some(ALPHA),
+            (28, 3) => Some(SCAM),
+            (28, 4) => Some(ALPHA),
+            (29, 2) => Some(ALPHA_CASE),
+            (29, 3) => Some(BETA),
+            _ => None,
+        };
+        // The seed goes past the first change only where nothing stops it before.
+        put.extend(label.map(|l| (change.clone(), l)));
+    }
+    // The payment that ends the run gathers the change with three other coins, too many for a batch.
+    if variant >= 30 {
+        h += match variant {
+            32 => 433,
+            33 => 432,
+            _ => 3,
+        };
+        let mut ins = vec![coin.clone()];
+        for l in match variant {
+            38 => [Some(ALPHA_CASE), Some(BETA), None],
+            39 => [Some(MIXER), None, None],
+            _ => [Some(ALPHA), None, None],
+        } {
+            let a = w.addr();
+            ins.push(boundaries::pay_to(w, &a, 700_000, h - 1));
+            put.extend(l.map(|l| (a, l)));
+        }
+        let mut left = ins.iter().map(|c| c.value).sum::<u64>() - 3_000;
+        let mut outs = Vec::new();
+        for i in 0..match variant {
+            35 => 0,
+            36 => 5,
+            _ => 4,
+        } {
+            let a = w.addr();
+            let v = 90_000 + if variant == 36 { 0 } else { i };
+            left -= v;
+            outs.push(out(&a, v));
+        }
+        let a = w.addr();
+        outs.push(out(&a, left));
+        w.make(&ins, outs, Some(h), |t| match variant {
+            34 => t.version = 1,
+            37 => t.inputs[1].signed_alone = Some(true),
+            _ => {}
+        });
+    }
+    let mut cfg = config(w, Direction::Forward);
+    cfg.batch_runs = variant != 25;
+    cfg.max_txs = if variant == 26 { 6 } else { 50 };
+    labelled(w, "batches", Seed::Tx { txid: seed }, cfg, &put)
 }
 
 // ---- labels strewn over a random graph ----

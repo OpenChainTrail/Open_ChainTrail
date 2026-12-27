@@ -192,6 +192,38 @@
       "chains": [
         "bitcoin"
       ],
+      "detects": "The traced coin was spent by a wallet that pays many people, one small batch after another, each out of the change of the one before. What it pays belongs to the people it pays, so the trace stops at the coin. Forward traces only.",
+      "id": "service.batch_run",
+      "limits": "Whose wallet it is, and that a company runs it. One person who pays unequal amounts to addresses of several types, all their own, looks the same: how many such wallets there are cannot be counted from the ledger.",
+      "name": "Wallet that pays many people in batches",
+      "section": "3.4b",
+      "thresholds": [
+        "A batch: at most 3 coins spent, at least 5 different addresses paid (its change is one of them), and no CoinJoin.",
+        "The next one spends the largest output, which has the address type of a coin spent, within 24 hours, with the same version, the same use of the lock time and the same sequence number.",
+        "Together they pay 50 different addresses or more, the change left out, within 8 payments after the first. Always Medium.",
+        "Says nothing, and the trace goes on, where 50% or more of the amounts are equal or 98% or more of the receivers' addresses are of one type: one person dividing their own money makes such payments too.",
+        "Not for the start's own payments, nor for those a label shows to be a perpetrator's or a listed person's."
+      ]
+    },
+    {
+      "chains": [
+        "bitcoin"
+      ],
+      "detects": "A wallet that pays many people in batches, as in the rule before, named from a label on a coin that one of those payments spends.",
+      "id": "label.batch_run",
+      "limits": "It rests on the payments being one wallet's and on the label being right.",
+      "name": "Named from a later coin of a wallet that pays many people",
+      "section": "3.4b",
+      "thresholds": [
+        "All labels on the coins those payments spend name one service; two names, a mixer's or a mining pool's name nobody. Where none has a label, the next payments of the wallet are read for one, up to 8 after the first in all.",
+        "Where they have none either, the payment that ends the run is asked: it spends the last payment's largest output, which held 90% or more of what that one paid out, within 72 hours, put together the same way, and gathers it with coins of one service. Not where it has one output, 5 equal ones, or signs that several people built it.",
+        "Confidence: the label's, at most Medium."
+      ]
+    },
+    {
+      "chains": [
+        "bitcoin"
+      ],
       "detects": "A shared-signature address, one that needs several keys to pay out, whose script holds the key a service puts into all the addresses of this kind it gives out. The script is shown by the first payment out of the address.",
       "id": "label.company_key",
       "limits": "That the service holds one of the address's keys: not whose account it is, nor whether the address is a customer's or the service's own. Ask the service to confirm it.",

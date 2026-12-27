@@ -109,8 +109,16 @@ export function possiblyTitle(title: string, label: LeadLabel, record: Pick<Labe
 const BUSY_RULES = new Set(["service.busy_address", "service.busy_wallet"]);
 /** As `BUSY_RULES`, with the rule that finds such a wallet by a payment it made (TRACING.md §3.3b). */
 const BUSY_ENDS = new Set([...BUSY_RULES, "service.same_wallet"]);
+/** The rule that finds a wallet by its payments to many people, one small batch after another
+ * (TRACING.md §3.4b, ADR-0156). It names nobody and says "a wallet", never "a service". */
+const BATCHES = "service.batch_run";
 
 type BusyEnd = { claim: Claim; category: EntityCategory | null; possiblySays?: unknown };
+
+/** An end at a wallet that pays many people in batches, with no label that names it. */
+export function isBatchPayer(l: BusyEnd): boolean {
+  return isBusyOnly(l) && l.claim.kind === "inference" && l.claim.heuristic === BATCHES;
+}
 
 /** An end whose only evidence is how much a wallet moves, with no label on it: a busy wallet whose
  * owner is unknown (ADR-0138). Being busy fits an exchange, and also a trading program, a company
@@ -132,13 +140,15 @@ export function busySize(l: BusyEnd): string | null {
 
 /** What such an end is called, without what a label adds; null at any other end. */
 export function busyTitle(l: BusyEnd): string | null {
-  if (l.claim.kind !== "inference" || !BUSY_ENDS.has(l.claim.heuristic) || (l.category !== null && l.category !== "unknown_service")) return null;
+  if (l.claim.kind !== "inference" || (!BUSY_ENDS.has(l.claim.heuristic) && l.claim.heuristic !== BATCHES) || (l.category !== null && l.category !== "unknown_service")) return null;
+  if (l.claim.heuristic === BATCHES) return "Wallet that pays many people in batches";
   return l.claim.heuristic === "service.same_wallet" ? "Spent from a busy wallet" : "Busy wallet";
 }
 
 /** What an end found by behaviour is, in a few words for a sentence that then says a label on it:
  * "a busy wallet" where the busy-wallet rules found it, else "a wallet that behaves like a service". */
 export function behaviourWords(claim: { kind: string; heuristic?: string }): string {
+  if (claim.kind === "inference" && claim.heuristic === BATCHES) return "a wallet that pays many people in batches";
   return claim.kind === "inference" && claim.heuristic && BUSY_ENDS.has(claim.heuristic) ? "a busy wallet" : "a wallet that behaves like a service";
 }
 
@@ -154,7 +164,7 @@ export function isPlainContract(l: { claim: Claim; category: EntityCategory | nu
 /** A lead's category in words, the same in lists, details, reports and the request: a contract
  * no label names is a contract, never "Unidentified service". */
 export function leadCategory(l: { claim: Claim; category: EntityCategory | null; possiblySays?: unknown }): string {
-  return isPlainContract(l) ? "Contract" : isBusyOnly(l) ? "Busy wallet" : categoryName(l.category);
+  return isPlainContract(l) ? "Contract" : isBatchPayer(l) ? "Pays many people" : isBusyOnly(l) ? "Busy wallet" : categoryName(l.category);
 }
 
 /** The wallets a deposit address forwards to, as the engine's evidence names them: "forwarded its whole

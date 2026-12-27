@@ -20,7 +20,7 @@ Read from the chains 2026-12-27 to 2026-12-27: 273 of 288 cases.
 
 | Cases | Chain | Right name | Wrong name | No name | Not decided | "Possibly" the right one | "Possibly" another |
 |---|---|---|---|---|---|---|---|
-| Deposit addresses a court paper states from the exchange's records | Bitcoin | 9 | 4 | 8 | 0 | 0 | 0 |
+| Deposit addresses a court paper states from the exchange's records | Bitcoin | 10 | 3 | 8 | 0 | 0 | 0 |
 | Deposit addresses a court paper states from the exchange's records | Ethereum | 4 | 0 | 1 | 0 | 0 | 0 |
 | Deposit addresses a court paper states from the exchange's records | Tron | 2 | 0 | 0 | 2 | 0 | 0 |
 | Deposit addresses in court orders, not confirmed | Bitcoin | 6 | 2 | 17 | 3 | 0 | 1 |
@@ -45,9 +45,8 @@ The last two columns are part of "No name": the app gave no name to the end and 
 
 ## Every wrong name
 
-- `stated-004` (Bitcoin, `3KyRNuqEX7YKkVzMiqcLXBRxMsRH85kDLh`): the app names Phemex (18.9%), Luno (3.0%), Coinbase (1.6%), CoinsPaid (0.7%), Bybit (0.1%), CoinPayments.net (0.0%), Stake.com (0.0%); the document says Coinbase. No label names the deposit address or the exchange's wallets behind it, so the trace follows the coins on through them. Most of the money is said to end at unnamed busy wallets or past the trace's limit; the services named are most likely where other customers' withdrawals went. The same road as stated-005 and stated-007: one customer's addresses. Open: ROADMAP, Accuracy control.
-- `stated-005` (Bitcoin, `3GMtZsgmFE9xNPpVqoEJ9wcU6nNSXyDhGN`): the app names Bybit (2.0%), HitBTC or Changelly (1.5%), Gemini (1.3%), Bitpanda (1.1%), Roobet (0.9%), Rollbit (0.5%), Bitget (0.4%), NoOnes (0.1%), Remitano (0.1%); the document says Coinbase. No label names the deposit address or the exchange's wallets behind it, so the trace follows the coins on through them. Most of the money is said to end at unnamed busy wallets or past the trace's limit; the services named are most likely where other customers' withdrawals went. Open: ROADMAP, Accuracy control.
-- `stated-007` (Bitcoin, `3PpqSkPSrmyRrmz1NEwPbtHsLeiDrqN1GW`): the app names Binance (5.8%), Coinbase (1.2%), Robinhood (0.3%), Remitano (0.1%), Bybit (0.1%), CoinsPaid (0.0%), CoinPayments.net (0.0%); the document says Coinbase. No label names the deposit address or the exchange's wallets behind it, so the trace follows the coins on through them. Most of the money is said to end at unnamed busy wallets or past the trace's limit; the services named are most likely where other customers' withdrawals went. Open: ROADMAP, Accuracy control.
+- `stated-002` (Bitcoin, `3JrvBjXrachwbHM8zs33TQHQQ8n3Pp9Tm9`): the app names Huobi (0.7%), Bybit (0.1%); the document says Coinbase. No label names the deposit address. The main part ends, unnamed, at a wallet that pays many people in batches (ADR-0156). The names hold under 1% of the money: people paid in the deposit's own first payment, whose change goes to another address type, so the rule begins one payment later.
+- `stated-008` (Bitcoin, `34h67hqnsxKH6LiLUgka26qiw26XwX22uh`): the app names Paxos (0.2%), Coinbase (0.1%); the document says Coinbase. No label names the deposit address. The main part ends, unnamed, at a wallet that pays many people in batches (ADR-0156). The names hold 0.3% of the money: people paid in the deposit's own first payment, whose change goes to another address type, so the rule begins one payment later.
 - `stated-010` (Bitcoin, `3PXnvqFD7VehoeG1qa4xuQ89bL49kWVA3g`): the app names Kraken (100.0%); the document says Nexo. The coins did go to Kraken: the address passed them on to an address of Kraken's in one step. The complaint says the customer's account was at Nexo; most likely Nexo passed the deposit on to an account of its own at Kraken. Nothing the app reads shows Nexo.
 - `ordered-014` (Bitcoin, `38r6qe12gLJJy2N1UTjUVrkn7rneQKjwAN`): the app names Huobi (42.1%), THORChain (0.7%); the document says OKX. No label names the deposit address or the wallet it was emptied into, so the trace goes on through it, and two fifths of the money reach a wallet of Huobi's five payments after the address. Open: ROADMAP, Accuracy control.
 - `ordered-022` (Bitcoin, `bc1qa4w7tr5vfhd5c67jufrgwequ8s7cetfk5t82cf`): the app names CoinCola (0.9%), CoinsPaid (0.1%), Coins.co.th (0.0%); the document says Cash App. The address is itself a wallet that pays out to about 200 addresses at a time, and the app says so: a service, without a name. The names hold 1% of the money, on side branches.
@@ -57,7 +56,8 @@ The last two columns are part of "No name": the app gave no name to the end and 
 | Group | Reason | Cases |
 |---|---|---|
 | Deposit addresses a court paper states from the exchange's records | no name: stopped at the address, not named | 5 |
-| Deposit addresses a court paper states from the exchange's records | no name: the right name on less than half of it | 4 |
+| Deposit addresses a court paper states from the exchange's records | no name: the right name on less than half of it | 2 |
+| Deposit addresses a court paper states from the exchange's records | no name: went past, to an unnamed service | 2 |
 | Deposit addresses a court paper states from the exchange's records | not decided: no payment into it that a trace can start before | 1 |
 | Deposit addresses a court paper states from the exchange's records | not decided: none of the 5 payments tried is followed as far as the address | 1 |
 | Deposit addresses in court orders, the ledger agreeing | no name: stopped at the address, not named | 11 |

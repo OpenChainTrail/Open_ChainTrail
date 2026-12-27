@@ -45,6 +45,6 @@ papers that describe a wallet as a person's own.
 - The documents can be wrong. An allegation is not a finding, and the second and third groups rest on a plaintiff's own tracing.
 
 ## No longer independent
-- *stated-002, 003, 004, 005, 007, 008, 009* (2026-12-27): how these seven were paid on shaped a proposed rule, not built yet: a service pays small
+- *stated-002, 003, 004, 005, 007, 008, 009* (2026-12-27): how these seven were paid on shaped the rule of ADR-0156: a service pays small
   groups of customers one payment after another, each out of the change of the one before, so their receivers are counted together. They say nothing
   for or against that rule; it was tested on other payments.

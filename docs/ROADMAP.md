@@ -131,6 +131,8 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-5-cross-chain-and-report
 ## Accuracy control (ADR-0015)
 Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#accuracy-control-adr-0015).
 
+- [ ] The guard against one person dividing their own money (ADR-0156) for a single payment to 50 or more as well: not tested yet; and
+      companies that pay one or two people at a time (`ordered-014` of the names test)
 - [ ] Report the Blockscout defects upstream (block 23,397,594, missing logs in blocks 10081906 and
       10340642, wrong gas used): only with the owner's OK
 - [ ] Scenario paths not covered yet (ADR-0035 A.14): a WETH unwrap, Arbitrum One's unlisted ether
@@ -138,8 +140,8 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#accuracy-control-adr-0015).
       and a deposit address on Tron; the verifier leaves a contract's first nonce (1, EIP-161) unconfirmed
       in a native history, which kept 8 Safe candidates out
 - [ ] More golden cases from court documents (about 30, all chains)
-- [ ] Past a deposit address nobody names the trace goes on through the exchange's own unnamed wallets and names services
-      its other customers withdrew to (4 of the 6 wrong names of `docs/tracing/NAMES.md`): stop there, or say so
+- [ ] Past a deposit address nobody names a trace can go on through the exchange's own unnamed wallets and name another
+      service (ordered-014 of `docs/tracing/NAMES.md`; ADR-0156 stops it where the wallet pays many people in batches)
 - [ ] Exchange wallet lists refreshed from proof-of-reserves
 - [ ] Deposit addresses that sweep to several collecting wallets without labels (OKX's, ADR-0035 B.7): the
       Ethereum exchange-account row is measured with labels off and still reads 3 errors of 16. ADR-0053
