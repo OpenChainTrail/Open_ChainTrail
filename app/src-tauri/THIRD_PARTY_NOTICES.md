@@ -681,7 +681,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | npm package: @pdf-lib/fontkit | 1.1.1 | MIT | https://www.npmjs.com/package/@pdf-lib/fontkit/v/1.1.1 | none in the package: used under MIT, copyright its authors; standard text [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | npm package: @pdf-lib/standard-fonts | 1.0.0 | MIT | https://www.npmjs.com/package/@pdf-lib/standard-fonts/v/1.0.0 | [425f37cebf9e](#t-425f37cebf9e) |
 | npm package: @pdf-lib/upng | 1.0.1 | MIT | https://www.npmjs.com/package/@pdf-lib/upng/v/1.0.1 | [ba8b485276d2](#t-ba8b485276d2) |
-| npm package: @tauri-apps/api | 2.12.5 | Apache-2.0 OR MIT | https://www.npmjs.com/package/@tauri-apps/api/v/2.12.5 | [4bf96504d6e8](#t-4bf96504d6e8), [89ff9689dcf9](#t-89ff9689dcf9) |
+| npm package: @tauri-apps/api | 2.13.0 | Apache-2.0 OR MIT | https://www.npmjs.com/package/@tauri-apps/api/v/2.13.0 | [4bf96504d6e8](#t-4bf96504d6e8), [89ff9689dcf9](#t-89ff9689dcf9) |
 | npm package: cytoscape | 3.35.1 | MIT | https://www.npmjs.com/package/cytoscape/v/3.35.1 | [eb319c6e6f23](#t-eb319c6e6f23), [d4317f690ad0](#t-d4317f690ad0) |
 | npm package: pako | 1.0.11 | (MIT AND Zlib) | https://www.npmjs.com/package/pako/v/1.0.11 | [9bce71206bb1](#t-9bce71206bb1) |
 | npm package: pdf-lib | 1.17.1 | MIT | https://www.npmjs.com/package/pdf-lib/v/1.17.1 | [d27c33d1aef0](#t-d27c33d1aef0) |
@@ -8089,7 +8089,7 @@ SOFTWARE.
 <a id="t-4bf96504d6e8"></a>
 ### LICENSE-APACHE (4bf96504d6e8)
 
-Used by: fdeflate 0.3.7, field-offset 0.3.6, miniz_oxide 0.8.9, miniz_oxide 0.9.1, num-conv 0.2.2, pin-project-lite 0.2.19, raw-window-handle 0.6.2, simdutf8 0.1.5, sync_wrapper 1.0.2, tauri 2.13.1, tauri-build 2.8.1, tauri-codegen 2.8.1, tauri-macros 2.8.1, tauri-plugin-dialog 2.9.0, tauri-plugin-fs 2.8.0, tauri-runtime 2.13.1, tauri-runtime-wry 2.14.0, tauri-utils 2.11.1, time 0.3.55, time-core 0.1.9, time-macros 0.2.32, @tauri-apps/api 2.12.5
+Used by: fdeflate 0.3.7, field-offset 0.3.6, miniz_oxide 0.8.9, miniz_oxide 0.9.1, num-conv 0.2.2, pin-project-lite 0.2.19, raw-window-handle 0.6.2, simdutf8 0.1.5, sync_wrapper 1.0.2, tauri 2.13.1, tauri-build 2.8.1, tauri-codegen 2.8.1, tauri-macros 2.8.1, tauri-plugin-dialog 2.9.0, tauri-plugin-fs 2.8.0, tauri-runtime 2.13.1, tauri-runtime-wry 2.14.0, tauri-utils 2.11.1, time 0.3.55, time-core 0.1.9, time-macros 0.2.32, @tauri-apps/api 2.13.0
 
 ```text
 Apache License
@@ -15561,7 +15561,7 @@ Software.
 <a id="t-89ff9689dcf9"></a>
 ### LICENSE-MIT (89ff9689dcf9)
 
-Used by: tauri 2.13.1, tauri-build 2.8.1, tauri-codegen 2.8.1, tauri-macros 2.8.1, tauri-plugin-dialog 2.9.0, tauri-plugin-fs 2.8.0, tauri-runtime 2.13.1, tauri-runtime-wry 2.14.0, tauri-utils 2.11.1, @tauri-apps/api 2.12.5
+Used by: tauri 2.13.1, tauri-build 2.8.1, tauri-codegen 2.8.1, tauri-macros 2.8.1, tauri-plugin-dialog 2.9.0, tauri-plugin-fs 2.8.0, tauri-runtime 2.13.1, tauri-runtime-wry 2.14.0, tauri-utils 2.11.1, @tauri-apps/api 2.13.0
 
 ```text
 MIT License
