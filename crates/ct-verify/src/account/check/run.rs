@@ -195,7 +195,7 @@ impl<'p> AccountRun<'_, 'p> {
         if !self.should_stop() {
             self.work_total += held.iter().map(|h| h.fact.work()).sum::<u64>();
             self.report(CheckStep::SecondTry);
-            second_try::pause(self.stop).await;
+            self.failures.pause(self.stop).await;
         }
         let mut failed_in_a_row = 0;
         for h in held {
@@ -268,7 +268,7 @@ impl<'p> AccountRun<'_, 'p> {
         self.relisted = again.iter().copied().collect();
         self.work_total += again.iter().map(|i| list_work(&histories[*i])).sum::<u64>();
         self.report(CheckStep::SecondTry);
-        second_try::pause(self.stop).await;
+        self.failures.pause(self.stop).await;
         let mut failed_in_a_row = 0;
         for i in again {
             if !self.should_stop() && failed_in_a_row < second_try::GIVE_UP_AFTER {

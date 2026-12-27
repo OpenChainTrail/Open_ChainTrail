@@ -650,6 +650,8 @@ export interface PayoutChainView {
   address: string;
   paid_in: string;
   first: string;
+  /** Before the run the coin was gathered with coins of this many addresses at its fee rate; absent: not seen. */
+  joined?: number;
   steps: number;
   longest_gap: number;
   /** Indexes into the report's leads. */
@@ -839,12 +841,13 @@ export interface Verification {
    * Absent where it was not tried: a trace of this app run, or a check made before. */
   remade?: Remade | null;
   /** Which facts were checked (ADR-0093): absent, every fact the trace read; `answer`, the quick
-   * check of the facts its answer rests on only, which never passes as a full check. */
+   * check of the facts its answer rests on only, and `payment`, of the payment and the address
+   * paid alone: neither ever passes as a full check. */
   scope?: CheckScope;
 }
 
 /** Which facts a check covers (`ct_verify::CheckScope`, ADR-0093). */
-export type CheckScope = "all" | "answer";
+export type CheckScope = "all" | "answer" | "payment";
 
 /** A saved trace's result made again from the facts kept with it (ADR-0088 part B). */
 export type Remade =
@@ -859,7 +862,8 @@ export interface VerifyRequest {
   evidence?: string | null;
   case?: string | null;
   trace?: string | null;
-  /** `answer`: only the facts the answer rests on, on every chain. Absent: every fact (ADR-0093). */
+  /** `answer`: only the facts the answer rests on; `payment`: only the payment and the address
+   * paid. On every chain. Absent: every fact (ADR-0093). */
   scope?: CheckScope;
 }
 
@@ -870,6 +874,8 @@ export interface CheckPlanView {
   all: CheckBand;
   /** Only the facts behind its answer; null where that is not much less work. */
   answer: CheckBand | null;
+  /** Only the payment and the address paid; null where one of the two above is short anyway. */
+  payment: CheckBand | null;
   /** Every fact with the chain's free keys set (Tron's two); null where they are set or would
    * not halve a long check. */
   with_keys: CheckBand | null;
@@ -915,6 +921,10 @@ export interface SettingsView {
   proxy_unusable?: boolean;
   /** A proxy was set or changed since the start: nothing is sent until ChainTrail starts again. */
   proxy_pending?: boolean;
+  /** The settings file cannot be read: the folder it is in. Nothing can be saved until it is set aside. */
+  damaged_in?: string;
+  /** After setting such a file aside: the name it has now, in the same folder. */
+  set_aside?: string;
 }
 
 /** What "Forget my data" removed. */
@@ -1132,7 +1142,8 @@ export interface Commands {
   case_search: [{ query: string; case?: string | null; limit?: number | null }, CaseSearchView];
   case_set_workspace: [CaseWorkspaceRequest, CaseWorkspace];
   case_annotate: [CaseAnnotateRequest, CaseFile];
-  case_export: [{ id: string }, CaseExport];
+  /** `without_about`: without the name, reference, addresses and account given for reports. */
+  case_export: [{ id: string; without_about?: boolean }, CaseExport];
   /** `bundle`: the case file's text (what the app sends), or its JSON (`cases.rs` `ImportText`). */
   case_import: [{ bundle: unknown }, CaseFile];
   verify_trace: [VerifyRequest, Verification];
@@ -1148,6 +1159,7 @@ export interface Commands {
   settings_set_tronscan_key: [{ key: string }, SettingsView];
   settings_set_fastnear_key: [{ key: string }, SettingsView];
   settings_set_proxy: [{ proxy: string }, SettingsView];
+  settings_set_aside: [Record<string, never>, SettingsView];
   data_forget: [Record<string, never>, ForgetView];
 }
 
@@ -2353,6 +2365,8 @@ export interface AccountTraceView {
   /** Ends no label names whose fees are paid by a wallet that serves one company's addresses
    * only (views.rs `FeePayerView`, ADR-0150): beside the report. Missing: none. */
   fee_payer?: FeePayerView[];
+  /** Who got the other coin of the swaps the trace ends at (views.rs `SwapPayeeView`): beside the report. Missing: none. */
+  swap_payees?: SwapPayeeView[];
   /** As `TraceView.swaps`. */
   swaps?: SwapView[];
   /** As `TraceView.payout_matches`. */
@@ -2558,6 +2572,28 @@ export interface PaysIntoView {
 /** An end of a forward Tron trace that a wallet lent energy to which lends to the deposit addresses
  * of one company only (TRACING.md §4.13). The loan and the counts are facts; `claim` is the reading
  * "possibly a deposit address of that company", never surer than the lender's own label. */
+export interface SwapPayeeView {
+  /** The contract the traced coins went into. */
+  contract: string;
+  /** Who got the other coin, and the name the label data gives it. */
+  address: string;
+  name: string | null;
+  asset: AssetView;
+  /** All of it, whole transfers (base units of `asset`). */
+  amount: string;
+  paid: SwapPaidView[];
+  /** Indexes into the report's leads. */
+  leads: number[];
+}
+
+export interface SwapPaidView {
+  tx_hash: string;
+  time: number | null;
+  amount: string;
+  /** The part of `amount` that stands for the traced share of what was swapped. */
+  share: string;
+}
+
 export interface FeePayerView {
   address: string;
   /** The company the lender's label names, and what kind it is. */

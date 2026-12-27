@@ -125,11 +125,11 @@ export function labelKind(category: EntityCategory): string | undefined {
   return category === "unknown_service" ? "Kind of service not stated" : undefined;
 }
 
-/** `words`: what an end is called where its category alone says too much (`leadCategory`). */
-export function CategoryTag({ category, words }: { category: EntityCategory; words?: string }) {
+/** `busy`: a wallet only its activity tells of, in the colour it has on the graph and in the bars. `words`: what an end is called where its category alone says too much (`leadCategory`). */
+export function CategoryTag({ category, words, busy }: { category: EntityCategory; words?: string; busy?: boolean }) {
   return (
     <span className="tag">
-      <span className="swatch" style={{ background: categoryColor(category) }} />
+      <span className="swatch" style={{ background: busy ? "var(--n-busy)" : categoryColor(category) }} />
       {words ?? categoryName(category)}
     </span>
   );

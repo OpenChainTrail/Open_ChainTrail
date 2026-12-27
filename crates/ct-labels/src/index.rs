@@ -950,6 +950,43 @@ mod tests {
         assert_eq!(index.len(), index.by_address.len() + index.set_addresses());
     }
 
+    /// The caution a pack states for a set, or for all of itself, is on the label of every address
+    /// the set holds: a lookup of one gives it word for word. The packs whose sets carry none are
+    /// the exchanges' own lists.
+    #[test]
+    fn the_caution_of_a_set_is_on_its_addresses() {
+        let index = LabelIndex::with_builtin().unwrap();
+        let mut without = Vec::new();
+        for (name, text) in crate::builtin_packs() {
+            let pack = PackFile::parse(text, name).unwrap();
+            for stated in &pack.sets {
+                let wanted = stated.caution.as_ref().or(pack.pack.caution.as_ref());
+                let (_, bytes) = crate::builtin_sets()
+                    .unwrap()
+                    .iter()
+                    .find(|(file, _)| *file == stated.file)
+                    .unwrap();
+                let set = index
+                    .sets
+                    .iter()
+                    .find(|s| std::ptr::eq(*bytes, s.records.bytes()))
+                    .unwrap();
+                let address = match set.sample.first() {
+                    Some(text) => Address::parse(set.chain, text).unwrap(),
+                    None => set.address(&set.records.decode()[..set.record]),
+                };
+                let found = index.all(&address);
+                let own = found.iter().find(|r| r.pack_id == pack.pack.id).unwrap();
+                assert_eq!(own.caution.as_ref(), wanted, "{}: {address}", stated.file);
+                if wanted.is_none() && !without.contains(&pack.pack.id) {
+                    without.push(pack.pack.id.clone());
+                }
+            }
+        }
+        without.sort();
+        assert_eq!(without, ["bitmex-reserves", "okx-deposits"]);
+    }
+
     /// A set that keeps the first bytes of each address: its sample is found, as itself, and an
     /// address that differs from one in those bytes is not.
     fn set_of_key_bytes_is_found(index: &LabelIndex, set: &IndexedSet, records: &[u8]) {

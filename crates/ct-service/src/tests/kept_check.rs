@@ -146,7 +146,12 @@ async fn a_kept_check_is_of_exactly_these_files() {
     assert_eq!(when(&s, &r), Some(5));
 
     // An export does not carry it, and an import has none: nobody checked it there.
-    let export = s.case_export(CaseIdRequest { id: case.clone() }).unwrap();
+    let export = s
+        .case_export(crate::cases::CaseExportRequest {
+            id: case.clone(),
+            without_about: false,
+        })
+        .unwrap();
     let text = serde_json::to_string(&export).unwrap();
     assert!(!text.contains("chaintrail-check") && !text.contains("verification"));
     let copy = s

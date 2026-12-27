@@ -112,6 +112,29 @@ try {
   }).catch(() => null);
   check((await page.locator(".side-scroll .lead").count()) > 0, "the trace ran by itself once the key was saved");
 
+  // A recovery phrase never stays in a box, pasted or typed, on the start page or on "connected?".
+  const PHRASE = "abandon ability able about above absent absorb abstract absurd abuse access accident";
+  for (const [where, box] of [["#/", "header input:not([type=checkbox])"], ["#/connect", "textarea"]]) {
+    for (const way of ["pasted", "typed"]) {
+      const other = await browser.newPage();
+      await other.goto(`${BASE}/?mock=1${where}`);
+      await other.waitForSelector(box);
+      const input = other.locator(box).first();
+      await input.fill("");
+      if (way === "typed") await other.keyboard.type(PHRASE);
+      else
+        await input.evaluate((el, text) => {
+          const data = new DataTransfer();
+          data.setData("text", text);
+          if (el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }))) el.setRangeText(text);
+        }, PHRASE);
+      await other.waitForTimeout(200);
+      // Typed, it goes with the twelfth word's third letter; what is typed after that is no phrase.
+      check(PHRASE.endsWith(await input.inputValue()) && (await input.inputValue()).length < 6 && (await other.locator("[data-secret-warning]").count()) === 1, `a recovery phrase ${way} at ${where} is taken out again, with a warning (${await input.inputValue()})`);
+      await other.close();
+    }
+  }
+
   // The start page now says Ethereum is ready (the key is kept for this page in demo mode).
   await page.evaluate(() => (location.hash = "#/"));
   await page.waitForSelector(".readiness-list");

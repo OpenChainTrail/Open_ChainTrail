@@ -66,7 +66,7 @@ export interface VerificationRecord {
   /** `unclear`: an entry this version cannot read the outcome of. `answer`: a check of the answer only
    * found the facts behind the answer right (ADR-0093), not every fact. `nothing`: a check ran and
    * no fact could be checked. */
-  outcome: "passed" | "answer" | "wrong" | "differs" | "incomplete" | "nothing" | "unclear";
+  outcome: "passed" | "answer" | "payment" | "wrong" | "differs" | "incomplete" | "nothing" | "unclear";
   wrong: number;
   unverified: number;
   /** Kinds of fact that could not be checked yet. */
@@ -111,7 +111,7 @@ export function verificationRecord(e: ActivityView): VerificationRecord | null {
   // Never a pass while anything is wrong, unverified or not checked, whatever the flag says.
   // ADR-0088 part B: the saved result made again from its facts was another result.
   // A check of the answer only (ADR-0093) is never a pass of every fact, whatever its flags say.
-  const quick = d.scope === "answer";
+  const quick = d.scope === "answer" || d.scope === "payment" ? d.scope : null;
   const outcome =
     wrong > 0
       ? "wrong"
@@ -123,13 +123,16 @@ export function verificationRecord(e: ActivityView): VerificationRecord | null {
           ? "incomplete"
           : quick
             ? d.answer_passed === true
-              ? "answer"
+              ? quick
               : "incomplete"
             : d.passed
               ? "passed"
               : "incomplete";
   return { at: when, outcome, wrong, unverified, gaps, ...(d.stopped === true ? { stopped: true } : {}) };
 }
+
+/** How much a check that found nothing wrong covered: of the payment, of the answer, of more. */
+const covers = (r: VerificationRecord): number => (r.outcome === "payment" ? 0 : r.outcome === "answer" ? 1 : 2);
 
 /** The latest check among a saved trace's activity entries (any order); null when none. One that
  * was stopped, or of the answer's facts only, and found nothing wrong does not take the place of a
@@ -138,7 +141,7 @@ export function latestVerification(entries: ActivityView[]): VerificationRecord 
   const records = entries.map(verificationRecord).filter((r) => r !== null);
   records.sort((a, b) => a.at - b.at);
   const lesser = (r: VerificationRecord, best: VerificationRecord) =>
-    r.outcome !== "wrong" && r.outcome !== "differs" && best.outcome !== "nothing" && !best.stopped && (r.stopped || (r.outcome === "answer" && best.outcome !== "answer"));
+    r.outcome !== "wrong" && r.outcome !== "differs" && best.outcome !== "nothing" && !best.stopped && (r.stopped || covers(r) < covers(best));
   return records.reduce<VerificationRecord | null>((best, r) => (best && lesser(r, best) ? best : r), null);
 }
 
@@ -154,6 +157,8 @@ export function verificationText(r: VerificationRecord | null): string {
       return `${when}: made again from them, its result is not the one this saved trace shows. Do not rely on this trace: run it again, and verify the new one.`;
     case "passed":
       return `${when}: every fact it read was checked against independent sources, and none was wrong.`;
+    case "payment":
+      return `The payment it starts at and the address paid were checked ${formatUtc(r.at)}, and neither was wrong. The way the money went from there was not checked: "Verify facts" on the saved trace checks every fact.`;
     case "answer":
       return `The facts behind its answer were checked ${formatUtc(r.at)} (the transactions of its routes and the addresses on them), and none was wrong. Not every fact it read was checked: "Verify facts" on the saved trace checks them all.`;
     case "incomplete": {

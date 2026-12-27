@@ -388,8 +388,10 @@ try {
           under: boxes.filter((b) => c.top + b.y2 > l.top + 1 || b.y1 < -1 || b.x1 < -1 || b.x2 > c.width + 1).length,
           said: document.querySelector(".legend").innerText,
           path: cy.edges(".path").length,
+          cut: document.querySelector(".legend").scrollHeight - document.querySelector(".legend").clientHeight,
         };
       });
+      check(seen.cut <= 1, `${name}, ${w} px: the open legend is whole (${seen.cut} px cut)`);
       check(seen.under === 0, `${name}, ${w} px: no point under the open legend or out of view (${seen.under})`);
       check(!/click to open|hidden/.test(seen.said) && seen.path > 0 && /route to the chosen end/.test(seen.said), `${name}, ${w} px: the legend says the route, and no group, run or hidden amount that is not there`);
       if (name === "Colonial Pipeline" && w === 1440) {

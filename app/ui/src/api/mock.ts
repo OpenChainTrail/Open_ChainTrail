@@ -10,7 +10,7 @@
 // more starts (ADR-0095) gets the synthetic trace from several starts
 // (fixtures/synthetic-eth_trace_several*.json).
 
-import type { AccountTraceView, Commands, DepositCodeView, FreezeView, LabelUpdateView, LabelView, Verification } from "./types";
+import type { AccountTraceView, CheckScope, Commands, DepositCodeView, FreezeView, LabelUpdateView, LabelView, Verification } from "./types";
 import status from "../../fixtures/status.json";
 import resolveAddress from "../../fixtures/resolve_address.json";
 import address from "../../fixtures/btc_address.json";
@@ -150,6 +150,7 @@ let mockTronGridKey: string | null = null;
 let mockTronscanKey: string | null = null;
 let mockFastNearKey: string | null = null;
 let mockProxy: string | null = null;
+let mockDamaged = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search).has("damaged");
 const RELEASES_PAGE = "https://github.com/OpenChainTrail/Open_ChainTrail/releases";
 
 /** The demo's labels (ADR-0130): a label file fetched two days ago. `&labels=` shows another state:
@@ -217,6 +218,8 @@ function mockSettings() {
     proxy_unusable: new URLSearchParams(window.location.search).has("proxyunusable"),
     // As the app: a proxy saved while the run connects another way stops the run's lookups.
     proxy_pending: mockProxy !== null,
+    // `&damaged=1`: as with a settings file that cannot be read.
+    ...(mockDamaged ? { damaged_in: "the data folder", proxy_unusable: true } : {}),
   };
 }
 
@@ -540,7 +543,7 @@ export async function mockCall<K extends keyof Commands>(
     case "verify_trace": {
       await delay(500);
       const q = req as { evidence?: string | null; case?: string | null; trace?: string | null; scope?: string };
-      const v = { ...mockVerification(q), ...(q.scope === "answer" ? { scope: "answer" as const } : {}) };
+      const v = { ...mockVerification(q), ...(q.scope && q.scope !== "all" ? { scope: q.scope as CheckScope } : {}) };
       if (q.case && q.trace) (await import("./mockCases")).mockLogVerification(q.case, q.trace, v);
       return v;
     }
@@ -550,7 +553,7 @@ export async function mockCall<K extends keyof Commands>(
     case "verify_plan": {
       // A small Bitcoin trace gains nothing from checking its answer's facts alone.
       const account = /[?&]chain=(?!bitcoin)/.test(window.location.hash);
-      return { all: { low: 60, high: 180 }, answer: account ? { low: 15, high: 45 } : null, with_keys: null };
+      return { all: { low: 60, high: 180 }, answer: account ? { low: 15, high: 45 } : null, payment: null, with_keys: null };
     }
     case "verify_recall":
       // The demo's check confirms nothing, and one that confirmed nothing is not kept.
@@ -633,6 +636,10 @@ export async function mockCall<K extends keyof Commands>(
       const user = m?.[2] ? `${m[2]}${m[3] ? ":(password hidden)" : ""}@` : "";
       mockProxy = m ? `${(m[1] ?? "").toLowerCase().replace(/^socks5$/, "socks5h")}://${user}${m[4]}:${m[5]}` : null;
       return mockSettings();
+    }
+    case "settings_set_aside": {
+      mockDamaged = false;
+      return { ...mockSettings(), set_aside: "settings-damaged.json" };
     }
     case "data_forget": {
       const kept = (await import("./mockCases")).mockCaseCount();

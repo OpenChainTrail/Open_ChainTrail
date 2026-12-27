@@ -28,6 +28,8 @@ export interface GraphControls {
    * the selection), without the investigator's marks or a hover; and the points in it. */
   snap: () => { png: string; points: string[] } | null;
   focus: (id: string) => boolean;
+  /** Moves the picture by as little as brings this point into it; not at all where it is in it. */
+  reveal: (id: string) => void;
   /** A point kept where it stands while points are opened or hidden (dragged, or "Pin it here"); "Lay out again" frees it. */
   pinned: (id: string) => boolean;
   pin: (id: string, on: boolean) => void;

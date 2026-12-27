@@ -1,3 +1,4 @@
+import { SecretGuard } from "./components/SecretGuard";
 import { pasteHint } from "./lib/pasteHint";
 import { type MouseEvent, useEffect, useId, useRef, useState } from "react";
 import { call, isMock } from "./api/client";
@@ -384,6 +385,7 @@ export function App() {
         </div>
       </header>
       <main id="main" className="app-main" tabIndex={-1}>
+        <SecretGuard />
         {looking?.from === "top" && route.page !== "home" ? (
           <div className="search-error">
             <LookingUp key={looking.query} query={looking.query} onStop={stopLooking} />

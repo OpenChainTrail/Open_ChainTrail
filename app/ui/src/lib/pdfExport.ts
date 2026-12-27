@@ -125,6 +125,8 @@ export function checkInName(ctx: Pick<TraceContext, "verification" | "recorded">
       return "facts-checked";
     case "answer":
       return "answer-checked";
+    case "payment":
+      return "payment-checked";
     case "wrong":
     case "differs":
       return "wrong-facts-found";

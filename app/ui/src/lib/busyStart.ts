@@ -74,9 +74,9 @@ export function busyHeadline(n: Pick<BusyStartNote, "large">, own: boolean): str
   const report = own ? "Report the address you paid first." : "Report the address paid first.";
   if (n.large)
     return own
-      ? `${report} It looks like the wallet of an exchange or another service (inferred), so only they know whose account got your money.`
-      : `${report} It looks like the wallet of an exchange or another service (inferred), so only they know whose account got the money.`;
-  return `${report} It is a busy wallet: a service's, such as an exchange's, or one that whoever ${own ? "you paid" : "was paid"} collects money in (inferred).`;
+      ? `${report} It looks like the wallet of an exchange or another service (inferred): we could not find out which. Only they know whose account got your money.`
+      : `${report} It looks like the wallet of an exchange or another service (inferred): we could not find out which. Only they know whose account got the money.`;
+  return `${report} It is a busy wallet, and we could not find out whose: a service's, such as an exchange's, or one that whoever ${own ? "you paid" : "was paid"} collects money in (inferred).`;
 }
 
 /** The whole answer where nothing was followed past the address paid: one sentence, in place of the

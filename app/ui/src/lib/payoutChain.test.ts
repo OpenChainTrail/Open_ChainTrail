@@ -81,6 +81,29 @@ describe("possibly a service's payout chain (ADR-0098)", () => {
     expect(requestBlocks(all).some((b) => b.kind === "table")).toBe(true);
   });
 
+  it("the address before the run is asked about before the services past it, in both reports", async () => {
+    const { requestBlocks } = await import("./reportParts");
+    const { shortRequestBlocks } = await import("./reportShort");
+    const found = t.source.kind === "bitcoin" ? t.source.view.payout_chains![0]! : null;
+    for (const blocks of [requestBlocks(t), shortRequestBlocks(t, 3), shortRequestBlocks(t, 0)]) {
+      const row = blocks.flatMap((b) => (b.kind === "table" ? b.rows : [])).find((r) => r.includes(found!.address));
+      expect(row).toBeDefined();
+      expect(row![0]).toMatch(/^Possibly a service's own address\nNot identified/);
+      expect(row![2]).toBe(found!.paid_in);
+    }
+    const past = shortRequestBlocks({ ...t, leads: t.leads.map((l) => ({ ...l, pastChain: true })) }, 3);
+    expect(JSON.stringify(past)).toContain("Past a possible payout chain: may be another person's payment");
+  });
+
+  it("says that the coin was gathered with others before the run, where it was", () => {
+    const view = structuredClone(chain) as unknown as TraceView;
+    view.payout_chains![0]!.joined = 6;
+    const note = payoutChainNotes(fromBtc(view))[0]!;
+    expect(note.means[0]).toContain("gathered with coins of other addresses, 6 in all");
+    expect(note.means.join(" ")).toContain("reached past the address");
+    expect(payoutChainNotes(t)[0]!.means.join(" ")).toContain("reached through the run");
+  });
+
   it("says nothing of a trace without one, or backward", () => {
     expect(payoutChainNotes(fromBtc(plain as unknown as TraceView))).toEqual([]);
     expect(payoutChainNotes({ ...t, direction: "backward" })).toEqual([]);

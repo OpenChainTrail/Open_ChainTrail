@@ -22,6 +22,7 @@ import {
   busyStartBlocks,
   payoutChainBlocks,
   feePayerBlocks,
+  swapPayeeBlocks,
   paysIntoBlocks,
   swapBlocks,
   matchedStartBlocks,
@@ -38,7 +39,7 @@ import {
 } from "./report";
 import { aboutBlocks } from "./reportAbout";
 import { RECOVERY_SCAM, warnsOfRecovery, pastByTrail } from "./nextSteps";
-import { answerBlocks, askedService, busyStartAsk, busyStartRows, graphBlocks, listingBlocks, routeChanges, routeInferred, routeSteps, routeTitle, statBlocks } from "./reportParts";
+import { answerBlocks, askedService, busyStartAsk, busyStartRows, graphBlocks, lateLine, payoutChainRows, listingBlocks, routeChanges, routeInferred, routeSteps, routeTitle, statBlocks } from "./reportParts";
 import type { Tone } from "./reportStyle";
 import { namedByCell } from "./namedBy";
 import { paidFrom, serviceTransfers } from "./routeTable";
@@ -128,10 +129,12 @@ export function shortFactsBlock(t: Trace, ctx: TraceContext, demo = isDemo()): B
     "Partly checked": { tone: "caution", then: " The full report lists what could not be checked." },
     // Every fact of the answer checked, the rest not: said as that, and what a full check adds.
     "Answer's facts checked": { tone: "info", then: " “Verify facts” in OpenChainTrail checks every fact the trace read." },
-    // Both ways of it: no check was run, or one that could check nothing.
+    "Payment checked": { tone: "info", then: " Hand this over now; “Verify facts” in OpenChainTrail checks every fact, and a copy made after it can follow." },
+    // Both ways of it: no check was run, or one that could check nothing. A theft does not wait
+    // for a check that may take most of an hour: hand it over, the checked copy follows.
     "Not checked": {
       tone: "caution",
-      then: " Press “Verify facts” in OpenChainTrail and save the report again before handing this over.",
+      then: " Do not wait with it: hand this over now, and a checked copy can follow (press “Verify facts” in OpenChainTrail, then save the report again).",
     },
   };
   const s = said[f.value] ?? { tone: "caution" as Tone, then: " Run “Verify facts” in OpenChainTrail and save the report again." };
@@ -161,6 +164,8 @@ function otherServices(t: Trace, rest: { l: MLead; i: number }[]): string {
   ].join(" ");
 }
 
+const pastChainLine = (l: MLead) => (l.pastChain ? "\nPast a possible payout chain: may be another person's payment" : "");
+
 /** The services a tight page still has as rows. */
 export const COMPACT_SERVICES = 3;
 
@@ -181,9 +186,11 @@ export function shortRequestBlocks(t: Trace, services: number, one = false): Blo
     { title: "Traced amount", width: 0.18 },
   ];
   // The address paid is itself a busy wallet: the first one to ask about, however tight the page.
-  const busy = busyStartRows(t).slice(0, 1);
+  const paid = busyStartRows(t).slice(0, 1);
+  // Then the address before a possible payout chain: past it, the services may be other people's.
+  const busy = [...paid, ...payoutChainRows(t).slice(0, 1)];
   if (busy.length > 0) {
-    out.push({ kind: "text", text: busyStartAsk(t, leads.length > 0) });
+    if (paid.length > 0) out.push({ kind: "text", text: busyStartAsk(t, leads.length > 0) });
     if (leads.length === 0 || services === 0) out.push({ kind: "table", columns, rows: busy });
     if (leads.length === 0) return out;
   }
@@ -194,7 +201,7 @@ export function shortRequestBlocks(t: Trace, services: number, one = false): Blo
       const time = into ? into.time : l.first_time;
       const asked = askedService(t, i);
       return [
-        `${asked.title}\n${asked.known}`,
+        `${asked.title}\n${asked.known}${pastChainLine(l)}${lateLine(t, i)}`,
         `${l.address ?? into?.to.address ?? "not known"}\n${into?.txid ?? l.txid ?? "not known"}${time !== null && time !== undefined ? `\n${formatUtc(time)}` : ""}`,
         `${exactAmount(t, l.amount, l.asset)} (${isAllocated(t, l) ? "allocated" : "on-chain"})\n${formatShare(l.equiv, t.shareBase)}`,
       ];
@@ -225,7 +232,7 @@ export function shortRequestBlocks(t: Trace, services: number, one = false): Blo
   const rows = [...busy, ...leads.slice(0, services).map(({ l, i }) => {
     const asked = askedService(t, i);
     const possibly = feePayerAt(feePayer, i) ?? paysIntoAt(paysInto, i);
-    const who = `${asked.title}${l.category ? `\n${leadCategory(l)}` : ""}\n${asked.known}${namedByCell(t, l)}${possibly ? `\n${possibly.cell}` : ""}`;
+    const who = `${asked.title}${l.category ? `\n${leadCategory(l)}` : ""}\n${asked.known}${namedByCell(t, l)}${pastChainLine(l)}${lateLine(t, i)}${possibly ? `\n${possibly.cell}` : ""}`;
     const into = serviceTransfers(t, i);
     const first = into[0];
     // The address before the service's wallet: the deposit address where the service gathered it.
@@ -353,6 +360,8 @@ export function shortReport(
   if (known) blocks.push(...paysIntoBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
   // ADR-0150: possibly a deposit address, by who pays its fees: its short words, the lender and the loan.
   if (known) blocks.push(...feePayerBlocks(t).filter((b) => b.kind !== "text" || b.style === "warn"));
+  // Who got the other coin of a swap, in one sentence each.
+  if (past === null) blocks.push(...swapPayeeBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style !== "small")));
   // ADR-0104, ADR-0125: a payment into a swap service, in its one sentence.
   blocks.push(...swapBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
   // ADR-0134: the payment out possibly made for a payment into a swap service, in its one sentence and its ids.

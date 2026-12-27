@@ -420,7 +420,7 @@ async fn export_and_import() {
         previous: None,
     })
     .unwrap();
-    let bundle = serde_json::to_value(s.export(&c.id).unwrap()).unwrap();
+    let bundle = serde_json::to_value(s.export(&c.id, false).unwrap()).unwrap();
     assert_eq!(bundle["format"], EXPORT_FORMAT);
     assert_eq!(bundle["traces"].as_array().unwrap().len(), 1);
 
@@ -538,7 +538,7 @@ async fn a_damaged_trace_is_refused_in_plain_words() {
 
     // An exported case with a damaged trace is not imported, and says which trace.
     add(&s, &c.id, &request, &view).unwrap();
-    let mut bundle = serde_json::to_value(s.export(&c.id).unwrap()).unwrap();
+    let mut bundle = serde_json::to_value(s.export(&c.id, false).unwrap()).unwrap();
     bundle["traces"][0]["view"]["graph"]["nodes"][0]["lead"] = json!({ "index": 99, "kind": { "kind": "endpoint" }, "title": "x", "amount": 1, "confidence": "low", "others": [] });
     let (_d2, other) = store();
     let e = other.import(bundle).unwrap_err();
@@ -575,7 +575,7 @@ async fn a_trace_whose_amounts_do_not_add_up_is_refused() {
 
     // An exported case changed so: nothing is imported, and the words say which trace.
     add(&s, &c.id, &request, &view).unwrap();
-    let bundle = serde_json::to_value(s.export(&c.id).unwrap()).unwrap();
+    let bundle = serde_json::to_value(s.export(&c.id, false).unwrap()).unwrap();
     let mut changed = bundle.clone();
     changed["traces"][0]["view"] = raised(&bundle["traces"][0]["view"]);
     let (_d2, other) = store();
@@ -1258,7 +1258,7 @@ async fn findings_and_bookmarks_travel_with_an_export() {
     })
     .unwrap();
     s.remove_trace(&c.id, "t1").unwrap();
-    let bundle = serde_json::to_value(s.export(&c.id).unwrap()).unwrap();
+    let bundle = serde_json::to_value(s.export(&c.id, false).unwrap()).unwrap();
     assert_eq!(bundle["version"], json!(2));
 
     let (_d2, other) = store();
@@ -1450,7 +1450,7 @@ async fn counters_out_of_range_are_refused_and_never_wrap() {
     let (request, view) = btc_trace().await;
     add(&s, &c.id, &request, &view).unwrap();
     s.save_finding(finding_req(&c.id, None, vec![])).unwrap();
-    let bundle = serde_json::to_value(s.export(&c.id).unwrap()).unwrap();
+    let bundle = serde_json::to_value(s.export(&c.id, false).unwrap()).unwrap();
     for field in ["next_trace", "next_finding", "next_bookmark"] {
         for n in [u64::from(u32::MAX), 1_000_000_001] {
             let mut bad = bundle.clone();
@@ -1506,7 +1506,7 @@ async fn a_removal_that_cannot_be_written_keeps_the_trace() {
     assert!(s.remove_trace(&c.id, "t1").is_err());
     assert_eq!(s.get(&c.id).unwrap().traces.len(), 1);
     assert_eq!(s.trace(&c.id, "t1").unwrap().view, view);
-    s.export(&c.id).unwrap();
+    s.export(&c.id, false).unwrap();
     // A removal that is written leaves no file of the trace.
     s.remove_trace(&c.id, "t1").unwrap();
     assert_eq!(std::fs::read_dir(&traces).unwrap().count(), 0);
@@ -1524,7 +1524,7 @@ async fn a_huge_wrong_field_gives_a_short_error() {
     let c = create(&s, "Case");
     let (request, view) = btc_trace().await;
     add(&s, &c.id, &request, &view).unwrap();
-    let bundle = serde_json::to_value(s.export(&c.id).unwrap()).unwrap();
+    let bundle = serde_json::to_value(s.export(&c.id, false).unwrap()).unwrap();
     let huge = "A".repeat(1 << 20);
 
     let mut bad = bundle.clone();
@@ -1560,7 +1560,7 @@ async fn an_import_says_which_records_of_facts_it_did_not_keep() {
     let (request, view) = btc_trace().await;
     add(&s, &c.id, &request, &view).unwrap();
     add(&s, &c.id, &request, &view).unwrap();
-    let mut bundle = serde_json::to_value(s.export(&c.id).unwrap()).unwrap();
+    let mut bundle = serde_json::to_value(s.export(&c.id, false).unwrap()).unwrap();
     let good = crate::evidence::Evidence::Bitcoin {
         recording: Default::default(),
     }
@@ -1788,7 +1788,7 @@ fn details_for_a_report_stay_in_the_case_file_and_raise_its_version_only_when_gi
         1
     );
     // They go with an export and come back with an import.
-    let bundle = serde_json::to_value(s.export(&c.id).unwrap()).unwrap();
+    let bundle = serde_json::to_value(s.export(&c.id, false).unwrap()).unwrap();
     assert_eq!(bundle["version"], json!(3));
     let (_d2, other) = store();
     assert_eq!(other.import(bundle).unwrap().about, changed.about);
@@ -1842,10 +1842,23 @@ async fn what_happened_with_one_payment_stays_with_its_trace() {
     assert_eq!(two.traces[0].about.what_happened, "The first payment.");
     assert_eq!(two.traces[1].about.what_happened, "The second payment.");
     // They go with an export; the log never says what they are.
-    let bundle = serde_json::to_value(s.export(&c.id).unwrap()).unwrap();
+    let bundle = serde_json::to_value(s.export(&c.id, false).unwrap()).unwrap();
     let (_d2, other) = store();
     let back = other.import(bundle).unwrap();
     assert_eq!(back.traces[1].about, two.traces[1].about);
+    // Left out where the person asks: neither the case's nor a trace's own, anywhere in the file.
+    let bare = serde_json::to_string(&s.export(&c.id, true).unwrap()).unwrap();
+    for word in ["A. Person", "REF-1", "bc1qfirst", "second payment"] {
+        assert!(!bare.contains(word), "{word}");
+    }
+    let (_d3, third) = store();
+    assert!(
+        third
+            .import(serde_json::from_str::<Value>(&bare).unwrap())
+            .unwrap()
+            .about
+            .is_empty()
+    );
     let log = s
         .activity(CaseActivityRequest {
             id: c.id.clone(),
@@ -2075,7 +2088,7 @@ async fn pictures_are_kept_with_their_fingerprint_and_go_with_their_trace() {
     std::fs::write(&file, &bytes).unwrap();
 
     // Exported and imported with their files; one whose file was changed is not kept.
-    let mut bundle = serde_json::to_value(s.export(&c.id).unwrap()).unwrap();
+    let mut bundle = serde_json::to_value(s.export(&c.id, false).unwrap()).unwrap();
     assert_eq!(bundle["version"], json!(4));
     assert_eq!(
         bundle["pictures"]["p1"],

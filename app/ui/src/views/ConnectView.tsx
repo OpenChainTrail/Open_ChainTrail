@@ -229,6 +229,7 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
           <label className="field">
             <span>Addresses of one chain, 2 to {MAX_COMPARED}</span>
             <textarea
+              data-takes-ids
               className="mono"
               rows={Math.min(8, Math.max(4, found.length + 1))}
               value={text}

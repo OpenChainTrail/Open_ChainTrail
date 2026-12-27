@@ -279,6 +279,7 @@ async fn the_demo_trace_to_an_address_lent_to_is_what_the_service_gives() {
         busy_start: None,
         pays_into: Vec::new(),
         fee_payer,
+        swap_payees: Vec::new(),
         swaps: Vec::new(),
         payout_matches: Vec::new(),
         start_payers: Vec::new(),

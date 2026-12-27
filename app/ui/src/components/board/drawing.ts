@@ -154,19 +154,22 @@ export function useDrawing(
   // A point or line chosen on the route that was lit keeps that route lit (before: choosing a point
   // changed the picture twice, the point ringed and the route back in the colour of every line).
   const [lastLead, setLastLead] = useState(selectedLead);
-  if (selectedLead !== null && selectedLead !== lastLead) setLastLead(selectedLead);
+  // The money still at the start took no way at all: choosing the start leaves the lit route as it
+  // is (before: the arrow keys, which begin there, put out the answer's route on their way).
+  const stayed = selectedLead !== null && reportPath !== null && reportPath.edges.size === 0;
+  if (selectedLead !== null && !stayed && selectedLead !== lastLead) setLastLead(selectedLead);
   const keptPath = useMemo(() => {
-    if (selectedLead !== null || !selection || lastLead === null || lastLead >= bt.leads.length) return null;
+    if ((selectedLead !== null && !stayed) || !selection || lastLead === null || lastLead >= bt.leads.length) return null;
     const route = leadPath(bt, lastLead);
     const on = displayPath(display, route);
     return on.nodes.has(selection.id) || on.edges.has(selection.id) ? route : null;
-  }, [bt, display, selection, selectedLead, lastLead]);
+  }, [bt, display, selection, selectedLead, stayed, lastLead]);
   // Ticked places light their routes together, and the lead chosen after them its own.
   const tickedPath = useMemo(() => {
     if (!tickedRoutes) return null;
     return { nodes: new Set([...tickedRoutes.nodes, ...(reportPath?.nodes ?? [])]), edges: new Set([...tickedRoutes.edges, ...(reportPath?.edges ?? [])]) };
   }, [tickedRoutes, reportPath]);
-  const shownPath = litPath ?? tickedPath ?? reportPath ?? keptPath;
+  const shownPath = litPath ?? tickedPath ?? (stayed ? keptPath : null) ?? reportPath ?? keptPath;
   const path = useMemo(() => (shownPath ? displayPath(display, shownPath) : null), [display, shownPath]);
   // The marks of the points drawn one by one (a group or run has none of its own).
   const drawnMarks = useMemo(() => {
@@ -239,7 +242,7 @@ export function useDrawing(
     out,
     display,
     shownPath,
-    keptPath: litPath === null && tickedPath === null && reportPath === null && keptPath !== null,
+    keptPath: litPath === null && tickedPath === null && (reportPath === null || stayed) && keptPath !== null,
     path,
     drawnMarks,
     focusId,

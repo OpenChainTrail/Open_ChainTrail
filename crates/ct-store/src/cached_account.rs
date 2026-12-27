@@ -60,8 +60,8 @@ pub fn safe_depth(chain: Chain) -> u64 {
 /// - **`balance_at`**: cached (forever) only once its block is at least the safe depth deep.
 /// - **`recent`** and **`account`**: cached for `volatile_ttl` (recent activity and balances
 ///   change).
-/// - **`tip_height`**: never cached; the latest answer is reused for 30 s to decide
-///   finality. When the tip cannot be fetched nothing is cached as final.
+/// - **`tip_height`**: never cached; the latest answer is reused to decide finality: for good
+///   where it already says yes, for 30 s where it does not. When the tip cannot be fetched nothing is cached as final.
 ///
 /// Keys: the chain (with the answering source for transactions, address facts and first
 /// pages), normalised hashes ([`normalize_tx_hash`]) and addresses
@@ -75,6 +75,8 @@ pub struct CachedAccount<P> {
     hits: AtomicU64,
     misses: AtomicU64,
     tip: Mutex<Option<(Instant, u64)>>,
+    /// Held while the tip is asked for: several answers that wait for it take one request.
+    asking_tip: tokio::sync::Mutex<()>,
 }
 
 impl<P: AccountProvider> CachedAccount<P> {
@@ -123,6 +125,7 @@ impl<P: AccountProvider> CachedAccount<P> {
             hits: AtomicU64::new(0),
             misses: AtomicU64::new(0),
             tip: Mutex::new(None),
+            asking_tip: tokio::sync::Mutex::new(()),
         }
     }
 
@@ -178,8 +181,8 @@ impl<P: AccountProvider> CachedAccount<P> {
 
     /// The tip height for finality decisions (`None` when it cannot be fetched).
     async fn known_tip(&self) -> Option<u64> {
-        let remembered = self.tip.lock().ok().and_then(|g| *g);
-        if let Some((_, tip)) = remembered.filter(|(at, _)| at.elapsed() < TIP_REUSE) {
+        let _one = self.asking_tip.lock().await;
+        if let Some((_, tip)) = (self.remembered_tip()).filter(|(at, _)| at.elapsed() < TIP_REUSE) {
             return Some(tip);
         }
         match self.inner.tip_height().await {
@@ -194,6 +197,10 @@ impl<P: AccountProvider> CachedAccount<P> {
         }
     }
 
+    fn remembered_tip(&self) -> Option<(Instant, u64)> {
+        self.tip.lock().ok().and_then(|g| *g)
+    }
+
     fn remember_tip(&self, tip: u64) {
         if let Ok(mut guard) = self.tip.lock() {
             *guard = Some((Instant::now(), tip));
@@ -203,9 +210,12 @@ impl<P: AccountProvider> CachedAccount<P> {
     /// Whether data of `height` is deep enough to be final.
     async fn is_deep(&self, height: u64) -> bool {
         let depth = safe_depth(self.inner.chain());
-        self.known_tip()
-            .await
-            .is_some_and(|tip| height.saturating_add(depth) <= tip)
+        let deep = |tip: u64| height.saturating_add(depth) <= tip;
+        // The chain only grows: what was deep enough under an earlier tip still is.
+        if (self.remembered_tip()).is_some_and(|(_, tip)| deep(tip)) {
+            return true;
+        }
+        self.known_tip().await.is_some_and(deep)
     }
 
     /// Whether a history page can never change (see [`CachedAccount`]).

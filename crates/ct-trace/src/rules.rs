@@ -47,7 +47,8 @@ use ct_heuristics::btc::deposit::{
 };
 use ct_heuristics::btc::dormancy::{DORMANT_AFTER_DAYS, SAMPLE_INPUTS};
 use ct_heuristics::btc::payout_chain::{
-    PAYOUT_CHAIN_FEE_RATE_PERCENT, PAYOUT_CHAIN_MAX_GAP_SECS, PAYOUT_CHAIN_MIN_STEPS,
+    PAYOUT_CHAIN_FEE_RATE_PERCENT, PAYOUT_CHAIN_JOINED_ADDRESSES, PAYOUT_CHAIN_MAX_GAP_SECS,
+    PAYOUT_CHAIN_MIN_STEPS,
 };
 use ct_heuristics::btc::service::{
     SERVICE_HIGH_SPENDS, SERVICE_HIGH_TXS, SERVICE_MEDIUM_SPENDS, SERVICE_MEDIUM_TXS,
@@ -1054,6 +1055,13 @@ fn possible_patterns() -> Vec<Rule> {
                 "The transaction that paid the coin the run starts from was made at another fee rate: the hand \
                  that paid in is not, by that sign, the hand that pays out."
                     .into(),
+                format!(
+                    "Where a payment before the run, made at the run's own fee rate, gathered the coin with coins of \
+                     other addresses ({PAYOUT_CHAIN_JOINED_ADDRESSES} or more in all) and each payment from there to the run came \
+                     within {} minutes, the paying hand had the coin already then: the last payment before that at another fee \
+                     rate is the payment in, and every way on from there is behind the run.",
+                    PAYOUT_CHAIN_MAX_GAP_SECS / 60
+                ),
                 format!(
                     "Said only on a forward trace, and only where the ends reached through the run hold at least \
                      {PAYOUT_CHAIN_MIN_SHARE_PERCENT}% of the traced amount."

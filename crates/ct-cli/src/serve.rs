@@ -713,6 +713,7 @@ async fn run_command(
             Ok(r) => s.settings_set_proxy(r).and_then(json),
             Err(e) => Err(e),
         },
+        "settings_set_aside" => s.settings_set_aside().and_then(json),
         "data_forget" => blocking(state, body, |s, _: Value| s.data_forget()).await,
         "label_lookup" => match parse(body) {
             Ok(r) => s.label_lookup(r).and_then(json),

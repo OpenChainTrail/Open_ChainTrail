@@ -357,15 +357,16 @@ describe("the numbers of the rows", () => {
   it("are the workbook's and the reports' own, and every number left out is said", () => {
     const silk = routeTable(btc(btcSilkroad), 0)!;
     expect(silk.rows.map((r) => r.hop)).toEqual([3, 0]);
-    expect(silk.skipped).toEqual([1, 2]);
-    expect(skippedText(silk.skipped)).toBe("Hops 1 and 2 are not in this table: the trace counted moves there such as an address paying itself, named in the lead's path.");
+    expect(silk.rows.map((r) => r.step)).toEqual([4, 1]);
+    expect(silk.skipped).toEqual([2, 3]);
+    expect(skippedText(silk.skipped)).toBe("Hops 2 and 3 are not in this table: the trace counted moves there such as an address paying itself, named in the lead's path.");
     expect(skippedText([2, 4, 5, 6, 9])).toMatch(/^Hops 2, 4 to 6 and 9 are not in this table: /);
     expect(skippedText([2])).toMatch(/^Hop 2 is not in this table: the trace counted a move there/);
     for (const [, t] of traces)
       t.leads.forEach((_, i) => {
         const r = routeTable(t, i);
         if (!r || r.rows.length === 0) return;
-        const all = new Set([0, ...r.rows.map((x) => x.hop), ...r.skipped]);
+        const all = new Set([0, ...r.rows.map((x) => x.hop), ...r.skipped.map((n) => (t.direction === "backward" ? n - 1 : n))]);
         for (let n = 0; n <= Math.max(...r.rows.map((x) => x.hop)); n++) expect(all.has(n)).toBe(true);
         for (const x of r.rows.filter((x) => !x.cross && x.hop > 0)) expect(t.flows.some((f) => f.txid === x.txid && f.hop === x.hop)).toBe(true);
       });

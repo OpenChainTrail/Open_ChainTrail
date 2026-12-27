@@ -334,6 +334,18 @@ impl AccountTracer<'_> {
     ) -> HashMap<Spot, u128> {
         // The seed equivalent each outflow carries in this replay (none: 0).
         let mut carried: HashMap<Spot, u128> = HashMap::new();
+        // The payments large enough to follow, for reading ahead only.
+        let mut coming: Vec<(usize, (Address, String))> = Vec::new();
+        for (i, (_, _, hist)) in timeline.iter().enumerate() {
+            let equiv = sat_sum(alloc.parts[i].iter().map(|(c, _)| equivs.of(*c, i)));
+            if let Some(e) = hist.map(|hi| &history[hi])
+                && let HKind::Out(to) = &e.kind
+                && equiv >= self.min_amount
+            {
+                coming.push((i, (to.clone(), e.tx_hash.clone())));
+            }
+        }
+        let mut coming = coming.into_iter().peekable();
         for (i, (pos, _, hist)) in timeline.iter().enumerate() {
             let Some(hi) = hist else { continue };
             if alloc.parts[i].is_empty() {
@@ -385,6 +397,9 @@ impl AccountTracer<'_> {
             match &event.kind {
                 HKind::Fee => self.stats.fees = self.stats.fees.saturating_add(de),
                 HKind::Out(to) => {
+                    while coming.next_if(|(at, _)| *at < i).is_some() {}
+                    let payments: Vec<_> = coming.clone().map(|(_, p)| p).take(64).collect();
+                    self.expect_payments(&payments);
                     self.emit_out(key, asset, &event, to, (da, de, dc), &main, mixed_at)
                         .await
                 }
@@ -502,9 +517,14 @@ impl AccountTracer<'_> {
             return;
         }
         // A swap: sent to a contract that paid this address another asset in the same tx.
-        if let Some(s) = self.swap_contract(to).await
-            && let Ok(tx) = self.tx(&event.tx_hash).await
-        {
+        let contract = self.swap_contract(to).await;
+        let read = match &contract {
+            Some(_) => Some(self.tx(&event.tx_hash).await),
+            None => None,
+        };
+        let unread = read.as_ref().and_then(|r| r.as_ref().err());
+        let unread_swap = unread.map(ToString::to_string);
+        if let (Some(s), Some(Ok(tx))) = (contract, read) {
             let address = &key.0;
             let sent: u128 = tx
                 .transfers
@@ -640,6 +660,9 @@ impl AccountTracer<'_> {
             event.pos.index,
             false,
         );
+        if unread_swap.is_some() {
+            self.state(&(to.clone(), key.1.clone()), asset).unread_swap = unread_swap;
+        }
         self.add_colour(
             (to.clone(), key.1.clone()),
             asset,

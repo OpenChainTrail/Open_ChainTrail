@@ -20,6 +20,22 @@ async fn run_with(
     seed: AccountSeed,
     config: AccountTraceConfig,
 ) -> AccountTraceReport {
+    let r = run_once(p, labels, seed.clone(), config.clone()).await;
+    // Reading ahead (ct_providers::account_ahead) changes when an answer is fetched, never what
+    // the trace says.
+    let ahead = ct_providers::account_ahead::AccountReadAhead::new(p);
+    let again = run_once(&ahead, labels, seed, config).await;
+    assert_eq!(format!("{again:#?}"), format!("{r:#?}"));
+    r
+}
+
+/// One trace only, for a test that counts what was asked.
+async fn run_once(
+    p: &dyn ct_providers::AccountProvider,
+    labels: &dyn ct_trace::LabelLookup,
+    seed: AccountSeed,
+    config: AccountTraceConfig,
+) -> AccountTraceReport {
     let r = trace_account(p, labels, seed, config, &mut |_| {})
         .await
         .expect("trace runs");
@@ -925,6 +941,100 @@ async fn swaps_continue_in_the_asset_received() {
     assert!(r.leads.iter().all(|l| l.address != Some(eth(7))));
 }
 
+/// A payment into a contract that cannot be read: nobody knows whether something came back, so
+/// the trace says that it was not followed, never that the money was "sent to a contract".
+#[tokio::test]
+async fn a_swap_that_cannot_be_read_is_not_an_answer() {
+    let swap = atx(
+        2,
+        101,
+        0,
+        &eth(2),
+        0,
+        &[
+            (eth(2), eth(7), tok(), 60_000_000),
+            (eth(7), eth(2), ether(), ETH / 2),
+        ],
+    );
+    let hash = swap.hash.clone();
+    let unread = |l: &ct_trace::account::AccountLead| {
+        assert!(
+            matches!(&l.kind, LeadKind::Unexplored { stop: StopReason::Error(e) }
+                if e.contains("could not be read")),
+            "{l:#?}"
+        );
+        assert!(l.title.starts_with("Not followed: data error"), "{l:#?}");
+        assert_eq!(l.category, None);
+        assert_eq!(l.confidence, l.claim.confidence());
+    };
+    // The rest goes to the same contract before it, or after it, and brings nothing back.
+    let plain = |n, block| {
+        atx(
+            n,
+            block,
+            0,
+            &eth(2),
+            0,
+            &[(eth(2), eth(7), tok(), 40_000_000)],
+        )
+    };
+    for other in [plain(3, 100), plain(3, 110)] {
+        let p = MemoryAccount::new([victim_pays(), swap.clone(), other])
+            .with_contract(&eth(7), Some("SwapRouter"))
+            .with_failing_tx(&hash);
+        let r = run(&p, seed_to(2, 1), fwd()).await;
+        let at: Vec<_> = (r.leads.iter())
+            .filter(|l| l.address == Some(eth(7)))
+            .collect();
+        assert_eq!(at.len(), 1, "{:#?}", r.leads);
+        assert_eq!(at[0].amount, 100_000_000);
+        unread(at[0]);
+    }
+    // The contract ended already when the payment that cannot be read reaches it.
+    let on = atx(
+        3,
+        102,
+        0,
+        &eth(3),
+        0,
+        &[
+            (eth(3), eth(7), tok(), 60_000_000),
+            (eth(7), eth(3), ether(), ETH),
+        ],
+    );
+    let hash = on.hash.clone();
+    let both = [
+        (eth(2), eth(7), tok(), 40_000_000),
+        (eth(2), eth(3), tok(), 60_000_000),
+    ];
+    let p = MemoryAccount::new([victim_pays(), atx(2, 101, 0, &eth(2), 0, &both), on])
+        .with_contract(&eth(7), Some("SwapRouter"))
+        .with_failing_tx(&hash);
+    let r = run(&p, seed_to(2, 1), fwd()).await;
+    let l = r.leads.iter().find(|l| l.address == Some(eth(7))).unwrap();
+    assert_eq!(l.amount, 100_000_000);
+    unread(l);
+    // Backward: what the payer gave the contract for these tokens could not be read.
+    let bought = atx(
+        41,
+        95,
+        0,
+        &eth(1),
+        0,
+        &[
+            (eth(1), eth(7), ether(), 2 * ETH),
+            (eth(7), eth(1), tok(), 100_000_000),
+        ],
+    );
+    let hash = bought.hash.clone();
+    let p = MemoryAccount::new([bought, victim_pays()])
+        .with_contract(&eth(7), Some("SwapRouter"))
+        .with_failing_tx(&hash);
+    let r = run(&p, seed_to(2, 1), back()).await;
+    let l = r.leads.iter().find(|l| l.address == Some(eth(7)));
+    unread(l.unwrap());
+}
+
 /// Two payments of one swap: each gets the part of what came back that it paid for, not all of it.
 #[tokio::test]
 async fn a_swap_paid_in_two_transfers_gives_each_its_part() {
@@ -1301,9 +1411,9 @@ async fn a_history_known_to_be_too_long_is_not_read() {
     // The same answer whether the history was read up to the limit or a source said in one
     // request that it goes past it (ADR-0118).
     let read = paid_often(140);
-    let slow = run(&read, seed_to(2, 1), config.clone()).await;
+    let slow = run_once(&read, &NoLabels, seed_to(2, 1), config.clone()).await;
     let asked = asked_first(140);
-    let quick = run(&asked, seed_to(2, 1), config.clone()).await;
+    let quick = run_once(&asked, &NoLabels, seed_to(2, 1), config.clone()).await;
     let too_long = |r: &AccountTraceReport| {
         matches!(&r.leads[0].kind, LeadKind::Unexplored { stop: StopReason::Error(e) }
             if e.contains("more than 20 movements"))
@@ -1324,12 +1434,12 @@ async fn a_history_known_to_be_too_long_is_not_read() {
         ..config.clone()
     };
     let past = asked_first(140);
-    run(&past, seed_to(2, 1), then).await;
+    run_once(&past, &NoLabels, seed_to(2, 1), then).await;
     assert_eq!(calls(&past, "transfers_past"), 0);
 
     // Not clearly past the limit (120 is within the room left for transfers to oneself): read.
     let near = asked_first(119);
-    let r = run(&near, seed_to(2, 1), config).await;
+    let r = run_once(&near, &NoLabels, seed_to(2, 1), config).await;
     assert!(calls(&near, "history") > 0);
     assert!(too_long(&r));
 }
@@ -4307,7 +4417,7 @@ async fn an_address_paid_past_the_limit_is_followed_where_the_funds_had_left() {
     // 42 movements against a limit of 20: the funds left with the second of them, so the first
     // ones say everything about where they went (TRACING.md §4.5 rule 4c).
     let p = passed_on(100_000_000, 40, &[]);
-    let r = run(&p, seed_to(2, 1), at_most_20(1)).await;
+    let r = run_once(&p, &NoLabels, seed_to(2, 1), at_most_20(1)).await;
     assert_eq!(r.leads.len(), 1);
     assert_eq!(r.leads[0].address, Some(eth(3)));
     assert_eq!(r.leads[0].amount, 100_000_000);
@@ -4319,7 +4429,7 @@ async fn an_address_paid_past_the_limit_is_followed_where_the_funds_had_left() {
 
     // A little still there, less than a branch the trace follows: counted with those, no end.
     let p = passed_on(99_999_000, 40, &[]);
-    let r = run(&p, seed_to(2, 1), at_most_20(10_000)).await;
+    let r = run_once(&p, &NoLabels, seed_to(2, 1), at_most_20(10_000)).await;
     assert_eq!(r.leads.len(), 1);
     assert_eq!(r.read_in_part[0].left, 1_000);
     assert_eq!(r.stats.below_threshold, 1_000);
@@ -4370,12 +4480,12 @@ async fn a_token_history_is_read_in_part_only_where_its_counts_leave_a_chance() 
     // 42 transfers, at most five times the limit: read without asking how long it is.
     let mut p = passed_on(100_000_000, 40, &[]);
     p.lists_from_an_offset = true;
-    let r = run(&p, seed_to(2, 1), at_most_20(1)).await;
+    let r = run_once(&p, &NoLabels, seed_to(2, 1), at_most_20(1)).await;
     assert_eq!((r.read_in_part.len(), calls(&p, "transfers_past")), (1, 0));
     // 142 are more: said to be past the limit in one request, and not read.
     let mut p = passed_on(100_000_000, 140, &[]);
     p.lists_from_an_offset = true;
-    let r = run(&p, seed_to(2, 1), at_most_20(1)).await;
+    let r = run_once(&p, &NoLabels, seed_to(2, 1), at_most_20(1)).await;
     assert_eq!(calls(&p, "transfers_past"), 1);
     assert!(past_the_limit(&r.leads[0]));
 }
@@ -4405,12 +4515,12 @@ async fn a_payment_after_more_transfers_than_a_trace_reads_is_not_waited_for() {
     // answer is the one reading them gives.
     let p = paid(250, 0);
     let rec = ct_trace::account::testing::AccountRecorder::new(&p);
-    let r = run(&rec, seed_to(2, 1), config.clone()).await;
+    let r = run_once(&rec, &NoLabels, seed_to(2, 1), config.clone()).await;
     assert!(r.leads.len() == 1 && past_the_limit(&r.leads[0]));
     assert_eq!((calls(&p, "transfers_past"), calls(&p, "history")), (1, 0));
     let mut read = paid(250, 0);
     read.lists_from_an_offset = false;
-    let slow = run(&read, seed_to(2, 1), config.clone()).await;
+    let slow = run_once(&read, &NoLabels, seed_to(2, 1), config.clone()).await;
     assert!(calls(&read, "history") > 0);
     let leads = |r: &AccountTraceReport| serde_json::to_string(&r.leads).unwrap();
     assert_eq!(leads(&slow), leads(&r));
@@ -4419,17 +4529,17 @@ async fn a_payment_after_more_transfers_than_a_trace_reads_is_not_waited_for() {
     let kept = recording.long_histories.values().next().unwrap();
     assert_eq!((kept.listed, kept.before), (200, Some(100)));
     let replay = ct_trace::account::testing::AccountReplay::new(recording);
-    let again = run(&replay, seed_to(2, 1), config.clone()).await;
+    let again = run_once(&replay, &NoLabels, seed_to(2, 1), config.clone()).await;
     assert_eq!(replay.misses(), Vec::<String>::new());
     assert_eq!(leads(&again), leads(&r));
     // The same number after it says nothing against its first movements: read in part, and followed.
     let p = paid(10, 250);
-    let r = run(&p, seed_to(2, 1), config.clone()).await;
+    let r = run_once(&p, &NoLabels, seed_to(2, 1), config.clone()).await;
     assert_eq!((calls(&p, "transfers_past"), r.read_in_part.len()), (1, 1));
     assert_eq!(r.leads[0].address, Some(eth(3)));
     // 199 before it, some of which may be to itself: read.
     let p = paid(199, 60);
-    run(&p, seed_to(2, 1), config).await;
+    run_once(&p, &NoLabels, seed_to(2, 1), config).await;
     assert!(calls(&p, "history") > 0);
 }
 

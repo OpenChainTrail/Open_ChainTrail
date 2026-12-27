@@ -12,7 +12,7 @@ import { isMock } from "../../api/client";
 import { readsOnFirst } from "../../lib/goOn";
 import { pastService } from "../NextSteps";
 import { HANDOVER_TITLE, type ReportCheck, SAVE_NOW_AFTER, WAITING_TEXT, handoverReports, handoverText, saveNowFirst } from "../../lib/handoverReport";
-import { bandText } from "../../lib/verification";
+import { bandText, checksAll, shortCheck } from "../../lib/verification";
 import type { Exports } from "./exports";
 
 export function useHandoverReport(trace: Trace, check: FactCheck, ex: Exports, said: (text: string) => void) {
@@ -20,7 +20,7 @@ export function useHandoverReport(trace: Trace, check: FactCheck, ex: Exports, s
   const key = checkKeyOf(trace, check.target) ?? `handover:${trace.chain}:${trace.direction}:${trace.seed}`;
   const state = useSyncExternalStore(handoverReports.subscribe, () => handoverReports.state(key));
   // The check the report waits for (ADR-0093 point 5): of the answer's facts where that is much
-  // less work, else "Verify facts" in full. It is for the page the report was asked on.
+  // less work, of the payment and the address paid where even that takes minutes, else "Verify facts" in full. It is for the page the report was asked on.
   const reportCheck = (): ReportCheck => {
     const href = window.location.hash || "#/";
     return {
@@ -28,7 +28,7 @@ export function useHandoverReport(trace: Trace, check: FactCheck, ex: Exports, s
       quick: () => check.runQuick(href),
       start: () => check.run(href),
       // A check that runs already is waited for as it is: no question before it.
-      time: check.verifying ? undefined : { first: check.plan ? (check.plan.answer ?? check.plan.all) : null, all: check.plan?.all ?? null },
+      time: check.verifying ? undefined : { first: check.plan ? (shortCheck(check.plan)?.time ?? check.plan.all) : null, all: check.plan?.all ?? null },
     };
   };
   // Where the report went, said once for screen readers.
@@ -83,7 +83,7 @@ export function useHandoverReport(trace: Trace, check: FactCheck, ex: Exports, s
     checkAgain: () => void make(true, true),
     /** How long that takes, in words: as wide a check as the one on record. */
     againTime: (() => {
-      const time = check.plan && (check.verification?.scope === "answer" ? check.plan.answer : null);
+      const time = check.plan && check.verification && !checksAll(check.verification) ? (shortCheck(check.plan)?.time ?? null) : null;
       const band = time ?? check.plan?.all;
       return band ? bandText(band) : null;
     })(),

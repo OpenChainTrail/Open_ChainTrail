@@ -16,8 +16,9 @@
 import type { Chain } from "../api/types";
 import { busyStartNote } from "./busyStart";
 import { crossFacts } from "./cross";
+import { seedTime } from "./late";
 import { readsOnFirst } from "./goOn";
-import { storyAnswer } from "./story";
+import { leadCanBeAsked, storyAnswer } from "./story";
 import { goesOn } from "./goesOn";
 import { byItsCode } from "./depositCode";
 import { isDocumentedCase } from "./documented";
@@ -63,6 +64,7 @@ const SERVICE_ENDS: ReadonlySet<EndingKind> = new Set<EndingKind>(["exchange_nam
  * 2026-12-21). Null anywhere else, and past a service, whose payments are its own (ADR-0077). */
 export function recordsFrom(l: MLead, past: PastService = null): "exchange" | "service" | null {
   const kind = endingKind(l);
+  if (past === null && !l.pastChain && l.restLabel?.category === "exchange") return "exchange";
   if (past === "service" || past === "chain" || l.pastChain || !SERVICE_ENDS.has(kind)) return null;
   return kind === "exchange_named" ? "exchange" : "service";
 }
@@ -94,7 +96,7 @@ export function whoToTell(t: Trace, past: PastService = null): string | null {
   if (answer.way?.category === "exchange") return null;
   const exchange = (i: number) => {
     const kind = endingKind(t.leads[i]!);
-    return kind === "exchange_named" || kind === "exchange_likely" || t.leads[i]!.stopLabel?.category === "exchange";
+    return kind === "exchange_named" || kind === "exchange_likely" || (t.leads[i]!.stopLabel ?? t.leads[i]!.restLabel)?.category === "exchange";
   };
   if (answer.outcomes.some((o) => o.leads.some(exchange))) return null;
   return "Who to tell: if this money was stolen, report the theft where thefts are reported in your country, with “Report to hand over”, and keep the number your report is given. Tell the company you sent the payment from too. The request a company answers to is made through that report.";
@@ -104,11 +106,13 @@ export function whoToTell(t: Trace, past: PastService = null): string | null {
  * written to the person themselves ("Contact the exchange…"). */
 export function requestLetter(t: Trace, l: MLead, n: NextSteps, asked: "exchange" | "service", first: readonly string[] = [], happened = ""): string {
   const forward = t.direction === "forward";
-  const name = nameInTitle(l.title);
+  const name = l.restLabel ? shortLabel(l.restLabel.entity) : nameInTitle(l.title);
   const to = name === null ? [] : askedFor(t, l, name);
-  const known = name === null ? `an address that behaves like a ${asked}'s` : l.claim.kind === "attribution" ? `an address labelled ${name}` : `an address that is likely ${whose(name)}`;
+  // A wallet only its activity tells of need not be a service's (ADR-0138): the letter does not call it one.
+  const runs = isBusyOnly(l) ? "To whoever runs this address" : `To the ${asked} that runs this address`;
+  const known = name === null && isBusyOnly(l) ? "a busy address whose owner I could not find out" : name === null ? `an address that behaves like a ${asked}'s` : l.claim.kind === "attribution" || l.restLabel ? `an address labelled ${name}` : `an address that is likely ${whose(name)}`;
   return [
-    `To ${to.length === 0 ? `the ${asked} that runs this address` : to.length === 1 ? to[0]! : `${to[0]!} (send the same letter to ${to.slice(1).join(" and ")})`}:`,
+    `${to.length === 0 ? runs : to.length === 1 ? `To ${to[0]!}` : `To ${to[0]!} (send the same letter to ${to.slice(1).join(" and ")})`}:`,
     "",
     forward
       ? `I am reporting a payment. I followed it on the public blockchain to ${known}.`
@@ -353,16 +357,6 @@ export function startAddress(t: Trace): string | null {
   return t.graph.nodes.find((n) => n.seed && n.address)?.address ?? null;
 }
 
-/** When the seed transfer was made, where the report says. */
-function seedTime(t: Trace): number | null {
-  if (t.source.kind === "bitcoin") {
-    const times = t.source.view.report.seed_outputs.flatMap((o) => (o.time != null ? [o.time] : []));
-    return times.length > 0 ? Math.min(...times) : null;
-  }
-  const r = t.source.view.report;
-  return r.seed_time ?? t.graph.edges.find((e) => e.role.role === "seed")?.time ?? null;
-}
-
 /** How long after the payment into the deposit address its sweep was made (the first step of a
  * look past the sweep), in seconds; null where a time is not known. */
 export function sweepGap(t: Trace): number | null {
@@ -605,6 +599,16 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
           `The coin still lies at this address, but it belongs to ${swap.found.service} now: the money went on through a swap, so freezing the coin here would not stop it.${on ? ` Follow the payment out with “${on.label}”.` : ""}`,
           `Contact the support or compliance team of ${swap.found.service} and ask them to look at this payment: they can say what was paid out for it, and to whom.`,
           reportIt,
+        );
+        break;
+      }
+      if (l.restLabel && leadCanBeAsked(t, at)) {
+        const who = nameInTitle(l.restLabel.entity) ?? l.restLabel.entity;
+        const exchange = l.restLabel.category === "exchange";
+        steps.push(
+          `The funds are still at this address, which a label gives to ${who}. ${contactTeam([who])}${exchange ? CONTACT_HINT : ""} and ask them to look at this ${forward ? "deposit" : "payment"} and, if they can, hold the funds. Act quickly: they can move at any time.`,
+          reportIt + ` Only ${whose(who)} own records say whose account was credited.`,
+          `The name is a label (${l.restLabel.claim.kind === "attribution" ? l.restLabel.claim.source : "a label pack"}), a lead and not proof: ${who} can confirm whether the address is theirs.`,
         );
         break;
       }

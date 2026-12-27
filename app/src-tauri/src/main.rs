@@ -279,6 +279,16 @@ fn settings_set_proxy(
     caught_now(|| service.settings_set_proxy(req))
 }
 
+/// Set a settings file that cannot be read aside, and start with fresh settings.
+#[tauri::command]
+fn settings_set_aside(
+    service: State<'_, AppService>,
+    req: Empty,
+) -> Res<ct_service::views::SettingsView> {
+    let _ = req;
+    caught_now(|| service.settings_set_aside())
+}
+
 /// Forget my data: the lookup cache and the log file are emptied; cases are kept.
 #[tauri::command]
 async fn data_forget(app: tauri::AppHandle, req: Empty) -> Res<ct_service::views::ForgetView> {
@@ -387,7 +397,7 @@ async fn update_ofac(service: State<'_, AppService>, req: Empty) -> Res<OfacUpda
 use ct_service::cases::{
     CaseActivityRequest, CaseActivityView, CaseAddTraceRequest, CaseAnnotateRequest,
     CaseBookmarkIdRequest, CaseBookmarkRequest, CaseCreateRequest, CaseExport, CaseFile,
-    CaseFindingIdRequest, CaseFindingRequest, CaseIdRequest, CaseImportRequest, CaseListView,
+    CaseFindingIdRequest, CaseExportRequest, CaseFindingRequest, CaseIdRequest, CaseImportRequest, CaseListView,
     CaseLogRequest, CasePictureAddRequest, CasePictureIdRequest, CasePictureUpdateRequest,
     CasePicturesOrderRequest, CaseSearchRequest, CaseSearchView, CaseTraceRequest, CaseTraceView,
     CaseUpdateRequest, CaseUpdateTraceRequest, CaseWorkspace, CaseWorkspaceRequest,
@@ -553,7 +563,7 @@ async fn case_annotate(app: tauri::AppHandle, req: CaseAnnotateRequest) -> Res<C
 }
 
 #[tauri::command]
-async fn case_export(app: tauri::AppHandle, req: CaseIdRequest) -> Res<CaseExport> {
+async fn case_export(app: tauri::AppHandle, req: CaseExportRequest) -> Res<CaseExport> {
     blocking(app, move |s| s.case_export(req)).await
 }
 
@@ -574,6 +584,8 @@ struct SaveRequest {
 struct CaseSaveRequest {
     id: String,
     name: String,
+    #[serde(default)]
+    without_about: bool,
 }
 
 /// Export a case to a file the investigator chooses (a save dialog, opening in Downloads).
@@ -584,9 +596,12 @@ async fn save_case_export(
     app: tauri::AppHandle,
     req: CaseSaveRequest,
 ) -> Result<Option<String>, ServiceError> {
-    let id = req.id;
+    let what = CaseExportRequest {
+        id: req.id,
+        without_about: req.without_about,
+    };
     let json = blocking(app.clone(), move |s| {
-        let bundle = s.case_export(CaseIdRequest { id })?;
+        let bundle = s.case_export(what)?;
         serde_json::to_vec(&bundle).map_err(|e| ServiceError::internal(e.to_string()))
     })
     .await?;
@@ -783,6 +798,7 @@ fn main() {
             settings_set_tronscan_key,
             settings_set_fastnear_key,
             settings_set_proxy,
+            settings_set_aside,
             data_forget,
             label_lookup,
             label_packs,

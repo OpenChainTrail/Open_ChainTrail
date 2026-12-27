@@ -229,7 +229,7 @@ describe("the short report's two pages", () => {
   it("does not tell a demo's reader to check the facts and hand it over", () => {
     const real = shortFactsBlock(toTrace(btc as never), {}, false);
     const demo = shortFactsBlock(toTrace(btc as never), {}, true);
-    expect(real.kind === "callout" && real.text).toMatch(/Press “Verify facts”/);
+    expect(real.kind === "callout" && real.text).toMatch(/hand this over now, and a checked copy can follow \(press “Verify facts”/);
     expect(demo.kind === "callout" && demo.text).toMatch(/^Were the facts checked\? Not checked\./);
     expect(demo.kind === "callout" && demo.text).not.toMatch(/Verify facts|handing/);
   });

@@ -10,6 +10,7 @@
 // tells the breakdown), the start and the leads in a fold.
 
 import { type ReactNode, type RefObject, useEffect, useState } from "react";
+import { MAIN_SLOT } from "../MainAction";
 import type { VerifyRequest } from "../../api/types";
 import { recordedFor } from "../../lib/caseReportData";
 import { type VerificationRecord, verificationText } from "../../lib/caseChecks";
@@ -150,6 +151,7 @@ export function KeepActions({ save, handover, check, onVerify, className = "" }:
   const short = className === "bar-actions";
   return (
     <div className={`actions keep-actions${className ? ` ${className}` : ""}`}>
+      <span className="main-slot" {...{ [MAIN_SLOT]: "" }} />
       {save && <SaveToCase save={save} />}
       <HandoverButton handover={handover} short={short} />
       {/* The check was under every lead, found only by those told it exists. Its progress
