@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
 as_of = "2026-12-27"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 3,810 addresses of 129 services."
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 3,811 addresses of 129 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -7667,4 +7667,12 @@ role = "wallet that pays the fees of the service's deposit addresses"
 note = "It gave the ether for their fees to the deposit addresses that are emptied into 0x7f4bfd932d3f6ca3e85ea91d1915257ca52bbcee, a wallet that carries this service's name (41 payers, 5 days read, September to December 2026), and to no other; that wallet filled it with 0.3 ether. The same reading was right for all 81 wallets that already had a name. Read on the public ledger copy."
 ethereum = [
     "0xae0bcb38b6f33cd6142b8582d179c65acd582f8b",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "deposit address of one customer at the exchange"
+note = "In 42 of its 44 payments out, July 2018 to January 2026, it was spent together with addresses the built-in packs name Huobi (HTX), 2,182 of them and no other exchange's. Payment 5e5793145db3335fa12b1a962d4db50ac0ed3d1e3a9a37a9c9fbcc929232799c swept it with 99 others into 1AQLXAB6aXSVbRMjbhSBudLf1kcsbWSEjg, which the exchange lists as its own. OFAC lists the address as its customer's, so both labels hold. Its payments out are the exchange's, for other customers."
+bitcoin = [
+    "17UVSMegvrzfobKC82dHXpZLtLcqzW9stF",
 ]
