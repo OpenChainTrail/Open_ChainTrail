@@ -12,6 +12,7 @@ Exits 1 if one did not pass, or if there was none to install.
 Meant for the build's own machines: it installs programs and does not remove them.
 """
 
+import os
 import platform
 import shutil
 import subprocess
@@ -65,7 +66,8 @@ def install_appimage(file, _work):
 
 def install_dmg(file, work):
     mount = work / "disk"
-    run("hdiutil", "attach", file, "-nobrowse", "-readonly", "-mountpoint", mount)
+    # The image shows the licence and waits for "Agree": the answer is given here.
+    run("hdiutil", "attach", file, "-nobrowse", "-readonly", "-mountpoint", mount, input=b"Y\n", env={**os.environ, "PAGER": "cat"})
     try:
         app = one(mount.glob("*.app"), "the app on the disk image")
         target = Path("/Applications") / app.name
@@ -78,8 +80,6 @@ def install_dmg(file, work):
 
 
 def windows_program():
-    import os
-
     places = [os.environ.get("LOCALAPPDATA"), os.environ.get("ProgramFiles")]
     found = [p for base in places if base for p in Path(base).glob("OpenChainTrail/*.exe")]
     return one([p for p in found if "uninstall" not in p.name.lower()], "the program")
