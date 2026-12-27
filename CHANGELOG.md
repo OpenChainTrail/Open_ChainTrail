@@ -191,6 +191,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - 132 more collecting wallets and addresses of 27 services are named on Ethereum, Tron and Bitcoin, found by the deposit addresses that moved to them: Huobi (HTX), Cryptomus, Heleket, BC.Game and others (ADR-0137).
 - Eleven more wallets carry the name a public page gives them, among them Quidax, Okpay, Crypto Bot, YoBit, Robinhood and Crypto.com (ADR-0137).
 - Ether withdrawn from Upbit since April 2023 is named: 342 of its paying wallets and the wallet that fills them (ADR-0137).
+- 47 more Ethereum wallets are named, among them 37 that pay the network fees of a company's deposit addresses (Rainbet, ChangeNOW, CoinEx, BC.Game and others);
+  two wrong names are corrected: a wallet called Binance is Binance US's, one called CoinDCX is CoinW's (ADR-0137).
 - 243 more Ethereum wallets are named, of Bithumb, OKX, Kraken, Bidesk, HitBTC, Upbit, HTX and GMO Coin (ADR-0137).
 - 157 more wallets are named: Coinbase Prime, Luno, Bithumb, Shuffle.com and others on Bitcoin and Tron, and 108 on Ethereum of HitBTC, Bithumb, Bidesk, OKX and others; five trading firms are named as such, since no customer pays in there (ADR-0137).
 - 39 more Tron wallets are named (Huobi (HTX), Okpay, BitoPro and others), and seven names that rested on one weak sign are gone; one of them called an Okpay wallet Gate (ADR-0137).
