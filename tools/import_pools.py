@@ -70,6 +70,16 @@ def built_in(out_dir):
     return have
 
 
+def unlabelled(rows, out_dir):
+    """The rows whose address no other built-in pack labels. A set is a pack's list too: an exchange's
+    wallet that also mines keeps the exchange's name."""
+    have = built_in(out_dir)
+    rows = [r for r in rows if r[2] not in have]
+    held = refresh_labels.in_sets(out_dir, [("bitcoin", a, name) for _file, name, a in rows])
+    in_a_set = {address for address, *_ in held}
+    return [r for r in rows if r[2] not in in_a_set]
+
+
 def write_pack(rows, commit, date, out_dir):
     q = official.toml_str
     lines = [
@@ -112,11 +122,7 @@ def main():
     rows, invalid, shared = read_pools(clone)
     if len(invalid) > len(rows) // 20:
         sys.exit(f"mining pools: {len(invalid)} invalid addresses of {len(rows)}; pack left as it was")
-    have = built_in(out_dir)
-    new = [r for r in rows if r[2] not in have]
-    # A set is a pack's list too: an exchange's wallet that also mines keeps the exchange's name.
-    held = set(refresh_labels.in_sets(out_dir, [("bitcoin", a, name) for _file, name, a in new]))
-    new = [r for r in new if r[2] not in held]
+    new = unlabelled(rows, out_dir)
     count = write_pack(new, commit, date, out_dir)
     listed = len({r[2] for r in rows})
     md = [

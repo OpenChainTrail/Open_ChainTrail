@@ -53,8 +53,7 @@ class Pools(unittest.TestCase):
                 f.write('[pack]\nid = "other"\n\n[[group]]\nentity = "8baochi"\n'
                         'bitcoin = ["1Hk9gD8xMo2XBUhE73y5zXEM8xqgffTB5f"]\n')
             have = ip.built_in(out)
-            new = [r for r in rows if r[2] not in have]
-            ip.write_pack(new, "c" * 40, "2026-06-30", out)
+            ip.write_pack(ip.unlabelled(rows, out), "c" * 40, "2026-06-30", out)
             with open(os.path.join(out, "mining-pools.toml"), "rb") as f:
                 d = tomllib.load(f)
             self.assertEqual((d["pack"]["basis"], d["pack"]["confidence"], d["pack"]["category"]),
@@ -62,6 +61,21 @@ class Pools(unittest.TestCase):
             self.assertEqual([g["entity"] for g in d["group"]], ["Luxor"])
             self.assertTrue(d["group"][0]["source"].endswith("/pools/luxor.json"))
             self.assertEqual(ip.built_in(out), have)  # its own pack is not counted
+        finally:
+            shutil.rmtree(out)
+
+    def test_an_address_of_a_set_keeps_the_sets_name(self):
+        out = tempfile.mkdtemp()
+        try:
+            form, program = ip.refresh_labels.sets.bitcoin_program("1Hk9gD8xMo2XBUhE73y5zXEM8xqgffTB5f")
+            os.mkdir(os.path.join(out, "sets"))
+            with open(os.path.join(out, "sets", "acme"), "wb") as f:
+                f.write(program)
+            with open(os.path.join(out, "acme.toml"), "w") as f:
+                f.write(f'[pack]\nid = "acme"\n\n[[set]]\nchain = "bitcoin"\nform = "{form}"\n'
+                        'entity = "Acme"\nfile = "acme"\n')
+            rows, _i, _s = ip.read_pools(CLONE)
+            self.assertEqual({name for _f, name, _a in ip.unlabelled(rows, out)}, {"Luxor"})
         finally:
             shutil.rmtree(out)
 
