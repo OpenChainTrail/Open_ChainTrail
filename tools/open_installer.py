@@ -51,11 +51,17 @@ def one(paths, what):
     return paths[0]
 
 
+def programs_in(listed):
+    """The programs a package puts in /usr/bin, from `dpkg-deb -c`: its paths begin with "./" or not."""
+    paths = {l.split()[-1].removeprefix("./") for l in listed.splitlines() if l.startswith("-")}
+    return {Path("/") / p for p in paths if p.startswith("usr/bin/")}
+
+
 def install_deb(file, _work):
     # apt, not dpkg: what the package says it needs is installed with it, as on a person's computer.
     run("sudo", "apt-get", "install", "-y", file.resolve())
     listed = run("dpkg-deb", "-c", file, capture_output=True, text=True).stdout
-    return [one({Path("/") / l.split()[-1].lstrip("./") for l in listed.splitlines() if "/usr/bin/" in l and l[0] == "-"}, "the program")]
+    return [one(programs_in(listed), "the program")]
 
 
 def install_appimage(file, _work):

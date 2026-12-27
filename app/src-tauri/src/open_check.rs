@@ -10,7 +10,7 @@
 
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
 
 use ct_service::cases::{CaseAddTraceRequest, CaseCreateRequest, TraceKind};
@@ -43,6 +43,8 @@ enum Said {
 pub struct OpenCheck {
     folder: PathBuf,
     waiting: Arc<Mutex<String>>,
+    /// The program once its window runs: it is then ended from its own loop.
+    app: Arc<OnceLock<tauri::AppHandle>>,
 }
 
 impl OpenCheck {
@@ -55,6 +57,7 @@ impl OpenCheck {
         Some(OpenCheck {
             folder,
             waiting: Arc::new(Mutex::new("the window".into())),
+            app: Arc::default(),
         })
     }
 
@@ -118,6 +121,7 @@ impl OpenCheck {
 
     /// Listens to the page, and ends the program with the result.
     pub fn watch(&self, app: &tauri::AppHandle) {
+        let _ = self.app.set(app.clone());
         let check = self.clone();
         app.listen_any("open-check", move |e| {
             match serde_json::from_str(e.payload()) {
@@ -125,19 +129,23 @@ impl OpenCheck {
                 Ok(Said::Waiting(what)) => {
                     *check.waiting.lock().unwrap_or_else(PoisonError::into_inner) = what;
                 }
-                Ok(Said::Failed(why)) => check.end(Err(why)),
-                Ok(Said::Done) => check.end(check.reports()),
-                Err(e) => check.end(Err(format!("the page said something unknown: {e}"))),
+                Ok(Said::Failed(why)) => check.close(Err(why)),
+                Ok(Said::Done) => check.close(check.reports()),
+                Err(e) => check.close(Err(format!("the page said something unknown: {e}"))),
             }
         });
         let check = self.clone();
         std::thread::spawn(move || {
             std::thread::sleep(LIMIT);
             let waiting = check.waiting.lock().unwrap_or_else(PoisonError::into_inner);
-            check.end(Err(format!(
+            let waiting = waiting.clone();
+            check.close(Err(format!(
                 "no answer in {} seconds, waiting for {waiting}",
                 LIMIT.as_secs()
             )));
+            // A window that hangs does not close either.
+            std::thread::sleep(Duration::from_secs(5));
+            std::process::exit(1);
         });
     }
 
@@ -172,14 +180,33 @@ impl OpenCheck {
         }
     }
 
-    /// Writes the result and ends the program.
-    pub fn end(&self, result: Result<(), String>) -> ! {
+    /// Writes the result, the first one only; the code the program ends with.
+    fn result(&self, result: Result<(), String>) -> i32 {
         let (text, code) = match result {
             Ok(()) => ("passed".to_string(), 0),
             Err(why) => (format!("failed: {why}"), 1),
         };
-        let _ = std::fs::write(self.folder.join("result.txt"), text + "\n");
-        std::process::exit(code)
+        let file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(self.folder.join("result.txt"));
+        if let Ok(mut f) = file {
+            let _ = writeln!(f, "{text}");
+        }
+        code
+    }
+
+    /// Writes the result and closes the running window as a person's Quit does.
+    fn close(&self, result: Result<(), String>) {
+        let code = self.result(result);
+        if let Some(app) = self.app.get() {
+            app.exit(code);
+        }
+    }
+
+    /// Writes the result and ends the program, where no window runs.
+    pub fn end(&self, result: Result<(), String>) -> ! {
+        std::process::exit(self.result(result))
     }
 }
 

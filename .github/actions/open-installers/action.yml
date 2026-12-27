@@ -16,12 +16,13 @@ runs:
       with:
         pattern: ${{ inputs.artifact }}
         path: ${{ runner.temp }}/installers
+    # And the session's message bus every desktop has: without it the window waits half a minute.
     - name: A screen to draw on (Linux)
       if: runner.os == 'Linux'
       shell: bash
       run: |
         sudo apt-get update
-        sudo apt-get install -y xvfb imagemagick
+        sudo apt-get install -y xvfb imagemagick dbus-daemon at-spi2-core
     - name: Install and open
       shell: bash
       env:
@@ -29,7 +30,7 @@ runs:
         OUT: ${{ runner.temp }}/opened
       run: |
         screen=()
-        [ "$RUNNER_OS" != Linux ] || screen=(xvfb-run -a -s "-screen 0 1500x950x24")
+        [ "$RUNNER_OS" != Linux ] || screen=(dbus-run-session -- xvfb-run -a -s "-screen 0 1500x950x24")
         python=python3
         [ "$RUNNER_OS" != Windows ] || python=python
         "${screen[@]}" "$python" -B tools/open_installer.py "$FROM" "$OUT"

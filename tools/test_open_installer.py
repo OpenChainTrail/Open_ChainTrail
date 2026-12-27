@@ -44,6 +44,11 @@ class Opening(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(o.main(d, Path(d) / "out"), 1)
 
+    def test_the_program_of_a_package_is_found(self):
+        listed = "drwxr-xr-x 0/0 0 2026-12-27 01:00 {0}usr/bin/\n-rwxr-xr-x 0/0 9 2026-12-27 01:00 {0}usr/bin/chaintrail-app\n-rw-r--r-- 0/0 9 2026-12-27 01:00 {0}usr/lib/x.bin\n"
+        for begins in ("", "./"):
+            self.assertEqual(o.programs_in(listed.format(begins)), {Path("/usr/bin/chaintrail-app")})
+
     def test_the_steps_are_the_ones_the_app_says(self):
         src = o.ROOT / "app" / "src-tauri" / "src"
         said = (src / "open_check.rs").read_text(encoding="utf-8") + (src / "open_check.js").read_text(encoding="utf-8")
