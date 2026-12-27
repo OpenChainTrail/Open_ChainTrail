@@ -293,3 +293,8 @@ spent alone or with the same company only in 80 of 100 spends.
    The other 33 stay out.
 16. **Two of Etherscan's tags corrected by the same reading.** One wallet tagged Binance is filled by Binance US and pays the fees
    of addresses that pay Binance US; one tagged CoinDCX is filled by CoinW and pays those of CoinW's.
+17. **The wallets behind the fee payers, followed one step back.** RedotPay's payout wallet is filled by its own named wallets, 90 of
+   every 100 dollars, and pays thousands of addresses; Shuffle.com's main wallet moves millions both ways with its named one and
+   fills the wallet that pays its deposit addresses' fees, which with that second sign is named too. Four addresses that RedotPay's
+   wallets pay and that are emptied into Binance or Circle are said as deposit addresses there, never as RedotPay's own. A trading
+   firm's wallet that also fills RedotPay's fee payers names nobody, so those six stay out.
