@@ -38,6 +38,8 @@ const BRIDGERS_IN = "b41d6e0b".repeat(8);
 const BRIDGERS_OUT = "b41d6e15".repeat(8);
 // A made-up payment into a busy vault no label names (crates/ct-service/src/tests/swap_vault.rs).
 const VAULT_PAID = "7e0b52c94d1f86a3e95b07cd2814f6a07bd3915ce24f806a19c7d5e3b2084f61";
+// A made-up payment into a wallet that pays many people in batches (crates/ct-service/src/tests/batches.rs).
+const BATCHES_PAID = "ba7c40d1968e2f35b07ac94d1e6835f2904bd7c36a1f58e0927cb4d3e6a1805f";
 
 async function waitForServer() {
   for (let i = 0; i < 100; i++) {
@@ -175,6 +177,18 @@ try {
   await page.locator(".story-headline").waitFor({ timeout: 30000 });
   check(/likely one of “THORChain”, a bridge \(inferred\)/.test(await text(".story-headline")), "a busy address whose own payments show a vault is said as likely the network's");
   await shot(page, "swap-vault-story.png");
+
+  // A wallet that pays many people in batches: what it does, never whose it is (ADR-0156).
+  await page.goto(`${BASE}/?mock=1&debug=1#/trace?txid=${BATCHES_PAID}&vout=0&run=1`);
+  await page.waitForFunction(() => /pays many people/.test(document.querySelector(".story-headline")?.textContent ?? ""), null, { timeout: 30000 });
+  const batches = await text("main");
+  check(/pays many people in batches, owner unknown/.test(batches), "a wallet that pays many people in batches is said as that, its owner unknown");
+  const through = page.locator(".story-actions a", { hasText: "Trace onward through this wallet" });
+  const href = (await through.count()) > 0 ? await through.first().getAttribute("href") : "";
+  check(/via=chain/.test(href ?? ""), `the trace can go on past it, marked as possibly other people's payments (${href})`);
+  check(!/through this service|which service this is/.test(batches), "nothing there calls it a service");
+  check(!/Suggest a name/.test(batches), "nobody is asked to suggest a public name for it");
+  await shot(page, "batches-story.png");
 
   check(errors.length === 0, `no errors in the page${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
   await browser.close();

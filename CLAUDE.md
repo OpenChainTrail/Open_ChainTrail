@@ -486,6 +486,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
 - "Find and filter" and several points at once (ADR-0146): `lib/ends.ts` what is listed and the routes of what is ticked (pure, tested on every demo
   trace), `components/board/ends.tsx` the list, `board/several.ts` its state and what is done with points chosen, `board/severalBar.tsx` the tabs and
   buttons; the picture's part is `these`, `gone` and `gather` in `lib/workspace.ts`, drawn by `lib/graph.ts` (`gather:` ids); `e2e/ends.e2e.mjs`
+- A Bitcoin wallet that pays many people in batches (ADR-0156, TRACING.md §3.4b, `service.batch_run`, `label.batch_run`): `ct-heuristics/src/btc/batch_chain.rs` the link and
+  the guard, `ct-trace/src/btc/batches.rs` the reading and the name, on by `TraceConfig::batch_runs` (off in older recordings); UI `isBatchPayer` in `lib/leadNames.ts`, the group
+  `batches` in `lib/story.ts`: never "a service", no public name suggestion; the demo's `fixtures/synthetic-btc_trace_batches.json` like the vault's
 - A swap that pays back several assets is shared by worth (ADR-0152), never by count: same asset by amount, dollar coins as a dollar each, else equal and
   said so. A share carried over from an earlier trace is never a fact (`lib/carriedShare.test.ts`)
 - One list of what to do under an answer (ADR-0153): on the Story the words to copy come first (`copyFirst` in `lib/nextSteps.ts`), the report second. The

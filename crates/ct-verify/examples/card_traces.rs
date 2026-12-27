@@ -2,9 +2,10 @@
 //! rule as it is and with the change card (ADR-0123), on the same facts: each request is
 //! answered from the trace's recording, and what only the card needs is read live into a cache.
 //!
-//! `cargo run --release -p ct-verify --example card_traces -- CACHE.sqlite OUT_DIR [--full] [ID…]`
+//! `cargo run --release -p ct-verify --example card_traces -- CACHE.sqlite OUT_DIR [--full] [--batches] [ID…]`
 //! `--full` runs them at the app's own limits instead of the stored ones, which reads the most
 //! live: one request a second, the traces most likely to change first, then every seventh.
+//! `--batches` compares the rule on batch after batch (ADR-0156) instead of the card, forward traces only.
 
 #[path = "../tests/short/mod.rs"]
 mod short;
@@ -181,7 +182,8 @@ fn ends(r: &TraceReport) -> BTreeMap<(String, String), u64> {
 async fn main() {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let full = args.iter().any(|a| a == "--full");
-    args.retain(|a| a != "--full");
+    let batches = args.iter().any(|a| a == "--batches");
+    args.retain(|a| a != "--full" && a != "--batches");
     let (cache, dir) = (Path::new(&args[0]), Path::new(&args[1]));
     std::fs::create_dir_all(dir).unwrap();
     let http = HttpClient::new(HttpConfig {
@@ -221,8 +223,9 @@ async fn main() {
         order(&mut all);
     }
     all.retain(|t| args.len() <= 2 || args[2..].iter().any(|a| t.0.contains(a.as_str())));
+    all.retain(|t| !batches || t.2.direction == Direction::Forward);
     let compared = futures_util::stream::iter(all)
-        .map(|t| compare(t, &live, &labels, dir))
+        .map(|t| compare(t, &live, &labels, dir, batches))
         .buffer_unordered(if full { 4 } else { 1 });
     let mut compared = std::pin::pin!(compared);
     let (mut changed, mut n) = (0, 0);
@@ -256,24 +259,26 @@ fn order(all: &mut Vec<(String, Seed, TraceConfig, Recording)>) {
     all.extend(keyed.into_iter().map(|(_, t)| t));
 }
 
-/// One trace without and with the card, printed; whether its ends differ, `None` where it
+/// One trace without and with the rule compared, printed; whether its ends differ, `None` where it
 /// could not be read.
 async fn compare(
     (id, seed, config, rec): (String, Seed, TraceConfig, Recording),
     live: &dyn BitcoinProvider,
     labels: &LabelIndex,
     dir: &Path,
+    batches: bool,
 ) -> Option<bool> {
     let mut both = Vec::new();
     let mut asked = Vec::new();
-    for card in [false, true] {
+    for on in [false, true] {
         let p = Both {
             stored: Replay::new(rec.clone()),
             live,
             asked: Default::default(),
         };
         let config = TraceConfig {
-            change_card: card,
+            change_card: if batches { config.change_card } else { on },
+            batch_runs: batches && on,
             ..config.clone()
         };
         match trace_bitcoin(&p, labels, seed.clone(), config, &mut |_| {}).await {

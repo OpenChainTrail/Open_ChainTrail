@@ -34,6 +34,7 @@ use crate::report::{
 
 mod ahead;
 mod backward;
+mod batches;
 pub mod change;
 mod forward;
 mod keys;
@@ -677,6 +678,8 @@ struct Tracer<'a> {
     followed_from: u64,
     /// How transactions were put together that are only compared with a payment (`btc/change.rs`).
     compared: HashMap<String, TxHabits>,
+    /// The wallet found behind a payment by its next payments, per payment (`btc/batches.rs`).
+    batch_payers: HashMap<String, Option<batches::BatchPayer>>,
     /// The keys seen in the transactions read, which can name an address (ADR-0132).
     keys: keys::KeyNames,
 }
@@ -1074,6 +1077,7 @@ impl<'a> Tracer<'a> {
             changes: HashMap::new(),
             followed_from: 0,
             compared: HashMap::new(),
+            batch_payers: HashMap::new(),
             keys: keys::KeyNames::default(),
         }
     }

@@ -9,6 +9,7 @@ use ct_heuristics::btc::coinjoin::{ChangePair, Tx0Info, change_pairs};
 use ct_heuristics::btc::lightning::channel_close;
 use ct_heuristics::btc::{CoinJoinInfo, TxShape, is_peel_step};
 
+use super::batches::BatchPayer;
 use super::{
     Coin, Endpoint, NamedService, Queue, Tracer, allocation_note, block_time, inconsistent,
     label_evidence, label_title, named_end, sanctioned_individual, stop_reason,
@@ -246,6 +247,17 @@ impl Tracer<'_> {
         {
             self.wallet_endpoint(&step, &l);
             return;
+        }
+        match self.batch_payer(&step.tx, self.exempt(&coin)).await {
+            Ok(Some(payer)) => {
+                self.batch_payer_endpoint(&step, payer);
+                return;
+            }
+            Ok(None) => {}
+            Err(stop) => {
+                self.coin_unexplored(stop, &coin);
+                return;
+            }
         }
         self.allocate_to_outputs(&step, &shape, dormant_note, work)
             .await;
@@ -813,6 +825,50 @@ impl Tracer<'_> {
             step.time,
             step.hop,
             claim,
+            &step.path,
+        );
+    }
+
+    /// The coin was spent by a wallet that pays many people, batch after batch (§3.4b): what it
+    /// pays is other people's money. Said as what the wallet does, never as who it is, unless a
+    /// label on one of its payments names it.
+    fn batch_payer_endpoint(&mut self, step: &Step, payer: BatchPayer) {
+        let coin = step.coin;
+        let (title, category, heuristic) = match &payer.label {
+            Some(l) => (
+                format!(
+                    "Likely {}: wallet that pays many people in batches",
+                    label_title(l)
+                ),
+                l.category,
+                "label.batch_run",
+            ),
+            None => (
+                "Likely a wallet that pays many people in batches".into(),
+                EntityCategory::UnknownService,
+                "service.batch_run",
+            ),
+        };
+        let confidence = payer
+            .label
+            .as_ref()
+            .map_or(Confidence::Medium, |l| l.claim.confidence())
+            .min(Confidence::Medium);
+        self.add_lead(
+            LeadKind::Endpoint,
+            title,
+            Some(category),
+            coin.address.clone(),
+            Some(step.tx.txid.clone()),
+            None,
+            coin.amount,
+            step.time,
+            step.hop,
+            Claim::Inference {
+                heuristic: heuristic.into(),
+                confidence,
+                evidence: payer.evidence,
+            },
             &step.path,
         );
     }

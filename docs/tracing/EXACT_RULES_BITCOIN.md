@@ -298,6 +298,12 @@ decides:
     the coin's address, with this transaction, at hop + 1. It is part of the one verdict. An
     address it needs that cannot be read: "not followed: data error" at the coin, and no verdict
     is kept.
+    Last, where that and (with labels) the rule of a labelled address spent with the coin (§3.3b)
+    end nothing and the coin is not exempt: a wallet that pays many people in batches
+    ([§3.4b](../TRACING.md#34b-a-wallet-that-pays-many-people-in-batches)). The whole coin is then
+    the lead "Likely a wallet that pays many people in batches" (`service.batch_run`) at the
+    coin's address, with this transaction, at hop + 1. A payment it needs that cannot be read:
+    "not followed: data error" at the coin, and no answer is kept.
 11. *Ordinary.* The coin's amount is shared over the outputs (§5). Each output whose part is
     more than 0 is queued as a coin: its address, hop + 1, the path, the transaction's mixing
     (§6); counted hops + 1, except the change of a peel step (§3.4), which adds none and is on
@@ -386,12 +392,12 @@ BTC without trailing zeros (0.001, 0.01, 0.05, 0.5).
   response from ‹the data source's name›: no spend record for ‹txid›:‹output›"). A stop by
   you is never a data error.
 - *Claims.* A fact is `Fact`. An inference names its heuristic, fixed per lead: a busy wallet
-  `service.busy_address`; a deposit address `service.deposit_address`; a swap network's vault `service.swap_vault`; a CoinJoin `coinjoin`; a High Tx0 `coinjoin.whirlpool_tx0`; a service
+  `service.busy_address`; a deposit address `service.deposit_address`; a swap network's vault `service.swap_vault`; a wallet that pays in batches `service.batch_run`; a CoinJoin `coinjoin`; a High Tx0 `coinjoin.whirlpool_tx0`; a service
   by shape `service.tx_shape`; a mining pool payout `service.mining_payout`; funds at rest in
   an unconfirmed coin, or a fact made an inference by an unconfirmed route, `unconfirmed`; a
   fact made an inference by mixing `allocation.pro_rata` (§6). (With labels, a label's own
   claim, `label.same_wallet` for a service named from a label or an address in a named service's wallet (ADR-0140:
-  with labels, between forward steps 10 and 11, §3.3b), `label.change_address` for one known by the
+  with labels, between forward steps 10 and 11, §3.3b), `label.batch_run` for a wallet named by a later coin of it (§3.4b), `label.change_address` for one known by the
   labelled address its transaction returned its change to, or `label.company_key` or `label.same_key` for an
   address named by its keys.) The level is a rule (the
   table, §6); the evidence texts are explanations.

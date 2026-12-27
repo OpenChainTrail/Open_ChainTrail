@@ -495,6 +495,8 @@ export interface TraceConfig {
   max_chain_steps?: number | null;
   /** Change named with the score card beside the rule on the payment alone (ADR-0123). */
   change_card?: boolean;
+  /** Receivers counted over a run of a wallet's payments (ADR-0156). */
+  batch_runs?: boolean;
 }
 
 /** One output of the seed transaction included in the trace. */

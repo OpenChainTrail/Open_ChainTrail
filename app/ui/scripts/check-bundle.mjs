@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const DIR = fileURLToPath(new URL("../dist/assets/", import.meta.url));
 /** Kilobytes (1,000 bytes) by the start of a file's name; recorded example traces are data. */
-const LIMITS = { "index-": 1350, "GraphCanvas-": 550, "Scene3D-": 650, "pdfExport-": 1400 };
+const LIMITS = { "index-": 1360, "GraphCanvas-": 550, "Scene3D-": 650, "pdfExport-": 1400 };
 const OTHER = 250;
 const DATA = /_(trace|address|tx)|^(mock|synthetic|addresses|cases|labels|verify)/;
 

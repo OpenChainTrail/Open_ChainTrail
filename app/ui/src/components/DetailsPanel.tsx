@@ -12,7 +12,7 @@ import { rawEdge, rawLead, rawNode } from "../lib/advanced";
 import { formatInt, formatShare, formatUnitsShort, formatUtc, shortId, plural } from "../lib/format";
 import { type Display, edgeById, isGroupId, leadPath, nodeById, nodeForLead } from "../lib/graph";
 import { CRIME_CATEGORIES, categoryName, describeClaim, historyLimit, hopsBeyond, roleText } from "../lib/meaning";
-import { isBusyOnly, leadCategory } from "../lib/leadNames";
+import { isBatchPayer, isBusyOnly, leadCategory } from "../lib/leadNames";
 import {
   type MEdge,
   type MLead,
@@ -174,6 +174,8 @@ export function nextTrace(t: Trace, node: MNode, lead: MLead | undefined): Next 
   // Onward from a trace past a service, the trace is still past it (ADR-0077); one through a
   // service from here is marked by the way itself.
   const past = pastService(t);
+  // Past a wallet that pays many people in batches the ends are only possibly other people's (ADR-0156).
+  if (past === null && n !== null && lead && isBatchPayer(lead)) return onward(n, "chain");
   if (past === "service" || past === "sweep" || (n !== null && isThrough(n.route))) return onward(n, "service");
   // From an end behind what is possibly a service's payout chain (ADR-0098) the same doubt holds:
   // the new trace no longer sees the chain, so it carries the word with it.
@@ -219,6 +221,8 @@ const ownWallet = (lead: MLead) => lead.category !== null && lead.category !== "
 
 /** What going on past an end says before it is pressed: `service` where a service pools the money. */
 function pastCaution(lead: MLead, service: string): string {
+  if (isBatchPayer(lead))
+    return "This wallet pays many people. If a company runs it, its next payments go to other people and do not show where this money went. If it is one person dividing their own money, they do. ";
   if (ownWallet(lead)) return `A label links this address to crime (${categoryName(lead.category).toLowerCase()}), as its source says. Where the traced funds met other money there, each payment on is a share, not the same coins. `;
   const listed = lead.category === "sanctioned" ? "This address is on a sanctions list: check legal and reporting obligations before acting on these funds. If a service runs it: " : "";
   return listed + (listed ? service.charAt(0).toLowerCase() + service.slice(1) : service);
@@ -228,7 +232,7 @@ const ONWARD_CAUTION =
   "A service pools many customers' funds: after a deposit, which payments carry these funds is an allocation, not a link. Records from the service are more reliable. ";
 
 /** The label of a trace on past an end. */
-const onwardLabel = (lead: MLead) => (ownWallet(lead) || lead.category === "sanctioned" ? "Trace onward from this address" : "Trace onward through this service");
+const onwardLabel = (lead: MLead) => (ownWallet(lead) || lead.category === "sanctioned" ? "Trace onward from this address" : isBatchPayer(lead) ? "Trace onward through this wallet" : "Trace onward through this service");
 
 /** A backward continuation from an end at a service: named and marked as behind it (ADR-0077). */
 function behindService(n: Next | null, lead: MLead): Next | null {
@@ -306,7 +310,7 @@ function nextBitcoin(t: Trace, node: MNode, lead: MLead | undefined): Next | nul
             // That deposit's own mixing; the service's own spends then mix (the engine marks it).
             mixed: flows.find((f) => f.mixed_in)?.mixed_in ?? undefined,
             from: continuationTrail(r),
-            ...(ownWallet(lead) ? {} : { through: true }),
+            ...(ownWallet(lead) || isBatchPayer(lead) ? {} : { through: true }),
             run: true,
           },
         },
