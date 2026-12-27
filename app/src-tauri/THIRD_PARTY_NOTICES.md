@@ -46,7 +46,7 @@ The app includes the address label packs of data/labels. Each label names its so
 | cow-protocol | https://github.com/cowprotocol/docs/blob/54d4395dcb7e3b2f78835f64b7a8aa131c5122b5/docs/cow-protocol/reference/contracts/core/README.mdx | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from cowprotocol/docs (LGPL-3.0; the source of docs.cow.fi) |
 | curve | https://github.com/CurveDocs/curve-docs/blob/dbe555e1baba1cc78645c24d860c16e87d0dab58/docs/deployments/deployment-data.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from CurveDocs/curve-docs (no licence file) |
 | debridge | https://docs.debridge.com/ | Stated by the service so that anyone can pay into it; only the addresses and what the service calls them are taken (facts) |
-| defihacklabs-attackers | https://github.com/SunWeb3Sec/DeFiHackLabs/tree/e2bcc1b5f04c024059cf2bdf6477fff54bfe5651/src/test | Apache-2.0 |
+| defihacklabs-attackers | https://github.com/SunWeb3Sec/DeFiHackLabs/tree/a953999c0ed834b4acaea9a938e83c99de830a2c/src/test | Apache-2.0 |
 | defillama-cex-wallets | https://github.com/DefiLlama/DefiLlama-Adapters | The repository states no licence; only addresses and the exchange each is listed under are taken (facts). Built in under ADR-0110; kept by the owner's decision of 2026-12-23 |
 | deposit-contracts | https://registry.opendata.aws/aws-public-blockchain/ | Ledger facts |
 | deribit-deposits | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md | MIT (the copy, dawsbot/eth-labels) and ledger facts; the page is Etherscan's, whose terms of service restrict reuse of its content (built in by the owner's decision, ADR-0063) |
@@ -151,8 +151,8 @@ The app includes the address label packs of data/labels. Each label names its so
 | swept-into-wallets | https://mempool.space/ | Ledger facts; the anchors are addresses the built-in packs already label |
 | swept-together-deposits | https://mempool.space/ | Ledger facts; the anchors are addresses the built-in packs already label |
 | synapse-bridge | https://github.com/synapsecns/synapse-contracts/blob/60f1c25cf2f115911e11255f515e1450fe96100c/deployments/mainnet/SynapseBridge.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from synapsecns/synapse-contracts (ISC (package.json)) |
-| tayvano-service-deposits | https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265 | CC0-1.0 |
-| tayvano-thefts | https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts | CC0-1.0 |
+| tayvano-service-deposits | https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a | CC0-1.0 |
+| tayvano-thefts | https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a/hacks-and-thefts | CC0-1.0 |
 | tether-usdt-issuer | https://etherscan.io/address/0xdac17f958d2ee523a2206206994597c13d831ec7#readContract | Ledger data (public): owner() of the USDT token contracts |
 | thorchain-past-vaults | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md | Ledger facts; found by the project's own test (ADR-0137, addendum) |
 | thorchain | https://docs.thorchain.org/ | Stated by the network so that anyone can pay into it; only the addresses and what the network calls them are taken (facts) |

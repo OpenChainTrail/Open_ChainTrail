@@ -6,7 +6,7 @@ title = "Addresses named in US official forfeiture notices"
 source = "https://www.forfeiture.gov/"
 publisher = "US Department of Justice (forfeiture.gov), for the federal agencies"
 licence = "US government work (public domain); the address and the notice number only"
-as_of = "2026-12-22"
+as_of = "2026-12-27"
 description = "Addresses the federal agencies' official forfeiture notifications name as holding seized funds or as property sought for forfeiture. A notice says that and under which law; it states no crime of the holder. An EVM address is taken only where a node shows it has sent a transaction on Ethereum."
 category = "forfeiture"
 confidence = "low"
@@ -48,6 +48,12 @@ entity = "Property in a US forfeiture notice (US Attorney's Offices, court case 
 role = "named in an official forfeiture notice"
 note = "Official notification of the US Attorney's Offices on forfeiture.gov, seen 2026-12-22; court case 1:26-CV-04150. Names of persons in the notice are not kept."
 ethereum = ["0x5227f603c1ee34ce3c06efe6477003bdfccb2f8c", "0xa97bf7836f8a08f9ed91d41453d371493fae8d10", "0xb3ddec0ccc5c3ba733fcdf5a15f98c95ec5a5fdb", "0x8c1c499b1796d7f3c2521ac37186b52de024e58c"]
+
+[[group]]
+entity = "Property in a US forfeiture notice (US Attorney's Offices, court case 26 CR. 269)"
+role = "named in an official forfeiture notice"
+note = "Official notification of the US Attorney's Offices on forfeiture.gov, seen 2026-12-27; court case 26 CR. 269. Names of persons in the notice are not kept."
+tron = ["TUmPkeMXUhr56PPPcPGsdrcHBYcYuh1MZL"]
 
 [[group]]
 entity = "Property in a US forfeiture notice (US Attorney's Offices, court case 2:26-CV-02476-DAD-CKD)"
