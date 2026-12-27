@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
 as_of = "2026-12-26"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 2,242 addresses of 86 services."
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 2,608 addresses of 88 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -658,15 +658,6 @@ role = "customer deposit address"
 note = "It pays mainly this service's labelled wallets, with the fee and gas settings the service's own program uses to empty deposit addresses."
 ethereum = [
     "0xe7da96b38086d500fd2dc6a5f5b17114187c4ceb",
-]
-
-[[group]]
-entity = "Bitget"
-role = "wallet that collects customers' deposits"
-confidence = "low"
-note = "Its deposit addresses are emptied with the settings (fee limit and life time) only this service's own payment program uses. Low: a second look found nothing else that names it."
-tron = [
-    "TGGHXwH5MakCyQyWGtf7FdDsFsiSKjVaQt",
 ]
 
 [[group]]
@@ -1421,15 +1412,6 @@ ethereum = [
 ]
 
 [[group]]
-entity = "Coinbase"
-role = "hot wallet"
-confidence = "low"
-note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use. That alone does not carry a name, so Low: three quarters of its money goes into Coinbase through 10 of its 173 larger payees; it may be a large customer."
-ethereum = [
-    "0x7c876bdaa5c038e19f633714f622f6def949b102",
-]
-
-[[group]]
 entity = "CoinEx"
 confidence = "low"
 role = "hot wallet"
@@ -1630,24 +1612,6 @@ ethereum = [
     "0xcf72351a45d4a560f5e78ba3e1d00dd24602edae",
     "0xd0f5d06144f100c1485a688872390acf7126dc91",
     "0xdb0fbe6698afc20dc93c1cf10cee564fa69085ad",
-]
-
-[[group]]
-entity = "Gate"
-role = "wallet that collects customers' deposits"
-confidence = "low"
-note = "Its deposit addresses are emptied with the settings (fee limit and life time) only this service's own payment program uses. Low: a second look found nothing else that names it."
-tron = [
-    "TCS4aefVcziy39hho2mkyQvycowvkqfZKv",
-]
-
-[[group]]
-entity = "Gate"
-role = "wallet that collects customers' deposits"
-confidence = "low"
-note = "Its deposit addresses are emptied with the settings (fee limit and life time) only this service's own payment program uses. Low: a second look found nothing else that names it."
-tron = [
-    "TYCBsKvJSrLoj6pudJCLFNFYdBcntNP1gU",
 ]
 
 [[group]]
@@ -2258,16 +2222,6 @@ ethereum = [
 entity = "Nexo"
 category = "wallet_service"
 role = "hot wallet"
-confidence = "low"
-note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use. That alone does not carry a name, so Low: labelled Nexo wallets gave it its first ether and it pays small sums back to one, but the addresses it feeds empty into one unnamed wallet whose money goes on to Binance."
-ethereum = [
-    "0x525d37696eb0b64049fb68f41c7bebbbbda92fc9",
-]
-
-[[group]]
-entity = "Nexo"
-category = "wallet_service"
-role = "hot wallet"
 note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, in 2 separate periods."
 ethereum = [
     "0xb731821cd97188809e6dad3aa82b52a5d54a52a8",
@@ -2543,24 +2497,6 @@ ethereum = [
 [[group]]
 entity = "OKX"
 role = "wallet that collects customers' deposits"
-confidence = "low"
-note = "Its deposit addresses are emptied with the settings (fee limit and life time) only this service's own payment program uses. Low: a second look found nothing else that names it."
-tron = [
-    "TPeriwPSLiPguepyKJr7Jky97Raj91eo53",
-]
-
-[[group]]
-entity = "OKX"
-role = "wallet that collects customers' deposits"
-confidence = "low"
-note = "Its deposit addresses are emptied with the settings (fee limit and life time) only this service's own payment program uses. Low: a second look found nothing else that names it."
-tron = [
-    "TSRBKm1oKVgvnHvHoaoP79L7jV6251poMm",
-]
-
-[[group]]
-entity = "OKX"
-role = "wallet that collects customers' deposits"
 note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use. That alone does not carry a name; a second sign agrees: 46 of the 247 addresses that pay into it also pay labelled OKX wallets."
 ethereum = [
     "0xd4c7a1b18af484a2fbd2e164365c81e861467e9d",
@@ -2830,16 +2766,6 @@ ethereum = [
 
 [[group]]
 entity = "Upbit"
-role = "customer deposit address"
-confidence = "low"
-note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use. That alone does not carry a name, so Low: no second sign of its own in the 20 days read, and nothing that speaks against it."
-ethereum = [
-    "0xc424ac631af59167d2ffa384aef3fbf4a494d604",
-    "0xdc3339007f5f83f257b53d4b906ade37051e9f0a",
-]
-
-[[group]]
-entity = "Upbit"
 confidence = "low"
 role = "hot wallet"
 note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, seen in one period only."
@@ -2887,30 +2813,6 @@ ethereum = [
     "0xfa254271e57fdf79fb637e7bc2c7d43659a43ab7",
     "0xfc5ac41fdf2b5283e3ca42b73894a593a97f9bf1",
     "0xfe4b3eebf44aa2d8a56d1480ff31e44e405a9f46",
-]
-
-[[group]]
-entity = "Upbit"
-role = "hot wallet"
-confidence = "low"
-note = "Its payments carry the fee and gas settings that, among wallets with a name, only this service's wallets use. That alone does not carry a name, so Low: no second sign of its own in the 20 days read, and nothing that speaks against it."
-ethereum = [
-    "0x07171d933cc9cf71753a1bdce236ccfd8d469430",
-    "0x0e0ff38791123c967258bb1af8c5ab3f75c1bb97",
-    "0x2a50831b45316c7d61668552ab41b874c31cf108",
-    "0x32fa3844764e44dc1ed28290170a2ed36d5c04e6",
-    "0x3c3c5959bead1d7a68b9c555e0735a4a37d9af12",
-    "0x3ecd2434d7894cdeac2a2eb54ae5484d406c4c82",
-    "0x540151797f065f5fb9afe174975f3aea8ae64562",
-    "0x59d33f720e17b8f9acd3287ff4403d0c0555ff30",
-    "0x7f67d0bc7837c79ecac77fb5e8fb90036d635646",
-    "0x85cf651b3ce8e67e6fb40a85179943e11ca4a885",
-    "0x903384ef96a878193b6c85546133b318fcdb9ec2",
-    "0x982dde419583ac8f28a67a2ee79c4fd03ed8635a",
-    "0x989445032f3b9484e92dc0b65371907f8e54611a",
-    "0x9fba3c34bced4a67296bb49e6d0c004a97528115",
-    "0xa618d33154fd42013f845b2a118cd5585e4edbc4",
-    "0xe5f3063323b6fbd6cafaf3293c392c5374f8c61c",
 ]
 
 [[group]]
@@ -4224,4 +4126,551 @@ confidence = "low"
 note = "It took over 5 or more addresses that had paid this service's labelled wallets before, and is itself emptied whole into those wallets; its newest payments, read on 2026-12-26, do the same. It may be a business customer's own account there rather than a wallet the service runs. Low: it was never seen spent together with other addresses of the service, the sign that tells such an address from another company's own wallet."
 bitcoin = [
     "bc1qx65xcxz6dfsge2g4eaerercslh83y66wrpm79r",
+]
+
+[[group]]
+entity = "Upbit"
+role = "hot wallet for one coin"
+note = "It pays one coin to many addresses, one of Upbit's ether paying wallets named here gave it the ether for its fees, and its payments carry the fee and gas settings only Upbit's wallets use (read on 2026-12-26)."
+ethereum = [
+    "0x07171d933cc9cf71753a1bdce236ccfd8d469430",
+    "0x0e0ff38791123c967258bb1af8c5ab3f75c1bb97",
+    "0x2a50831b45316c7d61668552ab41b874c31cf108",
+    "0x32fa3844764e44dc1ed28290170a2ed36d5c04e6",
+    "0x3c3c5959bead1d7a68b9c555e0735a4a37d9af12",
+    "0x3ecd2434d7894cdeac2a2eb54ae5484d406c4c82",
+    "0x540151797f065f5fb9afe174975f3aea8ae64562",
+    "0x59d33f720e17b8f9acd3287ff4403d0c0555ff30",
+    "0x7f67d0bc7837c79ecac77fb5e8fb90036d635646",
+    "0x85cf651b3ce8e67e6fb40a85179943e11ca4a885",
+    "0x903384ef96a878193b6c85546133b318fcdb9ec2",
+    "0x982dde419583ac8f28a67a2ee79c4fd03ed8635a",
+    "0x989445032f3b9484e92dc0b65371907f8e54611a",
+    "0x9fba3c34bced4a67296bb49e6d0c004a97528115",
+    "0xa618d33154fd42013f845b2a118cd5585e4edbc4",
+    "0xc424ac631af59167d2ffa384aef3fbf4a494d604",
+    "0xdc3339007f5f83f257b53d4b906ade37051e9f0a",
+    "0xe5f3063323b6fbd6cafaf3293c392c5374f8c61c",
+]
+
+[[group]]
+entity = "Upbit"
+role = "hot wallet for ether"
+note = "One of 38 wallets opened within minutes by a wallet of the group before; they fill one another and paid customers' ether from 2023-04-10 to 2023-09-06, when the next group took over within a day. Why Upbit: these groups give Upbit's one-coin wallets the ether for their fees, one reserve wallet sent about 97 in 100 of its 1.24 million ether to them, and Etherscan tags one wallet of the group of September 2023 Upbit."
+ethereum = [
+    "0x0005f82d812aa31da5185565a8d691ab15142678",
+    "0x0021ef4d837cb29d73de8ce3fd3a31dfff1079de",
+    "0x1162c1607f71167877b4fc1413975826d1bd5588",
+    "0x119e3f21bb4e5f3abda7ccc05b0bb98386f7c1a3",
+    "0x1fb451c68493ddf99646750f75734cb6cf62c610",
+    "0x22756d95ca4d9afa96b19112833683a851c287da",
+    "0x237c87faf0e06003e9ce63975a903f2aa67a08cd",
+    "0x3041bdf2573d10fe4c778528d509897552f03756",
+    "0x3712c9d940f555e1877672020e8db243e052140d",
+    "0x391ba6f256da348b6d8e9fe26028d4a49211a1f6",
+    "0x5b883b9f2fa4878283717cf7b8a41673d7aeee37",
+    "0x5c9cf449e7a51bd50aeb73179e11dc99ab6ff4e9",
+    "0x5f12d42e5e00abbdbdb473ad04075a454fafe33b",
+    "0x5f22a973cf87f5535e434d293018c6bbe77e7731",
+    "0x602c9f773a00fdfe488dd3f7469e25f133b63f3f",
+    "0x69f6e6c724f762510a1a5898508d10c7f0e5e065",
+    "0x6ff0f79e246ae190e6a696648208af3d39f85a7c",
+    "0x75a0663e0e68ce9d5579e7c2b26074dc421257c0",
+    "0x7a8d9d1907ca01904426d421a24b25447fb29f2e",
+    "0x7abc984ec7613b7d0da3bbf998d36ef68418ebac",
+    "0x7bfd18bf71e81666ce06d2be7a5b20b7a62db42f",
+    "0x7c888b209bbb077cd130440f57a964a8be4ec21b",
+    "0x87dcb70804e2abcbb230e2820551d4d3336a3579",
+    "0x8bc94d6e012e417fe3aa9d25d9bb74654c9fd737",
+    "0x91fc70fa278fc2a587aa96a88f2b8f616161559a",
+    "0x938a0e52967f58c2960f25fb16874bfd14ab7065",
+    "0x9860129c77e126c48a7cc8e50a9dc797bf9fa24a",
+    "0x9d6df473b80241b1bedd56d82815e8fe319d6279",
+    "0xa483fe6318f412b38ab3607c925d5b56d847dec9",
+    "0xab2ac3e9f74a3a95e82dbe77b47cd7a62dbd538f",
+    "0xab318078cdba189e13e1eb37e5aa4db977824ddb",
+    "0xaf5ca35aa5fca7bdb4a351539baf3c5d7d2a6d93",
+    "0xaf97b895bee89fe9eb6999d3c2b619296f301f18",
+    "0xbb243b8c200bee0fc79c9cf1936b4fbb9d325019",
+    "0xc57de359e1e91715f42c81e387a379f4d6256009",
+    "0xe08d2bea80cef61e2a840f364be59461e55a085c",
+    "0xf4f1927557a3eb250cec354183699a9b415641b6",
+    "0xf68cc42791d8106832064da6b55781978c911f63",
+]
+
+[[group]]
+entity = "Upbit"
+role = "hot wallet for ether"
+note = "One of 34 wallets opened within minutes by a wallet of the group before; they fill one another and paid customers' ether from 2023-09-06 to 2024-01-04, when the next group took over within a day. Why Upbit: these groups give Upbit's one-coin wallets the ether for their fees, one reserve wallet sent about 97 in 100 of its 1.24 million ether to them, and Etherscan tags one wallet of the group of September 2023 Upbit."
+ethereum = [
+    "0x09e050f40b3ccfaa568680bf0e459cf8dfc4157e",
+    "0x0a8b51f254e632602954d69bdd8ece021faa7c82",
+    "0x0cc7404513e54c86149e7b696ae81b6d00ab8724",
+    "0x1a97bfb25a115031ee01439678f70b2d4171fe4f",
+    "0x1df65a6c47efbc7210b65158300c797e1b234171",
+    "0x294cabcfc229ca3ae06fc594d04eef278557a9b0",
+    "0x2fe4516fb4765f98ca46c9df28117c778e360ee0",
+    "0x30a7378b1d10ffa663ac7c2fa5f54c0c8fb328ed",
+    "0x3306b33df8987b16cfd60defde73c82d9f49c8f8",
+    "0x342d8532a017320a6471833f201803fee155766a",
+    "0x37240fadb2eb139328f312c3cb6f1238b16cfbdf",
+    "0x49010f03e403a2303c6049d25862af115c650a01",
+    "0x4aa702dd6275daeacbe01e60873114ce77e3c27b",
+    "0x4c95d66ffd6d043b873d12089ad85d63d0e79404",
+    "0x56d78a86abb3243f0d0394a5ca35a4cfd6d20ce4",
+    "0x69de2dfccc93f68af265a76578e985a3e1b26682",
+    "0x6f29695c31b8c2bfae3543f629ed55da05318754",
+    "0x71d07f5a495848005358ba26dd8127b3707318b1",
+    "0x8a440376e74c9e99c34a67102627ad04f03b2cfe",
+    "0x8ff70e7cdb32a2e4eac63ce3b6f1dd5a19782b43",
+    "0x9b965255e809bbc0fc5fa957cd7859530bda3f06",
+    "0x9caf0c253faf4e8f2589ee5ce6c9ab4e06acdc6f",
+    "0x9ea403f0704f06c8e7c75a18059157cef0257c4c",
+    "0xb59741a49a9c11b36b64be99a02112a2698feac3",
+    "0xb653f47b714227e7780f308fdde933194f45710d",
+    "0xb93fdf812d9ce368d0d93760d0e5ac549f4e3bb0",
+    "0xc2882c488544963361bbab839db34413147424bd",
+    "0xc832c7614108f5134e511a43215e9ae6eda78b2e",
+    "0xcfe6a78dfc89b174bea29f9a446a08dd5cdd0e37",
+    "0xdb583bb06a4355521f522d7e95857760e0ac273f",
+    "0xdbd4fd52102cbb8b44abef74d630e3eaa675fc1a",
+    "0xee31f669f7952a14bf099bddf02924af9fcae1b7",
+    "0xf38db5d49676c170abbe9699e1ac88c80b44f861",
+]
+
+[[group]]
+entity = "Upbit"
+role = "hot wallet for ether"
+note = "One of 60 wallets opened within minutes by a wallet of the group before; they fill one another and paid customers' ether from 2024-01-04 to 2024-06-01, when the next group took over within a day. Why Upbit: these groups give Upbit's one-coin wallets the ether for their fees, one reserve wallet sent about 97 in 100 of its 1.24 million ether to them, and Etherscan tags one wallet of the group of September 2023 Upbit."
+ethereum = [
+    "0x0104cb63d829142114ba5542ef7046099400eea1",
+    "0x03030375bc2676c4986bc443731e5aa9967020d0",
+    "0x0395235df9dacaebdc9e893204c416df746d9ca9",
+    "0x0cc69ef823d606b9983171c3f19740517781ef07",
+    "0x0fad0104c4a31845af194a398b88227355909180",
+    "0x1305a154019dd23cf0b9f3ab2ddfac08d133bef2",
+    "0x1444b6686ed2fecdac5a0b0557c0080cb19812e5",
+    "0x1522022ca54bb341422782d836bea01d355d172a",
+    "0x181cb1379af2245c53a79c094a52104d7984dfc6",
+    "0x18f035ec602df3aee24a54137e0da06d33d288bb",
+    "0x1a6a80a836b3b7dee660fbc7a5ea1ded367f2d24",
+    "0x2544979381ff7e3f747892be74949b20b87ad4c9",
+    "0x30d551d1600221127fec3b0941d756f532e853cb",
+    "0x376df4ebfeac696a01090d0b017689afac3a60b6",
+    "0x399bb513885c1dade20bd0cdec58db6e73d38d8d",
+    "0x3cc263a05edcdddbee8f9569dbf916cd57b46626",
+    "0x3ea0e5372caded10017c59d1c473068ce7a8f4e3",
+    "0x405cae0360ea677bb928e6c793d0a5cc2d802ac4",
+    "0x4bdc6f2c964169406da3c5bdfa4939ec3a4b21ef",
+    "0x4ea57cef5c7611b27f79c3bc3395feafa6a40b2a",
+    "0x53ad2daa6baebd6ec5d34ab400f101d17714b982",
+    "0x55bc0a6a74e45a08341de3b3210f4b31507d9377",
+    "0x594e9b60709e5a71da38e77bff84158a2e20eff3",
+    "0x60bbb493bf2c5eaa873d4916358506f16afb7539",
+    "0x61655c513911c9cd78821e7235d1af19ff089e67",
+    "0x6b1e30e1353a6d08129b6e3726c9f7eba7dd275e",
+    "0x6b83d3ebf07630fed3af08b540bb5929d93c5edb",
+    "0x6f5dcff27a32a80f0d9b63a2410d067d3bf4aeda",
+    "0x719bea72c304fb579cddc22e990d35a958bedd4f",
+    "0x72ec270ee733429a68efdaf31cb401a6eaff0178",
+    "0x755510a755a8bb125960663d8120c750e73ae7fa",
+    "0x7818e63282d88036340b508b70d51ceefe7387aa",
+    "0x85810c04eab953c1ad29605ec6160189d25e9ae0",
+    "0x918db21e920aeaa9706460696ea351f22581ae51",
+    "0x9415d2a96ad033634634d3763251e11c185ae1c4",
+    "0x956f82b8458eaaf819b1b840ca330789d7984756",
+    "0x9999bd818a03ac969916edb492f34795165c8e18",
+    "0x9fc4ad75742a7c9a67421ae62c7319c6eb48ef4a",
+    "0xae19cc6cea0e5fc71456d938e676cdaadc011621",
+    "0xb53977a6a5729c3363ccb5df44bbdc525e02322c",
+    "0xb6c33b7da563a4741a66cfafba39bbfbd41b7355",
+    "0xb791b1d37f120c953992bb5fca612df4ad89e926",
+    "0xb92acd275f36e340890c31d44fcc65f1e1afcf0f",
+    "0xba2a38caf9f5b10b5085ef27fba0291c85096813",
+    "0xbbaf8fa8ce52afecc2e6260bd25fd5bc325c2dd6",
+    "0xbcf6948bc4a953b25461251a31f3deb6249cac06",
+    "0xc0d7e4ec3bb66cf45b7be2a62a6b8b545be2ac96",
+    "0xc31b05bab4d9510606ac2baba00a10777a4fdba0",
+    "0xc674c23a2e0d60036d4a90334b1082bc9bedbe8f",
+    "0xc9ea4ca4b1afe0c5cec6cdc1ca00841ffbf4a8d5",
+    "0xdad223f51e1ab638da61ba0f7c6fcba169289ccd",
+    "0xdb46072f4a621fbff68940a8ba6f4340d1b53cf9",
+    "0xdd664459a0edda7651a5a5f7e74530080dfa7324",
+    "0xdf714d2c3b43260269754f9fea6564504f756c9f",
+    "0xe3940f22dd8026bc8205bf7287fa072bf05be678",
+    "0xe766a86054fee150ae7359db2060f7e005102773",
+    "0xe8c497f7e0c361de189d85e8e9637eefad8989cb",
+    "0xf6db74228f625b1af1969ea491b533e4cf761d94",
+    "0xf6edfea35daacb1a75e2e440d3262674cdb2749f",
+    "0xfe2ffe10ee4f87e191a7d32043296fe023ce5366",
+]
+
+[[group]]
+entity = "Upbit"
+role = "hot wallet for ether"
+note = "One of 20 wallets opened within minutes by a wallet of the group before; they fill one another and paid customers' ether from 2024-06-01 to 2024-10-01, when the next group took over within a day. Why Upbit: these groups give Upbit's one-coin wallets the ether for their fees, one reserve wallet sent about 97 in 100 of its 1.24 million ether to them, and Etherscan tags one wallet of the group of September 2023 Upbit."
+ethereum = [
+    "0x04cf9bf61b1e1c6b9449584837446480a2a59d72",
+    "0x0de1411f8b20b4a0dce89b98cc140ac12369e4d4",
+    "0x1d20454e80f0ae634115f2f06ce8c49254e0190b",
+    "0x2a84b161209db0a32af093833d25b3145b931f08",
+    "0x2fd588657d9820706aaf8d1759270253ba5574dc",
+    "0x3173574856a0e34863cb2bec705faf774b82d16a",
+    "0x3c965ce0c04ff30f75c77391773c06691ec616a4",
+    "0x45934eb986afb2758c37f8c25c0c09fcdc21bfef",
+    "0x585cc688bd26c2f5dd560cf46fc501a99621af29",
+    "0x77ef7353ba7a9e2fd6eafe76c1b324ee03b7f979",
+    "0x7a6773dc919f1d7000988cc14af8d9a88a9f6788",
+    "0x83224f5afa2c5da9c6d195c8270e945e2ae29c2f",
+    "0x8b78b0fe97ec2ebd3cfda411add7fad57ba744c6",
+    "0xa51ed9d149b962c759f1bf03df174abe42310566",
+    "0xab44c707ab6063026106b34b91065bb43b5543b2",
+    "0xbdbb8c6244c07c23d8fe1c7995fa7572cfcbd7fc",
+    "0xc01f517cd483eb8976a2b65fb24b871f09eebf49",
+    "0xd1208dbf1c66252c592f969d866628f7e568e091",
+    "0xdffb0c5f1e1af19e58ba1d9c888b4c0d1dbf337b",
+    "0xe504cf53258ae278ece54e17dd1074cce1c0c339",
+]
+
+[[group]]
+entity = "Upbit"
+role = "hot wallet for ether"
+note = "One of 100 wallets opened within minutes by a wallet of the group before; they fill one another and paid customers' ether from 2024-10-01 to 2025-11-26, when the next group took over within a day. Why Upbit: these groups give Upbit's one-coin wallets the ether for their fees, one reserve wallet sent about 97 in 100 of its 1.24 million ether to them, and Etherscan tags one wallet of the group of September 2023 Upbit."
+ethereum = [
+    "0x012259c7510e65b3acad37cbb4fd67eaac24937c",
+    "0x01f05d51b90510e2c01437d5144ba4fa74d3e8b5",
+    "0x0b32c3ff6eab9a8213bd1af5c862262d5f14d393",
+    "0x0d281ba2b73b33f22c5241478eae9d1008e66c3f",
+    "0x0f055266fcb68d8ca2554ab62f26fe6da090ca63",
+    "0x1305b5f8d4be1857b9ed3e0d3eec4a55cbdc54ec",
+    "0x1455152b7e56ab1d2c03f60fdf92ea1fb5d9447c",
+    "0x15f58d6dcabe98f0b685ccb4befa89d5470b982b",
+    "0x17e37d40b5bb101a02d2c10128a5ea4c7094c7f0",
+    "0x1b72cde198cec7005b68bcd181a547cbca8e67e5",
+    "0x1c7bb196d6f1131780d2257d9c299db586c4c77a",
+    "0x1d853dee881afc72bf7345642cf853e54751a0f0",
+    "0x20d25fbc8b924efbda90c665b3516407b6e1f2b3",
+    "0x23b31c309fd676504b8abede95f50533bc44afcd",
+    "0x23e87a3006f8e95867e8b23f3a4e00227f745081",
+    "0x24709aa442267585a1fd787d03bd5c959c32fe6a",
+    "0x271b40248c0aa4b98a0d17668563b052360b79e9",
+    "0x28739ec37fb7cc33f1384c07ae261d8d33d4019e",
+    "0x2877c494b2d70cac85d2af8312741e9ef8c22d30",
+    "0x28f67258c9451a6b3f3d4fac29451661c4df1afd",
+    "0x292be00a6c1c0af7d312cde565bf844fa9b14dc3",
+    "0x2af3c30c36d04a8aecaa2e09d879a9ef553b78f7",
+    "0x2c967d04fe754471a63957c2bc1bffef57061469",
+    "0x30325619135da691a6932b13a19b8928527f8456",
+    "0x32bf913a968c35db2eb095ee4cbc34ff06f95cde",
+    "0x349fb41ce500f8548e37099b99fae8c27c1f49e8",
+    "0x352c3367f2992428b50de14b7825e4d35af02b08",
+    "0x3561f5cc6a6d510b42a2ec55385e130a000ce4a7",
+    "0x3689ed13e3359979501d140a557c9a837db1c86e",
+    "0x37a88c00cb3fc93713d5c787cdb0c56d2bc2f750",
+    "0x37f3886d5e147e054ae2f5c301c4a3b75985c81a",
+    "0x3b50a10fffbde8673f7a9c8e60805af0ffeaffd7",
+    "0x3b85c20f79f89afd66c344eb5bdb134b27693828",
+    "0x3d9f85d2acf5656f41dd7073dd6de65bb6352d82",
+    "0x408e441b41098279ed1f0fef1651adc7232170c3",
+    "0x411a9f9497e69be11259c7f0332fad9c01e16702",
+    "0x432091cc22a03d65fc5b2206d3d359f9b4ebc884",
+    "0x46a3228289fb274aff7f67e0f5875f739dc647de",
+    "0x4c052227687b96bbde5263f06767d16c7f509626",
+    "0x4d10231f0294e271ac3b45f6f09fc0feb4de865e",
+    "0x4f63dec37b06cbb9b09bac94f0d6742d50666a63",
+    "0x50321087f3f84d303db2624721bcab778c5788e0",
+    "0x50fb90d432aae05865105eba2d527052acc0bb13",
+    "0x52ea7cf9f968d04295960cf05c8e55dec13e74fe",
+    "0x563cc44b814c56b4fcf36c03ef74237a6cd72a02",
+    "0x5a6916dbc5144727f2dd57784214b63867f8371a",
+    "0x5b182e5f0c24fe2adcc67dac0ca7eb0addae2b04",
+    "0x5f2261c9ae53d2a343224c8073899567f2cd2ca0",
+    "0x5f2d242b921dfa0cac87d36861bec319cd5ef93f",
+    "0x64e5d89f40b9bfc6ed7c963589f51e3b9a312b5f",
+    "0x66e82e659d13a14ea89ccc7106dde6c86a287613",
+    "0x6a8b4cf438c2ca56c75feaf5125dc7552fef4fd5",
+    "0x6b5c00df19030bc6de64f5a75e65b29e484d8c98",
+    "0x70c2c840952b3fc82ab4e3152b21e05006a25300",
+    "0x72fe091e96cfe8e1f752e864721581698e925c46",
+    "0x77196970c9ca0c0864968e7710b9be09c560fb30",
+    "0x77f12922faef44655a1f04a46c1392a57c584fd3",
+    "0x79c3a0c3a9d542fe294ee2b62b4ddc8978bab265",
+    "0x7bc37ad92e2fddd7ee741134a1de6cef65ffe395",
+    "0x830d979decdf085cc7dc71f0d7f2b264878b4b5c",
+    "0x84b96b71898df78196ef7d2b8f0f4d24e9ea6d53",
+    "0x884782cdb569e20b0da70407a42e14f03bc4ca04",
+    "0x899472cfcb2efe510e94fc08a0d28b552f5de458",
+    "0x9bdf2a73b52b57d63104fbd4cde21bb81323db7f",
+    "0xa2452147635f297ca4cf80de4277c31d7ee2c903",
+    "0xa2ea4e7a0c91965fec7ca39316604ceec8d9b93d",
+    "0xa6835a5147c8763cfa7a2fff7208e22d27b69766",
+    "0xa8e865d5742baf5a76abaa688dfb64b61d1afbe2",
+    "0xaa4e825e617d0546ccba788f377cb0885ee10439",
+    "0xad94ca6a3deea375764c557ade0cf58c2f32d37b",
+    "0xae362ebcb9c8e16ea79ba65e8ef7a9b2ea808672",
+    "0xb565f8e8e93cb94cea0df0831cb94bc2286574a8",
+    "0xb5a87f707cf14bb849e59ecba7c423e85e7d1cac",
+    "0xb74bd40ee74007d5cd6dc1bc4baddda95cc45179",
+    "0xbcc5275fa584872fa7bad5c7691a71b11e0a628d",
+    "0xc199a6439b3793c9a4902e166930f0c776933ee0",
+    "0xc2065940484a8258f33eeba60081b50f42c32c0b",
+    "0xc349f6e163e3bc89dc02d259f100881831052ff4",
+    "0xc6f37032d522d0bad841b654a7564193771c9958",
+    "0xc9e432bd4801df9f88551ff2c4379c6b8acd4391",
+    "0xcc9463117d7f6de7289b7447eefbce18a04357f7",
+    "0xce110295a09d7eac2eb1b39d760b5cd04e5f027e",
+    "0xcf773f8a98d8950dafe961599bd33d51c4bd6981",
+    "0xd08d47b20e5534cd8f88cc5096042c178dc6d8db",
+    "0xd56ed8618fe9c52e1061225bd7cc2e90052a36f6",
+    "0xd6015d3c7556ada83f729f12a992f916a5399389",
+    "0xd644aed6290ef68c4f405f690f27b267452cf75b",
+    "0xd745c422ec772dcefdbbfc8546d11951f8dbc7fa",
+    "0xdc168274fcd4f56a8ff52e0bed48a66ab1f91a28",
+    "0xdca57e72d52f3127504e774324ce6d4a9c555ca3",
+    "0xde3e7612c2ccdcc83936f86a7d0562eeed182ffc",
+    "0xe12583a67a26b550de2182b526a140a18a5ae1be",
+    "0xe607142c1be2939ca09125c9786492eac4ad6f4f",
+    "0xe731ecf579a3babed23f930af996264bd1bd7636",
+    "0xea11aef2bf67bb694229cdb3e21149772f8a47d3",
+    "0xf0da784c830e169eee79c589c2b38f046c3257a7",
+    "0xf27578a84a1e75256f8bdff2b631f0f1fa541117",
+    "0xf32c888688f88c90c309acb1a0c2089b2fcfaca5",
+    "0xf3f5748e6f8c6ff3fb0f73080d8640978a345ecb",
+    "0xffe0426015d80e1e1bcd9a528a458eb5f143f605",
+]
+
+[[group]]
+entity = "Upbit"
+role = "hot wallet for ether"
+note = "One of 52 wallets opened within minutes by a wallet of the group before; they fill one another and paid customers' ether from 2025-11-27 to 2026-10-31, when the next group took over within a day. Why Upbit: these groups give Upbit's one-coin wallets the ether for their fees, one reserve wallet sent about 97 in 100 of its 1.24 million ether to them, and Etherscan tags one wallet of the group of September 2023 Upbit."
+ethereum = [
+    "0x12ef5e054878b225fe3d36e5aa96a3ba41eac385",
+    "0x1d65b93b0e601a53cf93706b8e165d992b021e7b",
+    "0x214460cf2c24c767f2f44544bd683ea9e46fe6d7",
+    "0x21e77be3dd7b8a6e583404c24f08e3af0356d717",
+    "0x246b95f4750d25c8dc20b8441ec81d51fddc625b",
+    "0x2601ece0a7cb0ebefed9fd7550adcc9d51d825a2",
+    "0x3055e6564a3a436499389ff25bc3054f60738fc2",
+    "0x30e3ecc1135824060a96e2c93351048fe0685592",
+    "0x33ed613250a36c8dcebcb5b10d900b8e9edb52fb",
+    "0x3c21b125d0c8da3b6905ff0cd0b3e0b894fd7bd2",
+    "0x3e0a91dc5848e17765e3167249a2cb018cbb60ee",
+    "0x43017fdee8a139d59737001b1e9e6d1a5b463827",
+    "0x430372d60120b41dd7b266b62f9bb2541c0a3008",
+    "0x4520e110edb509ddde59ab695de3a6b2c9f1e180",
+    "0x4c71ddd2f6bfaa08a452e24b55aeb683fe5993d9",
+    "0x50d44feefffb159d8033faca469c87869dfd7e81",
+    "0x50e325a95ea626d9c893718e8220298553025224",
+    "0x55da5866cfd13366d51599f9628274800a8c1541",
+    "0x59a50b589f0c7d7088b13665c7d2b20738b6fc8a",
+    "0x5c70a149a50ea9b596c925e16c788a9c93ed2d4a",
+    "0x5e878ab619c88e2fff7fad1a2f602af8185b4a93",
+    "0x618b9d794f575d46a0367f29b44021a33636adf4",
+    "0x63d686f8dbbec83c69a282443ba1f5575a74c361",
+    "0x667a2316a544475d4f5cbd8f6f3f469a3ecbd8d2",
+    "0x693ad7bf444c5a2675c9029d1e2b3b6149042876",
+    "0x69de7f2c0162dc9522007c0b46f558230330ee58",
+    "0x71734d089b4b46c3fffc7b50a8168994e4b8b7d2",
+    "0x85e22f566ec96e64023421b379c256bf2c79df15",
+    "0x881f1c3288c9ebee5d6690cb7f40155e76e85659",
+    "0x897639c80a56b1ebb3c260690d4df77aa6d73b19",
+    "0x8d084cd7c4bb9145229fc6423e7d2b6ec54a522a",
+    "0x8dd0119791670043d274c69087ad7775d190a060",
+    "0x8eb57b8d8f1e1580b3c0faff7da4b038f86a4230",
+    "0x92976646844ed0372da4afe6691a328ef3c07742",
+    "0x92b9ac4a1ba205dcf69aa201c4a6cc4f39356890",
+    "0x98080fbc96385c5e9a93211f0a128f6bb9694aec",
+    "0x9913967305d64574bf9a2c4c1f552c8fdb3d4d85",
+    "0xa3ef5ab9fd2e0c6049a8e662121dc0defe6fcb37",
+    "0xa490f8d4e8dd728146f8c1862722b89922b4fb5c",
+    "0xa66427fc191544f02c38420f2deddeac9ebf0303",
+    "0xbc83ddcf2201eabb22659bc6626d1dba0cd28ada",
+    "0xc1908a4ff8a53063fc9398b57674d74b2dc5ba52",
+    "0xc84022abadc4a8cfb5eee15ca5d494f7e6b0dd1d",
+    "0xca3f8945afa9223fc508707f57bb0f5172daafe4",
+    "0xd057ebd06bba220fcb831073daf8cd31df5f990e",
+    "0xd436b9d48810bd15f15c097c0ebc1dc6d2745852",
+    "0xe108186a084886b0d7b054475fb834083cb6d798",
+    "0xe109dc13eed85411de8638dcb7f0bbfd7082534e",
+    "0xe1c69fac8923a0dc5d1086d5a5de0ac0f75a9a03",
+    "0xeb62684ebd086509e32035e8d7633dd30450decf",
+]
+
+[[group]]
+entity = "Upbit"
+role = "hot wallet for ether"
+note = "One of 41 wallets opened within minutes by a wallet of the group before; they fill one another and paid customers' ether from 2026-10-31 on and in use on 2026-12-26. Why Upbit: these groups give Upbit's one-coin wallets the ether for their fees, one reserve wallet sent about 97 in 100 of its 1.24 million ether to them, and Etherscan tags one wallet of the group of September 2023 Upbit."
+ethereum = [
+    "0x01cd9d18cec41fc784a62efa9ffa8542ae2c28e9",
+    "0x03f54240e0722811b654921bbfb7142c99fc15d8",
+    "0x0b8a0f7f34ec77c3ae30068c855fcf3c8a94b549",
+    "0x0efd5dc867d58d8de7c69025696bb95181928766",
+    "0x1103f63706476525e5e93eb19b5af03b1ef2b5fc",
+    "0x30165a7722b5d624668f7b18572e5cc33ef34a0c",
+    "0x38cb18497288ebbe90f0b670e683ca5b1cd8dc20",
+    "0x513f57c3f8939b6180f09ca9d30b0186dafb71ac",
+    "0x58d78a0b66224a5a673630bbd194c44952c1e694",
+    "0x62404972ec5d94133c24497f74881a865bc885f5",
+    "0x63ee901f8edd649e8c6b17f2cc37757ad57fd22e",
+    "0x64e11aae6b653807611d4c26b2e2a03fb88b9952",
+    "0x665bb652dc0af9d4d68d3e6ec5e9f0a88c80fdc7",
+    "0x66d6af05673677116c84afacf2c5b572f286f461",
+    "0x69afac687941a66e581984ff12f694418b27b24c",
+    "0x6a45a6ab0875b1bdaed6a2d6e0f91576c48a011d",
+    "0x70ab5dc097087e74629c6005be343f4605e64d34",
+    "0x728cd1826b2529cd43761d08850345c179bb7ff2",
+    "0x73f9f5c11d9ee00a22766c4d12afe6a76b698a13",
+    "0x75a30f8315b6e85c6ad282fbcdad05f54e971a7c",
+    "0x7b2d254053c29042e0800a7f431f0c63820bd315",
+    "0x852a06bef12f9ac72b83fb5a21ca60bb6a689932",
+    "0x8755bdf78bc118d90553d0428e168354e1e6a9bb",
+    "0x8f5ed26036ee7e67b6727e2941a383bd94530f42",
+    "0x9c4fbe198b9339d7bb8cff552532452c6634f2e0",
+    "0xa67e65b7e5164f6ce55cb03094d69ac02630b842",
+    "0xa8220da39d9dff4af604157e36a170bed4ea50ad",
+    "0xa9b9cb25ef8a55fe8c1a2c24c2793d1b0b324679",
+    "0xb1ae7e3f400f6e3f0ac999e9b1a6ca39724ff819",
+    "0xb8e35817b16ef4084152827ca1292272d3c1c8e0",
+    "0xbdd1d3814993f467fd95cac5c6d84a8994737475",
+    "0xc06a136014f574d3e3bedf436958f0eae019b0d3",
+    "0xc49863cebca06d28d71f69a3ad25e11848a72e80",
+    "0xceaaf19e36e4ac46fabb344857a8343926e16b6a",
+    "0xda1401e0a246eceb190e04fa6db4a23320ceda29",
+    "0xdfb5b108af0391f93e72480131ee2356b12f807e",
+    "0xe81612bc1b3f517e452e14298fa06a9a66822dd3",
+    "0xf11c0035ba009afd7741b678d7bb32d1613ebd36",
+    "0xf7bcb5fd5d647ff92c84c44c4bd7643e5e4b0267",
+    "0xfa4d73a4ef6f62bb0beab5890f2eb988fdfc9a4f",
+    "0xfa61a1bc69a49bc528ac1abf769545eac1c36102",
+]
+
+[[group]]
+entity = "Upbit"
+role = "reserve wallet"
+note = "It holds the ether that fills Upbit's paying wallets: of 1.24 million ether it sent from November 2022 to December 2026, about 97 in 100 went to the groups of ether paying wallets named here."
+ethereum = [
+    "0x0e58e8993100f1cbe45376c410f97f4893d9bfcd",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "Most deposit addresses emptied into it on the day read are also emptied into this service's labelled wallets, and part of what it received came straight from this service's labelled wallets. The service changes this wallet about every day; the date is the day it was read in use."
+listed_from = "2026-06-17"
+listed_to = "2026-06-17"
+tron = [
+    "TNRx6hnPp5AwjXeaaBpsEwm7pG8ZP8frPf",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "Most deposit addresses emptied into it on the day read are also emptied into this service's labelled wallets, and part of what it received came straight from this service's labelled wallets. The service changes this wallet about every day; the date is the day it was read in use."
+listed_from = "2026-07-15"
+listed_to = "2026-07-15"
+tron = [
+    "TB9auUVKA5Sz9wWoSu8bGHftYsPE21sD3e",
+    "TNqRhiZMcvQ2iWTFTsA6QktZiu48ExWsau",
+    "TQipvyxX223b4VMbwDkg1RAeS2YcbcnQpv",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "Most deposit addresses emptied into it on the day read are also emptied into this service's labelled wallets, and part of what it received came straight from this service's labelled wallets. The service changes this wallet about every day; the date is the day it was read in use."
+listed_from = "2026-08-12"
+listed_to = "2026-08-12"
+tron = [
+    "TCMe2RwTbvFcxm4uh1aCdR8x4Q7tuACuqc",
+    "TYV7jKTFx4kM3cvfqNTsurSDLxAADJ1pER",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "Most deposit addresses emptied into it on the day read are also emptied into this service's labelled wallets, and part of what it received came straight from this service's labelled wallets. The service changes this wallet about every day; the date is the day it was read in use."
+listed_from = "2026-09-09"
+listed_to = "2026-09-09"
+tron = [
+    "TAmspZ7DQ4ZUQWtmAAsxEPCoW8Dqm8ZtbB",
+    "TGpBarYHeVJDYJzvsu3m5CNUfzvuvsBJuy",
+    "TH7DLrAFdv1KVAsKfFdH38f6f1xHiRhTZU",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "Most deposit addresses emptied into it on the day read are also emptied into this service's labelled wallets, and part of what it received came straight from this service's labelled wallets. The service changes this wallet about every day; the date is the day it was read in use."
+listed_from = "2026-10-07"
+listed_to = "2026-10-07"
+tron = [
+    "TCL6sMBfZEp34jHNhfX1jzR3VmAkj7ECad",
+    "TELxMPdwGKT3zGWnoNgJvwbB1LfctpU4A1",
+    "TFjTuh3Pd95m2j3gKgYvy44Fo1YLYbRyqt",
+    "TRUanfwKMNTGks5jp2Y32FMCXhqJXYRhiV",
+    "TWgRt4rtL6iHSWVVifjZJFFRHpYmRJkzbj",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "Most deposit addresses emptied into it on the day read are also emptied into this service's labelled wallets, and part of what it received came straight from this service's labelled wallets. The service changes this wallet about every day; the date is the day it was read in use."
+listed_from = "2026-11-04"
+listed_to = "2026-11-04"
+tron = [
+    "TCf376ussnxvsShQUd3194Kg4Cq7eLkUSq",
+    "TJ8AiWLQCizEUgVYW1FJFHcRUGufVGnQdU",
+    "TKhF7EGsceB3hLRgMd1CfpYm5esMih9c4b",
+    "TKudMsgwKjj3DAhKfKGBRvVekHVAhoDMwv",
+    "TL6Px4k98k8kCBWBjWymJPe5rYPF9DzBsr",
+    "TYqQNs2AN5ATNMjUB4uer1jMh6XV7mxuHX",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "Most deposit addresses emptied into it on the day read are also emptied into this service's labelled wallets, and part of what it received came straight from this service's labelled wallets. The service changes this wallet about every day; the date is the day it was read in use."
+listed_from = "2026-12-02"
+listed_to = "2026-12-02"
+tron = [
+    "TM43kFZSHwJZti3ufoVCjmj5x4uih1fKfc",
+    "TMb6AvuRrynRrBj7NkLyZcRxySLWE3ypq7",
+    "TNEw5gmpS7eWVifowFw21tTzwS1jRtLL62",
+    "TUWLRSng4FZsWqgnSnULDwipQquYtvhG3v",
+    "TVrLZVcp2dWYKo2JkqaYmCazjPznaxytrb",
+    "TYqKE4ooGUo1tWBXy7VWqRt75VNrrMQ4Ae",
+]
+
+[[group]]
+entity = "BitoPro"
+role = "wallet that collects customers' deposits"
+note = "414 of the 440 addresses emptied into it are also emptied into this service's labelled wallets, and in its 200 newest payments it paid 70.3 million dollars to BitoPro's labelled wallet TDZmNAh and got money back from it."
+tron = [
+    "THNUmwRWrtQ1kak13T1R78duXHuzcopDKG",
+]
+
+[[group]]
+entity = "BitoPro"
+role = "wallet that collects customers' deposits"
+note = "201 of the 227 addresses emptied into it are also emptied into this service's labelled wallets, and all its newest payments of 125.3 million dollars went to BitoPro's labelled wallet TDZmNAh."
+tron = [
+    "TYmuzkU6UjbQiUCeuFNYqvzGuKre7jshp6",
+]
+
+[[group]]
+entity = "WestWallet"
+category = "wallet_service"
+role = "wallet that collects customers' deposits"
+note = "Deposit addresses emptied into it are also emptied into this service's labelled wallets, and it sent 400,100 dollars to WestWallet's labelled wallet TMw1Mzm6. In use to March 2025."
+tron = [
+    "TEmNNGCThe8B9tdw2jfnYa3Ve9AXMsCDMX",
+]
+
+[[group]]
+entity = "MaskEX"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+note = "All 31 deposit addresses seen emptied into it are also emptied into this service's labelled wallets, one wallet lends energy to both, and it got 975,116 dollars from MaskEX's labelled wallets. Low: 31 is few."
+tron = [
+    "TFUKhbBPmDCmmCqzcXf5WjLwY9L4hPTFnq",
 ]
