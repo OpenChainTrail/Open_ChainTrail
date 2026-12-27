@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are Arkham Intelligence's, read from its public pages by a person)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it (facts, attributed to it; ADR-0135, ADR-0137)"
 as_of = "2026-12-27"
-description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 149 addresses of 29 services."
+description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 148 addresses of 29 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -829,15 +829,6 @@ role = "wallet that collects customers' deposits"
 note = "One address of the company, 0x30238b895c21fb98d8f776ebbfa7a149d6d1d01e, had given 97 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 2 days, 19 March 2026 to 14 April 2026). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
 ethereum = [
     "0xd4a4a1b5bf403f1a431cb5cd6bd1bcf17764f05e",
-]
-
-[[group]]
-entity = "Cwallet"
-category = "wallet_service"
-role = "wallet that collects customers' deposits"
-note = "One address of the company, 0x935d2e470284fb536227a76a723f96a94efae6a9, had given 97 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 27 July 2026). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
-ethereum = [
-    "0x74855838eddc26a72ddff2928d09004f6767c67a",
 ]
 
 [[group]]

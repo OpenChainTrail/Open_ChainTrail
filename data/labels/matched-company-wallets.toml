@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
 as_of = "2026-12-27"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 3,810 addresses of 127 services."
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 3,812 addresses of 129 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -7665,4 +7665,22 @@ role = "wallet that pays the fees of the service's deposit addresses"
 note = "It gave the ether for their fees to the deposit addresses that are emptied into 0x1ca5aa5b1dd8d948bb0971a5fb1762fe172e0040, a wallet DefiLlama's list gives this service, on 6 of 98 days read, April 2024 to August 2026. The same reading was right for all 81 wallets that already had a name. Read on the public ledger copy."
 ethereum = [
     "0x2703983059c7b60515b4fab6fb8b301f7781f5c6",
+]
+
+[[group]]
+entity = "Brasil Bitcoin"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It gave the ether for their fees to the deposit addresses that are emptied into 0x04c079bb31deed8391015eed8d6b625a40957058 (59 payers, 12 days read, June 2025 to October 2026) and then into 0xed1f81d5c57abcb707c7c7630a43520d54faba10 (72 payers, 3 days read, 30 October to 9 December 2026), two wallets that carry this service's name from different sources. The same reading was right for all 81 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0x2c11e5c7b4304df93a8f40067b200d6311a730c7",
+]
+
+[[group]]
+entity = "NanoGPT"
+category = "unknown_service"
+confidence = "low"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It gave the ether for their fees to the deposit addresses that are emptied into 0x7f4bfd932d3f6ca3e85ea91d1915257ca52bbcee, a wallet that carries this service's name (41 payers, 5 days read, September to December 2026), and to no other; that wallet filled it with 0.3 ether. The same reading was right for all 81 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0xae0bcb38b6f33cd6142b8582d179c65acd582f8b",
 ]
