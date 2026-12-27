@@ -216,7 +216,9 @@ function routeAroundNodesNow(cy: Core) {
     const s = e.source().position();
     const t = e.target().position();
     // A comb between two points too close for its turn (one was dragged there) runs straight.
-    if (!e.isLoop() && (e.hasClass("fan-in") || e.hasClass("fan-out")) && !combFits(e)) e.style("curve-style", "straight");
+    // So does a level one: it has no turn to make, and in a small view the turn's place can lie inside the start's own mark,
+    // where the library then draws no line at all.
+    if (!e.isLoop() && fanned(e) && (!combFits(e) || Math.abs(s.y - t.y) < 1)) e.style("curve-style", "straight");
     const steep = Math.abs(Math.atan2(t.y - s.y, Math.abs(t.x - s.x))) > STEEP_LABEL_RAD;
     if (steep !== e.hasClass("flat")) e.toggleClass("flat", steep);
   });

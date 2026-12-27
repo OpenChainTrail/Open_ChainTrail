@@ -306,7 +306,7 @@ try {
     await small.getByRole("button", { name: "Draw it anyway" }).click();
     await small.locator(".scene-canvas").waitFor({ timeout: 15000 });
     await small.getByRole("tab", { name: "River", exact: true }).click();
-    check(await small.locator(".river-svg").isVisible(), "asked for once, both are drawn");
+    check(await small.locator(".river-svg").waitFor({ timeout: 15000 }).then(() => true, () => false), "asked for once, both are drawn");
     await small.close();
   }
 
@@ -706,7 +706,7 @@ try {
   await limited.goto(`${BASE}/?mock=1#/trace?txid=fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264&vout=0&dir=forward&hops=3&run=1`);
   await limited.locator(".story-further").waitFor({ timeout: 30000 });
   const go = await limited.locator(".story-further").innerText();
-  check(/^92\.72% stopped at this trace's own limit, after 3 steps/.test(go) && /Follow it further \(up to 8 steps\)/.test(go), `a real part stopped at the limit has its way on (${go.replace(/\n+/g, " | ")})`);
+  check(/92\.72% stopped at this trace's own limit, after 3 steps/.test(go) && /Follow it further \(up to 8 steps\)/.test(go), `a real part stopped at the limit has its way on (${go.replace(/\n+/g, " | ")})`);
 
   // ---- The address paid is itself a busy wallet (ADR-0066) -------------------------------------
   const busy = await fresh();

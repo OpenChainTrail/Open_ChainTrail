@@ -1243,7 +1243,7 @@ function NodeDetails({
   // The start opens as the start, what is still there after it (before: "Funds at rest", 1.83%, for a press on the
   // point the whole amount was paid to).
   const startWithRest = node.seed && lead !== undefined && lead.kind.kind === "at_rest" && lead.hops === 0;
-  const title = startWithRest
+  const title = startWithRest && !advanced // Advanced keeps the lead's own name, the one its record below carries.
     ? "Start of the trace"
     : (lead ? leadName(lead, advanced) : null) ?? node.entity ?? (node.seed ? "Start of the trace" : node.kind === "transaction" ? "Transaction" : "Address");
   const btcView = t.source.kind === "bitcoin" ? t.source.view : null;

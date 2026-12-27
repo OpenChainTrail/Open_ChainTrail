@@ -187,7 +187,9 @@ function outcomeNames(t: Trace, o: Outcome, advanced: boolean): string | null {
   }
   if (o.named) return o.leads.length > 1 ? count : null;
   const added = /^Not (?:followed further|traced further back) \((.+)\)$/.exec(first)?.[1] ?? first.replace(/^Not followed: /, "");
-  return names.length === 1 || count.startsWith("1 ") ? added : `${count}, largest ${first}`;
+  if (names.length === 1 || count.startsWith("1 ")) return added;
+  // A whole sentence is not a name: "3 places; at the largest we stopped here after 3 steps".
+  return first.startsWith("We ") ? `${count}; at the largest we ${first.slice(3)}` : `${count}, largest ${first}`;
 }
 
 /** A lead's name in the "Route to" list: a stop at a labelled address keeps its first words and
@@ -401,7 +403,7 @@ export function StoryView({
       <p className="story-text">
         <strong>
           <StoryText
-            text={endHeading({ kind: advanced ? story.end.kind : plainKind(story.end.kind, t.direction), title: advanced ? story.end.title : story.end.plain.replace(/(\(step limit reached); the money [^)]+\)$/, "$1)") })}
+            text={endHeading({ kind: advanced ? story.end.kind : plainKind(story.end.kind, t.direction), title: advanced ? story.end.title : story.end.plain.replace(/(\(as far as this trace goes); the money [^)]+\)$/, "$1)") })}
           />
         </strong>
       </p>
