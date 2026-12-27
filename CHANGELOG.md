@@ -310,6 +310,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A saved key shows only its last two characters. Settings says when this version is more than two months old.
 
 **Fixes**
+- The desktop app's window library (Tauri 2.13) is up to date: a part with a known flaw on Linux is gone, though the app never used it.
 - In the browser version, a picture of up to 10 MB can be added to a case.
 - A trace link or "Back" never shows an earlier trace's result under another trace's header.
 - A CoinJoin's matched change never counts for more than its coin.
