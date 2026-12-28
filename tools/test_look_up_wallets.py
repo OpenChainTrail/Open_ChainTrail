@@ -91,6 +91,16 @@ class Finds(unittest.TestCase):
                 lw.ask_blockscout(ETH, lambda url, headers: b'{"code": 3}')
         self.assertEqual([(f["words"], f["entity"]) for f in got], [("Binance 14", None)])
 
+    def test_a_try_of_the_keys_says_only_whether_they_work(self):
+        def get(url, headers):
+            if "tronscan" in url:
+                return tronscan("Bibox", address=lw.TRY["tronscan"])
+            raise urllib.error.HTTPError(url + "secret", 401, "secret", {}, None)
+        with mock.patch.dict(os.environ, {"CT_TRONSCAN_KEY": "secret", "CT_BLOCKSCOUT_KEY": "secret"}):
+            self.assertEqual(lw.try_keys(get), {"tronscan": "works", "blockscout": "refused (401)"})
+        with mock.patch.dict(os.environ, {"CT_TRONSCAN_KEY": "", "CT_BLOCKSCOUT_KEY": ""}):
+            self.assertEqual(set(lw.try_keys(None).values()), {"CT_TRONSCAN_KEY is not set", "CT_BLOCKSCOUT_KEY is not set"})
+
     def test_words_are_one_short_plain_line(self):
         self.assertEqual(lw.plain("a\u202eb\nc\x00d"), "a b c d")
         self.assertEqual(len(lw.plain("x" * 1000)), lw.WORDS)
@@ -223,7 +233,7 @@ class Workflow(unittest.TestCase):
         self.assertEqual(rights["write"], ["contents", "pull-requests"])
         self.assertEqual((rights["unclear"], rights["loose"]), ([], []))
         self.assertNotIn(": write", self.jobs["look"])
-        self.assertEqual(self.text.count("secrets.CT_"), 2)
+        self.assertEqual(self.text.count("secrets.CT_"), 4)  # both keys, in the look-up and in the try of them
         self.assertNotIn("CT_", self.jobs["propose"])
         self.assertIn("--draft", self.jobs["propose"])
         self.assertNotIn("gh pr merge", self.text)

@@ -3,6 +3,7 @@
 
     python3 -B tools/look_up_wallets.py ask data/labels --work DIR [--only ID,ID] [--week N]
     python3 -B tools/look_up_wallets.py propose data/labels --work DIR [--date YYYY-MM-DD]
+    python3 -B tools/look_up_wallets.py keys      # one request a key: does it work?
     python3 -B tools/look_up_wallets.py --list
 
 The wallets come from `data/wanted-wallets.tsv` (chain, address; the most wanted first) and nowhere else. One
@@ -349,6 +350,28 @@ def ask(wallets, ctx, week, sources=SOURCES):
 
 # ---- what becomes of a find ----------------------------------------------------------------
 
+# A wallet each source with a key names for certain: asked to see whether the key works.
+TRY = {"tronscan": "TNF5wyWSmmAo4GxMd2NXZBtSHw47D2JnU4", "blockscout": "0x28c6c06298d514db089934071355e5743bf21d60"}
+
+
+def try_keys(get, sources=SOURCES):
+    """One request for each source that needs a key: {source: what came of it}, never the key or an answer's words."""
+    said = {}
+    for s in sources:
+        if not getattr(s, "key", None):
+            continue
+        if not os.environ.get(s.key, "").strip():
+            said[s.id] = f"{s.key} is not set"
+            continue
+        try:
+            said[s.id] = "works" if s.ask(TRY[s.id], get) else "answers, but names nothing"
+        except urllib.error.HTTPError as e:
+            said[s.id] = f"refused ({e.code})"
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+            said[s.id] = f"no answer to read ({type(e).__name__})"
+    return said
+
+
 def sort_finds(results, left_out):
     """(labels, leads): a label where a `names` source names one known service and no other source a
     different one; everything else is read as a lead."""
@@ -430,7 +453,7 @@ def report(results, labels, leads, wallets):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("step", nargs="?", choices=("ask", "propose"))
+    ap.add_argument("step", nargs="?", choices=("ask", "propose", "keys"))
     ap.add_argument("out_dir", nargs="?")
     ap.add_argument("--work")
     ap.add_argument("--only")
@@ -442,6 +465,11 @@ def main():
         for s in SOURCES:
             print(f"{s.id:<15} {s.kind:<6} {s.most or 'no':>4} requests a week  {s.title}{' (held: only by name)' if s.held else ''}")
         return
+    if a.step == "keys":
+        said = try_keys(http_get)
+        for id, what in said.items():
+            print(f"{id}: {what}")
+        sys.exit(any(what != "works" for what in said.values()))
     if not (a.step and a.out_dir and a.work):
         ap.error("a step, the packs' folder and --work are needed")
     os.makedirs(a.work, exist_ok=True)

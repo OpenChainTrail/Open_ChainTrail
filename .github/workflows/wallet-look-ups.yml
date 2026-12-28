@@ -17,6 +17,11 @@ on:
   schedule:
     - cron: "23 8 * * 0" # Sundays, 08:23 UTC, after the label refresh
   workflow_dispatch:
+    inputs:
+      try_keys:
+        description: "Only try the two keys, one request each, and stop (works while switched off)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -28,7 +33,7 @@ concurrency:
 jobs:
   switch:
     name: is it switched on?
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !inputs.try_keys
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -56,6 +61,28 @@ jobs:
             fi
           fi
           echo "go=$go" >> "$GITHUB_OUTPUT"
+
+  try:
+    name: do the keys work?
+    if: github.ref == 'refs/heads/main' && inputs.try_keys
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: keys
+      deployment: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python3 -m pip install -r tools/requirements.txt
+      # Prints "works", "refused (401)" or "not set" for each, never a key.
+      - env:
+          CT_TRONSCAN_KEY: ${{ secrets.CT_TRONSCAN_KEY }}
+          CT_BLOCKSCOUT_KEY: ${{ secrets.CT_BLOCKSCOUT_KEY }}
+        run: python3 -B tools/look_up_wallets.py keys
 
   look:
     name: look the wallets up
