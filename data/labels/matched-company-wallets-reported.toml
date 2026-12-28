@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are Arkham Intelligence's, read from its public pages by a person)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it (facts, attributed to it; ADR-0135, ADR-0137)"
 as_of = "2026-12-27"
-description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 248 addresses of 32 services."
+description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 250 addresses of 33 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -994,4 +994,22 @@ bitcoin = [
     "1JsNGZx9WZKem5iC4JV1DpLMC4G1vPsMzp",
     "17QUjTYVJ5HFvzbjSmWyRTA9kFNHYXCPwG",
     "18BeG7MJYFnXSaRZP5RznMe2aVu8Kv5NZp",
+]
+
+[[group]]
+entity = "MoonPay"
+category = "payment_processor"
+role = "wallet that collected customers' deposits"
+note = "It collected from July 2024 to March 2025; 0xabe7931e45593679a9433add2686706a5134bf2f, which Arkham Intelligence's public page names MoonPay's hot wallet, began in April 2025. One wallet paid the fees of the deposit addresses of both, and both send large parts of their money to one same wallet. Read on the public ledger copy."
+ethereum = [
+    "0x7f227df284f35e5a244603bb1e10814c1766bf63",
+]
+
+[[group]]
+entity = "MoonPay"
+category = "payment_processor"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It gave the ether for their fees to deposit addresses that were emptied into 0xabe7931e45593679a9433add2686706a5134bf2f, which Arkham Intelligence's public page names MoonPay's hot wallet, and into the one before it: 472 and 61 of their payers on 11 days read. It sends them no dollars, and no other company's addresses were seen paid by it. Read on the public ledger copy."
+ethereum = [
+    "0x9d34c01d7e848b5c62f4677cb65aab1385b47414",
 ]
