@@ -273,6 +273,7 @@ impl App {
                     mixed_in: None,
                     continued_from: None,
                     as_of_height: None,
+                    past_start: false,
                 };
                 let run = self.service.btc_trace_stoppable(req, &mut quiet, &stop);
                 run.await

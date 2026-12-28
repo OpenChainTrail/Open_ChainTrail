@@ -867,7 +867,8 @@ Tx0, one input address other than the coin's own with a label the trace stops at
 amount ends at its address, "Likely ‹service›: spent from the same wallet" (`label.same_wallet`), named by the
 most certain of those labels (of equally certain ones the last in input order), at most Medium. Not where one of these holds:
 - a start address of the trace is among the inputs, unless at least three of the other input addresses have a label
-  the trace stops at and every such label on the inputs names one service, as for the start's own sweep (ADR-0162).
+  the trace stops at and every such label on the inputs names one service, as for the start's own sweep (ADR-0162),
+  and the person has not asked to go on past that end (`past_start`, "Trace onward through this service").
   The start address's own label then neither names nor hinders: a listed person's deposit address is still the service's;
 - an input address, the coin's own included, has a label at the stop level or above that is followed through (a perpetrator's,
   an individual's, sanctioned or not, one named in a forfeiture case), or a mixer's, a mining pool's or a sanctions list's: their labelled addresses can be other people's;

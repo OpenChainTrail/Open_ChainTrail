@@ -311,6 +311,7 @@ mutations! {
     /// §3.3b, no payment back: a start address among the inputs does not cancel.
     spent_start => "label: spent with a labelled address, a start address too",
     /// §3.3b, no payment back: the start address's own label hinders as any other.
+    label_start_past => "label: a start's labels stop a trace asked to go past them",
     spent_start_label => "label: spent with a labelled address, the start's own label hinders",
     /// §3.3b, no payment back: a followed label on the coin's own address does not cancel.
     spent_own_through => "label: spent with a labelled address, from a perpetrator's own",

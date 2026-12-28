@@ -232,14 +232,19 @@ pub fn shape_name(
 
 /// §2 "Exact rules", the exception at the start (ADR-0105): "at least three of the *other*
 /// addresses spent together with the seed address carry a label the trace stops at, and every such
-/// label on the transaction's inputs names one service".
+/// label on the transaction's inputs names one service". `past`: "not in a trace the person asked
+/// to take on past that end".
 pub fn start_named(
     tx: &UtxoTx,
     start: impl Fn(&Address) -> bool,
     labels: &Labels,
     stop: Confidence,
+    past: bool,
     m: &Muts,
 ) -> bool {
+    if past && !m.label_start_past {
+        return false;
+    }
     let all = stopping(tx, labels, stop, m);
     let others = all
         .iter()
@@ -272,13 +277,17 @@ pub fn spent_with(
     start: impl Fn(&Address) -> bool,
     labels: &Labels,
     stop: Confidence,
+    past: bool,
     m: &Muts,
 ) -> Option<(Label, Confidence)> {
     use EntityCategory::*;
     let ins = input_addresses(tx);
     // "a start address of the trace is among the inputs, unless at least three of the other input
     // addresses have a label the trace stops at and every such label names one service"
-    if !m.spent_start && ins.iter().any(|a| start(a)) && !start_named(tx, &start, labels, stop, m) {
+    if !m.spent_start
+        && ins.iter().any(|a| start(a))
+        && !start_named(tx, &start, labels, stop, past, m)
+    {
         return None;
     }
     // "The start address's own label then neither names nor hinders".

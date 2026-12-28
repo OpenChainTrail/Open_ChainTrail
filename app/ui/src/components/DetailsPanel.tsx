@@ -312,6 +312,8 @@ function nextBitcoin(t: Trace, node: MNode, lead: MLead | undefined): Next | nul
             mixed: flows.find((f) => f.mixed_in)?.mixed_in ?? undefined,
             from: continuationTrail(r),
             ...(ownWallet(lead) || isBatchPayer(lead) ? {} : { through: true }),
+            // The new trace starts at this very address: it must not end there again (ADR-0162).
+            pastStart: true,
             run: true,
           },
         },

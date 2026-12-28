@@ -131,6 +131,8 @@ struct Own {
     start: bool,
     /// The trace starts at the coin itself: `held` is the start address.
     direct: bool,
+    /// The person asked to go on past the end at the start.
+    past: bool,
     /// Labels of more addresses spent beside.
     more: &'static [Put],
 }
@@ -149,6 +151,7 @@ const OWN: Own = Own {
     small: false,
     start: false,
     direct: false,
+    past: false,
     more: &[],
 };
 
@@ -412,6 +415,19 @@ const START_PLANS: &[Own] = &[
         more: &[ALPHA],
         ..AWAY
     },
+    // The same, asked to go on past it.
+    Own {
+        direct: true,
+        past: true,
+        more: &[ALPHA, ALPHA],
+        ..AWAY
+    },
+    Own {
+        start: true,
+        past: true,
+        more: &[ALPHA, ALPHA, ALPHA],
+        ..AWAY
+    },
     Own {
         direct: true,
         held: Some(PERSON),
@@ -523,6 +539,7 @@ fn own_planned(w: &mut World, p: &Own, name: &str, forward: Option<bool>) -> Cas
     let mut cfg = config(w, dir);
     cfg.check_addresses = p.checks;
     cfg.stop_confidence = p.stop;
+    cfg.past_start = p.past;
     let mut put: Vec<(Address, Put)> = Vec::new();
     for (a, l) in [(held, p.held), (hot, p.hot), (other, p.other)] {
         put.extend(l.map(|l| (a, l)));

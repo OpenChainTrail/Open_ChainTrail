@@ -22,6 +22,10 @@ going to three other companies and an unnamed address.
    of several parties, five equal outputs.
 3. **The start's own label neither names nor hinders.** It never counted toward the three. A sanctioned person's deposit
    address is still in the exchange's wallet, and their label is said beside the trace as before.
+4. **A way on.** "Trace onward through this service" starts again at the payment to that address, so it would end there
+   again. That button, and nothing else, asks the engine to go on past the end (`past_start` in the settings, kept with
+   the trace and in its link); its result says as before that what follows are the service's own payments.
+5. **The address's own label is said as what it is:** the same name as the end's, another one, or none.
 
 ## Measured
 - **Held-out names** (`--example shared_spend_eval -- FILE --shapeless`, 1,974 stored payments of no service's shape):

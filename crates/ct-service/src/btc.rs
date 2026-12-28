@@ -274,6 +274,7 @@ impl AppService {
             as_of_height: req.as_of_height,
             change_card: true,
             batch_runs: true,
+            past_start: req.past_start,
             ..defaults
         };
         // The tip before the first request (ADR-0088): every answer the trace reads is given

@@ -3805,6 +3805,15 @@ async fn a_start_address_spent_in_a_services_own_payment_ends_there() {
     let listed = MemoryLabels::new((0..n).map(exchange).chain([person]));
     let r = run_with_labels(&p, &listed, from_the_swept_address(), forward()).await;
     assert!(ends(&r), "{:?}", r.leads);
+    // Asked to go on through the service: past that end, into what the payment paid.
+    let on = TraceConfig {
+        past_start: true,
+        ..forward()
+    };
+    let r = run_with_labels(&p, &exchange_labels(&all(n)), from_the_swept_address(), on).await;
+    assert!(r.leads.len() > 5, "{:?}", r.leads);
+    assert!(r.leads.iter().all(|l| l.address != Some(addr(9))));
+    assert_eq!(r.accounted(), r.seed_amount);
 }
 
 #[tokio::test]

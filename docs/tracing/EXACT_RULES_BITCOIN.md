@@ -28,7 +28,8 @@ Both parts belong to [§2](../TRACING.md#2-endpoints-where-tracing-stops).
   too). The transaction is then judged like any other: where its shape is a service's, the
   trace ends there with the lead "Likely ‹service›: …" at the seed address (`label.same_wallet`,
   the lower of the shape's and the label's level). A label on the seed address alone never
-  does this, and one or two labelled addresses do not either (they could be another party's
+  does this, nor do any labels in a trace the person asked to take on past that end (`past_start`, "Trace onward through
+  this service", ADR-0162), and one or two labelled addresses do not either (they could be another party's
   inputs in a transaction two parties build together). Measured on held-out labels: the same
   service at 130 of 131 addresses where the two sides' labels have unrelated sources (the one
   other is the same company's mining pool; ADR-0105, recomputed with no request by

@@ -2033,10 +2033,11 @@ impl<'a> Tracer<'a> {
     /// [`START_WALLET_LABELLED_MIN`] of the *other* addresses spent with it carry a label the
     /// trace stops at, and every such label on the transaction's inputs names one service.
     /// Then "its owner gathering funds" is not a second reading any more: the owner would
-    /// hold the labelled addresses too. `None` for a transaction that spends no start address.
+    /// hold the labelled addresses too. `None` for a transaction that spends no start address,
+    /// and where the person asked to go on past this end ([`TraceConfig::past_start`]).
     fn start_wallet_named(&self, tx: &UtxoTx) -> Option<Label> {
         let addrs = tx.input_addresses();
-        if !addrs.iter().any(|a| self.start_addresses.contains(a)) {
+        if self.config.past_start || !addrs.iter().any(|a| self.start_addresses.contains(a)) {
             return None;
         }
         let mut others = 0;

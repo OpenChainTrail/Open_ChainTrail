@@ -373,6 +373,8 @@ export interface TraceRequest {
   continued_from?: string | null;
   /** Trace as the chain stood at this block (a saved trace re-run at its recorded tip). */
   as_of_height?: number | null;
+  /** Go on past a service whose labels end the trace at its start (ADR-0162). */
+  past_start?: boolean;
 }
 
 /** One more start of a Bitcoin trace from several: an output, or the payment to an address. */
@@ -497,6 +499,8 @@ export interface TraceConfig {
   change_card?: boolean;
   /** Receivers counted over a run of a wallet's payments (ADR-0156). */
   batch_runs?: boolean;
+  /** Asked to go on past an end at the start itself (ADR-0162). */
+  past_start?: boolean;
 }
 
 /** One output of the seed transaction included in the trace. */

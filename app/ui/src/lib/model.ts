@@ -53,7 +53,7 @@ import { formatShare, formatUnitsShort, shortId, tokenSymbol } from "./format";
 import { calledInDocument } from "./documented";
 import { leadKindExplanation, leadKindName, leadTitle } from "./meaning";
 import { REST_LABELLED, labelledStopKind, labelledStopTitle, plainStopTitle, busyTitle, isBatchPayer, isBusyOnly, isPlainContract, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
-import { quoted, shortLabel } from "./names";
+import { nameInTitle, quoted, shortLabel } from "./names";
 import { categoryName } from "./meaning";
 import { href } from "./route";
 
@@ -1392,6 +1392,17 @@ export function nameRecord(t: Trace, l: Pick<MLead, "address" | "claim">): { lab
   if (!l.address || l.claim.kind !== "inference") return null;
   const n = (t.source.view.label_notes?.names ?? []).find((x) => x.of === l.address);
   return n ? { label: n.label, from: n.address } : null;
+}
+
+/** An inferred end's address can carry a label of its own (a trace may start there): `same`, it names the very
+ * service the end is inferred to be. Null where the name is a label itself, or its key's or code's. */
+export function ownLabel(t: Trace, l: Pick<MLead, "address" | "claim" | "title">): (MLabelSeen & { same: boolean }) | null {
+  if (!l.address || l.claim.kind !== "inference") return null;
+  const own = [...t.labelsSeen, ...t.startLabels].filter((x) => x.address === l.address && x.entity && x.claim.kind === "attribution");
+  const who = nameInTitle(l.title)?.toLowerCase();
+  const same = own.find((x) => x.entity.toLowerCase() === who);
+  const best = same ?? own[0];
+  return best ? { ...best, same: same !== undefined } : null;
 }
 
 /** The addresses the trace has a low-confidence label for, with that label's names (ADR-0083). */

@@ -263,6 +263,7 @@ async fn tx_and_trace_views() {
                 mixed_in: None,
                 continued_from: None,
                 as_of_height: None,
+                past_start: false,
             },
             &mut |_| {},
         )
@@ -347,6 +348,7 @@ async fn tx_and_trace_views() {
                     txid(7).to_uppercase()
                 )),
                 as_of_height: None,
+                past_start: false,
             },
             &mut |_| {},
         )
@@ -410,6 +412,7 @@ async fn tx_and_trace_views() {
                 mixed_in: None,
                 continued_from: None,
                 as_of_height: None,
+                past_start: false,
             },
             &mut |_| {},
         )
