@@ -34,13 +34,13 @@ export const REPORT_SECTIONS: { id: ReportSection; name: string; what: string }[
     name: "For a records request",
     what: "For each exchange or service a trace reached: its address and each transfer into it (transaction, time, amount), and how the service is known",
   },
-  { id: "leads", name: "Leads of each trace", what: "The table of every lead: amount, share, confidence and basis" },
-  { id: "transfers", name: "Transfers", what: "Every transfer each trace followed, by step (the first 150 of a long trace)" },
+  { id: "leads", name: "Every place the money went", what: "Each place a trace found, largest first: its address, amount, share, confidence and basis" },
   {
     id: "lead_details",
-    name: "Lead details and paths",
-    what: "Each lead in full: how it is known, its evidence and the transactions on its path (the longest part)",
+    name: "How each place is known, and the way there",
+    what: "Printed under each place: how it is known, its evidence and caution, and the numbered transactions of the way to it",
   },
+  { id: "transfers", name: "Transfers", what: "Every transfer each trace followed, by step, each transaction with its number (the first 150 rows of a long trace)" },
   { id: "labels", name: "Labelled addresses the trace met", what: "The labelled addresses each trace met, with the source, basis and caution of each label" },
   { id: "item_notes", name: "Notes on traces, addresses and transactions", what: "Your notes on each saved trace and on addresses and transactions, word for word (left out unless ticked)" },
   {

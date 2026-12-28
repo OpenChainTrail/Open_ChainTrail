@@ -64,6 +64,8 @@ function text(blocks: Block[]): string {
       switch (b.kind) {
         case "fields":
           return b.rows.map((r) => `${r.label}: ${r.value}`).join("\n");
+        case "place":
+          return [`${b.n}. ${b.title}`, b.figure, b.address ?? "", b.meta, ...b.lines.map((l) => `${l.label}: ${l.text}`)].join("\n");
         case "table":
           return b.rows.map((r) => r.join(" | ")).join("\n");
         case "heading":

@@ -405,12 +405,10 @@ describe("a trace from several starts (ADR-0095): the reports", () => {
     if (table.kind !== "table") throw new Error("no table of the starts");
     expect(table.rows).toHaveLength(3);
     expect(table.rows.map((r) => r[1])).toEqual(fwd().starts.map((s) => s.txid));
-    // The leads table: an amount, never a share, for the money counted at another start.
-    const leads = blocks.find((b) => b.kind === "table" && b.columns[1]?.title === "Lead");
-    if (leads?.kind !== "table") throw new Error("no leads table");
-    const row = leads.rows.find((r) => r[1]!.startsWith("Counted at another start"))!;
-    expect(row[3]).toBe("not a share");
-    expect(leads.rows.filter((r) => r[3] !== "not a share").map((r) => r[3])).toContain("85.00%");
+    // The list of places: an amount, never a share, for the money counted at another start.
+    const places = blocks.flatMap((b) => (b.kind === "place" ? [b] : []));
+    expect(places.find((p) => p.title.startsWith("Counted at another start"))!.figure).toMatch(/ · not a share$/);
+    expect(places.some((p) => p.figure.endsWith(" · 85.00%"))).toBe(true);
   });
 
   it("the short report names the first starts and the sum, and pictures no route to the counted-twice money", () => {

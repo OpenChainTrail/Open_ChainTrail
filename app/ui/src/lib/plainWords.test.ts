@@ -193,13 +193,14 @@ describe("whom to tell", () => {
       expect(saysConfidence(l)).toBe(false);
       expect(leadMarks(several, l).join(" ")).not.toMatch(/Certain|On-chain fact/);
     }
-    // Nor in the report's table of leads, beside the dash for its confidence.
+    // Nor in the report's list of places: only the amount has a basis there.
     const v = structuredClone(alloutputs) as unknown as TraceView;
     for (const l of v.report.leads) if (l.kind.kind === "unexplored") l.claim = { kind: "fact" };
-    const table = traceReport(v).blocks.find((b) => b.kind === "table" && b.columns.some((c) => c.title === "Basis") && b.columns.some((c) => c.title === "Confidence"));
-    const rows = table?.kind === "table" ? table.rows.map((r) => r.map(String)) : [];
-    const open = rows.filter((r) => r.includes("–"));
+    const open = traceReport(v).blocks.flatMap((b) => (b.kind === "place" && b.lines.some((l) => l.label === "What is known") ? [b] : []));
     expect(open.length).toBeGreaterThan(0);
-    for (const r of open) expect(r.at(-1)).toMatch(/^Amount (allocated|on-chain)$/);
+    for (const p of open) {
+      expect(p.meta).toMatch(/^[^·]+ · amount (allocated|on-chain|pro-rata share|partly allocated)/);
+      expect(p.meta).not.toMatch(/on-chain fact|confidence/);
+    }
   });
 });

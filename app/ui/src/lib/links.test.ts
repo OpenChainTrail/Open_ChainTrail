@@ -36,8 +36,8 @@ describe("a company linked to the one an end is named after", () => {
     expect(linkedNotes(t)).toEqual([TRADES]);
     const small = answerBlocks(t).flatMap((b) => (b.kind === "text" ? [b.text] : []));
     expect(small).toContain(`${TRADES.text} (Source: example.org, read 2026-12-26.)`);
-    const rows = traceReport(t).blocks.flatMap((b) => (b.kind === "fields" ? b.rows : []));
-    expect(rows.find((r) => r.label === "Linked company")?.value).toContain(TRADES.text);
+    const rows = traceReport(t).blocks.flatMap((b) => (b.kind === "place" ? b.lines : []));
+    expect(rows.find((r) => r.label === "Linked company")?.text).toContain(TRADES.text);
     // The company named is still the one to ask.
     expect(askedFor(t, l, "Changelly")).toEqual(["Changelly"]);
   });

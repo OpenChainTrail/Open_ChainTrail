@@ -70,6 +70,8 @@ const BARS_TOGETHER = 220;
 const COVER_TITLE_LEAST = 19;
 /** Words on a tint up to this tall stay on one page. */
 const PANEL_TOGETHER = 240;
+/** A place of a trace up to this tall stays on one page. */
+const PLACE_TOGETHER = 130;
 /** Lines of a paragraph no page break may leave alone. */
 const LINES_TOGETHER = 2;
 /** The lines a paragraph of `n` lines starts with on one page: all of a short one. */
@@ -565,6 +567,9 @@ class Layout {
         this.tags.block("Table", () => this.table(b.columns, b.rows, Math.min(this.keyHeight(next), HEADING_WORDS)));
         this.inTable = false;
         this.y -= 8;
+        return;
+      case "place":
+        this.place(b);
         return;
       case "note":
         this.tags.leaf("P", () => this.panel(b.title, b.text, TONES.caution, this.look.note));
@@ -1149,6 +1154,73 @@ class Layout {
     this.y -= 8;
   }
 
+  /** One place of a trace: its number and name with the amount at the right, its address and facts, then what is
+   * known of it, line by line. One that fits on a page is never split. */
+  private place(b: Extract<Block, { kind: "place" }>) {
+    const { bold, cellMono, small, cell } = this.look;
+    const numW = 20;
+    const inner = this.width - numW;
+    const x = MARGIN.left + numW;
+    const said: Style = { ...cell, size: 8.4 };
+    const id: Style = { ...cellMono, size: cellMono.size + 0.4 };
+    const figure = this.type.wrap(b.figure, "bold", bold.size, inner);
+    const figureW = Math.max(...figure.map((l) => l.width));
+    // A figure in two assets, or one beside a long name, stands on a line of its own.
+    const beside = figure.length === 1 && figureW < inner * 0.5;
+    const title = this.type.wrap(b.title, "bold", bold.size, beside ? inner - figureW - 12 : inner);
+    const address = b.address ? this.type.wrap(b.address, "mono", id.size, inner) : [];
+    const meta = this.type.wrap(b.meta, small.face, small.size, inner);
+    // The word that says what a line is, then its text: wrapped as one, the word quieter.
+    const lines = b.lines.map((l) => {
+      const all = this.type.wrap(`${l.label}: ${l.text}`, said.face, said.size, inner);
+      return { all, label: `${l.label}:` };
+    });
+    const [bh, ah, mh, sh] = [lineHeight(bold), lineHeight(id), lineHeight(small), lineHeight(said)];
+    const height = (title.length + (beside ? 0 : figure.length)) * bh + address.length * ah + meta.length * mh + lines.reduce((a, l) => a + l.all.length * sh + 1, 0) + 12;
+    this.ensure(height <= PLACE_TOGETHER ? height : (title.length + 1) * bh + ah + mh + sh * 2);
+    this.tags.block("Div", () => {
+      const head = this.tags.add("P");
+      this.tags.as(head, () => {
+        title.forEach((l, k) => {
+          this.y -= bh;
+          const base = this.y + bh * 0.26;
+          if (k === 0) this.drawLine(this.type.wrap(b.n, "bold", bold.size, numW)[0]!, MARGIN.left, base, { ...bold, color: TRAIL });
+          this.drawLine(l, x, base, bold);
+          if (k === 0 && beside) this.drawLine(figure[0]!, x + inner - figureW, base, bold);
+        });
+        if (!beside)
+          for (const l of figure) {
+            this.y -= bh;
+            this.drawLine(l, x, this.y + bh * 0.26, bold);
+          }
+      });
+      const draw = (ls: Line[], style: Style, lh: number, label = "") =>
+        this.tags.leaf("P", () =>
+          ls.forEach((l, k) => {
+            this.ensure(lh);
+            this.y -= lh;
+            const base = this.y + lh * 0.26;
+            if (k > 0 || !label) return this.drawLine(l, x, base, style);
+            // Its first line: the word that says what it is, quieter, then the text beside it.
+            const text = l.runs.map((r) => r.text).join("");
+            const w = this.type.wrap(label, style.face, style.size, inner)[0]!;
+            this.drawLine(w, x, base, { ...style, color: MUTED });
+            const rest = this.type.runs(text.slice(label.length), style.face, style.size);
+            this.drawLine({ runs: rest, width: 0 }, x + w.width, base, style);
+          }),
+        );
+      if (address.length > 0) draw(address, id, ah);
+      draw(meta, small, mh);
+      for (const l of lines) {
+        draw(l.all, said, sh, l.label);
+        this.y -= 1;
+      }
+    });
+    this.y -= 5;
+    this.rule(this.y, RULE, 0.4);
+    this.y -= 7;
+  }
+
   private fields(rows: { label: string; value: string; mono?: boolean }[]) {
     const labelW = 118;
     const gap = 10;
@@ -1271,7 +1343,7 @@ class Layout {
         this.newPage();
         drawHeader();
         if (!cellsOf[0] && belongs[0]) {
-          const row = cellsOf.map((v, i) => v || (i === 0 ? `${belongs[0]!.split("\n")[0]} (continued)` : (belongs[i] ?? "")));
+          const row = cellsOf.map((v, i) => v || (i === 0 ? `${belongs[0]!.split("\n")[0]}${columns[0]!.title === "No." ? "" : " (continued)"}` : (belongs[i] ?? "")));
           cells = rowCells(row);
           height = Math.max(1, ...cells.map((cell) => cell.lines.length));
         }

@@ -40,9 +40,9 @@ describe("a name that rests on another address's label", () => {
     expect(namedBy(viaNeighbour, l)).toBe("Example Intelligence");
     expect(nameFromText(viaNeighbour, l)?.says).toContain(LABELLED);
     const { blocks } = traceReport(viaNeighbour);
-    const rows = blocks.flatMap((b) => (b.kind === "fields" ? b.rows : []));
-    expect(rows.find((r) => r.label === "Where the name is from")?.value).toMatch(/Example Intelligence's.*not a page that names the wallet/);
-    expect(rows.some((r) => r.label === "Caution" && r.value.includes("has not confirmed"))).toBe(true);
+    const rows = blocks.flatMap((b) => (b.kind === "place" ? b.lines : []));
+    expect(rows.find((r) => r.label === "Where the name is from")?.text).toMatch(/Example Intelligence's.*not a page that names the wallet/);
+    expect(rows.some((r) => r.label === "Caution" && r.text.includes("has not confirmed"))).toBe(true);
     const { header, rows: csv } = leadsTable(viaNeighbour);
     expect(String(csv[i]![header.indexOf("label_stated_by")])).toMatch(new RegExp(`${LABELLED}.*Example Intelligence`));
     expect(String(csv[i]![header.indexOf("label_caution")])).toContain("has not confirmed");

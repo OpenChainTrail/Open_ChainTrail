@@ -59,6 +59,14 @@ td .more { display: block; color: var(--muted); font-size: 12.5px; }
 aside { margin: 0 0 12px; padding: 9px 14px; background: #f7e7cc; border-left: 5px solid var(--amber); }
 aside p.note-title { font-size: 12.5px; font-weight: 700; color: #8f5a0b; margin-bottom: 4px; }
 aside p:last-child { margin-bottom: 0; }
+section.place { border-bottom: 1px solid var(--rule); padding: 10px 0; }
+section.place p { margin: 0 0 3px; font-size: 14px; }
+section.place p.small { font-size: 12.5px; }
+section.place p.small .mono { color: var(--ink); }
+section.place p.head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; }
+section.place .n { display: inline-block; min-width: 1.6em; font-weight: 700; color: #4338ca; }
+section.place .figure { white-space: nowrap; }
+section.place .what { color: var(--muted); }
 ul.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; list-style: none; margin: 0 0 18px; padding: 0; }
 ul.stats li { border: 1px solid var(--rule); border-top: 4px solid; padding: 10px 12px; white-space: normal; }
 ul.stats .label { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
@@ -101,7 +109,7 @@ hr.page { border: 0; border-top: 2px solid var(--rule); margin: 38px 0 0; }
   header.cover .band, th, p.warn, p.callout, aside, ul.stats li, svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   hr.page { break-after: page; visibility: hidden; margin: 0; }
   h2, h3, h4 { break-after: avoid; }
-  tr, aside, li, figure { break-inside: avoid; }
+  tr, aside, li, figure, section.place { break-inside: avoid; }
   thead { display: table-header-group; }
 }
 ${(Object.keys(TONES) as (keyof typeof TONES)[]).map((t) => `p.callout.${t} { background: ${TONES[t].wash}; border-left-color: ${TONES[t].bar}; }`).join("\n")}
@@ -171,6 +179,8 @@ function block(b: Block, next: () => number, h: Heading): string {
         .join("\n");
       return `<table>\n<colgroup>${cols}</colgroup>\n<thead><tr>${head}</tr></thead>\n<tbody>\n${rows}\n</tbody>\n</table>`;
     }
+    case "place":
+      return `<section class="place">\n<p class="head"><span><span class="n">${escapeHtml(b.n)}</span> <strong>${escapeHtml(b.title)}</strong></span> <strong class="figure">${escapeHtml(b.figure)}</strong></p>\n<p class="small">${b.address ? `<span class="mono">${escapeHtml(b.address)}</span><br>` : ""}${escapeHtml(b.meta)}</p>\n${b.lines.map((l) => `<p><span class="what">${escapeHtml(l.label)}:</span> ${escapeHtml(l.text)}</p>`).join("\n")}\n</section>`;
     case "note":
       return `<aside>\n<p class="note-title">${escapeHtml(b.title)}</p>\n<p>${escapeHtml(b.text)}</p>\n</aside>`;
     case "bars":

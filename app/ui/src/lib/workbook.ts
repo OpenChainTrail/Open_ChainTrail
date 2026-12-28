@@ -184,6 +184,9 @@ export function reportSheet(doc: ReportDoc): Sheet {
         rows.push(b.columns.map((c): Cell => ({ v: c.title, style: "header" })));
         for (const r of b.rows) rows.push(r.map((v, i): Cell => ({ v, style: b.columns[i]?.mono ? "cellMono" : "cell" })));
         break;
+      case "place":
+        rows.push([{ v: `${b.n}. ${b.title}`, style: "label" }, { v: b.figure, style: "cell" }, { v: [b.address, b.meta, ...b.lines.map((l) => `${l.label}: ${l.text}`)].filter((x) => x !== null).join("\n"), style: "cell", span: SPAN - 2 }]);
+        break;
       case "note":
         line(b.title, "label");
         line(b.text, "note");

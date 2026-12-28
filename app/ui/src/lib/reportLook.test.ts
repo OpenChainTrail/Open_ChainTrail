@@ -80,7 +80,7 @@ describe("how a trace report opens (ADR-0058)", () => {
   it("lists a long report's parts by their place among its headings", () => {
     const h = (level: 1 | 2, text: string): Block => ({ kind: "heading", level, text });
     const graph = traceReport(colonial as unknown as TraceView, {}, when).blocks.find((b) => b.kind === "graph")!;
-    const blocks = [h(2, "The answer"), h(2, "The case"), { kind: "pagebreak" } as Block, h(1, "Trace t1"), graph, h(2, "Leads (2, largest first)"), h(2, "Accounting"), h(1, "Method")];
+    const blocks = [h(2, "The answer"), h(2, "The case"), { kind: "pagebreak" } as Block, h(1, "Trace t1"), graph, h(2, "Every place it went (2)"), h(2, "Accounting"), h(1, "Method")];
     const out = withContents(blocks);
     const contents = out.find((b) => b.kind === "contents");
     if (!contents || contents.kind !== "contents") throw new Error("no contents");
@@ -90,7 +90,7 @@ describe("how a trace report opens (ADR-0058)", () => {
       { text: "The case", level: 1, ordinal: 1 },
       { text: "Trace t1", level: 1, ordinal: 2 },
       // The graph's title is heading 3.
-      { text: "Leads (2, largest first)", level: 2, ordinal: 4 },
+      { text: "Every place it went (2)", level: 2, ordinal: 4 },
       { text: "Method", level: 1, ordinal: 6 },
     ]);
     // A short report has no list.

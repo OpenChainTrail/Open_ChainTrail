@@ -37,6 +37,8 @@ function texts(blocks: Block[]): string[] {
         return b.items.map((i) => `- ${i}`);
       case "table":
         return [...b.columns.map((c) => c.title), ...b.rows.flat()];
+      case "place":
+        return [`${b.n}. ${b.title}`, b.figure, [b.address, b.meta, ...b.lines.map((l) => `${l.label}: ${l.text}`)].filter((x) => x !== null).join("\n")];
       case "note":
         return [b.title, b.text];
       case "bars":
