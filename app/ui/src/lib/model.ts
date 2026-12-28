@@ -392,14 +392,20 @@ function calledLabel(seed: string, n: { address: string | null; entity: string |
 }
 
 /** Leads at a listed person's deposit address at a service say the listing first, wherever their name is printed. */
+/** The listed person and the service at `address`, where the label data calls it that person's deposit address there. */
+export function listedAt(notes: LabelNotesView | null | undefined, address: string | null): { person: string; service: string } | null {
+  const person = notes?.listings?.find((x) => x.address === address)?.entity;
+  const service = notes?.labels?.find((x) => x.address === address && x.label.category !== "sanctioned" && /^(customer )?deposit address/.test(x.label.role ?? ""))?.label.entity;
+  return person && service ? { person, service } : null;
+}
+
 function sayListed(leads: MLead[], notes: LabelNotesView | null | undefined): MLead[] {
   if (!notes?.listings?.length) return leads;
   return leads.map((l) => {
-    const person = l.category === "sanctioned" ? undefined : notes.listings.find((x) => x.address === l.address)?.entity;
-    const service = notes.labels?.find((x) => x.address === l.address && x.label.category !== "sanctioned" && /^(customer )?deposit address/.test(x.label.role ?? ""))?.label.entity;
-    if (!person || !service) return l;
-    const plain = l.plain === undefined ? {} : { plain: listedTitle(person, l.plain) };
-    return { ...l, listed: { person, service }, title: listedTitle(person, l.title), ...plain };
+    const listed = l.category === "sanctioned" ? null : listedAt(notes, l.address);
+    if (!listed) return l;
+    const plain = l.plain === undefined ? {} : { plain: listedTitle(listed.person, l.plain) };
+    return { ...l, listed, title: listedTitle(listed.person, l.title), ...plain };
   });
 }
 

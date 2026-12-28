@@ -16,6 +16,7 @@
 import type { Chain } from "../api/types";
 import { busyStartNote } from "./busyStart";
 import { crossFacts } from "./cross";
+import { listedStarts } from "./labelNotes";
 import { seedTime } from "./late";
 import { readsOnFirst } from "./goOn";
 import { leadCanBeAsked, storyAnswer } from "./story";
@@ -115,7 +116,7 @@ export function requestLetter(t: Trace, l: MLead, n: NextSteps, asked: "exchange
   const forward = t.direction === "forward";
   const name = l.restLabel ? shortLabel(l.restLabel.entity) : nameInTitle(l.title);
   // The listing opens the letter, whatever the end's own name (ADR-0165).
-  const listing = l.listed ? [`Please note first: this address is on a sanctions list, as an address of ${l.listed.person}. A label calls it their deposit address at ${l.listed.service}.`, ""] : [];
+  const listing = l.listed ? [`Please note first: this address is on a sanctions list, as an address of ${l.listed.person}. A label calls it their deposit address at ${l.listed.service}.`, ""] : listedStarts(t).flatMap((s) => [`Please note first: the address paid, ${s.address}, is on a sanctions list, as an address of ${s.person}. A label calls it their deposit address at ${s.service}.`, ""]);
   const facts = [
     ...happenedLines(forward, happened),
     ...(first.length > 0 ? [...first, ""] : []),

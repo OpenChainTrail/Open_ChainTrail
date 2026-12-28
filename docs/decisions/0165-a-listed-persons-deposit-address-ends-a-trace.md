@@ -25,7 +25,9 @@ the service's payments to other customers.
    lists, the Route, the details and the tables; so do the words to copy, the spoken summary, a saved trace's title and
    what the command line prints. A test holds that order (`labelNotes.test.ts`). The address's own page and every search for
    it keep the listing first (`LabelIndex::all`).
-4. A Low label, a listed company and a service's label that says anything else than a deposit address change nothing.
+4. A trace follows its own start whatever its label, as before: where the payment traced went straight to such an address, the
+   listing is said first too, with the warning that what follows may be the service's payments to other customers.
+5. A Low label, a listed company and a service's label that says anything else than a deposit address change nothing.
 
 ## Consequences
 

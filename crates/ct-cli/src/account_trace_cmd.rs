@@ -260,7 +260,11 @@ pub async fn account_trace(
         return Ok(crate::trace_cmd::Traced { text, verified });
     }
     let ends = report.leads.iter().filter_map(|l| l.address.as_ref());
-    let mut text = crate::trace_cmd::listed_first(labels, ends);
+    let forward = report.direction == ct_trace::Direction::Forward;
+    let starts = std::iter::once(&report.seed_to)
+        .chain(report.starts.iter().map(|s| &s.to))
+        .filter(|_| forward);
+    let mut text = crate::trace_cmd::listed_first(labels, starts, ends);
     text.push_str(&render(&report, p.name())?);
     if let Some(v) = &verification {
         text.push('\n');

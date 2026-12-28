@@ -160,8 +160,10 @@ pub async fn btc_trace(
         } + "\n";
         return Ok(Traced { text, verified });
     }
+    let starts = report.seed_outputs.iter().filter(|_| !args.backward);
     let mut text = listed_first(
         labels,
+        starts.filter_map(|o| o.address.as_ref()),
         report.leads.iter().filter_map(|l| l.address.as_ref()),
     );
     text.push_str(&render(&report, p.name())?);
@@ -190,20 +192,25 @@ impl Traced {
     }
 }
 
-/// The listed persons whose deposit address at a service the trace ends at, said before its
-/// answer (ADR-0165).
+/// The listed persons whose deposit address at a service a forward trace starts or ends at, said
+/// before its answer (ADR-0165).
 pub fn listed_first<'a>(
     labels: &dyn ct_core::LabelLookup,
+    starts: impl Iterator<Item = &'a Address>,
     ends: impl Iterator<Item = &'a Address>,
 ) -> String {
     let mut said = std::collections::HashSet::new();
-    ends.filter(|a| said.insert(*a))
-        .filter_map(|a| {
+    let ends: Vec<_> = ends.collect();
+    let all = starts.filter(|a| !ends.contains(a)).map(|a| (a, false));
+    all.chain(ends.iter().map(|a| (*a, true)))
+        .filter(|(a, _)| said.insert(*a))
+        .filter_map(|(a, end)| {
             let (person, service) = (labels.listed(a)?, labels.lookup(a)?);
             Some(format!(
-                "ON A SANCTIONS LIST: {}, with the address {a}.\n  A label calls that address their deposit address at {}: the trace ends there.\n\n",
+                "ON A SANCTIONS LIST: {}, with the address {a}.\n  A label calls that address their deposit address at {}: {}.\n\n",
                 crate::lookup::describe_label(&person),
-                service.entity
+                service.entity,
+                if end { "the trace ends there" } else { "what follows may be its payments to other customers" }
             ))
         })
         .collect()
@@ -491,10 +498,19 @@ mod tests {
             at("17UVSMegvrzfobKC82dHXpZLtLcqzW9stF"),
             at("1BoatSLRHtKNngkdXEeobR76b53LETtpyT"),
         );
-        let text = super::listed_first(&labels, [&other, &listed, &listed].into_iter());
+        let text = super::listed_first(
+            &labels,
+            [].into_iter(),
+            [&other, &listed, &listed].into_iter(),
+        );
         assert_eq!(text.matches("ON A SANCTIONS LIST: ").count(), 1);
-        assert!(text.contains("their deposit address at Huobi (HTX)"));
-        assert_eq!(super::listed_first(&labels, [&other].into_iter()), "");
+        assert!(text.contains("their deposit address at Huobi (HTX): the trace ends there"));
+        let text = super::listed_first(&labels, [&listed].into_iter(), [&other].into_iter());
+        assert!(text.contains("at Huobi (HTX): what follows may be"));
+        assert_eq!(
+            super::listed_first(&labels, [&other].into_iter(), [].into_iter()),
+            ""
+        );
     }
 
     /// A trace whose `--verify` failed is printed and then an error (a non-zero exit); one

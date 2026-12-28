@@ -77,6 +77,19 @@ describe("a listed person's deposit address at a service (ADR-0165)", () => {
       expect(at).toBeLessThan(all.findIndex((b) => b.kind === "callout" && b.text.includes("An Exchange")));
     }
   });
+  it("is said first too where the trace starts at such an address and goes on", () => {
+    const v = structuredClone(view);
+    const paid = v.report.seed_outputs[0]!.address!.value;
+    v.label_notes!.listings[0]!.address = paid;
+    v.label_notes!.labels![0]!.address = paid;
+    const s = toTrace(v);
+    expect(s.leads.some((l) => l.listed)).toBe(false);
+    const text = listedCustomerText(s)!;
+    expect(text).toMatch(FIRST);
+    expect(text).toContain(`with the address paid, ${paid}. A label calls that address their deposit address at An Exchange`);
+    expect(answerBlocks(s).filter((b) => b.kind !== "heading")[0]).toEqual({ kind: "text", text, style: "warn" });
+    expect(finishedSummary(s, false, false)).toMatch(/^On a sanctions list: A PERSON\. /);
+  });
   it("opens the end's name in the lists, the Route heading, the details and the files", () => {
     const l = t.leads[lead]!;
     for (const advanced of [true, false]) expect(leadName(l, advanced)).toBe("On a sanctions list (A PERSON): An Exchange (exchange)");
