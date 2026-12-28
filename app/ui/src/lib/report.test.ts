@@ -11,7 +11,8 @@ import { PLAIN } from "./accuracy";
 import { amountBasis } from "./export";
 import { SIMPLE_REPORT_TITLE } from "./findingForm";
 import { describeClaim } from "./meaning";
-import { toTrace } from "./model";
+import { stepOf, toTrace } from "./model";
+import { transferBlocks } from "./reportParts";
 import { fontFiles } from "./fonts";
 import { renderPdf } from "./pdf";
 import { CHECKED, type CaseVerifications, type VerificationRecord, caseChecks } from "./caseChecks";
@@ -771,6 +772,48 @@ describe("a long trace's report stays short", () => {
     expect(transfers.length).toBeLessThan(60);
     const inRow = (r: string[]) => Number(/\nin (\d+) transfers$/.exec(r[4]!)?.[1] ?? 1);
     expect(transfers.reduce((n, r) => n + inRow(r), 0)).toBe(t.flows.length);
+  });
+
+  it("adds up the transfers of one step between two addresses, and keeps apart what differs", () => {
+    const base = toTrace(silkroad as unknown as TraceView);
+    const one = { ...base.flows.find((f) => f.from && f.to && f.from !== f.to)!, carried: false, mixed_in: null, certain: undefined };
+    const flow = (n: number, hop: number, amount: bigint, more = {}) => ({ ...one, hop, amount, txid: n.toString(16).padStart(64, "0"), time: 1_700_000_000 + n * 3600, ...more });
+    const flows = [
+      ...Array.from({ length: 30 }, (_, i) => flow(i, 1, BigInt(i + 1))),
+      ...Array.from({ length: 29 }, (_, i) => flow(100 + i, 2, 1000n)),
+      flow(200, 2, 7n, { from: one.to, to: one.from }),
+      flow(201, 2, 5n, { carried: true }),
+      flow(202, 2, 6n, { carried: true }),
+    ];
+    const t = { ...base, flows };
+    const b = transferBlocks(t).find((x) => x.kind === "table");
+    if (b?.kind !== "table") throw new Error("no table");
+    expect(b.rows.map((r) => [r[0], r[1], r[4]])).toEqual([
+      [String(stepOf(t, 1)), flows[29]!.txid, "0.00000465 BTC\nin 30 transfers"],
+      [String(stepOf(t, 2)), flows[30]!.txid, "0.00029000 BTC\nin 29 transfers"],
+      [String(stepOf(t, 2)), flows[59]!.txid, expect.stringMatching(/^0\.00000007 BTC(?!.*transfers)/s)],
+      [String(stepOf(t, 2)), flows[61]!.txid, "0.00000011 BTC (allocated)\nin 2 transfers"],
+    ]);
+    expect(stepOf(t, 1)).not.toBe(stepOf(t, 2));
+    expect(b.rows[0]![5]).toMatch(/^2023-11-14 22:13.* to 2023-11-16 03:13.*30 transfers added up/);
+    // Up to sixty are printed one by one.
+    const few = transferBlocks({ ...t, flows: flows.slice(0, 60) }).find((x) => x.kind === "table");
+    expect(few?.kind === "table" && few.rows).toHaveLength(60);
+  });
+
+  it("says of leads in one row whether all, some or none of their amounts are allocated", () => {
+    const base = toTrace(silkroad as unknown as TraceView);
+    const one = { ...base.leads.find((l) => l.address)!, mixed_in: null, certain: undefined };
+    const basis = (carried: boolean[]) => {
+      const t = { ...base, leads: carried.map((c) => ({ ...one, carried: c })) };
+      const b = traceBlocks(t).find((x) => x.kind === "table" && x.columns[1]?.title === "Lead");
+      if (b?.kind !== "table") throw new Error("no table");
+      expect(b.rows).toHaveLength(1);
+      return b.rows[0]![5]!.split(/amount /i)[1];
+    };
+    expect(basis([false, false])).toBe("on-chain");
+    expect(basis([true, false])).toBe("partly allocated");
+    expect(basis([true, true])).toBe("allocated");
   });
 
   it("counts only the largest leads as the largest, with an exchange beyond them also in full", () => {

@@ -81,7 +81,7 @@ export function restoreWorth(of: object, viewState: unknown): void {
   if (w) held.set(of, w);
 }
 
-/** Digits that mean something: three of a price read at the time, two of one worked out between two weeks. */
+/** Digits that mean something: three of a price read at the time, two of one worked out between two days or weeks. */
 const digitsOf = (w: WorthView) => (w.how.kind === "between" ? 2 : 3);
 
 /** "$4.1 million", "$58,300", "$12.40": an amount in dollars to so many digits. Integer maths only. */
@@ -112,8 +112,11 @@ export function aboutDollars(t: Trace, amount: bigint, asset: MAsset = t.seedAss
 /** Whether the coin is counted as a dollar: its amounts already read as dollars. */
 export const isDollar = (w: WorthView) => w.how.kind === "assumed";
 
-/** Beside every worth that rests on two weekly prices. */
-const roughly = (w: WorthView) => (w.how.kind === "between" ? "can be about 10% off" : null);
+/** Whether a price is worked out between two of a day apart, not a week. */
+const daily = (h: { from: number; to: number }) => h.to - h.from <= 86_400;
+
+/** Beside every worth worked out between two prices. */
+const roughly = (w: WorthView) => (w.how.kind !== "between" ? null : daily(w.how) ? "can be a few percent off" : "can be about 10% off");
 
 /** The line under the headline. Null for a dollar coin, whose amount says it already. */
 export function worthLine(t: Trace): string | null {
@@ -141,7 +144,10 @@ export function worthSource(t: Trace): string | null {
   const price = `${h.kind === "between" ? "roughly" : "about"} ${dollars(BigInt(w.usd_micros) / 10_000n, digitsOf(w) + 1)}`;
   if (h.kind === "hour") return `${one} was ${price} by the price ${w.source} keeps for ${formatUtc(h.time)}, the hour of the payment.`;
   if (h.kind === "pool") return `${one} was ${price} at the time of the payment (${formatUtc(h.time)}), by what a ${w.source} trading pool on the blockchain stood at.`;
-  return `${one} was ${price}, worked out between the prices ${w.source} keeps for ${formatUtcDate(h.from)} and ${formatUtcDate(h.to)}: for that time it keeps one a week. Tried on 51 such times, half the results were within 2% of the real price and the worst was about 10% off.`;
+  const tried = daily(h)
+    ? "it keeps one a day. Tried on every hour since 2023, half the results were within 0.5% of the real price and 99 of 100 within 4%"
+    : "it keeps one a week. Tried on 51 such times, half the results were within 2% of the real price and the worst was about 10% off";
+  return `${one} was ${price}, worked out between the prices ${w.source} keeps for ${formatUtcDate(h.from)} and ${formatUtcDate(h.to)}: for that time ${tried}.`;
 }
 
 /** What the estimate is not, said wherever its source is. */
@@ -160,6 +166,6 @@ export function worthField(t: Trace, amount: bigint): { label: string; value: st
       ? `${w.source}'s price of ${formatUtc(h.time)}`
       : h.kind === "pool"
         ? `a ${w.source} pool's price at that time`
-        : `${w.source}'s weekly prices of ${formatUtcDate(h.from)} and ${formatUtcDate(h.to)}; ${roughly(w)}`;
+        : `${w.source}'s ${daily(h) ? "daily" : "weekly"} prices of ${formatUtcDate(h.from)} and ${formatUtcDate(h.to)}; ${roughly(w)}`;
   return { label: "Worth when paid", value: `${said} (estimate by ${from})` };
 }

@@ -70,6 +70,13 @@ describe("what a payment was worth", () => {
     expect(worthLine(t)).toMatch(/an estimate that can be about 10% off\.$/);
   });
 
+  it("between two daily prices is said as that", () => {
+    const t = priced("colonial", { ...WEEKS, how: { kind: "between", from: 1_660_521_600, to: 1_660_608_000 } });
+    expect(worthLine(t)).toMatch(/^The payment was worth roughly \$.*that can be a few percent off\.$/);
+    expect(worthSource(t)).toContain("one a day");
+    expect(JSON.stringify(paymentLines(t))).toContain("mempool.space's daily prices of 2022-08-15 and 2022-08-16; can be a few percent off");
+  });
+
   it("at an end never reads as the worth on the day the money arrived", () => {
     const t = priced("colonial", WEEKS);
     expect(endWorth(t, 100_000_000n, t.seedAsset)).toBe("roughly $54,000 at the price when the traced payment was made (can be about 10% off)");

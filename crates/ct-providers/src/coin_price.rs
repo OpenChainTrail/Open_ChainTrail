@@ -1,8 +1,9 @@
 //! What a bitcoin was worth in dollars around a time, from mempool.space's own price history
 //! (ADR-0164). Only a time is sent. An estimate to read an amount by; no trace uses it.
 //!
-//! The history keeps a price an hour since late 2022 and one a week before. Between two weekly
-//! prices the value is taken on the line from one to the other.
+//! The history keeps a price an hour since December 2022, one a day from March 2022 and one a week
+//! before; an answer now and then lacks a later day's hours. Between two daily or weekly prices
+//! the value is taken on the line from one to the other.
 
 use std::sync::Arc;
 
@@ -15,6 +16,7 @@ pub const COIN_PRICE_HOST: &str = "mempool.space";
 const URL: &str = "https://mempool.space/api/v1/historical-price?currency=USD&timestamp=";
 /// A price this close before the time stands for it.
 const HOUR: u64 = 3_900;
+const DAY: u64 = 86_400;
 /// Two prices further apart than this say too little of a time between them.
 const WEEK: u64 = 7 * 86_400;
 /// The larger of two such prices is at most this many times the smaller; between others nothing
@@ -26,7 +28,7 @@ const MOST_APART: f64 = 1.2;
 pub enum BitcoinPrice {
     /// The price of the hour, kept at this time.
     Hour { usd: f64, time: u64 },
-    /// Worked out between the weekly prices of these two times.
+    /// Worked out between the prices kept for these two times, a day or a week apart.
     Between { usd: f64, from: u64, to: u64 },
 }
 
@@ -99,11 +101,17 @@ impl CoinPrices {
                 time: a.time,
             }));
         }
-        if time - a.time > WEEK {
-            return Ok(None);
+        // One a day where the next is a day on, else one a week.
+        for step in [DAY, WEEK] {
+            if time - a.time > step {
+                continue;
+            }
+            let b = self.kept_before(a.time.saturating_add(step)).await?;
+            if let Some(b) = b.filter(|b| b.time >= time) {
+                return Ok(between(time, a, b));
+            }
         }
-        let b = self.kept_before(a.time.saturating_add(WEEK)).await?;
-        Ok(b.and_then(|b| between(time, a, b)))
+        Ok(None)
     }
 }
 
@@ -161,6 +169,32 @@ mod tests {
             "both before"
         );
         assert!(at(kept(1_000, 1.0), kept(1_000, 1.0)).is_none());
+    }
+
+    #[tokio::test]
+    async fn daily_prices_are_used_where_there_are_some() {
+        struct Every(u64);
+        #[async_trait::async_trait]
+        impl Transport for Every {
+            async fn get_text(&self, _: &str, url: &str) -> Result<String> {
+                let asked: u64 = url.rsplit('=').next().unwrap().parse().unwrap();
+                let time = asked - asked % self.0;
+                Ok(format!(
+                    r#"{{"prices":[{{"time":{time},"USD":{}}}]}}"#,
+                    10_000 + time / DAY
+                ))
+            }
+        }
+        let time = 100 * WEEK + DAY / 2;
+        for step in [DAY, WEEK] {
+            let p = CoinPrices::with_transport(Arc::new(Every(step)));
+            let Some(BitcoinPrice::Between { usd, from, to }) = p.bitcoin_at(time).await.unwrap()
+            else {
+                panic!("a price between two")
+            };
+            assert_eq!((from, to), (100 * WEEK, 100 * WEEK + step));
+            assert!((usd - 10_700.5).abs() < 1e-6, "{usd}");
+        }
     }
 
     #[tokio::test]

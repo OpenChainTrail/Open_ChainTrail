@@ -608,11 +608,14 @@ themselves, no price service asked (`ct-providers/src/prices.rs`):
 For the worth of a traced payment:
 
 - **BTC:** mempool.space `/api/v1/historical-price?currency=USD&timestamp=…` (`ct-providers/src/coin_price.rs`), one or two requests a trace and only
-  where the trace was read from that host. It keeps a price an hour since late 2022 and one a week before; between two weekly prices at
-  most 20% apart the line between them is taken, else nothing is shown. Compared with Bitstamp's hourly price (December 2026): 15 times since 2023, at
-  most 0.1% off; against Coinbase's price of the payment's own minute, 9 times, at most 1% off; 51 times from 2012 to 2022, half within 2%, the worst 10.4%.
+  where the trace was read from that host. It keeps a price an hour since December 2022, one a day from March 2022 and one a week before; now and then an
+  answer lacks the hours of a later day (seen for September 2023) and is that day's first price. Between two prices a day or a week apart and at most 20% from each other
+  the line between them is taken, else nothing is shown. Compared with Bitstamp's hourly price (December 2026): 15 times since 2023, at
+  most 0.1% off; against Coinbase's price of the payment's own minute, 9 times, at most 1% off; between weekly prices, 51 times from 2012 to 2022, half within 2%, the
+  worst 10.4%. Between daily prices, against the host's own hourly ones since 2023 (32,032 hours): half within 0.5%, 99 of 100 within 3.8%, the worst 12.2%.
 - **ETH, WETH and TRX:** the two pools above. Compared with Coinbase's and Binance's minute prices at 15 times: at most 0.4% off. Uniswap V3 opened in May
-  2021; before that, and for TRX without a trade in the half hour before, no worth is shown.
+  2021; before that, no worth is shown. TRX needs a trade in that pool in the half hour before, so it has none before about mid-2024: a second check found one at 0 of
+  6 random times in 2023, 4 of 6 in 2024 and 12 of 12 in 2025 and 2026.
 - **USDT, USDC:** one dollar, said as the assumption it is.
 - **Any other token:** none.
 - **Looked at, not used:** Bitstamp's and Coinbase's public hourly prices are exact for old bitcoin payments too, but would be one more host told of a lookup.
