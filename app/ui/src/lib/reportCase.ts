@@ -160,11 +160,13 @@ export function caseGlance(ps: readonly CasePayment[], unread = 0, request = tru
   // By what a check came to: a payment nobody checked is never said as one checked in part.
   const unchecked: number[] = [];
   const partly: number[] = [];
+  const unknown: number[] = [];
   const wrong = ps.flatMap((p, k) => (shortFacts(p.t, p.ctx).bad ? [k + 1] : []));
   ps.forEach((p, k) => {
     for (const c of shortCautions(p.t, p.ctx, pastByTrail(p.t))) {
       if (c.line.startsWith("Were the facts checked?")) {
         if (/\? Not checked\.$/.test(c.line)) unchecked.push(k + 1);
+        else if (/\? Not (?:known|clear)\.$/.test(c.line)) unknown.push(k + 1);
         else if (!/\? Checked\.$/.test(c.line)) partly.push(k + 1);
         continue;
       }
@@ -196,7 +198,8 @@ export function caseGlance(ps: readonly CasePayment[], unread = 0, request = tru
         ...[...cautions].map(([line, of]) => ({ line: `Payment ${of}: ${line}`, text: "" })),
         ...(unchecked.length > 0 ? [{ line: unchecked.length === ps.length ? "The facts of these payments were not checked." : `The facts of payment ${unchecked.join(", ")} were not checked.`, text: `“Verify facts” in OpenChainTrail checks them against other sources.` }] : []),
         ...(partly.length > 0 ? [{ line: `The facts of payment ${partly.join(", ")} were not all checked: ${partly.length > 1 ? "their pages say" : "its page says"} what was.`, text: "" }] : []),
-        ...(unchecked.length + partly.length + wrong.length > 0 ? [] : [{ line: "The facts of every payment were checked.", text: "Each payment's page says when." }]),
+        ...(unknown.length > 0 ? [{ line: `Whether the facts of payment ${unknown.join(", ")} were checked is not known.`, text: "" }] : []),
+        ...(unchecked.length + partly.length + unknown.length + wrong.length > 0 ? [] : [{ line: "The facts of every payment were checked.", text: "Each payment's page says when." }]),
       ],
     },
   ];

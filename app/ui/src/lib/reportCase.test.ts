@@ -63,6 +63,8 @@ describe("the first page of a case with several payments (ADR-0167)", () => {
     const lines = (ps: CasePayment[]) => caseGlance(ps).flatMap((b) => (b.kind === "points" ? b.items.map((x) => x.line) : []));
     const with_ = (p: CasePayment, outcome: string) => ({ ...p, ctx: { recorded: { outcome, at: 1 } } }) as unknown as CasePayment;
     expect(lines([with_(three[0]!, "passed"), three[1]!, with_(three[2]!, "incomplete")])).toEqual(expect.arrayContaining(["The facts of payment 2 were not checked.", "The facts of payment 3 were not all checked: its page says what was."]));
+    const unread = { ...three[0]!, ctx: { recorded: "unknown" } } as unknown as CasePayment;
+    expect(lines([unread, with_(three[1]!, "passed")])).toContain("Whether the facts of payment 1 were checked is not known.");
     expect(lines(three.map((p) => with_(p, "passed")))).toContain("The facts of every payment were checked.");
     expect(said(blocks)).toContain("1 saved trace of this case could not be read and is not counted here.");
   });
