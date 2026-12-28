@@ -10,7 +10,8 @@ description = "The same matches where the name of the wallets they follow from i
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
-caution = "Arkham Intelligence, a third party, gives this name on its public pages for wallets this address works with; the service has not confirmed it. That the address is the same service's is OpenChainTrail's own match, by the test in the note."
+# In its source's words: Arkham Intelligence, a third party, gives this name on its public pages for wallets this address works with; the service has not confirmed it. That the address is the same service's is OpenChainTrail's own match, by the test in the note.
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it."
 named_by = "Arkham Intelligence"
 
 [[group]]

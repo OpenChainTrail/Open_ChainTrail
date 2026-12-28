@@ -56,8 +56,8 @@ bitcoin = [
 
 [[group]]
 entity = "Coinbase"
-role = "listed on Coinbase's cbBTC proof-of-reserves page with a balance of a few hundred satoshi"
-note = "Listed by Coinbase among the reserve addresses; each held under 700 satoshi on 2026-10-12."
+role = "reserve wallet with a balance of a few hundred satoshi"
+note = "Listed by Coinbase among the reserve addresses; each held under 700 satoshi on 2026-10-12. In its source's words: listed on Coinbase's cbBTC proof-of-reserves page with a balance of a few hundred satoshi"
 listed_from = "2026-10-12"
 bitcoin = [
     "1HyzPvCHzwGGYAfYgSrYvSLYhTBNgmZYnp",

@@ -11,7 +11,8 @@ description = "Addresses related to Electrum wallet phishing attack"
 category = "scam"
 confidence = "medium"
 basis = "third_party"
-caution = "Security researchers attribute this address to the Electrum phishing attack; not verified."
+# In its source's words: Security researchers attribute this address to the Electrum phishing attack; not verified.
+caution = "Thought to belong to the Electrum phishing attack. It has not been verified, and it says nothing about who controls the address."
 
 [[group]]
 entity = "Electrum phishing"

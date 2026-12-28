@@ -9,7 +9,8 @@ as_of = "2026-12-23"
 description = "Addresses one researcher's notes on thefts call a deposit address at a named exchange or swap service: where the funds followed were paid in. The researcher's reading of the ledger, not the service's statement; a deposit address belongs to the service, whoever its customer was."
 category = "exchange"
 confidence = "low"
-caution = "From one researcher's public notes: the researcher's reading of the ledger, not the service's statement."
+# In its source's words: From one researcher's public notes: the researcher's reading of the ledger, not the service's statement.
+caution = "The service has not confirmed it."
 basis = "research"
 
 [[group]]

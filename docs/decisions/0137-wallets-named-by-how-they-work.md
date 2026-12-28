@@ -376,3 +376,33 @@ spent alone or with the same company only in 80 of 100 spends.
    whose sign is one owner's keys on two chains, which no test covers yet. Names whose test still runs are held back.
 31. **1win on Ethereum.** The owner read the name of one wallet on a public page (`named-wallets-reported`). A second gives gas to and
    empties the same 1,631 one-use deposit addresses, point 25's sign, and began the day the first stopped: Medium.
+32. **Bitmain on Bitcoin.** 302 addresses: the wallet that collects the company's payments, its cold storage and the addresses spent
+   together with it. AntPool paid one of them 7,850 BTC in 27 payments and HashNest another 4,930 BTC in 16, both Bitmain's
+   businesses. What was looked for against it, a customer's address at an exchange, is ruled out by where the money goes: about
+   415,000 BTC to 134 receivers, five of them under 10 BTC, mostly to exchanges. Medium.
+33. **Four single wallets.** Kraken's that pays ether into staking, two customers' addresses at Binance, and the wallet AntPool
+   paid its miners from in 2017. 27 more names from the same search had no proof on the ledger and are left out.
+34. **Bitbank, Bittrex and B2C2 on Bitcoin.** Bitbank stopped withdrawals for three days in August 2026 and said when. Ten wallets
+   emptied themselves in the hour after, paid nobody until the hour it opened again, and are its hot wallets. The wallet they emptied
+   into collects customers' deposits: 5,887 deposit addresses paid it, or the one before it, and nothing else in that payment. 35 of
+   them were read again and led to three earlier collecting wallets, five in a row since 2018 whose months do not overlap. Bittrex's
+   wallet for coins of the Omni layer gave Tether 69.2 million USDT on the day of Bittrex's announced move to Ethereum; 2,399
+   addresses spent together with it are its deposit addresses. B2C2: a wallet that got 1,788 of its 2,530 BTC from B2C2's named
+   wallets, and 62 addresses spent together with it. All Medium.
+35. **1xBet on Ethereum.** Fourteen wallets took over from each other, 2021 to 2025, and empty the same 3,838 one-use deposit
+   addresses (point 25's sign). Six of them are tagged 1xBet in public and none otherwise. Ten are named here, Medium; the other
+   four come with the weekly refresh.
+36. **Indodax on Tron.** Its reserve wallet, whose whole life was read, and four wallets used before the end of 2022, which handed
+   what they held to the wallets named already. Three deposit addresses at Binance and Poloniex that only Indodax pays into are
+   labelled as those exchanges'. All Medium.
+37. **SoFi's payout wallet on Ethereum.** All but about 2% of what came into it in four months came from SoFi's hot wallet, and it
+   pays hundreds of addresses a day. Medium.
+38. **Kraken's Bitcoin payout wallets since April 2026.** Kraken changes the wallet it pays customers from several times a day, and
+   each wallet hands its change to the next. 866 of them are named "payout wallet, in use for hours", Medium: 593 are paid directly by
+   Kraken's collecting wallet, 273 stand between two others of a row. The 164 with one neighbour only stay unnamed. A sample of
+   20, read again on another source, agreed.
+39. **SoFi's collecting wallet on Ethereum**, by where its money goes and by who pays in and is paid out: 20 in 100 of its payers are
+   also paid by SoFi's payout wallet, where the next best of 379 other wallets reaches 2 in 100. Medium.
+40. **Luno's Bitcoin wallets of 2019 and 2020.** Two wallets that gather deposits from hundreds of addresses named Luno, and the three
+   payout wallets they fill in equal halves; when two of those stopped in November 2020, what they held went to wallets already named
+   Luno. All Medium.

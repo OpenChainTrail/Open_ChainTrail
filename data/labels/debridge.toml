@@ -13,7 +13,8 @@ basis = "entity_published"
 
 [[group]]
 entity = "deBridge"
-role = "DeBridgeRouter contract (deBridge's documentation: intermediary contract used exclusively by the DLN API to swap input asset for one of the settlement assets prior to order creation, if necessary)"
+role = "DeBridgeRouter contract (intermediary contract used exclusively by the DLN API to swap input asset for one of the settlement assets prior to order creation, if necessary)"
+note = "In its source's words: DeBridgeRouter contract (deBridge's documentation: intermediary contract used exclusively by the DLN API to swap input asset for one of the settlement assets prior to order creation, if necessary)"
 listed_from = "2026-12-13"
 ethereum = [
     "0x663dc15d3c1ac63ff12e45ab68fea3f0a883c251",
@@ -33,7 +34,8 @@ base = [
 
 [[group]]
 entity = "deBridge"
-role = "DlnDestination contract (deBridge's documentation: used to fulfill and cancel orders placed on DLN)"
+role = "DlnDestination contract (used to fulfill and cancel orders placed on DLN)"
+note = "In its source's words: DlnDestination contract (deBridge's documentation: used to fulfill and cancel orders placed on DLN)"
 listed_from = "2026-12-13"
 ethereum = [
     "0xe7351fd770a37282b91d153ee690b63579d6dd7f",
@@ -53,7 +55,8 @@ base = [
 
 [[group]]
 entity = "deBridge"
-role = "DlnExternalCallAdapter contract (deBridge's documentation: intermediary store and the engine for DLN Hooks that implement IExternalCallExecutor)"
+role = "DlnExternalCallAdapter contract (intermediary store and the engine for DLN Hooks that implement IExternalCallExecutor)"
+note = "In its source's words: DlnExternalCallAdapter contract (deBridge's documentation: intermediary store and the engine for DLN Hooks that implement IExternalCallExecutor)"
 listed_from = "2026-12-13"
 ethereum = [
     "0x61ef2e01e603aeb5cd96f9ec9ae76cc6a68f6cf9",
@@ -73,7 +76,8 @@ base = [
 
 [[group]]
 entity = "deBridge"
-role = "DlnSource contract (deBridge's documentation: used to place orders on DLN)"
+role = "DlnSource contract (used to place orders on DLN)"
+note = "In its source's words: DlnSource contract (deBridge's documentation: used to place orders on DLN)"
 listed_from = "2026-12-13"
 ethereum = [
     "0xef4fb24ad0916217251f553c0596f8edc630eb66",
@@ -93,7 +97,8 @@ base = [
 
 [[group]]
 entity = "deBridge"
-role = "ExternalCallExecutor contract (deBridge's documentation: universal DLN Hook (implementing IExternalCallExecutor ) that executes arbitrary transaction calls via a payload)"
+role = "ExternalCallExecutor contract (universal DLN Hook (implementing IExternalCallExecutor ) that executes arbitrary transaction calls via a payload)"
+note = "In its source's words: ExternalCallExecutor contract (deBridge's documentation: universal DLN Hook (implementing IExternalCallExecutor ) that executes arbitrary transaction calls via a payload)"
 listed_from = "2026-12-13"
 ethereum = [
     "0xae0361b1c3454b297129e01046057f1d294c7974",

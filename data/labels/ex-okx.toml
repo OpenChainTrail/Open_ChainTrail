@@ -13,7 +13,8 @@ basis = "entity_published"
 
 [[group]]
 entity = "OKX"
-role = "listed wallet"
+role = "wallet of the exchange"
+note = "In its source's words: listed wallet"
 listed_from = "2026-12-12"
 bitcoin = [
     "13jTtHxBPFwZkaCdm6BwJMMJkqvTpBZccw",

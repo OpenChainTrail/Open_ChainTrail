@@ -12,14 +12,15 @@ as_of = "2026-12-28"
 description = "Addresses the FBI published and asked services to block. The statement is the FBI's; it is not a court finding."
 category = "hack"
 confidence = "high"
-caution = "The FBI published this address in a public notice. The statement is the FBI's; it is not a court finding."
+# In its source's words: The FBI published this address in a public notice. The statement is the FBI's; it is not a court finding.
+caution = "An attribution, not a court finding."
 basis = "official_act"
 
 [[group]]
-entity = "Bybit theft of 2025-02-21 (North Korean TraderTraitor actors, per the FBI)"
-role = "holding or having held assets from the theft, operated by or closely connected to the actors (the FBI's words)"
+entity = "Bybit theft of 2025-02-21 (North Korean TraderTraitor actors)"
+role = "held or holds assets from the theft"
 source = "https://www.ic3.gov/PSA/2025/PSA250226"
-note = "FBI alert I-022625-PSA of 2025-02-26: \"The following Ethereum addresses are holding or have held assets from the theft, and are operated by or closely connected to North Korean TraderTraitor actors\"."
+note = "FBI alert I-022625-PSA of 2025-02-26: \"The following Ethereum addresses are holding or have held assets from the theft, and are operated by or closely connected to North Korean TraderTraitor actors\". In its source's words: Bybit theft of 2025-02-21 (North Korean TraderTraitor actors, per the FBI) | holding or having held assets from the theft, operated by or closely connected to the actors (the FBI's words)"
 ethereum = [
     "0x51e9d833ecae4e8d9d8be17300aee6d3398c135d",
     "0x96244d83dc15d36847c35209bbdc5bdde9bec3d8",

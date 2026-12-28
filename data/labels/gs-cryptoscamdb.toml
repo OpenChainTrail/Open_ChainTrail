@@ -11,7 +11,8 @@ description = "An open-source database to keep track of all the current ethereum
 category = "scam"
 confidence = "low"
 basis = "third_party"
-caution = "Reported to CryptoScamDB by a member of the public as a scam or phishing address; a single report, not verified."
+# In its source's words: Reported to CryptoScamDB by a member of the public as a scam or phishing address; a single report, not verified.
+caution = "Reported once as a scam or phishing address. The report has not been verified."
 
 [[group]]
 entity = "10000-eth.com"
@@ -15951,7 +15952,8 @@ ethereum = [
 ]
 
 [[group]]
-entity = "Reported scam address (the report names only a contact address)"
+entity = "Reported scam address (one report only)"
+note = "In its source's words: Reported scam address (the report names only a contact address)"
 source = "https://cryptoscamdb.org/"
 ethereum = [
     "0x9f4562c9be26c7020909b50ccde3447f1b8c4b21",

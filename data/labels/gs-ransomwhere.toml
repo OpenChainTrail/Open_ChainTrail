@@ -11,7 +11,8 @@ description = "Cryptocurrency addresses associated with ransom"
 category = "ransomware"
 confidence = "low"
 basis = "third_party"
-caution = "Reported to Ransomwhere, a crowdsourced list of ransomware payment addresses; not verified, and not a finding about who controls the address."
+# In its source's words: Reported to Ransomwhere, a crowdsourced list of ransomware payment addresses; not verified, and not a finding about who controls the address.
+caution = "Thought to have received ransom payments. It has not been verified, and it says nothing about who controls the address."
 
 [[group]]
 entity = "7ev3n"

@@ -11,13 +11,15 @@ description = "454 addresses that Etherscan or its sister explorers for Arbitrum
 category = "scam"
 confidence = "low"
 basis = "third_party"
-caution = "Etherscan, or its sister explorer for this chain, showed this tag by 2026-09-25, when an open copy of its label pages was made. It does not say how it knows. The address can be a contract, and money it paid on can have reached people who had no part in it."
+# In its source's words: Etherscan, or its sister explorer for this chain, showed this tag by 2026-09-25, when an open copy of its label pages was made. It does not say how it knows. The address can be a contract, and money it paid on can have reached people who had no part in it.
+caution = "Not verified. The address can be a contract, and money it paid on can have reached people who had no part in it."
 
 [[group]]
 entity = "BNB Bridge Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 arbitrum = [
     "0x489a8756c18c0b8b24ec2a2b9ff3d4d447f79bec",
 ]
@@ -29,7 +31,8 @@ optimism = [
 entity = "BingX Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 ethereum = [
     "0x63dc352ddfc17aa04edac47ce36e186c1e54b02c",
 ]
@@ -38,7 +41,8 @@ ethereum = [
 entity = "Bybit Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 ethereum = [
     "0x0a3b4bde9116a950a036204bf0d7a16d285f8995",
     "0x0c014567daff377c36e032a2593f9f1177f77750",
@@ -70,7 +74,8 @@ ethereum = [
 entity = "CoinEx Fund Drainer"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 optimism = [
     "0x964c192e54e5ef4176626875bb53071956579fca",
 ]
@@ -79,7 +84,8 @@ optimism = [
 entity = "Deus DEI Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 arbitrum = [
     "0x189cf534de3097c08b6beaf6eb2b9179dab122d1",
 ]
@@ -88,7 +94,8 @@ arbitrum = [
 entity = "Dexible Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 arbitrum = [
     "0x684083f312ac50f538cc4b634d85a2feafaab77a",
 ]
@@ -97,7 +104,8 @@ arbitrum = [
 entity = "Exactly Protocol Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 optimism = [
     "0x000000000000be0ab658f92dddac29d6df19a3be",
     "0x00000000002088951336d7972746a135f2956417",
@@ -108,7 +116,8 @@ optimism = [
 entity = "Filament Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 ethereum = [
     "0x00768bc9f9a2347579ad331e80e9b80c76f4c891",
     "0x0083a444502df7e3bb6516c0cfd92a60b6bfecd8",
@@ -217,7 +226,8 @@ ethereum = [
 entity = "Gamma Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 arbitrum = [
     "0x0aa75b9dd8e40147000e13cfa5d52ab91807b000",
     "0x0d4b9e2029f0b13f49c57cbf08d74177fb851626",
@@ -252,7 +262,8 @@ arbitrum = [
 entity = "HundredFinance Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 optimism = [
     "0x155da45d374a286d383839b1ef27567a15e67528",
 ]
@@ -261,7 +272,8 @@ optimism = [
 entity = "Jimbos Protocol Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 arbitrum = [
     "0x102be4bccc2696c35fd5f5bfe54c1dfba416a741",
 ]
@@ -270,7 +282,8 @@ arbitrum = [
 entity = "KyberSwap Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 arbitrum = [
     "0x50275e0b7261559ce1644014d4b78d4aa63be836",
     "0xc9b826bad20872eb29f9b1d8af4befe8460b50c6",
@@ -287,7 +300,8 @@ base = [
 entity = "LeetSwap Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 base = [
     "0x5b030f90db67190373dbf3422436df4c62f60a60",
 ]
@@ -296,7 +310,8 @@ base = [
 entity = "Lodestar Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 arbitrum = [
     "0xc29d94386ff784006ff8461c170d1953cc9e2b5c",
 ]
@@ -305,7 +320,8 @@ arbitrum = [
 entity = "Radiant Capital Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 ethereum = [
     "0x0629b1048298ae9deff0f4100a31967fb3f98962",
     "0x8b75e47976c3c500d0148463931717001f620887",
@@ -317,7 +333,8 @@ ethereum = [
 entity = "Radiant Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 arbitrum = [
     "0x27c13a6f0aa017a926a6ba9333fc094a47610d56",
     "0x39519c027b503f40867548fb0c890b11728faa8f",
@@ -328,7 +345,8 @@ arbitrum = [
 entity = "Rari Capital Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 arbitrum = [
     "0x65760288f19cff476b80a36a61f9dedab16bab49",
 ]
@@ -337,7 +355,8 @@ arbitrum = [
 entity = "Sentimentxyz Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 arbitrum = [
     "0xdd0cdb4c3b887bc533957bc32463977e432e49c3",
 ]
@@ -346,7 +365,8 @@ arbitrum = [
 entity = "SperaxUSD Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 arbitrum = [
     "0x4afcd19bb978eaf4f993814298504ed285df1181",
 ]
@@ -355,7 +375,8 @@ arbitrum = [
 entity = "SperaxUSD Exploiter MultiSig"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 arbitrum = [
     "0x5c978df5f8af72298fe1c2c8c2c05476a10f2539",
 ]
@@ -364,7 +385,8 @@ arbitrum = [
 entity = "Steadefi Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 arbitrum = [
     "0x9cf71f2ff126b9743319b60d2d873f0e508810dc",
     "0xe10d4a5bd440775226c7e1858f573e379d0aca36",
@@ -374,7 +396,8 @@ arbitrum = [
 entity = "TreasureDAO Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 ethereum = [
     "0x9b1acd4336ebf7656f49224d14a892566fd48e68",
 ]
@@ -386,7 +409,8 @@ arbitrum = [
 entity = "Truebit Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 ethereum = [
     "0x273589ca3713e7becf42069f9fb3f0c164ce850a",
     "0x3b58192943ee6f9ae92d54dd1ef378cfd519862a",
@@ -398,7 +422,8 @@ ethereum = [
 entity = "WazirX Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 ethereum = [
     "0x0cffef1c95e280abc2ff1c44693eee19de921093",
     "0x1957a4c3d2edcb893c9b85833a417ea035d3aed7",
@@ -432,7 +457,8 @@ ethereum = [
 entity = "Wintermute Exploiter Multisig"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 optimism = [
     "0x4f3a120e72c76c22ae802d129f599bfdbc31cb81",
 ]
@@ -441,7 +467,8 @@ optimism = [
 entity = "Wintermute/OP Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 optimism = [
     "0x60b28637879b5a09d21b68040020ffbf7dba5107",
 ]
@@ -450,7 +477,8 @@ optimism = [
 entity = "WooFi Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 arbitrum = [
     "0xb59d04d9957c9e266dff5c4173d4d2324eb029ad",
 ]
@@ -459,7 +487,8 @@ arbitrum = [
 entity = "ZKSwap Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 ethereum = [
     "0x0a652decf9caca373e2b50607ecb7b069d71a7ba",
     "0x2d3103c8fdd9d9411e24f555fdad6b22f29f613a",
@@ -473,7 +502,8 @@ ethereum = [
 entity = "uniBTC Exploiter"
 category = "hack"
 confidence = "medium"
-role = "tagged so by Etherscan or its sister explorer"
+role = "reported for this"
+note = "In its source's words: tagged so by Etherscan or its sister explorer"
 ethereum = [
     "0x0290445d5f6f78452d4d70b49c267bd856fda636",
     "0x0cc4bed1190019cb4be95e81fd4c4fc7cee600a4",
@@ -489,7 +519,8 @@ ethereum = [
 
 [[group]]
 entity = "Phishing address"
-role = "tagged \"Fake_Phishing\" with a number by Etherscan or its sister explorer"
+role = "known as \"Fake_Phishing\" with a number"
+note = "In its source's words: tagged \"Fake_Phishing\" with a number by Etherscan or its sister explorer"
 ethereum = [
     "0x363908df2b0890e7e5c1e403935133094287d7d1",
     "0xa57eda20be51ae07df3c8b92494c974a92cf8956",

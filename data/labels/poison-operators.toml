@@ -10,7 +10,8 @@ description = "251 Ethereum wallets that hand a little ether to 20 or more walle
 category = "scam"
 confidence = "medium"
 basis = "derived"
-caution = "OpenChainTrail's own finding from how the wallet behaves, not a report or a ruling. It says what the wallet did on the days named, not who holds it, and the wallets listed are not one operator's. That it paid for copied addresses does not show that any one payment was stolen."
+# In its source's words: OpenChainTrail's own finding from how the wallet behaves, not a report or a ruling. It says what the wallet did on the days named, not who holds it, and the wallets listed are not one operator's. That it paid for copied addresses does not show that any one payment was stolen.
+caution = "OpenChainTrail's own finding from how the wallet behaves. It says what the wallet did on certain days, not who holds it, and these wallets are not one operator's. That it paid for copied addresses does not show that any one payment was stolen."
 
 [[group]]
 entity = "Address poisoning"

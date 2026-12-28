@@ -16,6 +16,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import import_exchange_incidents as xi  # noqa: E402
+import plain_words  # noqa: E402
 
 FIXTURE = os.path.join(HERE, "fixtures", "exchange_incidents", "incidents.json")
 COINEX = xi.INCIDENTS[1]
@@ -166,7 +167,7 @@ class Pack(unittest.TestCase):
                 results.append((inc, kept))
             self.assertEqual(xi.write(results, out), 5)
             with open(os.path.join(out, xi.PACK_ID + ".toml"), encoding="utf-8") as f:
-                written = f.read()
+                written = plain_words.rewrite(f.read())
             with open(os.path.join(HERE, "..", "data", "labels", xi.PACK_ID + ".toml"), encoding="utf-8") as f:
                 self.assertEqual(f.read(), written)
         finally:

@@ -14,7 +14,8 @@ as_of = "2026-12-14"
 description = "Addresses spent as inputs of one transaction with addresses two unrelated court filings attribute to the same exchange."
 category = "exchange"
 confidence = "medium"
-caution = "Inferred: spent in one transaction with addresses that two unrelated court filings tie to this exchange (common-input ownership). The exchange has not confirmed the address."
+# In its source's words: Inferred: spent in one transaction with addresses that two unrelated court filings tie to this exchange (common-input ownership). The exchange has not confirmed the address.
+caution = "Inferred: spent in one transaction with addresses tied to this exchange (common-input ownership). The exchange has not confirmed the address."
 basis = "derived"
 
 [[group]]

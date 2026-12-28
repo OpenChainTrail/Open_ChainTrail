@@ -11,7 +11,8 @@ description = "Scraped from the EtherScan Label Word Cloud"
 category = "unknown_service"
 confidence = "low"
 basis = "third_party"
-caution = "Etherscan, a block explorer, showed this name tag in 2021; Etherscan does not say how it knows, and the name may be out of date."
+# In its source's words: Etherscan, a block explorer, showed this name tag in 2021; Etherscan does not say how it knows, and the name may be out of date.
+caution = "The service has not confirmed that this address is its own. The name may be out of date."
 
 [[group]]
 entity = " TokenMaker.app: Old Contract"

@@ -9,7 +9,8 @@ via = "GraphSense TagPacks (MIT licence), https://github.com/graphsense/graphsen
 category = "terrorist_financing"
 confidence = "medium"
 basis = "official_act"
-caution = "A 2020 US civil forfeiture complaint names this address; an allegation, not a judgment, and it is not a sanctions list."
+# In its source's words: A 2020 US civil forfeiture complaint names this address; an allegation, not a judgment, and it is not a sanctions list.
+caution = "The United States seeks to forfeit what was held at this address. That is an allegation, not a judgment, and the address is not on a sanctions list by this label."
 
 [[group]]
 entity = "Al-Qaeda campaign (DOJ forfeiture)"

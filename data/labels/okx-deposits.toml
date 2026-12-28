@@ -13,7 +13,8 @@ basis = "entity_published"
 
 [[set]]
 entity = "OKX"
-role = "address OKX lists as its own, holding under 10,000 USDT when listed (a customer deposit address, as a rule)"
+role = "address at OKX (a customer's deposit address, as a rule)"
+note = "In its source's words: address OKX lists as its own, holding under 10,000 USDT when listed (a customer deposit address, as a rule)"
 chain = "tron"
 file = "okx-deposits.tron.bin"
 count = 528090
@@ -21,7 +22,8 @@ sha3_256 = "a6a406af97afa468a42b834d90114a0eb485599f6414962c4b41f38f63ad1771"
 
 [[set]]
 entity = "OKX"
-role = "address OKX lists as its own, holding under 10,000 USDC when listed (a customer deposit address, as a rule)"
+role = "address at OKX (a customer's deposit address, as a rule)"
+note = "In its source's words: address OKX lists as its own, holding under 10,000 USDC when listed (a customer deposit address, as a rule)"
 chain = "ethereum"
 file = "okx-deposits.ethereum.bin"
 count = 16551

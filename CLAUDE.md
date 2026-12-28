@@ -156,6 +156,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
 - `tools/save_sideshift_swaps.py` + `.github/workflows/sideshift-swaps.yml` – SideShift's public list of swaps saved
   before it is gone, on the branch `data/sideshift-swaps` that only this job writes, one commit a day, holes in
   `periods.csv` (ADR-0128; tests `tools/test_save_sideshift_swaps.py` run the workflow's own shell)
+- What a label says to a reader (ADR-0169): its `entity`, `role` and `caution` never name a source; `tools/plain_words.py` rewrites them after ANY import tool or
+  hand edit (`python3 -B tools/plain_words.py data/labels`; `--check`), keeps the source's words in `note` and in a comment, and holds every wording in one table; the refresh calls it
 - `data/label-candidates` – packs prepared for review, not built in (README there; a test keeps them valid and
   free of conflicts with built-in labels); a pack moves to `data/labels` only after a person has read it (empty since
   2026-12-18: the owner had every held-back set built in, each with its source and a caution, weak ones Low so they never

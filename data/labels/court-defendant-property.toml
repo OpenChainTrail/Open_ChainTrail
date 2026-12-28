@@ -12,15 +12,16 @@ as_of = "2026-12-13"
 description = "Addresses a forfeiture complaint or a seizure warrant lists in its attachment as the property to be forfeited or seized. The document alleges the funds are proceeds of, or were involved in, a crime; it is not a judgment, and it does not say who holds the keys."
 category = "hack"
 confidence = "low"
-caution = "A US court filing names this address as property to be forfeited or seized. That is an allegation, not a judgment: it does not say who holds the keys, and a person who held or received these funds may have done nothing wrong."
+# In its source's words: A US court filing names this address as property to be forfeited or seized. That is an allegation, not a judgment: it does not say who holds the keys, and a person who held or received these funds may have done nothing wrong.
+caution = "The United States seeks to forfeit or seize what was held at this address. That is an allegation, not a judgment: it does not say who holds the keys, and a person who held or received these funds may have done nothing wrong."
 basis = "official_act"
 
 [[group]]
-entity = "Defendant property, United States v. 280 Virtual Currency Accounts (D.D.C. 1:20-cv-02396)"
+entity = "Property in a US forfeiture case (2020, our no. 78816)"
 category = "hack"
-role = "defendant property (Attachment A)"
+role = "property the United States seeks to forfeit"
 source = "https://www.justice.gov/opa/press-release/file/1310421/dl"
-note = "Complaint filed 2020-08-27: accounts alleged to hold funds from two exchange thefts the complaint attributes to North Korean actors, and their laundering. Attachment A, \"Property to be forfeited\"; its entries on other chains and at exchanges under an account number are not taken."
+note = "Complaint filed 2020-08-27: accounts alleged to hold funds from two exchange thefts the complaint attributes to North Korean actors, and their laundering. Attachment A, \"Property to be forfeited\"; its entries on other chains and at exchanges under an account number are not taken. In its source's words: Defendant property, United States v. 280 Virtual Currency Accounts (D.D.C. 1:20-cv-02396) | defendant property (Attachment A)"
 bitcoin = [
     "3QAmBJmK4PbEg1QeKoVYWcP5LGUsjRodcb",
     "1BHnp77MqZGGFaCGQ9J4GhLstPUeBshVcc",
@@ -198,11 +199,11 @@ ethereum = [
 ]
 
 [[group]]
-entity = "Defendant property, E.D.N.Y. 1:25-cv-05745 (about 127,271 BTC)"
+entity = "Property in a US forfeiture case (2025, our no. 51082)"
 category = "scam"
-role = "defendant property (Attachment A): bitcoin previously stored at the address"
+role = "bitcoin the United States seeks was held here before"
 source = "https://www.justice.gov/usao-edny/media/1416266/dl"
-note = "Complaint filed 2025-10-14: the caption is bitcoin \"previously stored at the virtual currency addresses listed in Attachment A\", alleged to be proceeds of wire fraud and money laundering. The coins had left these addresses when the complaint was filed."
+note = "Complaint filed 2025-10-14: the caption is bitcoin \"previously stored at the virtual currency addresses listed in Attachment A\", alleged to be proceeds of wire fraud and money laundering. The coins had left these addresses when the complaint was filed. In its source's words: Defendant property, E.D.N.Y. 1:25-cv-05745 (about 127,271 BTC) | defendant property (Attachment A): bitcoin previously stored at the address"
 bitcoin = [
     "3Pja5FPK1wFB9LkWWJai8XYL1qjbqqT9Ye",
     "3FrM1He2ZDbsSKmYpEZQNGjFTLMgCZZkaf",
@@ -232,11 +233,11 @@ bitcoin = [
 ]
 
 [[group]]
-entity = "Property to be seized, seizure warrant D.D.C. 25-sz-34"
+entity = "Property in a US forfeiture case (2025, our no. 26102)"
 category = "terrorist_financing"
-role = "property to be seized (Attachment A-1 of a seizure warrant)"
+role = "property the United States seeks to forfeit"
 source = "https://www.justice.gov/usao-dc/media/1459826/dl"
-note = "Seizure warrant of 2025 with its affidavit: fourteen Tron addresses whose USDT Tether is ordered to burn and reissue to the government (\"Target Property 23\" to \"36\"). The affidavit alleges the USDT was collected for, or moved for, Hamas. A warrant rests on probable cause; it is not a judgment, and it does not say who holds the keys."
+note = "Seizure warrant of 2025 with its affidavit: fourteen Tron addresses whose USDT Tether is ordered to burn and reissue to the government (\"Target Property 23\" to \"36\"). The affidavit alleges the USDT was collected for, or moved for, Hamas. A warrant rests on probable cause; it is not a judgment, and it does not say who holds the keys. In its source's words: Property to be seized, seizure warrant D.D.C. 25-sz-34 | property to be seized (Attachment A-1 of a seizure warrant)"
 tron = [
     "TA315GUGunjKDhv1ZL1YTvy7asPzJhAtL1",
     "TS4toQBwagdM2oD1Q9eNqWoL8s7fMg5U2b",
@@ -255,11 +256,11 @@ tron = [
 ]
 
 [[group]]
-entity = "Defendant property, United States v. Approximately 13.98 Million USDT (D.D.C. 1:25-cv-03943)"
+entity = "Property in a US forfeiture case (2025, our no. 52926)"
 category = "hack"
-role = "defendant property (complaint paragraph 13, as listed in a verified claim)"
+role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.dcd.286839/gov.uscourts.dcd.286839.7.0.pdf"
-note = "Verified claim filed 2026-02-02, which lists the 47 Tron addresses of the complaint's paragraph 13 with their balances: USDT that Tether froze and reissued to the government under seizure warrant 25-sz-33, alleged to be proceeds of a theft from an exchange and its bridge in November 2023 that the complaint attributes to North Korean actors. Read from the claim; the complaint itself was not opened. An allegation, not a judgment."
+note = "Verified claim filed 2026-02-02, which lists the 47 Tron addresses of the complaint's paragraph 13 with their balances: USDT that Tether froze and reissued to the government under seizure warrant 25-sz-33, alleged to be proceeds of a theft from an exchange and its bridge in November 2023 that the complaint attributes to North Korean actors. Read from the claim; the complaint itself was not opened. An allegation, not a judgment. In its source's words: Defendant property, United States v. Approximately 13.98 Million USDT (D.D.C. 1:25-cv-03943) | defendant property (complaint paragraph 13, as listed in a verified claim)"
 tron = [
     "TLq5jP2J2ebYghCX1mXP9gcFRfjPbcrfZs",
     "TRkJ39s58grMSMqFN8YgToMxcaj95ENFxf",
@@ -311,11 +312,11 @@ tron = [
 ]
 
 [[group]]
-entity = "Defendant property, United States v. All USD Tether Held in Ten Cryptocurrency Addresses (S.D.N.Y. 26 Civ. 8010)"
+entity = "Property in a US forfeiture case (2026, our no. 01141)"
 category = "terrorist_financing"
-role = "defendant property (caption and paragraph 1 of a forfeiture complaint)"
+role = "property the United States seeks to forfeit"
 source = "https://www.justice.gov/usao-sdny/media/1461216/dl"
-note = "Verified complaint filed 2026-09-14: the USDT in ten Tron addresses, which Tether froze, alleged to be proceeds of sales of Iranian oil meant to finance Iran's military, among it the Revolutionary Guard Corps. A complaint is an allegation; it is not a judgment, and it does not say who holds the keys."
+note = "Verified complaint filed 2026-09-14: the USDT in ten Tron addresses, which Tether froze, alleged to be proceeds of sales of Iranian oil meant to finance Iran's military, among it the Revolutionary Guard Corps. A complaint is an allegation; it is not a judgment, and it does not say who holds the keys. In its source's words: Defendant property, United States v. All USD Tether Held in Ten Cryptocurrency Addresses (S.D.N.Y. 26 Civ. 8010) | defendant property (caption and paragraph 1 of a forfeiture complaint)"
 tron = [
     "TBJT9BP7cM5yYne9kTdf2HNu9mX1WpRQpt",
     "TGuqbYqJ4m1J8dKWB3NVnsuXtgXCQkgdyf",
@@ -330,55 +331,56 @@ tron = [
 ]
 
 [[group]]
-entity = "Defendant property, United States v. 584,741 USDT (D. Mass., filed 2025)"
+entity = "Property in a US forfeiture case (2025, our no. 68827)"
 category = "terrorist_financing"
-role = "defendant property (named in the case caption)"
+role = "property the United States seeks to forfeit"
 source = "https://www.courtlistener.com/docket/71318896/"
-note = "The caption names the address. The Justice Department's press release of 2025-09-11 (US Attorney's Office, District of Massachusetts) says the USDT was seized from an unhosted wallet alleged to be controlled by a person charged with material support to Iran's Revolutionary Guard Corps. The complaint itself was not opened. An allegation, not a judgment."
+note = "The caption names the address. The Justice Department's press release of 2025-09-11 (US Attorney's Office, District of Massachusetts) says the USDT was seized from an unhosted wallet alleged to be controlled by a person charged with material support to Iran's Revolutionary Guard Corps. The complaint itself was not opened. An allegation, not a judgment. In its source's words: Defendant property, United States v. 584,741 USDT (D. Mass., filed 2025) | defendant property (named in the case caption)"
 tron = ["TTyRaPB6TQT9MEpwwRux4naX31Rov8e648"]
 
 [[group]]
-entity = "Defendant property, United States v. 200,000.039646 USDT (D. Mass., filed 2026)"
+entity = "Property in a US forfeiture case (2026, our no. 21720)"
 category = "scam"
-role = "defendant property (named in the case caption)"
+role = "property the United States seeks to forfeit"
 source = "https://www.courtlistener.com/docket/72130367/"
-note = "The caption names the address. The Justice Department's release of 2026-01-12 (justice.gov/usao-ma/pr/united-states-attorneys-office-files-civil-forfeiture-action-recover-proceeds-1) calls the USDT proceeds of an online investment fraud. The caption gives no chain: on Ethereum the address received USDT in February 2025. The complaint itself was not opened. An allegation, not a judgment."
+note = "The caption names the address. The Justice Department's release of 2026-01-12 (justice.gov/usao-ma/pr/united-states-attorneys-office-files-civil-forfeiture-action-recover-proceeds-1) calls the USDT proceeds of an online investment fraud. The caption gives no chain: on Ethereum the address received USDT in February 2025. The complaint itself was not opened. An allegation, not a judgment. In its source's words: Defendant property, United States v. 200,000.039646 USDT (D. Mass., filed 2026) | defendant property (named in the case caption)"
 ethereum = ["0x14358cf97cd504da3d2c293fa68d1a69400180e1"]
 
 [[group]]
-entity = "Defendant property, United States v. Approximately 47,461.73111 USDT (D. Mass., filed 2026)"
+entity = "Property in a US forfeiture case (2026, our no. 90410)"
 category = "scam"
-role = "defendant property (named in the case caption)"
+role = "property the United States seeks to forfeit"
 source = "https://www.courtlistener.com/docket/73695194/"
-note = "The caption names the address. The Justice Department's release of 2026-07-31 (justice.gov/usao-ma/pr/united-states-attorneys-office-files-civil-forfeiture-action-recover-crypto-involved) calls the USDT proceeds of an online fraud that sent victims to cryptocurrency ATMs. The caption gives no chain: on Ethereum the address received USDT from July 2025. The complaint itself was not opened. An allegation, not a judgment."
+note = "The caption names the address. The Justice Department's release of 2026-07-31 (justice.gov/usao-ma/pr/united-states-attorneys-office-files-civil-forfeiture-action-recover-crypto-involved) calls the USDT proceeds of an online fraud that sent victims to cryptocurrency ATMs. The caption gives no chain: on Ethereum the address received USDT from July 2025. The complaint itself was not opened. An allegation, not a judgment. In its source's words: Defendant property, United States v. Approximately 47,461.73111 USDT (D. Mass., filed 2026) | defendant property (named in the case caption)"
 ethereum = ["0x1ea3eb07180e408d2742821aa7d94f6c06064fcd"]
 
 [[group]]
-entity = "Defendant property, United States v. Approximately 69,370 Bitcoin (N.D. Cal. 3:20-cv-07811)"
+entity = "Property in a US forfeiture case (2020, our no. 40439)"
 category = "hack"
-role = "address the defendant property was seized from (caption and paragraphs 1 and 17 of a forfeiture complaint)"
+role = "address the property was seized from"
 source = "https://www.justice.gov/usao-ndca/press-release/file/1334771/dl"
-note = "Complaint for forfeiture filed 2020-11-05: about 69,370 BTC \"seized from\" this address, which the complaint (paragraph 22) says a person it calls Individual X stole from the Silk Road market. The caption and paragraph 1 print the address without its last character; paragraph 17 prints it in full (\"1HQ3Go3ggs8pFnXuHVHRytPCq5fGG8Hbhx (hereafter '1HQ3')\"). The government held the funds after 2020-11-03 at another address; this one is where they were seized from."
+note = "Complaint for forfeiture filed 2020-11-05: about 69,370 BTC \"seized from\" this address, which the complaint (paragraph 22) says a person it calls Individual X stole from the Silk Road market. The caption and paragraph 1 print the address without its last character; paragraph 17 prints it in full (\"1HQ3Go3ggs8pFnXuHVHRytPCq5fGG8Hbhx (hereafter '1HQ3')\"). The government held the funds after 2020-11-03 at another address; this one is where they were seized from. In its source's words: Defendant property, United States v. Approximately 69,370 Bitcoin (N.D. Cal. 3:20-cv-07811) | address the defendant property was seized from (caption and paragraphs 1 and 17 of a forfeiture complaint)"
 bitcoin = ["1HQ3Go3ggs8pFnXuHVHRytPCq5fGG8Hbhx"]
 
 [[group]]
-entity = "Silk Road (2012): addresses a forfeiture complaint says received bitcoin taken from the market"
+entity = "Silk Road (2012): addresses said to have received bitcoin taken from the market"
 category = "hack"
-role = "address paragraph 15 of a forfeiture complaint names as receiving the transfers from Silk Road"
-caution = "A US forfeiture complaint says transfers to this address from Silk Road \"appear to represent Bitcoin that was stolen from Silk Road\". That is the complaint's allegation, not a judgment, and it does not say who held this address."
+role = "address said to have received the transfers from Silk Road"
+# In its source's words: A US forfeiture complaint says transfers to this address from Silk Road "appear to represent Bitcoin that was stolen from Silk Road". That is the complaint's allegation, not a judgment, and it does not say who held this address.
+caution = "Transfers to this address from Silk Road are said to be stolen bitcoin. That is an allegation, not a judgment, and it does not say who held this address."
 source = "https://www.justice.gov/usao-ndca/press-release/file/1334771/dl"
-note = "Complaint for forfeiture, N.D. Cal. 3:20-cv-07811 (filed 2020-11-05), paragraph 15: \"54 transactions that were sent from Bitcoin addresses controlled by Silk Road, to two Bitcoin addresses: 1BADznNF3W1gi47R65MQs754KB7zTaGuYZ and 1BBqjKsYuLEUE9Y5WzdbzCtYzCiQgHqtPN totaling 70,411.46 BTC\"; paragraph 16: the transfers \"appear to represent Bitcoin that was stolen from Silk Road\"; paragraph 17: on about 2013-04-09 the two addresses sent 69,471.082201 BTC on. Both addresses are printed in full. Not defendant property themselves: addresses the complaint's account of the funds names."
+note = "Complaint for forfeiture, N.D. Cal. 3:20-cv-07811 (filed 2020-11-05), paragraph 15: \"54 transactions that were sent from Bitcoin addresses controlled by Silk Road, to two Bitcoin addresses: 1BADznNF3W1gi47R65MQs754KB7zTaGuYZ and 1BBqjKsYuLEUE9Y5WzdbzCtYzCiQgHqtPN totaling 70,411.46 BTC\"; paragraph 16: the transfers \"appear to represent Bitcoin that was stolen from Silk Road\"; paragraph 17: on about 2013-04-09 the two addresses sent 69,471.082201 BTC on. Both addresses are printed in full. Not defendant property themselves: addresses the complaint's account of the funds names. In its source's words: Silk Road (2012): addresses a forfeiture complaint says received bitcoin taken from the market | address paragraph 15 of a forfeiture complaint names as receiving the transfers from Silk Road"
 bitcoin = [
     "1BADznNF3W1gi47R65MQs754KB7zTaGuYZ",
     "1BBqjKsYuLEUE9Y5WzdbzCtYzCiQgHqtPN",
 ]
 
 [[group]]
-entity = "Defendant property, D.D.C. 1:24-cv-02828"
+entity = "Property in a US forfeiture case (2024, our no. 47843)"
 category = "hack"
-role = "defendant property (paragraph 13 of a forfeiture complaint)"
+role = "property the United States seeks to forfeit"
 source = "https://regmedia.co.uk/2024/10/07/deribit_hack_court_documents.pdf"
-note = "Complaint filed 2024-10-04: USDT in five Tron addresses, alleged to be proceeds of an exchange theft the complaint attributes to North Korean actors. An allegation, not a judgment."
+note = "Complaint filed 2024-10-04: USDT in five Tron addresses, alleged to be proceeds of an exchange theft the complaint attributes to North Korean actors. An allegation, not a judgment. In its source's words: Defendant property, D.D.C. 1:24-cv-02828 | defendant property (paragraph 13 of a forfeiture complaint)"
 tron = [
     "TF3JRez3XpJJYDCJ4hPtA1BTyxRurYsHTd",
     "TBABZTh7p3tZGMnMefQkjqZuuyQK4iBCkS",
@@ -388,12 +390,13 @@ tron = [
 ]
 
 [[group]]
-entity = "Stolen funds, D.D.C. 1:24-cv-02828, first addresses the stolen funds went to"
+entity = "Stolen funds: the first addresses they went to"
 category = "hack"
-role = "address paragraph 34 and the next say the stolen funds were sent to"
-caution = "A US forfeiture complaint says stolen funds were sent to this address. That is an allegation, not a judgment, and it does not say who holds the keys."
+role = "address the stolen funds are said to have gone to"
+# In its source's words: A US forfeiture complaint says stolen funds were sent to this address. That is an allegation, not a judgment, and it does not say who holds the keys.
+caution = "Stolen funds are said to have been sent to this address. That is an allegation, not a judgment, and it does not say who holds the keys."
 source = "https://regmedia.co.uk/2024/10/07/deribit_hack_court_documents.pdf"
-note = "Complaint filed 2024-10-04, paragraph 34 and after: the first address received the stolen currency, about 14 million dollars, and the other two about 9,109 ETH from it. Not defendant property themselves. An allegation, not a judgment."
+note = "Complaint filed 2024-10-04, paragraph 34 and after: the first address received the stolen currency, about 14 million dollars, and the other two about 9,109 ETH from it. Not defendant property themselves. An allegation, not a judgment. In its source's words: Stolen funds, D.D.C. 1:24-cv-02828, first addresses the stolen funds went to | address paragraph 34 and the next say the stolen funds were sent to"
 ethereum = [
     "0x8d08aad4b2bac2bb761ac4781cf62468c9ec47b4",
     "0xb0606f433496bf66338b8ad6b6d51fc4d84a44cd",
@@ -401,11 +404,11 @@ ethereum = [
 ]
 
 [[group]]
-entity = "Defendant property, D.D.C. 1:25-cv-00173"
+entity = "Property in a US forfeiture case (2025, our no. 17900)"
 category = "hack"
-role = "defendant property (paragraph 43 of a forfeiture complaint)"
+role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.dcd.276610/gov.uscourts.dcd.276610.1.0.pdf"
-note = "Complaint filed 2025-01-21, paragraphs 41 to 43: funds stolen on 2024-03-29, a theft the complaint attributes to North Korean actors, swapped and sent to these 24 addresses. Read on Ethereum on 2026-12-27: each received its first USDT on 2024-03-31, as the complaint says. An allegation, not a judgment."
+note = "Complaint filed 2025-01-21, paragraphs 41 to 43: funds stolen on 2024-03-29, a theft the complaint attributes to North Korean actors, swapped and sent to these 24 addresses. Read on Ethereum on 2026-12-27: each received its first USDT on 2024-03-31, as the complaint says. An allegation, not a judgment. In its source's words: Defendant property, D.D.C. 1:25-cv-00173 | defendant property (paragraph 43 of a forfeiture complaint)"
 ethereum = [
     "0x84ad3ad89cc96e82ee1d57151fdbdcaa823e6acc",
     "0xd7ad5a1db7739c01d9b4471c5b9ffb871f625941",
@@ -434,11 +437,11 @@ ethereum = [
 ]
 
 [[group]]
-entity = "Defendant property, E.D.N.C. 5:24-cv-00634"
+entity = "Property in a US forfeiture case (2024, our no. 63565)"
 category = "scam"
-role = "defendant property (notice and complaint for forfeiture)"
+role = "property the United States seeks to forfeit"
 source = "https://www.justice.gov/usao-ednc/media/1395056/dl"
-note = "Complaint filed 2024-11-08: nine unhosted wallets; the USDT is alleged to be proceeds of an online investment fraud. Read on Ethereum on 2026-12-27: each address received USDT there. An allegation, not a judgment."
+note = "Complaint filed 2024-11-08: nine unhosted wallets; the USDT is alleged to be proceeds of an online investment fraud. Read on Ethereum on 2026-12-27: each address received USDT there. An allegation, not a judgment. In its source's words: Defendant property, E.D.N.C. 5:24-cv-00634 | defendant property (notice and complaint for forfeiture)"
 ethereum = [
     "0xf6438ded9eb47aab9d41664664f201b498f905d6",
     "0x6275ca02c006e843b11ff9ea3c4d2a051a170e61",
@@ -452,43 +455,43 @@ ethereum = [
 ]
 
 [[group]]
-entity = "Defendant property, E.D.N.C. 5:26-cv-00301"
+entity = "Property in a US forfeiture case (2026, our no. 53247)"
 category = "scam"
-role = "defendant property (declaration, paragraph 3)"
+role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.nced.227677/gov.uscourts.nced.227677.1.1.pdf"
-note = "Declaration filed 2026-05-07: the USDT is alleged to be proceeds of an online investment fraud. The text says \"on the Ethereum blockchain\", but the address is a Tron address. An allegation, not a judgment."
+note = "Declaration filed 2026-05-07: the USDT is alleged to be proceeds of an online investment fraud. The text says \"on the Ethereum blockchain\", but the address is a Tron address. An allegation, not a judgment. In its source's words: Defendant property, E.D.N.C. 5:26-cv-00301 | defendant property (declaration, paragraph 3)"
 tron = [
     "TH9zb9ddpx6VwAwan2kmmJusrMcB8PSHic",
 ]
 
 [[group]]
-entity = "Defendant property, E.D. Va. 1:25-cv-00559"
+entity = "Property in a US forfeiture case (2025, our no. 73905)"
 category = "scam"
-role = "defendant property (caption and paragraph 3 of a forfeiture complaint)"
+role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.vaed.571105/gov.uscourts.vaed.571105.1.0.pdf"
-note = "Complaint filed 2025-04-01: the USDT is alleged to be proceeds of an online investment fraud. An allegation, not a judgment."
+note = "Complaint filed 2025-04-01: the USDT is alleged to be proceeds of an online investment fraud. An allegation, not a judgment. In its source's words: Defendant property, E.D. Va. 1:25-cv-00559 | defendant property (caption and paragraph 3 of a forfeiture complaint)"
 tron = [
     "TPMVocf6Rv6bMLnRMX4RXoriiTbT9P82k2",
     "TA86m1veBthXyvXcN1mDixgYNXChkMjhhZ",
 ]
 
 [[group]]
-entity = "Defendant property, M.D. Fla. 8:26-cv-00046"
+entity = "Property in a US forfeiture case (2026, our no. 11130)"
 category = "scam"
-role = "defendant property (caption of a forfeiture complaint)"
+role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.flmd.452159/gov.uscourts.flmd.452159.1.0.pdf"
-note = "Complaint filed 2026-01-08: the USDT is alleged to be proceeds of wire fraud. An allegation, not a judgment."
+note = "Complaint filed 2026-01-08: the USDT is alleged to be proceeds of wire fraud. An allegation, not a judgment. In its source's words: Defendant property, M.D. Fla. 8:26-cv-00046 | defendant property (caption of a forfeiture complaint)"
 tron = [
     "TCZinsc8GhJR1K4VCpMCn8S1PDpJdpCSBT",
     "TQk9kucuy9fMKAWkcC4JJMK8yd7qSWyXvT",
 ]
 
 [[group]]
-entity = "Defendant property, N.D. Ill. 1:26-cv-03630"
+entity = "Property in a US forfeiture case (2026, our no. 98426)"
 category = "scam"
-role = "defendant property (paragraph 3 of a forfeiture complaint)"
+role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.ilnd.498067/gov.uscourts.ilnd.498067.1.0.pdf"
-note = "Complaint filed 2026-04-01: the USDT is alleged to be laundered funds taken from one victim's account. The complaint calls them \"Tether deposit addresses\" and names no exchange for them. An allegation, not a judgment."
+note = "Complaint filed 2026-04-01: the USDT is alleged to be laundered funds taken from one victim's account. The complaint calls them \"Tether deposit addresses\" and names no exchange for them. An allegation, not a judgment. In its source's words: Defendant property, N.D. Ill. 1:26-cv-03630 | defendant property (paragraph 3 of a forfeiture complaint)"
 tron = [
     "TL2NYLDRWiHN1rgjFbLxHinsxcTpVTWLx7",
     "TDEriGM2S3RxhBzGda2dgNE8NhVB4VxMuB",
@@ -496,11 +499,11 @@ tron = [
 ]
 
 [[group]]
-entity = "Defendant property, M.D. Ala. 2:26-cv-00217"
+entity = "Property in a US forfeiture case (2026, our no. 84934)"
 category = "scam"
-role = "defendant property (paragraph 2 of a forfeiture complaint)"
+role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.almd.90107/gov.uscourts.almd.90107.1.0.pdf"
-note = "Complaint filed 2026-03-27: the USDT is alleged to be proceeds of wire fraud. The complaint gives no chain. Read on Ethereum on 2026-12-27: each of the three 0x addresses received USDT there. An allegation, not a judgment."
+note = "Complaint filed 2026-03-27: the USDT is alleged to be proceeds of wire fraud. The complaint gives no chain. Read on Ethereum on 2026-12-27: each of the three 0x addresses received USDT there. An allegation, not a judgment. In its source's words: Defendant property, M.D. Ala. 2:26-cv-00217 | defendant property (paragraph 2 of a forfeiture complaint)"
 ethereum = [
     "0xbea20a10a25baefd05a0995fa2eba86f20163acc",
     "0x0f1cf1ee1ee08a0c29668867360b72ef82ba442f",
@@ -511,11 +514,11 @@ tron = [
 ]
 
 [[group]]
-entity = "Defendant property, D. Mass. 1:26-cv-11061"
+entity = "Property in a US forfeiture case (2026, our no. 36215)"
 category = "scam"
-role = "defendant property (caption and paragraph 1 of a forfeiture complaint)"
+role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.mad.296816/gov.uscourts.mad.296816.1.0.pdf"
-note = "Complaint filed 2026-03-02: the USDT is alleged to be proceeds of an online investment fraud. An allegation, not a judgment."
+note = "Complaint filed 2026-03-02: the USDT is alleged to be proceeds of an online investment fraud. An allegation, not a judgment. In its source's words: Defendant property, D. Mass. 1:26-cv-11061 | defendant property (caption and paragraph 1 of a forfeiture complaint)"
 tron = [
     "TEYbEC12AY5VdQi8EzKZtnB4Mu2KQmC2Vu",
     "TQtn78tDLgEChRZ3u2BuC2UGyG3DPCEfbm",
@@ -527,22 +530,22 @@ tron = [
 ]
 
 [[group]]
-entity = "Defendant property, D. Haw. 1:26-cv-00118"
+entity = "Property in a US forfeiture case (2026, our no. 46032)"
 category = "scam"
-role = "defendant property (forfeiture complaint)"
+role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.hid.177501/gov.uscourts.hid.177501.1.0.pdf"
-note = "Complaint filed 2026-03-09: the USDT is alleged to be proceeds of an online investment fraud. An allegation, not a judgment."
+note = "Complaint filed 2026-03-09: the USDT is alleged to be proceeds of an online investment fraud. An allegation, not a judgment. In its source's words: Defendant property, D. Haw. 1:26-cv-00118 | defendant property (forfeiture complaint)"
 tron = [
     "TBckzYfZmerBiHWVs5cpXqsvzty58xirj8",
     "TEeUUbxFC8jtP3V4fDBVAg6nvfVWeDZt77",
 ]
 
 [[group]]
-entity = "Defendant property, D.N.M. 1:26-cv-02862"
+entity = "Property in a US forfeiture case (2026, our no. 84857)"
 category = "forfeiture"
-role = "defendant property (paragraph 2 of a forfeiture complaint)"
+role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.nmd.570190/gov.uscourts.nmd.570190.1.0.pdf"
-note = "Complaint filed 2026-08-29: the USDT is alleged to have been involved in money laundering. An allegation, not a judgment."
+note = "Complaint filed 2026-08-29: the USDT is alleged to have been involved in money laundering. An allegation, not a judgment. In its source's words: Defendant property, D.N.M. 1:26-cv-02862 | defendant property (paragraph 2 of a forfeiture complaint)"
 tron = [
     "TSeTQYx25SJcMqWNHUvF2Juu2HJKgmCYRT",
     "TKNDSAgyBpzw2fqyrbpNdesQV1v84nN1vy",
@@ -551,44 +554,45 @@ tron = [
 ]
 
 [[group]]
-entity = "Defendant property, D. Colo. 1:25-cv-03839"
+entity = "Property in a US forfeiture case (2025, our no. 23314)"
 category = "hack"
-role = "defendant property (caption of a forfeiture complaint)"
+role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.cod.249490/gov.uscourts.cod.249490.1.0.pdf"
-note = "Complaint filed 2025-11-26: the USDT is alleged to come from bitcoin stolen from a hardware wallet in May 2025. An allegation, not a judgment."
+note = "Complaint filed 2025-11-26: the USDT is alleged to come from bitcoin stolen from a hardware wallet in May 2025. An allegation, not a judgment. In its source's words: Defendant property, D. Colo. 1:25-cv-03839 | defendant property (caption of a forfeiture complaint)"
 tron = [
     "TT29mEUxmdEJb1qG4XiakXaccXsy4p5uYw",
     "TCYPVhwwQNz2H45zaFnVBtpQx5YpPiqeUD",
 ]
 
 [[group]]
-entity = "Defendant property, D.D.C. 1:26-cv-02644"
+entity = "Property in a US forfeiture case (2026, our no. 68671)"
 category = "scam"
-role = "defendant property (paragraph 5 of a forfeiture complaint)"
+role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.dcd.294905/gov.uscourts.dcd.294905.1.0.pdf"
-note = "Complaint filed 2026-07-28: the USDT is alleged to be proceeds of wire fraud. Read on Ethereum on 2026-12-27: each address received USDT there. An allegation, not a judgment."
+note = "Complaint filed 2026-07-28: the USDT is alleged to be proceeds of wire fraud. Read on Ethereum on 2026-12-27: each address received USDT there. An allegation, not a judgment. In its source's words: Defendant property, D.D.C. 1:26-cv-02644 | defendant property (paragraph 5 of a forfeiture complaint)"
 ethereum = [
     "0xf322a3328f617b9f3d44a088373d1106b6c5e97e",
 ]
 
 [[group]]
-entity = "Defendant property, D.D.C. 1:25-cv-02967"
+entity = "Property in a US forfeiture case (2025, our no. 07491)"
 category = "scam"
-role = "defendant property (paragraph 16 of a forfeiture complaint)"
+role = "property the United States seeks to forfeit"
 source = "https://www.justice.gov/usao-dc/media/1412676/dl"
-note = "Complaint filed 2025-09-02: two unhosted wallets; the USDT is alleged to be stolen from at least three victims. An allegation, not a judgment."
+note = "Complaint filed 2025-09-02: two unhosted wallets; the USDT is alleged to be stolen from at least three victims. An allegation, not a judgment. In its source's words: Defendant property, D.D.C. 1:25-cv-02967 | defendant property (paragraph 16 of a forfeiture complaint)"
 tron = [
     "TC66d59uus8AWhYDvAgWM55T8NRa7KNWAN",
     "TH4qXPSp3S5g3HnDr1pgnEq4XAoJh7McvZ",
 ]
 
 [[group]]
-entity = "Bitcoin taken from Silk Road (S.D.N.Y. 14 Cr. 68)"
+entity = "Bitcoin taken from Silk Road"
 category = "hack"
 role = "address that held bitcoin taken from the Silk Road market"
-caution = "An affidavit filed in a US court says this address held bitcoin taken from the Silk Road market by fraud. That is an allegation, not a judgment, and it does not say who holds the keys."
+# In its source's words: An affidavit filed in a US court says this address held bitcoin taken from the Silk Road market by fraud. That is an allegation, not a judgment, and it does not say who holds the keys.
+caution = "Said to have held bitcoin taken from the Silk Road market by fraud. That is an allegation, not a judgment, and it does not say who holds the keys."
 source = "https://www.justice.gov/usao-sdny/file/1550981/dl"
-note = "Affidavit in S.D.N.Y. 14 Cr. 68 (filed 2022-11-07), paragraph 19 and its footnotes 3 to 8: addresses that held the 50,000 BTC taken from the Silk Road market in September 2012, as they were moved until 2020. The person is not named here. An allegation, not a judgment."
+note = "Affidavit in S.D.N.Y. 14 Cr. 68 (filed 2022-11-07), paragraph 19 and its footnotes 3 to 8: addresses that held the 50,000 BTC taken from the Silk Road market in September 2012, as they were moved until 2020. The person is not named here. An allegation, not a judgment. In its source's words: Bitcoin taken from Silk Road (S.D.N.Y. 14 Cr. 68)"
 bitcoin = [
     "12hkgmdqps76Bp3e466c2DTGDfg8tKRGLM",
     "1P1ik9HkCNSs7Zmgc3LzEN72X1Egwm9Chb",
@@ -637,11 +641,11 @@ bitcoin = [
 ]
 
 [[group]]
-entity = "Defendant property, United States v. 113 Virtual Currency Accounts (D.D.C. 1:20-cv-00606)"
+entity = "Property in a US forfeiture case (2020, our no. 76806)"
 category = "hack"
-role = "defendant property (list at the end of the complaint)"
+role = "property the United States seeks to forfeit"
 source = "https://www.justice.gov/opa/press-release/file/1253491/dl"
-note = "Complaint filed 2020-03-02: accounts alleged to hold funds from the theft at an exchange the complaint attributes to North Korean actors, and their laundering. Entries that another pack already names, and accounts given by number only, are not taken. An allegation, not a judgment."
+note = "Complaint filed 2020-03-02: accounts alleged to hold funds from the theft at an exchange the complaint attributes to North Korean actors, and their laundering. Entries that another pack already names, and accounts given by number only, are not taken. An allegation, not a judgment. In its source's words: Defendant property, United States v. 113 Virtual Currency Accounts (D.D.C. 1:20-cv-00606) | defendant property (list at the end of the complaint)"
 bitcoin = [
     "113vSKMWvuM8Weee2neMScXqdtXFLvy8z7",
     "12DCmGuX87aCzxCDneyAxZdVWapuza9UyR",
@@ -718,12 +722,13 @@ ethereum = [
 ]
 
 [[group]]
-entity = "Hamas donation addresses (D.D.C. 25-sz-34)"
+entity = "Hamas donation addresses"
 category = "terrorist_financing"
-role = "address the affidavit says collected donations for Hamas"
-caution = "An affidavit for a US seizure warrant says this address collected donations for Hamas. That is an allegation, not a judgment, and it does not say who holds the keys."
+role = "address said to have collected donations for Hamas"
+# In its source's words: An affidavit for a US seizure warrant says this address collected donations for Hamas. That is an allegation, not a judgment, and it does not say who holds the keys.
+caution = "Said to have collected donations for Hamas. That is an allegation, not a judgment, and it does not say who holds the keys."
 source = "https://storage.courtlistener.com/recap/gov.uscourts.dcd.281736/gov.uscourts.dcd.281736.6.0.pdf"
-note = "Affidavit for a seizure warrant of 2025, paragraphs 53 to 74: ten donation addresses given out by a fund-raising mailbox, and the wallet they were passed to. An allegation, not a judgment."
+note = "Affidavit for a seizure warrant of 2025, paragraphs 53 to 74: ten donation addresses given out by a fund-raising mailbox, and the wallet they were passed to. An allegation, not a judgment. In its source's words: Hamas donation addresses (D.D.C. 25-sz-34) | address the affidavit says collected donations for Hamas"
 tron = [
     "TVp7a1r4FGNgWE2ViskhcfVYxbyZRvpvmv",
     "TB6PG69uKdN6NJirx8PnV7mJMVh4XRZvzp",
@@ -739,12 +744,13 @@ tron = [
 ]
 
 [[group]]
-entity = "Investment scam's payment addresses (D.D.C. 25-sz-52)"
+entity = "Investment scam's payment addresses"
 category = "scam"
-role = "address the affidavit says scammers gave out for payments"
-caution = "An affidavit for a US seizure warrant says scammers gave out this address to take payments. That is an allegation, not a judgment, and it does not say who holds the keys."
+role = "address scammers are said to have given out for payments"
+# In its source's words: An affidavit for a US seizure warrant says scammers gave out this address to take payments. That is an allegation, not a judgment, and it does not say who holds the keys.
+caution = "Said to have been given out by scammers to take payments. That is an allegation, not a judgment, and it does not say who holds the keys."
 source = "https://www.justice.gov/usao-dc/media/1419796/dl"
-note = "Affidavit for the seizure of a domain name, paragraphs 68 to 69: addresses given out in November 2025 to take victims' payments to a false investment site. An allegation, not a judgment."
+note = "Affidavit for the seizure of a domain name, paragraphs 68 to 69: addresses given out in November 2025 to take victims' payments to a false investment site. An allegation, not a judgment. In its source's words: Investment scam's payment addresses (D.D.C. 25-sz-52) | address the affidavit says scammers gave out for payments"
 bitcoin = [
     "bc1qzrtdna9d6eeavratvxld6qvkl9dwll06xakd4g",
 ]
@@ -756,11 +762,11 @@ tron = [
 ]
 
 [[group]]
-entity = "Defendant property, N.D. Ill. 24 M 43"
+entity = "Property in a US forfeiture case (2024, our no. 46998)"
 category = "scam"
-role = "property to be seized (seizure warrant)"
+role = "property the United States seeks to forfeit"
 source = "https://www.justice.gov/usao-ndil/media/1341831/dl"
-note = "Seizure warrant of 2024 with its affidavit: USDT at five addresses, alleged to come from a tech support and impersonation fraud. An allegation, not a judgment."
+note = "Seizure warrant of 2024 with its affidavit: USDT at five addresses, alleged to come from a tech support and impersonation fraud. An allegation, not a judgment. In its source's words: Defendant property, N.D. Ill. 24 M 43 | property to be seized (seizure warrant)"
 ethereum = [
     "0x1bdd6956015976209e34e5f47c574a0f2ca9bd87",
     "0x7c214b43350b51b8c2b72c0c2b10b764fc9774c6",
@@ -770,11 +776,11 @@ ethereum = [
 ]
 
 [[group]]
-entity = "Defendant property, D. Colo. 1:25-mc-00005"
+entity = "Property in a US forfeiture case (2025, our no. 90928)"
 category = "scam"
-role = "property to be seized (seizure warrant)"
+role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.cod.240356/gov.uscourts.cod.240356.1.0_1.pdf"
-note = "Affidavit filed 2025-01-10: USDT alleged to be taken by a caller who posed as an exchange's support. An allegation, not a judgment."
+note = "Affidavit filed 2025-01-10: USDT alleged to be taken by a caller who posed as an exchange's support. An allegation, not a judgment. In its source's words: Defendant property, D. Colo. 1:25-mc-00005 | property to be seized (seizure warrant)"
 tron = [
     "TTTA5YPSoFZTkSzKPwzEbcDJRo2HQG9AEJ",
     "TPyXThfJJeYhCoyzDmtih9cHpxbHU92uUn",
@@ -782,11 +788,11 @@ tron = [
 ]
 
 [[group]]
-entity = "Defendant property, D. Mass. 1:26-cv-11117"
+entity = "Property in a US forfeiture case (2026, our no. 17317)"
 category = "scam"
-role = "defendant property (affidavit, paragraph 2)"
+role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.mad.296988/gov.uscourts.mad.296988.1.1_2.pdf"
-note = "Affidavit for a forfeiture complaint of 2026: the USDT is alleged to be proceeds of an online investment fraud. An allegation, not a judgment."
+note = "Affidavit for a forfeiture complaint of 2026: the USDT is alleged to be proceeds of an online investment fraud. An allegation, not a judgment. In its source's words: Defendant property, D. Mass. 1:26-cv-11117 | defendant property (affidavit, paragraph 2)"
 ethereum = [
     "0x617b4c0ef2388e7a893c8c47eb4b6d97a1657610",
     "0xdf22a5c33944dafa27d11799e62d8310b84bccba",
@@ -796,41 +802,41 @@ tron = [
 ]
 
 [[group]]
-entity = "Defendant property, D. Vt. 2:24-mj-00093"
+entity = "Property in a US forfeiture case (2024, our no. 59231)"
 category = "scam"
-role = "property to be seized (seizure warrant)"
+role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.vtd.37830/gov.uscourts.vtd.37830.1.2.pdf"
-note = "Affidavit filed 2024-08-29: the USDT is alleged to be proceeds of an online investment fraud. An allegation, not a judgment."
+note = "Affidavit filed 2024-08-29: the USDT is alleged to be proceeds of an online investment fraud. An allegation, not a judgment. In its source's words: Defendant property, D. Vt. 2:24-mj-00093 | property to be seized (seizure warrant)"
 ethereum = [
     "0x90e16e6fbaafd644ea9020b7b49df08da90118b8",
 ]
 
 [[group]]
-entity = "Defendant property, S.D. Ohio, warrant of 2025-05-20"
+entity = "Property in a US forfeiture case (2025, our no. 04216)"
 category = "forfeiture"
-role = "property to be seized (seizure warrant)"
+role = "property the United States seeks to forfeit"
 source = "https://www.justice.gov/opa/media/1477276/dl"
-note = "Seizure warrant: 1,165,363 USDT at this address. The warrant itself does not say what the funds are alleged to come from. An allegation, not a judgment."
+note = "Seizure warrant: 1,165,363 USDT at this address. The warrant itself does not say what the funds are alleged to come from. An allegation, not a judgment. In its source's words: Defendant property, S.D. Ohio, warrant of 2025-05-20 | property to be seized (seizure warrant)"
 tron = [
     "TPo6ZUHuhNei2QCcZxGqgH1M5P1RiuRFnH",
 ]
 
 [[group]]
-entity = "Defendant property, D. Idaho 1:23-mj-00265"
+entity = "Property in a US forfeiture case (2023, our no. 25636)"
 category = "forfeiture"
-role = "property to be seized (seizure warrant)"
+role = "property the United States seeks to forfeit"
 source = "https://www.justice.gov/opa/media/1477281/dl"
-note = "Seizure warrant of 2025 for all funds at this address. The warrant itself does not say what they are alleged to come from. An allegation, not a judgment."
+note = "Seizure warrant of 2025 for all funds at this address. The warrant itself does not say what they are alleged to come from. An allegation, not a judgment. In its source's words: Defendant property, D. Idaho 1:23-mj-00265 | property to be seized (seizure warrant)"
 tron = [
     "TNwqF9SzQPTLKcofje5J1WHUoHLUahwdug",
 ]
 
 [[group]]
-entity = "Defendant property, D.D.C. 1:26-cv-02544"
+entity = "Property in a US forfeiture case (2026, our no. 80453)"
 category = "scam"
-role = "defendant property (forfeiture complaint)"
+role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.dcd.294650/gov.uscourts.dcd.294650.1.0.pdf"
-note = "Complaint filed 2026-07-21, paragraph 15: 12,083,379 USDT at seven addresses, alleged to be proceeds of wire fraud and money laundering. An allegation, not a judgment."
+note = "Complaint filed 2026-07-21, paragraph 15: 12,083,379 USDT at seven addresses, alleged to be proceeds of wire fraud and money laundering. An allegation, not a judgment. In its source's words: Defendant property, D.D.C. 1:26-cv-02544 | defendant property (forfeiture complaint)"
 ethereum = [
     "0x0996d2538f0e342b0410015cbaf179f21e2fdb76",
     "0xf92ad00a9185ccf48364e285b875d4e84aa8c917",
@@ -842,11 +848,11 @@ ethereum = [
 ]
 
 [[group]]
-entity = "Defendant property, D.D.C. 1:25-cv-03912"
+entity = "Property in a US forfeiture case (2025, our no. 12356)"
 category = "scam"
-role = "defendant property (forfeiture complaint)"
+role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.dcd.286730/gov.uscourts.dcd.286730.1.0.pdf"
-note = "Complaint filed 2025-11-13, paragraph 15: 11,814,265 USDT at ten addresses, alleged to be proceeds of online investment fraud. An allegation, not a judgment."
+note = "Complaint filed 2025-11-13, paragraph 15: 11,814,265 USDT at ten addresses, alleged to be proceeds of online investment fraud. An allegation, not a judgment. In its source's words: Defendant property, D.D.C. 1:25-cv-03912 | defendant property (forfeiture complaint)"
 ethereum = [
     "0xfd10797c02bbcf25e879d8e1d955ef5876fa095b",
     "0x4a4693fcb71204d6c84a6a7e5f795f57b1d44b7b",
@@ -861,32 +867,32 @@ ethereum = [
 ]
 
 [[group]]
-entity = "Defendant property, D.D.C. 1:26-cv-04430"
+entity = "Property in a US forfeiture case (2026, our no. 00502)"
 category = "scam"
-role = "defendant property (forfeiture complaint)"
+role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.dcd.299900/gov.uscourts.dcd.299900.1.0.pdf"
-note = "Complaint filed 2026-12-17, paragraph 5: 1,010,983 USDT at two addresses, alleged to be proceeds of wire fraud. An allegation, not a judgment."
+note = "Complaint filed 2026-12-17, paragraph 5: 1,010,983 USDT at two addresses, alleged to be proceeds of wire fraud. An allegation, not a judgment. In its source's words: Defendant property, D.D.C. 1:26-cv-04430 | defendant property (forfeiture complaint)"
 tron = [
     "TD5PPQzVMj7RCAnz7Wm7uH8nfFfdrMFyAn",
     "TPEey5m6fzKQh1EKEzS7QvKRwuf7soFJcX",
 ]
 
 [[group]]
-entity = "Defendant property, M.D.N.C. 1:26-cv-01492"
+entity = "Property in a US forfeiture case (2026, our no. 58382)"
 category = "scam"
-role = "defendant property (forfeiture complaint)"
+role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.ncmd.106780/gov.uscourts.ncmd.106780.1.0.pdf"
-note = "Complaint filed 2026-12-17: 575,079 USDC at this address, alleged to be proceeds of an online fraud. An allegation, not a judgment."
+note = "Complaint filed 2026-12-17: 575,079 USDC at this address, alleged to be proceeds of an online fraud. An allegation, not a judgment. In its source's words: Defendant property, M.D.N.C. 1:26-cv-01492 | defendant property (forfeiture complaint)"
 ethereum = [
     "0x6ec7b2d81d27dfc97b08f59cdc4f16df0ebe877a",
 ]
 
 [[group]]
-entity = "Defendant property, D.S.C. 4:26-cv-03842"
+entity = "Property in a US forfeiture case (2026, our no. 47661)"
 category = "scam"
-role = "defendant property (forfeiture complaint)"
+role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.scd.324066/gov.uscourts.scd.324066.1.0.pdf"
-note = "Complaint filed 2026-09-03: 764,079 USDT, alleged to be proceeds of a gold investment fraud. An allegation, not a judgment."
+note = "Complaint filed 2026-09-03: 764,079 USDT, alleged to be proceeds of a gold investment fraud. An allegation, not a judgment. In its source's words: Defendant property, D.S.C. 4:26-cv-03842 | defendant property (forfeiture complaint)"
 tron = [
     "TEoqVMC58rVkkFfuFN9FkePgSCWPgpRFGD",
 ]
@@ -896,7 +902,8 @@ entity = "BitcoinFog"
 category = "mixer"
 confidence = "medium"
 role = "address that identifies the Bitcoin Fog wallet"
-caution = "A US court order names this address as the one that identifies the Bitcoin Fog wallet. It says nothing about who paid into the mixer."
+# In its source's words: A US court order names this address as the one that identifies the Bitcoin Fog wallet. It says nothing about who paid into the mixer.
+caution = "The name says nothing about who paid into the mixer."
 source = "https://storage.courtlistener.com/recap/gov.uscourts.cadc.41492/gov.uscourts.cadc.41492.01208775760.1.pdf"
 note = "Preliminary order of forfeiture, D.D.C. 1:21-cr-00399 (entered 2024-11-04): about 1,354 BTC \"currently held in the Bitcoin Fog wallet, identified by root address\" this one."
 bitcoin = [

@@ -46,6 +46,7 @@ import import_defillama_cex as defillama  # noqa: E402
 import import_exchanges as ex  # noqa: E402
 import import_ofac_dates as ofac_dates  # noqa: E402
 import import_official as official  # noqa: E402
+import plain_words  # noqa: E402
 
 CHAINS = ex.CHAINS
 # More of a pack than this taken away or renamed at once, or a list that much shorter than before, is
@@ -493,6 +494,8 @@ def refresh(source, ctx, folder, stage, today, prune=None):
         if callable(source.packs):
             own |= set(source.packs(folder.out))
         touched = folder.touched()
+        # The app says what an address is thought to be, never who said so (ADR-0169).
+        plain_words.apply(folder.out, {n for n in touched if n.endswith(".toml")})
         strange = [n for n in touched if n != "SOURCES.md" and n.removesuffix(".toml") not in own]
         if strange:
             raise RuntimeError(f"it changed files that are not its own: {', '.join(strange[:3])}")

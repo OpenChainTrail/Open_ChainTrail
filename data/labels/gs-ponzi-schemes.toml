@@ -11,7 +11,8 @@ description = "Addresses related to Ponzi Schemes"
 category = "scam"
 confidence = "low"
 basis = "research"
-caution = "A 2018 research dataset attributes this address to a Ponzi scheme; not verified."
+# In its source's words: A 2018 research dataset attributes this address to a Ponzi scheme; not verified.
+caution = "Thought to belong to a Ponzi scheme. It has not been verified, and it says nothing about who controls the address."
 
 [[group]]
 entity = "10percentbtc"

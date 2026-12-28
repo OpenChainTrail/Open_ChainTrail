@@ -11,7 +11,8 @@ description = "Addresses related to hacked exchanges and hackers"
 category = "exchange"
 confidence = "low"
 basis = "third_party"
-caution = "Forum posts and public notes name this address in a hack of a service, as the service's wallet or the thief's; not verified."
+# In its source's words: Forum posts and public notes name this address in a hack of a service, as the service's wallet or the thief's; not verified.
+caution = "Thought to belong to a hack of a service, as the service's wallet or the thief's. It has not been verified."
 
 [[group]]
 entity = "50btc"

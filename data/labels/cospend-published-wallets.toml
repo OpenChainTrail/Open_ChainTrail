@@ -9,13 +9,14 @@ as_of = "2026-12-22"
 description = "Addresses spent as inputs of one transaction together with an address the exchange publishes as its own: 26360 addresses of 11 exchanges. Of the inputs of those transactions that another built-in source labels or the exchange lists itself, 31604 named the same exchange and 4 another owner (their transactions were not used)."
 category = "exchange"
 confidence = "medium"
-caution = "Inferred: spent in one transaction together with an address this exchange publishes as its own (common-input ownership). The exchange has not confirmed this address, and a transaction that several owners sign together would join their addresses."
+# In its source's words: Inferred: spent in one transaction together with an address this exchange publishes as its own (common-input ownership). The exchange has not confirmed this address, and a transaction that several owners sign together would join their addresses.
+caution = "Inferred: spent in one transaction together with an address of this exchange (common-input ownership). The exchange has not confirmed this address, and a transaction that several owners sign together would join their addresses."
 basis = "derived"
 
 [[group]]
 entity = "Binance"
-role = "input address of a transaction that spends a wallet the exchange publishes (inferred)"
-note = "Spent together with addresses of ex-binance, gs-binance-reserves in 271 transaction(s) on the first history page of 109 published address(es); 112 other input(s) with a label named Binance, 0 another owner."
+role = "address spent together with a wallet of the exchange (inferred)"
+note = "Spent together with addresses of ex-binance, gs-binance-reserves in 271 transaction(s) on the first history page of 109 published address(es); 112 other input(s) with a label named Binance, 0 another owner. In its source's words: input address of a transaction that spends a wallet the exchange publishes (inferred)"
 bitcoin = [
     "34GUzCVLbdkMQ2UdVTaA4nxPwoovVS7y2J",
     "34JaGkaKNtK7KaSSK4Ss6DvihvVoWi9L9w",
@@ -39,8 +40,8 @@ bitcoin = [
 
 [[group]]
 entity = "BitMEX"
-role = "input address of a transaction that spends a wallet the exchange publishes (inferred)"
-note = "Spent together with addresses of bitmex-reserves in 75 transaction(s) on the first history page of 3 published address(es); 0 other input(s) with a label named BitMEX, 0 another owner."
+role = "address spent together with a wallet of the exchange (inferred)"
+note = "Spent together with addresses of bitmex-reserves in 75 transaction(s) on the first history page of 3 published address(es); 0 other input(s) with a label named BitMEX, 0 another owner. In its source's words: input address of a transaction that spends a wallet the exchange publishes (inferred)"
 bitcoin = [
     "bc1q0l8vjwxerc3enc87dnweyw9rvu4qtf90u3zcrm",
     "bc1q3x43dhh4k7aawrwnv6ptk083ze2d6d0q47xhhy",
@@ -82,8 +83,8 @@ bitcoin = [
 
 [[group]]
 entity = "Bitfinex"
-role = "input address of a transaction that spends a wallet the exchange publishes (inferred)"
-note = "Spent together with addresses of gs-bitfinex-reserves in 45 transaction(s) on the first history page of 4 published address(es); 0 other input(s) with a label named Bitfinex, 0 another owner."
+role = "address spent together with a wallet of the exchange (inferred)"
+note = "Spent together with addresses of gs-bitfinex-reserves in 45 transaction(s) on the first history page of 4 published address(es); 0 other input(s) with a label named Bitfinex, 0 another owner. In its source's words: input address of a transaction that spends a wallet the exchange publishes (inferred)"
 bitcoin = [
     "1KYRyWnFokPiAoTLRWEMLNRQ2sd3PxS5dd",
     "1KhsKpReoRQBKWsK1KFFkHxMtz4qUykejR",
@@ -106,8 +107,8 @@ bitcoin = [
 
 [[group]]
 entity = "Bitstamp"
-role = "input address of a transaction that spends a wallet the exchange publishes (inferred)"
-note = "Spent together with addresses of ex-bitstamp in 109 transaction(s) on the first history page of 150 published address(es); 114 other input(s) with a label named Bitstamp, 0 another owner."
+role = "address spent together with a wallet of the exchange (inferred)"
+note = "Spent together with addresses of ex-bitstamp in 109 transaction(s) on the first history page of 150 published address(es); 114 other input(s) with a label named Bitstamp, 0 another owner. In its source's words: input address of a transaction that spends a wallet the exchange publishes (inferred)"
 bitcoin = [
     "31mpmc4Fs7ktURLkg2KFB5EZ6BrDrCwfsa",
     "32712RBUFNATmjWS6Kbph9UWm4StR8YptF",
@@ -460,8 +461,8 @@ bitcoin = [
 
 [[group]]
 entity = "Bybit"
-role = "input address of a transaction that spends a wallet the exchange publishes (inferred)"
-note = "Spent together with addresses of ex-bybit, gs-bybit-reserves in 212 transaction(s) on the first history page of 28 published address(es); 51 other input(s) with a label named Bybit, 0 another owner."
+role = "address spent together with a wallet of the exchange (inferred)"
+note = "Spent together with addresses of ex-bybit, gs-bybit-reserves in 212 transaction(s) on the first history page of 28 published address(es); 51 other input(s) with a label named Bybit, 0 another owner. In its source's words: input address of a transaction that spends a wallet the exchange publishes (inferred)"
 bitcoin = [
     "112N566g8xxa7p3j7eHee5J1spDKFEJ2Rq",
     "112ShqgtpB4tNQC7iEu9dqC5s58iA71rDF",
@@ -7751,8 +7752,8 @@ bitcoin = [
 
 [[group]]
 entity = "Crypto.com"
-role = "input address of a transaction that spends a wallet the exchange publishes (inferred)"
-note = "Spent together with addresses of gs-cryptocom-reserves in 62 transaction(s) on the first history page of 6 published address(es); 0 other input(s) with a label named Crypto.com, 0 another owner."
+role = "address spent together with a wallet of the exchange (inferred)"
+note = "Spent together with addresses of gs-cryptocom-reserves in 62 transaction(s) on the first history page of 6 published address(es); 0 other input(s) with a label named Crypto.com, 0 another owner. In its source's words: input address of a transaction that spends a wallet the exchange publishes (inferred)"
 bitcoin = [
     "12SbgA3mneb179yQGzDmL1QhWBemFWkN9d",
     "156ebjyo7t3bCkYhHGwNBjtWZyrCAxhx7x",
@@ -7812,8 +7813,8 @@ bitcoin = [
 
 [[group]]
 entity = "Deribit"
-role = "input address of a transaction that spends a wallet the exchange publishes (inferred)"
-note = "Spent together with addresses of gs-deribit-reserves in 41 transaction(s) on the first history page of 7 published address(es); 2 other input(s) with a label named Deribit, 0 another owner."
+role = "address spent together with a wallet of the exchange (inferred)"
+note = "Spent together with addresses of gs-deribit-reserves in 41 transaction(s) on the first history page of 7 published address(es); 2 other input(s) with a label named Deribit, 0 another owner. In its source's words: input address of a transaction that spends a wallet the exchange publishes (inferred)"
 bitcoin = [
     "14HeA1YRUiJGb95HVpVTBuavMUBYGk6y7R",
     "19vrhB1QZdvFYgyociirbtZzibo6yeFCuF",
@@ -8274,8 +8275,8 @@ bitcoin = [
 
 [[group]]
 entity = "Huobi (HTX)"
-role = "input address of a transaction that spends a wallet the exchange publishes (inferred)"
-note = "Spent together with addresses of ex-htx, gs-huobi-reserves in 178 transaction(s) on the first history page of 19 published address(es); 5148 other input(s) with a label named Huobi (HTX), 0 another owner."
+role = "address spent together with a wallet of the exchange (inferred)"
+note = "Spent together with addresses of ex-htx, gs-huobi-reserves in 178 transaction(s) on the first history page of 19 published address(es); 5148 other input(s) with a label named Huobi (HTX), 0 another owner. In its source's words: input address of a transaction that spends a wallet the exchange publishes (inferred)"
 bitcoin = [
     "12HmNX4QhsrK9KPsHjuXdG7jXAJHKnwmkD",
     "15iZWMse9JsU3ousa3Ggvw3xovz5YW3FSi",
@@ -8296,8 +8297,8 @@ bitcoin = [
 
 [[group]]
 entity = "KuCoin"
-role = "input address of a transaction that spends a wallet the exchange publishes (inferred)"
-note = "Spent together with addresses of gs-kucoin-reserves in 67 transaction(s) on the first history page of 4 published address(es); 8 other input(s) with a label named KuCoin, 0 another owner."
+role = "address spent together with a wallet of the exchange (inferred)"
+note = "Spent together with addresses of gs-kucoin-reserves in 67 transaction(s) on the first history page of 4 published address(es); 8 other input(s) with a label named KuCoin, 0 another owner. In its source's words: input address of a transaction that spends a wallet the exchange publishes (inferred)"
 bitcoin = [
     "bc1q05xzfmg7gvel98z8vz9p24t2fceftrw7qrt69m",
     "bc1q0ge5ws9a035pmsdej3rjg7ur8u8s9h7d7xq7k7",
@@ -8345,8 +8346,8 @@ bitcoin = [
 
 [[group]]
 entity = "OKX"
-role = "input address of a transaction that spends a wallet the exchange publishes (inferred)"
-note = "Spent together with addresses of ex-okx, gs-okx-reserves in 1440 transaction(s) on the first history page of 104 published address(es); 26162 other input(s) with a label named OKX, 4 another owner."
+role = "address spent together with a wallet of the exchange (inferred)"
+note = "Spent together with addresses of ex-okx, gs-okx-reserves in 1440 transaction(s) on the first history page of 104 published address(es); 26162 other input(s) with a label named OKX, 4 another owner. In its source's words: input address of a transaction that spends a wallet the exchange publishes (inferred)"
 bitcoin = [
     "31h3tkE3AsmezuAo9zgpKLqVfBd8s9AK4N",
     "31h7wmUURntHdPAJ3TuWPCjVZbGzuEVxeh",
@@ -25409,8 +25410,8 @@ bitcoin = [
 
 [[group]]
 entity = "SwissBorg"
-role = "input address of a transaction that spends a wallet the exchange publishes (inferred)"
-note = "Spent together with addresses of ex-swissborg in 138 transaction(s) on the first history page of 11 published address(es); 7 other input(s) with a label named SwissBorg, 0 another owner."
+role = "address spent together with a wallet of the exchange (inferred)"
+note = "Spent together with addresses of ex-swissborg in 138 transaction(s) on the first history page of 11 published address(es); 7 other input(s) with a label named SwissBorg, 0 another owner. In its source's words: input address of a transaction that spends a wallet the exchange publishes (inferred)"
 bitcoin = [
     "bc1q04y2qt8d8p7qr9vepwudhq9mk3kuq45t6es532",
     "bc1q05rget60k2p65q9m8t95qw2n25whz3jfkmwsvz",
