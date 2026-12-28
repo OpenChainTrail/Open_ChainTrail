@@ -7,7 +7,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (the names are Arkham Intelligence's, read from its public pages by a person; the tests are read from the ledgers)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it for an address (facts, attributed to it; opened one at a time by a person, nothing fetched by a program; ADR-0135)"
 as_of = "2026-12-27"
-description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 224 addresses of 102 services."
+description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 225 addresses of 103 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -1516,4 +1516,12 @@ role = "hot wallet of the payment company"
 note = "Arkham Intelligence's public page names this address Zero Hash's hot wallet. On the ledger, with bc1qsatlphjcgvzlt9xhsgn0dnjus5jgwg83dr05c6 it paid small sums to tens of thousands of people, until October 2024. Zero Hash pays out for other companies: a customer's account may be with one of those."
 bitcoin = [
     "bc1qmxaaz6g07re55ekmtlmtrc5kj0kpj3lngy5y60",
+]
+
+[[group]]
+entity = "Trade Republic"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. On the ledger it got 1,633 bitcoin on six days read, since July 2025 or before. The picture of the page shows the address's first letters only; its balance on that day, 7.007 bitcoin, settles which address it is."
+bitcoin = [
+    "bc1qmcjhf0jywf58dczvn94t5slvmhcawpqkr8hycy",
 ]
